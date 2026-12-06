@@ -39,6 +39,12 @@ export const SETTLE_WAY_AT_HALF = 0.75;
 export const SPRING_PAST = 0.05;
 /** `form` and `unform`: 2 beats, one for the vapour and one for the glass. kit/spec/MOTION.md, 9.1. */
 export const FORM_BEATS = 2;
+/**
+ * Values that land late on a live page (kit/PROGRESS.md, O20; ruling D222: "the numbers cross over in 1 beat, objects by `form`"):
+ * the numbers' beat, and the beats the objects take, which are `form`'s own.
+ */
+export const LATE_NUMBERS_BEATS = 1;
+export const LATE_OBJECTS_BEATS = FORM_BEATS;
 
 /** Lengths of the moves, in beats. kit/spec/MOTION.md, 9.3 The moves. */
 export const OPENING_FIRST_BEATS = 8;
@@ -188,3 +194,12 @@ export const MAP_SOLVE_LOOSE = 1000;
 export const MAP_STEP_MOST_SHARE = 0.25;
 /** Two widths whose ratio is nearer 1 than this are one width: the middle then travels with the ease itself. */
 export const MAP_SAME_WIDTH_RATIO = 1e-9;
+
+/** A whole turn, in degrees (half of it is `HALF_TURN_DEG`): two angles that differ by a whole turn are one angle (a compass bearing, a heading, a yaw). */
+export const WHOLE_TURN_DEG = 360;
+/**
+ * The numbers of the air and of an object that are bearings on the compass (the seam, src/core/frame.ts, and the stagings of
+ * src/scenes/): across a move each goes the short way round (kit/spec/MOTION.md, 9.2: nothing in a move is drawn that is
+ * not asked for; 9.3: no turn the two ends do not ask is drawn). A needle between stops (`deg`) is not one: it never wraps.
+ */
+export const BEARING_KEYS: readonly string[] = ['windFromDeg', 'towardDeg', 'headingDeg'];

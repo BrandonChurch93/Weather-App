@@ -5,9 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress, type Address } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldIcon } from '../src/core/frame';
-import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
-import { controlShares, faceOf, screenPropsOf, underPropsOf, UNDER_ID, type IconsOf } from '../src/ui/frame/face';
-import { interfacePanels, type WordWidth } from '../src/ui/frame/panels';
+import { moveNow, moverOfMove, touchedAt, touchHover, touchPress, touchLeave, touchRelease, type MoveNow, type Touched } from '../src/motion';
+import { controlShares, faceOf, pressHeld, screenPropsOf, touchShares, STAND_IN_ICONS_ON_PANELS, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
+import { interfacePanels, type InterfacePanel, type WordWidth } from '../src/ui/frame/panels';
+import { addressDrawn } from '../src/ui/frame/states';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { Navigation, ScreenProps, Values } from '../src/ui/screens/contract';
 import { readJson } from './helpers';
@@ -102,5 +103,191 @@ describe('the interface for the canvas', () => {
     // The panel for the canvas follows the pill.
     const face = faceOf({ ...props(at('#/wind')), move: moveAt('#/', '#/wind', 2) }, null, wide, null);
     expect(face.panels.find((panel) => panel.id === 'back-pill')?.phase).toBe(arriving.backPill);
+  });
+});
+
+// An address that has nothing to show falls back whole, not half (the lead's line of 12:41 PM MT, Dec 5; SCREENS.md 5):
+// under `no-storm` a Storm or Warning address is the Map's for the screen, the frame's controls and the canvas.
+describe('a storm address with no storm', () => {
+  const quiet = { ...values, state: 'no-storm' } as unknown as Values;
+  const drawn = (address: Address, frame = desktop, given: Values = quiet): ScreenProps => screenPropsOf({ frame, address, nav: {} as Navigation, values: given, motionBars: 3, worldMinutes: 600, reducedMotion: false, moving: null, opening: null, hours: null, timeBar: null, touch: null, scroll: null });
+
+  it('is drawn as the Map: the screen props stand on the Map and name no storm', () => {
+    for (const hash of ['#/storm', '#/storm?storm=s1', '#/warning?storm=s1']) {
+      const props = drawn(at(hash));
+      expect(props.address.route).toBe('map');
+      expect(props.address.storm).toBeNull();
+      expect(props.state.name).toBe('no-storm');
+    }
+    expect(addressDrawn(at('#/storm'), quiet)).toMatchObject({ route: 'map', storm: null });
+  });
+  it('carries the Map\'s controls and no Back pill, on every layout, and the Map\'s icons', () => {
+    for (const frame of [desktop, iphone]) {
+      for (const hash of ['#/storm', '#/warning?storm=s1']) {
+        const face = faceOf(drawn(at(hash), frame), null, wide, iconsOf);
+        const map = faceOf(drawn(at('#/map'), frame), null, wide, iconsOf);
+        expect(face).toEqual(map);
+        expect(face.panels.map((panel) => panel.id)).not.toContain('back-pill');
+        expect(face.panels.map((panel) => panel.id)).toContain('tab-pill');
+        expect(face.icons.map((icon) => icon.id)).toContain('map:icon');
+      }
+    }
+  });
+  it('lies under Search as the Map', () => {
+    const face = faceOf(drawn(at('#/search')), at('#/storm'), wide, iconsOf);
+    expect(face.icons.map((icon) => icon.id)).toContain(`${UNDER_ID}map:icon`);
+    expect(face.panels.map((panel) => panel.id).some((id) => id.includes('back-pill'))).toBe(false);
+    expect(underPropsOf(drawn(at('#/search')), at('#/storm')).address.route).toBe('map');
+  });
+  it('leaves every other address, and a storm address with a storm, as given', () => {
+    const storm = at('#/storm?storm=s1');
+    expect(addressDrawn(storm, values)).toBe(storm);
+    expect(drawn(storm, desktop, values).address).toBe(storm);
+    expect(faceOf(drawn(storm, desktop, values), null, wide, null).panels.map((panel) => panel.id)).toContain('back-pill');
+    for (const hash of ['#/', '#/map', '#/places', '#/wind', '#/search']) {
+      const address = at(hash);
+      expect(addressDrawn(address, quiet)).toBe(address);
+    }
+  });
+});
+
+// A screen's own glass (D214): Search's list and its lit row come from the screens' function and lie over the
+// shared controls' panels, the dim among them.
+describe('a screen\'s own panels for the canvas', () => {
+  const panelsOf: PanelsOf = (given) => (given.address.route === 'search' ? [{ id: 'search-list', rect: { x: 10, y: 20, width: 300, height: 200 }, radius: 22, kind: 'glass', brightness: 1, state: 'rest', phase: 1 }] : []);
+
+  it('follow the shared controls\' panels, and change none of them', () => {
+    const shared = faceOf(props(at('#/search')), at('#/wind'), wide, iconsOf);
+    const face = faceOf(props(at('#/search')), at('#/wind'), wide, iconsOf, panelsOf);
+    expect(face.panels.slice(0, shared.panels.length)).toEqual(shared.panels);
+    expect(face.panels.slice(shared.panels.length).map((panel) => panel.id)).toEqual(['search-list']);
+    expect(face.panels.findIndex((panel) => panel.id === 'search-list')).toBeGreaterThan(face.panels.findIndex((panel) => panel.kind === 'dim'));
+    expect(face.icons).toEqual(shared.icons);
+  });
+  it('the screen underneath is cut away under the list: an icon of it whose centre stands there is not handed and any other is; the list\'s own wait on the flag', () => {
+    // Two icons a screen: one whose centre stands inside the list (10, 20, 300 by 200), one beside it.
+    const two: IconsOf = (given) => [
+      { id: `${given.address.route}:inside`, rect: { x: 100, y: 100, width: 24, height: 24 }, code: 'I01', state: 'rest', phase: 1 },
+      { id: `${given.address.route}:beside`, rect: { x: 400, y: 100, width: 24, height: 24 }, code: 'I01', state: 'rest', phase: 1 },
+    ];
+    const ids = faceOf(props(at('#/search')), at('#/wind'), wide, two, panelsOf).icons.map((icon) => icon.id);
+    expect(ids).not.toContain(`${UNDER_ID}wind:inside`);
+    expect(ids).toContain(`${UNDER_ID}wind:beside`);
+    // The flag `icons-on-panels`: Search's own icon that stands on its list is not handed while it stands; one beside the list is.
+    expect(STAND_IN_ICONS_ON_PANELS).toBe(true);
+    expect(ids).not.toContain('search:inside');
+    expect(ids).toContain('search:beside');
+    // With no panels of the screen handed, every icon of the screen in view is.
+    expect(faceOf(props(at('#/search')), at('#/wind'), wide, two, null).icons.map((icon) => icon.id)).toContain('search:inside');
+    // With no list handed, nothing of the screen underneath is cut.
+    expect(faceOf(props(at('#/search')), at('#/wind'), wide, two, null).icons.map((icon) => icon.id)).toContain(`${UNDER_ID}wind:inside`);
+  });
+  it('are none off the screen that has them, with no interface, and with no function given', () => {
+    expect(faceOf(props(at('#/wind')), null, wide, iconsOf, panelsOf)).toEqual(faceOf(props(at('#/wind')), null, wide, iconsOf));
+    expect(faceOf(props(at('?mode=capture&ui=0#/search')), null, wide, iconsOf, panelsOf).panels).toEqual([]);
+    expect(faceOf(props(at('#/search')), at('#/wind'), wide, iconsOf, null)).toEqual(faceOf(props(at('#/search')), at('#/wind'), wide, iconsOf));
+  });
+});
+
+describe('a pressed panel on the canvas (D24, MOTION 9.6)', () => {
+  /** The runtime's touch at a motion time, from the motion's own functions, as `runtime.drawn.touch` reads it. */
+  const reading = (touched: Touched | null, bars: number) => ({ read: (id: string) => (touched !== null && touched.id === id ? touchedAt(touched, bars) : null) });
+  const face = (hash: string, touched: Touched | null, bars: number, frame = desktop) =>
+    faceOf({ ...props(at(hash), frame), touch: reading(touched, bars) }, null, wide, null, null);
+  const state = (panels: { id: string; state: string }[], id: string) => panels.find((panel) => panel.id === id)?.state;
+
+  it('the tab pill held pressed takes `pressed` within the frame and for as long as it is held; its lit pill keeps `chosen` and every other panel rests', () => {
+    const held = touchPress(null, 'tab-pill', [704, 40], 2);
+    expect(state(face('#/', held, 1.99).panels, 'tab-pill')).toBe('rest');
+    for (const bars of [2, 2.01, 2.25, 9]) {
+      const panels = face('#/', held, bars).panels;
+      expect(state(panels, 'tab-pill'), `bar ${bars}`).toBe('pressed');
+      expect(state(panels, 'tab-pill:now'), `bar ${bars}`).toBe('chosen');
+      expect(state(panels, 'search-field'), `bar ${bars}`).toBe('rest');
+    }
+    // Nothing else of the answer changes: the same panels in the same places.
+    const rest = face('#/', null, 2).panels;
+    const bare = (panels: InterfacePanel[]) => panels.map(({ touch: _touch, ...panel }) => ({ ...panel, state: '' }));
+    expect(bare(face('#/', held, 2).panels)).toEqual(bare(rest));
+  });
+
+  it('pressed under a hover is pressed; a hover alone and the release back to rest are not', () => {
+    const hovered = touchHover(null, 'tab-pill', 1);
+    expect(state(face('#/', hovered, 1.5).panels, 'tab-pill')).toBe('rest');
+    const both = touchPress(hovered, 'tab-pill', [704, 40], 2);
+    expect(state(face('#/', both, 2.05).panels, 'tab-pill')).toBe('pressed');
+    const lifted = touchRelease(touchPress(null, 'tab-pill', [704, 40], 2), 3);
+    expect(state(face('#/', lifted, 3.1).panels, 'tab-pill')).toBe('rest');
+    expect(state(face('#/', lifted, 5).panels, 'tab-pill')).toBe('rest');
+    expect(pressHeld('tab-pill', null)).toBe(false);
+  });
+
+  it('the shares of a touch ride on the panel: the hover over half a beat, the press whole at once, both back in a beat (MOTION 9.6)', () => {
+    const touch = (touched: Touched | null, bars: number, id = 'back-pill') => face('#/wind', touched, bars).panels.find((panel) => panel.id === id)?.touch;
+    const BEAT = 1 / 4;
+    const at: [number, number] = [60, 40];
+    // At rest nothing is handed, and no other panel ever carries a touch.
+    expect(touch(null, 1)).toBeUndefined();
+    const hovered = touchHover(null, 'back-pill', 1);
+    expect(touch(hovered, 1)).toBeUndefined();
+    const part = touch(hovered, 1 + BEAT / 8)!;
+    expect(part.press).toBe(0);
+    expect(part.hover).toBeGreaterThan(0.25);
+    expect(part.hover).toBeLessThan(1);
+    expect(touch(hovered, 1 + BEAT / 2)).toEqual({ hover: 1, press: 0 });
+    expect(face('#/wind', hovered, 1 + BEAT / 8).panels.filter((panel) => panel.touch !== undefined).map((panel) => panel.id)).toEqual(['back-pill']);
+    // Pressed from rest and from under a hover: the press is whole in the frame it is set in.
+    expect(touch(touchPress(null, 'back-pill', at, 2), 2)).toEqual({ hover: 0, press: 1 });
+    expect(touch(touchPress(hovered, 'back-pill', at, 2), 2)).toEqual({ hover: 1, press: 1 });
+    // A finger lifted: the press goes back with `spring`, a hair past rest on the way, and is gone on the beat.
+    const lifted = touchRelease(touchPress(null, 'back-pill', at, 2), 3);
+    const first = touch(lifted, 3 + BEAT / 10)!;
+    expect(first.hover).toBe(0);
+    expect(first.press).toBeGreaterThan(0);
+    expect(first.press).toBeLessThan(1);
+    let least = 1;
+    for (let i = 1; i < 100; i += 1) least = Math.min(least, touch(lifted, 3 + (BEAT * i) / 100)?.press ?? 0);
+    expect(least).toBeLessThan(0);
+    expect(least).toBeGreaterThanOrEqual(-0.05 - 1e-9);
+    expect(touch(lifted, 3 + BEAT)).toBeUndefined();
+    // A pointer that leaves while it presses: the hover and the press go back together.
+    const left = touch(touchLeave(touchPress(hovered, 'back-pill', at, 2), 3), 3 + BEAT / 10)!;
+    expect(left.hover).toBeCloseTo(left.press, 9);
+    expect(left.hover).toBeLessThan(1);
+    // A mouse lifted over the panel: the motion's own `touchRelease` stands it on its hover within the frame.
+    expect(touch(touchRelease(touchPress(hovered, 'back-pill', at, 2), 3), 3)).toEqual({ hover: 1, press: 0 });
+    expect(touchShares('back-pill', null)).toBeNull();
+  });
+
+  it('the tab pill only holds controls: it is pressed with them and has no hover of its own', () => {
+    const touch = (touched: Touched | null, bars: number) => face('#/', touched, bars).panels.find((panel) => panel.id === 'tab-pill')?.touch;
+    const hovered = touchHover(null, 'tab-pill', 1);
+    expect(touch(hovered, 1.125)).toBeUndefined();
+    expect(touch(touchPress(hovered, 'tab-pill', [704, 40], 2), 2)).toEqual({ hover: 0, press: 1 });
+    expect(touch(touchPress(null, 'tab-pill', [704, 40], 2), 2)).toEqual({ hover: 0, press: 1 });
+  });
+
+  it('the Back pill by its own part, and the iPhone search button by the field\'s part it stands in', () => {
+    expect(state(face('#/wind', touchPress(null, 'back-pill', [60, 40], 0), 0).panels, 'back-pill')).toBe('pressed');
+    const button = face('#/', touchPress(null, 'search-field', [350, 80], 0), 0, iphone).panels;
+    expect(state(button, 'search-button')).toBe('pressed');
+    expect(state(button, 'tab-pill')).toBe('rest');
+  });
+
+  it('a capture frame\'s `look` gives a glass control\'s panel its hover or pressed state, and no other panel', () => {
+    const capture = (query: string, frame = desktop) => faceOf(props(at(`?mode=capture&${query}`), frame), null, wide, null).panels;
+    expect(state(capture('look=back,hover#/wind'), 'back-pill')).toBe('hover');
+    expect(state(capture('look=back,pressed#/wind'), 'back-pill')).toBe('pressed');
+    expect(state(capture('look=search-button,hover#/', iphone), 'search-button')).toBe('hover');
+    // A tab word is type on the pill, not a glass control: its look is the type's alone, and the lit pill keeps `chosen`.
+    const tab = capture('look=tab:map,hover#/');
+    expect(state(tab, 'tab-pill')).toBe('rest');
+    expect(state(tab, 'tab-pill:now')).toBe('chosen');
+    // Pressed, the word's pill is pressed with it; the lit fill keeps `chosen`.
+    const held = capture('look=tab:map,pressed#/');
+    expect(state(held, 'tab-pill')).toBe('pressed');
+    expect(state(held, 'tab-pill:now')).toBe('chosen');
+    // Live the address holds no look.
+    expect(state(faceOf(props(at('?look=back,hover#/wind')), null, wide, null).panels, 'back-pill')).toBe('rest');
   });
 });

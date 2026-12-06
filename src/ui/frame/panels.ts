@@ -14,7 +14,7 @@ import { BACK_TREE, type Tab } from '../../app/store';
 import { CONTROL, controlPlaces } from '../controls/places';
 import { copy } from '../copy';
 import type { FrameLayout } from '../layout/layout';
-import { SEARCH_DIM_BRIGHTNESS } from './settings';
+import { PANELS_BY, SEARCH_DIM_BRIGHTNESS } from './settings';
 
 export interface PanelRect {
   x: number;
@@ -22,6 +22,9 @@ export interface PanelRect {
   width: number;
   height: number;
 }
+
+/** A touched panel's shares: `hover` 0 to 1 over its half beat, `press` 1 while held; both spring back to 0 over the release's beat. */
+export interface PanelTouch { hover: number; press: number }
 
 export interface InterfacePanel {
   id: string;
@@ -37,6 +40,11 @@ export interface InterfacePanel {
   state: string;
   /** 0 to 1: how much of the panel has arrived. 1 here; a move sets it. */
   phase: number;
+  /**
+   * How far the panel's hover and its press have come this frame (MOTION 9.6; face.ts `touchShares`): the canvas
+   * draws the look between `rest`, `hover` and `pressed` by them. Left out: the look is the state's, whole.
+   */
+  touch?: PanelTouch;
 }
 
 export interface InterfaceIcon {
@@ -156,7 +164,10 @@ export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: F
   const out: InterfacePanels = { panels: [], icons: [], unsized: [] };
   if (!address.ui || frame.layout === 'glance') return out;
   const s = frame.s;
+  const covered = searchCoversCanvas(address.route, frame.layout);
   const glass = (id: string, rect: PanelRect, state = 'rest'): void => {
+    // Under Search's plain dark screen the canvas is not seen: it is handed no glass, and the page fills (`glassByCanvas`).
+    if (covered) return;
     out.panels.push({ id, rect, radius: rect.height / 2, kind: 'glass', brightness: 1, state, phase: 1 });
   };
 
@@ -187,17 +198,104 @@ export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: F
     }
   };
 
-  const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
+  const wide = isWide(frame.layout);
   if (address.route === 'search' && wide && under !== null) {
     // Behind Search: the screen it was opened from, then the dim over the whole frame, then Search's own controls.
     controlsOf(under, 'under:', TAB_OF[under] ?? null);
     // The field is the one control that stays above the dim; the under screen's own is not drawn twice.
     out.panels = out.panels.filter((panel) => panel.id !== 'under:search-field');
     out.icons = out.icons.filter((icon) => icon.id !== 'under:search-field:glyph');
-    out.panels.push({ id: 'search-dim', rect: { x: 0, y: 0, width: frame.W, height: frame.H }, radius: 0, kind: 'dim', brightness: SEARCH_DIM_BRIGHTNESS, state: 'rest', phase: 1 });
-    controlsOf('search', '', under === null ? null : TAB_OF[under] ?? null);
+    const below = out.panels;
+    out.panels = [];
+    controlsOf('search', '', TAB_OF[under] ?? null);
+    // The tab pill is dimmed with the screen underneath (SCREENS.md 3): it lies under the dim, once. Search's own
+    // stands in for the under screen's where that screen has one, and the field alone is above the dim.
+    const own = out.panels;
+    const field = own.filter((panel) => panel.id === 'search-field');
+    const dimmed = own.filter((panel) => panel.id !== 'search-field' && !below.some((one) => one.id === `under:${panel.id}`));
+    out.panels = [...below, ...dimmed, { id: 'search-dim', rect: { x: 0, y: 0, width: frame.W, height: frame.H }, radius: 0, kind: 'dim', brightness: SEARCH_DIM_BRIGHTNESS, state: 'rest', phase: 1 }, ...field];
     return out;
   }
   controlsOf(address.route, '', address.route === 'search' ? null : TAB_OF[address.route] ?? null, lit);
   return out;
 }
+
+const isWide = (layout: FrameLayout['layout']): boolean => layout === 'desktop' || layout === 'ipad';
+
+/**
+ * Search off Desktop and iPad is a plain dark screen over the whole canvas (kit/spec/SCREENS.md, screen 15, Behind:
+ * "a plain dark screen, no scene"; D70), so nothing the canvas draws is seen there.
+ */
+export function searchCoversCanvas(route: Route, layout: FrameLayout['layout']): boolean {
+  return route === 'search' && !isWide(layout);
+}
+
+/**
+ * Whether the canvas draws the panels' glass for this page (kit/03-METHOD.md part 15), so the page lays no fill of
+ * its own: by `PANELS_BY`, and never where the stand-in drawer draws the picture (it has no pass for them). Where the
+ * browser cannot draw the picture at all (no WebGL2) the app says so itself and the page fills (src/app/main.tsx).
+ * Named `canvasDrawsGlass` while it also read the address's view and the controls' flag (to the flip, D113).
+ */
+export function glassByCanvas(drawer: 'pipeline' | 'standins', by: 'canvas' | 'page' = PANELS_BY): boolean {
+  return by === 'canvas' && drawer === 'pipeline';
+}
+
+/** The same for one screen as drawn: never under Search's plain dark screen, where the canvas is covered and the page fills. */
+export function glassByCanvasAt(canvasGlass: boolean, route: Route, layout: FrameLayout['layout']): boolean {
+  return canvasGlass && !searchCoversCanvas(route, layout);
+}
+
+/**
+ * The panels handed to the canvas: all of them, as ever (its readouts and the view of the interface's boxes read
+ * them), or none where the setting names the page's own fill as the one in force.
+ */
+export function panelsForCanvas<T>(panels: readonly T[], by: 'canvas' | 'page' = PANELS_BY): readonly T[] {
+  return by === 'canvas' ? panels : [];
+}
+
+/** The mask of the screen underneath, as CSS for its layer. */
+export interface UnderCut {
+  maskImage: string;
+  maskPosition: string;
+  maskSize: string;
+  maskRepeat: 'no-repeat';
+  maskComposite: string;
+}
+
+/**
+ * The screen underneath, cut away where a panel of the canvas's glass stands over it. The canvas lies under the whole
+ * page, so its glass cannot cover the words of the screen underneath: the page lets them go by the share the glass
+ * has arrived (`phase`), and what is seen there is the glass alone, over the scene. A mask of plain gradients (no
+ * picture to load, so a still is whole on its first frame): the layer whole, less the panel's rounded box at its phase.
+ * Null where there is nothing to cut.
+ */
+export function underCut(panel: InterfacePanel | null): UnderCut | null {
+  if (panel === null || panel.phase <= 0 || panel.rect.width <= 0 || panel.rect.height <= 0) return null;
+  const { x, y, width: w, height: h } = panel.rect;
+  const r = Math.max(0, Math.min(panel.radius, w / 2, h / 2));
+  const ink = `rgb(0 0 0 / ${round4(Math.min(1, panel.phase))})`;
+  const flat = `linear-gradient(${ink}, ${ink})`;
+  const corner = (cx: string, cy: string): string => `radial-gradient(circle at ${cx} ${cy}, ${ink} ${px(r - 0.5)}, transparent ${px(r + 0.5)})`;
+  // The whole layer first, then the box in seven pieces that do not overlap: the middle band, the two strips, the four corners.
+  const pieces: { image: string; box: [number, number, number, number] }[] = [
+    { image: flat, box: [x, y + r, w, h - 2 * r] },
+    { image: flat, box: [x + r, y, w - 2 * r, r] },
+    { image: flat, box: [x + r, y + h - r, w - 2 * r, r] },
+    { image: corner('100%', '100%'), box: [x, y, r, r] },
+    { image: corner('0%', '100%'), box: [x + w - r, y, r, r] },
+    { image: corner('100%', '0%'), box: [x, y + h - r, r, r] },
+    { image: corner('0%', '0%'), box: [x + w - r, y + h - r, r, r] },
+  ].filter((piece) => piece.box[2] > 0 && piece.box[3] > 0) as { image: string; box: [number, number, number, number] }[];
+  return {
+    maskImage: ['linear-gradient(#000, #000)', ...pieces.map((piece) => piece.image)].join(', '),
+    maskPosition: ['0 0', ...pieces.map((piece) => `${px(piece.box[0])} ${px(piece.box[1])}`)].join(', '),
+    maskSize: ['100% 100%', ...pieces.map((piece) => `${px(piece.box[2])} ${px(piece.box[3])}`)].join(', '),
+    maskRepeat: 'no-repeat',
+    // The first layer is kept only where it falls outside the ones below it; those add up to the box.
+    maskComposite: ['subtract', ...pieces.map(() => 'add')].join(', '),
+  };
+}
+
+const round4 = (value: number): number => Math.round(value * 10000) / 10000;
+const px = (value: number): string => `${Math.round(value * 100) / 100}px`;
+

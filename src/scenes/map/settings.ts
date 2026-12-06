@@ -40,12 +40,18 @@ export const CLOUD_HEIGHT_SHARE = 0.45;
 export const CLOUD_DEPTH_SHARE = 0.5;
 
 /**
- * The storm cells (SCREENS section 4: one over each warned storm), named stand-ins. No value gives a storm's point on the ground and the slab
- * has no projection yet (the country's builder's), so each stands in a row east of Denver's cloud, this share of the slab's width apart, as wide
- * as this share of the cloud, and this share of the cloud's width higher than it. With no values one cell stands, so the frame is never without
- * one for the builder. Starting numbers, none measured.
+ * The storm cells (SCREENS section 4: one over each warned storm), named stand-ins. Each stands over its storm's point on the slab
+ * (`STORM_POINTS_DEG`, the table of the showcase day's one, in the table's order; the floor round R4 blockout, fault 12) and carries
+ * `placed` true; a storm past the table's end has no point yet and has no cell (it stood in a row east of Denver's cloud, which on a
+ * day of many storms ran past the slab's east edge: the lead's find on recorded day two, Dec 5, 2026, 5:26 PM MT). A cell is as wide
+ * as this share of the cloud and this share of the cloud's width higher than it. With no
+ * values one cell stands, so the frame is never without one for the builder. They are the Rain layer's alone (`CELL_LAYERS`): the approved
+ * pictures 10, 11 and 12 have no storm cell on Temperature, Wind or Cloud. Starting numbers, none measured.
  */
-export const CELL_STEP_SHARE = 0.12;
+export const CELL_LAYERS: readonly string[] = ['rain'];
+
+/** The layers Denver's glass cloud stands on: the approved pictures 10, 11 and 12 (Temperature, Wind, Cloud) have no glass cloud over Denver (SEEN). */
+export const CLOUD_LAYERS: readonly string[] = ['rain'];
 export const CELL_WIDTH_SHARE = 0.6;
 export const CELL_HEIGHT_SHARE = 0.9;
 export const CELL_OVER_CLOUD_SHARE = 0.1;
@@ -126,3 +132,9 @@ export const ANCHOR_POINTS_DEG: Readonly<Record<string, { lat: number; lon: numb
  * from the other. It stands whatever the day, which is the stand-in's shortfall: on a day with no storm Atlanta's chip is 0.3 degrees east.
  */
 export const STORM_POINTS_DEG: Readonly<Record<string, { lat: number; lon: number }>> = { 'atlanta-ga': { lat: 33.74, lon: -84.1 } };
+
+/**
+ * The seen box (`values.seen` on `map.slab`, for the values' builder): the frame's edge is walked in this many steps a side, each
+ * point cast onto the slab's top face, and the box is the least and most longitude and latitude met, held to the slab's own box.
+ */
+export const SEEN_EDGE_STEPS = 8;

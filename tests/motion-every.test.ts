@@ -13,6 +13,7 @@ import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { WORLD_FALLING } from '../src/scenes/now/world';
 import { ROOT } from './helpers';
 
 const config = loadConfig();
@@ -43,6 +44,15 @@ const real = (state: motion.Shown, motionBars: number): Staged => {
   return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
 };
 const cameraNumbers = (camera: WorldCamera): number[] => [...camera.position, camera.yawDeg, camera.pitchDeg, camera.headingDeg, camera.focalPx, camera.axisX, camera.near, camera.far, camera.farSoftPx];
+/** The camera's rows that are angles (its yaw and its heading in `cameraNumbers`): 359.9 to 0 degrees is a tenth of a degree, not a step. */
+const CAMERA_ANGLES = [3, 5];
+/** How far one camera row is from another: an angle by the short way round, every other row plainly. */
+const cameraApart = (now: number, was: number, i: number): number => {
+  const apart = Math.abs(now - was);
+  if (!CAMERA_ANGLES.includes(i)) return apart;
+  const turn = apart % motion.motionSettings.WHOLE_TURN_DEG;
+  return Math.min(turn, motion.motionSettings.WHOLE_TURN_DEG - turn);
+};
 const arrivalOf = (object: unknown) => (object as motion.MovedObject).arrival;
 
 /** The place's world and weather: ids that begin `world.` and carry nothing of a screen's name (the lead's ruling D47). */
@@ -56,7 +66,7 @@ const said = (state: motion.Shown) => `/${state.address.route}${state.address.ki
  * went wrong, frame by frame; nothing when the weather never stopped:
  * - `world.sky` and `world.water` are there exactly once in every frame, with no `arrival`;
  * - the phase of anything `world.*` that loops is the motion time's (the one its own staging gives at that motion time);
- * - between two screens of one kind both give the same `world.*` objects, and each holds the same way;
+ * - between two screens of one kind both give the same `world.*` objects (but for the rain, the screen's to show), and each holds the same way;
  * - between two kinds a `world.*` thing both hold never gets an `arrival`, and one that a single end holds leaves by `unform` or arrives by `form`;
  * - no id twice; nothing appears or vanishes whole in one frame; the loop phase and S never jump; the camera never steps (M11);
  * - the move ends on the arrived screen's own staging, object for object.
@@ -74,11 +84,13 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
   const inB = new Set(b.objects.map((one) => one.id).filter(isWorld));
   const wrong: string[] = [];
   if (kindOf(from) === kindOf(to)) {
-    const onlyA = [...inA].filter((id) => !inB.has(id));
-    const onlyB = [...inB].filter((id) => !inA.has(id));
+    // The rain alone falls only on a screen whose approved picture shows it (the lead's ruling of Dec 5, 2026, narrowing D47;
+    // `FALLS_ON`, src/scenes/settings.ts): between two such screens it is held by one end only and leaves or arrives as below.
+    const onlyA = [...inA].filter((id) => !inB.has(id) && !WORLD_FALLING.includes(id));
+    const onlyB = [...inB].filter((id) => !inA.has(id) && !WORLD_FALLING.includes(id));
     if (onlyA.length + onlyB.length > 0) wrong.push(`${label}: two screens of one kind give different world objects (only the first: ${onlyA.join(' ') || 'none'}; only the second: ${onlyB.join(' ') || 'none'})`);
   }
-  const most = cameraNumbers(a.camera).map((value, i) => (Math.abs(cameraNumbers(b.camera)[i] - value) * FASTEST) / lengthFrames + 1e-9);
+  const most = cameraNumbers(a.camera).map((value, i) => (cameraApart(cameraNumbers(b.camera)[i], value, i) * FASTEST) / lengthFrames + 1e-9);
   const scaleMost = (Math.abs(motion.timeScale(kindOf(to)) - motion.timeScale(kindOf(from))) * FASTEST) / FRAMES_PER_BAR + 1e-9;
   let before: motion.StagedMove = a;
   let phase = motion.loopPhase(START_BARS);
@@ -138,7 +150,7 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
     const cameraNow = cameraNumbers(staged.camera);
     const cameraWas = cameraNumbers(before.camera);
     cameraNow.forEach((value, i) => {
-      if (Math.abs(value - cameraWas[i]) > most[i]) wrong.push(`${label}, frame ${f}: camera field ${i} steps ${Math.abs(value - cameraWas[i])}`);
+      if (cameraApart(value, cameraWas[i], i) > most[i]) wrong.push(`${label}, frame ${f}: camera field ${i} steps ${cameraApart(value, cameraWas[i], i)}`);
     });
     before = staged;
     last = staged;

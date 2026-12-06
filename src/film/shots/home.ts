@@ -8,6 +8,7 @@ import { APP_FRAMES, HOME_DISTANCE_M, HOME_LENS_MM, HOME_SCREEN, HOME_MOTION } f
 import { BAR_FRAMES, BEAT_FRAMES, drift, emptyLayer, lerp, paneHeightAt, phoneBody, phonePane, share, state, swell, type Rect, type ShotState } from './common';
 import { streetFrame } from './street';
 import { walkAt } from '../street';
+import { handFor } from './bodies';
 
 /** The pane of shot 2 on a frame: 0.55 m away, with the slow push from the press. */
 export function homePane(frame: number): Rect {
@@ -58,7 +59,12 @@ export function shotState(frame: number): ShotState {
   const darkIcons = HOME_SCREEN.columns * HOME_SCREEN.rows - 1;
   layer.sheen = frame >= cueFrame('home:wake') && frame < cueFrame('home:tap') ? { icon: Math.floor(sheenAt) % darkIcons, share: sheenAt - Math.floor(sheenAt) } : null;
   layer.touch = frame >= cueFrame('home:tap') ? { kind: 'tap', share: share(frame, cueFrame('home:tap'), cueFrame('opens:arrive')) } : null;
-  layer.standIns = [...layer.street.standIns, 'home screen', 'icon sheen', 'icon glint', 'icon press'];
+  // The thumb: from rest to the icon over the beat before the tap, down through the press, back over the next beat.
+  const tap = cueFrame('home:tap');
+  const pressEnd = tap + BEAT_FRAMES * HOME_MOTION.pressBeats;
+  const reach = frame < tap ? swell(share(frame, tap - BEAT_FRAMES, tap)) : frame < pressEnd ? 1 : 1 - swell(share(frame, pressEnd, pressEnd + BEAT_FRAMES));
+  layer.bodies = handFor(phoneBody(pane), pane, { x: rest.x + rest.width / 2, y: rest.y + rest.height / 2 }, reach);
+  layer.standIns = [...layer.street.standIns, 'home screen', 'icon sheen', 'icon glint', 'icon press', 'hand box', 'thumb point'];
   const moving = false;
   return state(frame, 'home', shotAt(frame).shot, {
     camera: {

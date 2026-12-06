@@ -543,3 +543,87 @@ The ring the frame names (O13; D152, D153). `WorldFormat.ring` (`src/core/frame.
 | With the type's ring 186.0, 364.5, r 96.5 | 186.0, 364.5 | 96.5 | 715.71, 186.80, 398.28 |
 
 MEASURED, the staged camera's own projection of the twelve hours, within 0.001 px. Tests: `tests/ring-format.test.ts`.
+
+The frame's reduced-motion word (the lead's order of Dec 5, 2026, 1:19 PM MT; law M10, MOTION 2.5). `WorldFrame.reducedMotion` (`src/core/frame.ts`, required) is true when the device asks for reduced motion and false in capture unless the page was told (`window.drawn.setReducedMotion(true)`). `stageFrame` carries `SceneInput.reducedMotion` to it, false when absent; no staging reads it. The runtime hands the mover's word into both frames it gives the world (`drawnFrame()` and `heldFrameOfOne()` in `src/capture/drawn.ts`). The world says what it received in `window.drawn.info().world.last.reducedMotion` (`src/world/index.ts`). A drawer reads `pass.frame.reducedMotion`; none does yet, so with the word false no picture moves. Tests: `tests/reduced-motion.test.ts` (the stage's half, in the gate) and `tests/reduced-motion.mjs` (the runtime's half, by hand on the built app).
+
+## 13. The floor round R4 blockout, critic A's faults (Dec 5, 2026, 3:21 PM MT)
+
+The kind a place shows (fault 4). An address that names no kind shows the kind its place's values give: `kindShown` in `src/scenes/index.ts` reads the address's kind, else the value `now.kind` (`KIND_VALUE` in `src/scenes/settings.ts`) where the config and a scene have it, and `stageFrame` writes it into the address every scene reads (and into the screen under Search). Before this the scene read `address.kind` alone and fell to the showcase moment's `rainbow` for every place. MEASURED through the source on the showcase day: Denver `rainbow`, Nampa `sunny`, Seattle `fog`, Atlanta `thunderstorm`, New York `clear_night`. Tests: `tests/kind-shown.test.ts`.
+
+iPhone Places (fault 3) is not changed: SCREENS screen 16 asks four in two rows only if both far cells pass, and names the fallback "one row of two domes at the near row's size ... a page then holds two places on iPhone, and the page dots count pages of two" (R33: "iPhone four (two under the fallback of the far row)"); the lead's D79 ruled that the fallback stands. Five places in pages of two are three pages, so three dots.
+
+Where the stand-ins stand, measured against the approved pictures with a grid (reference px):
+
+| Fault | What stands where now | Named settings |
+|---|---|---|
+| 10, Tonight | Each hour object on its label's column, its top a set drop under the label's top; the tube runs one drop under the objects' feet with its lowest point at the hover, and levels off toward the frame's edges; the sunrise glow stands between the two labelled hours its time falls between. (Section 14 replaces the tube's line and takes the hold of the first head out.) | `HOUR_POINTS`, `TOP_UNDER_LABEL_PX`, `HOURS_AHEAD`, `TUBE_ROWS`, `HOUR_OVER_TUBE_PX` in `src/scenes/tonight/settings.ts` |
+| 11, Moon | The three stars inside the disc, drawn along the camera's line so the stand-in ball does not hide them, at one real size on every layout | `MOON_STARS`, `MOON_STARS_NEARER_SHARE` in `src/scenes/instruments.settings.ts` |
+| 12, Map | The storm cell over the storm's point (Atlanta's, from `STORM_POINTS_DEG`) and on the Rain layer alone | `CELL_LAYERS` in `src/scenes/map/settings.ts` |
+| 15, Sun | The sun on a half ellipse inside the arch, twice the width it had | `ARCH_SUN_SHARE`, `ARCH_SUN_ACROSS_SHARE`, `ARCH_SUN_UP_SHARE` in `src/scenes/instruments.settings.ts` |
+| 16, This week | The icons at one real size on every layout (SP35), the largest the iPhone pitch leaves room for, so smaller than Desktop 03's; the pillars' heights as Desktop 03 has them | `ICON_SIDE_SHARE`, `ICON_GAP_SHARE`, `HEIGHT_SHARES` in `src/scenes/week/settings.ts` |
+| 18, Places | The weather inside each dome in the upper middle of the glass | `DOME_WEATHER_MIDDLE_SHARE`, `DOME_WEATHER_HEIGHT_SHARE` in `src/scenes/places/settings.ts` |
+
+Not changed, and why: the Map's slab is still a plain box wider than the country (the outline is the country's builder's; section 11); the iPhone pillars' width is the one real size of the glass (SP30); the instruments' and the storm's heights come from the camera's rows in `config/showcase.json`.
+
+## 14. The lead's second order on R4 (Dec 5, 2026, 4:08 PM MT)
+
+Tonight's tube. The ruled box (MOTION 12.6) is the tube's own; `tests/camera-shared.ts` reads the ribbon alone as Tonight's hero (the lead's leave for that one line). The tube's centre line is the approved pictures' (`TUBE_ROWS` in `src/scenes/tonight/settings.ts`): a row at each side edge and one under each labelled hour, 48 straight pieces turned to lie along it, level past the edges, its lowest point at the hover. Each hour object's middle stands midway between the line under its label (`TOP_UNDER_LABEL_PX`) and the line over the tube (`HOUR_OVER_TUBE_PX`). The sunrise glow stands in the tube, on its centre line. MEASURED, the tube's centre row under the labelled hours, approved then staged (reference px, grid read about 5 px either way):
+
+| Layout | Approved | Staged |
+|---|---|---|
+| Desktop | 491, 518, 540, 554, 565, 568, 537, 470, 410 | 487, 514, 536, 550, 560, 562, 530, 467, 407 |
+| iPad | 476, 497, 516, 529, 537, 541, 515, 452, 401 | 478, 499, 517, 530, 538, 541, 514, 455, 405 |
+| iPhone | 531, 552, 562, 554, 498 | 536, 557, 567, 557, 504 |
+
+The stand-in hour box is the config's 0.16 m, about 128 px high on Desktop against glass 80 to 107 px high in the picture, so its top reaches its label's lower line; the real object inherits the middle.
+
+The Sun's arch is a half ellipse of `ARCH_PIECES` straight pieces (ids `sun.arch.<index>`), its centre line reaching the ruled width at the feet and the ruled height at the crown. Denver's glass cloud on the Map stands on the Rain layer alone (`CLOUD_LAYERS`).
+
+The rain's hold. The stage holds nothing between frames, so the word comes in with the input (`src/scenes/contract.ts`): `weatherEnded: { kind, beats }`, the kind that was in view before and the beats of motion time since it ended, and `weatherStartedBeats`. While `weatherEnded.beats` is under `FALL_HELD_BEATS` (1.25, `src/scenes/settings.ts`) `stageFrame` keeps that kind's falling parts the kind in view does not hold itself, staged as that kind stages them, with `born` 0 and `bornStoppedBeats`; `weatherStartedBeats` is written on the frame's own falling parts as `bornStartedBeats`. Nobody writes the two words yet: the runtime's side is open. Tests: `tests/rain-hold.test.ts`.
+
+`info()` of the world carries `parts`: each built drawer's own `info()` by its part's name (O24). `WorldFormat.week` is declared for the page to fill (O26); the stage does not read it yet.
+
+## 15. The lead's rulings and order of Dec 5, 2026, 4:34 PM MT
+
+Where the kind's rain falls (D47 narrowed, not struck). `world.rain` is staged only on a screen whose approved picture shows rain falling (`FALLS_ON`, `FALLS_ON_MAP_LAYERS` in `src/scenes/settings.ts`; `fallsOn` in `src/scenes/shared.ts`; section 16 widens it to everything that falls). Looked at on approved Desktop 01 to 16:
+
+| Screen | Rain in the picture | Staged |
+|---|---|---|
+| 01 Now | yes, under the cloud | yes |
+| 02 Tonight | no | no |
+| 03 This week | no | no |
+| 04 Wind | no | no |
+| 05 Humidity | no | no |
+| 06 Pressure | no | no |
+| 07 Sun | no | no |
+| 08 Moon | no | no |
+| 09 Map, Rain | judged when its glass is built | yes |
+| 10 to 12 Map, Temperature, Wind, Cloud | no | no |
+| 13 Storm, 14 Warning | yes, under the cell | yes |
+| 16 Places | only inside Denver's jar, the jar's own | no |
+
+Search and Sources take the screen's they stand over. The other things of the world (the sky, the water, the cloud decks) are one world on every screen as before; snow and sleet follow the rain's list (section 16). The rain's hold follows the same list: a screen that shows no rain holds none. Between a screen that shows it and one that does not the rain leaves by `unform` and arrives by `form` (`tests/motion-every.test.ts` walks it). Tests: `tests/stage.test.ts`, `tests/rain-hold.test.ts`.
+
+The week row's columns (O26). `WorldFormat.week { xs, y, widthPx }`, CSS px of the frame, filled by the page. Where it is given with as many columns as the row has plates, `now.plate.<i>` and its icon stand with their middles seen on `xs[i]`: the px is taken back through the ring's framing to the reference frame and to metres at the row's depth (`weekColumns`, `src/scenes/now/stage.ts`). `y` and `widthPx` are not read: the row's depth and the plate's width stay the config's, since the icon over each plate is rigid glass. Absent or null, the row is the config's to the bit. Test: `tests/week-columns.test.ts`.
+
+The Places cells (fault 61). `WorldFormat.places { cells: { id, x, y, width, height }[] }`, CSS px of the frame, filled by the page. Where it is given, the row of jars stands back until each plate's near edge on the water is seen `BASE_OVER_CELL_PX` above the highest cell's top row, and a jar whose place has a cell stands on that cell's middle column; the glass keeps its metres, so it is seen a little smaller. Absent or null, the row is the config's to the bit. Test: `tests/places-cells.test.ts`.
+
+The stand-in drawer. In a move a stand-in whose glass is not clear is drawn as the same box, paler, by the vapour in its outline (`VAPOUR_SEEN_SHARE`, `VAPOUR_COLOUR`), so the hero is there on every frame of a kind's change (fault 27). The stand-ins of light in the sky that lay on type or hid a day's object are drawn thin (`THIN_SEEN_SHARES`: the aurora's curtains, the Milky Way, the bolt; faults 13, 14, 28). Test: `tests/standin-vapour.test.ts`.
+
+## 16. The lead's rulings and order of Dec 5, 2026, 5:12 PM MT
+
+Everything that falls. The list of section 15 holds for all of it, not the rain alone: `world.rain`, `world.snow`, `world.sleet` (`WORLD_FALLING`, `src/scenes/now/world.ts`; hail or ice pellets when a kind stages them under one of those ids) are staged only where rain falls, and the hold follows. The names in section 15 are now `FALLS_ON`, `FALLS_ON_MAP_LAYERS` (`src/scenes/settings.ts`) and `fallsOn` (`src/scenes/shared.ts`). `tests/falls-on.test.ts`.
+
+The close-ups of the screen units. `diag=closeup` in capture on Desktop, on the routes of `tonight`, `week`, `wind`, `humidity`, `pressure`, `sun`, `moon`, `map`, `storm` and `places`; with `ui=0` for no interface. One shared solver (`closeupCamera`, `src/scenes/closeup.ts`; `stageFrame` calls `closeupOf` at one place): nothing staged moves, and the lens, the tilt, the axis and the horizon's row stay the screen's; the camera alone moves, nearer along its sight until the subject's seen box is `framing.closeup.maxFill` less `CLOSEUP_UNDER_MOST_FILL` of the frame's height, or `CLOSEUP_WIDEST_SHARE` of its width if that comes first, with the box's middle on the frame's middle. Under a level camera it stays `CLOSEUP_LOWEST_M` over the water. The subjects are `CLOSEUP_SUBJECTS` of `src/scenes/closeup.settings.ts`: three hours of the ribbon, three pillars with their icons, the instrument, the Storm's sculpture, one dome; the Map's is a spot of the slab about the first storm's point (`MAP_SPOT`), since the cloud layer stages no object there. Live, and on iPad and iPhone, the word changes nothing. Now's close-up (D126) keeps its own solver in `src/scenes/now/closeup.ts`. `tests/closeup-screens.test.ts`.
+
+The strike on the stand-in. While the frame carries the event `lightning.strike` (the runtime's, by the schedule or a cue), the stand-in drawer lights the Storm's sculpture toward white by the event's strength times what is left of it and stands a plain bar under it, the bolt (`STRIKE_EVENT`, `STRIKE_PARTS`, `STRIKE_COLOUR`, `STRIKE_BOLT` in `src/world/standin/settings.ts`; `standInStrike`). A stand-in of the strike until the sculpture is built. `tests/standin-strike.test.ts`.
+
+The Map's seen box. `map.slab` carries `values.seen`: west, south, east, north in degrees, the box of the earth the frame sees on the slab's top face, held to the slab's own box (`mapSeenBox`, `src/scenes/map/chips.ts`; the frame's edge walked in `SEEN_EDGE_STEPS` a side and cast onto the top face). `values.box` stays the slab's own edges. It is the view's, not the close-up's. `tests/map-seen.test.ts`.
+
+Two skies in one frame (O27, ruled 5:21 PM MT). `WorldFrame.skyFrom?: WorldSkyFrom | null` (`src/core/frame.ts`): `{ place, worldMs, headingDeg, air, share }`. In a change of kind or of place the frame's own instant, place, heading and air are the arriving end's from the move's first frame, with no glide; `skyFrom` is the leaving end whole; `share` is the leaving sky's part of the mix, 1 on the move's first frame and 0 at its end; null or absent outside such a move. `SceneInput.skyFrom` is the runtime's word: `stageFrame` hands it to the frame as it is and no staging reads it; absent, the frame has no such field. The keeper fills it, the world draws the sky twice and mixes. `tests/sky-from.test.ts`.
+
+An arriving stand-in shows its `form` share: with the vapour state of section 15 the ring of Wind is seen from the first frame of its form in Now to Wind and grows to whole (`tests/standin-vapour.test.ts`).
+
+The Map's storm cells (the lead's find on recorded day two, 5:26 PM MT). A cell stands over its storm's point on the slab (`STORM_POINTS_DEG`, in the table's order) and a storm with no point has no cell. Before, such a storm stood in a row east of Denver's cloud, a step of the slab's width apart, and on a day of many storms the row ran past the slab's east edge: that was the row of ovals, not a field cell and not the chips' projection (the placed cells are laid by `mapGround`, the chips' own). `CELL_STEP_SHARE` is gone; `values.placed` is always true. `tests/map-cells.test.ts`. Until the values give a storm's place, a day with more storms than the table has points shows fewer cells than storms.
+
+The registry of passes ends with `over-glass` (the world's; `src/world/index.ts`), and `WorldIcon.panel` is declared (`src/core/frame.ts`); nothing of the stage fills it yet. In a frame that carries `skyFrom` every drawer is called twice in `mirror`, `behind`, `glass-back`, `glass` and `front`: the stand-in drawer draws from the frame alone and advances nothing per call.

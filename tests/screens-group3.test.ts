@@ -11,7 +11,7 @@ import { loadConfig } from '../src/core/config';
 import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { ROD, SHEET, STORM_PLACES } from '../src/ui/screens/group3/places';
+import { HEADING, ROD, SHEET, STORM_PLACES } from '../src/ui/screens/group3/places';
 import { warningParts } from '../src/ui/screens/group3/sheet';
 import { rodMarks, rodY, stormFacts } from '../src/ui/screens/group3/storm';
 import storm from '../src/ui/screens/storm';
@@ -341,6 +341,22 @@ describe('The Warning sheet: its drag and its focus (R30, section 9)', () => {
     expect(html(warning.parts(props('iphone', day, 'warning')).at(-1)!)).toContain('data-sheet-at="rest"');
   });
 
+  it('keeps the words of the iPhone sheet off the home bar (R01, SCREENS 10: type keeps to the insets)', () => {
+    const [W, H] = FRAMES.iphone;
+    const frame = frameLayout(W, H, { top: 54, right: 0, bottom: 22, left: 0 });
+    const phone = html(warning.parts({ ...props('iphone', day, 'warning'), frame }).at(-1)!);
+    const scroll = /<div[^>]*data-sheet-scroll=""[^>]*>/.exec(phone)![0];
+    // The words' column ends at the bottom inset and its last line's height fades out; the glass still runs to the foot.
+    expect(scroll).toContain('bottom:22px');
+    expect(scroll).toMatch(/mask-image:linear-gradient\(to bottom, ?#000 calc\(100% - \d+(\.\d+)?px\), ?transparent\)/);
+    // Desktop and iPad: a panel inside the frame, no foot of its own.
+    for (const layout of ['desktop', 'ipad'] as const) {
+      const wide = /<div[^>]*data-sheet-scroll=""[^>]*>/.exec(html(warning.parts(props(layout, day, 'warning')).at(-1)!))![0];
+      expect(wide).not.toContain('mask-image');
+      expect(wide).not.toContain('bottom:');
+    }
+  });
+
   it('keeps Tab inside the dialog', async () => {
     const { nextStop } = await import('../src/ui/screens/group3/sheet');
     expect(nextStop(1, -1, false)).toBe(0);
@@ -361,6 +377,19 @@ describe('iPhone 13 and iPhone 14: a fact\'s value under its label', () => {
     expect(STORM_PLACES.iphone.value).toBe(14);
     expect(STORM_PLACES.desktop.value).toBe(17.8);
     expect(STORM_PLACES.ipad.value).toBe(17.8);
+  });
+
+  it('Desktop, iPad and iPhone 13 and 14: the warning\'s name starts 14 px from the block\'s left, the dot\'s 6 and a gap of 8', () => {
+    // MEASURED on the six approved pictures by the ink's left edge, ours minus the picture's before the mend: +1.0 on
+    // Desktop and iPad (a gap of 9), -1.0 on iPhone (a gap of 7); the drawings behind them give the dot a margin of 8.
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      expect([HEADING[layout].dot, HEADING[layout].dotGap], layout).toEqual([6, 8]);
+      expect(readFileSync(join(ROOT, `references/drafts/layouts/html/${layout}-13.html`), 'utf8'), layout).toMatch(/\.m2-warn \{[^}]*width: 6px;[^}]*margin-right: 8px;/);
+      for (const screen of [storm, warning]) {
+        const drawn = partsOf(screen, layout, day).map((part) => html(part)).join('');
+        expect(drawn.match(/<span[^>]*data-warning-dot="live"[^>]*>/)?.[0], `${layout} ${screen.route}`).toContain('margin-right:8px');
+      }
+    }
   });
 
   it('iPad 13 and iPad 14: a fact\'s third line stands 40.4 px under its label\'s top, 1.2 px lower than on Desktop', () => {

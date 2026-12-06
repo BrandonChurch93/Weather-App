@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { placeToPlace, shortWayRound } from './motion-place.mjs';
 import { startOfMove } from './motion-start.mjs';
 import { steps } from './motion-steps.mjs';
 
@@ -129,6 +130,9 @@ await withApp(async ({ browser, origin }) => {
     film[one.name] = { move: one.move, at, hashes: firstPass };
     console.log(`${one.name}: ${firstPass.map((hash) => hash.slice(0, 8)).join(' ')}`);
   }
+  // Place to place (9.3): the place of the frame is the place of the instant (tests/motion-place.mjs, which runs alone too).
+  await placeToPlace(app.page, check);
+  await shortWayRound(app.page, check);
   // The portfolio loop (kit/01-BRIEF.md, The card) through the runtime's `loopFrame`: a ring.
   const loopOf = (n) => app.page.evaluate(async (frame) => {
     const at = await window.drawn.loopFrame(frame);

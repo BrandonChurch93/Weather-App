@@ -77,6 +77,7 @@ const read = () => {
     layout: face.dataset.layout,
     route: face.dataset.route,
     state: face.dataset.state ?? null,
+    back: face.querySelector(':scope > [data-part="back-pill"]') !== null,
     controls: controls.map((el) => ({ of: el.dataset.control || el.dataset.reviewSetting || el.tagName, name: nameOf(el), stop: el.tabIndex >= 0, rank: rank(el) })),
     titles: face.querySelectorAll(':scope > [data-title]').length,
     title: face.querySelector(':scope > [data-title] h1')?.textContent ?? null,
@@ -86,6 +87,9 @@ const read = () => {
     under: face.querySelector('[data-under]')?.dataset.under ?? null,
     underInert: face.querySelector('[data-under]')?.hasAttribute('inert') ?? null,
     dim: face.querySelector('[data-standin="search-dim"]') ? getComputedStyle(face.querySelector('[data-standin="search-dim"]')).backgroundColor : null,
+    dimBy: face.querySelector('[data-standin="search-dim"]')?.dataset.dimBy ?? null,
+    panelsBy: face.dataset.panels ?? null,
+    underFilter: face.querySelector('[data-under]') ? getComputedStyle(face.querySelector('[data-under]')).filter : null,
     review: face.querySelector('[data-review]') ? { form: face.querySelector('[data-review]').dataset.reviewForm, width: face.querySelector('[data-review]').getBoundingClientRect().width, settings: Array.from(face.querySelectorAll('[data-review-setting]')).map((el) => el.dataset.reviewSetting) } : null,
     active: document.activeElement?.dataset?.control ?? (document.activeElement?.hasAttribute?.('data-title') ? 'title' : document.activeElement?.tagName ?? null),
     clock: face.querySelector('[data-chrome="status-bar"] span')?.textContent ?? null,
@@ -168,6 +172,8 @@ await withApp(async ({ browser, origin }) => {
         if (!Array.isArray(wanted) && !(seen.note ?? '').startsWith(wanted.note)) (OWN_SCREENS.has(address) ? screenFindings : failures).push(`${label}: the data note is ${JSON.stringify(seen.note)}, wanted one that starts ${JSON.stringify(wanted.note)}`);
         if (seen.text.includes('!')) failures.push(`${label}: an exclamation mark`);
         if (state === 'no-storm' && (route === 'storm' || route === 'warning') && seen.title !== 'Map') failures.push(`${label}: draws ${seen.title}, wanted the Map`);
+        // The fall-back is whole: the Map's own controls, so no Back pill over the Map's title (the lead's line of 12:41 PM MT, Dec 5).
+        if (state === 'no-storm' && (route === 'storm' || route === 'warning') && (seen.route !== 'map' || seen.back)) failures.push(`${label}: the frame stands on ${seen.route}${seen.back ? ' with a Back pill' : ''}, wanted the Map's controls and no Back pill`);
         if ((state === 'offline' && route === '') || (state === 'no-match' && route === 'search')) {
           await page.evaluate(() => window.drawn.frame(0));
           await still(page, `${size}-state-${state}`);
@@ -188,7 +194,13 @@ await withApp(async ({ browser, origin }) => {
       } else {
         if (loaded.under !== 'now') failures.push(`${size}: Search by its address stands over ${loaded.under}, wanted Now`);
         if (fromWind.under !== 'wind' || fromWind.underInert !== true) failures.push(`${size}: Search from Wind stands over ${fromWind.under} (inert ${fromWind.underInert})`);
-        if (fromWind.dim !== 'rgba(0, 0, 0, 0.28)') failures.push(`${size}: the dim is ${fromWind.dim}`);
+        // Who dims (METHOD part 15): the canvas, by the panel `search-dim` over the picture, the page dimming the interface underneath by the same share and laying no layer of its own; or the page's one flat layer (the named fallback).
+        if (fromWind.panelsBy === 'canvas') {
+          if (fromWind.dimBy !== 'canvas' || fromWind.dim !== 'rgba(0, 0, 0, 0)') failures.push(`${size}: the canvas draws the glass and the page's dim is ${fromWind.dim} by ${fromWind.dimBy}`);
+          if (fromWind.underFilter !== 'brightness(0.72)') failures.push(`${size}: the interface under Search is dimmed by ${fromWind.underFilter}, wanted brightness(0.72)`);
+          const handed = await page.evaluate(() => window.drawn.interfacePanels().panels.filter((panel) => panel.kind === 'dim').map((panel) => ({ id: panel.id, brightness: panel.brightness })));
+          if (handed.length !== 1 || handed[0].id !== 'search-dim' || handed[0].brightness !== 0.72) failures.push(`${size}: the canvas is handed ${JSON.stringify(handed)} for the dim, wanted search-dim at 0.72`);
+        } else if (fromWind.dimBy !== 'page' || fromWind.dim !== 'rgba(0, 0, 0, 0.28)') failures.push(`${size}: the dim is ${fromWind.dim} by ${fromWind.dimBy}`);
         if (fromWind.route !== 'search') failures.push(`${size}: "/" did not open Search`);
       }
       await page.keyboard.press('Escape');
@@ -299,7 +311,8 @@ await withApp(async ({ browser, origin }) => {
   // state is the app's (`data-state`), set in the frame the pointer lands on; the look comes from motion time:
   // under the pointer the type is on its way a quarter beat later (three quarters of it, `settle`) and full white
   // at half a beat; pressed it is 80% white at once; let go, it is still on its way half a beat later and at rest
-  // on the beat. A control that is a glass panel brightens by the same share, and the control's box never moves.
+  // on the beat. A control that is a glass panel brightens by the same share: on the canvas where the canvas draws the
+  // glass (the page then lays no lift), by the page's own white lift on the named fallback. The control's box never moves.
   {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
@@ -331,6 +344,9 @@ await withApp(async ({ browser, origin }) => {
           share: el.style.getPropertyValue('--look') === '' ? null : Number(el.style.getPropertyValue('--look')),
           glass: glass.length > 3 ? glass[3] : glass.length === 3 ? 1 : 0,
           bars: window.drawn.info().motionTime,
+          // Who draws the glass (the frame's `data-panels`), and how far the Back pill's hover has come on the canvas (MOTION 9.6: the rim's 15%).
+          panels: document.querySelector('[data-interface]').dataset.panels,
+          canvasHover: ((touch) => (touch ? (touch.rimBrightness - 1) / 0.15 : 0))(window.drawn.touch.read('back-pill')),
           x: box.left + box.width / 2,
           y: box.top + box.height / 2,
           box: [box.left, box.top, box.width, box.height].join(','),
@@ -372,7 +388,13 @@ await withApp(async ({ browser, origin }) => {
       if (after.colour !== rest.colour || after.share !== null) failures.push(`${label}: a beat after letting go the type is ${after.colour} (look ${after.share}), at rest it was ${rest.colour}`);
       if ([landed, onTheWay, hover, pressed, letGo, goingBack, after].some((one) => one.box !== rest.box)) failures.push(`${label}: the control moved (${rest.box} to ${hover.box} to ${pressed.box})`);
       const isGlass = control === 'back';
-      if (isGlass ? !(about(hover.glass, 0.08) && about(pressed.glass, 0.08) && about(onTheWay.glass, 0.06) && rest.glass === 0 && after.glass === 0) : [rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: glass ${rest.glass}, ${onTheWay.glass}, ${hover.glass}, ${pressed.glass}, ${after.glass}`);
+      if (isGlass && rest.panels === 'canvas') {
+        // The canvas draws the Back pill's glass and its look (src/ui/frame/face.ts `pressedPanels`): the page lays no lift of its own,
+        // and the hover the canvas reads comes in over the half beat and is gone a beat after the pointer left.
+        if ([rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: the page lifts the glass the canvas draws (${[rest, onTheWay, hover, pressed, after].map((one) => one.glass).join(', ')})`);
+        if (!(rest.canvasHover === 0 && onTheWay.canvasHover > 0.5 && onTheWay.canvasHover < 1 && about(hover.canvasHover, 1, 0.01) && Math.abs(after.canvasHover) < 0.06)) failures.push(`${label}: the canvas's hover of the pill is ${[rest, onTheWay, hover, pressed, letGo, goingBack, after].map((one) => one.canvasHover.toFixed(3)).join(', ')}`);
+        pressLook[control].canvasHover = [rest, onTheWay, hover, pressed, letGo, goingBack, after].map((one) => Number(one.canvasHover.toFixed(3)));
+      } else if (isGlass ? !(about(hover.glass, 0.08) && about(pressed.glass, 0.08) && about(onTheWay.glass, 0.06) && rest.glass === 0 && after.glass === 0) : [rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: glass ${rest.glass}, ${onTheWay.glass}, ${hover.glass}, ${pressed.glass}, ${after.glass}`);
     }
     // A press that is let go off the control does nothing; the address is still Wind.
     if (!(await page.evaluate(() => location.hash)).startsWith('#/wind')) failures.push(`hover and pressed: the address moved to ${await page.evaluate(() => location.hash)}`);
@@ -930,7 +952,8 @@ await withApp(async ({ browser, origin }) => {
             tabs[tab] = box(el);
             if (Number(getComputedStyle(el.querySelector('span') ?? el).fontWeight) >= 600) heavy.push(tab);
             if (el.getAttribute('aria-current') !== null) current.push(tab);
-            if (!['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(el).backgroundColor)) filled.push(tab);
+            // The word that carries the lit fill as its own (the page's fill, or the place the canvas draws it): its style names one.
+            if (el.style.background !== '' && el.style.background !== 'none') filled.push(tab);
           }
           const chosen = (face) => (face ? face.panels.filter((panel) => panel.id.startsWith('tab-pill:')).map((panel) => ({ id: panel.id, ...panel.rect })) : null);
           const move = window.drawn.info().move;

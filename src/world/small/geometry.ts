@@ -2,7 +2,7 @@
 // counter-clockwise faces, in metres about its own middle, handed whole to the one glass. The sun, the cloud, the bolt
 // and the drops are the family's (src/world/family/geometry.ts) and are not made again here.
 import { ears, lathe, merge, volume, type FamilyMesh } from '../family/geometry';
-import { DROP, GAUGE, MOON, STARS, SUNSET, WIND } from './settings';
+import { DROP, FOG, GAUGE, MOON, STARS, SUNSET, WIND } from './settings';
 
 export type Point = readonly [number, number];
 const TURN = 2 * Math.PI, RAD = Math.PI / 180;
@@ -192,6 +192,8 @@ export function ribbonPath(index: number): Point[] {
   }
   return out;
 }
+/** One of the fog's bars: a round bar lying level, `half` of the span each way from its middle. */
+export const fogBarMesh = (spanM: number, half: number): FamilyMesh => tube(scaled([[-half + FOG.tube, 0], [0, 0], [half - FOG.tube, 0]], spanM), spanM * FOG.tube, FOG.sides);
 export const windMesh = (spanM: number): FamilyMesh => merge(WIND.ribbons.map((_, i) => tube(scaled(ribbonPath(i), spanM), spanM * WIND.tube, WIND.sides)));
 
 /** The place a share `u` of the way along a path. */

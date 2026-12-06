@@ -371,7 +371,64 @@ export interface GlassOwn {
   vapour?: 'march' | 'key' | 'lift';
   /** A large body's cover at its outline, device pixels (outlineCover). Left out or 0: none, the text as before. Never for a text drawn into the mirror. */
   outlinePx?: number;
+  /**
+   * The large body reads its arrival (MOTION 9.1 and 9.3; WorldArrival in src/core/frame.ts) from uArrival: x how far
+   * the glass is clear (1 the glass as it stands, 0 no glass, the vapour alone), y the whole body's opacity, z how far
+   * the clouding runs ahead at the outline (GLASS.arrival.spread). The text then puts out premultiplied colour and
+   * cover, so its material blends while an arrival runs. Left out: the text is as before.
+   */
+  arrival?: boolean;
 }
+
+// The vapour's ray. At rest it starts on the inner wall and runs as the wall bends it. While the glass clouds the
+// bend goes with the glass: the start eases to the outer face and the way to the straight sight line, so the vapour
+// does not jump on the screen when the last of the glass is gone and it meets the wall's straight ray (below).
+// Where the ray cannot leave the wall into the hollow no vapour is marched, and at rest the wall's own lines stand
+// there. While the glass clouds the wall hides nothing: the vapour of the body behind this wall is read on the
+// straight ray from the face, in the march, in its key and in the glass that lifts them, or a seam would stand as
+// an empty line across the vapour. At rest (clear glass) no line of this runs.
+const VAPOUR_RAY = /* glsl */ `
+  vec3 vapourFrom = P2, vapourDir = dc;
+  if(uArrival.x < 1.0){ vapourFrom = mix(Wp, P2, uArrival.x); vapourDir = safeNormalize(mix(V, dc, uArrival.x)); }
+`;
+// The wall of the large cloud reads the vapour on the straight sight line from its face, where the ray cannot enter
+// the hollow. `when` is the text's own test: at a seam (the glass runs on into the body behind it, and the wall
+// stood as a dark line of bare sky across the mass) and, in a text that reads its arrival, while the glass clouds.
+const wallVapour = (when: string, arrival: boolean): string => /* glsl */ `
+    vec4 wallVap = vec4(0.0);
+    if(${when}){
+#if VAPOUR_AT == 2
+      gl_FragColor = marchVapour(Wp, V, uVSteps, ign(gl_FragCoord.xy)); return;
+#elif VAPOUR_AT == 3
+      gl_FragColor = vec4(length(Wp - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); return;
+#elif VAPOUR_AT == 1
+      wallVap = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(Wp - cameraPosition) - uVHalfRef);
+#else
+      wallVap = marchVapour(Wp, V, uVSteps, ign(gl_FragCoord.xy));
+#endif
+    }
+${arrival ? '    if(uArrival.x < 1.0) vapourAlone = wallVap;\n' : ''}    massCover = wallVap.a;
+`;
+// A seam before the mass (the lead's order, Dec 5, 2026: a front lobe before a back one reads as one body, a bright
+// rim and no dark line beside it across the mass). The seam's wall shows the mass behind it on the straight ray.
+const SEAM_MASS_WALL = /* glsl */ `
+    seen = seen * (1.0 - wallVap.a * seamAt * uSeamMass.x) + wallVap.rgb * (seamAt * uSeamMass.x);
+`;
+
+// The end of a text that reads its arrival. Whole (both 1) takes no line of it. The glass clears from its core
+// outward, so it clouds from the outline inward: by the face's turn to the eye the wall, its lines and the bent
+// picture go first at the outline and last where the body faces the eye, and what stands in their place is the
+// vapour's own colour and cover over what lies under the body (the blend's, not a read of the picture behind).
+const ARRIVAL_OUT = /* glsl */ `
+  float cover = 1.0;
+  if(uArrival.x < 1.0 || uArrival.y < 1.0){
+    float turn = max(dot(N, V), 0.0);
+    float shell = smoothstep(0.0, 1.0, uArrival.x * (1.0 + uArrival.z) - (1.0 - turn) * uArrival.z);
+    col = (col * shell + vapourAlone.rgb * (1.0 - shell)) * uArrival.y;
+    cover = (shell + vapourAlone.a * (1.0 - shell)) * uArrival.y;
+  }
+  gl_FragColor = vec4(col, cover);
+`;
 
 // ROUTE 0: full glass (two surfaces, reads the picture behind). 1: light glass (sky, sea and its own inside,
 // no picture). 2: single surface with one copy of the picture (the named fallback).
@@ -388,6 +445,9 @@ ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word
 varying vec3 vWp, vN; varying float vR;
 ${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
+${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
+uniform vec3 uSeamMass;
+#endif
 uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift; uniform vec2 uSunCoreAt;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
@@ -563,6 +623,29 @@ vec3 lensNormal(vec3 p){
   }
   return safeNormalize(mat3(uModel) * (e.xyy * f.x + e.yyx * f.y + e.yxy * f.z + e.xxx * f.w));
 }
+// A crease inside the body. Where two lobes' faces meet and both are turned to the eye, the shading reads the face
+// of a rounder join than the outline's (uMelt.x, metres), so the light, the mirror and the ray through the wall turn
+// through a soft valley and the body reads as one; the shape, its outline and its depth are not moved. A join one
+// of whose faces stands across the sight is a front lobe's edge before a back lobe, or the outline: it keeps its
+// own face. So the measure is the turn to the eye of the least turned face among the lobes that stand at the point
+// (within uMelt.y of the nearest face; beyond the roundness itself the round face is the lobe's own anyway).
+// uMelt: the roundness, the reach, the turn from and to which the round face comes in. uMeltShare: how much of the
+// round face is taken, how much of the fold's line is dropped. Returns the face for the shading and the measure.
+uniform vec4 uMelt; uniform vec2 uMeltShare;
+vec4 meltNormal(vec3 p, vec3 V, vec3 N){
+  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
+  vec2 e = vec2(uNormalStep, -uNormalStep); vec4 f = vec4(1e3); float d1 = 1e3;
+  for(int i = 0; i < NL; i++){ d1 = min(d1, length(pl - uLobe[i].xyz) - uLobe[i].w); }
+  float open = 1.0;
+  for(int i = 0; i < NL; i++){
+    vec3 c = uLobe[i].xyz; float r = uLobe[i].w; vec3 o = pl - c; float ol = length(o);
+    f = vec4(sminf(f.x, length(pl + e.xyy - c) - r, uMelt.x), sminf(f.y, length(pl + e.yyx - c) - r, uMelt.x), sminf(f.z, length(pl + e.yxy - c) - r, uMelt.x), sminf(f.w, length(pl + e.xxx - c) - r, uMelt.x));
+    open = min(open, mix(1.0, max(dot(-vl, o) / max(ol, 1e-6), 0.0), 1.0 - smoothstep(uMelt.x, uMelt.y, ol - r - d1)));
+  }
+  float melt = smoothstep(uMelt.z, uMelt.w, open);
+  vec3 Nr = safeNormalize(mat3(uModel) * (e.xyy * f.x + e.yyx * f.y + e.yxy * f.z + e.xxx * f.w));
+  return vec4(safeNormalize(mix(N, Nr, melt * uMeltShare.x)), melt);
+}
 // A ray's way through one wall of a round shell whose wall is the share ws of its radius: in by the outer face
 // (n the face toward the ray) and out by the inner one, or out from the hollow by the inner face (n the face ahead)
 // and the outer one. A ray the wall cannot pass keeps its way.
@@ -612,10 +695,17 @@ void main(){
   // wall, its lines and the ray through it are the shape's and not the mesh's.
   for(int i = 0; i < ${GLASS.ontoShape}; i++){ Wp += V * clamp(lobeSdf((uInvModel * vec4(Wp, 1.0)).xyz), -uLobeK, uLobeK); }
   vec3 N = lobeNormal(Wp); if(dot(N, vN) < 0.0) N = safeNormalize(vN);
+  // A crease inside the body is shaded as a soft valley (meltNormal); the wall's lines keep their place by the
+  // face's own turn to the eye, so no line of an edge is moved.
+  vec3 Nown = N; vec4 melted = meltNormal(Wp, V, N); N = melted.xyz;
 #else
   vec3 N = safeNormalize(vN);
 #endif
 ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
+  float ciW = ci; // the turn to the eye the wall's lines stand by
+#if OWN_SHAPE == 1
+  ciW = max(dot(-V, Nown), 0.0);
+#endif
   float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);
   vec3 rd = reflect(V, N);
   Light L = light(vWp, N); vec3 sunNow = bodyLight(L);
@@ -627,12 +717,12 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
 #endif
   float w = min(uWall * R, uWallM);
 #if OWN_SHAPE == 1
-  float Rc = faceRadius(Wp, V, N, R);
+  float Rc = faceRadius(Wp, V, Nown, R);
   // In a fold and a named count of its roundness beside it the lines' width is the lobe's own radius's, which turns
   // smoothly from one lobe to the next; the fold itself carries one soft line of light along its middle.
   vec2 foldD = foldAt(Wp);
   Rc = mix(Rc, R, 1.0 - smoothstep(uLobeK, uLobeK * uFold.x, foldD.y));
-  float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x);
+  float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x) * (1.0 - melted.w * uMeltShare.y); // a melted crease carries no line of its own
 #else
   float fold = 0.0;
   float Rc = R;
@@ -645,10 +735,11 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   whole = mix(uLineBreak.x, 1.0, smoothstep(uLineBreak.z, uLineBreak.w, uneven.y));
 #endif
   float seamAt = 0.0;
+  float massCover = 0.0; // the vapour's cover behind this pixel (the large cloud's; none elsewhere)
   float sunFar = 0.0;
   float sunHeart = 0.0;
   vec3 face = vec3(0.0); vec3 look = V;
-  // The pixel's place in the frame, for every route (the single route's lift of the smaller vapour reads it too).
+${own.arrival ? '  vec4 vapourAlone = vec4(0.0); // the vapour of this pixel, premultiplied colour and cover; none where the ray enters no hollow\n' : ''}  // The pixel's place in the frame, for every route (the single route's lift of the smaller vapour reads it too).
 #if VAPOUR_AT >= 2
   vec2 suv = gl_FragCoord.xy / uVHalfSize; // drawn into the smaller target: the pixel's place in it is its place in the frame
 #else
@@ -669,13 +760,13 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   // A crease between two lobes side by side has no body behind it on the view ray, yet it is not the outline either:
   // one step outward across the view ray, past where this face's own outline would stand, the body is still there.
   // Asked only where lines are drawn (within the named count of walls of the face's own outline).
-  float inM = Rc * (1.0 - sqrt(max(1.0 - ci * ci, 0.0)));
+  float inM = Rc * (1.0 - sqrt(max(1.0 - ciW * ciW, 0.0)));
   vec3 No = safeNormalize(N - V * dot(N, V));
 #if OWN_SHAPE == 1
   // The large cloud knows its lobes: the point is at a seam by how much further in from the whole body's outline it
   // stands than from its own lobe's. No step outward and no hard answer: the measure rises smoothly from nothing
   // where two outlines cross, so the wall's bands draw together into the seam's one line and no wedge is cut from them.
-  float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ci * ci, 0.0))));
+  float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ciW * ciW, 0.0))));
   seamAt = max(seamAt, bodyBeside);
 #else
   // Four reads a named count of pixels apart, so the answer has a soft edge and not a stair.
@@ -697,7 +788,7 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   float path = t1; vec3 trans; float F2 = 0.0; vec3 refl2 = vec3(0.0);
   // The lines by the wall's place (see wallPlace): the sun's and the sky's take the same three shapes, each with its own shares.
   // The lines' width on the picture follows the face's turn by a named share: wide on a slow curve, tight in a crease.
-  float place = wallPlace(ci, mix(Rc, uWallTurn.x, uWallTurn.y), w); vec3 shp = wallShapes(place);
+  float place = wallPlace(ciW, mix(Rc, uWallTurn.x, uWallTurn.y), w); vec3 shp = wallShapes(place);
   // A seam is one soft bright line with a soft dark one beside it: there the band and the second line are not drawn
   // and the first line keeps its named share.
   vec3 keep = mix(vec3(1.0), vec3(uSeamLine, 0.0, 0.0), seamAt) * vec3(1.0, whole, whole);
@@ -715,6 +806,7 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   float dn = max(-Ns.y, 0.0);
   // The wall's own floor of sky light does not stop short where the hollow begins (it left a hard dark band between
   // there and the second line): it runs on and fades into the second line.
+  float skyFloor = mix(uLineShares.x, uSkyUnder, dn) * (1.0 - smoothstep(1.0, uLineSecond.x, place)) * skyFace(Ns); // the wall's floor of sky light, by itself (a seam before the mass takes it off)
   float skyShare = (mix(shp.x, shp.x * firstCrisp(place), dn) * step(place, 1.0) + mix(uLineShares.x, uSkyUnder, dn) * (1.0 - smoothstep(1.0, uLineSecond.x, place)) + (uSkyLine.y * shp.y + uSkyLine.z * shp.z) * (1.0 - dn)) * skyFace(Ns) + uSkyLine.w * smoothstep(uLineSecond.x, uLineSecond.x + uLineSecond.y, place);
   // The sun stands behind the body: its light crosses the glass and comes out in the first line on the side of the
   // outline that faces away from it, a narrow warm line there with a named share of its shoulder. The sun's own light, zero when light() gives none.
@@ -728,7 +820,9 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   // to the point straight across from the sun: the picture's far rim glows warm through its wall low on that side only.
   float farAt = max(dot(Ns, -safeNormalize(L.sunDir - V * dot(L.sunDir, V))), 0.0);
   sunFar = uSunFar.x * (safePow(farAt, uSunFar.y) * shp.x * mix(firstCrisp(place), 1.0, uSunFar.z) * step(place, 1.0) + safePow(farAt, uSunFill.z) * uSunFill.x * (1.0 - smoothstep(1.0 - uSunFill.y, 1.0, place)));
-  if(dot(dc, dc) < 0.5){
+${own.arrival ? VAPOUR_RAY.slice(1) : ''}  if(dot(dc, dc) < 0.5){
+#if OWN_SHAPE == 1
+${wallVapour(own.arrival ? 'seamAt > 0.0 || uArrival.x < 1.0' : 'seamAt > 0.0', own.arrival === true).slice(1)}#endif
     // The ray cannot leave the wall into the hollow: it is thrown back by the inner wall, crosses the wall again
     // and leaves by the outer face further round. By the shell's symmetry the way out is as long as the way in.
     vec3 dr = reflect(dg, N2);
@@ -745,6 +839,8 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
     // there (it stood as a dark hard-edged sliver along a front lobe's edge) and the sight goes on straight.
     seen = mix(seen, texture2D(uBehind, suv).rgb, seamAt * uSeamThrough);
 #endif
+#if OWN_SHAPE == 1
+${SEAM_MASS_WALL.slice(1)}#endif
     trans = seen;
     path += t1;
   } else {
@@ -752,16 +848,17 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
     trans = env(dc);
 #if OWN_SHAPE == 1
 #if VAPOUR_AT == 2
-    vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy)); gl_FragColor = vp; return;
+    vec4 vp = marchVapour(${own.arrival ? 'vapourFrom, vapourDir' : 'P2, dc'}, uVSteps, ign(gl_FragCoord.xy)); gl_FragColor = vp; return;
 #elif VAPOUR_AT == 3
-    vec4 vp = vec4(length(P2 - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); gl_FragColor = vp; return;
+    vec4 vp = vec4(length(${own.arrival ? 'vapourFrom' : 'P2'} - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); gl_FragColor = vp; return;
 #elif VAPOUR_AT == 1
-    vec4 vp = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(P2 - cameraPosition) - uVHalfRef);
+    vec4 vp = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(${own.arrival ? 'vapourFrom' : 'P2'} - cameraPosition) - uVHalfRef);
 #else
-    vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy));
+    vec4 vp = marchVapour(${own.arrival ? 'vapourFrom, vapourDir' : 'P2, dc'}, uVSteps, ign(gl_FragCoord.xy));
 #endif
     trans = trans * (1.0 - vp.a) + vp.rgb;
-#endif
+    massCover = vp.a;
+${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
     path += t1;
 #elif ROUTE == 2
     vec2 uv = proj(P2 + dc * uReach);
@@ -806,16 +903,17 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
     // world behind is read far off: the inside keeps its true size (the check glass-bend).
 #if OWN_SHAPE == 1
 #if VAPOUR_AT == 2
-    vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy)); gl_FragColor = vp; return;
+    vec4 vp = marchVapour(${own.arrival ? 'vapourFrom, vapourDir' : 'P2, dc'}, uVSteps, ign(gl_FragCoord.xy)); gl_FragColor = vp; return;
 #elif VAPOUR_AT == 3
-    vec4 vp = vec4(length(P2 - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); gl_FragColor = vp; return;
+    vec4 vp = vec4(length(${own.arrival ? 'vapourFrom' : 'P2'} - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); gl_FragColor = vp; return;
 #elif VAPOUR_AT == 1
-    vec4 vp = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(P2 - cameraPosition) - uVHalfRef);
+    vec4 vp = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(${own.arrival ? 'vapourFrom' : 'P2'} - cameraPosition) - uVHalfRef);
 #else
-    vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy));
+    vec4 vp = marchVapour(${own.arrival ? 'vapourFrom, vapourDir' : 'P2, dc'}, uVSteps, ign(gl_FragCoord.xy));
 #endif
     trans = trans * (1.0 - vp.a) + vp.rgb;
-#endif
+    massCover = vp.a;
+${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
 #endif
     // The inner wall mirrors the sky too: the second rim line of a thick shell, one wall inside the first.
     float ci2 = max(dot(-dg, N2), 0.0);
@@ -823,6 +921,11 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
     // not at grazing: the mirror strength is read by the angle the ray would leave at, in the hollow.
     float ct2 = sqrt(max(1.0 - uIor * uIor * (1.0 - ci2 * ci2), 0.0));
     F2 = uInner * (0.04 + 0.96 * safePow(1.0 - ct2, 5.0));
+#if OWN_SHAPE == 1
+    // At a seam before the mass there is no hollow's edge to mirror the sky: the inner wall's mirror (it stood as the
+    // dark line beside the seam's bright one) falls off by the mass's cover behind it.
+    F2 *= 1.0 - seamAt * massCover * uSeamMass.z;
+#endif
     // The mirrored ray's true way: thrown back by the inner wall, across the wall again and out by the outer face.
     vec3 ri = reflect(dg, N2);
     vec3 Nri = safeNormalize(P2 + ri * t1 - C);
@@ -830,6 +933,10 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
     if(dot(ro, ro) < 0.5) ro = reflect(ri, -Nri);
     refl2 = env(ro) * uSheen;
   }
+#endif
+#if OWN_SHAPE == 1 && ROUTE == 0
+  // So does the wall's own floor of sky light (a pale band along the seam, over the mass).
+  skyShare -= skyFloor * seamAt * massCover * uSeamMass.y;
 #endif
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
@@ -839,6 +946,5 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
-${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}  gl_FragColor = vec4(col, 1.0);
-#endif
+${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
 }`; }

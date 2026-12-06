@@ -9,12 +9,13 @@ import type { AppConfig, Layout, Level } from '../core/config';
 import { createRandom, sealRandom, unsealRandom } from '../core/random';
 import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
-import type { WorldFrame, WorldIcon, WorldObject, WorldPanel } from '../core/frame';
+import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldRing } from '../core/frame';
 import {
-  breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, objectUnder, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
+  breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, objectUnder, pointOnFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
-  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
+  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverPlace, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
+  lateMet, lateNumbers, lateStaged, lateState, type Late, type LateNumbers,
   FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
 } from '../motion';
 import {
@@ -28,6 +29,7 @@ import { openingCloud, stageFrame } from '../scenes';
 import { mapPointOf, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
+import { RING_PART } from '../scenes/ring';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
@@ -235,6 +237,16 @@ export interface RuntimeOptions {
    */
   face?: ((address: Address, size: FaceSize, at: FaceInstant) => Face) | null;
   /**
+   * The interface's own hour ring on one frame (O13, D153; the seam's `WorldFormat.ring`): its middle and the radius of its centre
+   * line, CSS px of the frame, from the layout's own arithmetic, which alone knows the window's insets. Asked for every state staged,
+   * in capture and live, at rest and in a move, with the CSS px the frame is drawn at and the layout that state is staged in; null
+   * where that layout has no ring (Desktop). The address is the staged state's own: in a move between two sizes each end is asked with its
+   * own, so that the insets are those of its size and the start of the move is the left address staged alone (M11). Pure: the same size and
+   * address give the same answer. Left out or null: the format carries no ring
+   * and the stage takes the config's `camera.ring.<layout>.seen`, as before.
+   */
+  ring?: ((size: FaceSize, address: Address) => WorldRing | null) | null;
+  /**
    * The clock of a place at an instant, minutes east of UTC, from the value source (`utcOffsetMinutes(placeId, instantMs)`, D102, D112);
    * null for a place it cannot place yet (`here` before it is located). Left out or null: the place list's own zones answer.
    */
@@ -260,6 +272,12 @@ export interface Runtime {
   setReducedMotion(reducedMotion: boolean): void;
   /** The move the last frame drawn was in, for the interface's own parts. Null when none runs. */
   moveNow(): MoveNow | null;
+  /**
+   * Values that land late (O20, D222): how the page's clock has taken the values of a state, on the frame drawn last. `taken` false: the
+   * page met the state without its values and their beat has not come; the world is staged without them and the interface's numbers are
+   * not to show yet. From the beat they are taken up `share` runs 0 to 1 over 1 beat: the numbers cross over by it. Never late: taken, share 1.
+   */
+  late(address: Address): LateNumbers;
   /** The hours' hand and the Map's time bar: the same two objects as on `drawn`. */
   hours: HoursHand;
   timeBar: TimeBar;
@@ -277,7 +295,15 @@ export interface FaceSize { width: number; height: number; layout: LayoutName }
  * The instant the face is asked at: the frame's two times, the move it is in (as `moveNow()` gives it) or null, the opening as
  * `info().opening` answers for the frame (null where none runs), and the minutes of the place's local day as `info().worldTimeMinutes` answers.
  */
-export interface FaceInstant { motionBars: number; worldMs: number; move: MoveNow | null; opening: OpeningRead | null; worldMinutes: number }
+export interface FaceInstant {
+  motionBars: number; worldMs: number; move: MoveNow | null; opening: OpeningRead | null; worldMinutes: number;
+  /**
+   * The values of the address asked, as the page's clock has taken them (O20, D222; `Runtime.late`). While `taken` is false the world is
+   * staged without them, so a face that draws them then is ahead of the world; from the beat they are taken up `share` runs 0 to 1 over
+   * the numbers' beat. Never late (always in capture): `{ late: false, taken: true, takenAtBars: null, share: 1 }`.
+   */
+  late: LateNumbers;
+}
 
 const STAND_INS = (parts as { parts: { name: string; state: string }[] }).parts.filter((part) => part.state === 'stand-in');
 
@@ -547,14 +573,80 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ...(shown.under ? { under: shown.under } : {}),
       // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
       ...{ hourTouched: hourTouched() },
-      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic },
+      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(options.ring ? { ring: options.ring({ width: css.width, height: css.height, layout: shown.layout }, shown.address) } : {}) },
       motionBars,
       worldMs,
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: offsetOf(shown.address.place, worldMs) },
       values: options.values ? options.values(shown.address, worldMs) : null,
       config,
   });
-  const stageShown = (shown: Shown): WorldFrame => stageFrame(inputOf(shown));
+  /**
+   * Values that land late (kit/PROGRESS.md O20, D222; src/motion/late.ts), on a live page only: by the address of a state, what
+   * the page's clock has met of its values. A state never met without its values has no entry. In capture, on the film and while
+   * the opening runs (it takes its data up on its own beat) there is none.
+   */
+  const lateBy = new Map<string, Late>();
+  /** The bar the arrival of a state's late values is done on, once it is known (the staging names it). */
+  const lateDoneBars = new Map<string, number>();
+  const lateKey = (shown: Shown): string => formatAddress(shown.address);
+  /** Once a live frame, before it is drawn: every state the mover holds meets its values. */
+  const meetLate = () => {
+    if (!options.values || openingForm !== null) {
+      lateBy.clear();
+      lateDoneBars.clear();
+      return;
+    }
+    const held = [mover.shown, ...mover.legs.flatMap((leg) => [leg.from, leg.to]), moverTarget(mover)];
+    // Under reduced motion a fade under way is let end first: the values are taken up on its last beat or the next after it, and fade in alone.
+    const fading = mover.reducedMotion ? mover.legs.filter((leg) => leg.move.name === 'reduced-fade').map((leg) => legState(leg, motionBars).endBars) : [];
+    const takeUpFrom = Math.max(motionBars, ...fading);
+    const keys = new Set<string>();
+    for (const shown of held) {
+      const key = lateKey(shown);
+      if (keys.has(key)) continue;
+      keys.add(key);
+      const done = lateDoneBars.get(key);
+      const met = done !== undefined && motionBars >= done ? undefined : lateMet(lateBy.get(key), options.values(shown.address, worldMs) !== null, takeUpFrom);
+      if (met) lateBy.set(key, met);
+      else {
+        lateBy.delete(key);
+        lateDoneBars.delete(key);
+      }
+    }
+    // A state the mover holds no longer is forgotten: met again, it is met as new.
+    for (const key of [...lateBy.keys()]) if (!keys.has(key)) {
+      lateBy.delete(key);
+      lateDoneBars.delete(key);
+    }
+  };
+  /** Where the arrival of a state's late values stands on this frame; null: it has none running (no entry, not taken up yet, or done). */
+  const lateOf = (shown: Shown, input: Parameters<typeof stageFrame>[0]): { without: WorldFrame; state: NonNullable<ReturnType<typeof lateState>> } | 'missing' | null => {
+    const entry = lateBy.get(lateKey(shown));
+    if (!entry || input.values === null) return null;
+    if (entry.takenAtBars === null || motionBars < entry.takenAtBars) return 'missing';
+    const done = lateDoneBars.get(lateKey(shown));
+    if (done !== undefined && motionBars >= done) return null;
+    const without = stageFrame({ ...input, values: null });
+    const state = lateState(entry, without.air.kind, stageFrame(input).air.kind, motionBars, mover.reducedMotion);
+    if (state === null) return 'missing';
+    lateDoneBars.set(lateKey(shown), state.endBars);
+    return state.done ? null : { without, state };
+  };
+  const stageShown = (shown: Shown): WorldFrame => {
+    const input = inputOf(shown);
+    if (lateBy.size === 0) return stageFrame(input);
+    const late = lateOf(shown, input);
+    if (late === null) return stageFrame(input);
+    // Met without its values and not taken up yet: the state stands as it stood without them, to the beat.
+    if (late === 'missing') return stageFrame({ ...input, values: null });
+    const valued = stageFrame(input);
+    const staged = lateStaged(
+      { camera: late.without.camera, air: late.without.air, objects: [...late.without.objects] },
+      { camera: valued.camera, air: valued.air, objects: [...valued.objects] },
+      late.state,
+    );
+    return { ...valued, camera: staged.camera, air: staged.air, objects: staged.objects };
+  };
 
   /**
    * The one object the world draws this frame from, staged through the mover.
@@ -569,9 +661,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
     });
     const arrived = stageShown(moverTarget(mover));
+    // The place of the frame in a move is the place of the instant (M11; `moverPlace`): the sun and the light stand by it, so the start of a
+    // move between two places is the left address drawn alone, and nothing of the light steps on its first frame.
+    const places = new Map<Shown, WorldFrame['place']>();
+    const placeOf = (shown: Shown): WorldFrame['place'] => {
+      const known = places.get(shown);
+      if (known) return known;
+      const place = stageShown(shown).place;
+      places.set(shown, place);
+      return place;
+    };
     // The frame's layout in a move is the layout of the instant (D58, R04), as `info().layout` says it: the world sizes its work by it,
     // so the start of a move between two sizes is the left address drawn alone and its end the arrived one.
-    return { ...arrived, format: { ...arrived.format, layout: layout() }, camera: staged.camera, air: staged.air, objects: staged.objects };
+    return { ...arrived, format: { ...arrived.format, layout: layout() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects };
   };
   /** The moves the events are told of: those running, and those ended less than one schedule ago. */
   const tellEventsOfMoves = () => {
@@ -618,6 +720,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   };
   /** The objects of the frame drawn last, as handed to the world: what a page proof reads beside the pixels. */
   let objectsDrawn: readonly WorldObject[] = [];
+  /** The format and the camera of the frame drawn last, as handed to the world (the camera with its own life on it): the ring's page proof reads them (O13). */
+  let seenDrawn: { format: WorldFrame['format']; camera: WorldFrame['camera']; place: WorldFrame['place']; air: WorldFrame['air']; worldMs: number } | null = null;
   /** The face of the frame drawn last, as handed to the world; null when no face is given. */
   let faceDrawn: Face | null = null;
   /** The address the interface stands on at this instant: in a move the leaving one until half of it, then the arriving one (D120); a reduced fade's live picture is the arrived state's. */
@@ -637,7 +741,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     faceAsked = true;
     try {
       const size = { width: css.width, height: css.height, layout: frame.format.layout };
-      const face = options.face(of, size, { motionBars, worldMs, move: moveNow(mover, motionBars), opening: openingRead(), worldMinutes });
+      const face = options.face(of, size, { motionBars, worldMs, move: moveNow(mover, motionBars), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
       return { ...frame, panels: face.panels, icons: face.icons };
     } finally {
       faceAsked = false;
@@ -669,6 +773,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // A drawer draws an event only on the kind it names: the rest of `info().events` reaches none.
     eventsDrawn = eventsForDrawers(events, [frame.air.kind, frame.air.kindFrom, frame.air.kindTo]);
     objectsDrawn = frame.objects;
+    seenDrawn = { format: frame.format, camera, place: frame.place, air: frame.air, worldMs: frame.worldMs };
     // The icon's blue, for a world that lays it behind the glass (the shape agreed with the world's builder, Dec 5, 2026, 5:30 AM MT): null outside the opening.
     // Reduced motion (law M10) as the mover holds it, for the drawers that have a reduced form (`WorldFrame.reducedMotion`).
     return { ...frame, camera, reducedMotion: mover.reducedMotion, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
@@ -728,6 +833,37 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     heldLive = { key, pixels };
     return pixels;
   };
+  /**
+   * Reduced motion and late values (O20): the fade of the state the page is going to from its picture without its values to the
+   * one with them, or null. It runs where no move's fade does; `meetLate` puts the beat it starts on after a fade under way.
+   */
+  let lateHolding = false;
+  const lateFadeNow = (): { share: number; startedAtBars: number; key: string } | null => {
+    if (lateHolding || lateBy.size === 0 || !mover.reducedMotion) return null;
+    const shown = moverTarget(mover);
+    const late = lateOf(shown, inputOf(shown));
+    const entry = lateBy.get(lateKey(shown));
+    if (late === null || late === 'missing' || late.state.move !== 'reduced-fade' || !entry || entry.takenAtBars === null) return null;
+    return { share: late.state.share, startedAtBars: entry.takenAtBars, key: lateKey(shown) };
+  };
+  /** The picture that fade holds: the canvas on the beat the values are taken up, still without them. Made once and kept to the fade's end. */
+  let heldLate: { key: string; pixels: Uint8Array } | null = null;
+  const heldLatePixels = (fade: { startedAtBars: number; key: string }): Uint8Array => {
+    const key = `${fade.startedAtBars} ${fade.key} ${renderer.gl.drawingBufferWidth}x${renderer.gl.drawingBufferHeight}`;
+    if (heldLate && heldLate.key === key) return heldLate.pixels;
+    const bars = motionBars;
+    motionBars = fade.startedAtBars;
+    lateHolding = true;
+    try {
+      paintWorld();
+      renderer.gl.finish();
+      heldLate = { key, pixels: renderer.readPixels() };
+    } finally {
+      lateHolding = false;
+      motionBars = bars;
+    }
+    return heldLate.pixels;
+  };
   const still = createStill(renderer.three);
   const moveInfo = (): DrawnInfo['move'] => {
     const moving = moveNow(mover, motionBars);
@@ -745,24 +881,26 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** The world's picture of the frame as the runtime's state now stands: the frame itself, or the mix of a fade (D53), or the blue of the opening over it. */
   const paintWorld = () => {
     const fade = fadeNow();
-    if (fade) {
+    const lateFade = fade ? null : lateFadeNow();
+    if (fade || lateFade) {
       // The held picture first, kept as bytes; then the live one; the frame is the mix of the two at the fade's share.
       let held: Uint8Array;
-      if (fade.leg.film) {
+      if (fade && fade.leg.film) {
         world!.draw(heldFrameOfOne());
         renderer.gl.finish();
         held = renderer.readPixels();
-      } else held = heldLivePixels(fade.leg);
+      } else held = fade ? heldLivePixels(fade.leg) : heldLatePixels(lateFade!);
       if (held !== heldInStill) still.hold(held, renderer.gl.drawingBufferWidth, renderer.gl.drawingBufferHeight);
       heldInStill = held;
       world!.draw(drawnFrame());
       renderer.gl.finish();
-      still.fade(renderer.readPixels(), fade.share);
+      still.fade(renderer.readPixels(), (fade ?? lateFade!).share);
       return;
     }
     // No fade runs: nothing is held any more.
     heldLive = null;
     heldInStill = null;
+    if (!lateHolding) heldLate = null;
     const blue = openingRead()?.blue ?? 0;
     world!.draw(drawnFrame());
     if (blue > 0 && !worldLaidBlue()) {
@@ -1038,6 +1176,22 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           return motionTime === motionBars ? events : eventsOfFrame({ seed: config.seed, kind: stageShown(moverTarget(mover)).air.kind, motionBars: motionTime, moves: eventMoves, cues, reducedMotion: mover.reducedMotion });
         case 'view':
           return viewHand.read();
+        case 'ring': {
+          // O13: the ring the frame was handed (`format.ring`), and where the world's twelve hour marks stand on the frame, CSS px, by the
+          // world's own projection: with the camera at rest as staged (`staged`) and with the camera of the frame drawn last (`drawn`).
+          // In a move `handedDrawn` is the format of the frame handed to the world, which is the arriving state's from the first frame on: on a
+          // move's first frame the marks as drawn (`drawn`) are the left state's own ring, and `handedDrawn` names the ring of the state arriving.
+          const staged = frameNow();
+          const marks = (objects: readonly WorldObject[], camera: WorldFrame['camera']) => objects.filter((one) => one.part === RING_PART).map((one) => {
+            const at = pointOnFrame(one.at.position, camera, css.height);
+            return { id: one.id, xPx: at ? at.xPx : null, yPx: at ? at.yPx : null };
+          });
+          return { handed: staged.format.ring ?? null, layout: staged.format.layout, staged: marks(staged.objects, staged.camera), drawn: seenDrawn ? marks(objectsDrawn, seenDrawn.camera) : null, handedDrawn: seenDrawn ? seenDrawn.format.ring ?? null : null };
+        }
+        case 'frame':
+          // The frame drawn last as handed to the world, beside its objects: the place the sun stands by, the world time, the camera and the air.
+          // In a move they are the instant's own (the place and the world time glide with the sky); null before a frame is drawn.
+          return seenDrawn ? { place: seenDrawn.place, worldMs: seenDrawn.worldMs, camera: seenDrawn.camera, air: seenDrawn.air, layout: seenDrawn.format.layout } : null;
         case 'objects':
           // The objects of the frame drawn last, as handed to the world: where each stands, its box, and what the mover wrote on it.
           return objectsDrawn.map((one) => ({ id: one.id, part: one.part, unit: one.unit, at: one.at, box: one.box, arrival: one.arrival ?? null, touch: (one as { touch?: unknown }).touch ?? null }));
@@ -1052,7 +1206,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           // Whether the values of the state the page is going to are on hand. They come when they are read, not on a beat of
           // the page's clock: a page stepped by hand waits for them here, so that a run is the same run every time.
           const to = moverTarget(mover).address;
-          return { address: formatAddress(to), onHand: options.values ? options.values(to, worldMs) !== null : true };
+          // `late` (O20): whether the page's clock met the state without its values, whether they are taken up yet (on the beat after they came),
+          // the bar, and how far the numbers have crossed over (1 beat). The interface's numbers read it; with no lateness `taken` is true and `share` 1.
+          return { address: formatAddress(to), onHand: options.values ? options.values(to, worldMs) !== null : true, late: lateNumbers(lateBy.get(lateKey(moverTarget(mover))), motionBars) };
         }
         case 'face':
           // The interface's face on the frame drawn last, as handed to the world; null when the page gives none.
@@ -1060,7 +1216,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         case 'timebar':
           return timeBarAt(timeBarPlayedAt, motionTime, { reducedMotion: mover.reducedMotion });
         case 'names':
-          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
+          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'ring', 'frame', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
         default:
           // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
           return motionReadout(name, motionTime);
@@ -1096,6 +1252,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       mover = moverFollow(mover, shownOf(address), motionBars, { underFinger: hand !== null && hand.dragging });
       nowMs = worldStartNow() + seconds * 1000;
       worldMs = nowMs + hoursFromNow() * HOUR_MS;
+      meetLate();
       draw();
     },
     drawAutopilot() {
@@ -1135,6 +1292,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       mover = moverReducedMotion(mover, reducedMotion);
     },
     moveNow: () => moveNow(mover, motionBars),
+    late: (one) => lateNumbers(lateBy.get(formatAddress(one)), motionBars),
     hours,
     timeBar,
     map: drawn.map,

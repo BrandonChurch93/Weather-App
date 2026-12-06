@@ -24,9 +24,13 @@ export const PHONE_BODY_MARGIN = 0.035;
 /** Shot 2: 50 mm, 0.55 m from the phone (cut/SHOTS.md, chosen). */
 export const HOME_LENS_MM = 50;
 export const HOME_DISTANCE_M = 0.55;
-/** Shot 3: 50 mm, 0.40 m from the phone (kit/spec/FILM.md, The film's own camera). */
+/**
+ * Shot 3: 50 mm. kit/spec/FILM.md, The film's own camera, starts from 0.40 m; at 0.40 m the phone's box is 97% of the
+ * frame's height and its top edge met the frame's edge through the shot (round R4, the second critic). Chosen: 0.46 m,
+ * the box 84% of the height at the cut and 87% after three bars of the slow push.
+ */
 export const HAND_LENS_MM = 50;
-export const HAND_DISTANCE_M = 0.4;
+export const HAND_DISTANCE_M = 0.46;
 /** The street: 35 mm, 2.5 m behind the walker (kit/spec/FILM.md). */
 export const STREET_LENS_MM = 35;
 export const STREET_DISTANCE_M = 2.5;
@@ -62,13 +66,26 @@ export const TOUR_IPAD_FILLS = 'height' as const;
 /** The desk, stand-in boxes in film px (Q10): the monitor carries the app; the iPad and the phone are flat boxes until three panes are ruled. */
 export const DESK = {
   room: '#07080b',
-  monitor: { x: 520, y: 150, width: 880, height: 495 },
-  ipad: { x: 150, y: 640, width: 372, height: 260 },
-  iphone: { x: 1500, y: 610, width: 138, height: 299 },
+  // Round R4, fault 19 (Dec 5, 2026): the phone was 7% of the frame's width, the iPad touched the monitor's lower
+  // left corner and the three sat in the upper two thirds. The phone is 10.4% wide now, the iPad stands 20 px clear
+  // of the monitor, and the group spans 21% to 84% of the frame's height. Each box keeps its own frame's shape.
+  // Round R4, fault 12 (the lead's ruling, Dec 5, 2026, 5:23 PM MT): the iPad at the approved key's size and gap. In
+  // `references/approved/film/Weather App - Desk Scene - 2816x1584.png` the iPad's body is 23% of the frame's width and
+  // stands 3.6% of it clear of the monitor, beside it, its foot on the desk. Here: the pane 436 wide (the body 442,
+  // 23.0%), 69 px (3.6%) left of the monitor's body, its foot where it was (y 890). The monitor and the phone keep
+  // their sizes (declined by the key) and their gap of 90 px; the three move 108 px right with the stand and the
+  // glow so the group stands in the frame with 131 px left and 138 px right of it, and the slow push (to 1.12 by
+  // `desk:dive`) cuts none of them. The monitor's centre is then 56% across the frame; the key's is 57%.
+  monitor: { x: 648, y: 230, width: 840, height: 472.5 },
+  ipad: { x: 134, y: 585.5, width: 436, height: 304.5 },
+  iphone: { x: 1578, y: 470, width: 200, height: 433.6 },
 } as const;
 
 /** The close-ups: how large the desktop pane is drawn against the film frame, and the point of the pane held on the frame's centre. Stand-ins. */
-export const CLOSEUP = { scale: 2.2, centre: { x: 0.5, y: 0.42 } } as const;
+export const CLOSEUP = { scale: 2.0, centre: { x: 0.5, y: 0.37 } } as const;
+// Round R4, fault 21 (Dec 5, 2026): at 2.2 about 0.42 the frame showed the pane from 0.193 to 0.647 of its height and
+// the main object, whose box on desktop Now stands from 0.167 to 0.507, was cut by the top edge. At 2.0 about 0.37 the
+// frame shows 0.12 to 0.62: the object keeps about 9% of the frame above it at a shot's start and 6% after two bars of push.
 /**
  * The most the app is drawn at, as a share of the film frame's width in drawn pixels. The close-ups today are the
  * desktop frame enlarged by the film's layer, a stand-in for the app's own camera; past this cap they are enlarged pixels.
@@ -86,14 +103,20 @@ export const REAL_DATA_LINE = {
   colour: '#ffffff',
   family: "'Inter', system-ui, sans-serif",
   weight: 500,
-  /** Its place on the frame, as shares of the frame: the centre of the line. A stand-in until the Map's quietest region can be measured. */
-  centre: { x: 0.5, y: 0.86 },
+  /**
+   * Its place on the frame, as shares of the frame: the centre of the line. Measured on the Map at its national
+   * view, desktop, Dec 5, 2026: the band of sky between the header (the layer names end at y 181, the legend at
+   * x 308, the search field at y 128, of 1920 by 1080) and the country's far edge (y 286 at its nearest). The
+   * line's box there is x 329 to 1591, y 195 to 255, and lies on no word, control, chip or legend of the Map.
+   */
+  centre: { x: 0.5, y: 0.208 },
 } as const;
 /**
- * Which screen plays the recorded day. The spec's screen is `map`; until the Map can play a recorded day
- * the spec's fallback is the Places screen on a recorded day. Change this one word when the Map can.
+ * Which screen the shot `tour:map` is on. The spec's screen is `map`; `places` is the spec's fallback, used only
+ * if no recorded day can play the Map when the film freezes. The lead's order on round R4's fault 1, Dec 5, 2026:
+ * the shot is the Map.
  */
-export const REAL_DATA_SCREEN: 'map' | 'places' = 'places';
+export const REAL_DATA_SCREEN: 'map' | 'places' = 'map';
 
 /** The prompt opening, Part 0, With Prompt cut only (kit/03-METHOD.md, The prompt opening). Frames at the film's 60 a second. */
 export const PROMPT = {
@@ -105,6 +128,8 @@ export const PROMPT = {
   framesPerEllipsis: 14,
   /** Frames the whole text is held before it is sent. */
   holdFrames: 45,
+  /** The act of sending: the send button is pressed for this many frames, the last of the hold (round R4, the second critic: the sending was not seen). */
+  pressFrames: 12,
   /** Frames from sent to the first build step. */
   sendFrames: 20,
   /** The build screen: its steps, and frames a step. The same titles, in the same order, as PROMPT_SKILL.steps in tools/film.mjs. */
@@ -112,6 +137,9 @@ export const PROMPT = {
   framesPerStep: 36,
   /** Frames the finished build screen is held before the hard cut to frame 0 of the body. */
   tailFrames: 30,
+  /** The page's sizes on 1920 by 1080: the field, its type, a step's type (round R4: the request and steps were small in the frame). */
+  field: { x: 180, width: 1560, height: 160, typePx: 48 },
+  stepPx: 44,
   background: '#0e0f10',
   ink: '#e8e8e6',
   quiet: '#8b8d90',
@@ -182,13 +210,13 @@ export const HOME_MOTION = {
 /** The desk's room (kit/spec/MOTION.md, 10, The three devices on a desk). Stand-ins. */
 export const DESK_ROOM = {
   /** The violet glow behind the monitor: it rises and falls by `swing`, once every `everyBars` bars, highest on the bar line. */
-  glow: { colour: '108,72,200', strength: 0.42, swing: 0.05, everyBars: 2, centre: { x: 960, y: 400 }, radius: 760 },
+  glow: { colour: '108,72,200', strength: 0.42, swing: 0.05, everyBars: 2, centre: { x: 1068, y: 466 }, radius: 760 },
   /** The desk's surface, in the film px of the desk at rest; it is carried by the camera like the devices. */
   surface: { x: -1920, y: 880, width: 5760, height: 1400 },
   surfaceColour: '#0b0d12',
   edgeColour: '#1a1e27',
   /** The monitor's stand: a neck from its lower edge to the desk and a foot on it, in the film px of the desk at rest. */
-  stand: { neck: { x: 925, y: 645, width: 70, height: 240 }, foot: { x: 800, y: 872, width: 320, height: 18 }, colour: '#15181f' },
+  stand: { neck: { x: 1033, y: 702, width: 70, height: 183 }, foot: { x: 908, y: 872, width: 320, height: 18 }, colour: '#15181f' },
   /**
    * Each screen's light on the desk beneath it: a soft pool as wide as `reach` times the screen and `depth` of that
    * deep, in a flat colour for the kind on the screens (the app's own colours are not read by the film).
@@ -212,4 +240,40 @@ export const STAGE = {
   /** The pane's corner on each device, in the app's CSS px; it is gone where the pane meets the frame. */
   corner: { iphone: 47, ipad: 18, desktop: 10 },
   edge: 'rgba(255,255,255,0.14)',
+} as const;
+
+/**
+ * Off, and no recording sets it (the lead, Dec 5, 2026, 4:34 PM MT; D256 b): the film stands on FILM's named fallback,
+ * which has no walker and no hand; each touch is a ripple of light. The stand-in boxes below (a walker box, a hand
+ * box, a thumb point) are drawn only with this on, and only Brandon brings the walker or the hand back.
+ */
+export const BODIES_SHOWN: boolean = false;
+
+/**
+ * The film's own bodies as stand-in boxes, behind `BODIES_SHOWN`: no words on them; their names stand in the frame's
+ * state. Sizes of a person in metres; the hand's in shares of the phone's box.
+ */
+export const BODIES = {
+  walker: {
+    colour: '#14171c',
+    edge: '#2b303a',
+    shouldersM: 0.5,
+    heightM: 1.75,
+    headM: { width: 0.2, height: 0.25, neck: 0.05 },
+    /** The camera's height, metres, and where the street runs to on the frame. */
+    eyeM: 1.5,
+    vanish: { x: 0.5, y: 0.5 },
+    /** Part 1, over the walker's shoulder: 35 mm, the shoulder 0.9 m away, 0.42 m to the right. */
+    street: { distanceM: 0.9, offsetM: 0.42 },
+    /** The ring-out: the walker walks on from `return:bow`, from this far to this far by the last frame, 50 mm. */
+    walksOn: { fromM: 1.2, toM: 9, offsetM: 0.45, vanish: { x: 0.62, y: 0.5 } },
+  },
+  hand: {
+    colour: '#4a4f5a',
+    edge: '#6a707c',
+    /** The palm shows this share of the box's width at each side, from this share of its height down to this share under it. */
+    palm: { side: 0.14, from: 0.5, under: 0.07 },
+    arm: { left: 0.2, width: 0.95 },
+    thumb: { rest: { x: 0.9, y: 0.8 }, radius: 0.1, colour: '#c9ced6', edge: '#ffffff' },
+  },
 } as const;

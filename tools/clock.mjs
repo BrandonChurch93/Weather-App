@@ -134,13 +134,19 @@ function report(c) {
   out.push('Units (number, stand-ins left, state):');
   const ids = (config.units || []).map((u) => u.id);
   const byId = new Map(rows.map((r) => [r.unit, r]));
+  const register = existsSync(join(ROOT, 'parts', 'PARTS.json')) ? JSON.parse(readFileSync(join(ROOT, 'parts', 'PARTS.json'), 'utf8')).parts : null;
   let lowest = null;
   let unscored = 0;
   for (const id of ids) {
     const r = byId.get(id);
     if (!r) { out.push(`- ${id}: not in the Units table of kit/PROGRESS.md`); unscored += 1; continue; }
     const number = r.score === null ? 'no number yet' : String(r.score);
-    const stand = r.standins === null ? 'stand-ins not counted yet' : `${r.standins} stand-in${r.standins === 1 ? '' : 's'}`;
+    // The count is the register's (parts/PARTS.json: the unit's rows in the state `stand-in`), not the Units table's; where the table holds another number, both are printed.
+    const mine = register ? register.filter((p) => p.unit === id) : null;
+    const left = mine && mine.length > 0 ? mine.filter((p) => p.state === 'stand-in').length : null;
+    const stand = left === null
+      ? (r.standins === null ? `stand-ins not counted yet${mine ? ' (no part of this unit in parts/PARTS.json)' : ''}` : `${r.standins} stand-in${r.standins === 1 ? '' : 's'} by the Units table (no part of this unit in parts/PARTS.json)`)
+      : `${left} stand-in${left === 1 ? '' : 's'} of ${mine.length} part${mine.length === 1 ? '' : 's'}${r.standins !== null && r.standins !== left ? ` (the Units table says ${r.standins})` : ''}`;
     out.push(`- ${id}: ${number}, ${stand}, ${r.state || 'no state'}`);
     if (r.score === null) unscored += 1;
     else if (!lowest || r.score < lowest.score) lowest = r;

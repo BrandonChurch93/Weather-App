@@ -41,7 +41,10 @@ describe('config', () => {
     expect(validateConfig(config, facts())).toEqual([]);
   });
   it('from the Phase 2 gate on, a null still frame stops startup', () => {
-    failsWith(whole(), /Null where none may stand: units\.0\.stills\.0\.frame/, { ...facts(), phase2GatePassed: true });
+    // The judged list is written (Dec 5, 2026): the committed config holds a frame for every still, so the null is put back here.
+    const config = changed((c) => { c.units[0].stills[0].frame = null; });
+    failsWith(config, /Null where none may stand: units\.0\.stills\.0\.frame/, { ...facts(), phase2GatePassed: true });
+    expect(validateConfig(config, facts())).toEqual([]);
   });
 
   it('a unit that names a key that does not exist', () => failsWith(changed((c) => { c.units[0].keys.push('desktop-99'); }), /Unit rainbow names the key desktop-99/));

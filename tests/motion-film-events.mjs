@@ -79,9 +79,9 @@ try {
     check(Boolean(cue) && first.eventsDrawn.some((one) => one.name === cue.name && one.by === 'cue' && one.on === shot.kind), `${shot.starts_on}: ${cue ? cue.name : 'no cue'} on ${shot.kind} reaches the drawers on the cut's own frame (${told})`);
   }
   // The case the rule is for: an event of an earlier shot still running after the cut, kept from the drawers.
-  const kept = seen.filter((one) => one.events.some((event) => event.on !== null && event.on !== one.shot.kind));
+  const kept = seen.filter((one) => one.events.some((event) => event.on !== null && event.on !== one.shot.kind && !event.waiting));
   for (const one of kept.filter((frame, i) => i === 0 || frame.shot !== kept[i - 1].shot)) {
-    const others = one.events.filter((event) => event.on !== null && event.on !== one.shot.kind);
+    const others = one.events.filter((event) => event.on !== null && event.on !== one.shot.kind && !event.waiting);
     console.log(`frame ${one.n} (${one.shot.kind}): still running ${others.map((event) => `${event.name} on ${event.on} at share ${event.share.toFixed(3)}`).join(', ')}; handed to the drawers: ${one.eventsDrawn.map((event) => `${event.name} on ${event.on}`).join(', ') || 'nothing'}`);
   }
   check(kept.length > 0, `the case exists on the run: ${kept.length} of ${seen.length} frames hold an event of another kind in \`events\``);

@@ -135,7 +135,7 @@ describe('the glass\'s bright lines', () => {
     expect(Number.isInteger(GLASS.ontoShape) && GLASS.ontoShape >= 1).toBe(true);
     expect(src).toContain(`for(int i = 0; i < ${GLASS.ontoShape}; i++){ Wp += V * clamp(lobeSdf((uInvModel * vec4(Wp, 1.0)).xyz), -uLobeK, uLobeK); }`);
     expect(src).toContain('float bodyBehind = behindLobes(Wp, V);');
-    expect(src).toContain('float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ci * ci, 0.0))));');
+    expect(src).toContain('float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ciW * ciW, 0.0))));');
     expect(src).toContain('vec3 Nb = lobeNormal(P3);');
     // A dressed mesh has no lobes: it keeps the reads of the drawn back faces.
     const main = (text: string) => text.slice(text.lastIndexOf('void main(){'));
@@ -158,7 +158,7 @@ describe('the glass\'s bright lines', () => {
     expect(src).toContain('if(uTouchRing.w <= 0.0) return 0.0;');
     // The touch is the touched body's alone: the three stand on the sculpture's own material, not in the published set.
     const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
-    expect(pipeline).toContain("uniforms: { ...glassU, ...touchU, ...halfU } });");
+    expect(pipeline).toContain("uniforms: { ...glassU, ...touchU, ...arrivalU, ...halfU }, ...PREMUL_FACTORS });");
     expect(pipeline.split('...touchU').length - 1).toBe(1); // the vapour's two small draws carry no touch
     expect(pipeline).toContain('touchU.uTouchRim.value = touch ? touch.rimBrightness - 1 : 0;');
     expect(pipeline).not.toMatch(/glassU = \{[^\n]*uTouch/);

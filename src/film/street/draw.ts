@@ -98,12 +98,12 @@ export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
 }
 
 /** What lies on the phone's glass: the screen's light through bar 5, the drops, the plate's light on the wet glass. */
-export function drawGlass(parent: HTMLElement, street: StreetFrame, pane: StreetRect): void {
+export function drawGlass(parent: HTMLElement, street: StreetFrame, pane: StreetRect, corner = 0): void {
   const lit = street.screenLight > 0 && street.screenLight < 1;
   if (!lit && street.drops.length === 0 && street.sheen === null) return;
   const glass = document.createElement('div');
   glass.dataset.film = 'street-glass';
-  glass.style.cssText = `position:absolute;left:${pane.x}px;top:${pane.y}px;width:${pane.width}px;height:${pane.height}px;overflow:hidden;`;
+  glass.style.cssText = `position:absolute;left:${pane.x}px;top:${pane.y}px;width:${pane.width}px;height:${pane.height}px;overflow:hidden;border-radius:${corner}px;`;
   if (lit) {
     const light = document.createElement('div');
     light.dataset.film = 'screen-light';

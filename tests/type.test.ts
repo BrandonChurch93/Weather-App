@@ -10,8 +10,8 @@ import { copy } from '../src/ui/copy';
 import { typeCss, WHITE_COLOUR } from '../src/ui/type/css';
 import { TYPE_WEIGHTS } from '../src/ui/type/font';
 import { contrastOfColour, contrastOfWhiteShare, groundLimit } from '../src/ui/type/legibility';
-import { TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES } from '../src/ui/type/roles';
-import { PICTURE_WHITE, CONTRAST_FLOOR, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, READING_PERCENT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
+import { TABLE_ROLE_NAMES, TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES } from '../src/ui/type/roles';
+import { PICTURE_WHITE, CONTRAST_FLOOR, LABEL_TRACKING_IPHONE_EM, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, READING_PERCENT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
 
 const screens = readFileSync(join(ROOT, 'kit/spec/SCREENS.md'), 'utf8');
 const between = (from: RegExp, to: RegExp): string => {
@@ -121,10 +121,12 @@ function strings(value: unknown, into: string[] = []): string[] {
 describe('the roles of section 8', () => {
   it('holds every role of the table, for the three layouts, with its sizes, weight and colour', () => {
     expect(tableRows.length).toBe(14);
-    expect(TYPE_ROLE_NAMES.length).toBe(14);
+    expect(TABLE_ROLE_NAMES.length).toBe(14);
+    // The one role beside the table: the tab pill's words, a departure set by the pictures (tabWord.ts).
+    expect(TYPE_ROLE_NAMES).toEqual([...TABLE_ROLE_NAMES, 'tabWord']);
     expect(TYPE_LAYOUTS).toEqual(['desktop', 'ipad', 'iphone']);
     tableRows.forEach((cells, index) => {
-      const role = TYPE_ROLES[TYPE_ROLE_NAMES[index]!];
+      const role = TYPE_ROLES[TABLE_ROLE_NAMES[index]!];
       expect(role.role).toBe(cells[0]);
       expect([role.size.desktop, role.size.ipad, role.size.iphone]).toEqual([first(cells[1]!), first(cells[2]!), first(cells[3]!)]);
       for (const layout of TYPE_LAYOUTS) expect(role.size[layout]).toBeGreaterThan(0);
@@ -162,6 +164,11 @@ describe('the roles of section 8', () => {
     // SCREENS 8's own two stand, and a unit inside a value keeps its letters as written.
     expect(css).toMatch(/\.heroNumeral \{[^}]*letter-spacing: -0\.05em;/);
     expect(css).toMatch(/\.label \{[^}]*letter-spacing: 0\.06em;/);
+    // D213, item 1: iPhone 01, 05, 06, 13 and 14 set their labels 0.05 of the size apart ("SEVERE THUNDERSTORM WARNING" 208.3 px of ink, 211.3 at 0.06).
+    expect(LABEL_TRACKING_IPHONE_EM).toBe(0.05);
+    expect(css).toMatch(/\.iphone \.label \{\n {2}letter-spacing: 0\.05em;\n\}/);
+    for (const layout of ['desktop', 'ipad']) expect(css).not.toMatch(new RegExp(`\\.${layout} \\.label \\{`));
+    expect(readFileSync(join(ROOT, 'references/drafts/layouts/html/iphone-13.html'), 'utf8')).toMatch(/\.t-lab \{ line-height: 14px; letter-spacing: 0\.05em; \}/);
     expect(css).toMatch(/\.unit \{[^}]*letter-spacing: 0em;/);
     for (const name of ['line', 'rowWord', 'secondLine', 'chanceOfRain']) expect(css, name).not.toMatch(new RegExp(`\\.${name} \\{[^}]*letter-spacing`));
   });
@@ -377,7 +384,7 @@ describe('the font', () => {
     expect(css).toContain(`src: url('${FONT_PUBLIC_PATH}') format('woff2');`);
     expect(css).toContain(`font-weight: ${FONT_WEIGHT_RANGE[0]} ${FONT_WEIGHT_RANGE[1]};`);
     expect(css).toContain('font-display: block;');
-    expect(TYPE_WEIGHTS).toEqual([200, 300, 450, 500, 560, 600]);
+    expect(TYPE_WEIGHTS).toEqual([200, 300, 450, 500, 550, 560, 600]);
     for (const weight of TYPE_WEIGHTS) {
       expect(weight).toBeGreaterThanOrEqual(FONT_WEIGHT_RANGE[0]);
       expect(weight).toBeLessThanOrEqual(FONT_WEIGHT_RANGE[1]);

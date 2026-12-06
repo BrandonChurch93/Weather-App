@@ -8,23 +8,25 @@ import { LAYERS, type Address, type Route } from '../../app/address';
 import { BACK_TREE, READING_PAGES, tabOfRoute, type Store, type Tab } from '../../app/store';
 import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } from '../controls/Controls';
 import { controlPlaces, type Box } from '../controls/places';
-import { LookTime, nearestControl } from '../controls/Press';
+import { FocusShown, LookShown, LookTime, nearestControl } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
 import { controlName, copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
 import type { MoveNow } from '../../motion';
 import type { HoursHand, OpeningView, PanelScroll, ScreenDefinition, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
+import { screenPanels } from '../screens/icons';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
 import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from './face';
-import { litNow } from './panels';
+import { glassByCanvasAt, litNow, underCut } from './panels';
 import { PartView } from './PartView';
 import { arrivedShare, controlsShare } from './opening';
 import { Review, type ReviewProps } from './Review';
-import { routeDrawn } from './states';
-import { GLASS_HOVER_WHITE, PRESSED_WHITE } from './settings';
+import { lateShares, NEVER_LATE, valuesBefore, type LateRead } from './late';
+import { addressDrawn, routeDrawn } from './states';
+import { GLASS_HOVER_WHITE, PRESSED_WHITE, SEARCH_DIM_BRIGHTNESS } from './settings';
 import { fontWordWidth } from './wordWidth';
 import styles from './Frame.module.css';
 
@@ -39,6 +41,12 @@ export interface FrameProps {
   worldMinutes: number;
   motionBars: number;
   reducedMotion: boolean;
+  /**
+   * True where the canvas draws the panels' glass and the dim behind Search (`glassByCanvas`, panels.ts): the
+   * page lays no fill of its own under a shared control, and dims the interface under Search and not the picture.
+   * Left out: the page's own fill.
+   */
+  canvasGlass?: boolean;
   /**
    * The layout the frame came from, for R04's give. Left out (a visitor's window): the layout the frame last had.
    * Given (capture): null for an address alone, so a frame is a function of its address; inside a move between
@@ -62,6 +70,18 @@ export interface FrameProps {
   /** Hover and pressed, and the panels' scroll, from the runtime; null or left out until the picture exists. */
   touch?: TouchRead | null;
   scroll?: PanelScroll | null;
+  /**
+   * Numbers that land late (O20; src/ui/frame/late.ts): `values` are the state's own, and this says how far the
+   * page's clock has taken them. Null or left out: whole. Not taken: the screen is drawn without them; from their
+   * beat the two pictures cross by the share, the one without them underneath and out of reach.
+   */
+  late?: LateRead | null;
+  /**
+   * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2): its
+   * address and its values. While it is given the frame draws that side's screen too, under the one it stands on and
+   * out of reach; how much of each is there is the screens' own word (`partShown`). Null or left out: one side.
+   */
+  other?: { address: Readonly<Address>; values: Values } | null;
   /** The 25 kinds and the recorded days on hand, for the review menu. */
   kinds?: readonly string[];
   recordedDays?: readonly string[];
@@ -76,6 +96,12 @@ const REVIEW_SCREENS = (Object.keys(SCREENS) as Route[]).flatMap((route): Review
 
 /** The sheets: screens that open over another and give focus back to the control that opened them (SCREENS.md 9). */
 const OVER = OVER_ROUTES;
+/**
+ * The page's own fills under the shared controls, set to nothing: the canvas draws their glass (the controls read the
+ * three, Controls.tsx), and with it the glass's hover and pressed looks (face.ts `pressedPanels`; the page's white
+ * lift of a glass control under the pointer, controls.module.css, is the named fallback's alone).
+ */
+const NO_PAGE_GLASS = { '--page-glass': 'transparent', '--page-glass-lit': 'transparent', '--page-edge': 'transparent', '--glass-hover': 0 } as const;
 const FIELD = 'search field';
 
 const TABS: readonly { id: Tab; word: string }[] = [
@@ -100,7 +126,8 @@ export function statusClock(worldMinutes: number): string {
   return `${hour}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-function ScreenHost({ definition, props }: { definition: ScreenDefinition; props: ScreenProps }) {
+/** `share`: how much of the screen's parts is drawn, over what the opening has of them (the numbers' cross of late.ts); 1 or left out, whole. */
+function ScreenHost({ definition, props, share = 1 }: { definition: ScreenDefinition; props: ScreenProps; share?: number }) {
   const parts = definition.parts(props);
   // Parts of one group share one Tab stop: the first of the group (SCREENS.md 9, Keyboard).
   const first = new Map<string, string>();
@@ -108,7 +135,7 @@ function ScreenHost({ definition, props }: { definition: ScreenDefinition; props
   return (
     <>
       {parts.map((part) => (
-        <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening)} />
+        <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share} />
       ))}
     </>
   );
@@ -127,9 +154,15 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, kinds = [], recordedDays = [] }: FrameProps) {
-  const held = useSyncExternalStore(store.subscribe, store.address);
-  const address: Readonly<Address> = shown ?? held;
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, other = null, kinds = [], recordedDays = [] }: FrameProps) {
+  // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
+  const lateNow = lateShares(late ?? NEVER_LATE);
+  const valuesTaken = valuesGiven;
+  const values = lateNow.numbers > 0 ? valuesGiven : valuesBefore(valuesGiven);
+  // The third argument is the same read for a render with no page under it (a test's static markup).
+  const held = useSyncExternalStore(store.subscribe, store.address, store.address);
+  // The address drawn (states.ts): under `no-storm` a Storm or Warning address is the Map's, whole (SCREENS.md 5).
+  const address: Readonly<Address> = addressDrawn(shown ?? held, values);
   const before = useRef<LayoutName | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
@@ -146,6 +179,8 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   const tab: Tab = route === 'search' ? store.tab() : tabOfRoute(route);
   const places = controlPlaces(frame, route, backTo !== null);
   const searching = route === 'search';
+  // Under Search's plain dark screen (iPhone) the canvas is covered: the page fills there, whoever draws the glass elsewhere.
+  const canvasGlass = glassByCanvasAt(canvasGlassAsked, route, frame.layout);
 
   // SCREENS 4 has the field open Search when it takes the focus; SCREENS 9 puts the field in the Tab order
   // ahead of the content and the bottom row. Both hold only if a focus that arrives by Tab does not open
@@ -283,6 +318,8 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   // The screen's props, built where the canvas's frame builds them (src/ui/frame/face.ts).
   const screenProps: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving, opening, hours, timeBar, touch: touchRead, scroll });
   const state = screenProps.state;
+  // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`).
+  const listCut = canvasGlass && route === 'search' ? underCut(screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null) : null;
   // The Back pill and the bottom row go and come with their screen through a move (R05), under the opening's share.
   const through = controlShares(moving, address, frame);
   const fading = <T extends object>(style: T, share: number): T & { opacity?: number } => {
@@ -306,11 +343,20 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   // Under `no-storm` a Storm or Warning address draws the Map (SCREENS.md 5).
   const registered = SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, state.name)];
   const definition = registered.not?.includes(frame.layout) ? standInScreen(registered.route, registered.title) : registered;
+  // The numbers' cross (late.ts): under the screen with its values, the same screen as it stood without them.
+  const crossing = lateNow.before > 0 && lateNow.numbers > 0;
+  const beforeProps: ScreenProps | null = crossing ? screenPropsOf({ frame, address, nav: store.nav, values: valuesBefore(valuesTaken), motionBars, worldMinutes, reducedMotion, moving, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
+  const beforeRegistered = beforeProps ? SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, beforeProps.state.name)] : null;
+  const beforeDefinition = beforeRegistered ? (beforeRegistered.not?.includes(frame.layout) ? standInScreen(beforeRegistered.route, beforeRegistered.title) : beforeRegistered) : null;
+  // The numbers' cross of a move (cross.ts): the move's other side, the same screen on the other address and values.
+  const otherProps: ScreenProps | null = other && frame.layout !== 'glance' ? screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes, reducedMotion, moving, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
+  const otherRegistered = otherProps ? SCREENS[routeDrawn(otherProps.address.route, otherProps.state.name)] : null;
+  const otherDefinition = otherRegistered ? (otherRegistered.not?.includes(frame.layout) ? standInScreen(otherRegistered.route, otherRegistered.title) : otherRegistered) : null;
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
   // Behind Search: the screen underneath, not moved, dimmed (Desktop and iPad); a plain dark screen on iPhone.
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
   // While Search closes, the store is already on the screen it closes to: that screen is the one underneath.
-  const underAddress = searching && wide ? (held.route === 'search' ? store.underAddress() : { ...held, q: '' }) : null;
+  const underAddress = searching && wide ? addressDrawn(held.route === 'search' ? store.underAddress() : { ...held, q: '' }, values) : null;
   const underDefinition = underAddress ? SCREENS[routeDrawn(underAddress.route, state.name)] : null;
   const underPlaces = underAddress ? controlPlaces(frame, underAddress.route, (BACK_TREE[underAddress.route] ?? null) !== null) : null;
   const underBack = underAddress ? BACK_TREE[underAddress.route] ?? null : null;
@@ -321,9 +367,11 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
 
   return (
     <LookTime.Provider value={motionBars}>
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE }} data-interface="" data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
+    <FocusShown.Provider value={store.address().focus}>
+    <LookShown.Provider value={store.address().look}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null) }} data-interface="" data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
-        <div key="under" className={styles.under} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+        <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${SEARCH_DIM_BRIGHTNESS})`, ...(listCut ?? {}) } : undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
             <div className={styles.part} style={boxStyle(underPlaces.backPill)}>
               <BackPill s={frame.s} word={copy.tab[underBack as Tab]} onBack={() => undefined} />
@@ -337,7 +385,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
           ) : null}
         </div>
       ) : null}
-      {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} onLeave={store.nav.closeSearch} /> : null}
+      {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} canvas={canvasGlass} onLeave={store.nav.closeSearch} /> : null}
       {places.backPill && backTo ? (
         <div key="back-pill" className={styles.part} style={fading(boxStyle(places.backPill), through.backPill)} data-part="back-pill">
           {/* Over the iPhone Warning sheet the dialog holds the focus: the pill is no stop, and a tap on it is a tap outside, which closes the sheet (the store's `escape`). */}
@@ -376,6 +424,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
               field.current?.focus();
             }}
             field={field}
+            caret={store.address().mode === 'capture'}
           />
         </div>
       ) : null}
@@ -389,7 +438,17 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
           <SearchButton s={frame.s} words={copy.searchField} onOpen={store.nav.openSearch} />
         </div>
       ) : null}
-      <ScreenHost key={definition.route} definition={definition} props={screenProps} />
+      {crossing && beforeDefinition && beforeProps ? (
+        <div key="late-before" className={styles.under} style={{ opacity: lateNow.before }} data-late-before="" aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+          <ScreenHost definition={beforeDefinition} props={beforeProps} />
+        </div>
+      ) : null}
+      {otherDefinition && otherProps ? (
+        <div key="move-other" className={styles.under} data-move-other={otherProps.address.place} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+          <ScreenHost definition={otherDefinition} props={otherProps} />
+        </div>
+      ) : null}
+      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={crossing ? lateNow.numbers : 1} />
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={fading(boxStyle(places.bottomRow), through.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />
@@ -420,6 +479,8 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
         </>
       ) : null}
     </div>
+    </LookShown.Provider>
+    </FocusShown.Provider>
     </LookTime.Provider>
   );
 }
