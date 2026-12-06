@@ -46,6 +46,7 @@ uniform float uSkyLow;     // the share of the mirrored ray's height the sky is 
 uniform vec2 uCloseChop;   // the two sets' gains with the camera close (see settings, closeChop)
 uniform float uHorizonSoft; // the join's depth under the horizon, a share of the frame's height (see settings, horizonSoft)
 uniform vec3 uFarLift; // the night's dark band under the line: the rise now, whole to and none by, shares of the frame's height under the line (see settings, farLift)
+uniform vec4 uFarPatch; // the far sea's broad patches: their axes on the water, along the wind (x, z) and across it (x, z), each over its tile's length (see settings, farPatch)
 uniform float uHorizonCurve; // the power of the join's depth before its smoothstep, this layout's (see settings, horizonCurve)
 uniform vec4 uSwell; uniform vec2 uSwellAt; // the swell with the camera close: times longer, gain, its turn's cosine and sine; its offset, m (see settings, closeSwell)
 uniform float uCloseCrest; // crestAcross with the camera close (see settings, closeCrest)
@@ -76,7 +77,7 @@ void main(){
   vec4 eye = uInvProj * vec4(vUv * 2.0 - 1.0, 0.0, 1.0);
   vec3 d = safeNormalize(mat3(uCamWorld) * (eye.xyz / eye.w));
   vec3 col;
-  if(d.y >= 0.0){ col = skyColor(d); }
+  if(d.y >= 0.0){ col = skySharp(d); }
   else {
     float t = -uCamPos.y / min(d.y, -1e-5);
     vec3 p = uCamPos + d * t;
@@ -163,6 +164,15 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     }
     vec3 sky = skySpan(rSky, uSkySpan) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
+    // The far sea's broad patches (see settings, farPatch): the sky given back is scaled by the world's noise read
+    // on the water's plane, from the foot of the night's band and from before the eye; it drifts along the wind
+    // by a whole number of tiles in a loop.
+    float patchWin = smoothstep(uFarLift.y, uFarLift.z, (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1], 1e-9))
+      * smoothstep(${WATER.farPatch.fromM[0].toFixed(4)}, ${WATER.farPatch.fromM[1].toFixed(4)}, tz);
+    if(patchWin > 0.0){
+      float pn = textureLod(uNoise, vec3(dot(p.xz, uFarPatch.xy) - ${WATER.farPatch.turns.toFixed(1)} * uLoop, dot(p.xz, uFarPatch.zw), ${WATER.farPatch.slice.toFixed(4)}), 0.0).r;
+      sky *= 1.0 + ${WATER.farPatch.gain.toFixed(4)} * (2.0 * smoothstep(${(WATER.farPatch.centre - WATER.farPatch.soft).toFixed(4)}, ${(WATER.farPatch.centre + WATER.farPatch.soft).toFixed(4)}, pn) - 1.0) * patchWin;
+    }
     float share = standShare(tz);
     // A plate's tight image is moved by less of the fine waves than the sky is (see settings, plateImageSoft): by
     // the whole of them a thin bright line of a plate's edge was shredded row by row (kit/FAULTS.md 74).

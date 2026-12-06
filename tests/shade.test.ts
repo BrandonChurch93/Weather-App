@@ -8,7 +8,7 @@ import type { AppConfig, Layout } from '../src/core/config';
 import type { FrameRect, WorldFrame, WorldShade, WorldShadeBlock } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { SCULPTURE_ID } from '../src/scenes/plates';
-import { shadeDayShare } from '../src/scenes/shade';
+import { shadeDayShare, shadeWithBlocks } from '../src/scenes/shade';
 import { sunPosition } from '../src/data/astro';
 import { DAY_SUN_ALTITUDE_DEG } from '../src/data/astro/settings';
 import { fieldBy, SHADE_BLOCKS_MOST, SHADE_GLSL, SHADE_KEEPS_MOST, shadeFieldAt, shadeKeepFalls, shadeUniforms } from '../src/world/shared/shade';
@@ -256,6 +256,32 @@ describe('the soft shade: the stage\'s word', () => {
     const given = frameOf('desktop', '/now?kind=fog', DAY_MS, blocks);
     expect(given.shade!.blocks).toEqual(blocks);
     expect(shadeFieldAt(given.shade, 200, 180)).toBe(rows.depthMost);
+  });
+
+  it('the face\'s blocks are laid on a frame already staged (the lead\'s order of 5:49 AM MT, Dec 6, 2026): the same shade as one staged with them, and as staged where the face names none', () => {
+    const blocks: WorldShadeBlock[] = [{ rect: { x: 64, y: 96, width: 320, height: 180 }, limit: UNDER_WHITE }, { rect: { x: 900, y: 600, width: 300, height: 60 }, limit: UNDER_WHITE, share: 0.5 }];
+    for (const layout of LAYOUTS) {
+      // The runtime stages first, with no block, and asks the face after: laying the face's list on gives what the stage gives with it.
+      const staged = frameOf(layout, '/now?kind=fog');
+      const laid = shadeWithBlocks(staged.shade, blocks)!;
+      expect(laid, layout).toEqual(frameOf(layout, '/now?kind=fog', DAY_MS, blocks).shade);
+      expect(shadeFieldAt(staged.shade, 200, 180), layout).toBe(0);
+      expect(shadeFieldAt(laid, 200, 180), layout).toBe(rows.depthMost);
+      // The staged shade is not written on, and the keep-out, the fall-off and the depth stay the stage's.
+      expect(staged.shade!.blocks, layout).toEqual([]);
+      expect({ ...laid, blocks: [] }, layout).toEqual(staged.shade);
+    }
+    // A face that names no list leaves the shade as staged, the same object; an empty list is the face's word and is taken; no shade stays none.
+    const staged = frameOf('desktop', '/now?kind=fog', DAY_MS, blocks);
+    expect(shadeWithBlocks(staged.shade, undefined)).toBe(staged.shade);
+    expect(shadeWithBlocks(staged.shade, [])!.blocks).toEqual([]);
+    expect(shadeWithBlocks(null, blocks)).toBeNull();
+    expect(shadeWithBlocks(undefined, blocks)).toBeUndefined();
+    // The runtime's two rows (src/capture/drawn.ts): the face declares the list, and `withFace` lays it where it lays the panels and the icons.
+    const runtime = sources().find(({ path }) => path === 'src/capture/drawn.ts')!.text;
+    expect(runtime).toMatch(/export interface Face \{[^}]*shadeBlocks\?: readonly WorldShadeBlock\[\]/);
+    expect(runtime).toMatch(/return \{ \.\.\.frame, panels: face\.panels, icons: [^;]*, shade: shadeWithBlocks\(frame\.shade, face\.shadeBlocks\) \};/);
+    expect(runtime.match(/shadeWithBlocks\(/g)!.length).toBe(1);
   });
 
   it('keeps the sculpture\'s seen box alone: the ring and the plates are no keep-out (type wins)', () => {
