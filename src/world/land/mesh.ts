@@ -7,7 +7,7 @@
 // a model that is a shift alone, and the glass (which takes a normal by the model's own matrix) gets true normals.
 // Heights are not squashed: a metre of height is a metre, raised over the land's east to west scale.
 import type { GlassMesh } from '../glass/dress';
-import { landSamplers, type LandBaked, type LandReading } from './baked';
+import { landSamplers, type LandBaked, type LandReading, type LandSamplers } from './baked';
 import { gridOfTexel, type GridRectangle } from './projection';
 import { BEVEL, FLAT_RADIUS_M, FOOT_UNDER_M, GROOVE, LAKE, LATTICE, MESH_STEP_TEXELS, RELIEF_TIMES, TOP_PICTURE } from './settings';
 
@@ -25,6 +25,10 @@ export interface LandMeshOptions {
   reading?: LandReading;
   /** The lines of the picture on the top; the settings' own where none is given. */
   lines?: { bellTexels: number; shoreAtTexels: number };
+  /** The picture on the top with no line in it (the small first body: its lines come with the country's own body). */
+  unlined?: boolean;
+  /** The ground's reading where it is already made (the land's work ahead, ./baked.ts); `reading` is then not read. */
+  samplers?: LandSamplers;
 }
 
 /** The picture on the top, the country's own size: RGBA bytes row by row from the north-west. */
@@ -74,6 +78,10 @@ const smooth = (t: number): number => { const x = Math.min(1, Math.max(0, t)); r
 
 /** The land's box on the grid, from the baked outline: the least and most grid positions a texel of land lies on. */
 export function landExtent(baked: LandBaked, rectangle: GridRectangle): GridRectangle {
+  return extentOfBox(baked.sheet.country, landBox(baked), rectangle);
+}
+/** The land's box on the country's picture, texels: west, north, east, south (the last two past the last texel of land). */
+export function landBox(baked: LandBaked): [number, number, number, number] {
   const { width, height } = baked.sheet.country;
   const { channel, middle } = baked.sheet.lines.coast;
   let u0 = width, u1 = 0, v0 = height, v1 = 0;
@@ -81,14 +89,27 @@ export function landExtent(baked: LandBaked, rectangle: GridRectangle): GridRect
     if (baked.lines.data[(v * width + u) * 3 + channel]! <= middle) continue;
     if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v;
   }
-  const nw = gridOfTexel(rectangle, width, height, u0, v0), se = gridOfTexel(rectangle, width, height, u1 + 1, v1 + 1);
+  return [u0, v0, u1 + 1, v1 + 1];
+}
+/** A box of texels (`landBox`) on the grid. */
+export function extentOfBox(country: { width: number; height: number }, box: readonly number[], rectangle: GridRectangle): GridRectangle {
+  const nw = gridOfTexel(rectangle, country.width, country.height, box[0]!, box[1]!), se = gridOfTexel(rectangle, country.width, country.height, box[2]!, box[3]!);
   return { west: nw.x, east: se.x, south: se.y, north: nw.y };
 }
 
 export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: LandLay, options: LandMeshOptions): LandMesh {
-  const W = baked.sheet.country.width, H = baked.sheet.country.height;
+  return buildLandMeshOf(baked.sheet.country, rectangle, lay, { ...options, samplers: options.samplers ?? landSamplers(baked, options.reading), box: landBox(baked) });
+}
+
+/**
+ * The body from a reading of the ground alone (the country's own, or the small first body's, ./first.ts), on the country's
+ * picture of this size. The reading's fields may be smaller than the country's picture (its `per`): the picture on the top
+ * is then of their size, and covers the texels they cover. `box`: the land's box on the country's picture (`landBox`).
+ */
+export function buildLandMeshOf(country: { width: number; height: number }, rectangle: GridRectangle, lay: LandLay, options: LandMeshOptions & { samplers: LandSamplers; box: readonly number[] }): LandMesh {
+  const W = country.width, H = country.height;
   const step = options.stepTexels ?? MESH_STEP_TEXELS;
-  const read = landSamplers(baked, options.reading);
+  const read = options.samplers;
   const drawn = options.lines ?? TOP_PICTURE;
 
   // The laying function's parts: where the picture's corner falls and what one texel east and one texel south add (its 2 x 2 part
@@ -273,23 +294,26 @@ export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: L
   // shown, by the same inverse transpose; and the lines, a state line and the shore's line. Made when first asked for.
   const pictures = (): LandPictures => {
     const { tops, coasts, states, lakes } = read.at;
-    const shown = new Float32Array(W * H);
+    // The picture is of the reading's own size: `per` of the country's texels to one of its own.
+    const pw = read.width, ph = read.height, per = read.per, lined = options.unlined !== true;
+    const shown = new Float32Array(pw * ph);
     for (let i = 0; i < shown.length; i++) shown[i] = tops[i]! * rise - cut(coasts[i]!, lakes[i]!, states[i]!, true);
-    const normal = new Uint8Array(W * H * 4), lines = new Uint8Array(W * H * 4);
+    const normal = new Uint8Array(pw * ph * 4), lines = new Uint8Array(pw * ph * 4);
     const byte = (x: number): number => Math.round(Math.min(1, Math.max(0, x * 0.5 + 0.5)) * 255);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const i = y * W + x, e = y * W + Math.min(W - 1, x + 1), w = y * W + Math.max(0, x - 1), s2 = Math.min(H - 1, y + 1) * W + x, n = Math.max(0, y - 1) * W + x;
-      const du = (shown[e]! - shown[w]!) / 2, dv = (shown[s2]! - shown[n]!) / 2;
+    for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+      const i = y * pw + x, e = y * pw + Math.min(pw - 1, x + 1), w = y * pw + Math.max(0, x - 1), s2 = Math.min(ph - 1, y + 1) * pw + x, n = Math.max(0, y - 1) * pw + x;
+      const du = (shown[e]! - shown[w]!) / (2 * per), dv = (shown[s2]! - shown[n]!) / (2 * per);
       const gx = (m11 * du - m10 * dv) / det, gz = (-m01 * du + m00 * dv) / det, l = Math.hypot(gx, 1, gz);
       normal[i * 4] = byte(-gx / l); normal[i * 4 + 1] = byte(1 / l); normal[i * 4 + 2] = byte(-gz / l); normal[i * 4 + 3] = 255;
       const st = states[i]! / drawn.bellTexels, sh = (coasts[i]! - drawn.shoreAtTexels) / drawn.bellTexels;
-      const line = coasts[i]! > 0 ? Math.max(Math.exp(-st * st) * (1 - smooth(lakes[i]! + 0.5)), Math.exp(-sh * sh)) : 0;
+      const line = lined && coasts[i]! > 0 ? Math.max(Math.exp(-st * st) * (1 - smooth(lakes[i]! + 0.5)), Math.exp(-sh * sh)) : 0;
       const amount = Math.round(line * 255);
       lines[i * 4] = amount; lines[i * 4 + 1] = amount; lines[i * 4 + 2] = amount; lines[i * 4 + 3] = 255;
     }
-    // A point of the body (x and z, metres) to the picture's u and v (0 to 1): the laying walked back.
-    const uvOfModel = [m11 / det / W, -m01 / det / W, (-m11 * o[0] + m01 * o[1]) / det / W, -m10 / det / H, m00 / det / H, (m10 * o[0] - m00 * o[1]) / det / H, 0, 0, 1];
-    return { width: W, height: H, normal, lines, uvOfModel };
+    // A point of the body (x and z, metres) to the picture's u and v (0 to 1): the laying walked back, over the texels the picture covers.
+    const cw = pw * per, ch = ph * per;
+    const uvOfModel = [m11 / det / cw, -m01 / det / cw, (-m11 * o[0] + m01 * o[1]) / det / cw, -m10 / det / ch, m00 / det / ch, (m10 * o[0] - m00 * o[1]) / det / ch, 0, 0, 1];
+    return { width: pw, height: ph, normal, lines, uvOfModel };
   };
 
   const vertices = positions.length / 3;
@@ -306,6 +330,6 @@ export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: L
     groundAt: (gridX, gridY) => read.groundM(...texel(gridX, gridY)),
     pictures,
     isLand: (gridX, gridY) => read.coast(...texel(gridX, gridY)) > 0,
-    extent: landExtent(baked, rectangle),
+    extent: extentOfBox(country, options.box, rectangle),
   };
 }
