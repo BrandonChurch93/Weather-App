@@ -3649,10 +3649,10 @@
             "call": "setHand",
             "args": [
               {
-                "fromBars": 0.5,
-                "landBars": 1,
+                "fromBars": 0.125,
+                "landBars": 0.625,
                 "hours": 3,
-                "backBars": 1.25
+                "backBars": 0.75
               }
             ]
           }

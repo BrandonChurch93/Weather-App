@@ -193,15 +193,28 @@ function placesOf(frame: FrameLayout): ReadingPlaces {
 }
 
 /**
- * The box of the label's glyph, px of the frame: the first `glyph` px of the label row, where `readingParts` leaves
- * room for it. The glyph itself is the world's (`screenIcons` gives it this box).
+ * How a glyph stands in the label's box where the pictures draw it smaller than the box: `side` is the share of the
+ * box's side the glyph's own box takes, `left` how far its middle stands left of the box's middle, in box sides.
+ * The drop of Humidity, measured on Desktop 05, iPad 05 and iPhone 05: its ink is 17 px tall in the 20 px box
+ * (15 in the 18 px box of iPhone) and its middle stands 4 px left of the box's middle, which leaves 7 px before the word.
  */
-export function labelGlyphBox(frame: FrameLayout): { x: number; y: number; width: number; height: number } {
+export const GLYPH_FIT: Partial<Record<string, { side: number; left: number }>> = { humidity: { side: 0.8, left: 0.2 } };
+
+/**
+ * The box of the label's glyph, px of the frame: the first `glyph` px of the label row, where `readingParts` leaves
+ * room for it. The glyph itself is the world's (`screenIcons` gives it this box). A page named in `GLYPH_FIT` gets
+ * the smaller box of its picture, level with the row's.
+ */
+export function labelGlyphBox(frame: FrameLayout, page?: string): { x: number; y: number; width: number; height: number } {
   const places = placesOf(frame);
-  if (frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone') {
-    return { x: frame.x(places.left, 'left'), y: frame.y(places.top, 'top'), width: frame.px(places.glyph), height: frame.px(places.glyph) };
-  }
-  return { x: frame.margin, y: places.top + (frame.layout === 'glance' ? frame.top : 0), width: places.glyph, height: places.glyph };
+  const whole =
+    frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone'
+      ? { x: frame.x(places.left, 'left'), y: frame.y(places.top, 'top'), width: frame.px(places.glyph), height: frame.px(places.glyph) }
+      : { x: frame.margin, y: places.top + (frame.layout === 'glance' ? frame.top : 0), width: places.glyph, height: places.glyph };
+  const fit = page === undefined ? undefined : GLYPH_FIT[page];
+  if (!fit) return whole;
+  const side = whole.width * fit.side;
+  return { x: whole.x + (whole.width - side) / 2 - whole.width * fit.left, y: whole.y + (whole.height - side) / 2, width: side, height: side };
 }
 
 /** The facts stand three across (section 4). */

@@ -43,6 +43,15 @@ const real = (state: motion.Shown, motionBars: number): Staged => {
   return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
 };
 const cameraNumbers = (camera: WorldCamera): number[] => [...camera.position, camera.yawDeg, camera.pitchDeg, camera.headingDeg, camera.focalPx, camera.axisX, camera.near, camera.far, camera.farSoftPx];
+/** The camera's rows that are angles (its yaw and its heading in `cameraNumbers`): 359.9 to 0 degrees is a tenth of a degree, not a step. */
+const CAMERA_ANGLES = [3, 5];
+/** How far one camera row is from another: an angle by the short way round, every other row plainly. */
+const cameraApart = (now: number, was: number, i: number): number => {
+  const apart = Math.abs(now - was);
+  if (!CAMERA_ANGLES.includes(i)) return apart;
+  const turn = apart % motion.motionSettings.WHOLE_TURN_DEG;
+  return Math.min(turn, motion.motionSettings.WHOLE_TURN_DEG - turn);
+};
 const arrivalOf = (object: unknown) => (object as motion.MovedObject).arrival;
 
 /** The place's world and weather: ids that begin `world.` and carry nothing of a screen's name (the lead's ruling D47). */
@@ -80,7 +89,7 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
     const onlyB = [...inB].filter((id) => !inA.has(id) && id !== RAIN_ID);
     if (onlyA.length + onlyB.length > 0) wrong.push(`${label}: two screens of one kind give different world objects (only the first: ${onlyA.join(' ') || 'none'}; only the second: ${onlyB.join(' ') || 'none'})`);
   }
-  const most = cameraNumbers(a.camera).map((value, i) => (Math.abs(cameraNumbers(b.camera)[i] - value) * FASTEST) / lengthFrames + 1e-9);
+  const most = cameraNumbers(a.camera).map((value, i) => (cameraApart(cameraNumbers(b.camera)[i], value, i) * FASTEST) / lengthFrames + 1e-9);
   const scaleMost = (Math.abs(motion.timeScale(kindOf(to)) - motion.timeScale(kindOf(from))) * FASTEST) / FRAMES_PER_BAR + 1e-9;
   let before: motion.StagedMove = a;
   let phase = motion.loopPhase(START_BARS);
@@ -140,7 +149,7 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
     const cameraNow = cameraNumbers(staged.camera);
     const cameraWas = cameraNumbers(before.camera);
     cameraNow.forEach((value, i) => {
-      if (Math.abs(value - cameraWas[i]) > most[i]) wrong.push(`${label}, frame ${f}: camera field ${i} steps ${Math.abs(value - cameraWas[i])}`);
+      if (cameraApart(value, cameraWas[i], i) > most[i]) wrong.push(`${label}, frame ${f}: camera field ${i} steps ${cameraApart(value, cameraWas[i], i)}`);
     });
     before = staged;
     last = staged;

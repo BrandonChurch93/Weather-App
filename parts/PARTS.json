@@ -86,8 +86,8 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "1d57d89129fce9a5fd9ba8986e21ece03e11339f175ee9a18c3fc7251c2420f5",
-      "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, and the time bar with play. The chips and the Short layout are not built."
+      "sha256": "34cf410fb5523dd8cd1fe813125cd5a1eb0d5f9e77ae94ae4044be723f18f867",
+      "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, the time bar with play, the chips (R24, `group3/chips.tsx`) and the storm pointers (R25, `group3/pointers.tsx`: a warned storm outside the view has a pointer at the nearest edge of the map; pressed, it moves the map to the storm). Glance shows the headline block alone."
     },
     {
       "name": "screen-storm",
@@ -110,7 +110,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "4a2b96e63d297177dd716a6db3a55e8f6c45a2a831a8b89fde4ae52cdba3098d",
+      "sha256": "0cce403c2ec0e1b6ec9c5b5e0fa4dfe18f0e63c5274929f6003df20ed6bb0f3f",
       "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list; with an empty field and location off the first row is Use my location, which asks the device. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
@@ -156,10 +156,18 @@
     {
       "name": "interface-panels",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/world/panels/index.ts",
-      "sha256": "1ce8c75eeb501d34c8d15217c83471b80dde9b915b88d1ec82b05e5ef43a17a5",
-      "says": "The canvas draws each panel the interface hands it as glass, in its own pass over the scene and under the small icons: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; the dim behind Search is one dark layer of the same pass. It is drawn only in the view diag=panels of capture, because the page still lays its flat fill everywhere else. Not yet: its numbers are fitted to the approved Desktop Now alone, no look round has judged it, it has not been looked at on iPad, iPhone, Search or at another hour, hover and pressed are first numbers, and the rim bends the blurred picture and not the sharp one."
+      "sha256": "e1fe9eadb8d16e7d1f5f6a3295e3687c334e317bf3681f64ea318672732d9696",
+      "says": "The canvas draws every panel the interface hands it as glass, in its own pass over the finished scene: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; Search's list and its lit row are quieter glass of their own, and the dim behind Search is one dark layer of the same pass. Built: it is drawn in every view wherever the pipeline draws the picture, and the page lays no fill under those panels and cuts the screen underneath away under Search's list, where the interface hands no icon of that screen either (the page's flat fill is the named fallback where the canvas draws none, and stands under Search on iPhone, where a plain dark screen covers the canvas). Listed faults, not placeholders: a small icon that stands on a panel would lie under its glass, because the small icons are drawn before this pass (held back meanwhile by the interface, row `icons-on-panels`); its numbers are fitted to the approved Now pictures and Desktop Search at one hour, no look round has judged it, hover and pressed are first numbers that no caller gives yet, and the rim bends the blurred picture and not the sharp one."
+    },
+    {
+      "name": "icons-on-panels",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/frame/face.ts",
+      "sha256": "cfccc3db0b05efdfb8f29eaaed942caee1d203b7522b7298ff1f107be69342db",
+      "says": "The interface hands the canvas no small icon of the screen in view whose centre stands on a glass panel of that screen: today Search's row icons on Desktop and iPad, which stand on its list, so the list shows its rows without their icons (on iPhone, Search hands the canvas no glass panel, so nothing is held back there; its plain dark screen covers the canvas as before). It stands because the canvas draws the small icons before the panels, so such an icon would lie under the panel's glass and show as a soft smear through it. Struck, and the filter with it, when the small icons have a pass after the panels' (after `over`)."
     },
     {
       "name": "sky",
@@ -182,7 +190,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "1f6a06ea583740749a2a8a0775a1fc2df530f5a3ebe4773324b3e8a52ae138cf",
+      "sha256": "b7f74908ccb4cedfffcdbab1026ba6b68225eac8362a7ca6d5ac14e8dc452b05",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
