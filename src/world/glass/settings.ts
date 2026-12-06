@@ -92,16 +92,21 @@ export const GLASS = {
   lineFirst: { from: 0.05, soft: 0.08, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.03 },
   lineWall: [0.38, 0.45, 0.6, 0.74],
   // wallBy: the large cloud's own wall by layout, where the approved pictures differ (the small bodies keep the
-  // shared numbers above). Desktop 01's wall is thin lines with navy gaps, as above. iPad 01's and iPhone 01's is one
-  // pale band from the outline to about three quarters of the wall, a thin dark line, then the second line. MEASURED
-  // down the dome's top at frame 600, iPad: the picture 132,152,175 at 2 px, 148,173,196 at 7, 82,110,137 at 15,
-  // 15,33,59 at 20, 119,143,172 at 24; with the shared numbers 53,71,99 at 2, 166,184,199 at 7, 39,57,91 at 15.
-  // facing: the large cloud's lines dimmed where the face turns from light()'s sun (the share, the least; as a
-  // dress's rimFacing). A FIRST LOOK, not fitted (Dec 6, 2026).
+  // shared numbers above). A layout that names nothing draws the shared wall to the bit. What may be named: the first
+  // line's place (lineWall), its peak (linePeak), the sky's line's two gains (sky), the lines' dimming where the face
+  // turns from light()'s sun (facing: the share, the least; as a dress's rimFacing), and how far the wall's look is
+  // bent across it (lookBend, in place of wallLens.bend).
+  // MEASURED Dec 6, 2026, on iPad 01's dome top at frame 600: the first line's share is a level band from the outline
+  // to about 0.45 of the wall; its 4 px bright peak is the sky's COLOUR, not the share: the wall looks down at its
+  // outline, straight through at its middle and up at its inner edge (wallLens.bend 0.8), and crosses the horizon's
+  // bright band at about 0.4 of the wall. With lookBend 0.08 the band is level.
+  // A filled pale band on iPad and iPhone (lineWall [0, 0.08, 0.75, 0.95], lookBend 0.08) was tried and struck by the
+  // lead (5:46 AM MT): the picture's 16 px pale band is several thin bright curves with sky between them, and a
+  // filled band reads as a matt ribbon. The layered lines are the order; until then iPad and iPhone keep the shared wall.
   wallBy: {
     desktop: { facing: [0.6, 0.25] },
-    ipad: { lineWall: [0.0, 0.08, 0.75, 0.95], linePeak: { to: 0.55, soft: 0.5, plateau: 0.55 }, sky: { wall: 0.55, second: 1.4 }, facing: [0.6, 0.25], lookBend: 0.08 },
-    iphone: { lineWall: [0.0, 0.08, 0.75, 0.95], linePeak: { to: 0.55, soft: 0.5, plateau: 0.55 }, sky: { wall: 0.8, second: 1.4 }, facing: [0.6, 0.25], lookBend: 0.08 },
+    ipad: { facing: [0.6, 0.25] },
+    iphone: { facing: [0.6, 0.25] },
   } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
   linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
