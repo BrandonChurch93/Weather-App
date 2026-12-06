@@ -18,6 +18,7 @@ import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type L
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
 import { glassByCanvas, panelsForCanvas, type InterfacePanel, type InterfacePanels } from '../ui/frame/panels';
 import { shadeBlocksOf, type ShadeBlock, type ShadeSide } from '../ui/frame/shade';
+import { hideType, typeRuns, type TypeRun } from '../ui/frame/runs';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
@@ -603,6 +604,16 @@ function start(): void {
       // with the widths of its words from the font. A test compares it with the boxes on the page.
       ...({
         interfacePanels: (): InterfacePanels => faceNow(),
+      } as object),
+      // For the judge of SCREENS 8 (the lead's rulings of 11:40 AM MT, Dec 6, 2026; src/ui/frame/runs.ts): each run of
+      // type on the page with the tight box of its glyphs and the glass panel it stands on, read off the frame drawn
+      // last; and type hidden for the ground's still, the glyphs gone and their shadow kept. Read the runs first.
+      ...({
+        typeRuns: (): TypeRun[] => {
+          const frame = document.querySelector('[data-frame="app"]');
+          return frame === null ? [] : typeRuns(frame, faceNow().panels.filter((panel) => panel.kind === 'glass' && panel.phase > 0).map((panel) => ({ id: panel.id, rect: panel.rect })));
+        },
+        typeHidden: (hidden: boolean): void => hideType(document, hidden),
       } as object),
       // Reduced motion told by a check or the film in capture (law M10), where the device's own word is not read: the frame drawn next carries it.
       ...({ setReducedMotion: (reducedMotion: boolean) => live.setReducedMotion(reducedMotion) } as object),
