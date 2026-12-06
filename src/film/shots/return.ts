@@ -6,6 +6,7 @@ import { cueFrame, shotAt } from '../timeline';
 import { BODIES, FILM_GATE_HEIGHT_MM, FILM_PAGE, HAND_DISTANCE_M, HAND_LENS_MM, PHONE_LOWER_TO_CUE } from '../settings';
 import { APP_STAND_IN, addressOf, emptyLayer, paneHeightAt, phoneBody, phonePane, share, sizeOf, state, swell, type ShotState } from './common';
 import { streetFrame } from './street';
+import { STREET } from '../street/settings';
 import { handFor, walkerBoxes } from './bodies';
 import { BEAT_FRAMES, lerp } from './common';
 
@@ -14,7 +15,8 @@ export function shotState(frame: number): ShotState {
   const down = cueFrame(PHONE_LOWER_TO_CUE);
   const lowered = swell(share(frame, cueFrame('return:hand'), down));
   const layer = emptyLayer();
-  layer.street = streetFrame(frame, frame < down);
+  // The street comes sharp by degrees over the last beat before the phone is down (STREET.sharpensOverBeats).
+  layer.street = streetFrame(frame, frame < down ? 1 - swell(share(frame, down - STREET.sharpensOverBeats * BEAT_FRAMES, down)) : 0);
   const camera = { lensMm: HAND_LENS_MM, distanceM: HAND_DISTANCE_M };
   if (frame >= down) {
     // The ring-out: the walker walks on up the street, away from the camera, under the bow. A box, with the walk's movement.

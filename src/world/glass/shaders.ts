@@ -95,6 +95,16 @@ const SMALL_SOLID = /* glsl */ `
     // With a named fill the edge shows the same light the wet top scatters (uSlabFill), not the dome's colour.
     float fillOn = step(1e-6, uSlabFill.x + uSlabFill.y + uSlabFill.z);
     trans = mix(trans, mix(skyLight(vec3(0.0, 1.0, 0.0), V), L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z, fillOn) * uSlabEdge.z, uSlabEdge.x * (1.0 - abs(N.y)) * mix(uSlabEdge.y, 1.0, clamp(0.5 + so.y / uSlabM, 0.0, 1.0)));
+    // The slab's rounded edge carries two bright lines of the sky's own line (uSlabLine.x their share of it; 0: none, as before): one on the shoulder of its rim, where the face's
+    // upward tilt N.y passes a named value (.y), and one under it on the foot's rounding (.w), each a bell a named width in N.y (.z), on the faces that look out from the slab's middle only.
+    // They are brightest where the edge looks to the eye and fall round the back to a named share (uSlabLineMore.x; 1: even all round, as before); and besides the sky's line they may
+    // carry the horizon's and the sun's own light of light() by a named amount (.y; 0: none, as before): warm when the sun is low.
+    if((uSlabLine.x > 0.0 || uSlabLineMore.y > 0.0) && !isSlab && dot(N.xz, so.xz) > 0.0){
+      float sl1 = (N.y - uSlabLine.y) / uSlabLine.z; float sl2 = (N.y - uSlabLine.w) / uSlabLine.z;
+      float slBell = (exp(-sl1 * sl1) + exp(-sl2 * sl2)) * mix(uSlabLineMore.x, 1.0, smoothstep(-0.3, 0.9, dot(safeNormalize(vec3(N.x, 0.0, N.z)), safeNormalize(vec3(-V.x, 0.0, -V.z)))));
+      skyShare += uSlabLine.x * slBell;
+      trans += (L.horizon + sunNow) * (uSlabLineMore.y * slBell);
+    }
     // The flat top's mirror carries a soft ring of ripples about the slab's middle: a named slope, wavelength and reach (metres). 0: flat.
     // Drops stand on the flat top by formula (no mesh, no draw): eight round beads on a sunflower's places inside a named ring (uSlabDrops.x, metres),
     // each a named radius (.y) and the most slope of its dome (.z; 0: none), bending the top's mirror as a bead of glass does and letting the sight through it (.w of the dew gone inside a bead).
@@ -221,7 +231,10 @@ const fireLight = /* glsl */ `
     // (uFireCore.x of the ball's radius wide; 0: none, even across the body) to a named share (.y) at the body's edge.
     if(uFireCore.x > 0.0){ vec3 fcd = fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0)); fire *= mix(uFireCore.y, 1.0, exp(-dot(fcd, fcd) / (uFireCore.x * uFireCore.x * fRb * fRb))); }
     // Clear glass outside the body shows the light led into it, coloured by the body's middle, falling with the way out from the ball.
-    vec3 led = uFire.rgb * exp(-uAbsorb * (uFireMore.x * fRa)) * (uFireLook.y * exp(-max(length(foc) - fRb, 0.0) / max(uFireMore.w * fRb, 1e-6)));
+    // Two named shares of the family's (uFireRay; 0 and 0: as before): by .x the led light is left uncoloured (a pale ray, not the body's own colour);
+    // by .y it is gathered, outside the ball, where the sight goes through the least glass (a ray's two edges and its tip), so its middle stays clear.
+    vec3 led = uFire.rgb * mix(exp(-uAbsorb * (uFireMore.x * fRa)), vec3(1.0), uFireRay.x) * (uFireLook.y * exp(-max(length(foc) - fRb, 0.0) / max(uFireMore.w * fRb, 1e-6)));
+    if(dot(foc, foc) >= 1.02 * fRb * fRb) led *= mix(1.0, sunShare, uFireRay.y);
     trans += mix(led, fire, bodyIn);
     trans += sunNow * (uFireLook.z * bodyIn * safePow(max(dot(dout, L.sunDir), 0.0), uFireLook.w));
     // The dome on the body's upper half: the sky's soft light on the side the face looks to, in the mirror's place where it is the more.
@@ -319,7 +332,7 @@ const MIRROR_COVER = /* glsl */ `
 const LEAN_NORMAL = /* glsl */ `
   if(abs(dot(modelMatrix[0].xyz, modelMatrix[2].xyz)) > 1e-6){ mat3 leanInv = inverse(mat3(modelMatrix)); N = safeNormalize(transpose(leanInv) * (leanInv * N)); }
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec4 uFireEdge;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec4 uFireEdge; uniform vec2 uFireRay;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 // A dressed body's own lights for a draw (./dress.ts, `inner`): a gleam, a band of light, a swelling core inside the
@@ -570,6 +583,34 @@ float insideLobes(vec3 q, vec3 V){
   for(int i = 0; i < NL; i++){ vec3 c = uLobe[i].xyz - ql; d = sminf(d, length(c - vl * dot(c, vl)) - uLobe[i].w, uLobeK); }
   return -d;
 }
+#if OWN_SHAPE == 1
+// innerRimLight: each lobe's own rim seen through the clear body (GLASS.innerRim). The front row's lobes are joined
+// by the shape's own smooth minimum on the picture (each lobe's nearest approach to the view ray, less its radius),
+// so their rim is one long arc; a back lobe's rim stands alone, fainter, and the vapour before it takes its share.
+// The line is light added to the wall's lines, nothing is taken away beside it. Its colour is the sky's and the
+// sun's line on a face turned across the view ray, outward from the lobe.
+vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S){
+  float s = -g / ${glslFloat(GLASS.innerRim.widthM)};
+  float line = smoothstep(0.0, ${glslFloat(GLASS.innerRim.peak)}, s) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.peak)}, 1.0, s));
+  if(line <= 0.0) return vec3(0.0);
+  vec3 nW = safeNormalize(mat3(uModel) * n);
+  return line * (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + skyLight(nW, wallLook(V, nW, 0.0)) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));
+}
+vec3 innerRimLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
+  vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
+  float whole = 1e3;
+  for(int i = 0; i < NL; i++){ vec3 c = uLobe[i].xyz - ql; whole = sminf(whole, length(c - vl * dot(c, vl)) - uLobe[i].w, uLobeK); }
+  float inner = smoothstep(${glslFloat(GLASS.innerRim.in[0])} * uWallM, ${glslFloat(GLASS.innerRim.in[1])} * uWallM, -whole);
+  if(inner <= 0.0) return vec3(0.0);
+  vec3 light = vec3(0.0);
+  float g = 1e3; vec3 n = vec3(0.0);
+${GLASS.innerRim.front.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); float d = len - uLobe[${i}].w; g = sminf(g, d, uLobeK); n -= off / max(len, 1e-6) * exp(-clamp(d / uLobeK, -4.0, 20.0)); }`).join('\n')}
+  light += innerRimLine(g, n, V, sunNow, S);
+  float back = ${glslFloat(GLASS.innerRim.backShare)} * (1.0 - massCover * ${glslFloat(GLASS.innerRim.overMass)}) * mix(1.0, ${glslFloat(GLASS.innerRim.behindFront)}, smoothstep(0.0, ${glslFloat(GLASS.innerRim.widthM)}, -g));
+${GLASS.innerRim.back.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S) * back; }`).join('\n')}
+  return light * inner;
+}
+#endif
 uniform float uRadiusBlend;
 // behindLobes: how much further along the view ray from a point on the shell the lobes still stand than the point's
 // own lobe does: the farthest way out of any lobe the ray passes through, less the way out of the lobe whose face
@@ -759,6 +800,9 @@ ${own.arrival ? '  vec4 vapourAlone = vec4(0.0); // the vapour of this pixel, pr
   // The large cloud asks its lobes how far the body reaches behind this point (the drawn back faces are flat
   // triangles, and their corners would show as steps in the wall's width beside a seam).
   float bodyBehind = behindLobes(Wp, V);
+  // Since the First look's faults 65 and 66 the large cloud is ONE body with round joins: no lobe's edge is a seam by
+  // what stands behind it (the hard pieces at the joins were this answer's); the crease's own smooth measure below holds.
+  bodyBehind *= ${glslFloat(GLASS.seamBehindCloud)};
 #else
   float bodyBehind = bk.a - length(Wp - cameraPosition) - 2.0 * R * ci;
 #endif
@@ -945,6 +989,9 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
   skyShare -= skyFloor * seamAt * massCover * uSeamMass.y;
 #endif
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);
+#if OWN_SHAPE == 1 && ROUTE == 0
+  lines += innerRimLight(Wp, V, sunNow, L.sunDir, massCover); // each lobe's own rim, seen through the clear body
+#endif
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
 ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2

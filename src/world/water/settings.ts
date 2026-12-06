@@ -286,6 +286,11 @@ export const WATER = {
   // shares stay: not tried.
   horizonRow: { desktop: [0.05, 0.2], ipad: [0.07, 0.45], iphone: [0.01, 0.2] }, horizonRowUp: 0.004,
   horizonRowWarm: [0.8, 1.2], horizonRowCool: 0.3,
+  // FAULT 79, "the horizon is a ruler-hard line". `horizonSoft`: over this share of the frame's height under the
+  // horizon the sea passes into the sky's lowest row (the soft copy, read at `horizonRowUp`), whole at the line
+  // itself. 12 rows at 1584, agreed with the sky's builder (Dec 5, 9:25 PM MT: its own soft band above the line
+  // is to be 12 rows; the approved's fall is spread over about 20 rows, no row over 1.7 L).
+  horizonSoft: 0.0076,
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
   // plates' row of Desktop about 21 px across), which took the fine ripple's short crests and left broad level
@@ -413,20 +418,36 @@ export const WATER = {
   // sea (0.94 of it a quarter of the width in, where the old shape has 0.78) and is gone at the frame's foot all
   // the same (0.0001 at three widths, the old 0.05). iPad's and iPhone's stay 0: not yet tried (their own fits).
   steepShape: { desktop: 1, ipad: 0, iphone: 0 },
-  // FAULT 72, the close-up: "the sea is near black and flat". The approved showcase (Rain With a Rainbow) shows
-  // the sea as a lit plane: under the horizon it is lighter than the sky over it (left L 65 to 72 under a sky of
-  // 51; right 31 under 26), where approved Desktop 01 Now's sea is darker than its sky (46 under 62; 13 under 24).
-  // One read cannot give both, so the read turns with the camera: `closeNear` is the camera's nearness, 1 less its
-  // distance from the axis over the layout's own stand (`camera.now[layout].distanceM`), where the close read
-  // begins and where it is whole; on a screen the nearness is 0 and the read is the old one to the bit. With the
-  // camera close the sky is read at `skyLow` of the mirrored ray's height: the sea gives back the low sky, with
-  // the waves still in it. FITTED to the showcase, the unit `rainbow`'s close-up, frame 240, L of the sea at 0 to
-  // 2, 2 to 5, 5 to 10 and 10 to 18% of the frame under the horizon: left 58.3, 54.2, 40.3, 24.4 to 60.6, 59.7,
-  // 54.9, 41.9 (the picture 65.0, 69.6, 71.8, 51.7); right 11.8, 11.4, 8.9, 6.0 to 16.6, 16.4, 14.5, 9.6 (30.9,
-  // 29.7, 31.7, 17.1). With the same number on the screen itself (no nearness) Desktop's left went cream down to
-  // the plates: two cells from 5.6 and 9.0 to 24.5 and 27.1 against the picture. A film's dive to the close-up
-  // passes through the share smoothly (tests/water-close.test.ts: no step over 0.02 in 400).
+  // FAULT 72, the close-up: "the sea is near black and flat". CORRECTED Dec 5, 9:33 PM MT: this comment said the
+  // approved showcase (Rain With a Rainbow) shows the sea lighter than its sky. That was read on the wrong rows
+  // (the picture's horizon is at row 1236 to 1240 of 1584, not 1071: the rows read were its low sky). The picture's
+  // sea is darker than its sky, as on Desktop: left L about 52, 50, 49, 44 under a sky of 61 to 66; right 16.5,
+  // 16.7, 15.4, 11.7 under 28 to 34 (bands 0 to 2, 2 to 5, 5 to 10, 10 to 18% of the frame under the horizon).
+  // THE TRUE REASON for the key: the fall of the sky's share toward the frame's foot (`steepFall`) is fitted to
+  // the screen's camera. With the camera come close the same water is seen much steeper by the frame's middle, and
+  // the fall put the sea out there: main 31.2 and 11.8 in the two lower bands on the left where the picture has
+  // 49 and 44, and 6.7, 4.5 on the right against 15.4, 11.7. So the read turns with the camera: `closeNear` is the
+  // camera's nearness, 1 less its distance from the axis over the layout's own stand
+  // (`camera.now[layout].distanceM`), where the close read begins and where it is whole; on a screen the nearness
+  // is 0 and the read is the old one to the bit. With the camera close the sky is read at `skyLow` of the mirrored
+  // ray's height: the steep faces give back the low sky, not the dark overhead. MEASURED, the unit `rainbow`'s
+  // close-up, frame 240: left 58.3, 53.6, 31.2, 11.8 to 60.6, 59.7, 54.9, 41.9; right 11.8, 11.0, 6.7, 4.5 to
+  // 16.6, 16.4, 14.5, 9.6. The right is on the picture; the left's first two bands are 8 to 10 too light (left).
+  // With the same number on the screen itself (no nearness) Desktop's left went cream down to the plates. A film's
+  // dive to the close-up passes through the share smoothly (tests/water-close.test.ts: no step over 0.02 in 400).
   skyLow: { desktop: 0.35, ipad: 0.35, iphone: 0.35 }, closeNear: [0.1, 0.3] as [number, number],
+  // The lead's order of Dec 5, 9:17 PM MT: with the camera close the lit plane "reads as mist lying on water where
+  // the approved has waves the whole way back, darker blue between pale crests". With the same nearness the
+  // footprint's softening goes from `footSoft` to `closeSoft` (the waves are kept farther back) and the two sets'
+  // gains from `chop` to `closeChop` (the long set carries the picture's broad level swell; the fine set, which
+  // crossed it in a hatch on the right, is turned down). MEASURED on the unit `rainbow`'s close-up, frame 240: the
+  // standard deviation of L less its mean over 65 px, in the bands 0.5 to 6, 6 to 12 and 12 to 20% of the frame
+  // under the horizon, left then right; the picture (read from its own horizon, row 1240) 2.30, 1.87; 9.09, 1.61;
+  // 14.82, 3.50; before 0.94, 0.72; 1.64, 0.49; 5.78, 0.98; the numbers after are in the head's report. The far
+  // band stays smoother than the picture's: its footprint is longer than the longest wave the tiles carry.
+  // Trials: closeSoft 2 with the screen's chop, a fine comb at the foot; 1.5 with [2.6, 0.5], many thin lines;
+  // 3 with [3.6, 0.8] and 2 with [3.0, 0.5], the swell right but under the picture's depth.
+  closeSoft: 2, closeChop: [4.2, 0.6] as [number, number],
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
   // D116: the frame's foot is this colour alone (with the sky's share and the whole mirror off the foot stood

@@ -50,6 +50,9 @@ describe('film-tool', () => {
     const status = run('--shots', '1', '--every', '600', '--status');
     expect(status.status).toBe(0);
     expect(status.stdout).toMatch(/the tree is on: commit [0-9a-f]{7}/);
+    // Where the head stands beside main, so a preview recorded before its head lands says so in its own record.
+    expect(status.stdout).toMatch(/the head: (\S+ at [0-9a-f]{8}, (over|NOT holding) main [0-9a-f]{8} as last fetched; (every commit of it is on main|\d+ of its commits not on main yet)|the head beside main is not known here)/);
+    expect(readFileSync('tools/film.mjs', 'utf8')).toMatch(/recordedFrom: headBesideMain\(\)/);
     expect(status.stdout).toMatch(/recording now: (no|process \d+)/);
     expect(status.stdout).toMatch(/launch list of (the frames: \S+; of )?this tool: [0-9a-f]{12} \(\d+ flags\)/);
     expect(pidFiles()).toEqual(before);

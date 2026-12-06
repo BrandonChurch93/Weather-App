@@ -81,14 +81,27 @@ export const DESK = {
   iphone: { x: 1578, y: 470, width: 200, height: 433.6 },
 } as const;
 
+/**
+ * The close views of the kinds, shots 8 to 19 (each starts and ends on a cut): drawn by the world's own close view,
+ * at the film's size, not by enlarging the Desktop frame. The address words are `diag=closeup&ui=0` on Desktop in
+ * capture (config/showcase.json, units, the still `closeup`; src/scenes/now/closeup.ts, D126: the showcase framing,
+ * the camera alone comes nearer and what stands under the interface is left out). The film's own push of the shot
+ * is laid over it. Not yet by this view: the end of the dive (frames 4389 to 4525) and the last shot's close part
+ * and pull back (5760 to 5896), which join the Desktop frame without a cut and so need the app's camera to travel
+ * between the two views; they stay on CLOSEUP below.
+ */
+export const CLOSE_VIEW_IN_THE_APP = true;
+export const CLOSE_VIEW_WORDS = 'diag=closeup';
+
 /** The close-ups: how large the desktop pane is drawn against the film frame, and the point of the pane held on the frame's centre. Stand-ins. */
 export const CLOSEUP = { scale: 2.0, centre: { x: 0.5, y: 0.37 } } as const;
 // Round R4, fault 21 (Dec 5, 2026): at 2.2 about 0.42 the frame showed the pane from 0.193 to 0.647 of its height and
 // the main object, whose box on desktop Now stands from 0.167 to 0.507, was cut by the top edge. At 2.0 about 0.37 the
 // frame shows 0.12 to 0.62: the object keeps about 9% of the frame above it at a shot's start and 6% after two bars of push.
 /**
- * The most the app is drawn at, as a share of the film frame's width in drawn pixels. The close-ups today are the
- * desktop frame enlarged by the film's layer, a stand-in for the app's own camera; past this cap they are enlarged pixels.
+ * The most the app is drawn at, as a share of the film frame's width in drawn pixels. The two close parts that join
+ * the Desktop frame (the end of the dive, the last shot's close part and pull back) are the desktop frame enlarged by
+ * the film's layer, a stand-in for the app's own camera; past this cap they are enlarged pixels.
  */
 export const APP_PIXELS_CAP = 1;
 /** `desk:dive`: the share of the dive (0 to 1) by which the monitor's pane fills the frame (`desk:glow3`). */
@@ -157,6 +170,17 @@ export type CutName = (typeof CUTS)[number];
  * app's to refuse, and the film is not to find that out on a whole run.
  */
 export const ADDRESS_NAMES_IN_THE_APP = true;
+
+/**
+ * The interface's way back in the pull back (cut/CUES.md, `closeups:desktop`: "The interface arrives round the cloud
+ * ... Fires form on now, desktop"). A stand-in for the app's own `form`: from the cue the film lets the app's interface
+ * through over `beats` (the 2 beats `form` takes, kit/spec/MOTION.md, 9.1), eased; the app is not told. Before this
+ * (Preview 03, Dec 5, 2026) the film only stopped giving `ui=0` on the cue and the whole interface stood at once on
+ * frame 5897. The app's own way was run the same evening and not taken: with `opening=<beats>` from beat 4 the parts
+ * arrive by `form`, but the opening holds the bow off again (it was shot on `closeups:bow`, 3 beats before) and the
+ * place, the temperature and the empty pills stand at once on beat 4.
+ */
+export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 2 } as const;
 
 /**
  * True when the app's own `setMove` (src/app/main.tsx) carries its frame and its interface through a move, so

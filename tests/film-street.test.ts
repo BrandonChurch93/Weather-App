@@ -84,6 +84,22 @@ describe('film-street', () => {
     expect(street.streetFrame(timeline.cueFrame('home:wake')).screenLight).toBe(1);
   });
 
+  it('the bow has no cut end while it is drawn: a fading head runs ahead of it, and it is whole on return:bow', async () => {
+    const { bowReach } = await import('../src/film/street/draw');
+    expect(bowReach(0)).toEqual({ solid: 0, head: 0 });
+    // Early, all that is drawn is the fading head: nothing solid, so no piece with an edge (Preview 03, frame 6180).
+    const early = street.streetFrame(timeline.cueFrame('return:hand') + 9).bow!.drawn;
+    expect(early).toBeGreaterThan(0);
+    expect(bowReach(early).solid).toBe(0);
+    expect(bowReach(early).head).toBeGreaterThan(0);
+    for (const drawn of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+      const { solid, head } = bowReach(drawn);
+      expect(head).toBeGreaterThan(solid);
+      expect(head).toBeLessThanOrEqual(1);
+    }
+    expect(bowReach(1)).toEqual({ solid: 1, head: 1 });
+  });
+
   it('on bar 46 the phone sinks out of the frame and the bow is whole on return:bow, then stands', () => {
     const hand = timeline.cueFrame('return:hand');
     const bow = timeline.cueFrame('return:bow');
@@ -94,6 +110,28 @@ describe('film-street', () => {
     expect(shots.shotState(bow - 1).layer.phone!.pane.y).toBeGreaterThan(900);
     expect(shots.shotState(bow).layer.phone).toBeNull();
     expect(street.streetFrame(6599).plate.scale).toBeGreaterThan(street.streetFrame(bow).plate.scale);
+  });
+
+  it('the plate comes sharp by degrees over the beat before return:bow: no step, sharp on the cue', () => {
+    const bow = timeline.cueFrame('return:bow');
+    // return:hand to return:bow is two beats of the track.
+    const beat = Math.ceil((settings.STREET.sharpensOverBeats * (bow - timeline.cueFrame('return:hand'))) / 2);
+    expect(shots.shotState(bow - beat - 1).layer.street!.plate.softness).toBe(1);
+    let last = 1;
+    let largest = 0;
+    for (let frame = bow - beat - 1; frame <= bow; frame += 1) {
+      const plate = shots.shotState(frame).layer.street!.plate;
+      expect(plate.softness).toBeLessThanOrEqual(last);
+      expect(plate.soft).toBe(plate.softness > 0);
+      largest = Math.max(largest, last - plate.softness);
+      last = plate.softness;
+    }
+    expect(largest).toBeLessThan(0.08);
+    expect(shots.shotState(bow).layer.street!.plate.softness).toBe(0);
+    expect(shots.shotState(6599).layer.street!.plate.softness).toBe(0);
+    // A yes or no is still read: the plate behind the phone is whole soft.
+    expect(street.streetFrame(1000, true).plate.softness).toBe(1);
+    expect(street.streetFrame(1000, false).plate.soft).toBe(false);
   });
 
   it('rings on the wet ground: none before the first drops, steady in the rain, thin in the ring-out, all on the ground', () => {
@@ -141,5 +179,22 @@ describe('film-street', () => {
     expect(bodies.walkerBoxes(35, 0.9, 0.42).length).toBe(2);
     // No words of the film name a body on the frames where one would stand.
     for (const frame of [0, 300, cue('home:tap'), cue('hand:close'), 6599]) expect(texts.layerTexts(shots.shotState(frame), { shortName: 'Weather' }, [])).not.toEqual(expect.arrayContaining([expect.stringMatching(/walker|hand|thumb/i)]));
+  });
+  it('paints a bead from the plate\'s own numbers: no colour of its own, the glint on the brighter side', async () => {
+    const { dropPaint } = await import('../src/film/street/draw');
+    const warm = { r: 0.177, g: 0.082, b: 0.053 };
+    const plate = { left: { r: 0.161, g: 0.064, b: 0.028 }, right: { r: 0.187, g: 0.092, b: 0.067 }, above: warm, around: warm };
+    const paint = dropPaint(plate, 4);
+    // The hue round the phone, greatest channel full: 0.177 / 0.082 / 0.053 in linear light is 255, 181, 149 on the page.
+    expect(paint.ring).toBe('255,181,149');
+    expect(paint.bead).toContain(`rgba(255,181,149,${settings.DROPS.look.body})`);
+    // Brighter on the right: the glint sits right of the middle, in the right side's hue.
+    expect(paint.bead).toMatch(/^radial-gradient\(circle 1\.6px at 70% 30%,rgba\(255,186,161,0\.95\)/);
+    // Turn the plate round and the glint crosses the bead.
+    expect(dropPaint({ ...plate, left: plate.right, right: plate.left }, 4).bead).toMatch(/at 30% 30%/);
+    // Nothing in the paint but the plate's two hues: no white, no blue by eye.
+    const colours = [...paint.bead.matchAll(/rgba\((\d+,\d+,\d+),/g)].map((m) => m[1]);
+    expect(new Set(colours)).toEqual(new Set(['255,186,161', '255,181,149']));
+    expect(readFileSync('src/film/street/draw.ts', 'utf8')).not.toMatch(/190,205,225/);
   });
 });

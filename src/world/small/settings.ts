@@ -31,6 +31,8 @@ export const BOX_FILL = { icon: 0.85, glyph: 0.95 } as const;
 /** Law M9: at this width or less a thing is small; nothing finer than `finestPx` moves. CSS px. */
 export const SMALL_PX = 48;
 export const FINEST_PX = 1.5;
+/** A thing that is kept from frame to frame (a recipe, a dress) is made with its width in px stepped to this, and the stepped width stands in its key: what is kept is then the same whatever frame made it first. MEASURED: without it frame 500 after frame 0 differed from frame 500 fresh by one pixel on iPhone (a ring glyph 32.17717 px wide at frame 0, 32.17598 at 500). CSS px. */
+export const KEPT_PX_STEP = 0.5;
 /** MOTION 5: a glyph's moving part travels no more than this share of its width. */
 export const GLYPH_TRAVEL_MOST = 0.08;
 /** MOTION 4.2: the square stands for 0.80 m; a thing falls 0.23 m under the cloud and fades over the last fifth. */
@@ -65,6 +67,8 @@ export const TEAR = {
   height: 0.27,
   /** MOTION 4.4 `drops` at the small size: `Drops fall and fade. No bead, no ring.` So a lane's drop does not hang as the family's does at platform size: it comes in over the first `appear` of its cycle just under the cloud (`gap` of the span under its foot) and falls for the rest. The three lanes let go `apart` of a cycle after one another, so the three stand at three heights as the picture's do and no more than one is ever fading or coming in. */
   appear: 0.1, apart: 1 / 3, gap: 0.03,
+  /** Second look (Dec 5, 2026, 10:40 PM MT): on iPad 01 the 8 PM cloud's drops are filled pale bodies; at the ring's larger size the family's drop came a clear outline. There the drops take this folder's frost, as a body this share of the icon across. A starting number. */
+  ringAcross: 0.07,
 } as const;
 /** The clear small solid: what the one glass is told (the small bodies' glass, D80). */
 /** Over how many pixels at its outline a body of this folder fades into what is behind it (piece 6, D174 item 2). The family's 1.5 is fitted to bodies of 96 px; on a 30 px body with coarse faces the fade's measure (the face's turn to the eye) reaches the outline unevenly, so this folder's bodies fade over more. Piece 9 (D206 item 1), MEASURED Dec 5, 2026, 11:00 AM MT: the picture's 8 PM cloud goes from 10% to 90% of its contrast in 1.65 px; with 3 px and the rim's line at 10 ours was 1.32 px and stepped (the line, several times white, clips where the fade has left a few percent of the body); with the line lowered and 2.25 px it is 1.46 px. */
@@ -72,8 +76,8 @@ export const EDGE_PX = 2.25;
 /** The same for this folder's thin bodies (the wind's ribbons, the gauge's arc, the sunset's frame and arrow): a body 2 or 3 px wide is all outline, and a wider fade takes its rim. */
 export const THIN_EDGE_PX = 1;
 /** The pale bodies' own fill (D185 item 1; the glass's `milk.fill`: shares of the zenith's, the horizon's and the sea's light of light()). The vapour's own fill is nearly all zenith, which is blue at dusk, and the sun is orange; the horizon's light is the near-neutral one (at the showcase moment about 0.27, 0.22, 0.30 against the zenith's 0.01, 0.016, 0.049), so a silver body is lit mostly by it. `cloud`: with a little zenith for the list cloud's cooler silver. Starting numbers. */
-/** `tube`, `star` and `sparkle` are piece 8's (D194): the ring's tube takes the zenith's blue with a little of the horizon; the list's star and the ring's sparkle are fitted to the means of the pictures' stars (Desktop 01: 120, 127, 141; iPad 01: 127, 131, 148; iPhone 01: 165, 160, 175). */
-export const SILVER = { cloud: [8, 20, 0], thin: [0, 13, 0], moon: [0, 6, 0], tube: [60, 3, 0], star: [25, 17, 0], sparkle: [0, 19, 0] } as const;
+/** `tube`, `star` and `sparkle` are piece 8's (D194): the ring's tube took the zenith's blue with a little of the horizon (60, 3, 0) until the first look (fault 68), and is now lit mostly by the horizon as the silver bodies are; the list's star and the ring's sparkle are fitted to the means of the pictures' stars (Desktop 01: 120, 127, 141; iPad 01: 127, 131, 148; iPhone 01: 165, 160, 175). */
+export const SILVER = { cloud: [8, 20, 0], thin: [0, 13, 0], moon: [0, 6, 0], tube: [6, 12, 0], core: [4, 12, 0], star: [25, 17, 0], sparkle: [0, 6, 0] } as const;
 /** The Moon page's title glyph (the mirrored `clear-night`, Desktop 08 Moon). MEASURED Dec 5, 2026, 10:55 AM MT on the picture: its ink is 24 by 34 device px, mean (112, 118, 127), a silver white, 99 to 129 across where its box (`src/ui`'s, 40 px) runs 100 to 140, 15 px clear of the "M"; the list's moon of the same box came 28 by 36 at the box's right, 2 px from the "M". So it is drawn at the share `share` of its box, moved left inside the box by the share `left` of it, with the stars' silver fill, this share of the sun and this cover (a clear glass, not a pearl). */
 /**
  * How an arriving or leaving small thing is drawn (MOTION 9.1 `form`, `unform`; 9.2 the fade): the grades the frame hands
@@ -93,7 +97,8 @@ export const TITLE_GLYPH = { share: 0.9, left: 0.3 } as const;
 export const RIM_LIGHT = {
   moon: { inset: 0.72, mass: 0.2, outer: 72, inner: 54, depthAcross: 1, bright: 0.3, cover: 0.9, sun: 6, fill: [4, 16, 0], blur: 0.3, rim: 0.3, rimThin: 1 },
   title: { inset: 0.6, mass: 0.34, outer: 48, inner: 36, depthAcross: 1.1, bright: 0.17, cover: 0.9, sun: 1.5, fill: [6, 17, 0], blur: 0.3, rim: 0.3, rimThin: 1 },
-  pearl: { inset: 0.7, mass: 0.3, outer: 44, inner: 32, depthAcross: 1.1, bright: 0.27, cover: 0.9, sun: 6, fill: [4, 16, 0], blur: 0.3, rim: 0.3, rimThin: 1 },
+  /** First look (10:02 PM MT): cream, not the horizon's pink (fill 16 to 8, sun 6 to 8), with a bright line (rim 0.3 to 2). By eye on iPad 01 beside the picture. */
+  pearl: { inset: 0.7, mass: 0.3, outer: 44, inner: 32, depthAcross: 1.1, bright: 0.3, cover: 0.9, sun: 8, fill: [1, 8, 0], blur: 0.3, rim: 2, rimThin: 1 },
 } as const;
 export const CLEAR = { blur: 0.3, rim: 8, rimThin: 1.2 } as const;
 /** The pale body a clear small solid carries, so it reads as bright glass on the dark of the frame as the cut-free pictures do (MEASURED on a lab still, Dec 5, 2026: with no body the light glass reads near black on the dusk sky). A starting number. */
@@ -103,7 +108,7 @@ export const DROP_LIGHT = { at: [0.12, -0.28] as const, massTimes: 0.3, depthAcr
 /** The pearl body of a moon and a star: one soft white mass through the whole body. */
 export const PEARL = { massTimes: 1, depthAcross: 4, noise: 0, bright: 0.4, cover: 0.85, sun: 0.4, fill: SILVER.star, facet: 0.6, blur: 0.6, rim: 0.7, rimThin: 1.5 } as const;
 /** How the moon leans and how full it is, by where it is drawn. MEASURED on the pictures, the line from horn to horn against upright: Desktop 01's list 16 degrees, iPad 01's ring 26, iPhone 01's ring 28. `skew` over 1 puts the thickest place below the middle and draws the upper horn longer and thinner (iPad 01); `size` is the moon's share of its span (iPad 01's moon is 92 px tall where a whole span drew 101: MEASURED). */
-export const MOON_SHAPES = { box: { tiltDeg: 16, thick: 0.1, skew: 1, size: 1.08, halfDeg: 96 }, /** The Moon page's title glyph: a fuller crescent than the list's (MEASURED Dec 5, 2026 on Desktop 08 Moon: 14 px across its middle of 36 high, 0.39; the list's shape drew 9, 0.25). */ title: { tiltDeg: 16, thick: 0.172, skew: 1, size: 1.08, halfDeg: 96 }, ringMedium: { tiltDeg: 26, thick: 0.2, skew: 1.3, size: 0.92 }, ringSmall: { tiltDeg: 28, thick: 0.17, skew: 1, size: 1 } } as const;
+export const MOON_SHAPES = { box: { tiltDeg: 16, thick: 0.1, skew: 1, size: 1.08, halfDeg: 96 }, /** The Moon page's title glyph: a fuller crescent than the list's (MEASURED Dec 5, 2026 on Desktop 08 Moon: 14 px across its middle of 36 high, 0.39; the list's shape drew 9, 0.25). */ title: { tiltDeg: 16, thick: 0.172, skew: 1, size: 1.08, halfDeg: 96 }, /** First look (10:02 PM MT): slimmer (0.2 to 0.17) and a little more leant, by eye on iPad 01 beside the picture; at 0.13 it stood a hollow wire. */ ringMedium: { tiltDeg: 30, thick: 0.17, skew: 1.3, size: 0.92 }, /** First look (10:05 PM MT): MEASURED soft on iPhone 01 at the 11 PM moon (the bright body's box over three thresholds): the picture's about 48 to 64 px wide and 60 to 68 high, ours 85 and 96; so 0.72 of what it was. */ ringSmall: { tiltDeg: 28, thick: 0.17, skew: 1, size: 0.72 } } as const;
 /**
  * The lights inside the bodies (the glass's own `inner` lights, given anew for each draw; no bead of glass). `amount`:
  * in times of the body's sun of light() (so a gleam is the scene's light, dim in a dim scene); `radius`: the light's soft
@@ -135,7 +140,8 @@ export const STARS = {
   /** The list's star (Desktop 01's hours list): eight points, four long and four a little shorter, cut like a gem. */
   list: { points: 8, long: 0.167, short: 0.135, waist: 0.055, depth: 0.07, taper: { at: 0.4, wide: 0.06, power: 0.6, sides: 4, steps: 4 } },
   /** The ring's sparkle (iPad 01 and iPhone 01): a gem of eight points (the lead's eye, D154): the upright pair the longest, the level pair about two thirds of them (MEASURED by eye about 1.5 to 1), four short ones between, and a round bead at the heart; five to an hour, spread wider than the list's. */
-  ring: { points: 8, long: 0.34, short: 0.25, waist: 0.045, depth: 0.07, reach: [0.34, 0.17, 0.25, 0.17, 0.34, 0.17, 0.25, 0.17] as const, heart: 0.045, taper: { at: 0.33, wide: 0.04, power: 0.9, sides: 6, steps: 8 } },
+  /** First look (10:02 PM MT): the arms 0.72 of what they were and the waist fuller, by eye on iPad 01 at 2 times beside the picture (ours stood about 62 px high against the picture's 45; soft, read off a crop). */
+  ring: { points: 8, long: 0.245, short: 0.18, waist: 0.07, depth: 0.07, reach: [0.245, 0.122, 0.18, 0.122, 0.245, 0.122, 0.18, 0.122] as const, heart: 0.06, taper: { at: 0.33, wide: 0.04, power: 0.9, sides: 6, steps: 8 } },
   ringAt: [[-0.3, 0.22], [0.12, 0.34], [0.36, 0.02], [-0.1, -0.08], [0.16, -0.36]] as const,
   long: 0.15, short: 0.115, waist: 0.05, depthShare: 0.5, bevel: 1.2,
   /** MOTION 4.4 `stars`: each core rises and falls by 15% (start), a fifth of a loop apart. */
@@ -194,18 +200,56 @@ export const SUNSET = {
 
 /** The ring's own tube and mark (stand-ins): the tube's radius as a share of the ring's, and the mark's bead as a share of its box. */
 export const RING = {
+  /** MEASURED Dec 5, 2026, 9:38 PM MT by radial cuts at 312 and 318 degrees on iPad 01, bright line to bright line: the picture's tube 26 to 27 px, ours at 7 / 183 27 px. (A head of 9:32 PM took it to three quarters by eye; the cuts said 20 px, and it came back.) */
   tubeShare: 7 / 183, steps: 96, sides: 8,
   /** The NOW mark's ball as a share of its box (the picture's bright ball, MEASURED by eye about 16 px on iPad). */
   markShare: 0.9,
   /** The ticks inside the ring (METHOD part 11, the hour ring; iPad 01): sixty, every fifth the longer, from and to as shares of the ring's radius, and their thickness. */
-  ticks: { count: 60, every: 5, from: 0.955, to: 0.905, hourTo: 0.88, tube: 0.009 },
+  ticks: { count: 60, every: 5, from: 0.975, to: 0.905, hourTo: 0.87, tube: 0.0045 },
+  /**
+   * The tube's lit core (first look, fault 68, Dec 5, 2026, 9:55 PM MT). MEASURED by radial cuts on iPad 01 and iPhone
+   * 01 (316 to 323 degrees and 45, from the middle outward): a bright line (199 to 222 of 255), a bright half (110 to
+   * 125), a darker half (78 to 100) with a dark line (51 to 79), a second line (150 to 182); the bright side is the one
+   * turned from the low sun, at 315 degrees the inner and at 45 the outer, as a rod of glass gathers its light on its
+   * far side. Our glass draws the two lines and an even body, not that gathered light. So the tube is two bodies in
+   * two draws: the clear wall, and inside it a thinner ring of the same glass with a dense pale body, set `off` of the
+   * tube's radius to the side away from the sun of light() and drawn `frontTubes` nearer the eye so the wall does not
+   * hide it. It has no light of its own: its colour is light()'s, through the milk. The ticks are of its mesh (cream,
+   * not the wall's grey), held in their own places against the core's shift. `turns`: the steps of a turn the side is
+   * held to. `sunWhenNone`: the side where a pass hands no light (the picture's: the sun low on the left).
+   */
+  /**
+   * Second look (Dec 5, 2026, 10:40 PM MT), by one tool on the picture, the tree and ours: radial cuts about the
+   * ring's own middle (iPad 01: 1195, 745, radius 364 device px; ours 1196, 740, 366), every 30 degrees from 15.
+   * MEASURED on the picture: the bright band lies against the tube's inner line from 255 over 315 to 15 degrees and
+   * against its outer line from 75 to 195, so the side is the lower right, about 40 degrees under the way from the low
+   * sun (ours stood to the right: inner from 225 to 345, outer from 15 to 165); and it keeps to that side all round
+   * (at 345 and at 285 alike), where a ring shifted whole fades to the middle of the tube. At 315 degrees the band is
+   * 5 px of the tube's 26, its middle 5 px from the line, (149, 149, 166), a blue silver; the body beside it is the sky
+   * and 20 to 28 more, (55, 78, 110). So: the core is a ring that leans (`sharp`: how fast it turns over where the tube
+   * runs along the light), `off` and `radius` to those places, `turnDeg` the turn of its side from the sun's (the
+   * picture's light stands upper left), its body cooler (`SILVER.core`) with less of the sun.
+   */
+  core: { off: 0.74, radius: 0.24, sharp: 4, turnDeg: -40, frontTubes: 2, turns: 64, blur: 0.5, rim: 0, edgeCoverPx: 2.25, sunWhenNone: [-1, 0, 0], body: { depthAcross: 110, bright: 0.34, cover: 0.55, sun: 0.6, sunEven: 1, fill: SILVER.core } },
   /** The ring's sparkle (iPad 01: a bright core, the arms running out to clear points): one soft mass about the star's waist, thick at the middle and gone by the tips. */
-  sparkle: { massTimes: 1.1, depthAcross: 5, noise: 0, bright: 0.62, cover: 0.9, sun: 0, fill: SILVER.sparkle, facet: 0.6, blur: 0.8, rim: 0.25, rimThin: 1.5 },
+  /** First look, fault 68 (10:02 PM MT): the stars stood lavender with a dark line along every arm (the `facet` shade on the side from the sun) and longer than the picture's. Now no facet shade, the sun's warmth in the body (`sun` 0 to 2, the horizon's fill 19 to 6) and a stronger bright line (`rim` 0.25 to 3). Chosen by eye on iPad 01 beside the picture. */
+  sparkle: { massTimes: 1.1, depthAcross: 5, noise: 0, bright: 0.5, cover: 0.9, sun: 2, fill: SILVER.sparkle, facet: 0, blur: 0.8, rim: 3, rimThin: 1.5 },
   /** The tube's own glass: mostly the sky's soft light and little image, with a strong bright line, as iPad 01's pale tube. */
   /** Piece 8 (D194), MEASURED Dec 5, 2026, 10:20 AM MT on the top arc of iPad 01 and iPhone 01: the picture's tube is 1.81 and 1.62 times the sky just outside it, its outer line 2.02 and 1.69 times, its core 1.65 and 1.48, its inner line 3.40 and 3.38. The rim and the body below are fitted to those shares of our own sky (18 to 20 of 255 there, the picture's 43 and 61), not to the picture's own light. */
-  tube: { blur: 0.85, rim: 0.7, rimThin: 0.8 },
+  /**
+   * First look, fault 68 (Dec 5, 2026, 8:55 PM MT): the fit above was made when our sky stood at 18 to 20 of 255 by the
+   * tube; it stands near 50 now, and a tube that shows the sky's soft copy (`blur` 0.85) with a faint line stood darker
+   * than the sky at both edges (MEASURED on iPad: 0.76 of the sky just outside it; the picture's tube is never under its
+   * sky), a navy matte tube with dark ticks. Now the tube is clear (`blur` as this folder's clear solids), its bright
+   * line strong, its outline crisp (`edgeCoverPx`, as the thin bodies': the ticks are 4 px wide), and the ticks start
+   * inside the tube's inner edge so none hangs free of it. Chosen by eye on iPad 01 beside the picture, then measured.
+   */
+  /** First look, head 2 (9:32 PM MT): `rim` 12 drew an electric blue-white line along the tube and round every tick on iPad's lower left; 5 keeps a soft line (MEASURED by the cuts of `core` below: 199 and 166 of 255 on iPad where the picture has 199 and 150). The body under it: less of the even mass (`cover` 0.35 to 0.19), more of the sun's warmth in it (`sun` 0.35 to 1.5) and less zenith blue in its fill, toward the picture's warm silver. Chosen by eye on iPad 01, top left and lower left, beside the picture. */
+  tube: { blur: 0.3, rim: 5, rimThin: 1, edgeCoverPx: 1 },
   /** The tube's and the ticks' body (D154: a thick clear tube with solid ticks): one even pale mass through the whole ring, `massTimes` of the ring's radius wide so it is the same all the way round, thin enough (`depthAcross` of that mass) that the tube is fuller along its middle than at its edges and the thin ticks are paler than the tube, and `cover` the most it hides of what is behind. */
-  tubeBody: { massTimes: 4, depthAcross: 110, bright: 0.025, cover: 0.2, sun: 0, fill: SILVER.tube },
+  /** First look, fault 68: paler and a little warm (the horizon's fill and a share of the sun of light(), taken evenly so the ring does not swing from one side to the other), so the tube stands lighter than the sky and the ticks are pale strokes. The mass is even through the ring: tube and ticks take the same share of it. */
+  /** Second look (10:40 PM MT): clear, the sky seen through its middle. MEASURED at 315 degrees on iPad 01: the picture's body is its sky and (28, 22, 17) more; ours was the sky and (54, 31, 15), a mauve band: less of the sun, more of the zenith. */
+  tubeBody: { massTimes: 4, depthAcross: 110, bright: 0.15, cover: 0.19, sun: 0.35, sunEven: 1, fill: SILVER.tube },
   /**
    * The NOW mark, a light of the scene (LOOK line 41: the point of light labelled NOW glows and is entered in light();
    * METHOD line 73 lets what the kit says glows name a fire): a clear ball with the glass's own inner light at its
