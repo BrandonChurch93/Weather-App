@@ -378,7 +378,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         lights.push({ centreM: [cx + Math.sin(turn) * radius * RING.runner.at, cy + Math.cos(turn) * radius * RING.runner.at, cz], radiusM: tubeM * RING.runner.radius, colour: [RING.runner.near, RING.runner.near, RING.runner.near] });
         if (pass.shared.near) enterNear(pass.shared.near, lights, held);
         const tubePx = (2 * tubeM * frame.camera.focalPx) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[2] - cz) || 1);
-        shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}${gradeKey(ringGrade)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks)]), arrivalDress({ ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: milky(radius * RING.tubeBody.massTimes, RING.tubeBody) }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx, cy, cz));
+        shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}${gradeKey(ringGrade)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks)]), arrivalDress({ ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...milky(radius * RING.tubeBody.massTimes, RING.tubeBody), sunEven: RING.tubeBody.sunEven } }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx, cy, cz));
       }
       for (const { object: hour, grade: at } of shown) {
         const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];

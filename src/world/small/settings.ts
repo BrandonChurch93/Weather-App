@@ -72,8 +72,8 @@ export const EDGE_PX = 2.25;
 /** The same for this folder's thin bodies (the wind's ribbons, the gauge's arc, the sunset's frame and arrow): a body 2 or 3 px wide is all outline, and a wider fade takes its rim. */
 export const THIN_EDGE_PX = 1;
 /** The pale bodies' own fill (D185 item 1; the glass's `milk.fill`: shares of the zenith's, the horizon's and the sea's light of light()). The vapour's own fill is nearly all zenith, which is blue at dusk, and the sun is orange; the horizon's light is the near-neutral one (at the showcase moment about 0.27, 0.22, 0.30 against the zenith's 0.01, 0.016, 0.049), so a silver body is lit mostly by it. `cloud`: with a little zenith for the list cloud's cooler silver. Starting numbers. */
-/** `tube`, `star` and `sparkle` are piece 8's (D194): the ring's tube takes the zenith's blue with a little of the horizon; the list's star and the ring's sparkle are fitted to the means of the pictures' stars (Desktop 01: 120, 127, 141; iPad 01: 127, 131, 148; iPhone 01: 165, 160, 175). */
-export const SILVER = { cloud: [8, 20, 0], thin: [0, 13, 0], moon: [0, 6, 0], tube: [60, 3, 0], star: [25, 17, 0], sparkle: [0, 19, 0] } as const;
+/** `tube`, `star` and `sparkle` are piece 8's (D194): the ring's tube took the zenith's blue with a little of the horizon (60, 3, 0) until the first look (fault 68), and is now lit mostly by the horizon as the silver bodies are; the list's star and the ring's sparkle are fitted to the means of the pictures' stars (Desktop 01: 120, 127, 141; iPad 01: 127, 131, 148; iPhone 01: 165, 160, 175). */
+export const SILVER = { cloud: [8, 20, 0], thin: [0, 13, 0], moon: [0, 6, 0], tube: [4, 14, 0], star: [25, 17, 0], sparkle: [0, 19, 0] } as const;
 /** The Moon page's title glyph (the mirrored `clear-night`, Desktop 08 Moon). MEASURED Dec 5, 2026, 10:55 AM MT on the picture: its ink is 24 by 34 device px, mean (112, 118, 127), a silver white, 99 to 129 across where its box (`src/ui`'s, 40 px) runs 100 to 140, 15 px clear of the "M"; the list's moon of the same box came 28 by 36 at the box's right, 2 px from the "M". So it is drawn at the share `share` of its box, moved left inside the box by the share `left` of it, with the stars' silver fill, this share of the sun and this cover (a clear glass, not a pearl). */
 /**
  * How an arriving or leaving small thing is drawn (MOTION 9.1 `form`, `unform`; 9.2 the fade): the grades the frame hands
@@ -198,14 +198,23 @@ export const RING = {
   /** The NOW mark's ball as a share of its box (the picture's bright ball, MEASURED by eye about 16 px on iPad). */
   markShare: 0.9,
   /** The ticks inside the ring (METHOD part 11, the hour ring; iPad 01): sixty, every fifth the longer, from and to as shares of the ring's radius, and their thickness. */
-  ticks: { count: 60, every: 5, from: 0.955, to: 0.905, hourTo: 0.88, tube: 0.009 },
+  ticks: { count: 60, every: 5, from: 0.97, to: 0.905, hourTo: 0.88, tube: 0.006 },
   /** The ring's sparkle (iPad 01: a bright core, the arms running out to clear points): one soft mass about the star's waist, thick at the middle and gone by the tips. */
   sparkle: { massTimes: 1.1, depthAcross: 5, noise: 0, bright: 0.62, cover: 0.9, sun: 0, fill: SILVER.sparkle, facet: 0.6, blur: 0.8, rim: 0.25, rimThin: 1.5 },
   /** The tube's own glass: mostly the sky's soft light and little image, with a strong bright line, as iPad 01's pale tube. */
   /** Piece 8 (D194), MEASURED Dec 5, 2026, 10:20 AM MT on the top arc of iPad 01 and iPhone 01: the picture's tube is 1.81 and 1.62 times the sky just outside it, its outer line 2.02 and 1.69 times, its core 1.65 and 1.48, its inner line 3.40 and 3.38. The rim and the body below are fitted to those shares of our own sky (18 to 20 of 255 there, the picture's 43 and 61), not to the picture's own light. */
-  tube: { blur: 0.85, rim: 0.7, rimThin: 0.8 },
+  /**
+   * First look, fault 68 (Dec 5, 2026, 8:55 PM MT): the fit above was made when our sky stood at 18 to 20 of 255 by the
+   * tube; it stands near 50 now, and a tube that shows the sky's soft copy (`blur` 0.85) with a faint line stood darker
+   * than the sky at both edges (MEASURED on iPad: 0.76 of the sky just outside it; the picture's tube is never under its
+   * sky), a navy matte tube with dark ticks. Now the tube is clear (`blur` as this folder's clear solids), its bright
+   * line strong, its outline crisp (`edgeCoverPx`, as the thin bodies': the ticks are 4 px wide), and the ticks start
+   * inside the tube's inner edge so none hangs free of it. Chosen by eye on iPad 01 beside the picture, then measured.
+   */
+  tube: { blur: 0.3, rim: 12, rimThin: 1, edgeCoverPx: 1 },
   /** The tube's and the ticks' body (D154: a thick clear tube with solid ticks): one even pale mass through the whole ring, `massTimes` of the ring's radius wide so it is the same all the way round, thin enough (`depthAcross` of that mass) that the tube is fuller along its middle than at its edges and the thin ticks are paler than the tube, and `cover` the most it hides of what is behind. */
-  tubeBody: { massTimes: 4, depthAcross: 110, bright: 0.025, cover: 0.2, sun: 0, fill: SILVER.tube },
+  /** First look, fault 68: paler and a little warm (the horizon's fill and a share of the sun of light(), taken evenly so the ring does not swing from one side to the other), so the tube stands lighter than the sky and the ticks are pale strokes. The mass is even through the ring: tube and ticks take the same share of it. */
+  tubeBody: { massTimes: 4, depthAcross: 110, bright: 0.12, cover: 0.35, sun: 0.35, sunEven: 1, fill: SILVER.tube },
   /**
    * The NOW mark, a light of the scene (LOOK line 41: the point of light labelled NOW glows and is entered in light();
    * METHOD line 73 lets what the kit says glows name a fire): a clear ball with the glass's own inner light at its
