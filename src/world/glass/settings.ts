@@ -119,6 +119,14 @@ export const GLASS = {
   // of the body's middle, in shares of the arrival's own way (0: the whole body clouds at once; 1: the outline is
   // gone when the way is half done and the middle starts then). A starting number, not yet fitted to a picture.
   arrival: { spread: 1 },
+  // smallArrival: a small body's forming (MOTION 9.1 at the small bodies' size; the lead's ruling of Dec 6, 2026: a
+  // cover of light()'s own colours inside the outline, not the vapour's march). spread: how soft the gathering's and
+  // the clearing's fronts are (as arrival.spread); cover: the most the gathered vapour hides of what is behind; sun:
+  // the sun's share in its colour on the side that looks to it, sunFloor its share of that on the side that does not
+  // (the sky's fill is a share, `fill`, of the milk's, milkFill); mirrorPx: the edge cover, pixels, the sea's image of a forming body is
+  // drawn with where its dress asked none (next to nothing: the image needs an alpha, not a softer outline).
+  // Starting numbers, by eye on one plate; the family's builder fits them on its own bodies.
+  smallArrival: { spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001 },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
