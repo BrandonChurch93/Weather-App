@@ -186,3 +186,34 @@ export const LAND_READ = { topOffsetM: -100, topStepM: 0.0625, coastOffsetTexels
 
 /** The addresses of the baked files, from the app's own address (public/land/ in the repo). */
 export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
+
+/**
+ * THE TOWNS' LIGHTS (kit/spec/MOTION.md 8.2, the edge of night: "dark with city lights beyond"; ./towns.ts). The night side's
+ * towns as small warm specks of light on the top. No config key holds any of these: the kit names the specks, their
+ * turns to brighten and their fade as the edge passes, and no number of their look.
+ * A town of `perSpeckThousands` people is one speck and the count grows as the root of the people, `most` at most. The
+ * specks lie within `spreadKm[0]` km plus `spreadKm[1]` km times the root of the people in hundred thousands, thicker at
+ * the middle. A town of the shore that stands off the slab's softened outline is moved to the nearest land within
+ * `shoreTexels` texels of the country's picture. A speck is a square `sizeM[0]` to `sizeM[1]` metres of the stage from
+ * its middle to its side, never under `leastPx` pixels of the frame, round and soft inside, `liftM` over the top. A
+ * town of `glowThousands` people or more has one wide soft speck more at its middle, `glowReach` of the town's reach
+ * from middle to side and `glowShare` of its brightest: the glow of a city. A small town is dimmer: a town's specks
+ * keep `smallShare` of their light and gain the rest with the root of its people, whole at `wholeThousands`.
+ * `light`: a speck's colour as the scene's light (before the exposure), `gain` times at a town's brightest speck.
+ * `lit`: the sun's share of a place (the fourth number of NIGHT, as the light's picture holds it) at which a speck is
+ * out and at which it is whole: the specks fade up between the line of day and night and the band's end. `twinkle`:
+ * how many times brighter the town whose turn it is stands at its peak (an event `twinkle` of the frame's, MOTION 8.2),
+ * `turns` at once at most; `among`: the turn goes to one of this many largest towns that stand on the land. `swell`:
+ * under reduced motion there is no turn; every speck swells by this share once a loop of `loopBars` bars (law M5).
+ */
+export const TOWNS = {
+  perSpeckThousands: 12, most: 30,
+  spreadKm: [4, 7],
+  sizeM: [0.0014, 0.003], leastPx: 1.1, liftM: 0.0015, shoreTexels: 4,
+  glowThousands: 300, glowReach: 0.6, glowShare: 0.22,
+  smallShare: 0.4, wholeThousands: 1000,
+  light: [1, 0.6, 0.28], gain: 2.6,
+  lit: [0.22, 0.1],
+  twinkle: 1.5, among: 120, turns: 8,
+  swell: 0.2, loopBars: 2,
+} as const;
