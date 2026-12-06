@@ -25,8 +25,8 @@ export interface Piece {
   scale: number;
   /** The ground's height that lies level with the slab's top, metres over the sea. */
   levelM: number;
-  /** How many pieces of the valleys' lines the piece's face carries. */
-  valleys: number;
+  /** How many pieces of the valleys' lines the piece's face carries; the pieces, four numbers each (the two ends' x and z, metres from the box's middle); a point of those metres on the piece's grid. */
+  valleys: number; valleyLines: number[]; gridOf(x: number, z: number): readonly [number, number];
 }
 
 /** The laying's flat parts: the stage's point of the grid's (0, 0) and what one cell east and one cell north add. Thrown where the laying is not flat. */
@@ -147,6 +147,18 @@ export function* pieceSteps(read: LandSamplers, country: { width: number; height
     }
     return least;
   };
+  // The lines on the stage, metres from the box's middle (the stage's point of a texel: `texelAt` walked back), those
+  // with both ends on the piece's face.
+  const t0 = texelAt(0, 0), tx = texelAt(1, 0), tz = texelAt(0, 1);
+  const a11 = tx.u - t0.u, a12 = tz.u - t0.u, a21 = tx.v - t0.v, a22 = tz.v - t0.v, ad = a11 * a22 - a12 * a21;
+  const bodyOf = (u: number, v: number): readonly [number, number] => { const du = u - t0.u, dv = v - t0.v; return [(a22 * du - a12 * dv) / ad - box.centre[0], (-a21 * du + a11 * dv) / ad - box.centre[1]]; };
+  const gridOf = (x: number, z: number): readonly [number, number] => [(c * x - s * z) / t + W / 2, H - ((s * x + c * z) / t + H / 2)];
+  const inFace = (at: readonly [number, number]): boolean => { const g = gridOf(at[0], at[1]); return g[0] > rim + 2 && g[0] < W - rim - 2 && g[1] > rim + 2 && g[1] < H - rim - 2; };
+  const onFace: number[] = [];
+  for (let n = 0; n < lines.length / 4; n++) {
+    const a = bodyOf(lines[n * 4]!, lines[n * 4 + 1]!), b = bodyOf(lines[n * 4 + 2]!, lines[n * 4 + 3]!);
+    if (inFace(a) && inFace(b)) onFace.push(a[0], a[1], b[0], b[1]);
+  }
   const level = texelAt(levelAt[0], levelAt[1]);
   const levelM = soft(read.at.meshTops, level.u, level.v);
   const count = W * H;
@@ -174,6 +186,6 @@ export function* pieceSteps(read: LandSamplers, country: { width: number; height
     lay: (gridX, gridY) => local(gridX, H - gridY),
     scale: stretch / cellMetres,
     levelM,
-    valleys: lines.length / 4,
+    valleys: onFace.length / 4, valleyLines: onFace, gridOf,
   };
 }

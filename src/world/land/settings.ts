@@ -239,25 +239,35 @@ export const TOWNS = {
 export const STORM_SLAB = {
   texelM: 0.006, rimTexels: 3, stepTexels: 8, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000, valleyCells: 8,
   /**
+   * THE VALLEYS' LINES AS DRAWN (./valleys.ts): thin ribbons on the top. `widthM`: a line's width on the stage.
+   * `liftM`: how far over the top it lies. `cuts`: the parts a piece is cut in, to follow the relief. `colour` and
+   * `gain`: its light, added to the frame.
+   */
+  valley: { widthM: 0.003, liftM: 0.0015, cuts: 4, colour: [0.9, 0.95, 1], gain: 1.2 },
+  /**
    * THE SHEEN: a light of the piece's own over its face, handed to the glass as `slabTop.light` (the picture the Map's
-   * edge of night is carried by). Approved 13's face is a lit pale steel blue, brightest left of the middle and a deeper
-   * blue at the right, where the sky's own fill gives one even blue. `size`: the picture, texels (across, then from the
-   * far edge to the near). `most`: the greatest share a byte holds. `least`: the share of its own colour the face keeps
-   * everywhere, red, green and blue. `more`: what is added at the sheen's middle, `at` of the way across from the left,
-   * falling as a bell `reach` of the width wide. `edge`: the same for the last `rows` rows, the near edge's wall and
-   * the line on its top (the picture's clear edge, greenish, with a warm light at its left).
+   * edge of night is carried by). Approved 13's face is a lit pale steel blue, warm and brightest left of the middle
+   * and a deeper blue at the right, where the sky's own fill gives one even blue (MEASURED by the lead on approved
+   * Desktop 13, 4:21 PM MT: the face 130,132,152 at the left, 106,134,159 in the middle, 47,83,111 at the right).
+   * `size`: the picture, texels (across, then from the far edge to the near). `most`: the greatest share a byte holds.
+   * `least`: the share of its own colour the face keeps everywhere, red, green and blue. `lobes`: what is added, each a
+   * bell `reach` of the piece's width wide about `at` of the way across from the left. `from`: left of this share of
+   * the way across the light is as it is there. `edge`: the same for the last `rows` rows, the near edge's wall and the
+   * line on its top (the picture's clear edge: greenish, with a warm light in it left of the middle).
    */
   light: {
-    size: [64, 128], most: 8,
-    least: [0.8, 1.3, 1.1], more: [3.2, 1.6, 0.6], at: 0.4, reach: 0.25,
-    edge: { rows: 2, least: [1.6, 3.2, 2.8], more: [6, 3, 0.5], at: 0.3, reach: 0.08 },
+    size: [256, 256], most: 12, from: 0.42,
+    least: [0.41, 0.62, 0.54],
+    lobes: [{ at: 0.49, reach: 0.07, more: [2.0, 2.96, 2.66] }, { at: 0.42, reach: 0.06, more: [2.78, 0.56, 0] }],
+    edge: { rows: 2, least: [1.2, 2.6, 2.0], lobes: [{ at: 0.51, reach: 0.012, more: [9, 4, 0] }] },
   },
 } as const;
 /**
  * THE STORM PIECE'S GLASS, laid over LAND_GLASS (kit/spec/MOTION.md 8.3: "a wet glass map slab"; approved 13: a glossy
- * pale steel blue face, lit). No config key; STARTS of Dec 6, 2026, chosen by looks beside approved 13. Nothing differs
- * from the Map's land yet but the sheen (STORM_SLAB.light): a top that mirrors the sky wholly (`slabMirror` 1) with less
+ * pale steel blue face, lit). No config key; STARTS of Dec 6, 2026, chosen by looks beside approved 13. `slabEdge`: the
+ * near wall leads out half the top's light (the Map's a tenth: dark under the top's line). The face differs from the
+ * Map's land by the sheen alone (STORM_SLAB.light): a top that mirrors the sky wholly (`slabMirror` 1) with less
  * of its fill read as dark water under the Storm's dusk (a quarter of the picture's level on the face, MEASURED by the
  * lead, 4:21 PM MT).
  */
-export const STORM_GLASS = {} as const;
+export const STORM_GLASS = { slabEdge: { share: 0.5, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] } } as const;
