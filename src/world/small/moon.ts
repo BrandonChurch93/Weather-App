@@ -35,7 +35,7 @@ export const moonShape = (scale: Scale, where: MoonWhere) => (where === 'title' 
  * outline and one just inside the inner (settings: RIM_LIGHT), `share` of the span high, about its own origin.
  */
 export function crescentBody(spanM: number, scale: Scale, where: MoonWhere, share: number): { mesh: () => FamilyMesh; dress: GlassDressOptions } {
-  const shape = moonShape(scale, where), look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : where === 'ring' && scale === 'medium' ? RIM_LIGHT.pearl : RIM_LIGHT.moon, middle = crescentMiddle(shape), at: Point[] = [];
+  const shape = moonShape(scale, where), look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : RIM_LIGHT.pearl, middle = crescentMiddle(shape), at: Point[] = [];
   for (const [count, side] of [[look.outer, 1], [look.inner, -1]] as const) for (let k = 0; k < count; k++) {
     const u = (k + 0.5) / count, p = pointOn(middle, u), far = (MOON.arc + side * look.inset * crescentHalf(u, shape)) / MOON.arc;
     at.push([p[0] * far * spanM * share, p[1] * far * spanM * share]);
