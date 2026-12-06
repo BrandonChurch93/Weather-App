@@ -12,14 +12,15 @@ import type { NearLight, NearUniforms } from '../light/bodies';
 import { dressOf, iconPieces } from '../family';
 import { dropMesh, merge, pieced, ringMesh, triangleCount, type FamilyMesh, type Scale } from '../family/geometry';
 import { dropAt, raysTurn } from '../family/motion';
-import { BUILT_CODES, DROPS, GRADE, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
+import { BUILT_CODES, DROPS, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
 import { ownLightLevel } from './ownlight';
+import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
-import { arrowMesh, ball, fogBarMesh, dropBodyMesh, crescentHalf, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, leanRingMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { arrowMesh, ball, fogBarMesh, dropBodyMesh, crescentHalf, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, leanRingMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { BOX_DISTANCE_M, OWN_LIGHT, FOG, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, EDGE_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, RIM_LIGHT, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { BOX_DISTANCE_M, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
-const RAD = Math.PI / 180, MICRO = 1e6, ROOT_PI = Math.sqrt(Math.PI);
+const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
 /** The width in px a kept thing is made with (settings: KEPT_PX_STEP). */
 export const heldPx = (px: number): number => Math.round(px / KEPT_PX_STEP) * KEPT_PX_STEP;
@@ -40,18 +41,7 @@ export interface Piece { key: string; mesh: () => FamilyMesh; dress: GlassDressO
 
 const still = (x = 0, y = 0, z = 0): Piece['pose'] => () => ({ x, y, z, turn: 0, size: 1 });
 
-/** The dresses of this folder's own bodies. Each fades into what is behind it over this folder's `EDGE_PX` at its outline (the stair-steps; the world's builder's word, Dec 5, 2026, 7:38 AM MT, and D174 item 2). */
-export function clearDress(scale: Scale, acrossM?: number): GlassDressOptions {
-  const clear: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: EDGE_PX, reachM: SMALL_GLASS.fingerReachM, blur: CLEAR.blur, rim: CLEAR.rim, rimThin: CLEAR.rimThin };
-  return acrossM === undefined ? clear : { ...clear, milk: milky(acrossM * FROST.massTimes, FROST) };
-}
-const milky = (massM: number, look: { depthAcross: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; facet?: number }, at: readonly Point[] = [[0, 0]]) => ({ lobes: at.map((p) => [p[0], p[1], 0, massM] as const), sigmaPerM: look.depthAcross / (ROOT_PI * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover, sun: look.sun, ...(look.fill ? { fill: look.fill } : {}), ...(look.facet ? { facet: look.facet } : {}) });
-type PearlLook = { massTimes: number; depthAcross: number; bright: number; cover: number; sun: number; blur: number; rim: number; rimThin: number; fill?: readonly [number, number, number]; facet?: number };
-type RimLook = { inset: number; mass: number; depthAcross: number; bright: number; cover: number; sun: number; fill: readonly [number, number, number]; blur: number; rim: number; rimThin: number; facet?: number };
-/** A body lit by a row of small masses (the lit rim all round, `RIM_LIGHT`): `at` their middles, `massM` their soft radius. */
-export function rimDress(scale: Scale, massM: number, look: RimLook, at: readonly Point[]): GlassDressOptions {
-  return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(massM, look, at) };
-}
+export { clearDress, rimDress, crescentMake } from './moon';
 export function pearlDress(scale: Scale, acrossM: number, look: PearlLook = PEARL, at?: readonly Point[]): GlassDressOptions {
   return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(acrossM * look.massTimes, look, at) };
 }
@@ -124,16 +114,9 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   // The glyphs' own bodies are clear glass with the lit rim (piece 2: the pale body made them flat shapes).
   const pale: GlassDressOptions = { ...clearDress(scale, spanM), edgeCoverPx: THIN_EDGE_PX };
   if ((BUILT_CODES as readonly string[]).includes(code)) return familyPieces(code as BuiltCode, spanM, scale, px, where);
-  const shape = where === 'title' ? MOON_SHAPES.title : where === 'box' ? MOON_SHAPES.box : scale === 'medium' ? MOON_SHAPES.ringMedium : MOON_SHAPES.ringSmall;
-  const moon = (share: number, x: number, y: number, z: number): Piece => {
-    // One form for every moon (D215 item 2): a clear crescent with a pale rim all round: a row of small masses just inside the outer outline and one just inside the inner.
-    const look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : where === 'ring' && scale === 'medium' ? RIM_LIGHT.pearl : RIM_LIGHT.moon, middle = crescentMiddle(shape), at: Point[] = [];
-    for (const [count, side] of [[look.outer, 1], [look.inner, -1]] as const) for (let k = 0; k < count; k++) {
-      const u = (k + 0.5) / count, p = pointOn(middle, u), far = (MOON.arc + side * look.inset * crescentHalf(u, shape)) / MOON.arc;
-      at.push([p[0] * far * spanM * share, p[1] * far * spanM * share]);
-    }
-    return { key: `moon${share}`, mesh: () => crescentMesh(spanM * share, shape), dress: rimDress(scale, look.mass * shape.thick * spanM * share, look, at), pose: still(x, y, z) };
-  };
+  const shape = moonShape(scale, where);
+  // One form for every moon (D215 item 2), made in one place (./moon.ts) for this drawer's three uses and for a drawer that asks for it.
+  const moon = (share: number, x: number, y: number, z: number): Piece => ({ key: `moon${share}`, ...crescentBody(spanM, scale, where, share), pose: still(x, y, z) });
   if (code === 'I06' || code === 'clear-night') {
     // iPad 01's ring moon has no sliding gleam (D164, item 2); it holds one still glint on its outer rim line (the lead's order, Dec 5, 2026, 11:33 PM MT; settings: GLEAM.ringMoon), a light of the body's sun of light().
     if (where === 'ring' && scale === 'medium') {
@@ -222,7 +205,6 @@ interface Readout { id: string; code: string; drawn: boolean; scale: Scale | nul
 
 /** A dress for a mirrored mesh: its body's masses change sides with it. */
 /** The mirrored glyph is the Moon page's title glyph: its masses change sides with it. Its own fuller shape and silver white light are `MOON_SHAPES.title` and `RIM_LIGHT.title`. */
-const mirrorDress = (dress: GlassDressOptions): GlassDressOptions => (dress.milk ? { ...dress, milk: { ...dress.milk, lobes: dress.milk.lobes.map((lobe) => [-lobe[0], lobe[1], lobe[2], lobe[3]] as const) } } : dress);
 
 function workshop(context: PartContext) {
   const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number }>();
