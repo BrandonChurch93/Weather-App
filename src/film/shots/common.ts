@@ -4,7 +4,7 @@
 
 import type { StreetFrame } from '../street';
 import { CUTLIST, cueFrame } from '../timeline';
-import { APP_FRAMES, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
+import { APP_FRAMES, BODIES_SHOWN, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
 
 /** Film px on the page of 1920 by 1080. */
 export interface Rect {
@@ -61,8 +61,25 @@ export interface FilmLayer {
   desk: { stand: Rect[]; pools: { rect: Rect; colour: string }[]; flash: number } | null;
   /** The frosted stage round the pane that changes size, and the pane's corner in film px. */
   stage: { corner: number } | null;
+  /** The stage's frost coming over the street behind the phone, 0 to 1, where the camera goes into or comes out of its screen. */
+  frost: number | null;
   /** Flat boxes for devices that carry no app yet. */
   devices: FilmPane[];
+  /**
+   * Stand-in boxes for the film's own bodies: the walker (shoulders, head), the hand behind the phone, the thumb as a
+   * point over the pane. `opacity` fades them where the camera goes into or comes out of the phone's screen.
+   */
+  bodies: {
+    walker: Rect[];
+    hand: Rect[];
+    /**
+     * `x`, `y`: where the film puts it. `rest`, `reach` and `on`: its place at rest, how far it has gone to the part of
+     * the app it touches (0 to 1) and that part's mark (`data-touch`); with the mark on the page the film page carries
+     * the thumb to the mark itself, so it rides the ring's own point of light.
+     */
+    thumb: { x: number; y: number; radius: number; rest: { x: number; y: number }; reach: number; on: 'ring' | 'now' | null } | null;
+    opacity: number;
+  } | null;
   /** The thumb, as the cue sheet names its touches. */
   touch: { kind: string; share: number } | null;
   /** The real-data line: its words and its strength, 0 to 1. Null on every frame that does not show it. */
@@ -170,11 +187,21 @@ export function widening(u: number): { size: string; width: number; height: numb
 }
 
 export function emptyLayer(): FilmLayer {
-  return { street: null, room: false, phone: null, icon: null, sheen: null, glow: null, surface: null, desk: null, stage: null, devices: [], touch: null, line: null, standIns: [] };
+  return { street: null, room: false, phone: null, icon: null, sheen: null, glow: null, surface: null, desk: null, stage: null, frost: null, devices: [], bodies: null, touch: null, line: null, standIns: [] };
 }
 
 export function state(frame: number, part: string, shot: number, rest: Partial<Omit<ShotState, 'frame' | 'part' | 'shot' | 'camera' | 'layer'>> & { camera: FilmCamera; layer: FilmLayer }): ShotState {
-  return { frame, part, shot, address: null, appFrame: null, interface: true, hoursAhead: 0, ...rest };
+  const made: ShotState = { frame, part, shot, address: null, appFrame: null, interface: true, hoursAhead: 0, ...rest };
+  // FILM's fallback has no walker, no hand and no thumb (D256 b): with the switch off no frame's state holds them.
+  return BODIES_SHOWN ? made : withoutBodies(made);
+}
+
+/** The names of the bodies' stand-ins in a frame's state. */
+export const BODY_STAND_INS: readonly string[] = ['walker box', 'hand box', 'thumb point'];
+
+/** The same state with no walker, no hand and no thumb, and none of their names. */
+export function withoutBodies(made: ShotState): ShotState {
+  return { ...made, layer: { ...made.layer, bodies: null, standIns: made.layer.standIns.filter((name) => !BODY_STAND_INS.includes(name)) } };
 }
 
 /** The last cue of `ids` on or before `frame`. */

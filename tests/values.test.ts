@@ -857,7 +857,24 @@ describe.skipIf(!existsSync(KINDS))('the showcase kinds: each set gives its own 
     expect(shown.places[0]!.kind).toBe(key);
     expect(shown.places[0]!.values['now.temp']?.text).toMatch(/^-?\d+°$/);
   });
+
+  // Fault 28 (`kit/FAULTS.md`): a kind's set is a base week with the kind laid over its own day, as `rainbow` is
+  // (DATA 10.10: a summer base and a winter base; the lead's ruling of Dec 5, 2026, 4:36 PM MT). A week of one day
+  // seven times does not read as a week.
+  /** A week reads as a week from this many different days of its six after today on. */
+  const DAYS_APART = 4;
+  it.each(keys)('%s: its week is not one day seven times', async (key) => {
+    if (key === 'none') return;
+    expect(weekOf(setValues(await diskSet(join(KINDS, key)), 'showcase')).size).toBeGreaterThanOrEqual(DAYS_APART);
+  });
 });
+/** The different days of a set's week after today: each day's high, low, icon and chance of rain as one text. */
+function weekOf(shown: ReturnType<typeof setValues>): Set<string> {
+  const place = shown.places[0]!;
+  const days = new Set<string>();
+  for (let d = 1; d < place.dayCount; d += 1) days.add(['high', 'low', 'icon', 'pop'].map((part) => String(place.values[`day[${d}].${part}`]?.raw)).join(' '));
+  return days;
+}
 
 describe('40 (SCREENS 7): no string of the copy file is typed a second time in src/data', () => {
   // The values module writes with the copy file's own strings. A quoted string in src/data that is, letter for

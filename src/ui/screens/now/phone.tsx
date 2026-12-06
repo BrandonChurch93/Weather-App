@@ -3,7 +3,7 @@
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps } from '../contract';
 import { Box, Put, T, WithUnit } from '../shared/Type';
-import { desktopParts, heroPart, placePart, readings, weekRow } from './desktop';
+import { desktopParts, heroPart, placePart, readings, warningPart, weekRow } from './desktop';
 import { ringType } from './ring';
 import { ringSeen } from './ringSeen';
 
@@ -11,6 +11,8 @@ const ROW = 23.5;
 /** The ring's tube as the world draws it on iPhone, px (SCREENS screen 1). */
 const RING_TUBE = 10;
 const WIDTH = 140;
+/** R12: the top of the warning's label line under the top of the feels line, px of the reference frame. */
+export const WARNING_UNDER_FEELS = 20;
 
 /**
  * iPhone 01: the picture sets each hour's type by hand. How far each stands from the reach's own place, by the hour
@@ -64,6 +66,8 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
   return [
     ...placePart(props, { x: frame.margin, y: bands.controlsTop + s, space: 'frame' }, 'short', 27),
     ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 28, inset: 8, fit: fit === 1 ? undefined : fit }),
+    // R12: one label line under the feels line.
+    ...warningPart(props, { x: frame.margin, y: bands.heroTop + (102 * fit + 28 + WARNING_UNDER_FEELS) * s, space: 'frame' }, 'label'),
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),
     ...ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: [1, 3, 5, 7, 9, 11] }),
     // On a frame narrower than the reference the columns close up: each day's box narrows so that 8 px stay between two of them; the 44 px target is the frame's, centred on it.

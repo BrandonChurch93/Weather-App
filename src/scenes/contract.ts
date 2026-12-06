@@ -12,7 +12,7 @@
 
 import type { Address } from '../app/address';
 import type { AppConfig, Layout } from '../core/config';
-import type { WorldAir, WorldCamera, WorldFormat, WorldIcon, WorldObject, WorldPanel, WorldPlace } from '../core/frame';
+import type { WorldAir, WorldCamera, WorldFormat, WorldIcon, WorldObject, WorldPanel, WorldPlace, WorldSkyFrom } from '../core/frame';
 import type { MotionBars, WorldInstantMs } from '../core/time';
 import { WORLD_ID_PREFIX } from './settings';
 
@@ -85,6 +85,11 @@ export interface SceneInput {
    * as `values.bornStartedBeats`. Absent or null, no falling part carries it and the fall is whole.
    */
   weatherStartedBeats?: number | null;
+  /**
+   * The leaving sky of a move in which the sky crosses over (O27; `WorldSkyFrom` of src/core/frame.ts), written by whoever holds the
+   * move (the runtime). It is carried to the frame as it is: no staging reads it. Absent, the frame carries none.
+   */
+  skyFrom?: WorldSkyFrom | null;
   /** The interface's panels and icon boxes for this frame; empty until it gives them. */
   panels?: readonly WorldPanel[];
   icons?: readonly WorldIcon[];

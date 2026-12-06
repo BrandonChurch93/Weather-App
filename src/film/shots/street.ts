@@ -6,7 +6,9 @@
 import { cueFrame, partAt, shotAt } from '../timeline';
 import { streetFrame } from '../street';
 import { STREET } from '../street/settings';
+import { BODIES } from '../settings';
 import { emptyLayer, lerp, share, state, swell, type ShotState } from './common';
+import { handFor, walkerBoxes } from './bodies';
 
 export { streetFrame };
 
@@ -16,7 +18,10 @@ export function shotState(frame: number): ShotState {
   const street = streetFrame(frame);
   layer.street = street;
   layer.phone = street.phone ? { body: street.phone.body, pane: street.phone.pane, screen: 'asleep', wake: 0 } : null;
-  layer.standIns = [...street.standIns];
+  // The person: over the walker's shoulder, the hand holding the dark phone. Boxes, named in the stand-ins.
+  const walker = walkerBoxes(STREET.lensMm, BODIES.walker.street.distanceM, BODIES.walker.street.offsetM, 2 * street.walk);
+  layer.bodies = street.phone ? { ...handFor(street.phone.body, street.phone.pane), walker } : { walker, hand: [], thumb: null, opacity: 1 };
+  layer.standIns = [...street.standIns, 'walker box', ...(street.phone ? ['hand box', 'thumb point'] : [])];
   const rising = frame >= cueFrame('street:pocket');
   return state(frame, part.id, shotAt(frame).shot, {
     camera: {

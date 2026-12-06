@@ -28,6 +28,7 @@
   --type-unit: 13;
   --type-label: 12;
   --type-chance-of-rain: 13;
+  --type-tab-word: 15;
   --type-reading-tracking: -0.035;
   --type-reading-unit-gap: 7.5;
   --type-reading-percent-gap: 1.5;
@@ -52,6 +53,7 @@
   --type-unit: 13;
   --type-label: 12;
   --type-chance-of-rain: 13;
+  --type-tab-word: 15;
   --type-reading-tracking: -0.035;
   --type-reading-unit-gap: 7.5;
   --type-reading-percent-gap: 1.5;
@@ -76,6 +78,7 @@
   --type-unit: 11;
   --type-label: 11;
   --type-chance-of-rain: 12;
+  --type-tab-word: 13;
   --type-reading-tracking: -0.035;
   --type-reading-unit-gap: 5.8;
   --type-reading-percent-gap: 1.2;
@@ -251,6 +254,19 @@
   line-height: 1.25;
   font-weight: 600;
   color: #9ad6ff;
+}
+
+.tabWord {
+  font-size: calc(var(--type-tab-word) * 1px * var(--type-s) * var(--type-f));
+  line-height: 1.25;
+  font-weight: 550;
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+}
+
+.tabWord.lit {
+  font-weight: 560;
+  --type-white: 1;
 }
 
 /* "%" sits 1 px after a small number, and after the large value by the layout's own gap. */

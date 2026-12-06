@@ -65,7 +65,7 @@ describe('the rules of the map headline on temperature, wind and cloud (3.11)', 
     expect(at(95, { ...QUIET, current: { name: 'Denver', coolerBehindRain: false } })?.['map.line']?.text).toBe('95° in Phoenix.');
     expect(at(95, { ...QUIET, current: { name: 'Denver', coolerBehindRain: true } })?.['map.line']?.text).toBe('95° in Phoenix. Cooler behind the rain in Denver.');
   });
-  it('wind: the headline city with the highest wind at 20 mph or more; the gust sentence needs a warning with a gust; under 20 the region comes from the cells and no line is written', () => {
+  it('wind: the headline city with the highest wind at 20 mph or more; the gust sentence needs a warning with a gust; under 20 the region comes from the cells and the line takes its iPhone form', () => {
     const omaha = city('Omaha', 'NE', 41.2565, -95.9345, { wind: { mph: 21, fromDeg: 180, gustMph: 30 } });
     const calm = city('Chicago', 'IL', 41.8781, -87.6298, { wind: { mph: 19, fromDeg: 270, gustMph: null } });
     const windy = mapFieldWords({ cities: [calm, omaha], windRegion: null, cloudRegion: null }, QUIET).wind;
@@ -74,7 +74,12 @@ describe('the rules of the map headline on temperature, wind and cloud (3.11)', 
     expect(withStorm?.['map.line']?.text).toBe('South at 21 mph in Omaha. Gusts to 70 mph near Atlanta.');
     expect(mapFieldWords({ cities: [calm, omaha], windRegion: null, cloudRegion: null }, { ...QUIET, storm: { city: 'Atlanta', gustMph: null } }).wind?.['map.line']?.text).toBe('South at 21 mph in Omaha.');
     const byCells = mapFieldWords({ cities: [calm], windRegion: 'Rockies', cloudRegion: null }, QUIET).wind;
-    expect([byCells?.['map.headline']?.text, byCells?.['map.line']]).toEqual(['Wind across the Rockies.', undefined]);
+    // 3.11: when no headline city in view reaches 20 mph the iPhone form of the line is used. Its first sentence
+    // needs the current place and the cells at 20 mph or more; here there is neither, so the city's sentence stands alone.
+    expect([byCells?.['map.headline']?.text, byCells?.['map.line']?.text]).toEqual(['Wind across the Rockies.', '19 mph in Chicago.']);
+    const cells = { windy: { latitude: [39.7, 39.8], longitude: [-101, -100.5], region: ['Plains', 'Plains'], frontRange: [false, false] }, overcast: null, clear: null };
+    const fromDenver = mapFieldWords({ cities: [calm], windRegion: 'Plains', cloudRegion: null, cells }, { ...QUIET, current: { name: 'Denver', coolerBehindRain: false, latitude: 39.7392, longitude: -104.9903 } }).wind;
+    expect(fromDenver?.['map.line']?.text).toBe('Strongest east of Denver. 19 mph in Chicago.');
     expect(mapFieldWords({ cities: [calm], windRegion: null, cloudRegion: null }, QUIET).wind).toBeUndefined();
   });
   it('cloud: the two headline cities with the most cloud at 88 percent or more that are not under a warning, larger population first on a tie', () => {
@@ -111,6 +116,48 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
   });
   it('cloud: "Cloud over the Great Lakes." / "Overcast in Chicago and Seattle. Storm cloud over Atlanta."', async () => {
     expect(await read('cloud')).toEqual(['Cloud over the Great Lakes.', 'Overcast in Chicago and Seattle. Storm cloud over Atlanta.']);
+  });
+  it('rain: a storm far from every saved place is named by the nearest headline city, never by a saved place (3.11)', async () => {
+    // The day's one warning, moved 13.7 degrees west to the Red River: Denver is the nearest saved place, 500 miles off.
+    const moved = async (file: string): Promise<unknown> => {
+      const reply = await fromDisk(join(ROOT, file));
+      if (!file.endsWith('/alerts.json')) return reply;
+      const alerts = structuredClone(reply) as { features: { geometry: { coordinates: number[][][] }; properties: { parameters: { eventMotionDescription: string[] } } }[] };
+      const one = alerts.features[0]!;
+      one.geometry.coordinates = one.geometry.coordinates.map((ring) => ring.map(([lon, lat]) => [lon! - 13.7, lat! + 0.4]));
+      one.properties.parameters.eventMotionDescription = one.properties.parameters.eventMotionDescription.map((text) => text.replace('33.77,-84.30', '34.17,-98.00'));
+      return alerts;
+    };
+    const address = parseAddress('/map?mode=capture&layer=rain', config);
+    for (const options of [{ shipped: moved, shippedBytes: bytes }, { shipped: moved, shippedBytes: null }] as Parameters<typeof createSource>[2][]) {
+      const source = createSource(config, address, options);
+      await source.load(address);
+      const v = source.values(address, INSTANT);
+      expect([v.get('map.headline')?.text, v.get('map.line')?.text]).toEqual(['Storms over Oklahoma City.', 'Thunderstorms until 11 PM EDT.']);
+    }
+    // With the fields the named city gets a chip, after the place in view (7.6).
+    const source = createSource(config, address, { shipped: moved, shippedBytes: bytes });
+    await source.load(address);
+    expect(source.values(address, INSTANT).ids('city').slice(0, 2)).toEqual(['denver-co', 'oklahoma-city-ok']);
+  });
+  it('rain with no warning in view (3.11): "Rain over the Front Range." / "Moving east at 18 mph. Rain ends in Denver by 10 PM." (10.8)', async () => {
+    const address = parseAddress('/map?mode=capture&layer=rain', config);
+    const words = (v: { get(name: 'map.headline' | 'map.line'): { text: string; spoken: string } | undefined }) => [v.get('map.headline')?.text, v.get('map.line')?.text, v.get('map.line')?.spoken];
+    // The day as it is, with a view that holds Denver and not Atlanta's storm: the field's words.
+    const whole = createSource(config, address, { shipped: (file) => fromDisk(join(ROOT, file)), shippedBytes: bytes });
+    await whole.load(address);
+    expect(words(whole.values(address, INSTANT, { layout: 'iphone', west: -110, south: 31, east: -99, north: 45 }))).toEqual(['Rain over the Front Range.', 'Moving east at 18 mph. Rain ends in Denver by 10 PM.', 'Moving east at 18 miles per hour. Rain ends in Denver by 10 PM.']);
+    // The storm in view keeps the first rule, and a view with no rain in it has no words.
+    expect(words(whole.values(address, INSTANT)).slice(0, 2)).toEqual(['Storms over Atlanta.', 'Thunderstorms until 11 PM EDT.']);
+    expect(words(whole.values(address, INSTANT, { layout: 'desktop', west: -125, south: 40, east: -115, north: 49 }))).toEqual([undefined, undefined, undefined]);
+    // The day with no warning at all: the field's words at the whole view too, and Denver, which the line names, keeps its chip.
+    const quiet = createSource(config, address, { shipped: async (file) => (file.endsWith('/alerts.json') ? { ...((await fromDisk(join(ROOT, file))) as object), features: [] } : fromDisk(join(ROOT, file))), shippedBytes: bytes });
+    await quiet.load(address);
+    expect(words(quiet.values(address, INSTANT)).slice(0, 2)).toEqual(['Rain over the Front Range.', 'Moving east at 18 mph. Rain ends in Denver by 10 PM.']);
+    // The site as it ships has no `rain` picture: the sentence cannot be judged and is left out.
+    const site = createSource(config, address, { shipped: async (file) => (file.endsWith('/alerts.json') ? { ...((await fromDisk(join(ROOT, file))) as object), features: [] } : fromDisk(join(ROOT, file))), shippedBytes: async (file) => (/\/fields\/rain\//.test(file) ? null : bytes(file)) });
+    await site.load(address);
+    expect(words(site.values(address, INSTANT))).toEqual([undefined, undefined, undefined]);
   });
   it('rain keeps the first rule; with no pictures, or no state lines, a sentence that cannot be judged is left out', async () => {
     expect(await read('rain')).toEqual(['Storms over Atlanta.', 'Thunderstorms until 11 PM EDT.']);

@@ -34,7 +34,8 @@ export const PAGE_FILLS_PANELS: boolean = PANELS_BY === 'page';
 /** The reading pages, in the order of the bottom row. */
 export type ReadingPage = 'wind' | 'humidity' | 'pressure' | 'sun' | 'moon';
 
-type PlaceField = 'name' | 'state' | 'date' | 'time' | 'is_current';
+/** `warning`, `warning_until` and `warning_storm` are there only when the place is inside a warning (R12): the event in its own case ("Severe Thunderstorm Warning"), the Warning's line ("Until 11:00 PM EDT") and the storm's id. */
+type PlaceField = 'name' | 'state' | 'date' | 'time' | 'is_current' | 'warning' | 'warning_until' | 'warning_storm';
 type NowField = 'temp' | 'condition' | 'condition_short' | 'feels' | 'note';
 type HourField = 'label' | 'icon' | 'temp' | 'pop' | 'wind' | 'hum' | 'pres';
 type DayField = 'name' | 'icon' | 'high' | 'low' | 'pop';
@@ -43,8 +44,8 @@ type HumField = 'value' | 'dew' | 'comfort' | 'visibility' | 'low_tonight' | 'ou
 type PresField = 'value' | 'trend' | 'next6' | 'past3' | 'outlook';
 type SunField = 'next' | 'next_time' | 'until' | 'rise' | 'set' | 'daylight' | 'last_light' | 'first_light' | 'outlook';
 type MoonField = 'lit' | 'phase' | 'set' | 'rise' | 'next_full' | 'outlook';
-/** `name` is the city's own name; `gust` is there only when it is 3 mph or more over the speed, and for a city under a warning it is the warning's highest gust (kit/spec/DATA.md 3.8, 7.6). */
-type CityField = 'name' | 'temp' | 'wind' | 'gust' | 'cloud' | 'sky' | 'condition';
+/** `name` is the city's own name; `gust` is there only when it is 3 mph or more over the speed, and for a city under a warning it is the warning's highest gust (kit/spec/DATA.md 3.8, 7.6). `lat` and `lon` are the city's own point in degrees, read by the Map to stand its chip. */
+type CityField = 'name' | 'temp' | 'wind' | 'gust' | 'cloud' | 'sky' | 'condition' | 'lat' | 'lon';
 /** `until` is the Warning's line ("Until 11:00 PM EDT"); `untilTime` is the bare time ("11:00 PM EDT"), for "Ended {time}". */
 type StormField = 'event' | 'place' | 'state' | 'until' | 'untilTime' | 'dir' | 'speed' | 'toward' | 'gust' | 'hail' | 'hail_name' | 'top' | 'wind';
 /** A row of Search (SCREENS.md 4, Screen 15): a place by its place in the list. */
