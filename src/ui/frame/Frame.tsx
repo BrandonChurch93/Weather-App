@@ -21,7 +21,7 @@ import { layoutClass } from '../type';
 import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from './face';
-import { glassByCanvasAt, litNow, underCut } from './panels';
+import { glassByCanvasAt, litNow, PHONE_SEARCH_PILL, searchCoversCanvas, underCut } from './panels';
 import { PartView } from './PartView';
 import { touchShared } from './touched';
 import { arrivedShare, controlsShare } from './opening';
@@ -116,6 +116,8 @@ const OVER = OVER_ROUTES;
  * lift of a glass control under the pointer, controls.module.css, is the named fallback's alone).
  */
 const NO_PAGE_GLASS = { '--page-glass': 'transparent', '--page-glass-lit': 'transparent', '--page-edge': 'transparent', '--glass-hover': 0, '--glass-pressed': 0 } as const;
+/** Under Search's plain dark screen the page lays the field's pill by the fill fitted to the approved picture (the named fallback, src/ui/frame/panels.ts). */
+const PHONE_SEARCH_GLASS = { '--page-glass': PHONE_SEARCH_PILL.glass, '--page-edge': PHONE_SEARCH_PILL.edge, '--page-rim': PHONE_SEARCH_PILL.rim } as const;
 const FIELD = 'search field';
 
 const TABS: readonly { id: Tab; word: string }[] = [
@@ -407,7 +409,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     <FocusShown.Provider value={store.address().focus}>
     <LookShown.Provider value={store.address().look}>
     <LooksWorn.Provider value={looks}>
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null) }} data-interface="" data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null), ...(searchCoversCanvas(route, frame.layout) ? PHONE_SEARCH_GLASS : null) }} data-interface="" data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-insets={`${top} ${right} ${bottom} ${left}`} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${SEARCH_DIM_BRIGHTNESS})`, ...(listCut ?? {}) } : undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
