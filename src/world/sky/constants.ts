@@ -443,10 +443,39 @@ export const LOW_VEIL = {
  */
 export const PANORAMA = { width: 1024, height: 512, strips: 8, softWidth: 256, softHeight: 128, softLods: 5 } as const;
 
+/**
+ * The dome's small stars. A STAND-IN, not the true sky: METHOD part 4 plans the HYG catalogue's stars, turned by the
+ * hour and the latitude, and that file is not in the build yet. Until it is, a seeded even field stands in for them,
+ * so that their count, size and light can be settled beside the approved Clear Night. They are the sky's own, drawn
+ * in the sharp sky only: no mirror and no blurred copy reads them, and they are 0 while the night's share is 0.
+ * perSqDeg: the stars a square degree in all. MEASURED on the approved Showcase Clear Night, left of the Milky Way:
+ * 0.84 to 1.02 peaks a square degree stand more than 6 display levels over the sky round them, 0.39 to 0.48 over
+ * 12 and 0.20 to 0.27 over 25 (two 10 by 10 degree windows, peaks over a 15 px median); many fainter ones lie
+ * between. Of the field's stars, 1.2 a square degree are over the light 0.0005, which stood 6 levels over the sky
+ * in the look (ours there: 0.76, 0.46, 0.26). slope: the count over a light falls as the light to the power
+ * -slope (FITTED on those three counts: 1.7 times fewer for twice the light). The catalogue's own fall is 2.8
+ * times fewer a magnitude, a power of
+ * 1.1 (STATED: https://en.wikipedia.org/wiki/Apparent_magnitude). least, most: the light of the faintest and of
+ * the brightest star, in the sky's linear units; sideDeg: the side of the faintest and of the brightest star's
+ * square (METHOD: small squares, never points); edge: the share of the half side over which the light inside the
+ * square falls from its centre, round, so that a star reads as a soft dot as in the picture and not as a flat tile;
+ * halo: the soft cool light round a star (the picture's bright stars stand in a blue halo): times, its reach in
+ * half sides; share, its light at the centre as a share of the star's. cool, warm: the two ends of their colours;
+ * a faint star is cool and a bright one whitens. FITTED by eye beside that picture; no measurement of a star is
+ * claimed.
+ */
+export const STARS = {
+  perSqDeg: 3, slope: 0.8, least: 0.00016, most: 1,
+  sideDeg: [0.08, 0.17] as readonly [number, number], edge: 0.85,
+  halo: { times: 2.8, share: 0.14 },
+  cool: [0.4, 0.62, 1] as readonly [number, number, number], warm: [1, 0.85, 0.75] as readonly [number, number, number],
+} as const;
+
 export const STAND_IN_NOTES = [
   'air: the closed form of one even layer of air (Rayleigh, haze, ozone) with a fixed share for light scattered many times, not the tables of Hillaire 2020',
   'sky cloud: one flat layer met by the ray, not the 24-step march into a 1024x512 panorama',
   'panorama: drawn once a frame for the glass, the rain and the water; the far sky and the sea still work the sky out per ray',
+  'stars: a seeded even field with the approved Clear Night\'s count, not the HYG catalogue turned by the hour and the latitude',
 ];
 
 // The break in the sky's cloud, by kind. For `rainbow` the screen says "Sun breaking through" and a bow needs direct

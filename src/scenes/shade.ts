@@ -5,7 +5,7 @@
 // Deep where a kind is bright behind type (`look.shade.kinds`) and the sun is up; 0 by night and in every other kind. Type wins
 // over the ring and the plates: neither is a keep-out. The sculpture wins over type: its seen box is the one keep-out.
 
-import type { FrameRect, WorldCamera, WorldFormat, WorldObject, WorldShade } from '../core/frame';
+import type { FrameRect, WorldCamera, WorldFormat, WorldObject, WorldShade, WorldShadeBlock } from '../core/frame';
 import { sunPosition } from '../data/astro';
 import { DAY_SUN_ALTITUDE_DEG } from '../data/astro/settings';
 import type { SceneInput } from './contract';
@@ -73,4 +73,16 @@ export function shadeOf(input: SceneInput, kind: string | null, staged: { camera
     fallPx: rows.fallShare * Math.min(input.format.width, input.format.height),
     depth: shadeDepth(input, kind),
   };
+}
+
+/**
+ * A staged frame's shade with the interface's text blocks laid on it (the lead's order of 5:49 AM MT, Dec 6, 2026). The runtime
+ * stages a frame before it asks the interface for its face, so the staged shade carries no block; the face's own list
+ * (`Face.shadeBlocks` of src/capture/drawn.ts) is laid on here, where the panels and the icons are laid on the frame. Nothing else of
+ * the shade changes: the keep-out, the fall-off and the depth stay the stage's, by the frame's kind and hour. A face that names no
+ * list leaves the shade as staged (the same object), and a frame with no shade keeps none.
+ */
+export function shadeWithBlocks(shade: WorldShade | null | undefined, blocks: readonly WorldShadeBlock[] | null | undefined): WorldShade | null | undefined {
+  if (!shade || !blocks) return shade;
+  return { ...shade, blocks };
 }
