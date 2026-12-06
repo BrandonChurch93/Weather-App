@@ -395,7 +395,16 @@ export const RAIN = {
   // frame 242 with no flash, 25.30 in the flash with none of the rain's light; at 1.6 the rain's light adds 0.13,
   // which is 0.53 in 100 of the frame with no flash. With the six faced readings that stood before it, at noon:
   // 0.12 at 1.6, 0.15 at 2, 0.28 at 4 and 1.58 at 40, where the eye reads every mark as a white grain.
-  near: { thread: 1.6, body: 1.6 },
+  // The lead's eye on the merged tree, Dec 6, 3:29 PM MT: at 1.6 on the body fat lilac grains stood among the
+  // threads in a flash, and a dense white fringe in the first 60 px under the belly; neither is in the picture.
+  // `body` is lowered alone, by eye, until no grain reads at 1:1; the threads' share is not moved. `under`: how far
+  // a mark has fallen, metres, where it takes none of the small lights and where it takes them whole. `seen`: by
+  // night, where the light shows no body, how far it has fallen where it is not seen yet and where it is seen whole.
+  near: { thread: 1.6, body: 0.2, under: [0.03, 0.1], seen: [0.01, 0.09] },
+  // The land under a boxed rain (fault 132; the lead's order of Dec 6, 1:35 PM MT): on the Map the rain does not hang
+  // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
+  // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
+  land: { from: 0.8 },
   drop: { horizon: 6.0, warm: 0.75, far: 0.45, sea: 1.6, brown: 0.02, wedge: { at: [-0.1, -0.6], wide: 0.48, tall: 3.0, soft: 0.45, ends: 0.2, taper: 0.75, dark: 1.0 }, edge: { far: 0.35, soft: 2.0, slim: 0.85 }, seen: [0.05, 0.25], bodyPx: [0.95, 1.25], hide: 0.9, rim: { light: 0.5, from: -0.6, to: 0.9, side: [-0.9, 0.6], dir: [0.7, -0.7] }, swell: [0.05, 0.6], swellOwn: 0.0, on: 1.0 },
   bead: { fromMm: 1.0, draw: 3.2, drawSmall: 1.5, drawMm: [1.0, 1.9], dark: 0.55, cover: 2.0, white: 0.15, round: 1.95, apart: 0.29, light: 1.2, point: 1.5, low: 0.8, sun: 0.2, lens: 0.5, glass: 0.45, glint: { at: [0.5, -0.35], size: 0.36, light: 0.9 }, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
     fleck: { hide: 0.0, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },
@@ -429,4 +438,73 @@ export const RAIN = {
     // toward the belly.
     // `hide`: the share of what stands behind it the veil hides (none: it only adds light, as the marks do).
     soft: { side: 2.0, foot: 0.6, top: 0.45 }, hide: 0.0 },
+};
+
+/**
+ * The falling snow (kit/spec/MOTION.md 3.9, and 3.10 for the driving snow): the part `snow`, one thing under one id for
+ * the kinds `snow` and `blizzard` (D48), drawn by ./parts.ts through the glass's own dress and so lit by light() alone.
+ * Lengths are metres and times shown seconds unless a name says otherwise. Starting numbers, by eye beside the approved
+ * picture `Showcase Snow` where a line says so; the others are MOTION 3.9's.
+ */
+export const SNOW = {
+  /** Large flakes in the air by the snow's word (MOTION 3.9, Data). A frame with no word, or a word not listed, takes `word`. */
+  count: { light: 15, moderate: 28, heavy: 50 } as Readonly<Record<string, number>>,
+  word: 'moderate',
+  /** Small flakes behind for each large one (MOTION 3.9: twice as many). */
+  smallPer: 2,
+  /**
+   * Tip to tip. MOTION 3.9's starting numbers are 8 to 15 mm and 2 to 4 mm; the picture's large flakes measure 27 to
+   * 38 mm against its cloud taken as 0.6 m wide and its small ones 4 to 9 mm, and the picture is followed.
+   */
+  large: { sizeM: [0.024, 0.038] as const, depth: [-0.25, 0.5] as const },
+  small: { sizeM: [0.005, 0.009] as const, depth: [-0.5, 0.1] as const },
+  /** The fall's steady speed (MOTION 3.9: 0.2 to 0.4 m/s shown). A flake takes the whole number of falls a loop nearest its own. */
+  fallMS: [0.2, 0.4] as const,
+  /** The sway side to side: its reach as a share of the flake's size (MOTION: 6 mm on a flake of 8 to 15) and its period (0.6 to 1.2 s real, at S 0.5). */
+  sway: { perSize: 0.5, periodS: [1.2, 2.4] as const },
+  /** The rock about the sight's line, degrees each way, and its period. */
+  rock: { deg: 20, periodS: [1.6, 3.2] as const },
+  /** The spin about the flake's own upright: turns a shown second (MOTION: 0.2 to 1 a real second), so it shows its six arms and then its edge. */
+  spinPerS: [0.1, 0.5] as const,
+  /** How far a flake at rest is turned from facing the eye, degrees each way: the turn it keeps under reduced motion, which has no spin. */
+  restTurnDeg: 35,
+  /** Reduced motion (MOTION 3.9): half the count, no spin. */
+  reduced: { countK: 0.5 },
+  /**
+   * The lean (MOTION 3.9, Data): tan = the wind at the sculpture over the fall's speed, never over `mostDeg`. `share`:
+   * how much of that tangent the path takes. The kit's law whole (1) leans every flake of the test instant's 6 mph
+   * at the cap; the picture's flakes fall under their cloud with no lean to be seen, and the share is set by it.
+   */
+  lean: { mostDeg: 60, share: 0.05 },
+  /** A flake comes out of the cloud and goes into the water by its own size: the shares of its fall over which it grows from nothing and goes to nothing. */
+  ends: { grow: 0.1, melt: 0.08 },
+  /**
+   * The driving snow (MOTION 3.10; the same part with the kind's values): from `fromMph` of wind in the object's own
+   * values the flakes cross their box with the wind. `speedMS`: the stream's speed at the blizzard's 35 mph (5.3 m/s
+   * shown), which goes by the wind; `vary`: a flake's own share more or less; `scatterDeg`: about the wind, in depth;
+   * `dropDeg`: under the level; `count`: flakes in the box; `sizeM`: tip to tip. A driven flake is drawn as the
+   * fleck the shutter leaves of it: `wide` of its size across, and along its path its size and `streak` of the way
+   * it goes in the shutter's time (MOTION.shutterS).
+   */
+  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [5, 15] as const, count: 240, sizeM: [0.008, 0.024] as const, wide: 0.22, streak: 0.25 },
+  /**
+   * The flake's shape, in shares of its size tip to tip: six arms, each a long ridged crystal `wide` across and `thick`
+   * through, widest at `waist` of its length, with pairs of barbs at `barbs` (where along the arm, how long) turned
+   * `barbDeg` from it. The small flake has the arms alone.
+   */
+  shape: { arms: 6, wide: 0.075, thick: 0.06, waist: 0.3, barbs: [[0.34, 0.2], [0.56, 0.17], [0.78, 0.1]] as const, barbDeg: 60, barbWide: 0.05 },
+  /**
+   * The flake's glass (the glass's own dress, src/world/glass/dress.ts): a small solid with a body of frost. `floorM`:
+   * the least radius a face bends by; `rim`, `rimThin`: its bright lines; `blur`: the share seen through it that is
+   * soft light and no image; `edgeCoverPx`: its soft outline; `glint`: the sun of light() on its faces; `reachM`: how
+   * far behind it the picture is read. `frost`: the body, the glass's own vapour by formula as one mass that fills the
+   * air the snow falls in (`massM`, its soft radius about the stage's origin; `perM`, what a metre of it takes), so
+   * every flake holds the same frost: `cover`, the most it hides of what is behind the flake; `bright`, its light;
+   * `fill`, its shares of light()'s zenith, horizon and sea; `sun`, the sun's share on the side that looks to it;
+   * `facet`, how much a face turned from the sun loses. Its colour is light()'s alone.
+   */
+  glass: { floorM: 0.0002, rim: 30, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 120, tight: 60 }, reachM: 0.06,
+    frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [8, 60, 0] as const, sun: 0.5, facet: 0.5 } },
+  /** Flakes in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
+  perDraw: 8,
 };
