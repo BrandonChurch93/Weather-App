@@ -7,10 +7,11 @@ import type { WorldFrame, WorldObject } from '../core/frame';
 import type { SceneDefinition, SceneInput } from './contract';
 import type { Address } from '../app/address';
 import { stagingOf } from './staging';
-import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, FALLBACK_UNIT, KIND_VALUE, NO_SCENE_KEEPS_WORLD, OPENING_CLOUD_ID, OPENING_CLOUD_PART, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
+import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, FALLBACK_UNIT, KIND_VALUE, NO_SCENE_KEEPS_WORLD, OPENING_CLOUD_ID, OPENING_CLOUD_PART, RAIN_ID, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
 import { SCULPTURE_ID } from './plates';
 import { placeOnEarth } from './place';
 import { worldWeather } from './now/weather';
+import { rainFallsOn } from './shared';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
@@ -107,7 +108,7 @@ function withFallsHeld(input: SceneInput, objects: WorldObject[]): WorldObject[]
   if (!ended || !(ended.beats >= 0) || ended.beats >= FALL_HELD_BEATS || !input.config.kinds[ended.kind] || !byUnit.has(ended.kind)) return own;
   const ids = new Set(own.map((object) => object.id));
   const held = worldWeather({ ...input, address: { ...sceneAddress(input), kind: ended.kind } })
-    .filter((object) => falls(object) && !ids.has(object.id))
+    .filter((object) => falls(object) && !ids.has(object.id) && (object.id !== RAIN_ID || rainFallsOn(sceneAddress(input))))
     .map((object) => ({ ...object, values: { ...object.values, [BORN_VALUE]: 0, [BORN_STOPPED_VALUE]: ended.beats } }));
   return held.length ? [...own, ...held] : own;
 }
@@ -139,6 +140,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
     panels: input.panels ?? [],
     icons: input.icons ?? [],
     reducedMotion: input.reducedMotion ?? false,
+    // The leaving sky of a cross-over (O27) is the runtime's word and is handed through untouched; absent, the frame has no such field.
+    ...(input.skyFrom !== undefined ? { skyFrom: input.skyFrom } : {}),
   };
 }
 

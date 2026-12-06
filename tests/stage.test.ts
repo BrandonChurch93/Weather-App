@@ -18,6 +18,7 @@ import type { CameraConfig } from '../src/scenes/camera';
 import { standInMove, daylightShare } from '../src/world/standin';
 import { LOOP_BARS } from '../src/world/standin/settings';
 import { readJson } from './helpers';
+import { RAIN_FALLS_ON, RAIN_ID } from '../src/scenes/settings';
 
 const config = readJson<AppConfig>('config/showcase.json');
 const camera = config.camera as unknown as CameraConfig;
@@ -375,7 +376,24 @@ describe('the world is one world on every screen (D47)', () => {
     expect(routes).toEqual(ROUTES);
     for (const layout of LAYOUTS) {
       // Search on iPhone has no scene (SCREENS 15) and still holds the world's own objects (`NO_SCENE_KEEPS_WORLD`).
-      for (const from of routes) for (const to of routes) expect(worldOfRoute(to, layout), `${from} to ${to}, ${layout}`).toEqual(worldOfRoute(from, layout));
+      // The rain alone is the screen's to show or not (`RAIN_FALLS_ON`, the lead's ruling narrowing D47); the rest is one world.
+      const dry = (route: string) => worldOfRoute(route, layout).filter((object) => object.id !== RAIN_ID);
+      for (const from of routes) for (const to of routes) expect(dry(to), `${from} to ${to}, ${layout}`).toEqual(dry(from));
+    }
+  });
+
+  it('the kind\'s rain falls only on a screen whose approved picture shows it falling, and there as Now stages it', () => {
+    for (const layout of LAYOUTS) {
+      const rainOn = (address: string) => frameAt(address, layout).objects.filter((object) => object.id === RAIN_ID);
+      const own = rainOn('now');
+      expect(own.length, layout).toBe(1);
+      for (const route of ROUTES) {
+        const shown = route === 'search' ? RAIN_FALLS_ON.now : RAIN_FALLS_ON[route as keyof typeof RAIN_FALLS_ON];
+        expect(rainOn(route).length, `${route}, ${layout}`).toBe(shown ? 1 : 0);
+        if (shown) expect(rainOn(route)[0].at, `${route}, ${layout}`).toEqual(own[0].at);
+      }
+      for (const layer of ['temperature', 'wind', 'cloud']) expect(rainOn(`map?layer=${layer}`).length, `map ${layer}, ${layout}`).toBe(0);
+      expect(rainOn('map?layer=rain').length, `map rain, ${layout}`).toBe(1);
     }
   });
 });
