@@ -218,3 +218,10 @@ export const SEEN_EDGE_STEPS = 8;
  * field pictures", half a cell beyond the grid's first and last points): one of the Map's three field layers, which share it.
  */
 export const LAND_PICTURES_LAYER = 'temp';
+
+/**
+ * Frames: how many frames in a row a live page must stand at rest (no move) before the land's three files are asked for ahead of
+ * the Map (`MapLandGiven.ahead`, ./land.ts; the lead's ruling of Dec 6, 2026: "after Now's first frame, only while idle, never
+ * in a move"). 60: a second of rest at 60 frames a second, longer on a slower screen; the first frame's own reads go first.
+ */
+export const LAND_AHEAD_REST_FRAMES = 60;

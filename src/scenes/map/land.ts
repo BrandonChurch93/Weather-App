@@ -19,9 +19,10 @@ import { parseFieldsMeta, type FieldGrid } from '../../data/fields';
 import type { LandGiven } from '../../world/land/index';
 import type { LandLay } from '../../world/land/mesh';
 import { planeOfGrid, rectangleOf, type GridRectangle } from '../../world/land/projection';
+import { parseLandSheet } from '../../world/land/baked';
 import { LAND_FILES } from '../../world/land/settings';
 import { mapGroundOfPlane, mapStagingOf } from './chips';
-import { LAND_PICTURES_LAYER } from './settings';
+import { LAND_AHEAD_REST_FRAMES, LAND_PICTURES_LAYER } from './settings';
 
 /** The stage's laying of a layout: a point of the grid (cells), east and north of its first point, to the stage's ground (metres, x and z). */
 export function mapLandLay(config: AppConfig, layout: Layout, grid: FieldGrid): LandLay {
@@ -59,10 +60,34 @@ export interface MapLandReaders {
   shipped(path: string): Promise<unknown>;
 }
 
+/** What the stage gives the land's drawer, and the read ahead the world asks of it (`PartDrawer.ahead`, src/world/index.ts). */
+export interface MapLandGiven extends Pick<LandGiven, 'read' | 'fields' | 'laying'> {
+  /**
+   * THE READ AHEAD (the lead's ruling of Dec 6, 2026, 11:40 AM MT: "after Now's first frame, only while idle, never in a move").
+   * Handed every frame the world has drawn. On a live page, once `LAND_AHEAD_REST_FRAMES` frames in a row stood at rest (no
+   * object arriving or leaving, no sky crossing over), it asks for the land's three files, once, and holds their bytes: the
+   * land's drawer, when a frame first holds the slab, is handed those and asks the network for nothing. BYTES ONLY: nothing is
+   * decoded and no body is built before the Map (that work is the land's, at the Map's opening). Never on a capture page: a
+   * film frame and a check read the land exactly as before. A read ahead that fails is forgotten: the drawer asks anew.
+   */
+  ahead(frame: WorldFrame): void;
+  /** What the read ahead has done: the frames at rest counted, whether it was begun, and the files whose bytes are held. */
+  aheadInfo(): { restFrames: number; begun: boolean; held: string[] };
+}
+
+/** Whether a frame stands at rest: nothing in it arrives or leaves and no sky crosses over (a move sets one or the other). */
+export function frameAtRest(frame: WorldFrame): boolean {
+  return (frame.skyFrom ?? null) === null && frame.objects.every((object) => object.arrival === undefined);
+}
+
 /** What the stage gives the land's drawer (see the head of this file). One for a world: it holds the grid once read. */
-export function mapLandGiven(config: AppConfig, readers: MapLandReaders): Pick<LandGiven, 'read' | 'fields' | 'laying'> {
+export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLandGiven {
   let fields: { grid: FieldGrid; rectangle: GridRectangle } | null = null;
   const lays = new Map<Layout, LandLay>();
+  // One read per file: who asks second (the drawer after the read ahead) is handed the first one's promise.
+  const reads = new Map<string, Promise<Uint8Array>>();
+  const held: string[] = [];
+  let restFrames = 0, begun = false;
 
   async function gridOf(sheetBytes: Uint8Array): Promise<void> {
     const cut = landCutBy(JSON.parse(new TextDecoder().decode(sheetBytes)));
@@ -76,12 +101,35 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): Pick<L
     fields = { grid: meta.grid, rectangle: rectangleOf(layer) };
   }
 
+  async function readOnce(path: string): Promise<Uint8Array> {
+    const bytes = await readers.file(path);
+    if (path === LAND_FILES.sheet) await gridOf(bytes);
+    return bytes;
+  }
+  const read = (path: string): Promise<Uint8Array> => {
+    let one = reads.get(path);
+    if (!one) {
+      one = readOnce(path);
+      reads.set(path, one);
+      one.then(() => { held.push(path); }, () => undefined);
+    }
+    return one;
+  };
+
   return {
-    async read(path) {
-      const bytes = await readers.file(path);
-      if (path === LAND_FILES.sheet) await gridOf(bytes);
-      return bytes;
+    read,
+    ahead(frame) {
+      if (begun || frame.format.capture) return;
+      restFrames = frameAtRest(frame) ? restFrames + 1 : 0;
+      if (restFrames < LAND_AHEAD_REST_FRAMES) return;
+      begun = true;
+      // The sheet names its two pictures (the land's own reading of it). A failure here is not the drawer's: forget what failed.
+      read(LAND_FILES.sheet)
+        .then((bytes) => parseLandSheet(JSON.parse(new TextDecoder().decode(bytes))))
+        .then((sheet) => Promise.all([read(LAND_FILES.folder + sheet.country.relief), read(LAND_FILES.folder + sheet.country.lines)]))
+        .catch(() => { for (const path of [...reads.keys()]) if (!held.includes(path)) reads.delete(path); });
     },
+    aheadInfo: () => ({ restFrames, begun, held: [...held].sort() }),
     fields: () => fields,
     laying(frame: WorldFrame) {
       const layout = mapStagingOf(frame.format, config);
