@@ -84,6 +84,34 @@ export const AIR = {
 };
 
 /**
+ * The night's own ground: the light the sky keeps when the sun's light is gone (the air's own glow and the light
+ * of the stars thrown about in it, https://en.wikipedia.org/wiki/Airglow and https://en.wikipedia.org/wiki/Skyglow).
+ * The day's formula falls with the twilight to nothing, so without this the night sky is 0, 0, 0.
+ * from, full: the sines of the sun's heights between which it comes in, 6 and 18 degrees under the horizon, the
+ * ends of civil and of astronomical twilight (https://en.wikipedia.org/wiki/Twilight). Over `from` it is exactly 0:
+ * no value of the day moves.
+ * zenith, horizon: the light overhead and in the band on the horizon, linear, before the exposure. bandUp: the sine
+ * of the height over which the band falls to 1/e.
+ * glow: the band's stronger side, the light of a town thrown up into the low air (the Skyglow page above), added on
+ * the band. It is a fixture of the stage as the near lights are, not a compass bearing: glowBearingDeg is counted
+ * from the view's own axis to the right, since the view's heading is each kind's own and the pictures' stronger side
+ * is always their right. glowTight: how fast it falls with the bearing away from it, as exp(-glowTight * (1 - cos)).
+ * glowUp: the sine of the height over which it falls to 1/e, lower than the band's.
+ * zenith, horizon, bandUp, glow, glowUp, glowBearingDeg, glowTight: FITTED by eye and by measure to the four
+ * approved night pictures (references/approved/showcases, Clear Night, Clear Night Moon Down, Full Moon, Partly
+ * Cloudy Night: top about 2, 4, 16, one degree up about 7, 21, 37 on the dim side and 15, 62, 97 on the strong
+ * side, in display values). No measurement of a real sky is behind them. It carries no stars and no moon's light.
+ */
+export const NIGHT = {
+  from: -0.1045, full: -0.309,
+  zenith: [0.0005, 0.00062, 0.0013] as readonly [number, number, number],
+  horizon: [0.0012, 0.002, 0.0037] as readonly [number, number, number],
+  bandUp: 0.25,
+  glow: [0.0019, 0.006, 0.0147] as readonly [number, number, number],
+  glowUp: 0.095, glowBearingDeg: 45, glowTight: 4.1,
+} as const;
+
+/**
  * The sky's own cloud (METHOD part 4: a layer between 1.5 and 4 km whose cover is the data's cloud cover).
  * Here it is one flat layer met by the ray, not yet the marched layer: see STAND_IN_NOTES.
  */
