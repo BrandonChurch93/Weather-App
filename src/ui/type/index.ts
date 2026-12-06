@@ -6,6 +6,7 @@ import type { TypeLayout, TypeRoleName } from './roles';
 
 export * from './roles';
 export * from './settings';
+export { TAB_WORD, TAB_WORD_MEASURES } from './tabWord';
 export * from './legibility';
 export { typeFontReady, TYPE_WEIGHTS, fontRequest } from './font';
 
