@@ -13,6 +13,18 @@ export interface LandSheet {
     lake: { channel: number; middle: number; perTexel: number };
   };
   fine: { texelsPerCell: number; width: number; height: number; across: number; down: number; sliceWidth: number; sliceHeight: number; slices: { file: string; column: number; row: number }[] };
+  /** The small first body's file (./first.ts; made by scripts/land/first.mjs after the bake), where the land has one. */
+  first?: LandFirstSheet;
+}
+
+/** What the first body's file holds: one picture `per` texels of the country's to a texel, the top's height in two bytes and the distances to the coast and to a lake's shore in one each. */
+export interface LandFirstSheet {
+  file: string; width: number; height: number; per: number;
+  /** The land's box on the country's picture, texels (./mesh.ts, `landBox`): the first body stands about the same middle as the country's own. */
+  box: [number, number, number, number];
+  top: { offsetMetres: number; stepMetres: number };
+  coast: { channel: number; middle: number; perTexel: number };
+  lake: { channel: number; middle: number; perTexel: number };
 }
 
 export interface LandBaked { sheet: LandSheet; relief: Picture; lines: Picture }
@@ -33,7 +45,15 @@ export function parseLandSheet(raw: unknown): LandSheet {
   const { country, height, lines, fine } = raw;
   if (!isObject(lines.coast) || !isObject(lines.state) || !isObject(lines.lake)) throw new Error('land.json: no lines');
   const slices = Array.isArray(fine.slices) ? fine.slices : [];
+  const first = raw.first;
+  const line = (of: unknown, what: string) => { if (!isObject(of)) throw new Error(`land.json: no ${what}`); return { channel: need(of.channel, `${what} channel`), middle: need(of.middle, `${what} middle`), perTexel: need(of.perTexel, `${what} scale`) }; };
   return {
+    ...(isObject(first) && isObject(first.top) ? { first: {
+      file: text(first.file, 'first file'), width: need(first.width, 'first width'), height: need(first.height, 'first height'), per: need(first.per, 'first scale'),
+      box: [0, 1, 2, 3].map((k) => need(Array.isArray(first.box) ? first.box[k] : undefined, 'first box')) as [number, number, number, number],
+      top: { offsetMetres: need(first.top.offsetMetres, 'first top offset'), stepMetres: need(first.top.stepMetres, 'first top step') },
+      coast: line(first.coast, 'first coast'), lake: line(first.lake, 'first lake'),
+    } } : {}),
     country: { width: need(country.width, 'width'), height: need(country.height, 'height'), relief: text(country.relief, 'relief'), lines: text(country.lines, 'lines') },
     height: { offsetMetres: need(height.offsetMetres, 'height offset'), stepMetres: need(height.stepMetres, 'height step') },
     lines: {
@@ -53,12 +73,16 @@ export function parseLandSheet(raw: unknown): LandSheet {
  * Reads the country's land: the sheet and its two pictures, three files, through the reader it is handed (the app's own
  * address; nothing is fetched from anywhere else, DATA 7.4, D25). The caller decides when: the Map's opening, never the first load.
  */
-export async function loadLand(read: (path: string) => Promise<Uint8Array>): Promise<LandBaked> {
-  const sheet = parseLandSheet(JSON.parse(new TextDecoder().decode(await read(LAND_FILES.sheet))));
+export async function loadLand(read: (path: string) => Promise<Uint8Array>, sheetRead: Promise<LandSheet> = loadLandSheet(read)): Promise<LandBaked> {
+  const sheet = await sheetRead;
   const [relief, lines] = await Promise.all([read(LAND_FILES.folder + sheet.country.relief).then(decodePng), read(LAND_FILES.folder + sheet.country.lines).then(decodePng)]);
   if (relief.width !== sheet.country.width || relief.height !== sheet.country.height || relief.channels !== 2) throw new Error('the land\'s relief is not the picture its sheet names');
   if (lines.width !== sheet.country.width || lines.height !== sheet.country.height || lines.channels !== 3) throw new Error('the land\'s lines are not the picture its sheet names');
   return { sheet, relief, lines };
+}
+/** The sheet alone: one read, which the country's pictures and the first body's file both follow. */
+export async function loadLandSheet(read: (path: string) => Promise<Uint8Array>): Promise<LandSheet> {
+  return parseLandSheet(JSON.parse(new TextDecoder().decode(await read(LAND_FILES.sheet))));
 }
 
 /**
@@ -217,11 +241,14 @@ export function* landSamplersSteps(baked: LandBaked, reading: LandReading = LAND
   return samplersOf(width, height, { heights, tops, meshTops, coasts, states, lakes });
 }
 
-/** The samplers over the read fields. */
-function samplersOf(width: number, height: number, of: { heights: Float32Array; tops: Float32Array; meshTops: Float32Array; coasts: Float32Array; states: Float32Array; lakes: Float32Array }) {
+/**
+ * The samplers over the read fields. `per`: how many texels of the country's picture one texel of the fields stands for (1,
+ * the country's own; more for the small first body, ./first.ts). A point is always given in the country's texels.
+ */
+export function samplersOf(width: number, height: number, of: { heights: Float32Array; tops: Float32Array; meshTops: Float32Array; coasts: Float32Array; states: Float32Array; lakes: Float32Array }, per = 1) {
   const { heights, tops, meshTops, coasts, states, lakes } = of;
   const blend = (u: number, v: number, of: Float32Array): number => {
-    const x = Math.min(width - 1, Math.max(0, u - 0.5)), y = Math.min(height - 1, Math.max(0, v - 0.5));
+    const x = Math.min(width - 1, Math.max(0, u / per - 0.5)), y = Math.min(height - 1, Math.max(0, v / per - 0.5));
     const x0 = Math.min(width - 2, Math.floor(x)), y0 = Math.min(height - 2, Math.floor(y));
     const fx = x - x0, fy = y - y0, i = y0 * width + x0;
     return (of[i]! * (1 - fx) + of[i + 1]! * fx) * (1 - fy) + (of[i + width]! * (1 - fx) + of[i + width + 1]! * fx) * fy;
@@ -240,6 +267,8 @@ function samplersOf(width: number, height: number, of: { heights: Float32Array; 
     /** Texels to the nearest lake shore: more than 0 inside a lake. */
     lake: (u: number, v: number) => blend(u, v, lakes),
     /** The same four at each texel's middle, row by row from the north-west. */
-    at: { tops, coasts, states, lakes },
+    at: { tops, meshTops, coasts, states, lakes },
+    /** The fields' own size, texels, and how many of the country's texels one of theirs stands for. */
+    width, height, per,
   };
 }

@@ -135,9 +135,10 @@ export const LAND_GLASS = {
 /**
  * THE LAND'S WORK AHEAD (kit/05-ARCHITECTURE.md, Load order: after the first frame, in slices between frames; ./baked.ts,
  * WORK IN SLICES). One slice of the reading gives way to the frame after about `sliceSums` sums of a texel under a bell,
- * or `plainTexels` texels of a plain pass (one value a texel). No config key; STARTS of Dec 6, 2026.
+ * or `plainTexels` texels of a plain pass (one value a texel). `shownSlices`: slices walked in a frame that shows the Map
+ * before the reading is whole (the small first body standing, ./first.ts). No config key; STARTS of Dec 6, 2026.
  */
-export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000 } as const;
+export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2 } as const;
 
 /**
  * THE LAND THAT COMES LATE (./index.ts, `comeBars`): it rises out of the water as one rigid body. `underM`: how far under
@@ -145,6 +146,16 @@ export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000 } as const;
  * a START of Dec 6, 2026).
  */
 export const COME = { underM: 0.02 } as const;
+
+/**
+ * THE SMALL FIRST BODY (./first.ts; scripts/land/first.mjs writes its file). `per`: texels of the country's picture to one
+ * of the file's. `topOffsetM` and `topStepM`: the top's height in the file's two bytes, in the ground's metres (a tenth of a
+ * metre a step; the country's own ground is in whole metres, its soft top is between them). `stepTexels`: the first body's
+ * lattice, one node every this many of the country's texels inland (the country's own body: MESH_STEP_TEXELS).
+ * `noLineTexels`: how far the nearest state line is held to be, everywhere: beyond any groove. No config key; STARTS of
+ * Dec 6, 2026.
+ */
+export const FIRST = { file: 'first.png', per: 4, topOffsetM: -100, topStepM: 0.1, stepTexels: 16, noLineTexels: 255 } as const;
 
 /** The addresses of the baked files, from the app's own address (public/land/ in the repo). */
 export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
