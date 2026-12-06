@@ -11,7 +11,7 @@ import { loadConfig } from '../src/core/config';
 import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { HEADING, ROD, SHEET, STORM_PLACES } from '../src/ui/screens/group3/places';
+import { HEADING, PLACE_TRACKING_EM, ROD, SHEET, STORM_PLACES } from '../src/ui/screens/group3/places';
 import { warningParts } from '../src/ui/screens/group3/sheet';
 import { rodMarks, rodY, stormFacts } from '../src/ui/screens/group3/storm';
 import storm from '../src/ui/screens/storm';
@@ -375,8 +375,33 @@ describe('iPhone 13 and iPhone 14: a fact\'s value under its label', () => {
     // MEASURED on the two approved pictures by the ink, ours minus the picture's before the mend: "NE 25", "70", "1.00" and "50,000"
     // y +0.8 on iPhone 13 and +1.1 on iPhone 14, their labels within 0.4.
     expect(STORM_PLACES.iphone.value).toBe(14);
+  });
+
+  it('Desktop and iPad 13 and 14: a fact\'s value stands 17.8 px under its label\'s top and its third line 40.4 px under it', () => {
+    // MEASURED Dec 5, 2026, 7:45 PM MT on the approved pictures by the middle of the ink, ours minus the picture's: the values 0.0 on
+    // Desktop 13 and 14 at 17.8 (at 17, the drawings' number, they stand 1.0 high: a line of type moves by whole px). "Toward Athens"
+    // and "Quarter size" stood -1.0 on Desktop 13 and -1.0 and -1.5 on Desktop 14 at 39.2; at 40.4, iPad's number, 0.0, 0.0 and -0.5.
     expect(STORM_PLACES.desktop.value).toBe(17.8);
     expect(STORM_PLACES.ipad.value).toBe(17.8);
+    expect(STORM_PLACES.desktop.third).toBe(40.4);
+    expect(STORM_PLACES.ipad.third).toBe(40.4);
+    for (const screen of [storm, warning]) {
+      const drawn = partsOf(screen, 'desktop', day).map((part) => html(part)).join('');
+      const thirds = drawn.match(/<span[^>]*data-fact-third=""[^>]*>/g) ?? [];
+      expect(thirds.length, screen.route).toBeGreaterThan(0);
+      for (const third of thirds) expect(third, screen.route).toContain('margin-top:40.4px');
+    }
+  });
+
+  it('13 and 14: the place line is tracked -0.018 em, and the end line stands 63.4 px under the block\'s top on Desktop and iPad', () => {
+    // MEASURED Dec 5, 2026, 7:45 PM MT by the ink, ours minus the picture's: the right edge of "Atlanta, Georgia" +1.0 px before the
+    // mend and 0.0 after on Desktop 13 and 14 (the drawings behind the pictures track the place -0.018 em); "Until 11:00 PM EDT"
+    // +1.0 and +0.5 before, 0.0 and -0.5 after. The place line stays at 25.7: it reads +0.5 there and -0.5 at 25.
+    expect(PLACE_TRACKING_EM).toBe(-0.018);
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      expect(readFileSync(join(ROOT, `references/drafts/layouts/html/${layout}-13.html`), 'utf8'), layout).toMatch(/\.m2-title \{[^}]*letter-spacing: -0\.018em/);
+    }
+    for (const layout of ['desktop', 'ipad'] as const) expect([HEADING[layout].place, HEADING[layout].until], layout).toEqual([25.7, 63.4]);
   });
 
   it('Desktop, iPad and iPhone 13 and 14: the warning\'s name starts 14 px from the block\'s left, the dot\'s 6 and a gap of 8', () => {
@@ -392,11 +417,10 @@ describe('iPhone 13 and iPhone 14: a fact\'s value under its label', () => {
     }
   });
 
-  it('iPad 13 and iPad 14: a fact\'s third line stands 40.4 px under its label\'s top, 1.2 px lower than on Desktop', () => {
+  it('iPad 13 and iPad 14: a fact\'s third line stands 40.4 px under its label\'s top', () => {
     // MEASURED on the two approved pictures by the ink, ours minus the picture's before the mend: "Quarter size" y -1.3 to -1.6
     // and "Toward Athens" y -0.8 to -1.0 on iPad 13 and iPad 14, the labels and values over them within 0.5.
     expect(STORM_PLACES.ipad.third).toBe(40.4);
-    expect(STORM_PLACES.desktop.third).toBe(39.2);
     for (const screen of [storm, warning]) {
       const drawn = partsOf(screen, 'ipad', day).map((part) => html(part)).join('');
       const thirds = drawn.match(/<span[^>]*data-fact-third=""[^>]*>/g) ?? [];
