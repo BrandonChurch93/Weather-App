@@ -67,6 +67,20 @@ export const CROWN = {
   // share of it wide. `lowH`, `tallH`: the height in metres the highest beads rise to (MOTION 2.2's numbers for the
   // tall crown).
   lowR: [0.0015, 0.0025], lowH: [0.02, 0.03], tallR: [0.002, 0.003], tallH: [0.03, 0.04],
+  // With the camera come close (`WATER.closeNear`, the same nearness the sea reads): the lead's order of Dec 6,
+  // 1:31 AM MT, from the rain's builder's measure on the close-up (frame 240, rows 1410 to 1500, x 900 to 1900):
+  // the picture has 8 to 10 crowns on one line, 60 to 100 px wide and 40 to 60 tall; ours were small pale blobs
+  // scattered. `wide`, `tall`: the burst's parts stand this many times as far apart and as high, about its hit, which
+  // stays where the drop lands; `part`: each blob and bead is this many times its size (the card is as tall as
+  // `tall`, so `tall` is never under `part`). `lineM`: only the drops that land within this far of the rain's own
+  // place, toward or away from the eye, raise a crown: the picture's stand on one line. On a screen the nearness
+  // is 0: the burst is the old one to the bit and every drop of `fromMm` raises its crown.
+  // MEASURED on the close-up, frame 240 (tools: a patch is light over the band's median by 60 of 255, joined over
+  // 6 px): picture 52 patches, widest 308 px, tallest 78; before 52, 87, 73; with wide alone as a magnifier (2.5,
+  // 1.6) fat pale blobs, worse by the eye, not kept; spread alone (3, 1.6) too thin; these numbers 53, 68, 61,
+  // and by the eye about nine crowns on one line. STILL UNLIKE the picture: its crowns are fine warm broken
+  // water with dark water round them and their streaks below; ours are pale blobs.
+  close: { wide: 3.0, tall: 1.8, part: 1.8, lineM: 0.04 },
   // The crown's own light, through light(): the share of the sun a bead's glint shows (a splash is white where the
   // low sun strikes it), the share of that the dimmest bead still shows (a bead of spray is a ball of water: it
   // throws a glint of the sun from wherever it stands), and the share of the sky's fills the broken water scatters.
