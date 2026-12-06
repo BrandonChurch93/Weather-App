@@ -376,6 +376,15 @@ export function arrowMesh(spanM: number): FamilyMesh {
   return lathe([[0, -h, shaft], [head, neck, shaft], [shaft, neck, shaft], [shaft, h - shaft, shaft], [0, h, shaft]], 8);
 }
 
+/** A tear of the hours list: round below, drawn to a point above, `heightM` tall and `widest` of that across at its fattest, which stands lower the larger `tip` is. Its middle is the origin. */
+export function tearMesh(heightM: number, look: { widest: number; tip: number; rings: number; steps: number }): FamilyMesh {
+  const widest = (heightM * look.widest) / 2, shape = (t: number) => Math.sin(t) * Math.pow(Math.cos(t / 2), look.tip);
+  let peak = 0;
+  for (let k = 1; k < 64; k++) peak = Math.max(peak, shape((Math.PI * k) / 64));
+  const profile: [number, number, number][] = [];
+  for (let k = 0; k <= look.rings; k++) { const t = Math.PI * (k / look.rings); profile.push([k === 0 || k === look.rings ? 0 : (widest * shape(t)) / peak, (-heightM / 2) * Math.cos(t), widest]); }
+  return lathe(profile, look.steps);
+}
 /** The `drop` glyph's body: round below, drawn to a point above, as wide as the cut-free picture's. Its middle is the origin. */
 export function dropBodyMesh(spanM: number): FamilyMesh {
   const h = spanM * DROP.height, widest = spanM * DROP.widest, shape = (t: number) => Math.sin(t) * Math.pow(Math.cos(t / 2), DROP.tip);

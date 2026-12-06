@@ -16,7 +16,7 @@ import { BUILT_CODES, DROPS, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '..
 import { ownLightLevel, ownShareOf } from './ownlight';
 import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
-import { arrowMesh, ball, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { arrowMesh, ball, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
 import { BOX_DISTANCE_M, EDGE_RING_PX, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
@@ -139,7 +139,7 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
         return { x: lane.x, y: foot - (h * size) / 2 - FALL_SHARE * state.fall, z: places.cloud[2], turn: 0, size };
       });
       const drops: Piece = {
-        key: 'drops', mesh: () => (tear ? pieced(DROPS.lanes.map((_, n) => dropMesh(spanM * tall(n), 'small'))) : piece.mesh), dress: pale ? { ...frostWide(scale, spanM, (spanM * TEAR.list.height) / 2, TEAR.frost), rim: TEAR.frost.rim, rimThin: TEAR.frost.rimThin, rimTint: TEAR.frost.tint, rimFar: TEAR.frost.far } : tear ? frostWide(scale, spanM, (spanM * TEAR.height) / 2, FROST) : where === 'ring' ? frostWide(scale, spanM, spanM * TEAR.ringAcross) : dressOf(piece, scale), pose: still(), lanes,
+        key: 'drops', mesh: () => (tear ? pieced(DROPS.lanes.map((_, n) => (pale ? tearMesh(spanM * tall(n), TEAR.list.shape) : dropMesh(spanM * tall(n), 'small')))) : piece.mesh), dress: pale ? { ...frostWide(scale, spanM, (spanM * TEAR.list.height) / 2, TEAR.frost), rim: TEAR.frost.rim, rimThin: TEAR.frost.rimThin, rimTint: TEAR.frost.tint, rimFar: TEAR.frost.far, absorbPerM: [TEAR.frost.absorb[0] / (spanM * TEAR.list.height), TEAR.frost.absorb[1] / (spanM * TEAR.list.height), TEAR.frost.absorb[2] / (spanM * TEAR.list.height)] } : tear ? frostWide(scale, spanM, (spanM * TEAR.height) / 2, FROST) : where === 'ring' ? frostWide(scale, spanM, spanM * TEAR.ringAcross) : dressOf(piece, scale), pose: still(), lanes,
       };
       // The list's drops each hold a white point low on the right with a soft foot (settings: TEAR.light): still lights that go with the drop, in the list's own colour, held to the hour.
       return !pale ? drops : lit(drops, (moment) => lanes(moment).flatMap((pose, n) => {
