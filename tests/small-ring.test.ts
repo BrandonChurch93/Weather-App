@@ -82,7 +82,7 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect(coreSide([-1, 0.1, 0.3]).y).toBeLessThan(0);
     expect(coreSide([-1, 0.001, 0]).step).toBe(coreSide([-1, 0.002, 0]).step);
     const radius = 1, tube = radius * RING.tubeShare, side = coreSide(RING.core.sunWhenNone);
-    const wall = ringMesh(radius, tube, RING.steps, RING.sides), lean = bandRingMesh(radius, tube * RING.core.radius, tube * RING.core.off, side, RING.core.sharp, RING.steps, RING.core.thin, side, RING.core.covers, 2 * tube * RING.core.fade, RING.core.facing.low, RING.core.facing.high);
+    const wall = ringMesh(radius, tube, RING.steps, RING.sides), lean = bandRingMesh(radius, tube * RING.core.radius, tube * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, side, RING.core.covers, 2 * tube * RING.core.fade, RING.core.facing.low, RING.core.facing.high);
     // The glints at the ticks' ends ride in the wall's draw (ruling 4 of 5:59 AM MT: white points): wall, ticks, glints and core together stay under the medium budget, each glint sits at its tick's inner end, and every face of one glint looks one way.
     const glints = ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings, { x: side.x, y: side.y, toEye: RING.glint.toEye });
     expect(triangleCount(merge([wall, ringTicksMesh(radius, RING.ticks), glints])) + triangleCount(lean)).toBeLessThanOrEqual(6000);
