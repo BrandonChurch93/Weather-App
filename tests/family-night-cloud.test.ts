@@ -58,9 +58,13 @@ describe('family-night-cloud: I09, the moon behind the cloud', () => {
       expect(first.opacity).toBeUndefined(); expect(sunny.opacity).toBeUndefined();
       expect(cloud.milk!.cover).toBeCloseTo(sunny.milk!.cover * NIGHT_CLOUD.clear.coverShare, 12);
       expect(NIGHT_CLOUD.clear.coverShare).toBeLessThanOrEqual(0.1);
-      // The rim: I03's, wider and with no pale band between its two lines; nothing else of the tube is the cloud's own.
+      // The rim: I03's, wider, with its own pale band, inner line and round join inside; nothing else of the tube is the cloud's own.
       expect(cloud.tube!.bandShare).toBe(NIGHT_CLOUD.clear.tube.bandShare);
       expect(cloud.tube!.amount).toBeCloseTo(sunny.tube!.amount * NIGHT_CLOUD.clear.tube.amountTimes, 12);
+      // The two clouds are not one size, so the rim's width is read against the round join, both shares of the cloud's own width.
+      expect(cloud.tube!.widthM! / cloud.tube!.lobes!.joinM).toBeCloseTo((sunny.tube!.widthM! / sunny.tube!.lobes!.joinM) * (scale === 'small' ? NIGHT_CLOUD.clear.tube.smallWidthTimes : NIGHT_CLOUD.clear.tube.widthTimes) / NIGHT_CLOUD.clear.tube.joinTimes, 9);
+      // The round join grows the hollow: past about twice I03's the foot's rim is lost (SEEN).
+      expect(NIGHT_CLOUD.clear.tube.joinTimes).toBeLessThan(2);
       expect(dressOf(cloud, scale).sheen).toBe(NIGHT_CLOUD.clear.sheen);
       expect(dressOf(sunny, scale).sheen).toBeUndefined();
       // It forms as the others do: the dress names the glass's `arrival`, which is how the drawer tells it less than whole.
