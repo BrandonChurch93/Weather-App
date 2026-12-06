@@ -104,6 +104,13 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
 }
 
 /** The same mesh seen in a mirror that stands upright through its middle: left and right change places, the faces stay counter-clockwise from outside. */
+/** A mesh moved by (x, y) in its own space, metres. */
+export function shiftMesh(mesh: FamilyMesh, x: number, y: number): FamilyMesh {
+  const positions = new Float32Array(mesh.positions);
+  for (let i = 0; i < positions.length; i += 3) { positions[i] += x; positions[i + 1] += y; }
+  return { ...mesh, positions };
+}
+
 export function mirrorMesh(mesh: FamilyMesh): FamilyMesh {
   const positions = new Float32Array(mesh.positions), normals = new Float32Array(mesh.normals), indices = new Uint32Array(mesh.indices);
   for (let v = 0; v < positions.length; v += 3) { positions[v] = -positions[v]; normals[v] = -normals[v]; }
