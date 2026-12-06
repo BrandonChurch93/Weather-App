@@ -40,7 +40,10 @@ export function crescentBody(spanM: number, scale: Scale, where: MoonWhere, shar
     const u = (k + 0.5) / count, p = pointOn(middle, u), far = (MOON.arc + side * look.inset * crescentHalf(u, shape)) / MOON.arc;
     at.push([p[0] * far * spanM * share, p[1] * far * spanM * share]);
   }
-  return { mesh: () => crescentMesh(spanM * share, shape), dress: rimDress(scale, look.mass * shape.thick * spanM * share, look, at) };
+  const dress = rimDress(scale, look.mass * shape.thick * spanM * share, look, at), wider = (look as { innerTimes?: number }).innerTimes;
+  // Where a look names `innerTimes`, the masses along the inner outline are that many times the outer ones' size (a wider glow inside the crescent's hollow).
+  if (wider && dress.milk) return { mesh: () => crescentMesh(spanM * share, shape), dress: { ...dress, milk: { ...dress.milk, lobes: dress.milk.lobes.map((lobe, k) => (k < look.outer ? lobe : ([lobe[0], lobe[1], lobe[2], lobe[3] * wider] as const))) } } };
+  return { mesh: () => crescentMesh(spanM * share, shape), dress };
 }
 
 /**

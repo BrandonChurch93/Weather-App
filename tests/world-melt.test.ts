@@ -60,6 +60,20 @@ describe('a crease inside the body is shaded as a soft valley', () => {
     // The fold's line stands where TWO lobes meet: it fades where a third lobe's face is nearly as near (fault 89: three creases drew a Y of strokes).
     expect(large).toContain('d3 = min(d3, max(d, d2)); d2 = min(d2, max(d, d1)); d1 = min(d1, d);');
     expect(GLASS.fold.third[0]).toBeLessThan(GLASS.fold.third[1]);
+    // Fault 89 (c), the navy band inside the outline: the clear band lies on no vapour (it is taken off by the mass's
+    // cover, the large cloud's alone) and the clear wall is never darker than its share of the picture straight behind.
+    expect(large).toContain('col += faceClearBand * (faceLow * (1.0 - massCover));');
+    expect(large).toContain('faceClearBand = sky * (uFaceClear.x * mix(uFaceBand.w, 1.0, max(safeNormalize(side).y, 0.0)) * past * (1.0 - smoothstep(uFaceClear.y, uFaceClear.y + uFaceClear.z, place)));');
+    expect(large).toContain('seen = max(seen, env(V) * uWallBehind);'); // the sky alone: no rain or bow unbent in the wall (fault 98)
+    expect(large).not.toContain('behindHere * uWallBehind');
+    expect(GLASS.faceClear.gain).toBeGreaterThan(0);
+    expect(GLASS.wallBehind).toBeGreaterThanOrEqual(1);
+    // The lines' hue (the lead's item 3): the sky's line on the large cloud goes white by a named share, toward the
+    // sun's own hue where the face turns to it; its brightness is the sky's line's, and under GLASS.lineHue.dark of
+    // light() it keeps the sky's colour, so nothing is lit that was dark (D63).
+    expect(large).toContain('return mix(c, dot(c, LUMA) * mix(vec3(1.0), sunNow / max(sn, 1e-6), toward * uLineHue.y), uLineHue.x * smoothstep(0.0, uLineHueDark, sn));');
+    expect(large).toContain('vec3 skyCol = lineSky(N, look, sunNow, L.sunDir);');
+    expect(GLASS.lineHue.share).toBeGreaterThan(0); expect(GLASS.lineHue.share).toBeLessThanOrEqual(1);
     expect(large).toContain('  fold *= 1.0 - smoothstep(uFoldLine.y, uFoldLine.z, place);'); // the fold's line stands only near the outline
     // The shape itself is still joined by the outline's roundness: the point is moved onto it and its face read from it.
     expect(large).toContain('float lobeSdf(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w, uLobeK); } return d; }');

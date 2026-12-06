@@ -16,7 +16,11 @@
 // the mend (49 cases lost), 798 s after. Limit 25 minutes.
 // Exit 0: no word is lost on a stand-in; 1: one is.
 // TYPE_OUT names a folder: the words of every case as `words.json`, and a picture of each failing case.
-// TYPE_KINDS and TYPE_SIZES narrow the run (comma lists).
+// TYPE_KINDS and TYPE_SIZES narrow the run (comma lists); TYPE_CASES narrows it to named cases (`ipad fog night;iphone ice day`).
+// A word that does not read carries its two colours in `words.json`: `ink` (red, green, blue, alpha) and `behind` (the canvas's mean
+// colour in its box). The proof reads the canvas alone: a plate of the interface between the type and the canvas is not counted.
+// TYPE_ROUTES (a comma list of routes, `week,tonight,wind`; `all` for every screen but Now) reads the other screens on the showcase
+// day, by day and by night, in place of Now's kinds: 10 routes, 60 cases.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
@@ -48,6 +52,14 @@ const config = readJson('config/showcase.json');
 const only = (name, all) => (process.env[name] ? process.env[name].split(',') : all);
 const kinds = only('TYPE_KINDS', Array.isArray(config.kinds) ? config.kinds : Object.keys(config.kinds));
 const sizes = only('TYPE_SIZES', ['desktop', 'ipad', 'iphone']);
+/** Every screen but Now, by its route. */
+const ROUTES = ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'storm', 'places'];
+const routes = process.env.TYPE_ROUTES ? (process.env.TYPE_ROUTES === 'all' ? ROUTES : process.env.TYPE_ROUTES.split(',')) : null;
+/** The cases of a layout: a name and its address at a time and a size. */
+const cases = routes
+  ? routes.map((route) => ({ name: route, address: (time, size) => `/${route}?time=${time}&size=${size}` }))
+  : kinds.map((kind) => ({ name: kind, address: (time, size) => `/now?kind=${kind}&time=${time}&size=${size}` }));
+const named = process.env.TYPE_CASES ? process.env.TYPE_CASES.split(';') : null;
 const OUT = process.env.TYPE_OUT ?? null;
 if (OUT) mkdirSync(OUT, { recursive: true });
 const began = Date.now();
@@ -94,6 +106,7 @@ const readType = async ([address, bars, floor, lowShare, flagStep, flagView]) =>
     const range = document.createRange(); range.selectNodeContents(node);
     const all = [];
     const cuts = [];
+    const sum = [0, 0, 0];
     let box = null;
     for (const rect of range.getClientRects()) {
       if (rect.width < 2 || rect.height < 2) continue;
@@ -107,6 +120,7 @@ const readType = async ([address, bars, floor, lowShare, flagStep, flagView]) =>
         for (let x = x0; x < x1; x += 1) {
           const p = (row + x) * 4;
           const behind = light(bytes[p], bytes[p + 1], bytes[p + 2]);
+          sum[0] += bytes[p]; sum[1] += bytes[p + 1]; sum[2] += bytes[p + 2];
           const seen = light(r * alpha + bytes[p] * (1 - alpha), g * alpha + bytes[p + 1] * (1 - alpha), b * alpha + bytes[p + 2] * (1 - alpha));
           all.push((Math.max(seen, behind) + 0.05) / (Math.min(seen, behind) + 0.05));
         }
@@ -115,7 +129,7 @@ const readType = async ([address, bars, floor, lowShare, flagStep, flagView]) =>
     if (!box || all.length === 0) continue;
     all.sort((a, c) => a - c);
     const low = all[Math.floor(all.length * lowShare)];
-    words.push({ text: text.slice(0, 32), low: Number(low.toFixed(2)), mid: Number(all[Math.floor(all.length / 2)].toFixed(2)), box: box.map((v) => Math.round(v)), reads: low >= floor, cuts });
+    words.push({ text: text.slice(0, 32), low: Number(low.toFixed(2)), mid: Number(all[Math.floor(all.length / 2)].toFixed(2)), box: box.map((v) => Math.round(v)), reads: low >= floor, cuts, ink: [r, g, b, Number(alpha.toFixed(2))], behind: sum.map((v) => Math.round(v / all.length)) });
   }
   // Whose: the same address in the stand-ins' flagged view; a pixel that changes is a stand-in's.
   if (words.some((one) => !one.reads)) {
@@ -137,7 +151,8 @@ const readType = async ([address, bars, floor, lowShare, flagStep, flagView]) =>
     }
     await drawn(null);
   }
-  for (const one of words) delete one.cuts;
+  // The two colours are kept for a word that does not read: its ink (with its alpha) and the canvas's mean colour in its box.
+  for (const one of words) { delete one.cuts; if (one.reads) { delete one.ink; delete one.behind; } }
   return { words, unread };
 };
 
@@ -146,9 +161,10 @@ const all = {};
 await withApp(async ({ browser, origin }) => {
   for (const size of sizes) {
     const app = await openCapture(browser, origin, formatFor(config, size));
-    for (const kind of kinds) {
+    for (const { name: kind, address: addressOf } of cases) {
       for (const [when, time] of Object.entries(TIMES)) {
-        const address = `/now?kind=${kind}&time=${time}&size=${size}`;
+        if (named && !named.includes(`${size} ${kind} ${when}`)) continue;
+        const address = addressOf(time, size);
         const read = await app.page.evaluate(readType, [address, BAR_READ, READ_FLOOR, LOW_SHARE, FLAG_STEP, FLAG_VIEW]);
         const onOne = read.words.filter((one) => !one.reads && one.standIn > LOW_SHARE);
         const left = onOne.filter((one) => (LEFT[`${size} ${kind} ${when}`] ?? []).includes(one.text));

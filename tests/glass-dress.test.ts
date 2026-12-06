@@ -20,7 +20,9 @@ describe('glass dressed on any closed mesh', () => {
 
   it('gives every body the bright lines of the one light', () => {
     for (const src of [glassFrag(1, false, 'solid', false), glassFrag(0, false, 'shell', false)]) {
-      expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);');
+      expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyCol * (uSkyLine.x * skyShare);');
+      // The sky's line keeps the sky's own colour on every body but the large cloud (whose line goes white by GLASS.lineHue).
+      expect(src).toContain('#else\n  vec3 skyCol = skyLight(N, look);\n#endif');
       expect(src).toContain('sunNow * glintLobe(rd, L.sunDir)');
     }
   });
