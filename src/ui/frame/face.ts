@@ -110,6 +110,20 @@ export function litMove(move: MoveNow | null): LitMove | null {
 /** What every id of the screen under Search starts with, as the shared controls' do (`interfacePanels`). */
 export const UNDER_ID = 'under:';
 
+// STAND-IN (`icons-on-panels` in parts/PARTS.json). The canvas draws the small icons in its pass `glass` and the
+// interface's panels after them in `over`, so an icon that stands on a panel would lie under its glass and show as a
+// soft smear through it. Until the small icons have a pass after `over`, the interface hands the canvas no icon of
+// the screen in view whose centre stands on a glass panel of that screen: today Search's row icons on Desktop and
+// iPad, which stand on its list. The flag is struck, and this filter with it, when that pass lands.
+export const STAND_IN_ICONS_ON_PANELS = true;
+
+type Box = { x: number; y: number; width: number; height: number };
+/** Whether the centre of `rect` stands inside `on`. */
+const centreIn = (rect: Box, on: Box): boolean => rect.x + rect.width / 2 > on.x && rect.x + rect.width / 2 < on.x + on.width && rect.y + rect.height / 2 > on.y && rect.y + rect.height / 2 < on.y + on.height;
+
+/** The panel under which the screen underneath is cut away: Search's list. */
+export const UNDER_CUT_BY = 'search-list';
+
 /** A screen's own icons from the props it is drawn with: the screens' pure function (`screenIcons`). */
 export type IconsOf = (props: ScreenProps) => readonly WorldIcon[];
 
@@ -131,6 +145,14 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   if (panelsOf && address.ui && frame.layout !== 'glance') out.panels = [...out.panels, ...panelsOf(props)];
   if (!iconsOf || !address.ui || frame.layout === 'glance') return out;
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
-  const below = address.route === 'search' && wide && under !== null ? iconsOf(underPropsOf(props, under)).map((icon) => ({ ...icon, id: `${UNDER_ID}${icon.id}` })) : [];
-  return { ...out, icons: [...out.icons, ...below, ...iconsOf(props)] };
+  // The screen underneath is cut away under Search's list (the page's `underCut`): an icon of it whose centre stands
+  // under the list is not handed either, or the list's glass would show it as a soft smear.
+  const list = out.panels.find((panel) => panel.id === UNDER_CUT_BY)?.rect ?? null;
+  const cut = (rect: Box): boolean => list !== null && centreIn(rect, list);
+  const below = address.route === 'search' && wide && under !== null ? iconsOf(underPropsOf(props, under)).filter((icon) => !cut(icon.rect)).map((icon) => ({ ...icon, id: `${UNDER_ID}${icon.id}` })) : [];
+  // STAND-IN (`icons-on-panels`): an icon of the screen in view whose centre stands on a glass panel of that screen is
+  // not handed while the canvas draws the small icons under the panels.
+  const glass = STAND_IN_ICONS_ON_PANELS && panelsOf ? panelsOf(props).filter((panel) => panel.kind === 'glass').map((panel) => panel.rect) : [];
+  const own = iconsOf(props).filter((icon) => !glass.some((rect) => centreIn(icon.rect, rect)));
+  return { ...out, icons: [...out.icons, ...below, ...own] };
 }

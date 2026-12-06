@@ -32,14 +32,16 @@ describe('the panels of the interface', () => {
   });
   it('behind Search on Desktop: the screen underneath, then the dim over the whole frame, then the field', () => {
     const { panels } = interfacePanels(at('search'), desktop, 'wind', wide);
-    expect(panels.map((panel) => panel.id)).toEqual(['under:back-pill', 'under:tab-pill', 'under:tab-pill:now', 'search-dim', 'tab-pill', 'tab-pill:now', 'search-field']);
+    // The tab pill is dimmed with the screen (SCREENS.md 3): once, under the dim, never again over it.
+    expect(panels.map((panel) => panel.id)).toEqual(['under:back-pill', 'under:tab-pill', 'under:tab-pill:now', 'search-dim', 'search-field']);
     expect(panels[3]).toEqual({ id: 'search-dim', rect: { x: 0, y: 0, width: 1408, height: 792 }, radius: 0, kind: 'dim', brightness: 0.72, state: 'rest', phase: 1 });
   });
-  it('iPhone: the round search button; on Search the field alone, no dim', () => {
+  it('iPhone: the round search button; on Search no glass and no dim, the glyph alone', () => {
     expect(interfacePanels(at('now'), iphone, null, wide).panels.map((panel) => panel.id)).toEqual(['tab-pill', 'tab-pill:now', 'search-button']);
+    // Search there is a plain dark screen over the whole canvas (SCREENS.md, screen 15): no glass is handed, the page fills.
     const search = interfacePanels(at('search'), iphone, 'now', wide);
-    expect(search.panels.map((panel) => panel.id)).toEqual(['search-field']);
-    expect(search.panels[0]!.rect).toEqual({ x: 20, y: 60, width: 289, height: 44 });
+    expect(search.panels).toEqual([]);
+    expect(search.icons.map((icon) => icon.id)).toEqual(['search-field:glyph']);
   });
   it('with no word widths the word-sized pills are left out and named', () => {
     const { panels, unsized } = interfacePanels(at('wind'), desktop);

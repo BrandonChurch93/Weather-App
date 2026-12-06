@@ -72,6 +72,19 @@ export interface SceneInput {
   hourTouched?: number | null;
   /** True when the device asks for reduced motion (law M10); absent is false. It is carried to the frame as it is: no staging reads it. */
   reducedMotion?: boolean;
+  /**
+   * The weather that ended a short while ago (the lead's order, Dec 5, 2026): the kind that was in view before this one and the beats of
+   * motion time since it ended. The stage holds nothing between frames, so whoever holds the state between frames (the runtime) writes
+   * it; absent or null, nothing is held. While it is younger than `FALL_HELD_BEATS` the stage keeps that kind's falling parts
+   * (`world.rain`, `world.snow`, `world.sleet`) that the kind in view does not hold itself, each with `values.born` 0 and
+   * `values.bornStoppedBeats` these beats, so the drops born before the stop fall out and none is born after.
+   */
+  weatherEnded?: { kind: string; beats: number } | null;
+  /**
+   * The beats of motion time since the weather in view began, where the runtime knows it: written on every falling part of the frame
+   * as `values.bornStartedBeats`. Absent or null, no falling part carries it and the fall is whole.
+   */
+  weatherStartedBeats?: number | null;
   /** The interface's panels and icon boxes for this frame; empty until it gives them. */
   panels?: readonly WorldPanel[];
   icons?: readonly WorldIcon[];
