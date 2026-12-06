@@ -118,15 +118,15 @@ export const BORN_STOPPED_VALUE = 'bornStoppedBeats';
 export const BORN_STARTED_VALUE = 'bornStartedBeats';
 
 /**
- * Where the kind's rain falls (the lead's rulings of Dec 5, 2026, 4:34 PM MT; D47 narrowed, not struck): `world.rain` is staged only on a
- * screen whose approved picture shows rain falling. Looked at on approved Desktop 01 to 16: it falls on Now (under the cloud), on the
- * Map's Rain layer, and under the cell on Storm and Warning; Tonight, This week, Wind, Humidity, Pressure, Sun, Moon, the Map's
- * Temperature, Wind and Cloud show none, and on Places it falls only inside Denver's jar, which is the jar's own. Search and Sources
- * stand over another screen and take that screen's. The other things of the world (the sky, the water, the cloud decks, snow) are
- * as before on every screen.
+ * Where the kind's weather falls (the lead's rulings of Dec 5, 2026, 4:34 PM and 5:12 PM MT; D47 narrowed, not struck): everything
+ * that falls (`WORLD_FALLING` of `now/world.ts`: `world.rain`, `world.snow`, `world.sleet`, and hail or ice pellets when a kind
+ * stages them under one of those ids) is staged only on a screen whose approved picture shows rain falling, and its hold follows.
+ * Looked at on approved Desktop 01 to 16: it falls on Now (under the cloud), on the Map's Rain layer, and under the cell on Storm
+ * and Warning; Tonight, This week, Wind, Humidity, Pressure, Sun, Moon, the Map's Temperature, Wind and Cloud show none, and on
+ * Places it falls only inside Denver's jar, which is the jar's own. Search and Sources stand over another screen and take that
+ * screen's. The other things of the world (the sky, the water, the cloud decks) are as before on every screen.
  */
-export const RAIN_ID = 'world.rain';
-export const RAIN_FALLS_ON: Readonly<Record<Route, boolean>> = {
+export const FALLS_ON: Readonly<Record<Route, boolean>> = {
   now: true,
   tonight: false,
   week: false,
@@ -142,6 +142,6 @@ export const RAIN_FALLS_ON: Readonly<Record<Route, boolean>> = {
   places: false,
   sources: true,
 };
-/** On the Map the rain falls on these layers alone. */
-export const RAIN_FALLS_ON_MAP_LAYERS: readonly string[] = ['rain'];
+/** On the Map it falls on these layers alone. */
+export const FALLS_ON_MAP_LAYERS: readonly string[] = ['rain'];
 export const MAP_ROUTE: Route = 'map';

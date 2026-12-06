@@ -178,6 +178,33 @@ const AURORA_VALUE = 60;
 const AURORA_FADE = { 40: 25, 39: 8 };
 const aurora = (lat) => (lat >= AURORA_NORTH_OF ? AURORA_VALUE : AURORA_FADE[lat] ?? 0);
 
+// 10.10: a kind's set is a base week with the kind laid over its own day: the hours from the day before to 6 AM of
+// the day after are the kind's, and the seven days after it are the base's (fault 28: a week of one day seven times
+// does not read as a week). The summer base is the showcase day's own week for Denver. The winter base is for the
+// kinds of January, and Miami's for the hurricane. The first row of a base is the day the kind takes the place of.
+const WINTER_WEEK = [
+  { high: 36, low: 16, code: 'sct', pop: 10 },
+  { high: 31, low: 14, code: 'sct', pop: 10 },
+  { high: 38, low: 17, code: 'skc', pop: 5 },
+  { high: 44, low: 21, code: 'skc', pop: 5 },
+  { high: 47, low: 24, code: 'sct', pop: 10 },
+  { high: 40, low: 22, code: 'snow', pop: 50, nightCode: 'snow', nightPop: 30 },
+  { high: 33, low: 15, code: 'sct', pop: 15 },
+  { high: 37, low: 17, code: 'skc', pop: 5 },
+];
+const MIAMI_WEEK = [
+  { high: 89, low: 79, code: 'tsra', pop: 50, nightCode: 'sct', nightPop: 20 },
+  { high: 86, low: 78, code: 'tsra', pop: 70, nightCode: 'tsra', nightPop: 50 },
+  { high: 88, low: 79, code: 'tsra', pop: 60, nightCode: 'sct', nightPop: 20 },
+  { high: 90, low: 80, code: 'sct', pop: 20 },
+  { high: 91, low: 80, code: 'tsra', pop: 40, window: [12, 18], otherCode: 'sct', nightCode: 'sct', nightPop: 15 },
+  { high: 90, low: 81, code: 'sct', pop: 20 },
+  { high: 89, low: 80, code: 'tsra', pop: 50, nightCode: 'sct', nightPop: 20 },
+  { high: 90, low: 80, code: 'sct', pop: 15 },
+];
+const WINTER_KINDS = ['snow', 'blizzard', 'ice', 'cold', 'northern_lights'];
+const baseWeekOf = (key, row) => (row.place === 'miami-fl' ? MIAMI_WEEK : WINTER_KINDS.includes(key) ? WINTER_WEEK : DENVER_WEEK);
+
 // The kinds whose instant is night by D10 (10.10); the word in the icon address follows it.
 const NIGHT_KINDS = ['thunderstorm', 'snow', 'ice', 'clear_night', 'partly_cloudy_night', 'stars', 'full_moon', 'northern_lights'];
 
@@ -202,7 +229,7 @@ export function KINDS(config) {
         obs,
         obslist: [{}, {}, {}, {}],
         forecast: {
-          nowF, plan: Array.from({ length: 8 }, () => ({ high: row.high, low: row.low, ...night })), lowBefore: row.lowBefore,
+          nowF, plan: [{ high: row.high, low: row.low, ...night }, ...baseWeekOf(key, row).slice(1)], lowBefore: row.lowBefore,
           sky: row.sky, windMph: c.windMph, gustMph: c.gustMph ?? undefined, windDeg: c.windFromDeg, humidity: row.humidity, intensity: row.intensity,
           rainMmPerHour: c.rateMmH ?? undefined, windNowKmh: row.windKmh, gustNowKmh: row.gustKmh,
         },

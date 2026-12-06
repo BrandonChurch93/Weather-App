@@ -15,7 +15,8 @@
 // draws every frame of it. With no `--only`: the stills, then the sheet's frames.
 // `--still <id>` draws one still alone. `--size` draws a film unit's rows at another of the film's three frames
 // (a smaller look of a 1920x1080 row; the record says which). `--loop` (or `--only loop`) holds the clip's part
-// named `loop` to its first frame and the frame one loop later (tools/judged/README.md, The loop check).
+// named `loop` to its first frame and the frame one loop later (tools/judged/README.md, The loop check); a loop that
+// does not hold, or whose row is not drawable, ends the run 1.
 // A row the page cannot draw as asked is printed NOT DRAWABLE with the words for it, is not drawn, and the run ends 1.
 // A frame whose record still matches the built app and its row is not drawn
 // again (`--fresh` draws it anyway). The run stops cleanly after `--minutes`
@@ -106,8 +107,9 @@ if ((flag('loop') || only === 'loop') && !stopped) {
       result = await drawFrames(config, jobsOfLoop, { minutes, fresh, say });
     }
     if (result.owed.length > 0 || result.notDrawable.length > 0) {
-      loop = { checked: false, why: result.notDrawable[0]?.words ?? 'frames still owed' };
-      say(`  loop check: not made (${loop.why})`);
+      // A loop row the page cannot draw ends the run 1, as any other row that is not drawable does.
+      loop = { checked: false, why: result.notDrawable[0]?.words ?? 'frames still owed', notDrawable: result.notDrawable.length > 0 };
+      say(`  loop check: not made${loop.notDrawable ? ', NOT DRAWABLE' : ''} (${loop.why})`);
     } else {
       const read = spawnSync('python3', [join(ROOT, 'tools', 'lib', 'loopdiff.py'), jobsOfLoop[0].png, jobsOfLoop[1].png], { encoding: 'utf8' });
       if (read.status !== 0) throw new Error(`The loop's two frames could not be compared: ${read.stderr}`);
@@ -130,7 +132,7 @@ writeJson(join(folder, 'unit.json'), {
   clip: rows.clip ? { ...rows.clip, sheetFrameList: sheetFramesOf(rows.clip), folder: relative(ROOT, join(folder, 'clip')) } : null,
   asked: jobs.length, owed: left.map((job) => job.what), notDrawable, ...(loop ? { loop } : {}),
 });
-const broken = notDrawable.length > 0 || (loop && loop.checked && !loop.holds);
+const broken = notDrawable.length > 0 || (loop && ((loop.checked && !loop.holds) || loop.notDrawable === true));
 const code = left.length > 0 ? MORE_TO_DO : broken ? 1 : 0;
 say(`unit ${unit}: ${drawn} drawn in ${seconds.toFixed(0)} s, ${left.length} owed${notDrawable.length ? `, ${notDrawable.length} NOT DRAWABLE` : ''}${stopped ? ' (stopped at the limit; run again to carry on)' : ''}; ended ${code}`);
 process.exit(code);

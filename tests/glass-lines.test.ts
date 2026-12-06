@@ -135,7 +135,7 @@ describe('the glass\'s bright lines', () => {
     expect(Number.isInteger(GLASS.ontoShape) && GLASS.ontoShape >= 1).toBe(true);
     expect(src).toContain(`for(int i = 0; i < ${GLASS.ontoShape}; i++){ Wp += V * clamp(lobeSdf((uInvModel * vec4(Wp, 1.0)).xyz), -uLobeK, uLobeK); }`);
     expect(src).toContain('float bodyBehind = behindLobes(Wp, V);');
-    expect(src).toContain('float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ci * ci, 0.0))));');
+    expect(src).toContain('float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ciW * ciW, 0.0))));');
     expect(src).toContain('vec3 Nb = lobeNormal(P3);');
     // A dressed mesh has no lobes: it keeps the reads of the drawn back faces.
     const main = (text: string) => text.slice(text.lastIndexOf('void main(){'));

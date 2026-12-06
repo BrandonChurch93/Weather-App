@@ -209,7 +209,8 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   const feels = whole ? undefined : get('now.feels');
   const high = whole ? undefined : get('day[0].high');
   const low = whole ? undefined : get('day[0].low');
-  const note = rows.note === undefined || whole ? undefined : get('now.note');
+  // R12: inside a warning the note's slot holds the warning (`warningPart`), not the note.
+  const note = rows.note === undefined || whole || get('place.warning') ? undefined : get('now.note');
   const feelsLine = present(feels ? copy.feelsLike(feels.text) : null, high && low ? copy.highLow[feelsForm](high.text, low.text) : null);
   const lines = note ? sentences(note.text).slice(0, 2) : [];
   const second = rows.feels ?? rows.condition + 28;
@@ -246,6 +247,69 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
           {said.map((line, i) => (
             <Put key={line} frame={frame} y={i === 0 ? rows.condition : second + (i - 1) * 22}><StateWords slot={state.slot!} role={i === 0 ? 'condition' : 'body'}>{line}</StateWords></Put>
           ))}
+        </Box>
+      ),
+    },
+  ];
+}
+
+/** R12: the violet of a warning's bar and dot, the Map's storm dot and its glow (`group3/chips.tsx`). */
+export const WARNING_INK = { bar: '#b79cff', dot: '#e3d9ff', glow: '0 0 10px #b79cff' } as const;
+/**
+ * R12: the control's box, reference px: a 44 px target round the 40 px bar, or over the one label line of iPhone.
+ * MEASURED on the build with Atlanta in view. iPad: the ring's label of the twelfth hour starts at x 336, so the box
+ * ends at x 324 (`widthPad`; the words end at x 290). iPhone: the line is 224 px long with its dot (`widthLabel`
+ * holds it), and the ring's top label starts 18 px under the line's top, so the target stands over the line, its
+ * foot 8 px over that label (`leadLabel`), and not centred on it.
+ */
+export const WARNING_BOX = { width: 345, widthPad: 280, widthLabel: 230, height: 44, bar: 40, text: 15, step: 22, dot: 6, label: 14, leadLabel: 34 } as const;
+
+/**
+ * R12: the place in view is inside a warning, so the note's slot holds the warning instead: a violet bar, the event
+ * ("Severe Thunderstorm Warning"), then how long it lasts ("Until 11:00 PM EDT"). On iPhone (`label`) it is one
+ * label line under the feels line: a violet dot and the event in capitals. It is a control and opens Storm on that
+ * storm. `at` is the slot's top left (the bar's top; on iPhone the label line's top); the target stands centred
+ * on it. No picture shows it (section 12), so the bar and the two lines stand as the note's own do. Left out with
+ * no warning, in a bare state, and while the hours are turned (R50), as the note is.
+ */
+export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'): ScreenPart[] {
+  const { frame, values, state, nav } = props;
+  if (state.bare || turnedHour(props) !== null || (state.slot === 'hero' && state.words.length > 0)) return [];
+  const event = values.get('place.warning');
+  if (!event) return [];
+  const until = values.get('place.warning_until');
+  const storm = values.get('place.warning_storm')?.raw;
+  const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
+  const k = at.space === 'frame' ? frame.px(1) : 1;
+  // The room above the ink inside the 44 px target.
+  const lead = form === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : WARNING_BOX.leadLabel;
+  const width = form === 'label' ? WARNING_BOX.widthLabel : frame.layout === 'ipad' ? WARNING_BOX.widthPad : WARNING_BOX.width;
+  return [
+    {
+      name: 'own:warning',
+      at: { ...at, y: at.y - lead * k, width: width * k, height: WARNING_BOX.height * k },
+      press: () => nav.go('storm', typeof storm === 'string' ? { storm } : undefined),
+      spoken: `${[event.spoken, until?.spoken].filter(Boolean).join('. ')}. ${copy.readAloud.opens(copy.screen.storm)}`,
+      content: (
+        <Box>
+          <span data-warning={form} data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
+            {form === 'bar' ? (
+              <>
+                <Put frame={frame} y={lead}>
+                  <span data-bar="" style={{ display: 'block', width: frame.px(3), height: frame.px(WARNING_BOX.bar), borderRadius: frame.px(1.5), background: WARNING_INK.bar }} />
+                </Put>
+                <Put frame={frame} x={WARNING_BOX.text} y={lead + NOTE_LINE_UNDER_BAR}><T role="sentence">{event.text}</T></Put>
+                {until ? <Put frame={frame} x={WARNING_BOX.text} y={lead + NOTE_LINE_UNDER_BAR + WARNING_BOX.step}><T role="sentence">{until.text}</T></Put> : null}
+              </>
+            ) : (
+              <>
+                <Put frame={frame} y={lead + (WARNING_BOX.label - WARNING_BOX.dot) / 2 - 1.5}>
+                  <span data-dot="" style={{ display: 'block', width: frame.px(WARNING_BOX.dot), height: frame.px(WARNING_BOX.dot), borderRadius: '50%', background: WARNING_INK.dot, boxShadow: WARNING_INK.glow }} />
+                </Put>
+                <Put frame={frame} x={WARNING_BOX.dot + 8} y={lead}><T role="label">{event.text}</T></Put>
+              </>
+            )}
+          </span>
         </Box>
       ),
     },
@@ -478,6 +542,7 @@ export function desktopParts(props: ScreenProps): ScreenPart[] {
   return [
     ...placePart(props, { x: 50, y: 47 }, 'canonical', 31),
     ...heroPart(props, { x: 50, y: 150 }, { numeral: -17, condition: 168, feels: 208, note: 251.5, inset: 13 }),
+    ...warningPart(props, { x: 50, y: 150 + 251.5 }, 'bar'),
     ...hoursList(props),
     ...readingsGrid(props),
     ...weekRow(props, { first: 212, step: 163.9, y: 696, width: 120, height: 48, form: 'line', rows: [6, 24.5, 0] }),

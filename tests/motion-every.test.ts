@@ -12,7 +12,8 @@ import type { WorldCamera, WorldFrame } from '../src/core/frame';
 import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
-import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, FALL_HELD_BEATS, FIRST_PLACE_AT, RAIN_ID } from '../src/scenes/settings';
+import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, FALL_HELD_BEATS, FIRST_PLACE_AT } from '../src/scenes/settings';
+import { WORLD_FALLING } from '../src/scenes/now/world';
 import { ROOT } from './helpers';
 
 const config = loadConfig();
@@ -117,9 +118,9 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
   const stops = motion.fallStops(a, b);
   if (kindOf(from) === kindOf(to)) {
     // The rain alone falls only on a screen whose approved picture shows it (the lead's ruling of Dec 5, 2026, narrowing D47;
-    // `RAIN_FALLS_ON`, src/scenes/settings.ts): between two such screens it is held by one end only and leaves or arrives as below.
-    const onlyA = [...inA].filter((id) => !inB.has(id) && id !== RAIN_ID);
-    const onlyB = [...inB].filter((id) => !inA.has(id) && id !== RAIN_ID);
+    // `FALLS_ON`, src/scenes/settings.ts): between two such screens it is held by one end only and leaves or arrives as below.
+    const onlyA = [...inA].filter((id) => !inB.has(id) && !WORLD_FALLING.includes(id));
+    const onlyB = [...inB].filter((id) => !inA.has(id) && !WORLD_FALLING.includes(id));
     if (onlyA.length + onlyB.length > 0) wrong.push(`${label}: two screens of one kind give different world objects (only the first: ${onlyA.join(' ') || 'none'}; only the second: ${onlyB.join(' ') || 'none'})`);
   }
   const most = cameraNumbers(a.camera).map((value, i) => (cameraApart(cameraNumbers(b.camera)[i], value, i) * FASTEST) / lengthFrames + 1e-9);

@@ -71,4 +71,40 @@ describe("the stand-in's vapour state", () => {
       expect(least, `${from} to ${to}`).toBeGreaterThanOrEqual(VAPOUR_SEEN_SHARE - 1e-9);
     }
   });
+
+  it('an arriving stand-in shows its `form` share: from the first frame of its form the ring of Wind is seen, and never less than the frame before (the keeper\'s find in Now to Wind)', () => {
+    const move = motion.MOVES['screen-to-screen'];
+    const frames = Math.round(move.lengthBeats * FRAMES_PER_BEAT);
+    const stagedAt = (path: string): Staged => {
+      const size = config.sizes.desktop;
+      const frame = stageFrame({
+        address: parseAddress(path, config),
+        format: { layout: 'desktop', width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
+        motionBars: 0,
+        worldMs: Date.parse(config.showcase.moment),
+        place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 },
+        values: null,
+        config,
+      });
+      return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
+    };
+    const a = stagedAt('/');
+    const b = stagedAt('/wind');
+    let first = -1;
+    let last = 0;
+    for (let f = 0; f <= frames; f += 1) {
+      const now = motion.stageMove(a, b, motion.moveState(move, 0, motion.barsOfBeats(f / FRAMES_PER_BEAT), { film: true }));
+      const ring = now.objects.find((one) => one.id === 'wind.ring');
+      if (!ring) continue;
+      if (first < 0) first = f;
+      const seen = standInHere(ring);
+      // The first frame it is handed may be the very start of its form (share 0); from the next it is seen.
+      if (f > first) expect(seen, `frame ${f}`).toBeGreaterThan(0);
+      expect(seen, `frame ${f}`).toBeGreaterThanOrEqual(last - 1e-9);
+      last = seen;
+    }
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(first).toBeLessThan(frames);
+    expect(last).toBe(1);
+  });
 });

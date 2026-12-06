@@ -7,11 +7,12 @@ import type { WorldFrame, WorldObject } from '../core/frame';
 import type { SceneDefinition, SceneInput } from './contract';
 import type { Address } from '../app/address';
 import { stagingOf } from './staging';
-import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, FALLBACK_UNIT, KIND_VALUE, NO_SCENE_KEEPS_WORLD, OPENING_CLOUD_ID, OPENING_CLOUD_PART, RAIN_ID, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
+import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, FALLBACK_UNIT, KIND_VALUE, NO_SCENE_KEEPS_WORLD, OPENING_CLOUD_ID, OPENING_CLOUD_PART, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
 import { SCULPTURE_ID } from './plates';
 import { placeOnEarth } from './place';
 import { worldWeather } from './now/weather';
-import { rainFallsOn } from './shared';
+import { closeupOf } from './closeup';
+import { fallsOn } from './shared';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
@@ -108,7 +109,7 @@ function withFallsHeld(input: SceneInput, objects: WorldObject[]): WorldObject[]
   if (!ended || !(ended.beats >= 0) || ended.beats >= FALL_HELD_BEATS || !input.config.kinds[ended.kind] || !byUnit.has(ended.kind)) return own;
   const ids = new Set(own.map((object) => object.id));
   const held = worldWeather({ ...input, address: { ...sceneAddress(input), kind: ended.kind } })
-    .filter((object) => falls(object) && !ids.has(object.id) && (object.id !== RAIN_ID || rainFallsOn(sceneAddress(input))))
+    .filter((object) => falls(object) && !ids.has(object.id) && fallsOn(sceneAddress(input)))
     .map((object) => ({ ...object, values: { ...object.values, [BORN_VALUE]: 0, [BORN_STOPPED_VALUE]: ended.beats } }));
   return held.length ? [...own, ...held] : own;
 }
@@ -121,7 +122,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
   const unit = unitOf(input);
   const scene = byUnit.get(unit) ?? byUnit.get(FALLBACK_UNIT)!;
   // Search is staged as the screen underneath, at that screen's own address, so nothing moves when it opens.
-  const staged = scene.stage({ ...input, address: sceneAddress(input) });
+  // A screen unit's close-up (`diag=closeup` in capture on Desktop) is the same staging under the shared solver's camera (`./closeup.ts`).
+  const staged = closeupOf(input, unit, scene.stage({ ...input, address: sceneAddress(input) }));
   // No scene: the camera and the air stay the screen's underneath (nothing to move to) and no object of a screen is
   // staged; the world's own stay while `NO_SCENE_KEEPS_WORLD` holds.
   const shown = hasScene(input) ? staged.objects : NO_SCENE_KEEPS_WORLD ? staged.objects.filter((object) => object.id.startsWith(WORLD_ID_START)) : [];
