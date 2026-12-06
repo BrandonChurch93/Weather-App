@@ -394,6 +394,14 @@
       "says": "The wet piece of the map's slab under the Storm page (MOTION 8.3, 12.8), its own part since the Map's land was hung on `map-slab` (Dec 6, 2026). Stand-in: one still plain box, not a piece of the land."
     },
     {
+      "name": "map-night",
+      "unit": "map",
+      "state": "stand-in",
+      "file": "src/world/land/night.ts",
+      "sha256": "c06c49766c12665365d9b13eaf81b97a764bba15a42c64d9d5c8a4a6e988629c",
+      "says": "The edge of night on the Map (METHOD part 13; kit/sheets/map.md 4.6; MOTION 8.2): each place of the land in the light of its own sun's height at the instant shown, the line between day and night where that height is -0.833 degrees (DATA 5.6), a warm band from there to 6 degrees down, the night side cool and dim with lit towns. STAND-IN, flagged STAND_IN_MAP_NIGHT in src/world/land/night.ts, begun Dec 6, 2026: the land's part is made (a picture of each place's light from the place under the sun, by the data's own sun function; its laying on the land's top needs one more holder in the glass's slabTop, written and held for the lead's leave; tests/map-night.test.ts holds the kit's three cities and the line's place at five times within 1% of the slab's width, on the picture) but the app does not show it: the stage does not yet hand the place under the sun, so the Map's land is lit alike, as from Denver. Not made: the lit towns and their twinkle; the sea, the clouds and the rain do not take the night. Built when the stage hands the place under the sun and MOTION 8.2's test stands in the app."
+    },
+    {
       "name": "map-clouds",
       "unit": "map",
       "state": "stand-in",
