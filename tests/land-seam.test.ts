@@ -43,6 +43,26 @@ describe('the land\'s seam in the glass: a slab\'s top by picture', () => {
     }
   });
 
+  it('the light of each place is compiled only where it is named: without it a pictured body has the text it had', () => {
+    for (const route of ROUTES) for (const body of BODIES) for (const own of OWNS) {
+      const pictured = glassFrag(route, false, body, false, { ...own, slabTop: true }), lit = glassFrag(route, false, body, false, { ...own, slabTop: true, slabLight: true });
+      expect(pictured).not.toMatch(/SlabTopLight|stLight/);
+      expect(glassFrag(route, false, body, false, { ...own, slabTop: true, slabLight: false })).toBe(pictured);
+      // The light with no picture of the top is nothing: the text is the plain body's.
+      expect(glassFrag(route, false, body, false, { ...own, slabLight: true })).toBe(glassFrag(route, false, body, false, own));
+      // With it: one line of uniforms more, the body's colour multiplied before the lines, and the lines' own light by its alpha.
+      expect(lit).not.toBe(pictured);
+      expect(lit.match(/uniform sampler2D uSlabTopLight;/g)?.length).toBe(1);
+      expect(lit.match(/gl_FragColor\.rgb \*= stLight\.rgb \* uSlabTopLightMost;/g)?.length).toBe(1);
+      expect(lit.indexOf('gl_FragColor.rgb *= stLight.rgb')).toBeLessThan(lit.indexOf('uSlabTopLine.rgb * (uSlabTopWhite.x * stLight.a)'));
+      const back = lit
+        .replace('uniform sampler2D uSlabTopLight; uniform float uSlabTopLightMost;\n', '')
+        .replace(/  vec4 stLight = [^\n]*\n  gl_FragColor\.rgb \*= stLight[^\n]*\n/, '')
+        .replace(/  gl_FragColor\.rgb = mix\(gl_FragColor\.rgb, uSlabTopLine\.rgb \* \(uSlabTopWhite\.x \* stLight\.a\)[^\n]*\n/, '');
+      expect(back).toBe(pictured.replace(/  gl_FragColor\.rgb = mix\(gl_FragColor\.rgb, uSlabTopLine[^\n]*\n/, ''));   // all else to the letter
+    }
+  });
+
   it('the line is laid last, over the body\'s colour, and the normal stands before anything reads it', () => {
     const text = glassFrag(0, false, 'solid', false, { small: true, slabTop: true });
     const main = text.lastIndexOf('void main(){'), normal = text.indexOf('uSlabTopNormal, stUv', main), fresnel = text.indexOf('float ci = max(dot(-V, N), 0.0);', main), line = text.indexOf('uSlabTopLine.rgb', main), out = text.lastIndexOf('gl_FragColor = vec4(col');
