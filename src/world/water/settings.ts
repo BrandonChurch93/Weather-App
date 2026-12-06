@@ -431,6 +431,13 @@ export const WATER = {
   // the disc's edge soft over `plateEdge` of its radius. All else is read as the column. (Before, the height was
   // guessed from the water's own depth before the plates; on iPad the suns over FRI, SAT and SUN kept a sharp
   // upside-down copy. This takes the place of D162's `tightPast`, which told only before from behind.)
+  // `plateMark` (the stair-steps under the plates; the lead, Dec 6, 3:33 AM MT): the mark was the LEAST of the
+  // four texels of the mirror's depth round the read's place, so the edge of a plate's image moved in whole texels
+  // of the mirror (2 frame pixels on Desktop and iPad, 3 on iPhone). Now the four marks are weighted by the
+  // read's place between the texels (as the colour is read; the same four reads) and the sum is tightened from
+  // `plateMark[0]` to `plateMark[1]`: a read with half or more of its weight on a body marks none of the plate's
+  // image, a read wholly on the plate marks all of it, as before (src/world/water/plateMark.ts, the same sum).
+  plateMark: [0.5, 1] as [number, number],
   plateEdge: 0.05,
   // `columnUnderPlate` (D200): the least share of its light the column keeps under a plate's width. The fall of
   // the sky's share toward the frame's foot (`steepFall`) also dims the column, to under a hundredth at the
