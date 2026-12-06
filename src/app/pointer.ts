@@ -40,7 +40,12 @@ export interface TouchCalls {
   under(xPx: number, yPx: number): string | null;
   hover(id: string | null): void;
   press(id: string, xPx: number, yPx: number): void;
-  release(): void;
+  /**
+   * The press is lifted. `over`: the thing a mouse is still over as it lifts, which goes back to its hover within the
+   * frame; null for a finger, or over nothing (`TouchHand.release` of src/capture/drawn.ts; the lead's order of
+   * Dec 5, 2026, 7:06 PM MT). The time is the runtime's own.
+   */
+  release(atBars?: number, over?: string | null): void;
 }
 
 /** What the hand reads of a pointer event. */
@@ -88,7 +93,7 @@ export interface PointerHand {
   down(event: PointerLike): void;
   move(event: PointerLike): void;
   /** The pointer lifted or was cancelled. */
-  up(event: Pick<PointerLike, 'pointerId'>): void;
+  up(event: Pick<PointerLike, 'pointerId'> & Partial<PointerLike>): void;
   /** The pointer left the frame. */
   leave(event: Pick<PointerLike, 'pointerType'>): void;
   /** Any key went down. */
@@ -203,7 +208,17 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
     up(event) {
       if (touching !== null && event.pointerId === touching) {
         touching = null;
-        options.touch?.()?.release();
+        const touch = options.touch?.() ?? null;
+        if (touch !== null) {
+          // A mouse is still over something as it lifts: that thing is told, and goes back to its hover within the
+          // frame. A finger is over nothing once it has lifted.
+          let over: string | null = null;
+          if (event.pointerType !== undefined && pointerKind(event.pointerType) === 'mouse' && event.clientX !== undefined && event.clientY !== undefined) {
+            const frame = options.frame();
+            over = thingAt(touch, event.clientX - frame.left, event.clientY - frame.top, event.target);
+          }
+          touch.release(undefined, over);
+        }
       }
       onChip.delete(event.pointerId);
       options.map?.fingers.up(event.pointerId);
