@@ -10,14 +10,6 @@
       "says": "The heavy test scene of Phase 0, steps 17 and 18 (from the glass lab; since the world's port it is TypeScript: src/world/test/index.ts over the pass order of src/world/pipeline.ts and the shared parts of src/world/): one glass cloud with vapour inside it, rain with rings and crowns, the sea, a dusk sky and the bow. The whole scene is one stand-in. Inside it, not the kit's method: the sky (an analytic dusk gradient, not the air model of METHOD part 4); the sun's place (the DATA section 5 figure moved by a straight line, not the sun and moon module); the bow's colours (six blended colours, not the baked strip of METHOD part 8) and its strength (constant with shimmer); the sea's wind waves (8 trains, not the 64-wave spectrum); the crowns (one band, no beads, no jet); the noise (value and cell noise, not Perlin-Worley). Not built: the light thrown on the water, bloom, far softening, beads on the glass, the mist veil, the platforms, the hour ring. Replaced by the stage and the world's parts in Phase 2 and Phase 3. Before Dec 5, 2026, 12:25 AM MT this part was the scaffold's plain lit solids."
     },
     {
-      "name": "place-clock",
-      "unit": "interface",
-      "state": "stand-in",
-      "file": "src/app/settings.ts",
-      "sha256": "7cd6787e4fcfbd4fce52b070ce3a17e41bbe6a74c6158e0cdeab71a88cf10d3f",
-      "says": "World time is turned into the local hour with one fixed offset (Denver in summer) until src/data/ gives each place its own clock."
-    },
-    {
       "name": "page-icon",
       "unit": "interface",
       "state": "stand-in",
