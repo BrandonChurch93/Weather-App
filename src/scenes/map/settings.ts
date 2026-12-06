@@ -212,3 +212,9 @@ export const STORM_PLACE_VALUES = { city: 'city', lat: 'lat', lon: 'lon' } as co
  * point cast onto the slab's top face, and the box is the least and most longitude and latitude met, held to the slab's own box.
  */
 export const SEEN_EDGE_STEPS = 8;
+
+/**
+ * The layer whose pictures' rectangle the land's pictures cover (public/land/land.json, `rectangle`: "the rectangle of the map's
+ * field pictures", half a cell beyond the grid's first and last points): one of the Map's three field layers, which share it.
+ */
+export const LAND_PICTURES_LAYER = 'temp';
