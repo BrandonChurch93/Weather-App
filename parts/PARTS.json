@@ -206,7 +206,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "739e6188c27c19f16aac5832d115e72fbf4f508e46321cd46382e36ee4607174",
+      "sha256": "54919fbeecb196d390c6a1ed1449010efc659c582d0e4fba5862b2685c38ad64",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -558,8 +558,8 @@
       "unit": "thunderstorm",
       "state": "built",
       "file": "src/world/light/bolt.ts",
-      "sha256": "e3904129fb9dfae112ee2d111dacf5914548211cb50020e472be3f07836c7c66",
-      "says": "The one bolt to the water, with spray at its foot (MOTION 3.8). Built, a first version, in tree 34 since Dec 6, 2026, 9:58 AM MT (the world's gated head `912b6550`, D291): one channel from the flash's place in the cloud to the water with fine side forks, a thin ribbon that faces the camera, drawn in the front pass and in the mirror's. As seen by the lead on the close-up: a thin pale even line with no bright core and no sheath, which starts in the open inside the dark body. Not built: the spray and the glare at its foot. The stand-in box is no longer drawn. A first version for the look rounds, not a pass."
+      "sha256": "4ef5c4f5b24a39b2522e18fbefd74ab06ef91694e5d04b1e95bd87fb12d85d05",
+      "says": "The one bolt to the water, with spray at its foot (MOTION 3.8). Built, in tree 34 since Dec 6, 2026 (D291), drawn by `src/world/light/bolt.ts`: one channel from the flash's place in the cloud to the water with a fine white core, a violet sheath and five to eight forks that lean 30 to 50 degrees, keep clear of the channel and cross no other fork; a glare at the foot; a wider image in the sea. Lacks, plain first: the spray at the foot (a burst of fine short strokes, not built); the crown at the root (off by a named switch until the vapour's burst stands); the sheath's far glow is narrower than the picture's (31 px against 43 at 0.45 of the peak, MEASURED). A first version for the look rounds, not a pass."
     },
     {
       "name": "snow-cloud",
