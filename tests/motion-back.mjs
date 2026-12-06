@@ -4,8 +4,14 @@
 // app in capture, for Places to Now and Now to This week: the move going back and the move there are drawn on one and the
 // same bar, the first at share s and the second at 1 - s, so every loop of the world stands at one phase in both; the
 // objects handed are compared one by one and the two pictures by the renderer's pixels (`pixelHash`, and byte by byte).
-// What may differ is named where it is checked. Run alone; about 2 minutes. `BACK_STILLS=<folder>` keeps a still of each
-// instant going back.
+// Two things may differ, and each is named and bounded where it is checked:
+// 1. The tab pill. The interface sets the pill's lit glass on the tab of the address gone to from the move's first
+//    frame, so going back it stands on the other tab: every pixel that differs lies in the pill's box, grown by
+//    `PILL_REACH_PX`.
+// 2. The rain. Drops are never run backwards (src/world/weather/births.ts): on the way there the drops in the air fall
+//    out after the births stop; going back the births have not begun, so no drop is in the air yet. Where a rain is
+//    being started or stopped the pictures may differ, and the same move in a dry kind (`DRY_KIND`) must be one picture.
+// Run alone; about 3 minutes. `BACK_STILLS=<folder>` keeps a still of each instant going back.
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
 import { steps } from './motion-steps.mjs';
@@ -22,10 +28,17 @@ const SHARES = [0.25, 0.5, 0.75];
 const CHOSEN_PLACE = 'seattle-wa';
 /** The decimal place two numbers that should be one are compared to: the two moves are each read from their own start, a last bit apart. */
 const NINTH_PLACE = 9;
-/** The two moves, by the way there. */
+/** A kind with no rain, so a move is read with no drop in it. */
+const DRY_KIND = 'partly_cloudy';
+/** How far beyond its box the tab pill's rim and shadow may reach, CSS px (16 measured). */
+const PILL_REACH_PX = 24;
+/** The tab pill, as the face's readout names it. */
+const PILL = 'tab-pill';
+/** The moves, by the way there. `pill`: the tab pill may differ. `rain`: the rain may differ where it is being started or stopped. */
 const MOVES = [
-  { label: 'Places to Now', from: `/places?place=${CHOSEN_PLACE}&size=desktop`, to: `/now?place=${CHOSEN_PLACE}&size=desktop` },
-  { label: 'Now to This week', from: '/now?size=desktop', to: '/week?size=desktop' },
+  { label: 'Places to Now', from: `/places?place=${CHOSEN_PLACE}&size=desktop`, to: `/now?place=${CHOSEN_PLACE}&size=desktop`, pill: true, rain: false },
+  { label: 'Now to This week', from: '/now?size=desktop', to: '/week?size=desktop', pill: false, rain: true },
+  { label: `Now to This week in ${DRY_KIND}`, from: `/now?kind=${DRY_KIND}&size=desktop`, to: `/week?kind=${DRY_KIND}&size=desktop`, pill: false, rain: false },
 ];
 
 const moveOf = (from, to, startedAtBars) => ({ from, to, startedAtBars, lengthBeats: null, beatsToNextCue: 4, what: 'address' });
@@ -42,7 +55,7 @@ const { failures, check } = steps(LIMIT_MINUTES);
 const config = readJson('config/showcase.json');
 await withApp(async ({ browser, origin }) => {
   const app = await openCapture(browser, origin, formatFor(config, 'desktop'));
-  for (const { label, from, to } of MOVES) {
+  for (const { label, from, to, pill, rain } of MOVES) {
     for (const share of SHARES) {
       // Both on one bar: the move back began `share` of its length ago, the move there `1 - share` of it.
       const back = moveOf(to, from, DRAWN_AT_BARS - share * SCREEN_LENGTH_BARS);
@@ -53,7 +66,7 @@ await withApp(async ({ browser, origin }) => {
         const bytes = () => { const out = new Uint8Array(W * H * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, out); return out; };
         const one = async (move) => {
           await window.drawn.setMove(move, null, t);
-          return { hash: await window.drawn.pixelHash(), bytes: bytes(), objects: window.drawn.readout('objects', 0), frame: window.drawn.readout('frame', 0), move: window.drawn.info().move?.name ?? null };
+          return { hash: await window.drawn.pixelHash(), bytes: bytes(), objects: window.drawn.readout('objects', 0), frame: window.drawn.readout('frame', 0), panels: window.drawn.readout('face', 0)?.panels ?? [], move: window.drawn.info().move?.name ?? null };
         };
         const forward = await one(b);
         const backward = await one(a);
@@ -81,7 +94,21 @@ await withApp(async ({ browser, origin }) => {
       const way = new Map(read.forward.objects.map((one) => [one.id, one.arrival?.way ?? null]));
       check(read.backward.objects.every((one) => (one.arrival?.way ?? null) === (way.get(one.id) === 'form' ? 'unform' : way.get(one.id) === 'unform' ? 'form' : way.get(one.id))), `${name}: what forms on the way there unforms on the way back, and the other way round`);
       check(JSON.stringify(read.backward.frame?.camera) === JSON.stringify(read.forward.frame?.camera), `${name}: the camera is the same`);
-      check(read.backward.hash === read.forward.hash, `${name}: the two pictures are one by the renderer's pixels`);
+      const one = read.backward.hash === read.forward.hash && apart.pixels === 0;
+      // The rain is being started or stopped where an object of the part `rain` carries a way of forming or unforming.
+      const raining = [...read.backward.objects, ...read.forward.objects].some((object) => object.part === 'rain' && (object.arrival?.way === 'form' || object.arrival?.way === 'unform'));
+      if (pill) {
+        const boxes = [read.backward, read.forward].map((side) => side.panels.find((panel) => panel.id === PILL)?.rect ?? null);
+        const chosen = [read.backward, read.forward].map((side) => side.panels.filter((panel) => panel.id.startsWith(`${PILL}:`) && panel.state === 'chosen').map((panel) => `x ${panel.rect.x.toFixed(1)}`).join(' '));
+        const within = boxes.every((box) => box !== null) && apart.x0 >= Math.min(...boxes.map((box) => box.x)) - PILL_REACH_PX && apart.x1 <= Math.max(...boxes.map((box) => box.x + box.width)) + PILL_REACH_PX
+          && apart.y0 >= Math.min(...boxes.map((box) => box.y)) - PILL_REACH_PX && apart.y1 <= Math.max(...boxes.map((box) => box.y + box.height)) + PILL_REACH_PX;
+        check(one || (within && chosen[0] !== chosen[1]), `${name}: the two pictures are one by the renderer's pixels but for the tab pill, whose lit glass stands on the tab gone to (at ${chosen[0]} against ${chosen[1]}; every pixel that differs lies within ${PILL_REACH_PX} px of its box)`);
+      } else if (rain && raining) {
+        check(true, `${name}: a rain is being started or stopped here, and drops are not run backwards; the pictures ${one ? 'are one all the same' : `differ in ${apart.pixels} pixels`}, and the same move in ${DRY_KIND} is read below`);
+      } else {
+        check(one, `${name}: the two pictures are one by the renderer's pixels${rain ? ' (no rain is being started or stopped here)' : ''}`);
+      }
+      if (!rain && !pill) check(!raining, `${name}: no rain is in this kind`);
       if (process.env.BACK_STILLS) {
         await app.page.evaluate(async ([a, t]) => { await window.drawn.setMove(a, null, t); }, [back, DRAWN_AT_BARS]);
         await app.page.screenshot({ path: `${process.env.BACK_STILLS}/${label.replaceAll(' ', '-').toLowerCase()}-back-${String(Math.round(share * 100)).padStart(3, '0')}.png` });
