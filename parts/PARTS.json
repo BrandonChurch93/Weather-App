@@ -270,7 +270,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "a0a25b7f98e527d491929f4b10f79aa1202f09ee5daec01751cc650fb0853334",
+      "sha256": "27dd0f37139ba66fd7aa9a3d6ca225dba9090d65c9b41e12222f7028786452d4",
       "says": "The row of platforms (method parts 11 and 1). Built by the family's builder in src/world/family/ (the drawer createPlatformsDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): each plate is one round mesh and one draw of the small bodies' glass, a slab (in by one flat face, across, out by the parallel one), at grade full on Desktop and iPad and light at 48 CSS px and under (D77), with a rolled rim, a dished top and a third of its thickness under water. Its wet top scatters light()'s zenith, horizon and sea by named shares and light()'s nearby lights (a sun's ball standing on it) by PLATE.topNear; no light of its own. Hover and pressed brighten its rim from the frame's object (kit/spec/MOTION.md 9.6). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) it rises and tips at half size (MOTION 2.5). No stand-in flag is left for it. Set to built Dec 5, 2026 (the lead's piece 16, D235); where its look still falls short of the approved pictures is written in the builder's reports and goes to the score. Before the family it was one bobbing box a plate in src/world/standin/index.ts."
     },
     {
@@ -278,7 +278,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "a0a25b7f98e527d491929f4b10f79aa1202f09ee5daec01751cc650fb0853334",
+      "sha256": "27dd0f37139ba66fd7aa9a3d6ca225dba9090d65c9b41e12222f7028786452d4",
       "says": "The icons the moment shows on the platforms (method part 11). Built by the family's builder in src/world/family/ (the drawer createIconsDrawer in index.ts, the shapes in geometry.ts, the numbers in settings.ts): four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), each piece one round mesh of the small bodies' solid glass. The sun is a ball with one inner light, entered in light() as a nearby light (sunLights) and read there by the cloud's white mass and the plate's top; the drops of a rain icon are one mesh and one draw (the glass's pieces). No true stand-in flag is left in src/world/family/settings.ts; kept there by name: STAND_IN_SHOWCASE_CODES (the list of codes used only where the stage passes none; the stage passes one) and STAND_IN_CLOUD_BESIDE_SUN (false). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) no icon hovers (MOTION 7.2). Set to built Dec 5, 2026 (the lead's piece 16, D235); where the look still falls short of the approved pictures (the ball's red and blue, the rays' pale lines, the icons at 48 px and under drawn by src/world/small/) is written in the builder's reports and goes to the score. Before the family it was one turning box over each plate in src/world/standin/index.ts."
     },
     {
@@ -286,16 +286,16 @@
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/family/crescent.ts",
-      "sha256": "b78e01fea9a04d652cd6c5e4d6865bdef4444561bcef72fc5fee5719fbcc7545",
-      "says": "STAND-IN. TODAY's plate at night (fault 87): the row asks I06 there and the family builds no moon of its own, so the family's icons drawer draws the Moon page's title crescent on the plate (the small icons' builder's crescentMake, src/world/small/moon.ts), smaller and as clear glass with pale rim lines (NIGHT_MOON), without the title's vapour, no lamp of its own. It is not the row's own I06 of icons/platform; it goes when that is built."
+      "sha256": "cb99810764a9ee490f280ce738787a308e182049c0ff26e9a8ed184d63dea9f1",
+      "says": "STAND-IN. TODAY's plate at night (faults 87 and 92): the row asks I06 there, or I37, I38 or I39 when the moon is up and 35% lit or more (moonRule), and the family builds no moon of its own, so for all four codes the family's icons drawer draws the Moon page's title crescent on the plate (the small icons' builder's crescentMake, src/world/small/moon.ts), smaller and as clear glass with pale rim lines (NIGHT_MOON), without the title's vapour, no lamp of its own. It is one crescent whatever the phase, not the row's own I06, I37, I38 or I39 of icons/platform; a code leaves it when its own make is built."
     },
     {
       "name": "unbuilt-code-bead",
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/family/bead.ts",
-      "sha256": "5ca834235a57d4699adc4e247f57996b4982039aa1a5aa90e2d4a30a81d326c6",
-      "says": "STAND-IN. A plate is never empty: every code of I01 to I29 the family has not built (it builds I01, I03, I12 and I17, and I06 has the stand-in today-night-moon) draws one clear bead of the family's small glass over its plate, the same for all of them, lit by light() alone. It says nothing of the weather and is no icon of icons/platform; a code leaves it when its own make is built. The lead's reading on the merge (Dec 6, 2026, 1:27 AM MT): the icon codes are 39, I01 to I39 (kit/00-README.md); the list here stops at I29, so I30 to I39 still draw nothing on a plate (fault 92, open)."
+      "sha256": "7f3848dfc20521ddcd18a5fae164ba5ac70cad0f178e5720d69cbd207445a88e",
+      "says": "STAND-IN. A plate is never empty: every code of I01 to I39 the family has not built (it builds I01, I03, I12 and I17, and I06, I37, I38 and I39 have the stand-in today-night-moon; 31 codes take the bead) draws one clear bead of the family's small glass over its plate, the same for all of them, lit by light() alone. It says nothing of the weather and is no icon of icons/platform; a code leaves it when its own make is built."
     },
     {
       "name": "place-at",

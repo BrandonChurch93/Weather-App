@@ -4,15 +4,22 @@ import { describe, expect, it } from 'vitest';
 import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon } from '../src/world/family/crescent';
 import { crescentMake } from '../src/world/small/moon';
 import { BUILT_CODES, GRADE, PLATE } from '../src/world/family/settings';
-import { readJson } from './helpers';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { readJson, ROOT } from './helpers';
+import { moonRule } from '../src/data/codes';
 import { beadBody, makeOf } from '../src/world/family';
-import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from '../src/world/family/bead';
+import { ALL_CODES, BEAD, CODE_COUNT, STAND_IN_UNBUILT_CODE_BEAD } from '../src/world/family/bead';
 
 describe('the family: the stand-in moon on TODAY\'s plate at night', () => {
   it('flags itself, answers to I06 alone and is listed as a stand-in by its own file', () => {
     expect(STAND_IN_TODAY_NIGHT_MOON).toBe(true);
-    expect(NIGHT_MOON.code).toBe('I06');
-    expect((BUILT_CODES as readonly string[]).includes(NIGHT_MOON.code)).toBe(false);
+    // The four moons of `moonRule` (src/data/codes.ts): the crescent, the half, the gibbous and the full.
+    expect([...NIGHT_MOON.codes]).toEqual(['I06', 'I37', 'I38', 'I39']);
+    for (const code of NIGHT_MOON.codes) expect((BUILT_CODES as readonly string[]).includes(code)).toBe(false);
+    for (const moon of [null, { altitudeDeg: 30, litPercent: 20 }, { altitudeDeg: 30, litPercent: 50 }, { altitudeDeg: 30, litPercent: 80 }, { altitudeDeg: 30, litPercent: 99 }]) {
+      expect(makeOf(moonRule(moon as Parameters<typeof moonRule>[0]).icon)).toBe('today-night-moon');
+    }
     const rows = readJson<{ parts: { name: string; state: string; file: string }[] }>('parts/PARTS.json').parts.filter((part) => part.file === 'src/world/family/crescent.ts');
     expect(rows.map((row) => [row.name, row.state])).toEqual([['today-night-moon', 'stand-in']]);
   });
@@ -45,18 +52,25 @@ describe('the family: the stand-in moon on TODAY\'s plate at night', () => {
 });
 
 describe('the family: a plate is never empty', () => {
-  it('every code of the 29 draws something: the built make or a named stand-in', () => {
+  it('every code of the 39 draws something: the built make or a named stand-in', () => {
     expect(STAND_IN_UNBUILT_CODE_BEAD).toBe(true);
-    expect(ALL_CODES).toHaveLength(29);
+    // Fault 92: the kit's codes are 39, I01 to I39 (kit/00-README.md, kit/06-ASSETS.md), not 29.
+    expect(CODE_COUNT).toBe(39);
+    expect(ALL_CODES).toHaveLength(CODE_COUNT);
     expect(ALL_CODES[0]).toBe('I01');
-    expect(ALL_CODES[28]).toBe('I29');
+    expect(ALL_CODES[CODE_COUNT - 1]).toBe('I39');
+    expect(readFileSync(join(ROOT, 'kit/00-README.md'), 'utf8')).toMatch(/I01\b[^\n]*\bI39\b/);
     const makes = ALL_CODES.map((code) => makeOf(code));
-    expect(makes.filter((make) => make === null)).toHaveLength(0);
+    expect(ALL_CODES.filter((code) => makeOf(code) === null)).toEqual([]);
     expect(makes.filter((make) => make === 'built')).toHaveLength(BUILT_CODES.length);
-    expect(makes.filter((make) => make === 'today-night-moon')).toHaveLength(1);
-    expect(makes.filter((make) => make === 'unbuilt-code-bead')).toHaveLength(29 - BUILT_CODES.length - 1);
-    expect(makeOf('I06')).toBe('today-night-moon');
+    expect(makes.filter((make) => make === 'today-night-moon')).toHaveLength(NIGHT_MOON.codes.length);
+    expect(makes.filter((make) => make === 'unbuilt-code-bead')).toHaveLength(CODE_COUNT - BUILT_CODES.length - NIGHT_MOON.codes.length);
     expect(makeOf('none')).toBeNull();
+    // And every icon code the data's own rules name draws something, whatever the count says.
+    const named = new Set<string>();
+    for (const file of ['src/data/codes.ts', 'src/data/values.ts']) for (const hit of readFileSync(join(ROOT, file), 'utf8').matchAll(/'(I\d\d)'/g)) named.add(hit[1]);
+    expect(named.size).toBeGreaterThan(20);
+    expect([...named].filter((code) => makeOf(code) === null)).toEqual([]);
     const rows = readJson<{ parts: { name: string; state: string; file: string }[] }>('parts/PARTS.json').parts.filter((part) => part.file === 'src/world/family/bead.ts');
     expect(rows.map((row) => [row.name, row.state])).toEqual([['unbuilt-code-bead', 'stand-in']]);
   });
