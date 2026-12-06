@@ -31,7 +31,7 @@ export function rainUniforms(o: RainSetup) {
     uStreak: { value: new THREE.Vector4(RAIN.streak.grow, RAIN.streak.atMm, RAIN.streak.most, RAIN.streak.lenM * (o.layout ? RAIN.streak.layoutLen[o.layout] : 1)) },
     uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide * (o.layout ? RAIN.lead.layoutWide[o.layout] : 1), RAIN.lead.card) },
     uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun * sunK, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck * (o.layout ? RAIN.streak.layoutSpeck[o.layout] : 1)) },
-    uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
+    uLand: { value: 1 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
     uBreak: { value: new THREE.Vector4(RAIN.lead.parts.cellFloors, RAIN.lead.parts.most, RAIN.lead.parts.gapLight, RAIN.lead.parts.softFloors) },
     uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
     uSunFill: { value: RAIN.sunFill },
@@ -82,6 +82,28 @@ export interface RainAir extends LeanAir { visibilityM?: number | null; objects?
 // before it is read, so it is this frame's and never an earlier one's. Not a clock and not a memory.
 const HELD = new WeakMap<object, RainHeld | null>();
 
+// The frame's boxed rain by the frame's own list of objects: so whoever knows the land's share of a frame finds that
+// frame's rain and no other. Written every frame before it is read; not a clock and not a memory.
+const ON_LAND = new WeakMap<object, ReturnType<typeof rainUniforms>>();
+
+/** How much of a boxed rain stands over a land that has come by `share` (RAIN.land): 0 under `from`, 1 at 1, a smooth step between. */
+export function rainLandAmount(share: number): number {
+  const t = Math.min(Math.max((share - RAIN.land.from) / (1 - RAIN.land.from), 0), 1);
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * The land's word to the rain (fault 132): the share of the land that has come in the frame whose objects these are,
+ * said by whoever hears it from the land (`LandGiven.came`), after the frame's `updateRainUniforms` and before the
+ * rain's draws of the passes that follow. Answers whether that frame holds a boxed rain to tell.
+ */
+export function rainLandCame(objects: readonly WorldObject[], share: number): boolean {
+  const u = ON_LAND.get(objects);
+  if (!u) return false;
+  u.uLand.value = rainLandAmount(share);
+  return true;
+}
+
 /** Writes the frame's air into the rain's uniforms: the lean, from the wind and the heading (MOTION 2.3, M7). */
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
   const lean = rainLean(air);
@@ -90,6 +112,9 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   // The boxed rain (RAIN.box), from the frame's objects where the caller hands them: its box and what it hangs from.
   const held = air.objects ? rainHeld(air.objects) : null;
   HELD.set(u, held);
+  // Whole until the land says otherwise in this frame (`rainLandCame`): a frame whose land says nothing draws as it always did.
+  u.uLand.value = 1;
+  if (held && air.objects) ON_LAND.set(air.objects, u);
   if (held) {
     const [w, h] = held.rain.box, [x, y, z] = held.rain.at.position, over = held.over?.box ?? held.rain.box;
     u.uBox.value.set(h, y - h / 2, 1, w / 2);

@@ -1,6 +1,7 @@
 // The lightning's channel as it is seen (kit/03-METHOD.md part 6, the bolt; kit/spec/MOTION.md 3.8; the lead's ruling
-// D3 of Dec 6, 2026, 7:35 AM MT: one main channel unbroken from the core to the water, and 2 to 4 fine side forks
-// that die out, one or two of them large enough to be seen at a glance).
+// D3 of Dec 6, 2026, 7:35 AM MT: one main channel unbroken from the core to the water, and fine side forks that die
+// out, one or two of them large enough to be seen at a glance; their count is D300 of 2:40 PM MT: five or more, by
+// the picture).
 //
 // The path is METHOD's: a line split again and again with smaller sideways steps. Its shape is fixed for a flash and
 // new for the next: a formula of the seed and the flash's own start, nothing else. It is drawn as a thin ribbon that
@@ -20,12 +21,29 @@ import { LIGHTNING, type Flash, type FlashBody, type Stroke } from './lightning'
  *   channel's length; `rough`: each split's step as a share of the one before; `depth`: the step toward the eye as
  *   a share of the step across.
  * - `forks`: the least and the most side forks; `large`: how many of them are seen at a glance. `rootAt`: where
- *   along the channel a fork may leave it (shares from the core to the water). `largeLength`, `fineLength`: a fork's
- *   length, shares of the channel's; `lean`: how far it runs sideways for each length it falls; `fineShare`: a hair
- *   fine fork's width and light as shares of the channel's. A fork thins and dims to nothing at its end.
+ *   along the channel a fork may leave it (shares from the core to the water). `largeLength`, `fineLength`: how far a
+ *   fork runs out, shares of the channel's length (the picture's longest about a third); `leanDeg`: the angle at
+ *   which it leaves, from the way the channel itself goes over the fork's span; `forkClear`: no point of it stands nearer the channel across than
+ *   `rise` of its own way from the fork's root (0.5, the sine of the least lean), up to `most` of the channel's
+ *   length (the forks hugged the channel and it read as a frayed rope); `forkShort`: a fork that would cross
+ *   another ends this many pieces short of the crossing, and keeps this many at the least. `largeShare`, `fineShare`: a large and a hair fine fork's
+ *   light, `forkWide`: their cores' widths (large, fine), `forkSheath`, `forkSheathWide`: their sheath's light and,
+ *   in the mirror's pass, its width, all shares of the channel's. A fork thins and dims to nothing at its end.
+ * - `vary`: the core's width along the way (the lead's b of 2:20 PM MT, Dec 6: the picture's core swells and thins,
+ *   with bright knots at the turns; ours was an even tube). `least`: the thinnest a point is by the seed, a share
+ *   of the line's width; `knot`: how much wider it stands at a turn of `knotAt` radians or more. `sheathOver`: over
+ *   how many pieces each way the sheath takes the core's width (point by point it stood as a fringe of bristles).
+ * - `crown`: fine crawlers running out through the cloud from the heart (the lead's f). Written and NOT drawn
+ *   (`drawn` false, the lead's ruling of 2:40 PM MT, Dec 6: with no burst of light in the cloud under them they
+ *   read as scratches on black glass); no line of it is built while it is off. `count`, `length` (shares of the
+ *   channel's), `flat` (their height against their run), `share`, `wide`, `sheath` (shares of the channel's light,
+ *   width and sheath), `splits`, `sway` (their own kinks).
  * - `corePx`: the white core's width and `glowPx`: the sheath's whole width, both px at a frame `glowAtPx` high and
- *   scaled with the frame's height (METHOD's 1.5 px core is a CSS px: 3 of the capture's, and the white it burns to in the grade stands wider than the number); `glowShare`: the
- *   sheath's light at the core's edge, a share of its own colour; `glowBow`: the power of its fall across. MEASURED
+ *   scaled with the frame's height (METHOD's 1.5 px core is a CSS px: 3 of the capture's, and the white it burns to in the grade stands wider than the number); `coreSoftPx`: the
+ *   least soft edge of the core, px (a hair fine fork is drawn by its cover of the pixel); `glowShare`: the
+ *   sheath's light at the core's edge, a share of its own colour; `glowBow`: the power of its fall to the ribbon's
+ *   rim and `glowTail`: how fast it falls near the core (the fall is `(1 - a)^glowBow / (1 + glowTail a^2)`: no edge
+ *   the eye finds). The sheath's width goes with the core's own along the way. MEASURED
  *   on the picture (Showcase Thunderstorm, 2816 x 1584, mean of the three channels of 255, three rows of the
  *   channel under the cloud): the core 4 to 8 px wide at 250, then 200 at 3 px out, 180 at 6, 150 at 12, 125 at 20,
  *   and 105 at 30 where the sky far from it is 65. So a white core in a violet sheath that falls slowly.
@@ -67,39 +85,50 @@ import { LIGHTNING, type Flash, type FlashBody, type Stroke } from './lightning'
  */
 export const BOLT = {
   splits: 6,
-  sway: 0.14,
-  rough: 0.52,
+  sway: 0.12,
+  rough: 0.6,
   depth: 0.3,
-  forks: [2, 4] as const,
+  forks: [5, 8] as const,
   large: [1, 2] as const,
-  rootAt: [0.3, 0.85] as const,
-  largeLength: [0.22, 0.34] as const,
-  fineLength: [0.07, 0.14] as const,
-  lean: [0.45, 0.95] as const,
-  fineShare: 0.6,
-  corePx: 2.5,
+  rootAt: [0.25, 0.9] as const,
+  largeLength: [0.26, 0.34] as const,
+  fineLength: [0.12, 0.26] as const,
+  leanDeg: [30, 50] as const,
+  forkClear: { rise: 0.5, most: 0.05 },
+  forkShort: 2,
+  fineShare: 0.8,
+  largeShare: 0.85,
+  forkWide: [0.6, 0.4] as const,
+  forkSheath: 0.5,
+  forkSheathWide: 0.5,
+  vary: { least: 0.45, knot: 0.7, knotAt: 0.8 },
+  crown: { drawn: false as boolean, count: [8, 11] as const, length: [0.1, 0.24] as const, flat: 0.55, share: 0.4, wide: 0.22, sheath: 0.1, splits: 5, sway: 0.32 },
+  corePx: 1.3,
+  coreSoftPx: 0.75,
   glowPx: 60,
   glowAtPx: 1080,
-  glowShare: 0.25,
-  glowBow: 3.7,
-  across: 6,
-  root: 0.12,
+  glowShare: 0.6,
+  glowBow: 2,
+  glowTail: 30,
+  across: 16,
+  sheathOver: 4,
+  root: 0.06,
   core: [3.4, 3.3, 3.7] as const,
-  glow: [1.1, 0.7, 1.8] as const,
+  glow: [1.25, 0.98, 1.8] as const,
   growS: 2 / 60,
   foot: { reach: 0.06, flat: 1.0, bow: 3, light: [4.0, 3.5, 5.6] as const, hot: 0.8, from: 0.999 },
-  image: { glowPx: 78, core: 0.026, gain: 2, glow: 0.3, footGain: 5, footWide: 1, footTall: 8 },
+  image: { glowPx: 78, core: 0.026, gain: 2, glow: 0.3, footGain: 5, footWide: 1, footTall: 8, bow: 3.7 },
   light: { places: 2, span: [0.3, 0.9] as const, radius: 0.15, share: 0.6 },
 } as const;
 
 type V3 = [number, number, number];
 /** One line of the channel: its points from its root on, each point's share of width and light (1 on the main channel, falling to 0 at a fork's end), and how far along the channel from the core each stands (0 to 1; a fork's points count from its root's share on). */
-export interface BoltLine { points: V3[]; share: number[]; along: number[] }
+export interface BoltLine { points: V3[]; share: number[]; along: number[]; /** Each point's share of the core's width (thin between the turns, a knot at a sharp one). */ wide: number[]; /** The sheath's light and its width on this line, shares of the main channel's. */ sheath: number; sheathWide: number; /** The line's own share of the core's width, before the seed's thin and thick (the mirror's pass draws by it). */ whole: number; /** True: the line's light rises from nothing at its root (the main channel at the heart). */ rise: boolean }
 
 /** A line from `a` to `b` split `splits` times, each new point stepped sideways (across, and a share toward the eye) by a seeded step that shrinks by `rough` each time. `step`: the first step, metres. */
-function splitLine(a: V3, b: V3, step: number, own: number, key: number, line: number): V3[] {
+function splitLine(a: V3, b: V3, step: number, own: number, key: number, line: number, splits: number = BOLT.splits): V3[] {
   let points: V3[] = [a, b], size = step;
-  for (let level = 0; level < BOLT.splits; level++) {
+  for (let level = 0; level < splits; level++) {
     const next: V3[] = [];
     for (let i = 0; i + 1 < points.length; i++) {
       const p = points[i], q = points[i + 1], n = line * 4096 + level * 256 + i;
@@ -112,12 +141,45 @@ function splitLine(a: V3, b: V3, step: number, own: number, key: number, line: n
   return points;
 }
 
+/** Each point's share of the core's width along a line: thin and thick by the seed, and a knot where the line turns sharply. `whole`: the line's own share. */
+function coreWidths(points: V3[], whole: number, own: number, key: number, line: number): number[] {
+  const v = BOLT.vary;
+  return points.map((p, i) => {
+    const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+    const u = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], w = [b[0] - p[0], b[1] - p[1], b[2] - p[2]];
+    const lu = Math.hypot(u[0], u[1], u[2]), lw = Math.hypot(w[0], w[1], w[2]);
+    const turn = lu > 0 && lw > 0 ? Math.acos(Math.min(1, Math.max(-1, (u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / (lu * lw)))) : 0;
+    return whole * (v.least + (1 - v.least) * hashToUnit(own, key, 700000 + line * 4096 + i)) * (1 + v.knot * Math.min(1, turn / v.knotAt));
+  });
+}
+
+/** The least a fork's point stands off the channel across, metres: `rise` of how far the point is from the fork's root, never more than `most` of the channel's length. */
+export function forkClearM(fromRootM: number, lengthM: number): number {
+  return Math.min(BOLT.forkClear.most * lengthM, BOLT.forkClear.rise * fromRootM);
+}
+
+/** The first point of `points` whose piece from the point before crosses a fork among `lines` (the main channel, the first line, is not asked: a fork is held to its side of it), as the eye sees them (across and up); `points.length` where none does. */
+export function crossingAt(points: readonly V3[], lines: readonly { points: readonly V3[] }[]): number {
+  const turn = (a: V3, b: V3, c: V3) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    for (let l = 1; l < lines.length; l++) {
+      const other = lines[l].points;
+      for (let k = 1; k < other.length; k++) {
+        const c = other[k - 1], d = other[k];
+        if (turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0) return i;
+      }
+    }
+  }
+  return points.length;
+}
+
 /** The channel of the strike that starts at `startBars`, from `top` (the flash's place inside the cloud) to `foot` (on the water): the main line first, then its forks. The same seed and start give the same lines. */
 export function boltLines(seed: number, startBars: number, top: V3, foot: V3): BoltLine[] {
   const own = hashSeed(seed, 'lightning.bolt'), key = Math.round(startBars * 1024);
   const length = Math.hypot(top[0] - foot[0], top[1] - foot[1], top[2] - foot[2]);
   const main = splitLine(top, foot, BOLT.sway * length, own, key, 0), last = main.length - 1;
-  const lines: BoltLine[] = [{ points: main, share: main.map(() => 1), along: main.map((_, i) => i / last) }];
+  const lines: BoltLine[] = [{ points: main, share: main.map(() => 1), along: main.map((_, i) => i / last), wide: coreWidths(main, 1, own, key, 0), sheath: 1, sheathWide: 1, whole: 1, rise: true }];
   const unit = (n: number) => hashToUnit(own, key, 900000 + n), between = (r: readonly [number, number], t: number) => r[0] + (r[1] - r[0]) * t;
   const forks = BOLT.forks[0] + Math.floor(unit(0) * (BOLT.forks[1] - BOLT.forks[0] + 1));
   const large = Math.min(forks, BOLT.large[0] + Math.floor(unit(1) * (BOLT.large[1] - BOLT.large[0] + 1)));
@@ -125,11 +187,56 @@ export function boltLines(seed: number, startBars: number, top: V3, foot: V3): B
     // The roots stand in their own stretches of the channel, in order, so no two forks leave from one point.
     const at = between(BOLT.rootAt, (f + unit(10 + f * 8)) / forks), root = Math.min(last - 1, Math.round(at * last)), from = main[root];
     const big = f < large, reach = between(big ? BOLT.largeLength : BOLT.fineLength, unit(11 + f * 8)) * length;
-    const side = unit(12 + f * 8) < 0.5 ? -1 : 1, lean = between(BOLT.lean, unit(13 + f * 8));
-    const fall = Math.min(reach / Math.hypot(1, lean), from[1] - foot[1]); // a fork never goes under the water
-    const to: V3 = [from[0] + side * lean * fall, from[1] - fall, from[2] + (unit(14 + f * 8) * 2 - 1) * fall * BOLT.depth];
-    const points = splitLine(from, to, BOLT.sway * reach, own, key, f + 1), end = points.length - 1, whole = big ? 1 : BOLT.fineShare;
-    lines.push({ points, share: points.map((_, i) => whole * (1 - i / end)), along: points.map((_, i) => root / last + (1 - root / last) * (i / end) * (reach / length)) });
+    const first = unit(12 + f * 8) < 0.5 ? -1 : 1, lean = between(BOLT.leanDeg, unit(13 + f * 8)) * (Math.PI / 180);
+    // A fork leaves at `lean` from the way the channel itself goes over the fork's own span (from its root to the
+    // channel's point a fork's length on), turned to its side across: so it runs off from the channel and not beside it.
+    const ahead = main[Math.min(last, root + Math.max(1, Math.round((reach / length) * last)))];
+    const way = [ahead[0] - from[0], ahead[1] - from[1]], wayLen = Math.hypot(way[0], way[1]) || 1;
+    const whole = big ? BOLT.largeShare : BOLT.fineShare;
+    const toSide = (side: number): V3[] => {
+      const cos = Math.cos(side * lean), sin = Math.sin(side * lean), wx = way[0] / wayLen, wy = way[1] / wayLen;
+      const out = [wx * cos - wy * sin, wy * cos + wx * sin]; // turned toward +x for side 1 while the channel falls
+      const run = out[1] < 0 ? Math.min(reach, (from[1] - foot[1]) / -out[1]) : reach; // a fork never goes under the water
+      const to: V3 = [from[0] + out[0] * run, from[1] + out[1] * run, from[2] + (unit(14 + f * 8) * 2 - 1) * run * BOLT.depth];
+      const points = splitLine(from, to, BOLT.sway * reach, own, key, f + 1);
+      // No point of a fork stays nearer the channel across than a distance that rises with its own run from the root
+      // (`rise` of it, the least lean's own sine, so a fork that goes straight is not moved), to `most` of the
+      // channel's length (the lead's ruling of Dec 6, 2026, 2:40 PM MT: the forks hugged the channel and it read as
+      // a frayed rope; and of 3:29 PM MT: a fixed distance from the first tenth on set one fork out by a level jog).
+      // A point nearer is set out to that distance on the fork's own side.
+      for (let i = 1; i < points.length; i++) {
+        const p = points[i], at = Math.min(1, Math.max(0, (top[1] - p[1]) / Math.max(top[1] - foot[1], 1e-9))) * last, lo = Math.min(last - 1, Math.floor(at)), t = at - lo;
+        const mainX = main[lo][0] + (main[lo + 1][0] - main[lo][0]) * t;
+        if (side * (p[0] - mainX) >= forkClearM(Math.hypot(p[0] - from[0], p[1] - from[1]), length)) continue;
+        // Set out across to the nearest place that is clear: the point's own way from the root grows as it moves, so
+        // the place is where the rising distance is met exactly (a square's root), or the most, whichever is nearer.
+        const r = BOLT.forkClear.rise, m = side * (mainX - from[0]), dy = p[1] - from[1];
+        const met = (m + r * Math.sqrt(m * m + (1 - r * r) * dy * dy)) / (1 - r * r);
+        points[i] = [from[0] + side * Math.min(met, m + BOLT.forkClear.most * length), p[1], p[2]];
+      }
+      return points;
+    };
+    // No fork crosses a fork made before it (the lead's eye of 3:29 PM MT: two forks crossed): one that would is turned
+    // to the channel's other side, and where it would cross there too it ends short of the crossing, on the side where it runs farther.
+    let points = toSide(first), stop = crossingAt(points, lines);
+    if (stop < points.length) {
+      const other = toSide(-first), otherStop = crossingAt(other, lines);
+      if (otherStop > stop) { points = other; stop = otherStop; }
+    }
+    const full = points.length - 1;
+    if (stop < points.length) points = points.slice(0, Math.max(BOLT.forkShort, stop - BOLT.forkShort) + 1);
+    const end = points.length - 1;
+    lines.push({ points, share: points.map((_, i) => whole * (1 - i / end)), along: points.map((_, i) => root / last + (1 - root / last) * (i / full) * (reach / length)), wide: coreWidths(points, BOLT.forkWide[big ? 0 : 1], own, key, f + 1), sheath: BOLT.forkSheath, sheathWide: BOLT.forkSheathWide, whole: BOLT.forkWide[big ? 0 : 1], rise: false });
+  }
+  // The crown at the heart: fine crawlers that run out through the cloud from where the channel begins, round the
+  // heart by the seed, flatter than they are tall. Lit with the channel's first frame.
+  const c = BOLT.crown, crawl = (n: number) => hashToUnit(own, key, 950000 + n);
+  const crawlers = c.drawn ? c.count[0] + Math.floor(crawl(0) * (c.count[1] - c.count[0] + 1)) : 0;
+  for (let k = 0; k < crawlers; k++) {
+    const angle = ((k + crawl(10 + k * 8)) / crawlers) * Math.PI * 2, reach = between(c.length, crawl(11 + k * 8)) * length;
+    const to: V3 = [top[0] + Math.cos(angle) * reach, top[1] + Math.sin(angle) * reach * c.flat, top[2] + (crawl(12 + k * 8) * 2 - 1) * reach * BOLT.depth];
+    const points = splitLine(top, to, c.sway * reach, own, key, 64 + k, c.splits), end = points.length - 1;
+    lines.push({ points, share: points.map((_, i) => c.share * (1 - i / end)), along: points.map(() => 0), wide: coreWidths(points, c.wide, own, key, 64 + k), sheath: c.sheath, sheathWide: BOLT.forkSheathWide, whole: c.wide, rise: false });
   }
   return lines;
 }
@@ -174,31 +281,45 @@ export const boltGrown = (sinceS: number): number => Math.min(1, Math.max(0, 0.5
 
 const VERT = /* glsl */ `
 attribute vec3 aDir;
-attribute vec3 aLook; // x: the side of the ribbon (-1, 1), y: this point's share of width and light, z: how far along the channel
+attribute vec4 aLook; // x: the side of the ribbon (-1, 1), y: this point's share of light, z: how far along the channel, w: its share of width
+attribute vec3 aPart; // x: 1 the core's ribbon, 0 the sheath's; y: 1 where the light rises from nothing at the root; z: the width's share where it does not vary (the mirror's pass)
 uniform vec2 uRT;
 uniform float uHalfPx;
-varying vec3 vLook;
+uniform vec4 uBolt;
+uniform float uVary; // 1: the width swells and thins along the line and the sheath goes with the core's; 0: even (the image in the water, as it was)
+varying vec4 vLook;
+varying vec4 vPart; // x, y as aPart; z: the ribbon's half width here, px; w: the core's half width here, px
 void main(){
   vec4 a = projectionMatrix * viewMatrix * vec4(position, 1.0);
   vec4 b = projectionMatrix * viewMatrix * vec4(position + aDir, 1.0);
   vec2 d = (b.xy / b.w - a.xy / a.w) * uRT;
   d = d / max(length(d), 1e-6);
-  a.xy += vec2(-d.y, d.x) * (aLook.x * uHalfPx * mix(0.5, 1.0, aLook.y) * 2.0) / uRT * a.w;
+  float wide = mix(aPart.z, aLook.w, uVary);
+  float coreHalf = uBolt.z * uHalfPx * wide;
+  float halfPx = aPart.x > 0.5 ? coreHalf * 1.5 + ${BOLT.coreSoftPx.toFixed(2)} : uHalfPx * wide;
+  a.xy += vec2(-d.y, d.x) * (aLook.x * halfPx * 2.0) / uRT * a.w;
   gl_Position = a;
   vLook = aLook;
+  // Where the core thins its sheath is nearly gone (the picture's glow is about the core's own width each side).
+  if(aPart.x < 0.5) vLook.y *= mix(1.0, min(wide, 1.0), uVary);
+  vPart = vec4(aPart.xy, halfPx, coreHalf);
 }`;
 const FRAG = /* glsl */ `
 precision highp float;
 ${GUARD}uniform vec3 uCore;
 uniform vec3 uGlow;
-uniform vec4 uBolt; // x: the channel's light now, y: how much of it has run, z: the core's half width as a share of the ribbon's, w: the glow's share
-varying vec3 vLook;
+uniform vec4 uBolt; // x: the channel's light now, y: how much of it has run, z: the core's half width as a share of the sheath's, w: the glow's share
+uniform vec2 uFall; // the sheath's fall across: x the power of its fall to the rim, y how fast it falls near the core (0: the power alone)
+varying vec4 vLook;
+varying vec4 vPart;
 void main(){
   float across = abs(vLook.x);
-  float core = 1.0 - smoothstep(uBolt.z * 0.5, uBolt.z * 1.5, across);
-  float glow = safePow(1.0 - across, ${BOLT.glowBow.toFixed(2)}) * uBolt.w;
-  float seen = uBolt.x * vLook.y * step(vLook.z, uBolt.y) * smoothstep(0.0, ${BOLT.root.toFixed(3)}, vLook.z);
-  gl_FragColor = vec4((uCore * core + uGlow * glow) * seen, 0.0);
+  float px = across * vPart.z;
+  float soft = max(vPart.w * 0.5, ${BOLT.coreSoftPx.toFixed(2)});
+  float core = (1.0 - smoothstep(vPart.w - soft, vPart.w + soft, px)) * min(vPart.w / ${BOLT.coreSoftPx.toFixed(2)}, 1.0);
+  float glow = safePow(1.0 - across, uFall.x) / (1.0 + uFall.y * across * across) * uBolt.w;
+  float seen = uBolt.x * vLook.y * step(vLook.z, uBolt.y) * mix(1.0, smoothstep(0.0, ${BOLT.root.toFixed(3)}, vLook.z), vPart.y);
+  gl_FragColor = vec4(mix(uGlow * glow, uCore * core, vPart.x) * seen, 0.0);
 }`;
 
 // The glare at the foot: a quad that faces the camera across and stands on the water.
@@ -227,7 +348,7 @@ void main(){
 /** The channel's drawer for one pipeline: `set` gives it the strike of the frame (or null: nothing is drawn), `scene` is what the passes render. */
 export function createBolt() {
   const geometry = new THREE.BufferGeometry();
-  const uniforms = { uRT: { value: new THREE.Vector2(1, 1) }, uHalfPx: { value: 1 }, uCore: { value: new THREE.Vector3() }, uGlow: { value: new THREE.Vector3() }, uBolt: { value: new THREE.Vector4() } };
+  const uniforms = { uRT: { value: new THREE.Vector2(1, 1) }, uHalfPx: { value: 1 }, uCore: { value: new THREE.Vector3() }, uGlow: { value: new THREE.Vector3() }, uBolt: { value: new THREE.Vector4() }, uFall: { value: new THREE.Vector2(BOLT.glowBow, BOLT.glowTail) }, uVary: { value: 1 } };
   const footUniforms = { uCore: uniforms.uCore, uFootAt: { value: new THREE.Vector3() }, uFootSize: { value: new THREE.Vector2(1, 1) }, uFootLight: { value: new THREE.Vector3() }, uFootLook: { value: new THREE.Vector3() } };
   // The light is added, and the target's fourth channel is left as it stands (the mirror's and the scene's are others' marks).
   const material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
@@ -246,21 +367,33 @@ export function createBolt() {
   // The frame's own numbers, kept so the mirror's pass can ask for its wider, brighter image and give them back.
   const own = { half: 1, scale: 1, share: 0, grown: 0, foot: 0, reach: 1 };
   const build = (lines: readonly BoltLine[]) => {
-    const position: number[] = [], dir: number[] = [], look: number[] = [], index: number[] = [];
+    const position: number[] = [], dir: number[] = [], look: number[] = [], part: number[] = [], index: number[] = [];
     for (const line of lines) {
-      const base = position.length / 3, n = line.points.length;
-      for (let i = 0; i < n; i++) {
-        // The ribbon is set out across the line's heading over a few pieces each way, not its own kink's: a sheath wider
-        // than a piece is long folded over itself at each sharp kink and showed as a star of spikes there.
-        const p = line.points[i], before = line.points[Math.max(0, i - BOLT.across)], after = line.points[Math.min(n - 1, i + BOLT.across)];
-        const d = [after[0] - before[0], after[1] - before[1], after[2] - before[2]], len = Math.hypot(d[0], d[1], d[2]) || 1;
-        for (const side of [-1, 1]) { position.push(p[0], p[1], p[2]); dir.push(d[0] / len * 0.01, d[1] / len * 0.01, d[2] / len * 0.01); look.push(side, line.share[i], line.along[i]); }
-        if (i + 1 < n) { const v = base + i * 2; index.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
+      const n = line.points.length;
+      // Two ribbons to a line. The sheath's is set out across the line's heading over a few pieces each way, not its
+      // own kink's: a sheath wider than a piece is long folded over itself at each sharp kink and showed as a star of
+      // spikes there. The core's is set out by its own pieces, so its turns stay sharp (the lead's d of Dec 6, 2:20 PM MT).
+      for (const core of [0, 1]) {
+        const base = position.length / 3, reach = core ? 1 : BOLT.across;
+        // The sheath goes with the core's width over a few pieces each way, not point by point: a sheath that
+        // swelled and thinned at every point stood as a fringe of bristles along the channel.
+        const soft = line.wide.map((_, i) => { let sum = 0, count = 0; for (let j = Math.max(0, i - BOLT.sheathOver); j <= Math.min(n - 1, i + BOLT.sheathOver); j++) { sum += line.wide[j]; count += 1; } return sum / count; });
+        for (let i = 0; i < n; i++) {
+          const p = line.points[i], before = line.points[Math.max(0, i - reach)], after = line.points[Math.min(n - 1, i + reach)];
+          const d = [after[0] - before[0], after[1] - before[1], after[2] - before[2]], len = Math.hypot(d[0], d[1], d[2]) || 1;
+          for (const side of [-1, 1]) {
+            position.push(p[0], p[1], p[2]); dir.push(d[0] / len * 0.01, d[1] / len * 0.01, d[2] / len * 0.01);
+            look.push(side, line.share[i] * (core ? 1 : line.sheath), line.along[i], core ? line.wide[i] : soft[i]);
+            part.push(core, line.rise ? 1 : 0, core ? line.whole : line.sheathWide);
+          }
+          if (i + 1 < n) { const v = base + i * 2; index.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
+        }
       }
     }
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
     geometry.setAttribute('aDir', new THREE.Float32BufferAttribute(dir, 3));
-    geometry.setAttribute('aLook', new THREE.Float32BufferAttribute(look, 3));
+    geometry.setAttribute('aLook', new THREE.Float32BufferAttribute(look, 4));
+    geometry.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 3));
     geometry.setIndex(index);
   };
   return {
@@ -291,6 +424,7 @@ export function createBolt() {
     mirrored(on: boolean) {
       uniforms.uHalfPx.value = on ? (BOLT.image.glowPx / 2) * own.scale : own.half;
       uniforms.uBolt.value.set(own.share * (on ? BOLT.image.gain : 1), own.grown, on ? BOLT.image.core : BOLT.corePx / BOLT.glowPx, on ? BOLT.image.glow : BOLT.glowShare);
+      uniforms.uFall.value.set(on ? BOLT.image.bow : BOLT.glowBow, on ? 0 : BOLT.glowTail); uniforms.uVary.value = on ? 0 : 1;
       footUniforms.uFootLook.value.x = own.foot * (on ? BOLT.image.footGain : 1);
       footUniforms.uFootSize.value.set(own.reach * (on ? BOLT.image.footWide : 1), own.reach * BOLT.foot.flat * (on ? BOLT.image.footTall : 1));
     },
