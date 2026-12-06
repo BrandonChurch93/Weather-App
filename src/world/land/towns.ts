@@ -116,11 +116,12 @@ void main() {
   vCorner = corner;
 }`;
 const FRAG = `
-uniform vec3 uColour;
+uniform vec3 uColour; uniform vec3 uSoft;
 varying vec2 vCorner; varying float vLight;
 void main() {
-  float soft = 1.0 - smoothstep(0.25, 1.0, length(vCorner)); // round and soft inside its square
-  gl_FragColor = vec4(uColour * (vLight * soft * soft), 1.0);
+  float far = length(vCorner);
+  float soft = 1.0 - smoothstep(uSoft.x, 1.0, far); // round and soft inside its square
+  gl_FragColor = vec4(mix(uColour, uColour * uSoft.z, 1.0 - smoothstep(0.0, uSoft.y, far)) * (vLight * soft * soft), 1.0);
 }`;
 
 export interface TownsDrawn {
@@ -152,7 +153,7 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
   const least = new Vector2(), show = new Vector3(), size = new Vector2();
   const material = new ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: true,
-    uniforms: { uUv: { value: uv }, uLight: { value: light }, uLit: { value: new Vector2(set.lit[0], set.lit[1]) }, uLeast: { value: least }, uShow: { value: show }, uTurn: { value: turns }, uColour: { value: new Vector3(set.light[0] * set.gain, set.light[1] * set.gain, set.light[2] * set.gain) } },
+    uniforms: { uUv: { value: uv }, uLight: { value: light }, uLit: { value: new Vector2(set.lit[0], set.lit[1]) }, uLeast: { value: least }, uShow: { value: show }, uTurn: { value: turns }, uSoft: { value: new Vector3(set.soft, set.core[0], set.core[1]) }, uColour: { value: new Vector3(set.light[0] * set.gain, set.light[1] * set.gain, set.light[2] * set.gain) } },
   });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;

@@ -63,5 +63,7 @@ const look: Partial<LandGiven> = {
   ...(asked.get('first') === 'only' || asked.get('first') === 'none' ? { first: asked.get('first') as 'only' | 'none' } : {}),
   // `night=off`: no edge of night (the land lit alike, as before it); `night={...}`: other numbers of `NIGHT`.
   ...(nightTry === 'off' ? { underSun: undefined } : nightTry ? { night: JSON.parse(nightTry) } : {}),
+  // `towns={...}`: other numbers of `TOWNS`.
+  ...(asked.get('towns') ? { towns: JSON.parse(asked.get('towns')!) } : {}),
 };
 (globalThis as unknown as { __landLook: Partial<LandGiven> }).__landLook = look;

@@ -13,7 +13,7 @@ import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { nightPicture, type NightPicture } from './night';
 import type { GridRectangle } from './projection';
-import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, WARM, WATER_CUT } from './settings';
+import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, type TownsDrawn } from './towns';
 
 export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
@@ -59,6 +59,8 @@ export interface LandGiven {
   growShare?: number;
   /** A look's own: other numbers for the edge of night (`NIGHT`), to try them without a build. Never given by the app. */
   night?: Partial<typeof NIGHT>;
+  /** A look's trial of the towns' lights: other numbers of `TOWNS`. Never given by the app. */
+  towns?: Partial<typeof TOWNS>;
   /** A look's own: the land not cut at the waterline (`WATER_CUT`), to compare. Never given by the app. */
   uncut?: boolean;
   /** A look's own: glass options laid over the land's (`LAND_GLASS`), to try a dress without a build. Never given by the app. */
@@ -188,7 +190,8 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       }
       // The night side's towns: on the country's own body, lit by the same picture of the light through the same matrix.
       const places = own ? baked?.sheet.towns : undefined;
-      const towns = places && night && slabTop ? drawTowns(context.renderer, townSpecks(places, fields.grid, fields.rectangle, country, about, land.topAt, read), night.shown, slabTop.uv) : null;
+      const townsSet = given.towns ? ({ ...TOWNS, ...given.towns } as typeof TOWNS) : TOWNS;
+      const towns = places && night && slabTop ? drawTowns(context.renderer, townSpecks(places, fields.grid, fields.rectangle, country, about, land.topAt, read, townsSet), night.shown, slabTop.uv, townsSet) : null;
       return { fine: own, land, front: dressGlass(context.renderer, given.whole ? land.mesh : land.front, slabTop ? { ...dress, slabTop } : dress), under: dressGlass(context.renderer, given.whole ? land.mesh : land.under, dress), middle, top, night, towns };
     };
     /**

@@ -200,6 +200,8 @@ export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
  * from middle to side and `glowShare` of its brightest: the glow of a city. A small town is dimmer: a town's specks
  * keep `smallShare` of their light and gain the rest with the root of its people, whole at `wholeThousands`.
  * `light`: a speck's colour as the scene's light (before the exposure), `gain` times at a town's brightest speck.
+ * `soft`: the share of a speck's half side inside which it is whole (it falls to nothing at its side); `core`: inside this
+ * share of its half side a speck is brighter, by this many times at its very middle.
  * `lit`: the sun's share of a place (the fourth number of NIGHT, as the light's picture holds it) at which a speck is
  * out and at which it is whole: the specks fade up between the line of day and night and the band's end. `twinkle`:
  * how many times brighter the town whose turn it is stands at its peak (an event `twinkle` of the frame's, MOTION 8.2),
@@ -207,12 +209,12 @@ export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
  * under reduced motion there is no turn; every speck swells by this share once a loop of `loopBars` bars (law M5).
  */
 export const TOWNS = {
-  perSpeckThousands: 12, most: 30,
+  perSpeckThousands: 8, most: 40,
   spreadKm: [4, 7],
-  sizeM: [0.0014, 0.003], leastPx: 1.1, liftM: 0.0015, shoreTexels: 4,
-  glowThousands: 300, glowReach: 0.6, glowShare: 0.22,
-  smallShare: 0.4, wholeThousands: 1000,
-  light: [1, 0.6, 0.28], gain: 2.6,
+  sizeM: [0.0014, 0.0026], leastPx: 1.1, liftM: 0.0015, shoreTexels: 4,
+  glowThousands: 300, glowReach: 0.4, glowShare: 0.08,
+  smallShare: 0.6, wholeThousands: 1000,
+  light: [1, 0.6, 0.28], gain: 7, soft: 0.3, core: [0.5, 1.6],
   lit: [0.22, 0.1],
   twinkle: 1.5, among: 120, turns: 8,
   swell: 0.2, loopBars: 2,
