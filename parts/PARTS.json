@@ -532,10 +532,10 @@
     {
       "name": "thunderstorm-cloud",
       "unit": "thunderstorm",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The storm cloud of glass (MOTION 3.8). Stand-in: the sculpture's box."
+      "state": "built",
+      "file": "src/scenes/thunderstorm/index.ts",
+      "sha256": "6bcd21a08bbee67af6d4e2d1ac00db3597b469885f805e9559dd2e916e3f9d53",
+      "says": "The storm cloud of glass (MOTION 3.8). No longer a part of its own since Dec 6, 2026 (the lead's order of 6:33 AM MT): the storm's vessel has no form of its own, it is the built part `glass` with `glass-cloud` inside it, staged by this file as the object `now.sculpture`, and no drawer and no scene names `thunderstorm-cloud`. The row is kept because nothing is removed from the register (kit/05-ARCHITECTURE.md). What is drawn is the form of `rainbow`'s glass at its own size; the storm's vessel on the approved pictures is about 5 percent smaller and a little flatter (630 by 360 against 667 by 398, half-size px), and the stage's box says that size. The lightning's panel and the bolt's bar are stand-ins, and the unit `thunderstorm` is not built."
     },
     {
       "name": "thunderstorm-lightning",
