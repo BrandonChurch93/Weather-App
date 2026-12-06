@@ -2,7 +2,8 @@
 // numbers here are px of the reference frame measured from a band's top.
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps } from '../contract';
-import { Box, Put, T, WithUnit } from '../shared/Type';
+import { limitUnder } from '../../frame/ink';
+import { Box, inksWithUnit, Put, T, WithUnit } from '../shared/Type';
 import { desktopParts, heroPart, placePart, readings, warningPart, weekRow } from './desktop';
 import { hoursShown } from './hoursFrom';
 import { HOUR_BOX, ringType } from './ring';
@@ -49,6 +50,7 @@ function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
   const out: ScreenPart[] = rows.map((r, i) => ({
     name: `reading:${r.name}` as const,
     at: { x, y: y + frame.px(i * ROW), width: frame.px(WIDTH), height: frame.px(ROW), space: 'frame' as const },
+    block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
     content: (
       <Box fill>
         <Put frame={frame} x={0} y={6.5}><T role="label">{r.label}</T></Put>

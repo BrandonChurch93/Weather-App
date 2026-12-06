@@ -4,12 +4,13 @@ import { Press } from '../../controls/Press';
 import { FLAT } from '../../controls/standIn';
 import { copy, SEPARATOR } from '../../copy';
 import type { Place, ScreenPart, ScreenProps, Value, ValueName } from '../contract';
-import { DayColumn } from '../shared/DayColumn';
+import { DayColumn, dayColumnInks } from '../shared/DayColumn';
 import { hoursShown } from './hoursFrom';
 import { hourShown, type HourShown } from './ring';
-import { Box, Noted, Put, StateWords, T, Unseen, WithUnit } from '../shared/Type';
+import { Box, inksWithUnit, Noted, Put, StateWords, T, Unseen, WithUnit } from '../shared/Type';
 import { bare, numberOf, present, sentences, shortMinutes } from '../shared/words';
 import { FEELS_LINE_INK, inkStyle } from '../../type';
+import { limitUnder } from '../../frame/ink';
 import { lineWide, roleSize } from '../../frame/typeBox';
 
 export type ReadingName = 'wind' | 'humidity' | 'pressure' | 'sun';
@@ -161,7 +162,7 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
     {
       name: 'place',
       at,
-      block: wide > 0 ? { x: 0, y: -3 * unit, width: wide * unit, height: (lineY + 24) * unit } : false,
+      block: wide > 0 ? { x: 0, y: -3 * unit, width: wide * unit, height: (lineY + 24) * unit, limit: limitUnder(place !== null ? 'title' : null, lineWords !== '' ? 'body' : null) } : false,
       title: true,
       content: (
         <Box>
@@ -251,7 +252,24 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
     {
       name: 'hero',
       at,
-      block: heroWide > 0 ? { x: -inset * unit, y: heroTop * unit, width: (heroWide + inset) * unit, height: (heroFoot - heroTop) * unit } : false,
+      block:
+        heroWide > 0
+          ? {
+              x: -inset * unit,
+              y: heroTop * unit,
+              width: (heroWide + inset) * unit,
+              height: (heroFoot - heroTop) * unit,
+              // The inks of the lines that are there: the feels line is the pictures' 88% (FEELS_LINE_INK).
+              limit: limitUnder(
+                temp ? 'heroNumeral' : null,
+                condition ? 'condition' : null,
+                feelsLine !== '' && rows.feels !== undefined && said.length < 2 ? FEELS_LINE_INK.white : null,
+                lines.length > 0 && rows.note !== undefined ? 'sentence' : null,
+                said.length > 0 ? 'condition' : null,
+                said.length > 1 ? 'body' : null,
+              ),
+            }
+          : false,
       title: title || undefined,
       spoken: temp && condition && feels && high && low ? copy.readAloud.hero(bare(temp.text), condition.text, bare(feels.text), bare(high.text), bare(low.text)) : undefined,
       content: (
@@ -320,6 +338,7 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
     {
       name: 'own:warning',
       at: { ...at, y: at.y - lead * k, width: width * k, height: WARNING_BOX.height * k },
+      block: { limit: limitUnder(form === 'bar' ? 'sentence' : 'label') },
       press: () => nav.go('storm', typeof storm === 'string' ? { storm } : undefined),
       spoken: `${[event.spoken, until?.spoken].filter(Boolean).join('. ')}. ${copy.readAloud.opens(copy.screen.storm)}`,
       content: (
@@ -484,6 +503,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
       // The row's type takes the looks of the one control that covers the list.
       wears: 'own:hours' as const,
       at: { x: HOURS.x, y: HOURS.y + i * HOURS.step, width: HOURS.width, height: HOURS.step },
+      block: { limit: limitUnder(i === 0 ? 'label.lit' : 'label', row.pop ? 'chanceOfRain' : null, 'value') },
       content: (
         <Box fill>
           <Put frame={frame} x={0} y={12}><T role="label" lit={i === 0}>{row.label.text}</T></Put>
@@ -523,6 +543,7 @@ export function readingsGrid(props: ScreenProps): ScreenPart[] {
   return readings(props).map((r) => ({
     name: `reading:${r.name}` as const,
     at: { x: READING_AT[r.name][0], y: READING_AT[r.name][1], width: 140, height: 56 },
+    block: { limit: limitUnder('label', ...inksWithUnit(r.value.text), r.third ? 'secondLine' : null) },
     press: () => nav.go(r.name),
     spoken: r.spoken,
     content: (
@@ -565,6 +586,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
       name: `day:${d}`,
       group: 'days',
       at: { x: row.first + d * row.step + (row.nudge?.[d] ?? 0) - row.width / 2, y: row.y, width: row.width, height: row.height, space: row.inFrame ? 'frame' : 'reference' },
+      block: { limit: limitUnder(...dayColumnInks({ high, low, lit: d === 0, rows: row.rows })) },
       press: () => nav.go('week'),
       spoken: high && low && icon ? `${copy.readAloud.day(name.spoken, icon.spoken, bare(high.text), bare(low.text))}. ${copy.readAloud.opens(copy.screen.thisWeek)}` : `${name.spoken}. ${copy.readAloud.opens(copy.screen.thisWeek)}`,
       content: <DayColumn frame={frame} name={name} high={high} low={low} lit={d === 0} width={row.inFrame ? row.width / frame.s : row.width} form={row.form} rows={row.rows} />,

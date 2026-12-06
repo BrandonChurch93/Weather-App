@@ -6,6 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
+import { limitUnder } from '../src/ui/frame/ink';
+import { FEELS_LINE_INK } from '../src/ui/type/settings';
 import type { AppConfig } from '../src/core/config';
 import { screenValues, setValues } from '../src/data/load';
 import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
@@ -205,7 +207,10 @@ describe('the type blocks of the real screens', () => {
       // The seven days, 120 wide, from 152 to 1255.4.
       [152, 696, 1103.4, 48],
     ]);
-    for (const block of got) expect(block).toEqual({ rect: block.rect, limit: SHADE_LIMIT_WHITE });
+    // Each carries the strictest row of its own inks (SCREENS 8, the ink's table): the place's date is the body's 76%;
+    // the hours and the week hold a chance of rain in #9ad6ff.
+    expect(got.map((block) => block.limit)).toEqual([limitUnder('title', 'body', 'heroNumeral', 'condition', FEELS_LINE_INK.white), limitUnder('chanceOfRain'), limitUnder('chanceOfRain')]);
+    for (const block of got) expect(Object.keys(block).sort()).toEqual(['limit', 'rect']);
   });
 
   it('iPad Now: the place over the hero, each of the ring\'s twelve labels and the word NOW apart, the readings, the week row; 16, none made one for the most', () => {
