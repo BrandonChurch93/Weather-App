@@ -39,11 +39,15 @@ export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.0
  * on the side that looks to it. `spread`: how soft the gathering's and the clearing's fronts are. By trial on the film's frames 5876 to 5888, Dec 6, 2026, 6:55 to 7:02 AM MT,
  * three rounds: each term alone at full cover on frame 5880 (the zenith at 63 reads 132, 165, 217 of 255 on a forming sun, the horizon at 0.5 reads 54, 58, 83, the sea at 2
  * reads 2, 1, 1, the sun at 0.35 reads 114, 72, 26: the grey with the sky's cast is the zenith's blue with the sun's warm, the sea gives nothing); then cover 0.3 to 0.5 with
- * the zenith at 8 to 19 and the sun at 0.35 to 0.6 (the zenith at 8 with the sun at 0.6 is salmon, at 19 with 0.35 still lavender); then spread 2 and 3 (at 3 the plate's
- * middle stands open as a dark hole for longer). What numbers do not give: the vapour's cover is the same on a face and on its outline, so the plate's rim and a body's
+ * the zenith at 8 to 19 and the sun at 0.35 to 0.6 (the zenith at 8 with the sun at 0.6 is salmon, at 19 with 0.35 still lavender); then spread 2 and 3; then, at 7:13 AM MT,
+ * cover 0.28 with the zenith at 12, the horizon at 0.2 and the sun at 0.5: a forming sun reads 89, 77, 99 and a forming plate 109, 95, 102 on frame 5880, where the sea's
+ * lit streaks beside the row read 120, 99, 115 at their brightest hundredth. What numbers do not give: the vapour's cover is the same on a face and on its outline, so the plate's rim and a body's
  * creases are not read in it (the glass's text, shaders.ts SMALL_ARRIVAL: `arrLit` and `gather` carry no term by the facing but the fronts' own).
  */
-export const ARRIVAL = { cover: 0.35, fill: [14, 0.15, 0] as readonly [number, number, number], sun: 0.45, spread: 2 } as const;
+export const ARRIVAL = { cover: 0.28, fill: [12, 0.2, 0] as readonly [number, number, number], sun: 0.5, spread: 2 } as const;
+/** The plates' own: the same vapour, gathered by the facing and not from the rim inward (with a radius the plate's middle stood open as a dark hole, the sea showing through,
+ *  for four to six frames at spread 2: frames 5875, 5879, 5881, 5883 of the first fitted strip), and a sharper front, so the rim turns to glass while the top is still vapour. */
+export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 1 } as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;

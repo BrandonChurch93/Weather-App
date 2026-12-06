@@ -2,11 +2,12 @@
 // dress names the glass's `arrival`, a body is here from its first vapour, a sun still in vapour lights nothing, and a body
 // with no arrival is told (1, 1, 1): the draw of a dress that never heard of one.
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { GLASS } from '../src/world/glass/settings';
 import type { WorldArrival, WorldFrame, WorldObject } from '../src/core/frame';
 import { arrivalOf, beadBody, dressOf, glassHere, here, iconPieces, sunLights } from '../src/world/family';
 import { nightMoon } from '../src/world/family/crescent';
-import { ARRIVAL, BUILT_CODES, ICON } from '../src/world/family/settings';
+import { ARRIVAL, ARRIVAL_PLATE, BUILT_CODES, ICON } from '../src/world/family/settings';
 
 const W = 0.12, T = 0.012;
 const at = (glass: number, vapour: number, opacity: number, way: WorldArrival['way'] = 'form'): WorldArrival => ({ way, share: 0.5, vapour, glass, opacity, weatherBorn: false });
@@ -63,5 +64,11 @@ describe('the family: the forming vapour\'s look (fault 115)', () => {
     expect(ARRIVAL.sun).toBeGreaterThan(GLASS.smallArrival.sun);
     expect(ARRIVAL.fill[2]).toBe(0);
     expect(ARRIVAL.spread).toBeGreaterThan(0);
+  });
+  it('gathers a plate by its facing, not from the rim inward (no dark hole in the middle), with the same vapour and a sharper front', () => {
+    expect('radiusM' in ARRIVAL_PLATE).toBe(false);
+    expect(ARRIVAL_PLATE.cover).toBe(ARRIVAL.cover); expect(ARRIVAL_PLATE.fill).toEqual(ARRIVAL.fill); expect(ARRIVAL_PLATE.sun).toBe(ARRIVAL.sun);
+    expect(ARRIVAL_PLATE.spread).toBeLessThanOrEqual(ARRIVAL.spread);
+    expect(readFileSync('src/world/family/index.ts', 'utf8')).toContain('arrival: { ...ARRIVAL_PLATE }');
   });
 });
