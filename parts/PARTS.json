@@ -170,6 +170,14 @@
       "says": "The interface hands the canvas no small icon of the screen in view whose centre stands on a glass panel of that screen: today Search's row icons on Desktop and iPad, which stand on its list, so the list shows its rows without their icons (on iPhone, Search hands the canvas no glass panel, so nothing is held back there; its plain dark screen covers the canvas as before). It stands because the canvas draws the small icons before the panels, so such an icon would lie under the panel's glass and show as a soft smear through it. Struck, and the filter with it, when the small icons have a pass after the panels' (after `over`)."
     },
     {
+      "name": "ring-of-light",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/world/panels/settings.ts",
+      "sha256": "cc4933a2892ad64ff2cf6f33548f862b22ffd1180b68f1a10c9e9bb11516beca",
+      "says": "A press on a glass control draws no ring of light spreading over the glass from the point touched over 1 beat (MOTION 9.6); the whole glass takes the pressed look within one frame instead."
+    },
+    {
       "name": "sky",
       "unit": "rainbow",
       "state": "built",
