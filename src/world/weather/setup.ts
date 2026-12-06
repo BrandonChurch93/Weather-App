@@ -15,7 +15,7 @@ export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: numbe
 
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
-  const lightK = o.layout ? RAIN.layoutLight[o.layout] : 1, zenith = RAIN.streak.zenith + (o.layout ? RAIN.layoutZenith[o.layout] : 0);
+  const sunK = o.layout ? RAIN.layoutSun[o.layout] : 1, lightK = o.layout ? RAIN.layoutLight[o.layout] : 1, zenith = RAIN.streak.zenith + (o.layout ? RAIN.layoutZenith[o.layout] : 0);
   return {
     uShutter: { value: o.shutterS }, uMinPx: { value: o.pixelRatio && o.layout ? Math.min(o.minDrawPx, RAIN.floorDevicePx[o.layout] / o.pixelRatio) : o.minDrawPx }, uFocal: { value: o.focalPx },
     uEdge: { value: RAIN.edgeShare },
@@ -23,19 +23,19 @@ export function rainUniforms(o: RainSetup) {
     uHairLen: { value: new THREE.Vector4(RAIN.hair.lenShare[0], RAIN.hair.lenShare[1], RAIN.hair.lenFullMm, RAIN.hair.lenVary) },
     uBead: { value: new THREE.Vector4(RAIN.bead.fromMm, RAIN.bead.draw, RAIN.bead.dark, RAIN.bead.cover) },
     uHead: { value: new THREE.Vector2(RAIN.head, RAIN.streak.shutterShare) },
-    uRim: { value: new THREE.Vector2(...RAIN.sunRim) }, uGain: { value: new THREE.Vector3(RAIN.gain * lightK, RAIN.skyShare, RAIN.hair.light) },
+    uRim: { value: new THREE.Vector2(RAIN.sunRim[0] * sunK, RAIN.sunRim[1] * sunK) }, uLeadEdge: { value: new THREE.Vector4(RAIN.lead.edge.sky, RAIN.lead.edge.from, RAIN.lead.edge.to, RAIN.hair.belly) }, uBeadMark: { value: new THREE.Vector4(RAIN.bead.mark.at[0], RAIN.bead.mark.at[1], RAIN.bead.mark.size[0], RAIN.bead.mark.size[1]) }, uGain: { value: new THREE.Vector3(RAIN.gain * lightK, RAIN.skyShare, RAIN.hair.light) },
     uShade: { value: new THREE.Vector4(RAIN.shade[0] * RAIN.areaM[0] / 2, RAIN.shade[0] * RAIN.areaM[1] / 2, RAIN.shade[1], RAIN.shade[2]) },
     uTail: { value: new THREE.Vector3(RAIN.hair.tail, RAIN.hair.hang, RAIN.hair.share) },
     uFine: { value: new THREE.Vector3(RAIN.streak.light, zenith, RAIN.streak.wide) },
     uStreak: { value: new THREE.Vector4(RAIN.streak.grow, RAIN.streak.atMm, RAIN.streak.most, RAIN.streak.lenM * (o.layout ? RAIN.streak.layoutLen[o.layout] : 1)) },
     uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide * (o.layout ? RAIN.lead.layoutWide[o.layout] : 1), RAIN.lead.card) },
-    uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck * (o.layout ? RAIN.streak.layoutSpeck[o.layout] : 1)) },
+    uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun * sunK, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck * (o.layout ? RAIN.streak.layoutSpeck[o.layout] : 1)) },
     uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
     uBreak: { value: new THREE.Vector4(RAIN.lead.parts.cellFloors, RAIN.lead.parts.most, RAIN.lead.parts.gapLight, RAIN.lead.parts.softFloors) },
     uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
     uSunFill: { value: RAIN.sunFill },
     uLenBy: { value: new THREE.Vector3(RAIN.streak.lenBy.share[0], RAIN.streak.lenBy.share[1], RAIN.streak.lenBy.skew) },
-    uFoot: { value: new THREE.Vector4(RAIN.lead.foot.share, RAIN.lead.foot.wide[0], RAIN.lead.foot.wide[1], RAIN.lead.lightBy) }, uFootLens: { value: new THREE.Vector4(RAIN.lead.foot.lens.core, RAIN.lead.foot.lens.coreAt, RAIN.lead.foot.lens.glint, RAIN.lead.foot.lens.sun) }, uSpeckShut: { value: RAIN.streak.speckShutter }, uSpeckRound: { value: new THREE.Vector2(RAIN.streak.speckRound, RAIN.streak.speckTail) },
+    uFoot: { value: new THREE.Vector4(RAIN.lead.foot.share, RAIN.lead.foot.wide[0], RAIN.lead.foot.wide[1], RAIN.lead.lightBy) }, uFootLens: { value: new THREE.Vector4(RAIN.lead.foot.lens.core, RAIN.lead.foot.lens.coreAt, RAIN.lead.foot.lens.glint, RAIN.lead.foot.lens.sun) }, uLensB: { value: new THREE.Vector4(RAIN.lead.foot.lens.brown, RAIN.lead.foot.lens.sky, RAIN.lead.core.floorPx, RAIN.bead.lens) }, uSpeckShut: { value: RAIN.streak.speckShutter }, uSpeckRound: { value: new THREE.Vector2(RAIN.streak.speckRound, RAIN.streak.speckTail) },
     uSpeck: { value: new THREE.Vector4(RAIN.streak.speckSize[0], RAIN.streak.speckSize[1], RAIN.streak.speckLight[0], RAIN.streak.speckLight[1]) }, uSpeckSkew: { value: new THREE.Vector3(RAIN.streak.speckSkew, RAIN.streak.speckDark.share, RAIN.streak.speckDark.keep) }, uCore: { value: new THREE.Vector3(RAIN.lead.core.soft, RAIN.lead.core.narrow, RAIN.lead.foot.rim) },
     uFleck: { value: new THREE.Vector4(RAIN.bead.fleck.hide, RAIN.bead.fleck.at, RAIN.bead.fleck.up, RAIN.bead.fleck.wide) }, uFleckB: { value: new THREE.Vector3(RAIN.bead.fleck.tall, RAIN.bead.fleck.rag, RAIN.lead.foot.swell) }, uBeadB: { value: new THREE.Vector4(RAIN.bead.light, RAIN.bead.point, RAIN.bead.low, RAIN.bead.sun) },
     uPartShape: { value: new THREE.Vector3(RAIN.lead.parts.shape.round, RAIN.lead.parts.shape.tip, RAIN.lead.parts.shape.light) },

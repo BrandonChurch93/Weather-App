@@ -10,8 +10,11 @@ import { GLASS } from '../glass/settings';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { setNear, type NearLight } from '../light/bodies';
-import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, pieced, plateMesh, plateTop, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
+import { exposureOf } from '../sky/air';
+import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, pieced, plateMesh, plateTop, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
 import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, plateMove, raysTurn, upwindSteps } from './motion';
+import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon, type NightMoon } from './crescent';
+import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
 import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, PLACES, PLATE, SMALL_GLASS, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, type BuiltCode } from './settings';
 
 const RAD = Math.PI / 180;
@@ -66,7 +69,28 @@ export function iconPieces(code: BuiltCode, spanM: number, scale: Scale, drops: 
 }
 
 /** What the glass is told of a piece: its body, its grade by size (ruling D77), a shell's wall, and for a solid the small bodies' glass (D80): its true radius, its reach, its slab and its tint along the chord. */
-export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
+/**
+ * The share of its fitted light the sun's inner fire shows at a sun height (the lead's seventh order, Dec 6, 2026, item 1: the row's suns burnt to white at night). The fire's
+ * light is a number of the kit's own, fit at the showcase's dusk; the picture's exposure is a fixed curve of the sun's height and is 12 times as much at night (the sky's
+ * `exposureOf`), so the same fire came out 12 times as bright. Under the fit's height the fire falls as the exposure rises, by the power `SUN.nightFall` (a little over 1, so the core's red stays under the picture's cut at night), so fire times exposure never passes the fit's;
+ * at and over it, it is as it was. Drawn in `SUN.lightLevels` steps so the kept dresses stay few. No height told: 1.
+ */
+export function fireShare(sunDeg: unknown): number {
+  if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  return Math.max(1, Math.floor(Math.min(1, exposureOf(SUN.fitSunDeg) / exposureOf(sunDeg)) ** SUN.nightFall * SUN.lightLevels + 1e-9)) / SUN.lightLevels;
+}
+
+/**
+ * The share of its fitted light the stand-in moon (crescent.ts) shows at a sun height: the moon's light is a number of its own, fit at deep night, and the picture's exposure
+ * is a fixed curve of the sun's height, so the light is given so that light times exposure is what it was fit at, never more, and `NIGHT_MOON.light.most` times at the most
+ * (toward dusk the exposure falls and the share rises). No height told: 1.
+ */
+export function moonShare(sunDeg: unknown): number {
+  if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  return Math.min(NIGHT_MOON.light.most, exposureOf(NIGHT_MOON.light.fitSunDeg) / exposureOf(sunDeg));
+}
+
+export function dressOf(piece: IconPiece, scale: Scale, fire = 1): GlassDressOptions {
   const across = piece.tint === 'amber' ? SUN.amberAcross : piece.tint === 'smoke' ? CLOUD.smokeAcross : null;
   if (piece.body === 'shell') {
     const wall = ICON.wallShare;
@@ -74,7 +98,7 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
     const through = 2 * Math.min(wall * GLASS_FLOOR_RADIUS_M, GLASS.wallM);
     return across ? { body: 'shell', grade: GRADE[scale], wall, absorbPerM: across.map((v) => v / through) as [number, number, number] } : { body: 'shell', grade: GRADE[scale], wall };
   }
-  const solid: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: SMALL_GLASS.edgeCoverPx, glint: scale === 'small' ? SMALL_GLASS.glintSmall : SMALL_GLASS.glint };
+  const solid: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: SMALL_GLASS.edgeCoverPx, glint: scale === 'small' ? SMALL_GLASS.glintSmall : piece.milk ? CLOUD.glint : SMALL_GLASS.glint };
   if (piece.reachM !== undefined) solid.reachM = piece.reachM;
   if (piece.slabM !== undefined) solid.slabM = piece.slabM;
   // A tinted solid: what the glass takes across the ball's own middle, told as what it takes a metre of the true chord.
@@ -84,7 +108,9 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
   if (piece.rim !== undefined) solid.rim = piece.rim;
   if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
   if (piece.tube !== undefined) solid.tube = piece.tube;
-  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.rayLight, rootReach: SUN.rayLightReach, rootPale: SUN.rayPale, rootEdge: SUN.rayEdge, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, raySide: SUN.raySide, rayDark: SUN.rayDark, mirror: SUN.ballMirror, under: SUN.glowUnder, coreReach: SUN.coreReach, coreLeast: SUN.coreLeast };
+  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow * fire, SUN.glow * fire, SUN.glow * fire], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.rayLight, rootReach: SUN.rayLightReach, rootPale: SUN.rayPale, rootEdge: SUN.rayEdge, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, raySide: SUN.raySide, rayDark: SUN.rayDark, mirror: SUN.ballMirror, under: SUN.glowUnder, coreReach: SUN.coreReach, coreLeast: SUN.coreLeast, coreAt: SUN.coreAt, arms: SUN.arms };
+  // The ball's seed bubbles: cast in the glass at shares of the ball's radius, drawn by the glass's own `bubbles`.
+  if (piece.fire && piece.acrossM) { const r = piece.acrossM / 2; solid.bubbles = { at: SUN.bubbles.at.map((b) => [b[0] * r, b[1] * r, b[2] * r, b[3] * r] as const), gain: SUN.bubbles.gain, fill: SUN.bubbles.fill, rim: SUN.bubbles.rim, tight: SUN.bubbles.tight }; }
   if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun, ...(piece.milk.fill ? { fill: piece.milk.fill } : {}), ...(piece.milk.thinBright ? { thinBright: piece.milk.thinBright } : {}), ...(piece.milk.rimSoft ? { rimSoft: piece.milk.rimSoft } : {}), ...(piece.milk.facet ? { facet: piece.milk.facet } : {}), ...(piece.milk.sunEven ? { sunEven: piece.milk.sunEven } : {}), ...(piece.milk.near ? { near: piece.milk.near } : {}), ...(piece.milk.billow ? { billow: piece.milk.billow } : {}), ...(piece.milk.shade ? { shade: piece.milk.shade } : {}) };
   return solid;
 }
@@ -136,6 +162,22 @@ function wardrobe(context: PartContext) {
 }
 
 const size = (metres: number) => Math.round(metres * MICRO);
+/** How many stand-in bodies are kept at once (two makes, a size or two each for the layout in use; see crescent.ts and bead.ts). */
+const KEPT_STAND_INS = 8;
+
+/** What draws for a code on its plate: the family's own make, a named stand-in, or nothing (never, for I01 to I39: a plate is not left empty). */
+export type IconMake = 'built' | 'today-night-moon' | 'unbuilt-code-bead';
+export function makeOf(code: string): IconMake | null {
+  if ((BUILT_CODES as readonly string[]).includes(code)) return 'built';
+  if (STAND_IN_TODAY_NIGHT_MOON && NIGHT_MOON.codes.includes(code)) return 'today-night-moon';
+  return STAND_IN_UNBUILT_CODE_BEAD && ALL_CODES.includes(code) ? 'unbuilt-code-bead' : null;
+}
+/** The stand-in bead (bead.ts): the sun's ball mesh with no body in it, dressed as the family's clear small solid. */
+export function beadBody(spanM: number, scale: Scale): NightMoon {
+  const mesh = sunBallMesh((spanM * BEAD.radiusShare) / SUN.ballShare, scale);
+  const piece: IconPiece = { name: 'bead', place: 'cloud', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, rim: BEAD.rim, rimThin: BEAD.rimThin };
+  return { mesh, dress: dressOf(piece, scale), at: [BEAD.at[0] * spanM, BEAD.at[1] * spanM, BEAD.at[2] * spanM] };
+}
 
 /**
  * The group's shear in the ground plane about its own middle (the stager's `values.shear`, the lead's D111): x' = x + shear * z,
@@ -160,10 +202,10 @@ const leanAcross = (object: WorldObject, depthM: number): number => -shearAmount
  * ball's middle (`SUN.amberAcross` over `SUN.climb` half way) and through its denser skin (`SUN.skinShare` of the way, `SUN.skinTimes`
  * as dense: the lead's D233 item 4, the light that leaves the ball is the ball's seen colour). A formula of the frame alone, so it is the same in every pass.
  */
-export function sunLights(frame: WorldFrame): NearLight[] {
+export function sunLights(frame: WorldFrame, fire = 1): NearLight[] {
   const loop = loopAt(frame.motionBars), lights: NearLight[] = [];
   const plates = frame.objects.filter((object) => object.part === 'platforms');
-  const colour = SUN.amberAcross.map((across) => SUN.glow * Math.exp(((-across * SUN.climb) / 2) * (1 + SUN.skinShare * (SUN.skinTimes - 1)))) as [number, number, number];
+  const colour = SUN.amberAcross.map((across) => SUN.glow * fire * Math.exp(((-across * SUN.climb) / 2) * (1 + SUN.skinShare * (SUN.skinTimes - 1)))) as [number, number, number];
   for (const icon of frame.objects) {
     if (icon.part !== 'small-icons' || !here(icon)) continue;
     const code = codeOf(icon);
@@ -186,7 +228,7 @@ export function sunLights(frame: WorldFrame): NearLight[] {
   return lights;
 }
 /** Writes the frame's suns where light() reads them, where the pipeline hands the place; more suns than the light holds are left out, in the frame's order. */
-const writeNear = (pass: PartPass): void => { if (pass.shared.near) setNear(pass.shared.near, sunLights(pass.frame)); };
+const writeNear = (pass: PartPass): void => { if (pass.shared.near) setNear(pass.shared.near, sunLights(pass.frame, fireShare(pass.shared.light?.sunAltitudeDeg))); };
 
 export function createPlatesDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
@@ -220,6 +262,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
 export function createIconsDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
   const model = new Matrix4(), turn = new Matrix4(), lanePlaces = DROPS.lanes.map(() => new Matrix4());
+  const moons = new Map<string, NightMoon>();
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
   return {
     passes: GLASS_PASSES,
@@ -231,7 +274,8 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
       for (const icon of pass.objects) {
         if (!here(icon)) continue;
         const code = codeOf(icon);
-        if (!(BUILT_CODES as readonly string[]).includes(code)) { readout.push({ id: icon.id, code, scale: null, triangles: 0, draws: 0 }); continue; }
+        const make = makeOf(code);
+        if (make === null) { readout.push({ id: icon.id, code, scale: null, triangles: 0, draws: 0 }); continue; }
         const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
         const plate = plates.find((object) => object.id === icon.id.replace(/\.icon$/, ''));
         const floats = plate ? plateAt(plate, frame, plates.length) : null;
@@ -243,12 +287,25 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
         // The icon stands over its plate's top face as the row's picture has it (ICON.gapShare), not over the staged box: the plate rides lower than staged, by its draught.
         const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
         const y = rest + hoverLift(index, loop, span, scale === 'small', frame.reducedMotion);
+        if (make !== 'built') {
+          // A stand-in (`today-night-moon`, crescent.ts; `unbuilt-code-bead`, bead.ts): one body, one draw, kept by its scale and size.
+          const key = `${make}|${scale}|${size(span)}`;
+          let made = moons.get(key);
+          if (!made) { if (moons.size >= KEPT_STAND_INS) moons.clear(); made = make === 'today-night-moon' ? nightMoon(span, scale) : beadBody(span, scale); moons.set(key, made); }
+          const body = made, one = clothes.get(`stand-in|${key}`, () => body.mesh, body.dress);
+          // The moon's own light (crescent.ts), given anew for each draw at the share the hour's exposure leaves it.
+          if (body.lights) one.dress.inner(body.lights(moonShare(pass.shared.light?.sunAltitudeDeg)));
+          model.makeTranslation(x, 0, z).multiply(turn.makeTranslation(body.at[0] + leanAcross(icon, body.at[2]), y + body.at[1], body.at[2]));
+          readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: one.dress.draw(pass, model) ? 1 : 0 });
+          continue;
+        }
         const pieces = iconPieces(code as BuiltCode, span, scale, 'one');
+        const fire = fireShare(pass.shared.light?.sunAltitudeDeg);
         const places = PLACES[code as BuiltCode] as Readonly<Record<string, readonly [number, number, number]>>;
         let triangles = 0, draws = 0;
         const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
         for (const piece of pieces) {
-          const one = clothes.get(`${piece.name}|${code}|${scale}|${size(span)}`, () => piece.mesh, dressOf(piece, scale));
+          const one = clothes.get(`${piece.name}|${code}|${scale}|${size(span)}${piece.fire ? `|${fire}` : ''}`, () => piece.mesh, dressOf(piece, scale, fire));
           triangles += one.triangles;
           if (piece.place === 'drop') {
             // All the drops of the icon are one mesh and one draw: a place for each lane in the icon's own space (the glass's `draw(pass, model, places)`); a lane whose drop is not out is hidden by a scale of 0.
@@ -278,7 +335,7 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
       if (pass.name === 'glass') last = readout;
     },
     info: () => ({ family: 'small-icons', icons: last }),
-    dispose: () => clothes.dispose(),
+    dispose: () => { moons.clear(); clothes.dispose(); },
   };
 }
 

@@ -14,6 +14,7 @@ import { iconCodeOf } from '../contract';
 import { clockDegOfHour, hourOfLocalDay, ringHourAt } from '../ring';
 import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
 import { closeupAsked, closeupRest } from './closeup';
+import { cameraBetween, closeupShare, grownOf, smallBodyAt, travelOf } from '../closeup.share';
 import { AIR_FROM_VALUES } from './settings';
 import { WORLD_SKY, WORLD_WATER } from './world';
 import { ICON_GAP_SHARE, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATES_SEEN_X, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
@@ -129,7 +130,12 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   objects.push(...spec.own({ ...base, air, place }));
 
   // The close-up (D126): the same world, the camera nearer, and nothing of what stands under the interface's words.
-  if (closeupAsked(format)) return { camera: restCamera(config, format, closeupRest(config, sculpture), kind.headingDeg), air, objects };
+  // At a share of the close view under 1 (Q47) the camera stands between the screen's own and the close-up's, and the platforms
+  // and their icons arrive by `form`; at share 0 the frame is the screen's own, to the last figure.
+  const share = closeupAsked(format) ? closeupShare(format) : 0;
+  const close = share > 0 ? restCamera(config, format, closeupRest(config, sculpture), kind.headingDeg) : null;
+  if (close && share >= 1) return { camera: close, air, objects };
+  const body = smallBodyAt(share);
 
   // The hour ring (iPad and iPhone): an upright circle facing the camera, in front of the sculpture, solved from where it is seen (MOTION 12.3).
   const seen = camera.ring[layout].seen;
@@ -176,17 +182,22 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   const columns = weekColumns(format, count);
   const framing = ringFraming(config, format);
   const rowMPerPx = metresPerPx(config, layout, plates.distanceM * nearer);
-  for (let index = 0; index < count; index += 1) {
+  for (let index = 0; body.staged && index < count; index += 1) {
     const x = columns ? ((columns[index] - framing.shiftX) / framing.scale - rest.axisX) * rowMPerPx : middle + (index - (count - 1) / 2) * plates.pitchM * nearer;
     const phase = index / count;
     // The lens's lean taken back (settings.ts, `PLATE_SHEAR_SHARE`): the group's middle across the camera's axis over its depth along it.
     const shear = (PLATE_SHEAR_SHARE * x) / (rest.distanceM - z);
-    objects.push(place(`now.plate.${index}`, 'platforms', [x, thick / 2, z], [plateWidth, thick, plateWidth], { index, phase, shear }));
-    objects.push(place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plateWidth * ICON_GAP_SHARE + side / 2, z], [side, side, side], { index, phase, shear, code: iconCodeOf(input.values, `day[${index}].icon`) }));
+    const plate = place(`now.plate.${index}`, 'platforms', [x, thick / 2, z], [plateWidth, thick, plateWidth], { index, phase, shear });
+    const icon = place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plateWidth * ICON_GAP_SHARE + side / 2, z], [side, side, side], { index, phase, shear, code: iconCodeOf(input.values, `day[${index}].icon`) });
+    objects.push(...(body.arrival ? [{ ...plate, arrival: body.arrival }, { ...icon, arrival: body.arrival }] : [plate, icon]));
   }
 
   // The ring's own framing (O13): where the frame names the interface's ring, the camera lays the picture so the world's ring is that circle.
-  return { camera: restCamera(config, format, rest, kind.headingDeg, framing), air, objects };
+  const whole = restCamera(config, format, rest, kind.headingDeg, framing);
+  // The sculpture stands on z = 0 before a level camera: the camera's own z is its depth.
+  if (!close) return { camera: whole, air, objects };
+  const travel = travelOf(share, whole.position[2], close.position[2]);
+  return { camera: cameraBetween(whole, close, travel, grownOf(travel, whole.position[2], close.position[2])), air, objects };
 }
 
 /**

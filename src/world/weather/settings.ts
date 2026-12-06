@@ -60,15 +60,15 @@ export const RAIN = {
   edgeShare: 0.8, // the seen width as a share of the drawn card (its soft edge is half gone there)
   // The sun's light on a mark, MOTION 3.6 (every drop rim-lit from the sun's side): the share of light().sun a
   // bead's sun side takes, and the share a hair or a speck takes (narrower than a pixel, it shows the mean of its rim).
-  sunRim: [0.9, 0.45],
+  sunRim: [0.7, 0.09],
   // The first look (fault 70): the share of the sky's fills a mark keeps where the sun reaches the rain whole
   // (light().sunShare 1); under a closed sky (0) it keeps them all. MEASURED: light() hands the rainbow's hour a sun
   // of red over blue 8 and fills of 0.15 (zenith) and 0.5 (horizon); with the fills whole the marks drew white.
-  sunFill: 0.4,
+  sunFill: 0.66,
   // The whole mark's light against the ground behind it (the picture's marks stand 1.13 to 1.17 times their ground
   // at the median), and the share of the sky's fill (light().zenith and light().horizon) a hair or a speck shows:
   // the picture's threads are pale and cool, the colour of the sky above them. Tuned by the measure.
-  gain: 0.5, skyShare: 0.15,
+  gain: 0.8, skyShare: 0.15,
   // `hide`: the share of its cover with which a mark hides what stands behind it. A drop is a lens, not a screen: it
   // adds the light it gathers. MEASURED on Desktop 01 (tests/rain-measure.mjs, its own light's red over blue): the
   // picture's marks add the same cream on the pink sky of the left window and on the blue of the right (1.14, 1.15,
@@ -80,7 +80,11 @@ export const RAIN = {
   // ground behind the long streaks: 0.28 against 0.40 on iPad, 0.14 against 0.25 on iPhone, 0.32 against 0.44 on
   // Desktop), and a mark adds its light: the same light lifts a dark ground further on the screen, and its red
   // further than its blue on a dark blue ground. With the grounds at the pictures' these go back to 1 and to 0.
-  layoutLight: { desktop: 1.0, ipad: 0.9, iphone: 1.0 }, layoutZenith: { desktop: 0.0, ipad: -1.6, iphone: -0.8 },
+  // `layoutSun` (the lead's ruling of Dec 6, 1:31 AM MT): the share of light().sun the marks take on each layout, a
+  // multiple of `sunRim` and `lead.sun`. iPad's ground under the cloud is the bluest of the three, so the same
+  // marks read cool there (MEASURED on its ring: red over blue 0.951 to the picture's 1.056).
+  layoutSun: { desktop: 1.0, ipad: 2.5, iphone: 2.1 },
+  layoutLight: { desktop: 1.0, ipad: 0.78, iphone: 0.76 }, layoutZenith: { desktop: 0.0, ipad: -3.2, iphone: -2.0 },
   // The cloud's shadow on its own rain, from the one sun of light(): the cloud's footprint as a multiple of the
   // rain's oval, the soft edge of the shadow in metres, and the share of the sun's rim a shaded drop keeps.
   shade: [1.3, 0.012, 0.75],
@@ -98,7 +102,7 @@ export const RAIN = {
   // fade downward; its light against a bead's; and the share of that light the tail keeps that the open shutter
   // draws behind a falling drop once its hair is gone, with the share of the shutter's way that tail is drawn over
   // (its far end is too faint to see; the picture's falling marks are 6 to 12 px long).
-  hair: { widthShare: 0.75, lenShare: [0.1, 0.22], lenFullMm: 1.2, lenVary: 0.45, backS: 0.2, low: 0.6, fade: 0.8, light: 1.0, tail: 0.9, hang: 0.9, share: 0.7 },
+  hair: { widthShare: 0.75, lenShare: [0.08, 0.17], lenFullMm: 1.2, lenVary: 0.45, backS: 0.2, low: 0.6, fade: 0.8, light: 1.0, tail: 0.6, hang: 0.9, share: 0.85, belly: 2.0 },
   // The streak: the picture's main mark is a short bright streak with a bead at its lower end, about 7 px long and
   // 2.2 px wide at 2816. Every drop is one: its round end down, drawn out upward by this share of the way it goes
   // while the shutter is open. Its light against the light the floor's law leaves it (a drop at the floor is a lens
@@ -129,19 +133,19 @@ export const RAIN = {
   // `speck`), and it takes more of the sun (`sunRim[1]`). The round bright dot of D193 is what the critics faulted.
   // The second ruling (9:38 PM MT, see `lead`): a speck is a small round drop in the sun's colour with a short tail.
   streak: { speckSize: [0.55, 0.9], speckLight: [0.6, 3.0], speckSkew: 2.4, speckDark: { share: 0.35, keep: 0.35 },
-    speckShutter: 0.5, speckRound: 1.2, speckTail: 0.4, shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 2.0, lenM: 0.0155, speck: 0.6, light: 1.0, zenith: 2.0, horizon: 1.35, wide: 1.6,
+    speckShutter: 0.5, speckRound: 1.2, speckTail: 0.4, shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 2.0, lenM: 0.0155, speck: 0.38, light: 1.0, zenith: 3.2, horizon: 1.35, wide: 1.6,
     // The first look (fault 70: streaks of one length): a streak's length by its own seed, as a share of its size's
     // length from the shortest to the longest, and how far the seed leans to the short (1: even).
-    lenBy: { share: [0.3, 2.0], skew: 1.3 },
+    lenBy: { share: [0.3, 1.7], skew: 1.3 },
     // The long streak's length on each layout, as a multiple of `lenM` (D107, item 7). MEASURED: the approved iPad's
     // long streaks are 41 px long and the iPhone's 51 to 61 px, where the same streak in metres draws 32 and 34 px:
     // each picture was painted with streaks of its own screen's length, and the smaller worlds are fewer px a metre.
-    layoutLen: { desktop: 1.0, ipad: 1.4, iphone: 2.8 },
+    layoutLen: { desktop: 1.0, ipad: 1.4, iphone: 1.7 },
     // A speck's light on each layout, as a multiple of `speck` (the lead's piece 7). MEASURED at Desktop's count of
     // slots, frame 600: the approved iPhone holds 19 / 16 / 14 specks under 6 px in its three windows, ours 5 / 5 / 2
     // while the long streaks stood at the picture's count (12 / 11 / 8 against 9 / 10 / 9): the phone's floor is three
     // quarters of the others' in device px, and a speck at it fell under the reader's eye and the viewer's.
-    layoutSpeck: { desktop: 1.0, ipad: 0.75, iphone: 0.75 } },
+    layoutSpeck: { desktop: 1.0, ipad: 0.45, iphone: 0.42 } },
   // The leading mark (the lead's ruling D96): the long bright streak that ends in a bead, 40 to 90 px long and 2 to
   // 3 px wide at 2816. A drop is one from `fromMm`, wholly from `fullMm`. Its width at the bead against the floor;
   // the share of light().sun it takes (a rod of water lit from the side by the low sun; more than a speck's
@@ -191,7 +195,7 @@ export const RAIN = {
   // alone (0.71 to a thread). So `foot.share` is small (most threads end in nothing; the hairs that hang from the
   // belly end in their beads besides) and `bead.apart` is a half. The drop at a thread's foot is a small lens
   // (`foot.lens`): `core` is the share of its light its middle loses and the share with which that middle hides
-  // what stands behind, `coreAt` the core's size in the drop's half widths, `glint` the light of the one glint on
+  // what stands behind, `coreAt` the softness of the horizon inside the drop, in its radii (not the core's size), `glint` the light of the one glint on
   // the sun's side beside the thread's, `sun` the share of light().sun its sun side takes. A drop alone is smaller
   // and rounder (`bead.draw`, `bead.round`) and takes more of the sun and less of the sky (`bead.sun`,
   // `bead.light`, `bead.dark`), so it is warm, not white. Heights at the ninetieth were 31 px to the picture's 24:
@@ -219,7 +223,26 @@ export const RAIN = {
   // a lens: it shows the sea above and the sky below (what stands behind it, upside down), so its upper half is
   // dark (`foot.lens.core`, with `coreAt` the softness of the horizon inside it, in radii), its lower half bright
   // and warm with the sun (`foot.lens.sun`), and one glint. iPad's count and light come down for its ring.
-  lead: { fromMm: 1.02, fullMm: 1.15, wide: 0.5, sun: 0.6, sky: 3.6, cover: 3.2, top: [0.5, 0.5], core: { soft: 0.3, narrow: 7.0 }, foot: { share: 0.95, wide: [3.5, 7.0], rim: 0.15, swell: 0.3, lens: { core: 0.7, coreAt: 0.3, glint: 1.6, sun: 1.2 } },
+  // The ruling of Dec 6, 12:09 AM MT ("cream to orange" is taken back; the measure and the tile rule). MEASURED on
+  // the picture's tile at full size: its marks add red over blue as 1.50 and its bright cores stand at red over
+  // blue 1.054; 32 % of its threads end in a drop and a long thread is lit in 4 runs. So the specks take less of
+  // the sun and every mark more of the zenith's fill (`sunRim[1]`, `streak.zenith`, with `layoutZenith` holding
+  // iPad and iPhone where they were), still through light() alone; most threads are bare (`foot.share`); a thread
+  // is lit in a few long runs and a gap keeps a share of the light, never cut (`parts.most`, `parts.gapLight`,
+  // `parts.shape.light`); a thread narrower than a pixel is drawn `core.floorPx` of a pixel wide and dimmed by the
+  // same ratio, since a finer line met the pixels' middles only here and there and read as dashes. The foot's dark
+  // half keeps `foot.lens.brown` of light().sun (a brown core, not black) and its bright half `foot.lens.sky` of
+  // the sky's fill (amber, not white); a drop alone is the same lens turned over inside (`bead.lens`) with no
+  // fleck (`bead.fleck.hide` 0), fewer of them (`bead.apart`) and a fainter tail (`hair.tail`).
+  // The ruling of Dec 6, 1:31 AM MT (at full size ours were pale lilac hairs 2 px wide; the picture's are rose
+  // cream, 3 to 5 px, warm at the edges and thick where they leave the belly; its cores stand 125,110,91 over
+  // their sky). So a thread is wider with a wider core (`wide`, `core.narrow`, `core.soft`), takes more of the
+  // sun (`lead.sun`) and keeps `edge.sky` of the sky's fill toward its edges (from `edge.from` to `edge.to` of
+  // its width out), a thread that still hangs is `hair.belly` times as wide at the belly, the specks take the
+  // sun and the sky in the threads' own ratio (`sunRim[1]`: one colour), and a drop alone is a teardrop
+  // (`bead.round`) with one dark mark (`bead.mark`: its place toward the sun's side and upward, and its half
+  // sizes, in the ball's radii), not a cap.
+  lead: { fromMm: 1.01, fullMm: 1.1, wide: 0.85, sun: 0.6, sky: 5.8, cover: 3.2, top: [0.5, 0.5], core: { soft: 0.4, narrow: 3.0, floorPx: 0.6 }, edge: { sky: 0.3, from: 0.4, to: 1.2 }, foot: { share: 0.12, wide: [3.5, 7.0], rim: 0.15, swell: 0.3, lens: { core: 0.7, coreAt: 0.3, glint: 1.6, sun: 1.2, brown: 0.04, sky: 0.6 } },
     // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
     // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
     lightBy: 0.2,
@@ -230,11 +253,11 @@ export const RAIN = {
     // drew its foot drop as a white ball at the pairs' size.
     // The floor's law holds: a wider line is dimmer by the same ratio. `card`: the card of a long streak is at
     // least this many of its line's widths wide, so the line's soft edge is not cut.
-    layoutWide: { desktop: 1.0, ipad: 0.45, iphone: 1.1 }, card: 16.0,
-    parts: { cellFloors: 6.0, most: 2, share: [0.52, 0.9], wide: [0.9, 1.7], gapLight: 1.0, softFloors: 0.8,
+    layoutWide: { desktop: 1.0, ipad: 0.31, iphone: 0.27 }, card: 16.0,
+    parts: { cellFloors: 1.6, most: 4, share: [0.52, 0.9], wide: [0.9, 1.7], gapLight: 0.33, softFloors: 0.8,
       // `shape` (D198): a part is a drop of the thread: `round` is the share of its length over which its low end
       // rounds, `tip` the share of its width left at its top, `light` the least share of its light by its seed.
-      shape: { round: 0.2, tip: 0.6, light: 1.0 },
+      shape: { round: 0.2, tip: 0.6, light: 0.6 },
       // `bend`: the power the way up the string is raised to, least and most by the streak's seed: under one the
       // parts are long at the foot and short at the top, over one the other way (D155: uneven dashes).
       bend: [0.55, 1.8] } },
@@ -268,8 +291,8 @@ export const RAIN = {
   // its half length, in radians (well under a quarter of the body); `rag`: how far its width wanders along it by
   // the drop's seed.
   // The first look (fault 70: grey teardrop pellets): `draw` is 1.7, from 2.6, so a fat drop is a small bead.
-  bead: { fromMm: 1.0, draw: 2.4, dark: 0.2, cover: 2.0, white: 0.15, round: 1.0, apart: 0.33, light: 1.8, point: 1.5, low: 0.8, sun: 0.3,
-    fleck: { hide: 0.75, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },
+  bead: { fromMm: 1.0, draw: 2.1, dark: 0.2, cover: 2.0, white: 0.15, round: 1.6, apart: 0.29, light: 1.8, point: 1.5, low: 0.8, sun: 0.2, lens: 1.0, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
+    fleck: { hide: 0.0, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.
   head: 1.4,

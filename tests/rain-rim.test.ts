@@ -7,11 +7,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ENV_PANO } from '../src/world/light/env';
 import { GLASS } from '../src/world/glass/settings';
-import type { Lobe } from '../src/world/glass/shape';
+import { undersideY, type Lobe } from '../src/world/glass/shape';
 import { RAIN } from '../src/world/weather/settings';
 import { rainUniforms } from '../src/world/weather/setup';
 import { RAIN_FRAG, RAIN_VERT } from '../src/world/weather/shaders';
-import { buildSlots } from '../src/world/weather/slots';
+import { buildSlots, slotsAlone } from '../src/world/weather/slots';
 
 const ROOT = join(__dirname, '..');
 const FULL = process.env.TEST_FULL === '1';
@@ -37,8 +37,11 @@ describe('the rain under the glass', () => {
     expect(own).not.toMatch(/uSunCol/);
     expect(own).toMatch(/Light sunLight = light\(/);
     const uses = own.match(/sunLight\.sun\b/g) ?? [];
-    expect(uses.length).toBe(1);
+    // Two uses: the marks' own sun, and the brown the dark half of a drop's lens keeps. Each is a product with it.
+    expect(uses.length).toBe(2);
+    expect((own.match(/sunLight\.sun \* /g) ?? []).length).toBe(2);
     expect(own).toMatch(/col \+= sunLight\.sun \* /);
+    expect(own).toMatch(/\+ sunLight\.sun \* lit \* uLensB\.x \* coreHid/);
   });
 
   it('keeps the seeded slots as the one source: the same seed gives the same list, and every birth is a share of the loop', () => {
@@ -59,4 +62,27 @@ describe('the rain under the glass', () => {
     expect(rim.read).toBeGreaterThan(400);
     expect(rim.crossing).toBeLessThanOrEqual(RIM_MISREAD_MOST);
   }, 120000);
+});
+
+describe('the slots alone (Q50)', () => {
+  it('are the one source of the slot list: with the cloud underside handed in they are buildSlots, number for number', () => {
+    const lobes: Lobe[] = [[0, 0.4, 0, 0.3]];
+    const built = buildSlots(7, 400, lobes, GLASS.smoothK, RAIN, 9.81, 0.5);
+    const alone = slotsAlone(7, 400, RAIN, (x, z) => undersideY(lobes, GLASS.smoothK, x, z));
+    expect(alone.length).toBe(400);
+    alone.forEach((s, i) => {
+      expect(built.list[i]).toMatchObject({ birth: s.birth, x: s.x, z: s.z, sizeMm: s.sizeMm, beadY: s.y });
+      expect(built.b[i * 4 + 1]).toBe(Math.fround(s.seedA)); expect(built.b[i * 4 + 2]).toBe(Math.fround(s.seedB));
+    });
+  });
+  it('need no sculpture: every place serves, the height is 0, the births run through the loop, the same seed gives the same list', () => {
+    const a = slotsAlone(7, 400, RAIN), b = slotsAlone(7, 400, RAIN);
+    expect(a).toEqual(b);
+    expect(slotsAlone(8, 400, RAIN)).not.toEqual(a);
+    a.forEach((s, i) => {
+      expect(s.y).toBe(0); expect(s.birth).toBeGreaterThanOrEqual(i / 400); expect(s.birth).toBeLessThan((i + 1) / 400);
+      expect(s.sizeMm).toBeGreaterThanOrEqual(0.5); expect(s.sizeMm).toBeLessThanOrEqual(5);
+      expect(Math.hypot((s.x - (RAIN.areaMidM?.[0] ?? 0)) / (RAIN.areaM[0] / 2), (s.z - (RAIN.areaMidM?.[1] ?? 0)) / (RAIN.areaM[1] / 2))).toBeLessThanOrEqual(1 + 1e-9);
+    });
+  });
 });
