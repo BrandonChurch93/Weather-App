@@ -5,10 +5,12 @@ import { FLAT } from '../../controls/standIn';
 import { copy, SEPARATOR } from '../../copy';
 import type { Place, ScreenPart, ScreenProps, Value, ValueName } from '../contract';
 import { DayColumn } from '../shared/DayColumn';
+import { hoursShown } from './hoursFrom';
 import { hourShown, type HourShown } from './ring';
 import { Box, Noted, Put, StateWords, T, Unseen, WithUnit } from '../shared/Type';
 import { bare, numberOf, present, sentences, shortMinutes } from '../shared/words';
 import { FEELS_LINE_INK, inkStyle } from '../../type';
+import { lineWide, roleSize } from '../../frame/typeBox';
 
 export type ReadingName = 'wind' | 'humidity' | 'pressure' | 'sun';
 
@@ -148,10 +150,18 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
   const clock = shown ? shown.clock : time?.text;
   let line = date ? (form === 'canonical' && clock ? (day ? copy.dateLine.canonical(day, clock) : clock) : copy.dateLine.short(day ?? date.text)) : '';
   if (line !== '' && values.mode === 'showcase' && address.mode !== 'capture') line += copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase);
+  // The box of the block's type, for the scene's shade (`block`, contract.ts): the name's line and the date's line
+  // from the part's corner, 3 px over it (the title's line box), in the unit `at` is in. The "Add" pill beside the
+  // name stands on its own glass and is none of it. Sizes only: nothing is placed by it.
+  const unit = at.space === 'frame' ? frame.s : 1;
+  const sizeOf = (role: 'title' | 'body'): number => roleSize(role, frame.layout);
+  const lineWords = line === '' && state.note === null ? '' : `${line}${state.note !== null ? `${SEPARATOR}${state.note}` : ''}`;
+  const wide = Math.max(lineWide(place, sizeOf('title')), lineWide(lineWords, sizeOf('body')));
   return [
     {
       name: 'place',
       at,
+      block: wide > 0 ? { x: 0, y: -3 * unit, width: wide * unit, height: (lineY + 24) * unit } : false,
       title: true,
       content: (
         <Box>
@@ -216,10 +226,32 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   const second = rows.feels ?? rows.condition + 28;
   // The opening (MOTION 9.3): how far the condition has arrived, 1 when no opening runs.
   const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
+  // The box of the block's type, for the scene's shade (`block`, contract.ts), in reference px from the part's
+  // corner: from the numeral's top (its line box stands 0.11 of its size over its row) to the foot of the last line
+  // there is, as wide as the widest line. Sizes only: nothing is placed by it.
+  const unit = at.space === 'frame' ? frame.s : 1;
+  const sizeOf = (role: 'heroNumeral' | 'condition' | 'body' | 'sentence'): number => roleSize(role, frame.layout);
+  const numeral = sizeOf('heroNumeral') * (rows.fit ?? 1);
+  const inset = rows.inset ?? 0;
+  const heroTop = temp ? rows.numeral - 0.11 * numeral : rows.condition - 4;
+  let heroFoot = temp ? rows.numeral + 1.1 * numeral : rows.condition;
+  // The numeral's letters are pulled together by 0.05 of its size each (the role's tracking).
+  let heroWide = temp ? lineWide(temp.text, numeral) - 0.05 * numeral * temp.text.length - inset : 0;
+  const lineOf = (text: string | undefined, role: 'condition' | 'body' | 'sentence', y: number, high: number, x = 0, most = Infinity): void => {
+    if (!text) return;
+    heroWide = Math.max(heroWide, x + Math.min(most, lineWide(text, sizeOf(role))));
+    heroFoot = Math.max(heroFoot, y + high);
+  };
+  lineOf(condition?.text, 'condition', rows.condition, 40);
+  if (rows.feels !== undefined && said.length < 2) lineOf(feelsLine, 'body', rows.feels, 24);
+  // The note's two lines stand 15 px in, beside the 40 px bar, and wrap at 330 px.
+  if (rows.note !== undefined) lines.forEach((text) => lineOf(text, 'sentence', rows.note!, 44, 15, 330));
+  said.forEach((text, i) => (i === 0 ? lineOf(text, 'condition', rows.condition, 40) : lineOf(text, 'body', second + (i - 1) * 22, 24)));
   return [
     {
       name: 'hero',
       at,
+      block: heroWide > 0 ? { x: -inset * unit, y: heroTop * unit, width: (heroWide + inset) * unit, height: (heroFoot - heroTop) * unit } : false,
       title: title || undefined,
       spoken: temp && condition && feels && high && low ? copy.readAloud.hero(bare(temp.text), condition.text, bare(feels.text), bare(high.text), bare(low.text)) : undefined,
       content: (
@@ -331,8 +363,9 @@ export const HOUR_ICON = { x: 62, y: 3, size: 30 };
 /** The hours the list shows, by k: an hour with no label or no temperature is not a row. */
 export function listedHours(values: ScreenProps['values']): number[] {
   const out: number[] = [];
-  for (let k = 1; k <= HOURS.rows && k < values.count('hour'); k += 1) {
-    if (values.get(`hour[${k}].label`) && values.get(`hour[${k}].temp`)) out.push(k);
+  // From the first whole hour after now (hoursFrom.ts; SCREENS 4, Equal 28).
+  for (const k of hoursShown(values, HOURS.rows)) {
+    if (k < values.count('hour') && values.get(`hour[${k}].label`) && values.get(`hour[${k}].temp`)) out.push(k);
   }
   return out;
 }
