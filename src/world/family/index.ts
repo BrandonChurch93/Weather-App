@@ -74,7 +74,7 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
     const through = 2 * Math.min(wall * GLASS_FLOOR_RADIUS_M, GLASS.wallM);
     return across ? { body: 'shell', grade: GRADE[scale], wall, absorbPerM: across.map((v) => v / through) as [number, number, number] } : { body: 'shell', grade: GRADE[scale], wall };
   }
-  const solid: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: SMALL_GLASS.edgeCoverPx, glint: SMALL_GLASS.glint };
+  const solid: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: SMALL_GLASS.edgeCoverPx, glint: scale === 'small' ? SMALL_GLASS.glintSmall : SMALL_GLASS.glint };
   if (piece.reachM !== undefined) solid.reachM = piece.reachM;
   if (piece.slabM !== undefined) solid.slabM = piece.slabM;
   // A tinted solid: what the glass takes across the ball's own middle, told as what it takes a metre of the true chord.
