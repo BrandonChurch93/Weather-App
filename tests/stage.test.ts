@@ -6,7 +6,7 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '../src/scenes';
-import { ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
+import { hourOfLocalDay, ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
 import { ICON_GAP_SHARE, ICON_SIDE_SHARE, ICON_STAND_SHARE, ICON_SIDE_SHARE_IPAD_MEASURED, ICON_SIDE_SHARES, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
 import { PLATE } from '../src/world/family/settings';
 import { SLAB_BOX_DEG } from '../src/scenes/map/settings';
@@ -622,17 +622,39 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     }
   });
 
-  it('an hour of the ring holds the next whole hour that reads so on the clock, its place among hour[k] and that hour\'s code', () => {
+  it('an hour of the ring holds, of the nearest whole hour and the eleven after it, the one that reads so on the clock: the hours the labels read (fault 108)', () => {
     // 7:42 PM in Denver: eight o'clock is 8 PM, one whole hour on, and hour[1] (the whole hour nearest the instant); seven o'clock is 7 AM.
     const at742 = Date.parse(config.showcase.moment);
     expect(ringHourAt(at742, -360, 8)).toEqual({ hoursAhead: 1, k: 1 });
     expect(ringHourAt(at742, -360, 9)).toEqual({ hoursAhead: 2, k: 2 });
     expect(ringHourAt(at742, -360, 7)).toEqual({ hoursAhead: 12, k: 12 });
-    // 7:12 PM: the nearest whole hour is 7 PM, which has passed, so 8 PM is hour[2] and 7 AM hour[13].
+    // 7:12 PM: the nearest whole hour is 7 PM, the hour the label at seven o'clock reads; it stands there, and 6 AM at six o'clock.
     const at712 = at742 - 30 * 60_000;
+    expect(ringHourAt(at712, -360, 7)).toEqual({ hoursAhead: 0, k: 1 });
     expect(ringHourAt(at712, -360, 8)).toEqual({ hoursAhead: 1, k: 2 });
-    expect(ringHourAt(at712, -360, 7)).toEqual({ hoursAhead: 12, k: 13 });
-    for (const moment of [at742, at712]) expect(Array.from({ length: 12 }, (_, position) => ringHourAt(moment, -360, position).hoursAhead).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(ringHourAt(at712, -360, 6)).toEqual({ hoursAhead: 11, k: 12 });
+    // The place NOW stands at holds the label's hour, hour[1], on the exact hour and at twenty past (10 PM in Denver, the clear
+    // night's test hour: ten o'clock held hour[13], 10 AM and a sun, under the label 10 PM); from the half hour on it holds the hour
+    // twelve later, and the next place the next whole hour.
+    const at10 = Date.parse(config.kinds.clear_night.testTime);
+    expect(hourOfLocalDay(at10, -360)).toBe(22);
+    const MINUTE_MS = 60_000;
+    for (const past of [0, 20, 29]) expect(ringHourAt(at10 + past * MINUTE_MS, -360, 10), `${past} past`).toEqual({ hoursAhead: 0, k: 1 });
+    for (const past of [30, 40, 59]) {
+      expect(ringHourAt(at10 + past * MINUTE_MS, -360, 10), `${past} past`).toEqual({ hoursAhead: 12, k: 12 });
+      expect(ringHourAt(at10 + past * MINUTE_MS, -360, 11), `${past} past`).toEqual({ hoursAhead: 1, k: 1 });
+    }
+    // At every minute of an hour the twelve places hold hour[1] to hour[12], each once, and the first place after NOW is the next whole hour.
+    for (let past = 0; past < 60; past += 1) {
+      const all = Array.from({ length: 12 }, (_, position) => ringHourAt(at10 + past * MINUTE_MS, -360, position));
+      expect(all.map((one) => one.k).sort((a, b) => a - b), `${past} past`).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+      expect(all[11]!.hoursAhead, `${past} past`).toBe(1);
+    }
+    // The staged ring at the clear night's hour, with values: the sculpture at ten o'clock is the hour of the label that stands there.
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const ten = withValues('now?kind=clear_night', layout, values, config.kinds.clear_night.testTime).objects.find((object) => object.part === 'hour-ring' && object.values.hour === 10)!;
+      expect(ten.values, layout).toMatchObject({ hoursAhead: 0, k: 1, code: 'H1' });
+    }
     for (const layout of ['ipad', 'iphone'] as const) {
       const hours = withValues('now', layout, values).objects.filter((object) => object.part === 'hour-ring' && object.id !== RING_MARK_ID);
       expect(hours.length).toBe(12);
