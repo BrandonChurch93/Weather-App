@@ -57,13 +57,15 @@ export interface PanelLook {
  * and the lower edge; inside its ends the body is 32, 42, 74 at 6 px and 24, 33, 65 at 34. The lit tab: a line of
  * 230, 231, 234 at its brightest row, 109, 116, 138 under it, 83, 93, 117 at 20 px, 60, 72, 103 at its foot, a lower
  * line of 119, 127, 150. The ground is about 2, 14, 37. The numbers below are fitted to those through the last
- * pass's curve on the build's own Desktop Now; hover and pressed are START numbers (the kit gives none: D24 says
- * a glass control "brightens only").
+ * pass's curve on the build's own Desktop Now; hover and pressed are START numbers: a control is a small thing and
+ * brightens only, no rise and no sink (MOTION 9.6, D24); under the pointer its rim brightens 15% (MOTION's start
+ * number, the lead's ruling of Dec 5, 2026); the tint's lift and the pressed numbers are first numbers of this folder.
+ * The ring of light of a press (MOTION 9.6) is not drawn yet.
  */
 const REST: PanelLook = { keep: 0.9, tint: [0.0085, 0.0068, 0.0168], sheen: [0.025, 0.029, 0.04], sheenFallPx: 11.5, sheenShape: 2, inner: 0.3, innerFallPx: 11, rim: 0.76, rimLeast: 0.12, shadow: 1, bend: 1, reach: 1 };
 export const LOOKS: Readonly<Record<string, PanelLook>> = {
   rest: REST,
-  hover: { ...REST, tint: [REST.tint[0] * 1.5, REST.tint[1] * 1.5, REST.tint[2] * 1.5], rim: REST.rim * 1.1 },
+  hover: { ...REST, tint: [REST.tint[0] * 1.5, REST.tint[1] * 1.5, REST.tint[2] * 1.5], rim: REST.rim * 1.15 },
   pressed: { ...REST, tint: [REST.tint[0] * 2.2, REST.tint[1] * 2.2, REST.tint[2] * 2.2], rim: REST.rim * 1.2 },
   chosen: { keep: 0.9, tint: [0.04, 0.045, 0.088], sheen: [0.115, 0.119, 0.134], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.92, rimLeast: 0.25, shadow: 0, bend: 1, reach: 1 },
 };

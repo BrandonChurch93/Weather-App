@@ -106,8 +106,9 @@
   visibility: hidden;
 }
 .caret {
+  display: block;
   flex: none;
-  background: #fff;
+  overflow: visible;
 }
 .field::placeholder {
   color: rgba(255, 255, 255, 0.74);
