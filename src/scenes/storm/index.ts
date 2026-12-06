@@ -7,8 +7,8 @@
 import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, onLayout, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import type { AppConfig } from '../../core/config';
-import { CURTAIN_DEPTH_SHARE, CURTAIN_WIDTH_SHARE, ROD_WIDTH_M, SCULPTURE_BOXES, SCULPTURE_DEPTH_SHARE, SLAB_EDGE_ROWS, SLAB_LAYOUTS, SLAB_NEAR_FALL_PX, SLAB_OVERRUN, SLAB_READ_ON, SLAB_TOP_M } from './settings';
+import type { AppConfig, Layout } from '../../core/config';
+import { CURTAIN_DEPTH_SHARE, CURTAIN_WIDTH_SHARE, ROD_WIDTH_M, SCULPTURE_BOXES, SCULPTURE_DEPTH_SHARE, SLAB_DEPTH_M, SLAB_LAYOUTS, SLAB_OVERRUN, SLAB_ROWS, SLAB_TOP_M } from './settings';
 
 const UNIT = 'storm';
 
@@ -28,12 +28,13 @@ export default defineScene({
     const rodBox = seen.seen.rodBox;
 
     const objects: WorldObject[] = worldOf(input);
-    // Rigid glass (SP35): the slab is one box on the three layouts, read off one layout's picture (`slabOf`).
-    const slab = slabOf(config);
+    // Rigid glass (SP35): the slab is one box on the three layouts; where it lies is the layout's own (`slabOf`).
+    const slab = slabOf(config, layout);
     objects.push(box(UNIT, 'storm.slab', 'map-slab', [0, SLAB_TOP_M / 2, slab.z], [slab.widthM, SLAB_TOP_M, slab.depthM], {}, [0, slab.turnDeg, 0]));
     // Three boxes of the one part, top to bottom (the lead's ruling c): the anvil, the tower, the base disc. Still a named stand-in.
+    // Desktop and iPad share the make; iPhone has its own (the lead's ruling 4 of 7:35 AM MT).
     let top = SLAB_TOP_M + hover + heroes.storm.heightM;
-    for (const one of SCULPTURE_BOXES) {
+    for (const one of SCULPTURE_BOXES[layout]) {
       const tall = heroes.storm.heightM * one.heightShare;
       const wide = width * one.widthShare;
       objects.push(box(UNIT, `storm.sculpture.${one.name}`, 'storm-sculpture', [0, top - tall / 2, 0], [wide, tall, wide * SCULPTURE_DEPTH_SHARE], { phase: 0, piece: one.name }));
@@ -51,23 +52,32 @@ export default defineScene({
 const DEG = 180 / Math.PI;
 
 /**
- * The slab's box, the same on every layout: where its two long edges cross the sculpture's axis on the frame of `SLAB_READ_ON`
- * (`SLAB_EDGE_ROWS`) and how far its near edge falls across that frame (`SLAB_NEAR_FALL_PX`, MOTION 12.8). A level camera sees a
- * point of the top face `distance` away on the row `horizonY + focalPx * heightM / distance`, so a row gives a distance; a straight
- * edge turned by `turn` about the upright is seen straight, falling `(row - horizonY) * tan(turn) / focalPx` a px across.
+ * How the slab lies on one layout: its near edge on that layout's picture (`SLAB_ROWS`), its far edge the one depth behind it. A
+ * level camera sees a point of the top face `distance` away on the row `horizonY + focalPx * heightM / distance`, so a row gives
+ * a distance; a straight edge turned by `turn` about the upright is seen straight, falling `(row - horizonY) * tan(turn) / focalPx`
+ * a px across. So the near edge's two rows give the row it crosses the sculpture's axis on, hence how far in front of the axis it
+ * stands, and its turn; the far edge is parallel to it in the world, `depthM` behind it square to both.
  */
-export function slabOf(config: AppConfig): { z: number; widthM: number; depthM: number; turnDeg: number; nearM: number; farM: number } {
-  const camera = cameraConfig(config);
-  const read = screenRest(config, UNIT, SLAB_READ_ON);
-  const focalPx = camera.focalPx[SLAB_READ_ON];
+export function slabLie(config: AppConfig, layout: Layout, depthM = SLAB_DEPTH_M): { nearM: number; farM: number; turn: number } {
+  const read = screenRest(config, UNIT, layout);
+  const focalPx = cameraConfig(config).focalPx[layout];
+  const [left, right] = SLAB_ROWS[layout].near;
+  const perPx = (right - left) / config.sizes[layout].width;
+  const nearRow = left + perPx * read.axisX;
   // The config's height is over the slab's top face, so the rows are the top face's.
-  const away = (row: number): number => (focalPx * read.heightM) / (row - read.horizonY);
-  const nearM = read.distanceM - away(SLAB_EDGE_ROWS.near);
-  const farM = read.distanceM - away(SLAB_EDGE_ROWS.far);
-  const slope = (SLAB_NEAR_FALL_PX * focalPx) / (config.sizes[SLAB_READ_ON].width * (SLAB_EDGE_ROWS.near - read.horizonY));
-  const turn = Math.atan(slope);
-  // The widest of the layouts' frames at the far edge on the axis, times the overrun.
-  const widthM = Math.max(...SLAB_LAYOUTS.map((one) => config.sizes[one].width * metresPerPx(config, one, screenRest(config, UNIT, one).distanceM - farM))) * SLAB_OVERRUN;
+  const nearM = read.distanceM - (focalPx * read.heightM) / (nearRow - read.horizonY);
+  const turn = Math.atan((perPx * focalPx) / (nearRow - read.horizonY));
+  return { nearM, farM: nearM - depthM / Math.cos(turn), turn };
+}
+
+/**
+ * The slab's box, the same on every layout (its width and its depth), and where it lies on this one (the lead's ruling 1 of Dec 6,
+ * 2026, 7:35 AM MT): `z` its middle on the sculpture's axis and `turnDeg` its turn about the upright.
+ */
+export function slabOf(config: AppConfig, layout: Layout): { z: number; widthM: number; depthM: number; turnDeg: number; nearM: number; farM: number } {
+  const lie = slabLie(config, layout);
+  // The widest of the layouts' frames at its own far edge on the axis, times the overrun.
+  const widthM = Math.max(...SLAB_LAYOUTS.map((one) => config.sizes[one].width * metresPerPx(config, one, screenRest(config, UNIT, one).distanceM - slabLie(config, one).farM))) * SLAB_OVERRUN;
   // The near edge falls to the right: the slab's right end is nearer the camera, a turn about y below zero.
-  return { z: (nearM + farM) / 2, widthM, depthM: (nearM - farM) * Math.cos(turn), turnDeg: -turn * DEG, nearM, farM };
+  return { z: (lie.nearM + lie.farM) / 2, widthM, depthM: SLAB_DEPTH_M, turnDeg: -lie.turn * DEG, nearM: lie.nearM, farM: lie.farM };
 }

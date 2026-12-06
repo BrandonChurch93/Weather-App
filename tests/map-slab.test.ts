@@ -9,8 +9,8 @@ import { cameraConfig } from '../src/scenes/camera';
 import { mapCamera, mapGround, mapRaised, mapSlabBox } from '../src/scenes/map/chips';
 import { CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, LAND_COASTS_DEG, LAND_ON_STAGE, LAND_RIM_DEG, SLAB_THICK_M, SLAB_TURN_DEG } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { slabOf as stormSlab } from '../src/scenes/storm';
-import { SCULPTURE_BOXES, SLAB_EDGE_ROWS, SLAB_NEAR_FALL_PX, SLAB_READ_ON } from '../src/scenes/storm/settings';
+import { slabLie, slabOf as stormSlab } from '../src/scenes/storm';
+import { SCULPTURE_BOXES, SCULPTURE_MAKE_IPHONE, SCULPTURE_MAKE_WIDE, SLAB_DEPTH_FITTED_ON, SLAB_DEPTH_M, SLAB_DEPTH_STEP_M, SLAB_ROWS } from '../src/scenes/storm/settings';
 import { readJson } from './helpers';
 
 const config = readJson('config/showcase.json') as AppConfig;
@@ -191,15 +191,34 @@ describe('the slab of Storm and of the storm warning', () => {
   /** The row an edge of the top face crosses a column on: the edge is straight on a level camera's frame. */
   const rowAt = (a: { x: number; y: number }, b: { x: number; y: number }, x: number): number => a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
 
-  it('is rigid glass: one box on the three layouts, both side edges cut it at its far edge and at its near edge', () => {
+  /** The rows the top face's two long edges cross the frame's two side columns on. */
+  const edgeRows = (route: string, layout: Layout) => {
+    const frame = stormFrame(route, layout);
+    const width = config.sizes[layout].width;
+    const [farLeft, farRight, nearLeft, nearRight] = topFace(frame);
+    return {
+      near: { left: rowAt(nearLeft!, nearRight!, 0), axis: rowAt(nearLeft!, nearRight!, frame.camera.axisX), right: rowAt(nearLeft!, nearRight!, width) },
+      far: { left: rowAt(farLeft!, farRight!, 0), axis: rowAt(farLeft!, farRight!, frame.camera.axisX), right: rowAt(farLeft!, farRight!, width) },
+    };
+  };
+  /** How far the one box's far edge may stand from each picture's, px (the lead's ruling 1 of 7:35 AM MT: the near edge is fitted, the far edge is what a rigid box gives). MEASURED: Desktop 8.0 and 25.9 high, iPad 27.1 and 11.0 low, iPhone 33.6 and 41.5 low. */
+  const FAR_RESIDUE_WITHIN_PX: Record<Layout, number> = { desktop: 27, ipad: 28, iphone: 43 };
+
+  it('is rigid glass: one box on the three layouts, its lie the layout\'s own, and both side edges cut it at its far edge and at its near edge', () => {
     for (const route of ['storm', 'warning']) {
       const slabs = LAYOUTS.map((layout) => {
         const frame = stormFrame(route, layout);
         return { layout, frame, slab: frame.objects.find((object) => object.id === 'storm.slab')! };
       });
       for (const { layout, frame, slab } of slabs) {
+        // One box: the width, the height and the depth are the same glass on every layout (SP35).
         expect(slab.box, `${route} ${layout}`).toEqual(slabs[0]!.slab.box);
-        expect(slab.at, `${route} ${layout}`).toEqual(slabs[0]!.slab.at);
+        expect(slab.box![2]).toBe(SLAB_DEPTH_M);
+        // Its lie is the layout's own, as a camera is, and Storm and the warning over it share it.
+        expect(slab.at, `${route} ${layout}`).toEqual(stormFrame('storm', layout).objects.find((object) => object.id === 'storm.slab')!.at);
+        expect(slab.at.rotation[0]).toBe(0);
+        expect(slab.at.rotation[2]).toBe(0);
+        expect(slab.at.position[0]).toBe(0);
         // Where each long edge leaves the frame by its left and its right column, the slab is still under it: the point of the edge
         // seen on that column lies inside the slab's own width, in front of the camera. (A corner may stand beside or behind the
         // camera, so the corners are not asked.)
@@ -216,50 +235,77 @@ describe('the slab of Storm and of the storm warning', () => {
           }
         }
       }
+      // The lie does differ: a layout's near edge is its own picture's.
+      expect(slabs[1]!.slab.at.rotation[1]).not.toBeCloseTo(slabs[0]!.slab.at.rotation[1], 1);
     }
   });
 
-  it('lies where Desktop 13 has it: the near edge inside the frame and falling to the right as the picture has it (MOTION 12.8), the far edge higher', () => {
-    const frame = stormFrame('storm', SLAB_READ_ON);
-    const width = config.sizes[SLAB_READ_ON].width;
-    const [farLeft, farRight, nearLeft, nearRight] = topFace(frame);
-    const near = { left: rowAt(nearLeft!, nearRight!, 0), axis: rowAt(nearLeft!, nearRight!, frame.camera.axisX), right: rowAt(nearLeft!, nearRight!, width) };
-    const far = { left: rowAt(farLeft!, farRight!, 0), axis: rowAt(farLeft!, farRight!, frame.camera.axisX), right: rowAt(farLeft!, farRight!, width) };
-    // The settings' two rows at the axis, and the kit's fall of the near edge.
-    expect(near.axis).toBeCloseTo(SLAB_EDGE_ROWS.near, 6);
-    expect(far.axis).toBeCloseTo(SLAB_EDGE_ROWS.far, 6);
-    expect(near.right - near.left).toBeCloseTo(SLAB_NEAR_FALL_PX, 6);
-    // The picture's own rows at the frame's two sides (measured at full size, about 3 px either way): near 649 and 748, far 447 and 482.
-    expect(Math.abs(near.left - 649)).toBeLessThan(6);
-    expect(Math.abs(near.right - 748)).toBeLessThan(6);
-    expect(Math.abs(far.left - 447)).toBeLessThan(10);
-    expect(Math.abs(far.right - 482)).toBeLessThan(10);
-    // The near edge is inside the frame from side to side, and falls to the right.
-    expect(near.right).toBeLessThan(config.sizes[SLAB_READ_ON].height);
-    expect(near.right).toBeGreaterThan(near.left);
-    expect(far.right).toBeGreaterThan(far.left);
-    const slab = stormSlab(config);
-    if (process.env.STAGE_OFFSETS) {
-      const lines = LAYOUTS.map((layout) => {
-        const one = stormFrame('storm', layout);
-        const [a, b, c, d] = topFace(one);
-        const w = config.sizes[layout].width;
-        return `${layout}: near edge rows ${rowAt(c!, d!, 0).toFixed(1)} to ${rowAt(c!, d!, w).toFixed(1)} (${rowAt(c!, d!, one.camera.axisX).toFixed(1)} at the axis), far edge ${rowAt(a!, b!, 0).toFixed(1)} to ${rowAt(a!, b!, w).toFixed(1)} (${rowAt(a!, b!, one.camera.axisX).toFixed(1)}); the frame is ${config.sizes[layout].height} tall`;
-      });
-      console.log(`storm slab: ${slab.widthM.toFixed(3)} m wide by ${slab.depthM.toFixed(3)} m deep, turned ${slab.turnDeg.toFixed(2)} degrees, from ${slab.nearM.toFixed(3)} m in front of the axis to ${(-slab.farM).toFixed(3)} m behind it\n${lines.join('\n')}`);
+  it('lies on each layout with its near edge on that layout\'s picture (MOTION 12.8), and its far edge where the one box gives it', () => {
+    const lines: string[] = [];
+    for (const layout of LAYOUTS) {
+      const { near, far } = edgeRows('storm', layout);
+      const picture = SLAB_ROWS[layout];
+      // The near edge: the picture's own two rows, by turn and place alone.
+      expect(near.left, layout).toBeCloseTo(picture.near[0], 6);
+      expect(near.right, layout).toBeCloseTo(picture.near[1], 6);
+      // Inside the frame from side to side, and falling to the right.
+      expect(near.right, layout).toBeLessThan(config.sizes[layout].height);
+      expect(near.right, layout).toBeGreaterThan(near.left);
+      // The far edge: higher than the near edge, under the horizon, and the residue against the picture inside the pin.
+      expect(far.right, layout).toBeGreaterThan(far.left);
+      expect(far.axis, layout).toBeLessThan(near.axis);
+      expect(Math.min(far.left, far.right), layout).toBeGreaterThan(stormFrame('storm', layout).camera.horizonY!);
+      expect(Math.abs(far.left - picture.far[0]), layout).toBeLessThan(FAR_RESIDUE_WITHIN_PX[layout]);
+      expect(Math.abs(far.right - picture.far[1]), layout).toBeLessThan(FAR_RESIDUE_WITHIN_PX[layout]);
+      const slab = stormSlab(config, layout);
+      expect(slab.turnDeg, layout).toBeLessThan(0);
+      lines.push(`${layout}: near edge rows ${near.left.toFixed(1)} to ${near.right.toFixed(1)} (${near.axis.toFixed(1)} at the axis; the picture ${picture.near.join(' to ')}), far edge ${far.left.toFixed(1)} to ${far.right.toFixed(1)} (${far.axis.toFixed(1)}; the picture ${picture.far.join(' to ')}; residue ${(far.left - picture.far[0]).toFixed(1)} and ${(far.right - picture.far[1]).toFixed(1)} px, below zero is higher on the frame); turned ${slab.turnDeg.toFixed(2)} degrees, from ${slab.nearM.toFixed(3)} m in front of the axis to ${(-slab.farM).toFixed(3)} m behind it; the frame is ${config.sizes[layout].height} tall`);
     }
+    const slab = stormSlab(config, 'desktop');
+    if (process.env.STAGE_OFFSETS) console.log(`storm slab: ${slab.widthM.toFixed(3)} m wide by ${slab.depthM.toFixed(3)} m deep\n${lines.join('\n')}`);
     expect(slab.depthM).toBeGreaterThan(2);
-    expect(slab.turnDeg).toBeLessThan(0);
   });
 
-  it('the sculpture is three boxes of the one part, top over tower over base, in the hero\'s own box, with air beside the tower', () => {
+  it('the one depth is the fit of the far edge on the layouts that share the make, to a centimetre', () => {
+    /** The far edge's rows at the frame's two side columns with the box `depthM` deep. */
+    const farAt = (layout: Layout, depthM: number): [number, number] => {
+      const frame = stormFrame('storm', layout);
+      const camera = frame.camera;
+      const lie = slabLie(config, layout, depthM);
+      // The camera's height over the slab's top face.
+      const over = camera.position[1] - frame.objects.find((object) => object.id === 'storm.slab')!.box![1];
+      const axisRow = camera.horizonY! + (camera.focalPx * over) / (camera.position[2] - lie.farM);
+      const perPx = ((axisRow - camera.horizonY!) * Math.tan(lie.turn)) / camera.focalPx;
+      return [axisRow - perPx * camera.axisX, axisRow + perPx * (config.sizes[layout].width - camera.axisX)];
+    };
+    const missOf = (depthM: number): number => SLAB_DEPTH_FITTED_ON.reduce((sum, layout) => {
+      const [left, right] = farAt(layout, depthM);
+      return sum + (left - SLAB_ROWS[layout].far[0]) ** 2 + (right - SLAB_ROWS[layout].far[1]) ** 2;
+    }, 0);
+    // The helper is the stage's own far edge.
+    for (const layout of LAYOUTS) {
+      const { far } = edgeRows('storm', layout);
+      const [left, right] = farAt(layout, SLAB_DEPTH_M);
+      expect(left, layout).toBeCloseTo(far.left, 6);
+      expect(right, layout).toBeCloseTo(far.right, 6);
+    }
+    expect(SLAB_DEPTH_FITTED_ON).toEqual(['desktop', 'ipad']);
+    expect(missOf(SLAB_DEPTH_M)).toBeLessThan(missOf(SLAB_DEPTH_M - SLAB_DEPTH_STEP_M));
+    expect(missOf(SLAB_DEPTH_M)).toBeLessThan(missOf(SLAB_DEPTH_M + SLAB_DEPTH_STEP_M));
+  });
+
+  it('the sculpture is three boxes of the one part, top over tower over base, in the hero\'s own box, with air beside the tower; Desktop and iPad share the make and iPhone has its own', () => {
     for (const route of ['storm', 'warning']) {
       for (const layout of LAYOUTS) {
         const frame = stormFrame(route, layout);
         const pieces = frame.objects.filter((object) => object.part === 'storm-sculpture');
-        expect(pieces.map((object) => object.id), `${route} ${layout}`).toEqual(SCULPTURE_BOXES.map((one) => `storm.sculpture.${one.name}`));
+        expect(pieces.map((object) => object.id), `${route} ${layout}`).toEqual(SCULPTURE_BOXES[layout].map((one) => `storm.sculpture.${one.name}`));
         const heroes = cameraConfig(config).heroes as unknown as { storm: { widthM: number | Record<Layout, number>; heightM: number; hoverM: number } };
         const wide = typeof heroes.storm.widthM === 'number' ? heroes.storm.widthM : heroes.storm.widthM[layout];
+        pieces.forEach((piece, at) => {
+          expect(piece.box![0] / wide, piece.id).toBeCloseTo(SCULPTURE_BOXES[layout][at]!.widthShare, 9);
+          expect(piece.box![1] / heroes.storm.heightM, piece.id).toBeCloseTo(SCULPTURE_BOXES[layout][at]!.heightShare, 9);
+        });
         const slabTop = frame.objects.find((object) => object.id === 'storm.slab')!.box![1];
         // Stacked with no gap and no overlap, from the hero's top to its foot, the hover over the slab.
         let top = slabTop + heroes.storm.hoverM + heroes.storm.heightM;
@@ -275,6 +321,12 @@ describe('the slab of Storm and of the storm warning', () => {
         expect(pieces[2]!.box![0]).toBeLessThan(wide / 2);
       }
     }
-    expect(SCULPTURE_BOXES.reduce((sum, one) => sum + one.heightShare, 0)).toBeCloseTo(1, 9);
+    // Rigid glass (SP35): one make on Desktop and iPad; iPhone's own (the lead's ruling 4 of 7:35 AM MT), top a taller share, tower a shorter one.
+    expect(SCULPTURE_BOXES.desktop).toBe(SCULPTURE_MAKE_WIDE);
+    expect(SCULPTURE_BOXES.ipad).toBe(SCULPTURE_MAKE_WIDE);
+    expect(SCULPTURE_BOXES.iphone).toBe(SCULPTURE_MAKE_IPHONE);
+    expect(SCULPTURE_MAKE_IPHONE[0]!.heightShare).toBeGreaterThan(SCULPTURE_MAKE_WIDE[0]!.heightShare);
+    expect(SCULPTURE_MAKE_IPHONE[1]!.heightShare).toBeLessThan(SCULPTURE_MAKE_WIDE[1]!.heightShare);
+    for (const make of [SCULPTURE_MAKE_WIDE, SCULPTURE_MAKE_IPHONE]) expect(make.reduce((sum, one) => sum + one.heightShare, 0)).toBeCloseTo(1, 9);
   });
 });

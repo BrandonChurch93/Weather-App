@@ -197,9 +197,9 @@ describe('the soft shade: the chunk and its model', () => {
     expect(shadeUniforms(null)).toMatchObject({ uSoftShadeBlockCount: 0, uSoftShadeKeepCount: 0, uSoftShadeDepth: 0 });
   });
 
-  it('no drawer reads the field yet: no file of the world but the chunk\'s own names it', () => {
+  it('the sky\'s drawer reads the field first (the lead\'s ruling of 6:37 AM MT, Dec 6, 2026): no other file of the world names it yet', () => {
     const readers = sources().filter(({ path, text }) => path.startsWith('src/world/') && path !== 'src/world/shared/shade.ts' && /shade(FieldAt|Uniforms|KeepFalls)|fieldBy|SHADE_GLSL|[sS]oftShade|shared\/shade|frame\.shade\b/.test(text));
-    expect(readers.map(({ path }) => path)).toEqual([]);
+    expect(readers.map(({ path }) => path).sort()).toEqual(['src/world/sky/index.ts', 'src/world/sky/shaders.ts']);
   });
 });
 
