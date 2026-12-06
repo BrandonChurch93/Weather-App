@@ -11,19 +11,21 @@ export interface FlightPart { from: number; to: number; first: number; last: num
 export function flightParts(births: ArrayLike<number>, parts: number): FlightPart[] {
   const out: FlightPart[] = [];
   const k = Math.max(1, Math.floor(parts));
-  // A pool's further lists (a birth of 1 and over: the list's number is added whole to it, ./slots.ts) are cut each
-  // on its own, so every run holds one list's drops in the order of birth and the first list's runs are the same
-  // runs with or without the pool. A run's births are the fractions.
+  // A pool's further lists (a birth of 1 and over: the list's number is added whole to it, ./slots.ts) stand woven
+  // after the list, in the order of birth together. The list is cut on its own, so its runs are the same runs with
+  // or without the pool; the further lists are cut together, so one run holds the drops of all of them born in one
+  // share of the loop and a heavy rain is drawn in twice the list's draws, not once more for every list. A run's
+  // births are the fractions, and its `tier` is the least list it holds.
   let start = 0;
   while (start < births.length) {
-    const tier = Math.floor(births[start]);
-    let end = start; while (end < births.length && Math.floor(births[end]) === tier) end++;
+    const pool = births[start] >= 1;
+    let end = start; while (end < births.length && births[end] >= 1 === pool) end++;
     const n = end - start;
     for (let p = 0; p < k; p++) {
       const from = start + Math.floor((p * n) / k), to = start + Math.floor(((p + 1) * n) / k);
       if (to <= from) continue;
-      let first = Infinity, last = -Infinity;
-      for (let i = from; i < to; i++) { first = Math.min(first, births[i] - tier); last = Math.max(last, births[i] - tier); }
+      let first = Infinity, last = -Infinity, tier = Infinity;
+      for (let i = from; i < to; i++) { const list = Math.floor(births[i]); first = Math.min(first, births[i] - list); last = Math.max(last, births[i] - list); tier = Math.min(tier, list); }
       out.push(tier === 0 ? { from, to, first, last } : { from, to, first, last, tier });
     }
     start = end;
