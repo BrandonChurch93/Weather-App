@@ -131,6 +131,8 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(ball.blur).toBe(1); expect(ball.fire!.rgb[0]).toBe(SUN.glow); expect(ball.fire!.radiusM).toBeCloseTo(span * SUN.aloneShare * SUN.ballShare, 9);
     expect(ball.fire!.bodyShare).toBeLessThan(1); // The first look's fault 67 (Dec 5, 2026, 8:27 PM MT): the rays carry a named share of the ball's ONE inner light again (the glass's `fire.root`), under a third of it; no second lamp.
     expect(ball.fire!.root).toBe(SUN.rayLight); expect(SUN.rayLight).toBeGreaterThan(0); expect(SUN.rayLight).toBeLessThan(1 / 3); expect(ball.fire!.rootReach).toBe(SUN.rayLightReach);
+    // The lead's order of Dec 5, 2026, 9:12 PM MT: the led light is pale (a named share left uncoloured) and gathered at a ray's edges (a named share), both shares of one.
+    expect(ball.fire!.rootPale).toBe(SUN.rayPale); expect(ball.fire!.rootEdge).toBe(SUN.rayEdge); expect(SUN.rayPale).toBeGreaterThan(0); expect(SUN.rayPale).toBeLessThanOrEqual(1); expect(SUN.rayEdge).toBeGreaterThanOrEqual(0); expect(SUN.rayEdge).toBeLessThanOrEqual(1);
     // The lead's piece 16 item 1: the sun's glow reaches what stands by it through light() only: the plate's wet top reads light()'s nearby by a named share, at its own point and normal.
     expect(PLATE.topNear).toBeGreaterThan(0); expect(glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true })).toContain('if(uSlabNear > 0.0) refl += L.nearby * (uSlabNear * slabUp * slabWet);');
     expect(glassFrag(0, false, 'solid', false)).not.toContain('uSlabNear');
@@ -159,7 +161,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     const cover = small.slice(small.indexOf('  if(uEdgeCover > 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
     expect(cover).toContain('fwidth'); expect(cover.length).toBeLessThan(400);
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
-    expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
+    expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
     expect(large).not.toContain('uEdgeCover');
   });
 

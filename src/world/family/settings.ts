@@ -71,7 +71,7 @@ export const PLATE = {
   /** The shares of the zenith's, the horizon's and the sea's light of light() the wet top scatters (the small bodies' glass: slabFill). The lead's D211 (ours a dark saturated blue lid; the picture's top a pale grey lilac sheen lighter than its sea): the dome's blue down (`topDew`), the horizon's light in its place. Starting numbers against the approved Desktop 01's seven tops. */
   // The lead's D233 item 3 (clear wet glass with a thick rim, the top over the sea in L within 20% of the picture's): the top takes less of the horizon's light (`topFill`),
   // the wall is thinner to the eye (`edgeTimes`), the rim's line is wider (`rimThin`) and the wall's foot carries a second line (`edgeLight`, `edgeFootShare`); the tint is lighter (`tintAcross`).
-  topFill: [0.0, 0.3, 0.0],
+  topFill: [0.0, 0.5, 0.0],
   /**
    * The plate reads as a slab by its side (the lead's piece 5, item 3). MEASURED on icons/platform I01 and I12, the
    * same plate in both, down a column just right of its middle: 1280 px wide, its top face 183 px deep and its seen
@@ -97,7 +97,14 @@ export const PLATE = {
   // wall from 1.09 to 1.24 times the sea; `edgeTimes` 2.8 to 6 had moved it 1.06 to 1.17), the dew back up for the face.
   // The lead's D211 (a dark blue lid; the picture's is pale wet glass): with `topFill` the edge shows the horizon's light too, so `edgeTimes` and `rim` came down, and the tint with them (`tintAcross`).
   // The first look (critic B: "at small size the rims are the brightest things in the row"): the rim's line down, 6 to 4. By eye.
-  edgeLight: 0.3, edgeFootShare: 0.5, edgeTimes: 0.4, rim: 4.0, rimThin: 1.5,
+  edgeLight: 0.8, edgeFootShare: 0.3, edgeTimes: 1.0, rim: 5.0, rimThin: 2.0,
+  /**
+   * The lead's order of Dec 5, 2026, 9:12 PM MT (ours a dark matte disc with a pale ring; the approved's a thick clear disc with a bright rim line and a second line
+   * under it): the thick edge shows more of the light the top gathers (`edgeLight` 0.3 to 0.8, `edgeTimes` 0.4 to 1, less at the foot, `edgeFootShare` 0.5 to 0.3), the top
+   * scatters more of the horizon's light (`topFill` 0.3 to 0.5), and the edge carries two bright lines of the sky's own line (the glass's `slabLine`): `share` of it, one on
+   * the rim's shoulder where the face's upward tilt is `tilt`, one on the foot's rounding where it is `footTilt`, each `width` wide in that tilt. By eye at the pairs' size.
+   */
+  line: { share: 0.45, tilt: 0.7, width: 0.1, footTilt: -0.12 },
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
    * by absorption along the path, D80). The pictures' plate is blue to teal and lighter than the sea beside it
@@ -254,7 +261,11 @@ export const SUN = {
    * ball it falls by e over, in the ball's radii. 0: clear rays, as before. MEASURED on Desktop, FRI, the left ray's body in L:
    * the approved 49 to 55 over a sea of 24; ours 54 to 56 over a sea of 10 (at 0.2 it stood at 63 to 67, over).
    */
-  rayLight: 0.11, rayLightReach: 0.5,
+  // The lead's order of Dec 5, 2026, 9:12 PM MT (the approved's rays are pale rose glass, not gold; a bright line on both edges and at the tip, the sea seen through
+  // the middle): `rayPale` the share of the led light left uncoloured by the amber (the glass's `fire.rootPale`; 0: the amber's own gold, as before), `rayEdge` the share
+  // of it gathered at a ray's edges and tip (`fire.rootEdge`; 0: even across the ray). MEASURED on Desktop, FRI's top ray, 8-bit, the ray's middle: the approved
+  // (169, 140, 140), red over blue 1.20, edge over middle 1.39; main (53, 49, 68), 0.79, 3.45; ours (127, 111, 104), 1.22, 1.92.
+  rayLight: 0.22, rayLightReach: 0.5, rayPale: 0.36, rayEdge: 0.5,
 } as const;
 
 /**
@@ -353,7 +364,9 @@ export const CLOUD = {
   /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
   smoothShare: 0.09,
   /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */
-  rim: 35, rimThin: 10,
+  // The lead's order of Dec 5, 2026, 9:12 PM MT (the rim from an even lavender band to glass: a thin bright line on the outer edge, clearer inside it): the outline's line up (`rim` 35 to 90) and the band
+  // between the two lines down (`tube.bandShare` 1 to 0.3), never to the dark gap (at 0 the band was the dark sea again). MEASURED on Desktop, TODAY, in L: see the report.
+  rim: 90, rimThin: 10,
   /** The clear rim as a tube (icons/platform I12: an outer bright line, a dark gap, an inner line about 40 px of 818 in): the inner line's place and width as shares of a lobe's radius, and its amount in the rim's own measure; `bandShare`: the share of that line the band between the two lines keeps, so the tube reads as one bright rim at the row's size (the lead's D145). Starting numbers, by eye.
    * The lead's D178 (the rim as pale glass at the picture's widths, no empty ring lobe): `widthShare` is the rim's one
    * width as a share of the cloud's width (I12: 0.054 left, 0.068 right, 0.059 top, 0.024 foot), so the hollow is every
@@ -363,7 +376,7 @@ export const CLOUD = {
   // The first look's fault 67 (the lead's order of Dec 5, 2026, 8:27 PM MT; both critics at the pairs' size: "beige putty in a dark outline", MON "a dark smudge"): with the inner line nearly out and the band
   // at 0.03 of it the clear rim showed only the dark sea, a near-black band round the mass. The rim is lit as one band now: the band keeps the whole of the line (`bandShare` 1) and the line is a rim's light,
   // not a second line (`amount` 0.05 to 0.25), so it falls off inward under the mass with no line of its own. Light() alone: the sun's lines and a third of the sky's, as the glass's tube has them. By eye at the pairs' size on three layouts.
-  tube: { inShare: 0.3, amount: 0.25, wideShare: 0.02, bandShare: 1.0, widthShare: 0.056, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
+  tube: { inShare: 0.3, amount: 0.25, wideShare: 0.02, bandShare: 0.3, widthShare: 0.056, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
