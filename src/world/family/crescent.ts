@@ -68,7 +68,7 @@ export function moonBands(mesh: FamilyMesh, look: typeof NIGHT_MOON.light = NIGH
 export function nightMoon(spanM: number, scale: Scale): NightMoon {
   const made = crescentMake(spanM * NIGHT_MOON.spanShare, scale);
   const { milk, ...clear } = made.dress;
-  const dress: GlassDressOptions = { ...clear, ...(NIGHT_MOON.vapour && milk ? { milk } : {}), rim: NIGHT_MOON.rim, rimThin: NIGHT_MOON.rimThin, inner: { own: NIGHT_MOON.light.rgb } };
+  const dress: GlassDressOptions = { ...clear, ...(NIGHT_MOON.vapour && milk ? { milk } : {}), rim: NIGHT_MOON.rim, rimThin: NIGHT_MOON.rimThin, inner: { own: NIGHT_MOON.light.rgb }, /* May be drawn forming, as the row's other bodies (index.ts). */ arrival: {} };
   const bands = moonBands(made.mesh);
   return {
     mesh: made.mesh, dress, at: [(made.at[0] + NIGHT_MOON.at[0]) * spanM, (made.at[1] + NIGHT_MOON.at[1]) * spanM, (made.at[2] + NIGHT_MOON.at[2]) * spanM],
