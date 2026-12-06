@@ -229,3 +229,15 @@ export const LAND_AHEAD_REST_FRAMES = 60;
  * (the showcase's moment, held through the film by D50) is not moved by it.
  */
 export const UNDER_SUN_STEP_MS = 1000;
+
+/**
+ * WHAT STANDS ON THE MAP'S LAND AND GOES BY IT (kit/FAULTS.md 132; the lead's order of Dec 6, 2026, 1:32 PM MT, item 7: "The
+ * cells and Denver's cloud ride the slab: they come with it, not before it"): the Map's own objects of these parts. Where the
+ * land is late and rising, they form by the share of it that is there (./land.ts, `ridingAt`).
+ */
+export const RIDES_THE_SLAB = { unit: 'map', parts: ['map-clouds', 'storm-cells'] } as const;
+/**
+ * Bars a late land takes to come under reduced motion: none (the lead's word of Dec 6, 2026, 2:28 PM MT: "0 bars under reduced
+ * motion"; law M10, kit/spec/MOTION.md 2.5: nothing slides). Otherwise it is the motion's own length for late objects.
+ */
+export const LAND_COME_BARS_REDUCED = 0;

@@ -173,8 +173,11 @@ const SMALL_SOLID = /* glsl */ `
 // to a named least share (More.z): dark when the light is dark (D63). Fixed in the glass: no clock, no chance beyond the
 // cell's own place. On the slab's flat faces the cells are a named share of that size (uSlabSparkTop.x; 1: the same) and the
 // points a named times as bright (.y; 1: the same): the picture's grain is finer over the top than in the wall. Its edge is softened over the pixel's own reach, so a point finer than a pixel dims and does not flicker hard.
+// uSlabSparkTall (the lead's leave of Dec 6, 2026, 1:59 PM MT; the family's builder's line): a cell's height along the body's own up axis, in times of its width, so a point stands as an
+// upright tick that many times as tall as it is wide (the picture's plate has short upright ticks along its wall, not round beads). 1: the round cell, the text's sums as before.
 const SLAB_MORE_UNIFORMS = 'uniform vec4 uSlabEdgeFill; uniform vec3 uSlabBand; uniform vec4 uSlabSun; uniform vec4 uSlabSpark; uniform vec3 uSlabSparkMore; uniform vec2 uSlabSparkTop;\n'
-  + 'float slabSpark(vec3 p){\n  vec3 q = p / uSlabSpark.y; vec3 c = floor(q); float fw = 0.7 * length(fwidth(q));\n'
+  + 'uniform float uSlabSparkTall;\n'
+  + 'float slabSpark(vec3 p){\n  vec3 q = p / uSlabSpark.y; q.y /= uSlabSparkTall; vec3 c = floor(q); float fw = 0.7 * length(fwidth(q));\n'
   + '  vec4 h = fract(sin(vec4(dot(c, vec3(127.1, 311.7, 74.7)), dot(c, vec3(269.5, 183.3, 246.1)), dot(c, vec3(113.5, 271.9, 124.6)), dot(c, vec3(419.2, 371.9, 17.3)))) * 43758.5453);\n'
   + '  if(h.w > uSlabSpark.z) return 0.0;\n'
   + '  float d = length(q - c - mix(vec3(uSlabSpark.w), vec3(1.0 - uSlabSpark.w), h.xyz));\n'
@@ -500,9 +503,23 @@ const SLAB_TOP_NORMAL = /* glsl */ `
   }
 `;
 const SLAB_TOP_LINE = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uSlabTopLine.rgb * uSlabTopWhite.x, slabTopLineAt * uSlabTopLine.a); // the top\'s lines: a steady light of their own, not lit as the body is\n';
+// A body cut at the water's level (./dress.ts, `waterCut`; the Map's land as it rises out of the sea). The sea is a picture
+// and hides nothing, so a body that stands partly under the resting water is cut there: a point under the level
+// (uWaterCut.x, the stage's metres) is not drawn, and the cut's edge is soft over uWaterCut.y pixels of the frame (the
+// height over the level against its change over one pixel), so the waterline has no stairs. In the eye's pass the edge
+// is laid over the picture behind the glass; the mirror's pass may not read that picture (it still holds the frame
+// before), so there the edge is the alpha the text hands out and the dress draws the mirror's material with a blend.
+// The soft edge is the end of the text's: a text that leaves earlier (a small body's own covers, a vapour's pass) is cut
+// hard. Both numbers are the dress's. Compiled only for a dress that names it.
+const WATER_CUT_UNIFORMS = 'uniform vec2 uWaterCut; float waterCutAt = 1.0;\n';
+const WATER_CUT_IN = '  waterCutAt = clamp((vWp.y - uWaterCut.x) / max(fwidth(vWp.y) * uWaterCut.y, 1e-6) + 0.5, 0.0, 1.0); if(waterCutAt <= 0.0) discard; // under the water: not drawn\n';
+const WATER_CUT_EYE = '  gl_FragColor.rgb = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, gl_FragColor.rgb, waterCutAt); // the waterline: soft over the picture behind\n';
+const WATER_CUT_MIRROR = '  gl_FragColor.a *= waterCutAt; // the waterline in the sea\'s image: soft by the blend\n';
 // The light of each place on such a top (./dress.ts, `slabTop.light`; the Map's edge of night): a third picture over the same
 // rectangle, read at the same point of the stage. In red, green and blue the share of its own colour the body keeps there
-// (255 is uSlabTopLightMost times), laid before the lines; in alpha the share of their own light the lines keep there.
+// (255 is uSlabTopLightMost times), laid before the lines; in alpha the share of their own light the lines keep there,
+// and the same alpha is the sun's share of the place: the sun of light() on the body falls by it before the body's
+// glint and its lit sides are made (SLAB_TOP_SUN, the land's seam), so no glint stands on the night's side.
 // Compiled only for a dress that names it.
 const SLAB_TOP_LIGHT_UNIFORMS = 'uniform sampler2D uSlabTopLight; uniform vec2 uSlabTopLightMost;\n';
 const SLAB_TOP_SUN = '  sunNow *= texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy).a; // the sun of its place\n';
@@ -555,6 +572,8 @@ export interface GlassOwn {
   slabTop?: boolean;
   /** With `slabTop`: the top's light by picture too (SLAB_TOP_LIGHT). Left out: none, and the text is as with `slabTop` alone. */
   slabLight?: boolean;
+  /** A body cut at the water's level (./dress.ts, `waterCut`; WATER_CUT): the eye's text or the mirror's. Left out: no cut, and the text is as before. */
+  waterCut?: 'eye' | 'mirror';
 }
 
 // The vapour's ray. At rest it starts on the inner wall and runs as the wall bends it. While the glass clouds the
@@ -664,7 +683,7 @@ ${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' 
 uniform vec2 uRing;
 #endif
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
-${own.slabTop ? SLAB_TOP_UNIFORMS + (own.slabLight ? SLAB_TOP_LIGHT_UNIFORMS : '') : ''}${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
+${own.slabTop ? SLAB_TOP_UNIFORMS + (own.slabLight ? SLAB_TOP_LIGHT_UNIFORMS : '') : ''}${own.waterCut ? WATER_CUT_UNIFORMS : ''}${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
 uniform vec3 uSeamMass;
 // uNearLine: the weather's own short-lived light on the large cloud's glass (lightning: light()'s nearby lights, entered by the pipeline while a flash runs).
 // .x its share on the wall's bright lines, .y on the rims seen through the body; both 0 while no flash gives light: nothing is read and the frame is as it was.
@@ -979,7 +998,7 @@ float touchRing(vec2 at){
 }
 bool inFrame(vec2 u){ return u.x > 0.0 && u.x < 1.0 && u.y > 0.0 && u.y < 1.0; }
 void main(){
-  vec3 Wp = vWp;
+${own.waterCut ? WATER_CUT_IN : ''}  vec3 Wp = vWp;
   vec3 V = safeNormalize(Wp - cameraPosition);
 #if OWN_SHAPE == 1
   // The mesh is flat triangles and stands in steps in a crease between two lobes: the point is moved along the view
@@ -1245,8 +1264,12 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
     F2 = uInner * (0.04 + 0.96 * safePow(1.0 - ct2, 5.0));
 #if OWN_SHAPE == 1
     // At a seam before the mass there is no hollow's edge to mirror the sky: the inner wall's mirror (it stood as the
-    // dark line beside the seam's bright one) falls off by the mass's cover behind it.
-    F2 *= 1.0 - seamAt * massCover * uSeamMass.z;
+    // dark line beside the seam's bright one) falls off by the mass's cover behind it. It is wholly off from a named
+    // small share of the seam on (GLASS.seamMass.innerFull), not only at the whole seam: at a saddle where three lobes
+    // meet the seam's measure is a wide soft field, and where it stood at a part the mirror's peak at the hollow's
+    // last pixel (the dim mirrored sky, narrower than a pixel) stayed at a part too, as a hard thin dark dotted
+    // outline round the saddle's pocket across the pale mass (the lead's fault of Dec 6, 2026, 11:16 AM MT).
+    F2 *= 1.0 - min(seamAt / ${glslFloat(GLASS.seamMass.innerFull)}, 1.0) * massCover * uSeamMass.z;
 #endif
     // The mirrored ray's true way: thrown back by the inner wall, across the wall again and out by the outer face.
     vec3 ri = reflect(dg, N2);
@@ -1309,7 +1332,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
 ${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1) : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
-${own.slabTop ? (own.slabLight ? SLAB_TOP_LIGHT + SLAB_TOP_LINE_LIT : SLAB_TOP_LINE) : ''}#ifdef GLASS_RING
+${own.slabTop ? (own.slabLight ? SLAB_TOP_LIGHT + SLAB_TOP_LINE_LIT : SLAB_TOP_LINE) : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
   gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
 #endif
 }`; }

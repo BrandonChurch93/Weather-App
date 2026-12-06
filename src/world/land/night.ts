@@ -12,11 +12,12 @@ import { gridOfTexel, landPlace, type GridRectangle } from './projection';
 import { NIGHT } from './settings';
 
 /**
- * STAND-IN (parts/PARTS.json, `map-night`): the app does not show the edge of night yet. This file makes the light of each
- * place and the glass can carry it, but the stage does not hand the place under the sun (`LandGiven.underSun`), so the Map's
- * land is lit alike; the lit towns of the night side are not made. Struck when the stage hands it and MOTION 8.2's test stands in the app.
+ * STAND-IN (parts/PARTS.json, `map-night`), for the towns' lights alone: the edge of night is drawn in the app (the stage
+ * hands the place under the sun, `LandGiven.underSun`, and the drawer lays this file's picture from it), but the lit towns
+ * of the night side and their twinkle (MOTION 8.2) are not made: the night side is dark with no towns. Struck when the
+ * towns' lights are drawn.
  */
-export const STAND_IN_MAP_NIGHT = true;
+export const STAND_IN_MAP_NIGHT_TOWNS = true;
 
 const smooth = (t: number): number => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
