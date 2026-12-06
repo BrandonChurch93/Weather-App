@@ -9,9 +9,11 @@ const css = readFileSync(join(__dirname, '..', 'src', 'ui', 'type', 'type.module
 const block = (name: string): string => css.match(new RegExp(`\\.${name.replace('.', '\\.')} \\{([^}]*)\\}`))?.[1] ?? '';
 
 describe('the tab pill\'s words', () => {
-  it('is a role beside the row word: the row word\'s sizes, full white lit and not lit, the weights the pictures set', () => {
+  it('is a role beside the row word: the row word\'s sizes on Desktop and iPad, the picture\'s on iPhone, full white lit and not lit, the weights the pictures set', () => {
     const role = TYPE_ROLES.tabWord;
-    expect(role.size).toEqual(TYPE_ROLES.rowWord.size);
+    // iPhone 01's words stand 4.5% higher than the row word's 13 px (MEASURED, src/ui/type/tabWord.ts): 13.5 px.
+    expect(role.size).toEqual({ ...TYPE_ROLES.rowWord.size, iphone: 13.5 });
+    expect(css.match(/--type-tab-word: [\d.]+;/g)).toEqual(['--type-tab-word: 15;', '--type-tab-word: 15;', '--type-tab-word: 13.5;']);
     expect([role.weight, role.litWeight, role.white, role.litWhite]).toEqual([TAB_WORD.weight, TAB_WORD.litWeight, 1, 1]);
     expect(block('tabWord')).toContain(`font-weight: ${TAB_WORD.weight};`);
     expect(block('tabWord')).toContain('--type-white: 1;');

@@ -50,7 +50,10 @@ uniform float uPlateSoft;  // the share of the long waves alone in the push of a
 uniform float uCloseSoft;  // the footprint's softening with the camera close (see settings, closeSoft)
 uniform vec3 uClose;       // the camera's stand from the axis on this layout's screen, metres, and the nearness (1 less the camera's distance over it) where the close read begins and is whole
 uniform float uSteepShape; // the shape of that fall: 0 falls from its first cosine at once, 1 holds the sky first and then falls faster (see settings, steepShape)
+uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
+uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
+uniform vec2 uMirrorGrid;  // how much higher the mirror is read than the frame's own place, a share of the frame's height, and the smallest of the mirror's copies whose texels are held on the scene (see settings, mirrorGridShare)
 uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
 uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
 // How far the mirrored picture moves for one turn of the mirrored ray, at the depth tz from the eye (see settings).
@@ -76,7 +79,7 @@ void main(){
     float foot = t * uPix / max(-d.y, 1e-4);
     // The camera come close (see settings, closeNear): 0 on every layout's own screen.
     float close = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));
-    float footK = mix(${WATER.footSoft.toFixed(2)}, uCloseSoft, close); // see settings, closeSoft
+    float footK = mix(${WATER.footSoft.toFixed(2)} * uFootBy, uCloseSoft, close); // see settings, closeSoft
     // The wind's waves, from the tiling slope texture at its two scales. A wave leaves the drawn slope as the
     // pixel's footprint nears its length (the texture's smaller copies); what leaves is the mean square slope lost.
     float top = float(NL - 1);
@@ -145,7 +148,8 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // The sky the water gives back is the light's soft read of the sky, the panorama's blurred copy, over a span of
     // height by layout (skySpan in ENV; see settings, skySpan). With a span of 0 it is the one read of skySoft.
     // With the camera close the sea gives back the low sky, a lit plane (see settings, skyLow).
-    vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close), r.z)) : r; // on the screens: the old read, to the bit
+    vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close) + uSkyLift * (1.0 - close), r.z))
+      : (uSkyLift > 0.0 ? safeNormalize(vec3(r.x, r.y + uSkyLift, r.z)) : r); // on the screens with no lift: the old read, to the bit
     vec3 sky = skySpan(rSky, uSkySpan) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
     float share = standShare(tz);
@@ -153,13 +157,14 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // the whole of them a thin bright line of a plate's edge was shredded row by row (kit/FAULTS.md 74).
     vec2 push = mix(sl, slow, uPlateSoft);
     vec2 muv = vUv + share * vec2(2.0 * push.x * (-d.y) * uCam.x / uRes.x, 2.0 * push.y * uCam.x / uRes.y);
-    vec4 m = texture2D(uMirror, muv);
+    vec2 mo = vec2(0.0, uMirrorGrid.x); // see settings, mirrorGridShare: every read of the mirror is moved by it
+    vec4 m = texture2D(uMirror, muv + mo);
     // The column: a thing that stands over the water has no copy in it. It is read along the up-and-down line with
     // fixed offsets, spread by how high it stands (the same share), and dimmed (see settings; METHOD 3).
     float tall = max(share, ${WATER.columnShareLeast.toFixed(4)}) * ${WATER.columnTallRad.toFixed(4)} * uCam.x / uRes.y;
     vec2 cuv = vUv + share * vec2(2.0 * slow.x * (-d.y) * uCam.x / uRes.x, 2.0 * slow.y * uCam.x / uRes.y);
     vec4 soft = vec4(0.0); float sum = 0.0;
-    float blur = log2(max(tall * float(textureSize(uMirror, 0).y) / float(TAPS) * ${WATER.columnSoft.toFixed(4)}, 1.0));
+    float blur = min(log2(max(tall * float(textureSize(uMirror, 0).y) / float(TAPS) * ${WATER.columnSoft.toFixed(4)}, 1.0)), uMirrorGrid.y);
     float behind = smoothstep(uStand.x, uStand.x * (1.0 + ${WATER.columnBehind.toFixed(4)}), tz);
     for(int j = 0; j < TAPS; j++){
       float o = (float(j) + 0.5) / float(TAPS) - 0.5;
@@ -168,7 +173,7 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
       vec2 tuv = cuv + vec2(side * tall * ${WATER.columnWide.toFixed(4)} * uRes.y / uRes.x, o * tall);
       // Water behind the plates mirrors nothing that stands at the plates' row (the rows below uRow).
       float keep = 1.0 - behind * (1.0 - smoothstep(uRow.x - ${WATER.columnRowSoft.toFixed(4)}, uRow.x, tuv.y));
-      soft += wj * keep * textureLod(uMirror, tuv, blur);
+      soft += wj * keep * textureLod(uMirror, tuv + mo, blur);
       sum += wj;
     }
     // The tight image is a plate's alone (D88, D200). The mirror's depth at the read's place and the ray through
@@ -186,7 +191,7 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
       vec2 texel = 0.5 / vec2(textureSize(uMirrorDepth, 0));
       plate = 1.0;
       for(int k = 0; k < 4; k++){
-        float md = texture2D(uMirrorDepth, muv + texel * vec2(float(k & 1) * 2.0 - 1.0, float(k >> 1) * 2.0 - 1.0)).r;
+        float md = texture2D(uMirrorDepth, muv + mo + texel * vec2(float(k & 1) * 2.0 - 1.0, float(k >> 1) * 2.0 - 1.0)).r;
         float mz = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - md * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6);
         vec3 q = uCamPos + mdir * (mz / along);
         float inDisc = 0.0;

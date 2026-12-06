@@ -15,6 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { withApp } from '../tools/lib/browser.mjs';
 import { ROOT } from '../tools/lib/facts.mjs';
+import { ownHostHeld, ownHostOnly } from './motion-steps.mjs';
 
 if (process.argv.includes('--build')) {
   const build = spawnSync(process.execPath, ['tools/build.mjs'], { cwd: ROOT, stdio: 'inherit' });
@@ -40,6 +41,9 @@ await withApp(async ({ browser, origin }) => {
   const openLive = async (address) => {
     const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     const page = await context.newPage();
+    // Counted, not held (the lead's ruling, Dec 6, 2026, 12:46 AM MT): the addresses here carry no kind, so these
+    // pages stand on live data and ask the weather's hosts; the count is printed at the end and fails nothing.
+    await ownHostOnly(page, origin);
     const problems = [];
     page.on('console', (message) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
@@ -134,6 +138,11 @@ await withApp(async ({ browser, origin }) => {
   await live.context.close();
 });
 
+{
+  const held = ownHostHeld();
+  record.askedOutside = held.asked;
+  console.log(`     (counted, not held) ${held.text}`);
+}
 record.failures = failures;
 writeFileSync(join(OUT, 'live-move.json'), `${JSON.stringify(record, null, 2)}\n`);
 if (failures.length > 0) {

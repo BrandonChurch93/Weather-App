@@ -12,7 +12,7 @@ import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
-import { dataOnHand, GATE_OFF } from './motion-steps.mjs';
+import { dataOnHand, GATE_OFF, ownHostHeld, ownHostOnly } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 const arg = (name, fallback) => {
@@ -50,6 +50,7 @@ const DRAG_HOURS = 6.4;
 async function openLive(browser, origin, address) {
   const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
   const page = await context.newPage();
+  await ownHostOnly(page, origin);
   // The browser's time stands still from before the page loads, and moves only when a step moves it.
   await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
   await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
@@ -215,5 +216,6 @@ await withApp(async ({ browser, origin }) => {
   if (size === 'desktop') console.log(`${look}: ${Math.round(statSync(look).size / 1000)} kB`);
 });
 clearTimeout(limit);
+{ const held = ownHostHeld(); check(held.ok, held.text); }
 console.log(`${failures.length === 0 ? 'PASS' : `FAIL (${failures.length})`} at ${size} in ${sinceS()} s`);
 if (failures.length > 0) process.exit(1);
