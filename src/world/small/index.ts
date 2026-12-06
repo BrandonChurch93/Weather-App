@@ -16,7 +16,7 @@ import { BUILT_CODES, DROPS, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '..
 import { ownLightLevel, ownShareOf } from './ownlight';
 import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
-import { arrowMesh, ball, fogBarMesh, dropBodyMesh, crescentHalf, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, leanRingMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { arrowMesh, ball, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, leanRingMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
 import { BOX_DISTANCE_M, EDGE_RING_PX, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
@@ -127,7 +127,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   if (code === 'I06' || code === 'clear-night') {
     // iPad 01's ring moon has no sliding gleam (D164, item 2); it holds one still glint on its outer rim line (the lead's order, Dec 5, 2026, 11:33 PM MT; settings: GLEAM.ringMoon), a light of the body's sun of light().
     if (where === 'ring' && scale === 'medium') {
-      const look = GLEAM.ringMoon, middle = crescentMiddle(shape), p = pointOn(middle, look.along), a = pointOn(middle, look.along - look.step), b = pointOn(middle, look.along + look.step), far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, out = (MOON.arc + look.rim * crescentHalf(look.along, shape)) / MOON.arc;
+      const look = GLEAM.ringMoon, middle = crescentMiddle(shape), p = pointOn(middle, look.along), a = pointOn(middle, look.along - look.step), b = pointOn(middle, look.along + look.step), far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, arc = crescentArc(look.along, shape), out = (arc + look.rim * crescentHalf(look.along, shape)) / arc;
       return [lit(moon(shape.size, ...MOON.at), () => [glint(spanM * shape.size, px, look, p[0] * out, p[1] * out, 1, [(b[0] - a[0]) / far, (b[1] - a[1]) / far])])];
     }
     // The gleam (MOTION 4.4; the lead's D206): a soft band of light inside the crescent that slides along its outer rim line once a loop, no round dot.
@@ -135,7 +135,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     // The list's moon's gleam has a colour of its own (the lead's ruling 5 of Dec 6, 2026, 2:22 AM MT: no orange patch at dusk, the gleam stays; settings: GLEAM.listMoon.own), held to the hour as the half sun's light is (./ownlight.ts).
     const own = where === 'box' ? GLEAM.listMoon.own : undefined;
     return [lit(moon(shape.size, ...MOON.at), (moment) => {
-      const c = crossingOn(middle, moment.loop, MOON.passes), far = (MOON.arc + gleam.rim * crescentHalf(crossing(moment.loop, MOON.passes).along, shape)) / MOON.arc;
+      const c = crossingOn(middle, moment.loop, MOON.passes), along = crossing(moment.loop, MOON.passes).along, arc = crescentArc(along, shape), far = (arc + gleam.rim * crescentHalf(along, shape)) / arc;
       return c.size > 0 ? [glint(spanM * shape.size, px, gleam, c.at[0] * far, c.at[1] * far, c.size * (moment.reduced ? REDUCED.gleamShare : 1) * (own ? moment.ownShare ?? 1 : 1), c.way)] : [];
     }, own)];
   }

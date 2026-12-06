@@ -138,7 +138,11 @@ describe('the small things: shapes', () => {
     expect(EDGE_PX).toBeGreaterThan(SMALL_GLASS.edgeCoverPx);
     expect(THIN_EDGE_PX).toBeLessThan(EDGE_PX);
     expect(clearDress('small', SPAN).edgeCoverPx).toBe(EDGE_PX);
-    expect(MOON_SHAPES.ringMedium.skew).toBeGreaterThan(1);
+    // To `8bd42ccb` this line pinned `ringMedium.skew` over 1 (a swept body thickest below its middle). The iPad ring's moon is now two discs' crescent, as the picture's is by cut: the inner disc reaches past the outer's outline, so the horns end in points on it.
+    const lune = MOON_SHAPES.ringMedium.lune;
+    expect(lune.inner + lune.offset).toBeGreaterThan(lune.outer);
+    expect(lune.inner - lune.offset).toBeLessThan(lune.outer);
+    expect(MOON_SHAPES.ringMedium.thick).toBeCloseTo((lune.outer - (lune.inner - lune.offset)) / 2, 6); // the half thickness at the back is the discs' own
     expect(MOON_SHAPES.ringMedium.size).toBeLessThan(1);
   });
   it('lights its pale bodies by the horizon, not by the vapour\'s zenith fill, and cuts its stars in facets (D185)', () => {
