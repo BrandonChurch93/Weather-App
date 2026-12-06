@@ -7,7 +7,7 @@
 import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, SEGMENTS, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX, TUBE_ROWS } from './settings';
+import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, PIECE_HALVINGS, PIECE_M, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX, TUBE_ROWS } from './settings';
 
 const UNIT = 'tonight';
 
@@ -59,13 +59,28 @@ export default defineScene({
     });
 
     const objects: WorldObject[] = worldOf(input);
-    const length = (frameWidthM * OVERRUN_SHARE) / SEGMENTS;
-    for (let index = 0; index < SEGMENTS; index += 1) {
-      const from = (index - SEGMENTS / 2) * length;
-      const rise = tubeY(from + length) - tubeY(from);
-      // Each straight piece lies along the line: turned about the depth axis by its rise, as long as the slope it covers.
-      objects.push(box(UNIT, `tonight.ribbon.${index}`, 'ribbon', [from + length / 2, (tubeY(from) + tubeY(from + length)) / 2, 0], [Math.hypot(length, rise), tube, tube], { index, of: SEGMENTS }, [0, 0, Math.atan2(rise, length) * DEG_PER_RAD]));
+    // Rigid glass (SP35, MOTION 12.15): the tube's straight pieces are one length on the three layouts (`PIECE_M`), laid end to end
+    // along the layout's own line from the run's west end; as many as fit in the run, so a narrower frame has fewer of them.
+    const runEnd = (frameWidthM * OVERRUN_SHARE) / 2;
+    const pieces: { from: number; to: number }[] = [];
+    for (let from = -runEnd; ; ) {
+      // The step east whose chord along the line is one piece long: the chord grows with the step, so it is found by halving.
+      let [least, most] = [0, PIECE_M];
+      for (let halving = 0; halving < PIECE_HALVINGS; halving += 1) {
+        const step = (least + most) / 2;
+        if (Math.hypot(step, tubeY(from + step) - tubeY(from)) < PIECE_M) least = step;
+        else most = step;
+      }
+      const to = from + (least + most) / 2;
+      if (to > runEnd) break;
+      pieces.push({ from, to });
+      from = to;
     }
+    pieces.forEach(({ from, to }, index) => {
+      const rise = tubeY(to) - tubeY(from);
+      // Each straight piece lies along the line: turned about the depth axis by its rise.
+      objects.push(box(UNIT, `tonight.ribbon.${index}`, 'ribbon', [(from + to) / 2, (tubeY(from) + tubeY(to)) / 2, 0], [PIECE_M, tube, tube], { index, of: pieces.length }, [0, 0, Math.atan2(rise, to - from) * DEG_PER_RAD]));
+    });
     for (let index = 0; index < count; index += 1) {
       const { x, y } = centres[index];
       objects.push(box(UNIT, `tonight.hour.${index}`, 'hour-sculptures', [x, y, 0], [hour, hour, hour], { index, of: count, phase: index / count, code: null }));

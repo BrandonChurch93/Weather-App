@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { DECK } from '../src/world/sky/constants';
+import { SKY } from '../src/world/sky/shaders';
+import { breakOf } from '../src/world/sky/air';
+
+const step = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const stepKm = DECK.bodyTallKm / DECK.bodySteps;
+/** How much of a body stands at a height, with the body's top `belowKm` over it, as the shader reckons it. */
+const inside = (belowKm: number) => Math.min(1, Math.max(0, belowKm / DECK.bodySoftKm));
+/** The sun's light on a shaded face at `belowKm` under the body's own top, as a share of the light on a lit face. */
+const shaded = (belowKm: number) => DECK.bodyEven * Math.exp(-DECK.bodyShutPerKm * Math.max(belowKm, 0));
+
+describe('the bank as bodies with height (D261)', () => {
+  it('reads the sight line at bodySteps heights through the bodies and takes the nearest first', () => {
+    expect(SKY).toContain('float skyBodyTop(vec2 q, float w, float tear){');
+    expect(SKY).toContain(`for (int i = 0; i < ${DECK.bodySteps}; i++) {`);
+    expect(SKY).toContain('bodyCol += bodyClear * ai * ci;');
+    expect(SKY).toContain('bodyClear *= 1.0 - ai;');
+    expect(SKY).toContain('hideMass = mix(hideMass, 1.0 - bodyClear, bodies);');
+    expect(SKY).toContain('seen = max(seen, hideMass * bodies);');
+    expect(DECK.bodySteps).toBeGreaterThanOrEqual(4);
+    expect(DECK.bodySteps).toBeLessThanOrEqual(8); // each step is two reads of the noise
+  });
+
+  it('keeps the bodies inside the layer', () => {
+    expect(DECK.bodyTallKm).toBeGreaterThan(0);
+    expect(DECK.baseKm + DECK.bodyTallKm).toBeLessThanOrEqual(DECK.topKm);
+  });
+
+  it('shows no step of height as a level bar and no veil where no body stands', () => {
+    expect(inside(-stepKm / 2)).toBe(0); // under no body the lowest step is empty
+    expect(inside(0)).toBe(0);
+    expect(inside(DECK.bodySoftKm)).toBe(1);
+    expect(DECK.bodySoftKm).toBeGreaterThanOrEqual(1.4 * stepKm); // a body's edge fades over well more than one step
+    expect(SKY).toContain(`float di = clamp(below / ${DECK.bodySoftKm.toFixed(1)}`);
+  });
+
+  it('lights a face in the sun and leaves a deep core dark', () => {
+    expect(shaded(0)).toBeCloseTo(DECK.bodyEven, 6);
+    expect(shaded(1)).toBeLessThan(shaded(0) * 0.5);
+    expect(shaded(DECK.bodyTallKm)).toBeLessThan(0.1);
+    expect(DECK.bodyLit).toBeGreaterThan(0);
+    expect(DECK.bodyUnder).toBeGreaterThan(0);
+    expect(DECK.bodyGlow).toBeGreaterThan(0); // the open horizon's light reaches the shaded sides
+    expect(SKY).toContain(' + uHorizonLight * ');
+  });
+
+  it('lights the bodies from the low sun\'s side: a face is in the sun where no body stands over it toward the sun', () => {
+    expect(SKY).toContain('float skyBodyTopPlain(vec2 q, float w){');
+    expect(SKY).toContain('float inSun = 1.0 - clamp(sunTop / ');
+    expect(SKY).toContain('float seeLit = 0.5 - 0.5 * toSunCos;');
+    expect(SKY).toContain('float face = inSun * max(seeLit, exp(-max(below + hKm, 0.0) / ');
+    expect(SKY).toContain(', 1.0, face)) + under * ');
+    expect(DECK.bodyRimKm).toBeGreaterThan(0);
+    expect(DECK.bodyProbeKm).toBeGreaterThan(0);
+    expect(DECK.bodyEven).toBeGreaterThan(0);
+    expect(DECK.bodyEven).toBeLessThan(1); // a shaded face is darker than a lit one and not black
+  });
+
+  it('stands the bodies far out on the sun\'s side and none of them close over the eye', () => {
+    expect(DECK.bodyRing).toBeGreaterThan(0);
+    expect(DECK.bodyRing).toBeLessThanOrEqual(1);
+    expect(step(DECK.bodyRingKm[0], DECK.bodyRingKm[1], DECK.bodyRingKm[0])).toBe(0);
+    expect(step(DECK.bodyRingKm[0], DECK.bodyRingKm[1], DECK.bodyRingKm[1])).toBe(1);
+    expect(step(DECK.bodyNearKm[0], DECK.bodyNearKm[1], DECK.thickWithinKm)).toBe(0); // none under the shower's own sheet
+    expect(DECK.bodyNearKm[1]).toBeLessThan(DECK.bodyRingKm[1]);
+    expect(DECK.bodyFarKm[0]).toBeGreaterThanOrEqual(DECK.bodyRingKm[1]); // they thin out past the ring, toward the far bands
+    expect(DECK.bodyFarKm[1]).toBeGreaterThan(DECK.bodyFarKm[0]);
+  });
+
+  it('lets the cover fall away from the sun\'s bearing to none', () => {
+    expect(DECK.bodySunCos[0]).toBeLessThan(DECK.bodySunCos[1]);
+    expect(step(DECK.bodySunCos[0], DECK.bodySunCos[1], 1)).toBe(1); // the whole cover toward the sun
+    expect(step(DECK.bodySunCos[0], DECK.bodySunCos[1], 0)).toBe(0); // none square to it or behind
+    expect(SKY).toContain(' * sunSide;');
+    expect(DECK.bodyCover).toBeGreaterThan(0);
+    expect(DECK.bodyCover).toBeLessThanOrEqual(DECK.massCoverCap); // fewer than the flat masses were
+    expect(Math.min(DECK.bodyAcrossKm, DECK.bodyAlongKm) / 4).toBeGreaterThanOrEqual(3); // the largest features 3 km or more
+  });
+
+  it('stands the bodies only in a kind whose break is authored and leaves every other kind its flat masses', () => {
+    expect(SKY).toContain('float bodies = uBreakShape.z;');
+    expect(SKY).toContain('if (bodies > 0.0) {');
+    expect(SKY).toContain('colMass = mix(colMass, bodyCol / max(1.0 - bodyClear, 1e-4), bodies);');
+    expect(breakOf('sunny', [0.6, 0.2, 0.77]).shape[2]).toBe(0);
+    expect(breakOf('cloudy', [0.6, 0.2, 0.77]).shape[2]).toBe(0);
+    expect(breakOf('rainbow', [0.6, 0.2, 0.77]).shape[2]).toBe(1);
+  });
+});

@@ -142,6 +142,11 @@ export const GLASS = {
   curveStepM: 0.003, curveShare: [0.2, 1.5], // starting numbers: the step the face's bend is read over, and the least and most of the lobe's own radius it may come to
   normalStepM: 0.0006, // starting number: the step the surface's slope is read over, well under a seam's width
   fitToleranceM: 0.0004, fitPasses: 3, // starting numbers: the mesh is fitted to the seen box again while it misses by more than this
+  // fitStartShare: the height the fit starts from, as a share of the sculpture's width. It is the share the scene of
+  // `rainbow` stages its sculpture's box by (src/scenes/rainbow/settings.ts, SCULPTURE_HEIGHT_SHARE; a test holds the
+  // two equal), written here so the pipeline is made the same whatever a frame hands (Q39): a frame's own box
+  // reaches the cloud's place each frame, never what the pipeline is made for.
+  fitStartShare: 0.618,
   smoothK: 0.012, // starting number: how round a seam between lobes is
   crease: [0.004, 0.03], // starting numbers, metres: the large cloud is at a seam from and to this much further in from the whole body's outline than from its own lobe's (see insideLobes)
   // lens: the world far behind the large cloud is bent by the whole body as one lens, so the bow does not jump at a
@@ -165,8 +170,13 @@ export const GLASS = {
   // open the turn to the eye (0 across the sight, 1 toward it) of the least turned of those faces from and to which
   // the round face comes in, so a front lobe's edge before a back lobe and the outline keep their own face; share
   // how much of the round face is taken; lines how much of the fold's own line of light is dropped there.
+  // row, openOneRow (the lead's ruling of Dec 5, 2026, 5:51 PM MT: the creases between lobes of the front body
+  // that face the eye are shading, melted until the line is gone; the creases between different bodies hold): two
+  // lobes whose centres stand less than row[0] of the nearest's radius apart in depth are of one row, more than
+  // row[1] of two (the front three stand 0.26 at most apart, the nearest of the back 0.36); between lobes of one
+  // row the round face comes in from and to the turn openOneRow, where a lobe of another row stands, from open.
   // Starting numbers, by eye against the approved close-up.
-  melt: { roundM: 0.05, reach: 1.5, open: [0.3, 0.6], share: 1, lines: 1 },
+  melt: { roundM: 0.05, reach: 1.5, open: [0.3, 0.6], openOneRow: [0, 0.3], row: [0.27, 0.34], share: 1, lines: 1 },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's

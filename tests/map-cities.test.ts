@@ -177,6 +177,20 @@ describe('the Map\'s city points', () => {
     expect(points[1].x).toBeGreaterThan(points[2].x);
   });
 
+  it('the storm in view told by the values (`storm.city`, `storm.lat`, `storm.lon`): that city\'s chip alone stands on the storm\'s point, and the table is not read', () => {
+    const told: Record<string, unknown> = { 'storm.city': 'dallas-tx', 'storm.lat': 33.5, 'storm.lon': -96 };
+    const values = (raw: Record<string, unknown>): MapCityValues => ({ ids: () => ['atlanta-ga', 'dallas-tx', 'denver-co'], get: (name) => (name in raw ? { raw: raw[name] } : undefined) });
+    const points = pointsOf('desktop', '/map', values(told));
+    expect(points.map((point) => [point.id, point.storm])).toEqual([['atlanta-ga', false], ['dallas-tx', true], ['denver-co', false]]);
+    expect(points[1]).toMatchObject({ latDeg: 33.5, lonDeg: -96 });
+    // Atlanta stands on its own point, not on the table's storm point.
+    expect(points[0].lonDeg).not.toBe(-84.1);
+    // A storm's city with no finite place: no chip stands on a storm's point, and the table is still not read.
+    expect(pointsOf('desktop', '/map', values({ 'storm.city': 'dallas-tx' })).some((point) => point.storm)).toBe(false);
+    // No storm's city in the values: the table's, as before.
+    expect(pointsOf('desktop', '/map', values({})).find((point) => point.id === 'atlanta-ga')?.storm).toBe(true);
+  });
+
   it('a frame of the interface\'s two small layouts is staged as the frame is drawn: by the reference frame nearest in shape', () => {
     expect(mapStagingOf({ layout: 'short', width: 700, height: 380 }, config)).toBe('desktop');
     expect(mapStagingOf({ layout: 'glance', width: 300, height: 600 }, config)).toBe('iphone');

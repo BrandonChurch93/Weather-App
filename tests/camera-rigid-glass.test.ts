@@ -21,11 +21,9 @@ const MAKES: { id: RegExp; makes: Layout[][] }[] = [
 ];
 
 /** Routes where a size differs between layouts today, and why (Dec 5, 2026). They run with `it.fails` and turn red the day they hold. */
-const OPEN: Record<string, string> = {
-  '/tonight': "the ribbon's stand-in pieces are cut to each layout's frame, so their lengths differ; the hour sculptures hold",
-  '/storm': "the slab's stand-in is 4.28 m wide on desktop and 4.10 m on iPad",
-  '/warning': 'as /storm',
-};
+const OPEN: Record<string, string> = {};
+// Closed Dec 5, 2026, 6:35 PM MT (the lead's order of 6:20 PM MT): `/tonight` (the ribbon's stand-in pieces are one length, `PIECE_M`),
+// `/storm` and `/warning` (the slab's stand-in is one box, the widest frame's).
 
 const sizeOf = (route: string, layout: Layout) => new Map(staged(route, layout).objects.filter((object) => !NOT_TESTED.test(object.id)).map((object) => [object.id, object.box.map((side, i) => side * object.at.scale[i])]));
 

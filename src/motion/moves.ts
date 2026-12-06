@@ -8,7 +8,7 @@ import type { MotionBars } from '../core/time';
 import { barsOfBeats, beatsOfBars, clamp01, type Beats, type Share } from './clock';
 import { ease, form, unform, type EaseWord, type GlassState, type MoveWord } from './ease';
 import {
-  ARRIVAL_GAP_BEATS, BOW_LEAD_BEATS, BOW_LONG_MOVE_BEATS, FORM_BEATS, HOUR_MOVE_MIN_BEATS, HOVER_BEATS, KIND_BEATS,
+  ARRIVAL_GAP_BEATS, BOW_LEAD_BEATS, BOW_LONG_MOVE_BEATS, FALL_AFTER_BEATS, FORM_BEATS, HOUR_MOVE_MIN_BEATS, HOVER_BEATS, KIND_BEATS,
   OPENING_FILM_SWELL_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, PLACE_BEATS, REDUCED_FADE_BEATS, RELEASE_BEATS,
   SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_REFLOW_BEATS, SKY_HOURS_PER_BEAT, TAB_BEATS, KIND_SHORT_BEATS } from './settings';
 
@@ -33,6 +33,8 @@ export interface MoveSpec {
   newWeatherStartsBeat: Beats | null;
   /** The place in the kit. */
   source: string;
+  /** Going back (9.4: "The same move run the other way"): this move is another one run the other way (`reverseMove`). Left out: it is not. */
+  back?: boolean;
 }
 
 const t = (name: string, word: MoveWord, fromBeat: Beats, toBeat: Beats): Traveller => ({ name, word, fromBeat, toBeat });
@@ -135,7 +137,7 @@ function forward(from: string, to: string): MoveSpec | null {
   if (INSTRUMENTS.includes(from) && INSTRUMENTS.includes(to)) return { ...MOVES['tab-to-tab'], from, to, source: S94 };
   if (from === 'now' && to === 'tonight') return screen(from, to, [t('hour-sculptures', 'swell', 0, 4), t('showcase-to-first-hour', 'swell', 0, 4), t('ribbon', 'form', 2, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
   if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', 0, 4), t('pillars-rise', 'swell', 0, 4), t('plates-sink', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
-  if (from === 'now' && to in GLYPH) return screen(from, to, [t(`glyph:${GLYPH[to]}`, 'swell', 0, 4), t('instrument', 'form', 2, 4), t('showcase', 'unform', 0, 2), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
+  if (from === 'now' && to in GLYPH) return screen(from, to, [t(`glyph:${GLYPH[to]}`, 'swell', 0, 2), t('glyph-clouds', 'swell', 2, 4), t('instrument', 'form', 2, 4), t('showcase', 'unform', 0, 2), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
   if (from === 'now' && to === 'map') return screen(from, to, [t('slab-rises', 'swell', 0, 4), t('showcase-to-map-cloud', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
   if (from === 'map' && to === 'storm') return screen(from, to, [t('storm-cell', 'swell', 0, 4), t('cell-glass-clears', 'swell', 2, 3), t('measuring-rod', 'form', 3, 4), t('slab', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
   if (from === 'places' && to === 'now') return screen(from, to, [t('dome-glass-lifts', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
@@ -146,7 +148,7 @@ function forward(from: string, to: string): MoveSpec | null {
 export function reverseMove(move: MoveSpec): MoveSpec {
   const swap = (word: MoveWord): MoveWord => (word === 'form' ? 'unform' : word === 'unform' ? 'form' : word);
   return {
-    ...move, from: move.to, to: move.from,
+    ...move, from: move.to, to: move.from, back: !move.back,
     travels: move.travels.map((one) => ({ name: one.name, word: swap(one.word), fromBeat: move.lengthBeats - one.toBeat, toBeat: move.lengthBeats - one.fromBeat })),
   };
 }
@@ -193,7 +195,8 @@ export function moveEndBars(move: MoveSpec, startedAtBars: MotionBars): MotionBa
   return barsOfBeats(Math.ceil(beatsOfBars(startedAtBars) + move.lengthBeats - NEAR_A_BEAT));
 }
 
-export interface TravellerState { name: string; share: Share; place: Share; glass: GlassState | null }
+/** A traveller on one frame: its name, the word the move gives it (going back, `form` and `unform` are swapped), its share, its place and its glass. */
+export interface TravellerState { name: string; word: MoveWord; share: Share; place: Share; glass: GlassState | null }
 export interface MoveState {
   /** The move's name in the table. */
   move: MoveName;
@@ -209,9 +212,23 @@ export interface MoveState {
   travels: TravellerState[];
   oldWeatherBorn: boolean;
   newWeatherBorn: boolean;
+  /**
+   * Beats of motion time since the old weather ended in this move: while the move runs and for `FALL_AFTER_BEATS` after its end
+   * (what was in the air at the end still lands: 9.2 law 2). Null before it ends, where the move stops no weather, and from
+   * `FALL_AFTER_BEATS` after the end on.
+   */
+  oldWeatherEndedBeats: Beats | null;
+  /** Beats of motion time since the new weather began in this move, over the same span (the new fall fills past the end); null before it begins, where the move starts no weather, and from `FALL_AFTER_BEATS` after the end on. */
+  newWeatherStartedBeats: Beats | null;
   eventsHeldOff: boolean;
   /** Motion time itself, as handed in. A move never changes it: the weather reads this and nothing of the move. */
   weatherBars: MotionBars;
+  /**
+   * Going back (9.4: "The same move run the other way"): the state of the move this one runs backward, at the instant as far
+   * before its end as this one is past its start, so that what is handed at share s is what that move hands at 1 - s. Null in
+   * a move that is not another run the other way.
+   */
+  forward: MoveState | null;
 }
 export interface MoveOptions {
   /** In the film a move starts and ends on the beats its cues name, so it is not lengthened. */
@@ -227,11 +244,15 @@ export function moveState(move: MoveSpec, startedAtBars: MotionBars, nowBars: Mo
   const travels = move.travels.map((one): TravellerState => {
     const span = one.toBeat - one.fromBeat;
     const local = span <= 0 ? (beat >= one.toBeat ? 1 : 0) : clamp01((beat - one.fromBeat) / span);
-    if (one.word === 'form') return { name: one.name, share: local, place: local, glass: form(local * FORM_BEATS) };
-    if (one.word === 'unform') return { name: one.name, share: local, place: local, glass: unform(since < 0 || beat < one.fromBeat ? -1 : local * FORM_BEATS) };
-    return { name: one.name, share: local, place: ease(one.word, local), glass: null };
+    if (one.word === 'form') return { name: one.name, word: one.word, share: local, place: local, glass: form(local * FORM_BEATS) };
+    if (one.word === 'unform') return { name: one.name, word: one.word, share: local, place: local, glass: unform(since < 0 || beat < one.fromBeat ? -1 : local * FORM_BEATS) };
+    return { name: one.name, word: one.word, share: local, place: ease(one.word, local), glass: null };
   });
   const started = since >= 0;
+  const running = started && share < 1;
+  // Past the end the fall's two words run on in plain beats of motion time, for `FALL_AFTER_BEATS`.
+  const afterBeats = started && share >= 1 ? Math.max(0, beatsOfBars(nowBars - endBars)) : 0;
+  const inTheAir = running || (started && share >= 1 && afterBeats < FALL_AFTER_BEATS);
   return {
     move: move.name,
     running: started && share < 1,
@@ -243,9 +264,18 @@ export function moveState(move: MoveSpec, startedAtBars: MotionBars, nowBars: Mo
     travels,
     oldWeatherBorn: move.oldWeatherEndsBeat === null ? true : !started || beat < move.oldWeatherEndsBeat,
     newWeatherBorn: move.newWeatherStartsBeat === null ? true : started && beat >= move.newWeatherStartsBeat,
+    oldWeatherEndedBeats: inTheAir && move.oldWeatherEndsBeat !== null && beat >= move.oldWeatherEndsBeat ? beat - move.oldWeatherEndsBeat + afterBeats : null,
+    newWeatherStartedBeats: inTheAir && move.newWeatherStartsBeat !== null && beat >= move.newWeatherStartsBeat ? beat - move.newWeatherStartsBeat + afterBeats : null,
     eventsHeldOff: started && share < 1,
     weatherBars: nowBars,
+    // Going back: the move run the other way, read as far before its end as this one is past its start.
+    forward: move.back && running ? moveState(reverseMove(move), startedAtBars, startedAtBars + (endBars - nowBars), options) : null,
   };
+}
+
+/** Whether a move that is done still says a word of its fall: something of it may still be in the air, or its new fall is not yet full. */
+export function fallInTheAir(state: MoveState): boolean {
+  return state.done && (state.oldWeatherEndedBeats !== null || state.newWeatherStartedBeats !== null);
 }
 
 /** A travelling thing's place between its two ends. */

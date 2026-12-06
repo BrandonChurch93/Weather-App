@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
 import { placeToPlace, shortWayRound } from './motion-place.mjs';
+import { nowAndWeek, nowToInstrument, placesAndNow } from './motion-travel.mjs';
 import { startOfMove } from './motion-start.mjs';
 import { steps } from './motion-steps.mjs';
 
@@ -22,6 +23,12 @@ const from = arg('from', '/now?kind=rainbow');
 const to = arg('to', '/now?kind=thunderstorm');
 /** The bar the move starts on, off zero so that the weather's own time is seen to run through it. */
 const STARTED_AT_BARS = 3;
+/** How long past a move's end its fall's two words stay on the frame, in beats (src/motion/settings.ts, FALL_AFTER_BEATS). */
+const FALL_AFTER_BEATS = 4;
+/** Beats in a bar (src/core/settings.ts, BEATS_PER_BAR). */
+const BEATS_PER_BAR = 4;
+/** A sliver of a bar past an instant, so a sum of bars that should reach it has reached it. */
+const SOON_BARS = 1e-9;
 const folder = 'out/looks/motion';
 const work = 'out/work/motion';
 mkdirSync(folder, { recursive: true });
@@ -61,7 +68,13 @@ await withApp(async ({ browser, origin }) => {
     await window.drawn.setAddress(a, null, t);
     return window.drawn.pixelHash();
   }, [address, bars]);
-  check((await alone(to, instants.end)) === hashes.end, 'the end of the move is the arrived address drawn alone');
+  // A move that stops a fall keeps the fall's two words on the frame for FALL_AFTER_BEATS past its end (9.2 law 2: what is in the
+  // air lands; the lead's ruling of 5:21 PM MT, December 5): from then on the frame is the arrived address drawn alone.
+  const fallenBars = instants.end + FALL_AFTER_BEATS / BEATS_PER_BAR + SOON_BARS;
+  const afterFall = await draw(move, fallenBars);
+  check((await alone(to, fallenBars)) === afterFall.hash, `${FALL_AFTER_BEATS} beats after its end the move is the arrived address drawn alone`);
+  const endAlone = (await alone(to, instants.end)) === hashes.end;
+  console.log(`on its end frame the move ${endAlone ? 'is' : 'is not'} the arrived address drawn alone (it need not be while a fall of the move is still said)`);
   await startOfMove(app.page, check, move, 'the move');
   // A size move: the frame follows from one size to the other.
   const sizes = [];
@@ -133,6 +146,10 @@ await withApp(async ({ browser, origin }) => {
   // Place to place (9.3): the place of the frame is the place of the instant (tests/motion-place.mjs, which runs alone too).
   await placeToPlace(app.page, check);
   await shortWayRound(app.page, check);
+  // What travels from the old screen to the new (9.4; tests/motion-travel.mjs, which runs alone too).
+  await nowAndWeek(app.page, check);
+  await nowToInstrument(app.page, check);
+  await placesAndNow(app.page, check);
   // The portfolio loop (kit/01-BRIEF.md, The card) through the runtime's `loopFrame`: a ring.
   const loopOf = (n) => app.page.evaluate(async (frame) => {
     const at = await window.drawn.loopFrame(frame);
@@ -212,15 +229,23 @@ await withApp(async ({ browser, origin }) => {
     check(hoursOn(mapAhead, mapNow) === 5 && mapAhead.bar.hoursFromNow === 5 && mapAhead.bar.hourLit === 5 && !mapAhead.bar.playing, "on the Map `ahead=5` puts the time bar's knob 5 hours from NOW, and the world there");
     console.log(`ahead: now ${noHand.hash.slice(0, 16)}, 3 hours ahead ${ahead.hash.slice(0, 16)}; the Map now ${mapNow.hash.slice(0, 16)}, 5 hours ahead ${mapAhead.hash.slice(0, 16)}`);
   }
-  // A recorded day (DATA 48): world time is the instant in the manifest and nothing else.
+  // A recorded day (DATA 1.3, kit/spec/DATA.md line 48): where the build serves the day, world time is the instant in its manifest
+  // and nothing else. A build that ships no `data/recorded/` (vite.config.ts, NEVER_IN_DIST) has no folder for it: the id is then
+  // ignored and the app runs as if it were not given, at the showcase moment, and `kind` and `time` apply as on any showcase address.
   const recordedId = '20261205T0639Z';
   const manifest = JSON.parse(readFileSync(new URL(`../data/recorded/${recordedId}/manifest.json`, import.meta.url), 'utf8'));
   const recordedAt = async (address) => app.page.evaluate(async (a) => { await window.drawn.setAddress(a, null, 12.5); return window.drawn.info().worldTime; }, address);
+  const served = await app.page.evaluate((id) => fetch(`data/recorded/${id}/manifest.json`).then((answer) => answer.ok && (answer.headers.get('content-type') ?? '').includes('json'), () => false), recordedId);
   const recordedPlain = await recordedAt(`/now?recorded=${recordedId}&size=desktop`);
   const recordedKind = await recordedAt(`/now?recorded=${recordedId}&kind=rainbow&time=600&size=desktop`);
-  console.log(`recorded day ${recordedId}: world time ${recordedPlain}; the manifest's instant ${manifest.instant}`);
-  check(Date.parse(recordedPlain) === Date.parse(manifest.instant), "on a recorded day world time is the instant in the manifest");
-  check(recordedKind === recordedPlain, 'and `kind` and `time` do not move it');
+  console.log(`recorded day ${recordedId}: served by this build ${served}; world time ${recordedPlain}; the manifest's instant ${manifest.instant}`);
+  if (served) {
+    check(Date.parse(recordedPlain) === Date.parse(manifest.instant), "on a recorded day world time is the instant in the manifest");
+    check(recordedKind === recordedPlain, 'and `kind` and `time` do not move it');
+  } else {
+    check(Date.parse(recordedPlain) === Date.parse(config.showcase.moment), 'a recorded day this build does not serve is ignored: world time is the showcase moment, not the instant in the id');
+    check(recordedKind === (await recordedAt('/now?kind=rainbow&time=600&size=desktop')), 'and with `kind` and `time` the clock is the one of the same address with no recorded day');
+  }
   const eventsAt = async (bars, cues) => app.page.evaluate(async ([a, t, c]) => {
     window.drawn.setCues(c);
     await window.drawn.setAddress(a, null, t);
