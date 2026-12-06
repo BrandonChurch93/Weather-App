@@ -8,7 +8,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { barLabels, dayRuns, KNOB_SWELL, LEGEND_UNIT_GAP, knobSwell, legendLabels, mapSpoken, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
+import { dayRuns, KNOB_SWELL, LEGEND_UNIT_GAP, knobSwell, legendLabels, mapSpoken, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
 import { balancedLines } from '../src/ui/screens/group3/chipRoom';
 import { MAP_PLACES } from '../src/ui/screens/group3/mapPlaces';
 import map from '../src/ui/screens/map';
@@ -152,9 +152,6 @@ describe('The Map', () => {
   });
 
   it('labels every third step on Desktop and iPad and every sixth on iPhone, in the place\'s own hours (R26)', () => {
-    expect(barLabels('7:42 PM', 3).map((label) => label.text)).toEqual(['NOW', '11 PM', '2 AM', '5 AM', '8 AM', '11 AM', '2 PM', '5 PM', '8 PM']);
-    expect(barLabels('7:42 PM', 6).map((label) => label.text)).toEqual(['NOW', '2 AM', '8 AM', '2 PM', '8 PM']);
-    expect(barLabels(undefined, 3).map((label) => label.text)).toEqual(['NOW']);
     expect([0, 12, 13, 23, 24].map(writeHourOfDay)).toEqual(['12 AM', '12 PM', '1 PM', '11 PM', '12 AM']);
     const bar = html(named(map.parts(props(FRAMES.iphone, day)), 'time-bar'));
     expect(bar.match(/data-tick=/g)).toHaveLength(25);

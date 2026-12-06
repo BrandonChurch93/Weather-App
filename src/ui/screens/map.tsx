@@ -14,7 +14,7 @@ import { balancedLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces }
 import { chipOver, chipParts, chipWords, isTornado, stormCity, stormCityNamed, type ChipKind, type ChipWords } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
-import { barLabels, dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
+import { dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepLabels, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
 import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, STEPS, type Layer } from './group3/mapPlaces';
 import type { Group3Layout } from './group3/places';
 import { placePointers, pointerParts } from './group3/pointers';
@@ -128,7 +128,7 @@ const map: ScreenDefinition = {
           px={px}
           step={Math.min(step, last)}
           last={last}
-          labels={barLabels(clock, at.bar.every)}
+          labels={stepLabels((name) => values.get(name), at.bar.every)}
           track={trackPaint(dayRuns(values.get('place.time'), values.get('sun.rise'), values.get('sun.set'), clock))}
           spoken={stepSpoken(step, clock, date)}
           motionBars={time.motionBars}
