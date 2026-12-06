@@ -60,8 +60,9 @@ export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
 export type BuiltCode = (typeof BUILT_CODES)[number];
 /** The codes the family builds for a plate besides `BUILT_CODES`. The small things' drawer (src/world/small/) reads `BUILT_CODES` and takes every code in it from the family whole;
- * I09 on the ring and in the lists is the small things' own (its moon with the gleam), so I09 is named here and not there: on a plate it is the family's, elsewhere it stays theirs. */
-export const PLATE_CODES = ['I09'] as const;
+ * I09 on the ring and in the lists is the small things' own (its moon with the gleam), so I09 is named here and not there: on a plate it is the family's, elsewhere it stays theirs.
+ * I19 (Thunderstorm at night, `THUNDER_NIGHT`) likewise: on a plate the family's, in two draws. */
+export const PLATE_CODES = ['I09', 'I19'] as const;
 export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
 
 /**
@@ -706,6 +707,24 @@ export const BOLT = {
   body: { massShare: 4, depthAcross: 4, cover: 0.3, bright: 2.2, sun: 0.3, fill: [3.0, 1.8, 0] },
 } as const;
 
+/**
+ * I19 (Thunderstorm at night; kit/spec/MOTION.md 4.5: "Dark `vapour`; `gleam` on the crescent"): I17's dark cloud and bolt with I09's glass crescent behind the cloud's upper right.
+ * TWO draws (the lead's ruling of Dec 6, 2026, 10:14 AM MT, 4 (iii): "I19 at 2 draws (crescent and bolt one mesh 1,368, dark cloud 3,380, together 4,748 of 6,000): YES. A third draw: NO"):
+ * the crescent and the bolt are one mesh that names its two pieces (geometry.ts, `pieced`) under ONE dress, each stood at its own place in the one draw, drawn first; the dark cloud second.
+ * The one dress is the crescent's (I09's `NIGHT_CLOUD.glass`: its own light within, its rim, its `blur`, its `sheen`, its tube) with the bolt's pale body added, and the glass's `pieceLook`
+ * tells each piece its share of that body: `looks`, [share of the pale body, share of the dress's absorb colour]: the crescent none (clear), the bolt all.
+ * WHAT THE ONE DRESS COSTS (the bolt no longer has I17's own): the bolt takes the crescent's `rim` (60 for `BOLT.rim`), `blur` (0.2 for `BOLT.blur`), `sheen` and the clear rim's inner line (`tube`).
+ * Sizes and places MEASURED on the approved I19 (`references/approved/icons/platform`, its 975 px crop at 700, +-10 px), in shares of the icon's own box (459 by 475 px, taken as the span by its
+ * height): the cloud 434 wide (0.88 for 0.91, so the crescent's horn stays inside the span), its middle 0.025 left of and 0.091 over the icon's; the crescent's outer circle about 190 across (0.193 of
+ * the span its radius; `moonShare` is the moon's own span, 0.84 of which is that circle), its middle 0.31 cloud widths right of and 0.33 over the cloud's; the bolt 160 high (0.324), its middle 0.36
+ * cloud widths under the cloud's. So I19's cloud is smaller than I17's (0.88 of the span for 1) and its bolt shorter (0.324 for 0.44): the picture's own proportions, the moon needing its room.
+ * NOT BUILT: the lightning (D7, D8: the screen's one timetable; I17's turn first); the bolt's light on the plate and the water; the moon seen through the cloud's clear rim (the dark cloud is whole and hides it).
+ */
+export const THUNDER_NIGHT = {
+  cloudShare: 0.88, moonShare: 0.46, boltShare: 0.324,
+  looks: { moon: [0, 1], bolt: [1, 1] },
+} as const;
+
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
 export const PLACES = {
   I01: { sun: [0, 0, 0] },
@@ -718,4 +737,6 @@ export const PLACES = {
   I09: { moon: [0.24, 0.125, -0.12], cloud: [-0.03, -0.14, 0.1] },
   I12: { cloud: [0, 0.16, 0] },
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
+  // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
+  I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.319, 0] },
 } as const;
