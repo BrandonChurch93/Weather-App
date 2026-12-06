@@ -88,7 +88,11 @@ export const GLASS = {
   // skyLine.domeLift: how far above the face's own direction the dome's colour is read (its hue alone: the high sky's
   // blue, where the low sky's pinks made the lines lilac; the brightness stays that of the sky the wall looks to).
   sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 6.5, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8, farFill: 0.02, farReach: 0.4, farFillTight: 12.0, band: 0.8, bandTo: 0.72, bandSoft: 0.12 },
-  skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
+  // inside 0.012 to 0 (Dec 6, 2026; the lead's order of 5:59 AM MT): over the hollow the sky is read by the wall's bent
+  // look, which there crosses the horizon's bright band at one height, so the share stood as one pale level band low
+  // across the front body, over the vapour (MEASURED on iPad 01 at frame 600, the lines drawn alone, rows 730 to 760:
+  // 14,20,26 of 255 with it, 5,3,2 without, level from end to end). The picture's clear inside is not lighter than its sky.
+  skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.7, second: 1.0, inside: 0, side: 0.5, under: 0.1, underFloor: 0.7 },
   lineFirst: { from: 0.05, soft: 0.08, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.03 },
   lineWall: [0.38, 0.45, 0.6, 0.74],
   // wallBy: the large cloud's own wall by layout, where the approved pictures differ (the small bodies keep the
