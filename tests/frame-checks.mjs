@@ -567,9 +567,20 @@ await withApp(async ({ browser, origin }) => {
       record.panels.handed = { rest: rest.handed ? rest.handed.panels.length + rest.handed.icons.length : null, moving: moving.handed ? moving.handed.panels.length + moving.handed.icons.length : null };
       if (rest.handed === null) screenFindings.push('the runtime on this tree hands the world no face yet (`RuntimeOptions.face`): the page gives it, the keeper\'s side asks for it once it is on main');
       else {
-        for (const [name, one] of [['at rest', rest], ['in the move Now to Wind at share 0.95', moving]]) {
-          if (JSON.stringify(one.handed) !== JSON.stringify(one.own)) failures.push(`face ${name}: the world is handed ${JSON.stringify(one.handed).slice(0, 600)} and the page answers ${JSON.stringify(one.own).slice(0, 600)}`);
+        // Between Now and an instrument the reading's glyph is carried by the move (MOTION 9.4; D256 i 3; src/motion/glyph.ts,
+        // `glyphCarried` in src/capture/drawn.ts): past the half, where the page stands on Wind and holds no such icon, the
+        // world is handed one more, `reading:wind:glyph`, on its way into the instrument. So in the move the panels are
+        // compared whole and the icons but for that one, and the world holds that one with a phase above 0 and under 1
+        // (the lead's ruling, Dec 5, 2026, 9:15 PM MT). Outside a move: box for box, as before.
+        const CARRIED = 'reading:wind:glyph';
+        const butCarried = (face) => ({ panels: face.panels, icons: face.icons.filter((icon) => icon.id !== CARRIED) });
+        for (const [name, one, compared] of [['at rest', rest, (face) => face], ['in the move Now to Wind at share 0.95', moving, butCarried]]) {
+          if (JSON.stringify(compared(one.handed)) !== JSON.stringify(compared(one.own))) failures.push(`face ${name}: the world is handed ${JSON.stringify(one.handed).slice(0, 600)} and the page answers ${JSON.stringify(one.own).slice(0, 600)}`);
         }
+        const carried = moving.handed.icons.filter((icon) => icon.id === CARRIED);
+        record.panels.carried = carried.map((icon) => icon.phase);
+        if (moving.own.icons.some((icon) => icon.id === CARRIED)) failures.push(`face in a move: the page, on Wind at share 0.95, still answers ${CARRIED}`);
+        if (carried.length !== 1 || !(carried[0].phase > 0 && carried[0].phase < 1)) failures.push(`face in a move: the world is handed the carried glyph ${JSON.stringify(carried)} at share 0.95, wanted the one ${CARRIED} with a phase above 0 and under 1`);
         const back = moving.handed.panels.find((panel) => panel.id === 'back-pill');
         if (!back || !(back.phase > 0 && back.phase < 1)) failures.push(`face in a move: the Back pill's panel has phase ${back ? back.phase : 'none'} at share 0.95, wanted between 0 and 1`);
         console.log(`face: the world is handed ${rest.handed.panels.length} panels and ${rest.handed.icons.length} icons on Desktop Now, the page's own answer box for box, at rest and in a move`);
@@ -727,6 +738,11 @@ await withApp(async ({ browser, origin }) => {
     // The opening is ended by a key, and the lines wait for it and for no move.
     await page.keyboard.press('Shift');
     await page.waitForFunction(() => window.drawn.info().opening === null && window.drawn.info().move === null, null, { timeout: 120000 });
+    // The Map draws its place chips once its values are in: a point of the scene is looked for after that, or a point
+    // free while the Map loads has a chip on it by the time a finger lands (MEASURED Dec 5, 2026, tree 28: the first
+    // finger of the pinch landed on `chip:seattle-wa` and rightly pressed it, so the hand was told of one finger).
+    const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.state !== 'loading', null, { timeout: 120000 }).then(() => true).catch(() => false);
+    if (!loaded) failures.push('map fingers: the Map was still loading after 120 s');
     const told = (what, got, want) => {
       if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`map fingers: ${what} told the hand ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
     };
@@ -851,6 +867,12 @@ await withApp(async ({ browser, origin }) => {
       const cdp = await context.newCDPSession(page);
       const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
       const middle = inFrame(scene.x, scene.y);
+      // Every point a finger of the pinch stands on is still the scene's own: none has a part or a control on it now.
+      const covered = await page.evaluate(([x, y]) => [-100, -50, 50, 100].filter((dx) => {
+        const el = document.elementFromPoint(x + dx, y);
+        return el === null || el.closest('[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label') !== null;
+      }), [scene.x, scene.y]);
+      if (covered.length > 0) failures.push(`map fingers: at the pinch the scene's point ${scene.x}, ${scene.y} has a part or a control ${covered.join(', ')} px beside it, so a finger there is not the scene's`);
       await touch('touchStart', [[1, scene.x - 50, scene.y]]);
       await touch('touchStart', [[1, scene.x - 50, scene.y], [2, scene.x + 50, scene.y]]);
       for (const out of [60, 80, 100]) await touch('touchMove', [[1, scene.x - out, scene.y], [2, scene.x + out, scene.y]]);
