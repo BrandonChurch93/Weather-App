@@ -14,7 +14,7 @@ import { controlPlaces } from '../controls/places';
 import type { FrameLayout } from '../layout/layout';
 import type { HoursHand, Navigation, OpeningView, PanelScroll, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
 import { partShown } from '../screens/shared/move';
-import { interfacePanels, tabOf, type InterfacePanel, type InterfacePanels, type LitMove, type WordWidth } from './panels';
+import { interfacePanels, tabOf, type InterfacePanel, type InterfacePanels, type LitMove, type PanelTouch, type WordWidth } from './panels';
 import { LIT_PILL_BEATS, LIT_WORD_TURNS_AT } from './settings';
 import { addressDrawn, stateView } from './states';
 
@@ -147,17 +147,38 @@ export function pressHeld(id: string, touch: ObjectTouch | null): boolean {
 }
 
 /**
- * The pressed look on the canvas's glass (D24; SCREENS.md 4: "from the app's own state"): a glass panel at rest
- * whose part of the page is held pressed (`runtime.drawn.touch.press(<part>, x, y)`, the pointer's own call and a
- * judged row's) takes the state `pressed`, within the frame, for as long as it is held. The lit inner pill keeps
- * `chosen`. Hover's half beat and the release's beat are not drawn on the glass yet: the state steps.
+ * How far a touch read off the runtime has come (MOTION 9.6; the motion's `touchState`): `hover` is the rim's
+ * brightening as a share of its whole (0 to 1 over half a beat), `press` the sink as a share of its whole (1 while
+ * held). After the release both go back to 0 together with `spring` over 1 beat, a hair past it on the way. Null:
+ * at rest.
+ */
+export function touchShares(id: string, touch: ObjectTouch | null): PanelTouch | null {
+  if (touch === null) return null;
+  const hover = (touch.rimBrightness - 1) / HOVER_RIM;
+  const raised = touchScaleOf(id) === 'medium' ? HOVER_RISE * hover : 0;
+  const press = (raised - touch.rise) / PRESSED_SINK;
+  const near = (value: number): number => (Math.abs(value) < 1e-9 ? 0 : Math.abs(value - 1) < 1e-9 ? 1 : value);
+  const shares = { hover: near(hover), press: near(press) };
+  return shares.hover === 0 && shares.press === 0 ? null : shares;
+}
+
+/**
+ * The touched look on the canvas's glass (D24; SCREENS.md 4: "from the app's own state"): a glass panel at rest
+ * whose part of the page is under the pointer or held pressed (`runtime.drawn.touch.hover(<part>)` and
+ * `.press(<part>, x, y)`, the pointer's own calls and a judged row's) is handed the shares of its hover and its
+ * press, and the canvas draws the look between its states by them: the hover comes in half a beat, the press
+ * stands within the frame, the release goes back in 1 beat. Its state is `pressed` for as long as it is held and
+ * `rest` otherwise (a hover on its way is no state of its own). The lit inner pill keeps `chosen`.
  */
 export function pressedPanels(panels: InterfacePanel[], touch: TouchRead | null): InterfacePanel[] {
   if (touch === null) return panels;
   return panels.map((panel) => {
     if (panel.kind !== 'glass' || panel.state !== 'rest') return panel;
     const part = PRESSED_BY[panel.id] ?? panel.id;
-    return pressHeld(part, touch.read(part)) ? { ...panel, state: 'pressed' } : panel;
+    const read = touch.read(part);
+    const shares = touchShares(part, read);
+    if (shares === null) return panel;
+    return { ...panel, state: pressHeld(part, read) ? 'pressed' : panel.state, touch: shares };
   });
 }
 

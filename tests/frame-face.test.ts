@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress, type Address } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldIcon } from '../src/core/frame';
-import { moveNow, moverOfMove, touchedAt, touchHover, touchPress, touchRelease, type MoveNow, type Touched } from '../src/motion';
-import { controlShares, faceOf, pressHeld, screenPropsOf, STAND_IN_ICONS_ON_PANELS, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
-import { interfacePanels, type WordWidth } from '../src/ui/frame/panels';
+import { moveNow, moverOfMove, touchedAt, touchHover, touchPress, touchLeave, touchRelease, type MoveNow, type Touched } from '../src/motion';
+import { controlShares, faceOf, pressHeld, screenPropsOf, touchShares, STAND_IN_ICONS_ON_PANELS, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
+import { interfacePanels, type InterfacePanel, type WordWidth } from '../src/ui/frame/panels';
 import { addressDrawn } from '../src/ui/frame/states';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { Navigation, ScreenProps, Values } from '../src/ui/screens/contract';
@@ -207,7 +207,8 @@ describe('a pressed panel on the canvas (D24, MOTION 9.6)', () => {
     }
     // Nothing else of the answer changes: the same panels in the same places.
     const rest = face('#/', null, 2).panels;
-    expect(face('#/', held, 2).panels.map((panel) => ({ ...panel, state: '' }))).toEqual(rest.map((panel) => ({ ...panel, state: '' })));
+    const bare = (panels: InterfacePanel[]) => panels.map(({ touch: _touch, ...panel }) => ({ ...panel, state: '' }));
+    expect(bare(face('#/', held, 2).panels)).toEqual(bare(rest));
   });
 
   it('pressed under a hover is pressed; a hover alone and the release back to rest are not', () => {
@@ -219,6 +220,42 @@ describe('a pressed panel on the canvas (D24, MOTION 9.6)', () => {
     expect(state(face('#/', lifted, 3.1).panels, 'tab-pill')).toBe('rest');
     expect(state(face('#/', lifted, 5).panels, 'tab-pill')).toBe('rest');
     expect(pressHeld('tab-pill', null)).toBe(false);
+  });
+
+  it('the shares of a touch ride on the panel: the hover over half a beat, the press whole at once, both back in a beat (MOTION 9.6)', () => {
+    const touch = (touched: Touched | null, bars: number) => face('#/', touched, bars).panels.find((panel) => panel.id === 'tab-pill')?.touch;
+    const BEAT = 1 / 4;
+    // At rest nothing is handed, and no other panel ever carries a touch.
+    expect(touch(null, 1)).toBeUndefined();
+    const hovered = touchHover(null, 'tab-pill', 1);
+    expect(touch(hovered, 1)).toBeUndefined();
+    const part = touch(hovered, 1 + BEAT / 8)!;
+    expect(part.press).toBe(0);
+    expect(part.hover).toBeGreaterThan(0.25);
+    expect(part.hover).toBeLessThan(1);
+    expect(touch(hovered, 1 + BEAT / 2)).toEqual({ hover: 1, press: 0 });
+    expect(face('#/', hovered, 1 + BEAT / 8).panels.filter((panel) => panel.touch !== undefined).map((panel) => panel.id)).toEqual(['tab-pill']);
+    // Pressed from rest and from under a hover: the press is whole in the frame it is set in.
+    expect(touch(touchPress(null, 'tab-pill', [704, 40], 2), 2)).toEqual({ hover: 0, press: 1 });
+    expect(touch(touchPress(hovered, 'tab-pill', [704, 40], 2), 2)).toEqual({ hover: 1, press: 1 });
+    // A finger lifted: the press goes back with `spring`, a hair past rest on the way, and is gone on the beat.
+    const lifted = touchRelease(touchPress(null, 'tab-pill', [704, 40], 2), 3);
+    const first = touch(lifted, 3 + BEAT / 10)!;
+    expect(first.hover).toBe(0);
+    expect(first.press).toBeGreaterThan(0);
+    expect(first.press).toBeLessThan(1);
+    let least = 1;
+    for (let i = 1; i < 100; i += 1) least = Math.min(least, touch(lifted, 3 + (BEAT * i) / 100)?.press ?? 0);
+    expect(least).toBeLessThan(0);
+    expect(least).toBeGreaterThanOrEqual(-0.05 - 1e-9);
+    expect(touch(lifted, 3 + BEAT)).toBeUndefined();
+    // A pointer that leaves while it presses: the hover and the press go back together.
+    const left = touch(touchLeave(touchPress(hovered, 'tab-pill', [704, 40], 2), 3), 3 + BEAT / 10)!;
+    expect(left.hover).toBeCloseTo(left.press, 9);
+    expect(left.hover).toBeLessThan(1);
+    // A mouse lifted over the panel: the motion's own `touchRelease` stands it on its hover within the frame.
+    expect(touch(touchRelease(touchPress(hovered, 'tab-pill', [704, 40], 2), 3), 3)).toEqual({ hover: 1, press: 0 });
+    expect(touchShares('tab-pill', null)).toBeNull();
   });
 
   it('the Back pill by its own part, and the iPhone search button by the field\'s part it stands in', () => {
