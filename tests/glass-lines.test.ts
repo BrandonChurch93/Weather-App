@@ -177,7 +177,7 @@ describe('the glass\'s bright lines', () => {
     expect(src).toContain('if(uTouchRing.w <= 0.0) return 0.0;');
     // The touch is the touched body's alone: the three stand on the sculpture's own material, not in the published set.
     const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
-    expect(pipeline).toContain("uniforms: { ...glassU, ...touchU, ...arrivalU, ...halfU }, ...PREMUL_FACTORS });");
+    expect(pipeline).toContain("uniforms: { ...glassU, ...cloudWallU, ...touchU, ...arrivalU, ...halfU }, ...PREMUL_FACTORS });");
     expect(pipeline.split('...touchU').length - 1).toBe(1); // the vapour's two small draws carry no touch
     expect(pipeline).toContain('touchU.uTouchRim.value = touch ? touch.rimBrightness - 1 : 0;');
     expect(pipeline).not.toMatch(/glassU = \{[^\n]*uTouch/);
@@ -316,4 +316,70 @@ describe('the glass\'s bright lines', () => {
   });
 
   it.todo('the same on a drawn frame: light at zero, a black sky, the sun on the other side (heavy, for --full)');
+});
+
+// The pale frame's three pieces (the lead's orders of Dec 6, 2026, 5:16, 5:34 and 5:46 AM MT).
+describe('the pale frame: the far side\'s colour, the lens held, the large cloud\'s wall by layout', () => {
+  const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+  const dress = readFileSync(new URL('../src/world/glass/dress.ts', import.meta.url), 'utf8');
+  const large = glassFrag(0, true);
+
+  // MEASURED Dec 6, 2026, frame 600 on Desktop, iPad and iPhone: with `GLASS.rimFar.share` 0 the three pictures are
+  // the same to the bit as with the line taken out of the text.
+  it('the sky\'s line on the far side takes a named colour at its own brightness by a share: nothing at share 0, nothing when light() is dark', () => {
+    expect(GLASS.rimFar.share).toBeGreaterThanOrEqual(0); expect(GLASS.rimFar.share).toBeLessThanOrEqual(1);
+    for (const c of GLASS.rimFar.rgb) expect(c).toBeGreaterThan(0);
+    const line = '  skyCol = mix(skyCol, dot(skyCol, LUMA) * uRimFar.rgb, uRimFar.w * (1.0 - smoothstep(uLineHue.z, uLineHue.w, dot(N, L.sunDir))) * smoothstep(0.0, uLineHueDark, dot(sunNow, LUMA)));\n';
+    expect(large.split(line).length).toBe(2);
+    expect(large.split('uRimFar').length).toBe(5); // the uniform and the one line: its colour, its share
+    expect(pipeline).toContain('uRimFar: { value: new THREE.Vector4(...GLASS.rimFar.rgb, GLASS.rimFar.share) },');
+    // A dress names its own or keeps the shared one; it cannot switch it on by leaving it out.
+    expect(dress).toContain('if (opts.rimFar !== undefined) own.uRimFar = { value: new THREE.Vector4(opts.rimFar.rgb[0], opts.rimFar.rgb[1], opts.rimFar.rgb[2], opts.rimFar.share) };');
+    expect(dress.split('uRimFar').length).toBe(2);
+  });
+
+  it('the lens\'s face is held under the place where a ray can no longer enter the hollow, with no step', () => {
+    const { most: mostShare, knee: kneeShare } = GLASS.lens.hold;
+    expect(mostShare).toBeGreaterThan(0); expect(mostShare).toBeLessThan(1);
+    expect(kneeShare).toBeGreaterThan(0); expect(kneeShare).toBeLessThan(1);
+    expect(large).toContain(`vec3 t = n + d * dot(n, -d); float s = length(t); float most = (1.0 - uWall) * ${mostShare}; float knee = most * ${kneeShare};`);
+    expect(large).toContain('float h = s <= most - knee ? s : most - knee * exp(-(s - (most - knee)) / knee);');
+    expect(large).toContain('return safeNormalize(-d * sqrt(max(1.0 - h * h, 0.0)) + t * (h / max(s, 1e-6)));');
+    // The one lens asks it, once; the wall's own lines keep each lobe's bend.
+    expect(large.split('lensHeld(').length).toBe(3);
+    expect(large).toContain('vec3 dcw = intoWall(V, lensHeld(V, lensNormal(Wp)), uWall);');
+    // The hold in numbers: as it is below the knee, never past the limit, rising all the way, no step where it comes in.
+    const most = (1 - GLASS.wallShare) * mostShare; const knee = most * kneeShare;
+    const held = (s: number): number => (s <= most - knee ? s : most - knee * Math.exp(-(s - (most - knee)) / knee));
+    expect(most).toBeLessThan(1 - GLASS.wallShare);
+    let last = -1;
+    for (let i = 0; i <= 1000; i++) {
+      const s = i / 1000; const h = held(s);
+      if (s <= most - knee) expect(h).toBe(s);
+      expect(h).toBeLessThan(most); expect(h).toBeGreaterThan(last);
+      if (i > 0) expect(h - last).toBeLessThanOrEqual(0.001 + 1e-12);
+      last = h;
+    }
+  });
+
+  it('the large cloud\'s wall may differ by layout on its own materials; a layout that names nothing draws the shared wall', () => {
+    expect(Object.keys(GLASS.wallBy).sort()).toEqual(['desktop', 'ipad', 'iphone']);
+    expect(pipeline).toContain('const wallBy = GLASS.wallBy[layout]; const wallPeak = wallBy.linePeak ?? GLASS.linePeak; const wallSky = wallBy.sky ?? GLASS.skyLine;');
+    expect(pipeline).toContain('uLineWall: { value: new THREE.Vector4(...(wallBy.lineWall ?? GLASS.lineWall)) },');
+    expect(pipeline).toContain('uRimFacing: { value: new THREE.Vector2(...(wallBy.facing ?? GLASS.rimFacing)) }, uWallLens: { value: new THREE.Vector2(wallBy.lookBend ?? GLASS.wallLens.bend, GLASS.wallLens.own) },');
+    // On the cloud's four materials, after the published set; the small bodies' dress never sees it.
+    expect(pipeline.split('...glassU, ...cloudWallU').length).toBe(5);
+    expect(pipeline.split('cloudWallU').length).toBe(6);
+    expect(dress).not.toContain('wallBy'); expect(dress).not.toContain('cloudWallU');
+    // The lead's ruling of 5:46 AM MT: no filled band; until the layered lines, iPad and iPhone keep the shared wall's
+    // place, peak, gains and bend. MEASURED: with nothing named (and the hoop's numbers as before) Desktop, iPad and
+    // iPhone at frame 600 are the pushed head d80902d8 to the bit.
+    for (const size of ['ipad', 'iphone'] as const) for (const key of ['lineWall', 'linePeak', 'sky', 'lookBend'] as const) expect(GLASS.wallBy[size][key]).toBeUndefined();
+    for (const size of ['desktop', 'ipad', 'iphone'] as const) {
+      const facing = GLASS.wallBy[size].facing;
+      if (facing) { expect(facing[0]).toBeGreaterThan(0); expect(facing[0]).toBeLessThanOrEqual(1); expect(facing[1]).toBeGreaterThan(0); expect(facing[1]).toBeLessThan(1); }
+    }
+    // The front lobe's hoop does not follow the cloud's own bend: it reads the sky's line by the shared one.
+    expect(large).toContain(`lineSky(nW, safeNormalize(V - nW * ${GLASS.wallLens.bend}), sunNow, S) * (uSkyLine.x * ${GLASS.innerRim.sky}));`);
+  });
 });
