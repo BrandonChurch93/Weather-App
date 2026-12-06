@@ -100,9 +100,10 @@ describe('film-street', () => {
     expect(street.sunAt(hand)).toBe(0);
     expect(street.sunAt(bow)).toBe(1);
     expect(street.sunAt(6599)).toBe(1);
-    // The rain thins from return:hand to return:hold, by the share the rings are made by.
+    // The rain thins from return:hand to the last frame, by the one share the rings and the air are made by.
     expect(street.thinnedAt(hand)).toBe(0);
-    expect(street.thinnedAt(hold)).toBe(1);
+    expect(street.thinnedAt(hold)).toBeLessThan(1);
+    expect(street.thinnedAt(6599)).toBe(1);
     // The bow's light is their product, rising on every frame to return:hold and never falling after.
     let last = 0;
     for (let frame = hand; frame <= 6599; frame += 1) {
@@ -222,7 +223,7 @@ describe('film-street', () => {
     const ringOut = street.streetFrame(6500).rings.length;
     expect(steady).toBeGreaterThan(first * 3);
     expect(ringOut).toBeGreaterThan(0);
-    expect(ringOut).toBeLessThan(steady / 3);
+    expect(ringOut).toBeLessThan(steady / 2);
     expect(street.streetFrame(6500).rings).not.toEqual(street.streetFrame(6501).rings);
     const g = settings.GROUND_RINGS.ground;
     for (const ring of street.streetFrame(rain + 80).rings) {
@@ -234,6 +235,246 @@ describe('film-street', () => {
       expect(ring.spread).toBeLessThan(1);
     }
     expect(street.streetFrame(rain + 80).standIns).toContain('ground rings');
+  });
+
+  it('standing water is found by the plate\'s own smooth mirror, not by brightness: smooth and cool, in one piece', async () => {
+    const { poolsOf } = await import('../src/film/street/draw');
+    // 120 by 80, all of it ground: rough warm stone (a checker of two luminances), and four smooth patches in it.
+    const width = 120;
+    const height = 80;
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) { const v = (x + y) % 2 === 0 ? 150 : 90; pixels.set([v, v * 0.7, v * 0.4, 255], 4 * (y * width + x)); }
+    const patch = (x0: number, y0: number, w: number, h: number, rgb: [number, number, number]) => {
+      for (let y = y0; y < y0 + h; y += 1) for (let x = x0; x < x0 + w; x += 1) pixels.set([...rgb, 255], 4 * (y * width + x));
+    };
+    patch(10, 10, 30, 20, [40, 60, 110]); // smooth, cool, dark: water
+    patch(70, 10, 30, 20, [200, 150, 80]); // smooth, warm, bright: a lit face of stone, not water
+    patch(10, 50, 6, 6, [40, 60, 110]); // smooth and cool, too small
+    patch(70, 50, 30, 20, [120, 170, 250]); // smooth, cool, bright: water, whatever its brightness
+    patch(46, 34, 20, 12, [100, 100, 100]); // smooth and big enough, cooler than the lit stone, but grey: stone out of focus
+    const pools = poolsOf(pixels, width, height, { left: 0, right: 1, top: 0, bottom: 1 }, { smoothShare: 0.3, coolShare: 0.8, boxPx: 5, minPx: 200, pieceCool: 1.05, fillPx: 3, edgePx: 5 });
+    const at = (x: number, y: number) => pools[y * width + x]!;
+    expect(at(25, 20)).toBe(255);
+    expect(at(85, 60)).toBe(255);
+    expect(at(85, 20)).toBe(0);
+    expect(at(13, 53)).toBe(0);
+    expect(at(55, 40)).toBe(0);
+    // Nothing of a pool lies further outside its own smooth cool patch than the box's reach (2 px), and its edge fades.
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+      const inWater = (x >= 8 && x < 42 && y >= 8 && y < 32) || (x >= 68 && x < 102 && y >= 48 && y < 72);
+      if (!inWater) expect(at(x, y)).toBe(0);
+    }
+    expect(Array.from(pools).some((v) => v > 0 && v < 255)).toBe(true);
+  });
+
+  it('a ring in the water is not drawn: it moves pixels outward, in crests behind a front, each weaker, none outside the train', async () => {
+    const { ringMove } = await import('../src/film/street/draw');
+    expect(ringMove(0, 10)).toBe(0);
+    expect(ringMove(1, 10)).toBe(0);
+    expect(ringMove(-0.2, 10)).toBe(0);
+    expect(ringMove(1.3, 10)).toBe(0);
+    let crests = 0;
+    let last = 0;
+    let rising = false;
+    const tops: number[] = [];
+    for (let i = 1; i < 1000; i += 1) {
+      const move = ringMove(i / 1000, 10);
+      expect(move).toBeGreaterThanOrEqual(0); // one sign: outward only
+      expect(move).toBeLessThanOrEqual(10);
+      if (rising && move < last) { crests += 1; tops.push(last); }
+      rising = move > last;
+      last = move;
+    }
+    expect(crests).toBeGreaterThanOrEqual(2);
+    expect(crests).toBeLessThanOrEqual(3);
+    for (let i = 1; i < tops.length; i += 1) expect(tops[i]!).toBeLessThan(tops[i - 1]!);
+    const source = readFileSync('src/film/street/draw.ts', 'utf8');
+    const bend = source.slice(source.indexOf('function bendPool'), source.indexOf('/** The plate, covering the frame'));
+    expect(bend).not.toMatch(/stroke|fillStyle|strokeStyle|lighter|rgba/);
+    expect(source).not.toMatch(/bentCtx\.stroke\(/); // on stone no ring is drawn either: a splash only
+    expect('linePx' in settings.GROUND_RINGS).toBe(false);
+    expect(settings.POOLS).toMatchObject({ smoothShare: 0.4, coolShare: 0.96, boxPx: 9, minPx: 600, pieceCool: 1.05, placesPerBeat: 16, crests: 2.5, trainShare: 0.8 });
+  });
+
+  it('rings in the water: none before the first drops, steady in the rain, fewer but never none in the hold', () => {
+    const drops = timeline.cueFrame('street:drops');
+    const rain = timeline.cueFrame('street:rain');
+    for (let frame = 0; frame < drops; frame += 7) expect(street.streetFrame(frame).poolRings).toHaveLength(0);
+    const steady = street.streetFrame(rain + 80).poolRings;
+    expect(steady.length).toBe(settings.POOLS.placesPerBeat * settings.GROUND_RINGS.lifeBeats);
+    for (const ring of steady) {
+      expect(ring.pick).toBeGreaterThanOrEqual(0);
+      expect(ring.pick).toBeLessThan(1);
+      expect(ring.size).toBeGreaterThanOrEqual(0.6);
+      expect(ring.size).toBeLessThanOrEqual(1.4);
+      expect(ring.spread).toBeGreaterThanOrEqual(0);
+      expect(ring.spread).toBeLessThan(1);
+    }
+    let least = Infinity;
+    for (let frame = timeline.cueFrame('return:hold'); frame < 6600; frame += 1) least = Math.min(least, street.streetFrame(frame).poolRings.length);
+    expect(least).toBeGreaterThan(0);
+    expect(street.streetFrame(6500).poolRings.length).toBeLessThan(steady.length);
+    expect(street.streetFrame(6500).poolRings).toEqual(street.streetFrame(6500).poolRings);
+  });
+
+  it('the rain\'s course is one share from the config\'s rates and the rain part\'s table: whole, rain with sun ON return:bow, then down to the table\'s first row, never 0', async () => {
+    const { bornAtRate } = await import('../src/world/weather/births');
+    const { RAIN } = await import('../src/world/weather/settings');
+    const kinds = JSON.parse(readFileSync('config/showcase.json', 'utf8')).kinds;
+    const steady = bornAtRate(kinds[settings.RAIN_COURSE.steadyKind].rateMmH);
+    const withSun = bornAtRate(kinds[settings.RAIN_COURSE.withSunKind].rateMmH) / steady;
+    const last = bornAtRate(RAIN.rate.table[0]![0]) / steady;
+    expect(settings.RAIN_COURSE).toMatchObject({ steadyKind: 'rain', withSunKind: 'rainbow', thinsFromCue: 'return:hand', withSunOnCue: 'return:bow' });
+    expect(street.rainShares().withSun).toBe(withSun);
+    expect(street.rainShares().last).toBe(last);
+    expect(withSun).toBeGreaterThan(last);
+    expect(withSun).toBeLessThan(1);
+    const drops = timeline.cueFrame('street:drops');
+    const rain = timeline.cueFrame('street:rain');
+    const hand = timeline.cueFrame('return:hand');
+    const bow = timeline.cueFrame('return:bow');
+    expect(street.rainShare(drops - 1)).toBe(0);
+    expect(street.rainShare(drops)).toBe(settings.RAIN_COURSE.firstDrops);
+    expect(street.rainShare(rain)).toBe(1);
+    expect(street.rainShare(hand)).toBe(1);
+    expect(street.rainShare(bow)).toBeCloseTo(withSun, 12);
+    expect(street.rainShare(6599)).toBeCloseTo(last, 12);
+    // Past return:bow it is a straight line, falling on every frame, and never under the table's first row.
+    const step = street.rainShare(bow + 1) - street.rainShare(bow);
+    for (let frame = bow + 1; frame <= 6599; frame += 1) {
+      expect(street.rainShare(frame) - street.rainShare(frame - 1)).toBeCloseTo(step, 12);
+      expect(street.rainShare(frame)).toBeLessThan(street.rainShare(frame - 1));
+      expect(street.rainShare(frame)).toBeGreaterThanOrEqual(last - 1e-12);
+    }
+    // No share after the first drops is typed in the street's settings or code.
+    for (const file of ['src/film/street/settings.ts', 'src/film/street/air.ts', 'src/film/street/index.ts']) {
+      const source = readFileSync(file, 'utf8');
+      expect(source).not.toMatch(/ringOut|0\.373|0\.339/);
+      expect(source).not.toMatch(/rateMmH\s*[:=]\s*\d/);
+    }
+  });
+
+  it('one share, two readers: the ground\'s rings and the air give the same share on every cue', () => {
+    const source = readFileSync('src/film/street/index.ts', 'utf8');
+    expect(source).not.toMatch(/function rainShare/); // one definition, in ./air.ts
+    expect(source.match(/>= rainShare\(landedOn\)/g)).toHaveLength(2); // the stone's places and the pools' places
+    const all = street.airCount();
+    for (const cue of timeline.CUTLIST.cues) {
+      const share = street.rainShare(cue.frame);
+      expect(street.streetFrame(cue.frame).air.share).toBe(share);
+      // The air: the drops born on the cue's frame are that share of all of them, within one drop.
+      expect(Math.abs(street.airCount(cue.frame) - share * all)).toBeLessThanOrEqual(1);
+      // The rings: of 20,000 places landing on the cue's frame, that share would hold one.
+      let held = 0;
+      for (let n = 0; n < 20000; n += 1) if (street.spread(n, 21) < share) held += 1;
+      expect(held / 20000).toBeCloseTo(share, 1);
+    }
+  });
+
+  it('the air\'s count: the whole list on street:rain, the table\'s share of it on return:bow within one slot', async () => {
+    const { bornAtRate } = await import('../src/world/weather/births');
+    const kinds = JSON.parse(readFileSync('config/showcase.json', 'utf8')).kinds;
+    const share = bornAtRate(kinds.rainbow.rateMmH) / bornAtRate(kinds.rain.rateMmH);
+    const rain = timeline.cueFrame('street:rain');
+    const bow = timeline.cueFrame('return:bow');
+    const all = street.airCount();
+    expect(all).toBe(street.streetSlots().length * settings.STREET_AIR.tiles);
+    expect(street.airCount(rain)).toBe(all);
+    expect(Math.abs(street.airCount(bow) - share * street.airCount(rain))).toBeLessThanOrEqual(1);
+    expect(street.airCount(timeline.cueFrame('street:drops') - 1)).toBe(0);
+  });
+
+  it('the air is a frame\'s own: the same frame twice gives the same streaks, and the hold is never the frame before it', () => {
+    const hold = timeline.cueFrame('return:hold');
+    expect(street.airAt(400)).toEqual(street.airAt(400));
+    expect(street.airAt(timeline.cueFrame('street:drops') - 1)).toHaveLength(0);
+    // What a frame's air is, short: every streak's head, in the order of the list.
+    const told = (frame: number) => {
+      const streaks = street.airAt(frame);
+      expect(streaks.length).toBeGreaterThan(0); // it never stops in the hold
+      return streaks.map((s) => `${s.x.toFixed(2)},${s.y.toFixed(2)}`).join(' ');
+    };
+    let before = told(hold - 1);
+    for (let frame = hold; frame <= 6599; frame += 1) {
+      const now = told(frame);
+      expect(now).not.toBe(before); // the fault itself: a held street
+      before = now;
+    }
+    // And the picture's own state says so: the frame the air is worked from moves with the film.
+    expect(street.streetFrame(6599).air.frame).toBe(6599);
+    expect(street.streetFrame(hold).air.frame).toBe(hold);
+    // Thin strokes of unlike length by depth: the far ones are shorter and thinner than the near ones.
+    const steady = street.airAt(timeline.cueFrame('street:rain') + 120);
+    const long = (s: { x: number; y: number; tailX: number; tailY: number }) => Math.hypot(s.x - s.tailX, s.y - s.tailY);
+    const near = steady.filter((s) => s.deep < 0.2);
+    const far = steady.filter((s) => s.deep > 0.8);
+    expect(near.length).toBeGreaterThan(0);
+    expect(far.length).toBeGreaterThan(0);
+    const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+    expect(mean(near.map(long))).toBeGreaterThan(3 * mean(far.map(long)));
+    for (const s of steady) { expect(s.y).toBeLessThanOrEqual(1080); expect(s.light).toBeGreaterThan(0); expect(s.light).toBeLessThanOrEqual(1); }
+  });
+
+  it('nothing in the air is removed as the rain thins, and no streak lies inside the phone\'s glass', () => {
+    // A drop is kept by the share on the frame it was born on: on return:bow there are still more in the air than the cue's share of the steady count.
+    const hand = timeline.cueFrame('return:hand');
+    const bow = timeline.cueFrame('return:bow');
+    const steady = street.airAt(hand - 1).length;
+    expect(street.airAt(bow).length).toBeGreaterThan(street.rainShare(bow) * steady * 0.9);
+    expect(street.airAt(6599).length).toBeLessThan(steady);
+    for (const frame of [300, 400, 500]) {
+      const pane = street.streetFrame(frame).phone!.pane;
+      const inside = (x: number, y: number) => x >= pane.x && x <= pane.x + pane.width && y >= pane.y && y <= pane.y + pane.height;
+      const all = street.airAt(frame);
+      const outside = street.airAt(frame, pane);
+      expect(outside.length).toBeLessThan(all.length);
+      for (const s of outside) expect(inside(s.x, s.y) && inside(s.tailX, s.tailY)).toBe(false);
+    }
+  });
+
+  it('the lean on the plate is the wind against the street camera\'s heading: the sun behind the walker, the bow ahead', async () => {
+    const { sunPosition } = await import('../src/data/astro');
+    const { parseInstant } = await import('../src/core/time');
+    const { SHOWCASE_PLACE } = await import('../src/world/light/settings');
+    const { rainLean } = await import('../src/world/weather/lean');
+    const config = JSON.parse(readFileSync('config/showcase.json', 'utf8'));
+    const sun = sunPosition(parseInstant(config.showcase.moment), SHOWCASE_PLACE).azimuthDeg;
+    const heading = street.streetHeadingDeg();
+    // The camera looks away from the sun, at the bow's middle.
+    expect((((heading - sun) % 360) + 360) % 360).toBeCloseTo(180, 9);
+    expect(heading).not.toBe(config.kinds.rain.headingDeg); // not the sculpture's heading taken over
+    const rain = config.kinds.rain;
+    expect(street.streetLean(400)).toEqual(rainLean({ windFromDeg: rain.windFromDeg, windMph: rain.windMph, headingDeg: heading }));
+    const bow = config.kinds.rainbow;
+    expect(street.streetLean(6599)[1]).toBeCloseTo(rainLean({ windFromDeg: bow.windFromDeg, windMph: bow.windMph, headingDeg: heading })[1], 12);
+    // The streaks lean the way that share says: with a wind across, a head lies to that side of its tail.
+    const [across] = street.streetLean(400);
+    const streaks = street.airAt(400);
+    if (across !== 0) for (const s of streaks) expect(Math.sign(s.x - s.tailX)).toBe(Math.sign(across));
+  });
+
+  it('the air is drawn on the plate\'s own canvas before its one blur pass, after the ground\'s rings, by the plate\'s own light', () => {
+    const source = readFileSync('src/film/street/draw.ts', 'utf8');
+    const air = source.indexOf('airAt(street.air.frame, street.phone ? street.phone.pane : null)');
+    const blur = source.indexOf('.filter = `blur');
+    expect(air).toBeGreaterThan(source.indexOf('for (const ring of street.rings)'));
+    expect(air).toBeLessThan(blur);
+    expect(source.match(/airAt\(/g)).toHaveLength(1);
+    const drawn = source.slice(source.lastIndexOf('// The rain in the air', air), source.indexOf('// The bow is light in the plate', air));
+    expect(drawn).toContain("globalCompositeOperation = 'lighter'");
+    expect(drawn).toContain('ctx.strokeStyle = `rgb(${r},${g},${b})`'); // the plate's own colour behind the streak
+    expect(drawn).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(\s*\d/); // no colour of ours
+  });
+
+  it('the bow\'s own two numbers: 0.80 of its most on return:bow, whole on return:hold, whatever the rain\'s course', () => {
+    expect(settings.BOW).toMatchObject({ inFullRain: 0.6, wholeFromCue: 'return:hand', wholeOnCue: 'return:hold' });
+    expect(street.bowAt(6240).light).toBeCloseTo(0.8, 12);
+    expect(street.bowAt(6309).light).toBe(1);
+    expect(timeline.cueFrame('return:bow')).toBe(6240);
+    expect(timeline.cueFrame('return:hold')).toBe(6309);
+    const source = readFileSync('src/film/street/index.ts', 'utf8');
+    const bow = source.slice(source.indexOf('export function bowAt'), source.indexOf('const PLACE_FRAMES'));
+    expect(bow).not.toMatch(/rainShare|thinnedAt/);
   });
 
   it('no walker, no hand and no thumb in any frame\'s state (FILM\'s fallback, D256 b): a touch is a ripple', async () => {
