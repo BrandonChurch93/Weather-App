@@ -37,7 +37,7 @@ export function makeVapourModel(scene: ModelScene) {
   };
   const hollow = (p: Vec3): number => {
     let d = 1e3;
-    for (const L of scene.lobes) d = smin(d, Math.hypot(p[0] - L[0], p[1] - L[1], p[2] - L[2]) - L[3] * VAPOUR.shrink, scene.lobeK);
+    for (const L of scene.lobes) d = smin(d, Math.hypot(p[0] - L[0], p[1] - L[1], p[2] - L[2]) - L[3] * VAPOUR.shrink, scene.lobeK * VAPOUR.hollowJoin);
     return d;
   };
   /** The hollow with its lobes joined wallJoin times rounder, never smaller than the true one: the wall's fade is measured to it. */

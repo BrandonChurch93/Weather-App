@@ -266,6 +266,12 @@ export const VAPOUR = {
   // sunGain 3.1 to 4.15, shadeMean 0.008 to 0.007: left 156.6, middle 105.9, right 73.4. A SWITCH (mounds off, all
   // evened) shows one body behind every wall with no upright cut: the cuts at the lobes' walls are the mounds' own.
   billowWisp: 0.1, billowWispCarry: 0.0, billowWispSeam: 0.5, wallJoin: 4,
+  // hollowJoin (ruling of 10:20 PM, Dec 5, the cut edges): the hollow's lobes are joined this many times rounder than
+  // the glass's own roundness as handed (lobeK). The hollow's balls are smaller than the glass's (shrink), so at the
+  // same roundness its joins lay deeper than the glass's: the body ended short of the glass there, in a dark patch
+  // with a hard edge at the dome's right foot and a wedge at the left lobe's top. 2.5 fills them (measured over the
+  // world's 7d525818, roundness 0.045 m); it stays under wallJoin, so the wall's rounder hollow is still nowhere smaller.
+  hollowJoin: 2.5,
   // THE THREADS ALONG THE BODY (order of 9:33 PM, Dec 5; fault 66). billowThread: how far the line between a mound's
   // lit and shaded sides is moved by bands wound round the mound's own middle (0: none), so the fray runs along the
   // curl, not out of the rim. billowArms: the bands round one mound (a whole number: the angle's seam does not

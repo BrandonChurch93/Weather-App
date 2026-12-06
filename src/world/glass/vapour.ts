@@ -41,11 +41,14 @@ float sminf(float a, float b, float k){ float h = max(k - abs(a - b), 0.0) / k; 
 vec4 vKind(){ return uVOwn > 0.5 ? uVKind : vec4(${f(K.dense)}, ${f(K.darkBase)}, ${f(K.fill)}, ${f(K.bright)}); }
 vec4 vNoise(vec3 p){ if(uVOwn > 0.5) return texture(uVapourNoise, p); return texture(uNoise, p).rggr; }
 // The hollow, 12% and the wall inside the lobes. Negative inside.
-float vHollow(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w * uVShrink, uLobeK); } return d; }
+// Its lobes are joined hollowJoin times rounder than the glass's own (the roundness as handed, uLobeK): the balls are
+// smaller than the glass's, so at the glass's own roundness the hollow's joins lay deeper than the glass's and the
+// body ended short of them in cut edges, hidden under a glass with dark seams and bare under a round-joined one.
+float vHollow(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w * uVShrink, uLobeK * ${f(V.hollowJoin)}); } return d; }
 // The same hollow, and beside it the hollow with its lobes joined wallJoin times rounder (y): the wall's fade is
 // measured to the rounder one, so the body does not thin along the cusp where two lobes' walls meet inside it and
 // runs behind them as one cloud. The rounder hollow is nowhere smaller, and the vapour still ends at the true wall.
-vec2 vHollowW(vec3 pl){ float d = 1e3, dw = 1e3; for(int i = 0; i < NL; i++){ float b = length(pl - uLobe[i].xyz) - uLobe[i].w * uVShrink; d = sminf(d, b, uLobeK); dw = sminf(dw, b, uLobeK * ${f(V.wallJoin)}); } return vec2(d, min(d, dw)); }
+vec2 vHollowW(vec3 pl){ float d = 1e3, dw = 1e3; for(int i = 0; i < NL; i++){ float b = length(pl - uLobe[i].xyz) - uLobe[i].w * uVShrink; d = sminf(d, b, uLobeK * ${f(V.hollowJoin)}); dw = sminf(dw, b, uLobeK * ${f(V.wallJoin)}); } return vec2(d, min(d, dw)); }
 // One roll: where it brought this place (metres from the box's middle) from, T seconds ago. It turns about its own
 // middle c, at v metres a second at its radius rc and dying outside it: a flow with no divergence.
 vec2 vTurn(vec2 m, vec2 c, float rc, float v, float T){
