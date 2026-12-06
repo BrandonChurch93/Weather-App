@@ -109,6 +109,16 @@ describe('the rain\'s marks', () => {
     expect(RAIN.bead.drawSmall).toBeLessThan(RAIN.bead.draw); expect(RAIN.bead.drawSmall).toBeGreaterThanOrEqual(1);
     expect(RAIN.bead.drawMm[1]).toBeGreaterThan(RAIN.bead.drawMm[0]); expect(RAIN.bead.drawMm[0]).toBeGreaterThanOrEqual(RAIN.bead.fromMm);
     expect(RAIN_VERT).toContain('uBeadDraw'); expect(RAIN_FRAG).toContain('uDropEdge'); expect(RAIN_FRAG).toContain('footLow');
+    // The spread, thunderstorm (the lead's order of Dec 6, 5:59 AM MT): a drop's body is seen by the light it carries,
+    // so by night no dark body stands; the rule reads light() only, nothing of the kind or the layout.
+    expect(RAIN.drop.seen[1]).toBeGreaterThan(RAIN.drop.seen[0]); expect(RAIN.drop.seen[0]).toBeGreaterThan(0);
+    expect(RAIN_FRAG).toContain('uDropSeen'); expect(RAIN_FRAG).toMatch(/dropBright = sunLight\.horizon \* uDrop\.x;/);
+    // A body shows by its size on the screen (the lead's order of Dec 6, 5:59 AM MT): one rule, read from the drop,
+    // the eye and the lens in the vertex stage, with no word of the layout or the kind in it.
+    expect(RAIN.drop.bodyPx[1]).toBeGreaterThan(RAIN.drop.bodyPx[0]); expect(RAIN.drop.bodyPx[0]).toBeGreaterThan(0);
+    expect(RAIN_VERT).toMatch(/vBody = smoothstep\(uDropPx\.x, uDropPx\.y, aSlot\.w \* 0\.001 \* uFocal \/ max\(length\(c - eye\), 1e-4\)\);/);
+    expect(RAIN_FRAG).toMatch(/float dropSeen = dropLight \* vBody;/); expect(RAIN_FRAG).toMatch(/\(1\.0 - vKind\.x\) \* dropSeen;/);
+    expect(RAIN_FRAG).toMatch(/float pointK = mix\(1\.0, mix\(clamp\(1\.0 \/ max\(vLead\.z \* uEdge, 1\.0\), 0\.0, 1\.0\), 1\.0, dropLight\), vKind\.x\);/);
     expect(RAIN_FRAG).toContain('uFootLens');
     expect(1.4 * 0.5 * RAIN.lead.foot.wide[1] / RAIN.lead.card).toBeLessThanOrEqual(0.4);
     expect(RAIN.bead.apart).toBeGreaterThan(0);
