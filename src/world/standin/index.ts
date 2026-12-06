@@ -7,13 +7,14 @@
 // It keeps one box, one plane and one material; everything a pixel depends on
 // is set again from the `WorldFrame` on every draw.
 
-import { BoxGeometry, BufferAttribute, type BufferGeometry, Color, ConeGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, SphereGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Color, ConeGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, SphereGeometry, TorusGeometry } from 'three';
 import { STANDINS_COLOUR } from '../../app/settings';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { MINUTES_PER_DAY } from '../../core/settings';
 import { minutesOfLocalDay } from '../../core/time';
 import type { PartContext, PartDrawer } from '../index';
-import { BOB_SHARE, EDGE_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, STRIKE_BOLT, STRIKE_COLOUR, STRIKE_EVENT, STRIKE_PARTS, THIN_SEEN_SHARES, TUBE_STEPS, VAPOUR_COLOUR, VAPOUR_SEEN_SHARE } from './settings';
+import { exposureOf } from '../sky';
+import { BOB_SHARE, BODY_LIFT, EDGE_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, STRIKE_BOLT, STRIKE_COLOUR, STRIKE_EVENT, STRIKE_PARTS, THIN_CORNER_SHARE, THIN_SEEN_SHARES, TUBE_STEPS, VAPOUR_COLOUR, VAPOUR_SEEN_SHARE } from './settings';
 
 /** Flags the stand-in drawer for the stand-in count and the `standins` view. */
 export const STAND_IN_DRAWER = true;
@@ -65,6 +66,37 @@ export function standInPale(object: WorldObject): number {
   return Math.min(1, Math.max(0, object.arrival.vapour * (1 - object.arrival.glass)));
 }
 
+/**
+ * How much of its own colour a stand-in's body keeps under the frame's exposure (`BODY_LIFT`): 1 while the exposure lifts it by no
+ * more than the most allowed at the sun's height, less where the night's exposure would lift it further. Its colour times this,
+ * times the exposure, is the body as the frame shows it before the tone curve.
+ */
+export function standInSeen(sunAltitudeDeg: number, exposure: number): number {
+  const under = Math.min(1, Math.max(0, -sunAltitudeDeg / BODY_LIFT.fallDeg));
+  const most = BODY_LIFT.most + (BODY_LIFT.night - BODY_LIFT.most) * under;
+  return exposure > most ? most / exposure : 1;
+}
+
+/** How much of a strike's colour a struck body takes under the frame's exposure: lit to the most a body is lifted to, no further. */
+export function standInStruck(exposure: number): number {
+  return exposure > BODY_LIFT.most ? BODY_LIFT.most / exposure : 1;
+}
+
+/**
+ * The lines of a thin part: the unit box's eight corners, three ticks at each, each `THIN_CORNER_SHARE` of the edge it lies along,
+ * as pairs of points (x, y, z). No line runs the length of an edge or across a face, so none crosses a row of type from side to side.
+ */
+export function standInCorners(): number[] {
+  const points: number[] = [];
+  const ends = [-HALF, HALF];
+  for (const x of ends) for (const y of ends) for (const z of ends) {
+    points.push(x, y, z, x - Math.sign(x) * THIN_CORNER_SHARE, y, z);
+    points.push(x, y, z, x, y - Math.sign(y) * THIN_CORNER_SHARE, z);
+    points.push(x, y, z, x, y, z - Math.sign(z) * THIN_CORNER_SHARE);
+  }
+  return points;
+}
+
 /** The colour of a stand-in box's edges: its own colour times `EDGE_SHARE`, so the box is told from a ground of its own colour. */
 export function standInEdge(colour: Color): Color {
   return colour.clone().multiplyScalar(EDGE_SHARE);
@@ -89,6 +121,8 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
   const plane = new PlaneGeometry(1, 1);
   // The lines of the box's twelve edges, so a pale box is told from a pale ground (fault 18).
   const edges = new EdgesGeometry(box);
+  // A thin part's lines: at each of the box's eight corners, a short tick along each of the three edges that meet there.
+  const corners = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(standInCorners()), 3));
   // The round shapes, each one unit wide, tall and deep about its middle, shaded from foot to top.
   const shaded = <G extends BufferGeometry>(geometry: G): G => {
     const at = geometry.getAttribute('position');
@@ -116,9 +150,14 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
   let drawn = 0;
 
   return {
-    draw({ frame, objects, camera }) {
+    draw({ frame, objects, camera, shared }) {
       if (objects.length === 0) return;
       const flagged = frame.format.diagnostic === 'standins';
+      // Under the lit frame's exposure a body keeps its named grey: the night does not lift it to white, and it throws no glow.
+      // Drawn alone (no light of the frame) and in the flagged view the colours are the settings' own.
+      const sunDeg = shared?.light?.sunAltitudeDeg;
+      const seen = !flagged && typeof sunDeg === 'number' ? standInSeen(sunDeg, exposureOf(sunDeg)) : 1;
+      const struck = typeof sunDeg === 'number' ? standInStruck(exposureOf(sunDeg)) : 1;
       const flag = new Color(STANDINS_COLOUR);
       const sky = skyColour(frame);
       const scene = new Scene();
@@ -159,9 +198,6 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
         let material = materialOf(flagged ? flag : new Color(PART_COLOURS[object.part] ?? OTHER_COLOUR), !flagged);
         if (here < 1) {
           material = material.clone();
-          // A thin part is its box's lines alone: where the frame's light is turned up (a night kind), a see-through face is still a
-          // bright slab, and lines hide nothing.
-          material.wireframe = object.part in THIN_SEEN_SHARES;
           material.transparent = true;
           material.opacity = here;
           // The vapour state: the same box, paler.
@@ -169,10 +205,16 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
           material.depthWrite = false;
           passing.push(material);
         }
-        // A strike: the part is lit by it, and the bolt stands under its box.
+        if (seen < 1) {
+          material = material.clone();
+          material.color.multiplyScalar(seen);
+          passing.push(material);
+        }
+        // A strike: the part is lit by it, as far as a body is lifted and no further, and the bolt stands under its box. The bolt
+        // is the light itself and keeps its whole colour.
         if (strike > 0 && STRIKE_PARTS.has(object.part) && !flagged) {
           const lit = material.clone();
-          lit.color.lerp(new Color(STRIKE_COLOUR), strike);
+          lit.color.lerp(new Color(STRIKE_COLOUR).multiplyScalar(struck), strike);
           passing.push(lit);
           material = lit;
           const tall = object.box[1] * object.at.scale[1];
@@ -184,14 +226,22 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
         }
         // A cone and a sphere are flattened to the object's own plane like a slab, so the outline seen is the staged one; a ring keeps its depth.
         const shape = SHAPES[object.part];
-        const mesh = new Mesh(shape ? shapes[shape] : box, material);
+        // A thin part is its box's corners alone: where the frame's light is turned up (a night kind), a see-through face is still a
+        // bright slab, and a whole edge or a face's diagonal is a line through the type before it.
+        const thin = object.part in THIN_SEEN_SHARES;
+        let mesh: Mesh | LineSegments;
+        if (thin) {
+          const line = new LineBasicMaterial({ color: material.color, transparent: true, opacity: here, depthWrite: false });
+          lining.push(line);
+          mesh = new LineSegments(corners, line);
+        } else mesh = new Mesh(shape ? shapes[shape] : box, material);
         mesh.position.set(object.at.position[0], object.at.position[1] + lift, object.at.position[2]);
         mesh.rotation.set(object.at.rotation[0] * RAD, object.at.rotation[1] * RAD + turn, object.at.rotation[2] * RAD, 'XYZ');
         const quiet = QUIET_SIZE_SHARES[object.part] ?? 1;
         mesh.scale.set(object.box[0] * object.at.scale[0] * quiet, object.box[1] * object.at.scale[1] * quiet, object.box[2] * object.at.scale[2] * quiet * (shape === 'ring' || FLAT_PARTS.has(object.part) ? 1 : SLAB_SHARE));
         placed(mesh);
         // A box's edges are drawn darker than its faces, as far here as the box is; a thin part is its lines already, and a flagged one is flat.
-        if (!shape && !flagged && !material.wireframe) {
+        if (!shape && !flagged && !thin) {
           const line = new LineBasicMaterial({ color: standInEdge(material.color), transparent: here < 1, opacity: here, depthWrite: false });
           lining.push(line);
           const outline = new LineSegments(edges, line);
@@ -211,6 +261,7 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
     dispose() {
       box.dispose();
       edges.dispose();
+      corners.dispose();
       for (const geometry of Object.values(shapes)) geometry.dispose();
       plane.dispose();
       for (const material of materials.values()) material.dispose();
