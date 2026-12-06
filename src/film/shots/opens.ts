@@ -15,7 +15,7 @@ export function shotState(frame: number): ShotState {
   layer.street = streetFrame(frame, true);
   layer.phone = { body: phoneBody(pane), pane, screen: 'app', wake: 1 };
   layer.bodies = handFor(phoneBody(pane), pane);
-  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone box'), 'phone box', 'hand box', 'thumb point', APP_STAND_IN];
+  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone solid'), 'phone solid', 'hand box', 'thumb point', APP_STAND_IN];
   return state(frame, 'opens', shotAt(frame).shot, {
     address: addressOf('now', { size: 'iphone' }),
     appFrame: sizeOf('iphone'),

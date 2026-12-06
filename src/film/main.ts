@@ -8,10 +8,10 @@ import { loadStreet } from './street/draw';
 import { moveAt, moveEndBars, motionBars, type FilmMove } from './moves';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
-import { filmBlock, realDataDay, recordedDays } from './config';
+import { filmBlock, realDataDay, recordedDays, standInsBuild } from './config';
 import { createLayer } from './layer';
 import { STAGE, APP_PIXELS_CAP, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
-import { withCaptureNames } from './names';
+import { interfaceShown, withCaptureNames } from './names';
 import { cuesForTheApp, filmEventCues, filmHand, filmHolds, type FilmEventCue, type FilmHand, type FilmHold } from './events';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
 import { CUTLIST, CUTLIST_SCHEMA, FILM_FPS, FILM_FRAMES, timelineAt, type TimelineAt } from './timeline';
@@ -109,13 +109,17 @@ async function start(): Promise<void> {
   appBox.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;visibility:hidden;';
   // No interface where the film shows the world alone: the film hides it from outside; the app is not told.
   const style = document.createElement('style');
-  style.textContent = '#film-app[data-interface="off"] [data-frame="app"] > :not(canvas){visibility:hidden !important;}';
+  style.textContent = '#film-app[data-interface="off"] [data-frame="app"] > :not(canvas){visibility:hidden !important;}'
+    + '#film-app [data-frame="app"] > :not(canvas){opacity:var(--film-interface,1);}';
   document.head.appendChild(style);
 
   // The app reads its mode and size from the address it is loaded at: the film page is always `capture`.
   const query = new URLSearchParams(window.location.search);
   query.set('mode', 'capture');
   if (!query.get('size')) query.set('size', 'desktop');
+  // A `--standins` build says so in the address, the way the app's own page does: with the word the app lays its
+  // flat fills under its controls (the tab pill had none in the stand-in drawer) and hands its runtime the drawer.
+  if (standInsBuild()) query.set('drawer', 'standins');
   window.history.replaceState(null, '', `${window.location.pathname}?${query.toString()}`);
 
   // The app, whole: its own entry, the same modules a visitor's page mounts.
@@ -241,6 +245,8 @@ async function start(): Promise<void> {
       appBox.style.overflow = frost || onPhone ? 'hidden' : 'visible';
       appBox.style.boxShadow = frost ? `0 0 0 ${1 / (pane.height / size.height)}px ${STAGE.edge}` : 'none';
       appBox.dataset.interface = state.interface ? 'on' : 'off';
+      // On the way back the interface is let through by degrees (INTERFACE_RETURNS), a stand-in for the app's `form`.
+      appBox.style.setProperty('--film-interface', String(interfaceShown(n)));
       appBox.style.visibility = 'visible';
     };
 
@@ -271,6 +277,7 @@ async function start(): Promise<void> {
         appBox.style.overflow = 'visible';
         appBox.style.boxShadow = 'none';
         appBox.dataset.interface = 'on';
+        appBox.style.setProperty('--film-interface', '1');
         appBox.style.visibility = 'visible';
         filmFrame = n;
         promptFrameNow = null;

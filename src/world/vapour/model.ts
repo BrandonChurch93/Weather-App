@@ -37,7 +37,7 @@ export function makeVapourModel(scene: ModelScene) {
   };
   const hollow = (p: Vec3): number => {
     let d = 1e3;
-    for (const L of scene.lobes) d = smin(d, Math.hypot(p[0] - L[0], p[1] - L[1], p[2] - L[2]) - L[3] * VAPOUR.shrink, scene.lobeK);
+    for (const L of scene.lobes) d = smin(d, Math.hypot(p[0] - L[0], p[1] - L[1], p[2] - L[2]) - L[3] * VAPOUR.shrink, scene.lobeK * VAPOUR.hollowJoin);
     return d;
   };
   /** The hollow with its lobes joined wallJoin times rounder, never smaller than the true one: the wall's fade is measured to it. */
@@ -187,7 +187,7 @@ export function makeVapourModel(scene: ModelScene) {
           const warp = VAPOUR.billowWarp * (bumpHere - 0.5);
           const bgx = (ps[0] + carryHere[0]) / (VAPOUR.billowM * scale) + warp, bgy = (ps[1] + carryHere[1]) / (VAPOUR.billowM * scale) + warp;
           const bix = Math.floor(bgx - 0.5), biy = Math.floor(bgy - 0.5), ll2 = Math.hypot(ld[0], ld[1], 1e-4), lx = ld[0] / ll2, ly = ld[1] / ll2;
-          let ws = 0, sd = 0, su = 0, hi = 0;
+          let ws = 0, sd = 0, su = 0, hi = 0, sp = 0;
           for (let j = 0; j <= 1; j++) for (let i2 = 0; i2 <= 1; i2++) {
             const cx = bix + i2, cy = biy + j;
             const mx = cx + 0.5 + (hash2(cx * 1.7 + 3.1, cy * 1.7 + 3.1) - 0.5) * VAPOUR.billowStray, my = cy + 0.5 + (hash2(cx * 2.3 + 7.7, cy * 2.3 + 7.7) - 0.5) * VAPOUR.billowStray;
@@ -195,12 +195,15 @@ export function makeVapourModel(scene: ModelScene) {
             const dvx = (bgx - mx) / (sz * VAPOUR.billowR), dvy = (bgy - my) / (sz * VAPOUR.billowR);
             const z = sz * Math.sqrt(Math.max(1 - dvx * dvx - dvy * dvy, 0)), w = Math.exp(VAPOUR.billowSoft * z);
             ws += w; sd += w * Math.min(Math.max(dvx * lx + dvy * ly, -1), 1); su += w * Math.min(Math.max(dvy, -1), 1); hi += w * z;
+            // The threads wound round each curl, as the shader winds them.
+            const rr = Math.sqrt(dvx * dvx + dvy * dvy + 1e-8), ang = Math.abs(dvx) + Math.abs(dvy) > 1e-9 ? Math.atan2(dvy, dvx) : 0;
+            sp += w * Math.cos(VAPOUR.billowArms * ang + (VAPOUR.billowWind * rr + 6.2832 * VAPOUR.billowSpin * loop) * (hash2(cx * 4.7 + 2.9, cy * 4.7 + 2.9) > 0.5 ? 1 : -1) + 6.2832 * hash2(cx * 5.3 + 0.7, cy * 5.3 + 0.7)) * smoothstep(0, VAPOUR.billowThreadIn, rr);
           }
-          const fray = VAPOUR.billowWisp * (wispHere - 0.5);
+          const fray = VAPOUR.billowWisp * (wispHere - 0.5) + VAPOUR.billowThread * sp / ws;
           const seam = 1 - VAPOUR.billowCrease * (1 - smoothstep(0, VAPOUR.billowCreaseW, hi / ws + VAPOUR.billowWispSeam * fray));
           far = Math.max(far - VAPOUR.billowFarM * scale * sd / ws, 0);
           mound = mixn(VAPOUR.billowDark, 1, smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, sd / ws + fray)) * seam;
-          moundSky = mixn(VAPOUR.billowSkyDark, VAPOUR.billowSkyLit, smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, su / ws + fray)) * seam;
+          moundSky = mixn(VAPOUR.billowSkyDark, VAPOUR.billowSkyLit, smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, su / ws * smoothstep(0, VAPOUR.billowSeamSoft, hi / ws) + fray)) * seam;
         }
         const tauL = far * sigma * VAPOUR.shadeMean * Math.pow(far / (VAPOUR.shadeLenM * scale), VAPOUR.shadeBow);
         let tau = 0; const sl = VAPOUR.sunStepM;
@@ -227,11 +230,13 @@ export function makeVapourModel(scene: ModelScene) {
         const skyLow = VAPOUR.skyShade * (VAPOUR.skyCover > 0 ? cutUp : 1);
         const shade = VAPOUR.skyGain * VAPOUR.skyBody * (skyLow + (1 - skyLow) * sky) * (1 - kind.darkBase * (1 - h));
         // The mounds shade every light on the body: by the sun's side where the long shade has not reached, by the upper side where it has.
-        const lined = (1 - VAPOUR.creaseDepth * creaseHere) * (VAPOUR.billowM > 0 ? mixn(moundSky, mound, Math.exp(-tauL)) : 1);
+        // A mound's shaded side is lit by the mass round it: the sun's own light is put back by the share taken away.
+        const mm = VAPOUR.billowM > 0 ? mixn(moundSky, mound, Math.exp(-tauL)) : 1, creased = 1 - VAPOUR.creaseDepth * creaseHere;
+        const bounce = Math.pow(Math.max(Math.min(reach, 1), 1e-6), VAPOUR.billowBounceBow);
         const a = 1 - Math.exp(-(dn - VAPOUR.emptyBelow) * sigma * ds);
         for (let c = 0; c < 3; c++) {
           const fill = Lt.zenith[c] * VAPOUR.zenithShare * (0.6 + 0.4 * h) + Lt.horizon[c] * VAPOUR.horizonShare + Lt.seaUp[c] * VAPOUR.seaShare * (1 - h);
-          col[c] += T * a * (Lt.sun[c] * reach * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) + fill * shade) * lined * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
+          col[c] += T * a * ((Lt.sun[c] * reach * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) + fill * shade) * mm + Math.max(1 - mm, 0) * VAPOUR.billowBounce * (Lt.sun[c] * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) * bounce + fill * shade)) * creased * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
         }
         T *= 1 - a;
       }
