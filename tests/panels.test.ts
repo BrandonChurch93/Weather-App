@@ -21,9 +21,9 @@ describe('the panels of the interface', () => {
     expect(pill!.rect).toMatchObject({ y: 50, height: 44 });
     expect(pill!.radius).toBe(22);
     expect(lit).toMatchObject({ state: 'chosen', kind: 'glass', brightness: 1, phase: 1, radius: 18 });
-    // A word's cell: 18 px either side of it; the cells stand 6 px apart and 4 px in from the pill (approved Desktop 01 to 14).
-    expect(lit!.rect).toMatchObject({ x: pill!.rect.x + 4, y: 54, width: 3 * 9 + 36, height: 36 });
-    expect(pill!.rect.width).toBe(2 * 4 + 'Now'.length * 9 + ('Map'.length + 'Places'.length) * 8 + 3 * 36 + 2 * 6);
+    // A word's cell: 20 px either side of it; the cells stand 2 px apart and 4 px in from the pill (approved Desktop 01, 09 and 16, the cells' middle line).
+    expect(lit!.rect).toMatchObject({ x: pill!.rect.x + 4, y: 54, width: 3 * 9 + 40, height: 36 });
+    expect(pill!.rect.width).toBe(2 * 4 + 'Now'.length * 9 + ('Map'.length + 'Places'.length) * 8 + 3 * 40 + 2 * 2);
     expect(field!.rect).toEqual({ x: 1408 - 50 - 300, y: 50, width: 300, height: 44 });
     expect(icons).toEqual([{ id: 'search-field:glyph', rect: { x: 1408 - 50 - 300 + 16, y: 50 + 13, width: 18, height: 18 }, code: 'search', state: 'rest', phase: 1 }]);
   });

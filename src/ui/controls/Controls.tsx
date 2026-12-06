@@ -3,7 +3,7 @@
 // its words as props; the frame hands them the words of src/ui/copy.ts.
 
 import type { CSSProperties, RefObject } from 'react';
-import { CONTROL, FIELD_PLACES } from './places';
+import { CONTROL, FIELD_PLACES, fieldLift } from './places';
 import { arrowKeys, Press } from './Press';
 import { typeClass } from '../type';
 import { TYPE_WHITE_VARIABLE } from '../type/settings';
@@ -146,7 +146,7 @@ export interface SearchFieldProps {
  * paints a box's edges on whole CSS px, so a 1.5 px box that began at x .33 was painted 2 px wide (4 device columns;
  * MEASURED twice). `pad` is the room round the bar inside the shape's box, which begins on a whole px after "Sea".
  */
-export const CARET = { width: 1.5, height: 19, after: 1.7, pad: 0.5 } as const;
+export const CARET = { width: 1.5, height: 19, after: FIELD_PLACES.wide.after, pad: 0.5 } as const;
 /**
  * The field's letters, CSS px at scale 1. MEASURED on approved Desktop 01 and 15, iPad 01 and 15 and iPhone 15
  * against ours: the words begin at x 1102.5 (ours began 1104.5 with a gap of 10); the typed word stands 1 px above
@@ -172,6 +172,10 @@ export const clearShown = (inUse: boolean, value: string): boolean => inUse && v
 export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord, onClear, field, caret = false, phone = false }: SearchFieldProps) {
   const drawnCaret = caret && inUse;
   const at = phone ? FIELD_PLACES.phone : FIELD_PLACES.wide;
+  const empty = (inUse ? value : '') === '';
+  const lift = fieldLift(at.lift);
+  // Down the page is positive: the rest of the lift that padding cannot carry, less the placeholder's half px.
+  const down = (lift.down - (empty ? FIELD_TEXT.placeholderLift : 0)) * s;
   const height = CONTROL.pillHeight * s;
   const look = glass(s, height);
   const clear = clearShown(inUse, value);
@@ -202,7 +206,7 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
           // No shadow of the role's under the field's letters: a field clips its own to its box, and on the page's
           // flat fill that showed as a rectangle 3 of 255 darker round the word (MEASURED, iPhone Search, 3x:
           // x 196 to 412, rows 232 to 260 behind the placeholder).
-          style={{ textShadow: 'none', paddingTop: 0, paddingBottom: 2 * at.lift * s, ...((inUse ? value : '') === '' ? { transform: `translateY(${-FIELD_TEXT.placeholderLift * s}px)` } : { [TYPE_WHITE_VARIABLE]: FIELD_TEXT.typedWhite }) }}
+          style={{ textShadow: 'none', paddingTop: 0, paddingBottom: lift.foot * s, ...(down === 0 ? {} : { transform: `translateY(${down}px)` }), ...(empty ? {} : { [TYPE_WHITE_VARIABLE]: FIELD_TEXT.typedWhite }) }}
           type="search"
           role="searchbox"
           aria-label={words}
@@ -225,7 +229,8 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
               style={{ marginLeft: (CARET.after - CARET.pad) * s }}
               data-caret-bar=""
             >
-              <rect x={CARET.pad} y={CARET.pad} width={CARET.width} height={CARET.height} rx={CARET.width / 2} fill="#fff" />
+              {/* The browser stands the drawing's box on whole px (MEASURED, iPhone 3x: a third of a px more margin moved the bar 3 device px): what the phone's bar stands further is a move inside the drawing. */}
+              <rect x={CARET.pad + (at.after - CARET.after)} y={CARET.pad} width={CARET.width} height={CARET.height} rx={CARET.width / 2} fill="#fff" />
             </svg>
           </span>
         ) : null}
