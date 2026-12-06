@@ -6,7 +6,7 @@ import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMes
 import { clearDress, piecesOf, type Moment } from '../src/world/small';
 import { crescentMake } from '../src/world/small/moon';
 import { SMALL_GLASS } from '../src/world/family/settings';
-import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON_SHAPES, LIST_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -87,7 +87,7 @@ describe('the small things: shapes', () => {
   });
   it('no light is a bead of glass: every gleam, sliding light and swelling core is a light the body holds for the draw', () => {
     const moment = { loop: 0.3, px: 30, windMph: 9 } as Moment;
-    for (const [code, key, count] of [['I06', `moon${MOON_SHAPES.box.size}`, 1], ['I07', 'star', 5], ['I09', 'cloud', 1], ['I03', 'cloud', 1], ['I17', 'bolt', 1], ['wind', 'ribbons', 3], ['drop', 'drop', 1]] as const) {
+    for (const [code, key, count] of [['I06', `moon${MOON_SHAPES.box.size}`, 1 + GLEAM.listMoonGlow.length], ['I07', 'star', 5], ['I09', 'cloud', 1 + GLEAM.listCloudGlow.lights.length], ['I03', 'cloud', 1 + GLEAM.listCloudGlow.lights.length], ['I17', 'bolt', 1], ['wind', 'ribbons', 3], ['drop', 'drop', 1]] as const) {
       const pieces = piecesOf(code, SPAN, 'small', 30)!, piece = pieces.find((one) => one.key === key)!;
       expect(pieces.some((one) => one.key.startsWith('bead')), code).toBe(false);
       expect(piece.dress.inner, code).toBeDefined();
@@ -96,7 +96,7 @@ describe('the small things: shapes', () => {
       for (const light of lights) { expect(light.amount).toBeGreaterThan(0); expect(light.radiusM).toBeGreaterThanOrEqual((1.5 / 2 / 30) * SPAN - 1e-12); }
     }
     // The moon's gleam is a band along the rim line, never a ball (D206): it has a length, longer than it is wide.
-    const gleam = piecesOf('I06', SPAN, 'small', 30)![0].lights!(moment)[0];
+    const gleam = piecesOf('I06', SPAN, 'small', 30)![0].lights!(moment).at(-1)!;
     expect(Math.hypot(...gleam.along!)).toBeGreaterThan(2 * gleam.radiusM);
     // The bolt's light is its own colour (the kit says it glows), and the list's moon's gleam by the lead's ruling 5 of Dec 6, 2026, 2:22 AM MT (no orange patch at dusk, by a named setting); the others are the scene's sun.
     expect(piecesOf('I17', SPAN, 'small', 30)!.find((one) => one.key === 'bolt')!.dress.inner!.own).toBeDefined();
@@ -107,6 +107,50 @@ describe('the small things: shapes', () => {
     expect(GLEAM.listMoon.own[0] / GLEAM.listMoon.own[2]).toBeLessThan(2);
     const full = piecesOf('I06', SPAN, 'small', 30)![0].lights!({ ...moment, ownShare: 1 })[0], half = piecesOf('I06', SPAN, 'small', 30)![0].lights!({ ...moment, ownShare: 0.5 })[0];
     expect(half.amount).toBeCloseTo(full.amount / 2, 9);
+  });
+  it('stands the list\'s moon in the middle of its box, with two still glows inside its glass that never move and are held to the hour (Desktop 01 Now, by a cut)', () => {
+    const piece = piecesOf('I06', SPAN, 'small', 30)![0], mesh = piece.mesh(), pose = piece.pose({ loop: 0, px: 30, windMph: 0 } as Moment)!;
+    const middle = (axis: number): number => { const all = [...mesh.positions].filter((_, i) => i % 3 === axis); return (Math.min(...all) + Math.max(...all)) / 2 / SPAN; };
+    // The pale pixels' box of the picture's list moon stands on the middle of the icons' column: the body's own box does, to a twentieth of the span.
+    expect(Math.abs(middle(0) + pose.x)).toBeLessThan(0.05);
+    expect(Math.abs(middle(1) + pose.y)).toBeLessThan(0.05);
+    expect([pose.x, pose.y, pose.z]).toEqual([...MOON_SHAPES.box.at]);
+    // The ring's and the title's moons keep the moon's own place.
+    expect(piecesOf('I06', SPAN, 'small', 30, 'title')![0].pose({ loop: 0, px: 30, windMph: 0 } as Moment)!.x).toBe(MOON.at[0]);
+    expect(piecesOf('I06', SPAN, 'small', 30, 'ring')![0].pose({ loop: 0, px: 30, windMph: 0 } as Moment)!.x).toBe(MOON.at[0]);
+    // The glows: bands, weaker than the gleam, at one place whatever the loop; none on the ring's or the title's moon.
+    const at = (loop: number, more: Partial<Moment> = {}) => piece.lights!({ loop, px: 30, windMph: 0, ...more } as Moment).slice(0, GLEAM.listMoonGlow.length);
+    expect(at(0.1).length).toBe(GLEAM.listMoonGlow.length);
+    expect(at(0.1)).toEqual(at(0.6));
+    expect(at(0.1, { reduced: true })).toEqual(at(0.6));
+    for (const [k, glow] of at(0.1).entries()) { expect(glow.along !== undefined, `glow ${k}`).toBe(GLEAM.listMoonGlow[k].half > 0); expect(glow.amount).toBeLessThan(GLEAM.listMoon.amount); expect(glow.amount).toBeCloseTo(GLEAM.listMoonGlow[k].amount, 9); }
+    expect(at(0.1, { ownShare: 0.5 })[0].amount).toBeCloseTo(at(0.1, { ownShare: 1 })[0].amount / 2, 9);
+    for (const where of ['title', 'ring'] as const) expect(piecesOf('I06', SPAN, 'small', 30, where)![0].lights!({ loop: 0.3, px: 30, windMph: 0 } as Moment).length).toBeLessThanOrEqual(1);
+    // The moon behind the list's cloud has its own share and place; the ring's keeps the moon's.
+    expect(piecesOf('I09', SPAN, 'small', 30)!.map((one) => one.key)).toContain(`moon${MOON_SHAPES.box.behind}`);
+    expect(piecesOf('I09', SPAN, 'medium', 96, 'ring')!.map((one) => one.key)).toContain(`moon${MOON.behindShare}`);
+  });
+  it('holds still warm lights low in the list\'s cloud, held to the hour, and none in the ring\'s (the lead\'s ruling of Dec 6, 2026, 10:14 AM MT)', () => {
+    const still = GLEAM.listCloudGlow.lights.length;
+    expect(still).toBeGreaterThanOrEqual(3);
+    for (const light of GLEAM.listCloudGlow.lights) expect(light.at[1], 'low in the cloud').toBeLessThan(0);
+    for (const [code, sliding] of [['I03', 1], ['I09', 1], ['I12', 0], ['I17', 0], ['I27', 0]] as const) {
+      const cloud = piecesOf(code, SPAN, 'small', 30)!.find((one) => one.key === 'cloud')!;
+      const at = (loop: number, more: Partial<Moment> = {}) => cloud.lights!({ loop, px: 30, windMph: 0, ...more } as Moment);
+      expect(at(0.1).length, code).toBe(still + sliding);
+      expect(at(0.1).length).toBeLessThanOrEqual(8);
+      expect(at(0.1).slice(0, still), code).toEqual(at(0.6).slice(0, still));
+      expect(at(0.1, { reduced: true }).slice(0, still), code).toEqual(at(0.6).slice(0, still));
+      // Every light of the list's cloud, the sliding one too, is held to the hour (./ownlight.ts), in the gleam's own colour.
+      for (const [k, light] of at(0.3, { ownShare: 0.5 }).entries()) expect(light.amount, `${code} ${k}`).toBeCloseTo(at(0.3, { ownShare: 1 })[k].amount / 2, 9);
+      expect(cloud.dress.inner?.own, code).toEqual([...GLEAM.listMoon.own]);
+      // Silver's green is the glass's own colour: it takes a little of the red and the blue across the cloud and none of the green.
+      const takes = cloud.dress.absorbPerM!;
+      expect(takes[1], code).toBe(0); expect(takes[0], code).toBeGreaterThan(0); expect(takes[2], code).toBeGreaterThan(0);
+    }
+    // The ring's clouds keep the family's glass and the one sliding light (or none).
+    expect(piecesOf('I03', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(1);
+    expect(piecesOf('I09', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(1);
   });
   it('fills the list-size cloud with an even field of masses, paler where it is thin, and leaves the ring\'s cloud to the family (D164, D232)', () => {
     for (const code of ['I12', 'I03', 'I09']) {
