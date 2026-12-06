@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, openEdges, plateMesh, plateTop, sunBallMesh, sunMesh, sunRaysMesh, triangleCount, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
-import { dressOf, iconPieces } from '../src/world/family';
+import { dressOf, iconPieces, plateSparkleAmount } from '../src/world/family';
 import { glassFrag } from '../src/world/glass/shaders';
 import { GLASS } from '../src/world/glass/settings';
 import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GRADE, ICON, PLATE, SMALL_GLASS, STAND_IN_SHOWCASE_CODES, SUN } from '../src/world/family/settings';
@@ -83,10 +83,16 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(PLATE.edgeCoverPx).toBe(0);
   });
 
-  it('the wall\'s warm points are Desktop\'s and iPad\'s: none at the small scale (gate 18\'s iPhone still: coarse crumbs where approved iPhone 01 has clean plates)', () => {
+  it('the wall\'s warm points are Desktop\'s and iPad\'s: none on a plate whose icon is small, the iPhone\'s (gate 18\'s iPhone still: coarse crumbs where approved iPhone 01 has clean plates)', () => {
     expect(PLATE.sparkle.smallAmount).toBe(0);
     expect(PLATE.sparkle.amount).toBeGreaterThan(0);
-    // No points on the top at either scale.
+    for (const layout of LAYOUTS) {
+      const widthPx = (plates[layout].widthM * focal[layout]) / plates[layout].distanceM;
+      expect(plateSparkleAmount(widthPx)).toBe(layout === 'iphone' ? PLATE.sparkle.smallAmount : PLATE.sparkle.amount);
+    }
+    // The iPhone's plate itself is over 48 CSS px wide (medium): the plate's own scale would not tell it from the others (the first mend's fault).
+    expect((plates.iphone.widthM * focal.iphone) / plates.iphone.distanceM).toBeGreaterThan(BUDGET.smallPx);
+    // No points on the top anywhere.
     expect(PLATE.sparkle.top.times).toBe(0);
   });
 
