@@ -8,7 +8,7 @@ import { iconPieces } from '../src/world/family';
 import { crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
-import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, NIGHT_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -265,7 +265,7 @@ describe('the small things: shapes', () => {
     expect(count('I09', 'ring', 'medium', 96, (k) => k.startsWith('moon'))).toBe(alone);
     expect(count('I09', 'ring', 'small', 30, (k) => k.startsWith('moon'))).toBe(alone);
   });
-  it('fills the list-size cloud with an even field of masses, paler where it is thin, and leaves the ring\'s cloud to the family (D164, D232)', () => {
+  it('fills the list-size cloud with an even field of masses, paler where it is thin, and dresses the ring\'s cloud itself as clear glass over the family\'s mesh and dress (D164, D232; the lead\'s leave of Dec 6, 2026, 3:00 PM MT)', () => {
     for (const code of ['I12', 'I03', 'I09']) {
       const list = piecesOf(code, SPAN, 'small', 30)!.find((piece) => piece.key === 'cloud')!, ring = piecesOf(code, SPAN, 'medium', 96, 'ring')!.find((piece) => piece.key === 'cloud')!;
       expect(list.dress.milk?.bright, code).toBe(LIST_CLOUD.bright);
@@ -278,6 +278,8 @@ describe('the small things: shapes', () => {
       expect(list.dress.tube?.widthM, code).toBeGreaterThan(0);
       expect(ring.dress.tube?.widthM, code).not.toBe(list.dress.tube?.widthM);
       expect(ring.dress.milk?.bright, code).not.toBe(LIST_CLOUD.bright);
+      // The ring's cloud is the family's mesh in this folder's clear dress (settings: CLEAR_CLOUD): a breath of vapour, never the family's cover; I09's keeps the family's until its moon is seen through it.
+      if (code !== 'I09') { expect(ring.dress.milk?.cover, code).toBe(CLEAR_CLOUD.ring.cover); expect(ring.dress.rim, code).toBe(CLEAR_CLOUD.ring.rim); }
     }
   });
   it('gives the iPad ring\'s moon no gleam, and every moon the lean of its own picture (D164)', () => {
