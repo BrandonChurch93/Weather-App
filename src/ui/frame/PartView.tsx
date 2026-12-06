@@ -3,7 +3,8 @@
 // identity when the layout changes (R05) and a move can be built on it.
 
 import type { CSSProperties } from 'react';
-import { Press } from '../controls/Press';
+import { Press, useLookWorn } from '../controls/Press';
+import { LOOK_VARIABLE, LOOK_WHITE_VARIABLE } from '../type';
 import type { FrameLayout, Place, ScreenPart } from '../screens/contract';
 import { arrivalOf } from './opening';
 import styles from './Frame.module.css';
@@ -28,7 +29,11 @@ export function placeStyle(at: Place, frame: FrameLayout): CSSProperties {
 /** `arrived`: how far the part has come in the opening, 0 to 1 (src/ui/frame/opening.ts); 1 or left out, it stands. */
 export function PartView({ part, frame, stop = true, arrived = 1 }: { part: ScreenPart; frame: FrameLayout; stop?: boolean; arrived?: number }) {
   const placed = placeStyle(part.at, frame);
-  const style = arrived < 1 ? { ...placed, opacity: arrived } : placed;
+  // The look of the control the part wears (`wears`): the same two properties the control writes on itself, so the
+  // part's type takes the hover and the pressed looks with it. At rest nothing is written, as on a control.
+  const worn = useLookWorn(part.wears);
+  const looked: CSSProperties = worn.share === 0 ? placed : { ...placed, [LOOK_WHITE_VARIABLE as string]: worn.white, [LOOK_VARIABLE as string]: worn.share };
+  const style = arrived < 1 ? { ...looked, opacity: arrived } : looked;
   const arriving = arrived < 1 ? arrived.toFixed(3) : undefined;
   // The arrival of the opening the part follows (R47), by its own word or its group and name: on the page for a check to read.
   const arrives = arrivalOf(part) ?? undefined;
@@ -42,7 +47,7 @@ export function PartView({ part, frame, stop = true, arrived = 1 }: { part: Scre
     );
   }
   return (
-    <div className={styles.part} style={style} data-part={part.name} data-group={part.group} data-arriving={arriving} data-arrives={arrives} role={part.role} aria-label={part.spoken} tabIndex={part.title ? -1 : undefined} data-title={part.title ? '' : undefined}>
+    <div className={styles.part} style={style} data-part={part.name} data-group={part.group} data-arriving={arriving} data-arrives={arrives} data-wears={part.wears} role={part.role} aria-label={part.spoken} tabIndex={part.title ? -1 : undefined} data-title={part.title ? '' : undefined}>
       {part.content}
     </div>
   );
