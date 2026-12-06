@@ -45,7 +45,7 @@ describe('a crease inside the body is shaded as a soft valley', () => {
   const eye: V3 = [0, 0, 1];
 
   it('its numbers are named settings, handed as two values; the outline\'s roundness is not moved', () => {
-    expect(GLASS.melt).toEqual({ roundM: 0.05, reach: 1.5, open: [0.3, 0.6], openOneRow: [0, 0.3], row: [0.25, 0.33], share: 1, lines: 1 });
+    expect(GLASS.melt).toEqual({ roundM: 0.05, reach: 1.5, open: [0.3, 0.6], openOneRow: [0, 0.3], row: [0.27, 0.34], share: 1, lines: 1 });
     expect(GLASS.smoothK).toBe(0.012);
     expect(GLASS.melt.roundM).toBeGreaterThan(GLASS.smoothK);
     expect(pipeline).toContain('uMelt: { value: new THREE.Vector4(GLASS.melt.roundM, GLASS.melt.reach * GLASS.melt.roundM, GLASS.melt.open[0], GLASS.melt.open[1]) }, uMeltShare: { value: new THREE.Vector2(GLASS.melt.share, GLASS.melt.lines) }, uMeltRow: { value: new THREE.Vector4(GLASS.melt.row[0], GLASS.melt.row[1], GLASS.melt.openOneRow[0], GLASS.melt.openOneRow[1]) }');
@@ -90,18 +90,19 @@ describe('a crease inside the body is shaded as a soft valley', () => {
     for (const [a, b] of [[6, 4], [6, 5]]) expect(apart(a, b)).toBeLessThan(GLASS.melt.row[0]);
     for (const [a, b] of [[6, 7], [6, 0], [6, 1], [4, 2], [5, 3], [4, 7], [5, 1]]) expect(apart(a, b)).toBeGreaterThan(GLASS.melt.row[1]);
     expect(large).toContain('float melt = smoothstep(mix(uMeltRow.z, uMelt.z, otherRow), mix(uMeltRow.w, uMelt.w, otherRow), open);');
-    // The crease 6-5 away from its nearest point: a point of the crease's ring turned a third of the way to the
-    // side, where the middle lobe's face stands at a low turn to the eye. It did not melt on a01b0777 and melts now.
+    // The crease 6-5 away from its nearest point, 0.9 rad round the crease's ring from the eye's side. Downward only
+    // the front row stands there and the middle lobe's face is at a low turn to the eye: it did not melt on a01b0777
+    // and melts now. Upward the back row stands there too: the old turn holds and it keeps its own face.
     const A = lobes[6], B = lobes[5];
     const ab = sub(B.c, A.c), d = len(ab), u: V3 = [ab[0] / d, ab[1] / d, ab[2] / d];
     const along = (d * d + A.r * A.r - B.r * B.r) / (2 * d), ring = Math.sqrt(A.r * A.r - along * along);
-    const up: V3 = [0, 1, 0], side: V3 = [u[1] * up[2] - u[2] * up[1], u[2] * up[0] - u[0] * up[2], u[0] * up[1] - u[1] * up[0]];
-    const sl = len(side), turn = 1.15; // radians from the eye's side of the ring toward its top
-    const front = sub(eye, [u[0] * dot(eye, u), u[1] * dot(eye, u), u[2] * dot(eye, u)]), fl = len(front);
-    const upOn: V3 = [-(side[1] * u[2] - side[2] * u[1]) / sl, -(side[2] * u[0] - side[0] * u[2]) / sl, -(side[0] * u[1] - side[1] * u[0]) / sl];
-    const p: V3 = [0, 1, 2].map((i) => A.c[i] + u[i] * along + ring * (Math.cos(turn) * front[i] / fl + Math.sin(turn) * upOn[i])) as V3;
-    const old = (() => { const o = sub(p, A.c); return smoothstep(0.3, 0.6, Math.max(dot(eye, o) / len(o), 0)); })();
-    expect(old).toBeLessThan(0.5);
-    expect(melt(p, eye)).toBeGreaterThan(0.9);
+    const f0 = sub(eye, [u[0] * dot(eye, u), u[1] * dot(eye, u), u[2] * dot(eye, u)]), fl = len(f0), front: V3 = [f0[0] / fl, f0[1] / fl, f0[2] / fl];
+    const round: V3 = [front[1] * u[2] - front[2] * u[1], front[2] * u[0] - front[0] * u[2], front[0] * u[1] - front[1] * u[0]]; // across both, on the ring
+    const at = (turn: number, way: number): V3 => [0, 1, 2].map((i) => A.c[i] + u[i] * along + ring * (Math.cos(turn) * front[i] + way * Math.sin(turn) * round[i])) as V3;
+    const [a, b] = [at(0.9, 1), at(0.9, -1)], [down, up] = a[1] < b[1] ? [a, b] : [b, a];
+    const old = (p: V3) => smoothstep(GLASS.melt.open[0], GLASS.melt.open[1], Math.min(...[A, B].map((L) => { const o = sub(p, L.c); return Math.max(dot(eye, o) / len(o), 0); })));
+    expect(old(down)).toBeLessThan(0.1);
+    expect(melt(down, eye)).toBeGreaterThan(0.99);
+    expect(melt(up, eye)).toBeLessThan(0.1);
   });
 });

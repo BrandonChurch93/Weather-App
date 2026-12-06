@@ -19,7 +19,7 @@ export const BOW = {
   // 6:22 PM MT: on the whole drawing, glow on, the head at half its own peak over the ground is 1.5 band widths
   // across the circle within 0.25, and no longer along it than the band is wide (lab/glass/bow-head.py).
   // All but widthBands are starting numbers, pulled to that measure on Desktop.
-  head: { widthBands: 1.5, pointShare: 0.04, grownByLit: 0.15, coreShare: 0.8, core: 3, glow: 0.2, alongShare: 0.5 },
+  head: { widthBands: 1.5, pointShare: 0.04, grownByLit: 0.15, coreShare: 0.92, core: 4, glow: 0.2, alongShare: 0.5 },
   // Where the launch stands (MOTION 3.6, section 11: the first lit pixel is where the bow's circle passes behind the
   // edge of the glass): found each frame of the run by walking the circle's middle line back from the bow's end in
   // `steps` and asking whether the glass stands before it, then halving `halvings` times. A ray to the circle is

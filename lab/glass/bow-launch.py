@@ -17,6 +17,7 @@ LIT_OVER = 8          # of 255, in any channel
 MARGIN_PX = 2         # section 11: every lit pixel within 2 px of the band (CSS px; a still's own px times its ratio)
 HEAD_BAND_WIDTHS = 1.5  # 3.6: the head is about 1.5 times the band's width
 GLASS_OVER = 6        # of 255: a pixel of the layer-glass still brighter than this is glass
+GLASS_GROW_PX = 1     # the silhouette is taken this much wider: the outline's own pixels are part glass, and darker than GLASS_OVER
 
 folder = Path(sys.argv[1])
 more = dict(a.split('=') for a in sys.argv[2:])
@@ -25,6 +26,11 @@ read = lambda name: np.asarray(Image.open(folder / name).convert('RGB')).astype(
 glass = None
 if 'glass' in more:
     glass = np.asarray(Image.open(more['glass']).convert('RGB')).max(axis=2) > GLASS_OVER
+    grown = glass.copy()
+    for dy in range(-GLASS_GROW_PX, GLASS_GROW_PX + 1):
+        for dx in range(-GLASS_GROW_PX, GLASS_GROW_PX + 1):
+            grown |= np.roll(np.roll(glass, dy, axis=0), dx, axis=1)
+    glass = grown
 frames = sorted(int(k.split('-')[1]) for k in record if k.startswith('cue2-'))
 before = None
 for frame in frames:
