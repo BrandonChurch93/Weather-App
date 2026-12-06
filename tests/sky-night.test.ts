@@ -92,7 +92,9 @@ describe('the night sky\'s own ground', () => {
 describe('what stands before the night\'s ground hides it and sends the ground\'s own light', () => {
   it('lets the sky\'s cloud hide the ground by its cover and send the mean of the ground in its place', () => {
     expect(SKY).toMatch(/vec3 around = skyNightShare\(\) \* vec3\([0-9.e-]+, [0-9.e-]+, [0-9.e-]+\);/);
-    expect(SKY).toMatch(/night = mix\(night, around \* [0-9.]+, cloud\.a \* uNightCloud\.x\);/);
+    // A deck shut all round (DECK_SHUT) shades that light by its under side's relief; every other kind takes it whole.
+    expect(SKY).toMatch(/night = mix\(night, around \* [0-9.]+ \* relief, cloud\.a \* uNightCloud\.x\);/);
+    expect(SKY).toContain('vec3 relief = uNightCloud.y > 0.0 ? skyDeckRelief(up, soft) : vec3(1.0);');
     // A clear kind shows no cloud by night, a part clouded kind a share, every other kind the whole.
     for (const k of ['clear_night', 'stars', 'full_moon', 'sunny']) expect(NIGHT.clearKinds).toContain(k);
     for (const k of ['thunderstorm', 'cloudy', 'rain', 'fog']) { expect(NIGHT.clearKinds).not.toContain(k); expect(NIGHT.partKinds).not.toContain(k); }
