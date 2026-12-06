@@ -9,7 +9,7 @@ import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '.
 import { ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
 import { ICON_GAP_SHARE, ICON_SIDE_SHARE, ICON_SIDE_SHARE_IPAD_MEASURED, ICON_SIDE_SHARES, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
 import { PLATE } from '../src/world/family/settings';
-import { SLAB_BOX_DEG } from '../src/scenes/map/settings';
+import { SLAB_BOX_DEG, STORM_POINTS_DEG } from '../src/scenes/map/settings';
 import type { SceneValues } from '../src/scenes/contract';
 import { filesUnder } from './helpers';
 import { existsSync, readdirSync, statSync } from 'node:fs';
@@ -18,7 +18,10 @@ import type { CameraConfig } from '../src/scenes/camera';
 import { standInMove, daylightShare } from '../src/world/standin';
 import { LOOP_BARS } from '../src/world/standin/settings';
 import { readJson } from './helpers';
-import { RAIN_FALLS_ON, RAIN_ID } from '../src/scenes/settings';
+import { FALLS_ON } from '../src/scenes/settings';
+import { WORLD_FALLING } from '../src/scenes/now/world';
+
+const RAIN_ID = 'world.rain';
 
 const config = readJson<AppConfig>('config/showcase.json');
 const camera = config.camera as unknown as CameraConfig;
@@ -376,8 +379,8 @@ describe('the world is one world on every screen (D47)', () => {
     expect(routes).toEqual(ROUTES);
     for (const layout of LAYOUTS) {
       // Search on iPhone has no scene (SCREENS 15) and still holds the world's own objects (`NO_SCENE_KEEPS_WORLD`).
-      // The rain alone is the screen's to show or not (`RAIN_FALLS_ON`, the lead's ruling narrowing D47); the rest is one world.
-      const dry = (route: string) => worldOfRoute(route, layout).filter((object) => object.id !== RAIN_ID);
+      // The rain alone is the screen's to show or not (`FALLS_ON`, the lead's ruling narrowing D47); the rest is one world.
+      const dry = (route: string) => worldOfRoute(route, layout).filter((object) => !WORLD_FALLING.includes(object.id));
       for (const from of routes) for (const to of routes) expect(dry(to), `${from} to ${to}, ${layout}`).toEqual(dry(from));
     }
   });
@@ -388,7 +391,7 @@ describe('the world is one world on every screen (D47)', () => {
       const own = rainOn('now');
       expect(own.length, layout).toBe(1);
       for (const route of ROUTES) {
-        const shown = route === 'search' ? RAIN_FALLS_ON.now : RAIN_FALLS_ON[route as keyof typeof RAIN_FALLS_ON];
+        const shown = route === 'search' ? FALLS_ON.now : FALLS_ON[route as keyof typeof FALLS_ON];
         expect(rainOn(route).length, `${route}, ${layout}`).toBe(shown ? 1 : 0);
         if (shown) expect(rainOn(route)[0].at, `${route}, ${layout}`).toEqual(own[0].at);
       }
@@ -730,8 +733,8 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
     }
   });
 
-  it('Map: one cell for each warned storm of the values, none when the values name none, and one with no values', () => {
-    expect(stand('map', 'desktop', {}, ['a', 'b', 'c']).objects.filter((object) => object.part === 'storm-cells').map((object) => object.values.storm)).toEqual(['a', 'b', 'c']);
+  it('Map: one cell for each warned storm of the values that has a point on the slab (tests/map-cells.test.ts), none when the values name none, and one with no values', () => {
+    expect(stand('map', 'desktop', {}, ['a', 'b', 'c']).objects.filter((object) => object.part === 'storm-cells').map((object) => object.values.storm)).toEqual(['a', 'b', 'c'].slice(0, Object.keys(STORM_POINTS_DEG).length));
     expect(stand('map', 'desktop', {}, []).objects.filter((object) => object.part === 'storm-cells').length).toBe(0);
     expect(stand('map', 'desktop', {}, null).objects.filter((object) => object.part === 'storm-cells').length).toBe(1);
   });

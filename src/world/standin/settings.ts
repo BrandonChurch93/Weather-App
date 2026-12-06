@@ -241,3 +241,14 @@ export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
   'milky-way': 0.25,
   'thunderstorm-bolt': 0.25,
 };
+
+/**
+ * A strike as an event on a stand-in (the lead's order of Dec 5, 2026): while the frame carries the event `STRIKE_EVENT`, a part of
+ * `STRIKE_PARTS` is lit toward `STRIKE_COLOUR` by the event's strength times what is left of it (whole at its start, none at its
+ * end), and a plain bar, the bolt, stands under its box: `STRIKE_BOLT.lengthShare` of the box's height long and
+ * `STRIKE_BOLT.widthShare` of its width across. A stand-in of the strike, as the box is of the sculpture.
+ */
+export const STRIKE_EVENT = 'lightning.strike';
+export const STRIKE_PARTS: ReadonlySet<string> = new Set(['storm-sculpture']);
+export const STRIKE_COLOUR = 0xffffff;
+export const STRIKE_BOLT = { lengthShare: 0.6, widthShare: 0.04 } as const;

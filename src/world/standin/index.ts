@@ -13,7 +13,7 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import { MINUTES_PER_DAY } from '../../core/settings';
 import { minutesOfLocalDay } from '../../core/time';
 import type { PartContext, PartDrawer } from '../index';
-import { BOB_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, THIN_SEEN_SHARES, TUBE_STEPS, VAPOUR_COLOUR, VAPOUR_SEEN_SHARE } from './settings';
+import { BOB_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, STRIKE_BOLT, STRIKE_COLOUR, STRIKE_EVENT, STRIKE_PARTS, THIN_SEEN_SHARES, TUBE_STEPS, VAPOUR_COLOUR, VAPOUR_SEEN_SHARE } from './settings';
 
 /** Flags the stand-in drawer for the stand-in count and the `standins` view. */
 export const STAND_IN_DRAWER = true;
@@ -65,6 +65,16 @@ export function standInPale(object: WorldObject): number {
   return Math.min(1, Math.max(0, object.arrival.vapour * (1 - object.arrival.glass)));
 }
 
+/** How far a strike lights the frame's stand-ins: the strongest running `STRIKE_EVENT`, its strength times what is left of it, 0 to 1. */
+export function standInStrike(frame: Pick<WorldFrame, 'events'>): number {
+  let lit = 0;
+  for (const event of frame.events ?? []) {
+    if (event.name !== STRIKE_EVENT || event.waiting) continue;
+    lit = Math.max(lit, Math.min(1, Math.max(0, event.strength * (1 - event.share))));
+  }
+  return lit;
+}
+
 export function createStandInDrawer(context: PartContext): PartDrawer {
   const { renderer } = context;
   const box = new BoxGeometry(1, 1, 1);
@@ -106,6 +116,7 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
       const sky = skyColour(frame);
       const scene = new Scene();
       const passing: MeshBasicMaterial[] = [];
+      const strike = standInStrike(frame);
       for (const object of objects) {
         if (object.part === 'sky') {
           renderer.setClearColor(flagged ? flag : sky, 1);
@@ -137,6 +148,19 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
           if (!flagged) material.color.lerp(new Color(VAPOUR_COLOUR), standInPale(object));
           material.depthWrite = false;
           passing.push(material);
+        }
+        // A strike: the part is lit by it, and the bolt stands under its box.
+        if (strike > 0 && STRIKE_PARTS.has(object.part) && !flagged) {
+          const lit = material.clone();
+          lit.color.lerp(new Color(STRIKE_COLOUR), strike);
+          passing.push(lit);
+          material = lit;
+          const tall = object.box[1] * object.at.scale[1];
+          const across = object.box[0] * object.at.scale[0] * STRIKE_BOLT.widthShare;
+          const bolt = new Mesh(box, materialOf(new Color(STRIKE_COLOUR), false));
+          bolt.position.set(object.at.position[0], object.at.position[1] + lift - tall * HALF * (1 + STRIKE_BOLT.lengthShare), object.at.position[2]);
+          bolt.scale.set(across, tall * STRIKE_BOLT.lengthShare, across);
+          scene.add(bolt);
         }
         // A cone and a sphere are flattened to the object's own plane like a slab, so the outline seen is the staged one; a ring keeps its depth.
         const shape = SHAPES[object.part];
