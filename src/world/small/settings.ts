@@ -93,7 +93,7 @@ export const EDGE_PX = 2.25;
 export const THIN_EDGE_PX = 1;
 /** The pale bodies' own fill (D185 item 1; the glass's `milk.fill`: shares of the zenith's, the horizon's and the sea's light of light()). The vapour's own fill is nearly all zenith, which is blue at dusk, and the sun is orange; the horizon's light is the near-neutral one (at the showcase moment about 0.27, 0.22, 0.30 against the zenith's 0.01, 0.016, 0.049), so a silver body is lit mostly by it. `cloud`: with a little zenith for the list cloud's cooler silver. Starting numbers. */
 /** `tube`, `star` and `sparkle` are piece 8's (D194): the ring's tube took the zenith's blue with a little of the horizon (60, 3, 0) until the first look (fault 68), and is now lit mostly by the horizon as the silver bodies are; the list's star and the ring's sparkle are fitted to the means of the pictures' stars (Desktop 01: 120, 127, 141; iPad 01: 127, 131, 148; iPhone 01: 165, 160, 175). */
-export const SILVER = { cloud: [8, 20, 0], listCloud: [125, 0, 0], thin: [0, 13, 0], moon: [0, 6, 0], tube: [100, 3, 0], core: [26, 22, 0], star: [24, 20, 0], sparkle: [0, 6, 0], gem: [20, 8, 0] } as const;
+export const SILVER = { cloud: [8, 20, 0], listCloud: [125, 0, 0], thin: [0, 13, 0], moon: [0, 6, 0], tube: [85, 3, 0], core: [26, 22, 0], star: [24, 20, 0], sparkle: [0, 6, 0], gem: [20, 8, 0] } as const;
 /** The Moon page's title glyph (the mirrored `clear-night`, Desktop 08 Moon). MEASURED Dec 5, 2026, 10:55 AM MT on the picture: its ink is 24 by 34 device px, mean (112, 118, 127), a silver white, 99 to 129 across where its box (`src/ui`'s, 40 px) runs 100 to 140, 15 px clear of the "M"; the list's moon of the same box came 28 by 36 at the box's right, 2 px from the "M". So it is drawn at the share `share` of its box, moved left inside the box by the share `left` of it, with the stars' silver fill, this share of the sun and this cover (a clear glass, not a pearl). */
 /**
  * How an arriving or leaving small thing is drawn (MOTION 9.1 `form`, `unform`; 9.2 the fade): the grades the frame hands
@@ -250,7 +250,39 @@ export const SUNSET = {
 /** The ring's own tube and mark (stand-ins): the tube's radius as a share of the ring's, and the mark's bead as a share of its box. */
 export const RING = {
   /** MEASURED Dec 5, 2026, 9:38 PM MT by radial cuts at 312 and 318 degrees on iPad 01, bright line to bright line: the picture's tube 26 to 27 px, ours at 7 / 183 27 px. (A head of 9:32 PM took it to three quarters by eye; the cuts said 20 px, and it came back.) */
-  tubeShare: 7 / 183, steps: 96, sides: 8,
+  tubeShare: 7 / 183, steps: 64, sides: 8,
+  /**
+   * FIFTH LOOK (the lead's ruling 2 of Dec 6, 2026, 7:54 AM MT: "the two edge lines are the picture's strongest marks"), NOT GATED.
+   * One tool for the picture and ours: numpy over the PNG, iPad 01 Now, frame 600, front view, plain address, the mean of a
+   * pixel's channels, a cut across the left arc (ours row 640, the picture's row 645). THE PICTURE: sky 92 to 97, a haze of
+   * 107 to 109 over 4 px, the outer line 141 212 227 168 126, the middle 104 to 121, the band to 239, then 221 189 and the
+   * inner line 206 238 226 165. OURS BEFORE (9ba79b49): sky 78 to 83, the outer line 203 127 (one pixel), the middle 104 to
+   * 108, the band to 240, then 191 174 and an inner line of 193 (grey green). The wall's own line is the glass's, one pixel
+   * at the outline; the dress cannot broaden it (`rimThin` 0.55 and `rim` 12 with `rimThin` 0.75 gave one pixel of 214 to
+   * 217 with a long tail inward and brightened the top arc's lines to (162, 165, 155): NOT KEPT). So the two lines are two
+   * ribbons in the core's draw and dress (./geometry.ts `bandRingMesh`; lit through light() as the band is, no light of
+   * their own): `edge` on the tube's edge toward the light, on both arcs that run across the light (iPad's left arc outer
+   * edge, right arc inner edge); `edgeFar` on the other edge, on the arc toward the light only (iPad's left arc inner
+   * edge: the picture's right arc has no line outside its band). Each is three strips with its middle on the tube's own
+   * edge (`off` 1, `half` of the tube's radius each way): a shoulder, the line, a shoulder (`covers`, counted from the
+   * tube's middle outward). OURS NOW: sky 85 to 88, the outer line 141 122 227 229 149 146, the middle 110 to 115, the
+   * band to 240, then 197 200 and the inner line 234 234 145 148; right arc row 830 the inner line 124 227 227 149 147
+   * (the picture's row 835: 193 241 224 151). `thin`, `grow`: a ribbon has its whole width where the tube runs within about
+   * 45 degrees of across the light and none beyond about 53 (`-thin / (1 - thin)` of across, `grow` times as fast):
+   * tapering slowly it drew as crumbs where it was a pixel wide, and on the top arc, where it mirrors the zenith, as a
+   * blue stepped line over the wall's own pale one. `sharp`: its own, so it keeps to the edge until it ends.
+   * WHAT IS NOT THE PICTURE'S: the picture's lines are soft and its haze a glow; ours are flat strips two pixels wide with
+   * stepped edges at 4 times size (a ribbon's cover is one value per strip, the cause the lead accepted on Dec 6, 2026,
+   * 7:19 AM MT), and no haze (two strips of haze outside the outline read as a second outline: NOT KEPT). Under a ribbon
+   * the wall is not seen (the picture behind a body lacks the ring's wall), so on these arcs the ribbon stands for the
+   * wall's own line; the ruling of 6:29 AM MT (the band never covers the wall's outer line) was for the band, and the lead
+   * ruled on Dec 6, 2026, 8:35 AM MT that the ribbons stand as a named choice. THEY STAND FOR THE GLASS'S OWN LINES AND
+   * COME OUT when the dress can draw the tube's two edges itself (the three asks of the world: the lit line under white
+   * before the cover's mix, a value per vertex into the cover, a dress's own `lineHue.toward`). The wall's steps 96 to 64
+   * pay for them: the ring is 5,752 triangles of 6,000, two draws.
+   */
+  edge: { off: 1, half: 0.205, grow: 4, thin: -1.5, sharp: 12, covers: [0.02, 0.28, 0.008] as const },
+  edgeFar: { off: 1, half: 0.205, grow: 4, thin: -1.5, sharp: 12, covers: [0.1, 0.4, 0.02] as const },
   /** The NOW mark's ball as a share of its box (the picture's bright ball, MEASURED by eye about 16 px on iPad). */
   markShare: 0.9,
   /** The ticks inside the ring (METHOD part 11, the hour ring; iPad 01): sixty, every fifth the longer, from and to as shares of the ring's radius, and their thickness. */
@@ -357,7 +389,8 @@ export const RING = {
   /** Third look (11:05 PM MT): the wall takes the sun by where it faces: one soft mass `at` ring radii toward the sun of light(), `massTimes` ring radii its soft radius, so the wall is cream on the arc that looks to the sun and clear glass a third of a turn from it (the cuts under `core`). The ticks are of this body: thin, so dim hairlines. */
   /** The same order: `evenTimes`, a second mass about the ring's own middle, its soft radius this many ring radii, so the wall is a pale glass all the way round and not only on the sun's arc (at 0.98 the tube stood a flat pink band, body 105; at 0.72 the body is the picture's share over its sky). Its colour: the picture's body on the top arc is (47, 77, 107) over a sky of (10, 44, 81); ours with the horizon's fill and the sun stood (69, 64, 89) over (9, 29, 66), mauve; with the zenith's fill (`SILVER.tube` 6, 12 to 100, 3) and less sun (2.2 to 1.2) it is (61, 62, 94). The green is not reached: no light of light() has more green than red and blue. What it costs: the arc toward the sun (iPad's left) is less cream than it was, and the picture's is cream there. */
   /** The lead's order of Dec 6, 2026, 2:22 AM MT (a pale lilac veil between the lines, no see-through, the lines blue white): the wall is thinner and takes less of the sun (`cover` 0.5 to 0.3, `sun` 1.2 to 0.55, `bright` 0.15 to 0.22), the lines warmer (`rimTint` 1, 0.88, 0.7 to 1, 0.74, 0.48) and, by the lead's ruling of 3:00 AM MT (the ring read fainter than the tree's at the pairs' size; the lines on the left arcs back to the picture's bright cream), brighter and less by where the face looks (`RING.tube.rim` 5 to 9, `rimFacing` 0.7, 0.3 to 0.35, 0.5), the thread thinner and less warm (`RING.core.radius` 0.2 to 0.13, its `sun` 1.8 to 1.2). MEASURED on iPad 01 Now, frame 600, numpy, a cut down column 1090 through the top arc, the wall over the sky behind it: the picture +37, +33, +26; before +52, +33, +28; at `sun` 0.4 +34, +25, +26; at 0.8 +42, +28, +26. The green is short: no light of light() carries it. Three rounds of stills. */
-  tubeBody: { at: 1, evenTimes: 0.72, massTimes: 0.5, depthAcross: 1.2, bright: 0.22, cover: 0.3, sun: 0.55, sunEven: 1, fill: SILVER.tube },
+  /** THE MIDDLE'S TONE (the lead's ruling 2 of Dec 6, 2026, 7:54 AM MT: "the middle goes darker and clearer, toward the sky's own tone behind it, not a paler lilac"). The same tool and cut as under `edge`. With the sun taken evenly (`sunEven` 1) any more of it warmed the top arc as much as the left; so the wall takes the sun by side with its own shade across the sight (the glass's `shade`; `sunEven` 0) and the sun's mass stands inside the ring (`at` 0.5), which keeps the sun off the top and far arcs; the zenith's fill less (`SILVER.tube` 100 to 85) and the cover less (0.3 to 0.25). MEASURED: the left arc's middle (99, 98, 130) to (107, 94, 115), luma 108 to 111 before and 104 to 108 after (the picture (117, 105, 121), 104 to 121); the right arc's middle (107, 91, 107), 100 to 103 over a sky inside it of 98 to 102 (the picture 95 to 107 over 99 to 104); the top arc's body (45, 55, 91) to (40, 49, 85). WHAT IS NOT THE PICTURE'S: the top arc's body (the picture (36, 74, 108): our green and blue are short, no light of light() has more green than red), and our middle is one flat tone where the picture's shows the sky's own marks through it. */
+  tubeBody: { at: 0.5, evenTimes: 0.72, massTimes: 0.5, depthAcross: 1.2, bright: 0.22, cover: 0.25, sun: 2.4, sunEven: 0, fill: SILVER.tube, shade: 6 },
   /**
    * The NOW mark, a light of the scene (LOOK line 41: the point of light labelled NOW glows and is entered in light();
    * METHOD line 73 lets what the kit says glows name a fire): a clear ball with the glass's own inner light at its
