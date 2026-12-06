@@ -584,6 +584,32 @@ const SUN_SHAPE = { ballShare: 0.235, rayFromShare: 0.27, rayFootShare: 0.026, r
 // and the dress's `rimTint` (the glass's own option, in tree 34 since the hour ring's tube asked it) warms them: `look.rimTint`, found Dec 6, 2026, 4:18 PM MT. Before it the inner light led back into the clear glass (`rayLight` 0.01 to 0.04) was a muddy or tan fill of the shell with the lines still white (`out/looks/family/RECIPE.md`).
 // `rimTint` [1, 0.5, 0.15] with the lines raised again to carry it (`rim` 8 to 12, `ballRim` 10 to 14): the ring and the rays' lines read warm cream, not gold; the shell's top glint and the rays' brightest streaks stay white (`rimTint` does not reach them; why is not found yet).
 const SUN_LOOK = { rayLight: 0, skinTimes: 2, rim: 12, ballRim: 14, blur: 0, rimTint: [1, 0.5, 0.15] } as const;
+/**
+ * The kinds' thermometers (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 3): one glass body (a bulb under a round-topped tube) with its liquid inside, where the stage puts the kind's
+ * thermometer and as tall as its box. Two meshes of one shape (`bulbTubeMesh`), two draws: the liquid first, then the glass round it, less than whole (`opacity`) so the liquid shows through.
+ *   bulbShare, tubeShare: the glass's two radii as shares of the box's width (the bulb stands a little out of the box, as the pictures' do).
+ *   wallShare: the glass's wall as a share of the tube's radius: the liquid is the glass's shape drawn in by it.
+ *   columnShare: the liquid's column as a share of the tube's inner radius.
+ *   bulbLiquidShare: the liquid's bulb as a share of the glass's bulb (the pictures' bulbs are clear glass round a smaller ball of liquid).
+ *   steps, rings: how fine the round is cut.
+ *   glass: the glass's look (`rim`, `rimThin`, `blur`: the share of its read that keeps no image; `opacity`; `reachM`; `glint`: the sun's own point on the glass, which a straight tube draws out into a bar
+ *     from its top to its bulb, so it is off (at the small glass's own 400 a white bar hid the liquid; at 40 a tan one).
+ *   liquid: the liquid's look: `across`, what it takes of red, green and blue across the column; its white body lit by light() (`bright`, `cover`, `sun`, `fill`: the glass's milk), which the colour is taken from.
+ *   frost (a kind's own): a thin white body cast in the glass itself (the glass's milk, `cover` how much of the read it takes, `noise` its grain): frosted glass.
+ * A kind sets its row, its liquid's colour and what differs. The level is the stage's (`values.levelShare`: 0 the bulb's top, 1 the tube's top).
+ */
+export type KindThermometer = { row: string; across: readonly [number, number, number]; blur: number; rimTint?: readonly [number, number, number]; frost?: { cover: number; bright: number; noise: number } };
+export const THERMOMETER = {
+  bulbShare: 0.85, tubeShare: 0.42, wallShare: 0.28, columnShare: 0.62, bulbLiquidShare: 0.62, steps: 48, rings: 12,
+  glass: { rim: 4, rimThin: 6, opacity: 0.8, reachM: 0.06, glint: { gain: 0, tight: 60 } },
+  liquid: { rim: 2, depthAcross: 6, bright: 12, cover: 0.97, sun: 0.35, fill: [0.3, 1.6, 0.1] as readonly [number, number, number] },
+} as const;
+export const KIND_THERMOMETERS: Record<'hot' | 'cold', KindThermometer> = {
+  // Hot (MOTION 3.17): clear glass, red liquid about 70% of the way up.
+  hot: { row: 'hot-thermometer', across: [0.15, 4, 12], blur: 0 },
+  // Cold (MOTION 3.18): frosted glass, blue liquid low in it. The frost is thin: at `cover` 0.45 with `bright` 8 the glass was a white stick that hid the liquid.
+  cold: { row: 'cold-thermometer', across: [6, 1.6, 0.1], blur: 0.7, frost: { cover: 0.1, bright: 3, noise: 0.8 } },
+};
 /** The sun behind a cloud's shoulder (`partly_cloudy`, `showers`): a larger ball, short rays, the gold body nearly filling it (their approved pictures). */
 const SHOULDER_SHAPE = { ballShare: 0.3, rayFromShare: 0.325, rayFootShare: 0.035, rayTipShare: 0.15 } as const;
 export const KIND_SUNS = {
