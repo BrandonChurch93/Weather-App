@@ -66,6 +66,31 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, b
  */
 export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, linePx: [0.45, 1.0], normalSpread: 8 } as const;
 
+/**
+ * THE EDGE OF NIGHT (kit/03-METHOD.md part 13; kit/sheets/map.md 4.6; src/world/land/night.ts): the share of its own colour
+ * the land keeps at a place, by the sun's height there at the instant shown. The line between day and night is the data's
+ * own number (-0.833 degrees, DATA 5.6) and is not written here. `bandEndDeg`: the warm band runs from that line to where the
+ * sun is this far down (the kit's 6 degrees; no config key); beyond it the land is `night`, cool and dim. `line`: the light
+ * on the line itself. `pink` at `pinkDeg` up: the band's day side. `day` from `dayDeg` up: the day side, which takes the
+ * sun of light() whole. Between two of them the light runs smoothly. Each is red, green, blue and, fourth, the share of
+ * their own light the state lines keep there (approved Desktop 09: a line is near white in the west and dim in the east,
+ * 100 to 215 of 255, MEASURED Dec 6, 2026). `picture`: the picture's size, texels (the country's shape, 2048 to 1206, a
+ * thirteenth as fine: the sun's height turns by a degree in about 16 of the country's texels).
+ * `lineLeast`: the least share of their own light the lines keep, where the sun's share (the fourth number) is 0.
+ * The fourth number is also the sun's share of the place: the glass lets the sun's glint on the relief fall by it, so a crest
+ * on the night side catches none (the glass's seam of Dec 6, 2026, 1:09 PM MT).
+ * The colours are set with the body's glass (LAND_GLASS) beside approved Desktop 09, Map at 7:42 PM (the look of Dec 6, 2026,
+ * 1:04 PM MT, taken by the lead at 1:09 PM): the day and the band keep more red than blue and less green, which is the rose
+ * and mauve of the picture's west; the night is navy. Over 13 patches of the land the mean distance to the picture is 15.4 of
+ * 255 a channel, where the first numbers stood at 30.4 (MEASURED on the look's build, the place under the sun given).
+ */
+export const NIGHT = {
+  bandEndDeg: -9, pinkDeg: 3, dayDeg: 9,
+  night: [0.34, 0.68, 0.76, 0.08], line: [0.85, 1.2, 1.3, 0.25], pink: [3.0, 1.4, 1.9, 0.6], day: [2.8, 1.4, 1.9, 1],
+  picture: [160, 94],
+  lineLeast: 0.3,
+} as const;
+
 /** How far under the resting water the slab's foot lies, metres, so its wall meets the sea with no gap under a wave's trough. */
 export const FOOT_UNDER_M = 0.02;
 
@@ -91,19 +116,46 @@ export const FLAT_RADIUS_M = 100;
 
 /**
  * How the slab is dressed: one solid of cast glass at the full grade, a slab between its top and its foot, with the glass's own
- * slab options. Each number is a start from the first look (Dec 6, 2026), to be tuned against Desktop 09:
- * `slabMirror` the least share of the sky's mirror on a face that looks up; `slabFill` the shares of the zenith's and the
- * horizon's light the top scatters; `slabDew` the share of the dome it scatters; `glint` the sun mirrored on the relief, wide
- * and low so a slope turned to a low sun is lit as a face and not as a point; `slabEdge` the light the wall leads out;
- * `slabLine` the two bright lines of the rim.
+ * slab options. Set beside approved Desktop 09 with the edge of night (NIGHT), by the look of Dec 6, 2026, 1:04 PM MT:
+ * `slabMirror` the least share of the sky's mirror on a face that looks up (under 1: at 1 what stands over the land is not
+ * seen through its top); `slabFill` the shares of the zenith's and the horizon's light the top scatters, the body's own
+ * colour under the glint; `slabDew` the share of the dome it scatters; `glint` the sun mirrored on the relief: tight enough
+ * that a crest is a bright edge on a glossy body (at a gain of 3 and a tightness of 5 the land read as tan clay, and wider
+ * still as plaster; MEASURED by looks); `slabEdge` the light the wall leads out (at a share of 0.7 the east coast's wall
+ * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim.
  */
 export const LAND_GLASS = {
   body: 'solid', grade: 'full',
-  slabMirror: 0.6, slabFill: [0.2, 0.35, 0], slabDew: 0.1,
-  glint: { gain: 3, tight: 5 },
-  slabEdge: { share: 0.7, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
+  slabMirror: 0.6, slabFill: [0.6, 0.7, 0], slabDew: 0.3,
+  glint: { gain: 6, tight: 10 },
+  slabEdge: { share: 0.1, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
   slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
 } as const;
+
+/**
+ * THE LAND'S WORK AHEAD (kit/05-ARCHITECTURE.md, Load order: after the first frame, in slices between frames; ./baked.ts,
+ * WORK IN SLICES). One slice of the reading gives way to the frame after about `sliceSums` sums of a texel under a bell,
+ * or `plainTexels` texels of a plain pass (one value a texel). `shownSlices`: slices walked in a frame that shows the Map
+ * before the reading is whole (the small first body standing, ./first.ts). No config key; STARTS of Dec 6, 2026.
+ */
+export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2 } as const;
+
+/**
+ * THE LAND THAT COMES LATE (./index.ts, `comeBars`): it rises out of the water as one rigid body. `underM`: how far under
+ * the resting water its highest point starts, metres, so no crest shows in a wave's trough before it comes (no config key;
+ * a START of Dec 6, 2026).
+ */
+export const COME = { underM: 0.02 } as const;
+
+/**
+ * THE SMALL FIRST BODY (./first.ts; scripts/land/first.mjs writes its file). `per`: texels of the country's picture to one
+ * of the file's. `topOffsetM` and `topStepM`: the top's height in the file's two bytes, in the ground's metres (a tenth of a
+ * metre a step; the country's own ground is in whole metres, its soft top is between them). `stepTexels`: the first body's
+ * lattice, one node every this many of the country's texels inland (the country's own body: MESH_STEP_TEXELS).
+ * `noLineTexels`: how far the nearest state line is held to be, everywhere: beyond any groove. No config key; STARTS of
+ * Dec 6, 2026.
+ */
+export const FIRST = { file: 'first.png', per: 4, topOffsetM: -100, topStepM: 0.1, stepTexels: 16, noLineTexels: 255 } as const;
 
 /** The addresses of the baked files, from the app's own address (public/land/ in the repo). */
 export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
