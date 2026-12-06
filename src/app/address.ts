@@ -58,6 +58,8 @@ export interface Address {
   ui: boolean;
   /** `ahead=<hours>`: hours ahead of now on the hour ring, 0 to 23, a fraction is allowed. 0 when absent. */
   hoursAhead: number;
+  /** `closeup=<share>`: how far the close view (`diag=closeup`) has travelled, 0 the screen's own frame to 1 the close-up, a fraction is allowed (Q47). Null when absent: the whole close-up. */
+  closeup: number | null;
   /** `touch=<control>,<state>`: a touch on the point of light of the hour ring (`ring`) or on the word NOW (`now`). Null when absent. */
   touch: Touch | null;
   /**
@@ -219,6 +221,7 @@ export function parseAddress(address: string, config: AppConfig, held: Mode | nu
     opening: mode === 'capture' ? fraction(get('opening'), 0, 100000) : null,
     ui: !(mode === 'capture' && get('ui') === '0'),
     hoursAhead: mode === 'capture' ? fraction(get('ahead'), 0, 23) ?? 0 : 0,
+    closeup: mode === 'capture' ? fraction(get('closeup'), 0, 1) : null,
     touch: mode === 'capture' ? parseTouch(get('touch')) : null,
     focus: mode === 'capture' ? parseFocus(get('focus')) : null,
     look: mode === 'capture' ? parseLook(get('look')) : null,
@@ -251,6 +254,7 @@ export function formatQuery(address: Address): string {
   if (address.opening !== null) query.set('opening', String(address.opening));
   if (!address.ui) query.set('ui', '0');
   if (address.hoursAhead !== 0) query.set('ahead', String(address.hoursAhead));
+  if (address.closeup !== null) query.set('closeup', String(address.closeup));
   if (address.touch !== null) query.set('touch', `${address.touch.control},${address.touch.state}`);
   if (address.focus !== null) query.set('focus', address.focus);
   if (address.look !== null) query.set('look', `${address.look.control},${address.look.state}`);
