@@ -584,7 +584,7 @@ export const VAPOUR = {
   // width]. The picture's core is white inside 15 to 40 px of a body 1,250 px wide (0.03 of the width, 0.06 of the half).
   // nearHalo: the same bell wider and lower, the violet halo round the core (the picture's: out to about 130 px, lit
   // smoke to 300 px: 0.2 to 0.5 of the half width).
-  nearSteps: 4, nearShade: 0.35, nearReachM: 0.6, nearHeart: [250, 0.06] as readonly [number, number], nearHalo: [12, 0.3] as readonly [number, number],
+  nearSteps: 4, nearShade: 0.15, nearReachM: 0.6, nearHeart: [1000, 0.05] as readonly [number, number], nearHalo: [32, 0.25] as readonly [number, number],
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
@@ -595,7 +595,7 @@ export const VAPOUR = {
     cloudy: { dense: 1.4, darkBase: 0.35, fill: 1.15, bright: 0.9 },
     rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
     heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
-    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 1.6 },
+    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.27 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
 
