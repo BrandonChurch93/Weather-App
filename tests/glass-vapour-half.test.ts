@@ -55,7 +55,7 @@ describe('glass-vapour-half', () => {
     expect(src).toContain("const halfShare = capture ? ((VAPOUR.halfSize as { capture?: number }).capture ?? 1) : VAPOUR.halfSize[layout];");
     expect(src).toContain("const vapourHalf = halfShare < 1 && floatOk && (route === 'full' || route === 'light');");
     expect(src).toContain("if (route !== 'none') { drawVapourHalf(r, cam); cloudMesh.material = glassMat; pass(rtScene, sCloud, cam, false); }");
-    expect(src).toContain("if (pass.name === 'glass') drawVapourHalf(r, c);");
+    expect(src).toContain("if (pass.name === 'glass') drawVapourHalf(r, seen);"); // `seen`: the frame's camera, or the built cloud's where the kind has its own size (./glass/size.ts)
     expect(src).toContain("glassFrag(routeId, layout === 'desktop', 'shell', true, { ...(vapourHalf ? { vapour: 'lift' as const } : {}), outlinePx: GLASS.outlineCoverPx, arrival: true })");
     const draw = src.slice(src.indexOf('function drawVapourHalf('), src.indexOf('function render('));
     expect(draw).toContain('const into = r.getRenderTarget();');

@@ -13,7 +13,7 @@ const UNIT = 'partly_cloudy';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'partly-cloudy-cloud', 'partly-cloudy-sun'],
+  parts: [...SHARED_PARTS, 'glass', 'glass-cloud', 'partly-cloudy-sun'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -21,7 +21,7 @@ export default defineScene({
       sculptureWidthM: SCULPTURE_WIDTH_M,
       own(ctx) {
         return [
-          inSculpture(ctx, 'now.sculpture', 'partly-cloudy-cloud', SCULPTURE, { phase: 0 }),
+          inSculpture(ctx, 'now.sculpture', 'glass', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.sun', 'partly-cloudy-sun', SUN, { phase: 0 }),
         ];
       },
