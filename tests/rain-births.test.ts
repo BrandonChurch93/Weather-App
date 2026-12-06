@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { GLASS } from '../src/world/glass/settings';
 import type { Lobe } from '../src/world/glass/shape';
-import { BIRTHS_REDUCED, BIRTHS_WHOLE, bornAtRate, rainBirths, rateK, slotAgeS, slotBorn, slotRank, veilShare } from '../src/world/weather/births';
+import { BIRTHS_REDUCED, BIRTHS_WHOLE, bornAtRate, poolK, rainBirths, rateK, slotAgeS, slotBorn, slotRank, veilShare } from '../src/world/weather/births';
 import { RAIN } from '../src/world/weather/settings';
 import { rainUniforms, updateRainUniforms, updateRainWeather, veilPerM } from '../src/world/weather/setup';
 import { RAIN_VERT, SLOT, VEIL_FRAG, VEIL_VERT } from '../src/world/weather/shaders';
@@ -96,10 +96,12 @@ describe('the births of the rain', () => {
     // the same slots on every frame: the rank is the slot's own
     const a = slots.map(slotRank), b = slots.map(slotRank);
     expect(a).toEqual(b);
-    // a rate over the list's draws the list whole and says how much more was asked
+    // a rate over the list's asks the pool's further lists for the rest (the lead's ruling of Dec 6, 6:37 AM MT,
+    // fault 114: the count is the table's, by the rate; before it this line pinned a cap at the list), never over the pool
     const more = rainBirths(rain({ born: 1, rateMmH: 15 }), at);
-    expect(more.countK).toBe(1);
+    expect(more.countK).toBeCloseTo(383 / 98, 9);
     expect(more.rateK).toBeCloseTo(383 / 98, 9);
+    expect(rainBirths(rain({ born: 1, rateMmH: 500 }), at).countK).toBe(poolK());
   });
 
   it('falls at half its count under reduced motion (law M10), the same half on every frame, and whole without it', () => {
@@ -129,7 +131,7 @@ describe('the births of the rain', () => {
     expect(stopping.stoppedS).toBeGreaterThan(0);
     expect(stopping.countK).toBe(RAIN.reduced.countK);
     expect(rainBirths(rain({ born: 1, rateMmH: 1.3 }), { ...at, reducedMotion: true }).countK).toBeCloseTo((89 / 98) * RAIN.reduced.countK, 9);
-    expect(rainBirths(rain({ born: 1, rateMmH: 15 }), { ...at, reducedMotion: true }).countK).toBe(RAIN.reduced.countK);
+    expect(rainBirths(rain({ born: 1, rateMmH: 15 }), { ...at, reducedMotion: true }).countK).toBeCloseTo((383 / 98) * RAIN.reduced.countK, 9); // half of the rate's own count
   });
 
   it('thins the veil as the last drops land and gathers it as the first fall', () => {
@@ -152,7 +154,8 @@ describe('the births of the rain', () => {
 
   it('holds the same test in the shaders: the slot\'s age against the births, and the rank by the named mix', () => {
     expect(SLOT).toMatch(/uniform vec4 uBirths;/);
-    expect(SLOT).toMatch(/step\(uBirths\.x, age\) \* step\(age, uLoopSec - uBirths\.y\) \* step\(uBirths\.z, slotRank\(\)\)/);
+    expect(SLOT).toMatch(/step\(uBirths\.x, age\) \* step\(age, uLoopSec - uBirths\.y\) \* step\(uBirths\.z \+ tier, slotRank\(\)\)/);
+    expect(SLOT).toContain('float slotTier(){ return floor(aSlot.x); }'); // the list's own slots are tier 0: the same test as before
     for (const k of RAIN.rate.rank) expect(SLOT).toContain(String(k));
     expect(SLOT).not.toMatch(/Math\.random|Date\.now/);
   });

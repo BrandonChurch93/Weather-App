@@ -38,7 +38,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/tonight.tsx",
-      "sha256": "deb9ee66f7ee11b4d325ac8dbe564f3e736c7cb6368cd5d0660220c94c867764",
+      "sha256": "594f6f2e7c227e61d2df75ec1ce18265ad1920d4108f2cd142b893bd10a9fc79",
       "says": "Screen 2, Tonight: the title, the summary and the hours of the night, each read from the value map by name."
     },
     {
@@ -94,7 +94,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "ded058092e89df635b37eb023d4438e5957b2dfd28b9e9493801ddd2ee55125f",
+      "sha256": "0065beea2ba445a5bf770dde1d8806c7bc2ec0cd8ec69872eb941deb43481c1c",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, the time bar with play, the chips (R24, `group3/chips.tsx`) and the storm pointers (R25, `group3/pointers.tsx`: a warned storm outside the view has a pointer at the nearest edge of the map; pressed, it moves the map to the storm). Glance shows the headline block alone."
     },
     {
@@ -102,7 +102,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/storm.tsx",
-      "sha256": "9465dc5a10ac1e0bf4eb339f9b2b815a27ea83275d0e4f8fd5c84cda55bf6596",
+      "sha256": "d10e4654911e5054e15ad1e2eb57190b3d6f4d67261f8822c2a7708ded959050",
       "says": "Screen 13, Storm: the heading block that opens Warning, the four facts, the marks of the measuring rod placed from the rod box of the config."
     },
     {
@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "0cce403c2ec0e1b6ec9c5b5e0fa4dfe18f0e63c5274929f6003df20ed6bb0f3f",
+      "sha256": "8b21c44d1b2a97fe90e3f84ba40731d8a85618625a1712b4f026eff6786a68eb",
       "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list; with an empty field and location off the first row is Use my location, which asks the device. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
@@ -126,7 +126,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "603c07c7b94af813f659e7fb372ee0372e542b01936b4e32cce5638544005cb0",
+      "sha256": "1839291216195b4129edee1e29e17429c922e0ea52280ca657acf6330baca36b",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
@@ -134,7 +134,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/sources.tsx",
-      "sha256": "88ca91e4550e675f163e2ae9a75feb0c07e8edf661a51d91e540819cb3b362fd",
+      "sha256": "2b7f9dbcbe536269b1e5d27cb530a1b169b6922dc1e34eb7fd6c1674bce47389",
       "says": "The Sources page: the title and every credit line of copy in order, in a column that scrolls inside itself, opened by the showcase line in Showcase mode."
     },
     {
@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/vapour.ts",
-      "sha256": "cf2aba1b83e9ca0e4420ebef4cabc7cde75526dc4b637cf04f829e379f35b22c",
+      "sha256": "9b57916d1d02d9a1b325406cd1f18b49bfe3946068458b8d4c598e3cafee3be2",
       "says": "The cloud inside the glass (method part 2). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). A cloud body marched inside the glass pass (this file; its numbers, noise and plain-number model are src/world/vapour/). At the plain level, by the world's own list (STATED): value and cell noise, not the Perlin-Worley recipe. Not built: half-size vapour on iPad and iPhone. Its cost in `capture` is over the 1,500 ms line (open item). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -238,7 +238,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/weather/shaders.ts",
-      "sha256": "627d7cf875afb4fab78f371085890864319668fec66c65e81c19f36197b11ba1",
+      "sha256": "342785a0f57d381232d3fda091cb026ed5ecb98b676bdbee4a2fd8e55632255c",
       "says": "The rain model (method part 5). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). Every drop is a slot of one seeded list and a formula of the share of the loop (this file, slots.ts, flight.ts), leaned by the wind (lean.ts); its landings (hits.ts) are the ones the water's rings and crowns start from; a veil of fine rain hangs under the cloud. Not built: beads that gather on the underside before a drop lets go. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -254,7 +254,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/small/index.ts",
-      "sha256": "31d6a5cdbb19f4df94369edd3b4280bb41b193eefd4eaca1e27285e3fa911e1d",
+      "sha256": "bf5ec66200a0821dd2e69e37ad953bea595ca82fe1125f169448aafa31bf91ad",
       "says": "The hour ring of iPad and iPhone (method parts 11 and 1), made by the small things' builder; its drawer is createHourRingDrawer in src/world/small/index.ts. Built Dec 5, 2026: the twelve hour sculptures are drawn as glass by their codes (I01, I03, I06, I07, I09, I12, I17, I25, I27; any other code is left undrawn and named in the readout), full grade over 48 CSS px and light at 48 and under (D77), each in 2 draws or fewer (METHOD's table, Medium; tests/small-shapes.test.ts fails at 3); a gleam, a sliding light and a swelling core are lights inside the glass (the glass's own inner lights; no bead of glass); the ring's own tube (this builder's since ruling D142) is two bodies in two draws: a clear glass wall, and inside it a made pale core, a thinner ring that leans to the tube's side away from the light all round and carries the sixty ticks; the core is made, not a read of the glass (the glass draws the wall's two lines and an even body, not the light a rod gathers on its far side), it has no light of its own, and it is a real body on every frame and size, not a stand-in (the lead's ruling of Dec 5, 2026, 10:27 PM MT); full grade on iPad and light on iPhone; the NOW mark is a light that swells by 15% on beat 1 of every bar; a light runs round the ticks once a loop; with the frame's reduced-motion word (WorldFrame.reducedMotion) the NOW point swells once per loop and the sculptures keep their reduced forms (MOTION 7.1, 4.4, 4.5; tests/small-moves.test.ts); in a move every hour, the tube and the NOW mark are drawn at the three grades their arrival hands (glass, vapour, opacity) in 8 levels: as the glass clouds over a body of vapour stands through them and their rim and own light go, and as they thin they are mixed into what is behind them from the outline inward (src/world/small/arrival.ts, tests/small-arrival.test.ts; the glass has no presence of its own to hand, so the thinning is the outline's fade, widened). No stand-in path is left in it. The tube takes the sun by where it faces: its wall's body is one soft mass toward the sun of light() and its core's two, toward the sun and away, so the arc that looks to the sun is cream and the arcs that run along the light are clear (settings RING.tubeBody, RING.core); the ticks are of the wall's glass. A clear night's body (the moon alone, the stars) stands outside the tube's line at 11, 12 and 1 of the clock face by a table fitted to the pictures (RING.nightOut), no rule of the kit's, each body measured against its own tube (the picture's ring is no true circle; a soft measure, said so in the settings). At the third look: by radial cuts of Dec 5, 2026, 11:10 PM MT on iPad 01 (cut.py, rays at the angle and 1 degree each side, the mean between the tube's two lines) the tube's body is (149, 133, 146) at 285 degrees against the picture's (149, 135, 144), (50, 55, 86) at 345 against (47, 76, 107), (112, 100, 116) at 315 against (96, 100, 122); still unlike the picture: the tube's two lines are blue white where the picture's are warm white and as bright on the top arc as on the left where the picture's dim, the dark line by its far edge is missing, the sculptures on iPhone are the list-size shapes. Dec 5, 2026, 11:50 PM MT: on iPad the moon is a full cream body inside the glass's bright thin line with one still glint on its outer rim line (MEASURED on iPad 01's 10 PM moon, the mean of the pixels whose red, green and blue sum over 450: (191, 178, 187) against the picture's (200, 183, 177): bluer than the picture's, and without the picture's dark line inside the rim and its fine sparkles), and the stars are faceted glass with a bright line and a bead at the heart (the bead is the sun's warm colour where the picture's is white; on iPhone it glows wider than the picture's)."
     },
     {
@@ -262,7 +262,7 @@
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "c12e61c13244fefc869d4b6db009ea53e9765622cfdd5b0fbf2bc2e6f4824ff9",
+      "sha256": "1dd4a7211dca95d4a316a0929149ffc59fdc424d78d7b013999d090ca9ed78b8",
       "says": "The interface's icon boxes (WorldFrame.icons; kit/sheets/interface.md 8): the hours list's icons and the readings' glyphs of Desktop Now, drawn by the canvas as light glass at the place the interface gives. Drawn: I01, I03, I06, I07, I09, I12, I17, I25, I27 and the glyphs wind, drop, gauge, sunset, sunrise, clear-night; any other code is left undrawn and named in the readout. A gleam, a sliding light and a swelling core are lights inside the glass (no bead of glass). In a move a box keeps its size and thins toward what is behind it by the share it is handed (src/world/small/arrival.ts). The half sun of sunset and sunrise is no brighter on the screen at night than at the dusk it was fit at (src/world/small/ownlight.ts, tests/small-ownlight.test.ts). Stand-in, flagged in src/world/small/settings.ts (STAND_IN_ICON_BOX_DRAWS): METHOD's table gives a small thing 1 draw; I01, I06, I07, clear-night, wind, I25 and drop are at 1 draw, and I03, I09, I12, I17, I27, gauge, sunset and sunrise are at 2 (two bodies of different glass; their shared body look is Phase 4's). Fault 82 (Dec 5, 2026, 11:10 PM MT, MEASURED on Desktop 01's hours column, the pale pixels' mean): the list's moon is a full crescent of dark glass with a lit rim, (105, 96, 110) against the picture's (101, 100, 113), and the list's cloud a greyer glass, (120, 125, 154) against (116, 124, 141), still milkier and bluer than the picture's clear grey glass; the stars are not yet the picture's crisp silver. In capture, diag=small-lab gives the ten boxes of Desktop Now at their measured places while the interface gives none. The crescent's one make is src/world/small/moon.ts: `crescentMake(spanM, scale, mirrored)` gives a drawer outside this folder the Moon page title's crescent as it is (mesh, dress options, place), with no look of its own (the lead's order, Dec 6, 2026, 12:20 AM MT, for TODAY's plate at night)."
     },
     {
@@ -270,7 +270,7 @@
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "c12e61c13244fefc869d4b6db009ea53e9765622cfdd5b0fbf2bc2e6f4824ff9",
+      "sha256": "1dd4a7211dca95d4a316a0929149ffc59fdc424d78d7b013999d090ca9ed78b8",
       "says": "An icon code this folder does not make yet (I01 to I39 of src/data/codes.ts less the nine made: I01, I03, I06, I07, I09, I12, I17, I25, I27), in the hours' list and on the hour ring of iPad and iPhone. Stand-in, flagged STAND_IN_CODES_NOT_MADE in src/world/small/settings.ts (the lead's order, Dec 6, 2026, 12:44 AM MT): one plain bead of pale glass for all of them, still, one draw, no light of its own; it says nothing of the weather. Each drawer's info() lists the codes it stood for (standIns); tests/small-standin.test.ts holds that every code draws. Struck code by code as each is made."
     },
     {
