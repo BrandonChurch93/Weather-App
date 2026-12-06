@@ -50,8 +50,14 @@ export const HOURS_AHEAD: Readonly<Record<Layout, readonly number[]>> = {
   iphone: [0, 4, 7, 10, 13],
 };
 
-/** The straight pieces the stand-in tube is made of, and how far past the frame's width it runs, as a share of that width. */
-export const SEGMENTS = 48;
+/**
+ * The straight pieces the stand-in tube is made of, and how far past the frame's width it runs, as a share of that width. A piece is
+ * rigid glass (SP35): one length on the three layouts, metres (it was the run in 48 parts, 0.044 to 0.050 m on Desktop and iPad and
+ * 0.022 to 0.029 m on iPhone); a layout lays as many as fit in its run along its own line. `PIECE_HALVINGS` is how many times the step
+ * to a piece's far end is halved (to under a millionth of a piece).
+ */
+export const PIECE_M = 0.045;
+export const PIECE_HALVINGS = 24;
 export const OVERRUN_SHARE = 1.2;
 
 /**

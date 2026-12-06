@@ -4,7 +4,7 @@
 import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { LOOK_VARIABLE, LOOK_WHITE_VARIABLE } from '../type';
 import styles from './controls.module.css';
-import { HOVER_LOOK, LOOK_AT_REST, lookAt, lookTo, PRESSED_LOOK, type LookMove, type PressState } from './look';
+import { GLASS_LOOK_HOVER_VARIABLE, GLASS_LOOK_PRESS_VARIABLE, glassLookAt, HOVER_GLASS_LOOK, HOVER_LOOK, LOOK_AT_REST, lookAt, lookTo, PRESSED_GLASS_LOOK, PRESSED_LOOK, type LookMove, type PressState } from './look';
 
 export type { PressState } from './look';
 
@@ -19,7 +19,8 @@ export const LookTime = createContext<number>(0);
  * the app sets from the pointer and the keys, never the browser's own hover, so a recorded frame shows
  * exactly what the state says. The look itself eases by motion time (look.ts): hover in half a beat, pressed
  * within one frame, the release in 1 beat. The control writes `--look-white` and `--look` on itself; the type
- * inside reads them (src/ui/type/css.ts), and a glass control's own brightening reads `--look`.
+ * inside reads them (src/ui/type/css.ts). A glass control writes two more, `--look-glass-hover` and
+ * `--look-glass-press`, which its own brightening reads where the page lays the glass (look.ts `glassLookOf`).
  */
 
 export interface PressProps {
@@ -70,7 +71,8 @@ export function Press({ onPress, spoken, current, selected, stop = true, role, s
   const lookShown = useContext(LookShown);
   const worn = lookShown !== null && lookShown.control === part ? lookShown.state : null;
   const look = worn === 'pressed' ? PRESSED_LOOK : worn === 'hover' ? HOVER_LOOK : lookAt(move.current, bars);
-  const looked: CSSProperties | undefined = look.share === 0 ? style : { ...style, [LOOK_WHITE_VARIABLE as string]: look.white, [LOOK_VARIABLE as string]: look.share };
+  const glassLook = !glass ? null : worn === 'pressed' ? PRESSED_GLASS_LOOK : worn === 'hover' ? HOVER_GLASS_LOOK : glassLookAt(move.current, bars);
+  const looked: CSSProperties | undefined = look.share === 0 ? style : { ...style, [LOOK_WHITE_VARIABLE as string]: look.white, [LOOK_VARIABLE as string]: look.share, ...(glassLook ? { [GLASS_LOOK_HOVER_VARIABLE as string]: glassLook.hover, [GLASS_LOOK_PRESS_VARIABLE as string]: glassLook.press } : null) };
   const key = (event: KeyboardEvent<HTMLElement>): boolean => event.key === 'Enter' || event.key === ' ';
   return (
     <button

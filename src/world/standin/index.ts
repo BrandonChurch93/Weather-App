@@ -7,13 +7,13 @@
 // It keeps one box, one plane and one material; everything a pixel depends on
 // is set again from the `WorldFrame` on every draw.
 
-import { BoxGeometry, BufferAttribute, type BufferGeometry, Color, ConeGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, SphereGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, type BufferGeometry, Color, ConeGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, SphereGeometry, TorusGeometry } from 'three';
 import { STANDINS_COLOUR } from '../../app/settings';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { MINUTES_PER_DAY } from '../../core/settings';
 import { minutesOfLocalDay } from '../../core/time';
 import type { PartContext, PartDrawer } from '../index';
-import { BOB_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, STRIKE_BOLT, STRIKE_COLOUR, STRIKE_EVENT, STRIKE_PARTS, THIN_SEEN_SHARES, TUBE_STEPS, VAPOUR_COLOUR, VAPOUR_SEEN_SHARE } from './settings';
+import { BOB_SHARE, EDGE_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, STRIKE_BOLT, STRIKE_COLOUR, STRIKE_EVENT, STRIKE_PARTS, THIN_SEEN_SHARES, TUBE_STEPS, VAPOUR_COLOUR, VAPOUR_SEEN_SHARE } from './settings';
 
 /** Flags the stand-in drawer for the stand-in count and the `standins` view. */
 export const STAND_IN_DRAWER = true;
@@ -65,6 +65,11 @@ export function standInPale(object: WorldObject): number {
   return Math.min(1, Math.max(0, object.arrival.vapour * (1 - object.arrival.glass)));
 }
 
+/** The colour of a stand-in box's edges: its own colour times `EDGE_SHARE`, so the box is told from a ground of its own colour. */
+export function standInEdge(colour: Color): Color {
+  return colour.clone().multiplyScalar(EDGE_SHARE);
+}
+
 /** How far a strike lights the frame's stand-ins: the strongest running `STRIKE_EVENT`, its strength times what is left of it, 0 to 1. */
 export function standInStrike(frame: Pick<WorldFrame, 'events'>): number {
   let lit = 0;
@@ -82,6 +87,8 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
   FACE_SHARES.forEach((share, face) => shares.fill(share, face * VERTS_PER_FACE * 3, (face + 1) * VERTS_PER_FACE * 3));
   box.setAttribute('color', new BufferAttribute(shares, 3));
   const plane = new PlaneGeometry(1, 1);
+  // The lines of the box's twelve edges, so a pale box is told from a pale ground (fault 18).
+  const edges = new EdgesGeometry(box);
   // The round shapes, each one unit wide, tall and deep about its middle, shaded from foot to top.
   const shaded = <G extends BufferGeometry>(geometry: G): G => {
     const at = geometry.getAttribute('position');
@@ -116,6 +123,19 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
       const sky = skyColour(frame);
       const scene = new Scene();
       const passing: MeshBasicMaterial[] = [];
+      const lining: LineBasicMaterial[] = [];
+      // The order of drawing is given here, from the frame's own list alone: every solid shape in the list's order, then every solid
+      // edge line in the list's order. Left to the renderer, solid things are drawn in the order their materials were made, and a
+      // material is made on a page's first draw of a colour and kept, while an edge's is made on every draw: so a page's first draw
+      // drew a box's edges before the boxes behind it, which then covered the half pixel of each line that stands outside its box,
+      // and every later draw drew the edges last. A see-through thing keeps the renderer's order, far to near, which is the frame's.
+      let order = 0;
+      const outlines: LineSegments[] = [];
+      const placed = <T extends Mesh | LineSegments>(thing: T): T => {
+        if (!(thing.material as MeshBasicMaterial | LineBasicMaterial).transparent) thing.renderOrder = ++order;
+        scene.add(thing);
+        return thing;
+      };
       const strike = standInStrike(frame);
       for (const object of objects) {
         if (object.part === 'sky') {
@@ -129,7 +149,7 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
           sea.rotation.x = LAID_FLAT_DEG * RAD;
           sea.scale.set(reach, reach, 1);
           sea.position.set(frame.camera.position[0], object.at.position[1], frame.camera.position[2]);
-          scene.add(sea);
+          placed(sea);
           continue;
         }
         const { lift, turn } = standInMove(object, frame.motionBars);
@@ -160,7 +180,7 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
           const bolt = new Mesh(box, materialOf(new Color(STRIKE_COLOUR), false));
           bolt.position.set(object.at.position[0], object.at.position[1] + lift - tall * HALF * (1 + STRIKE_BOLT.lengthShare), object.at.position[2]);
           bolt.scale.set(across, tall * STRIKE_BOLT.lengthShare, across);
-          scene.add(bolt);
+          placed(bolt);
         }
         // A cone and a sphere are flattened to the object's own plane like a slab, so the outline seen is the staged one; a ring keeps its depth.
         const shape = SHAPES[object.part];
@@ -169,15 +189,28 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
         mesh.rotation.set(object.at.rotation[0] * RAD, object.at.rotation[1] * RAD + turn, object.at.rotation[2] * RAD, 'XYZ');
         const quiet = QUIET_SIZE_SHARES[object.part] ?? 1;
         mesh.scale.set(object.box[0] * object.at.scale[0] * quiet, object.box[1] * object.at.scale[1] * quiet, object.box[2] * object.at.scale[2] * quiet * (shape === 'ring' || FLAT_PARTS.has(object.part) ? 1 : SLAB_SHARE));
-        scene.add(mesh);
+        placed(mesh);
+        // A box's edges are drawn darker than its faces, as far here as the box is; a thin part is its lines already, and a flagged one is flat.
+        if (!shape && !flagged && !material.wireframe) {
+          const line = new LineBasicMaterial({ color: standInEdge(material.color), transparent: here < 1, opacity: here, depthWrite: false });
+          lining.push(line);
+          const outline = new LineSegments(edges, line);
+          outline.position.copy(mesh.position);
+          outline.rotation.copy(mesh.rotation);
+          outline.scale.copy(mesh.scale);
+          outlines.push(outline);
+        }
       }
+      for (const outline of outlines) placed(outline);
       renderer.render(scene, camera);
       for (const material of passing) material.dispose();
+      for (const line of lining) line.dispose();
       drawn = objects.length;
     },
     info: () => ({ standIn: true, drawn }),
     dispose() {
       box.dispose();
+      edges.dispose();
       for (const geometry of Object.values(shapes)) geometry.dispose();
       plane.dispose();
       for (const material of materials.values()) material.dispose();

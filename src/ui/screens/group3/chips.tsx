@@ -117,6 +117,12 @@ export function stormNotes(values: Values): string[] {
   return unique([time === undefined ? undefined : `${long} ${copy.until.short(time)}`, long, short]);
 }
 
+/** The city the values name for the storm in view (`storm.city`: its headline city, by its id), or null where they name none. */
+export function stormCityNamed(values: Values): string | null {
+  const id = values.get('storm.city')?.raw;
+  return typeof id === 'string' && id !== '' ? id : null;
+}
+
 /**
  * The city the storm the values read lies over, among the cities that may get a chip, or null. The slot names
  * no storm for a city yet, so the city is known by the one thing the data gives a city under a warning: its
@@ -129,7 +135,7 @@ export function stormCity(values: Values): string | null {
 }
 
 /** The words of one city's chip on a layer (section 4, the layer table), or undefined for a city with no name. */
-export function chipWords(layer: Layer, id: string, values: Values, kind: ChipKind, warned: boolean): ChipWords | undefined {
+export function chipWords(layer: Layer, id: string, values: Values, kind: ChipKind, warned: boolean, step = 0): ChipWords | undefined {
   const city = (field: 'name' | 'temp' | 'wind' | 'gust' | 'cloud' | 'sky' | 'condition'): Value | undefined => values.get(`city[${id}].${field}` as ValueName);
   const name = city('name')?.text;
   if (name === undefined) return undefined;
@@ -144,7 +150,8 @@ export function chipWords(layer: Layer, id: string, values: Values, kind: ChipKi
   } else if (layer === 'temperature') {
     value = temp?.text;
     // The place in view reads its own `now.feels`; another saved place reads its own through `values.of`.
-    const feels = kind === 'selected' ? values.get('now.feels') : values.of?.(id)?.get('now.feels');
+    // `now.feels` is of now: at a step other than 0 the note is not written.
+    const feels = step !== 0 ? undefined : kind === 'selected' ? values.get('now.feels') : values.of?.(id)?.get('now.feels');
     notes = unique([feels === undefined ? undefined : copy.feelsLike(feels.text)]);
   } else if (layer === 'wind') {
     const wind = city('wind');

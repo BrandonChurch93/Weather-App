@@ -135,22 +135,27 @@ describe('The storm pointer on the Map', () => {
   });
 
   it('pressed, it moves the map to the storm: the view\'s middle is the storm\'s point and its width is kept', () => {
+    // The storm's point is the values' own (`storm.lat`, `storm.lon`), to a hundredth of a degree: read from the day, never typed here,
+    // so the test follows the day's storm and not a table's.
+    const hundredth = (n: number): number => Math.floor(n * 100 + 0.5) / 100;
+    const at = [day.get('storm.lat')?.raw, day.get('storm.lon')?.raw].map((n) => hundredth(Number(n))).join(',');
+    expect(at).toMatch(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/);
     const set: unknown[] = [];
     const [pointer] = pointers(map.parts(props('iphone', day, {}, set)));
     pointer!.press!();
-    expect(set).toEqual([{ view: '33.74,-84.1,26' }]);
+    expect(set).toEqual([{ view: `${at},26` }]);
     // In that view the storm stands at the frame's middle, on the frame, and the pointer is gone.
     const format = { layout: 'iphone' as const, width: 393, height: 852 };
-    const storm = mapCityPoints({ config: loadConfig(), format, address: { view: '33.74,-84.1,26' }, values: day }).find((point) => point.id === 'atlanta-ga')!;
+    const storm = mapCityPoints({ config: loadConfig(), format, address: { view: `${at},26` }, values: day }).find((point) => point.id === 'atlanta-ga')!;
     expect(storm.inFrame).toBe(true);
     expect(storm.x).toBeCloseTo(393 / 2, 0);
-    const there = map.parts(props('iphone', day, { view: '33.74,-84.1,26' }));
+    const there = map.parts(props('iphone', day, { view: `${at},26` }));
     expect(pointers(there)).toEqual([]);
     expect(there.some((part) => part.name === 'chip:atlanta-ga')).toBe(true);
     // From a narrower view the width written is that view's own.
     const narrow: unknown[] = [];
     pointers(map.parts(props('iphone', day, { view: '39.74,-104.99,12' }, narrow)))[0]!.press!();
-    expect(narrow).toEqual([{ view: '33.74,-84.1,12' }]);
+    expect(narrow).toEqual([{ view: `${at},12` }]);
   });
 
   it('stands at NOW only, and not on a bared screen or with no warned storm', () => {

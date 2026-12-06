@@ -134,6 +134,8 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
       await source.load(address);
       const v = source.values(address, INSTANT);
       expect([v.get('map.headline')?.text, v.get('map.line')?.text]).toEqual(['Storms over Oklahoma City.', 'Thunderstorms until 11 PM EDT.']);
+      // The storm's city is the headline's, and its place is the moved point.
+      expect([v.get('storm.city' as never)?.raw, v.get('storm.lat' as never)?.raw, v.get('storm.lon' as never)?.raw]).toEqual(['oklahoma-city-ok', 34.17, -98]);
     }
     // With the fields the named city gets a chip, after the place in view (7.6).
     const source = createSource(config, address, { shipped: moved, shippedBytes: bytes });
@@ -150,6 +152,8 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
     // The storm in view keeps the first rule, and a view with no rain in it has no words.
     expect(words(whole.values(address, INSTANT)).slice(0, 2)).toEqual(['Storms over Atlanta.', 'Thunderstorms until 11 PM EDT.']);
     expect(words(whole.values(address, INSTANT, { layout: 'desktop', west: -125, south: 40, east: -115, north: 49 }))).toEqual([undefined, undefined, undefined]);
+    // The current place out of view: the motion and the rain's end speak of the rain about that place, so the headline stands alone.
+    expect(words(whole.values(address, INSTANT, { layout: 'desktop', west: -104.9, south: 37, east: -95, north: 42 }))).toEqual(['Rain over the Front Range.', undefined, undefined]);
     // The day with no warning at all: the field's words at the whole view too, and Denver, which the line names, keeps its chip.
     const quiet = createSource(config, address, { shipped: async (file) => (file.endsWith('/alerts.json') ? { ...((await fromDisk(join(ROOT, file))) as object), features: [] } : fromDisk(join(ROOT, file))), shippedBytes: bytes });
     await quiet.load(address);
@@ -158,6 +162,23 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
     const site = createSource(config, address, { shipped: async (file) => (file.endsWith('/alerts.json') ? { ...((await fromDisk(join(ROOT, file))) as object), features: [] } : fromDisk(join(ROOT, file))), shippedBytes: async (file) => (/\/fields\/rain\//.test(file) ? null : bytes(file)) });
     await site.load(address);
     expect(words(site.values(address, INSTANT))).toEqual([undefined, undefined, undefined]);
+  });
+  it('where a storm is: `storm.city`, `storm.lat` and `storm.lon`, for the storm in view and for each storm by its id', async () => {
+    const address = parseAddress('/map?mode=capture&layer=rain', config);
+    const source = createSource(config, address, { shipped: (file) => fromDisk(join(ROOT, file)), shippedBytes: bytes });
+    await source.load(address);
+    const v = source.values(address, INSTANT);
+    const get = (name: string) => v.get(name as never);
+    // The city is the headline's own (a saved place inside the polygon first), by its id among the chip cities, written as its name.
+    expect([get('storm.city')?.raw, get('storm.city')?.text]).toEqual(['atlanta-ga', 'Atlanta']);
+    expect(v.ids('city')).toContain(get('storm.city')?.raw);
+    expect(v.get('map.headline')?.text).toBe(`Storms over ${get('storm.city')?.text}.`);
+    // The storm's own place: the point its motion line gives (DATA 8.1), in degrees, north and east positive.
+    expect([get('storm.lat')?.raw, get('storm.lon')?.raw]).toEqual([33.77, -84.3]);
+    const ids = v.ids('storm');
+    expect(ids).toHaveLength(1);
+    for (const field of ['city', 'lat', 'lon', 'event']) expect(get(`storm[${ids[0]}].${field}`)?.raw, field).toBe(get(`storm.${field}`)?.raw);
+    expect(get('storm[no-such-storm].city')).toBeUndefined();
   });
   it('rain keeps the first rule; with no pictures, or no state lines, a sentence that cannot be judged is left out', async () => {
     expect(await read('rain')).toEqual(['Storms over Atlanta.', 'Thunderstorms until 11 PM EDT.']);

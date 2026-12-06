@@ -7,7 +7,7 @@ import { BODIES, DESK_ROOM, HOME_LENS_MM, HOME_MOTION, STAGE, APP_FRAMES, FILM_P
 import type { PromptState } from './shots/prompt';
 import type { Rect, ShotState } from './shots/common';
 import { DEVICE_LABELS, layerTexts } from './texts';
-import { drawGlass, drawPlate } from './street/draw';
+import { drawGlass, drawPlate, plateLight } from './street/draw';
 import { RIPPLE } from './street/settings';
 import { touchPlace } from './shots/bodies';
 import { drawPhoneSolid } from './phone/draw';
@@ -103,7 +103,7 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         // The phone is a solid (Q2, round R4): a body with a band, front glass and buttons, drawn by the film's own
         // small scene through the shot's lens. The box under it marks the body's place for the record and draws nothing.
         box(under, layer.phone.body, '', 'phone');
-        drawPhoneSolid(under, layer.phone.pane, state.camera.lensMm ?? HOME_LENS_MM);
+        drawPhoneSolid(under, layer.phone.pane, state.camera.lensMm ?? HOME_LENS_MM, layer.street ? plateLight(layer.street, layer.phone.pane.x + layer.phone.pane.width / 2) : null);
         if (layer.phone.screen !== 'app') {
           const awake = layer.phone.screen === 'home';
           const screen = box(over, layer.phone.pane, `background:${awake ? HOME_SCREEN.wallpaper : HOME_SCREEN.asleep};overflow:hidden;opacity:1;border-radius:${px(paneCorner(layer.phone.pane))};`, 'home-screen');

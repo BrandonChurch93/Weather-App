@@ -30,11 +30,27 @@ export const PHONE_SOLID = {
     { side: -1, upM: 0.014, lengthM: 0.012 },
   ],
   button: { outM: 0.0006, deepM: 0.0032 },
-  /** The light: the sky's fill, a warm key from the upper left (the street's lamps), a cool edge from the right. */
+  /**
+   * The light, when no plate is behind the phone: the sky's fill, a warm key from the upper left, a cool edge from
+   * the right. On the street the light is the plate's own (see `plateLights`).
+   */
   lights: {
     fill: { colour: 0x8f9bb5, strength: 0.9 },
     key: { colour: 0xffd9b0, strength: 2.6, from: { x: -0.7, y: 0.8, z: 0.9 } },
     edge: { colour: 0x9fbcff, strength: 2.2, from: { x: 1, y: 0.15, z: 0.25 } },
+  },
+  /**
+   * The street plate's light on the body (the fallback's "in the same light"): the mean of the plate's pixels the
+   * frame shows left of the phone lights it from the left, the mean right of it from the right, the mean of the
+   * top third (the sky) from above, the mean of the whole frame all round. Each light's colour is its mean's own
+   * hue; its strength is the mean's luminance times `gain`.
+   */
+  plate: {
+    skyShare: 1 / 3,
+    left: { gain: 9, from: { x: -1, y: 0.1, z: 0.3 } },
+    right: { gain: 9, from: { x: 1, y: 0.1, z: 0.3 } },
+    above: { gain: 9, from: { x: 0, y: 1, z: 0.3 } },
+    around: { gain: 3 },
   },
 } as const;
 
@@ -89,3 +105,54 @@ export function seenAt(solid: PhoneSolid, point: { x: number; y: number; z: numb
 
 /** The corner of the phone's pane in film px: the app's own corner on the phone, at the pane's scale. */
 export const paneCorner = (pane: FilmRect): number => (STAGE.corner.iphone * pane.height) / APP_FRAMES.iphone.height;
+
+/** A mean of the plate's pixels, linear light, 0 to 1 a channel. */
+export interface Mean { r: number; g: number; b: number }
+/** The plate's means a frame shows round the phone. */
+export interface PlateMeans { left: Mean; right: Mean; above: Mean; around: Mean }
+/** One light of the body: its hue (greatest channel 1), its strength, and for a lamp where it shines from. */
+export interface BodyLight { r: number; g: number; b: number; strength: number; from: { x: number; y: number; z: number } | null }
+
+const luminance = (mean: Mean): number => 0.2126 * mean.r + 0.7152 * mean.g + 0.0722 * mean.b;
+function lightOf(mean: Mean, gain: number, from: BodyLight['from']): BodyLight {
+  const top = Math.max(mean.r, mean.g, mean.b);
+  if (!(top > 0)) return { r: 1, g: 1, b: 1, strength: 0, from };
+  return { r: mean.r / top, g: mean.g / top, b: mean.b / top, strength: luminance(mean) * gain, from };
+}
+
+/** The body's four lights from the plate's means: left, right, above (the sky), and all round. */
+export function plateLights(means: PlateMeans): { left: BodyLight; right: BodyLight; above: BodyLight; around: BodyLight } {
+  const { left, right, above, around } = PHONE_SOLID.plate;
+  return {
+    left: lightOf(means.left, left.gain, left.from),
+    right: lightOf(means.right, right.gain, right.from),
+    above: lightOf(means.above, above.gain, above.from),
+    around: lightOf(means.around, around.gain, null),
+  };
+}
+
+/**
+ * The plate's means for a frame, from the plate's own pixels: `pixels` is the plate as the frame's shape covers it
+ * at no push (rows of `width` RGBA bytes, sRGB), `scale` the plate's push on the frame (the frame shows the middle
+ * 1 / scale of it), `phoneX` the middle of the phone as a share of the frame's width.
+ */
+export function plateMeans(pixels: Uint8ClampedArray | readonly number[], width: number, height: number, scale: number, phoneX: number): PlateMeans {
+  const linear = (v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const shown = 1 / Math.max(1, scale);
+  const x0 = Math.round((width * (1 - shown)) / 2);
+  const x1 = Math.max(x0 + 2, Math.round(width - (width * (1 - shown)) / 2));
+  const y0 = Math.round((height * (1 - shown)) / 2);
+  const y1 = Math.max(y0 + 2, Math.round(height - (height * (1 - shown)) / 2));
+  const split = Math.min(x1 - 1, Math.max(x0 + 1, Math.round(x0 + (x1 - x0) * phoneX)));
+  const skyTo = Math.max(y0 + 1, Math.round(y0 + (y1 - y0) * PHONE_SOLID.plate.skyShare));
+  const mean = (fromX: number, toX: number, fromY: number, toY: number): Mean => {
+    let r = 0; let g = 0; let b = 0; let n = 0;
+    for (let y = fromY; y < toY; y += 1) for (let x = fromX; x < toX; x += 1) {
+      const i = 4 * (y * width + x);
+      r += linear(pixels[i]); g += linear(pixels[i + 1]); b += linear(pixels[i + 2]); n += 1;
+    }
+    const round = (v: number) => Math.round((v / Math.max(1, n)) * 1000) / 1000;
+    return { r: round(r), g: round(g), b: round(b) };
+  };
+  return { left: mean(x0, split, y0, y1), right: mean(split, x1, y0, y1), above: mean(x0, x1, y0, skyTo), around: mean(x0, x1, y0, y1) };
+}
