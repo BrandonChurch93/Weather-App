@@ -156,12 +156,15 @@ export const NIGHT_CLOUD = {
   // lobe on iPhone: the lobe drawn in to nothing; 1.5).
   // STILL NOT THE PICTURE'S, by eye: the band is flat and pale blue (a stencil's band), not the sky's image rolled in a rim, with no darker inner edge; no fine specks; at the row's size the moon is still
   // the brighter of the two; at night the cloud is a faint blue band.
-  clear: { coverShare: 0.08, opacity: 0.5, tube: { amountTimes: 4, widthTimes: 2.4, smallWidthTimes: 1.5, bandShare: 0.3, joinTimes: 1.5 }, sheen: 1.5 },
+  // The lead's 1:13 PM MT, (3) ("one more round on I09's rim"): the rim's band broader and softer (`bandShare` 0.3 to 0.5, `widthTimes` 2.4 to 3, `amountTimes` 4 to 2), the moon's light within lower beside it
+  // (`glass.lightShare` 0.6 to 0.35). SEEN at the row's size and at 3x, four trials: a small step toward one broad band. STILL NOT THE PICTURE'S: a flat pale band round an empty dark inside, no darker inner
+  // edge, no specks, and the moon is still seen first. A white body in the cloud read as fog (frosted) in two trials and is not taken.
+  clear: { coverShare: 0.08, opacity: 0.5, tube: { amountTimes: 2, widthTimes: 3, smallWidthTimes: 1.5, bandShare: 0.5, joinTimes: 1.5 }, sheen: 1.5 },
   /** The moon as glass by the dress the family has (the same ruling, 2: "the dome mirrored on it, a thin bright rim, the body pale and clear, not white"): `lightShare` of I06's own light within
    * (at 1 a flat white cut-out at dusk and a halo outside the body at night; at 0.25 a grey stone); `blur`: how little of the picture behind it the body keeps (I06's is 0.4); `rim`: the outline's
    * bright line (I06's is 10); `sheen`: the dome's mirror image on its face, times Fresnel's own; `tubeAmount`: the clear rim's inner line (I06's is 4). By eye in four rounds of LAB stills at dusk and
    * at night beside the approved I09 (10:56 to 11:10 AM MT). NOT BUILT: the warm light low in the moon where its lower horn meets the cloud (the ruling leaves it open). */
-  glass: { lightShare: 0.6, blur: 0.2, rim: 60, sheen: 6, tubeAmount: 8 },
+  glass: { lightShare: 0.35, blur: 0.2, rim: 60, sheen: 6, tubeAmount: 8 },
   moon: { medium: { stations: 48, around: 14 }, small: { stations: 20, around: 8 } } as Record<'medium' | 'small', { stations: number; around: number }>,
 } as const;
 
@@ -760,7 +763,9 @@ export const BOLT = {
 export const THUNDER_NIGHT = {
   cloudShare: 0.94, moonShare: 0.46, boltShare: 0.44,
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */
-  moon: { lightShare: 0.2, sheen: 2 },
+  // The lead's 12:08 PM MT, 1 ("The crescent is a flat white body. The picture's is thick clear glass, bright on its rim and dim within"): the light within lower still (`lightShare` 0.2 to 0.03). SEEN: the
+  // body dimmer inside its rim. STILL NOT THE PICTURE'S: pale and thin, not thick clear glass.
+  moon: { lightShare: 0.03, sheen: 2 },
   looks: { moon: [0, 1], bolt: [1, 1] },
 } as const;
 
