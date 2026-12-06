@@ -1,5 +1,6 @@
 // THE ONE PROJECTION FUNCTION (kit/03-METHOD.md part 13; kit/spec/DATA.md 7.2): its numbers are the data's meta.json and
 // no others, and Denver, Atlanta and Seattle fall on the cells an independent working of the same projection gives.
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -41,6 +42,18 @@ describe('the land: the one projection function', () => {
   it('the pictures cover the rectangle of the map\'s field pictures: from half a cell before the first centre to half a cell past the last', () => {
     expect(rectangle).toEqual({ west: -0.5, east: 1799.5, south: -0.5, north: 1059.5 });
     expect(texelOf(rectangle, 2048, 1206, -0.5, 1059.5)).toEqual({ u: 0, v: 0 });
+  });
+
+  it('the land was cut by the grid the app reads: the grid of the meta the baked sheet names hashes to the sheet\'s own mark', () => {
+    const sheet = JSON.parse(readFileSync(join(ROOT, 'public/land/land.json'), 'utf8')) as { cutBy: { meta: string; gridSha256: string } };
+    expect(sheet.cutBy.meta).toBe(META);
+    // The bake's own writing of the grid: keys in order, ", " between members and ": " after a key.
+    const written = (value: unknown): string => Array.isArray(value) ? `[${value.map(written).join(', ')}]`
+      : value !== null && typeof value === 'object' ? `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}: ${written((value as Record<string, unknown>)[key])}`).join(', ')}}`
+      : JSON.stringify(value);
+    const grid = (JSON.parse(readFileSync(join(ROOT, sheet.cutBy.meta), 'utf8')) as { grid: unknown }).grid;
+    expect(createHash('sha256').update(written(grid)).digest('hex')).toBe(sheet.cutBy.gridSha256);
+    expect(createHash('sha256').update(written({ ...(grid as object), cellMetres: 3001 })).digest('hex')).not.toBe(sheet.cutBy.gridSha256);
   });
 
   it('the projection\'s numbers are written nowhere in the land\'s own files', () => {

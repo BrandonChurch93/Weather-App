@@ -7,7 +7,7 @@
 // a model that is a shift alone, and the glass (which takes a normal by the model's own matrix) gets true normals.
 // Heights are not squashed: a metre of height is a metre, raised over the land's east to west scale.
 import type { GlassMesh } from '../glass/dress';
-import { landSamplers, type LandBaked } from './baked';
+import { landSamplers, type LandBaked, type LandReading } from './baked';
 import { gridOfTexel, type GridRectangle } from './projection';
 import { BEVEL, FLAT_RADIUS_M, FOOT_UNDER_M, GROOVE, LAKE, LATTICE, MESH_STEP_TEXELS, RELIEF_TIMES, TOP_PICTURE } from './settings';
 
@@ -21,6 +21,10 @@ export interface LandMeshOptions {
   wallM: number;
   /** One lattice node every this many texels inland (the coast's are finer by the settings' `LATTICE`); the settings' own where none is given. */
   stepTexels?: number;
+  /** How the ground is read into the top; the settings' own where none is given. */
+  reading?: LandReading;
+  /** The lines of the picture on the top; the settings' own where none is given. */
+  lines?: { bellTexels: number; shoreAtTexels: number };
 }
 
 /** The picture on the top, the country's own size: RGBA bytes row by row from the north-west. */
@@ -84,7 +88,8 @@ export function landExtent(baked: LandBaked, rectangle: GridRectangle): GridRect
 export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: LandLay, options: LandMeshOptions): LandMesh {
   const W = baked.sheet.country.width, H = baked.sheet.country.height;
   const step = options.stepTexels ?? MESH_STEP_TEXELS;
-  const read = landSamplers(baked);
+  const read = landSamplers(baked, options.reading);
+  const drawn = options.lines ?? TOP_PICTURE;
 
   // The laying function's parts: where the picture's corner falls and what one texel east and one texel south add (its 2 x 2 part
   // on the picture). It is held to be flat (a turn, a squash, a turn, a shift): a fourth point is checked against the three.
@@ -277,7 +282,7 @@ export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: L
       const du = (shown[e]! - shown[w]!) / 2, dv = (shown[s2]! - shown[n]!) / 2;
       const gx = (m11 * du - m10 * dv) / det, gz = (-m01 * du + m00 * dv) / det, l = Math.hypot(gx, 1, gz);
       normal[i * 4] = byte(-gx / l); normal[i * 4 + 1] = byte(1 / l); normal[i * 4 + 2] = byte(-gz / l); normal[i * 4 + 3] = 255;
-      const st = states[i]! / TOP_PICTURE.stateTexels, sh = (coasts[i]! - TOP_PICTURE.shoreAtTexels) / TOP_PICTURE.shoreTexels;
+      const st = states[i]! / drawn.bellTexels, sh = (coasts[i]! - drawn.shoreAtTexels) / drawn.bellTexels;
       const line = coasts[i]! > 0 ? Math.max(Math.exp(-st * st) * (1 - smooth(lakes[i]! + 0.5)), Math.exp(-sh * sh)) : 0;
       const amount = Math.round(line * 255);
       lines[i * 4] = amount; lines[i * 4 + 1] = amount; lines[i * 4 + 2] = amount; lines[i * 4 + 3] = 255;
