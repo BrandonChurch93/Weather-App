@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { parseAddress } from '../src/app/address';
-import { createSource } from '../src/data/source';
+import { SEARCH_HOLD_MS, createSource } from '../src/data/source';
 import { shippedKinds } from '../src/data/shipped';
 import { browserOptions, outsideReader, sameOriginReader, waitOn } from '../src/data/browser';
 import { ALLOWED_HOSTS, CEILING_WINDOW_MS, KEPT_PLACES, SAVED_PLACES_MOST, STATION_HOLD_MS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, lawfulMinute, readSavedPlaces, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, writeSavedPlaces } from '../src/data/load';
@@ -244,6 +244,8 @@ describe('the source: Live on a fake reader', () => {
 });
 
 describe('the source: Live, what DATA asks beyond the first round', () => {
+  /** The wind the showcase day's field holds at the second storm's centre, on the Red River. */
+  const FRESH_WIND: unknown[] = ['15 mph', 184, '24 mph'];
   const RECORDED_AT = Date.parse('2026-12-05T06:39:00Z');
   const manifest = JSON.parse(readFileSync(join(RECORDED, 'manifest.json'), 'utf8')) as { files: { path: string; address: string }[]; places: { id: string; name: string; state: string; latitude: number; longitude: number }[] };
   const byAddress = new Map(manifest.files.map((f) => [f.address, f.path]));
@@ -330,9 +332,8 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await slow.whole;
     expect(slow.look().get('now.temp')?.text).toBe('36°');
   });
-  it('Live on Storm: the wind at the storm\'s centre is read from the data repo when Storm is first in view, once, and not before (3.9, 6.6)', async () => {
-    const { authored: _mark, ...day } = JSON.parse(readFileSync(join(RECORDED, '..', '..', 'showcase', 'day', 'alerts.json'), 'utf8')) as { authored: unknown; features: unknown[] };
-    // The data repo, answered with the fields of the showcase day, read as plain replies.
+  /** A faked Live with warnings: the data repo answered with the fields of the showcase day, read as plain replies; `warnings` gives the ALERTS reply of the moment. */
+  const fakedRepo = (warnings: () => unknown) => {
     const FIELDS = join(RECORDED, '..', '..', 'showcase', 'day', 'fields');
     const repo: string[] = [];
     const plain = (file: string): unknown | null => {
@@ -340,12 +341,23 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
       const { authored: _hand, ...rest } = JSON.parse(readFileSync(join(FIELDS, file), 'utf8')) as Record<string, unknown>;
       return rest;
     };
-    const outside = async (a: string) => (a.startsWith(DATA_REPO) ? (repo.push(a.slice(DATA_REPO.length)), plain(a.slice(DATA_REPO.length))) : a.includes('/alerts/') ? day : answer(a));
+    const outside = async (a: string) => (a.startsWith(DATA_REPO) ? (repo.push(a.slice(DATA_REPO.length)), plain(a.slice(DATA_REPO.length))) : a.includes('/alerts/') ? warnings() : answer(a));
     const outsideBytes = async (a: string) => {
       const file = a.slice(DATA_REPO.length);
       repo.push(file);
       return a.startsWith(DATA_REPO) && existsSync(join(FIELDS, file)) ? new Uint8Array(readFileSync(join(FIELDS, file))) : null;
     };
+    return { repo, outside, outsideBytes };
+  };
+  /** The warnings of the showcase day, read as a plain reply: Live refuses a file marked as written by hand (10.1). */
+  const dayWarnings = (): { features: { geometry: { coordinates: number[][][] } }[] } => {
+    const { authored: _mark, ...day } = JSON.parse(readFileSync(join(RECORDED, '..', '..', 'showcase', 'day', 'alerts.json'), 'utf8')) as { authored: unknown; features: { geometry: { coordinates: number[][][] } }[] };
+    return day;
+  };
+
+  it('Live on Storm: the wind at the storm\'s centre is read from the data repo when Storm is first in view, once, and not before (3.9, 6.6)', async () => {
+    const day = dayWarnings();
+    const { repo, outside, outsideBytes } = fakedRepo(() => day);
     const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver });
     await source.load(address, INSTANT);
     const id = source.values(address, INSTANT).ids('storm')[0]!;
@@ -369,6 +381,116 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     source.values(storm, INSTANT);
     await settle();
     expect(repo.length).toBe(asked);
+  });
+  it('Live on Storm: a storm new with the warnings of a later minute has its wind at once, off the wind layer on hand, with no call (3.9)', async () => {
+    const day = dayWarnings();
+    // A second warning: the day's own under another id, moved 13.7 degrees west to the Red River.
+    const second = JSON.parse(JSON.stringify(day.features[0]).replaceAll('.001.1', '.002.1').replaceAll('.0142.', '.0143.').replaceAll('33.77,-84.30', '34.17,-98.00')) as (typeof day.features)[number];
+    second.geometry.coordinates = second.geometry.coordinates.map((ring) => ring.map(([lon, lat]) => [lon! - 13.7, lat! + 0.4]));
+    let both = false;
+    const { repo, outside, outsideBytes } = fakedRepo(() => (both ? { ...day, features: [day.features[0], second] } : day));
+    const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver });
+    await source.load(address, INSTANT);
+    const id = source.values(address, INSTANT).ids('storm')[0]!;
+    const storm = { ...address, route: 'storm' as const, storm: id };
+    source.values(storm, INSTANT);
+    await vi.waitFor(() => expect(source.values(storm, INSTANT).get('storm.wind')?.text).toBe('18 mph'), { timeout: 5000 });
+    const asked = repo.length;
+    // A minute on the warnings are read again and hold a second storm.
+    both = true;
+    const later = INSTANT + 61 * 1000;
+    source.values(storm, later);
+    await settle();
+    const after = source.values(storm, later);
+    expect(after.ids('storm')).toHaveLength(2);
+    const fresh = after.ids('storm').find((each) => each !== id)!;
+    // Its wind is there with the warnings that brought it, and the first storm keeps its own.
+    expect([after.get(`storm[${fresh}].wind` as never)?.text, after.get(`storm[${fresh}].wind_deg` as never)?.raw, after.get(`storm[${fresh}].wind_gust` as never)?.text]).toEqual(FRESH_WIND);
+    expect(after.get(`storm[${id}].wind` as never)?.text).toBe('18 mph');
+    // Nothing more was asked of the data repo for it.
+    expect(repo.slice(asked).filter((file) => /wind|^index\.json$|meta\.json$/.test(file))).toEqual([]);
+  });
+  it('the time bar\'s labels in Live (7.3): at 7:10 PM step 1 is 8 PM, at 7:42 PM it is 9 PM', async () => {
+    const source = createSource(config, address, { outside: async (a) => answer(a), wait, livePlaces: denver.map((p) => ({ ...p, isCurrent: true })) });
+    const map = { ...address, route: 'map' as const };
+    // 7:10 PM in Denver (Mountain Standard Time): step 0 stands for 7 PM, the whole hour nearest.
+    const at710 = Date.parse('2026-12-05T02:10:00Z');
+    await source.load(map, at710);
+    const early = source.values(map, at710);
+    expect([early.get('bar[0].label' as never)?.text, early.get('bar[0].label' as never)?.raw, early.get('bar[1].label' as never)?.text]).toEqual(['NOW', Date.parse('2026-12-05T02:00:00Z'), '8 PM']);
+    // 7:42 PM: step 0 stands for 8 PM, and the kit's row of labels follows.
+    const at742 = Date.parse('2026-12-05T02:42:00Z');
+    await source.load(map, at742);
+    const late = source.values(map, at742);
+    expect(late.get('bar[1].label' as never)?.text).toBe('9 PM');
+    expect([0, 3, 6, 9, 12, 15, 18, 21, 24].map((k) => late.get(`bar[${k}].label` as never)?.text)).toEqual(['NOW', '11 PM', '2 AM', '5 AM', '8 AM', '11 AM', '2 PM', '5 PM', '8 PM']);
+  });
+  it('the time bar\'s labels are in the hours of the current place: New York\'s, whichever place is in view', async () => {
+    const places = manifest.places.map((p) => ({ ...p, isCurrent: p.id === 'new-york-ny' }));
+    const source = createSource(config, address, { outside: async (a) => answer(a), wait, livePlaces: places });
+    // 9:42 PM in New York (Eastern Standard Time), 7:42 PM in Denver.
+    const at942 = Date.parse('2026-12-05T02:42:00Z');
+    const map = { ...address, route: 'map' as const };
+    await source.load(map, at942);
+    const labels = (seen: ReturnType<typeof source.values>) => [0, 1, 3, 6, 12, 24].map((k) => seen.get(`bar[${k}].label` as never)?.text);
+    const own = source.values({ ...map, place: 'new-york-ny' }, at942);
+    expect(own.get('place.name')?.text).toBe('New York');
+    expect(labels(own)).toEqual(['NOW', '11 PM', '1 AM', '4 AM', '10 AM', '10 PM']);
+    // Denver in view on the Map: the bar keeps New York's hours, with no zone letters.
+    const denverInView = source.values({ ...map, place: 'denver-co' }, at942);
+    expect(denverInView.get('place.name')?.text).toBe('Denver');
+    expect(labels(denverInView)).toEqual(['NOW', '11 PM', '1 AM', '4 AM', '10 AM', '10 PM']);
+    expect(source.values(map, at942).get('bar[0].label' as never)?.raw).toBe(Date.parse('2026-12-05T03:00:00Z'));
+  });
+  it('Live Search: the weather of a row the set does not hold is asked 400 ms after typing stops, by its readings alone (3.10)', async () => {
+    const called: string[] = [];
+    const holds: (() => void)[] = [];
+    // The wait of Search is held by hand; every other wait is over at once.
+    const waitFor = (ms: number): Promise<void> => (ms === SEARCH_HOLD_MS ? new Promise<void>((go) => holds.push(go)) : Promise.resolve());
+    // Seattle's point as the place list writes it is answered with the recorded point of Seattle; no other row has a reply.
+    const SEATTLE = 'https://api.weather.gov/points/47.6062,-122.3321';
+    const outside = async (a: string) => (called.push(a), /\/points\/47\.6\d*,-122\.3\d*$/.test(a) ? answer(SEATTLE) : answer(a));
+    const places = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
+    const source = createSource(config, address, { outside, wait: waitFor, livePlaces: denver, places });
+    await source.load(address, RECORDED_AT);
+    const typing = (q: string) => ({ ...address, route: 'search' as const, q });
+    // The place list lands; "Sea" is typed, then "Seat" before the 400 ms are over.
+    source.values(typing('Sea'), RECORDED_AT).count('result');
+    await vi.waitFor(() => expect(source.values(typing('Sea'), RECORDED_AT).count('result')).toBe(6), { timeout: 5000 });
+    expect(source.values(typing('Sea'), RECORDED_AT).get('result[0].name')?.text).toBe('Seattle');
+    expect(source.values(typing('Sea'), RECORDED_AT).get('result[0].temp')).toBeUndefined();
+    const rows = source.values(typing('Seat'), RECORDED_AT).count('result');
+    expect(rows).toBeGreaterThan(0);
+    const before = called.length;
+    expect(holds.length).toBe(2);
+    // The wait of "Sea" ends: typing went on, so nothing is asked.
+    holds[0]!();
+    await settle();
+    expect(called.length).toBe(before);
+    // The wait of "Seat" ends: each row shown is asked for, Seattle by its point, its stations and one reading.
+    holds[1]!();
+    await vi.waitFor(() => expect(source.values(typing('Seat'), RECORDED_AT).get('result[0].temp')?.text).toMatch(/^-?\d+°$/), { timeout: 5000 });
+    const seen = source.values(typing('Seat'), RECORDED_AT);
+    expect(seen.get('result[0].icon')?.raw).toMatch(/^I\d\d$/);
+    const own = called.slice(before).filter((a) => /47\.6\d*,-122\.3|SEW\/125,68|\/observations\/latest/.test(a));
+    expect(own.map((a) => (a.includes('/points/') ? 'point' : a.endsWith('/stations') ? 'stations' : 'reading'))).toEqual(['point', 'stations', 'reading']);
+    expect(called.slice(before).filter((a) => /forecast|alerts|observations\?/.test(a))).toEqual([]);
+    // A row with no reply shows its name and state alone.
+    if (rows > 1) expect(seen.get('result[1].temp')).toBeUndefined();
+    // Looking again asks nothing more.
+    const after = called.length;
+    source.values(typing('Seat'), RECORDED_AT);
+    await settle();
+    expect(called.length).toBe(after);
+  });
+  it('Live on Storm with no storm: the wind is not asked for', async () => {
+    const day = dayWarnings();
+    const { repo, outside, outsideBytes } = fakedRepo(() => ({ ...day, features: [] }));
+    const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver });
+    await source.load(address, INSTANT);
+    source.values({ ...address, route: 'storm' as const }, INSTANT);
+    await settle();
+    expect(repo.filter((file) => /wind/.test(file))).toEqual([]);
   });
   it('`storm-ended`: a storm on screen that leaves the warnings keeps its last facts and is called ended', async () => {
     // The warnings of the showcase day, read as a plain reply: Live refuses a file marked as written by hand (10.1).

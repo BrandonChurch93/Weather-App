@@ -181,6 +181,10 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     expect(label(1)?.text).toBe('9 PM');
     for (let k = 1; k <= 24; k += 1) expect(label(k)?.raw).toBe(Date.parse('2026-06-19T02:00:00Z') + k * 3600000);
     expect(label(25)).toBeUndefined();
+    // Nor does the place in view: with New York chosen on the Map the bar keeps the current place's hours (Denver's).
+    const newYork = whole.values(parseAddress('/map?mode=capture&place=new-york-ny', config), SHOWN_AT);
+    expect(newYork.get('place.name')?.text).toBe('New York');
+    expect([0, 3, 24].map((k) => newYork.get(`bar[${k}].label` as never)?.text)).toEqual(['NOW', '11 PM', '8 PM']);
     // The step in view does not move the labels.
     expect(whole.values(parseAddress('/map?mode=capture&layer=wind&step=7', config), SHOWN_AT).get('bar[3].label' as never)?.text).toBe('11 PM');
   });

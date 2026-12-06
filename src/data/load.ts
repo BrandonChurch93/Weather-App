@@ -700,6 +700,11 @@ export interface LiveOptions {
   /** The device's store and the instant: POINT and STATIONS of a place are then asked once in 7 days. */
   kept?: Kept | null;
   nowMs?: number;
+  /**
+   * A row of Search (3.10: "as condition now and temperature now"): POINT, STATIONS, then the newest reading of
+   * each station of the ladder in turn until one holds a temperature and an icon. No warnings, no forecast.
+   */
+  readingsAlone?: boolean;
 }
 
 /** The manifest of a Live set: its places in order; a place held for the view alone, not saved, says so. */
@@ -752,6 +757,22 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
       }
     }
   };
+  if (options.readingsAlone) {
+    const holds = (reply: unknown): boolean => isObject(reply) && isObject(reply.properties) && isObject(reply.properties.temperature) && typeof reply.properties.temperature.value === 'number' && typeof reply.properties.icon === 'string';
+    await Promise.all(
+      places.map(async (place) => {
+        await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude));
+        const point = read(files, path.point(place.id), parsePoint);
+        if (point === null) return;
+        await takeKept(path.stations(place.id), point.stationsUrl ?? `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}/stations`);
+        for (const station of (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS)) {
+          await take(path.obs(station.id), obsAddress(station.id));
+          if (holds(files[path.obs(station.id)])) break;
+        }
+      }),
+    );
+    return set;
+  }
   await Promise.all([
     take(path.alerts, ALERTS_ADDRESS),
     ...(options.dataRepo ? [take(path.aurora, `${DATA_REPO}sky/aurora.json`), take(path.storms, `${DATA_REPO}storms/index.json`)] : []),
@@ -865,6 +886,8 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
       if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
       if (name.startsWith('places.')) return pick(set.summary[name]);
       if (name.startsWith('map.')) return pick(wordsOf[layer ?? '']?.[name]);
+      // 7.3: the hours on the Map's time bar are in the zone of the current place, whichever place is in view.
+      if (name.startsWith('bar[')) return pick((set.places.find((p) => p.id === set.currentPlace) ?? place)?.values[name]);
       const own = place?.values[name];
       if (own) return pick(own);
       // `now.condition_short` ("Storms"): the short form of a value that has one, under the name with `_short`.
