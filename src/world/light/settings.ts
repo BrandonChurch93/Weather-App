@@ -3,12 +3,25 @@
 export const BOW = {
   planeBehindM: 0.15, bandShare: 0.18, // METHOD 8
   noRing: { radiusShare: 0.6, liftM: 0 }, ring: { radiusM: 0.26, liftM: 0.12 }, // MOTION 3.6
-  bowAngleDeg: 42, edgeAngleRad: 0.62, // edge: starting number, where the circle leaves the glass
+  bowAngleDeg: 42, edgeAngleRad: 0.62, // edge: starting number, from where the limb's shares are counted for its faded end; the launch's own place is found (`edge`)
   strength: 0.42, landBoost: 0.25, shimmer: 0.08, // MOTION 3.6
   // `bow.shoot` (MOTION 3.6, Events), in shares of the event's own length: it lands at `landShare` (the launch on one
   // beat, the landing on the next, at rest on the third: the half of 2 beats); the head is gone `headGoneShare` of the
   // rest after the landing.
   shoot: { landShare: 0.5, headGoneShare: 0.25, clipBeats: 2 }, // clipBeats: the event's written length, for the test clip
+  // The head of `bow.shoot` (MOTION 3.6: "a point of white-gold light kindles where the bow's circle passes behind the
+  // edge of the glass", "the head is white-gold and about 1.5 times the band's width", "a light in the rain"): a round
+  // light on the band's middle line at the lit end, `widthBands` of the band across when grown. On the launch beat
+  // it is `pointShare` of that size (the point), and it is grown by the time `grownByLit` of the arc is lit. It is a
+  // light, not a disc: a white core `coreShare` of its reach wide, of light `core`, inside a gold glow of light `glow`
+  // that falls to nothing at its reach (the scene's linear units). All but widthBands are starting numbers.
+  head: { widthBands: 1.5, pointShare: 0.04, grownByLit: 0.15, coreShare: 0.3, core: 2, glow: 0.45 },
+  // Where the launch stands (MOTION 3.6, section 11: the first lit pixel is where the bow's circle passes behind the
+  // edge of the glass): found each frame of the run by walking the circle's middle line back from the bow's end in
+  // `steps` and asking whether the glass stands before it, then halving `halvings` times. A ray to the circle is
+  // followed through the glass's own shape in at most `traceSteps`, and stands in the glass within `hitM` of it.
+  // Where no glass covers the circle the launch stands at `edgeAngleRad`. Starting numbers.
+  edge: { steps: 48, halvings: 10, traceSteps: 96, hitM: 0.00005 },
 };
 
 export const GRADE = { contrast: 1.06, saturation: 1.08 }; // starting numbers, until the look lock

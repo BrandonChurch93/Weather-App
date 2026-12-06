@@ -44,6 +44,41 @@ export function bowRunOfClip(beats: number, lengthBeats: number): BowRun {
   return bowRun([{ name: 'bow.shoot', share: beats / lengthBeats, startBars: 0, strength: 1, by: 'cue', fade: false }], false);
 }
 
+/**
+ * Where the bow's circle passes behind the edge of the glass (MOTION 3.6, the launch's place), as an angle from the
+ * circle's top: walking back from the bow's end, the first angle at which `covered` says the glass stands before the
+ * circle's middle line, halved down to the edge itself. An end that is covered gives the end; a circle the glass
+ * covers nowhere gives `BOW.edgeAngleRad`.
+ */
+export function bowEdge(covered: (angleRad: number) => boolean, endRad: number): number {
+  if (covered(endRad)) return endRad;
+  let free = endRad;
+  for (let n = 1; n <= BOW.edge.steps; n++) {
+    const angle = endRad * (1 - n / BOW.edge.steps);
+    if (!covered(angle)) { free = angle; continue; }
+    let under = angle;
+    for (let h = 0; h < BOW.edge.halvings; h++) { const mid = (under + free) / 2; if (covered(mid)) under = mid; else free = mid; }
+    return free;
+  }
+  return Math.min(BOW.edgeAngleRad, endRad);
+}
+
+/**
+ * Whether a shape stands between an eye and a point: the ray from the eye is followed through the shape's distance
+ * field (`distance`, metres, never more than the true distance) up to the point.
+ */
+export function standsBefore(distance: (x: number, y: number, z: number) => number, eye: readonly [number, number, number], point: readonly [number, number, number]): boolean {
+  const dx = point[0] - eye[0], dy = point[1] - eye[1], dz = point[2] - eye[2];
+  const length = Math.hypot(dx, dy, dz);
+  let along = 0;
+  for (let n = 0; n < BOW.edge.traceSteps && along < length; n++) {
+    const d = distance(eye[0] + (dx * along) / length, eye[1] + (dy * along) / length, eye[2] + (dz * along) / length);
+    if (d < BOW.edge.hitM) return true;
+    along += d;
+  }
+  return false;
+}
+
 export const BOW_VERT = /* glsl */ `
 uniform vec4 uBow; // centre x, centre y, radius, plane z
 varying vec3 vWp;
@@ -56,6 +91,9 @@ export const BOW_FRAG = /* glsl */ `
 ${GUARD}
 uniform vec4 uBow; uniform vec4 uBowArc; // a0 (edge of glass), a1 (end), band share, end fade share
 uniform vec4 uBowState; // lit share, strength, head, side
+uniform vec4 uBowHead; // the head: its half width when grown (m), the point's share of it, the lit share by which it is grown, its core's share of its reach
+uniform vec2 uBowHeadLight; // the head's light: of its white core, of its gold glow
+uniform float uBowEdge; // where the circle passes behind the edge of the glass: the launch's angle
 uniform float uLoop;
 varying vec3 vWp;
 vec3 spectrum(float s){ // STAND-IN: six blended colours, violet inside to red outside
@@ -72,15 +110,32 @@ void main(){
   float r = length(q);
   float s = (r - uBow.z * (1.0 - uBowArc.z)) / (uBow.z * uBowArc.z);
   float ang = safeAtan(q.x, q.y);
-  float u = (ang - uBowArc.x) / (uBowArc.y - uBowArc.x);
-  float band = step(0.0, s) * step(s, 1.0) * safePow(sin(3.14159265 * clamp(s, 0.0, 1.0)), 0.6);
+  float u = (ang - uBowEdge) / (uBowArc.y - uBowEdge); // the run's share: 0 at the edge of the glass, 1 at the end
+  float limb = (ang - uBowArc.x) / (uBowArc.y - uBowArc.x);
   float lit = uBowState.x;
-  float body = smoothstep(0.03, 0.3, ang) * step(ang, uBowArc.y) * (u < 0.0 ? step(0.001, lit) : step(u, lit));
-  float endFade = 1.0 - uBowArc.w * smoothstep(0.8, 1.0, u);
-  float head = uBowState.z * exp(-80.0 * (u - lit) * (u - lit)) * step(ang, uBowArc.y);
+  // The run widens with its head: on the launch beat the band behind the point is as thin as the point, and it has
+  // its width when the head has its size. At rest (lit 1) the band is whole.
+  float mid = uBow.z * (1.0 - 0.5 * uBowArc.z);
+  float grown = mix(uBowHead.y, 1.0, smoothstep(0.0, uBowHead.z, lit));
+  float band = step(0.0, s) * step(s, 1.0) * safePow(sin(3.14159265 * clamp(s, 0.0, 1.0)), 0.6) * step(abs(r - mid), 0.5 * uBow.z * uBowArc.z * grown);
+  // The lit length ends under the head: over the head's own reach behind the front the band comes up, so the head
+  // covers its end and no straight cut shows. At rest the band is whole to its end.
+  float behind = (mix(uBowEdge, uBowArc.y, lit) - ang) * mid;
+  float run = lit < 1.0 ? step(0.001, lit) * smoothstep(0.0, uBowHead.x * grown, behind) : 1.0;
+  float body = smoothstep(0.03, 0.3, ang) * step(ang, uBowArc.y) * run;
+  float endFade = 1.0 - uBowArc.w * smoothstep(0.8, 1.0, limb);
+  // The head (MOTION 3.6): a round light on the band's middle line at the lit end. With nothing lit it is a point
+  // where the circle passes behind the edge of the glass; it grows to its size over the first lit shares, and it
+  // never passes the bow's end.
+  float headR = uBowHead.x * grown;
+  vec2 fromHead = vec2((ang - mix(uBowEdge, uBowArc.y, lit)) * mid, r - mid);
+  float away = dot(fromHead, fromHead) / (headR * headR); // the square of the distance, in the head's reach
+  float near = max(0.0, 1.0 - away);
+  float glow = near * near, core = exp(-away / (uBowHead.w * uBowHead.w)) * step(away, 1.0);
+  float head = uBowState.z * step(ang, uBowArc.y);
   float open = lit < 1.0 ? smoothstep(0.0, 0.25, lit - u) : 1.0;
   vec3 col = mix(vec3(1.0, 0.9, 0.6), spectrum(s), open) * band * body * endFade * uBowState.y
-    + vec3(1.0, 0.85, 0.5) * head * step(-0.3, s) * step(s, 1.3) * 1.5;
+    + head * (vec3(1.0, 0.8, 0.42) * glow * uBowHeadLight.y + vec3(1.0, 0.96, 0.86) * core * uBowHeadLight.x); // gold glow, white core
   col *= step(0.0, vWp.y);
   gl_FragColor = vec4(col, 0.0);
 }`;
