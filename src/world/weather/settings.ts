@@ -31,10 +31,23 @@ export const RAIN = {
   // count". The half is taken by the slot's rank (`rate.rank`), so the same drops fall on every frame, and a drop
   // left out leaves no ring. The fallback of MOTION is a quarter, by this one number.
   reduced: { countK: 0.5 },
+  // The boxed rain (the lead's ruling of Dec 6, 6:37 AM MT, fault 113): a rain object that states the gap it falls
+  // through (the stage's value of this name) is kept in its own box: born at the box's top, landing on its floor,
+  // and never seen outside the box's width. It hangs from whatever stands on the box's top (the object whose
+  // under face meets it within meetM), across this share of that object's width and depth: a storm cell's rain
+  // hangs from the flat of the base's under side, not from its round rim (approved Desktop 13).
+  box: { states: 'gapM', under: 0.8, meetM: 0.001 },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
-  rate: { listMmH: 1.5, table: [[1.3, 89], [1.5, 98], [2.5, 137], [7.6, 265], [15, 383], [25, 499], [50, 700]] as ReadonlyArray<readonly [number, number]>, rank: [37.7, 91.3, 13.1] },
+  // `poolMmH`: the heaviest rate the pool of slots holds drops for (the lead's ruling of Dec 6, 6:37 AM MT, fault
+  // 114: every count is the table's, by the rate). The pool is the list at `listMmH`, today's slots, and after it one
+  // more list for each further multiple of the list's births that rate asks (`poolTiers`). Its size is ruled by the
+  // costs (the lead, Dec 6, 8:05 AM MT: 15 unless 50 costs nothing seen): 15 mm/h, `thunderstorm`'s and `tornado`'s
+  // rate in config/showcase.json (pinned to it by test). At 50 the frame of `thunderstorm` on Desktop cost 2.7 to
+  // 5.6 % more than at 15 (MEASURED, capture, Dec 6). The kinds over the pool (`heavy_rain` 25, `hurricane` 50)
+  // fall at the pool's count until the lead rules a larger pool.
+  rate: { listMmH: 1.5, poolMmH: 15, table: [[1.3, 89], [1.5, 98], [2.5, 137], [7.6, 265], [15, 383], [25, 499], [50, 700]] as ReadonlyArray<readonly [number, number]>, rank: [37.7, 91.3, 13.1] },
   // The lean (kit/spec/MOTION.md 2.3, Lean of rain; 3.6; 3.0): it comes from the frame's wind and the camera's
   // heading by the law in ./lean.ts, never fitted to a picture. The wind at the sculpture as a share of the reading's
   // wind (3.6: 9 mph is 2.7 m/s at the sculpture), the terminal speed of a drop of D mm in still air as

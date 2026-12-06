@@ -69,15 +69,37 @@ export const CLOUD_DEPTH_SHARE = 0.5;
  * a storm stood in a row east of Denver's cloud, which on a day of many storms ran past the slab's east edge: the lead's find on
  * recorded day two, Dec 5, 2026, 5:26 PM MT), and with no values there is no storm and no cell. A cell is as wide as this share of the
  * cloud and this share of the cloud's width higher than it. They are the Rain layer's alone (`CELL_LAYERS`): the approved
- * pictures 10, 11 and 12 have no storm cell on Temperature, Wind or Cloud. Starting numbers, none measured.
+ * pictures 10, 11 and 12 have no storm cell on Temperature, Wind or Cloud.
+ *
+ * The cell's size and place are the pictures' (the lead's ruling 3 b of Dec 6, 2026, 8:43 AM MT; starting numbers until then: 0.6 of
+ * the cloud's width, 0.9 of that tall, as deep as wide). MEASURED with a grid on approved Desktop 09 and iPad 09 at full size, about
+ * 4 px either way: the storm's cloud is 245 px wide on both and 92 (Desktop) and 100 px (iPad) tall as seen, and its middle stands 36
+ * px left of and 56 px above Atlanta's dot on Desktop (925, 446 against 961, 502), 45 and 53 on iPad (842, 482 against 887, 535).
+ * FITTED on the two through the config's cameras, one make for both (rigid glass, SP35):
+ *   - `CELL_WIDTH_SHARE`: 245 px is 0.613 m on Desktop and 0.648 m on iPad where the cell hangs, so 1.05 of the cloud's width
+ *     (252 and 238 px seen);
+ *   - `CELL_OVER_CLOUD_SHARE` stays: the cell's middle 0.315 m over its point is the fit's 0.32 to half a centimetre;
+ *   - `CELL_LEFT_M`: a body raised straight over a point right of the camera's axis is seen up and to the RIGHT of it, and the
+ *     pictures draw the cloud up and to the LEFT of its dot, so the cell hangs over the point of the slab this far toward the stage's
+ *     left (west on the frame) of its storm's point. It leaves the cell's middle 7.5 px right of the picture's on Desktop and 6.8 px
+ *     left on iPad, 1 to 3 px in height. ONE storm is all the pictures show, so whether every storm's cloud stands so is not known;
+ *   - `CELL_HEIGHT_SHARE` is the cloud's own (`CLOUD_HEIGHT_SHARE`: the cell is its relative), and `CELL_DEPTH_SHARE` is what then
+ *     gives a round body that fills the box the height seen under the camera's pitch (0.39 of its width, the two pictures' mean).
+ *     One view cannot tell height from depth: the split is STATED. The STAND-IN does not show that height: it draws a round part
+ *     flat on its box's upright plane (`SLAB_SHARE` of src/world/standin), so under the Map's 60 degrees it is seen about 52 px
+ *     tall on Desktop and 49 on iPad where the pictures' cloud is 92 and 100 (MEASURED on the stills, Dec 6, 2026). The box is
+ *     the body's; the stand-in's drawing is not changed for it.
  */
 export const CELL_LAYERS: readonly string[] = ['rain'];
 
 /** The layers Denver's glass cloud stands on: the approved pictures 10, 11 and 12 (Temperature, Wind, Cloud) have no glass cloud over Denver (SEEN). */
 export const CLOUD_LAYERS: readonly string[] = ['rain'];
-export const CELL_WIDTH_SHARE = 0.6;
-export const CELL_HEIGHT_SHARE = 0.9;
+export const CELL_WIDTH_SHARE = 1.05;
+export const CELL_HEIGHT_SHARE = 0.45;
+export const CELL_DEPTH_SHARE = 0.37;
 export const CELL_OVER_CLOUD_SHARE = 0.1;
+/** How far toward the stage's left of its storm's point the cell hangs, metres (see the note over `CELL_LAYERS`). */
+export const CELL_LEFT_M = 0.195;
 
 /**
  * Denver's own point in degrees, east and north positive (the first place, `src/scenes/settings.ts`). The land's projection is
