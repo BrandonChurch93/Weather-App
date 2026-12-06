@@ -4,8 +4,13 @@
 // kit/spec/SCREENS.md, section 4: on iPhone the Map opens on the Mountain West view, and its title, headline and line
 // are that view's on each of the four layers (the approved iPhone 09 to 12). The words are read from the kit's own
 // table, not written here. Each layer is drawn in capture on a fresh page with the view named (fault 112).
-// OWED AND EXPECTED TO FAIL until the stage's mend of fault 129 (the box the values are asked for is the stage's):
-// this script is in no line of the gate and not in `npm run test`. Exit 1 while a word differs.
+// THREE LINES ARE THE RULE'S OWN (the lead's ruling D301 f, Dec 6, 2026, 3:46 PM MT; kit/spec/DATA.md 10.8, line 1090:
+// "The iPhone lines depend on the opening view that SCREENS.md fixes. If that view makes one of them impossible under
+// the rules (Phoenix in view on Temperature, for one), the rule's own output stands and the build lists it under
+// "Differs from the picture"."). Our iPhone view is the picture's frame and holds Phoenix, Omaha and Nampa, so the
+// lines of temperature, wind and cloud are asked as the rule gives them, and the picture's words are printed beside
+// them as the listed difference. This script reads words alone: the chips, the layer's field and the storm cloud of
+// fault 129 are not read here. In no line of the gate and not in `npm run test`. Exit 1 while a word differs.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,6 +45,12 @@ for (let i = head + 2; i < kit.length && kit[i].startsWith('|'); i += 1) {
   want[row[0].toLowerCase()] = { headline, line };
 }
 const layers = Object.keys(want);
+/** The lines the rule gives on our iPhone view where the picture's cannot be (D301 f; DATA.md 10.8, line 1090). */
+const RULED = {
+  temperature: '103° in Phoenix. Cooler behind the rain in Denver.',
+  wind: 'Strongest east of Denver. 21 mph in Omaha.',
+  cloud: 'Overcast north of Nampa. Clear southwest of Albuquerque.',
+};
 
 const failures = [];
 const record = { title, layers: {} };
@@ -66,10 +77,12 @@ await withApp(async ({ browser, origin }) => {
       return { title: say('data-map-title'), headline, line: say('data-map-line'), box: window.drawn.info().mapBox ?? null };
     });
     await page.screenshot({ path: join(OUT, `iphone-map-${layer}.png`), type: 'png' });
-    record.layers[layer] = { want: want[layer], read };
+    record.layers[layer] = { want: want[layer], ruled: RULED[layer] ?? null, read };
     check(read.title.some((text) => text.startsWith(title)), `${layer}: the title is the view's, "${title}" (drawn: ${JSON.stringify(read.title)})`);
     check(read.headline.length === 1 && read.headline[0] === want[layer].headline, `${layer}: the headline is "${want[layer].headline}" (drawn: ${JSON.stringify(read.headline)})`);
-    check(read.line.length === 1 && read.line[0] === want[layer].line, `${layer}: the line is "${want[layer].line}" (drawn: ${JSON.stringify(read.line)})`);
+    const line = RULED[layer] ?? want[layer].line;
+    const differs = line === want[layer].line ? '' : `; differs from the picture, which says "${want[layer].line}" (DATA.md 10.8, D301 f)`;
+    check(read.line.length === 1 && read.line[0] === line, `${layer}: the line is ${differs ? 'the rule\'s own, ' : ''}"${line}" (drawn: ${JSON.stringify(read.line)})${differs}`);
     for (const problem of problems) check(false, `${layer}: ${problem}`);
     await context.close();
   }
@@ -77,7 +90,7 @@ await withApp(async ({ browser, origin }) => {
 record.failures = failures;
 writeFileSync(join(OUT, 'map-words-iphone.json'), `${JSON.stringify(record, null, 2)}\n`);
 if (failures.length > 0) {
-  console.error(`map-words-iphone: ${failures.length} failed (expected until fault 129 is mended)`);
+  console.error(`map-words-iphone: ${failures.length} failed`);
   process.exit(1);
 }
-console.log('map-words-iphone: the iPhone Map says the kit\'s words on its four layers');
+console.log(`map-words-iphone: the iPhone Map says the kit's words on its four layers, ${Object.keys(RULED).length} lines of them the rule's own where the picture's cannot be`);

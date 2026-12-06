@@ -336,7 +336,9 @@ await withApp(async ({ browser, origin }) => {
     }
     if (hold !== null && hold.ranOut) {
       // The longest hold is 4 beats, a bar of the live page (`info().barSeconds`): the page goes on without the land, with no chip until it comes.
-      check(Math.abs(hold.heldSeconds - longest) < 0.5, `${name}: the page goes on without the land when the longest hold has run out (${hold.heldSeconds.toFixed(2)} s held, ${longest} s the longest)`);
+      // A hold ends at a tick of the page, and a page that draws a frame takes no tick: it goes on at its first tick after the longest hold.
+      const busiest = shown.reduce((most, one, at) => (at === 0 ? 0 : Math.max(most, one.at - shown[at - 1].at)), 0) / 1000;
+      check(hold.heldSeconds >= longest && hold.heldSeconds <= longest + busiest + 0.5, `${name}: the page goes on without the land at its first tick after the longest hold (${hold.heldSeconds.toFixed(2)} s held, ${longest} s the longest, ${busiest.toFixed(2)} s the page's longest time between two ticks)`);
       check(bare.length > 0, `${name}: from then it shows the sea without the land until the land has come (${bare.length} frames)`);
     }
     check(lateMs > longest * 1000 ? hold !== null && hold.ranOut : hold !== null && !hold.ranOut, `${name}: ${lateMs > longest * 1000 ? 'the hold ran out' : 'the hold ended on the land'}`);
