@@ -310,7 +310,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/scenes/place.ts",
-      "sha256": "e1e769d430c3350ed40030fb9abd19fbb6053109e7357adad66abf23f5a88195",
+      "sha256": "0d283d9729f8aaea5b1413bec6415efff1694f6075363c479b4d9299efef86df",
       "says": "Where a place is on the earth. Built Dec 5, 2026: stageFrame (src/scenes/index.ts) stands the place of every frame where the values of the place in view say it is, read in src/scenes/place.ts from place.lat, place.lon and place.elevation_m, the very numbers the value map's own sun and moon are computed from (src/data/values.ts, the sky place), so the world's sun and the screens' words agree; a place whose values hold no height stands at 0 m (DATA 5.2, D16). While no values of the place in view have come, the place the runtime hands stands: the first place, Denver, Colorado (39.7392 N, 104.9903 W, 1609 m), a named fallback (FIRST_PLACE_AT in src/scenes/settings.ts). Before that it was a stand-in: every place stood where Denver does. Tests: tests/place-at.test.ts."
     },
     {
@@ -532,10 +532,10 @@
     {
       "name": "thunderstorm-cloud",
       "unit": "thunderstorm",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The storm cloud of glass (MOTION 3.8). Stand-in: the sculpture's box."
+      "state": "built",
+      "file": "src/scenes/thunderstorm/index.ts",
+      "sha256": "6bcd21a08bbee67af6d4e2d1ac00db3597b469885f805e9559dd2e916e3f9d53",
+      "says": "The storm cloud of glass (MOTION 3.8). No longer a part of its own since Dec 6, 2026 (the lead's order of 6:33 AM MT): the storm's vessel has no form of its own, it is the built part `glass` with `glass-cloud` inside it, staged by this file as the object `now.sculpture`, and no drawer and no scene names `thunderstorm-cloud`. The row is kept because nothing is removed from the register (kit/05-ARCHITECTURE.md). What is drawn is the form of `rainbow`'s glass at its own size; the storm's vessel on the approved pictures is about 5 percent smaller and a little flatter (630 by 360 against 667 by 398, half-size px), and the stage's box says that size. The lightning's panel and the bolt's bar are stand-ins, and the unit `thunderstorm` is not built."
     },
     {
       "name": "thunderstorm-lightning",

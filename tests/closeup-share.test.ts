@@ -254,16 +254,18 @@ describe('the travelling close view', () => {
         if (!plate.arrival && whole[index] === undefined) whole[index] = frame;
       });
     }
-    // MEASURED: the frame from which each body stands whole inside (the lower edge cuts the whole row until 5870, the left edge the
+    // The close view fits the sculpture's box, and `thunderstorm`'s box is the picture's vessel since the lead's order of Dec 6, 2026,
+    // 6:33 AM MT (0.567 m wide by 0.324 m, from 0.60 m by 0.342 m): the row comes inside one frame sooner than it did.
+    // MEASURED: the frame from which each body stands whole inside (the lower edge cuts the whole row until 5869, the left edge the
     // first body until 5878 and the right edge the last until 5881), the frame each is first seen at, and the frame each is whole at.
-    expect(inside).toEqual([5878, 5870, 5870, 5870, 5870, 5870, 5881]);
-    expect(firstSeen).toEqual([5878, 5871, 5872, 5873, 5874, 5875, 5881]);
-    expect(whole).toEqual([5897, 5884, 5885, 5887, 5889, 5892, 5897]);
+    expect(inside).toEqual([5878, 5869, 5869, 5869, 5869, 5869, 5881]);
+    expect(firstSeen).toEqual([5878, 5870, 5871, 5872, 5873, 5874, 5881]);
+    expect(whole).toEqual([5897, 5883, 5885, 5887, 5889, 5891, 5897]);
     for (let index = 0; index < ROW; index += 1) expect(firstSeen[index]!, `body ${index}`).toBeGreaterThanOrEqual(inside[index]!);
     // The row is whole at the cue and not before; each body forms over twelve frames or more, the shortest 13.
     expect(Math.max(...whole)).toBe(FILM_TO);
     const forming = whole.map((frame, index) => frame - firstSeen[index]!);
-    expect(forming).toEqual([19, 13, 13, 14, 15, 17, 16]);
+    expect(forming).toEqual([19, 13, 14, 15, 16, 17, 16]);
     for (let index = 0; index < ROW; index += 1) expect(forming[index]!, `body ${index}`).toBeGreaterThanOrEqual(FORMING_FRAMES_LEAST);
     // Of the five bodies the lower edge held back, no two begin on one frame.
     expect(new Set(firstSeen.slice(1, ROW - 1)).size).toBe(ROW - 2);
