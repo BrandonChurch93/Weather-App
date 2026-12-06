@@ -5,7 +5,7 @@ import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/fam
 import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, windMesh } from '../src/world/small/geometry';
 import { clearDress, piecesOf, type Moment } from '../src/world/small';
 import { SMALL_GLASS } from '../src/world/family/settings';
-import { DRAWN_CODES, EDGE_PX, THIN_EDGE_PX, LAB_BOXES, MOON_SHAPES, LIST_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, EDGE_PX, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON_SHAPES, LIST_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -97,9 +97,15 @@ describe('the small things: shapes', () => {
     // The moon's gleam is a band along the rim line, never a ball (D206): it has a length, longer than it is wide.
     const gleam = piecesOf('I06', SPAN, 'small', 30)![0].lights!(moment)[0];
     expect(Math.hypot(...gleam.along!)).toBeGreaterThan(2 * gleam.radiusM);
-    // Only the bolt's light is its own colour (the kit says it glows); the others are the scene's sun.
+    // The bolt's light is its own colour (the kit says it glows), and the list's moon's gleam by the lead's ruling 5 of Dec 6, 2026, 2:22 AM MT (no orange patch at dusk, by a named setting); the others are the scene's sun.
     expect(piecesOf('I17', SPAN, 'small', 30)!.find((one) => one.key === 'bolt')!.dress.inner!.own).toBeDefined();
-    expect(piecesOf('I06', SPAN, 'small', 30)![0].dress.inner!.own).toBeUndefined();
+    expect(piecesOf('I06', SPAN, 'small', 30)![0].dress.inner!.own).toEqual(GLEAM.listMoon.own);
+    expect(piecesOf('I06', SPAN, 'small', 30, 'title')![0].dress.inner!.own).toBeUndefined();
+    expect(piecesOf('I06', SPAN, 'small', 30, 'ring')![0].dress.inner!.own).toBeUndefined();
+    // Its own colour is cream, never the dusk sun's orange (red not over twice the blue), and it is held to the hour: half the share, half the light.
+    expect(GLEAM.listMoon.own[0] / GLEAM.listMoon.own[2]).toBeLessThan(2);
+    const full = piecesOf('I06', SPAN, 'small', 30)![0].lights!({ ...moment, ownShare: 1 })[0], half = piecesOf('I06', SPAN, 'small', 30)![0].lights!({ ...moment, ownShare: 0.5 })[0];
+    expect(half.amount).toBeCloseTo(full.amount / 2, 9);
   });
   it('fills the list-size cloud with an even field of masses, paler where it is thin, and leaves the ring\'s cloud to the family (D164, D232)', () => {
     for (const code of ['I12', 'I03', 'I09']) {

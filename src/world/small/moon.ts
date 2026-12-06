@@ -20,7 +20,8 @@ export type PearlLook = { massTimes: number; depthAcross: number; bright: number
 export type RimLook = { inset: number; mass: number; depthAcross: number; bright: number; cover: number; sun: number; fill: readonly [number, number, number]; blur: number; rim: number; rimThin: number; facet?: number };
 /** A body lit by a row of small masses (the lit rim all round, `RIM_LIGHT`): `at` their middles, `massM` their soft radius. */
 export function rimDress(scale: Scale, massM: number, look: RimLook, at: readonly Point[]): GlassDressOptions {
-  return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(massM, look, at) };
+  const tint = (look as { tint?: readonly [number, number, number] }).tint; // a look may name the bright lines' tint (the glass's `rimTint`)
+  return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(tint ? { rimTint: tint } : {}), milk: milky(massM, look, at) };
 }
 /** A mirrored body's masses change sides with it. */
 export const mirrorDress = (dress: GlassDressOptions): GlassDressOptions => (dress.milk ? { ...dress, milk: { ...dress.milk, lobes: dress.milk.lobes.map((lobe) => [-lobe[0], lobe[1], lobe[2], lobe[3]] as const) } } : dress);
