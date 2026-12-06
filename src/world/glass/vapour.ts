@@ -7,6 +7,9 @@ import { VAPOUR as V } from '../vapour/settings';
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 const K = V.kinds[V.defaultKind];
+// The mass's own form (settings: formRings): the bodies' places and sizes, found once a pixel before the march.
+const FORM_N = V.formRings.reduce((n, r) => n + r[4], 0);
+const FORM_SET = (() => { let at = 0; return V.formRings.map(([cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp]) => { const from = at; at += n; return `  for(int k = 0; k < ${n}; k++){ float th = 6.2831853 * (float(k) + ${f(turn)} * (uLoop * 1.0)) / ${f(n)}; vBlob[${from} + k] = vec4(vec3(${f(cx)} + ${f(ax)} * cos(th), ${f(cy)} + ${f(ay)} * sin(th), ${f(zAmp)} * sin(2.0 * th + 1.3)) * uVMassR, uVMassR.x * mix(${f(rSmall)}, ${f(rBig)}, 0.5 + 0.5 * cos(th - ${f(bigAt)}))); }`; }).join('\n'); })();
 const ROLLS = V.rolls.map(([cx, cy, r, mps]) => `  m = vTurn(m, vec2(${f(cx)}, ${f(cy)}) * uVMassR.xy, ${f(r)} * uVMassR.x, ${f(mps)}, T);`).join('\n');
 
 export const VAPOUR = /* glsl */ `
@@ -64,7 +67,29 @@ ${ROLLS}
   return vec3(m + uVMassC.xy, pl.z);
 }
 float vLoopSec(){ return uVOwn > 0.5 ? uVLoopSec : ${f(V.loopSeconds)}; }
-// From the edge inward the density rises as the square: thin veils at the edge, dense cores.
+${FORM_N > 0 ? `// The mass's own form (order of 12:03 AM, Dec 6): the body stands only inside a few large soft round bodies, joined
+// softly, that go round their circuits and take one another's places in one loop. vBlob: each body's middle, metres
+// from the mass's middle, and its radius, metres. Set once a pixel (vFormSet) before any read.
+vec4 vBlob[${FORM_N}];
+void vFormSet(){
+${FORM_SET}
+}
+// How far inside the bodies a place of the mass's own box stands: 0 outside (formVeil), 1 from formSoft inside a rim.
+float vForm(vec3 u, float n0){
+  // The join is a sum over the bodies, so it does not hang on their order: a loop later each stands in the next one's
+  // place and the mass is the same.
+  vec3 m = u * uVMassR; float kj = ${f(V.formJoin)} * uVMassR.x; float e = 0.0; float d1 = 1e3; float d2 = 1e3;
+  for(int i = 0; i < ${FORM_N}; i++){
+    float di = length(m - vBlob[i].xyz) - vBlob[i].w; e += exp(-min(di / kj, 60.0));
+    if(di < d1){ d2 = d1; d1 = di; } else if(di < d2){ d2 = di; }
+  }
+  float d = -kj * log(max(e, 1e-30));
+  // The cleft between two bodies: where the nearest two are equally near the density dips, so each body is a mound
+  // of its own for the light and the sun's steps find a way in between them.
+  float cleft = 1.0 - ${f(V.formCleft)} * (1.0 - smoothstep(0.0, ${f(V.formCleftW)} * uVMassR.x, d2 - d1 + ${f(V.formCleftBump)} * uVMassR.x * (n0 - 0.5)));
+  return max(${f(V.formVeil)}, (1.0 - smoothstep(-${f(V.formSoft)} * uVMassR.x, 0.0, d + ${f(V.formBump)} * uVMassR.x * (n0 - 0.5))) * cleft);
+}
+` : ''}// From the edge inward the density rises as the square: thin veils at the edge, dense cores.
 float vRamp(float dn){ float x = clamp(dn / ${f(V.soft)}, 0.0, 1.0); return x * x; }
 // The still mass: it rests on the body's floor up to a billowed level, higher on the left and thinner on the right,
 // with thin veils climbing above it. 0 in clear air, 1 in the core. n0: the still low read at this place.
@@ -77,7 +102,7 @@ float vBody(vec3 u, float n0, float fill){
   // its middle (its face follows the still read, depthBump), so its front is its own, not each lobe's bulge, and it
   // runs behind the lobes' walls as one.
   ${V.depthOut > 0 ? `float deep = 1.0 - smoothstep(${f(V.depthIn)}, ${f(V.depthOut)}, abs(u.z) + ${f(V.depthBump)} * (n0 - 0.5));` : 'float deep = 1.0;'}
-  return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill * deep, 0.0, 1.0);
+  return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill * deep, 0.0, 1.0)${FORM_N > 0 ? ' * vForm(u, n0)' : ''};
 }
 float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).r; }
 // The whole density at a place in the world. The body and the read that eats it are both taken where the flow
@@ -186,7 +211,7 @@ vec4 vapourLift(sampler2D halfTex, sampler2D keyTex, vec2 uv, vec2 halfSize, flo
 // Front to back; 6 short steps toward the sun or moon at each step (METHOD part 2). Premultiplied colour, and cover.
 vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   vec4 kind = vKind(); float sigma = uVSigma * kind.x;
-  float ds = uVLen / steps; vec3 col = vec3(0.0); float T = 1.0;
+${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec3(0.0); float T = 1.0;
   Light Lt = light(ro, vec3(0.0, 1.0, 0.0));
   float mu = dot(rd, Lt.sunDir);
   // The path the shade is counted along: toward the light, turned by a share into the plane that faces the eye.
@@ -209,7 +234,7 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   float s0 = ds * max(ceil(tIn / ds - jitter), 0.0), len = ds; tOut = min(tOut, uVLen - 0.5 * ds);
   // The shade toward the light is found by its six steps and then held for lightHoldM of the ray: the still body it
   // is counted through is smooth over far more than that.
-  float tau6 = 0.0, tauL = 0.0, held = 1e3, cutUp = 1.0, mound = 1.0, moundSky = 1.0, moundOpen = 0.0; vec3 ln = safeNormalize(ll); vRay = dl / sqrt(dd);
+  float tau6 = 0.0, tauL = 0.0, held = 1e3, cutUp = 1.0, mound = 1.0, moundSky = 1.0; vec3 ln = safeNormalize(ll); vRay = dl / sqrt(dd);
   // The clouded glass is no lamp: with its gaps and creases closed the milk would stand brighter than the mass did, so
   // its light is held down by a share as the glass goes.
   float dim = 1.0 - ${f(V.formDim)} * vGone();
@@ -295,8 +320,7 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
           float fray = ${f(V.billowWisp)} * (wisp - 0.5) + ${f(V.billowThread)} * sp / ws;
           float seam = 1.0 - ${f(V.billowCrease)} * (1.0 - smoothstep(0.0, ${f(V.billowCreaseW)}, hi / ws + ${f(V.billowWispSeam)} * fray));
           far = max(far - ${f(V.billowFarM)} * (uVMassR.x / ${f(V.massRefM)}) * sd / ws, 0.0); // the long shade's edge runs round the mounds: a mound's far side lies deeper in it
-          moundOpen = smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, sd / ws + fray);
-          mound = mix(${f(V.billowDark)}, 1.0, moundOpen) * seam;
+          mound = mix(${f(V.billowDark)}, 1.0, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, sd / ws + fray)) * seam;
           moundSky = mix(${f(V.billowSkyDark)}, ${f(V.billowSkyLit)}, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, su / ws * smoothstep(0.0, ${f(V.billowSeamSoft)}, hi / ws) + fray)) * seam; // toward a mound's rim its upper and under sides come to the middle tone, so the upper side of one mound does not meet the under side of the next above it in a level line (the shelf low in the right lobes)
         }
 ` : ''}        tauL = far * sigma * ${f(V.shadeMean)} * safePow(far / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)});
@@ -305,12 +329,7 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
           tau6 = 0.0; float sl = uVSunStep;
           for(int j = 0; j < ${V.lightSteps}; j++){ tau6 += vapourCoarseL(pl + ll * sl * (float(j) + 0.5) * (1.0 + 0.5 * float(j))) * sl * (1.0 + float(j)); }
         } else tau6 = ${f(V.shadeSkipDepth)};
-${V.billowM > 0 && V.billowOpen > 0 ? `        // The sun's way out of a mound (order of 11:28 PM, Dec 5, the flat mass): the six steps count the one full
-        // body, which has no gaps between its mounds, so past the sun's end of the mass no mound's sun side was reached
-        // by the sun at all and the middle was lit by the sky alone. A mound's sun side faces the gap before it: there
-        // the six steps' depth counts less, by billowOpen at most, and on its far side in full (the mound's own shadow).
-        tau6 *= 1.0 - ${f(V.billowOpen)} * moundOpen;
-` : ''}${V.skyCover > 0 ? `        // The sky's light in the shade is cut by the cover above the place: one read of the whole density a little
+${V.skyCover > 0 ? `        // The sky's light in the shade is cut by the cover above the place: one read of the whole density a little
         // way up. Open above, the sky reaches it (a curl's upper side); under a thick strand it does not. Only where
         // the long shade lies, and brought in over its edge, so the lit side is as it was.
         cutUp = 1.0;

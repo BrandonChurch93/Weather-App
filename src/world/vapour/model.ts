@@ -80,13 +80,35 @@ export function makeVapourModel(scene: ModelScene) {
   };
   const ramp = (dn: number) => { const x = Math.min(Math.max(dn / VAPOUR.soft, 0), 1); return x * x; };
   const still = (p: Vec3): number => { const s = VAPOUR.baseScale / VAPOUR.tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 0); };
+  // The mass's own form: a few large soft round bodies that go round their circuits (the shader's vFormSet, vForm).
+  let formLoop = NaN; let blobs: number[][] = [];
+  const formSet = (loop: number): void => {
+    if (loop === formLoop) return; formLoop = loop; blobs = [];
+    for (const [cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp] of VAPOUR.formRings) {
+      for (let k = 0; k < n; k++) {
+        const th = 2 * Math.PI * (k + turn * loop) / n;
+        blobs.push([(cx + ax * Math.cos(th)) * R[0], (cy + ay * Math.sin(th)) * R[1], zAmp * Math.sin(2 * th + 1.3) * R[2], R[0] * mixn(rSmall, rBig, 0.5 + 0.5 * Math.cos(th - bigAt))]);
+      }
+    }
+  };
+  const form = (u: Vec3, n0: number): number => {
+    if (VAPOUR.formRings.length === 0) return 1;
+    const mx = u[0] * R[0], my = u[1] * R[1], mz = u[2] * R[2], kj = VAPOUR.formJoin * R[0]; let e = 0, d1 = 1e3, d2 = 1e3;
+    for (const b of blobs) { // a sum over the bodies: the join does not hang on their order
+      const di = Math.hypot(mx - b[0], my - b[1], mz - b[2]) - b[3]; e += Math.exp(-Math.min(di / kj, 60));
+      if (di < d1) { d2 = d1; d1 = di; } else if (di < d2) d2 = di;
+    }
+    const d = -kj * Math.log(Math.max(e, 1e-30));
+    const cleft = 1 - VAPOUR.formCleft * (1 - smoothstep(0, VAPOUR.formCleftW * R[0], d2 - d1 + VAPOUR.formCleftBump * R[0] * (n0 - 0.5)));
+    return Math.max(VAPOUR.formVeil, (1 - smoothstep(-VAPOUR.formSoft * R[0], 0, d + VAPOUR.formBump * R[0] * (n0 - 0.5))) * cleft);
+  };
   const body = (u: Vec3, n0: number): number => {
     const level = VAPOUR.levelMid - VAPOUR.levelSlope * u[0] + VAPOUR.levelBump * (n0 - 0.5);
     const right = 1 + (VAPOUR.rightShare - 1) * smoothstep(VAPOUR.rightFrom, VAPOUR.rightTo, u[0]);
     const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right;
     const veil = VAPOUR.veil * (1 - smoothstep(Math.max(level, VAPOUR.veilFoot), VAPOUR.veilTop, u[1])) * (1 + (right - 1) * VAPOUR.veilRight);
     const deep = VAPOUR.depthOut > 0 ? 1 - smoothstep(VAPOUR.depthIn, VAPOUR.depthOut, Math.abs(u[2]) + VAPOUR.depthBump * (n0 - 0.5)) : 1; // one cloud in depth: its front is its own, not each lobe's bulge
-    return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill * deep, 0), 1);
+    return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill * deep, 0), 1) * form(u, n0);
   };
   /** The whole density at a place (object space, metres) at a share of the loop. */
   let fold = 0; // the eaten share at the last place read
@@ -97,6 +119,7 @@ export function makeVapourModel(scene: ModelScene) {
   let wisp = 0; // the fine read's thread at the last place read, before it is evened
   let lit = 0; // the sun's side at the place the march stands on: the share by which the threads even out there (set by the march)
   function density(p: Vec3, loop: number, loopSeconds: number = VAPOUR.loopSeconds): number {
+    formSet(loop);
     const d = hollow(p);
     fold = 0; crease = 0; bump = 0; carry = [0, 0, 0]; wisp = 0;
     if (d > 0) return 0;
@@ -182,7 +205,7 @@ export function makeVapourModel(scene: ModelScene) {
         }
         far = Math.max(far + VAPOUR.shadeRoughM * scale * (bumpHere - 0.5), 0);
         // The broad billows: the body lit as a field of round mounds, softly joined, their rims frayed along the fine read.
-        let mound = 1, moundSky = 1, moundOpen = 0;
+        let mound = 1, moundSky = 1;
         if (VAPOUR.billowM > 0) {
           const warp = VAPOUR.billowWarp * (bumpHere - 0.5);
           const ll2 = Math.hypot(ld[0], ld[1], 1e-4), lx = ld[0] / ll2, ly = ld[1] / ll2;
@@ -209,8 +232,7 @@ export function makeVapourModel(scene: ModelScene) {
           const fray = VAPOUR.billowWisp * (wispHere - 0.5) + VAPOUR.billowThread * sp / ws;
           const seam = 1 - VAPOUR.billowCrease * (1 - smoothstep(0, VAPOUR.billowCreaseW, hi / ws + VAPOUR.billowWispSeam * fray));
           far = Math.max(far - VAPOUR.billowFarM * scale * sd / ws, 0);
-          moundOpen = smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, sd / ws + fray);
-          mound = mixn(VAPOUR.billowDark, 1, moundOpen) * seam;
+          mound = mixn(VAPOUR.billowDark, 1, smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, sd / ws + fray)) * seam;
           moundSky = mixn(VAPOUR.billowSkyDark, VAPOUR.billowSkyLit, smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, su / ws * smoothstep(0, VAPOUR.billowSeamSoft, hi / ws) + fray)) * seam;
         }
         const tauL = far * sigma * VAPOUR.shadeMean * Math.pow(far / (VAPOUR.shadeLenM * scale), VAPOUR.shadeBow);
@@ -221,8 +243,6 @@ export function makeVapourModel(scene: ModelScene) {
             tau += coarse([p[0] + ld[0] * r, p[1] + ld[1] * r, p[2] + ld[2] * r]) * sl * (1 + j);
           }
         } else tau = VAPOUR.shadeSkipDepth;
-        // The sun's way out of a mound: on a mound's sun side the six steps' depth counts less (the gap before it).
-        if (VAPOUR.billowM > 0 && VAPOUR.billowOpen > 0) tau *= 1 - VAPOUR.billowOpen * moundOpen;
         // The sky's light in the shade is cut by the cover a little way above the place.
         let cutUp = 1;
         if (VAPOUR.skyCover > 0 && tauL > VAPOUR.skyCutFrom) {
