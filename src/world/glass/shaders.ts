@@ -607,6 +607,9 @@ uniform vec2 uRing;
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
 ${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
 uniform vec3 uSeamMass;
+// uNearLine: the weather's own short-lived light on the large cloud's glass (lightning: light()'s nearby lights, entered by the pipeline while a flash runs).
+// .x its share on the wall's bright lines, .y on the rims seen through the body; both 0 while no flash gives light: nothing is read and the frame is as it was.
+uniform vec2 uNearLine;
 #endif
 uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift, uSunCoreSeam; uniform vec2 uSunCoreAt;
@@ -753,12 +756,18 @@ float insideLobes(vec3 q, vec3 V){
 // sun's line on a face turned across the view ray, outward from the lobe.
 // It looks where the wall's outline looks by the shared bend (GLASS.wallLens.bend), whatever bend the large cloud's
 // own wall takes by layout (GLASS.wallBy).
+// nearRim: lightning on the rims (GLASS.nearLine.hoop). Set by the shell before innerRimLight while a flash gives light: .xyz the point
+// of the shell the rim is seen through, .w the rim's share of light()'s nearby lights; .w 0: none, and nothing is read.
+vec4 nearRim = vec4(0.0);
 vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S){
   float s = -g / ${glslFloat(GLASS.innerRim.widthM)};
   float line = smoothstep(0.0, ${glslFloat(GLASS.innerRim.peak)}, s) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.peak)}, 1.0, s));
   if(line <= 0.0) return vec3(0.0);
   vec3 nW = safeNormalize(mat3(uModel) * n);
-  return line * (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + lineSky(nW, safeNormalize(V - nW * ${glslFloat(GLASS.wallLens.bend)}), sunNow, S) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));
+  vec3 rimLight = (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + lineSky(nW, safeNormalize(V - nW * ${glslFloat(GLASS.wallLens.bend)}), sunNow, S) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));
+  // A rim is a thin edge of glass: it takes the lightning from either side of it.
+  if(nearRim.w > 0.0) rimLight += (light(nearRim.xyz, nW).nearby + light(nearRim.xyz, -nW).nearby) * nearRim.w;
+  return line * rimLight;
 }
 vec3 innerRimLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
   vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
@@ -1221,6 +1230,12 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
   lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn);
   lines *= uRimTint; // a dress may tint its lit rim (GLASS.rimTint where it names none: 1, 1, 1, nothing changed)
   lines *= mix(1.0, max(uRimFacing.y, dot(N, L.sunDir)), uRimFacing.x); // a dress may dim its lit rim where the face turns from light()'s sun (GLASS.rimFacing where it names none: share 0, nothing changed)
+#if OWN_SHAPE == 1
+  // Lightning (METHOD, One sky, one light): the wall's lines show light()'s nearby lights where the wall's inner face is turned to them, by the sky's
+  // line's own shape; the rims seen through the body show them too (nearRim). After the sun's facing: this light is not the sun's.
+  if(uNearLine.x > 0.0) lines += light(Wp, -N).nearby * (uNearLine.x * skyShare);
+  if(uNearLine.y > 0.0) nearRim = vec4(Wp, uNearLine.y);
+#endif
 #if OWN_SHAPE == 1 && ROUTE == 0
   lines += innerRimLight(Wp, V, sunNow, L.sunDir, massCover); // each lobe's own rim, seen through the clear body
 #endif

@@ -154,25 +154,30 @@ export const NIGHT = {
  * tint: the blue hour. With the sun 4 to 8 degrees under, the light left in the sky has crossed the ozone on a long
  * way and has lost its red and yellow, so the whole sky is a deep blue (https://en.wikipedia.org/wiki/Blue_hour):
  * the share by channel that the ground and what hides it keep at the dusk's height, mixed in by the dusk's share.
- * low, lowUp: the dusk sky is brighter toward the horizon all round; how many times more on the horizon itself and
- * the sine of the height over which that falls to 1/e.
- * rose: the twilight arch, the last rose of the sun's light low over the place where the sun went down
+ * low, lowUp, lowTight: the dusk sky is brighter toward the horizon on the side where the sun went down (the
+ * twilight arch, https://en.wikipedia.org/wiki/Twilight); how many times more on the horizon itself on the sun's own
+ * bearing, the sine of the height over which that falls to 1/e, and how fast it falls with the bearing away from
+ * the sun, as exp(-lowTight * (1 - cos)).
+ * rose: the last of the sun's own colour low over the place where the sun went down, a small lilac patch and no band
  * (https://en.wikipedia.org/wiki/Belt_of_Venus names the band opposite; this is the bright side's): added last,
  * toward the sun's own bearing, so it stands where the sun truly is, and before the deck, since that light comes
  * in under the cloud from beyond its far edge. roseUp: the sine of the height over which it falls to 1/e;
  * roseTight: how fast it falls with the bearing away from the sun, as exp(-roseTight * (1 - cos)).
- * most, tint, low, lowUp, rose, roseUp, roseTight: FITTED by measure to the approved Desktop 13 Storm (its sky at
- * the right 5, 20, 39 sixteen degrees up and 9, 33, 59 five degrees up; at the left 14, 24, 47 and 68, 50, 71 in the
- * rose band); no measurement of a real sky is behind them.
+ * most, tint, low, lowUp, lowTight, rose, roseUp, roseTight: FITTED by measure to the approved Desktop 13 Storm (its
+ * sky at the top 8, 18, 39 at the left and 4, 11, 26 at the right; half way up 19, 29, 56; low at the left 29, 38, 65
+ * and over the horizon 55, 54, 79 and 38, 49, 78; low at the right 8, 28, 53): a blue dusk whose blue stands over its
+ * red everywhere, with no wide red band (the lead's ruling of 9:06 AM MT, Dec 6, 2026). The sun's bearing is truth's:
+ * in our frame it stands left of the middle, in the picture beyond the left edge. No measurement of a real sky is
+ * behind the numbers.
  */
 export const DUSK = {
   riseDeg: [-6, -8] as readonly [number, number],
   fallDeg: [-10, -13.4] as readonly [number, number],
   most: 1,
-  tint: [0.5, 0.9, 1] as readonly [number, number, number],
-  low: 0.6, lowUp: 0.2,
-  rose: [0.023, 0.0065, 0.006] as readonly [number, number, number],
-  roseUp: 0.06, roseTight: 5,
+  tint: [0.8, 0.95, 1.05] as readonly [number, number, number],
+  low: 2, lowUp: 0.15, lowTight: 5,
+  rose: [0.01, 0.0045, 0.01] as readonly [number, number, number],
+  roseUp: 0.04, roseTight: 14,
 } as const;
 
 /**
@@ -572,6 +577,22 @@ export const LOW_VEIL = {
  * softWidth and softHeight are the first blurred copy (a quarter of the size, its smaller copies below it);
  * softLods is how many halvings a roughness of 1 reads. Starting numbers.
  */
+/**
+ * The soft shade's amount by block (kit/03-METHOD.md part 15: "Where the brightest part of the scene inside a
+ * rectangle is over that section's limit, the scene darkens that zone in its own colour ... and only as far as the
+ * limit asks"; the lead's ruling of 8:02 AM MT, Dec 6, 2026). The amount is worked once a frame from the sky's own
+ * light at the block, through the last pass's own curve, into one texel a block (./panorama.ts): no pixel of the
+ * frame is read. A block whose brightest part stands under its limit gives up nothing; a block over it gives up
+ * the one share of its light, the same over the whole block, that brings its brightest part to the limit, so the
+ * sky's own gradient inside the block stays.
+ * across, down: the places in a block where the sky is worked, a grid from edge to edge (the sky is smooth beside a
+ * block of type, and its brightest part in a block lies on an edge more often than inside it). steps: the halvings
+ * that find the share (14: to one part in 16,000). under: the share of the limit the brightest part is brought to,
+ * a little under it for the frame's grain and dither (config look.grain, two display levels at most) and for the
+ * sky between two places of the grid. AUTHORED; the proof is the measured block beside the head.
+ */
+export const SHADE_NEED = { across: 7, down: 4, steps: 14, under: 0.96 } as const;
+
 export const PANORAMA = { width: 1024, height: 512, strips: 8, softWidth: 256, softHeight: 128, softLods: 5 } as const;
 
 /**
