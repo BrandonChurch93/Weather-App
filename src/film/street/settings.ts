@@ -55,11 +55,10 @@ export const DROPS = {
 } as const;
 
 /**
- * Rings on the wet ground of the plate where drops land (kit/spec/FILM.md, part 1: rings in the puddles), placed
- * without chance from their own numbers, in the plate's own space so they ride its push. A ring has no colour of its
- * own: it is seen only by what it bends. Inside its line the plate's own pixels are laid again, moved `bendPx` and
- * brighter by `gain` of themselves, and only as far as the ground there is wet (`wet`). So it shows where lamp light
- * is mirrored in the wet, and not on the dark faces of the stone.
+ * Where drops land on the wet ground of the plate (kit/spec/FILM.md, part 1: rings in the puddles), placed without
+ * chance from their own numbers, in the plate's own space so they ride its push. On wet stone a drop makes no ring:
+ * it is a small short splash, the plate's own pixels laid again through a dot, moved `bendPx` and brighter by `gain`
+ * of themselves, and only as far as the ground there is wet (`wet`). The rings are in the standing water: POOLS.
  */
 export const GROUND_RINGS = {
   /** The wet ground on the plate, as shares of its width and height: from the far end of the street to the near edge. */
@@ -86,10 +85,49 @@ export const GROUND_RINGS = {
   bendPx: 4,
   /** How much of its own light a new ring adds to the wet under it: 1 would double it. It falls to nothing as the ring spreads. A start number. */
   gain: 1.5,
-  /** The line of a ring, film px: never thinner than this, so it is seen in a 960 by 540 preview. */
-  linePx: 2.5,
-  /** The splash where the drop lands: a point of the same bent light for this share of the ring's life. */
+  /** The splash where the drop lands: a point of the same bent light for this share of the place's life. */
   splashShare: 0.2,
+} as const;
+
+/**
+ * The standing water on the plate and the rings in it (the lead's order of Dec 6, 2026, item 3). A pool is found by
+ * the plate's own smooth mirror, not by brightness: stone is rough and lit warm by the lamps, standing water is
+ * smooth and mirrors the cool sky. A ring is not drawn: it moves the plate's own pixels outward from the drop along
+ * its radius, in crests behind a front that widens and dies. No line, no colour, no light of ours. Start numbers.
+ */
+export const POOLS = {
+  /** Roughness is the mean, over a box of `boxPx`, of how far a pixel's luminance stands from its 3 px neighbourhood. A pool is among the smoothest `smoothShare` of the ground. */
+  smoothShare: 0.4,
+  /** Coolness is blue over red, each a mean over the same box. A pool is at or over the coolness that `coolShare` of the ground lies under. */
+  coolShare: 0.96,
+  boxPx: 9,
+  /** Smooth cool patches smaller than this many plate px are not pools. */
+  minPx: 600,
+  /**
+   * A piece is water only if, over the whole of it, blue stands over red by this much: the sky's mirror. The near
+   * stone, out of focus, is smooth too, but grey. MEASURED on this plate, Dec 6, 2026: the two pools 1.09 and 1.15,
+   * every other smooth piece 0.98 to 1.02.
+   */
+  pieceCool: 1.05,
+  /** A pool's gaps narrower than this many plate px are water too: a lamp mirrored in it is warm, and it is still the pool. */
+  fillPx: 15,
+  /** A ring fades out over this many plate px at a pool's edge. */
+  edgePx: 7,
+  /**
+   * A place for a ring in the pools comes up this many times a beat; the rain's share of them (`rainShare`) hold one.
+   * The pools are a few percent of the ground, so by area alone they would hold 2 of the 48 places alive: this
+   * is over their share, so that a ring can be found while the rain is thin. A decision, named in the report.
+   */
+  placesPerBeat: 16,
+  /** A ring's widest radius as a share of the plate's width: at the far end, at the near edge. */
+  radius: [0.0144, 0.0765],
+  /** How many crests follow the front, and how much of the ring's radius they take up: so they widen as it grows. */
+  crests: 2.5,
+  trainShare: 0.8,
+  /** How far a new ring moves the pixels outward at its front, as a share of the plate's width: at the far end, at the near edge. It falls to nothing as the ring spreads. */
+  bend: [0.046, 0.092],
+  /** A pixel is never moved from further in than this share of its own way from the drop: nothing crosses the centre. */
+  bendMostOfRadius: 0.9,
 } as const;
 
 /** The plate's light sliding on the wet phone from `street:rain`: one pass of a soft band every this many bars. */

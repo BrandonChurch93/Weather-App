@@ -236,6 +236,86 @@ describe('film-street', () => {
     expect(street.streetFrame(rain + 80).standIns).toContain('ground rings');
   });
 
+  it('standing water is found by the plate\'s own smooth mirror, not by brightness: smooth and cool, in one piece', async () => {
+    const { poolsOf } = await import('../src/film/street/draw');
+    // 120 by 80, all of it ground: rough warm stone (a checker of two luminances), and four smooth patches in it.
+    const width = 120;
+    const height = 80;
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) { const v = (x + y) % 2 === 0 ? 150 : 90; pixels.set([v, v * 0.7, v * 0.4, 255], 4 * (y * width + x)); }
+    const patch = (x0: number, y0: number, w: number, h: number, rgb: [number, number, number]) => {
+      for (let y = y0; y < y0 + h; y += 1) for (let x = x0; x < x0 + w; x += 1) pixels.set([...rgb, 255], 4 * (y * width + x));
+    };
+    patch(10, 10, 30, 20, [40, 60, 110]); // smooth, cool, dark: water
+    patch(70, 10, 30, 20, [200, 150, 80]); // smooth, warm, bright: a lit face of stone, not water
+    patch(10, 50, 6, 6, [40, 60, 110]); // smooth and cool, too small
+    patch(70, 50, 30, 20, [120, 170, 250]); // smooth, cool, bright: water, whatever its brightness
+    patch(46, 34, 20, 12, [100, 100, 100]); // smooth and big enough, cooler than the lit stone, but grey: stone out of focus
+    const pools = poolsOf(pixels, width, height, { left: 0, right: 1, top: 0, bottom: 1 }, { smoothShare: 0.3, coolShare: 0.8, boxPx: 5, minPx: 200, pieceCool: 1.05, fillPx: 3, edgePx: 5 });
+    const at = (x: number, y: number) => pools[y * width + x]!;
+    expect(at(25, 20)).toBe(255);
+    expect(at(85, 60)).toBe(255);
+    expect(at(85, 20)).toBe(0);
+    expect(at(13, 53)).toBe(0);
+    expect(at(55, 40)).toBe(0);
+    // Nothing of a pool lies further outside its own smooth cool patch than the box's reach (2 px), and its edge fades.
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+      const inWater = (x >= 8 && x < 42 && y >= 8 && y < 32) || (x >= 68 && x < 102 && y >= 48 && y < 72);
+      if (!inWater) expect(at(x, y)).toBe(0);
+    }
+    expect(Array.from(pools).some((v) => v > 0 && v < 255)).toBe(true);
+  });
+
+  it('a ring in the water is not drawn: it moves pixels outward, in crests behind a front, each weaker, none outside the train', async () => {
+    const { ringMove } = await import('../src/film/street/draw');
+    expect(ringMove(0, 10)).toBe(0);
+    expect(ringMove(1, 10)).toBe(0);
+    expect(ringMove(-0.2, 10)).toBe(0);
+    expect(ringMove(1.3, 10)).toBe(0);
+    let crests = 0;
+    let last = 0;
+    let rising = false;
+    const tops: number[] = [];
+    for (let i = 1; i < 1000; i += 1) {
+      const move = ringMove(i / 1000, 10);
+      expect(move).toBeGreaterThanOrEqual(0); // one sign: outward only
+      expect(move).toBeLessThanOrEqual(10);
+      if (rising && move < last) { crests += 1; tops.push(last); }
+      rising = move > last;
+      last = move;
+    }
+    expect(crests).toBeGreaterThanOrEqual(2);
+    expect(crests).toBeLessThanOrEqual(3);
+    for (let i = 1; i < tops.length; i += 1) expect(tops[i]!).toBeLessThan(tops[i - 1]!);
+    const source = readFileSync('src/film/street/draw.ts', 'utf8');
+    const bend = source.slice(source.indexOf('function bendPool'), source.indexOf('/** The plate, covering the frame'));
+    expect(bend).not.toMatch(/stroke|fillStyle|strokeStyle|lighter|rgba/);
+    expect(source).not.toMatch(/bentCtx\.stroke\(/); // on stone no ring is drawn either: a splash only
+    expect('linePx' in settings.GROUND_RINGS).toBe(false);
+    expect(settings.POOLS).toMatchObject({ smoothShare: 0.4, coolShare: 0.96, boxPx: 9, minPx: 600, pieceCool: 1.05, placesPerBeat: 16, crests: 2.5, trainShare: 0.8 });
+  });
+
+  it('rings in the water: none before the first drops, steady in the rain, fewer but never none in the hold', () => {
+    const drops = timeline.cueFrame('street:drops');
+    const rain = timeline.cueFrame('street:rain');
+    for (let frame = 0; frame < drops; frame += 7) expect(street.streetFrame(frame).poolRings).toHaveLength(0);
+    const steady = street.streetFrame(rain + 80).poolRings;
+    expect(steady.length).toBe(settings.POOLS.placesPerBeat * settings.GROUND_RINGS.lifeBeats);
+    for (const ring of steady) {
+      expect(ring.pick).toBeGreaterThanOrEqual(0);
+      expect(ring.pick).toBeLessThan(1);
+      expect(ring.size).toBeGreaterThanOrEqual(0.6);
+      expect(ring.size).toBeLessThanOrEqual(1.4);
+      expect(ring.spread).toBeGreaterThanOrEqual(0);
+      expect(ring.spread).toBeLessThan(1);
+    }
+    let least = Infinity;
+    for (let frame = timeline.cueFrame('return:hold'); frame < 6600; frame += 1) least = Math.min(least, street.streetFrame(frame).poolRings.length);
+    expect(least).toBeGreaterThan(0);
+    expect(street.streetFrame(6500).poolRings.length).toBeLessThan(steady.length);
+    expect(street.streetFrame(6500).poolRings).toEqual(street.streetFrame(6500).poolRings);
+  });
+
   it('no walker, no hand and no thumb in any frame\'s state (FILM\'s fallback, D256 b): a touch is a ripple', async () => {
     const layer = readFileSync('src/film/layer.ts', 'utf8');
     expect(layer).toContain('RIPPLE');

@@ -12,7 +12,7 @@
 
 import { CUTLIST, barBeatAt, cueFrame, partAt, shotAt } from '../timeline';
 import { APP_FRAMES, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_PANE_HEIGHT_M } from '../settings';
-import { BOW, DROPS, GROUND_RINGS, SCREEN_LIGHT, SHEEN, STREET, SUNBREAK } from './settings';
+import { BOW, DROPS, GROUND_RINGS, POOLS, SCREEN_LIGHT, SHEEN, STREET, SUNBREAK } from './settings';
 
 export interface StreetRect {
   x: number;
@@ -31,7 +31,7 @@ export interface StreetDrop {
   ring: number;
 }
 
-/** A ring on the wet ground, in shares of the plate: where it is, its radius across, how flat it lies, how far it has spread (1: gone). */
+/** A drop landing on the wet ground, in shares of the plate: where it is, its radius across, how flat it lies, how far through its life it is (1: gone). On stone it is a splash; the rings are in the pools. */
 export interface StreetRing {
   n: number;
   landedOn: number;
@@ -39,6 +39,18 @@ export interface StreetRing {
   y: number;
   r: number;
   flat: number;
+  spread: number;
+}
+
+/**
+ * A ring in the standing water. The pools are read from the plate's pixels where it is drawn, so the place is a share
+ * of the way through the pools' pixels (`pick`, 0 to 1); `size` is its widest radius against POOLS.radius (0.6 to 1.4).
+ */
+export interface StreetPoolRing {
+  n: number;
+  landedOn: number;
+  pick: number;
+  size: number;
   spread: number;
 }
 
@@ -55,8 +67,10 @@ export interface StreetFrame {
   /** The walk's movement on this frame, film px (up is negative). Later shots add it to their own phone. */
   walk: number;
   drops: StreetDrop[];
-  /** The rings where drops land on the wet ground of the plate. */
+  /** Where drops land on the wet ground of the plate: a splash on stone. */
   rings: StreetRing[];
+  /** The rings where drops land in the plate's standing water. */
+  poolRings: StreetPoolRing[];
   /** The plate's light sliding on the wet glass: where the band's centre is across the pane (-0.5 to 1.5), or null. */
   sheen: number | null;
   /** The screen lighting through bar 5, 0 to 1. */
@@ -195,6 +209,21 @@ export function ringsAt(frame: number): StreetRing[] {
   return rings;
 }
 
+const POOL_PLACE_FRAMES = BEAT_FRAMES / POOLS.placesPerBeat;
+
+/** The rings alive in the standing water on a frame: the same rain, the same life and the same thinning as the ground's places. */
+export function poolRingsAt(frame: number): StreetPoolRing[] {
+  const rings: StreetPoolRing[] = [];
+  const first = Math.max(0, Math.ceil((frame - RING_LIFE_FRAMES) / POOL_PLACE_FRAMES));
+  for (let n = first; n * POOL_PLACE_FRAMES <= frame; n += 1) {
+    const landedOn = Math.round(n * POOL_PLACE_FRAMES);
+    if (landedOn > frame || frame - landedOn >= RING_LIFE_FRAMES) continue;
+    if (spread(n, 31) >= rainShare(landedOn)) continue;
+    rings.push({ n, landedOn, pick: spread(n, 32), size: 0.6 + 0.8 * spread(n, 33), spread: (frame - landedOn) / RING_LIFE_FRAMES });
+  }
+  return rings;
+}
+
 /** The phone of Part 1: its glass in film px, seen through the street's lens. */
 function streetPhone(frame: number): { body: StreetRect; pane: StreetRect } {
   const rise = ease(share(frame, cueFrame('street:pocket'), cueFrame('home:phone')));
@@ -234,6 +263,7 @@ export function streetFrame(frame: number, soft: boolean | number = false): Stre
   const screenLight = inStreet ? 0 : early ? ease(share(frame, cueFrame(SCREEN_LIGHT.fromCue), cueFrame(SCREEN_LIGHT.toCue))) : 1;
   const drops = inStreet ? dropsAt(frame) : [];
   const rings = ringsAt(frame);
+  const poolRings = poolRingsAt(frame);
 
   const standIns = ['phone solid'];
   if (drops.length > 0) standIns.push('drops');
@@ -252,6 +282,7 @@ export function streetFrame(frame: number, soft: boolean | number = false): Stre
     walk: walkAt(frame),
     drops,
     rings,
+    poolRings,
     sheen: raining ? ((bars / SHEEN.everyBars) % 1) * 2 - 0.5 : null,
     screenLight,
     sun,
