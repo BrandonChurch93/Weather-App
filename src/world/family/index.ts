@@ -11,8 +11,10 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } fro
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { setNear, type NearLight } from '../light/bodies';
 import { exposureOf } from '../sky/air';
-import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, pieced, plateMesh, plateTop, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
+import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, pieced, plateMesh, plateTop, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
 import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, plateMove, raysTurn, upwindSteps } from './motion';
+import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon, type NightMoon } from './crescent';
+import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
 import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, PLACES, PLATE, SMALL_GLASS, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, type BuiltCode } from './settings';
 
 const RAD = Math.PI / 180;
@@ -150,6 +152,22 @@ function wardrobe(context: PartContext) {
 }
 
 const size = (metres: number) => Math.round(metres * MICRO);
+/** How many stand-in bodies are kept at once (two makes, a size or two each for the layout in use; see crescent.ts and bead.ts). */
+const KEPT_STAND_INS = 8;
+
+/** What draws for a code on its plate: the family's own make, a named stand-in, or nothing (never, for I01 to I29: a plate is not left empty). */
+export type IconMake = 'built' | 'today-night-moon' | 'unbuilt-code-bead';
+export function makeOf(code: string): IconMake | null {
+  if ((BUILT_CODES as readonly string[]).includes(code)) return 'built';
+  if (STAND_IN_TODAY_NIGHT_MOON && code === NIGHT_MOON.code) return 'today-night-moon';
+  return STAND_IN_UNBUILT_CODE_BEAD && ALL_CODES.includes(code) ? 'unbuilt-code-bead' : null;
+}
+/** The stand-in bead (bead.ts): the sun's ball mesh with no body in it, dressed as the family's clear small solid. */
+export function beadBody(spanM: number, scale: Scale): NightMoon {
+  const mesh = sunBallMesh((spanM * BEAD.radiusShare) / SUN.ballShare, scale);
+  const piece: IconPiece = { name: 'bead', place: 'cloud', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, rim: BEAD.rim, rimThin: BEAD.rimThin };
+  return { mesh, dress: dressOf(piece, scale), at: [BEAD.at[0] * spanM, BEAD.at[1] * spanM, BEAD.at[2] * spanM] };
+}
 
 /**
  * The group's shear in the ground plane about its own middle (the stager's `values.shear`, the lead's D111): x' = x + shear * z,
@@ -234,6 +252,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
 export function createIconsDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
   const model = new Matrix4(), turn = new Matrix4(), lanePlaces = DROPS.lanes.map(() => new Matrix4());
+  const moons = new Map<string, NightMoon>();
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
   return {
     passes: GLASS_PASSES,
@@ -245,7 +264,8 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
       for (const icon of pass.objects) {
         if (!here(icon)) continue;
         const code = codeOf(icon);
-        if (!(BUILT_CODES as readonly string[]).includes(code)) { readout.push({ id: icon.id, code, scale: null, triangles: 0, draws: 0 }); continue; }
+        const make = makeOf(code);
+        if (make === null) { readout.push({ id: icon.id, code, scale: null, triangles: 0, draws: 0 }); continue; }
         const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
         const plate = plates.find((object) => object.id === icon.id.replace(/\.icon$/, ''));
         const floats = plate ? plateAt(plate, frame, plates.length) : null;
@@ -257,6 +277,16 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
         // The icon stands over its plate's top face as the row's picture has it (ICON.gapShare), not over the staged box: the plate rides lower than staged, by its draught.
         const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
         const y = rest + hoverLift(index, loop, span, scale === 'small', frame.reducedMotion);
+        if (make !== 'built') {
+          // A stand-in (`today-night-moon`, crescent.ts; `unbuilt-code-bead`, bead.ts): one body, one draw, kept by its scale and size.
+          const key = `${make}|${scale}|${size(span)}`;
+          let made = moons.get(key);
+          if (!made) { if (moons.size >= KEPT_STAND_INS) moons.clear(); made = make === 'today-night-moon' ? nightMoon(span, scale) : beadBody(span, scale); moons.set(key, made); }
+          const body = made, one = clothes.get(`stand-in|${key}`, () => body.mesh, body.dress);
+          model.makeTranslation(x, 0, z).multiply(turn.makeTranslation(body.at[0] + leanAcross(icon, body.at[2]), y + body.at[1], body.at[2]));
+          readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: one.dress.draw(pass, model) ? 1 : 0 });
+          continue;
+        }
         const pieces = iconPieces(code as BuiltCode, span, scale, 'one');
         const fire = fireShare(pass.shared.light?.sunAltitudeDeg);
         const places = PLACES[code as BuiltCode] as Readonly<Record<string, readonly [number, number, number]>>;
@@ -293,7 +323,7 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
       if (pass.name === 'glass') last = readout;
     },
     info: () => ({ family: 'small-icons', icons: last }),
-    dispose: () => clothes.dispose(),
+    dispose: () => { moons.clear(); clothes.dispose(); },
   };
 }
 
