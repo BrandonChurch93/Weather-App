@@ -136,18 +136,29 @@ void main(){
     // the mean tilt of the faces seen, for slopes of mean square lost looked at from the angle th, is
     // lost / (th + rms * sqrt(2 / pi)); the ray leaves twice that higher and meets the face that much less flat.
     // The fine wind ripple the trains do not carry, lost to the eye once a pixel covers more than its length.
-${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
+${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to behind the plates the share of the sky given
+    // back swings with the wave's slope by less (the whole swing drew each wave's far face as a long light streak).
+    // 0 with the camera close and under a steep camera.
+    float cWave = dot(-d, n);
+    float calmAt = ${WATER.nearCalm.share.toFixed(4)} * (1.0 - close) * (1.0 - smoothstep(${Math.sin((WATER.steepCam.fromDeg * Math.PI) / 180).toFixed(5)}, ${Math.sin((WATER.steepCam.byDeg * Math.PI) / 180).toFixed(5)}, uCamWorld[2].y))
+      * (1.0 - smoothstep(uStand.x * ${WATER.nearCalm.behind[0].toFixed(4)}, uStand.x * ${WATER.nearCalm.behind[1].toFixed(4)}, dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz))));
+    if(calmAt > 0.0) cWave = mix(cWave, -d.y, calmAt);
+    float c = min(max(cWave, 0.0) + tilt, 1.0);
     float F = 0.02 + 0.98 * safePow(1.0 - c, 5.0);
     // Close under a plate the plate hides the sky from the water: a dark line where the two meet.
     // A plate's tight image is no wider than the plate (LOOK): own is one where the water lies under a plate's
     // width, seen along the view, and falls to nothing beside it.
-    float under = 0.0; float own = 0.0; float ownSoft = 0.0;
+    float under = 0.0; float own = 0.0; float ownSoft = 0.0; float colOwn = 0.0;
     vec2 across = safeNormalize2(uCamWorld[0].xz);
     for(int i = 0; i < ${WATER.platesMost}; i++){
       float gap = max(length(p.xz - uPlates[i].xy) - uPlates[i].z, 0.0);
       under = max(under, step(1e-5, uPlates[i].z) * exp(-gap / ${WATER.underReachM.toFixed(5)}));
       float off = abs(dot(p.xz - uPlates[i].xy, across));
       own = max(own, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${(1 + WATER.tightEdge).toFixed(4)}, off)));
+      // The column's own width (see settings, columnOwn) is taken along the eye's ray, not along the view: the ray is
+      // carried to the plate's depth, so the column stands under its plate on the screen down to the frame's foot.
+      float offEye = abs(dot((p.xz - uCamPos.xz) * (dot(uPlates[i].xy - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz)) / max(dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) - (uPlates[i].xy - uCamPos.xz), across));
+      colOwn = max(colOwn, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z * ${WATER.columnOwn.wide[0].toFixed(4)}, uPlates[i].z * ${WATER.columnOwn.wide[1].toFixed(4)}, offEye)));
       ownSoft = max(ownSoft, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z * ${WATER.columnUnderWide[0].toFixed(4)}, uPlates[i].z * ${WATER.columnUnderWide[1].toFixed(4)}, off)));
     }
     // Toward the frame's foot the water gives the sky back less than Fresnel's law alone (see settings, steepFall).
@@ -250,7 +261,7 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // The tight image is near black with its glints (see settings, plateImageDim): its light is dimmed, its cover is
     // kept, and a glint keeps the whole of its light.
     m.rgb *= mix(uPlateDim.x, 1.0, smoothstep(uPlateDim.y, uPlateDim.z, max(m.r, max(m.g, m.b))));
-    m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep, ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
+    m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep * mix(1.0, mix(${WATER.columnOwn.strip.toFixed(4)}, 1.0, colOwn), (1.0 - behind) * (1.0 - close)), ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
     m = mix(m, bowM, bowImg); // the bow's foot: its own tight read (bowImg is 0 outside its box: m to the bit)
     // Water beyond the farthest mirrored thing mirrors none of them.
     m *= 1.0 - (1.0 - bowImg) * smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
