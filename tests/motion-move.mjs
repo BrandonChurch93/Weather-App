@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
 import { placeToPlace, shortWayRound } from './motion-place.mjs';
-import { nowAndWeek, nowToInstrument } from './motion-travel.mjs';
+import { nowAndWeek, nowToInstrument, placesAndNow } from './motion-travel.mjs';
 import { startOfMove } from './motion-start.mjs';
 import { steps } from './motion-steps.mjs';
 
@@ -149,6 +149,7 @@ await withApp(async ({ browser, origin }) => {
   // What travels from the old screen to the new (9.4; tests/motion-travel.mjs, which runs alone too).
   await nowAndWeek(app.page, check);
   await nowToInstrument(app.page, check);
+  await placesAndNow(app.page, check);
   // The portfolio loop (kit/01-BRIEF.md, The card) through the runtime's `loopFrame`: a ring.
   const loopOf = (n) => app.page.evaluate(async (frame) => {
     const at = await window.drawn.loopFrame(frame);

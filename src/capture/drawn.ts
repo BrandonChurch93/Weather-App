@@ -1297,8 +1297,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           // `skyFrom` is the leaving sky of a cross-over (O27), null outside one and while the cross-over is not handed.
           return seenDrawn ? { place: seenDrawn.place, worldMs: seenDrawn.worldMs, camera: seenDrawn.camera, air: seenDrawn.air, layout: seenDrawn.format.layout, skyFrom: seenDrawn.skyFrom } : null;
         case 'objects':
-          // The objects of the frame drawn last, as handed to the world: where each stands, its box, and what the mover wrote on it.
-          return objectsDrawn.map((one) => ({ id: one.id, part: one.part, unit: one.unit, at: one.at, box: one.box, arrival: one.arrival ?? null, touch: (one as { touch?: unknown }).touch ?? null }));
+          // The objects of the frame drawn last, as handed to the world: where each stands, its box, its values (the place a dome
+          // stands for among them), and what the mover wrote on it.
+          return objectsDrawn.map((one) => ({ id: one.id, part: one.part, unit: one.unit, at: one.at, box: one.box, values: one.values ?? {}, arrival: one.arrival ?? null, touch: (one as { touch?: unknown }).touch ?? null }));
         case 'map': {
           // The Map's hand on the bar asked: its view as the address would name it, or null where the address's own stands.
           const state = mapHand.state();

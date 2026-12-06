@@ -4,7 +4,8 @@
 // of the platforms row rise whole, their pillars rise out of the sea beneath them, the plates sink under the water.
 // Read from the objects the frame hands the world (`readout('objects')`) and from the renderer's pixels (`pixelHash`).
 // Now to an instrument: the reading's glyph is carried to the instrument's middle and clouds into it (the lead's ruling
-// D256 i 3). Called by tests/motion-move.mjs; run alone it takes about 3 minutes.
+// D256 i 3). Places to Now and back: the chosen place's weather is handed on every frame read, as one object that ends as
+// Now's sculpture, and the chosen dome's glass lifts and clears. Called by tests/motion-move.mjs; run alone it takes about 6 minutes.
 import { pathToFileURL } from 'node:url';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
@@ -141,17 +142,85 @@ export async function nowToInstrument(page, check, instrument = 'wind') {
   await startOfMove(page, check, move, label);
 }
 
+/** The place chosen on Places: one the showcase's list of places holds. */
+const CHOSEN_PLACE = 'seattle-wa';
+/** The steps of the bar read between Places and Now: its two ends and seven between, the middle among them. */
+const BAR_STEPS = 8;
+const DOME = /^places\.dome\.(\d+)$/;
+const SCULPTURE = 'now.sculpture';
+
+/**
+ * Places to Now and back (9.4: "The chosen dome's glass lifts off its plate and clears away while the camera goes from the
+ * rest values of Places to those of Now ... The weather that was inside it is the showcase."; "Going back: the same move
+ * run the other way"): on every frame read the chosen place's weather is handed once, the dome's own weather on the dome's
+ * half of the way and Now's sculpture on the other, and the dome's glass is there lifting and clearing, never clouded.
+ */
+export async function placesAndNow(page, check) {
+  const places = `/places?place=${CHOSEN_PLACE}&size=desktop`;
+  const now = `/now?place=${CHOSEN_PLACE}&size=desktop`;
+  const rest = await page.evaluate(async ([address, t]) => {
+    await window.drawn.setAddress(address, null, t);
+    return window.drawn.readout('objects', 0);
+  }, [places, STARTED_AT_BARS]);
+  const dome = rest.find((one) => DOME.test(one.id) && one.values.place === CHOSEN_PLACE);
+  check(dome !== undefined, `Places: one dome stands for the place chosen (${CHOSEN_PLACE}: ${dome?.id ?? `none; the domes are of ${rest.filter((one) => DOME.test(one.id)).map((one) => one.values.place).join(', ')}`})`);
+  if (!dome) return;
+  const weather = `${dome.id}.weather`;
+  for (const [label, from, to, leaving] of [['Places to Now', places, now, true], ['Now to Places', now, places, false]]) {
+    const move = moveOf(from, to);
+    const frames = [];
+    for (let i = 0; i <= BAR_STEPS; i += 1) {
+      frames.push(await page.evaluate(async ([m, t]) => {
+        await window.drawn.setMove(m, null, t);
+        return { hash: await window.drawn.pixelHash(), objects: window.drawn.readout('objects', 0) };
+      }, [move, move.startedAtBars + (i / BAR_STEPS) * SCREEN_LENGTH_BARS]));
+    }
+    const arrived = await page.evaluate(async ([m, t]) => {
+      await window.drawn.setAddress(m.to, null, t);
+      return { hash: await window.drawn.pixelHash(), objects: window.drawn.readout('objects', 0) };
+    }, [move, move.startedAtBars + SCREEN_LENGTH_BARS]);
+    const between = frames.slice(1, -1);
+    const carried = frames.map((frame) => frame.objects.filter((one) => one.id === weather || one.id === SCULPTURE));
+    const glass = frames.map((frame) => frame.objects.find((one) => one.id === dome.id));
+    const own = frames.map((frame) => frame.objects.filter((one) => !one.id.startsWith('world.')).length);
+    console.log(`     ${label}: at ${BAR_STEPS + 1} instants: the chosen place's weather is handed as ${carried.map((one) => one.map((object) => `${object.id === SCULPTURE ? 'sculpture' : 'dome weather'}${object.arrival ? ` glass ${object.arrival.glass.toFixed(2)}` : ''}`).join('+') || 'none').join('; ')}; the dome's glass at y ${glass.map((one) => (one ? `${one.at.position[1].toFixed(3)}${one.arrival ? ` opacity ${one.arrival.opacity.toFixed(2)}` : ''}` : 'none')).join('; ')}; objects of the two screens handed: ${own.join(', ')}`);
+    check(carried.every((one) => one.length === 1), `${label}: the chosen place's weather is handed on every frame read, once`);
+    check(carried.every((one) => one.length === 1 && (!one[0].arrival || one[0].arrival.opacity * Math.max(one[0].arrival.glass, one[0].arrival.vapour) > 0)), `${label}: and on every one something of it stands: its glass, or its own vapour`);
+    const half = BAR_STEPS / 2;
+    check(carried.every((one, i) => i === 0 || i === BAR_STEPS || (one[0]?.id === ((i < half) === leaving ? weather : SCULPTURE))), `${label}: it bears the old screen's name to the half of its way and the new screen's from there`);
+    const places3 = carried.map((one) => one[0]?.at.position);
+    check(places3.every((one) => one !== undefined) && between.every((_, k) => [0, 1, 2].every((axis) => (places3[k + 1][axis] - places3[0][axis]) * (places3[k + 1][axis] - places3[BAR_STEPS][axis]) <= 0)) && Math.hypot(...places3[0].map((n, axis) => n - places3[BAR_STEPS][axis])) > 0.1, `${label}: between, it stands between its place on the old screen and its place on the new`);
+    const up = glass.map((one) => (one ? one.at.position[1] - dome.at.position[1] : NaN));
+    const seen = glass.map((one) => (one ? one.arrival?.opacity ?? 1 : NaN));
+    check(between.every((_, k) => glass[k + 1] && glass[k + 1].arrival?.vapour === 0 && glass[k + 1].arrival?.glass === 1), `${label}: between, the chosen dome's glass is handed clear, never clouded over`);
+    // The frames between, in the order from the glass on its plate to the glass gone: the way there as read, the way back backward.
+    const lifting = between.map((_, k) => (leaving ? k + 1 : BAR_STEPS - 1 - k));
+    check(lifting.every((f, k) => up[f] > (k === 0 ? 0 : up[lifting[k - 1]]) && seen[f] < (k === 0 ? 1 : seen[lifting[k - 1]])), `${label}: ${leaving ? 'it only rises off its plate and only clears' : 'it only comes down to its plate and only fills'}`);
+    check(frames[BAR_STEPS].hash === arrived.hash, `${label}: its end is the arrived address drawn alone`);
+    check(new Set(frames.map((one) => one.hash)).size === BAR_STEPS + 1, `${label}: its ${BAR_STEPS + 1} instants are ${BAR_STEPS + 1} pictures`);
+    // The stills of the middle three instants, where a folder is named for them (TRAVEL_STILLS).
+    if (process.env.TRAVEL_STILLS) {
+      for (const i of [half - 2, half, half + 2]) {
+        await page.evaluate(async ([m, t]) => { await window.drawn.setMove(m, null, t); }, [move, move.startedAtBars + (i / BAR_STEPS) * SCREEN_LENGTH_BARS]);
+        await page.screenshot({ path: `${process.env.TRAVEL_STILLS}/${label.replaceAll(' ', '-').toLowerCase()}-${String(Math.round((i / BAR_STEPS) * 100)).padStart(3, '0')}.png` });
+      }
+    }
+    await startOfMove(page, check, move, label);
+  }
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
-  const LIMIT_MINUTES = 6;
+  const LIMIT_MINUTES = 9;
   const { failures, check } = steps(LIMIT_MINUTES);
   const config = readJson('config/showcase.json');
   await withApp(async ({ browser, origin }) => {
     const app = await openCapture(browser, origin, formatFor(config, 'desktop'));
-    // `TRAVEL_ONLY=week` or `TRAVEL_ONLY=instrument` runs one of the two.
+    // `TRAVEL_ONLY=week`, `TRAVEL_ONLY=instrument` or `TRAVEL_ONLY=places` runs one of the three.
     const only = process.env.TRAVEL_ONLY ?? null;
-    if (only !== 'instrument') await nowAndWeek(app.page, check);
-    if (only !== 'week') await nowToInstrument(app.page, check);
+    if (only === null || only === 'week') await nowAndWeek(app.page, check);
+    if (only === null || only === 'instrument') await nowToInstrument(app.page, check);
+    if (only === null || only === 'places') await placesAndNow(app.page, check);
     check(app.errors.length === 0, `no page errors (${app.errors.length})`);
   });
   console.log(failures.length === 0 ? 'motion travel: pass' : `motion travel: ${failures.length} FAIL`);

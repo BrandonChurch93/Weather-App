@@ -209,7 +209,7 @@ export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Sh
     const state = legState(leg, nowBars);
     const plain = plainOf(leg.to);
     const words = fallStops(staged, plain) ? fallWords(staged.air.kind, state) : null;
-    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver);
+    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver, { from: leg.from.address.place, to: leg.to.address.place });
   }
   return staged;
 }
