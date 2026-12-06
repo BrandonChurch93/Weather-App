@@ -427,13 +427,17 @@ export const WATER = {
   // plate's top lies about 8 mm over the water (its thickness less its draught), so the plate keeps its image and
   // what stands on it does not; to be read from the stage's `plateDepths(frame).plates[].topM` once that is on
   // main. FITTED to approved Desktop 01 Now, iPad 01 and iPhone 01, which show no copy of any body.
+  // Dec 6, 4:21 AM MT: the stage's plates are thicker (`PLATE_THICK_SHARE` 0.12 to 0.15, `agent/stage` 035b4567).
+  // STATED by the stage's builder, the top face over the resting water on SAT's plate: Desktop 0.00646 to 0.00794
+  // m, iPad 0.00481 to 0.00596 m, iPhone 0.00441 to 0.00549 m. Desktop's top stood 0.06 mm under the first of
+  // these numbers; they rise from [0.008, 0.010] to [0.0095, 0.0115], the same 1.5 mm clear of the tallest top.
   // `columnLevel` is the level of the slope texture the column is moved by: the long waves alone, so the fine
   // ripple does not comb it row by row.
   // `columnShareLeast` (D200): the least share the column is spread by. Close before a plate the share falls to
   // nothing, and a column spread by nothing is a sharp copy: the feet of the suns stood as small hard ticks under
   // their plates. With a least spread the light of a body on a plate is a short soft streak under the plate's
   // image, as under FRI in approved Desktop 01 Now. FITTED to that picture (tests/water-measure.mjs, mirror FRI).
-  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnFromM: [0.008, 0.010], columnLevel: 3, columnShareLeast: 0.08,
+  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnFromM: [0.0095, 0.0115], columnLevel: 3, columnShareLeast: 0.08,
   // D200: the tight image is a plate's own glass alone. From the mirror's depth (`uMirrorDepth`, the world's
   // builder's) and the ray through the read's place the water knows where the mirrored thing stands: it is a
   // plate's glass when it lies no higher than `columnFromM` over the water and inside one of the plates' discs,
