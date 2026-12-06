@@ -9,7 +9,13 @@ import { LAYOUT_RULES, type FrameLayout } from '../layout/layout';
 export const CONTROL = {
   pillHeight: 44,
   innerPillHeight: 36,
-  innerPillPadding: 20,
+  /** The tab pill's three cells (the lead's ruling 5 of Dec 5, 2026: the pictures win). MEASURED on approved Desktop
+   *  01 to 14, row 128 at 2x: the pill x 584 to 824; the lit cell 588 to 656.5 under "Now" and 662.5 to 730 under
+   *  "Map", so the cells do not touch: 4 px in from the pill, 6 px between, and 18 px either side of a word (the words'
+   *  advances at 15 px are 32.6, 31.5 and 47.6: cells 68.6, 67.5 and 83.6 against 68.5, 67.5 and 84 measured). It was
+   *  20 px either side and no gap, which is the same pill width and every word but the first in another place. */
+  innerPillPadding: 18,
+  tabGap: 6,
   pillInset: 4,
   /** The field on Desktop and iPad (D73, Dec 5, 2026): one width a layout on every screen, at rest and in use; it never
    *  changes width. MEASURED on the approved pictures, the border's peaks on the field's mid row: all 16 Desktop

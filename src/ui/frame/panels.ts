@@ -104,14 +104,15 @@ export interface TabPillBoxes {
 /** `place` is the pill's place among the controls (`controlPlaces(...).tabPill`). */
 export function tabPillBoxes(place: { x: number; y: number; height: number; centred?: boolean }, s: number, lit: Tab | null, wordWidth: WordWidth): TabPillBoxes {
   const widths = TABS.map((tab) => wordWidth(copy.tab[tab], tab === lit) * s + 2 * CONTROL.innerPillPadding * s);
-  const width = widths.reduce((sum, one) => sum + one, 0) + 2 * CONTROL.pillInset * s;
+  const gap = CONTROL.tabGap * s;
+  const width = widths.reduce((sum, one) => sum + one, 0) + (TABS.length - 1) * gap + 2 * CONTROL.pillInset * s;
   const left = place.centred ? place.x - width / 2 : place.x;
   const height = CONTROL.innerPillHeight * s;
   const inner = {} as Record<Tab, PanelRect>;
   let x = left + CONTROL.pillInset * s;
   TABS.forEach((tab, i) => {
     inner[tab] = { x, y: place.y + (place.height - height) / 2, width: widths[i]!, height };
-    x += widths[i]!;
+    x += widths[i]! + gap;
   });
   return { pill: { x: left, y: place.y, width, height: place.height }, inner };
 }
