@@ -56,7 +56,10 @@ describe('a crease inside the body is shaded as a soft valley', () => {
     expect(large).toContain('ciW = max(dot(-V, Nown), 0.0);');
     expect(large).toContain('float place = wallPlace(ciW, mix(Rc, uWallTurn.x, uWallTurn.y), w);');
     expect(large).toContain('float Rc = faceRadius(Wp, V, Nown, R);');
-    expect(large).toContain('float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x) * (1.0 - smoothstep(0.0, uFoldLine.x, foldD.y)) * (1.0 - melted.w * uMeltShare.y);');
+    expect(large).toContain('float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x) * (1.0 - smoothstep(0.0, uFoldLine.x, foldD.y)) * smoothstep(uFoldThird.x, uFoldThird.y, foldD.z) * (1.0 - melted.w * uMeltShare.y);');
+    // The fold's line stands where TWO lobes meet: it fades where a third lobe's face is nearly as near (fault 89: three creases drew a Y of strokes).
+    expect(large).toContain('d3 = min(d3, max(d, d2)); d2 = min(d2, max(d, d1)); d1 = min(d1, d);');
+    expect(GLASS.fold.third[0]).toBeLessThan(GLASS.fold.third[1]);
     expect(large).toContain('  fold *= 1.0 - smoothstep(uFoldLine.y, uFoldLine.z, place);'); // the fold's line stands only near the outline
     // The shape itself is still joined by the outline's roundness: the point is moved onto it and its face read from it.
     expect(large).toContain('float lobeSdf(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w, uLobeK); } return d; }');
