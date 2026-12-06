@@ -2,7 +2,8 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BackPill, CARET, clearShown, FIELD_PLACES, FIELD_TEXT, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
+import { BackPill, CARET, clearShown, FIELD_TEXT, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
+import { FIELD_PLACES } from '../src/ui/controls/places';
 import { controlName, copy } from '../src/ui/copy';
 import { controlPlaces, CONTROL } from '../src/ui/controls/places';
 import { FocusShown, LookShown, nearestControl, Press } from '../src/ui/controls/Press';

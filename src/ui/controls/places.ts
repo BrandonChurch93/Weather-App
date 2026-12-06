@@ -126,3 +126,15 @@ export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean
     bottomRow: reading ? { x: margin, y: H - margin - CONTROL.rowTypePhone * 1.4, width: null, height: CONTROL.rowTypePhone * 1.4, centred: false } : null,
   };
 }
+
+/**
+ * Where the field's glyph and letters stand, CSS px at scale 1: the pill's padding before the glyph, the gap after
+ * it and the typed word's lift. `wide` is Desktop's and iPad's (`FIELD_TEXT` of Controls.tsx says how they were found). `phone`, MEASURED on approved iPhone 15
+ * against ours at 3x with `wide`'s numbers: the magnifier's ink began 9 device px to the right (117 against 108)
+ * and the word 12 (194 against 182), and the word stood 2 device px high (rows 227 to 258 against 229 to 260): so
+ * 3 px less padding, 1 px less gap and a third of a px of lift.
+ */
+export const FIELD_PLACES = {
+  wide: { pad: 16, gap: 8, lift: 1 },
+  phone: { pad: 13, gap: 7, lift: 1 / 3 },
+} as const;

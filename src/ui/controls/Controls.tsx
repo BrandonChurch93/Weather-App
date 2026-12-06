@@ -3,7 +3,7 @@
 // its words as props; the frame hands them the words of src/ui/copy.ts.
 
 import type { CSSProperties, RefObject } from 'react';
-import { CONTROL } from './places';
+import { CONTROL, FIELD_PLACES } from './places';
 import { arrowKeys, Press } from './Press';
 import { typeClass } from '../type';
 import { TYPE_WHITE_VARIABLE } from '../type/settings';
@@ -159,18 +159,7 @@ export const CARET = { width: 1.5, height: 19, after: 1.7, pad: 0.5 } as const;
  * 13 px gives 66), about weight 400 by their ink and width (placeholder 182 device px wide; 185 at 500, 187 at 600),
  * the placeholder at 76% white (peak 203 on 37) and the typed word at full white (peak 254).
  */
-export const FIELD_TEXT = { gap: 8, lift: 1, placeholderLift: 0.5, typedWhite: 1 } as const;
-/**
- * Where the field's glyph and letters stand, CSS px at scale 1: the pill's padding before the glyph, the gap after
- * it and the typed word's lift. `wide` is Desktop's and iPad's (above). `phone`, MEASURED on approved iPhone 15
- * against ours at 3x with `wide`'s numbers: the magnifier's ink began 9 device px to the right (117 against 108)
- * and the word 12 (194 against 182), and the word stood 2 device px high (rows 227 to 258 against 229 to 260): so
- * 3 px less padding, 1 px less gap and a third of a px of lift.
- */
-export const FIELD_PLACES = {
-  wide: { pad: 16, gap: FIELD_TEXT.gap, lift: FIELD_TEXT.lift },
-  phone: { pad: 13, gap: 7, lift: 1 / 3 },
-} as const;
+export const FIELD_TEXT = { gap: FIELD_PLACES.wide.gap, lift: FIELD_PLACES.wide.lift, placeholderLift: 0.5, typedWhite: 1 } as const;
 /** Where the field's letters begin from the pill's left edge, CSS px at scale 1: the pill's padding, the glyph and the gap; then the field's own inline padding, which is not scaled. */
 const fieldTextLeft = (at: { pad: number; gap: number }): number => at.pad + 18 + at.gap;
 const FIELD_OWN_PADDING = 2;
