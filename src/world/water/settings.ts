@@ -387,7 +387,24 @@ export const WATER = {
   // over 6% of the window (the picture: 1%). With the first cosine lowered instead (0.03) the far water under the
   // horizon went dark (0.83 of the picture's), so the first cosine stays. iPad with 0.03 for the fall stood worse on
   // its dark side (contrast 1.81 of the picture's), so iPad's and iPhone's stay.
-  steepFall: { desktop: [0.05, 0.025], ipad: [0.08, 0.05], iphone: [0.095, 0.115] }, steepLeast: 0,
+  // FAULT 72 (first look on `rainbow`, 8:04 PM MT Dec 5): "the sea is near black and flat". Desktop's fall is
+  // shaped (`steepShape`, below) and its width goes from 0.025 to 0.07. MEASURED on the unit's stills, frame 240,
+  // main 9c5073f5, against approved Desktop 01 Now in cells of 16 by 9 (mean CIE76 of a cell's mean colour): the
+  // row of cells over the plates (row 6 of 0 to 8) stood at L 19 to 23 where the picture has 30 to 37, a
+  // difference of 11 to 15 in every cell of it. With the old shape and a width of 0.08 that row came to 6 to 10
+  // but the frame's foot went pale and red (row 8: 1.3 to 8.9, L 9.4 for the picture's 6.2), 14 cells worse by
+  // over 0.3. With the shape: 0.04, 16 cells better and none worse (mean of all cells 6.37 to 6.11); 0.06, 27
+  // better and 3 worse by at most 1.3 (5.85); 0.085, 30 better and 8 worse by up to 4.0 (5.76). The close-up
+  // (the approved showcase, same numbers, a nearer camera) gains with it: its sea 10 to 18% of the frame under
+  // the horizon at the left goes from L 11.7 to 22.2 at 0.06 and 26.2 at 0.085 (the picture: 51.7). Taken:
+  // 0.07, between the two: 27 cells better, 3 worse (the worst 0.6 to 3.0, a cell of row 7 at the left), mean
+  // 6.37 to 5.79, cells over 10 from 26 to 16; the close-up's band 11.7 to 24.2. iPad and iPhone: no cell moved.
+  steepFall: { desktop: [0.05, 0.07], ipad: [0.08, 0.05], iphone: [0.095, 0.115] }, steepLeast: 0,
+  // The shape of that fall, by layout: at 0 the share falls from the first cosine at once, by 1 / e for each
+  // steepFall[1] of cosine; at 1 it falls as the square of that count, so the sky is held over the middle of the
+  // sea (0.94 of it a quarter of the width in, where the old shape has 0.78) and is gone at the frame's foot all
+  // the same (0.0001 at three widths, the old 0.05). iPad's and iPhone's stay 0: not yet tried (their own fits).
+  steepShape: { desktop: 1, ipad: 0, iphone: 0 },
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
   // D116: the frame's foot is this colour alone (with the sky's share and the whole mirror off the foot stood
