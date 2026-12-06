@@ -13,7 +13,7 @@ import { STAND_INS, NOT_BUILT } from './shared/standins';
 import { GLASS, CLOUD_LOBES } from './glass/settings';
 import { VAPOUR, vapourUniforms, updateVapourUniforms } from './vapour';
 import { horizonRowShare } from './shared/horizon';
-import { fitLobes, stretchLobes, buildCloudGeometry, type Lobe } from './glass/shape';
+import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
 import { GLASS_OVER_PASS, publishGlass } from './glass/dress';
 import { touchUniforms } from './glass/lines';
@@ -31,7 +31,7 @@ import { lostByLevel, waveTrains } from './water/trains';
 import { plateDiscs, standDepths } from './water/stand';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 import { BOW, GRADE } from './light/settings';
-import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, type BowRun } from './light/bow';
+import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, standsBefore, type BowRun } from './light/bow';
 import { POST_FRAG, RAW_FRAG, RAW_VIEW } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
 import { moonInStage, nearUniforms, sunInStage, type StageMoon } from './light/bodies';
@@ -426,7 +426,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const hasRing = layout !== 'desktop';
   const bowR = hasRing ? BOW.ring.radiusM : BOW.noRing.radiusShare * W;
   const bowLift = hasRing ? BOW.ring.liftM : BOW.noRing.liftM;
-  const bowU = { uBow: { value: new THREE.Vector4(0, 0, bowR, -BOW.planeBehindM) }, uBowArc: { value: new THREE.Vector4(BOW.edgeAngleRad, 1.5, BOW.bandShare, hasRing ? 1 : 0) }, uBowState: { value: new THREE.Vector4(1, BOW.strength, 0, 1) }, uLoop: envU.uLoop };
+  const bowU = { uBow: { value: new THREE.Vector4(0, 0, bowR, -BOW.planeBehindM) }, uBowArc: { value: new THREE.Vector4(BOW.edgeAngleRad, 1.5, BOW.bandShare, hasRing ? 1 : 0) }, uBowState: { value: new THREE.Vector4(1, BOW.strength, 0, 1) }, uBowHead: { value: new THREE.Vector4(0.5 * BOW.head.widthBands * BOW.bandShare * bowR, BOW.head.pointShare, BOW.head.grownByLit, BOW.head.coreShare) }, uBowHeadLight: { value: new THREE.Vector2(BOW.head.core, BOW.head.glow) }, uBowEdge: { value: BOW.edgeAngleRad }, uLoop: envU.uLoop };
   const bowMat = mat({ vertexShader: BOW_VERT, fragmentShader: BOW_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, ...PREMUL, uniforms: bowU });
   const sBow = single(new THREE.Mesh(unit, bowMat));
   // The bow stands behind the sculpture, and the glass shows only a named share of it (GLASS.bowThrough): that share
@@ -434,6 +434,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // covers it. Its light only adds, so beside the glass the two draws sum to the whole bow. `bowWhole` keeps the
   // frame's own strength and head (set by `state`); the mirror draws the whole.
   const bowWhole = new THREE.Vector2(BOW.strength, 0);
+  const bowEye = new THREE.Vector3(), bowPoint = new THREE.Vector3();
+  const BOW_SEEN_POINTS = 257; // places of the middle line handed to a measure (info)
+  const cloudField = makeSdf(lobes, GLASS.smoothK); // the glass's own shape, in its own space, for the bow's launch
   const bowAt = (share: number) => { bowU.uBowState.value.y = bowWhole.x * share; bowU.uBowState.value.z = bowWhole.y * share; };
   let bowBehind = false; // the registry's path: whether this frame's 'behind' pass drew the bow
 
@@ -512,7 +515,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const aEnd = hasRing ? Math.min(Math.PI / 2, cy < 0 ? Math.acos(Math.min(1, -cy / bowR)) : Math.PI / 2) : Math.acos(Math.max(-1, Math.min(1, -cy / bowR)));
     bowU.uBow.value.set(0, cy, bowR, -BOW.planeBehindM);
     bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, hasRing ? 1 : 0);
-    bowU.uBowState.value.set(run.lit, alt <= 0 ? 0 : BOW.strength * run.bright * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), run.head, sunDir.x < 0 ? 1 : -1);
+    // The launch's place (MOTION 3.6): where the circle's middle line passes behind the edge of the glass as this
+    // frame's camera sees it. Asked only while the bow runs; at rest nothing reads it.
+    if (run.lit < 1) {
+      const side = sunDir.x < 0 ? 1 : -1, middleR = bowR * (1 - BOW.bandShare / 2);
+      bowEye.copy(cam.position).applyMatrix4(invModel);
+      bowU.uBowEdge.value = bowEdge((angle) => {
+        bowPoint.set(side * middleR * Math.sin(angle), cy + middleR * Math.cos(angle), -BOW.planeBehindM).applyMatrix4(invModel);
+        return standsBefore(cloudField, [bowEye.x, bowEye.y, bowEye.z], [bowPoint.x, bowPoint.y, bowPoint.z]);
+      }, aEnd);
+    } else bowU.uBowEdge.value = BOW.edgeAngleRad;
+    bowU.uBowState.value.set(run.lit, alt <= 0 ? 0 : BOW.strength * run.bright * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), alt <= 0 ? 0 : run.head, sunDir.x < 0 ? 1 : -1);
     bowWhole.set(bowU.uBowState.value.y, bowU.uBowState.value.z);
     postMat.uniforms.uSeedFrame.value.y = Math.round(Math.abs(bars) * MOTION.beatsPerBar * config.motion.liveBeatSeconds * 60) % 65536;
   }
@@ -749,6 +762,21 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     r.autoClear = keep.autoClear; r.info.autoReset = keep.infoReset;
   }
 
+  // The bow as the last frame drew it, for a measure (lab/glass/bow-proof.mjs): its lit share, the launch's and the
+  // end's angles, and in px of the drawn size the middle line (`BOW_SEEN_POINTS` places from the circle's top to its
+  // end), the launch's place, the lit end's place, the band's half width and the grown head's reach at the lit end.
+  function bowSeen() {
+    const u = bowU.uBow.value, arc = bowU.uBowArc.value, side = bowU.uBowState.value.w, edge = bowU.uBowEdge.value, lit = bowU.uBowState.value.x;
+    const middleR = u.z * (1 - arc.z / 2);
+    const seen = (angle: number, r: number): [number, number] => { bowPoint.set(u.x + side * r * Math.sin(angle), u.y + r * Math.cos(angle), u.w).applyMatrix4(viewProj); return [(0.5 + 0.5 * bowPoint.x) * rtW, (0.5 - 0.5 * bowPoint.y) * rtH]; };
+    const front = edge + (arc.y - edge) * lit, a = seen(front, middleR), b = seen(front, u.z);
+    const pxPerM = Math.hypot(a[0] - b[0], a[1] - b[1]) / (u.z - middleR);
+    return {
+      lit, edgeRad: edge, endRad: arc.y, edgePx: seen(edge, middleR), frontPx: a, endPx: seen(arc.y, middleR),
+      middlePx: Array.from({ length: BOW_SEEN_POINTS }, (_, n) => seen((arc.y * n) / (BOW_SEEN_POINTS - 1), middleR)),
+      bandHalfPx: 0.5 * u.z * arc.z * pxPerM, headReachPx: bowU.uBowHead.value.x * pxPerM,
+    };
+  }
   function info(): Record<string, unknown> {
     return {
       horizonRowShare: horizonRowShare(viewProj.elements), // of the last frame drawn; see ./shared/horizon.ts
@@ -756,6 +784,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       layout, level, capture, renderSize: [rtW, rtH], pixelRatioInForce: pr, vapourSteps: baseSteps, vapourHalfShare: vapourHalf ? halfShare : 1, slots: slotCount, slotsInUse,
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
       cloudLowTopM: [cloud.yMin, cloud.yMax], boxLowTopM: [LOW, LOW + heightM], cloudSeenRows: seenRows(cloud.geometry), boxRows: [seen.y0, seen.y1],
+      bow: bowSeen(),
       cloudTriangles: cloud.triangles, floatTargets: floatOk, programs: renderer.info.programs ? renderer.info.programs.length : null,
     };
   }
