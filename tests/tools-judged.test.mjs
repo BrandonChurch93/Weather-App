@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, readJson, sha256 } from '../tools/lib/facts.mjs';
-import { readRows, sheetFramesOf } from '../tools/lib/judged.mjs';
+import { configHasRows, readRows, sheetFramesOf } from '../tools/lib/judged.mjs';
 
 const config = readJson('config/showcase.json');
 const temp = mkdtempSync(join(tmpdir(), 'judged-'));
@@ -35,10 +35,11 @@ test('judged rows: a whole set is read and its absent fields are filled', () => 
   assert.equal(rows.provisional, false);
 });
 
-test('judged rows: the rows committed for a unit are read', () => {
-  for (const name of readdirSync(join(ROOT, 'tools', 'judged')).filter((file) => file.endsWith('.json'))) {
-    assert.doesNotThrow(() => readRows(name.replace(/\.json$/, ''), null, config), name);
-  }
+test('judged rows: every unit of the config is read from the config, and no file in tools/judged stands beside it', () => {
+  for (const unit of config.units) assert.equal(readRows(unit.id, null, config).from, 'config', unit.id);
+  // The config is the one table (kit/07-QUALITY-BAR.md, Judged stills and frames): a unit it covers has no file here.
+  const beside = readdirSync(join(ROOT, 'tools', 'judged')).filter((file) => file.endsWith('.json') && configHasRows(config.units.find((entry) => entry.id === file.replace(/\.json$/, ''))));
+  assert.deepEqual(beside, []);
 });
 
 test('judged rows: a wrong row stops the tool', () => {
@@ -141,10 +142,9 @@ test('judged rows: read from the config once the unit\'s stills there have frame
   // The judged list is written (Dec 5, 2026): the committed config holds the rows, so the frames are taken out here to read the older place.
   const unwritten = structuredClone(config);
   for (const still of unwritten.units.find((entry) => entry.id === 'rainbow').stills) still.frame = null;
-  const before = readRows('rainbow', null, unwritten);
-  assert.equal(before.from, 'tools/judged');
+  // With no frames in the config the older place is looked in; no file is there now, and the tool says so.
+  assert.throws(() => readRows('rainbow', null, unwritten), /not in config\/showcase\.json .* not at tools\/judged\/rainbow\.json/);
   assert.equal(readRows('rainbow', null, config).from, 'config');
-  assert.equal(before.file, 'tools/judged/rainbow.json');
   const written = structuredClone(config);
   const unit = written.units.find((entry) => entry.id === 'rainbow');
   unit.stills = unit.stills.map((still, at) => ({ ...still, id: ['desktop', 'ipad', 'iphone', 'closeup'][at], size: ['desktop', 'ipad', 'iphone', 'desktop'][at], frame: 240 }));
@@ -169,7 +169,7 @@ test('judged rows: read from the config once the unit\'s stills there have frame
     assert.deepEqual([read.from, read.page, read.stills[0].page, read.stills[0].scale], ['config', 'film', 'film', 0.5]);
   }
   // A file given by --rows is read whatever the config holds.
-  assert.equal(readRows('rainbow', 'tools/judged/rainbow.json', written).from, 'the file given by --rows');
+  assert.equal(readRows('rainbow', rowsOf(), written).from, 'the file given by --rows');
 });
 
 test('judged rows: a move, a part at its own address, stepped words and the newer "before" calls are read', async () => {
@@ -199,14 +199,16 @@ test('judged rows: a move, a part at its own address, stepped words and the newe
 });
 
 test('judged rows: the film\'s rows are read, a still outside the clip is said and not refused, and only the film\'s units take them', () => {
-  for (const unit of ['desk', 'stage']) {
-    const rows = readRows(unit, join('tools', 'judged', `${unit}.json`), config);
+  // The film's rows as the config holds them (the lead's judged list, Dec 5, 2026).
+  for (const unit of ['street', 'stage', 'desk']) {
+    const rows = readRows(unit, null, config);
     assert.equal(rows.page, 'film');
-    assert.ok(rows.stills.every((still) => still.page === 'film' && still.size === '1920x1080' && still.scale === 1 && still.before.length === 0));
+    assert.ok(rows.stills.every((still) => still.page === 'film' && still.before.length === 0));
+    assert.deepEqual([rows.clip.size, rows.clip.scale], ['960x540', 0.5]);
   }
-  const desk = readRows('desk', join('tools', 'judged', 'desk.json'), config);
+  const desk = readRows('desk', null, config);
   assert.deepEqual(desk.stills.map((still) => [still.frame, Boolean(still.outsideClip), still.key, still.compare]), [[3321, false, 'film-desk', 'look'], [3840, false, 'film-desk', 'look'], [4200, true, 'film-desk', 'look'], [4265, true, 'film-desk', 'look']]);
-  const prompt = readRows('stage', join('tools', 'judged', 'stage.json'), config).stills[0];
+  const prompt = readRows('stage', null, config).stills[0];
   assert.deepEqual([prompt.count, prompt.frame], ['prompt', 270]);
   assert.match(prompt.outsideClip, /prompt frame 270 of 447/);
   const film = (change) => rowsOf((made) => {

@@ -19,18 +19,29 @@ export const HOUR_POINTS: Readonly<Record<Layout, readonly (readonly [number, nu
 };
 
 /**
- * How far under its label's top an hour object's top stands, reference px, so the object clears its label's two lines of type. MEASURED
+ * How far under its label's top the line an hour object clears stands, reference px, so the object clears its label's two lines of type. MEASURED
  * on the approved pictures 02 with a grid, about 5 px either way: the NOW cloud's top at rows 355, 355 and 452 under label tops at 312,
  * 317.5 and 412.5 on Desktop, iPad and iPhone.
  */
 export const TOP_UNDER_LABEL_PX: Readonly<Record<Layout, number>> = { desktop: 43, ipad: 38, iphone: 40 };
 
 /**
- * How the tube levels off past the first and the last hour, toward the frame's side edges: the share of the end's slope it keeps.
- * MEASURED on the approved pictures 02 with a grid, about 10 px either way: past the last hour the tube's top rises 28 px in 95 on
- * Desktop and 17 px in 50 on iPhone, 0.76 and 0.37 of the slope between the last two hours; one starting number between the two.
+ * The tube's centre line on the approved pictures 02, reference px: its row at the frame's left edge, under each labelled hour's column
+ * and at the right edge. MEASURED with a grid, about 5 px either way (the lead's second order, Dec 5, 2026): the tube is about 30, 23 and
+ * 17 px thick on Desktop, iPad and iPhone; it dips under 3 AM and 5 AM and climbs to the right edge. A stand-in for the curve of the
+ * hours' temperatures (MOTION 7.3), which this line is on the showcase night.
  */
-export const END_SLOPE_SHARE = 0.6;
+export const TUBE_ROWS: Readonly<Record<Layout, { left: number; right: number; under: readonly number[] }>> = {
+  desktop: { left: 475, under: [491, 518, 540, 554, 565, 568, 537, 470, 410], right: 382 },
+  ipad: { left: 461, under: [476, 497, 516, 529, 537, 541, 515, 452, 401], right: 385 },
+  iphone: { left: 515, under: [531, 552, 562, 554, 498], right: 462 },
+};
+
+/**
+ * The clear air between an hour object's foot and the tube's top on the approved pictures 02, reference px. MEASURED with a grid, about
+ * 5 px either way: 14 to 41 px on Desktop, 2 to 23 on iPad, 5 to 20 on iPhone; one middle number each.
+ */
+export const HOUR_OVER_TUBE_PX: Readonly<Record<Layout, number>> = { desktop: 24, ipad: 18, iphone: 13 };
 
 /** The hours after the first whole hour (h0) each labelled point shows (kit/spec/SCREENS.md, screen 2): the sunrise stands between two of them by its time. */
 export const HOURS_AHEAD: Readonly<Record<Layout, readonly number[]>> = {
@@ -40,23 +51,12 @@ export const HOURS_AHEAD: Readonly<Record<Layout, readonly number[]>> = {
 };
 
 /** The straight pieces the stand-in tube is made of, and how far past the frame's width it runs, as a share of that width. */
-export const SEGMENTS = 24;
+export const SEGMENTS = 48;
 export const OVERRUN_SHARE = 1.2;
 
 /**
  * The warm glow that stands on the ribbon at the time of sunrise (SCREENS section 4), a named stand-in: its width as a share of an hour
  * sculpture's, and the point of the ribbon it stands at when no value gives the sunrise (the last point shown, as a share of the points). Starting numbers, none measured.
  */
-export const SUNRISE_GLOW_SHARE = 0.7;
+export const SUNRISE_GLOW_SHARE = 0.45;
 export const SUNRISE_NO_VALUE_HOUR_SHARE = 1;
-
-/**
- * A hold, named: the camera's framing test (`tests/camera-shared.ts`, the row of Tonight) reads the ribbon and the hour objects as one
- * hero and holds their box to the ruled box (`camera.screens.tonight.box`), while the approved pictures have the late hours' objects
- * above that box (MEASURED on Desktop 02: the last object's top near row 285, the ruled top 372). While this stands true an hour
- * object's top is no higher than the ruled top plus the px below (the test's tolerance less 2 px), so the last hour stands 38 to 50 px
- * lower than the pictures have it and reaches the tube, which keeps the labels' line. When the
- * test reads the ribbon alone (`/^tonight\\.ribbon\\./`), set it false and they stand under their labels all the way.
- */
-export const HOURS_HELD_IN_RULED_BOX = true;
-export const HOURS_HELD_UNDER_TOP_PX: Readonly<Record<Layout, number>> = { desktop: -26, ipad: -21, iphone: -6 };

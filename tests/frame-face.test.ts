@@ -6,7 +6,7 @@ import { parseAddress, type Address } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldIcon } from '../src/core/frame';
 import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
-import { controlShares, faceOf, screenPropsOf, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
+import { controlShares, faceOf, screenPropsOf, STAND_IN_ICONS_ON_PANELS, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
 import { interfacePanels, type WordWidth } from '../src/ui/frame/panels';
 import { addressDrawn } from '../src/ui/frame/states';
 import { frameLayout } from '../src/ui/layout/layout';
@@ -163,6 +163,24 @@ describe('a screen\'s own panels for the canvas', () => {
     expect(face.panels.slice(shared.panels.length).map((panel) => panel.id)).toEqual(['search-list']);
     expect(face.panels.findIndex((panel) => panel.id === 'search-list')).toBeGreaterThan(face.panels.findIndex((panel) => panel.kind === 'dim'));
     expect(face.icons).toEqual(shared.icons);
+  });
+  it('the screen underneath is cut away under the list: an icon of it whose centre stands there is not handed and any other is; the list\'s own wait on the flag', () => {
+    // Two icons a screen: one whose centre stands inside the list (10, 20, 300 by 200), one beside it.
+    const two: IconsOf = (given) => [
+      { id: `${given.address.route}:inside`, rect: { x: 100, y: 100, width: 24, height: 24 }, code: 'I01', state: 'rest', phase: 1 },
+      { id: `${given.address.route}:beside`, rect: { x: 400, y: 100, width: 24, height: 24 }, code: 'I01', state: 'rest', phase: 1 },
+    ];
+    const ids = faceOf(props(at('#/search')), at('#/wind'), wide, two, panelsOf).icons.map((icon) => icon.id);
+    expect(ids).not.toContain(`${UNDER_ID}wind:inside`);
+    expect(ids).toContain(`${UNDER_ID}wind:beside`);
+    // The flag `icons-on-panels`: Search's own icon that stands on its list is not handed while it stands; one beside the list is.
+    expect(STAND_IN_ICONS_ON_PANELS).toBe(true);
+    expect(ids).not.toContain('search:inside');
+    expect(ids).toContain('search:beside');
+    // With no panels of the screen handed, every icon of the screen in view is.
+    expect(faceOf(props(at('#/search')), at('#/wind'), wide, two, null).icons.map((icon) => icon.id)).toContain('search:inside');
+    // With no list handed, nothing of the screen underneath is cut.
+    expect(faceOf(props(at('#/search')), at('#/wind'), wide, two, null).icons.map((icon) => icon.id)).toContain(`${UNDER_ID}wind:inside`);
   });
   it('are none off the screen that has them, with no interface, and with no function given', () => {
     expect(faceOf(props(at('#/wind')), null, wide, iconsOf, panelsOf)).toEqual(faceOf(props(at('#/wind')), null, wide, iconsOf));

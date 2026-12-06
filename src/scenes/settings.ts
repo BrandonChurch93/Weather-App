@@ -105,3 +105,14 @@ export const SEARCH_STANDS_OVER: Route = 'now';
 export const OPENING_CLOUD_ID = 'opening.cloud';
 export const OPENING_CLOUD_PART = 'glass';
 
+
+/**
+ * The hold of a fall that ended (the lead's order, Dec 5, 2026): a falling part of the world stays staged this many beats of motion time
+ * after its weather ends, so that what is in the air lands (kit/spec/MOTION.md 9.1, 9.2, law M11). The values the held part carries
+ * are the ones the fall's drawer reads (`rainBirths`, src/world/weather/births.ts): `born`, the beats since the births stopped and the
+ * beats since they began.
+ */
+export const FALL_HELD_BEATS = 1.25;
+export const BORN_VALUE = 'born';
+export const BORN_STOPPED_VALUE = 'bornStoppedBeats';
+export const BORN_STARTED_VALUE = 'bornStartedBeats';

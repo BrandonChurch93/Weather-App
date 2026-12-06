@@ -3,7 +3,7 @@
 // the rows are the world's. Desktop and iPad set the rows in a glass panel
 // under the field; iPhone sets them down the screen with a hairline between.
 import { controlPlaces } from '../controls/places';
-import { STAND_IN_CONTROLS } from '../controls/standIn';
+import { PAGE_FILLS_PANELS } from './contract';
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
@@ -112,7 +112,7 @@ export function rowBoxes(props: Pick<ScreenProps, 'frame' | 'values' | 'address'
  */
 export const LIST_GLASS = { radius: 22, litRadius: 14, fill: 'rgb(12 16 40 / 0.62)', edge: 'rgb(255 255 255 / 0.2)', litFill: 'rgb(255 255 255 / 0.1)', litEdge: 'rgb(255 255 255 / 0.12)', blur: 18 };
 /** True while the page draws the list's glass itself. */
-export const PAGE_DRAWS_GLASS: boolean = STAND_IN_CONTROLS;
+export const PAGE_DRAWS_GLASS: boolean = PAGE_FILLS_PANELS;
 
 /**
  * The list's panel under the field and the lit row's plate, px of the frame: null on iPhone, Short and Glance (the rows
