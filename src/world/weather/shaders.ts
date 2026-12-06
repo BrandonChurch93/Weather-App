@@ -46,7 +46,7 @@ const SLOT_AFTER_LIGHT = SLOT.replace('uniform float uLoop;\n', '');
 export const RAIN_VERT = /* glsl */ `
 ${GUARD}${ENV_PANO}${SLOT_AFTER_LIGHT}
 uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn, uSpeckShut; uniform vec4 uSpeck; uniform vec3 uSpeckSkew; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine, uBeadDraw; uniform vec4 uHair, uHairLen, uBead, uShade, uStreak, uLead; uniform vec2 uAreaMid; uniform vec3 uLenBy;
-varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
+varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying vec3 vNear;
 uniform vec2 uPlace;
 uniform vec2 uDropPx; varying float vBody;
 uniform vec4 uDrop, uFoot; uniform vec2 uDropSeen; uniform vec2 uCardBare; uniform vec4 uNight, uNightB, uNightC;
@@ -80,6 +80,13 @@ void main(){
   vec3 place = vec3(uPlace.x, 0.0, uPlace.y);
   if (boxed) place = vec3(uBoxFoot.z, uBox.y, uBoxFoot.w); // a boxed rain stands on its own floor
   vec3 eye = cameraPosition - place;
+  // The scene's small lights (the lead's rulings of Dec 6, 6:37 and 11:40 AM MT: a flash enters through light() and
+  // only there, in its falling places, and a stroke takes it by its own distance from them), read at the drop's own
+  // place in the world. A drop is a ball of water with no one facing and shows a light that stands on any side of
+  // it, so it takes the light's own all-round reading (lightNearRound, ../light/env.ts: the same lights and the
+  // same fall as lightNear, the mean over every facing; the lead's ruling of 1:46 PM MT). No lamp and no uniform of
+  // the rain's: with no small light by the drop it is 0 and the mark is as it was.
+  vec3 dropAt = c + place;
   float minW = uMinPx * length(c - eye) / uFocal;
   // A drop's body shows by its size on the screen (the lead's order of Dec 6, 5:59 AM MT): the width of the drop's
   // own water there, in px of the layout's frame. Under uDropPx.x the drop is its thread's end only, with no body,
@@ -165,6 +172,9 @@ void main(){
   // the count down by what the width adds): of the marks that draw a streak this share is drawn, by the drop's own
   // seed, from its birth to its landing. The specks and every mark by day are drawn as they were.
   live *= 1.0 - noBody * step(1e-4, lead) * (1.0 - bead) * step(uNight.w, fract(aSlot2.z * 13.7 + 0.61));
+  // One reading at each corner of the card, carried to its pixels (the reading's cost, the lead's rulings of Dec 6,
+  // 12:25 and 1:46 PM MT: one loop over the small lights where six faced readings were six).
+  vNear = lightNearRound(dropAt);
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(c + vec3(off, 0.0) + place, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
   // Never over the front of the glass: every mark is drawn at the far end of the depth range, so it shows only where
   // nothing that writes depth stands. What falls behind the glass is in the picture the glass reads and is seen
@@ -175,7 +185,7 @@ void main(){
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
 uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
-varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody;
+varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
   Light sunLight = light(vec3(0.0), vec3(0.0, 1.0, 0.0)); // the one sun and the sky's fills, through light()
@@ -371,6 +381,8 @@ void main(){
   // A fat drop's body takes its own share of the same sun where it is brightest, low on the sun's side (D217).
   // A long streak is a rod of water lit from the side by the low sun: it takes more of the sun than a speck does.
   col += sunLight.sun * lit * (mix(mix(uRim.y, uLeadLight.x, vLead.x) * mix(1.0, uSwell.w, edgeK), uRim.x * sunEdge + uBeadB.w * beadLit + uBeadGlint.w * beadGlint, vKind.x * step(hair, body)) + uFootLens.w * footSun);
+  // The mark takes the small lights that stand by it, in their own colour (no tint), by the named share.
+  col += vNear * ${f(RAIN.near.thread)};
   // A speck drawn at the floor is dimmed by the same ratio the floor widened it: its light is unchanged.
   // A bead narrower than the floor is drawn at the floor and dimmed by the same ratio, as a speck is.
   float aHead = body * mix(min(vInfo.y * uFine.x, 1.0), uBead.w * min(vInfo.y, 1.0), vKind.x);
@@ -425,6 +437,7 @@ void main(){
     float wedge = smoothstep(1.0, 1.0 - uDropWedgeB.x, abs(dq.x - uDropWedge.x) / wHalf) * smoothstep(0.0, uDropEdge.w, wy) * smoothstep(1.0, 1.0 - uDropEdge.w, wy) * uDropWedgeB.z;
     float dropLit = mix(uDropWedgeB.w, 1.0, dropRim); // the body's light falls from the sun's side to the far side
     vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit, sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
+    dropCol += vNear * ${f(RAIN.near.body)}; // the body by the same small lights, by its own named share
     // Its outline is soft, and broken: the far side hides only a share of the ground, so the outline is lost there.
     float dropIn = max(inBall, inSwell);
     float dropA = clamp(dropIn * uDropEdge.y, 0.0, 1.0) * vLead.y * mix(1.0, min(vInfo.y, 1.0), vKind.x) * uDropB.y * dropSeen;

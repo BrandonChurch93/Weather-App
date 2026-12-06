@@ -1,6 +1,6 @@
 // THE LAND'S READ AHEAD (the lead's ruling of Dec 6, 2026, 11:40 AM MT: "Warming the land's read at idle: allowed, after Now's
 // first frame, only while idle, never in a move"): `MapLandGiven.ahead` of src/scenes/map/land.ts, handed every frame the world
-// has drawn. Here: when it begins, that it asks for each of the land's three files once and the drawer's own read then asks
+// has drawn. Here: when it begins, that it asks for each of the land's files once (four since the land's small first body) and the drawer's own read then asks
 // for none, that a capture page never begins it, and that a read ahead that failed is forgotten.
 // And the lead's line of 1:32 PM MT (DATA 6.4, line 637): with the read ahead on, a load of Now that never opens the Map asks for
 // no file under a layer's folder; the grid's meta of the data's set is read by the drawer at the Map's opening, not ahead.
@@ -20,8 +20,8 @@ import { readJson, ROOT } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
 const repoFile = async (path: string): Promise<unknown> => JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
-/** The land's three files, by the sheet's own names. */
-const THE_THREE = ['land/land.json', 'land/lines.png', 'land/relief.png'];
+/** The land's files, by the sheet's own names: the sheet, the country's two pictures and the small first body's one (four since the land's first body; the name is kept). */
+const THE_THREE = ['land/first.png', 'land/land.json', 'land/lines.png', 'land/relief.png'];
 
 function frameOf(route: string, capture: boolean): WorldFrame {
   const size = config.sizes.desktop;

@@ -8,14 +8,14 @@ import type { SubsolarPoint } from '../../data/astro';
 import type { FieldGrid } from '../../data/fields';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartDrawer, PartFactory } from '../index';
-import { landSamplersSteps, loadLand, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
+import { landReadSteps, landSamplersSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { nightPicture, type NightPicture } from './night';
 import type { GridRectangle } from './projection';
-import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, WARM } from './settings';
+import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, WARM, WATER_CUT } from './settings';
 
-export { loadLand, landSamplers, parseLandSheet, type LandBaked, type LandReading, type LandSheet } from './baked';
+export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
 export { buildLandMesh, buildLandMeshOf, extentOfBox, landBox, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 export { nightLight, nightPicture, type NightPicture } from './night';
 export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
@@ -57,6 +57,8 @@ export interface LandGiven {
   growShare?: number;
   /** A look's own: other numbers for the edge of night (`NIGHT`), to try them without a build. Never given by the app. */
   night?: Partial<typeof NIGHT>;
+  /** A look's own: the land not cut at the waterline (`WATER_CUT`), to compare. Never given by the app. */
+  uncut?: boolean;
   /** A look's own: glass options laid over the land's (`LAND_GLASS`), to try a dress without a build. Never given by the app. */
   dress?: Partial<GlassDressOptions>;
   /** A look's own: the top with no picture on it (the mesh's own normal, no lines), to compare. Never given by the app. */
@@ -135,7 +137,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       if (asked) return;
       asked = true;
       const sheetRead = loadLandSheet(given.read);
-      reading = loadLand(given.read, sheetRead).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
+      reading = loadLandWhole(given.read, sheetRead).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
       // A first body that does not come is no failure: the country's own comes without it.
       if (given.first !== 'none') void sheetRead.then(async (read) => { const first = await loadFirst(given.read, read); sheet = read; small = first; }).catch(() => undefined);
     };
@@ -143,7 +145,8 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     const walk = (): boolean => {
       if (samplers) return true;
       if (!baked) return false;
-      ahead ??= landSamplersSteps(baked, given.trial?.reading);
+      // The reading's own files where the land has them (./baked.ts, THE READING BAKED); a look's other reading is made here.
+      ahead ??= baked.read && !given.trial?.reading ? landReadSteps(baked) : landSamplersSteps(baked, given.trial?.reading);
       const step = ahead.next();
       if (step.done) { samplers = step.value; ahead = null; }
       return samplers !== null;
@@ -156,7 +159,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       const middle = lay((box.west + box.east) / 2, (box.south + box.north) / 2);
       const about: LandLay = (gridX, gridY) => { const at = lay(gridX, gridY); return [at[0] - middle[0], at[1] - middle[1]]; };
       const land = yield* buildLandMeshSteps(country, fields.rectangle, about, { cellMetres: fields.grid.cellMetres, wallM, ...given.trial, samplers: read, box: landBoxOf, ...(own ? {} : { stepTexels: FIRST.stepTexels, unlined: true }) });
-      const dress: GlassDressOptions = { ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...given.dress };
+      const dress: GlassDressOptions = { ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...(given.uncut ? {} : { waterCut: WATER_CUT }), ...given.dress };
       // The picture on the top goes to the glass with the side the eye sees (its `slabTop`). The pictures' matrix takes the
       // body's own point; the body stands at its middle, so the stage's point less the middle.
       const top: DataTexture[] = [];
@@ -231,7 +234,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           else if (live) fine = samplers !== null;
           else {
             fine = true;
-            if (baked && !samplers) { samplers = whole(ahead ?? landSamplersSteps(baked, given.trial?.reading)); ahead = null; }
+            if (baked && !samplers) { samplers = whole(ahead ?? (baked.read && !given.trial?.reading ? landReadSteps(baked) : landSamplersSteps(baked, given.trial?.reading))); ahead = null; }
           }
           shown.length = 0;
           if (fields) for (const object of pass.objects) shown.push(bodyFor(pass.frame, object, fields, live));

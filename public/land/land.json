@@ -323,5 +323,20 @@
    "middle": 128,
    "perTexel": 8
   }
+ },
+ "read": {
+  "note": "the ground's reading, from this land and src/world/land/settings.ts by scripts/land/read.mjs: the top, the top as the mesh carries it and the softened coast, each a value in two bytes a texel (the high byte first) on the steps named here",
+  "tops": "read/tops.png",
+  "mesh": "read/mesh.png",
+  "coasts": "read/coasts.png",
+  "top": {
+   "offsetMetres": -100,
+   "stepMetres": 0.0625
+  },
+  "coast": {
+   "offsetTexels": -32,
+   "stepTexels": 0.0009765625
+  },
+  "reading": "{\"reading\":{\"baseTexels\":14,\"baseShare\":0.35,\"ridgeOverTexels\":8,\"ridgeShare\":1.5,\"floorM\":80,\"kneeM\":150,\"ridgeTexels\":1,\"meshTexels\":3,\"coastTexels\":2,\"band\":{\"narrowTexels\":4,\"wideTexels\":24,\"share\":1,\"floorM\":60,\"kneeM\":150,\"crest\":{\"findTexels\":2,\"floorM\":30,\"least\":0.8,\"full\":14,\"shorterTexels\":28,\"strong\":0.6,\"lipM\":100,\"lipTexels\":0.7,\"flankM\":40,\"flankTexels\":2,\"near\":{\"texels\":40,\"wholeM\":120,\"leastShare\":0.45}}}},\"steps\":{\"topOffsetM\":-100,\"topStepM\":0.0625,\"coastOffsetTexels\":-32,\"coastStepTexels\":0.0009765625,\"folder\":\"read/\",\"tops\":\"tops.png\",\"mesh\":\"mesh.png\",\"coasts\":\"coasts.png\"}}"
  }
 }
