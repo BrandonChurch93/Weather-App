@@ -1148,7 +1148,7 @@ await withApp(async ({ browser, origin }) => {
     await page.waitForFunction(() => window.drawn.info().opening === null && window.drawn.info().move === null, null, { timeout: 120000 });
     const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]')?.dataset.state !== 'loading' && document.querySelector('[data-control^="chip:"], [data-part^="chip:"]') !== null, null, { timeout: 120000 }).then(() => true, () => false);
     if (!loaded) failures.push('map fingers on iPhone: the Map had no place chip after 120 s');
-    const found = await page.evaluate(() => {
+    const find = () => page.evaluate(() => {
       const CHIP = '[data-control^="chip:"], [data-part^="chip:"]';
       const NOT_SCENE = '[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label';
       const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
@@ -1190,6 +1190,12 @@ await withApp(async ({ browser, origin }) => {
       const on = usable.find((chip) => chip.id === 'seattle-wa' && pick(chip) !== null) ?? usable.find((chip) => pick(chip) !== null) ?? null;
       return { place, chips: chips.length, ids: chips.map((chip) => chip.id), on, pinch: on ? pick(on) : null, layout: document.querySelector('[data-interface]')?.className ?? '', width: window.innerWidth, left: frame.left, top: frame.top };
     });
+    // The chips come as the places' data comes: the page is read again, for three minutes at most, until one can be used.
+    let found = await find();
+    for (let tries = 0; tries < 360 && !(found.on && found.pinch); tries += 1) {
+      await page.waitForTimeout(500);
+      found = await find();
+    }
     record.mapFingersPhone = { ...found };
     if (found.width !== 393) failures.push(`map fingers on iPhone: the window is ${found.width} px wide, not 393`);
     if (!found.on || !found.pinch) failures.push(`map fingers on iPhone: no place chip with its own middle in front and a free point of the scene for a second finger was found (${found.chips} chips, the place in view ${found.place})`);
