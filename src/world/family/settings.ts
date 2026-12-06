@@ -96,7 +96,8 @@ export const PLATE = {
   // The lead's D199 (the plate as clear wet glass): the wall moves by `edgeLight` alone (MEASURED: 0.05 to 0.1 took the
   // wall from 1.09 to 1.24 times the sea; `edgeTimes` 2.8 to 6 had moved it 1.06 to 1.17), the dew back up for the face.
   // The lead's D211 (a dark blue lid; the picture's is pale wet glass): with `topFill` the edge shows the horizon's light too, so `edgeTimes` and `rim` came down, and the tint with them (`tintAcross`).
-  edgeLight: 0.3, edgeFootShare: 0.5, edgeTimes: 0.4, rim: 6.0, rimThin: 1.5,
+  // The first look (critic B: "at small size the rims are the brightest things in the row"): the rim's line down, 6 to 4. By eye.
+  edgeLight: 0.3, edgeFootShare: 0.5, edgeTimes: 0.4, rim: 4.0, rimThin: 1.5,
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
    * by absorption along the path, D80). The pictures' plate is blue to teal and lighter than the sea beside it
@@ -111,7 +112,8 @@ export const PLATE = {
    * slope of a drop's dome in the top's mirror (`slope`) and the share of the top's dew gone inside a drop (`clear`).
    * Their places are the glass's formula (a sunflower's), not the picture's own places. Starting numbers, by eye.
    */
-  drops: { ringShare: 0.38, radiusShare: 0.022, slope: 0.6, clear: 0.5 },
+  // The first look's fault 74 ("the disc tops are speckled with dots", "brown specks that read as dirt"): a drop's dome is half as steep in the top's mirror (`slope` 0.6 to 0.3), so it is a soft bead and not a dark dot. By eye.
+  drops: { ringShare: 0.38, radiusShare: 0.022, slope: 0.3, clear: 0.5 },
   /** How far behind the rolled rim and the foot's rounding their leaving rays are landed, metres: near, so a rounding 2 mm across does not read the picture 2.5 m off and off the frame. */
   roundReachM: 0.06,
   /**
@@ -221,7 +223,8 @@ export const SUN = {
   // the ball's own line up (`rim`). By eye and by I01's thirds; starting numbers.
   // The lead's D189 (amber, not red; the top up; a dark red edge line, not a white one): green kept more by the amber
   // (`amberAcross`), the light's bell taller (`glowReach`), the ball's own white line lower and thinner (`ballRim`, `ballRimThin`).
-  bodyShare: 0.63, skinShare: 0.12, skinTimes: 8, glow: 9.0, glowLow: 0.05, glowReach: 0.26, coreReach: 0.5, coreLeast: 0.15, climb: 2.6, blur: 1, glint: 40, glintPower: 2500, dome: 0.05, rim: 3.0, rayRimThin: 1.0,
+  // The first look's fault 67 ("thin outlined spikes", "hollow dark outlines, dark on dark"): the rays' bright lines up (`rim` 3 to 7). By eye; the rays are still lines round clear glass, which is left open.
+  bodyShare: 0.63, skinShare: 0.12, skinTimes: 8, glow: 9.0, glowLow: 0.05, glowReach: 0.26, coreReach: 0.5, coreLeast: 0.15, climb: 2.6, blur: 1, glint: 40, glintPower: 2500, dome: 0.05, rim: 7.0, rayRimThin: 1.0,
   /** How far behind a ray its bent sight is landed, metres: short, so the sea just behind is seen through it, bent, and not the glitter far off (the lead's D127 item 1: clear glass, no fill). */
   rayReachM: 0.012, ballRim: 2.0, ballRimThin: 4,
   /**
@@ -347,7 +350,10 @@ export const CLOUD = {
    * lobe drawn in by it and not each lobe's own ring; `footShare` its share on faces that look down, `sideLean` how
    * much wider it is at the right than the left, `joinShare` how round the hollow's join between two lobes is. */
   // The lead's D199 (no double line; the mass soft at its edge, a clear margin round it): the tube's inner line nearly out (`amount` 0.35 to 0.05), the mass in over more of the radius (`milk.rimSoft` 0.25 to 0.36).
-  tube: { inShare: 0.3, amount: 0.05, wideShare: 0.02, bandShare: 0.03, widthShare: 0.056, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
+  // The first look's fault 67 (the lead's order of Dec 5, 2026, 8:27 PM MT; both critics at the pairs' size: "beige putty in a dark outline", MON "a dark smudge"): with the inner line nearly out and the band
+  // at 0.03 of it the clear rim showed only the dark sea, a near-black band round the mass. The rim is lit as one band now: the band keeps the whole of the line (`bandShare` 1) and the line is a rim's light,
+  // not a second line (`amount` 0.05 to 0.3), so it falls off inward under the mass with no line of its own. Light() alone: the sun's lines and a third of the sky's, as the glass's tube has them. By eye at the pairs' size on three layouts.
+  tube: { inShare: 0.3, amount: 0.3, wideShare: 0.02, bandShare: 1.0, widthShare: 0.056, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
@@ -375,7 +381,8 @@ export const DROPS = {
    */
   cycles: 2, swellShare: 0.2, holdShare: 0.5, fallShare: 0.2,
   /** A drop is clear glass that keeps half of what it reads as soft light, with brighter edges (times the glass's own lines). */
-  blur: 0.4, rim: 3,
+  // The first look's fault 67 ("the drops thin dark spikes"): their bright lines up, 3 to 9. By eye; their shape is not changed here.
+  blur: 0.4, rim: 9,
   steps: { medium: 12, small: 8 }, rings: { medium: 8, small: 5 },
 } as const;
 
