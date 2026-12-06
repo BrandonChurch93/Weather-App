@@ -69,6 +69,10 @@ export interface GlassDressOptions {
   absorbPerM?: readonly [number, number, number];
   /** The sky's mirror image on the front face, as a share of Fresnel's own (1: the plain figure); GLASS.sheen where none is given. Asked by the family's builder for the storm cloud, whose smoke stood bluer than its sea by this mirror alone. */
   sheen?: number;
+  /** The lit rim's tint: its bright lines' light (the sun's and the sky's) times this colour; GLASS.rimTint (none) where none is given. Asked by the small icons' builder for the hour ring's tube, whose rim lines came the sky's blue white where the picture has a warm white (Dec 5, 2026, 10:59 PM MT). */
+  rimTint?: readonly [number, number, number];
+  /** The lit rim by where the face looks: at `share` 1 the bright lines' light is times the part of the face's outer normal turned to light()'s sun, never under `floor` (so the far side is dim, not gone); at 0 or unset as it was (GLASS.rimFacing). Asked by the small icons' builder for the hour ring's tube, whose lines were equally bright all round. */
+  rimFacing?: { share: number; floor: number };
   /**
    * A solid only: the body may hold lights of its own, given for each draw with `GlassDress.inner` (a gleam, a band of
    * light, a swelling core inside the body; no bead, no draw of its own). They are seen inside the body's outline
@@ -193,6 +197,8 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     uAbsorb: { value: new THREE.Vector3(...(opts.absorbPerM ?? GLASS.absorbPerM)) },
   };
   if (opts.sheen !== undefined) own.uSheen = { value: opts.sheen };
+  if (opts.rimTint !== undefined) own.uRimTint = { value: new THREE.Vector3(...opts.rimTint) };
+  if (opts.rimFacing !== undefined) own.uRimFacing = { value: new THREE.Vector2(opts.rimFacing.share, opts.rimFacing.floor) };
   if (pieces > 0) own.uPiece = pieceU;
   if (opts.pieceLook) own.uPieceLook = lookU;
   // The body's own lights: the lists' whole length, none of them lit until `inner` is called.

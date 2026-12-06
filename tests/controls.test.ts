@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BackPill, CARET, clearShown, FIELD_TEXT, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
+import { BackPill, CARET, clearShown, FIELD_TEXT, fieldPaddingRight, SearchField, TabPill } from '../src/ui/controls/Controls';
 import { FIELD_PLACES, fieldLift } from '../src/ui/controls/places';
 import { controlName, copy } from '../src/ui/copy';
 import { controlPlaces, CONTROL } from '../src/ui/controls/places';
@@ -253,6 +253,18 @@ describe('focus and the field\'s text cursor in a capture frame (O-order of Dec 
     expect(hover.match(/--look-white/g)).toHaveLength(1);
     expect(two({ control: 'tab:places', state: 'pressed' })).toMatch(/style="--look-white:0;--look:0.2"[^>]*data-control="tab:places"[^>]*data-state="pressed"/);
     expect(two({ control: 'nothing', state: 'hover' })).not.toContain('--look');
+  });
+});
+
+describe('the tab pill\'s words (src/ui/type/tabWord.ts)', () => {
+  const tabs = (['now', 'map', 'places'] as const).map((id) => ({ id, word: copy.tab[id] }));
+  it('wear the tab word\'s type, the lit one its lit look, and the row word nowhere', () => {
+    const pill = renderToStaticMarkup(createElement(TabPill, { s: 1, tabs, lit: 'map' as const, dimmed: false, onTab: () => undefined, spoken: 'x' }));
+    const classOf = (word: string) => pill.match(new RegExp(`<span class="([^"]*)">${word}</span>`))?.[1];
+    expect(classOf(copy.tab.map)).toBe(typeClass('tabWord', { lit: true }));
+    expect(classOf(copy.tab.now)).toBe(typeClass('tabWord', { lit: false }));
+    expect(classOf(copy.tab.places)).toBe(typeClass('tabWord', { lit: false }));
+    expect(pill).not.toContain(typeClass('rowWord', { lit: true }));
   });
 });
 

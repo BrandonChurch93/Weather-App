@@ -29,6 +29,12 @@ export const BOW = {
   // followed through the glass's own shape in at most `traceSteps`, and stands in the glass within `hitM` of it.
   // Where no glass covers the circle the launch stands at `edgeAngleRad`. Starting numbers.
   edge: { steps: 48, halvings: 10, traceSteps: 96, hitM: 0.00005 },
+  // The bow's mark for the sea (fault 69, agreed with the water's builder, Dec 5, 11:56 PM MT): after the mirror's
+  // last draw the bow's quad is drawn into it once more, depth only, so the mirror's depth says where the bow
+  // stands and the water can give its foot a tight image. A fragment whose light (the largest of its three
+  // colours) is under `floor` writes no mark, so the band's soft edge leaves no hard-edged depth. Starting number:
+  // about a twentieth of the band's strength.
+  mark: { floor: 0.02 },
 };
 
 export const GRADE = { contrast: 1.06, saturation: 1.08 }; // starting numbers, until the look lock
@@ -44,9 +50,11 @@ export const SUN_LOWEST_DEG = -18;
 // Starting numbers.
 export const ROUGH = { coneTan: 0.7, centreWeight: 2, fullBy: 4 };
 
-// The small lights of the scene itself that light() carries beside the sun: at most this many. STATED by the family's
-// builder: one for each sun body of the week at the Showcase (FRI, SAT, SUN, WED).
-export const NEAR = { count: 4 } as const;
+// The small lights of the scene itself that light() carries beside the sun: at most this many. Six: the hour ring's
+// two named lights (the NOW mark and the runner) and one for each sun body of the week at the Showcase (FRI, SAT,
+// SUN, WED). MEASURED by the world's builder (Q45): with four places and the stated order of entry (./near.ts) the
+// week suns of SUN and WED lost their light on iPad and iPhone; with six every named light enters.
+export const NEAR = { count: 6 } as const;
 
 // The sky read over a span of height (skySpan in env.ts, for the sea's far read): how many reads of the panorama's
 // blurred copy stand up and down the span. A starting number: five reads under a bell leave no step where the span
