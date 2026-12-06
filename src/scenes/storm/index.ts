@@ -8,7 +8,7 @@ import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, onLayout, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
 import type { AppConfig, Layout } from '../../core/config';
-import { CURTAIN_DEPTH_SHARE, CURTAIN_WIDTH_SHARE, ROD_WIDTH_M, SCULPTURE_BOXES, SCULPTURE_DEPTH_SHARE, SLAB_DEPTH_M, SLAB_LAYOUTS, SLAB_OVERRUN, SLAB_ROWS, SLAB_TOP_M } from './settings';
+import { CURTAIN_DEPTH_SHARE, CURTAIN_RATE_KIND, CURTAIN_WIDTH_SHARE, ROD_WIDTH_M, SCULPTURE_BOXES, SCULPTURE_DEPTH_SHARE, SLAB_DEPTH_M, SLAB_LAYOUTS, SLAB_OVERRUN, SLAB_ROWS, SLAB_TOP_M } from './settings';
 
 const UNIT = 'storm';
 
@@ -40,7 +40,8 @@ export default defineScene({
       objects.push(box(UNIT, `storm.sculpture.${one.name}`, 'storm-sculpture', [0, top - tall / 2, 0], [wide, tall, wide * SCULPTURE_DEPTH_SHARE], { phase: 0, piece: one.name }));
       top -= tall;
     }
-    objects.push(box(UNIT, 'storm.curtain', 'rain', [0, SLAB_TOP_M + hover / 2, 0], [width * CURTAIN_WIDTH_SHARE, hover, width * CURTAIN_DEPTH_SHARE], { gapM: hover }));
+    // The curtain's rate is the storm's own, not the kind in view's: a named stand-in until a value states it (`CURTAIN_RATE_KIND`).
+    objects.push(box(UNIT, 'storm.curtain', 'rain', [0, SLAB_TOP_M + hover / 2, 0], [width * CURTAIN_WIDTH_SHARE, hover, width * CURTAIN_DEPTH_SHARE], { gapM: hover, rateMmH: config.kinds[CURTAIN_RATE_KIND]?.rateMmH ?? null }));
     if (rodBox) {
       const x = ((rodBox.x0 + rodBox.x1) / 2 - rest.axisX) * mPerPx;
       objects.push(box(UNIT, 'storm.rod', 'rod', [x, SLAB_TOP_M + heroes.rod.heightM / 2, 0], [ROD_WIDTH_M, heroes.rod.heightM, ROD_WIDTH_M], {}));
