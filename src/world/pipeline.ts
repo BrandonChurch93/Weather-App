@@ -623,7 +623,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // Set here once a frame, before any draw into the mirror: every such draw takes camMirror, so they move together.
     {
       const row = c.horizonY ?? height / 2;
-      const grid = mirrorGrid(row, horizonY, height, rtMirror.width, rtMirror.height);
+      // The rest row at the frame's PRESENT width. `horizonY` above is fixed when the pipeline is made, and a change
+      // of pane keeps the pipeline (resize): with it the mirror was snapped against the first pane's row, and the
+      // sea drawn by a size move differed from the same frame drawn alone (the film's size step, tree 31).
+      const restRow = camCfg.horizonY * (width / size.width);
+      const grid = mirrorGrid(row, restRow, height, rtMirror.width, rtMirror.height);
       camMirror.projectionMatrix.elements[9] += (2 * (grid.mirrorRow - row)) / height; // the row offset alone (-oy)
       camMirror.projectionMatrixInverse.copy(camMirror.projectionMatrix).invert();
       bgMat.uniforms.uMirrorGrid.value.set(grid.readUp, grid.level);
