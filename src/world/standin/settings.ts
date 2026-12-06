@@ -240,13 +240,61 @@ export const VAPOUR_COLOUR = 0xe8eef6;
  * The thin stand-ins (Q6 and Q9 of kit/REQUESTS.md, faults 13, 14 and 28): a part named here is light in the sky, not a body, and its
  * solid box lay on the interface's type or hid a day's object (the aurora's curtains across the top strip, the Milky Way beside the
  * header's hours, the bolt's pole on a platform). It is drawn as the lines of its box alone, at this share of whole, so what stands
- * behind or on it reads. The staged box is not changed.
+ * behind or on it reads. The staged box is not changed. The lines are the box's corners (`THIN_CORNER_SHARE`).
  */
 export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
   'northern-lights-curtains': 0.25,
   'milky-way': 0.25,
   'thunderstorm-bolt': 0.25,
+  // Fault 85 and Q48 (the lead's walk of the deployed bytes, Dec 5, 2026): the far parts and the wide parts of air. Each is a deck, a
+  // bank, a band or the air itself, staged across the whole frame; its solid slab lay behind the white type (the fog's bank under
+  // "Feels like" and the four facts, an overcast deck under the header at night, where the frame's light turns a pale slab white).
+  // Found by a run of `tests/standin-type.mjs` on the 25 kinds, by day and by night, on the three layouts.
+  overcast: 0.25,
+  'windy-high-cloud': 0.25,
+  'partly-cloudy-night-sky-cloud': 0.25,
+  'heavy-rain-dark-sky': 0.25,
+  'sunny-horizon-cloud': 0.25,
+  'smoke-billows': 0.25,
+  'haze-band': 0.25,
+  'northern-lights-shoreline': 0.25,
+  'cold-sea-smoke': 0.25,
+  'hot-haze': 0.25,
+  'fog-bank': 0.25,
+  'dust-air': 0.25,
+  'smoke-embers': 0.25,
+  snow: 0.25,
+  // The blizzard's plume is blown east of the sculpture, across the hours' first column on Desktop ("2 PM" to "5 PM" at 1.09 to 1 by night).
+  'blizzard-plume': 0.25,
+  // The ice's fall is the column under the sculpture, as the snow's is: the ring's NOW label stands before it on iPad and iPhone.
+  'ice-fall': 0.25,
 };
+
+/**
+ * A thin part's lines (the lead's order of Dec 6, 2026, 12:44 AM MT): the whole lines of a box, and the slant across each face,
+ * ran through rows of type (the blizzard's plume through the hours' labels, the air's box slantwise across the frame) and read as
+ * a new mark. A thin part is its box's eight corners alone: at each, a tick along each of the three edges that meet there, this
+ * share of that edge long. A part wider than the frame has its corners outside it and leaves nothing in the frame; it is still
+ * staged, named and flagged in code, and listed in parts/PARTS.json.
+ */
+export const THIN_CORNER_SHARE = 0.12;
+
+/**
+ * The rule the list above follows, held by `tests/standin-thin.test.ts`: a part a kind stages far away (`farAway`) is thin, and so
+ * is a part it stages in the air (`inAir`) wider than this many widths of the sculpture. A narrower part of air stands at the
+ * sculpture's foot (the ice's plate, the tornado's spray) and stays a body.
+ */
+export const AIR_WIDE_SHARE = 2;
+
+/**
+ * A stand-in's body under the frame's exposure (the lead's order of Dec 6, 2026, 12:44 AM MT: at night no stand-in burns). The lit
+ * frame multiplies everything by an exposure that follows the sun's height: 0.3 at noon, 0.5 at the showcase moment (the sun 7.5
+ * degrees up), 0.95 at the horizon and 6 in the night, which lifted every pale stand-in to a white box with a glow round it. A
+ * body is lifted by no more than `most` while the sun is up (the showcase moment's lift: by day and at the moment nothing
+ * changes), and by no more than `night` once the sun stands `fallDeg` under the horizon (the noon's lift: the palest part is then
+ * a grey that white type reads on at 3 to 1), falling evenly between. Both are under the glow's threshold of 1.
+ */
+export const BODY_LIFT = { most: 0.5, night: 0.3, fallDeg: 6 } as const;
 
 /**
  * A strike as an event on a stand-in (the lead's order of Dec 5, 2026): while the frame carries the event `STRIKE_EVENT`, a part of

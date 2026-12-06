@@ -29,12 +29,14 @@ import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } f
 import { landings, type Landing } from './weather/hits';
 import { lostByLevel, waveTrains } from './water/trains';
 import { plateDiscs, standDepths } from './water/stand';
+import { mirrorGrid } from './water/mirrorGrid';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 import { BOW, GRADE } from './light/settings';
-import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, standsBefore, type BowRun } from './light/bow';
+import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
 import { POST_FRAG, RAW_FRAG, RAW_VIEW } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
 import { moonInStage, nearUniforms, sunInStage, type StageMoon } from './light/bodies';
+import { nearBook, ringLightsAsked } from './light/near';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
@@ -210,6 +212,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const mirrorDepth = new THREE.DepthTexture(rtMirror.width, rtMirror.height);
   mirrorDepth.minFilter = THREE.NearestFilter; mirrorDepth.magFilter = THREE.NearestFilter; mirrorDepth.generateMipmaps = false;
   rtMirror.depthTexture = mirrorDepth;
+  // The water's: the rest row of the mirror's grid, the horizon's row of an unscrolled frame at the frame's PRESENT
+  // width (fault 99). `horizonY` above is fixed when the pipeline is made, and a change of pane keeps the
+  // pipeline (resize): with it the mirror was snapped against the first pane's row, and the sea drawn by a size
+  // move differed from the same frame drawn alone (the film's size step, tree 31). `width` is the one resize keeps.
+  const mirrorRestRow = (): number => camCfg.horizonY * (width / size.width);
   renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;
   const sNone = new THREE.Scene();
   const mirrorCopies = () => { rtMirror.texture.generateMipmaps = true; renderer.setRenderTarget(rtMirror); renderer.render(sNone, cam); rtMirror.texture.generateMipmaps = false; };
@@ -254,6 +261,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const sunDir = new THREE.Vector3();
   const skyU = skyUniforms();
   const nearU = nearUniforms(); // the sky's: the small lights of the scene that light() reads, one object for every material, dark until written
+  const nearDesks = nearBook(nearU); // the stated order of entry of those lights (./light/near.ts, Q45): each drawer writes its own group's share
   // The sky's panorama: drawn once a frame, read by the glass, the vapour, the rain and the crowns as one texture read.
   // The far sky and the sea's own mirror keep the sky by formula, per ray.
   const pano = createPanorama({ halfFloat: floatOk });
@@ -297,9 +305,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   });
   const sSea = single(new THREE.Mesh(quad, seaMat));
   const standNear = config.camera.plates?.[layout]?.distanceM ?? camCfg.distanceM;
+  // The water's: the bow's foot for the sea, read from the world's `bowFoot` (read only) at the moment the sea is
+  // drawn. `bowFoot` is set in `state()`, which a frame runs after `setCameras`: a value set there would be the
+  // frame before's, and a frame drawn alone would differ from the same frame drawn in a row.
+  const bowFootAt = new THREE.Vector4(0, 0, 0, 0);
+  const bowFootRead = { get value() { return bowFootAt.set(bowFoot.x, bowFoot.z, bowFoot.widthM, bowFoot.strength); } };
   const bgMat = mat({
     vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(seaLevels, WATER.footTaps[layout]), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uCrest: { value: WATER.crestAcross[layout] }, uHollowMost: { value: HOLLOW.depth }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSteepShape: { value: WATER.steepShape[layout] }, uSkyLow: { value: WATER.skyLow[layout] }, uCloseSoft: { value: WATER.closeSoft }, uHorizonSoft: { value: WATER.horizonSoft }, uCloseChop: { value: new THREE.Vector2(...WATER.closeChop) }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector3(...WATER.horizonRow[layout], WATER.horizonRowUp) }, uHorizonWarm: { value: new THREE.Vector3(Math.atan(WATER.horizonRowWarm[0]), Math.atan(WATER.horizonRowWarm[1]), WATER.horizonRowCool) }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) } },
+    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uCrest: { value: WATER.crestAcross[layout] }, uHollowMost: { value: HOLLOW.depth }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSteepShape: { value: WATER.steepShape[layout] }, uSkyLow: { value: WATER.skyLow[layout] }, uPlateSoft: { value: WATER.plateImageSoft }, uCloseSoft: { value: WATER.closeSoft }, uSwell: { value: new THREE.Vector4(WATER.closeSwell.timesLonger, WATER.closeSwell.gain, Math.cos(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg)), Math.sin(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg))) }, uSwellAt: { value: new THREE.Vector2(...WATER.closeSwell.offsetM) }, uCloseCrest: { value: WATER.closeCrest }, uHorizonSoft: { value: WATER.horizonSoft }, uCloseChop: { value: new THREE.Vector2(...WATER.closeChop) }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector3(...WATER.horizonRow[layout], WATER.horizonRowUp) }, uHorizonWarm: { value: new THREE.Vector3(Math.atan(WATER.horizonRowWarm[0]), Math.atan(WATER.horizonRowWarm[1]), WATER.horizonRowCool) }, uBowFoot: bowFootRead, uSkyLift: { value: WATER.skyLift[layout] }, uFootBy: { value: WATER.footSoftBy[layout] }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) }, uMirrorGrid: { value: new THREE.Vector2(0, 0) } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
 
@@ -312,7 +325,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const arrivalU = { uArrival: { value: new THREE.Vector3(1, 1, GLASS.arrival.spread) } };
   const glassU = {
     ...envU, ...vapU, uBehind: { value: rtBehind.texture }, uBack: { value: rtBack.texture }, uRT: { value: rtSize }, uViewProj: { value: viewProj },
-    uWall: { value: GLASS.wallShare }, uWallM: { value: GLASS.wallM }, uSeam: { value: new THREE.Vector3(GLASS.seamM, GLASS.seamBehindM[0], GLASS.seamBehindM[1]) }, uSeamMass: { value: new THREE.Vector3(GLASS.seamMass.wall, GLASS.seamMass.floor, GLASS.seamMass.inner) }, uIor: { value: GLASS.ior }, uSunLine: { value: new THREE.Vector4(GLASS.sunLine.gain, GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunShares: { value: new THREE.Vector4(GLASS.sunLine.first, GLASS.sunLine.wall, GLASS.sunLine.second, GLASS.sunLine.floor) }, uSkyLine: { value: new THREE.Vector4(GLASS.skyLine.gain, GLASS.skyLine.wall, GLASS.skyLine.second, GLASS.skyLine.inside) }, uSeamLine: { value: GLASS.seamLine }, uRadiusBlend: { value: GLASS.radiusBlendM }, uLens: { value: new THREE.Vector4(GLASS.lens.roundM, GLASS.lens.share, GLASS.lens.from, GLASS.lens.to) }, uCrease: { value: new THREE.Vector2(GLASS.crease[0], GLASS.crease[1]) }, uCurve: { value: new THREE.Vector3(GLASS.curveStepM, GLASS.curveShare[0], GLASS.curveShare[1]) }, uFold: { value: new THREE.Vector3(GLASS.fold.reach, GLASS.fold.sky, GLASS.fold.sun) }, uMelt: { value: new THREE.Vector4(GLASS.melt.roundM, GLASS.melt.reach * GLASS.melt.roundM, GLASS.melt.open[0], GLASS.melt.open[1]) }, uMeltShare: { value: new THREE.Vector2(GLASS.melt.share, GLASS.melt.lines) }, uMeltRow: { value: new THREE.Vector4(GLASS.melt.row[0], GLASS.melt.row[1], GLASS.melt.openOneRow[0], GLASS.melt.openOneRow[1]) }, uSeamThrough: { value: GLASS.seamThrough }, uSeamFace: { value: GLASS.seamFace }, uSkyDome: { value: new THREE.Vector3(GLASS.skyLine.lod, GLASS.skyLine.lift, GLASS.skyLine.domeLift) }, uLineFirst: { value: new THREE.Vector4(GLASS.lineFirst.from, GLASS.lineFirst.soft, GLASS.lineFirst.to, GLASS.lineFirst.toSoft) }, uLineShares: { value: new THREE.Vector3(GLASS.lineFirst.floor, GLASS.lineFirst.shoulder, GLASS.linePeak.plateau) }, uLinePeak: { value: new THREE.Vector3(GLASS.linePeak.to, GLASS.linePeak.soft, GLASS.sunLine.band) }, uSunWide: { value: new THREE.Vector2(GLASS.sunLine.bandTo, GLASS.sunLine.bandSoft) }, uSunFar: { value: new THREE.Vector3(GLASS.sunLine.far, GLASS.sunLine.farTight, GLASS.sunLine.farShoulder) }, uSunFill: { value: new THREE.Vector3(GLASS.sunLine.farFill, GLASS.sunLine.farReach, GLASS.sunLine.farFillTight) }, uSunCore: { value: new THREE.Vector4(GLASS.sunCore.gain, 1 / (rad(GLASS.sunCore.halfDeg) * rad(GLASS.sunCore.halfDeg)), 1 / (GLASS.sunCore.reach * GLASS.sunCore.reach), GLASS.sunCore.tight) }, uSunCoreLift: { value: GLASS.sunCore.lift }, uSunCoreAt: { value: new THREE.Vector2(GLASS.sunCore.at, GLASS.sunCore.end) }, uSeamOut: { value: new THREE.Vector4(GLASS.seamOut.past, GLASS.seamOut.moreM, GLASS.seamOut.walls[0], GLASS.seamOut.walls[1]) }, uSeamSoft: { value: GLASS.seamOut.softPx }, uFaceSky: { value: new THREE.Vector4(GLASS.faceSky.lod, GLASS.faceSky.gain, GLASS.faceSky.middle, GLASS.faceSky.tight) }, uFaceLook: { value: new THREE.Vector4(GLASS.faceLook.forward, GLASS.faceLook.low, GLASS.faceLook.rise, GLASS.faceLook.back) }, uFaceSun: { value: new THREE.Vector3(GLASS.faceSun.gain, GLASS.faceSun.tight, GLASS.faceSun.rim) }, uLineBreak: { value: new THREE.Vector4(GLASS.lineBreak.share, GLASS.lineBreak.scale, GLASS.lineBreak.from, GLASS.lineBreak.to) }, uFaceWall: { value: new THREE.Vector2(GLASS.faceLook.wall, GLASS.faceSun.wall) }, uFaceUnder: { value: new THREE.Vector2(GLASS.faceLook.under, GLASS.faceLook.seam) }, uFaceBand: { value: new THREE.Vector4(GLASS.faceBand.gain, GLASS.faceBand.to, GLASS.faceBand.soft, GLASS.faceBand.side) }, uWallLens: { value: new THREE.Vector2(GLASS.wallLens.bend, GLASS.wallLens.own) }, uWallPool: { value: new THREE.Vector4(GLASS.wallPool.low, GLASS.wallPool.top, GLASS.wallPool.swell, GLASS.wallPool.leanPerM) }, uWallWave: { value: new THREE.Vector4(...GLASS.wallWave) }, uWallTurn: { value: new THREE.Vector2(GLASS.wallTurn.refM, GLASS.wallTurn.share) }, uBody: { value: new THREE.Vector2(cloud.yMin, cloudH) }, uSkyThere: { value: GLASS.skyLine.lodThere }, uSkyUnder: { value: GLASS.skyLine.underFloor }, uSkyFace: { value: new THREE.Vector2(GLASS.skyLine.side, GLASS.skyLine.under) }, uLineWall: { value: new THREE.Vector4(...GLASS.lineWall) }, uLineSecond: { value: new THREE.Vector2(GLASS.lineSecond.at, GLASS.lineSecond.width) }, uSunGlint: { value: new THREE.Vector2(GLASS.sunGlint.gain, GLASS.sunGlint.tight) }, uSheen: { value: GLASS.sheen }, uInner: { value: GLASS.innerMirror }, uNormalStep: { value: GLASS.normalStepM }, uModel: { value: model }, uReach: { value: route === 'single' ? GLASS.singleReachM : GLASS.reachM }, uSplit: { value: GLASS.rimSplit }, uAbsorb: { value: v3(GLASS.absorbPerM) }, uVSteps: { value: baseSteps },
+    uRimTint: { value: new THREE.Vector3(...GLASS.rimTint) },
+    uLineHue: { value: new THREE.Vector4(GLASS.lineHue.share, GLASS.lineHue.sun, GLASS.lineHue.toward[0], GLASS.lineHue.toward[1]) }, uLineHueDark: { value: GLASS.lineHue.dark },
+    uRimFacing: { value: new THREE.Vector2(...GLASS.rimFacing) },
+    uRing: { value: new THREE.Vector2(GLASS.ring.white, GLASS.ring.share) },
+    uWall: { value: GLASS.wallShare }, uWallM: { value: GLASS.wallM }, uSeam: { value: new THREE.Vector3(GLASS.seamM, GLASS.seamBehindM[0], GLASS.seamBehindM[1]) }, uSeamMass: { value: new THREE.Vector3(GLASS.seamMass.wall, GLASS.seamMass.floor, GLASS.seamMass.inner) }, uIor: { value: GLASS.ior }, uSunLine: { value: new THREE.Vector4(GLASS.sunLine.gain, GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunShares: { value: new THREE.Vector4(GLASS.sunLine.first, GLASS.sunLine.wall, GLASS.sunLine.second, GLASS.sunLine.floor) }, uSkyLine: { value: new THREE.Vector4(GLASS.skyLine.gain, GLASS.skyLine.wall, GLASS.skyLine.second, GLASS.skyLine.inside) }, uSeamLine: { value: GLASS.seamLine }, uRadiusBlend: { value: GLASS.radiusBlendM }, uLens: { value: new THREE.Vector4(GLASS.lens.roundM, GLASS.lens.share, GLASS.lens.from, GLASS.lens.to) }, uCrease: { value: new THREE.Vector2(GLASS.crease[0], GLASS.crease[1]) }, uCurve: { value: new THREE.Vector3(GLASS.curveStepM, GLASS.curveShare[0], GLASS.curveShare[1]) }, uFold: { value: new THREE.Vector3(GLASS.fold.reach, GLASS.fold.sky, GLASS.fold.sun) }, uFoldLine: { value: new THREE.Vector3(GLASS.fold.lineM, GLASS.fold.lineTo[0], GLASS.fold.lineTo[1]) }, uFoldThird: { value: new THREE.Vector2(GLASS.fold.third[0], GLASS.fold.third[1]) }, uFoldOwn: { value: new THREE.Vector4(GLASS.fold.own.gain, GLASS.fold.own.lineM, GLASS.fold.own.toM[0], GLASS.fold.own.toM[1]) }, uFoldUp: { value: new THREE.Vector2(GLASS.fold.own.up[0], GLASS.fold.own.up[1]) }, uMelt: { value: new THREE.Vector4(GLASS.melt.roundM, GLASS.melt.reach * GLASS.melt.roundM, GLASS.melt.open[0], GLASS.melt.open[1]) }, uMeltShare: { value: new THREE.Vector2(GLASS.melt.share, GLASS.melt.lines) }, uMeltRow: { value: new THREE.Vector4(GLASS.melt.row[0], GLASS.melt.row[1], GLASS.melt.openOneRow[0], GLASS.melt.openOneRow[1]) }, uSeamThrough: { value: GLASS.seamThrough }, uSeamFace: { value: GLASS.seamFace }, uSkyDome: { value: new THREE.Vector3(GLASS.skyLine.lod, GLASS.skyLine.lift, GLASS.skyLine.domeLift) }, uLineFirst: { value: new THREE.Vector4(GLASS.lineFirst.from, GLASS.lineFirst.soft, GLASS.lineFirst.to, GLASS.lineFirst.toSoft) }, uFaceClear: { value: new THREE.Vector3(GLASS.faceClear.gain, GLASS.faceClear.to, GLASS.faceClear.soft) }, uWallBehind: { value: GLASS.wallBehind }, uLineShares: { value: new THREE.Vector3(GLASS.lineFirst.floor, GLASS.lineFirst.shoulder, GLASS.linePeak.plateau) }, uLinePeak: { value: new THREE.Vector3(GLASS.linePeak.to, GLASS.linePeak.soft, GLASS.sunLine.band) }, uSunWide: { value: new THREE.Vector2(GLASS.sunLine.bandTo, GLASS.sunLine.bandSoft) }, uSunFar: { value: new THREE.Vector3(GLASS.sunLine.far, GLASS.sunLine.farTight, GLASS.sunLine.farShoulder) }, uSunFill: { value: new THREE.Vector3(GLASS.sunLine.farFill, GLASS.sunLine.farReach, GLASS.sunLine.farFillTight) }, uSunCore: { value: new THREE.Vector4(GLASS.sunCore.gain, 1 / (rad(GLASS.sunCore.halfDeg) * rad(GLASS.sunCore.halfDeg)), 1 / (GLASS.sunCore.reach * GLASS.sunCore.reach), GLASS.sunCore.tight) }, uSunCoreLift: { value: GLASS.sunCore.lift }, uSunCoreAt: { value: new THREE.Vector2(GLASS.sunCore.at, GLASS.sunCore.end) }, uSeamOut: { value: new THREE.Vector4(GLASS.seamOut.past, GLASS.seamOut.moreM, GLASS.seamOut.walls[0], GLASS.seamOut.walls[1]) }, uSeamSoft: { value: GLASS.seamOut.softPx }, uFaceSky: { value: new THREE.Vector4(GLASS.faceSky.lod, GLASS.faceSky.gain, GLASS.faceSky.middle, GLASS.faceSky.tight) }, uFaceLook: { value: new THREE.Vector4(GLASS.faceLook.forward, GLASS.faceLook.low, GLASS.faceLook.rise, GLASS.faceLook.back) }, uFaceSun: { value: new THREE.Vector3(GLASS.faceSun.gain, GLASS.faceSun.tight, GLASS.faceSun.rim) }, uLineBreak: { value: new THREE.Vector4(GLASS.lineBreak.share, GLASS.lineBreak.scale, GLASS.lineBreak.from, GLASS.lineBreak.to) }, uFaceWall: { value: new THREE.Vector2(GLASS.faceLook.wall, GLASS.faceSun.wall) }, uFaceUnder: { value: new THREE.Vector2(GLASS.faceLook.under, GLASS.faceLook.seam) }, uFaceBand: { value: new THREE.Vector4(GLASS.faceBand.gain, GLASS.faceBand.to, GLASS.faceBand.soft, GLASS.faceBand.side) }, uWallLens: { value: new THREE.Vector2(GLASS.wallLens.bend, GLASS.wallLens.own) }, uWallPool: { value: new THREE.Vector4(GLASS.wallPool.low, GLASS.wallPool.top, GLASS.wallPool.swell, GLASS.wallPool.leanPerM) }, uWallWave: { value: new THREE.Vector4(...GLASS.wallWave) }, uWallTurn: { value: new THREE.Vector2(GLASS.wallTurn.refM, GLASS.wallTurn.share) }, uBody: { value: new THREE.Vector2(cloud.yMin, cloudH) }, uSkyThere: { value: GLASS.skyLine.lodThere }, uSkyUnder: { value: GLASS.skyLine.underFloor }, uSkyFace: { value: new THREE.Vector2(GLASS.skyLine.side, GLASS.skyLine.under) }, uLineWall: { value: new THREE.Vector4(...GLASS.lineWall) }, uLineSecond: { value: new THREE.Vector2(GLASS.lineSecond.at, GLASS.lineSecond.width) }, uSunGlint: { value: new THREE.Vector2(GLASS.sunGlint.gain, GLASS.sunGlint.tight) }, uSheen: { value: GLASS.sheen }, uInner: { value: GLASS.innerMirror }, uNormalStep: { value: GLASS.normalStepM }, uModel: { value: model }, uReach: { value: route === 'single' ? GLASS.singleReachM : GLASS.reachM }, uSplit: { value: GLASS.rimSplit }, uAbsorb: { value: v3(GLASS.absorbPerM) }, uVSteps: { value: baseSteps },
   };
   const routeId = ({ full: 0, light: 1, single: 2 } as Record<string, number>)[route] ?? 0;
   // The large cloud's vapour at a share of the frame's size (METHOD part 2 and 16; the share is the vapour's number,
@@ -413,7 +430,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   };
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
   const crownMat = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL,
-    uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uCrownLife: { value: CROWN.lifeS }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) } } });
+    uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uCrownLife: { value: CROWN.lifeS }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) } } });
   // The crowns' geometry holds only the drops that raise a crown (CROWN_VERT's own test on `aSlot.w`): about one slot in 15.
   const crownGeo = inst(cyl, (id) => slots.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))));
   const sCrown = inFlight(crownGeo, crownMat, RAIN.hangShownS + fallLeastS, RAIN.hangShownS + fallMostS + CROWN.lifeS / MOTION.S); // a crown lives from its drop's landing
@@ -426,9 +443,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const hasRing = layout !== 'desktop';
   const bowR = hasRing ? BOW.ring.radiusM : BOW.noRing.radiusShare * W;
   const bowLift = hasRing ? BOW.ring.liftM : BOW.noRing.liftM;
-  const bowU = { uBow: { value: new THREE.Vector4(0, 0, bowR, -BOW.planeBehindM) }, uBowArc: { value: new THREE.Vector4(BOW.edgeAngleRad, 1.5, BOW.bandShare, hasRing ? 1 : 0) }, uBowState: { value: new THREE.Vector4(1, BOW.strength, 0, 1) }, uBowHead: { value: new THREE.Vector4(0.5 * BOW.head.reachBands * BOW.bandShare * bowR, BOW.head.pointShare, BOW.head.grownByLit, BOW.head.fall) }, uBowHeadLight: { value: new THREE.Vector4(BOW.head.core, BOW.head.glow, BOW.head.alongShare, BOW.head.rimShare) }, uBowHeadCore: { value: BOW.head.coreFall }, uBowEdge: { value: BOW.edgeAngleRad }, uLoop: envU.uLoop };
+  const bowU = { uBow: { value: new THREE.Vector4(0, 0, bowR, -BOW.planeBehindM) }, uBowArc: { value: new THREE.Vector4(BOW.edgeAngleRad, 1.5, BOW.bandShare, hasRing ? 1 : 0) }, uBowState: { value: new THREE.Vector4(1, BOW.strength, 0, 1) }, uBowHead: { value: new THREE.Vector4(0.5 * BOW.head.reachBands * BOW.bandShare * bowR, BOW.head.pointShare, BOW.head.grownByLit, BOW.head.fall) }, uBowHeadLight: { value: new THREE.Vector4(BOW.head.core, BOW.head.glow, BOW.head.alongShare, BOW.head.rimShare) }, uBowHeadCore: { value: BOW.head.coreFall }, uBowEdge: { value: BOW.edgeAngleRad }, uBowMark: { value: 0 }, uLoop: envU.uLoop };
   const bowMat = mat({ vertexShader: BOW_VERT, fragmentShader: BOW_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, ...PREMUL, uniforms: bowU });
   const sBow = single(new THREE.Mesh(unit, bowMat));
+  // The bow's mark for the sea (BOW.mark): the same quad and shader, depth only, drawn last into the mirror. It
+  // writes no colour, so the mirror's picture is the same to the pixel with it and without it; where the cloud or a
+  // plate stands nearer the depth stays theirs.
+  const bowMarkMat = mat({ vertexShader: BOW_VERT, fragmentShader: BOW_FRAG, side: THREE.DoubleSide, colorWrite: false, depthTest: true, depthWrite: true, uniforms: { ...bowU, uBowMark: { value: BOW.mark.floor } } });
+  const sBowMark = single(new THREE.Mesh(unit, bowMarkMat));
+  // For the water's per-frame lines (read only): where the band meets the water, world metres, and the band's
+  // strength there this frame (0: no foot to mirror). `z` is the bow's plane; `lit` the run's share.
+  const bowFoot = { x: 0, z: -BOW.planeBehindM, widthM: 0, strength: 0, lit: 0 };
   // The bow stands behind the sculpture, and the glass shows only a named share of it (GLASS.bowThrough): that share
   // is drawn into the picture the glass reads, the rest is laid on the frame after the copy, where the glass then
   // covers it. Its light only adds, so beside the glass the two draws sum to the whole bow. `bowWhole` keeps the
@@ -439,6 +464,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const cloudField = makeSdf(lobes, GLASS.smoothK); // the glass's own shape, in its own space, for the bow's launch
   const bowAt = (share: number) => { bowU.uBowState.value.y = bowWhole.x * share; bowU.uBowState.value.z = bowWhole.y * share; };
   let bowBehind = false; // the registry's path: whether this frame's 'behind' pass drew the bow
+  let bowMirrored = false; // the same for the 'mirror' pass: the bow's mark follows only a bow drawn there
 
   const copyMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture } } });
   const sCopy = single(new THREE.Mesh(quad, copyMat));
@@ -502,6 +528,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The set's own air reaches the sky (D78): its visibility in miles and its kind; the sky's own numbers where the set gives none.
     setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: air.visibilityM == null ? null : mToMiles(air.visibilityM), kind: air.kind ?? null, layout });
     postMat.uniforms.uExposure.value = exposureOf(sun.altitudeDeg);
+    (glassU.uRing.value as THREE.Vector2).x = GLASS.ring.white / postMat.uniforms.uExposure.value; // the grown ring's colour is never over white after the exposure
     const alt = rad(Math.max(SUN_LOWEST_DEG, sun.altitudeDeg));
     // Glass moves only as a whole: hover and turn, one cycle a loop (MOTION 2.4).
     const hv = hover.x * Math.sin(2 * Math.PI * (p + hover.y));
@@ -527,6 +554,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     } else bowU.uBowEdge.value = BOW.edgeAngleRad;
     bowU.uBowState.value.set(run.lit, alt <= 0 ? 0 : BOW.strength * run.bright * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), alt <= 0 ? 0 : run.head, sunDir.x < 0 ? 1 : -1);
     bowWhole.set(bowU.uBowState.value.y, bowU.uBowState.value.z);
+    // The foot: on the layouts with the ring the band ends faded at its centre's level (uBowArc.w), so it has none.
+    const foot = bowFootOf(cy, bowR, BOW.bandShare, bowU.uBowState.value.w);
+    bowFoot.x = foot.x; bowFoot.widthM = foot.widthM; bowFoot.lit = run.lit;
+    bowFoot.strength = foot.widthM > 0 ? bowU.uBowState.value.y * (1 - bowU.uBowArc.value.w) : 0;
     postMat.uniforms.uSeedFrame.value.y = Math.round(Math.abs(bars) * MOTION.beatsPerBar * config.motion.liveBeatSeconds * 60) % 65536;
   }
 
@@ -557,6 +588,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // 2. The mirrored draw: the sculpture (light glass), its rain, its crowns and the bow.
     cloudMesh.material = glassMirrorMat;
     pass(rtMirror, sBow, camMirror, true); pass(rtMirror, sCloud, camMirror, false); pass(rtMirror, sCrown, camMirror, false); pass(rtMirror, sRainMirror, camMirror, false);
+    pass(rtMirror, sBowMark, camMirror, false); // the bow's mark for the sea: depth only, after the mirror's last draw
     mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
     if (sPhys) {
       // three.js transmission route: its own pass order; three draws the scene again for the glass.
@@ -594,6 +626,15 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The mirror camera is the frame's camera seen in the resting water: the same lens, the world turned over at the
     // water's level. It holds for any pitch and yaw; the horizon falls where the camera puts it, also off the frame.
     camMirror.projectionMatrix.copy(cam.projectionMatrix); camMirror.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
+    // The water's lines (by the world's builder's leave): the mirror's grid held on the scene (see WATER.mirrorGridShare).
+    // Set here once a frame, before any draw into the mirror: every such draw takes camMirror, so they move together.
+    {
+      const row = c.horizonY ?? height / 2;
+      const grid = mirrorGrid(row, mirrorRestRow(), height, rtMirror.width, rtMirror.height);
+      camMirror.projectionMatrix.elements[9] += (2 * (grid.mirrorRow - row)) / height; // the row offset alone (-oy)
+      camMirror.projectionMatrixInverse.copy(camMirror.projectionMatrix).invert();
+      bgMat.uniforms.uMirrorGrid.value.set(grid.readUp, grid.level);
+    }
     camMirror.matrixWorld.multiplyMatrices(overWater, cam.matrixWorld); camMirror.matrixWorldInverse.multiplyMatrices(cam.matrixWorldInverse, overWater);
     camMirror.position.setFromMatrixPosition(camMirror.matrixWorld);
     viewProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
@@ -647,6 +688,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       const behind = pass.name === 'behind';
       if (behind) { bowAt(GLASS.bowThrough); bowBehind = true; }
       r.render(sBow, c);
+      if (pass.name === 'mirror') bowMirrored = true;
       if (behind) bowAt(1);
     }
     if (part === 'rain' && rainHere) r.render(mirrored ? sRainMirror : sRain, c);
@@ -720,10 +762,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const call = (name: PassName, target: THREE.WebGLRenderTarget, clear: boolean, list = inPass(name)) => {
       r.setRenderTarget(target); if (clear) r.clear(true, true, false);
       const mirrored = name === 'mirror';
-      for (const d of list) { r.setRenderTarget(target); d.drawer.draw({ name, mirrored, shared, frame, objects: d.objects, camera: mirrored ? camMirror : cam }); }
+      for (const d of list) { r.setRenderTarget(target); d.drawer.draw({ name, mirrored, shared: { ...shared, near: nearDesks.deskOf(d.part) }, frame, objects: d.objects, camera: mirrored ? camMirror : cam }); }
     };
+    nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []) }); // the small lights' places, in the stated order
     ringsNow(); call('stamp', rtRings, true);
+    bowMirrored = false;
     call('mirror', rtMirror, true);
+    if (bowMirrored) { r.setRenderTarget(rtMirror); r.render(sBowMark, camMirror); } // the bow's mark for the sea: depth only, after the mirror's last draw
     mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
     // Behind the glass: the sky first, then the stand-ins (which would be covered by it), then the rest.
     const behind = inPass('behind');
@@ -785,6 +830,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
       cloudLowTopM: [cloud.yMin, cloud.yMax], boxLowTopM: [LOW, LOW + heightM], cloudSeenRows: seenRows(cloud.geometry), boxRows: [seen.y0, seen.y1],
       bow: bowSeen(),
+      near: nearDesks.count(), // the small lights of the last frame drawn: each group's places and what it dropped
+      bowFoot: { ...bowFoot }, // where the bow's band met the water in the last frame set, and its strength there
       cloudTriangles: cloud.triangles, floatTargets: floatOk, programs: renderer.info.programs ? renderer.info.programs.length : null,
     };
   }

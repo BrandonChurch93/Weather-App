@@ -1,0 +1,59 @@
+// The crescent's one make, and the dresses of this folder's own bodies that it needs. This file imports nothing from the
+// family's drawer (src/world/family/index.ts), only its geometry and settings, so another drawer may import it with no
+// cycle: `crescentMake` is what a drawer outside this folder asks for (the lead's order, Dec 6, 2026, 12:20 AM MT:
+// TODAY's plate asks I06 at night and the crescent is made only here).
+import type { GlassDressOptions } from '../glass/dress';
+import type { FamilyMesh, Scale } from '../family/geometry';
+import { GRADE, SMALL_GLASS } from '../family/settings';
+import { crescentHalf, crescentMesh, crescentMiddle, mirrorMesh, pointOn, type Point } from './geometry';
+import { CLEAR, EDGE_PX, FROST, MOON, MOON_SHAPES, RIM_LIGHT } from './settings';
+
+const ROOT_PI = Math.sqrt(Math.PI);
+
+/** The dresses of this folder's own bodies. Each fades into what is behind it over this folder's `EDGE_PX` at its outline (the stair-steps; the world's builder's word, Dec 5, 2026, 7:38 AM MT, and D174 item 2). */
+export function clearDress(scale: Scale, acrossM?: number): GlassDressOptions {
+  const clear: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: EDGE_PX, reachM: SMALL_GLASS.fingerReachM, blur: CLEAR.blur, rim: CLEAR.rim, rimThin: CLEAR.rimThin };
+  return acrossM === undefined ? clear : { ...clear, milk: milky(acrossM * FROST.massTimes, FROST) };
+}
+export const milky = (massM: number, look: { depthAcross: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; facet?: number }, at: readonly Point[] = [[0, 0]]) => ({ lobes: at.map((p) => [p[0], p[1], 0, massM] as const), sigmaPerM: look.depthAcross / (ROOT_PI * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover, sun: look.sun, ...(look.fill ? { fill: look.fill } : {}), ...(look.facet ? { facet: look.facet } : {}) });
+export type PearlLook = { massTimes: number; depthAcross: number; bright: number; cover: number; sun: number; blur: number; rim: number; rimThin: number; fill?: readonly [number, number, number]; facet?: number };
+export type RimLook = { inset: number; mass: number; depthAcross: number; bright: number; cover: number; sun: number; fill: readonly [number, number, number]; blur: number; rim: number; rimThin: number; facet?: number };
+/** A body lit by a row of small masses (the lit rim all round, `RIM_LIGHT`): `at` their middles, `massM` their soft radius. */
+export function rimDress(scale: Scale, massM: number, look: RimLook, at: readonly Point[]): GlassDressOptions {
+  return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(massM, look, at) };
+}
+/** A mirrored body's masses change sides with it. */
+export const mirrorDress = (dress: GlassDressOptions): GlassDressOptions => (dress.milk ? { ...dress, milk: { ...dress.milk, lobes: dress.milk.lobes.map((lobe) => [-lobe[0], lobe[1], lobe[2], lobe[3]] as const) } } : dress);
+
+/** Where a moon is drawn: in an icon box, on the hour ring, or as the Moon page's title glyph. */
+export type MoonWhere = 'box' | 'ring' | 'title';
+/** The crescent's shape by where it is drawn and at what scale (settings: MOON_SHAPES). */
+export const moonShape = (scale: Scale, where: MoonWhere) => (where === 'title' ? MOON_SHAPES.title : where === 'box' ? MOON_SHAPES.box : scale === 'medium' ? MOON_SHAPES.ringMedium : MOON_SHAPES.ringSmall);
+
+/**
+ * The crescent's one make: a clear crescent with a pale rim all round, a row of small masses just inside the outer
+ * outline and one just inside the inner (settings: RIM_LIGHT), `share` of the span high, about its own origin.
+ */
+export function crescentBody(spanM: number, scale: Scale, where: MoonWhere, share: number): { mesh: () => FamilyMesh; dress: GlassDressOptions } {
+  const shape = moonShape(scale, where), look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : RIM_LIGHT.pearl, middle = crescentMiddle(shape), at: Point[] = [];
+  for (const [count, side] of [[look.outer, 1], [look.inner, -1]] as const) for (let k = 0; k < count; k++) {
+    const u = (k + 0.5) / count, p = pointOn(middle, u), far = (MOON.arc + side * look.inset * crescentHalf(u, shape)) / MOON.arc;
+    at.push([p[0] * far * spanM * share, p[1] * far * spanM * share]);
+  }
+  const dress = rimDress(scale, look.mass * shape.thick * spanM * share, look, at), wider = (look as { innerTimes?: number }).innerTimes;
+  // Where a look names `innerTimes`, the masses along the inner outline are that many times the outer ones' size (a wider glow inside the crescent's hollow).
+  if (wider && dress.milk) return { mesh: () => crescentMesh(spanM * share, shape), dress: { ...dress, milk: { ...dress.milk, lobes: dress.milk.lobes.map((lobe, k) => (k < look.outer ? lobe : ([lobe[0], lobe[1], lobe[2], lobe[3] * wider] as const))) } } };
+  return { mesh: () => crescentMesh(spanM * share, shape), dress };
+}
+
+/**
+ * The crescent (I06) for a drawer outside this folder, at a size handed in: the Moon page's title make as it is
+ * (`MOON_SHAPES.title`, `RIM_LIGHT.title`), no look of its own, no inner light, no motion. `mesh`: about its own
+ * origin, at its own share of the span. `dress`: the options for `dressGlass`; it carries this folder's small-body
+ * grade, floor and edge cover, which the asking drawer may spread its own over. `at`: where its middle stands, shares
+ * of the span from the icon's middle. `mirrored`: false is the list's hand, true the title glyph's (mesh and dress).
+ */
+export function crescentMake(spanM: number, scale: Scale, mirrored = false): { mesh: FamilyMesh; dress: GlassDressOptions; at: readonly [number, number, number] } {
+  const made = crescentBody(spanM, scale, 'title', MOON_SHAPES.title.size), mesh = made.mesh();
+  return { mesh: mirrored ? mirrorMesh(mesh) : mesh, dress: mirrored ? mirrorDress(made.dress) : made.dress, at: [mirrored ? -MOON.at[0] : MOON.at[0], MOON.at[1], MOON.at[2]] };
+}

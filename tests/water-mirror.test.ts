@@ -12,8 +12,15 @@ import { standShare } from '../src/world/water/trains';
 describe('water-mirror', () => {
   it('the mirror is read at the pixel\'s own place plus a move that is zero on flat water', () => {
     const src = backgroundFrag(WATER.trains);
-    expect(src).toContain('vec2 muv = vUv + share * vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);');
-    expect(src).toContain('texture2D(uMirror, muv)');
+    // fault 74: a plate's tight image is pushed by a named share of the long waves alone, the rest the whole slope
+    expect(src).toContain('uniform float uPlateSoft;');
+    expect(src).toContain('vec2 push = mix(sl, slow, uPlateSoft);');
+    expect(src).toContain('vec2 muv = vUv + share * vec2(2.0 * push.x * (-d.y) * uCam.x / uRes.x, 2.0 * push.y * uCam.x / uRes.y);');
+    expect(src.indexOf('vec2 slow = ')).toBeLessThan(src.indexOf('vec2 push = '));
+    expect(WATER.plateImageSoft).toBeGreaterThanOrEqual(0); expect(WATER.plateImageSoft).toBeLessThanOrEqual(1);
+    // the column keeps its own read by the long waves, the sky its own by the whole slope
+    expect(src).toContain('vec2 cuv = vUv + share * vec2(2.0 * slow.x * (-d.y) * uCam.x / uRes.x, 2.0 * slow.y * uCam.x / uRes.y);');
+    expect(src).toContain('texture2D(uMirror, muv + mo)');
   });
 
   it('a plate\'s image moves by a small share of the sky\'s; past the sculpture the move is whole', () => {

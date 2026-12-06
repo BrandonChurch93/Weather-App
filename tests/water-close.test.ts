@@ -15,7 +15,8 @@ describe('water-close', () => {
     const src = backgroundFrag(WATER.trains);
     expect(src).toContain('uniform vec3 uClose;');
     expect(src).toContain('float close = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));');
-    expect(src).toContain('vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close), r.z)) : r;');
+    expect(src).toContain('vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close) + uSkyLift * (1.0 - close), r.z))');
+    expect(src).toContain(': (uSkyLift > 0.0 ? safeNormalize(vec3(r.x, r.y + uSkyLift, r.z)) : r);'); // no lift: the old read, to the bit
     expect(src).toContain('vec3 sky = skySpan(rSky, uSkySpan)');
   });
 
@@ -23,7 +24,8 @@ describe('water-close', () => {
     const src = backgroundFrag(WATER.trains);
     expect(src).toContain('uniform float uCloseSoft;');
     expect(src).toContain('uniform vec2 uCloseChop;');
-    expect(src).toContain(`float footK = mix(${WATER.footSoft.toFixed(2)}, uCloseSoft, close);`);
+    expect(src).toContain(`float footK = mix(${WATER.footSoft.toFixed(2)} * uFootBy, uCloseSoft, close);`);
+    expect(WATER.footSoftBy.desktop).toBe(1); expect(WATER.footSoftBy.ipad).toBe(1); expect(WATER.skyLift.desktop).toBe(0); expect(WATER.skyLift.ipad).toBe(0);
     expect(src).toContain('vec2 chop = mix(uChop, uCloseChop, close);');
     // one nearness: declared once, before its first use
     expect(src.split('float close = ').length).toBe(2);
@@ -31,6 +33,18 @@ describe('water-close', () => {
     expect(src).not.toContain(`foot * ${WATER.footSoft.toFixed(2)}`);
     expect(WATER.closeSoft).toBeGreaterThanOrEqual(1); expect(WATER.closeSoft).toBeLessThanOrEqual(WATER.footSoft);
     for (const g of WATER.closeChop) { expect(g).toBeGreaterThan(0); expect(g).toBeLessThan(6); }
+  });
+
+  it('the swell and the short crests with the camera close are read by the same nearness and not on a screen', () => {
+    const src = backgroundFrag(WATER.trains);
+    expect(src).toContain('uniform vec4 uSwell; uniform vec2 uSwellAt;');
+    expect(src).toContain('if(close > 0.0){\n      mat2 turn = mat2(uSwell.z, uSwell.w, -uSwell.w, uSwell.z);');
+    expect(src).toContain('sl += (slS * turn) * (close * uSwell.y / float(FOOTA) / ');
+    expect(src).toContain('sl += along * (mix(uCrest, uCloseCrest, close) * dot(sl, acrossV));');
+    expect(WATER.closeSwell.timesLonger).toBeGreaterThan(1); expect(WATER.closeSwell.timesLonger).toBeLessThanOrEqual(8);
+    expect(WATER.closeSwell.gain).toBeGreaterThan(0); expect(WATER.closeSwell.gain).toBeLessThan(6);
+    expect(Math.abs(WATER.closeSwell.turnDeg)).toBeGreaterThan(5); expect(Math.abs(WATER.closeSwell.turnDeg)).toBeLessThan(45);
+    expect(WATER.closeCrest).toBeGreaterThanOrEqual(0); expect(WATER.closeCrest).toBeLessThanOrEqual(1);
   });
 
   it('the join: the sea passes into the sky\'s lowest row over a named share of the frame\'s height', () => {

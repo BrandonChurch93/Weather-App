@@ -45,3 +45,18 @@ export const CLOSEUP_MIDDLE_ROW_SHARE = 0.5;
 export const CLOSEUP_LOWEST_M = 0.04;
 /** The solver's passes: each one stands the camera where the last pass's seen box asks; the box settles in a few. */
 export const CLOSEUP_PASSES = 12;
+
+/** How far the close view has travelled on a frame that names no share (`format.closeup`): the whole close-up, as before the share (Q47). */
+export const CLOSEUP_WHOLE = 1;
+/**
+ * The small bodies the close-up leaves out (Now's platforms and the icons over them), by the close view's share (Q47): not staged
+ * from `absentFrom` up, whole from `wholeTo` down, arriving by `form` between. The film's builder's numbers (asked Dec 6, 2026,
+ * 12:57 AM MT): the film hands share 1 - swell(u) over film frames 5829 to 5897, so the bodies are first seen at frame 5838, a
+ * third formed at frame 5856 (share 0.652) and whole at frame 5888, nine frames before the cue. Start numbers, for the lead to rule
+ * by the picture.
+ */
+export const CLOSEUP_BODIES = { absentFrom: 0.95, wholeTo: 0.05 } as const;
+/** Two depths nearer than this share of one another are one depth: the camera then travels evenly with the share. */
+export const CLOSEUP_SAME_DEPTH_SHARE = 1e-9;
+/** The shares the travelling close view is proved at by `tests/closeup-share.test.ts`: eleven, from the screen's frame to the close-up. */
+export const CLOSEUP_PROVED_SHARES = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] as const;

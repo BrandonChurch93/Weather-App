@@ -15,7 +15,7 @@
 // Stills go to out/work/frame-checks/ with a record, frame-checks.json.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { LAUNCH_FLAGS, findBrowser, withApp } from '../tools/lib/browser.mjs';
@@ -298,6 +298,27 @@ await withApp(async ({ browser, origin }) => {
     for (const problem of problems) failures.push(`review ${size}: ${problem}`);
     await context.close();
   }
+  // The built page asks nothing outside its own folder (O28): it declares its own icon, a data one, so the browser asks
+  // the host's root for no `/favicon.ico`; every address its markup names is a data one or a path under its folder; and
+  // a page opened from it sends no request to another host or for a favicon.
+  {
+    const html = readFileSync(join(ROOT, 'dist', 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const named = [...html.matchAll(/\s(?:href|src)\s*=\s*"([^"]*)"/gi)].map((match) => match[1]);
+    const leaves = named.filter((address) => !address.startsWith('data:') && (/^[a-z][a-z0-9+.-]*:/i.test(address) || address.startsWith('/') || address.split(/[?#]/)[0].split('/').includes('..')));
+    const icons = [...html.matchAll(/<link\b[^>]*\brel="[^"]*\bicon\b[^"]*"[^>]*>/gi)].map((match) => match[0]);
+    if (leaves.length > 0) failures.push(`the built page names addresses outside its own folder: ${leaves.join(', ')}`);
+    if (icons.length !== 1 || !/href="data:/.test(icons[0])) failures.push(`the built page declares ${icons.length} icon(s) (${icons.join(' ')}); one with a data address keeps the browser from asking the host's root`);
+    const { page, context } = await open('desktop', '/index.html?size=desktop&data=showcase#/', { width: 1440, height: 900 });
+    const asked = [];
+    page.on('request', (request) => asked.push(request.url()));
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
+    const outside = asked.filter((url) => !url.startsWith('data:') && !url.startsWith('blob:') && (!url.startsWith(`${origin}/`) || /favicon/i.test(url)));
+    if (outside.length > 0) failures.push(`the built page asked outside its own folder: ${outside.slice(0, 4).join(', ')}`);
+    record.pageAsks = { named, icons, asked: asked.length, outside };
+    console.log(`page: the built index.html names ${named.length} addresses, all its own folder's or data; ${icons.length} icon declared (${icons[0] ?? 'none'}); a page opened from it asked ${asked.length} addresses, ${outside.length} outside its origin or for a favicon`);
+    await context.close();
+  }
   // Without review=1 the page holds no element of the menu, and no key adds one.
   {
     const { page, context } = await open('desktop', '/index.html?size=desktop&data=showcase#/', { width: 1440, height: 900 });
@@ -401,6 +422,99 @@ await withApp(async ({ browser, origin }) => {
     record.pressLook = pressLook;
     for (const problem of problems) failures.push(`hover and pressed: ${problem}`);
     console.log(`look: hover in half a beat (a quarter beat on: ${JSON.stringify(pressLook['tab:map'].quarterBeat)}), pressed in the frame, let go in 1 beat, on 3 controls by the page's stepped time`);
+    // A part that wears a control's look (`ScreenPart.wears`): on Desktop Now the rows of the hours list wear the
+    // look of the one control that covers them, `own:hours`. At each instant every such part carries the control's
+    // own `--look` and `--look-white`, in the same frame; at rest neither writes any.
+    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/now`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+    await page.evaluate(() => window.drawn.ready);
+    // The address changed in the same page: the move from Wind runs on the stepped clock until Now stands.
+    for (let beats = 0; beats < 160 && !(await page.evaluate(() => window.drawn.info().move === null && document.querySelector('[data-interface]')?.dataset.route === 'now' && document.querySelector('[data-interface] [data-control="own:hours"]') !== null)); beats += 4) await step(beatMs * 4);
+    await step(beatMs * 4);
+    const worn = () =>
+      page.evaluate(() => {
+        const wearers = [...document.querySelectorAll('[data-interface] [data-wears]')];
+        const by = {};
+        for (const el of wearers) {
+          const control = document.querySelector(`[data-interface] [data-control="${el.dataset.wears}"]`);
+          const of = (one) => (one ? [one.style.getPropertyValue('--look'), one.style.getPropertyValue('--look-white')].join('|') : 'none');
+          (by[el.dataset.wears] ??= { control: of(control), state: control ? control.dataset.state : 'none', box: control ? (({ left, top, width, height }) => [left + width / 2, top + height / 2])(control.getBoundingClientRect()) : null, parts: [] }).parts.push(of(el));
+        }
+        return by;
+      });
+    const first = await worn();
+    const names = Object.keys(first);
+    record.wears = { controls: names, parts: names.map((name) => first[name].parts.length) };
+    if (names.length === 0) screenFindings.push('no part of Desktop Now wears a control\'s look (`wears`): the frame writes it once a screen names one');
+    for (const name of names) {
+      const label = `wears ${name}`;
+      const same = (what, got, wantShare) => {
+        const one = got[name];
+        if (!one || one.box === null) failures.push(`${label}, ${what}: the control it names is not on the page`);
+        else if (one.parts.some((part) => part !== one.control)) failures.push(`${label}, ${what}: the control writes ${one.control} and its ${one.parts.length} parts ${[...new Set(one.parts)].join(' and ')}`);
+        else if (wantShare !== undefined && !wantShare(one.control === '|' ? null : Number(one.control.split('|')[0]))) failures.push(`${label}, ${what}: the look is ${one.control}`);
+        return one;
+      };
+      await page.mouse.move(5, 5);
+      await step(beatMs * 2);
+      const rest = same('at rest', await worn(), (share) => share === null);
+      if (!rest || rest.box === null) continue;
+      await page.mouse.move(rest.box[0], rest.box[1]);
+      await step(beatMs / 4);
+      same('a quarter beat under the pointer', await worn(), (share) => share !== null && about(share, 0.75));
+      await step(beatMs / 4);
+      same('half a beat under the pointer', await worn(), (share) => share === 1);
+      await page.mouse.down();
+      const pressed = same('pressed, in the frame', await worn(), (share) => share !== null && share > 0);
+      if (pressed && pressed.state !== 'pressed') failures.push(`${label}: the control is ${pressed.state} under a press`);
+      await page.mouse.move(5, 5);
+      await page.mouse.up();
+      await step(beatMs / 2);
+      same('half a beat after letting go', await worn(), (share) => share !== null && share !== 0);
+      await step(beatMs / 2);
+      same('a beat after letting go', await worn(), (share) => share === null);
+    }
+    if (names.length > 0) console.log(`wears: ${names.map((name, at) => `${record.wears.parts[at]} parts wear ${name}`).join(', ')} on Desktop Now, each with the control's own look at rest, a quarter and half a beat under the pointer, pressed, and half a beat and a beat after letting go`);
+    // The lift (`touch.release(undefined, over)` of src/app/pointer.ts): a mouse that pressed a thing with no hover told
+    // of it before (it lay there as the page came, and did not move) and lifts while still over it leaves the thing in
+    // its hover, counted from the press: full after half a beat held, in the frame of the lift and after it. Moved
+    // away, the thing is at rest a beat later. The thing is the lit tab of Desktop Now, whose click goes nowhere.
+    {
+      const spot = await page.evaluate(() => {
+        const el = document.querySelector('[data-interface] [data-control="tab:now"]');
+        const box = el.getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2, thing: el.closest('[data-part]')?.dataset.part ?? null };
+      });
+      if (spot.thing === null) failures.push('the lift: the lit tab is in no part of the frame');
+      else {
+        await page.mouse.move(spot.x, spot.y);
+        await page.reload({ waitUntil: 'load' });
+        await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+        await page.evaluate(() => window.drawn.ready);
+        await step(beatMs * 10);
+        const hover = () => page.evaluate((thing) => ((touch) => (touch ? Number(((touch.rimBrightness - 1) / 0.15).toFixed(3)) : 0))(window.drawn.touch.read(thing)), spot.thing);
+        const before = await hover();
+        await page.mouse.down();
+        await step(beatMs / 2);
+        const held = await hover();
+        await page.mouse.up();
+        const lifted = await hover();
+        await step(beatMs / 4);
+        const quarterOn = await hover();
+        await step(beatMs);
+        const beatOn = await hover();
+        await page.mouse.move(5, 5);
+        await step(beatMs / 4);
+        await step(beatMs);
+        const away = await hover();
+        record.lift = { thing: spot.thing, hover: { before, held, lifted, quarterOn, beatOn, away } };
+        if (before !== 0) screenFindings.push(`the lift: the page told the hover of ${spot.thing} before any press (${before}); the lift then proves nothing of its own`);
+        if (!about(lifted, 1, 0.01) || !about(quarterOn, 1, 0.01) || !about(beatOn, 1, 0.01)) failures.push(`the lift: over ${spot.thing} as the mouse lifts, its hover is ${lifted}, a quarter beat on ${quarterOn}, a beat on ${beatOn}; held it was ${held}, before ${before}`);
+        if (Math.abs(away) > 0.06) failures.push(`the lift: a beat and a quarter after the pointer left ${spot.thing} its hover is ${away}`);
+        if (!(await page.evaluate(() => location.hash)).startsWith('#/now')) failures.push(`the lift: the address moved to ${await page.evaluate(() => location.hash)}`);
+        console.log(`the lift: a mouse lifted over ${spot.thing} (hover before the press ${before}, held half a beat ${held}) leaves its hover at ${lifted} in the frame, ${quarterOn} a quarter beat on, ${beatOn} a beat on; a beat and a quarter after it left, ${away}`);
+      }
+    }
     await context.close();
   }
   // The hours' hand and the time bar are the runtime's, handed to the screens (`props.hours`, `props.timeBar`):
@@ -898,7 +1012,7 @@ await withApp(async ({ browser, origin }) => {
       // finger makes a pinch; let go within the slop it is a tap, and the chip's city becomes the place in view.
       const chip = await page.evaluate(() => {
         // The place in view is in the address's query, before the hash or in it.
-        const place = new URLSearchParams(window.location.search).get('place') ?? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('place');
+        const place = new URLSearchParams(window.location.search).get('place') ?? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('place') ?? 'denver-co'; // the first place, when the address names none (`FIRST_PLACE` of src/app/address.ts)
         const all = [...document.querySelectorAll('[data-control^="chip:"], [data-part^="chip:"]')];
         const named = (el) => (el.getAttribute('data-control') ?? el.getAttribute('data-part')).slice('chip:'.length);
         const seen = new Set();
@@ -989,7 +1103,7 @@ await withApp(async ({ browser, origin }) => {
         if (!tapped) failures.push(`map fingers: a tap on the chip ${on.id} did not make it the place in view (${await hrefAt()})`);
         if (!(await hrefAt()).includes('#/map')) failures.push(`map fingers: a tap on the chip ${on.id} left the Map (${await hrefAt()})`);
         if (tappedTold.some((one) => one[0] === 'drag' || one[0] === 'letGo')) failures.push(`map fingers: a tap on a chip told the hand ${JSON.stringify(tappedTold)}`);
-        console.log(`map fingers: from the chip ${on.id}: a mouse's drag of 20 px told ${JSON.stringify(dragged.filter((one) => one[0] === 'drag').pop())} and ${afterDrag === before ? 'selected nothing' : 'SELECTED'}; a finger's of 40, 20 told ${JSON.stringify(fingered.filter((one) => one[0] === 'drag').pop())} and ${afterFinger === before ? 'selected nothing' : 'SELECTED'}; a pinch scaled by ${record.mapFingers.chipPinch ? record.mapFingers.chipPinch.scale : 'nothing'}; a tap within the slop ${tapped ? 'made it the place in view' : 'DID NOT select it'} (${record.mapFingers.chipTap.href.split('/').pop()})`);
+        console.log(`map fingers: from the chip ${on.id}: a mouse's drag of 20 px told ${JSON.stringify(dragged.filter((one) => one[0] === 'drag').pop())} and ${afterDrag === before ? 'selected nothing' : 'SELECTED'}; a finger's of 40, 20 told ${JSON.stringify(fingered.filter((one) => one[0] === 'drag').pop())} and ${afterFinger === before ? 'selected nothing' : 'SELECTED'}; a pinch scaled by ${record.mapFingers.chipPinch ? record.mapFingers.chipPinch.scale : 'nothing'}; a tap within the slop ${tapped ? 'made it the place in view' : 'DID NOT select it'} (${record.mapFingers.chipTap.href.slice(record.mapFingers.chipTap.href.indexOf('/index.html') + 1)})`);
       }
       await cdp.detach();
       // Rest: a view the hand has held still 0.2 beats is not written; at half a beat it goes into the address by `replace`.
@@ -1037,10 +1151,158 @@ await withApp(async ({ browser, origin }) => {
     await context.close();
   }
 
+  // The same press on a place chip at the iPhone layout, 393 px wide, by fingers alone (the lead's order of
+  // Dec 5, 2026, 10:27 PM MT; D264: a chip must never make the map dead under a finger, on iPhone least of all).
+  // The hand is the check's own, as above: what the fingers tell it is what is measured.
+  {
+    const preset = config.sizes.iphone;
+    const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1, hasTouch: true });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+    });
+    page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    await page.goto(`${origin}/index.html#/map?layer=rain`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
+    await page.keyboard.press('Shift');
+    await page.waitForFunction(() => window.drawn.info().opening === null && window.drawn.info().move === null, null, { timeout: 120000 });
+    const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]')?.dataset.state !== 'loading' && document.querySelector('[data-control^="chip:"], [data-part^="chip:"]') !== null, null, { timeout: 120000 }).then(() => true, () => false);
+    if (!loaded) failures.push('map fingers on iPhone: the Map had no place chip after 120 s');
+    const find = () => page.evaluate(() => {
+      const CHIP = '[data-control^="chip:"], [data-part^="chip:"]';
+      const NOT_SCENE = '[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label';
+      const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+      const place = new URLSearchParams(window.location.search).get('place') ?? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('place') ?? 'denver-co'; // the first place, when the address names none (`FIRST_PLACE` of src/app/address.ts)
+      const named = (el) => (el.getAttribute('data-control') ?? el.getAttribute('data-part')).slice('chip:'.length);
+      const chipAt = (x, y) => {
+        const top = document.elementFromPoint(x, y);
+        const chip = top === null ? null : top.closest(CHIP);
+        return chip === null ? null : named(chip);
+      };
+      const free = (x, y) => {
+        const el = document.elementFromPoint(x, y);
+        return el !== null && el.closest(NOT_SCENE) === null;
+      };
+      const seen = new Set();
+      const chips = [];
+      for (const el of document.querySelectorAll(CHIP)) {
+        const id = named(el);
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const box = el.getBoundingClientRect();
+        const at = { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
+        if (chipAt(at.x, at.y) === id) chips.push({ id, ...at, width: box.width, height: box.height });
+      }
+      // A point of the scene for the pinch's second finger, with the point as far again from the chip inside the frame and free too.
+      const pick = (chip) => {
+        for (let y = 0.25; y < 0.8; y += 0.05) {
+          for (let x = 0.15; x < 0.9; x += 0.05) {
+            const at = { x: Math.round(frame.left + frame.width * x), y: Math.round(frame.top + frame.height * y) };
+            const far = { x: 2 * at.x - chip.x, y: 2 * at.y - chip.y };
+            if (Math.hypot(at.x - chip.x, at.y - chip.y) < 60) continue;
+            if (far.x < frame.left + 4 || far.x > frame.right - 4 || far.y < frame.top + 4 || far.y > frame.bottom - 4) continue;
+            if (free(at.x, at.y) && free(far.x, far.y)) return { at, far };
+          }
+        }
+        return null;
+      };
+      const usable = chips.filter((chip) => chip.id !== place);
+      const on = usable.find((chip) => chip.id === 'seattle-wa' && pick(chip) !== null) ?? usable.find((chip) => pick(chip) !== null) ?? null;
+      return { place, chips: chips.length, ids: chips.map((chip) => chip.id), on, pinch: on ? pick(on) : null, layout: document.querySelector('[data-interface]')?.className ?? '', width: window.innerWidth, left: frame.left, top: frame.top };
+    });
+    // The chips come as the places' data comes: the page is read again, for three minutes at most, until one can be used.
+    let found = await find();
+    for (let tries = 0; tries < 360 && !(found.on && found.pinch); tries += 1) {
+      await page.waitForTimeout(500);
+      found = await find();
+    }
+    record.mapFingersPhone = { ...found };
+    if (found.width !== 393) failures.push(`map fingers on iPhone: the window is ${found.width} px wide, not 393`);
+    if (!found.on || !found.pinch) failures.push(`map fingers on iPhone: no place chip with its own middle in front and a free point of the scene for a second finger was found (${found.chips} chips, the place in view ${found.place})`);
+    else {
+      const on = found.on;
+      const inFrame = (x, y) => ({ x: x - found.left, y: y - found.top });
+      await page.evaluate(() => {
+        window.__calls = [];
+        window.drawn.map = {
+          drag: (px, scale, about) => window.__calls.push(['drag', px.x, px.y, scale, about]),
+          letGo: () => window.__calls.push(['letGo']),
+          nudge: (pan, zoom, about) => window.__calls.push(['nudge', pan.x, pan.y, zoom, about]),
+          read: () => null,
+        };
+        window.__cancelled = 0;
+        window.addEventListener('pointercancel', () => { window.__cancelled += 1; }, true);
+      });
+      // The frame takes the fingers from the browser once the hand is there (set once a frame).
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-frame="app"]')).touchAction === 'none', null, { timeout: 30000 }).catch(() => failures.push('map fingers on iPhone: with the hand the frame\'s touch-action did not become none'));
+      const calls = () => page.evaluate(() => {
+        const got = window.__calls;
+        window.__calls = [];
+        return got;
+      });
+      const told = (what, got, want) => {
+        if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`map fingers on iPhone: ${what} told the hand ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+      };
+      const heard = (wanted) => page.waitForFunction(wanted, null, { timeout: 30000 }).catch(() => undefined);
+      const cdp = await context.newCDPSession(page);
+      const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
+      const hrefAt = () => page.evaluate(() => window.location.href);
+      const before = await hrefAt();
+      // A finger's drag of 40, 20 px from the chip: the map's, from where it went down; nothing is selected.
+      await touch('touchStart', [[1, on.x, on.y]]);
+      for (const share of [0.25, 0.5, 0.75, 1]) await touch('touchMove', [[1, on.x + 40 * share, on.y + 20 * share]]);
+      await heard(() => window.__calls.some((one) => one[0] === 'drag' && one[1] === 40));
+      await touch('touchEnd', []);
+      await heard(() => window.__calls.some((one) => one[0] === 'letGo'));
+      const fingered = await calls();
+      await page.waitForTimeout(300);
+      const afterFinger = await hrefAt();
+      told('the start of a finger\'s drag from a chip', fingered[0], ['drag', 0, 0, 1, inFrame(on.x, on.y)]);
+      told('a finger dragged 40, 20 from a chip', fingered.filter((one) => one[0] === 'drag').pop(), ['drag', 40, 20, 1, inFrame(on.x + 40, on.y + 20)]);
+      told('the lift of a finger dragged from a chip', fingered[fingered.length - 1], ['letGo']);
+      if (afterFinger !== before) failures.push(`map fingers on iPhone: a finger dragged from the chip ${on.id} selected something (${before} became ${afterFinger})`);
+      // A pinch: the first finger stays on the chip, the second on the scene moves as far again from it.
+      const { at, far } = found.pinch;
+      await touch('touchStart', [[1, on.x, on.y]]);
+      await touch('touchStart', [[1, on.x, on.y], [2, at.x, at.y]]);
+      for (const share of [0.25, 0.5, 0.75, 1]) await touch('touchMove', [[1, on.x, on.y], [2, at.x + (far.x - at.x) * share, at.y + (far.y - at.y) * share]]);
+      await heard(() => window.__calls.some((one) => one[0] === 'drag' && Math.abs(one[3] - 2) < 1e-6));
+      await touch('touchEnd', [[1, on.x, on.y]]);
+      await touch('touchEnd', []);
+      await heard(() => window.__calls.some((one) => one[0] === 'letGo'));
+      const pinched = await calls();
+      await page.waitForTimeout(300);
+      const afterPinch = await hrefAt();
+      const widest = pinched.filter((one) => one[0] === 'drag').reduce((most, one) => Math.max(most, one[3]), 0);
+      told('the first finger of a pinch, on a chip', pinched[0], ['drag', 0, 0, 1, inFrame(on.x, on.y)]);
+      if (Math.abs(widest - 2) > 1e-6) failures.push(`map fingers on iPhone: a pinch whose first finger is on the chip ${on.id} scaled by ${widest}, not 2 (${JSON.stringify(pinched).slice(0, 400)})`);
+      if (pinched.length === 0 || pinched[pinched.length - 1][0] !== 'letGo') failures.push(`map fingers on iPhone: a pinch from the chip ${on.id} was not let go at the lift`);
+      if (afterPinch !== before) failures.push(`map fingers on iPhone: a pinch from the chip ${on.id} selected something (${before} became ${afterPinch})`);
+      const cancelled = await page.evaluate(() => window.__cancelled);
+      if (cancelled > 0) failures.push(`map fingers on iPhone: the browser took ${cancelled} finger(s) for itself (pointercancel)`);
+      // A finger that moves 3 px and lifts: within the slop, so a tap; the map is told nothing and the chip's city is the place in view.
+      await touch('touchStart', [[1, on.x, on.y]]);
+      await touch('touchMove', [[1, on.x + 3, on.y]]);
+      await touch('touchEnd', []);
+      const tapped = await page.waitForFunction((id) => (new URLSearchParams(window.location.search).get('place') ?? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('place')) === id, on.id, { timeout: 30000 }).then(() => true, () => false);
+      const tappedTold = await calls();
+      const after = await hrefAt();
+      await cdp.detach();
+      record.mapFingersPhone = { ...found, fingered, selectedByDrag: afterFinger !== before, pinched, scale: widest, selectedByPinch: afterPinch !== before, cancelled, tapped, tappedTold, href: after };
+      if (!tapped) failures.push(`map fingers on iPhone: a finger's tap on the chip ${on.id} did not make it the place in view (${after})`);
+      if (!after.includes('#/map')) failures.push(`map fingers on iPhone: a tap on the chip ${on.id} left the Map (${after})`);
+      if (tappedTold.some((one) => one[0] === 'drag' || one[0] === 'letGo')) failures.push(`map fingers on iPhone: a tap on a chip told the hand ${JSON.stringify(tappedTold)}`);
+      console.log(`map fingers on iPhone (${found.width} px wide, fingers): from the chip ${on.id} at ${on.x}, ${on.y}: a drag of 40, 20 told ${JSON.stringify(fingered.filter((one) => one[0] === 'drag').pop())} and ${afterFinger === before ? 'selected nothing' : 'SELECTED'}; a pinch with the second finger at ${at.x}, ${at.y} scaled by ${widest} and ${afterPinch === before ? 'selected nothing' : 'SELECTED'}; ${cancelled} fingers cancelled; a tap within the slop ${tapped ? 'made it the place in view' : 'DID NOT select it'} (${after.slice(after.indexOf('/index.html') + 1)})`);
+    }
+    for (const problem of problems) failures.push(`map fingers on iPhone: ${problem}`);
+    await context.close();
+  }
+
   // The tab pill's lit inner pill (D197; MOTION section 6's ease; law M11: no jump inside the app; src/ui/frame/panels.ts
   // `litFills`), Map to Places on Desktop. In capture, where the move holds its beat: at 0, 0.25, 0.5 and 1 of the
   // beat the page's one fill stands 0, 7/16, 3/4 and the whole way between the two words' boxes, its width with it,
-  // and the canvas's own panel is on it. The lit word, white and heavier, turns with the pill at the half of its
+  // and the canvas's own panel is on it. The lit word, the heavier one, turns with the pill at the half of its
   // beat (D214), while the tab told as current stays the standing screen's. Under reduced motion, on a live page
   // stepped by hand, it does not travel: two fills on the two words go with the 1-beat fade, the lit word turning
   // at its half.
@@ -1065,16 +1327,19 @@ await withApp(async ({ browser, origin }) => {
           };
           const tabs = {};
           const filled = [];
-          const heavy = [];
+          const weights = {};
           const current = [];
           for (const tab of ['now', 'map', 'places']) {
             const el = document.querySelector(`[data-part="tab-pill"] [data-control="tab:${tab}"]`);
             tabs[tab] = box(el);
-            if (Number(getComputedStyle(el.querySelector('span') ?? el).fontWeight) >= 600) heavy.push(tab);
+            weights[tab] = Number(getComputedStyle(el.querySelector('span') ?? el).fontWeight);
             if (el.getAttribute('aria-current') !== null) current.push(tab);
             // The word that carries the lit fill as its own (the page's fill, or the place the canvas draws it): its style names one.
             if (el.style.background !== '' && el.style.background !== 'none') filled.push(tab);
           }
+          // The lit word is the heavier one (`tabWord` of src/ui/type: every tab word is white, the lit one a step heavier).
+          const lightest = Math.min(...Object.values(weights));
+          const heavy = Object.keys(weights).filter((tab) => weights[tab] > lightest);
           const chosen = (face) => (face ? face.panels.filter((panel) => panel.id.startsWith('tab-pill:')).map((panel) => ({ id: panel.id, ...panel.rect })) : null);
           const move = window.drawn.info().move;
           return {
@@ -1104,7 +1369,7 @@ await withApp(async ({ browser, origin }) => {
         mine.travel.push({ at: share, way, want, fills: seen.fills, own: seen.own, staged: seen.staged, moveShare: seen.share, route: seen.route });
         const name = `lit pill, ${size}: Map to Places at ${share} of the beat`;
         if (seen.share === null || seen.route !== 'map') failures.push(`${name}: the page is not in the move's first half on the Map (share ${seen.share}, route ${seen.route})`);
-        if (seen.heavy.join() !== word) failures.push(`${name}: the white, heavier word is ${seen.heavy.join(', ') || 'none'}, wanted ${word}: the lit word turns at the half of the pill's beat`);
+        if (seen.heavy.join() !== word) failures.push(`${name}: the heavier word is ${seen.heavy.join(', ') || 'none'}, wanted ${word}: the lit word turns at the half of the pill's beat`);
         if (seen.current.join() !== 'map') failures.push(`${name}: the tab told as current is ${seen.current.join(', ') || 'none'}, wanted the Map's while the screen shown is the Map`);
         if (seen.fills.length === 1 && off(seen.fills[0], seen.tabs[word]) > (share === 0 || share === 1 ? 0.5 : Infinity)) failures.push(`${name}: the fill (${JSON.stringify(seen.fills[0])}) is not on the ${word} word as drawn (${JSON.stringify(seen.tabs[word])})`);
         if (seen.fills.length !== 1 || seen.filled.length !== 0) failures.push(`${name}: ${seen.fills.length} fills on the page and ${seen.filled.length} words with a fill of their own, wanted one travelling fill`);
@@ -1128,7 +1393,7 @@ await withApp(async ({ browser, origin }) => {
       // From the half of the move the interface stands on Places with the pill on its word; the move over, the fill is the word's own again.
       const late = await at(STARTS + 2.5 * BEAT);
       mine.late = late;
-      if (rest.heavy.join() !== 'map' || late.heavy.join() !== 'places' || over.heavy.join() !== 'places') failures.push(`lit pill, ${size}: the white, heavier word is ${rest.heavy.join() || 'none'} at rest on the Map, ${late.heavy.join() || 'none'} past the half of the move and ${over.heavy.join() || 'none'} after it`);
+      if (rest.heavy.join() !== 'map' || late.heavy.join() !== 'places' || over.heavy.join() !== 'places') failures.push(`lit pill, ${size}: the heavier word is ${rest.heavy.join() || 'none'} at rest on the Map, ${late.heavy.join() || 'none'} past the half of the move and ${over.heavy.join() || 'none'} after it`);
       if (late.route !== 'places' || late.fills.length !== 1 || off(late.fills[0], late.tabs.places) > 0.5) failures.push(`lit pill, ${size}: past the half of the move the fill is not on the Places word (route ${late.route}, ${JSON.stringify(late.fills)}, the word ${JSON.stringify(late.tabs.places)})`);
       if (over.share !== null || over.fills.length !== 0 || over.filled.join() !== 'places') failures.push(`lit pill, ${size}: the move over, the fill is not the Places word's own (share ${over.share}, ${over.fills.length} travelling fills, the words filled: ${over.filled.join(', ') || 'none'})`);
       for (const problem of problems) failures.push(`lit pill, ${size}: ${problem}`);
@@ -1180,7 +1445,7 @@ await withApp(async ({ browser, origin }) => {
           share: face.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare),
           route: face.dataset.route,
           words: { map: left(word('map')), places: left(word('places')) },
-          heavy: ['now', 'map', 'places'].filter((tab) => Number(getComputedStyle(word(tab).querySelector('span') ?? word(tab)).fontWeight) >= 600),
+          heavy: ((weights) => ['now', 'map', 'places'].filter((tab, at) => weights[at] > Math.min(...weights)))(['now', 'map', 'places'].map((tab) => Number(getComputedStyle(word(tab).querySelector('span') ?? word(tab)).fontWeight))),
           tap: { x: to.left + to.width / 2, y: to.top + to.height / 2 },
           fills: [...document.querySelectorAll('[data-part="tab-pill"] [data-lit-pill]')].map((el) => ({ x: left(el), opacity: Number(getComputedStyle(el).opacity) })),
         };
@@ -1205,13 +1470,13 @@ await withApp(async ({ browser, origin }) => {
     const strayed = faded.filter((one) => one.move !== 'reduced-fade' || one.fills.length !== 2 || Math.abs(one.fills[0].x - one.words.map) > 0.5 || Math.abs(one.fills[1].x - one.words.places) > 0.5 || Math.abs(one.fills[0].opacity + one.fills[1].opacity - 1) > 0.01 || Math.abs(one.fills[1].opacity - one.share) > 0.01);
     for (const one of strayed.slice(0, 3)) failures.push(`lit pill, reduced motion: an instant of the move drew ${JSON.stringify(one)}, wanted the fade with two fills, on the Map word and on the Places word, the new one there by the fade's share and the two one whole between them`);
     // The lit word turns at the fade's half (D214).
-    for (const one of faded.filter((one) => one.heavy.join() !== (one.share < 0.5 ? 'map' : 'places')).slice(0, 3)) failures.push(`lit pill, reduced motion: at ${one.share} of the fade the white, heavier word is ${one.heavy.join(', ') || 'none'}`);
+    for (const one of faded.filter((one) => one.heavy.join() !== (one.share < 0.5 ? 'map' : 'places')).slice(0, 3)) failures.push(`lit pill, reduced motion: at ${one.share} of the fade the heavier word is ${one.heavy.join(', ') || 'none'}`);
     const comes = faded.map((one) => one.fills[1]?.opacity ?? 0);
     if (comes.some((value, i) => i > 0 && value < comes[i - 1])) failures.push(`lit pill, reduced motion: the new fill does not only come (${comes.join(', ')})`);
     if (comes.length > 0 && !(comes[comes.length - 1] > 0.5)) failures.push(`lit pill, reduced motion: the new fill never came past half (${comes.join(', ')})`);
     for (const problem of stillProblems) failures.push(`lit pill, reduced motion: ${problem}`);
     await calm.close();
-    console.log(`lit pill: Map to Places, at 0, 0.25, 0.5 and 1 of the beat the page's fill stands ${[0, 0.25, 0.5, 1].map(settle).join(', ')} of the way between the two words' boxes and the canvas's panel on it, on ${SIZES.join(', ')}, the worst ${Math.max(...Object.values(worstBy)).toFixed(3)} px off; the white, heavier word turns to Places at the half of the beat while the Map stays the current one; on the Places word from the half of the move; the word's own fill at rest and after; reduced motion: ${faded.length} instants of the fade (in steps of an eighth of a beat) drawn with two fills on the two words, none travelling, the lit word turning at the fade's half, the new fill there by ${comes.map((value) => value.toFixed(2)).join(', ')}`);
+    console.log(`lit pill: Map to Places, at 0, 0.25, 0.5 and 1 of the beat the page's fill stands ${[0, 0.25, 0.5, 1].map(settle).join(', ')} of the way between the two words' boxes and the canvas's panel on it, on ${SIZES.join(', ')}, the worst ${Math.max(...Object.values(worstBy)).toFixed(3)} px off; the heavier word turns to Places at the half of the beat while the Map stays the current one; on the Places word from the half of the move; the word's own fill at rest and after; reduced motion: ${faded.length} instants of the fade (in steps of an eighth of a beat) drawn with two fills on the two words, none travelling, the lit word turning at the fade's half, the new fill there by ${comes.map((value) => value.toFixed(2)).join(', ')}`);
   }
 
   // The opening on the interface (MOTION 9.3; SCREENS R47), in capture, where the address holds its beat: the

@@ -726,3 +726,90 @@ Sun's disc and legs (`ARCH_SUN_SHARE` 0.2 to 0.215, `ARCH_LEG_SHARE` 0.05 to 0.0
 Left: the picture's right leg is wider than its left (the arch seen turned); the staged legs are one width between the two. The rays reach 9 to 13 px higher than the staged disc's top.
 
 Tests: `tests/map-slab.test.ts` (the land one size, the camera's two distances, the cloud on the line, every raised point seen where its ground point is), `tests/wind-arrow.test.ts` (the hub's place on the three layouts).
+
+## 20. The stand-ins behind the type (fault 85, Q48; the lead's order after 11:43 PM MT, Dec 5, 2026)
+
+The measure, `tests/standin-type.mjs` (a page proof, run alone after a build; not one of the four checks): on Now, for each of the 25 kinds by day (`time=12:00`) and by night (`time=23:00`) on the three layouts, each run of the interface's type is read against the canvas behind it: the type's ink (its computed colour times the opacity it is shown at) against each canvas pixel in the type's box, as the contrast of the two luminances (1 to 21). A word fails when the lowest quarter of its box stands under 3 to 1 (`READ_FLOOR`, `LOW_SHARE`). Whose: the case is drawn again in the stand-ins' flagged view; a pixel that changes by more than 8 levels (`FLAG_STEP`) is a stand-in's, and a failing word is "lost on a stand-in" when more than a quarter of its box is. Only those fail the proof. A word under the floor on the sky, the water or a built part is printed as "not on a stand-in" and is its owner's.
+
+The mend, `THIN_SEEN_SHARES` in `src/world/standin/settings.ts`: a part named there is drawn as the lines of its box alone at a quarter of whole. The rule (`AIR_WIDE_SHARE`, held by `tests/standin-thin.test.ts`): every part a kind stages far away (`farAway`) is thin, and every part it stages in the air (`inAir`) wider than 2 widths of the sculpture; a narrower part of air stays a body (the ice's plate 1.4, the tornado's spray 0.4). Beside the rule, by name: the snow's and the ice's column under the sculpture (`snow`, `ice-fall`: the ring's NOW label stands before it) and the blizzard's plume (across the hours' first column). No staged box is changed; a stand-in stays a named stand-in.
+
+| Cases with a word lost on a stand-in, of 50 a layout | tree 30 (main's stage) | this head |
+|---|---|---|
+| Desktop | 16 | 0 |
+| iPad | 15 | 0, and 1 left by name |
+| iPhone | 18 | 0, and 1 left by name |
+
+There is no approved picture of a kind other than the showcase day's, so the table has no approved column; approved 01 Now stands beside in the looks.
+
+Left by name in the proof (`LEFT`): iPad, thunderstorm at night, the ring's NOW label at 1.14 to 1 on the thunderstorm's own box; iPhone, ice at night, the same label at 1.16 to 1 where its top touches the foot of the icicles' box. The night's light turns both boxes white. The sculpture is the screen's figure and is not thinned; the label's place is the screens'.
+
+How it was run (MEASURED): whole on tree 30 (49 of 150 lost, 1044 s); whole on the first mend (9 lost, 798 s: the blizzard on the three layouts by day and night, the ice at night on iPad and iPhone, the thunderstorm at night on iPad); then the plume and the ice's fall were thinned and the four kinds blizzard, ice, thunderstorm and snow run again on the three layouts (24 cases: 0 lost, the two left by name). The proof was not run whole again on the last build.
+
+Not a stand-in, so not mended here (MEASURED, this head): fog by day, 21 words on Desktop, 22 on iPad and 14 on iPhone at 2.4 to 2.8 to 1 on the fog's own pale sky (9, 20 and 14 before: on Desktop the bank's slab had stood behind 12 of them); fog at `time=23:00`, 54, 64 and 52 words at 2.3 to 2.9 to 1 on one flat pink field that fills sky and water (`src/world/light/post.ts` paints a not-a-number that colour; the world's); and a few hour labels of the night kinds drawn by day.
+
+## 21. At night no stand-in burns; a thin part is its corners alone (the lead's order after 12:44 AM MT, Dec 6, 2026)
+
+Fault 61 (Places, the bases on the type), measured again on tree 31 `cabb82f8`: it was mended in `696fe9df` (`BASE_OVER_CELL_PX` 4 in `src/scenes/places/settings.ts`). At rest no word of Places has any of its box on a stand-in on the three layouts; the lowest stand-in row above "7:42 PM" ends 3.3 px over the word's box on iPhone, 7 px on Desktop and over 30 px on iPad. Section 20's line "61: not mended" in the report of 12:40 AM was wrong. Left, named: the gap from the jar's foot to the time's glyphs is about half the approved picture's (about 8 px against 16 on iPhone, 12 against 35 on Desktop); a larger setting pushes the jars back and makes them smaller, so it waits for the built jars.
+
+The night (`BODY_LIFT` in `src/world/standin/settings.ts`, `standInSeen` and `standInStruck` in `src/world/standin/index.ts`). The lit frame multiplies every colour by an exposure that follows the sun's height: 0.3 at noon, 0.5 at the showcase moment (the sun 7.54 degrees up), 0.95 at the horizon, 6 in the night. A pale stand-in was lifted over the glow's threshold of 1 and stood as a white box with a halo, with the ring's NOW label lost on it. A body is now lifted by no more than 0.5 while the sun is up and by no more than 0.3 once the sun is 6 degrees under the horizon, evenly between: the drawer scales the part's colour by `most / exposure` where the exposure is over `most`. By day and at the showcase moment the factor is 1 and nothing changes. The palest part at night is a grey of luminance 0.3 before the tone curve; white type reads on every part's colour at 3 to 1 or better and no part reaches the glow's threshold at any hour (`tests/standin-night.test.ts`). A struck part is lit toward the strike's colour held to the same most; the bolt itself is the light and keeps its whole colour. The flagged view and the drawer alone (no light of the frame) are as before. The sky's flat colour and the sea's plane under the stand-in drawer are not bodies and are not changed.
+
+| Cases with a word lost on a stand-in | tree 31 (main's stage) | this head |
+|---|---|---|
+| iPad, thunderstorm, night: NOW | left by name, 1.14 to 1 | reads; not in `LEFT` |
+| iPhone, ice, night: NOW | left by name, 1.16 to 1 | reads; not in `LEFT` |
+
+`LEFT` in `tests/standin-type.mjs` is empty. There is no approved picture of a night or of a kind other than the showcase day's, so the table has no approved column.
+
+The whole proof on the exact build of head `12908094` (MEASURED Dec 6, 2026, ended 1:32 AM MT): 150 of 150 cases ok (25 kinds, by day and by night, three layouts), no word lost on a stand-in, none left by name, no page error, 942.8 s. Tree 30 lost a word on a stand-in in 49 of the 150. In the same run 44 cases hold a word under 3 to 1 that is not on a stand-in (iPad night 24, iPad day 7, iPhone day 5, Desktop day 5, iPhone night 2, Desktop night 1; most often the week row's "SUN" and "FRI"): the screens' and the family's, passed to the lead.
+
+The thin parts (`THIN_CORNER_SHARE` 0.12, `standInCorners`): a thin part was drawn as its box's triangles in lines, twelve edges and a slant across each face, and a whole line through a row of type read as a new mark (the blizzard's plume through the hours' labels, the air's box slantwise, the overcast deck's two lines across the header). A thin part is now its box's eight corners alone: at each, a tick along each of the three edges that meet there, 0.12 of that edge long, at the part's share of whole (0.25). A part wider than the frame has its corners outside it and leaves nothing in the frame. It is still staged, named (`part`), flagged in code and in the flagged view (its corners in the flag colour) and listed in `parts/PARTS.json`. This holds for every part of `THIN_SEEN_SHARES`, the three of Q6 and Q9 with them (the aurora's curtains, the Milky Way, the bolt's pole): one rule. Held by `tests/standin-thin.test.ts`.
+
+## 22. The travelling close view (Q47; the lead's order after 12:44 AM MT, Dec 6, 2026)
+
+`diag=closeup` in capture on Desktop takes a share, `format.closeup` (`src/core/frame.ts`), from 0 to 1. The page fills it from the address's `closeup=<0..1>` (the keeper's lines in `src/app/address.ts` and `src/capture/drawn.ts`; the word is not sticky). A frame that names no share, or no number, is share 1. The rules are in `src/scenes/closeup.share.ts`, the numbers in `src/scenes/closeup.settings.ts`; nothing keeps a state, and the easing over time is the film's, which hands a share for each film frame.
+
+| Share | What is staged |
+|---|---|
+| 0 | the screen's own frame: `closeupOf` hands back the staging it was given and `stageNow` takes the screen's path, so the staged frame is the same to the last figure |
+| 1, or none named | the close-up as it was before the share: the solver's camera on a screen unit, D126's rest value on Now with no platform and no icon |
+| between, a screen unit and the Map's spot | the camera alone, on the straight way from the screen's camera to the solver's; lens, tilt, axis column and horizon's row are the screen's; objects and air untouched |
+| between, a kind's Now | the camera on the straight way between the two rest cameras; lens and tilt unchanged; the axis column and the horizon's row go one way from the screen's (672 and 492) to the close-up's (736 and 616), since the two ends are fixed by the bytes they must keep; the platforms and their icons arrive by `form` |
+
+How far along the way (`travelOf`): the subject's depth falls by the same ratio for each equal step of the share, so the subject grows at one rate from end to end and not all at once near the end. On Now the axis and the horizon's row go by the share the subject has grown (`grownOf`, the share of the way in one over the depth), so each side of the sculpture's seen box goes evenly, one way, from where the screen shows it to where the close-up does: it is never cut between two ends that hold it whole.
+
+The small bodies (`CLOSEUP_BODIES`, `smallBodyAt`): Now's seven platforms and the seven icons over them. Not staged from share 0.95 up; whole (no `arrival`, as on the screen) from 0.05 down; between, each carries an `arrival` of way `form`, its vapour first and its glass after, at its own place and size (rigid). The two numbers are the film's builder's (12:57 AM MT, Dec 6): the film hands `1 - swell(u)` over film frames 5829 to 5897, so the bodies are first seen at frame 5838, a third formed at frame 5856 (share 0.652) and whole at frame 5888. Start numbers, the lead's to rule by the picture.
+
+Held by `tests/closeup-share.test.ts` at eleven shares (`CLOSEUP_PROVED_SHARES`, 0 to 1 by tenths), on the ten screen units and every kind's Now: share 0 the screen's staging and share 1 (and none, and a share out of range) the close-up's, compared as whole frames; the camera nearer at every share by one ratio; lens, tilt, axis and horizon's row unchanged on a screen unit; the subject's seen box inside the frame on a screen unit at every share; on Now each side of the sculpture's box between its two ends; the platforms and icons none, forming and whole by the two shares.
+
+The page's proof (`tests/closeup-share.mjs`, run alone after a build; MEASURED Dec 6, 2026, 1:38 AM MT, Desktop, 266 s with its pictures): on seven addresses (Now with no interface on the thunderstorm and on a sunny day, Now, Week, the Map's cloud layer, Storm, Places) `diag=closeup&closeup=0` draws the screen's own bytes, `closeup=1` the bytes of `diag=closeup` with no share, a share of 0.5 another frame than either, and the screen drawn again after them its first bytes. The build before the share (head `12908094`) draws the same bytes for the screen and for `diag=closeup` on the same seven. Now at frame 600 with no share named, before and after, the same bytes on the three sizes: Desktop `b414833c`, iPad `85b5546e`, iPhone `d4397c41`.
+
+| `/now?kind=thunderstorm&size=desktop&ui=0` | before the share | this head |
+|---|---|---|
+| the screen's frame | `317a85dd` | `317a85dd`; share 0 `317a85dd` |
+| `diag=closeup` | `3e28f979` | `3e28f979`; share 1 `3e28f979` |
+
+There is no approved picture of a share between the two ends, so the table has no approved column.
+
+What the eye finds on the strip of shares and on the film's frames 5829 to 5897 drawn by the film's law (looks under `out/looks/stage/`): the seven platforms and their icons are not seen from share 1 down to 0.5 and stand whole at once under it. The stage hands each its `arrival` from share 0.95 down; the family's drawer (`src/world/family/index.ts`, `here`) draws a body whole where its arrival's glass is over 0 and not at all before, and the glass clears from the middle of `form`. So at the film's frame 5856 (share 0.652) none of the seven is drawn, and they stand whole at once near frame 5863. Their mirror pictures in the water are seen at share 0 and not while they arrive. Near share 0.3 the row is wider than the frame and its two outer platforms are cut by the frame's sides. The stage's numbers stay as the film's builder gave them until the lead rules by the strip; a body that forms is the family's to draw.
+
+Not changed, and named: the close-up's own framing at share 1 (D126), which the bytes bound keeps. MEASURED there, as before the share: on 14 of the 25 kinds the staged box of `now.sculpture` is taller than the picture's glass and its top stands over the frame's top at share 1 (blizzard and fog 6 px, rainbow 13, hurricane 25, sunny 36, hot 40, smoke 43, haze 50, northern_lights 66, partly_cloudy_night 101, cold 102, stars 105, clear_night 111, full_moon 329); on the other 11, the thunderstorm the film shoots among them (6 px inside), it is whole. At share 0 it is whole on all 25. So "the subject uncut at every share" holds on the ten screen units and on those 11 kinds; on the 14 the box is cut only as far as share 1 cuts it. It is the box that is measured, not the glass drawn in it.
+
+## 23. The type on the other screens (the lead's order after 12:44 AM MT, Dec 6, 2026, item 5)
+
+`TYPE_ROUTES` in `tests/standin-type.mjs` reads the ten screens that are not Now (`tonight`, `week`, `wind`, `humidity`, `pressure`, `sun`, `moon`, `map`, `storm`, `places`) on the showcase day, by day and by night, on the three layouts: 60 cases. MEASURED Dec 6, 2026, 1:46 AM MT on this head's build: 60 of 60 ok, no word lost on a stand-in, no word under 3 to 1 on no stand-in, no page error, 220.3 s. `TYPE_CASES` narrows a run to named cases. A word that does not read now carries its two colours in `words.json` (`ink` and `behind`). The proof reads the canvas alone: a plate of the interface between the type and the canvas is not counted, so a word on such a plate is judged against the scene under the plate.
+
+Fault 96, the words under 3 to 1 that stand on no stand-in, by cause (MEASURED Dec 6, 2026 with `TYPE_CASES` on the 44 cases of the whole run; the colours are `ink` and `behind` of `words.json`, the canvas's mean in the word's box; a case can hold two causes). First column of counts: the stage's head before tree 31 (build of `f1a33bad`, 1:55 AM MT). Second: the merged tree (build of `4d8fb88f`, with tree 31 `d0caf921`, 2:15 AM MT). There is no approved picture of these kinds and hours, so there is no approved column. No mend here: each cause is its owner's.
+
+| Cause, what lies behind | Size, day or night | Words | Ink | Behind | Ratio | Cases before tree 31 | Cases on the merged tree |
+|---|---|---|---|---|---|---|---|
+| Fog at night: the whole canvas is one flat colour | Desktop, iPad, iPhone, night | every run of type (54, 64, 52) | white at 0.74 to 1 | 212 118 208 in every box | 2.22 to 2.86 | 3 | 3 |
+| Fog by day: the fog's grey field | Desktop, iPad, iPhone, day | the date, the Feels like line, the hours' labels, the four facts' labels and units, the Now tab (19, 20, 14) | white at 0.74 to 0.88, the tab at 1 | 140 136 133 to 155 153 156 | 2.40 to 2.90 | 3 | 3 |
+| The week row at night: the day's name under a sun's plate, on the sun's warm light in the water | iPad night on 23 kinds, iPhone night on stars | SUN 19, FRI 14, SAT 6, MON, TUE, WED, THU 1 each | white at 0.85 | 157 123 125 to 177 135 131 (iPhone 149 120 127) | 2.55 to 2.99 | 24 | 0 |
+| The chance of rain in the rain's blue, on the grey sea under the ring's foot (night) or the grey sky beside the ring (day) | iPad night on 7 wet kinds; iPad and iPhone day on ice and snow | 80%, 70%, 100%, 50% (14) | 154 214 255 at 1 | night 127 119 131 to 133 125 135; day 96 99 109 to 134 129 128 | 2.36 to 2.98 | 11 | 4 (the day's) |
+| A night kind at 1 PM (clear_night, partly_cloudy_night, stars): the pale band of cloud at the horizon under a dark sky | Desktop 3, iPad 3, iPhone 2, day | the hours' labels 2 AM to 4 AM and 9 AM, WIND, Steady, in, AM, Clear, the Feels like line, 57° and 58° (24) | white at 0.74 to 1 | 109 111 117 to 166 162 159 | 2.21 to 2.98 | 8 | 8 |
+| Hot by day: the pale sky behind the ring | iPad, day | the hours' labels 7 PM to 5 AM, 77° (8) | white at 0.85 and 1 | 111 106 114 to 151 149 147 | 2.75 to 2.98 | 1 | 1 |
+| Ice by day: the rose grey sky behind the pressure's unit | Desktop, day | in (1) | white at 0.74 | 146 119 122 | 2.93 | 1 | 1 |
+| Cases with any such word | | 313 words, then 263 | | | | 44 of 150 | 20 of the same 44 |
+
+Left: `STORM_POINTS_DEG` (the table that stands in for a storm's place) is still read by the Map's cells, the chips and the close-up's spot on the Map.
+

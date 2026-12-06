@@ -749,12 +749,13 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     const ALERTS = 'data/showcase/day/alerts.json';
     const first = JSON.parse(readFileSync(join(ROOT, ALERTS), 'utf8')) as { features: { id: string; geometry: unknown; properties: Record<string, unknown> }[] };
     const storm = first.features[0]!;
-    // A second warning, of the other kind, over Dallas: an anchor, and no saved place.
+    // A second warning, of the other kind, over Dallas: an anchor, and no saved place. Its storm stands over Dallas
+    // too and has its own tracking code, so Dallas is its storm place (8.1).
     const tornado = {
       ...storm,
       id: `${storm.id}.tornado`,
       geometry: { type: 'Polygon', coordinates: [[[-97.1, 32.5], [-97.1, 33.1], [-96.4, 33.1], [-96.4, 32.5], [-97.1, 32.5]]] },
-      properties: { ...storm.properties, '@id': `${String(storm.properties['@id'])}.tornado`, id: `${String(storm.properties.id)}.tornado`, event: 'Tornado Warning', areaDesc: 'Dallas, TX' },
+      properties: { ...storm.properties, '@id': `${String(storm.properties['@id'])}.tornado`, id: `${String(storm.properties.id)}.tornado`, event: 'Tornado Warning', areaDesc: 'Dallas, TX', parameters: { ...(storm.properties.parameters as Record<string, unknown>), eventMotionDescription: ['2026-06-19T01:38:00-00:00...storm...240DEG...22KT...32.80,-96.75'], VTEC: ['/O.NEW.KFWD.TO.W.0007.260619T0138Z-260619T0300Z/'] } },
     };
     const ANCHORS = ['denver-co', 'atlanta-ga', 'phoenix-az', 'new-york-ny', 'chicago-il', 'seattle-wa', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn'];
     const rest = ANCHORS.filter((id) => !['denver-co', 'atlanta-ga', 'dallas-tx'].includes(id));

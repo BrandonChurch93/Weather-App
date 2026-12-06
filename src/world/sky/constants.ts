@@ -58,6 +58,11 @@ export const AIR = {
   // How fast the sky falls once the sun is under the horizon, per unit of the sine of its depth. From 400 lux at
   // sunset to 3.4 lux at 6 degrees under. STATED: https://en.wikipedia.org/wiki/Twilight . A starting number.
   twilightFall: 46,
+  // The mean of a fall along a way (air.ts slabMean) is worked through exp(-q), and q falls far under zero where a
+  // thick haze lies on a low sun's long way (fog at night: -188). A 32-bit float's exp is infinite past 88.7 (the
+  // natural log of its largest number, 3.4e38), and the sun's own fall beside it is then 0: 0 times infinity is a
+  // not-a-number. q is held at slabLow there; what is left of the light is under 1e-34 either way.
+  slabLow: -80,
   // FITTED and differing from the physics (D90, the picture wins over the physics here): the extra low air the
   // sun's direct light is taken to cross, as a multiple of its true slant way through the molecules and the haze,
   // while the sun stands under lowSunDeg[0]; it falls to nothing by lowSunDeg[1], so the day's sun stays white. It
@@ -77,6 +82,34 @@ export const AIR = {
   // The glow round the disc breathes 3 percent, one cycle a loop. STATED: MOTION 2.3.
   glowBreath: 0.03,
 };
+
+/**
+ * The night's own ground: the light the sky keeps when the sun's light is gone (the air's own glow and the light
+ * of the stars thrown about in it, https://en.wikipedia.org/wiki/Airglow and https://en.wikipedia.org/wiki/Skyglow).
+ * The day's formula falls with the twilight to nothing, so without this the night sky is 0, 0, 0.
+ * from, full: the sines of the sun's heights between which it comes in, 6 and 18 degrees under the horizon, the
+ * ends of civil and of astronomical twilight (https://en.wikipedia.org/wiki/Twilight). Over `from` it is exactly 0:
+ * no value of the day moves.
+ * zenith, horizon: the light overhead and in the band on the horizon, linear, before the exposure. bandUp: the sine
+ * of the height over which the band falls to 1/e.
+ * glow: the band's stronger side, the light of a town thrown up into the low air (the Skyglow page above), added on
+ * the band. It is a fixture of the stage as the near lights are, not a compass bearing: glowBearingDeg is counted
+ * from the view's own axis to the right, since the view's heading is each kind's own and the pictures' stronger side
+ * is always their right. glowTight: how fast it falls with the bearing away from it, as exp(-glowTight * (1 - cos)).
+ * glowUp: the sine of the height over which it falls to 1/e, lower than the band's.
+ * zenith, horizon, bandUp, glow, glowUp, glowBearingDeg, glowTight: FITTED by eye and by measure to the four
+ * approved night pictures (references/approved/showcases, Clear Night, Clear Night Moon Down, Full Moon, Partly
+ * Cloudy Night: top about 2, 4, 16, one degree up about 7, 21, 37 on the dim side and 15, 62, 97 on the strong
+ * side, in display values). No measurement of a real sky is behind them. It carries no stars and no moon's light.
+ */
+export const NIGHT = {
+  from: -0.1045, full: -0.309,
+  zenith: [0.0005, 0.00062, 0.0013] as readonly [number, number, number],
+  horizon: [0.0012, 0.002, 0.0037] as readonly [number, number, number],
+  bandUp: 0.25,
+  glow: [0.0019, 0.006, 0.0147] as readonly [number, number, number],
+  glowUp: 0.095, glowBearingDeg: 45, glowTight: 4.1,
+} as const;
 
 /**
  * The sky's own cloud (METHOD part 4: a layer between 1.5 and 4 km whose cover is the data's cloud cover).
@@ -160,6 +193,13 @@ export const DECK = {
   // down to the eye (FITTED to the three pictures' bank on the sun's side); sunUnderCos: the cosine of the bearing
   // from the sun between which the way in under the layer opens.
   sunUnder: 0.6, sunUnderSky: 6, sunUnderCos: [0.6, 0.85, 0.93, 0.975] as readonly [number, number, number, number], sunUnderUp: [0.03, 0.16] as readonly [number, number],
+  // The light that skims in level under the layer, in the kind with the break (the pictures' rose ground low on the
+  // sun's side). skimLit: its share on the under sides, skimSky: the open sky's share beside it (the pink is a
+  // lilac, not a brick red); skimCos: the cosine of the bearing from the sun over which it opens (none farther
+  // round); skimUp: the sine of the height over which it opens from the horizon (first pair) and dies away in under
+  // the layer (second pair) to the share skimHigh. All FITTED by eye to the three pictures; no measurement is
+  // behind them.
+  skimLit: 0.3, skimSky: 4, skimCos: [0.89, 0.93] as readonly [number, number], skimUp: [0.02, 0.06, 0.075, 0.12] as readonly [number, number, number, number], skimHigh: 0.3,
   massSunOpen: 0.8, massSunCos: [0.75, 0.88, 0.93, 0.975] as readonly [number, number, number, number],
   massDepth: 4, massDepthPerKm: 6, massShut: 1.5, massLit: 0.1, massUnder: 0.1, massSky: 0.3, probeKm: [1, 3.5],
   // D261, the bodies with height (METHOD part 4). The bank's bodies stand bodyTallKm over the layer's base at their
@@ -176,10 +216,8 @@ export const DECK = {
   // under the body's own top (bodyShutPerKm), and the light under the layer (bodyUnder) and the open horizon's
   // (bodyGlow), and the open sky's light from over them (bodySky x the zenith's: it keeps the shaded sides plum, not
   // brown). bodyRing: the bodies' cover from bodyRingKm out; none stand nearer than bodyNearKm (the shower's
-  // own sheet is overhead there) and they thin out over bodyFarKm into the far bands; both are measured on the sight
-  // line's own way to the layer's base, the same for every step of height, so no step is cut alone and shows as a
-  // level sheet. Under about 3 degrees the steps of height stand further apart along the ground than a body is wide,
-  // so the bodies end there and the far bands carry on. bodySunCos: the cosine of the
+  // own sheet is overhead there) and they thin out over bodyFarKm into the far bands; both are measured from the eye
+  // to where the step stands on the ground. bodySunCos: the cosine of the
   // bearing from the sun between which the bodies' cover falls to none (the pictures' right side is deep blue with
   // thin streaks alone). The bodies stand only in a kind whose break in the cloud is authored (BREAK); every other
   // kind keeps the flat masses, so its sky does not move.
@@ -188,11 +226,39 @@ export const DECK = {
   // in that body's shade (the sun's ray and the sight line run nearly the same way), so it sends this share less of
   // its light where a body is behind it. What stands toward the sun (bodyProbeKm) and the fine tearing are read once,
   // at the middle of the bodies' height, not at every step: one read of the noise a step.
+  // The bodySteps steps are laid along the part of the sight line that is in the bodies' layer and between
+  // bodyNearKm[0] and bodyFarKm[1] of the eye (both now measured where the step stands, not where the line meets the
+  // base): read at six even heights, a low sight line met the bodies 3.8 km apart on the ground at 5 degrees up, and
+  // each body stood as stacked level bars. Ten steps over at most 16 km: 1.6 km a step.
+  // bodyMassShade: where the flat mass stood the layer is deep, so what lies under and behind it (the bands and the
+  // sky through them) reaches the eye less by this share; FITTED to the pictures' dark far left in six trials (0.6,
+  // 0.85 and 0.7 tried; 0.85 darkened the upper sky past the pictures). On the sun's side, where the bodies stand,
+  // the flat mass is read as its mean cover and not as its pattern: a level sheet read where a low sight line crosses
+  // it drew level edges 49 and 114 px long across the sky (MEASURED on Desktop, frame 600, by builds with one layer
+  // off each; 2 and 13 px with the mean, the picture's own 3 and 13). 0.9 tried with the mean: one more point of the
+  // grid, one proof point less, so it stays.
   // All FITTED by eye to the three approved pictures in nineteen trials; starting numbers, not a finished fit.
-  bodyTallKm: 2.0, bodySteps: 6, bodyDome: 0.14, bodySoftKm: 1.0, bodyAcrossKm: 30, bodyAlongKm: 30, bodyCover: 0.35, bodyRagged: 0.35, bodyPerKm: 8,
+  bodyTallKm: 2.0, bodySteps: 10, bodyDome: 0.14, bodySoftKm: 1.0, bodyAcrossKm: 30, bodyAlongKm: 30, bodyCover: 0.35, bodyRagged: 0.35, bodyPerKm: 8,
   bodyLit: 0.2, bodyShutPerKm: 1.0, bodyUnder: 0.3, bodySky: 2.6, bodyGlow: 0.01, bodyEven: 0.1, bodyProbeKm: 1.5, bodyRimKm: 0.1,
   bodyRing: 0.6, bodyRingKm: [15, 25] as readonly [number, number], bodyNearKm: [12, 20] as readonly [number, number], bodyFarKm: [16, 28] as readonly [number, number],
-  bodySunCos: [0.65, 0.95] as readonly [number, number], bodyGap: 0.85, bodyShadeAir: 0.9,
+  // The streaks among the bodies (the pictures' dark mauve streaks with pink light between, low on the sun's side):
+  // denser cloud under the lit sheet, in cells streakAcrossKm by streakAlongKm of the noise's tile, their long way
+  // turned streakTurnDeg from the sun's bearing so they run off across the sight line and stand slanted. streakEdge:
+  // the field's range from none to full, from its mean up, wide, so no streak has a hard edge. streakDensity: the
+  // cloud a streak adds; streakShade: the share of the band's light it stands out of; streakWarm: the share of the
+  // level red light it keeps on its under side (a streak is mauve, not slate). streakFarShut: how far the long run
+  // of a low sight line takes them away (low in the sky a level sheet's streaks lie level; they fade there);
+  // streakUp: the sine of the height over which they end.
+  // All FITTED by eye to the three pictures; no measurement is behind them.
+  streakTurnDeg: 47, streakAcrossKm: 20, streakAlongKm: 56, streakEdge: [0.485, 0.565] as readonly [number, number], streakDensity: 0.6, streakShade: 0.7, streakWarm: 0.15, streakFarShut: 0.8, streakUp: [0.14, 0.22] as readonly [number, number],
+  // The bank's far feet on the sea's edge, in the kind with the break: the lowest sky darkens into the sea.
+  // seaEdgeUp: the sine of 0.22 degrees, MEASURED on the three approved Now pictures (the fall of luma begins 8 px
+  // over the horizon's row at 2816 wide, where 2092 px is the focal length: atan(8 / 2092)). seaEdgeShade: FITTED
+  // (the pictures stand at about 0.8 of the sky's level on the row itself, in display values): 0.35 in the trial.
+  // It stands at 0 here: the sea's join reads the sky a little over this height, so with the fall on and the join
+  // unmoved the sea's first rows come up to the sky's undarkened level and a light seam stands on the horizon.
+  seaEdgeUp: 0.0038, seaEdgeShade: 0,
+  bodySunCos: [0.65, 0.95] as readonly [number, number], bodyGap: 0.85, bodyShadeAir: 0.9, bodyMassShade: 0.75,
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
   // band 20 to 30 short at every column, 1 lays a pale wash at the frame's sunward edge). A starting number.
@@ -257,9 +323,14 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 // so each channel of the gain is turned by it; behindCloud, the share of the glow that the sky's cloud on the line of
 // sight hides: on Desktop 01 the light lies on the bank itself; on iPad 01 it shows through the bank in part (hidden
 // wholly, the left edge had none of it, D169), and the bank's streaks across it are the bars below. With no layout
-// given the glow is off.
+// given the glow is off. The glow stands farKm off, so only the cloud nearer than that hides it: the layer's base
+// is nearer than farKm on a sight line from about 2 degrees up, and the hiding comes in from hideFromKm to farKm of
+// that distance (FITTED: with the hiding on the whole height the strip at the horizon lost its light, Desktop 01 at
+// 1.5 degrees up 181 to 153 against the picture's 177). On Desktop 01 the cloud over the glow now hides 0.45 of it
+// (0, 0.9, 0.5, 0.4 and 0.45 tried against the picture's far left at 5 degrees up); iPad 01's and iPhone 01's gains
+// came down with it, since their strip at the horizon is no longer hidden, and iPad 01's reach to the left to 2.5.
 export const LOW_GLOW = {
-  farKm: 30, fall: 3,
+  farKm: 30, fall: 3, hideFromKm: 15,
   // endFrom: on the short right side of a light that runs long to the left (iPad 01), the shares of its reach
   // between which the distance along the horizon goes over to its root, so the light thins out over a long way (D190).
   endFrom: [0.5, 1.5] as readonly [number, number],
@@ -280,9 +351,9 @@ export const LOW_GLOW = {
   // wisp[1] and takes wispShare of what a bar takes.
   wispLongDeg: 6.5, wispTallDeg: 6, wisp: [0.45, 0.62] as readonly [number, number], wispShare: 0.5,
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1.3, 3.2], behindCloud: 0, streaks: 0, leftReach: 1 },
-    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 1.03, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0, leftReach: 3.0 },
-    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.25, tint: [1, 0.15, 2.8], behindCloud: 0.5, streaks: 0, leftReach: 1 },
+    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1.3, 3.2], behindCloud: 0.55, streaks: 0, leftReach: 1 },
+    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0, leftReach: 2.5 },
+    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.16, tint: [1, 0.15, 2.8], behindCloud: 0.5, streaks: 0, leftReach: 1 },
   } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; streaks: number; leftReach: number }>,
 };
 

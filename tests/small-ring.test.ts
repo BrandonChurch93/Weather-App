@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { merge, ringMesh, triangleCount } from '../src/world/family/geometry';
 import { leanRingMesh, ringTicksMesh } from '../src/world/small/geometry';
-import { coreSide, heldPx } from '../src/world/small/index';
+import { coreSide, heldPx, nightOut, sunWay } from '../src/world/small/index';
 import { CLEAR, KEPT_PX_STEP, RING, SILVER, THIN_EDGE_PX } from '../src/world/small/settings';
 
 // First look, fault 68: the hour ring's tube is clear glass with a bright edge and fine pale ticks, not a dark matte tube.
@@ -12,10 +12,38 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect(RING.tube.rim).toBeLessThanOrEqual(CLEAR.rim);
     expect(RING.tube.edgeCoverPx).toBe(THIN_EDGE_PX);
   });
-  it('its body is pale and lit by the horizon more than the zenith, the sun of light() taken evenly round the ring', () => {
-    expect(SILVER.tube[1]).toBeGreaterThan(SILVER.tube[0]);
+  it('its body is pale, lit by the zenith and the horizon both, and it takes the sun by where it faces: one mass toward the sun, smaller than the ring, and one wide mass about the ring that makes it glass all the way round', () => {
+    // Dec 6, 2026, 1:31 AM MT order, item 5: the fill was the horizon's over the zenith's (fault 68) and the top arc stood mauve, (69, 64, 89) where the picture's is (47, 77, 107); the measure is in src/world/small/settings.ts.
+    expect(SILVER.tube[0]).toBeGreaterThan(0);
+    expect(SILVER.tube[1]).toBeGreaterThan(0);
+    expect(RING.tubeBody.evenTimes).toBeGreaterThan(RING.tubeBody.massTimes);
+    expect(RING.tubeBody.evenTimes).toBeLessThan(1);
+    expect(RING.core.body.evenTimes).toBeGreaterThan(0);
+    expect(RING.core.body.evenTimes).toBeLessThan(1);
+    expect(RING.tube.rimFacing.share).toBeGreaterThan(0);
+    expect(RING.tube.rimFacing.floor).toBeGreaterThan(0);
     expect(RING.tubeBody.sunEven).toBe(1);
-    expect(RING.tubeBody.cover).toBeLessThan(0.5);
+    expect(RING.tubeBody.cover).toBeLessThanOrEqual(0.5);
+    expect(RING.tubeBody.at).toBeGreaterThan(0);
+    expect(RING.tubeBody.massTimes).toBeLessThan(1);
+    expect(RING.core.body.massTimes).toBeLessThan(1);
+    expect(RING.core.body.at).toBeGreaterThan(0);
+    expect(RING.core.body.back).toBeGreaterThanOrEqual(RING.core.body.at);
+    // The way to the sun is stepped as the core's side is, and points to the sun.
+    const way = sunWay([-0.6, 0.13, -0.78]);
+    expect(way.x).toBeLessThan(-0.9);
+    expect(way.y).toBeGreaterThan(0);
+    expect(Math.hypot(way.x, way.y)).toBeCloseTo(1, 9);
+    expect(sunWay([-1, 0.001, 0]).step).toBe(sunWay([-1, 0.002, 0]).step);
+  });
+  it('a clear night\'s body stands outside the tube\'s line at 11, 12 and 1 of the clock face and on it elsewhere (a table fitted to the pictures)', () => {
+    const at = (hour: number): [number, number] => [Math.sin((hour / 12) * 2 * Math.PI), Math.cos((hour / 12) * 2 * Math.PI)];
+    for (const table of [RING.nightOut.medium, RING.nightOut.small]) {
+      for (const hour of [11, 0, 1]) { expect(nightOut(...at(hour), table), String(hour)).toBeGreaterThan(0); expect(nightOut(...at(hour), table)).toBeLessThan(2.5); }
+      for (const hour of [2, 3, 4, 5, 6, 7, 8, 9, 10]) expect(nightOut(...at(hour), table), String(hour)).toBe(0);
+    }
+    expect(nightOut(...at(12), RING.nightOut.medium)).toBe(RING.nightOut.medium[0]);
+    expect(RING.nightOut.codes).toEqual(['I06', 'clear-night', 'I07']);
   });
   it('every tick starts inside the tube and ends inside the ring, the hour ticks the longer, and is finer than the tube', () => {
     const inner = 1 - RING.tubeShare;
@@ -53,8 +81,8 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect(most).toBeLessThan(radius + tube);
     expect(out).toBeGreaterThan(radius + tube * RING.core.off * 0.9);
     expect(inn).toBeLessThan(radius);
-    // The wall is clear: its body takes less of the sun than the core's, and hides less.
-    expect(RING.tubeBody.sun).toBeLessThan(RING.core.body.sun);
+    // The wall is clear: its body is thinner than the core's, and hides less.
+    expect(RING.tubeBody.depthAcross).toBeLessThan(RING.core.body.depthAcross);
     expect(RING.tubeBody.cover).toBeLessThan(RING.core.body.cover);
     // The ticks are hairlines: finer than the core.
     expect(RING.ticks.tube).toBeLessThan(RING.tubeShare * RING.core.radius);

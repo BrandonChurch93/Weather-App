@@ -40,7 +40,7 @@ describe('the small things: shapes', () => {
       expect(to[0]).toBeCloseTo(end[0], 9); expect(to[1]).toBeCloseTo(end[1], 9);
     });
   });
-  it('every code this piece draws has pieces at both scales, and any other code has none', () => {
+  it('every code this piece draws has pieces at both scales; an icon code not made has the stand-in body (tests/small-standin.test.ts), any other name none', () => {
     for (const code of DRAWN_CODES) for (const scale of ['small', 'medium'] as Scale[]) {
       const pieces = piecesOf(code, SPAN, scale, scale === 'small' ? 30 : 96);
       expect(pieces, code).not.toBeNull();
@@ -48,7 +48,7 @@ describe('the small things: shapes', () => {
       // At 48 CSS px and under the glass is light (ruling D77).
       for (const piece of pieces!) expect(piece.dress.grade).toBe(scale === 'small' ? 'light' : 'full');
     }
-    expect(piecesOf('I33', SPAN, 'small', 30)).toBeNull();
+    expect(piecesOf('I33', SPAN, 'small', 30)?.map((piece) => piece.key)).toEqual(['not-made']);
     expect(piecesOf('search', SPAN, 'small', 20)).toBeNull();
   });
   it('the ten boxes of Desktop Now are small, and every one has a code this piece draws', () => {
@@ -86,7 +86,7 @@ describe('the small things: shapes', () => {
   });
   it('no light is a bead of glass: every gleam, sliding light and swelling core is a light the body holds for the draw', () => {
     const moment = { loop: 0.3, px: 30, windMph: 9 } as Moment;
-    for (const [code, key, count] of [['I06', 'moon1.08', 1], ['I07', 'star', 5], ['I09', 'cloud', 1], ['I03', 'cloud', 1], ['I17', 'bolt', 1], ['wind', 'ribbons', 3], ['drop', 'drop', 1]] as const) {
+    for (const [code, key, count] of [['I06', `moon${MOON_SHAPES.box.size}`, 1], ['I07', 'star', 5], ['I09', 'cloud', 1], ['I03', 'cloud', 1], ['I17', 'bolt', 1], ['wind', 'ribbons', 3], ['drop', 'drop', 1]] as const) {
       const pieces = piecesOf(code, SPAN, 'small', 30)!, piece = pieces.find((one) => one.key === key)!;
       expect(pieces.some((one) => one.key.startsWith('bead')), code).toBe(false);
       expect(piece.dress.inner, code).toBeDefined();
@@ -111,7 +111,7 @@ describe('the small things: shapes', () => {
   });
   it('gives the iPad ring\'s moon no gleam, and every moon the lean of its own picture (D164)', () => {
     expect(piecesOf('I06', SPAN, 'medium', 96, 'ring')!.map((piece) => piece.key)).toEqual([`moon${MOON_SHAPES.ringMedium.size}`]);
-    expect(piecesOf('I06', SPAN, 'small', 30)!.map((piece) => piece.key)).toEqual(['moon1.08']);
+    expect(piecesOf('I06', SPAN, 'small', 30)!.map((piece) => piece.key)).toEqual([`moon${MOON_SHAPES.box.size}`]);
     // The line from horn to horn stands off upright by the lean measured on the moon's own picture.
     const lean = (shape: { tiltDeg: number; thick: number }): number => { const line = crescentMiddle(shape), a = line[0], b = line[line.length - 1]; return (Math.atan2(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 180) / Math.PI; };
     for (const shape of Object.values(MOON_SHAPES)) expect(lean(shape)).toBeCloseTo(shape.tiltDeg, 6);

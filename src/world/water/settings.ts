@@ -67,6 +67,20 @@ export const CROWN = {
   // share of it wide. `lowH`, `tallH`: the height in metres the highest beads rise to (MOTION 2.2's numbers for the
   // tall crown).
   lowR: [0.0015, 0.0025], lowH: [0.02, 0.03], tallR: [0.002, 0.003], tallH: [0.03, 0.04],
+  // With the camera come close (`WATER.closeNear`, the same nearness the sea reads): the lead's order of Dec 6,
+  // 1:31 AM MT, from the rain's builder's measure on the close-up (frame 240, rows 1410 to 1500, x 900 to 1900):
+  // the picture has 8 to 10 crowns on one line, 60 to 100 px wide and 40 to 60 tall; ours were small pale blobs
+  // scattered. `wide`, `tall`: the burst's parts stand this many times as far apart and as high, about its hit, which
+  // stays where the drop lands; `part`: each blob and bead is this many times its size (the card is as tall as
+  // `tall`, so `tall` is never under `part`). `lineM`: only the drops that land within this far of the rain's own
+  // place, toward or away from the eye, raise a crown: the picture's stand on one line. On a screen the nearness
+  // is 0: the burst is the old one to the bit and every drop of `fromMm` raises its crown.
+  // MEASURED on the close-up, frame 240 (tools: a patch is light over the band's median by 60 of 255, joined over
+  // 6 px): picture 52 patches, widest 308 px, tallest 78; before 52, 87, 73; with wide alone as a magnifier (2.5,
+  // 1.6) fat pale blobs, worse by the eye, not kept; spread alone (3, 1.6) too thin; these numbers 53, 68, 61,
+  // and by the eye about nine crowns on one line. STILL UNLIKE the picture: its crowns are fine warm broken
+  // water with dark water round them and their streaks below; ours are pale blobs.
+  close: { wide: 3.0, tall: 1.8, part: 1.8, lineM: 0.04 },
   // The crown's own light, through light(): the share of the sun a bead's glint shows (a splash is white where the
   // low sun strikes it), the share of that the dimmest bead still shows (a bead of spray is a ball of water: it
   // throws a glint of the sun from wherever it stands), and the share of the sky's fills the broken water scatters.
@@ -128,7 +142,27 @@ export const WATER = {
   // ours stood 15.0 and 15.3 and read as fine white level scratches. At 0.9 m ours stood 25.2 and 18.4, at 1.4 m
   // 32.9 and 19.5 (0.71 and 0.57 of the picture's: under the bar of 15%, not met). Desktop and iPad keep 0.40 m.
   // The law of MOTION 2.2 holds for each layout's own list (tests/no-sine.test.ts).
-  swellM: { desktop: 0.4, ipad: 0.4, iphone: 1.4 },
+  // Fault 72, iPad: with 0.40 m, a plain mirror and the slope at the set's shortest waves the sea stood as evenly
+  // spaced level lines the width of the frame, where approved iPad 01 Now is a dense broken ripple with short
+  // crests. Four numbers moved together, iPad's alone: `swellM` 0.4 to 0.9, `chop` [2.2, 1.2] to [2.8, 1.8],
+  // `crestAcross` 0 to 0.6, the long set's `slopeFall` -1.6 to -1.2. MEASURED (tools/sea_bands.py, frame 240, left,
+  // the picture / before / now): 6 to 12% under the horizon, depth 5.29 / 1.12 / 2.65 at a spacing of 42 / 17 / 33
+  // rows, stripes running 30 / 28 / 20 px; 12 to 20%, 6.41 / 3.69 / 8.43 at 44 / 27 / 19 rows, 34 / 34 / 26 px.
+  // Trials: -0.8 with [3.2, 1.0] gave 3.84 and 8.89, broad glossy slanted swells; 0.6 m with crestAcross 0.8,
+  // 4.44 and 10.19, broader still by eye. Not met: the middle band is half the picture's depth, the low band over.
+  // iPhone is as it was: trials with 0.9 m, crestAcross 0.5 to 0.8 and the fall at -0.5 and -1.0 gave thin level
+  // or thin slanted lines, no nearer the picture's broad crisp wavelets than the swell it has.
+  // Dec 6, 1:15 AM MT, the lead on iPhone's sea: "a purplish sea combed in fine wavelets on one slant where the
+  // picture has a deep BLUE sea in broad dark swells with soft shoulders"; the broad swell first. iPhone's longest
+  // wave 1.4 to 2.4 m with its sets' gains (`chop`) from [2.7, 0.9] to [4.6, 0.45]: the weight to the long set.
+  // MEASURED with `tools/sea_bands.py`, frame 240, picture / before / now: a crest's run, px, foot left 30 / 30 /
+  // 26, foot right 34 / 38 / 40, low left 30 / 8 / 34, low right 32 / 10 / 30; the depth sd of L 6.61 / 5.61 /
+  // 4.92, 3.75 / 3.92 / 3.81, 10.04 / 4.76 / 6.11, 6.05 / 2.43 / 2.52; a crest's edge, L per px, 3.36 / 4.78 /
+  // 4.35, 2.00 / 2.99 / 2.49, 9.20 / 5.55 / 4.24, 4.81 / 2.85 / 1.96. NOT MET: the low boxes' crispness and
+  // depth, and the blue (red less blue low left -34.9 / -22.7 / -22.2: the swell does not move it). Trials not
+  // kept: gains [3.2, 0.45] (the depth fell: foot left 3.81, low right 1.77); with `skyLift` 0.16 the sea went
+  // flat (foot left 1.19) and no bluer (-21.9).
+  swellM: { desktop: 0.4, ipad: 0.9, iphone: 2.4 },
   spreadDeg: [20, 35], // MOTION 2.2: the trains stand this far either side of the wind
   // D151, the waves' shape. With every train 20 to 35 degrees off the wind there are two bundles of near-parallel
   // crests and nothing between them: seen across the wind, as Desktop 01 Now is, that stood as even slanted bands
@@ -200,7 +234,7 @@ export const WATER = {
   // picture's): largest swell on screen 0.81 and unsteady (the right's measure jumps between 19 and 65 px), streaks
   // per 1000 px2 1.14 and 0.85, median streak 2.33 by 0.67 against 3.33 by 0.67 and 1.33 by 0.33 against 1.67 by
   // 0.67, brightest 1% 0.91 and 1.21.
-  chop: { desktop: [1.6, 2.3], ipad: [2.2, 1.2], iphone: [2.7, 0.9] },
+  chop: { desktop: [1.6, 2.3], ipad: [2.8, 1.8], iphone: [4.6, 0.45] },
   // D227, the short crests. Seen from an eye as low as ours only a face's turn along the view moves what it mirrors
   // (the sky changes with height), so every wave that shows is a level band the width of the frame, whatever the
   // wind: the lead's eye on iPhone, "long level pink streaks on a flat dark sheet, where the picture is a heaving
@@ -209,7 +243,7 @@ export const WATER = {
   // that is read as a turn away from the eye, by layout; so the waves that run across the view show, slanted on
   // the screen, and cut the level bands into short crests. Not a law of light: FITTED to approved iPhone 01 Now
   // (tests/water-measure.mjs, nearLeft and nearRight). 0 is the plain mirror.
-  crestAcross: { desktop: 0, ipad: 0, iphone: 1.0 },
+  crestAcross: { desktop: 0, ipad: 0.6, iphone: 1.0 },
   // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
   // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
   // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the
@@ -229,7 +263,7 @@ export const WATER = {
   // D227: iPhone's long set from -0.3 to 0.0 (every wave of the set as steep as the next) with `crestAcross`: at
   // -0.3 the near left's swell stood 0.74 of the picture's and the near right's 0.56, at 0.0 0.81 and at the ruler's
   // end, at 0.4 both at the ruler's end and too broad by eye. FITTED to approved iPhone 01 Now.
-  slopeFall: { desktop: [-0.8, -1.0], ipad: [-1.6, -1.0], iphone: [0.0, -1.0] },
+  slopeFall: { desktop: [-0.8, -1.0], ipad: [-1.2, -1.0], iphone: [0.0, -1.0] },
   // The slope texture is stored as slope times this plus a half, so a target of bytes holds it too.
   tileGain: 4,
   // A wave leaves the drawn slope as a pixel's footprint on the water nears its length: the texture is read at the
@@ -262,6 +296,34 @@ export const WATER = {
   // height, turned by every small face) and is the nearer on iPad. The wavelets themselves are not the sky read's:
   // they are carried by the fall of the sky's share with the face's cosine (`steepFall`).
   skySpan: { desktop: 0.06, ipad: 0, iphone: 0.06 },
+  // FAULT 72, iPhone's sea (the lead, Dec 6, 12:07 AM MT: "Sharpness and colour are both off, not spacing alone";
+  // the picture is crisp dark blue wavelets, ours soft pink bands). MEASURED with `tools/sea_bands.py`'s boxes of
+  // sea alone on a tall picture, frame 240 (the depth sd of L, a crest's edge in L per px, the share of pink
+  // pixels): the pink is the left sky given back low, and no setting of the waves takes it out; it goes when the
+  // sky is read higher. `skyLift`: added to the sine of the height the sky given back is read at, this layout's
+  // (0 keeps the old read to the bit). `footSoftBy`: this layout's share of the footprint's softening (`footSoft`);
+  // 1 keeps it. The trials and their numbers stand in the report of Dec 6, 1:25 AM MT.
+  // THE BOW'S FOOT (D88: the water shows no copy of a body, only the plates' tight images, the bow's foot and soft
+  // light; fault 69). The bow is drawn into the mirror by the world's builder, and after the mirror's last draw
+  // its depth-only mark (`BOW.mark`) stands at the bow's plane where the band has light. The water's read finds
+  // it by ONE read of the mirror's depth, made only inside a box round the foot (`boxBands` band widths to each
+  // side of the foot's x on the water) and only when the world's `bowFoot.strength` is over 0 (never on iPad or
+  // iPhone: the band has no foot there). The read's place is the bow's when it lies on the bow's plane
+  // (`planeM`: whole within the first, gone by the second, metres), inside the band (`wideBands`, band widths
+  // from its middle) and low (`highBands`: whole up to the first, gone by the second, band widths over the
+  // water): the foot alone, fading with height, never the arc. There a tight read of its own stands in place
+  // of the column, by `share`, and is kept past the sculpture's depth (the bow stands behind it). `soft`: the
+  // share of the long waves alone in that read's push (the plates' is `plateImageSoft`): the approved Desktop 01
+  // Now shows the foot's image broken into level dashes by the ripple, about two band widths long.
+  // Trials on Desktop, frame 600 (Dec 6, 1:37 AM MT), by eye beside that picture: soft 0.8 a smooth copy, 0.4 and
+  // 0 broken into dashes as the picture's; heights [0.5, 2.5] shorter than the picture's image, [1, 4] as long.
+  // MEASURED by a marked frame: the depth read finds the world's mark under the foot, on the bow's plane.
+  // `frontM`: the image stands only on water before the bow's plane, on the eye's side, whole from this far before
+  // it, m, and only for the bow this far over the water. Without it the close-up showed dashes of the arc's
+  // part under the water on the sea behind the foot (the mirror holds the whole quad; the scene cuts it at the
+  // water).
+  bowFoot: { boxBands: 3, planeM: [0.01, 0.03] as [number, number], wideBands: [0.6, 0.9] as [number, number], highBands: [1, 3.5] as [number, number], soft: 0.2, frontM: 0.004, share: 1 },
+  skyLift: { desktop: 0, ipad: 0, iphone: 0.08 }, footSoftBy: { desktop: 1, ipad: 1, iphone: 0.5 },
   // D187, the far half. The sky's own colour at the horizon is laid over the sea from the horizon down to
   // horizonRow[0] under it (in the ray's height), with the share horizonRow[1] at the horizon: the line where sea
   // and sky meet is soft on Desktop. On iPad and iPhone the pictures' sea is navy to a clear horizon, and at the
@@ -290,6 +352,14 @@ export const WATER = {
   // horizon the sea passes into the sky's lowest row (the soft copy, read at `horizonRowUp`), whole at the line
   // itself. 12 rows at 1584, agreed with the sky's builder (Dec 5, 9:25 PM MT: its own soft band above the line
   // is to be 12 rows; the approved's fall is spread over about 20 rows, no row over 1.7 L).
+  // The lead, Dec 6, 12:39 AM MT: "the sea must be dark from its own first row" (the first 6 to 12 px of far sea
+  // read as sky; the low sky's darkening before the row is the sky's builder's share). MEASURED on frame 240, the
+  // row of the steepest fall of luma at the left (x 2 to 12% of the width), the picture / 0.0076 / 0.0038 / 0.0019
+  // / 0.0008: Desktop 988 / 991 / 987 / 985 / 984 (the camera's row 984), iPad 938 / 949 / 945 / 943 / 942 (942);
+  // that fall in L a row: Desktop 3.7 / 5.6 / 10.9 / 18.8 / 23.2, iPad 3.7 / 3.7 / 6.8 / 11.4 / 15.5; iPhone's
+  // row 1492 / 1501 / 1501 / 1496 / 1495 and fall 2.6 / 3.0 / 5.5 / 9.0 / 13.9. A shorter join is a harder line:
+  // 0.0038 was tried on one head and RULED a step away (the lead, Dec 6, 1:15 AM MT: its word was the sea's
+  // colour, not the join's length; the line was two to three times harder than the picture's). 0.0076 stands.
   horizonSoft: 0.0076,
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
@@ -307,6 +377,12 @@ export const WATER = {
   // one of the long and three of the fine: the same four reads a pixel.
   footTaps: { desktop: [2, 2], ipad: [2, 2], iphone: [4, 4] },
   mirrorScale: { desktop: 0.5, ipad: 0.5, iphone: 1 / 3 }, // METHOD 16
+  // kit/FAULTS.md 74, the stepped image under the plates. By two trials on Desktop 01 (Dec 5, 10:08 PM MT): the
+  // mirror at full size looks the same as at half; with the push off the disc and its lines repeat clean. So the
+  // steps are the fine waves' push shredding a thin bright line row by row. `plateImageSoft` is the share of the
+  // long waves alone (the slope the column is moved by, `columnLevel`) in the push of a plate's tight image; the
+  // rest is the whole slope. 0: the old read, to the bit. The sky's and the column's reads are not touched.
+  plateImageSoft: 0.8,
   // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
   // the picture moves by that angle only for a thing far behind the water point: for a thing that stands L behind a
   // point t from the eye it moves by L / (t + L) of it. The things in the mirror stand at two depths, the plates'
@@ -373,6 +449,22 @@ export const WATER = {
   // level of the mirror whose texel is the step between two reads times `columnSoft`, so the reads join into one
   // soft column with no streak and no dot. FITTED by eye to approved Desktop 01 Now and iPhone 01 Now.
   columnSoft: 1.5,
+  // The mirror's grid held on the scene (the gate's touches line: a scrolled frame must move as one rigid whole).
+  // The mirror's smaller copies are blocks of its texels, fixed to the target; with the mirror drawn at the frame's
+  // own place a scroll of 30 px moved the scene 15 texels over them, and the column, which reads those copies, gave
+  // another picture (3.26% of the canvas was not the rest picture 30 px up; 1.73% with this, 0.99% with no mirror at
+  // all). So the mirror is drawn with its horizon a whole number of blocks from the layout's rest row, never lower
+  // than the frame's own (what is lost is at the mirror's top, over the horizon, where nothing mirrored lies), and
+  // the water's reads are moved by the rest. A block is one texel of the largest copy no taller than
+  // `mirrorGridShare` of the mirror's height; the column reads no copy smaller than that. At the rest row the frame
+  // is the same to the bit. 0 turns it off: the mirror at the frame's own place. `mirrorGridEps`: a row that
+  // differs from the rest row by a rounding alone counts as the rest row.
+  // LEFT (the lead, Dec 6, 1:15 AM MT: not now). On tree 31 at a scroll of 30 px, 704x396, 2.09% of the canvas is
+  // still not the rest picture moved (3.60% without this), about 1.27 points of it in the sea at 3 to 14 of 255.
+  // Part is the mirror's height: 198 texels there is not a whole number of blocks, so the smaller copies' texels
+  // are not whole blocks (at a frame 384 high, mirror 192, 1.05% against 1.57%). The cure is the mirror target's
+  // height in whole blocks, which moves every rest picture. About half a point came with tree 31: not bisected.
+  mirrorGridShare: 0.35, mirrorGridEps: 1e-6,
   // Nothing drawn into the mirror stands farther than the bow's plane behind the sculpture, and water beyond a thing
   // cannot mirror it: the mirror's share of the water fades out between these distances past the sculpture, m.
   // (Without it the far water's column reads reached down into the plates' images: blocks under the horizon.)
@@ -447,7 +539,25 @@ export const WATER = {
   // band stays smoother than the picture's: its footprint is longer than the longest wave the tiles carry.
   // Trials: closeSoft 2 with the screen's chop, a fine comb at the foot; 1.5 with [2.6, 0.5], many thin lines;
   // 3 with [3.6, 0.8] and 2 with [3.0, 0.5], the swell right but under the picture's depth.
-  closeSoft: 2, closeChop: [4.2, 0.6] as [number, number],
+  closeSoft: 3, closeChop: [2.4, 0.6] as [number, number],
+  // The lead's order of Dec 5, 9:53 PM MT: "the far waves stand as even parallel stripes, combed, where the
+  // picture's are broken and uneven", and the far band is under the picture's. The tiles' longest wave (0.4 m) is
+  // shorter than a pixel's footprint in the far band, and one set alone at one scale reads as a comb. `closeSwell`:
+  // with the camera close the long set is read once more, `timesLonger` times longer, turned by `turnDeg` and
+  // moved by `offsetM` so its crests cross the long set's, with the gain `gain` times the nearness; it is not
+  // read on a screen. `closeCrest`: `crestAcross` with the camera close (a face turned across the view shows as
+  // one turned along it: the crests end). The numbers before and after, by `tools/sea_bands.py`, are in the head's
+  // report. Trials: gain 2.0 with closeChop [4.2, 0.6] and closeCrest 0.6 put the far left over the picture (3.19
+  // against 2.32) and smeared the foot on the right.
+  // The picture's waves are coarser and longer than the long set's, not finer (middle band left, by the tool: its
+  // strongest spacing 32 rows holding 0.64 of the change, stripes running 84 px across; with closeChop [3.4, 0.6]
+  // and the swell 4 times longer at gain 1.7, 12 rows, 0.35, 30 px: many fine short lines, a comb). So weight goes
+  // from the long set to the swell: 4 times longer at 3.0 with [2.2, 0.6] gave 48 rows and 6.88 against 8.90;
+  // 3 times longer at 3.2 with [2.4, 0.6] gives 32 rows, 0.42, 44 px and 9.58 (the far left 3.27 against 2.32).
+  // The far left then stood over the picture and fine (3.27 at 10 rows against 2.32 at 44): closeSoft 2 to 3 and
+  // closeCrest 0.25 to 0.1 give the far left 2.28 at 15 rows, stripes running 46 px (38 before, the picture 94),
+  // the middle 8.34 (the picture 8.90) with runs of 52 px (44 before, the picture 84).
+  closeSwell: { timesLonger: 3, gain: 3.2, turnDeg: 17, offsetM: [1.3, 0.7] as [number, number] }, closeCrest: 0.1,
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
   // D116: the frame's foot is this colour alone (with the sky's share and the whole mirror off the foot stood

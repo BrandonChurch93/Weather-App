@@ -79,14 +79,44 @@ export function makeVapourModel(scene: ModelScene) {
     return [mx + C[0], my + C[1], p[2]];
   };
   const ramp = (dn: number) => { const x = Math.min(Math.max(dn / VAPOUR.soft, 0), 1); return x * x; };
-  const still = (p: Vec3): number => { const s = VAPOUR.baseScale / VAPOUR.tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 0); };
-  const body = (u: Vec3, n0: number): number => {
+  // The heads travel: the still read's place goes once round a small circle a loop (the shader's vSway).
+  const sway = (p0: Vec3): Vec3 => { const th = 2 * Math.PI * ((Number.isNaN(formLoop) ? 0 : formLoop) + ((p0[0] - C[0]) * VAPOUR.formSwayWave[0] + (p0[1] - C[1]) * VAPOUR.formSwayWave[1]) / R[0]); const a = VAPOUR.formSway * R[0]; return [p0[0] + a * Math.cos(th), p0[1] + a * Math.sin(th), p0[2]]; };
+  const still = (p0: Vec3): number => { const p = sway(p0); const s = VAPOUR.baseScale / VAPOUR.tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 0); };
+  const puff = (p0: Vec3): number => { const p = sway(p0); const s = VAPOUR.baseScale / VAPOUR.tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 1); }; // the still read's G: the heads
+  // The mass's own form: a few large soft round bodies that go round their circuits (the shader's vFormSet, vForm).
+  let formLoop = NaN; let blobs: number[][] = [];
+  const formSet = (loop: number): void => {
+    if (loop === formLoop) return; formLoop = loop; blobs = [];
+    for (const [cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp] of VAPOUR.formRings) {
+      for (let k = 0; k < n; k++) {
+        const th = 2 * Math.PI * (k + turn * loop) / n;
+        blobs.push([(cx + ax * Math.cos(th)) * R[0], (cy + ay * Math.sin(th)) * R[1], zAmp * Math.sin(2 * th + 1.3) * R[2], R[0] * mixn(rSmall, rBig, 0.5 + 0.5 * Math.cos(th - bigAt))]);
+      }
+    }
+  };
+  const head = (pf: number): number => { const t = Math.max(pf - VAPOUR.formHeadFloor, 0); return VAPOUR.formHeadFloor + t * t / Math.max(t + VAPOUR.formHeadRound, 1e-6) - VAPOUR.formHeadAt; }; // a head's height from the puff's value
+  const form = (u: Vec3, n0: number, pf: number): number => {
+    if (VAPOUR.formRings.length === 0) return 1;
+    const mx = u[0] * R[0], my = u[1] * R[1], mz = u[2] * R[2], kj = VAPOUR.formJoin * R[0]; let e = 0, d1 = 1e3, d2 = 1e3;
+    for (const b of blobs) { // a sum over the bodies: the join does not hang on their order
+      const di = Math.hypot(mx - b[0], my - b[1], (mz - b[2]) * VAPOUR.formFlat) - b[3]; e += Math.exp(-Math.min(di / kj, 60));
+      if (di < d1) { d2 = d1; d1 = di; } else if (di < d2) d2 = di;
+    }
+    const d = -kj * Math.log(Math.max(e, 1e-30));
+    const cleft = 1 - VAPOUR.formCleft * (1 - smoothstep(0, VAPOUR.formCleftW * R[0], d2 - d1 + VAPOUR.formCleftBump * R[0] * (n0 - 0.5)));
+    const dd = d + VAPOUR.formBump * R[0] * (n0 - 0.5) - VAPOUR.formHead * R[0] * head(pf);
+    const core = 1 - smoothstep(-VAPOUR.formSoft * R[0], 0, dd);
+    const reach = VAPOUR.formReach * (1 + VAPOUR.formReachRight * smoothstep(-0.3, 0.5, u[0]) + VAPOUR.formReachUp * smoothstep(-0.3, 0.5, u[1]));
+    const t = 1 - smoothstep(0, reach * R[0], dd + (1 - VAPOUR.formThinHead) * VAPOUR.formHead * R[0] * head(pf)); const thin = VAPOUR.formThin * t * t; // the same body thinning out past its heads
+    return Math.max(VAPOUR.formVeil, (core + (1 - core) * thin) * cleft);
+  };
+  const body = (u: Vec3, n0: number, pf: number): number => {
     const level = VAPOUR.levelMid - VAPOUR.levelSlope * u[0] + VAPOUR.levelBump * (n0 - 0.5);
     const right = 1 + (VAPOUR.rightShare - 1) * smoothstep(VAPOUR.rightFrom, VAPOUR.rightTo, u[0]);
     const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right;
     const veil = VAPOUR.veil * (1 - smoothstep(Math.max(level, VAPOUR.veilFoot), VAPOUR.veilTop, u[1])) * (1 + (right - 1) * VAPOUR.veilRight);
-    const deep = VAPOUR.depthOut > 0 ? 1 - smoothstep(VAPOUR.depthIn, VAPOUR.depthOut, Math.abs(u[2]) + VAPOUR.depthBump * (n0 - 0.5)) : 1; // one cloud in depth: its front is its own, not each lobe's bulge
-    return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill * deep, 0), 1);
+    const deep = VAPOUR.depthOut > 0 ? 1 - smoothstep(VAPOUR.depthIn, VAPOUR.depthOut, Math.abs(u[2]) + VAPOUR.depthBump * (n0 - 0.5) - VAPOUR.depthHead * head(pf)) : 1; // one cloud in depth: its front is its own, not each lobe's bulge
+    return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill * deep, 0), 1) * form(u, n0, pf);
   };
   /** The whole density at a place (object space, metres) at a share of the loop. */
   let fold = 0; // the eaten share at the last place read
@@ -97,14 +127,16 @@ export function makeVapourModel(scene: ModelScene) {
   let wisp = 0; // the fine read's thread at the last place read, before it is evened
   let lit = 0; // the sun's side at the place the march stands on: the share by which the threads even out there (set by the march)
   function density(p: Vec3, loop: number, loopSeconds: number = VAPOUR.loopSeconds): number {
+    formSet(loop);
     const d = hollow(p);
     fold = 0; crease = 0; bump = 0; carry = [0, 0, 0]; wisp = 0;
     if (d > 0) return 0;
     const even = VAPOUR.litEven > 0 ? Math.max(lit, VAPOUR.allEven) : VAPOUR.allEven; // at rest: the glass is not going
-    const n0 = still(p);
+    const n0 = still(p), pf0 = puff(p);
     const cs = VAPOUR.carryScale / VAPOUR.tileM;
     const bs = VAPOUR.baseScale / VAPOUR.tileM, es = VAPOUR.eddyScale / VAPOUR.tileM;
-    const bend = [1, 2, 3].map((c) => VAPOUR.eddyLargeM * (noise(p[0] * bs + 0.13, p[1] * bs + 0.41, p[2] * bs + 0.77, c) - 0.5) + VAPOUR.eddySmallM * (noise(p[0] * es + 0.71, p[1] * es + 0.29, p[2] * es + 0.53, c) - 0.5));
+    const psw = sway(p);
+    const bend = [1, 2, 3].map((c) => VAPOUR.eddyLargeM * (noise(psw[0] * bs + 0.13, psw[1] * bs + 0.41, psw[2] * bs + 0.77, c) - 0.5) + VAPOUR.eddySmallM * (noise(p[0] * es + 0.71, p[1] * es + 0.29, p[2] * es + 0.53, c) - 0.5));
     {
       const cgx = p[0] / VAPOUR.curlM, cgy = p[1] / VAPOUR.curlM, cix = Math.floor(cgx + 0.5), ciy = Math.floor(cgy + 0.5);
       const cn = [1, 2, 3].map((c) => noise(cix * 0.173 + 0.31, ciy * 0.173 + 0.31, 0.61, c));
@@ -121,7 +153,7 @@ export function makeVapourModel(scene: ModelScene) {
       const qc: Vec3 = [q[0] + VAPOUR.carryFlat * ray[0] * fl, q[1] + VAPOUR.carryFlat * ray[1] * fl, q[2] + VAPOUR.carryFlat * ray[2] * fl];
       const carried = (c: number) => noise(qc[0] * cs, qc[1] * cs, qc[2] * cs / VAPOUR.depthStretch, c);
       const bc = VAPOUR.bodyCarry; const cr = carried(0);
-      const b = body(unit([p[0] + (q[0] - p[0]) * bc, p[1] + (q[1] - p[1]) * bc, p[2]]), n0 + (cr - n0) * VAPOUR.bumpCarry);
+      const b = body(unit([p[0] + (q[0] - p[0]) * bc, p[1] + (q[1] - p[1]) * bc, p[2]]), n0 + (cr - n0) * VAPOUR.bumpCarry, pf0);
       const thread = carried(2);
       const thinS = 1 - Math.min(Math.max(b / VAPOUR.soft, 0), 1); const thin = VAPOUR.veilSoft * thinS;
       let eat = smoothstep(VAPOUR.eatLow - thin, VAPOUR.eatHigh + thin, VAPOUR.erodeWisp * carried(1) + VAPOUR.erodeThread * (1 - thread));
@@ -144,7 +176,7 @@ export function makeVapourModel(scene: ModelScene) {
   function coarse(p: Vec3): number {
     const d = hollow(p);
     if (d > 0) return 0;
-    const pc: Vec3 = [p[0] + carry[0], p[1] + carry[1], p[2] + carry[2]]; const b = body(unit(pc), still(pc));
+    const pc: Vec3 = [p[0] + carry[0], p[1] + carry[1], p[2] + carry[2]]; const b = body(unit(pc), still(pc), puff(pc));
     return smoothstep(0, -VAPOUR.wallSoftM, hollowWall(p, d)) * ramp(b) * (1 - VAPOUR.gapDepth * VAPOUR.coarseErode * (1 - VAPOUR.coreKeep * b)) * (VAPOUR.haze + VAPOUR.filGain * VAPOUR.fineMean);
   }
   /** The march: premultiplied colour and cover along one ray (object space; the model stands at rest). */
@@ -154,7 +186,8 @@ export function makeVapourModel(scene: ModelScene) {
     const mu = rd[0] * Lt.sunDir[0] + rd[1] * Lt.sunDir[1] + rd[2] * Lt.sunDir[2];
     const lxy = Math.max(Math.hypot(Lt.sunDir[0], Lt.sunDir[1]), 1e-3), bend = VAPOUR.lightBend;
     const lm: Vec3 = [Lt.sunDir[0] + (Lt.sunDir[0] / lxy - Lt.sunDir[0]) * bend, (Lt.sunDir[1] + (Lt.sunDir[1] / lxy - Lt.sunDir[1]) * bend) * (1 - VAPOUR.lightLevel), Lt.sunDir[2] * (1 - bend)];
-    const ll = Math.max(Math.hypot(lm[0], lm[1], lm[2]), 1e-6); const ld: Vec3 = [lm[0] / ll, lm[1] / ll, lm[2] / ll];
+    const ll0 = Math.max(Math.hypot(lm[0], lm[1], lm[2]), 1e-6); const lf: Vec3 = [lm[0] / ll0 - VAPOUR.lightFront * ray[0], lm[1] / ll0 - VAPOUR.lightFront * ray[1], lm[2] / ll0 - VAPOUR.lightFront * ray[2]]; // by a share toward the eye
+    const ll = Math.max(Math.hypot(lf[0], lf[1], lf[2]), 1e-6); const ld: Vec3 = [lf[0] / ll, lf[1] / ll, lf[2] / ll];
     const phase = (hg(mu, VAPOUR.hgBack) + (hg(mu, VAPOUR.hgForward) - hg(mu, VAPOUR.hgBack)) * VAPOUR.hgForwardShare) * 12.566;
     for (let i = 0; i < 128; i++) {
       if (i >= steps || T < VAPOUR.stopLight) break;
@@ -185,19 +218,26 @@ export function makeVapourModel(scene: ModelScene) {
         let mound = 1, moundSky = 1;
         if (VAPOUR.billowM > 0) {
           const warp = VAPOUR.billowWarp * (bumpHere - 0.5);
-          const bgx = (ps[0] + carryHere[0]) / (VAPOUR.billowM * scale) + warp, bgy = (ps[1] + carryHere[1]) / (VAPOUR.billowM * scale) + warp;
-          const bix = Math.floor(bgx - 0.5), biy = Math.floor(bgy - 0.5), ll2 = Math.hypot(ld[0], ld[1], 1e-4), lx = ld[0] / ll2, ly = ld[1] / ll2;
+          const ll2 = Math.hypot(ld[0], ld[1], 1e-4), lx = ld[0] / ll2, ly = ld[1] / ll2;
           let ws = 0, sd = 0, su = 0, hi = 0, sp = 0;
+          // The mounds drift and re-form: two reads of the field, each moved along MOTION 2.4's stream (rising in the
+          // middle, sinking along the walls) by its own phase of the loop, joined so the loop closes; as the shader.
+          const rise = VAPOUR.billowRise * scale * Math.cos(3.14159 * Math.min(Math.max((ps[0] + carryHere[0] - C[0]) / R[0], -1), 1)) * VAPOUR.loopSeconds;
+          for (let k = 0; k <= 1; k++) {
+          const fk = fr(loop + 0.5 * k), wk = 1 - Math.abs(2 * fk - 1);
+          const bgx = (ps[0] + carryHere[0]) / (VAPOUR.billowM * scale) + warp, bgy = (ps[1] + carryHere[1] - rise * (fk - 0.5)) / (VAPOUR.billowM * scale) + warp;
+          const bix = Math.floor(bgx - 0.5), biy = Math.floor(bgy - 0.5);
           for (let j = 0; j <= 1; j++) for (let i2 = 0; i2 <= 1; i2++) {
             const cx = bix + i2, cy = biy + j;
             const mx = cx + 0.5 + (hash2(cx * 1.7 + 3.1, cy * 1.7 + 3.1) - 0.5) * VAPOUR.billowStray, my = cy + 0.5 + (hash2(cx * 2.3 + 7.7, cy * 2.3 + 7.7) - 0.5) * VAPOUR.billowStray;
             const sz = mixn(VAPOUR.billowSmall, 1, hash2(cx * 3.1 + 1.3, cy * 3.1 + 1.3));
             const dvx = (bgx - mx) / (sz * VAPOUR.billowR), dvy = (bgy - my) / (sz * VAPOUR.billowR);
-            const z = sz * Math.sqrt(Math.max(1 - dvx * dvx - dvy * dvy, 0)), w = Math.exp(VAPOUR.billowSoft * z);
+            const z = sz * Math.sqrt(Math.max(1 - dvx * dvx - dvy * dvy, 0)), w = wk * Math.exp(VAPOUR.billowSoft * z) * (1 - smoothstep(VAPOUR.billowWinFrom, 1, Math.abs(bgx - cx - 0.5))) * (1 - smoothstep(VAPOUR.billowWinFrom, 1, Math.abs(bgy - cy - 0.5))); // a cell counts nothing where it leaves the four nearest, as the shader
             ws += w; sd += w * Math.min(Math.max(dvx * lx + dvy * ly, -1), 1); su += w * Math.min(Math.max(dvy, -1), 1); hi += w * z;
             // The threads wound round each curl, as the shader winds them.
             const rr = Math.sqrt(dvx * dvx + dvy * dvy + 1e-8), ang = Math.abs(dvx) + Math.abs(dvy) > 1e-9 ? Math.atan2(dvy, dvx) : 0;
             sp += w * Math.cos(VAPOUR.billowArms * ang + (VAPOUR.billowWind * rr + 6.2832 * VAPOUR.billowSpin * loop) * (hash2(cx * 4.7 + 2.9, cy * 4.7 + 2.9) > 0.5 ? 1 : -1) + 6.2832 * hash2(cx * 5.3 + 0.7, cy * 5.3 + 0.7)) * smoothstep(0, VAPOUR.billowThreadIn, rr);
+          }
           }
           const fray = VAPOUR.billowWisp * (wispHere - 0.5) + VAPOUR.billowThread * sp / ws;
           const seam = 1 - VAPOUR.billowCrease * (1 - smoothstep(0, VAPOUR.billowCreaseW, hi / ws + VAPOUR.billowWispSeam * fray));

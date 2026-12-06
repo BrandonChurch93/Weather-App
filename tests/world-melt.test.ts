@@ -46,7 +46,7 @@ describe('a crease inside the body is shaded as a soft valley', () => {
 
   it('its numbers are named settings, handed as two values; the round face is rounder than the outline\'s join', () => {
     expect(GLASS.melt).toEqual({ roundM: 0.05, reach: 1.5, open: [0.3, 0.6], openOneRow: [0, 0.3], row: [0.27, 0.34], share: 1, lines: 1 });
-    expect(GLASS.smoothK).toBe(0.045); // moved once, by the lead's order of Dec 5, 2026, 8:04 PM MT (the First look's fault 65)
+    expect(GLASS.smoothK).toBe(0.03); // moved twice by the lead's orders: Dec 5, 2026, 8:04 PM MT (the First look's fault 65, to 0.045) and 11:53 PM MT (the creases at the silhouette, to 0.03)
     expect(GLASS.melt.roundM).toBeGreaterThan(GLASS.smoothK);
     expect(pipeline).toContain('uMelt: { value: new THREE.Vector4(GLASS.melt.roundM, GLASS.melt.reach * GLASS.melt.roundM, GLASS.melt.open[0], GLASS.melt.open[1]) }, uMeltShare: { value: new THREE.Vector2(GLASS.melt.share, GLASS.melt.lines) }, uMeltRow: { value: new THREE.Vector4(GLASS.melt.row[0], GLASS.melt.row[1], GLASS.melt.openOneRow[0], GLASS.melt.openOneRow[1]) }');
   });
@@ -56,7 +56,32 @@ describe('a crease inside the body is shaded as a soft valley', () => {
     expect(large).toContain('ciW = max(dot(-V, Nown), 0.0);');
     expect(large).toContain('float place = wallPlace(ciW, mix(Rc, uWallTurn.x, uWallTurn.y), w);');
     expect(large).toContain('float Rc = faceRadius(Wp, V, Nown, R);');
-    expect(large).toContain('float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x) * (1.0 - melted.w * uMeltShare.y);');
+    expect(large).toContain('float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x) * (1.0 - smoothstep(0.0, uFoldLine.x, foldD.y)) * smoothstep(uFoldThird.x, uFoldThird.y, foldD.z) * (1.0 - melted.w * uMeltShare.y);');
+    // The fold's line stands where TWO lobes meet: it fades where a third lobe's face is nearly as near (fault 89: three creases drew a Y of strokes).
+    expect(large).toContain('d3 = min(d3, max(d, d2)); d2 = min(d2, max(d, d1)); d1 = min(d1, d);');
+    expect(GLASS.fold.third[0]).toBeLessThan(GLASS.fold.third[1]);
+    // The fold's own light: the one sun's (it multiplies sunNow, so it is dark when light() is dark), near the whole
+    // body's outline alone and not under the body.
+    expect(large).toContain('lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn);');
+    expect(large).toContain('if(foldOwn > 0.0) foldOwn *= 1.0 - smoothstep(uFoldOwn.z, uFoldOwn.w, insideLobes(Wp, V));');
+    expect(large).toContain('foldOwn *= smoothstep(uFoldUp.x, uFoldUp.y, Ns.y);');
+    expect(GLASS.fold.own.toM[0]).toBeLessThan(GLASS.fold.own.toM[1]);
+    expect(GLASS.fold.own.up[0]).toBeLessThan(GLASS.fold.own.up[1]);
+    // Fault 89 (c), the navy band inside the outline: the clear band lies on no vapour (it is taken off by the mass's
+    // cover, the large cloud's alone) and the clear wall is never darker than its share of the picture straight behind.
+    expect(large).toContain('col += faceClearBand * (faceLow * (1.0 - massCover));');
+    expect(large).toContain('faceClearBand = sky * (uFaceClear.x * mix(uFaceBand.w, 1.0, max(safeNormalize(side).y, 0.0)) * past * (1.0 - smoothstep(uFaceClear.y, uFaceClear.y + uFaceClear.z, place)));');
+    expect(large).toContain('seen = max(seen, env(V) * uWallBehind);'); // the sky alone: no rain or bow unbent in the wall (fault 98)
+    expect(large).not.toContain('behindHere * uWallBehind');
+    expect(GLASS.faceClear.gain).toBeGreaterThan(0);
+    expect(GLASS.wallBehind).toBeGreaterThanOrEqual(1);
+    // The lines' hue (the lead's item 3): the sky's line on the large cloud goes white by a named share, toward the
+    // sun's own hue where the face turns to it; its brightness is the sky's line's, and under GLASS.lineHue.dark of
+    // light() it keeps the sky's colour, so nothing is lit that was dark (D63).
+    expect(large).toContain('return mix(c, dot(c, LUMA) * mix(vec3(1.0), sunNow / max(sn, 1e-6), toward * uLineHue.y), uLineHue.x * smoothstep(0.0, uLineHueDark, sn));');
+    expect(large).toContain('vec3 skyCol = lineSky(N, look, sunNow, L.sunDir);');
+    expect(GLASS.lineHue.share).toBeGreaterThan(0); expect(GLASS.lineHue.share).toBeLessThanOrEqual(1);
+    expect(large).toContain('  fold *= 1.0 - smoothstep(uFoldLine.y, uFoldLine.z, place);'); // the fold's line stands only near the outline
     // The shape itself is still joined by the outline's roundness: the point is moved onto it and its face read from it.
     expect(large).toContain('float lobeSdf(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w, uLobeK); } return d; }');
   });
@@ -71,7 +96,7 @@ describe('a crease inside the body is shaded as a soft valley', () => {
       else if (word.startsWith('#endif')) open.pop();
       else if (/meltNormal\(Wp|ciW = max|melted\.w/.test(line)) { calls++; expect(open).toContain('#if OWN_SHAPE == 1'); }
     }
-    expect(calls).toBe(3);
+    expect(calls).toBe(4); // the normal, the turn, the fold's line and the fold's own light
   });
 
   it('seen from the front, the creases between the three front lobes melt; the front lobe\'s edge before the back row keeps its own face', () => {

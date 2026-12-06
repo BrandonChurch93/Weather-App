@@ -59,11 +59,14 @@ export interface InterfaceIcon {
 }
 
 /**
- * The width of a word in the row word type at scale 1, CSS px: `lit` is the heavier weight of a lit word.
+ * The width of a word at scale 1, CSS px, in the row word type or, asked by `role`, the tab pill's own: `lit` is
+ * the weight of a lit word.
  * The caller gives it (the font's own advance widths); with none, the panels whose width hangs on a word
  * are left out and named in `unsized`.
  */
-export type WordWidth = (word: string, lit: boolean) => number;
+export type WordWidth = (word: string, lit: boolean, role?: WordRole) => number;
+/** The type a measured word is set in: the row word of SCREENS section 8 (the Back pill's word; the default), or the tab pill's own (src/ui/type/tabWord.ts). */
+export type WordRole = 'rowWord' | 'tabWord';
 
 export interface InterfacePanels {
   /** Back to front: a later panel lies on an earlier one. */
@@ -105,7 +108,7 @@ export interface TabPillBoxes {
 
 /** `place` is the pill's place among the controls (`controlPlaces(...).tabPill`). */
 export function tabPillBoxes(place: { x: number; y: number; height: number; centred?: boolean }, s: number, lit: Tab | null, wordWidth: WordWidth): TabPillBoxes {
-  const widths = TABS.map((tab) => wordWidth(copy.tab[tab], tab === lit) * s + 2 * CONTROL.innerPillPadding * s);
+  const widths = TABS.map((tab) => wordWidth(copy.tab[tab], tab === lit, 'tabWord') * s + 2 * CONTROL.innerPillPadding * s);
   const gap = CONTROL.tabGap * s;
   const width = widths.reduce((sum, one) => sum + one, 0) + (TABS.length - 1) * gap + 2 * CONTROL.pillInset * s;
   const left = place.centred ? place.x - width / 2 : place.x;

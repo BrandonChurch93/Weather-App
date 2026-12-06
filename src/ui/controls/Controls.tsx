@@ -77,7 +77,7 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken,
             background: tab.id === litWord && !fills ? PAGE.glassLit : 'none',
           }}
         >
-          <span className={typeClass('rowWord', { lit: tab.id === litWord })}>{tab.word}</span>
+          <span className={typeClass('tabWord', { lit: tab.id === litWord })}>{tab.word}</span>
         </Press>
       ))}
     </nav>

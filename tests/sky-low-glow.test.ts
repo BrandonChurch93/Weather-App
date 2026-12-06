@@ -105,7 +105,10 @@ describe('the authored low glow', () => {
     setSky(u, stateOf());
     expect(three(u.uLowGlowHide.value)).toEqual([0, 0, 1]);
     const blend = SKY.slice(SKY.indexOf('vec4 skyBody('));
-    expect(blend).toContain('skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a)');
+    expect(blend).toContain('skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer)');
+    // Only the cloud nearer than the glow hides it: the strip at the horizon, where the layer lies beyond it, keeps the light.
+    expect(blend).toContain('float nearer = 1.0 - smoothstep(');
+    expect(LOW_GLOW.hideFromKm).toBeLessThan(LOW_GLOW.farKm);
     const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
     expect(src).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
   });

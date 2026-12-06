@@ -153,3 +153,19 @@ describe('the tab pill\'s lit inner pill in a move between two tabs (D197, D214)
     expect(lit(faceOf(props(move), null, wide, null).panels)).not.toEqual(lit(faceOf(props(null), null, wide, null).panels));
   });
 });
+
+describe('the type the pill\'s words are measured in', () => {
+  it('the tab pill\'s words in the tab word\'s (src/ui/type/tabWord.ts), the Back pill\'s word in the row word\'s', () => {
+    const asked: string[] = [];
+    const told: WordWidth = (word, isLit, role = 'rowWord') => {
+      asked.push(`${word} ${isLit} ${role}`);
+      return 40;
+    };
+    tabPillBoxes({ x: 0, y: 0, height: 44 }, 1, 'map', told);
+    expect(asked).toEqual(['Now false tabWord', 'Map true tabWord', 'Places false tabWord']);
+    asked.length = 0;
+    interfacePanels(at('#/wind'), desktop, null, told);
+    expect(asked.filter((one) => one.endsWith('rowWord'))).toEqual(['Now true rowWord']);
+    expect(asked.filter((one) => one.endsWith('tabWord')).length).toBe(asked.length - 1);
+  });
+});
