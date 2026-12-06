@@ -34,11 +34,14 @@ const ANCHORS: readonly (readonly [name: string, state: string])[] = [
 export const ANCHOR_PLACES: readonly { id: string; name: string }[] = ANCHORS.map(([name, state]) => ({ id: placeId(name, state), name }));
 
 /**
- * START: the share of white laid over a glass panel that is a control while the pointer is on it or it is
- * pressed (D24: "a glass panel that is a control brightens only"). The kit gives no figure for the interface's
- * glass; MOTION 9.6's 15% is the rim of the world's medium objects.
+ * The share of white the page's fallback lays over a glass panel that is a control while the pointer is on it or it
+ * is pressed (D24: "a glass panel that is a control brightens only"). The fallback follows the canvas (the lead,
+ * Dec 5, 2026): MEASURED on the Back pill, Desktop Wind, the canvas's hover (`LOOKS.hover` of
+ * src/world/panels/settings.ts) lifts its glass from (52.0, 58.3, 83.9) to (58.1, 63.2, 90.1) beside the word and
+ * from (47.8, 56.0, 80.6) to (52.2, 59.5, 85.6) on its upper strip: 1.8% to 3.6% of the way to white, about 3%.
+ * It was 8%, a first number. The canvas's pressed lifts more (about 5.5%); the fallback has one number for both.
  */
-export const GLASS_HOVER_WHITE = 0.08;
+export const GLASS_HOVER_WHITE = 0.03;
 /** D24: the share of white of a control of type while it is pressed. MEASURED from the ruling's own figure, 80%. */
 export const PRESSED_WHITE = 0.8;
 
