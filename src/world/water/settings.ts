@@ -414,6 +414,20 @@ export const WATER = {
   // thin line. Tried beside it and not taken: the plate's mark softer (the old mark of four texels, from 0), which lets a body's edge
   // bleed; the image's rows spread up and down by a texel, which turns the line into beads.
   plateImageSoft: 1,
+  // The plate's image, its lightness (the lead, Dec 6, 7:35 AM MT, after fault 107's head): in the pictures a
+  // plate's image in the water is near black with a few upright glints; ours stood as a lit blue band.
+  // `plateImageDim`: the share of its light the tight image keeps; the image still covers the water by its whole
+  // share, so it goes toward black and not toward the sea. `plateImageGlint`: the glints are the picture and are
+  // not traded away: where the brightest channel of the mirrored light passes the first number the image begins to
+  // keep its whole light, and keeps all of it by the second. A dim of 1 is the old read, to the bit. The column,
+  // the bow's foot and the sky are not touched; a plate is glass, so its own wall, which shows the water behind
+  // it, darkens a little with the image (iPhone L 56 to 52).
+  // By trial on frame 240 at 3x beside approved 01 Now (iPhone FRI, iPad TODAY): with the window at [0.45, 0.75]
+  // and at [0.8, 1.4] the plate's lit rim came back as a beaded line the plate's whole width, which the pictures
+  // do not have; from 2 the rim is dim and the hot corners stay. MEASURED in a strip under the plate's middle, the
+  // image's mean L: iPhone picture 15.7, before 44.4; iPad picture 28.5 (its glints in it), before 45.4; the reads
+  // with the dim stand in tests/water-plate-image.test.ts's header.
+  plateImageDim: 0.15, plateImageGlint: [2.0, 4.0] as [number, number],
   // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
   // the picture moves by that angle only for a thing far behind the water point: for a thing that stands L behind a
   // point t from the eye it moves by L / (t + L) of it. The things in the mirror stand at two depths, the plates'
