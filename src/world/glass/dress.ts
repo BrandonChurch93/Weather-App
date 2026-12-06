@@ -104,11 +104,13 @@ export interface GlassDressOptions {
   /** A solid only: the share of light()'s nearby lights (a sun's ball standing by it) a slab's wet top scatters to the eye, the light on the face at its own point and normal; 0 or left out: none, the picture as before. */
   slabNear?: number;
   /** A solid slab only: the light the slab leads out by its edge: the share of the sky's dome a face that looks sideways shows, and the share of that at the slab's foot. None where not given. */
-  slabEdge?: { share: number; footShare: number; times?: number };
+  slabEdge?: { share: number; footShare: number; times?: number; /** The edge's own shares of the zenith's, the horizon's and the sea's light of light() (still times `times`); none: the top's fill, as before. */ fill?: readonly [number, number, number]; /** A dark band where the rim rolls: what is seen in the edge is less by `share` in a bell about the face's upward tilt `tilt`, `width` wide in that tilt; none: no band. */ band?: { share: number; tilt: number; width: number } };
   /** A slab's rounded edge carries two bright lines of the sky's own line: `share` of it (0 or none: no line, as before), one where the face's upward tilt is `tilt` (the rim's shoulder), one where it is `footTilt` (the foot's rounding), each a bell `width` wide in that tilt, on the faces that look out from the slab's middle. */
   /** A small solid body's own glint: the sun of light() mirrored on its outer face, with a gain and a tightness of its own (none: no glint, as before). */
   glint?: { gain: number; tight: number };
-  slabLine?: { share: number; tilt: number; width: number; footTilt: number; /** The lines' share on the edge that looks away from the eye (1 or none: even all round). */ backShare?: number; /** Besides the sky's line, the amount of the horizon's and the sun's own light of light() the lines carry (0 or none). */ warm?: number };
+  /** Fine bright points fixed in a slab's body (shaders.ts, uSlabSpark): `amount` of the sun's light of light() and `sky` of the zenith's each carries; cells `cellM` across, `share` of them holding a point of radius `size` cells (under 0.5); read `depthM` inside the glass along the sight (0 or none: at the face); the dimmest point `least` of the brightest (1 or none: all alike). None: no points, and the text is as before. */
+  slabSparkle?: { amount: number; sky?: number; cellM: number; share: number; size: number; depthM?: number; least?: number; /** On the slab's flat faces: the cells `cells` of `cellM` across and the points `times` as bright (none: as in the wall). */ top?: { cells: number; times: number } };
+  slabLine?: { share: number; tilt: number; width: number; footTilt: number; /** The lines' share on the edge that looks away from the eye (1 or none: even all round). */ backShare?: number; /** Besides the sky's line, the amount of the horizon's and the sun's own light of light() the lines carry (0 or none). */ warm?: number; /** The sun's own light of light() on the two lines, brightest where the edge looks toward the sun's azimuth and falling round from there by `tight` (a power of the cosine); `amount` of the sun's light. None: no such light. It does not need `share` or `warm`, but it stands on the same two lines (`tilt`, `footTilt`, `width`). */ sunSide?: { amount: number; tight: number; /** A second such place: `share` of the first, turned from the sun's azimuth by `turnDeg` about the up axis. None: one place. */ also?: { share: number; turnDeg: number } } };
   /** A solid slab only: a soft ring of ripples in the flat top's mirror about the slab's middle: the most slope, the wavelength and the reach it falls by e over, metres. Flat where not given. */
   slabRipple?: { slope: number; waveM: number; reachM: number };
   /** A solid slab only: eight drops standing on the flat top by formula (no mesh, no draw): the ring they stand inside and a drop's radius, metres, the most slope of a drop's dome in the top's mirror, and the share of the top's dew gone inside a drop. None where not given. */
@@ -218,7 +220,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   // The small bodies' branch is taken only where a solid names one of its settings; a shell may name its floor alone.
   const bodied = opts.body === 'solid' && (opts.blur !== undefined || opts.rim !== undefined || opts.fire !== undefined || opts.milk !== undefined);
   const small = bodied || (opts.body === 'solid' && (opts.floorM !== undefined || opts.slabM !== undefined || opts.slabReachM !== undefined || opts.reachM !== undefined || opts.slabMirror !== undefined || opts.slabDew !== undefined));
-  const glassOwn: GlassOwn = { ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}) };
+  // A slab's further options are compiled only for a dress that names one of them (shaders.ts, slabMore).
+  const slabMore = small && (opts.slabEdge?.fill !== undefined || opts.slabEdge?.band !== undefined || opts.slabLine?.sunSide !== undefined || opts.slabSparkle !== undefined);
+  const glassOwn: GlassOwn = { ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
@@ -230,6 +234,14 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSlabEdge = { value: new THREE.Vector3(opts.slabEdge?.share ?? 0, opts.slabEdge?.footShare ?? 1, opts.slabEdge?.times ?? 1) };
     own.uSlabLine = { value: new THREE.Vector4(opts.slabLine?.share ?? 0, opts.slabLine?.tilt ?? 0, opts.slabLine?.width ?? 1, opts.slabLine?.footTilt ?? 0) };
     own.uSlabLineMore = { value: new THREE.Vector2(opts.slabLine?.backShare ?? 1, opts.slabLine?.warm ?? 0) };
+    if (slabMore) {
+      own.uSlabEdgeFill = { value: new THREE.Vector4(...(opts.slabEdge?.fill ?? [0, 0, 0]), opts.slabEdge?.fill ? 1 : 0) };
+      own.uSlabBand = { value: new THREE.Vector3(opts.slabEdge?.band?.share ?? 0, opts.slabEdge?.band?.tilt ?? 0, opts.slabEdge?.band?.width ?? 1) };
+      own.uSlabSun = { value: new THREE.Vector4(opts.slabLine?.sunSide?.amount ?? 0, opts.slabLine?.sunSide?.tight ?? 1, opts.slabLine?.sunSide?.also?.share ?? 0, THREE.MathUtils.degToRad(opts.slabLine?.sunSide?.also?.turnDeg ?? 0)) };
+      own.uSlabSpark = { value: new THREE.Vector4(opts.slabSparkle?.amount ?? 0, opts.slabSparkle?.cellM ?? 1, opts.slabSparkle?.share ?? 0, opts.slabSparkle?.size ?? 0) };
+      own.uSlabSparkMore = { value: new THREE.Vector3(opts.slabSparkle?.depthM ?? 0, opts.slabSparkle?.sky ?? 0, opts.slabSparkle?.least ?? 1) };
+      own.uSlabSparkTop = { value: new THREE.Vector2(opts.slabSparkle?.top?.cells ?? 1, opts.slabSparkle?.top?.times ?? 1) };
+    }
     own.uSmallGlint = { value: new THREE.Vector2(opts.glint?.gain ?? 0, opts.glint?.tight ?? 1) };
     if (opts.bubbles) {
       const b = opts.bubbles;
