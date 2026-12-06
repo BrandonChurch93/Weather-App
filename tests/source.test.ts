@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { parseAddress } from '../src/app/address';
 import { SEARCH_HOLD_MS, createSource } from '../src/data/source';
+import { readLayersAtSteps, valueAt } from '../src/data/fields';
 import { shippedKinds } from '../src/data/shipped';
 import { browserOptions, outsideReader, sameOriginReader, waitOn } from '../src/data/browser';
 import { ALLOWED_HOSTS, CEILING_WINDOW_MS, KEPT_PLACES, SAVED_PLACES_MOST, STATION_HOLD_MS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, lawfulMinute, readSavedPlaces, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, writeSavedPlaces } from '../src/data/load';
@@ -406,6 +407,25 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(slow.look().get('now.temp')?.text).toBe('36°');
   });
   /** A faked Live with warnings: the data repo answered with the fields of the showcase day, read as plain replies; `warnings` gives the ALERTS reply of the moment. */
+  // Phoenix's chip at a step, read here from the field's own pictures and not typed: the day's forecast pictures
+  // of temperature (`data/showcase/day/fields/forecast/`), at Phoenix's point in the place list, rounded as the
+  // chip rounds. The next head of the fields then moves these with it.
+  const phoenixAtStep = async (steps: readonly number[]): Promise<string[]> => {
+    const FIELDS = join(RECORDED, '..', '..', 'showcase', 'day', 'fields');
+    const list = parsePlaces(JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')));
+    const i = list.name.findIndex((name, k) => name === 'Phoenix' && list.state[k] === 'AZ');
+    const got: Record<number, number | null> = {};
+    await readLayersAtSteps(
+      ['temp'],
+      INSTANT,
+      async (file) => (existsSync(join(FIELDS, file)) ? (JSON.parse(readFileSync(join(FIELDS, file), 'utf8')) as unknown) : null),
+      async (file) => (existsSync(join(FIELDS, file)) ? new Uint8Array(readFileSync(join(FIELDS, file))) : null),
+      (step, layer, read) => { got[step] = valueAt(read.meta, layer, read.picture, list.latitude[i]!, list.longitude[i]!); },
+    );
+    const words = steps.map((step) => (typeof got[step] === 'number' ? `${Math.round(got[step]!)}°` : 'no value'));
+    for (const word of words) expect(word).toMatch(/^-?\d+°$/); // a read that found no picture fails here, never agrees by both being empty
+    return words;
+  };
   const fakedRepo = (warnings: () => unknown) => {
     const FIELDS = join(RECORDED, '..', '..', 'showcase', 'day', 'fields');
     const repo: string[] = [];
@@ -620,7 +640,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     const read = repo.slice(atNow);
     expect(read[0]).toBe('forecast/2026061818/meta.json');
     expect(read.slice(1)).toEqual(Array.from({ length: 24 }, (_, i) => `forecast/2026061818/temp-f${String(i + 9).padStart(2, '0')}.png`));
-    expect([1, 3, 12, 24].map((k) => source.values(at(`/map?layer=temperature&step=${k}`), INSTANT).get('city[phoenix-az].temp' as never)?.text)).toEqual(['101°', '95°', '92°', '103°']); // the day's fields of the data keeper's Q34 head (dc0b84f0): Phoenix 95 at step 3 and 92 at step 12 (96 and 80 before it)
+    expect([1, 3, 12, 24].map((k) => source.values(at(`/map?layer=temperature&step=${k}`), INSTANT).get('city[phoenix-az].temp' as never)?.text)).toEqual(await phoenixAtStep([1, 3, 12, 24])); // read from the field's own pictures, not typed (101, 95, 92 and 103 at the data keeper's Q34 head dc0b84f0)
     // A city the set does not hold and the fields do: its value at the step; the layer's other steps ask nothing more.
     expect(source.values(stepped, INSTANT).get('city[atlanta-ga].temp' as never)?.text).toMatch(/^\d+°$/);
     const after = repo.length;
@@ -637,7 +657,9 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     source.onChange(() => void source.values(stepped, INSTANT));
     await source.load(stepped, INSTANT);
     source.values(stepped, INSTANT);
-    await vi.waitFor(() => expect(source.values(stepped, INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe('95°'), { timeout: 8000 });
+    const [atThree] = await phoenixAtStep([3]);
+    expect(atThree).toMatch(/^-?\d+°$/);
+    await vi.waitFor(() => expect(source.values(stepped, INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe(atThree), { timeout: 8000 });
     expect(source.values(stepped, INSTANT).get('city[denver-co].temp' as never)?.text).toMatch(/^\d+°$/);
     expect(repo.filter((file) => /temp-f\d+\.png$/.test(file)).length).toBe(24);
     expect(repo.filter((file) => file === 'index.json').length).toBe(1);
@@ -764,15 +786,18 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
       const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver });
       await source.load(address, INSTANT + laterMin * MIN);
       const v = source.values({ ...address, route }, INSTANT + laterMin * MIN);
-      return { state: v.state, storm: v.updated?.('storm'), event: v.get('storm.event')?.text };
+      return { state: v.state, storm: v.updated?.('storm'), event: v.get('storm.event')?.text, top: v.get('storm.top')?.text };
     };
-    expect(await seen(0)).toMatchObject({ state: null, storm: undefined, event: 'SEVERE THUNDERSTORM WARNING' });
+    expect(await seen(0)).toMatchObject({ state: null, storm: undefined, event: 'SEVERE THUNDERSTORM WARNING', top: '50,000 ft' });
     expect(await seen(14)).toMatchObject({ state: null, storm: undefined });
     // The block alone, over 20 minutes old: its words are given and the state is `stale`, on Storm and on Warning.
     expect(await seen(15)).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT', raw: Date.parse('2026-06-19T01:36:00Z') } });
     expect(await seen(15, 'warning')).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT' } });
-    expect(await seen(34)).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT' } });
-    expect(await seen(35)).toMatchObject({ state: null, storm: undefined });
+    expect(await seen(34)).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT' }, top: '50,000 ft' });
+    // SCREENS section 5's test: the block aged 41 minutes, CLOUD TOP is hidden. The warning itself still stands.
+    const past = await seen(35);
+    expect(past).toMatchObject({ state: null, storm: undefined, event: 'SEVERE THUNDERSTORM WARNING' });
+    expect(past.top).toBeUndefined();
     // The ALERTS reply alone: 15 minutes old says nothing, 16 gives its time.
     expect(await seen(0, 'storm', 15)).toMatchObject({ state: null, storm: undefined });
     expect(await seen(0, 'storm', 16)).toMatchObject({ state: 'stale', storm: { text: '9:26 PM EDT', raw: INSTANT - 16 * MIN } });

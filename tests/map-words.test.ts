@@ -6,7 +6,7 @@ import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { gridLatLon, gridPosition, parseFieldsMeta } from '../src/data/fields';
 import { ANCHOR_CITIES, headlineCities, mapFieldWords, type CityRead, type MapContext } from '../src/data/mapWords';
-import { parsePlaces } from '../src/data/places';
+import { milesBetween, parsePlaces } from '../src/data/places';
 import { REGION_STATES, parseStateLines, regionAt, regionOfCity, regionOfState, regionWords, stateAt } from '../src/data/regions';
 import { createSource } from '../src/data/source';
 import { fromDisk } from './dataSet';
@@ -141,6 +141,48 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
     const source = createSource(config, address, { shipped: moved, shippedBytes: bytes });
     await source.load(address);
     expect(source.values(address, INSTANT).ids('city').slice(0, 2)).toEqual(['denver-co', 'waurika-ok']);
+  });
+  it('8.1, the third tier, on made data: a storm with no place inside its polygon and none within 30 miles has no city; its words carry the first county\'s name and no chip is the storm\'s', async () => {
+    // The day's one warning, moved to the emptiest part of the place list in Nevada (38.5, -116.25: the nearest
+    // place of the list is 60 miles off), its area said as two counties.
+    const AT = { latitude: 38.5, longitude: -116.25 };
+    const gazetteer = parsePlaces(JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')));
+    const nearest = Math.min(...gazetteer.name.map((_, i) => (Math.abs(gazetteer.latitude[i]! - AT.latitude) > 1.5 ? Infinity : milesBetween(AT.latitude, AT.longitude, gazetteer.latitude[i]!, gazetteer.longitude[i]!))));
+    expect(nearest).toBeGreaterThan(30);
+    const moved = async (file: string): Promise<unknown> => {
+      const reply = await fromDisk(join(ROOT, file));
+      if (!file.endsWith('/alerts.json')) return reply;
+      const alerts = structuredClone(reply) as { features: { geometry: { coordinates: number[][][] }; properties: { areaDesc: string; parameters: { eventMotionDescription: string[] } } }[] };
+      const one = alerts.features[0]!;
+      // The polygon keeps its shape, about 0.6 by 0.4 degrees, set round the made point.
+      one.geometry.coordinates = one.geometry.coordinates.map((ring) => ring.map(([lon, lat]) => [lon! - 84.18 + AT.longitude, lat! - 33.86 + AT.latitude]));
+      one.properties.parameters.eventMotionDescription = one.properties.parameters.eventMotionDescription.map((text) => text.replace('33.77,-84.30', '38.50,-116.25'));
+      one.properties.areaDesc = 'Nye, NV; Lincoln, NV';
+      return alerts;
+    };
+    for (const layer of ['rain', 'wind', 'temperature', 'cloud']) {
+      const address = parseAddress(`/map?mode=capture&layer=${layer}`, config);
+      const source = createSource(config, address, { shipped: moved, shippedBytes: bytes });
+      await source.load(address);
+      const v = source.values(address, INSTANT);
+      // The storm is there, at the made point, and it has no city.
+      expect(v.ids('storm' as never), layer).toEqual(['kffc-sv-0142']);
+      expect([v.get('storm.lat' as never)?.raw, v.get('storm.lon' as never)?.raw], layer).toEqual([38.5, -116.25]);
+      expect(v.get('storm.city' as never), layer).toBeUndefined();
+      expect(v.get('storm[kffc-sv-0142].city' as never), layer).toBeUndefined();
+      // Its place is the first county of the warning's area, with its state.
+      expect([v.get('storm.place' as never)?.text, v.get('storm.state' as never)?.text], layer).toEqual(['Nye', 'Nevada']);
+      // No chip is the storm's: the city after the place in view is an anchor, Atlanta is a city like any other,
+      // and no city carries a storm's note or a warning's gust.
+      const ids = v.ids('city');
+      expect(ids, layer).not.toContain('nye-nv');
+      for (const id of ids) expect(v.get(`city[${id}].condition` as never)?.text ?? '', `${layer} ${id}`).not.toMatch(/until/);
+      if (layer === 'rain') {
+        expect([v.get('map.headline')?.text, v.get('map.line')?.text]).toEqual(['Storms over Nye.', 'Thunderstorms until 11 PM EDT.']);
+        expect(v.get('map.headline')?.raw).toBe('Nye');
+      }
+      if (layer === 'wind') expect(v.get('city[atlanta-ga].gust' as never)?.text).not.toBe('70 mph');
+    }
   });
   it('one storm, one city, one point (8.1): on the showcase day the headline\'s city, the storm\'s city and the storm\'s chip are one; a headline of another city fails here', async () => {
     for (const layer of ['rain', 'wind', 'temperature', 'cloud']) {
