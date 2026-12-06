@@ -1,6 +1,6 @@
 # Fault lists
 
-One list for each scene, carried from round to round and never started again from nothing (`kit/shared/quality-bar.md`, rules 38 to 45). Kept by the lead. Written 8:21 PM MT, Dec 5, 2026, from the floor round "R4 blockout" (faults 1 to 63) and the First look on `rainbow` (faults 64 to 83) (`kit/PROGRESS.md`, Rounds).
+One list for each scene, carried from round to round and never started again from nothing (`kit/shared/quality-bar.md`, rules 38 to 45). Kept by the lead. Written 8:21 PM MT, Dec 5, 2026, from the floor round "R4 blockout" (faults 1 to 63) and the First look on `rainbow` (faults 64 to 83) (`kit/PROGRESS.md`, Rounds). Faults 84 and 85 are the lead's own finds, on the status pictures named in their rows (D269).
 
 ## How to read it
 
@@ -16,7 +16,7 @@ One list for each scene, carried from round to round and never started again fro
 
 The floor round gave no number: every unit was 4 then (`kit/07-QUALITY-BAR.md`, R4 blockout), and glass, water, sky and weather were not judged in it. The First look gives `rainbow` its first number: 6, with 9 severe faults open (`kit/07-QUALITY-BAR.md`, Until the sets exist: a unit with no stand-in and an open severe fault is recorded 6; the unit held 11 built rows and no stand-in on the judged revision `95d7d6bf`). A 6 is a stand-in number, not a pass. Every other unit still holds a stand-in and is recorded 4, so the project's number is 4.
 
-Counts, made by the tool that wrote this file: 83 faults entered; 73 open (47 severe, 4 major, 21 minor, 1 the lead's) and 10 declined; of the open ones 10 carry a builder's mend and 7 a mend in part, none closed yet.
+Counts, made by the tool that wrote this file: 85 faults entered; 75 open (47 severe, 4 major, 21 minor, 3 the lead's) and 10 declined; of the open ones 11 carry a builder's mend and 7 a mend in part, none closed yet.
 
 ## Film, Preview 02 (recorded from the app on stand-ins)
 
@@ -85,6 +85,8 @@ Counts, made by the tool that wrote this file: 83 faults entered; 73 open (47 se
 | 81 | FB 19 | `pack/judge/motion/motion-02.jpg`, every frame; the four views | The band of white dots on the water, the bright platform rims and the orange suns draw the eye below the main object. | Things fight for the eye | Minor | open. Not mended. | rain, water, family | none |
 | 82 | FB 13 | Desktop A `r1c2-A`, `r2c2-A` | The hours column's icons are flat mauve-pink where the approved's are grey glass; the humidity icon is an opaque white drop with an orange glow where the approved's is clear. | Flat or plastic material; the two do not match | Minor | open. Not mended. | small icons | none |
 | 83 | FB 13 | iPhone B, whole picture | On iPhone the tab pill's Map and Places words are dimmer than the approved's. | type; the two do not match | Minor | open. Seen by the lead before the round (D247, the lit tab's gradient); what is left of it on main is not measured. | frame | none |
+| 84 | the lead, Dec 5, before status forty-nine | eight instants of one 8 s loop, close-up, on the thirtieth tree's vapour `8f09598b` (`out/status/1205-2317-vapour-pinwheel.jpg`) | Over one 8 s loop the cloud inside the glass turns about a fixed centre like a pinwheel. MOTION line 276 asks "a stream that rolls slowly, rising in the middle and sinking along the walls". | movement | the lead's | open. A mend by the vapour's `5df98d19` (`billowSpin` 1 to 0), seen by the lead on eight instants; open until a fresh critic. | vapour | none |
+| 85 | the lead, Dec 5, on the pictures of the walk of the deployed bytes | Now on live data, 10:48 PM MT (`out/status/1205-2317-live-fog-fault.jpg`, `out/status/1205-2258-walk-live-now.jpg`) | On live fog the stand-in's white slab lies behind the white type: "Feels like 26°" and the four facts cannot be read. The night sky is flat black, six of the seven week plates are empty and the hours' icons are missing. | type; layout | the lead's | open. The fog and snow stand-ins are asked off the type (Q48); the night sky is the sky's; the kinds themselves are Phase 4's. | stage, sky | Q48 |
 
 ## Tonight (unit `tonight`)
 
