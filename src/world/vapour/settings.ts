@@ -284,7 +284,15 @@ export const VAPOUR = {
   // billowSoft 12 to 6), the light graded over the whole mound (billowWrap 0.7 to 0.6, billowFull 0.2 to 0.6,
   // billowDark 0.12 to 0.04, billowSkyDark 0.2 to 0.08, billowSkyLit 0.8 to 1.25), the fine read's fray nearly off
   // (billowWisp 1.2 to 0.1: it was the grain in the flat), sunGain 4.15 to 4.0.
-  billowThread: 0.7, billowArms: 2, billowWind: 9, billowThreadIn: 0.35, billowSpin: 1,
+  // billowRise (order of 10:57 PM, Dec 5; fault 84, the pinwheels): the bands no longer turn about their mounds' own
+  // middles (billowSpin 0: a fixed centre each, read as wheels). The field of mounds itself travels along MOTION 2.4's
+  // stream, "rising in the middle and sinking along the walls": up at the body's middle and down at its sides, this
+  // many metres a second at most (the kit's 10 to 20 mm/s), in two phases joined so the loop closes.
+  billowThread: 0.7, billowArms: 2, billowWind: 9, billowThreadIn: 0.35, billowSpin: 0, billowRise: 0.02,
+  // billowWinFrom (order of 10:57 PM, Dec 5, the stepped edge): a cell of the mounds' lattice counts in full up to
+  // this far from its middle (cells) and nothing at 1, where it leaves the four nearest. It counted in full there
+  // before, so the light jumped along the line where the four nearest change.
+  billowWinFrom: 0.7,
   // ONE MASS (order of 10:05 PM, Dec 5). billowBounce: the share of the sun's own light put back on a mound's shaded
   // side, by the share the mound takes away (the mass lights its own hollows: warm grey, not the sky's navy; 0: the
   // hollows are lit by what the mound leaves alone). billowBounceBow: the power of the sun's reach it follows into the
@@ -292,7 +300,7 @@ export const VAPOUR = {
   // FITTED with them on Desktop 01, frame 240, over tree 29's glass (53674a2b): billowBounce 0.08 (0.45 gave one flat
   // orange mass, 0 the navy holes of 4a2ce3b9), sunGain 4.0 to 3.5, shadeLenM 0.48 to 0.53 (the middle third toward
   // the picture's 105.7).
-  billowBounce: 0.08, billowBounceBow: 0.5,
+  billowBounce: 0.11, billowBounceBow: 0.5,
   // billowSeamSoft: the mean height of the mounds at a place below which a mound's upper and under sides (the sky's
   // light in the shade) come to the middle tone: at a rim the upper side of one mound no longer meets the under side
   // of the next in a level line (the shelf low in the right lobes, order of 10:05 PM item 2).

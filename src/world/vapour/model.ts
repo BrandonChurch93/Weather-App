@@ -185,19 +185,26 @@ export function makeVapourModel(scene: ModelScene) {
         let mound = 1, moundSky = 1;
         if (VAPOUR.billowM > 0) {
           const warp = VAPOUR.billowWarp * (bumpHere - 0.5);
-          const bgx = (ps[0] + carryHere[0]) / (VAPOUR.billowM * scale) + warp, bgy = (ps[1] + carryHere[1]) / (VAPOUR.billowM * scale) + warp;
-          const bix = Math.floor(bgx - 0.5), biy = Math.floor(bgy - 0.5), ll2 = Math.hypot(ld[0], ld[1], 1e-4), lx = ld[0] / ll2, ly = ld[1] / ll2;
+          const ll2 = Math.hypot(ld[0], ld[1], 1e-4), lx = ld[0] / ll2, ly = ld[1] / ll2;
           let ws = 0, sd = 0, su = 0, hi = 0, sp = 0;
+          // The mounds drift and re-form: two reads of the field, each moved along MOTION 2.4's stream (rising in the
+          // middle, sinking along the walls) by its own phase of the loop, joined so the loop closes; as the shader.
+          const rise = VAPOUR.billowRise * scale * Math.cos(3.14159 * Math.min(Math.max((ps[0] + carryHere[0] - C[0]) / R[0], -1), 1)) * VAPOUR.loopSeconds;
+          for (let k = 0; k <= 1; k++) {
+          const fk = fr(loop + 0.5 * k), wk = 1 - Math.abs(2 * fk - 1);
+          const bgx = (ps[0] + carryHere[0]) / (VAPOUR.billowM * scale) + warp, bgy = (ps[1] + carryHere[1] - rise * (fk - 0.5)) / (VAPOUR.billowM * scale) + warp;
+          const bix = Math.floor(bgx - 0.5), biy = Math.floor(bgy - 0.5);
           for (let j = 0; j <= 1; j++) for (let i2 = 0; i2 <= 1; i2++) {
             const cx = bix + i2, cy = biy + j;
             const mx = cx + 0.5 + (hash2(cx * 1.7 + 3.1, cy * 1.7 + 3.1) - 0.5) * VAPOUR.billowStray, my = cy + 0.5 + (hash2(cx * 2.3 + 7.7, cy * 2.3 + 7.7) - 0.5) * VAPOUR.billowStray;
             const sz = mixn(VAPOUR.billowSmall, 1, hash2(cx * 3.1 + 1.3, cy * 3.1 + 1.3));
             const dvx = (bgx - mx) / (sz * VAPOUR.billowR), dvy = (bgy - my) / (sz * VAPOUR.billowR);
-            const z = sz * Math.sqrt(Math.max(1 - dvx * dvx - dvy * dvy, 0)), w = Math.exp(VAPOUR.billowSoft * z);
+            const z = sz * Math.sqrt(Math.max(1 - dvx * dvx - dvy * dvy, 0)), w = wk * Math.exp(VAPOUR.billowSoft * z) * (1 - smoothstep(VAPOUR.billowWinFrom, 1, Math.abs(bgx - cx - 0.5))) * (1 - smoothstep(VAPOUR.billowWinFrom, 1, Math.abs(bgy - cy - 0.5))); // a cell counts nothing where it leaves the four nearest, as the shader
             ws += w; sd += w * Math.min(Math.max(dvx * lx + dvy * ly, -1), 1); su += w * Math.min(Math.max(dvy, -1), 1); hi += w * z;
             // The threads wound round each curl, as the shader winds them.
             const rr = Math.sqrt(dvx * dvx + dvy * dvy + 1e-8), ang = Math.abs(dvx) + Math.abs(dvy) > 1e-9 ? Math.atan2(dvy, dvx) : 0;
             sp += w * Math.cos(VAPOUR.billowArms * ang + (VAPOUR.billowWind * rr + 6.2832 * VAPOUR.billowSpin * loop) * (hash2(cx * 4.7 + 2.9, cy * 4.7 + 2.9) > 0.5 ? 1 : -1) + 6.2832 * hash2(cx * 5.3 + 0.7, cy * 5.3 + 0.7)) * smoothstep(0, VAPOUR.billowThreadIn, rr);
+          }
           }
           const fray = VAPOUR.billowWisp * (wispHere - 0.5) + VAPOUR.billowThread * sp / ws;
           const seam = 1 - VAPOUR.billowCrease * (1 - smoothstep(0, VAPOUR.billowCreaseW, hi / ws + VAPOUR.billowWispSeam * fray));
