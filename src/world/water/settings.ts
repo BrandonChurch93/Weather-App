@@ -152,7 +152,17 @@ export const WATER = {
   // 4.44 and 10.19, broader still by eye. Not met: the middle band is half the picture's depth, the low band over.
   // iPhone is as it was: trials with 0.9 m, crestAcross 0.5 to 0.8 and the fall at -0.5 and -1.0 gave thin level
   // or thin slanted lines, no nearer the picture's broad crisp wavelets than the swell it has.
-  swellM: { desktop: 0.4, ipad: 0.9, iphone: 1.4 },
+  // Dec 6, 1:15 AM MT, the lead on iPhone's sea: "a purplish sea combed in fine wavelets on one slant where the
+  // picture has a deep BLUE sea in broad dark swells with soft shoulders"; the broad swell first. iPhone's longest
+  // wave 1.4 to 2.4 m with its sets' gains (`chop`) from [2.7, 0.9] to [4.6, 0.45]: the weight to the long set.
+  // MEASURED with `tools/sea_bands.py`, frame 240, picture / before / now: a crest's run, px, foot left 30 / 30 /
+  // 26, foot right 34 / 38 / 40, low left 30 / 8 / 34, low right 32 / 10 / 30; the depth sd of L 6.61 / 5.61 /
+  // 4.92, 3.75 / 3.92 / 3.81, 10.04 / 4.76 / 6.11, 6.05 / 2.43 / 2.52; a crest's edge, L per px, 3.36 / 4.78 /
+  // 4.35, 2.00 / 2.99 / 2.49, 9.20 / 5.55 / 4.24, 4.81 / 2.85 / 1.96. NOT MET: the low boxes' crispness and
+  // depth, and the blue (red less blue low left -34.9 / -22.7 / -22.2: the swell does not move it). Trials not
+  // kept: gains [3.2, 0.45] (the depth fell: foot left 3.81, low right 1.77); with `skyLift` 0.16 the sea went
+  // flat (foot left 1.19) and no bluer (-21.9).
+  swellM: { desktop: 0.4, ipad: 0.9, iphone: 2.4 },
   spreadDeg: [20, 35], // MOTION 2.2: the trains stand this far either side of the wind
   // D151, the waves' shape. With every train 20 to 35 degrees off the wind there are two bundles of near-parallel
   // crests and nothing between them: seen across the wind, as Desktop 01 Now is, that stood as even slanted bands
@@ -224,7 +234,7 @@ export const WATER = {
   // picture's): largest swell on screen 0.81 and unsteady (the right's measure jumps between 19 and 65 px), streaks
   // per 1000 px2 1.14 and 0.85, median streak 2.33 by 0.67 against 3.33 by 0.67 and 1.33 by 0.33 against 1.67 by
   // 0.67, brightest 1% 0.91 and 1.21.
-  chop: { desktop: [1.6, 2.3], ipad: [2.8, 1.8], iphone: [2.7, 0.9] },
+  chop: { desktop: [1.6, 2.3], ipad: [2.8, 1.8], iphone: [4.6, 0.45] },
   // D227, the short crests. Seen from an eye as low as ours only a face's turn along the view moves what it mirrors
   // (the sky changes with height), so every wave that shows is a level band the width of the frame, whatever the
   // wind: the lead's eye on iPhone, "long level pink streaks on a flat dark sheet, where the picture is a heaving
