@@ -1,10 +1,11 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DECK, DECK_SHUT, LOW_GLOW, LOW_VEIL, NIGHT, STARS } from './constants';
+import { AIR, BANK, CLEAR_DAY, DECK, DECK_SHUT, LOW_GLOW, LOW_VEIL, NIGHT, STARS } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
+import { SHADE_GLSL } from '../shared/shade';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 const v3 = (a: readonly number[]) => `vec3(${a.map(f).join(', ')})`;
@@ -90,12 +91,21 @@ uniform vec3 uHazeOwn;
 // the share of the sun's direct light that reaches the stage through the cloud.
 uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlowHide;
 uniform vec3 uNightCloud;
+// The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
+uniform float uOzoneSeen;
+// What a clear kind's air is multiplied by where it is seen, by channel (CLEAR_DAY.deepen; 1, 1, 1 with the sun low).
+uniform vec3 uClearDay, uClearDayLow;
 uniform vec3 uZenithLight, uHorizonLight, uSeaUp;
 uniform float uLoop;
 uniform sampler3D uNoise;
 `;
 
 export const SKY = /* glsl */ `${SKY_DECLARE}
+// The soft shade behind the type (../shared/shade.ts), read by the sharp sky alone. The frame's two numbers: the height in device px
+// of the target the sharp sky is drawn into, and its device px a CSS px. A shader that includes SKY has the field
+// with it and does not include the chunk a second time.
+uniform vec2 uSkyFrame;
+${SHADE_GLSL}
 const vec3 SKY_RAYLEIGH = ${v3(D.rayleigh)};
 const vec3 SKY_OZONE = ${v3(D.ozone)};
 float skyAirMass(float y){ float a = ${f(SHELL)} * max(y, 0.0); return sqrt(a * a + ${f(2 * SHELL + 1)}) - a; }
@@ -123,7 +133,7 @@ vec3 skyMany(float mv, float mvH, float ms){
   vec3 seen = SKY_RAYLEIGH * mv + uHaze * mvH;
   return ${f(AIR.manyTimesShare / (4 * Math.PI))} * (1.0 - exp(-SKY_RAYLEIGH * ms * ${f(AIR.manyTimesPath)})) * SKY_RAYLEIGH * mv / seen * (1.0 - exp(-seen));
 }
-vec3 skyOzone(float mv, float ms){ return ${f(AIR.sunAboveAir)} * skyTwilight() * exp(-SKY_OZONE * (ms + mv * 0.5)); }
+vec3 skyOzone(float mv, float ms){ return ${f(AIR.sunAboveAir)} * skyTwilight() * exp(-SKY_OZONE * (ms + mv * uOzoneSeen)); }
 // The share of the sun's light that reaches the air in the layer's shade: what the layer lets through on the sun's
 // slant way, and all of it on a line of sight through the break or past the field's edge.
 float skyThrough(){
@@ -573,6 +583,9 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // Where no cloud hides it, the air itself is seen through the same shade and rain.
   air = mix(air, under, shade);
   vec3 sky = mix(air, cloud.rgb, cloud.a);
+  // A clear kind (uNightCloud.z 0) has no deck at any hour: its sky is the clear air alone, with none of the shower's
+  // cloud, shade or rain on the sight line. Every other kind is the sky as it was, to the bit.
+  if(uNightCloud.z < 1.0){ sky = mix(skyAir(up) * mix(uClearDay, uClearDayLow, exp(-max(up.y, 0.0) / ${f(CLEAR_DAY.lowUp)})), sky, uNightCloud.z); cloud.a *= uNightCloud.z; }
   // The low veil is thin: it adds the light it throws forward and lets the rest of what lay behind it through. Of
   // the sky on this line of sight, the share that comes from behind the veil is what the low air before it passes;
   // the air's own light on the way to it stays as it was.
@@ -649,6 +662,11 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
 }
 vec3 skyBlend(vec3 d, float soft){ return skyBlendWith(d, soft, 0.0); }
 vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
-// The sharp sky as the eye sees it: the far draw's own, with the stars.
-vec3 skySharp(vec3 d){ return skyBlendWith(d, 0.0, 1.0); }
+// The sharp sky as the eye sees it: the far draw's own, with the stars. Where type stands on a bright kind it gives up
+// the soft shade's share of its own light, in its own colour (SCREENS 8); with no depth it is the sky to the bit.
+vec3 skySharp(vec3 d){
+  vec3 col = skyBlendWith(d, 0.0, 1.0);
+  if(uSoftShadeDepth > 0.0) col *= 1.0 - softShadeField(vec2(gl_FragCoord.x, uSkyFrame.x - gl_FragCoord.y) / max(uSkyFrame.y, 1e-4));
+  return col;
+}
 `;
