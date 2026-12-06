@@ -9358,7 +9358,8 @@
         "haze",
         "dust"
       ],
-      "depthMost": 0.5
+      "depthMost": 0.5,
+      "wholeSunDeg": 3
     }
   }
 }
