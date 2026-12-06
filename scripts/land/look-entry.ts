@@ -27,7 +27,7 @@ function stageLay(layout: Parameters<typeof mapGroundOfPlane>[1]): LandLay {
   };
 }
 
-const land = { asked: [] as string[], settle: null as Promise<unknown> | null, trial: 0 };
+const land = { asked: [] as string[], settle: null as Promise<unknown> | null, trial: 0, framePerDevice: 1 };
 (window as unknown as { __land: typeof land }).__land = land;
 
 const asked = new URLSearchParams(location.search);
@@ -80,11 +80,11 @@ const TRIAL_NORMAL = `  { // the land's top by picture: where the mesh's own nor
 const TRIAL_LINE = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uLandLine.rgb * uLandWhite.x, landLineAt * uLandLine.a); // the lines: their own steady pale light (the display\'s, whatever the exposure), not lit by the sun\n';
 const NORMAL_AFTER = '  vec3 N = safeNormalize(vN);\n#endif\n';
 type Compiled = { fragmentShader: string; uniforms: Record<string, { value: unknown }> };
-const material = THREE.Material.prototype as unknown as { customProgramCacheKey(this: THREE.Material): string; onBeforeCompile(this: THREE.Material, shader: Compiled): void };
+const material = THREE.Material.prototype as unknown as { customProgramCacheKey(this: THREE.Material): string; onBeforeCompile(this: THREE.Material, shader: Compiled, renderer: THREE.WebGLRenderer): void };
 const keyBefore = material.customProgramCacheKey;
 const trialOf = (one: THREE.Material): boolean => top.on && top.drawing && top.normal !== null && one.side === THREE.FrontSide;
 material.customProgramCacheKey = function () { return trialOf(this) ? 'land-top-trial' : keyBefore.call(this); };
-material.onBeforeCompile = function (shader) {
+material.onBeforeCompile = function (shader, renderer) {
   if (!trialOf(this)) return;
   const text = shader.fragmentShader, main = text.lastIndexOf('void main(){'), normal = text.indexOf(NORMAL_AFTER, main), end = text.lastIndexOf('}');
   if (main < 0 || normal < 0) throw new Error('the trial of the top\'s picture does not find its places in the glass\'s text');
@@ -92,7 +92,10 @@ material.onBeforeCompile = function (shader) {
   shader.uniforms.uLandNormal = { value: top.normal }; shader.uniforms.uLandLines = { value: top.lines }; shader.uniforms.uLandUv = { value: top.uv };
   shader.uniforms.uLandTilt = { value: new THREE.Vector2(TOP_PICTURE.tilt[0], TOP_PICTURE.tilt[1]) };
   shader.uniforms.uLandWhite = shader.uniforms.uRing!; // the glass's own: one over the frame's exposure
-  shader.uniforms.uLandCore = { value: new THREE.Vector2(lineOf[4] ?? TOP_PICTURE.linePx[0], lineOf[5] ?? TOP_PICTURE.linePx[1]) };
+  // The line's width is the screen's (device pixels); the frame may be drawn coarser than the screen (a phone's cap), so it is told in the frame's own pixels.
+  const framePerDevice = renderer.getPixelRatio() / window.devicePixelRatio;
+  shader.uniforms.uLandCore = { value: new THREE.Vector2((lineOf[4] ?? TOP_PICTURE.linePx[0]) * framePerDevice, (lineOf[5] ?? TOP_PICTURE.linePx[1]) * framePerDevice) };
+  land.framePerDevice = framePerDevice;
   shader.uniforms.uLandBell = { value: new THREE.Vector3((trial.lines ?? TOP_PICTURE).bellTexels, top.width, top.height) };
   shader.uniforms.uLandLine = { value: new THREE.Vector4(lineOf[0], lineOf[1], lineOf[2], lineOf[3]) };
   land.trial += 1;
