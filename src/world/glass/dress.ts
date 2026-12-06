@@ -16,6 +16,12 @@ export type GlassGrade = 'full' | 'light' | 'single';
 /** The passes a dressed mesh is drawn in. 'mirror' is its image in the sea, always at the light grade. */
 export type GlassPass = 'glass-back' | 'glass' | 'mirror';
 export const GLASS_PASSES: readonly GlassPass[] = ['mirror', 'glass-back', 'glass'];
+/**
+ * The pass after the interface's panels (the pipeline's, O25): what stands on a panel is drawn there, over the scene
+ * and its panels. A dressed mesh is drawn in it as in `glass`, with the same material; the picture behind it is then
+ * the scene with its panels (the pipeline copies it before the pass).
+ */
+export const GLASS_OVER_PASS = 'over-glass';
 
 export interface GlassMesh {
   /** Object space, metres. Closed, outward normals, counter-clockwise faces. */
@@ -269,14 +275,15 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (looks && !opts.pieceLook) throw new Error('GlassDress.draw: looks given for pieces, but the dress named no `pieceLook`');
     if (places && pieces === 0) throw new Error('GlassDress.draw: places given for pieces, but the mesh names none (GlassMesh.piece)');
     const u = live.get(renderer);
-    if (!u || !GLASS_PASSES.includes(pass.name as GlassPass)) return false;
+    const as = pass.name === GLASS_OVER_PASS ? 'glass' : (pass.name as GlassPass);
+    if (!u || !GLASS_PASSES.includes(as)) return false;
     for (let i = 0; i < pieces; i++) {
       const place = places?.[i];
       if (!place) pieceU.value[i].identity(); else if (place instanceof THREE.Matrix4) pieceU.value[i].copy(place); else pieceU.value[i].fromArray(place);
       const look = looks?.[i];
       lookU.value[i].set(look?.[0] ?? 1, look?.[1] ?? 1);
     }
-    object.material = materials(u)[pass.name as GlassPass];
+    object.material = materials(u)[as];
     if (model instanceof THREE.Matrix4) object.matrix.copy(model); else object.matrix.fromArray(model);
     object.matrixWorld.copy(object.matrix);
     if (opts.milk) inverse.copy(object.matrix).invert();

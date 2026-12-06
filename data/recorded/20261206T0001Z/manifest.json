@@ -1,0 +1,1061 @@
+{
+  "recorded": true,
+  "id": "20261206T0001Z",
+  "instant": "2026-12-06T00:01:00Z",
+  "places": [
+    {
+      "id": "denver-co",
+      "name": "Denver",
+      "state": "CO",
+      "latitude": 39.7392,
+      "longitude": -104.9903,
+      "order": 0
+    },
+    {
+      "id": "nampa-id",
+      "name": "Nampa",
+      "state": "ID",
+      "latitude": 43.5407,
+      "longitude": -116.5635,
+      "order": 1
+    },
+    {
+      "id": "seattle-wa",
+      "name": "Seattle",
+      "state": "WA",
+      "latitude": 47.6062,
+      "longitude": -122.3321,
+      "order": 2
+    },
+    {
+      "id": "atlanta-ga",
+      "name": "Atlanta",
+      "state": "GA",
+      "latitude": 33.749,
+      "longitude": -84.388,
+      "order": 3
+    },
+    {
+      "id": "new-york-ny",
+      "name": "New York",
+      "state": "NY",
+      "latitude": 40.7128,
+      "longitude": -74.006,
+      "order": 4
+    }
+  ],
+  "currentPlace": "denver-co",
+  "holds": "The NWS API replies, and the data repo's files as published at the instant: index.json, rain, storms, now, sky, and 8 of the 32 forecast steps (the hour before the instant to 7 hours after). index.json is kept as published and names forecast steps that are not kept.",
+  "recordedBy": "Node v20.20.2 fetch, no browser",
+  "notAnswered": [],
+  "files": [
+    {
+      "path": "points/nampa-id.json",
+      "address": "https://api.weather.gov/points/43.5407,-116.5635",
+      "date": "Sun, 06 Dec 2026 00:00:08 GMT",
+      "bytes": 3921,
+      "sha256": "7a32d72fd4f40e91140845947e7e55917ff94c060ef75f7acdb0856d7bfec132"
+    },
+    {
+      "path": "points/seattle-wa.json",
+      "address": "https://api.weather.gov/points/47.6062,-122.3321",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 3929,
+      "sha256": "be37b584bf77b8d5725d9afc26abd30fe143114dab97d50a07eff426c5c25f59"
+    },
+    {
+      "path": "points/denver-co.json",
+      "address": "https://api.weather.gov/points/39.7392,-104.9903",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 3918,
+      "sha256": "435aee85cf05538d5e8b013584100ee71fb83528f87812da93846a7316c7df01"
+    },
+    {
+      "path": "points/atlanta-ga.json",
+      "address": "https://api.weather.gov/points/33.749,-84.388",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 3908,
+      "sha256": "872f968aa4787bcee227958fa4dd013c55004457f7171c8bbc6bcb2b5b6f41f3"
+    },
+    {
+      "path": "points/new-york-ny.json",
+      "address": "https://api.weather.gov/points/40.7128,-74.006",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 3913,
+      "sha256": "3d3354c7f93febc508d198be82b9d2dd1108424d5e036b88847144598468df1c"
+    },
+    {
+      "path": "stations/new-york-ny.json",
+      "address": "https://api.weather.gov/gridpoints/OKX/33,42/stations",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 56890,
+      "sha256": "b5f32ca9055aba5e99e9f4c441a7c41e55554c7f406a9b1944c78c3128555c5e"
+    },
+    {
+      "path": "stations/denver-co.json",
+      "address": "https://api.weather.gov/gridpoints/BOU/63,62/stations",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 63849,
+      "sha256": "b9063ebec30cf8d17005cb12b938d750f8067a44b90cfe943101dda2972dea6a"
+    },
+    {
+      "path": "stations/seattle-wa.json",
+      "address": "https://api.weather.gov/gridpoints/SEW/125,68/stations",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 102407,
+      "sha256": "049829f99561c28c3e5f32b9434b3f26650bbcd4eb3cbcdc2c3787f15ea02803"
+    },
+    {
+      "path": "stations/atlanta-ga.json",
+      "address": "https://api.weather.gov/gridpoints/FFC/51,87/stations",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 84782,
+      "sha256": "fad78fd8405c1cebf43e714c1f60732ff52d3efbef0734e72c55f3e8bb262ad6"
+    },
+    {
+      "path": "stations/nampa-id.json",
+      "address": "https://api.weather.gov/gridpoints/BOI/121,84/stations",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 26376,
+      "sha256": "0b1c755b90d7571a5e75fe2492e4db9f84867950af4383c7dd0a24d986f6e594"
+    },
+    {
+      "path": "hourly/new-york-ny.json",
+      "address": "https://api.weather.gov/gridpoints/OKX/33,42/forecast/hourly",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 163031,
+      "sha256": "1bf5b9463502b72b6889b9fbfbafa367317f920b6a57477c1eacf88689934cf1"
+    },
+    {
+      "path": "grid/new-york-ny.json",
+      "address": "https://api.weather.gov/gridpoints/OKX/33,42",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 199512,
+      "sha256": "b791529dbde5383828b2a4f502a18c77e9bd191700df28445ba7af1206d4419c"
+    },
+    {
+      "path": "forecast/new-york-ny.json",
+      "address": "https://api.weather.gov/gridpoints/OKX/33,42/forecast",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 13415,
+      "sha256": "cf21f90b7e5ede550fd5fd6aba84fc920be5a4e9bdae0c2ea91c800e6085420f"
+    },
+    {
+      "path": "obs/KNYC.json",
+      "address": "https://api.weather.gov/stations/KNYC/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 4422,
+      "sha256": "712354521b1a8887c6cbbadb96aee2b1aa1fa74ab3589b7f4c4aac4c60185484"
+    },
+    {
+      "path": "hourly/denver-co.json",
+      "address": "https://api.weather.gov/gridpoints/BOU/63,62/forecast/hourly",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 162571,
+      "sha256": "001d255ff76c467d406955331a543f82eaae8bd2ae3510ddf0b641e839927768"
+    },
+    {
+      "path": "forecast/denver-co.json",
+      "address": "https://api.weather.gov/gridpoints/BOU/63,62/forecast",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 13312,
+      "sha256": "afa461f993d39966a5172f160fc42fda9b0a64d275f84c747f71fbd818733e3f"
+    },
+    {
+      "path": "grid/denver-co.json",
+      "address": "https://api.weather.gov/gridpoints/BOU/63,62",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 240286,
+      "sha256": "6c66d78a4324f78d62a62feb98f517c5f2461e1bec9010f7aef3a726d47c849a"
+    },
+    {
+      "path": "hourly/atlanta-ga.json",
+      "address": "https://api.weather.gov/gridpoints/FFC/51,87/forecast/hourly",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 163918,
+      "sha256": "f6e39fc6b91318934ee8b674ae0856fc9884d4b8d8a22e09917b9b8f79f8e002"
+    },
+    {
+      "path": "forecast/atlanta-ga.json",
+      "address": "https://api.weather.gov/gridpoints/FFC/51,87/forecast",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 13776,
+      "sha256": "4079b0c88c1f2035986faa2983c2b1be5bdd258513a765385b02918f86752dfe"
+    },
+    {
+      "path": "grid/atlanta-ga.json",
+      "address": "https://api.weather.gov/gridpoints/FFC/51,87",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 248841,
+      "sha256": "7b7f299eebe8654c728f72fbb0ec4b134be316dcce480b64bd4dcb18e2cb7c0b"
+    },
+    {
+      "path": "obs/KATL.json",
+      "address": "https://api.weather.gov/stations/KATL/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:09 GMT",
+      "bytes": 4354,
+      "sha256": "23da9b2807da60d71bba7d8a7e076f48fc3a09e248ef075a6a9fd90b5ce7847d"
+    },
+    {
+      "path": "obslist/KNYC.json",
+      "address": "https://api.weather.gov/stations/KNYC/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:13 GMT",
+      "bytes": 50216,
+      "sha256": "0f10f4d68b33e2b50d6f5e78eb6f3c4f5a0802e4bba4918a8e92414b7051af8e"
+    },
+    {
+      "path": "obs/KBJC.json",
+      "address": "https://api.weather.gov/stations/KBJC/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:13 GMT",
+      "bytes": 4807,
+      "sha256": "e270f51c0aa0cae4c1c8f350461718d507643a5f9e2bd5c8d48ffc318d173d93"
+    },
+    {
+      "path": "obs/KLGA.json",
+      "address": "https://api.weather.gov/stations/KLGA/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:13 GMT",
+      "bytes": 4496,
+      "sha256": "ea314b927efe9b50d88ee7dc39bacd49d1492fcfd1784577467542cd99886b43"
+    },
+    {
+      "path": "hourly/seattle-wa.json",
+      "address": "https://api.weather.gov/gridpoints/SEW/125,68/forecast/hourly",
+      "date": "Sun, 06 Dec 2026 00:00:13 GMT",
+      "bytes": 163333,
+      "sha256": "3a9dd139a6ae6393780665c686dca8f555855230d012643866a942e22bc7048d"
+    },
+    {
+      "path": "forecast/seattle-wa.json",
+      "address": "https://api.weather.gov/gridpoints/SEW/125,68/forecast",
+      "date": "Sun, 06 Dec 2026 00:00:14 GMT",
+      "bytes": 13469,
+      "sha256": "a874b93799a94041b9afe083237d448c486dc843a8c49afd4cb59ba10645502c"
+    },
+    {
+      "path": "grid/seattle-wa.json",
+      "address": "https://api.weather.gov/gridpoints/SEW/125,68",
+      "date": "Sun, 06 Dec 2026 00:00:14 GMT",
+      "bytes": 161165,
+      "sha256": "bc04f0d3945b0904ef03faf47b9291754f804a6cec7b73304589eb3169818b0e"
+    },
+    {
+      "path": "obs/KBFI.json",
+      "address": "https://api.weather.gov/stations/KBFI/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:14 GMT",
+      "bytes": 4317,
+      "sha256": "086489fc23237e042d477d6401d3fd486143748d884385dd82de867392d422e5"
+    },
+    {
+      "path": "obslist/KBJC.json",
+      "address": "https://api.weather.gov/stations/KBJC/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:16 GMT",
+      "bytes": 50829,
+      "sha256": "e912124799b39843ed7db01814f30d31d89a156a3ac65f47def2c3f99b5bea72"
+    },
+    {
+      "path": "forecast/nampa-id.json",
+      "address": "https://api.weather.gov/gridpoints/BOI/121,84/forecast",
+      "date": "Sun, 06 Dec 2026 00:00:16 GMT",
+      "bytes": 13041,
+      "sha256": "de8976eacf0a8405926cd002f536b59edea9b0ea8cef432e0790b61c05c75ebd"
+    },
+    {
+      "path": "grid/nampa-id.json",
+      "address": "https://api.weather.gov/gridpoints/BOI/121,84",
+      "date": "Sun, 06 Dec 2026 00:00:17 GMT",
+      "bytes": 167501,
+      "sha256": "44e5acaf56ced4b022696ad18d6e86394f38a34360f232ca02194ed3eaf1f2a3"
+    },
+    {
+      "path": "obs/KMAN.json",
+      "address": "https://api.weather.gov/stations/KMAN/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:17 GMT",
+      "bytes": 4409,
+      "sha256": "b1c7d80f346bd85618c82d75e97da3090b26e6f3af4dd7f51256287850d63575"
+    },
+    {
+      "path": "hourly/nampa-id.json",
+      "address": "https://api.weather.gov/gridpoints/BOI/121,84/forecast/hourly",
+      "date": "Sun, 06 Dec 2026 00:00:18 GMT",
+      "bytes": 162983,
+      "sha256": "c61e20f488bbef513bcefccfdb5f95b97de14cd8d0e247b403aca3a8a9fd3a2d"
+    },
+    {
+      "path": "obslist/KATL.json",
+      "address": "https://api.weather.gov/stations/KATL/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:20 GMT",
+      "bytes": 49559,
+      "sha256": "d4abb4e4110340da4b9c092db460feca27c3aeb8c55eadce05eb1a3c3ac2e1d7"
+    },
+    {
+      "path": "obs/KFTY.json",
+      "address": "https://api.weather.gov/stations/KFTY/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:20 GMT",
+      "bytes": 4308,
+      "sha256": "f7ae03b449004125c19e07586d208e2609dafe10614f0acbf16270c6217dc16f"
+    },
+    {
+      "path": "obslist/KLGA.json",
+      "address": "https://api.weather.gov/stations/KLGA/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:22 GMT",
+      "bytes": 50333,
+      "sha256": "5aa04471b020f994503484ed2895450d47fab9e5acf301e5c70bcf7be1daef0c"
+    },
+    {
+      "path": "obs/KEWR.json",
+      "address": "https://api.weather.gov/stations/KEWR/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:22 GMT",
+      "bytes": 4511,
+      "sha256": "591941015a7041ef6b6ac936bcf2b7e686f68361029f61e483948a6c9df56c55"
+    },
+    {
+      "path": "obslist/KBFI.json",
+      "address": "https://api.weather.gov/stations/KBFI/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:23 GMT",
+      "bytes": 48206,
+      "sha256": "06829024a0fa403c9ac42f343b0775c18efb7485b64df66b57c8b1a0eb83581f"
+    },
+    {
+      "path": "obs/KBKF.json",
+      "address": "https://api.weather.gov/stations/KBKF/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:25 GMT",
+      "bytes": 4430,
+      "sha256": "f0c39713d176d81f99d023f30107448ac336609f4da08f2c453394e84411e9e9"
+    },
+    {
+      "path": "obslist/KFTY.json",
+      "address": "https://api.weather.gov/stations/KFTY/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:26 GMT",
+      "bytes": 48435,
+      "sha256": "75e6b8785bd41b35cb102deebec95cc24b65cee0d13ce41766f774947fefcc2d"
+    },
+    {
+      "path": "obslist/KEWR.json",
+      "address": "https://api.weather.gov/stations/KEWR/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:29 GMT",
+      "bytes": 50432,
+      "sha256": "c7d6697fa943ce65e8d05ba849bd08e184f6e9eac087e978df12a4d4c94048e1"
+    },
+    {
+      "path": "obs/KAPA.json",
+      "address": "https://api.weather.gov/stations/KAPA/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:29 GMT",
+      "bytes": 4324,
+      "sha256": "49d8387bcbaa33bff74810d14d051535ef12ff3bec36f34ec21c01c1c5a3d337"
+    },
+    {
+      "path": "obslist/KBKF.json",
+      "address": "https://api.weather.gov/stations/KBKF/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:29 GMT",
+      "bytes": 52270,
+      "sha256": "57e43474bfc660ea27d3939606a4d42f9aef8e127834fc6f37eeba1d069ac443"
+    },
+    {
+      "path": "obs/SEAW1.json",
+      "address": "https://api.weather.gov/stations/SEAW1/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:31 GMT",
+      "bytes": 4056,
+      "sha256": "1369a6acc1af95306a77f66961a861632d7e56ed3af64734b0f84107c0cf9666"
+    },
+    {
+      "path": "obs/KTEB.json",
+      "address": "https://api.weather.gov/stations/KTEB/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:31 GMT",
+      "bytes": 4505,
+      "sha256": "5be17753ed8741c6cf4538aca2bcc163cc7cb83c311cc1692c384a6dd7194f40"
+    },
+    {
+      "path": "obs/KPDK.json",
+      "address": "https://api.weather.gov/stations/KPDK/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:32 GMT",
+      "bytes": 4056,
+      "sha256": "9ca366cd7439625c4cd04a52a389c8a539ca0f4a154aa0772d96f014ecd0c2bb"
+    },
+    {
+      "path": "obslist/KMAN.json",
+      "address": "https://api.weather.gov/stations/KMAN/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:32 GMT",
+      "bytes": 50505,
+      "sha256": "2ea510071e46ba025fbfb044b657c54d5947d68b2cc33014931e47348cac8717"
+    },
+    {
+      "path": "obslist/KAPA.json",
+      "address": "https://api.weather.gov/stations/KAPA/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:35 GMT",
+      "bytes": 48519,
+      "sha256": "ba48cdc0d04586a5c41c16f58d25e61554605c28e1d8dae9a24a356eab4f136a"
+    },
+    {
+      "path": "obslist/KPDK.json",
+      "address": "https://api.weather.gov/stations/KPDK/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:35 GMT",
+      "bytes": 45302,
+      "sha256": "014856b22a709056f74df47835dc07990d16aec5b8ffa6fb12c6e2bf018ac8cb"
+    },
+    {
+      "path": "obslist/KTEB.json",
+      "address": "https://api.weather.gov/stations/KTEB/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:38 GMT",
+      "bytes": 50054,
+      "sha256": "0524dfdf6067e46f04b841985817de32a455ae89dd881cfbb5e5a3647e186044"
+    },
+    {
+      "path": "obslist/SEAW1.json",
+      "address": "https://api.weather.gov/stations/SEAW1/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:39 GMT",
+      "bytes": 43770,
+      "sha256": "1cafcf5197656dc0b79db50b89781bf3048aab79d8a9da92f01ef961c5b4e266"
+    },
+    {
+      "path": "obs/KMGE.json",
+      "address": "https://api.weather.gov/stations/KMGE/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:39 GMT",
+      "bytes": 4848,
+      "sha256": "368199a5da8089ff7ec026f4823d227982c00bf7697e46f322d64626aca3613e"
+    },
+    {
+      "path": "obs/KRNT.json",
+      "address": "https://api.weather.gov/stations/KRNT/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:40 GMT",
+      "bytes": 4293,
+      "sha256": "79e154a831776f6f91d766839ef4de652086e2493d02ef85a7f4bd4b438625a6"
+    },
+    {
+      "path": "obs/KEUL.json",
+      "address": "https://api.weather.gov/stations/KEUL/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:41 GMT",
+      "bytes": 4330,
+      "sha256": "3351902c6c686bab5e20ce1cc9b69c4a4bf745651a3200bce560ac978b2fb1cc"
+    },
+    {
+      "path": "obslist/KMGE.json",
+      "address": "https://api.weather.gov/stations/KMGE/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:43 GMT",
+      "bytes": 53896,
+      "sha256": "5c62faca73bbc903e69de3f4b15e6bcd4cb3b92176333dfbcabe8fde1f13d4bd"
+    },
+    {
+      "path": "obs/KEIK.json",
+      "address": "https://api.weather.gov/stations/KEIK/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:43 GMT",
+      "bytes": 4659,
+      "sha256": "50fecec725d1bacd97bce621bcad50c986877a2aa2341404c2c10dd1b8a5dbee"
+    },
+    {
+      "path": "obslist/KRNT.json",
+      "address": "https://api.weather.gov/stations/KRNT/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:44 GMT",
+      "bytes": 47916,
+      "sha256": "e0d5507a0201d06475887df619a6177e66bf88158c4d7d75f33ca2b9920e657b"
+    },
+    {
+      "path": "obslist/KEIK.json",
+      "address": "https://api.weather.gov/stations/KEIK/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:45 GMT",
+      "bytes": 52318,
+      "sha256": "13bec9026a311f41565605567609cafa55fd9e820093c76686584016e2117b34"
+    },
+    {
+      "path": "obs/T144T.json",
+      "address": "https://api.weather.gov/stations/T144T/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:46 GMT",
+      "bytes": 4037,
+      "sha256": "0dff9716a8606a1b70062f993c620b3519455ba64694d6cd8a56064e6632ce8a"
+    },
+    {
+      "path": "obs/KBOI.json",
+      "address": "https://api.weather.gov/stations/KBOI/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:48 GMT",
+      "bytes": 4311,
+      "sha256": "239857ab11790a52d0c95241f6d752b337009b901666eee41606c2a20ef09aff"
+    },
+    {
+      "path": "obslist/KEUL.json",
+      "address": "https://api.weather.gov/stations/KEUL/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:49 GMT",
+      "bytes": 48125,
+      "sha256": "d6f3f423740cfedb5f3730e5c59d0a7f2bc0c5f99f2ffdb72483f4ac7804b1e3"
+    },
+    {
+      "path": "obslist/KBOI.json",
+      "address": "https://api.weather.gov/stations/KBOI/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:51 GMT",
+      "bytes": 48049,
+      "sha256": "4e69f5b87b3998b2b782a2b7348ef35b1379979400154bd230afc3bcf0a31756"
+    },
+    {
+      "path": "obs/BOGI1.json",
+      "address": "https://api.weather.gov/stations/BOGI1/observations/latest",
+      "date": "Sun, 06 Dec 2026 00:00:51 GMT",
+      "bytes": 4032,
+      "sha256": "fbe7e9ecf5971ac529b5c3966b07250e01404ebeb7b6617dffa2b0ed7f7210bf"
+    },
+    {
+      "path": "obslist/T144T.json",
+      "address": "https://api.weather.gov/stations/T144T/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:52 GMT",
+      "bytes": 43466,
+      "sha256": "03862e85a9dd96532e1272f17d70de2c3187c0adb58159b4e72cfd3b855c61ff"
+    },
+    {
+      "path": "alerts.json",
+      "address": "https://api.weather.gov/alerts/active?event=Severe%20Thunderstorm%20Warning,Tornado%20Warning",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 100434,
+      "sha256": "377e48d802327ab617cba57b15f4b852f12935c49ee79a6e352aa91edc859b29"
+    },
+    {
+      "path": "obslist/BOGI1.json",
+      "address": "https://api.weather.gov/stations/BOGI1/observations?limit=12",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 43395,
+      "sha256": "383ef4b7243c0e479a07cec264340bb8bb88bb310303b4ec2e0e0a993b8ae062"
+    },
+    {
+      "path": "fields/index.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/index.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 10921,
+      "sha256": "5447da9ab418dff99412c8e0ac779d04bacd718b25dedf6c8eb2db3e496c14e8"
+    },
+    {
+      "path": "fields/rain/meta.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/meta.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 772,
+      "sha256": "5afec03352ff40779371500811bb1b600598dca580d87fb153dc038ed5182f06"
+    },
+    {
+      "path": "fields/rain/20261205-220000.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261205-220000.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 15022,
+      "sha256": "3e35993141096ac2d515dade72d923afaa70250aee7900fd9f8f5d1acdc473db"
+    },
+    {
+      "path": "fields/rain/20261205-221000.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261205-221000.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 15030,
+      "sha256": "a98e570d43d76faf25fac7e504a3c72fc60d97666fc10d180fab8b19bbd2b6ca"
+    },
+    {
+      "path": "fields/rain/20261205-223000.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261205-223000.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 14883,
+      "sha256": "88a2b127a636fa6d5b27d1a04ac86420ef6612553b1ada805175506cdbb6b684"
+    },
+    {
+      "path": "fields/rain/20261205-222000.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261205-222000.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 14914,
+      "sha256": "404764d6a81b22b9281dd0eb3a96ccfbf39bcfbb2c0790beb8583696355d6a61"
+    },
+    {
+      "path": "fields/rain/20261205-224000.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261205-224000.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 14863,
+      "sha256": "92ee2b51444daff6529f2f2bebdaaaac8e34c425c0ac00231ae1d417a268c8a8"
+    },
+    {
+      "path": "fields/rain/20261205-230000.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261205-230000.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 15217,
+      "sha256": "97df93d2da85314af02ca4ea9ec81a428baf2d69114c740d5a274933561a63bf"
+    },
+    {
+      "path": "fields/rain/20261205-225000.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261205-225000.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 15217,
+      "sha256": "18f9b88b767285e220d08f8df9de749fe71f8af7f3429131ba3638bb2214bc71"
+    },
+    {
+      "path": "fields/rain/20261205-231000.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261205-231000.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 15306,
+      "sha256": "aa4af6271c302c33f2d8ec8a628fe20c3c3fa2097a3eae0093611f4567a8708e"
+    },
+    {
+      "path": "fields/rain/20261205-232000.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261205-232000.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 15355,
+      "sha256": "b623249ac92379acc1853c2d937a253bf6e92a82540d392ab5ad065c2c541512"
+    },
+    {
+      "path": "fields/rain/20261205-233000.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261205-233000.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 15423,
+      "sha256": "012068eea635225eafd0ea38e82081467ffe7ba76b011a8ef8a5128a8a2e4abf"
+    },
+    {
+      "path": "fields/rain/20261205-234000.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261205-234000.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 15616,
+      "sha256": "6df5e0f7b1e282352046432dadeab4b1c14032085629238cae3aee1e8dac90f0"
+    },
+    {
+      "path": "fields/rain/20261205-235000.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/20261205-235000.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 15589,
+      "sha256": "2554437a9c2713ab74beec7d84f30522805701de1b23049b2e7aacff48c763c2"
+    },
+    {
+      "path": "fields/storms/koun-to-0099/20261205T2352Z-levels.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/koun-to-0099/20261205T2352Z-levels.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 129725,
+      "sha256": "7ed0a4b6634ec252535f229f6949e77f944885e8f1ec48ca8bfdb161f71204af"
+    },
+    {
+      "path": "fields/storms/index.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/index.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 5586,
+      "sha256": "d811e2dae3725600f33a72fc3f972bfb1476ce87ba4ab00fd0195097da7d788a"
+    },
+    {
+      "path": "fields/storms/koun-to-0099/20261205T2352Z.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/koun-to-0099/20261205T2352Z.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 3224,
+      "sha256": "ed4797b980fff786a97a223eec8be9a6feae3f8e12ffbf4c31a12a61df398403"
+    },
+    {
+      "path": "fields/storms/koun-to-0100/20261205T2352Z-levels.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/koun-to-0100/20261205T2352Z-levels.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 90509,
+      "sha256": "e7bb1be29af7b7217885e720547d2ae534a2b031197af770d876e004b09d89e7"
+    },
+    {
+      "path": "fields/storms/koun-to-0100/20261205T2352Z.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/koun-to-0100/20261205T2352Z.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 3199,
+      "sha256": "029b4ab073d9964ddc9867d80f612843d632831d4fbddccbc967ecbbb7dfceb1"
+    },
+    {
+      "path": "fields/storms/koun-to-0098/20261205T2352Z-levels.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/koun-to-0098/20261205T2352Z-levels.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 123607,
+      "sha256": "c664bf95c79a03af38059570cd768b93910f9a1cb53f22fc1a2fc8413743b3c9"
+    },
+    {
+      "path": "fields/storms/koun-to-0098/20261205T2352Z.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/koun-to-0098/20261205T2352Z.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 3226,
+      "sha256": "c0a5fa7f4e4f870e75c713a9ebc08315a6db34feb4f6d917f672c850dcca9153"
+    },
+    {
+      "path": "fields/storms/kshv-to-0074/20261205T2352Z-levels.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/kshv-to-0074/20261205T2352Z-levels.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 119721,
+      "sha256": "24ccf0202f568303bda0520b3d9e74b2f1723a09925bb75c7c04bc29f1a874c5"
+    },
+    {
+      "path": "fields/storms/kshv-to-0074/20261205T2352Z.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/kshv-to-0074/20261205T2352Z.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 3212,
+      "sha256": "16c17a4cc7a3c75b5168008817189fd9e1fc5c0e9fc676b80e5afce6bb8a8a80"
+    },
+    {
+      "path": "fields/storms/koun-to-0097/20261205T2352Z-levels.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/koun-to-0097/20261205T2352Z-levels.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 69689,
+      "sha256": "2a5b63590f7dfc737c916b47335219dd1edce4b27eb19e43002a7be882b89c6e"
+    },
+    {
+      "path": "fields/storms/kshv-to-0075/20261205T2352Z-levels.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/kshv-to-0075/20261205T2352Z-levels.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 114338,
+      "sha256": "089c4cc73cb31a08556c1b5af356914fb6c13719720509e9fe9e74454e6ba3b5"
+    },
+    {
+      "path": "fields/storms/koun-to-0097/20261205T2352Z.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/koun-to-0097/20261205T2352Z.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 3204,
+      "sha256": "0a9e0249f0b5ff0c5cfe81726fa765bb2d7e78f7f1f3159ca0a44264f49944ee"
+    },
+    {
+      "path": "fields/storms/kshv-to-0075/20261205T2352Z.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/kshv-to-0075/20261205T2352Z.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 3133,
+      "sha256": "f67362a8487a535c656073a5bd62930aec7af6dc29f230a456aef9b462d17c1c"
+    },
+    {
+      "path": "fields/storms/kshv-to-0073/20261205T2352Z-levels.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/kshv-to-0073/20261205T2352Z-levels.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 142532,
+      "sha256": "8895ad1f4818d2f228c3394219299ca2d3de5741051330474ae138b22e5fcf14"
+    },
+    {
+      "path": "fields/storms/kshv-to-0073/20261205T2352Z.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/kshv-to-0073/20261205T2352Z.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 3146,
+      "sha256": "a586bc78c3f38d9d57b62e5329053ad65c094bc2b8bd6d97db731a3403c38cfa"
+    },
+    {
+      "path": "fields/storms/koun-sv-1054/20261205T2352Z.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/koun-sv-1054/20261205T2352Z.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 3245,
+      "sha256": "caf4ba62bdc10abceb9fe5a29bfc4dd7bee64ee0364950a7b3ddc5a2a0cf739d"
+    },
+    {
+      "path": "fields/storms/koun-sv-1054/20261205T2352Z-levels.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/koun-sv-1054/20261205T2352Z-levels.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 179432,
+      "sha256": "665c9587365fdab7927181de7c9c750769bb96284b8a2e78a4d4faeae78676d3"
+    },
+    {
+      "path": "fields/now/2026120523/meta.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/now/2026120523/meta.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 2407,
+      "sha256": "1fc629bf17dedf7d94938b234fec3f5953eeeb28c6ba8f9b8aca1d312f9ab036"
+    },
+    {
+      "path": "fields/now/2026120523/temp.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/now/2026120523/temp.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 132062,
+      "sha256": "c6d03bcbf3c5fd8477b1d0b8d2bb22ca2e1f63c502321d35373b4d9e4825ca50"
+    },
+    {
+      "path": "fields/now/2026120523/cloud.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/now/2026120523/cloud.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 216046,
+      "sha256": "2243cc0d7761bcd9ab935981d2d5e60e91e3b94f26a090237c9d78f0d81a5e58"
+    },
+    {
+      "path": "fields/now/2026120523/wind.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/now/2026120523/wind.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 424215,
+      "sha256": "1dea9fdd793c64ce0af630b2017de51ccb1fe9d632f0e967d3367788289739a5"
+    },
+    {
+      "path": "fields/sky/aurora.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/sky/aurora.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 4089,
+      "sha256": "cc4e81158fb316573821eacb479508c48b29a932da912f3e6729ac3af7bd059a"
+    },
+    {
+      "path": "fields/now/2026120523/pres.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/now/2026120523/pres.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 81787,
+      "sha256": "2f741dedbef4eb7b6379b932651f73e11bba3ae7c2fbb8191b60b953cd414b87"
+    },
+    {
+      "path": "fields/forecast/2026120518/rain-f06.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/rain-f06.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 17959,
+      "sha256": "17a0c4798e13b6a76dca0d39fc1df0c4de23b45bc053bd4606c43e1cad12a3a4"
+    },
+    {
+      "path": "fields/forecast/2026120518/meta.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/meta.json",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 2814,
+      "sha256": "24542f2546379856116310abb80eb2929d042a680c3ef9383f20f603f1273551"
+    },
+    {
+      "path": "fields/forecast/2026120518/temp-f06.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/temp-f06.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 132886,
+      "sha256": "e19df46e9cbdcbeb3313275d1e2e19d0283adfb37202323e0af29006b434207b"
+    },
+    {
+      "path": "fields/forecast/2026120518/wind-f06.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/wind-f06.png",
+      "date": "Sun, 06 Dec 2026 00:00:53 GMT",
+      "bytes": 473847,
+      "sha256": "bf0da4afcd6025d0134ae8c773a9b2ce37ab1300b391987be0de19e47d2e0d6c"
+    },
+    {
+      "path": "fields/forecast/2026120518/pres-f06.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/pres-f06.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 79882,
+      "sha256": "13614e6836d18bd74dcf577100d9e04813ee56853be4bfb6de0d5bbe4907091e"
+    },
+    {
+      "path": "fields/forecast/2026120518/cloud-f06.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/cloud-f06.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 168577,
+      "sha256": "53d6d8cc7630c9e5f4764a43ecec384de019fc5f1e677cc39d043961e97b9d4f"
+    },
+    {
+      "path": "fields/forecast/2026120518/rain-f07.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/rain-f07.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 17772,
+      "sha256": "32f3e20d91cb6f38ae365d341796f36e8a3a983d4fada0f811a3a5fd3d881b2c"
+    },
+    {
+      "path": "fields/forecast/2026120518/wind-f07.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/wind-f07.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 492553,
+      "sha256": "b4451a910a26691e15ab8756f14e9669b6c71bd947881de9b774bb6cc5f0e931"
+    },
+    {
+      "path": "fields/forecast/2026120518/temp-f07.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/temp-f07.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 133251,
+      "sha256": "f485d4ae4df9e3ba12fda0862b84f9a125701363c2d4e4439ecc853378a2d3b6"
+    },
+    {
+      "path": "fields/forecast/2026120518/cloud-f07.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/cloud-f07.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 167678,
+      "sha256": "ed93cd0530b8417158dbd95805000c84d2009c43e05d5d2646e47b9f6ba83bf1"
+    },
+    {
+      "path": "fields/forecast/2026120518/pres-f07.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/pres-f07.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 79246,
+      "sha256": "dc360b1d0ca94123e0785154d17731193f0104e06d3e134c59d27b962153290b"
+    },
+    {
+      "path": "fields/forecast/2026120518/rain-f08.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/rain-f08.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 18635,
+      "sha256": "5136a226c5944c8330003cc3f293ebd1988c3388d31c72c1d80ec9202ddbccc3"
+    },
+    {
+      "path": "fields/forecast/2026120518/temp-f08.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/temp-f08.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 133308,
+      "sha256": "3c5fd201efd1ac7cb38ee90becabf2a36e285c88d1e6440c1016768dce03d84e"
+    },
+    {
+      "path": "fields/forecast/2026120518/wind-f08.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/wind-f08.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 505733,
+      "sha256": "96bff3a0ec270f5704d299fa0bb8b72e15dac03e3fe4f92dcb2c11fd8a8b227e"
+    },
+    {
+      "path": "fields/forecast/2026120518/cloud-f08.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/cloud-f08.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 167975,
+      "sha256": "3533808fd5fab06c87ef6084b2b0f2f66fa58cd0ee9bfbc81cd2a3038480b28c"
+    },
+    {
+      "path": "fields/forecast/2026120518/pres-f08.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/pres-f08.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 79792,
+      "sha256": "dd9afa3c21ad0862791e15715330607e9f57554d2d8ec409554b01260044acf2"
+    },
+    {
+      "path": "fields/forecast/2026120518/rain-f09.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/rain-f09.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 19397,
+      "sha256": "c8b484cff493c2b70b625dd3b026a7b82ad104c1777d1c99a57ffd2c612cfeb0"
+    },
+    {
+      "path": "fields/forecast/2026120518/temp-f09.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/temp-f09.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 134083,
+      "sha256": "3765c9a455628efc9b019ee53bbaaf9451b20a27101389e40bef6441f8f2d8d3"
+    },
+    {
+      "path": "fields/forecast/2026120518/wind-f09.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/wind-f09.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 512390,
+      "sha256": "c6b97e8718fe558a07a6040fa4fc394f24fa2aef1b331460190f93208808aae2"
+    },
+    {
+      "path": "fields/forecast/2026120518/cloud-f09.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/cloud-f09.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 167359,
+      "sha256": "f616bf9df4841497f1bd79eb692d046a2c2158e9c8f6c08af5b55fd9b144ce49"
+    },
+    {
+      "path": "fields/forecast/2026120518/rain-f10.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/rain-f10.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 20909,
+      "sha256": "a8bed2b56016f445e221fdff37db2c63e96bf5a2563c2c48446956be0e701398"
+    },
+    {
+      "path": "fields/forecast/2026120518/pres-f09.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/pres-f09.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 80332,
+      "sha256": "b1e852bd92e0ced6a03646fa765bcbfc6b00ffab3d9a5904ac8ac92a64ffe02c"
+    },
+    {
+      "path": "fields/forecast/2026120518/temp-f10.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/temp-f10.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 134656,
+      "sha256": "6c624c45d5e2c785e49f40492bd5e30bd4f16a06a567ebcde81723ee493cfa92"
+    },
+    {
+      "path": "fields/forecast/2026120518/wind-f10.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/wind-f10.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 515734,
+      "sha256": "56b7e0191f4e0249324832c8588a90822baee76459dd7e6865663a6995a10973"
+    },
+    {
+      "path": "fields/forecast/2026120518/cloud-f10.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/cloud-f10.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 167124,
+      "sha256": "4259d074860dd5e6d09041913b2543dba9d71c31b713494043a4b2dbc00a0b1b"
+    },
+    {
+      "path": "fields/forecast/2026120518/rain-f11.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/rain-f11.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 21252,
+      "sha256": "eb3226eb927d8beb7b0d8305d6e866005aa695dc3bf556e9a8304960013e958a"
+    },
+    {
+      "path": "fields/forecast/2026120518/pres-f10.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/pres-f10.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 80469,
+      "sha256": "578a400a5e2d9830a40a549018933244b402ddc952aff37e1d2c8fd2f42828e4"
+    },
+    {
+      "path": "fields/forecast/2026120518/temp-f11.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/temp-f11.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 135487,
+      "sha256": "5db5926563409f7158756e614b7b5505835a2432caba7f9a6340633464c354c8"
+    },
+    {
+      "path": "fields/forecast/2026120518/wind-f11.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/wind-f11.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 518692,
+      "sha256": "a9dba091e7722eabfb1045fe8a7d30ddcb474c2d48bef77de9166697edd5f8c8"
+    },
+    {
+      "path": "fields/forecast/2026120518/cloud-f11.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/cloud-f11.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 165989,
+      "sha256": "5bf31972c84a29284378598aca987d26e0868334afdaa76ce0d3a72d27bcf938"
+    },
+    {
+      "path": "fields/forecast/2026120518/pres-f11.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/pres-f11.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 80830,
+      "sha256": "8933db4c13bafc8e0442347eba819a316e231c495bc54b000db092d96bbfec7a"
+    },
+    {
+      "path": "fields/forecast/2026120518/rain-f12.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/rain-f12.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 22230,
+      "sha256": "07da252d16495c85ac55ecdce3a1d5d88ca802083da7312361c4a1153a2a01d7"
+    },
+    {
+      "path": "fields/forecast/2026120518/temp-f12.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/temp-f12.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 136139,
+      "sha256": "cdb5629e23a5c2c58f2dbb7c9949c5f5d592fde0a9e6299d131f3dd555e696b1"
+    },
+    {
+      "path": "fields/forecast/2026120518/wind-f12.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/wind-f12.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 521575,
+      "sha256": "2e0ff5e17415a45f1f16d72e7896c5f61d69b7e49a0b9c3572f17147dafdaf24"
+    },
+    {
+      "path": "fields/forecast/2026120518/cloud-f12.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/cloud-f12.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 164624,
+      "sha256": "2fc68c5861e612b72a09cf35e182370619e139c1592403ef623c276630fd5d5e"
+    },
+    {
+      "path": "fields/forecast/2026120518/rain-f13.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/rain-f13.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 22877,
+      "sha256": "4af8b4554b604195084bfb15475bbc801cfe99417cd8611f749d51c933bba7ab"
+    },
+    {
+      "path": "fields/forecast/2026120518/pres-f12.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/pres-f12.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 81370,
+      "sha256": "441a77000b946745e586fbd967595e9263dd17825cbfc743b01d8005bbac9bcb"
+    },
+    {
+      "path": "fields/forecast/2026120518/temp-f13.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/temp-f13.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 136829,
+      "sha256": "c3ee72c5c17766226cfa658fa88754c82072aaf16d5a60fcf28c63cda9af9f44"
+    },
+    {
+      "path": "fields/forecast/2026120518/cloud-f13.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/cloud-f13.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 164994,
+      "sha256": "9e523758c9b318f133c584e18d53e7f6875eede3777bf552300e3a4dce18373b"
+    },
+    {
+      "path": "fields/forecast/2026120518/wind-f13.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/wind-f13.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 523867,
+      "sha256": "f6ac207845e88a01d8cce40699e4a078966addddba0aade1717a04b850b13bb6"
+    },
+    {
+      "path": "fields/forecast/2026120518/pres-f13.png",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120518/pres-f13.png",
+      "date": "Sun, 06 Dec 2026 00:00:54 GMT",
+      "bytes": 81709,
+      "sha256": "ead552557ab3a2ba97b584a939a69b802c598225cb86beacf5b3a08322d45636"
+    }
+  ]
+}

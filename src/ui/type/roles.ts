@@ -3,6 +3,8 @@
 // CSS the layouts read (`type.module.css`) is written from this table by
 // `typeCss()` in `css.ts`, and a test holds the two together.
 
+import { TAB_WORD } from './tabWord';
+
 export type TypeLayout = 'desktop' | 'ipad' | 'iphone';
 export const TYPE_LAYOUTS: readonly TypeLayout[] = ['desktop', 'ipad', 'iphone'];
 
@@ -20,7 +22,8 @@ export type TypeRoleName =
   | 'secondLine'
   | 'unit'
   | 'label'
-  | 'chanceOfRain';
+  | 'chanceOfRain'
+  | 'tabWord';
 
 export type Sizes = Readonly<Record<TypeLayout, number>>;
 
@@ -112,6 +115,19 @@ export const TYPE_ROLES: Readonly<Record<TypeRoleName, TypeRole>> = {
     usedFor: 'small capitals labels, letters spread by 0.06 of the size',
   },
   chanceOfRain: { role: 'chance of rain', size: sizes(13, 13, 12), weight: 600, white: 1, colour: '#9ad6ff', usedFor: 'the percent under a temperature' },
+  // Not a row of section 8's table: a departure from its row word, set by the pictures (TAB_WORD in settings.ts).
+  tabWord: {
+    role: 'tab word',
+    size: sizes(15, 15, 13),
+    weight: TAB_WORD.weight,
+    litWeight: TAB_WORD.litWeight,
+    white: TAB_WORD.white,
+    litWhite: TAB_WORD.litWhite,
+    usedFor: 'the words of the tab pill: Now, Map, Places',
+  },
 };
+
+/** The rows of section 8's table, in its order. `tabWord` is the one role beside them. */
+export const TABLE_ROLE_NAMES = (Object.keys(TYPE_ROLES) as TypeRoleName[]).filter((name) => name !== 'tabWord');
 
 export const TYPE_ROLE_NAMES = Object.keys(TYPE_ROLES) as TypeRoleName[];
