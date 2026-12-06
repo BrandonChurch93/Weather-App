@@ -406,6 +406,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         <div key="search-field" className={styles.part} style={arriving(boxStyle(places.searchField))} data-part="search-field">
           <SearchField
             s={frame.s}
+            phone={frame.layout !== 'desktop' && frame.layout !== 'ipad'}
             words={copy.searchField}
             value={held.q}
             inUse={searching}

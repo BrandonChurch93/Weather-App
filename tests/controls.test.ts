@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BackPill, CARET, clearShown, FIELD_TEXT, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
+import { BackPill, CARET, clearShown, FIELD_PLACES, FIELD_TEXT, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
 import { controlName, copy } from '../src/ui/copy';
 import { controlPlaces, CONTROL } from '../src/ui/controls/places';
 import { FocusShown, LookShown, nearestControl, Press } from '../src/ui/controls/Press';
@@ -185,6 +185,17 @@ describe('focus and the field\'s text cursor in a capture frame (O-order of Dec 
     expect(drawn).toContain('data-caret=""');
     // With nothing typed it stands where the first letter will: the placeholder is still read.
     expect(field(true, '', true)).toContain('<span></span>');
+  });
+  it('the iPhone\'s field stands its glyph 3 px and its letters 4 px nearer the left edge, the typed word a third of a px above the middle (approved iPhone 15)', () => {
+    const phone = renderToStaticMarkup(createElement(SearchField, { s: 1, words: copy.searchField, value: 'Sea', inUse: true, onOpen: () => undefined, onType: () => undefined, clearWord: controlName('clear'), onClear: () => undefined, field: { current: null }, caret: true, phone: true }));
+    const wide = renderToStaticMarkup(createElement(SearchField, { s: 1, words: copy.searchField, value: 'Sea', inUse: true, onOpen: () => undefined, onType: () => undefined, clearWord: controlName('clear'), onClear: () => undefined, field: { current: null }, caret: true }));
+    expect(FIELD_PLACES).toEqual({ wide: { pad: 16, gap: 8, lift: 1 }, phone: { pad: 13, gap: 7, lift: 1 / 3 } });
+    expect(phone).toContain('0 13px;gap:7px');
+    expect(wide).toContain('0 16px;gap:8px');
+    // The drawn cursor's row begins where the letters do: padding, the glyph's 18, the gap, the field's own 2.
+    expect(phone).toContain('left:40px');
+    expect(wide).toContain('left:44px');
+    expect(phone).toContain(`padding-bottom:${2 / 3}px`);
   });
   it('the field\'s letters are the body role\'s, the typed word at full white; they begin a gap of 8 after the glyph and stand above the middle line by the approved\'s measure', () => {
     const drawn = field(true, 'Sea', true);
