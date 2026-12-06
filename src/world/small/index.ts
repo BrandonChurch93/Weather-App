@@ -18,7 +18,7 @@ import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, fogBarMesh, dropBodyMesh, crescentHalf, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, leanRingMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { BOX_DISTANCE_M, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { BOX_DISTANCE_M, EDGE_RING_PX, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -80,7 +80,7 @@ export function listCloudDress(mesh: FamilyMesh, scale: Scale): GlassDressOption
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
   const wide = x1 - x0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  return { ...pearlDress(scale, wide, LIST_CLOUD, LIST_CLOUD.at.map((p): Point => [cx + p[0] * wide, cy + p[1] * wide])), rimTint: LIST_CLOUD.tint };
+  return { ...pearlDress(scale, wide, LIST_CLOUD, LIST_CLOUD.at.map((p): Point => [cx + p[0] * wide, cy + p[1] * wide])), rimTint: LIST_CLOUD.tint, ...(EDGE_RING_PX > 0 ? { edgeRingPx: EDGE_RING_PX } : {}) };
 }
 /** The frosted glass of thin pieces that move inside one draw (drops, bars): one even mass as wide as the icon, as dense as the mass each piece `acrossM` wide would carry alone, so a piece is the same wherever it stands. */
 const frostWide = (scale: Scale, spanM: number, acrossM: number, look: Omit<PearlLook, 'blur' | 'rim' | 'rimThin'> = FROST): GlassDressOptions => ({ ...clearDress(scale), milk: milky(spanM * look.massTimes, { ...look, depthAcross: (look.depthAcross * spanM) / acrossM }) });

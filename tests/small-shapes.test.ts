@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
 import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, windMesh } from '../src/world/small/geometry';
 import { clearDress, piecesOf, type Moment } from '../src/world/small';
+import { crescentMake } from '../src/world/small/moon';
 import { SMALL_GLASS } from '../src/world/family/settings';
-import { DRAWN_CODES, EDGE_PX, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON_SHAPES, LIST_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON_SHAPES, LIST_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -121,6 +122,17 @@ describe('the small things: shapes', () => {
     // The line from horn to horn stands off upright by the lean measured on the moon's own picture.
     const lean = (shape: { tiltDeg: number; thick: number }): number => { const line = crescentMiddle(shape), a = line[0], b = line[line.length - 1]; return (Math.atan2(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 180) / Math.PI; };
     for (const shape of Object.values(MOON_SHAPES)) expect(lean(shape)).toBeCloseTo(shape.tiltDeg, 6);
+  });
+  it('asks the glass\'s grown ring (fault 97, way B) for the list\'s moon and cloud and the ring\'s moons, and for no other body', () => {
+    const moon = (scale: Scale, px: number, where: 'box' | 'ring' | 'title') => piecesOf('I06', SPAN, scale, px, where)!.find((piece) => piece.key.startsWith('moon'))!;
+    expect(EDGE_RING_PX).toBe(1);
+    expect(moon('small', 30, 'box').dress.edgeRingPx).toBe(EDGE_RING_PX);
+    expect(moon('medium', 96, 'ring').dress.edgeRingPx).toBe(EDGE_RING_PX);
+    expect(moon('small', 30, 'box').dress.edgeCoverPx).toBe(EDGE_PX); // the cover inside the outline stays
+    expect(piecesOf('I12', SPAN, 'small', 30)!.find((piece) => piece.key === 'cloud')!.dress.edgeRingPx).toBe(EDGE_RING_PX);
+    expect(moon('medium', 96, 'title').dress.edgeRingPx).toBeUndefined();
+    expect(crescentMake(SPAN, 'medium').dress.edgeRingPx).toBeUndefined(); // the make handed out of this folder stays as it was
+    for (const piece of piecesOf('I01', SPAN, 'small', 30)!) expect(piece.dress.edgeRingPx, piece.key).toBeUndefined();
   });
   it('fades its own bodies over more pixels than the family does, and its thin bodies over fewer (D174 item 2)', () => {
     expect(EDGE_PX).toBeGreaterThan(SMALL_GLASS.edgeCoverPx);
