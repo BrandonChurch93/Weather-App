@@ -58,8 +58,14 @@ export const PLATES_SEEN_X: Readonly<Record<Layout, readonly number[]>> = {
  * Now pictures: SAT's plate's foot stood 3.5, 4.5 and 3.0 CSS px over the picture's on Desktop, iPad and iPhone, with the rim
  * within 1 px (MEASURED Dec 6, 2026, kit/sheets/stage.md, 26). At 0.15 the wall over the width reads 0.130, 0.126 and 0.116 where
  * the pictures read 0.124, 0.130 and 0.132. The staging holds the top face on its row whatever this is, so it moves the foot alone.
+ *
+ * 0.15 to 0.13 (the lead's order of Dec 6, 2026, 10:35 AM MT: the side too tall on FRI on Desktop; kit/sheets/stage.md, 39). That measure
+ * was taken before the family's wall of `9a2bcd2d`, which draws the side over the water as a lit band and the part under it as a dim one.
+ * MEASURED on FRI's middle column of approved Desktop 01 and of the build, CSS px, from the lip's bright line: to the waterline 12.25 in
+ * the picture, 14.25 at 0.15, 11.75 at 0.125, 11.25 at 0.12; to the last line over the dark water 16.25 in the picture, 18.75, 15.25 and
+ * 14.75. Both fall on the picture's between 0.13 and 0.132.
  */
-export const PLATE_THICK_SHARE = 0.15;
+export const PLATE_THICK_SHARE = 0.13;
 /**
  * How deep the built plate floats, as a share of its thickness: the same number as `PLATE.draughtShare` in
  * `src/world/family/settings.ts`, whose builder lowers the plate by it from the staged box (a test holds the two equal). The staged box
@@ -87,7 +93,7 @@ export const ICON_SIDE_SHARE = 0.68;
  * (the lead's ruling of Dec 6, 2026, after 3:33 AM MT; MEASURED on the three sizes: the icon's lowest lit row did not move).
  */
 export const ICON_STAND_SHARE = 0.0596;
-/** The gap from the staged box's top (not lowered) to the icon's box: the stand less the draught's depth. 0.0101 today. */
+/** The gap from the staged box's top (not lowered) to the icon's box: the stand less the draught's depth. 0.0167 today. */
 export const ICON_GAP_SHARE = ICON_STAND_SHARE - PLATE_THICK_SHARE * PLATE_DRAUGHT_SHARE;
 /**
  * MEASURED (Dec 5, 2026, on approved Desktop 01, iPad 01 and iPhone 01 with a 10 px grid, about 1.5 px; the lead's D111): the
