@@ -22,7 +22,15 @@ describe('the bank as bodies with height (D261)', () => {
     expect(SKY).toContain('hideMass = mix(hideMass, 1.0 - bodyClear, bodies);');
     expect(SKY).toContain('seen = max(seen, hideMass * bodies);');
     expect(DECK.bodySteps).toBeGreaterThanOrEqual(4);
-    expect(DECK.bodySteps).toBeLessThanOrEqual(8); // each step is one read of the noise
+    expect(DECK.bodySteps).toBeLessThanOrEqual(12); // each step is one read of the noise
+    // The steps are laid along the part of the sight line that is both in the bodies' layer and where bodies
+    // stand, so a low sight line is not read at heights kilometres apart on the ground.
+    expect(SKY).toContain('float k0 = max(1.0, ');
+    expect(SKY).toContain('if (bodies > 0.0 && k1 > k0) {');
+    expect(SKY).toContain('float k = k0 + dk * (float(i) + 0.5);');
+    expect(SKY).toContain('float at = dist * k;');
+    // The longest stretch on the ground is from bodyNearKm[0] to bodyFarKm[1]: a step of it is short beside a body.
+    expect((DECK.bodyFarKm[1] - DECK.bodyNearKm[0]) / DECK.bodySteps).toBeLessThanOrEqual(1.6);
   });
 
   it('keeps the bodies inside the layer', () => {
@@ -71,7 +79,7 @@ describe('the bank as bodies with height (D261)', () => {
     expect(DECK.bodyFarKm[1]).toBeGreaterThan(DECK.bodyNearKm[1]);
     // Near and far are measured on the sight line's own way to the layer's base, the same for every step of height,
     // so no step is cut alone and shows as a level sheet.
-    expect(SKY).toContain(`, dist) * (1.0 - smoothstep(${DECK.bodyFarKm[0].toFixed(1)}, ${DECK.bodyFarKm[1].toFixed(1)}, dist));`);
+    expect(SKY).toContain(`, at) * (1.0 - smoothstep(${DECK.bodyFarKm[0].toFixed(1)}, ${DECK.bodyFarKm[1].toFixed(1)}, at));`);
     expect(DECK.bodyFarKm[1]).toBeGreaterThan(DECK.bodyFarKm[0]);
   });
 
@@ -111,13 +119,17 @@ describe('the bank as bodies with height (D261)', () => {
   it('dims what lies under and behind the deep mass, in the kind with the bodies only', () => {
     expect(DECK.bodyMassShade).toBeGreaterThan(0);
     expect(DECK.bodyMassShade).toBeLessThan(1);
-    expect(SKY).toContain(' * bodies * hideMass;');
+    // On the sun's side the flat mass is read as its mean cover: its pattern drew level edges across the low sky.
+    expect(SKY).toContain('float gathered = bodies * sunSide;');
+    expect(SKY).toContain('float flatMass = mix(mass, meanMass, gathered);');
+    expect(SKY).toContain('- bodies * log(max(bodyClear, 1e-4))');
+    expect(SKY).not.toContain('float deep = (mass * ');
     expect(SKY).toContain('colBand * hideBand * (1.0 - hideMass) * bandShade + through * bandShade)');
   });
 
   it('stands the bodies only in a kind whose break is authored and leaves every other kind its flat masses', () => {
     expect(SKY).toContain('float bodies = uBreakShape.z;');
-    expect(SKY).toContain('if (bodies > 0.0) {');
+    expect(SKY).toContain('if (bodies > 0.0 && k1 > k0) {');
     expect(SKY).toContain('colMass = mix(colMass, bodyCol / max(1.0 - bodyClear, 1e-4), bodies);');
     expect(breakOf('sunny', [0.6, 0.2, 0.77]).shape[2]).toBe(0);
     expect(breakOf('cloudy', [0.6, 0.2, 0.77]).shape[2]).toBe(0);
