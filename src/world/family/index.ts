@@ -33,6 +33,10 @@ export interface IconPiece {
   inner?: { own: readonly [number, number, number]; lights: (share: number, gleam?: { at: number; share: number }) => GlassInnerLight[]; most: number };
   /** A solid: how far behind it the leaving ray is landed, metres. */
   reachM?: number;
+  /** A solid that lets what is drawn before it show through: the whole body's opacity, under 1 (told to the glass with the body's forming, `GlassDress.arrival`'s third number); left out, whole. */
+  opacity?: number;
+  /** A solid: the sky's mirror image on its front face, as a share of Fresnel's own (the glass's `sheen`); left out, the glass's. */
+  sheen?: number;
   /** A solid with a body: the share of its read that keeps no image, its bright lines' amount, whether it carries the sun's fire (a ball `acrossM` wide about its origin), and the balls of its white body with its brightness. */
   blur?: number; rim?: number; rimThin?: number; tube?: { inShare: number; amount: number; wideShare: number; bandShare?: number; widthM?: number; footShare?: number; sideLean?: number; lobes?: { centreTimes: number; radiusTimes: number; joinM: number } }; fire?: boolean; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; thinBright?: number; rimSoft?: number; facet?: number; sunEven?: number; near?: number; billow?: number; shade?: number };
 }
@@ -46,7 +50,8 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
   const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
   // The cloud: a solid of clear glass with a white body inside, summed by formula through its own balls (the thunder cloud's is dark).
-  const cloud = (share: number, smoke = false, beside = false) => {
+  // `clear` (I09, `NIGHT_CLOUD.clear`): the cloud as clear glass with a thick rim and next to no white body, less than whole so the moon drawn before it shows through.
+  const cloud = (share: number, smoke = false, beside = false, clear?: typeof NIGHT_CLOUD.clear) => {
     // The cloud before the sun takes the sun's ball as light()'s nearby light (`CLOUD.milk.near`); the stand-in's own share of the sun is kept behind its flag.
     const standIn = beside && STAND_IN_CLOUD_BESIDE_SUN;
     const mesh = cloudMesh(spanM * share, scale, cloudDetail);
@@ -54,12 +59,13 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     const W = spanM * share, M = CLOUD.milk;
     const drawIn = smoke ? M.smokeDrawIn : M.drawIn;
     const soft = (lobe: readonly [number, number, number, number]) => (smoke ? M.smokeSoftShare : M.softShare) * Math.max(lobe[3] - W * M.rimShare, W * M.leastShare);
-    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, rimThin: CLOUD.rimThin, tube: { inShare: CLOUD.tube.inShare, amount: scale === 'small' ? CLOUD.tube.smallAmount : CLOUD.tube.amount, wideShare: CLOUD.tube.wideShare, bandShare: CLOUD.tube.bandShare, widthM: W * (scale === 'small' ? CLOUD.tube.smallWidthShare : CLOUD.tube.widthShare), footShare: CLOUD.tube.footShare, sideLean: CLOUD.tube.sideLean, lobes: { centreTimes: 1 / drawIn, radiusTimes: 1 / (smoke ? M.smokeSoftShare : M.softShare), joinM: W * CLOUD.tube.joinShare } }, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * drawIn, lobe[1] * drawIn, lobe[2] * drawIn, soft(lobe)] as const), depthAcross: smoke ? M.smokeDepthAcross : M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: smoke ? M.smokeCover : M.cover, sun: smoke ? M.smokeSun : standIn ? M.sunBeside : M.sun, sunEven: standIn && !smoke ? M.sunBesideEven : 0, near: beside && !smoke ? M.near : 0, fill: smoke ? M.smokeFill : standIn ? M.fillBeside : M.fill, thinBright: smoke ? M.smokeThinBright : M.thinBright, rimSoft: M.rimSoft, facet: smoke ? 0 : M.facet, billow: smoke ? M.smokeBillow : M.billow, shade: smoke ? 0 : M.shade } });
+    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, rimThin: CLOUD.rimThin, tube: { inShare: CLOUD.tube.inShare, amount: (scale === 'small' ? CLOUD.tube.smallAmount : CLOUD.tube.amount) * (clear ? clear.tube.amountTimes : 1), wideShare: CLOUD.tube.wideShare, bandShare: clear ? clear.tube.bandShare : CLOUD.tube.bandShare, widthM: W * (scale === 'small' ? CLOUD.tube.smallWidthShare : CLOUD.tube.widthShare) * (clear ? (scale === 'small' ? clear.tube.smallWidthTimes : clear.tube.widthTimes) : 1), footShare: CLOUD.tube.footShare, sideLean: CLOUD.tube.sideLean, lobes: { centreTimes: 1 / drawIn, radiusTimes: 1 / (smoke ? M.smokeSoftShare : M.softShare), joinM: W * CLOUD.tube.joinShare * (clear ? clear.tube.joinTimes : 1) } }, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * drawIn, lobe[1] * drawIn, lobe[2] * drawIn, soft(lobe)] as const), depthAcross: smoke ? M.smokeDepthAcross : M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: (smoke ? M.smokeCover : M.cover) * (clear ? clear.coverShare : 1), sun: smoke ? M.smokeSun : standIn ? M.sunBeside : M.sun, sunEven: standIn && !smoke ? M.sunBesideEven : 0, near: beside && !smoke ? M.near : 0, fill: smoke ? M.smokeFill : standIn ? M.fillBeside : M.fill, thinBright: smoke ? M.smokeThinBright : M.thinBright, rimSoft: M.rimSoft, facet: smoke ? 0 : M.facet, billow: smoke ? M.smokeBillow : M.billow, shade: smoke ? 0 : M.shade }, ...(clear ? { opacity: clear.opacity, sheen: clear.sheen } : {}) });
   };
   if (code === 'I01') return sun(SUN.aloneShare);
   if (code === 'I03') return [...sun(SUN.behindShare), cloud(CLOUD.beforeSunShare, false, true)];
-  // I09: I06's moon (moonBody, below), lighter in its mesh, behind I03's cloud with no sun behind it.
-  if (code === 'I09') return [moonPiece(spanM * NIGHT_CLOUD.moonShare, scale, NIGHT_CLOUD.moon[scale]), cloud(NIGHT_CLOUD.cloudShare)];
+  // I09: I06's moon (moonBody, below), lighter in its mesh and dressed as clear glass (`NIGHT_CLOUD.glass`), drawn first; then I03's cloud with no sun behind it, clear and less than whole
+  // (`NIGHT_CLOUD.clear`), so the moon shows through it (the lead's ruling of Dec 6, 2026, 10:14 AM MT).
+  if (code === 'I09') return [moonPiece(spanM * NIGHT_CLOUD.moonShare, scale, NIGHT_CLOUD.moon[scale], NIGHT_CLOUD.glass), cloud(NIGHT_CLOUD.cloudShare, false, false, NIGHT_CLOUD.clear)];
   if (code === 'I12') {
     const drop = (lane: (typeof DROPS.lanes)[number]): FamilyMesh => scale === 'small'
       ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
@@ -114,6 +120,7 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1): GlassDressOpt
   if (piece.blur !== undefined) solid.blur = piece.blur;
   if (piece.rim !== undefined) solid.rim = piece.rim;
   if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
+  if (piece.sheen !== undefined) solid.sheen = piece.sheen;
   if (piece.tube !== undefined) solid.tube = piece.tube;
   if (piece.inner !== undefined) solid.inner = { own: piece.inner.own };
   if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow * fire, SUN.glow * fire, SUN.glow * fire], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.rayLight, rootReach: SUN.rayLightReach, rootPale: SUN.rayPale, rootEdge: SUN.rayEdge, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, raySide: SUN.raySide, rayDark: SUN.rayDark, mirror: SUN.ballMirror, under: SUN.glowUnder, coreReach: SUN.coreReach, coreLeast: SUN.coreLeast, coreAt: SUN.coreAt, arms: SUN.arms };
@@ -202,7 +209,7 @@ export function moonBody(spanM: number, scale: Scale): NightMoon {
   return { mesh: piece.mesh, dress: dressOf(piece, scale), at: [MOON.at[0] * spanM, MOON.at[1] * spanM, MOON.at[2] * spanM], lights: piece.inner.lights, most: piece.inner.most };
 }
 /** The moon as a piece (I06 alone on its plate; I09 behind its cloud, with a lighter mesh by `fine`): the crescent's mesh and its own light's bands. */
-export function moonPiece(spanM: number, scale: Scale, fine?: { stations: number; around: number }): IconPiece & { inner: NonNullable<IconPiece['inner']> } {
+export function moonPiece(spanM: number, scale: Scale, fine?: { stations: number; around: number }, glass?: typeof NIGHT_CLOUD.glass): IconPiece & { inner: NonNullable<IconPiece['inner']> } {
   const mesh = moonMesh(spanM, scale, fine), look = { ...NIGHT_MOON.light, ...MOON.light };
   const R = spanM * MOON.radiusShare, d = R * MOON.inner.off, ri = R * MOON.inner.radius, axis = (MOON.openDeg * Math.PI) / 180;
   const horn = Math.acos((R * R + d * d - ri * ri) / (2 * R * d)), join = Math.sqrt(Math.LN2), from = Math.PI - (Math.PI - horn) * look.sweep, to = Math.PI + (Math.PI - horn) * look.sweep;
@@ -218,9 +225,9 @@ export function moonPiece(spanM: number, scale: Scale, fine?: { stations: number
     const inner = innerAt(a), mid = (R + inner) / 2;
     // Two bands that meet end to end each end `join` soft radii short of the join, so the two bells sum to one amount there (as crescent.ts).
     const soft = Math.max((R - inner) / 2, ((R - (ri - d)) / 2) * MOON.bandLeast) * look.radius, reach = Math.max(0, mid * (a1 - a0) * 0.5 - join * soft), off = look.bands > 1 ? Math.abs((k + 0.5) / look.bands - 0.5) * 2 : 0;
-    return { at: [x * mid, y * mid, 0] as [number, number, number], radiusM: soft, amount: look.amount * (1 - (1 - look.horn) * off), along: [-y * reach, x * reach, 0] as [number, number, number] };
+    return { at: [x * mid, y * mid, 0] as [number, number, number], radiusM: soft, amount: look.amount * (glass ? glass.lightShare : 1) * (1 - (1 - look.horn) * off), along: [-y * reach, x * reach, 0] as [number, number, number] };
   });
-  return { name: 'moon', place: 'moon', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON.blur, rim: MOON.rim, rimThin: NIGHT_MOON.rimThin, tube: { ...MOON.tube }, inner: { own: look.rgb, most: look.most,
+  return { name: 'moon', place: 'moon', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: glass ? glass.blur : MOON.blur, rim: glass ? glass.rim : MOON.rim, rimThin: NIGHT_MOON.rimThin, tube: { ...MOON.tube, ...(glass ? { amount: glass.tubeAmount } : {}) }, ...(glass ? { sheen: glass.sheen } : {}), inner: { own: look.rgb, most: look.most,
     // The gleam (MOTION 4.4): the bands under a bell that stands `gleam.at` of the way from horn to horn are brighter by `MOON.gleam.gain` of their own amount, times `gleam.share`.
     lights: (share, gleam) => bands.map((light, k) => ({ ...light, amount: light.amount * share * (gleam ? 1 + MOON.gleam.gain * gleam.share * Math.exp(-((((k + 0.5) / bands.length - gleam.at) / MOON.gleam.width) ** 2)) : 1) })) } };
 }
@@ -373,7 +380,8 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
           const one = clothes.get(`${piece.name}|${code}|${scale}|${size(span)}${piece.fire ? `|${fire}` : ''}`, () => piece.mesh, dressOf(piece, scale, fire));
           triangles += one.triangles;
           // The piece's forming, told anew for each icon (one dress may draw several); a dress that names no `arrival` (a shell) waits for the glass.
-          if (one.arrives) one.dress.arrival(...arrivalOf(icon)); else if (glassHere(icon) <= 0) continue;
+          // A piece that is less than whole (`opacity`: I09's clear cloud) is told so with its forming: the glass's own third number, times the piece's.
+          if (one.arrives) { const [glass, vapour, opacity] = arrivalOf(icon); one.dress.arrival(glass, vapour, opacity * (piece.opacity ?? 1)); } else if (glassHere(icon) <= 0) continue;
           if (piece.place === 'drop') {
             // All the drops of the icon are one mesh and one draw: a place for each lane in the icon's own space (the glass's `draw(pass, model, places)`); a lane whose drop is not out is hidden by a scale of 0.
             if (!cloud) continue;

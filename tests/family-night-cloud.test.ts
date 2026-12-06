@@ -29,9 +29,16 @@ describe('family-night-cloud: I09, the moon behind the cloud', () => {
     expect(iconPieces('I09', SPAN, 'medium').reduce((sum, piece) => sum + triangleCount(piece.mesh), 0)).toBe(4724);
   });
 
-  it('the moon is I06\'s make with a lighter mesh: the same dress, its own light within (a moon is a light), and no light of the cloud\'s own', () => {
+  it('the moon is I06\'s make with a lighter mesh: I06\'s dress but for the named glass of the ruling of 10:14 AM MT (`NIGHT_CLOUD.glass`), its own light within (a moon is a light), and no light of the cloud\'s own', () => {
     const [moon, cloud] = iconPieces('I09', SPAN, 'medium'), alone = moonBody(SPAN * NIGHT_CLOUD.moonShare, 'medium');
-    expect(dressOf(moon, 'medium')).toEqual(alone.dress);
+    // Was: the same dress as I06's whole. Since the ruling the moon is dressed as clear glass, and every difference from I06's dress is a named number.
+    const G = NIGHT_CLOUD.glass;
+    expect(dressOf(moon, 'medium')).toEqual({ ...alone.dress, blur: G.blur, rim: G.rim, sheen: G.sheen, tube: { ...alone.dress.tube!, amount: G.tubeAmount } });
+    // Its light within is I06's bands at a share, none more.
+    const own = moon.inner!.lights(1), whole = alone.lights!(1);
+    expect(own).toHaveLength(whole.length);
+    own.forEach((light, n) => expect(light.amount).toBeCloseTo(whole[n].amount * G.lightShare, 12));
+    expect(G.lightShare).toBeGreaterThan(0); expect(G.lightShare).toBeLessThanOrEqual(1);
     expect(moon.inner).toBeDefined(); expect(cloud.inner).toBeUndefined();
     expect(dressOf(moon, 'medium').inner).toEqual({ own: moon.inner!.own });
     expect(dressOf(cloud, 'medium').inner).toBeUndefined();
@@ -40,6 +47,29 @@ describe('family-night-cloud: I09, the moon behind the cloud', () => {
     expect(full.length).toBeGreaterThan(0);
     full.forEach((light, n) => { expect(half[n].amount).toBeCloseTo(light.amount / 2, 12); expect(half[n].at).toEqual(light.at); });
     expect(triangleCount(moon.mesh)).toBeLessThan(triangleCount(alone.mesh));
+  });
+
+  it('the cloud hides no moon (the lead\'s ruling of Dec 6, 2026, 10:14 AM MT): the moon is drawn first, the cloud is told less than whole and keeps next to none of I03\'s white body, and I03\'s cloud is whole as before', () => {
+    for (const scale of ['medium', 'small'] as const) {
+      const [first, cloud] = iconPieces('I09', SPAN, scale), [, sunny] = iconPieces('I03', SPAN, scale);
+      expect(first.name).toBe('moon');
+      expect(cloud.opacity).toBe(NIGHT_CLOUD.clear.opacity);
+      expect(cloud.opacity!).toBeGreaterThan(0); expect(cloud.opacity!).toBeLessThan(1);
+      expect(first.opacity).toBeUndefined(); expect(sunny.opacity).toBeUndefined();
+      expect(cloud.milk!.cover).toBeCloseTo(sunny.milk!.cover * NIGHT_CLOUD.clear.coverShare, 12);
+      expect(NIGHT_CLOUD.clear.coverShare).toBeLessThanOrEqual(0.1);
+      // The rim: I03's, wider, with its own pale band, inner line and round join inside; nothing else of the tube is the cloud's own.
+      expect(cloud.tube!.bandShare).toBe(NIGHT_CLOUD.clear.tube.bandShare);
+      expect(cloud.tube!.amount).toBeCloseTo(sunny.tube!.amount * NIGHT_CLOUD.clear.tube.amountTimes, 12);
+      // The two clouds are not one size, so the rim's width is read against the round join, both shares of the cloud's own width.
+      expect(cloud.tube!.widthM! / cloud.tube!.lobes!.joinM).toBeCloseTo((sunny.tube!.widthM! / sunny.tube!.lobes!.joinM) * (scale === 'small' ? NIGHT_CLOUD.clear.tube.smallWidthTimes : NIGHT_CLOUD.clear.tube.widthTimes) / NIGHT_CLOUD.clear.tube.joinTimes, 9);
+      // The round join grows the hollow: past about twice I03's the foot's rim is lost (SEEN).
+      expect(NIGHT_CLOUD.clear.tube.joinTimes).toBeLessThan(2);
+      expect(dressOf(cloud, scale).sheen).toBe(NIGHT_CLOUD.clear.sheen);
+      expect(dressOf(sunny, scale).sheen).toBeUndefined();
+      // It forms as the others do: the dress names the glass's `arrival`, which is how the drawer tells it less than whole.
+      expect(dressOf(cloud, scale).arrival).toBeDefined();
+    }
   });
 
   it('the moon stands behind the cloud, up and to the right of it, its hollow toward the upper right, and both stand inside the icon\'s span', () => {
