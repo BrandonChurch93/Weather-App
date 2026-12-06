@@ -603,6 +603,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const view = one.route === 'map' ? mapHand.view() : null;
     return view ? { ...one, view: mapViewText(view) } : one;
   };
+  /**
+   * The move the interface is told of for the canvas (the face's instant). Under reduced motion (kit/spec/MOTION.md 9.2, D53) a
+   * move is a fade of two whole canvases, the held one and the live one, so the live one is asked for with no move: the arrived
+   * face stands on it whole and the blend alone brings it in. Told the fade, the interface stages its own arrival by the fade's
+   * share (the Back pill's panel, the lit pill), and that part of the canvas is faded twice.
+   */
+  const moveForFace = (): MoveNow | null => {
+    const move = moveNow(mover, motionBars);
+    return move !== null && move.move.name === 'reduced-fade' ? null : move;
+  };
   /** The Places cells are asked once at a time: a staging asked for from inside the page's answer carries none. */
   let placesAsked = false;
   /** The interface's own places on the frame for a state staged: the hour ring, the week row, the Places cells. */
@@ -614,7 +624,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         { ring: options.ring, week: options.week, places: asked ? null : options.places },
         shown.address,
         { width: css.width, height: css.height, layout: shown.layout },
-        () => ({ motionBars, worldMs, move: moveNow(mover, motionBars), opening: openingRead(), worldMinutes: minutesOfLocalDay(worldMs, offsetOf(shown.address.place, worldMs)), late: lateNumbers(lateBy.get(formatAddress(shown.address)), motionBars) }),
+        () => ({ motionBars, worldMs, move: moveForFace(), opening: openingRead(), worldMinutes: minutesOfLocalDay(worldMs, offsetOf(shown.address.place, worldMs)), late: lateNumbers(lateBy.get(formatAddress(shown.address)), motionBars) }),
       );
     } finally {
       placesAsked = asked;
@@ -833,7 +843,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     faceAsked = true;
     try {
       const size = { width: css.width, height: css.height, layout: frame.format.layout };
-      const face = options.face(of, size, { motionBars, worldMs, move: moveNow(mover, motionBars), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
+      const face = options.face(of, size, { motionBars, worldMs, move: held ? moveNow(mover, motionBars) : moveForFace(), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
       return { ...frame, panels: face.panels, icons: held ? face.icons : glyphCarried(frame, face.icons, size) };
     } finally {
       faceAsked = false;
