@@ -37,9 +37,11 @@ describe('the rain under the glass', () => {
     expect(own).not.toMatch(/uSunCol/);
     expect(own).toMatch(/Light sunLight = light\(/);
     const uses = own.match(/sunLight\.sun\b/g) ?? [];
-    // Two uses: the marks' own sun, and the brown the dark half of a drop's lens keeps. Each is a product with it.
-    expect(uses.length).toBe(2);
-    expect((own.match(/sunLight\.sun \* /g) ?? []).length).toBe(2);
+    // Three uses: the marks' own sun, the brown the dark half of a drop's lens keeps, and the one drop's rim, glint
+    // and brown (the lead's order of Dec 6, 4:20 AM MT). Each is a product with it.
+    expect(uses.length).toBe(3);
+    expect((own.match(/sunLight\.sun \* /g) ?? []).length).toBe(3);
+    expect(own).toMatch(/\+ sunLight\.sun \* lit \* \(uDropDir\.z \+ uDrop\.w \* dropRim \+ uBeadGlint\.w \* dropGlint\)/);
     expect(own).toMatch(/col \+= sunLight\.sun \* /);
     expect(own).toMatch(/\+ sunLight\.sun \* lit \* uLensB\.x \* coreHid/);
   });

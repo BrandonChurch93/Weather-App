@@ -95,6 +95,12 @@ describe('the rain\'s marks', () => {
     expect(RAIN_FRAG).toContain('edgeK *= 1.0 - max(swell, swellB)'); expect(RAIN.layoutSun.iphone).toBe(1);
     expect(RAIN.lead.sun).toBeLessThan(0.6); expect(RAIN.lead.edge.sun).toBeLessThan(1.4);
     expect(RAIN.lead.foot.share).toBeLessThan(0.5); // most threads are bare (the picture: 32 % end in a drop)
+    // The lead's order of Dec 6, 4:20 AM MT: one drop, a small body of glass. Its inside is dark (what is behind it,
+    // turned over), its rim is lit on the sun's side only, and the lone drop and the foot are of one make.
+    expect(RAIN.drop.on).toBe(1); expect(RAIN.drop.hide).toBeGreaterThan(0.5); expect(RAIN.drop.brown).toBeLessThan(0.1);
+    expect(RAIN.drop.rim.side[1]).toBeGreaterThan(RAIN.drop.rim.side[0]); expect(RAIN.drop.rim.dir[0]).toBeGreaterThan(0);
+    expect(RAIN.drop.turn[1]).toBeGreaterThan(RAIN.drop.turn[0]); expect(RAIN.lead.top[1]).toBeLessThan(RAIN.lead.top[0]);
+    expect(RAIN_FRAG).toContain('dropRim'); expect(RAIN_FRAG).toContain('uDropTurn');
     expect(RAIN_FRAG).toContain('uFootLens');
     expect(1.4 * 0.5 * RAIN.lead.foot.wide[1] / RAIN.lead.card).toBeLessThanOrEqual(0.4);
     expect(RAIN.bead.apart).toBeGreaterThan(0);

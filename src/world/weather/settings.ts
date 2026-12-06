@@ -260,7 +260,7 @@ export const RAIN = {
   // colour is the sky's seen through it, and it takes no more of the sun than its thread. The warmth comes down
   // at its source on every size: `sun`, `edge.sun`, `foot.lens.sun`, `bead.sun` and `bead.glint.light` are lower,
   // `sky` and `edge.sky` are tree 32's again, and `layoutSun.iphone` is 1.
-  lead: { fromMm: 1.01, fullMm: 1.1, wide: 0.85, sun: 0.45, sky: 5.8, cover: 3.2, top: [0.5, 0.5], core: { soft: 0.4, narrow: 3.0, floorPx: 0.6 }, edge: { sky: 0.3, from: 0.3, to: 0.9, sun: 1.05 }, foot: { share: 0.3, wide: [3.0, 4.2], rim: 0.15, swell: 0.35, swellPow: 2.0, swellLight: 0.12, lens: { core: 0.6, coreAt: 0.3, glint: 1.6, sun: 0.46, brown: 0.1, sky: 0.98 } },
+  lead: { fromMm: 1.01, fullMm: 1.1, wide: 0.85, sun: 0.45, sky: 7.0, cover: 3.2, top: [0.5, 0.4], core: { soft: 0.4, narrow: 3.0, floorPx: 0.6 }, edge: { sky: 0.3, from: 0.3, to: 0.9, sun: 1.05 }, foot: { share: 0.3, wide: [3.0, 4.2], rim: 0.15, swell: 0.35, swellPow: 2.0, swellLight: 0.12, lens: { core: 0.6, coreAt: 0.3, glint: 1.6, sun: 0.46, brown: 0.1, sky: 0.98 } },
     // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
     // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
     lightBy: 0.2,
@@ -309,7 +309,18 @@ export const RAIN = {
   // its half length, in radians (well under a quarter of the body); `rag`: how far its width wanders along it by
   // the drop's seed.
   // The first look (fault 70: grey teardrop pellets): `draw` is 1.7, from 2.6, so a fat drop is a small bead.
-  bead: { fromMm: 1.0, draw: 2.1, dark: 0.55, cover: 2.0, white: 0.15, round: 1.6, apart: 0.29, light: 1.2, point: 1.5, low: 0.8, sun: 0.2, lens: 0.5, glass: 0.45, glint: { at: [0.35, 0.25], size: 0.36, light: 1.5 }, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
+  // One drop (the lead's order of Dec 6, 4:20 AM MT): the drop at a thread's foot and the drop alone are of one
+  // make, a small body of glass. `horizon` and `sea`: how much of the horizon's light stands at the foot of its
+  // inside and of the sea's light over its upper part (what is behind it, turned over, dark). `brown`: the share of
+  // the one sun of light() the inside keeps, so its dark is red brown and not black. `hide`: the share of
+  // the ground it hides. `turn`: from where to where up the drop (in its radii from its middle) the horizon's
+  // light gives way to the sea's. `rim`: its light from the one sun (`light`), from where to where across the drop's radius
+  // it stands (`from`, `to`), the fall round the drop from the far side to the sun's side (`side`, the cosine of
+  // the angle from `dir`, the rim's middle, x toward the sun's side and y upward). `swell`: from which share of the
+  // thread's swelling to which the body of glass begins. `swellOwn`: the share of the swelling's older make that is
+  // kept under it. `on`: 1, the whole drop; 0 leaves the older make, for a look side by side.
+  drop: { horizon: 4.5, sea: 3.4, brown: 0.03, turn: [-1.0, 0.2], hide: 0.85, rim: { light: 0.6, from: -0.2, to: 0.7, side: [-0.5, 0.4], dir: [0.7, -0.7] }, swell: [0.05, 0.6], swellOwn: 0.0, on: 1.0 },
+  bead: { fromMm: 1.0, draw: 2.1, dark: 0.55, cover: 2.0, white: 0.15, round: 1.6, apart: 0.29, light: 1.2, point: 1.5, low: 0.8, sun: 0.2, lens: 0.5, glass: 0.45, glint: { at: [0.5, -0.35], size: 0.36, light: 0.9 }, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
     fleck: { hide: 0.0, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.
