@@ -311,7 +311,7 @@
       "state": "stand-in",
       "file": "src/scenes/map/chips.ts",
       "sha256": "d9c609f09c97bdd399ec8e66de6ef4b77e024f560b613ca903d0b190132a0a8b",
-      "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24). The projection is fitted to the approved pictures' dots. Stand-in: the eleven anchors' points and the one storm's point are tables until the values give each city and each storm its latitude and longitude, and the land the dots stand on is not drawn yet."
+      "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24). The projection is fitted to the approved pictures' dots. Stand-in: the eleven anchors' points are a table until the values give each city its latitude and longitude (a storm's point is the values' own since Dec 6, 2026), and the land the dots stand on is not drawn yet."
     },
     {
       "name": "ribbon",
@@ -1047,7 +1047,7 @@
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
       "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
-      "says": "The Map's storm cells, one over each warned storm, with a violet glow (SCREENS section 4). Stand-in: one ball for each storm, in a row east of Denver's cloud, not at the storm's own point."
+      "says": "The Map's storm cells, one over each warned storm, with a violet glow (SCREENS section 4). Stand-in: one ball over each warned storm's place as the values tell it, none where no place is told."
     },
     {
       "name": "dome-weather",
