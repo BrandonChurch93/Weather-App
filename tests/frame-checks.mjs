@@ -1012,6 +1012,21 @@ await withApp(async ({ browser, origin }) => {
       if (late.route !== 'places' || late.fills.length !== 1 || off(late.fills[0], late.tabs.places) > 0.5) failures.push(`lit pill, ${size}: past the half of the move the fill is not on the Places word (route ${late.route}, ${JSON.stringify(late.fills)}, the word ${JSON.stringify(late.tabs.places)})`);
       if (over.share !== null || over.fills.length !== 0 || over.filled.join() !== 'places') failures.push(`lit pill, ${size}: the move over, the fill is not the Places word's own (share ${over.share}, ${over.fills.length} travelling fills, the words filled: ${over.filled.join(', ') || 'none'})`);
       for (const problem of problems) failures.push(`lit pill, ${size}: ${problem}`);
+      // Q26: `setAddress` alone carries the Map's steps to the interface. Three steps and back, nothing drawn between,
+      // the stamp read each time. (The film's map shot read one hour at steps 1, 4 and 6: it called `setMove` with a
+      // move long over after each `setAddress`, and a move stands the interface on the address it arrived at. Mended
+      // in the film; this holds the app's half.)
+      if (size === 'desktop') {
+        const stamps = [];
+        for (const step of [1, 4, 6, 0]) {
+          stamps.push(await page.evaluate(async (to) => {
+            await window.drawn.setAddress(`/map?step=${to}`, null, 40 + to);
+            return [...document.querySelectorAll('[data-map-stamp]')].map((el) => el.textContent).join(' | ');
+          }, step));
+        }
+        if (new Set(stamps).size !== stamps.length || stamps.some((stamp) => stamp === '')) failures.push(`the Map's steps by setAddress: the stamp reads ${stamps.map((stamp) => `"${stamp}"`).join(', ')} at steps 1, 4, 6 and 0`);
+        record.mapSteps = stamps;
+      }
       await context.close();
       worstBy[size] = worst;
     }
