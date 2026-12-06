@@ -374,7 +374,9 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   let mapParts: SetValues['mapParts'];
   if (options.mapRead) {
     // The sentences are written over the headline cities alone (7.6); the chips keep every city read.
-    const wordsRead: MapRead = { ...options.mapRead, cities: options.mapRead.cities.filter((city) => headline.some((one) => one.id === city.id)) };
+    // A storm place that is no headline city was read for its chip: it is left out of the cities a sentence may name.
+    const chipOnly = new Set(storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : [])).filter((id) => !headline.some((one) => one.id === id)));
+    const wordsRead: MapRead = chipOnly.size === 0 ? options.mapRead : { ...options.mapRead, cities: options.mapRead.cities.filter((city) => !chipOnly.has(city.id)) };
     const here = places.find((p) => p.id === currentPlace) ?? null;
     const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
     const temp = here?.values['now.temp']?.raw;
