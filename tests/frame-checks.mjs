@@ -15,7 +15,7 @@
 // Stills go to out/work/frame-checks/ with a record, frame-checks.json.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { LAUNCH_FLAGS, findBrowser, withApp } from '../tools/lib/browser.mjs';
@@ -296,6 +296,27 @@ await withApp(async ({ browser, origin }) => {
     if (hidden.review !== null || shown.review === null) failures.push(`review ${size}: the backquote key did not hide and show the menu`);
     record.review[size] = steps;
     for (const problem of problems) failures.push(`review ${size}: ${problem}`);
+    await context.close();
+  }
+  // The built page asks nothing outside its own folder (O28): it declares its own icon, a data one, so the browser asks
+  // the host's root for no `/favicon.ico`; every address its markup names is a data one or a path under its folder; and
+  // a page opened from it sends no request to another host or for a favicon.
+  {
+    const html = readFileSync(join(ROOT, 'dist', 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const named = [...html.matchAll(/\s(?:href|src)\s*=\s*"([^"]*)"/gi)].map((match) => match[1]);
+    const leaves = named.filter((address) => !address.startsWith('data:') && (/^[a-z][a-z0-9+.-]*:/i.test(address) || address.startsWith('/') || address.split(/[?#]/)[0].split('/').includes('..')));
+    const icons = [...html.matchAll(/<link\b[^>]*\brel="[^"]*\bicon\b[^"]*"[^>]*>/gi)].map((match) => match[0]);
+    if (leaves.length > 0) failures.push(`the built page names addresses outside its own folder: ${leaves.join(', ')}`);
+    if (icons.length !== 1 || !/href="data:/.test(icons[0])) failures.push(`the built page declares ${icons.length} icon(s) (${icons.join(' ')}); one with a data address keeps the browser from asking the host's root`);
+    const { page, context } = await open('desktop', '/index.html?size=desktop&data=showcase#/', { width: 1440, height: 900 });
+    const asked = [];
+    page.on('request', (request) => asked.push(request.url()));
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
+    const outside = asked.filter((url) => !url.startsWith('data:') && !url.startsWith('blob:') && (!url.startsWith(`${origin}/`) || /favicon/i.test(url)));
+    if (outside.length > 0) failures.push(`the built page asked outside its own folder: ${outside.slice(0, 4).join(', ')}`);
+    record.pageAsks = { named, icons, asked: asked.length, outside };
+    console.log(`page: the built index.html names ${named.length} addresses, all its own folder's or data; ${icons.length} icon declared (${icons[0] ?? 'none'}); a page opened from it asked ${asked.length} addresses, ${outside.length} outside its origin or for a favicon`);
     await context.close();
   }
   // Without review=1 the page holds no element of the menu, and no key adds one.

@@ -9,7 +9,7 @@ import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
-import { GATE_OFF, steps } from './motion-steps.mjs';
+import { GATE_OFF, ownHostHeld, ownHostOnly, steps } from './motion-steps.mjs';
 
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
 const LIMIT_MINUTES = 6;
@@ -34,6 +34,7 @@ const NOW = new Date('2026-12-04T19:00:01Z');
 async function openLive(browser, origin, address) {
   const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   const page = await context.newPage();
+  await ownHostOnly(page, origin);
   await page.clock.install({ time: new Date(NOW.getTime() - 1000) });
   await page.clock.pauseAt(NOW);
   const errors = [];
@@ -123,5 +124,6 @@ await withApp(async ({ browser, origin }) => {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...shots.flatMap((file) => ['-i', file]), '-filter_complex', `hstack=inputs=${shots.length}`, '-q:v', '3', look]);
   console.log(`${look}: ${Math.round(statSync(look).size / 1000)} kB`);
 });
+{ const held = ownHostHeld(); check(held.ok, held.text); }
 console.log(failures.length === 0 ? 'motion-opening-cloud: pass' : `motion-opening-cloud: ${failures.length} FAIL`);
 process.exit(failures.length === 0 ? 0 : 1);

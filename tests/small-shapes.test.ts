@@ -40,7 +40,7 @@ describe('the small things: shapes', () => {
       expect(to[0]).toBeCloseTo(end[0], 9); expect(to[1]).toBeCloseTo(end[1], 9);
     });
   });
-  it('every code this piece draws has pieces at both scales, and any other code has none', () => {
+  it('every code this piece draws has pieces at both scales; an icon code not made has the stand-in body (tests/small-standin.test.ts), any other name none', () => {
     for (const code of DRAWN_CODES) for (const scale of ['small', 'medium'] as Scale[]) {
       const pieces = piecesOf(code, SPAN, scale, scale === 'small' ? 30 : 96);
       expect(pieces, code).not.toBeNull();
@@ -48,7 +48,7 @@ describe('the small things: shapes', () => {
       // At 48 CSS px and under the glass is light (ruling D77).
       for (const piece of pieces!) expect(piece.dress.grade).toBe(scale === 'small' ? 'light' : 'full');
     }
-    expect(piecesOf('I33', SPAN, 'small', 30)).toBeNull();
+    expect(piecesOf('I33', SPAN, 'small', 30)?.map((piece) => piece.key)).toEqual(['not-made']);
     expect(piecesOf('search', SPAN, 'small', 20)).toBeNull();
   });
   it('the ten boxes of Desktop Now are small, and every one has a code this piece draws', () => {

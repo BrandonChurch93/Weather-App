@@ -3,7 +3,8 @@
 // by a named share; nothing changes where the share is not named.
 import { describe, expect, it } from 'vitest';
 import type { WorldFrame } from '../src/core/frame';
-import { dressOf, iconPieces, sunLights } from '../src/world/family';
+import { dressOf, fireShare, iconPieces, sunLights } from '../src/world/family';
+import { exposureOf } from '../src/world/sky/air';
 import { glassFrag } from '../src/world/glass/shaders';
 import { nearUniforms, setNear } from '../src/world/light/bodies';
 import { NEAR } from '../src/world/light/settings';
@@ -33,6 +34,25 @@ describe('the family: the suns as the small lights of light()', () => {
     expect(light.colour).toEqual(SUN.amberAcross.map((across) => SUN.glow * Math.exp(((-across * SUN.climb) / 2) * (1 + SUN.skinShare * (SUN.skinTimes - 1)))));
     expect(light.colour[0]).toBeGreaterThan(light.colour[1]); expect(light.colour[1]).toBeGreaterThan(light.colour[2]);
     expect(Math.max(...light.colour)).toBeLessThanOrEqual(SUN.glow);
+  });
+  it('the fire falls as the exposure rises: whole at the fit\'s hour and over, never brighter on screen at night (the lead\'s seventh order, item 1)', () => {
+    expect(fireShare(SUN.fitSunDeg)).toBe(1);
+    expect(fireShare(40)).toBe(1);
+    expect(fireShare(undefined)).toBe(1);
+    const fit = exposureOf(SUN.fitSunDeg);
+    for (const deg of [5, 0, -6, -12, -18, -40]) {
+      const share = fireShare(deg);
+      expect(share).toBeGreaterThan(0);
+      expect(share).toBeLessThan(1);
+      expect(share * exposureOf(deg)).toBeLessThanOrEqual(fit * (1 + 1e-9));
+      // Whole steps only, so the kept dresses are few.
+      expect(Number.isInteger(Math.round(share * SUN.lightLevels * 1e6) / 1e6)).toBe(true);
+    }
+    const day = sunLights(frame(['I01'])), night = sunLights(frame(['I01']), fireShare(-18));
+    for (let c = 0; c < 3; c++) expect(night[0].colour[c]).toBeCloseTo(day[0].colour[c] * fireShare(-18), 9);
+    const ball = iconPieces('I01', W * ICON.spanShare, 'medium').find((piece) => piece.place === 'sun')!;
+    const dusk = dressOf(ball, 'medium').fire!, dark = dressOf(ball, 'medium', fireShare(-18)).fire!;
+    for (let c = 0; c < 3; c++) expect(dark.rgb[c]).toBeCloseTo(dusk.rgb[c] * fireShare(-18), 9);
   });
   it('the same frame gives the same lights, and they fit what light() holds', () => {
     const week = frame(['I01', 'I03', 'I01', 'I12', 'I17', 'I12', 'I03']);
