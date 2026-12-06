@@ -67,6 +67,11 @@ export const CLOSEUP_BODIES = {
    */
   stagger: 0.5,
 } as const;
+/**
+ * The halvings by which the share a body comes whole inside the frame at is found (`wholeInsideFrom`): after 24 the share is known
+ * to under a ten-millionth, far under one film frame's step of it.
+ */
+export const CLOSEUP_EDGE_PASSES = 24;
 /** Two depths nearer than this share of one another are one depth: the camera then travels evenly with the share. */
 export const CLOSEUP_SAME_DEPTH_SHARE = 1e-9;
 /** The shares the travelling close view is proved at by `tests/closeup-share.test.ts`: eleven, from the screen's frame to the close-up. */
