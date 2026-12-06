@@ -154,25 +154,30 @@ export const NIGHT = {
  * tint: the blue hour. With the sun 4 to 8 degrees under, the light left in the sky has crossed the ozone on a long
  * way and has lost its red and yellow, so the whole sky is a deep blue (https://en.wikipedia.org/wiki/Blue_hour):
  * the share by channel that the ground and what hides it keep at the dusk's height, mixed in by the dusk's share.
- * low, lowUp: the dusk sky is brighter toward the horizon all round; how many times more on the horizon itself and
- * the sine of the height over which that falls to 1/e.
- * rose: the twilight arch, the last rose of the sun's light low over the place where the sun went down
+ * low, lowUp, lowTight: the dusk sky is brighter toward the horizon on the side where the sun went down (the
+ * twilight arch, https://en.wikipedia.org/wiki/Twilight); how many times more on the horizon itself on the sun's own
+ * bearing, the sine of the height over which that falls to 1/e, and how fast it falls with the bearing away from
+ * the sun, as exp(-lowTight * (1 - cos)).
+ * rose: the last of the sun's own colour low over the place where the sun went down, a small lilac patch and no band
  * (https://en.wikipedia.org/wiki/Belt_of_Venus names the band opposite; this is the bright side's): added last,
  * toward the sun's own bearing, so it stands where the sun truly is, and before the deck, since that light comes
  * in under the cloud from beyond its far edge. roseUp: the sine of the height over which it falls to 1/e;
  * roseTight: how fast it falls with the bearing away from the sun, as exp(-roseTight * (1 - cos)).
- * most, tint, low, lowUp, rose, roseUp, roseTight: FITTED by measure to the approved Desktop 13 Storm (its sky at
- * the right 5, 20, 39 sixteen degrees up and 9, 33, 59 five degrees up; at the left 14, 24, 47 and 68, 50, 71 in the
- * rose band); no measurement of a real sky is behind them.
+ * most, tint, low, lowUp, lowTight, rose, roseUp, roseTight: FITTED by measure to the approved Desktop 13 Storm (its
+ * sky at the top 8, 18, 39 at the left and 4, 11, 26 at the right; half way up 19, 29, 56; low at the left 29, 38, 65
+ * and over the horizon 55, 54, 79 and 38, 49, 78; low at the right 8, 28, 53): a blue dusk whose blue stands over its
+ * red everywhere, with no wide red band (the lead's ruling of 9:06 AM MT, Dec 6, 2026). The sun's bearing is truth's:
+ * in our frame it stands left of the middle, in the picture beyond the left edge. No measurement of a real sky is
+ * behind the numbers.
  */
 export const DUSK = {
   riseDeg: [-6, -8] as readonly [number, number],
   fallDeg: [-10, -13.4] as readonly [number, number],
   most: 1,
-  tint: [0.5, 0.9, 1] as readonly [number, number, number],
-  low: 0.6, lowUp: 0.2,
-  rose: [0.023, 0.0065, 0.006] as readonly [number, number, number],
-  roseUp: 0.06, roseTight: 5,
+  tint: [0.8, 0.95, 1.05] as readonly [number, number, number],
+  low: 2, lowUp: 0.15, lowTight: 5,
+  rose: [0.01, 0.0045, 0.01] as readonly [number, number, number],
+  roseUp: 0.04, roseTight: 14,
 } as const;
 
 /**

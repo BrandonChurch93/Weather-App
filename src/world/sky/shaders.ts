@@ -647,13 +647,14 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   vec3 relief = uNightCloud.y > 0.0 ? skyDeckRelief(up, soft) : vec3(1.0);
   night = mix(night, around * ${f(NIGHT.cloudLit)} * relief, cloud.a * uNightCloud.x);
   night = mix(night, around * ${f(NIGHT.fogLit)}, 1.0 - exp(-max(uHaze - vec3(${hazeDepth(AIR.visibilityKm).map(f).join(', ')}), vec3(0.0)) * skyHazeMass(up.y)));
-  // The dusk (DUSK): the ground and what hides it take the blue hour's colour and stand brighter toward the horizon
-  // all round, and the last rose of the sun's light lies low over the place where the sun went down. Nothing of it
+  // The dusk (DUSK): the ground and what hides it take the blue hour's colour and stand brighter toward the horizon,
+  // most on the sun's side, and the last of the sun's colour lies low over the place where the sun went down. Nothing of it
   // is worked while the dusk's share is 0, so the day and the deep night keep their values to the bit.
   if(uDusk > 0.0){
     float low = max(up.y, 0.0);
-    night *= mix(vec3(1.0), vec3(${DUSK.tint.map(f).join(', ')}), uDusk * ${f(1 / DUSK.most)}) * (1.0 + ${f(DUSK.low)} * exp(-low / ${f(DUSK.lowUp)}));
-    night += uDusk * vec3(${DUSK.rose.map(f).join(', ')}) * exp(-low / ${f(DUSK.roseUp)}) * exp(-${f(DUSK.roseTight)} * (1.0 - dot(safeNormalize2(up.xz), safeNormalize2(uSunDir.xz))));
+    float toward = dot(safeNormalize2(up.xz), safeNormalize2(uSunDir.xz));
+    night *= mix(vec3(1.0), vec3(${DUSK.tint.map(f).join(', ')}), uDusk * ${f(1 / DUSK.most)}) * (1.0 + ${f(DUSK.low)} * exp(-low / ${f(DUSK.lowUp)}) * exp(-${f(DUSK.lowTight)} * (1.0 - toward)));
+    night += uDusk * vec3(${DUSK.rose.map(f).join(', ')}) * exp(-low / ${f(DUSK.roseUp)}) * exp(-${f(DUSK.roseTight)} * (1.0 - toward));
   }
   return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer)) * foot + night, cloud.a);
 }
