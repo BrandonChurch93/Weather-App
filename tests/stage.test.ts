@@ -9,7 +9,7 @@ import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '.
 import { ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
 import { ICON_GAP_SHARE, ICON_SIDE_SHARE, ICON_SIDE_SHARE_IPAD_MEASURED, ICON_SIDE_SHARES, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
 import { PLATE } from '../src/world/family/settings';
-import { SLAB_BOX_DEG, STORM_POINTS_DEG } from '../src/scenes/map/settings';
+import { SLAB_BOX_DEG } from '../src/scenes/map/settings';
 import type { SceneValues } from '../src/scenes/contract';
 import { filesUnder } from './helpers';
 import { existsSync, readdirSync, statSync } from 'node:fs';
@@ -663,7 +663,7 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
   const one = (frame: WorldFrame, id: string) => frame.objects.find((object) => object.id === id)!;
   const registered = new Map(parts.map((part) => [part.name, part.state]));
 
-  it('each is on every layout, with or without values, under a part the register lists as a stand-in', () => {
+  it('each is on every layout, with or without values, under a part the register lists as a stand-in; the Map\'s storm cell where the values tell its storm\'s place, and only there', () => {
     const asked: [string, string, string][] = [
       ['tonight', 'tonight.sunrise', 'sunrise-glow'],
       ['sun', 'sun.arch.sun', 'arch-sun'],
@@ -677,7 +677,9 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
     for (const layout of LAYOUTS) {
       for (const [route, id, part] of asked) {
         for (const storms of [null, ['a-storm']]) {
-          const object = one(stand(route, layout, {}, storms), id);
+          // A storm cell stands over its storm's own place and nowhere else (no table stands in): with no values there is no storm.
+          const object = one(stand(route, layout, { 'storm[a-storm].lat': 35, 'storm[a-storm].lon': -90 }, storms), id);
+          if (part === 'storm-cells' && storms === null) { expect(object, `${route} ${layout} ${id}`).toBeUndefined(); continue; }
           expect(object, `${route} ${layout} ${id}`).toBeDefined();
           expect(object.part).toBe(part);
           expect(registered.get(part), part).toBe('stand-in');
@@ -733,10 +735,12 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
     }
   });
 
-  it('Map: one cell for each warned storm of the values that has a point on the slab (tests/map-cells.test.ts), none when the values name none, and one with no values', () => {
-    expect(stand('map', 'desktop', {}, ['a', 'b', 'c']).objects.filter((object) => object.part === 'storm-cells').map((object) => object.values.storm)).toEqual(['a', 'b', 'c'].slice(0, Object.keys(STORM_POINTS_DEG).length));
-    expect(stand('map', 'desktop', {}, []).objects.filter((object) => object.part === 'storm-cells').length).toBe(0);
-    expect(stand('map', 'desktop', {}, null).objects.filter((object) => object.part === 'storm-cells').length).toBe(1);
+  it('Map: one cell for each warned storm whose place the values tell (tests/map-cells.test.ts), none for a storm with no place, none when the values name none, and none with no values', () => {
+    const cells = (raws: Record<string, number | string>, storms: readonly string[] | null) => stand('map', 'desktop', raws, storms).objects.filter((object) => object.part === 'storm-cells');
+    expect(cells({ 'storm[b].lat': 35, 'storm[b].lon': -90 }, ['a', 'b', 'c']).map((object) => object.values.storm)).toEqual(['b']);
+    expect(cells({}, ['a', 'b', 'c']).length).toBe(0);
+    expect(cells({}, []).length).toBe(0);
+    expect(cells({}, null).length).toBe(0);
   });
 
   it('Places: every dome has its weather inside it, standing on its plate', () => {
