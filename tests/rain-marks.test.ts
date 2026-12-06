@@ -45,7 +45,7 @@ describe('the rain\'s marks', () => {
     expect(RAIN.streak.grow).toBeGreaterThan(0);
     expect(RAIN.streak.most).toBeGreaterThan(1);
     expect(RAIN.hair.share).toBeGreaterThan(0);
-    expect(RAIN.hair.share).toBeLessThan(0.25);
+    expect(RAIN.hair.share).toBeLessThan(0.5); // the lead, Dec 5, 10:52 PM MT: the long hairs are born at the belly, so more drops draw one
     expect(RAIN_VERT).toContain('uStreak');
   });
 
@@ -59,18 +59,17 @@ describe('the rain\'s marks', () => {
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
     for (const name of ['uLead', 'uLeadLight', 'uLeadSky', 'uBreak', 'uSeen']) { expect(u).toHaveProperty(name); expect(RAIN_VERT + RAIN_FRAG).toContain(name); }
     expect(RAIN.lead.fromMm).toBeLessThan(RAIN.lead.fullMm);
-    // The first look's rulings (Dec 5, 8:48, 9:38 and 10:06 PM MT) over piece 8 and D155: by the count on the
-    // picture's tile about one thread in five ends in a drop, the rest end in nothing, and more drops fall alone
-    // than hang on a thread. The drop stays inside the streak's card: 1.4 of its half width under 0.4 of the card.
-    expect(RAIN.lead.foot.share).toBeGreaterThan(0.05);
-    expect(RAIN.lead.foot.share).toBeLessThan(0.4);
+    // The first look's rulings (Dec 5, 8:48 PM to 10:52 PM MT) over piece 8 and D155: a drop is the swollen lower end
+    // of a tapered thread (a tadpole), so most threads end in one, and few drops stand alone (27 % of the picture's
+    // drops by the count). The drop stays inside the streak's card: 1.4 of its half width under 0.4 of the card.
+    expect(RAIN.lead.foot.share).toBeGreaterThan(0.6);
+    expect(RAIN.lead.foot.share).toBeLessThanOrEqual(1);
     for (const k of ['core', 'coreAt', 'glint', 'sun'] as const) expect(RAIN.lead.foot.lens[k]).toBeGreaterThan(0);
     expect(RAIN.lead.foot.lens.core).toBeLessThan(1); // a dark core, never a hole
     expect(RAIN_FRAG).toContain('uFootLens');
     expect(1.4 * 0.5 * RAIN.lead.foot.wide[1] / RAIN.lead.card).toBeLessThanOrEqual(0.4);
     expect(RAIN.bead.apart).toBeGreaterThan(0);
-    expect(RAIN.bead.apart).toBeLessThan(1);
-    expect(RAIN.bead.apart).toBeGreaterThan(RAIN.lead.foot.share); // more drops fall alone than end a thread
+    expect(RAIN.bead.apart).toBeLessThan(RAIN.lead.foot.share); // few drops stand alone
     expect(RAIN.streak.lenM * RAIN.streak.most).toBeGreaterThan(0.03); // 45 px of 2816 and over at the longest
     // A speck is a round bright dot (piece 8), and still the quieter voice: a long streak gathers more of the sky
     // (its lens and its cover) than a speck is given.

@@ -195,7 +195,7 @@ void main(){
   // The foot (the lead's order, piece 8): a share of the long streaks end in a round bead of the streak's own light,
   // by the streak's seed, of uneven size, a little wider than the line; the rest end as a line does.
   float footR = vHead.y * footK;
-  float foot = smoothstep(1.4 * footR, 0.4 * footR, length(vec2(px, h - 1.25 * footR))) * footOn * vHead.z;
+  float foot = smoothstep(1.4 * footR, 0.9 * footR, length(vec2(px, h - 1.25 * footR))) * footOn * vHead.z;
   hair = max(hair, foot);
   // The bead at the foot has a dark rim (D193): a ball of water bends the light of what stands behind it away at its
   // edge, so a thin ring about it, strongest under it, hides this share of the ground and adds no light.
@@ -209,7 +209,7 @@ void main(){
   // the ground; the glint and the rim take their light from the one sun of light(), below.
   vec2 fo = vec2(px * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0), h - 1.25 * footR) / max(footR, 1e-4);
   float footIn = smoothstep(1.4, 0.9, length(fo)) * footOn;
-  float footCore = smoothstep(uFootLens.y, 0.3 * uFootLens.y, length(fo - vec2(-0.25, -0.1))) * footIn;
+  float footCore = smoothstep(uFootLens.y, 0.3 * uFootLens.y, length(fo - vec2(-0.35, 0.0))) * footIn;
   float footGlint = smoothstep(0.36, 0.1, length(fo - vec2(0.5, 0.35))) * footIn;
   float footSun = max(smoothstep(-0.1, 0.9, fo.x) * (1.0 - footCore), footGlint) * footIn;
   hair = max(hair * (1.0 - uFootLens.x * footCore), footGlint * uFootLens.z * vHead.z);
