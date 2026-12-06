@@ -57,7 +57,7 @@ function nowIcons(props: ScreenProps, shown: number): WorldIcon[] {
 
 /** A reading page, every layout: the glyph beside the label. */
 function pageIcons(props: ScreenProps, page: ReadingName | 'moon', shown: number): WorldIcon[] {
-  return [{ id: 'title:glyph', rect: labelGlyphBox(props.frame), code: page === 'sun' ? sunGlyph(props) : GLYPH_OF[page], state: page === 'moon' ? MIRRORED : REST, phase: shown }];
+  return [{ id: 'title:glyph', rect: labelGlyphBox(props.frame, page), code: page === 'sun' ? sunGlyph(props) : GLYPH_OF[page], state: page === 'moon' ? MIRRORED : REST, phase: shown }];
 }
 
 /** Search: each row's icon when it has arrived (the row does not wait for it), and the `pin` of the location row (R31). */
