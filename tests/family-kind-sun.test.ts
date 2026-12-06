@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { GLASS_PASSES } from '../src/world/glass/dress';
 import { createKindSunDrawer, dressOf, iconPieces, kindSunDress, registerFamilyParts } from '../src/world/family/index';
-import { sunMesh, triangleCount } from '../src/world/family/geometry';
-import { KIND_SUNS, SUN, SUN_MIRROR } from '../src/world/family/settings';
+import { openEdges, sunMesh, triangleCount } from '../src/world/family/geometry';
+import { KIND_SUNS, SUN, SUN_MIRROR, type KindSun } from '../src/world/family/settings';
 import { readJson } from './helpers';
 
 const WIDTH_M = 0.389;
@@ -68,6 +68,26 @@ describe("the kinds' suns", () => {
     expect(dress.blur).toBe(K.look.blur);
     // The seed bubbles ride with the ball's size.
     expect(dress.bubbles!.at[0][3]).toBeCloseTo(SUN.bubbles.at[0][3] * (piece.acrossM! / 2), 9);
+  });
+  it('every kind is the same body: its own tint, glow, body, shape and inner light, and nothing else of its own', () => {
+    for (const kind of Object.keys(KIND_SUNS) as (keyof typeof KIND_SUNS)[]) {
+      const K: KindSun = KIND_SUNS[kind], { piece, dress } = kindSunDress(kind, WIDTH_M), tint = typeof K.tint === 'number' ? [K.tint, K.tint, K.tint] : K.tint;
+      expect(outline(piece.mesh), kind).toBeCloseTo(WIDTH_M / 2, 4);
+      expect(openEdges(piece.mesh), kind).toBe(0);
+      expect(dress.body).toBe('solid');
+      expect(dress.fire!.bodyShare).toBe(K.bodyShare);
+      expect(dress.fire!.root).toBe(K.look.rayLight);
+      expect(dress.fire!.rgb[0]).toBeCloseTo(SUN.glow * K.glow, 9);
+      for (const c of [0, 1, 2]) expect(dress.absorbPerM![c]).toBeCloseTo((SUN.amberAcross[c] * tint[c]) / (piece.acrossM! * K.bodyShare), 6);
+      for (const [name, value] of Object.entries(K.fire ?? {})) expect((dress.fire as unknown as Record<string, number>)[name], `${kind} ${name}`).toBe(value);
+      // The mirror's pass leads the kind's own reach of the light down as the icon's.
+      if (K.fire?.reach !== undefined) expect(kindSunDress(kind, WIDTH_M, 1, true).dress.fire!.reach).toBeCloseTo(K.fire.reach * SUN_MIRROR.glowReach, 9);
+    }
+    // Smoke is red by the amber taking the green; haze is pale by taking little.
+    expect(kindSunDress('smoke', WIDTH_M).dress.absorbPerM![1]).toBeGreaterThan(kindSunDress('sunny', WIDTH_M).dress.absorbPerM![1]);
+    expect(kindSunDress('haze', WIDTH_M).dress.absorbPerM![2]).toBeLessThan(kindSunDress('sunny', WIDTH_M).dress.absorbPerM![2]);
+    // The sun behind a cloud's shoulder: a larger ball in the same width.
+    expect(kindSunDress('partly_cloudy', WIDTH_M).piece.acrossM!).toBeGreaterThan(kindSunDress('sunny', WIDTH_M).piece.acrossM!);
   });
   it('dims its inner light in the mirror pass as the icon does, and by night', () => {
     const day = kindSunDress('sunny', WIDTH_M).dress.fire!, led = kindSunDress('sunny', WIDTH_M, 1, true).dress.fire!, night = kindSunDress('sunny', WIDTH_M, 0.25).dress.fire!;
