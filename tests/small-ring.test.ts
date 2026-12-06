@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { merge, ringMesh, triangleCount } from '../src/world/family/geometry';
-import { leanRingMesh, ringTicksMesh } from '../src/world/small/geometry';
+import { leanRingMesh, ringGlintsMesh, ringTicksMesh } from '../src/world/small/geometry';
 import { coreSide, heldPx, nightOut, sunWay } from '../src/world/small/index';
 import { CLEAR, KEPT_PX_STEP, RING, SILVER, THIN_EDGE_PX } from '../src/world/small/settings';
 
@@ -75,8 +75,12 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect(coreSide([-1, 0.1, 0.3]).y).toBeLessThan(0);
     expect(coreSide([-1, 0.001, 0]).step).toBe(coreSide([-1, 0.002, 0]).step);
     const radius = 1, tube = radius * RING.tubeShare, side = coreSide(RING.core.sunWhenNone);
-    const wall = ringMesh(radius, tube, RING.steps, RING.sides), lean = leanRingMesh(radius, tube * RING.core.radius, tube * RING.core.off, side, RING.core.sharp, RING.steps, RING.sides);
-    expect(triangleCount(wall) + triangleCount(merge([lean, ringTicksMesh(radius, RING.ticks)]))).toBeLessThanOrEqual(6000);
+    const wall = ringMesh(radius, tube, RING.steps, RING.sides), lean = leanRingMesh(radius, tube * RING.core.radius, tube * RING.core.off, side, RING.core.sharp, RING.steps, RING.sides, RING.core.thin, side);
+    // The glints at the ticks' ends ride in the core's draw: wall, ticks, core and glints together stay under the medium budget, and each glint sits at its tick's inner end.
+    const glints = ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings);
+    expect(triangleCount(wall) + triangleCount(merge([lean, ringTicksMesh(radius, RING.ticks), glints]))).toBeLessThanOrEqual(6000);
+    for (let k = 0; k < glints.positions.length; k += 3) { const r = Math.hypot(glints.positions[k], glints.positions[k + 1]); expect(r).toBeGreaterThan(radius * RING.ticks.hourTo - radius * RING.glint.size * 1.01); expect(r).toBeLessThan(radius * RING.ticks.to + radius * RING.glint.size * 1.01); }
+    expect(RING.core.thin).toBeGreaterThan(0); expect(RING.core.thin).toBeLessThanOrEqual(1);
     // Every place of the core is inside the wall; on the side it leans to its middle line is outside the tube's, on the other inside.
     let least = Infinity, most = 0, out = 0, inn = 0;
     for (let k = 0; k < lean.positions.length; k += 3) {
