@@ -16,7 +16,8 @@ import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
 import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
-import { glassByCanvas, panelsForCanvas, type InterfacePanels } from '../ui/frame/panels';
+import { glassByCanvas, panelsForCanvas, type InterfacePanel, type InterfacePanels } from '../ui/frame/panels';
+import { shadeBlocksOf, type ShadeBlock, type ShadeSide } from '../ui/frame/shade';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
@@ -29,13 +30,14 @@ import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import type { MoveNow } from '../motion';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
-import type { PanelScroll, Values } from '../ui/screens/contract';
+import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
 import { crossOther } from '../ui/frame/cross';
 import { fadeOther } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
+import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createLocationWatch, type PermissionLike } from './location';
@@ -359,29 +361,43 @@ function start(): void {
   /** The other side of a move whose numbers cross: what the frame and the canvas draw it from. */
   type OtherSide = { address: Readonly<Address>; values: Values };
   /** The interface for the canvas from one frame's own facts: the page's screen is drawn from the same. */
+  /** The props of the screen the canvas's face is drawn from, on one frame's own facts. */
+  const facePropsOf = (frame: FrameLayout, at: Readonly<Address>, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): ScreenProps =>
+    screenPropsOf({
+      frame,
+      address: at,
+      nav: store.nav,
+      values,
+      motionBars,
+      worldMinutes: minutes,
+      reducedMotion,
+      moving,
+      opening: openingView(openingRead),
+      hours: runtime ? runtime.hours : null,
+      timeBar: runtime ? runtime.timeBar : null,
+      touch: runtime ? runtime.drawn.touch : null,
+      scroll: panelScroll,
+    });
+  /** The props of the other side of a cross on the same frame: no hand, no touch, no scroll. */
+  const otherPropsOf = (frame: FrameLayout, other: OtherSide, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): ScreenProps =>
+    screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes: minutes, reducedMotion, moving, opening: openingView(openingRead), hours: null, timeBar: null, touch: null, scroll: null });
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels =>
     faceOf(
-      screenPropsOf({
-        frame,
-        address: at,
-        nav: store.nav,
-        values,
-        motionBars,
-        worldMinutes: minutes,
-        reducedMotion,
-        moving,
-        opening: openingView(openingRead),
-        hours: runtime ? runtime.hours : null,
-        timeBar: runtime ? runtime.timeBar : null,
-        touch: runtime ? runtime.drawn.touch : null,
-        scroll: panelScroll,
-      }),
+      facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead),
       under,
       fontWordWidth(frame.layout),
       SCREEN_ICONS,
       SCREEN_PANELS,
-      other ? screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes: minutes, reducedMotion, moving, opening: openingView(openingRead), hours: null, timeBar: null, touch: null, scroll: null }) : null,
+      other ? otherPropsOf(frame, other, motionBars, minutes, moving, openingRead) : null,
     );
+  /**
+   * The type blocks of the same frame for the scene's soft shade (src/ui/frame/shade.ts; SCREENS 8): the parts of the
+   * screen drawn and of the other side of a cross, against the panels handed with them.
+   */
+  const shadeFor = (frame: FrameLayout, at: Readonly<Address>, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null, panels: readonly InterfacePanel[]): ShadeBlock[] => {
+    const side = (props: ScreenProps): ShadeSide => ({ props, parts: SCREENS[props.address.route].parts(props) });
+    return shadeBlocksOf(side(facePropsOf(frame, at, values, motionBars, minutes, moving, openingRead)), other ? side(otherPropsOf(frame, other, motionBars, minutes, moving, openingRead)) : null, panels, SHADE_BLOCKS_MOST);
+  };
   /**
    * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2), beside
    * the address `at` the interface stands on: its address and its values at the same instant. Null outside the cross.
@@ -428,8 +444,14 @@ function start(): void {
     // them, so its icons are the screen's without them (the runtime's `instant.late`).
     const taken = lateRead(instant.late).taken;
     const stated = source.values(at, instant.worldMs);
-    const { panels, icons } = faceWith(frame, at, under, taken ? stated : valuesBefore(stated), instant.motionBars, instant.worldMinutes, instant.move, instant.opening, otherSide(instant.move, at, instant.worldMs));
-    return { panels: panelsForCanvas(panels), icons };
+    const values = taken ? stated : valuesBefore(stated);
+    const other = otherSide(instant.move, at, instant.worldMs);
+    const { panels, icons } = faceWith(frame, at, under, values, instant.motionBars, instant.worldMinutes, instant.move, instant.opening, other);
+    // The type blocks ride beside the panels and the icons (the lead's order of 5:49 AM MT, Dec 6, 2026; the stage's
+    // builder writes `Face.shadeBlocks` and the shade made from it in the keeper's file): until the runtime reads the
+    // word it goes unread and nothing changes, as `week` and `places` below.
+    const shadeBlocks = shadeFor(frame, at, values, instant.motionBars, instant.worldMinutes, instant.move, instant.opening, other, panels);
+    return { panels: panelsForCanvas(panels), icons, ...({ shadeBlocks } as object) };
   };
   /**
    * The cells of Places for the stage on a frame staged (`WorldFormat.places`, D256 i 2; the seam agreed with the

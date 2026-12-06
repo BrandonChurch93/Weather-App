@@ -679,8 +679,10 @@ await withApp(async ({ browser, origin }) => {
     }
     console.log(`insets in a move: both ways in ${((Date.now() - began) / 1000).toFixed(0)} s`);
     // The device bars of `chrome=1` inside the move (src/ui/frame/chrome.ts): each stands in its own band, which is
-    // still short there, so the status bar's clock lies on no part of the screen. Read at rest on iPhone, where the
-    // bands are whole, and at the move's half and four instants after it, where the frame is the iPhone's layout.
+    // still short there, so no mark of a bar (the clock, the three signs at the right, the home bar) lies on a part of
+    // the screen (the lead's bound of 5:11 AM MT, Dec 6, 2026). Read at rest on iPhone, where the bands are whole, and
+    // at 9 shares of the move from its half, where the frame takes the iPhone's layout, to its end, where each bar
+    // must be whole at its resting place.
     {
       const readBars = () => page.evaluate(() => {
         const face = document.querySelector('[data-interface]');
@@ -690,17 +692,18 @@ await withApp(async ({ browser, origin }) => {
           return { top: r.top - frame.top, bottom: r.bottom - frame.top, left: r.left - frame.left, right: r.right - frame.left };
         };
         const status = face.querySelector('[data-chrome="status-bar"]');
-        const clock = status ? box(status.querySelector('span')) : null;
+        const marks = status ? Array.from(status.querySelectorAll(':scope > span')) : [];
+        const clock = marks[0] ? box(marks[0]) : null;
+        const signs = marks[1] ? Array.from(marks[1].children).map(box) : [];
         const home = face.querySelector('[data-chrome="home-bar"]');
         const insets = face.dataset.insets.split(' ').map(Number);
-        // The parts of the screen whose own box crosses the clock's, where the clock is inside the frame.
-        const under = clock === null ? [] : Array.from(face.querySelectorAll('[data-part]')).filter((el) => {
-          const r = box(el);
-          return r.bottom > r.top && r.right > clock.left && r.left < clock.right && r.bottom > Math.max(0, clock.top) && r.top < clock.bottom;
-        }).map((el) => el.dataset.part);
+        const parts = Array.from(face.querySelectorAll('[data-part]')).map((el) => ({ name: el.dataset.part, ...box(el) })).filter((r) => r.bottom > r.top && r.right > r.left);
+        // The parts of the screen whose own box crosses a mark's, as much of the mark as is inside the frame.
+        const underOf = (mark) => (mark === null ? [] : parts.filter((r) => r.right > mark.left && r.left < mark.right && r.bottom > Math.max(0, mark.top) && r.top < Math.min(frame.height, mark.bottom)).map((r) => r.name));
         return {
           layout: face.dataset.layout, top: insets[0], bottom: insets[2], height: frame.height,
-          status: status ? box(status) : null, clock, home: home ? box(home) : null, under,
+          status: status ? box(status) : null, clock, signs, home: home ? box(home) : null,
+          under: underOf(clock), underSigns: signs.flatMap(underOf), underHome: underOf(home ? box(home) : null),
         };
       });
       const judge = (label, seen, wantBars) => {
@@ -712,6 +715,10 @@ await withApp(async ({ browser, origin }) => {
         if (seen.status !== null && Math.abs(seen.status.bottom - seen.top) > 0.5) failures.push(`device bars ${label}: the status bar ends at ${seen.status.bottom} px, its band at ${seen.top} px`);
         if (seen.clock !== null && seen.clock.bottom > seen.top + 0.5) failures.push(`device bars ${label}: the clock ends at ${seen.clock.bottom.toFixed(1)} px, under its band of ${seen.top} px`);
         if (seen.under.length > 0) failures.push(`device bars ${label}: the clock lies on ${seen.under.join(', ')}`);
+        if (seen.status !== null && seen.signs.length !== 3) failures.push(`device bars ${label}: ${seen.signs.length} signs at the right of the status bar, 3 are drawn`);
+        for (const sign of seen.signs) if (sign.bottom > seen.top + 0.5) failures.push(`device bars ${label}: a sign ends at ${sign.bottom.toFixed(1)} px, under its band of ${seen.top} px`);
+        if (seen.underSigns.length > 0) failures.push(`device bars ${label}: a sign lies on ${seen.underSigns.join(', ')}`);
+        if (seen.underHome.length > 0) failures.push(`device bars ${label}: the home bar lies on ${seen.underHome.join(', ')}`);
         if (seen.home !== null && seen.height - seen.home.top > seen.bottom + 0.5) failures.push(`device bars ${label}: the home bar begins ${(seen.height - seen.home.top).toFixed(1)} px over the bottom, its band is ${seen.bottom} px`);
       };
       await page.evaluate(() => window.drawn.setAddress('/?size=iphone&chrome=1', null, 0));
@@ -719,16 +726,25 @@ await withApp(async ({ browser, origin }) => {
       judge('at rest on iPhone', rest, true);
       if (rest.status === null || rest.status.top !== 0 || rest.home === null || rest.height - rest.home.bottom !== 8) failures.push(`device bars at rest on iPhone: ${JSON.stringify({ status: rest.status, home: rest.home })}`);
       const inMove = [];
-      for (const bars of [0.25, 0.3, 0.35, 0.4, 0.45]) {
+      // The move is half a bar long: its shares 0.5 to 1 in steps of a sixteenth.
+      const MOVE_BARS = 0.5;
+      const SHARES = [0.5, 0.5625, 0.625, 0.6875, 0.75, 0.8125, 0.875, 0.9375, 1];
+      for (const share of SHARES) {
+        const bars = share * MOVE_BARS;
         await page.evaluate((bars) => window.drawn.setMove({ from: '/?size=ipad&chrome=1', to: '/?size=iphone&chrome=1', startedAtBars: 0 }, null, bars), bars);
         const seen = await readBars();
-        judge(`at ${bars} bars of ipad to iphone`, seen, seen.top > 0);
-        inMove.push({ bars, ...seen });
+        judge(`at share ${share} of ipad to iphone`, seen, seen.top > 0);
+        inMove.push({ share, bars, ...seen });
       }
+      // At share 1 each bar is whole at its resting place: the same boxes as at rest on the address alone.
+      const end = inMove[inMove.length - 1];
+      const placed = (seen) => JSON.stringify({ status: seen.status, clock: seen.clock, signs: seen.signs, home: seen.home });
+      if (placed(end) !== placed(rest)) failures.push(`device bars at share 1 of ipad to iphone: ${placed(end)}, at rest ${placed(rest)}`);
       if (rest.layout !== 'iphone') failures.push(`device bars at rest on iPhone: the frame is ${rest.layout}`);
       if (inMove.filter((one) => one.layout === 'iphone' && one.top > 0 && one.top < config.sizes.iphone.insets.top && one.status !== null).length < 2) failures.push(`device bars in a move: fewer than two instants read on the iPhone layout with a short band (layouts ${inMove.map((one) => one.layout).join(', ')}; top insets ${inMove.map((one) => one.top).join(', ')})`);
       record.insetsInMove.deviceBars = { rest, inMove };
-      console.log(`device bars in a move ipad to iphone: at rest the status bar from ${rest.status?.top} to ${rest.status?.bottom} px, the home bar ${rest.home ? rest.height - rest.home.bottom : null} px over the bottom; at ${inMove.map((one) => one.bars).join(', ')} bars the top inset ${inMove.map((one) => one.top).join(', ')} px, the clock ends at ${inMove.map((one) => (one.clock ? one.clock.bottom.toFixed(1) : 'none')).join(', ')} px, parts under the clock ${inMove.map((one) => one.under.length).join(', ')}, layouts ${inMove.map((one) => one.layout).join(', ')}`);
+      const count = (list) => list.map((one) => one.length).join(', ');
+      console.log(`device bars in a move ipad to iphone: at rest the status bar from ${rest.status?.top} to ${rest.status?.bottom} px, the home bar ${rest.home ? rest.height - rest.home.bottom : null} px over the bottom, parts under the clock, the signs and the home bar ${rest.under.length}, ${rest.underSigns.length} and ${rest.underHome.length}; at shares ${inMove.map((one) => one.share).join(', ')} the top inset ${inMove.map((one) => one.top).join(', ')} px, the clock ends at ${inMove.map((one) => (one.clock ? one.clock.bottom.toFixed(1) : 'none')).join(', ')} px, the signs end at ${inMove.map((one) => (one.signs.length ? Math.max(...one.signs.map((sign) => sign.bottom)).toFixed(1) : 'none')).join(', ')} px, the home bar begins ${inMove.map((one) => (one.home ? (one.height - one.home.top).toFixed(1) : 'none')).join(', ')} px over the bottom in a band of ${inMove.map((one) => one.bottom).join(', ')} px, parts under the clock ${count(inMove.map((one) => one.under))}, under the signs ${count(inMove.map((one) => one.underSigns))}, under the home bar ${count(inMove.map((one) => one.underHome))}; at share 1 the bars are where they rest: ${placed(end) === placed(rest)}; layouts ${inMove.map((one) => one.layout).join(', ')}`);
     }
     for (const problem of problems) failures.push(`insets in a move: ${problem}`);
     await context.close();
