@@ -48,7 +48,7 @@ import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
 import type { WorldFrame, WorldObject } from '../core/frame';
-import { exposureOf, setSky, setSkyShade, skyUniforms } from './sky';
+import { exposureOf, registerSkyParts, setSky, setSkyShade, skyUniforms } from './sky';
 import { createPanorama } from './sky/panorama';
 import { fireShare, registerFamilyParts, sunLights } from './family';
 
@@ -979,5 +979,6 @@ export function registerWorldParts(register: (name: string, factory: PartFactory
       dispose() {},
     }));
   }
+  registerSkyParts(register);
   registerFamilyParts(register);
 }
