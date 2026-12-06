@@ -5,18 +5,28 @@
 // names the parts, so two draws of one frame take the same ones.
 
 /** A run of the slot list: slots `from` up to `to` (not with it), and the least and the greatest birth it holds. */
-export interface FlightPart { from: number; to: number; first: number; last: number }
+export interface FlightPart { from: number; to: number; first: number; last: number; tier?: number }
 
 /** Cuts a list of births (each a share of the loop, in the list's order) into `parts` runs of equal length. Empty runs are left out. */
 export function flightParts(births: ArrayLike<number>, parts: number): FlightPart[] {
   const out: FlightPart[] = [];
-  const n = births.length, k = Math.max(1, Math.floor(parts));
-  for (let p = 0; p < k; p++) {
-    const from = Math.floor((p * n) / k), to = Math.floor(((p + 1) * n) / k);
-    if (to <= from) continue;
-    let first = Infinity, last = -Infinity;
-    for (let i = from; i < to; i++) { first = Math.min(first, births[i]); last = Math.max(last, births[i]); }
-    out.push({ from, to, first, last });
+  const k = Math.max(1, Math.floor(parts));
+  // A pool's further lists (a birth of 1 and over: the list's number is added whole to it, ./slots.ts) are cut each
+  // on its own, so every run holds one list's drops in the order of birth and the first list's runs are the same
+  // runs with or without the pool. A run's births are the fractions.
+  let start = 0;
+  while (start < births.length) {
+    const tier = Math.floor(births[start]);
+    let end = start; while (end < births.length && Math.floor(births[end]) === tier) end++;
+    const n = end - start;
+    for (let p = 0; p < k; p++) {
+      const from = start + Math.floor((p * n) / k), to = start + Math.floor(((p + 1) * n) / k);
+      if (to <= from) continue;
+      let first = Infinity, last = -Infinity;
+      for (let i = from; i < to; i++) { first = Math.min(first, births[i] - tier); last = Math.max(last, births[i] - tier); }
+      out.push(tier === 0 ? { from, to, first, last } : { from, to, first, last, tier });
+    }
+    start = end;
   }
   return out;
 }
@@ -27,7 +37,14 @@ export function flightParts(births: ArrayLike<number>, parts: number): FlightPar
  * with their margin: a part that is named and holds nothing to show costs a few marks, a part left out wrongly
  * would take drops out of the picture.
  */
+// How many lists fall on the frame being drawn (the rate's count, ./births.ts: 1 is the list, 2.5 the list and one
+// and a half more). Said by the rain's own frame update before the frame's draws (./setup.ts), from the frame alone:
+// no clock and nothing kept from an earlier frame is read. Unsaid, every list is taken.
+let listsFalling = Infinity;
+export const sayListsFalling = (lists: number): void => { listsFalling = lists; };
+
 export function partInFlight(part: FlightPart, loop: number, fromShare: number, toShare: number): boolean {
+  if ((part.tier ?? 0) >= listsFalling) return false; // a further list the frame's rate does not reach: no drop of it falls
   const wide = part.last - part.first;
   if (toShare - fromShare + wide >= 1) return true;
   // The part's ages run from `young` (its last born) up to `young + wide`, and may pass the loop's end.

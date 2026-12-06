@@ -2,6 +2,7 @@
 // new named setting of the rain never needs a line of the pipeline.
 import type { WorldObject } from '../../core/frame';
 import { rainBirths, veilShare, type RainBirths } from './births';
+import { sayListsFalling } from './flight';
 import * as THREE from 'three';
 import { rainLean, type LeanAir } from './lean';
 import { RAIN } from './settings';
@@ -106,10 +107,12 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
   if (held) {
     const boxed = rainBirths(held.rain, at);
     u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), 1 - boxed.countK, boxed.rateK);
+    sayListsFalling(boxed.countK);
     return { ...boxed, atSea: false };
   }
   const births = rainBirths(rain, at);
   u.uBirths.value.set(Math.min(births.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - births.startedS, 0), 1 - births.countK, births.rateK);
+  sayListsFalling(births.countK);
   u.uVeil.value.x *= veilShare(births);
   return births;
 }

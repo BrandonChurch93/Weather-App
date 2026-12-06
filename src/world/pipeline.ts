@@ -257,7 +257,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // Slots.
   const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
   const slotCount = Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)); // a layout may hold more than the table's (the phone's curtain)
-  const slots = buildSlots(seed, slotCount, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S);
+  const slots = buildSlots(seed, slotCount, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S, RAIN.rate.poolMmH);
   const slotsInUse = Math.round(RAIN.bornPerShownSecond * loopSec * countK);
 
   // The light: the sky's own holders (the sun's colour after the air and the three fills), written once a frame by

@@ -30,9 +30,13 @@ float slotY0(){ float rel = fract(aSlot.x + uHang / uLoopSec); return aSlot2.x +
 // order is kept. With uBirths all 0 every slot in use is live.
 uniform vec4 uBirths;
 float slotRank(){ return fract(aSlot.y * ${f(RAIN.rate.rank[0])} + aSlot.z * ${f(RAIN.rate.rank[1])} + aSlot.w * ${f(RAIN.rate.rank[2])}); }
+// The pool (./slots.ts; the lead's ruling of Dec 6, fault 114): a slot of a further list carries its list's number
+// whole in its birth. The list itself is 0. A frame's rate of K lists keeps the list by its rank as it always did,
+// each further list whole while K passes it, and the last one in part by the same rank.
+float slotTier(){ return floor(aSlot.x); }
 float slotLive(){
-  float age = slotAge();
-  return step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z, slotRank());
+  float age = slotAge(); float tier = slotTier();
+  return max(step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5), step(0.5, tier)) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z + tier, slotRank());
 }
 `;
 

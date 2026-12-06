@@ -40,7 +40,11 @@ export const RAIN = {
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
-  rate: { listMmH: 1.5, table: [[1.3, 89], [1.5, 98], [2.5, 137], [7.6, 265], [15, 383], [25, 499], [50, 700]] as ReadonlyArray<readonly [number, number]>, rank: [37.7, 91.3, 13.1] },
+  // `poolMmH`: the heaviest rate the pool of slots holds drops for (the lead's ruling of Dec 6, 6:37 AM MT, fault
+  // 114: every count is the table's, by the rate, and never capped by the build): the heaviest rate of a kind in
+  // config/showcase.json (pinned to it by test). The pool is the list at `listMmH`, today's slots, and after it one
+  // more list for each further multiple of the list's births that rate asks (`poolTiers`).
+  rate: { listMmH: 1.5, poolMmH: 50, table: [[1.3, 89], [1.5, 98], [2.5, 137], [7.6, 265], [15, 383], [25, 499], [50, 700]] as ReadonlyArray<readonly [number, number]>, rank: [37.7, 91.3, 13.1] },
   // The lean (kit/spec/MOTION.md 2.3, Lean of rain; 3.6; 3.0): it comes from the frame's wind and the camera's
   // heading by the law in ./lean.ts, never fitted to a picture. The wind at the sculpture as a share of the reading's
   // wind (3.6: 9 mph is 2.7 m/s at the sculpture), the terminal speed of a drop of D mm in still air as
