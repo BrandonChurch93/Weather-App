@@ -113,12 +113,12 @@ export function listCloudDress(mesh: FamilyMesh, scale: Scale): GlassDressOption
   const masses = balls.map((b) => [b[0] * forms.drawIn, b[1] * forms.drawIn, b[2] * forms.drawIn, Math.max(b[3], wide * forms.least) * forms.soft] as const);
   return {
     ...clearDress(scale), blur: LIST_CLOUD.blur, rim: LIST_CLOUD.rim, rimThin: LIST_CLOUD.rimThin, rimTint: LIST_CLOUD.tint, rimFar: LIST_CLOUD.far, absorbPerM: [LIST_CLOUD.absorb[0] / wide, LIST_CLOUD.absorb[1] / wide, LIST_CLOUD.absorb[2] / wide], ...(EDGE_RING_PX.listCloud > 0 ? { edgeRingPx: EDGE_RING_PX.listCloud } : {}),
-    milk: { ...milky(Math.max(...masses.map((m) => m[3])), LIST_CLOUD), lobes: masses, ...(forms.rimSoft ? { rimSoft: forms.rimSoft } : {}), ...(forms.billow ? { billow: forms.billow } : {}), ...(forms.thin ? { thinBright: forms.thin } : {}) },
+    milk: { ...milky(Math.max(...masses.map((m) => m[3])), LIST_CLOUD), lobes: masses, ...(forms.rimSoft ? { rimSoft: forms.rimSoft } : {}), ...(forms.billow ? { billow: forms.billow } : {}) },
     // `inShare` 0: the glass does not read it while a width is named.
     tube: { inShare: 0, amount: forms.amount, wideShare: forms.wideShare, bandShare: forms.band, widthM: wide * forms.rim, footShare: forms.foot, sideLean: forms.lean, lobes: { centreTimes: 1 / forms.drawIn, radiusTimes: 1 / forms.soft, joinM: wide * forms.join } },
   };
 }
-type ListCloudForms = { drawIn: number; soft: number; least: number; rim: number; rimSoft: number; billow: number; thin: number; amount: number; wideShare: number; band: number; foot: number; lean: number; join: number };
+type ListCloudForms = { drawIn: number; soft: number; least: number; rim: number; rimSoft: number; billow: number; amount: number; wideShare: number; band: number; foot: number; lean: number; join: number };
 /** The frosted glass of thin pieces that move inside one draw (drops, bars): one even mass as wide as the icon, as dense as the mass each piece `acrossM` wide would carry alone, so a piece is the same wherever it stands. */
 const frostWide = (scale: Scale, spanM: number, acrossM: number, look: Omit<PearlLook, 'blur' | 'rim' | 'rimThin'> = FROST): GlassDressOptions => ({ ...clearDress(scale), milk: milky(spanM * look.massTimes, { ...look, depthAcross: (look.depthAcross * spanM) / acrossM }) });
 
