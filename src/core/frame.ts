@@ -66,6 +66,13 @@ export interface WorldFormat {
    * Null or absent off Places: the stage keeps the config's row. The page fills it; the stage stands each base clear above its cell.
    */
   places?: WorldPlaces | null;
+  /**
+   * How far the close view has travelled (Q47), read only with `diagnostic` `closeup` in capture on Desktop: 0 is the screen's own
+   * frame, 1 the close-up, and between the camera alone travels while the small bodies the close-up leaves out arrive by `form`.
+   * Null or absent: 1, the close-up as it was before the share. The page fills it from the address's `closeup=`; the film hands a
+   * share for each frame, and nothing keeps a state.
+   */
+  closeup?: number | null;
 }
 
 /** The Places cells on the frame, CSS px of the frame from its top left. */
