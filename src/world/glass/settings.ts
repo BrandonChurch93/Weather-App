@@ -91,6 +91,18 @@ export const GLASS = {
   skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
   lineFirst: { from: 0.05, soft: 0.08, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.03 },
   lineWall: [0.38, 0.45, 0.6, 0.74],
+  // wallBy: the large cloud's own wall by layout, where the approved pictures differ (the small bodies keep the
+  // shared numbers above). Desktop 01's wall is thin lines with navy gaps, as above. iPad 01's and iPhone 01's is one
+  // pale band from the outline to about three quarters of the wall, a thin dark line, then the second line. MEASURED
+  // down the dome's top at frame 600, iPad: the picture 132,152,175 at 2 px, 148,173,196 at 7, 82,110,137 at 15,
+  // 15,33,59 at 20, 119,143,172 at 24; with the shared numbers 53,71,99 at 2, 166,184,199 at 7, 39,57,91 at 15.
+  // facing: the large cloud's lines dimmed where the face turns from light()'s sun (the share, the least; as a
+  // dress's rimFacing). A FIRST LOOK, not fitted (Dec 6, 2026).
+  wallBy: {
+    desktop: { facing: [0.6, 0.25] },
+    ipad: { lineWall: [0.0, 0.08, 0.75, 0.95], linePeak: { to: 0.55, soft: 0.5, plateau: 0.55 }, sky: { wall: 0.55, second: 1.4 }, facing: [0.6, 0.25], lookBend: 0.08 },
+    iphone: { lineWall: [0.0, 0.08, 0.75, 0.95], linePeak: { to: 0.55, soft: 0.5, plateau: 0.55 }, sky: { wall: 0.8, second: 1.4 }, facing: [0.6, 0.25], lookBend: 0.08 },
+  } as Record<'desktop' | 'ipad' | 'iphone', { lineWall?: [number, number, number, number]; linePeak?: { to: number; soft: number; plateau: number }; sky?: { wall: number; second: number }; facing?: [number, number]; lookBend?: number }>,
   linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
@@ -299,7 +311,7 @@ export const GLASS = {
   // eye against the approved close-up.
   // backBeside: the lobes of the back row beside those: inside their discs a back lobe's rim is not drawn (the row is
   // one body, as the front row is; the dome's right foot lies inside the shoulder).
-  innerRim: { front: [4, 5, 6], back: [0], backBeside: [1], widthM: 0.007, peak: 0.25, sky: 2.2, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4] },
+  innerRim: { front: [4, 5, 6], back: [0], backBeside: [1], widthM: 0.0045, peak: 0.25, sky: 0.9, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4] },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's

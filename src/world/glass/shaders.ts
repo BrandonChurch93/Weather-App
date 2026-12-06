@@ -727,12 +727,14 @@ float insideLobes(vec3 q, vec3 V){
 // so their rim is one long arc; a back lobe's rim stands alone, fainter, and the vapour before it takes its share.
 // The line is light added to the wall's lines, nothing is taken away beside it. Its colour is the sky's and the
 // sun's line on a face turned across the view ray, outward from the lobe.
+// It looks where the wall's outline looks by the shared bend (GLASS.wallLens.bend), whatever bend the large cloud's
+// own wall takes by layout (GLASS.wallBy).
 vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S){
   float s = -g / ${glslFloat(GLASS.innerRim.widthM)};
   float line = smoothstep(0.0, ${glslFloat(GLASS.innerRim.peak)}, s) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.peak)}, 1.0, s));
   if(line <= 0.0) return vec3(0.0);
   vec3 nW = safeNormalize(mat3(uModel) * n);
-  return line * (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + lineSky(nW, wallLook(V, nW, 0.0), sunNow, S) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));
+  return line * (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + lineSky(nW, safeNormalize(V - nW * ${glslFloat(GLASS.wallLens.bend)}), sunNow, S) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));
 }
 vec3 innerRimLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
   vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
