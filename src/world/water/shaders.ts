@@ -5,6 +5,7 @@ import { FAR_GLSL } from './far';
 import { SLOT } from '../weather/shaders';
 import { CROWN, RINGS, WATER } from './settings';
 import { DECK } from '../sky/constants';
+import { shadeSceneLine } from '../shared/shade';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
 export function seaTileFrag(per: number): string { return /* glsl */ `
@@ -311,6 +312,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // lowest row, whole at the line itself, so the two meet without a step whatever light the sky has.
     float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9); // the frame's height is 2 * uInvProj[1][1] in the ray's rise over run
     if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * skyFoot, col, smoothstep(0.0, 1.0, safePow(joinAt, uHorizonCurve)));
+    ${shadeSceneLine('col')}
   }
   gl_FragColor = vec4(col, 1.0);
 }`; }
