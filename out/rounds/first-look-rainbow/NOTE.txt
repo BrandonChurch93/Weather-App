@@ -1,0 +1,54 @@
+ROUND "First look". Read this whole note before you open a picture.
+
+WHAT YOU HAVE
+One screen of an application, drawn at three frame sizes, and one close-up of the glass object at its centre. Each of the four views is given as two pictures, A and B. One of the two is the picture under review and the other is the reference picture of that view. Which is which is not told, and it is not the same letter from view to view. Do not try to work out which is which, and do not say which you think it is. Report what you see in each.
+
+THE FILES (unzip the five archives into one folder; they make the folders stills/, pairs/ and motion/)
+- stills/1-desktop/, stills/2-ipad/, stills/3-iphone/: the screen on a wide frame (2816x1584 px), a tablet frame (2388x1668 px) and a phone frame (1179x2556 px). In these three views A and B are the same view from the same camera and may be compared place by place.
+- stills/4-closeup/: a close-up a hand's width from the glass object (2816x1584 px). Here A and B do NOT stand at the same camera. Compare the look only (glass, light, weather, water, sky), never the framing.
+- In each of those folders: whole-A.png and whole-B.png are the view whole, scaled so that no edge is over 1568 px. They are for composition only: never judge fine detail from them. full-tile-r<row>c<column>-A.png and -B.png are the same view at full size, cut on a fixed grid with nothing scaled: judge detail from these. full-glass-A/B.png and full-water-A/B.png (close-up only) are a named region at full size, the same share of the frame from both.
+- pairs/pairs-01.jpg and pairs/pairs-02.jpg: A on the left and B on the right at one small size, two views to a sheet, with one line under each view.
+- motion/motion-01.jpg and motion/motion-02.jpg: a clip of the wide frame, 600 frames at 60 frames a second (10 s): first a move of 120 frames in which a rainbow shoots out, then one loop of 480 frames. The clip is given as sheets of frames in a row, evenly spaced, each with its frame number and its time. No reference shows motion, so nothing stands beside them.
+
+THE JOB: FIND FAULTS, IN THREE PASSES, IN THIS ORDER
+PASS 1, at small size. Do this first, before you open any whole picture or full-size tile. Look at the two pairs sheets as a person would see the screen on a phone, a few seconds each view. List every fault and every difference between A and B that you notice at that size. Mark each one SMALL.
+PASS 2, at full size. Open the whole pictures for composition, then go through every full-size tile and named region, A beside B. List what you find only there. Mark each one FULL.
+PASS 3, the two motion sheets. Mark each one MOTION. You are looking at still frames in a row, not at motion: say so plainly, and say what a row of stills can and cannot tell you.
+
+WHAT TO LOOK FOR
+1. Match, A against B in the same view. Meaningful differences in design, light and composition:
+- the outline of the glass object and the number and size of its lobes;
+- the tint, the thickness and the rim light of the glass;
+- what is inside the glass and how much of it;
+- the colour of the sky from the horizon up;
+- the tone of the sea and where the light lies on it;
+- where the weather falls and where it does not;
+- the direction the light comes from;
+- the small objects: the row of small objects on their platforms, and on the tablet and phone frames the ring of small objects round the main object.
+Do not judge by eye whether the main object stands a few pixels off: that is measured elsewhere. Do not report that a word or a number differs between A and B.
+2. Surface and detail, each picture on its own, at full size. Look for each of these BY NAME:
+- S1. Rain as uniform parallel streaks at one depth.
+- S2. A uniform overlay: weather laid flat over the picture, with nothing passing behind or in front of anything.
+- S3. No rings or crowns where rain meets water.
+- S4. Sine-wave ripples: evenly spaced wave lines in place of rings that start at a point and spread.
+- S5. Glass as a grey or white dome.
+- S6. Glass with no bend or no thickness.
+- S7. A rainbow on the wrong side of the sky (a rainbow stands opposite the sun).
+Also look for: a seam where an object, a platform or the ring meets the water; a cloud inside the glass that reads as cotton or as a flat card; bands in the sky's fall of colour; stepped edges on glass rims and on the ring; a drop or a bead drawn so thin that it breaks up; a small thing that turns to noise; one light on the main object and another on the sea; softness where it should be sharp; a stretched or smeared surface; a flat or plastic material; parts that pass through each other; an empty or unfinished area; one thing that reads as another; type that cannot be read over the weather.
+3. Motion, from the sheets. Look for each of these BY NAME:
+- M1. A still object: every 3D object on the screen is meant to move. Name each object that does not change at all across the frames of the loop.
+- M2. Flicker from reseeding: sparkle, drops or coarse noise that jump to new places from frame to frame with no path.
+- M3. Mist or vapour that only thins in place and does not travel.
+- M4. Rain as uniform parallel streaks: every drop at one speed, one size and one lean.
+- M5. No rings or crowns where rain meets water: a landing that leaves nothing.
+- M6. Sine-wave ripples: water that rolls evenly and never answers a drop.
+Also look for: the place where the loop closes (its first frame against its last); a fall that floats, with no gain of speed; glass that stretches or swims; more than one thing fighting the main object for the eye; in the move, anything that pops, jumps, is left half way or looks unfinished.
+
+HOW TO REPORT
+- Look at every file. Do not sample. If a file will not open, say which and go on.
+- First a numbered list of faults, the worst first. For each one: the view and the file name or names; which picture, A or B or both; where in the picture; what you see, in plain words; the kind (blurry where it should be sharp; stretched or smeared surface; visible seam or edge; flicker or pop; motion that stutters or floats; one thing reads as another; parts pass through each other; empty or unfinished area; flat or plastic material; A and B do not match; a named fault S1 to S7 or M1 to M6; type that cannot be read over the weather); and the pass you first saw it in: SMALL, FULL or MOTION.
+- For a difference between A and B, say what A shows and what B shows. Call one side a fault only if it shows a fault of the kinds above.
+- Mark each statement SEEN (you looked at the picture and it is there) or INFERRED.
+- Then a table: each of S1 to S7 for each view and each letter, and each of M1 to M6 for the clip: present, not present or cannot tell, with the file.
+- No number, score or grade. No praise is needed. Do not propose a design: say what is wrong and where.
+- Work only from these files. Do not look anything up and do not ask anything. Send the report as ONE message to /root when you are done, within 25 minutes of starting if you can.

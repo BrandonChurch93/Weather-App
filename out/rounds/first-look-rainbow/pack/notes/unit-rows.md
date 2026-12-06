@@ -1,0 +1,19 @@
+# The unit's rows: `rainbow`
+
+From `kit/02-SUBJECT.md`, The units. Of the table only this unit's row is copied.
+
+## The units
+
+A unit is one part of the project judged together (a scene in a film, or a screen, level, or character group in a game or app).
+
+See `kit/shared/HOUSE-RULES.md`, Seeing the work (rules 3 to 3d) and `kit/shared/quality-bar.md` (rules 29, 51, 54): each unit has 4 fixed stills and 1 fixed clip [quality-bar.md, rule 29]; during build, quality judges on fixed test views before the build freezes [quality-bar.md, rule 51]; no unit is marked finished while quality hours remain [quality-bar.md, rule 54].
+
+There are 41 units (`units` in the config, which holds each unit's exact stills, clip, keys and owner). Every unit's clip is drawn at the live bar (a film-only unit's clip excepted, below), in Showcase mode, with world time held outside the move its row names (`kit/spec/MOTION.md`, section 2.1). Planner's ruling, Dec 4, 2026: a clip whose row says "one loop" is `quality.clipSeconds` seconds. A clip whose row names a move as well (`week`, `map`, `places`, `interface`) is one loop and that move, in the order its row gives, the move at the length `kit/spec/MOTION.md` gives it; where the row names no loop (`map`, `interface`) the loop comes after the move. The clip of `rainbow` opens with `bow.shoot` (`kit/spec/MOTION.md`, 3.6) and is followed by one loop. The clip of a film-only unit (`street`, `stage`, `desk`) is the part of the film its row names, at the length `kit/spec/FILM.md` gives that part, drawn at the film's own bar; it has no loop part. Planner's ruling, Dec 4, 2026. The unit's owner writes the figure in seconds in the unit's sheet (`kit/sheets/<unit>.md`). Only the loop part is held to the test that its first and last frames match. An event is fired in a clip only if it fits inside the loop and leaves the object as it found it, and then it is fired once on a stated beat. A scrub or a pointer hover shown in a clip goes out and comes back inside the loop. An event longer than the loop (`burst`) and an event that happens once on arrival (`frost.grow`, `mercury.set`, `funnel.touch`, `needle.tap`) are not fired in the clip: the clip starts with the arrival already done, and the event is proven by its own test (`kit/spec/MOTION.md`, 11.1, M6). The one arrival a clip shows is `bow.shoot`, before the loop of `rainbow`: it is the first motion Brandon sees and the animation he asked about (`kit/spec/MOTION.md`, 1.1). Reason: a loop is 8 beats and a clip that must close cannot hold an event that does not return. Fallback: none needed.
+
+| Unit | Built in | What it covers | Approved key(s) | Fixed stills and clip |
+| --- | --- | --- | --- | --- |
+| `rainbow` (the look sample) | Phase 3 | Now at the moment. It holds most of what the project shares: glass, vapour, rain, rings on the water, the sea, the sky at dusk, the bow, the platforms, the ring, the type over it | `showcase-rainbow`, `desktop-01`, `ipad-01`, `iphone-01` | Desktop, iPad and iPhone Now at the moment; a close-up a hand's width from the glass. Clip: desktop, `bow.shoot` (`kit/spec/MOTION.md`, 3.6), then one loop |
+
+- The showcase units have one approved picture each, the desktop one. Their iPad, iPhone and close-up stills are judged beside look targets: the showcase key for the sculpture and its weather, and `ipad-01` or `iphone-01` for the layout.
+- The five sheets (`sheet-desktop`, `sheet-ipad`, `sheet-iphone`, `sheet-showcases`, `sheet-icons`) are overviews. They are never a judging target.
+- Quality hours go to the 3D objects of the units, in Brandon's words of Dec 4, 2026, 4:23 PM MT: "I'm gonna give them upfront 36 hours to continually work on all the 3-D objects to continually make them better and better." Planner's reading, Dec 4, 2026: faults of type, layout and data are build work and are fixed outside the clock.
