@@ -142,4 +142,21 @@ describe('film-street', () => {
     // No words of the film name a body on the frames where one would stand.
     for (const frame of [0, 300, cue('home:tap'), cue('hand:close'), 6599]) expect(texts.layerTexts(shots.shotState(frame), { shortName: 'Weather' }, [])).not.toEqual(expect.arrayContaining([expect.stringMatching(/walker|hand|thumb/i)]));
   });
+  it('paints a bead from the plate\'s own numbers: no colour of its own, the glint on the brighter side', async () => {
+    const { dropPaint } = await import('../src/film/street/draw');
+    const warm = { r: 0.177, g: 0.082, b: 0.053 };
+    const plate = { left: { r: 0.161, g: 0.064, b: 0.028 }, right: { r: 0.187, g: 0.092, b: 0.067 }, above: warm, around: warm };
+    const paint = dropPaint(plate, 4);
+    // The hue round the phone, greatest channel full: 0.177 / 0.082 / 0.053 in linear light is 255, 181, 149 on the page.
+    expect(paint.ring).toBe('255,181,149');
+    expect(paint.bead).toContain(`rgba(255,181,149,${settings.DROPS.look.body})`);
+    // Brighter on the right: the glint sits right of the middle, in the right side's hue.
+    expect(paint.bead).toMatch(/^radial-gradient\(circle 1\.6px at 70% 30%,rgba\(255,186,161,0\.95\)/);
+    // Turn the plate round and the glint crosses the bead.
+    expect(dropPaint({ ...plate, left: plate.right, right: plate.left }, 4).bead).toMatch(/at 30% 30%/);
+    // Nothing in the paint but the plate's two hues: no white, no blue by eye.
+    const colours = [...paint.bead.matchAll(/rgba\((\d+,\d+,\d+),/g)].map((m) => m[1]);
+    expect(new Set(colours)).toEqual(new Set(['255,186,161', '255,181,149']));
+    expect(readFileSync('src/film/street/draw.ts', 'utf8')).not.toMatch(/190,205,225/);
+  });
 });

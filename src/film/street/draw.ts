@@ -6,7 +6,7 @@
 import { FILM_PAGE } from '../settings';
 import { plateMeans, type PlateMeans } from '../phone/solid';
 import type { StreetFrame, StreetRect } from './index';
-import { BOW, GROUND_RINGS, SCREEN_LIGHT, SHEEN, STREET } from './settings';
+import { BOW, DROPS, GROUND_RINGS, SCREEN_LIGHT, SHEEN, STREET } from './settings';
 
 const found = import.meta.glob('../../../assets-src/street/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -116,7 +116,36 @@ export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
 }
 
 /** What lies on the phone's glass: the screen's light through bar 5, the drops, the plate's light on the wet glass. */
-export function drawGlass(parent: HTMLElement, street: StreetFrame, pane: StreetRect, corner = 0): void {
+/** A hue of the plate (greatest channel 1, linear) as the three numbers of a CSS colour. */
+function cssHue(mean: { r: number; g: number; b: number }): string {
+  const top = Math.max(mean.r, mean.g, mean.b) || 1;
+  const out = (v: number) => { const c = v / top; return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)); };
+  return `${out(mean.r)},${out(mean.g)},${out(mean.b)}`;
+}
+
+/**
+ * The paint of one bead and of its ring, from the plate's means: no colour of its own. The glint sits on the side
+ * the plate is brighter, in that side's hue; the crescent on the far rim and the ring are in the hue round the phone.
+ */
+export function dropPaint(plate: PlateMeans, r: number): { bead: string; ring: string } {
+  const sum = (m: { r: number; g: number; b: number }) => m.r + m.g + m.b;
+  const fromRight = sum(plate.right) >= sum(plate.left);
+  const lamp = cssHue(fromRight ? plate.right : plate.left);
+  const around = cssHue(plate.around);
+  const look = DROPS.look;
+  const gx = (fromRight ? 1 - look.glintAcross : look.glintAcross) * 100;
+  const gy = look.glintDown * 100;
+  const reach = r * (1 + Math.hypot(2 * look.glintAcross - 1, 2 * look.glintDown - 1));
+  return {
+    bead:
+      `radial-gradient(circle ${2 * r * look.glintSize}px at ${gx}% ${gy}%,rgba(${lamp},${look.glint}) 45%,rgba(${lamp},0) 100%),` +
+      `radial-gradient(circle ${reach}px at ${gx}% ${gy}%,rgba(${around},0) ${look.crescentFrom * 100}%,rgba(${around},${look.crescent}) 100%),` +
+      `rgba(${around},${look.body})`,
+    ring: around,
+  };
+}
+
+export function drawGlass(parent: HTMLElement, street: StreetFrame, pane: StreetRect, corner = 0, plate: PlateMeans | null = null): void {
   const lit = street.screenLight > 0 && street.screenLight < 1;
   if (!lit && street.drops.length === 0 && street.sheen === null) return;
   const glass = document.createElement('div');
@@ -139,13 +168,14 @@ export function drawGlass(parent: HTMLElement, street: StreetFrame, pane: Street
     const r = drop.r * pane.width;
     const bead = document.createElement('div');
     bead.dataset.film = 'drop';
-    bead.style.cssText = `position:absolute;left:${drop.x * pane.width - r}px;top:${drop.y * pane.height - r}px;width:${2 * r}px;height:${2 * r}px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,0.75),rgba(190,205,225,0.28) 55%,rgba(255,255,255,0.1));box-shadow:0 0 0 1px rgba(255,255,255,0.25);`;
+    const paint = dropPaint(plate ?? plateLight(street, pane.x + pane.width / 2), r);
+    bead.style.cssText = `position:absolute;left:${drop.x * pane.width - r}px;top:${drop.y * pane.height - r}px;width:${2 * r}px;height:${2 * r}px;border-radius:50%;background:${paint.bead};`;
     glass.appendChild(bead);
     if (drop.ring < 1) {
       const ringR = r * (1 + 2.5 * drop.ring);
       const ring = document.createElement('div');
       ring.dataset.film = 'drop-ring';
-      ring.style.cssText = `position:absolute;left:${drop.x * pane.width - ringR}px;top:${drop.y * pane.height - ringR}px;width:${2 * ringR}px;height:${2 * ringR}px;border-radius:50%;border:1.5px solid rgba(255,255,255,${0.7 * (1 - drop.ring)});box-sizing:border-box;`;
+      ring.style.cssText = `position:absolute;left:${drop.x * pane.width - ringR}px;top:${drop.y * pane.height - ringR}px;width:${2 * ringR}px;height:${2 * ringR}px;border-radius:50%;border:1.5px solid rgba(${paint.ring},${DROPS.look.ring * (1 - drop.ring)});box-sizing:border-box;`;
       glass.appendChild(ring);
     }
   }
