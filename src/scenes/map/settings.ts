@@ -135,7 +135,8 @@ export const ANCHOR_POINTS_DEG: Readonly<Record<string, { lat: number; lon: numb
  * The storm's own place in the values (the lead's ruling B, Dec 5, 2026, 5:58 PM MT; names given to the values' builder the same hour):
  * `storm[<id>].lat` and `storm[<id>].lon`, degrees, east and north positive, and `storm[<id>].city`, the id of the city whose chip
  * carries the storm's words. A storm's cell stands at its lat and lon when both are finite numbers (`values.told` true); until the
- * values give them the table below stands in, and it goes when they do.
+ * values give them the table below stands in, and it goes when they do. The same three with no id (`storm.city`, `storm.lat`,
+ * `storm.lon`) are the storm in view: that city's chip is anchored on the storm's point (`mapCityDeg`).
  */
 export const STORM_PLACE_VALUES = { city: 'city', lat: 'lat', lon: 'lon' } as const;
 
