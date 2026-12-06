@@ -93,6 +93,70 @@ const BAND = { halfWideKm: 45, halfLongKm: 170, baseMmH: 1.0, coreMmH: 2.5, core
 // The storm over Atlanta: 1 to 2 inches per hour inside the polygon, moving as the warning says.
 const STORM = { edgeMmH: 30, coreMmH: 10, coreReachKm: 30, fromDeg: 240, mph: 25 };
 const mphToMetresPerMinute = (mph) => (mph / KMH_TO_MPH) * KM / 60;
+// The showers of a saved place at the later steps. Where a place's HOURLY names rain at a step (Atlanta: "Showers And
+// Thunderstorms" at all 25) the rain layer holds rain over the place, since the Map's rain chip says those words (3.8).
+// A soft shield of light rain about the place with cells of heavier rain that cross it the way the storm travelled
+// (10.7: from 240 degrees at 25 mph), all of it scaled by HOURLY's chance of rain for the hour. Step 0 is not touched: it
+// is the radar's picture, where 10.8 has rain within 100 miles of no listed city but Denver and Atlanta.
+const RAIN_WORDS = /shower|thunder|rain|drizzle|storm/i;
+const SHOWERS = {
+  // The light rain between the cells: one long soft body laid along the track, a little off the place, so the rain has no
+  // round edge about the place. At the place itself it is 2.9 mm/h at a chance of 100 percent: 2.0 at 70, 1.4 at 50, 0.9 at
+  // 30, never under LIGHT (0.5). Each cell also carries a wide light skirt, so the outline changes as the cells cross.
+  body: { alongKm: 20, acrossKm: -10, longKm: 130, wideKm: 70, mmH: 3.0 },
+  skirt: { reach: 3, share: 0.2 }, // a cell's skirt: this many times its reach, this share of its rate
+  farKm: 320, // nothing of the showers lies farther from the place than this
+  windowKm: 200, // a cell is seen from this far up the track to this far down it, strongest as it passes the place
+  trackKm: 1000, // the cells' places come round after this length of track: 24.9 steps at 25 mph, so no step of the day repeats another
+  // Each cell: where it stands along the track at step 0 (km), how far off the track (km), its reach (km), its rate at 100 percent (mm/h).
+  cells: [
+    { along: -480, across: 20, reachKm: 18, mmH: 16 }, { along: -410, across: -52, reachKm: 14, mmH: 11 }, { along: -335, across: 60, reachKm: 16, mmH: 13 },
+    { along: -270, across: -12, reachKm: 20, mmH: 18 }, { along: -190, across: -75, reachKm: 13, mmH: 10 }, { along: -125, across: 38, reachKm: 17, mmH: 14 },
+    { along: -60, across: -34, reachKm: 15, mmH: 12 }, { along: 10, across: 82, reachKm: 12, mmH: 9 }, { along: 75, across: 6, reachKm: 19, mmH: 17 },
+    { along: 150, across: -60, reachKm: 14, mmH: 11 }, { along: 215, across: 48, reachKm: 16, mmH: 13 }, { along: 290, across: -22, reachKm: 18, mmH: 15 },
+    { along: 360, across: 70, reachKm: 13, mmH: 10 }, { along: 430, across: -44, reachKm: 15, mmH: 12 },
+  ],
+};
+/** Adds the showers of each saved place whose HOURLY names rain at `validMs` to a rain picture of a later step. Denver's rain is the band's (10.8). */
+function showersInto(bytes, set, step, validMs, layer) {
+  const mmStep = layer.channels[0].step;
+  const kmAStep = (STORM.mph / KMH_TO_MPH);
+  for (const id of [...Object.values(OWN_HOURLY), RIDER.place]) {
+    const hour = hourlyOf(set, id).find((p) => new Date(p.startTime).getTime() === validMs);
+    if (!hour || !RAIN_WORDS.test(hour.shortForecast)) continue;
+    const chance = (hour.probabilityOfPrecipitation?.value ?? 0) / 100;
+    const place = places.find((p) => p.id === id);
+    const at = gridMetres(place.latitude, place.longitude);
+    const toward = (STORM.fromDeg + 180) * RAD;
+    // The unit way the cells travel and the way across it, in the grid's own x and y.
+    const way = { x: Math.sin(toward) * Math.cos(at.theta) - Math.cos(toward) * Math.sin(at.theta), y: Math.sin(toward) * Math.sin(at.theta) + Math.cos(toward) * Math.cos(at.theta) };
+    const side = { x: way.y, y: -way.x };
+    const span = SHOWERS.trackKm;
+    const cells = SHOWERS.cells.map((cell) => {
+      const along = ((((cell.along + kmAStep * step + span / 2) % span) + span) % span) - span / 2;
+      const near = Math.abs(along) / SHOWERS.windowKm;
+      return { ...cell, along, share: near >= 1 ? 0 : (1 - near * near) ** 2 }; // a cell grows as it comes in and fades as it leaves
+    }).filter((cell) => cell.share > 0);
+    for (let r = 0; r < layer.rows; r += 1) {
+      for (let c = 0; c < layer.columns; c += 1) {
+        const p = cellCentre(c, r, layer);
+        const dx = (p.x - at.x) / KM;
+        const dy = (p.y - at.y) / KM;
+        if (Math.hypot(dx, dy) >= SHOWERS.farKm) continue;
+        const u = dx * way.x + dy * way.y;
+        const v = dx * side.x + dy * side.y;
+        let rate = SHOWERS.body.mmH * Math.exp(-(((u - SHOWERS.body.alongKm) / SHOWERS.body.longKm) ** 2) - ((v - SHOWERS.body.acrossKm) / SHOWERS.body.wideKm) ** 2);
+        for (const cell of cells) {
+          const d2 = ((u - cell.along) ** 2 + (v - cell.across) ** 2) / cell.reachKm ** 2;
+          rate += cell.share * cell.mmH * (Math.exp(-d2) + SHOWERS.skirt.share * Math.exp(-d2 / SHOWERS.skirt.reach ** 2));
+        }
+        const i = (layer.rows - 1 - r) * layer.columns + c;
+        bytes[i] = Math.max(bytes[i], Math.min(layer.channels[0].highest, Math.round((chance * rate) / mmStep)));
+      }
+    }
+  }
+  return bytes;
+}
 
 function insideRing(ring, x, y) {
   let hit = false;
@@ -299,7 +363,16 @@ const DAY_SWING = { Atlanta: 16, 'New York': 14, Seattle: 14, Phoenix: 26, Chica
 const COLDEST_HOUR = 5.5; // by the sun's own time at the place
 const WARMING_HOURS = 10; // coldest to warmest
 const CALM_SHARE = 0.6; // the wind at the coldest hour, as a share of the warmest hour's
-const ATLANTA_CLOUD = { perStep: 10, lowest: 40 }; // the storm cloud thins after the warning ends
+// The cloud of a saved place at a later step is that place's own GRID sky cover of the hour (10.2: the four places' GRID
+// holds `skyCover`), as Denver's has been: Atlanta 95 under its showers, New York 10 and Nampa 10 under "Clear" and "Sunny",
+// Seattle 100 and then 95. Before, Atlanta thinned to 40 under "Showers And Thunderstorms" and New York and Nampa kept the
+// 30 of step 0 through a clear day. Step 0 is the table of 10.8, which is each place's GRID entry of that hour.
+const gridOf = (set, id) => readJson(join(existsSync(join(set, 'grid', `${id}.json`)) ? set : join(SHOWCASE, 'day'), 'grid', `${id}.json`)).properties;
+function skyCoverAt(set, id, ms) {
+  const entry = entryAt(gridOf(set, id).skyCover, ms);
+  if (!entry) throw new Error(`no GRID sky cover for ${id} at ${new Date(ms).toISOString()}`);
+  return entry.value;
+}
 // The cloud through the hours. The cities and the cloud lines of 10.8 hold their own numbers at every step, and before this
 // only Atlanta's and Denver's changed, so the steps from the sixth on were one picture. Broken cloud between the cities now
 // thickens and thins as a slow pattern travels east: nothing is added inside a city's or a cloud line's own circle, nothing
@@ -405,7 +478,7 @@ function anchorsAt(set, step, valid, first, change) {
     const temp = OWN_HOURLY[a.name] ? hourTemp(hourlyOf(set, OWN_HOURLY[a.name]), valid.getTime())
       : a.name === RIDER.on ? hourTemp(hourlyOf(set, RIDER.place), valid.getTime())
         : a.temp + DAY_SWING[a.name] * change(a, valid.getTime());
-    return { ...a, temp, east: a.east * wind, north: a.north * wind, gust: a.gust * wind, cloud: a.name === 'Atlanta' ? Math.max(ATLANTA_CLOUD.lowest, a.cloud - ATLANTA_CLOUD.perStep * step) : a.cloud, hPa: a.hPa + ELSEWHERE_HPA_SHARE * DENVER_HPA_CHANGE[step] };
+    return { ...a, temp, east: a.east * wind, north: a.north * wind, gust: a.gust * wind, cloud: OWN_HOURLY[a.name] ? skyCoverAt(set, OWN_HOURLY[a.name], valid.getTime()) : a.name === RIDER.on ? skyCoverAt(set, RIDER.place, valid.getTime()) : a.cloud, hPa: a.hPa + ELSEWHERE_HPA_SHARE * DENVER_HPA_CHANGE[step] };
   });
 }
 
@@ -450,6 +523,7 @@ function forecastFamily(set, instant, generated) {
     const valid = new Date(first.getTime() + step * HOUR_MS);
     const minutesOn = (valid.getTime() - instant.getTime()) / MINUTE_MS + NEWEST_BEFORE_MINUTES; // since the newest radar file
     const rain = step < BAND_FADE.length ? dayRain(set, -minutesOn, { band: BAND_FADE[step], storm: STORM_FADE[step] ?? 0 }, L.rain) : new Uint8Array(L.rain.columns * L.rain.rows);
+    if (step > 0) showersInto(rain, set, step, valid.getTime(), L.rain); // step 0 is the radar's picture, the warning's storm (10.8)
     let out = stepZero;
     if (step > 0) {
       const v = anchorsAt(set, step, valid, first, change);

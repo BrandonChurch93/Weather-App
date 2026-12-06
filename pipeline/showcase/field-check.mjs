@@ -8,7 +8,7 @@ import { inflateSync } from 'node:zlib';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SHOWCASE, readJson } from './lib.mjs';
+import { SHOWCASE, readJson, entryAt } from './lib.mjs';
 import { gridMetres } from './fields.mjs';
 
 export const FIELD_HOURLY_STEPS = 25; // the Map's steps (DATA.md 7.3): 0 (NOW, the `now` family) to 24
@@ -80,6 +80,7 @@ export function fieldAgainstHourly(set = join(SHOWCASE, 'day')) {
   // A set holds HOURLY for the places it shows (the day: its five saved places; a kind: its one place).
   for (const place of manifest.places.filter((p) => p.saved && existsSync(join(set, 'hourly', `${p.id}.json`)))) {
     const hourly = readJson(join(set, 'hourly', `${place.id}.json`)).properties.periods;
+    const skyCover = existsSync(join(set, 'grid', `${place.id}.json`)) ? readJson(join(set, 'grid', `${place.id}.json`)).properties.skyCover ?? null : null;
     for (let step = 0; step < FIELD_HOURLY_STEPS; step += 1) {
       const valid = steps[step].valid;
       // Step 0 is NOW (DATA.md 7.3, 10.8): the place's own number now is its HOURLY hour in progress at the instant
@@ -94,6 +95,7 @@ export function fieldAgainstHourly(set = join(SHOWCASE, 'day')) {
         temp: read('temp'), hourlyTemp: period ? period.temperature : null,
         cloud: read('cloud'),
         rain: read('rain'), hourlyRainChance: period?.probabilityOfPrecipitation?.value ?? null, hourlyShort: period?.shortForecast ?? null,
+        gridSkyCover: skyCover ? entryAt(skyCover, step === 0 ? instant : new Date(valid).getTime())?.value ?? null : null,
       });
     }
   }
@@ -139,6 +141,50 @@ export function largestJumpNearPlaces(set = join(SHOWCASE, 'day'), km = 150) {
   }
   return worst;
 }
+
+// ---- rain and cloud against each saved place's own words (the lead's ruling 5 on Q34) ----
+// The Map's rain chip says the place's condition words and its cloud chip says the sky word of the cloud layer (DATA.md 3.8),
+// so the rain and cloud layers at a saved place must be the weather its own HOURLY and GRID tell for the hour.
+export const RAIN_LIGHT_MM_H = 0.5; // DATA.md 7: LIGHT at 0.02 inch per hour, the smallest step the layer holds
+export const CLOUD_LIMIT = 5; // points of sky cover between the cloud layer and GRID `skyCover`
+/** 10.8: "At step 2 (10 PM) and later the rain rate at Denver is 0", and the approved line "Rain ends in Denver by 10 PM": at step 1 (9 PM) the band still rains on Denver under HOURLY's "Partly Cloudy". */
+export const BAND_STILL_RAINS = { place: 'denver-co', beforeStep: 2 };
+const RAIN_WORDS = /shower|thunder|rain|drizzle|storm/i;
+export const wordsNameRain = (short) => RAIN_WORDS.test(short ?? '');
+/** The band of sky cover HOURLY's words name, by the bands of DATA.md 3.8; null where the words name no sky (rain, fog). */
+export function skyBandOf(short) {
+  const words = (short ?? '').trim().toLowerCase();
+  if (/^(clear|sunny)$/.test(words)) return [0, 12];
+  if (/^mostly (clear|sunny)$/.test(words)) return [13, 37];
+  if (/^partly cloudy$/.test(words)) return [38, 62];
+  if (/^mostly cloudy$/.test(words)) return [63, 87];
+  if (/^(cloudy|overcast)$/.test(words)) return [88, 100];
+  return null;
+}
+/**
+ * The check's lines for rain and cloud: one for each saved place and step where
+ *  - the cloud layer is more than CLOUD_LIMIT points from the place's GRID sky cover of the hour,
+ *  - at a later step, the cloud layer is outside the band HOURLY's words name (step 0 is the table of 10.8),
+ *  - HOURLY's words name rain and the rain layer holds less than LIGHT at the place,
+ *  - HOURLY's words name no rain and the rain layer holds rain at the place (but Denver before step 2, see BAND_STILL_RAINS).
+ */
+export function fieldWordsFaults(set = join(SHOWCASE, 'day')) {
+  return fieldAgainstHourly(set).flatMap((r) => {
+    const at = `${r.place} step ${r.step} (${r.valid}), "${r.hourlyShort}"`;
+    const out = [];
+    if (r.cloud === null || r.rain === null || r.hourlyShort === null) return [`${at}: no value to compare`];
+    if (r.gridSkyCover !== null && Math.abs(r.cloud - r.gridSkyCover) > CLOUD_LIMIT) out.push(`${at}: cloud ${r.cloud.toFixed(0)}, GRID sky cover ${r.gridSkyCover}`);
+    const band = r.step > 0 ? skyBandOf(r.hourlyShort) : null;
+    if (band && (Math.round(r.cloud) < band[0] || Math.round(r.cloud) > band[1])) out.push(`${at}: cloud ${r.cloud.toFixed(0)}, the words name ${band[0]} to ${band[1]}`);
+    const rains = wordsNameRain(r.hourlyShort);
+    if (rains && r.rain < RAIN_LIGHT_MM_H) out.push(`${at}: the rain layer holds ${r.rain.toFixed(2)} mm/h`);
+    if (!rains && r.rain > 0 && !(r.place === BAND_STILL_RAINS.place && r.step < BAND_STILL_RAINS.beforeStep)) out.push(`${at}: the rain layer holds ${r.rain.toFixed(2)} mm/h`);
+    return out;
+  });
+}
+const rainPaths = (set) => readJson(join(set, 'fields', 'index.json')).families.forecast.files.map((s) => join(set, 'fields', s.files.find((f) => f.includes('/rain-'))));
+/** The sha256 of each step's rain picture, step 0 first. */
+export const rainStepHashes = (set = join(SHOWCASE, 'day')) => rainPaths(set).map((p) => createHash('sha256').update(readFileSync(p)).digest('hex'));
 
 /** A step's temperature picture of a set, with its layer and grid: step 0 from the `now` family. */
 function tempStep(set, step) {
