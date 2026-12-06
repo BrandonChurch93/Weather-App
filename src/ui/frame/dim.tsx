@@ -1,24 +1,40 @@
-// STAND-IN (`search-dim` in parts/PARTS.json). Behind Search on Desktop and
-// iPad the screen underneath is dimmed evenly (SCREENS.md, screen 15). The
-// dim is a panel the interface hands the canvas (`search-dim`), which dims
-// the picture; the frame dims the interface underneath by the same share,
-// and this layer then only takes the tap outside. Where the canvas draws no
-// panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') it is
-// the named fallback (D214): one flat layer over the whole frame, which dims
-// the interface under it and the picture alike. The flag stands until a test
-// shows that layer is reached in those cases and no other.
+// Behind Search (SCREENS.md, screen 15). Three means, one in force at a time (`searchDimBy`):
+//   canvas  Desktop and iPad: the dim is a panel the interface hands the canvas (`search-dim`), which dims the
+//           picture; the frame dims the interface underneath by the same share, and this layer only takes the tap
+//           outside.
+//   flat    THE NAMED FALLBACK (D214; `search-dim` in parts/PARTS.json, state `fallback`): where the canvas draws no
+//           panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') one flat layer over the whole frame
+//           dims the interface under it and the picture alike.
+//   plain   iPhone and the small sizes: Search is a plain dark screen over the canvas (SCREENS line 547).
+// tests/frame-search-dim.test.ts shows the flat layer is reached in those three cases and in no other.
 import { SEARCH_DIM_BRIGHTNESS, SEARCH_PLAIN_DARK } from './settings';
 import styles from './Frame.module.css';
 
-export const STAND_IN_DIM = true;
+export type SearchDimBy = 'canvas' | 'flat' | 'plain';
+
+/** Which means dims behind Search: `wide` is Desktop or iPad, `canvasGlass` whether the canvas draws this page's panels. */
+export function searchDimBy(wide: boolean, canvasGlass: boolean): SearchDimBy {
+  if (!wide) return 'plain';
+  return canvasGlass ? 'canvas' : 'flat';
+}
+
+/** The layer's fill by its means: the canvas's dim leaves it clear, so it only takes the tap outside. */
+export const SEARCH_DIM_FILL: Record<SearchDimBy, string> = {
+  canvas: 'none',
+  flat: `rgb(0 0 0 / ${(1 - SEARCH_DIM_BRIGHTNESS).toFixed(2)})`,
+  plain: SEARCH_PLAIN_DARK,
+};
 
 /** `canvas`: the canvas draws the dim over the picture (the panel `search-dim`) and the frame dims the interface underneath itself, so this layer only takes the tap outside. */
 export function SearchDim({ plain, canvas = false, onLeave }: { plain: boolean; canvas?: boolean; onLeave: () => void }) {
+  const by = searchDimBy(!plain, canvas);
   return (
     <div
       className={styles.dim}
-      style={{ background: plain ? SEARCH_PLAIN_DARK : canvas ? 'none' : `rgb(0 0 0 / ${(1 - SEARCH_DIM_BRIGHTNESS).toFixed(2)})` }}
-      data-dim-by={plain ? 'page' : canvas ? 'canvas' : 'page'}
+      style={{ background: SEARCH_DIM_FILL[by] }}
+      data-dim-by={by === 'canvas' ? 'canvas' : 'page'}
+      data-dim={by}
+      // The layer's name on the page since it was a stand-in: the page's tap rule and the checks find it by this.
       data-standin="search-dim"
       aria-hidden="true"
       // A tap outside the list returns to the screen underneath (Desktop and iPad).
