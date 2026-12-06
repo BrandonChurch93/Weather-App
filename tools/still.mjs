@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { formatFor, openCapture, withApp, STILL_FLAGS } from './lib/browser.mjs';
+import { formatFor, openCapture, withApp, LAUNCH_FLAGS } from './lib/browser.mjs';
 import { readJson } from './lib/facts.mjs';
 import { WORK, arg, recordOf, writeJson } from './lib/record.mjs';
 
@@ -34,10 +34,10 @@ await withApp(async ({ browser, origin, executablePath, version }) => {
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', png, '-vf', `scale='if(gt(iw,ih),${edge},-2)':'if(gt(iw,ih),-2,${edge})':flags=lanczos`, small]);
   }
   writeJson(join(folder, `${name}.json`), recordOf(info, {
-    file: png, small, pixelSha256, secondsToDraw: seconds, browser: { executablePath, version, flags: STILL_FLAGS },
+    file: png, small, pixelSha256, secondsToDraw: seconds, browser: { executablePath, version, flags: LAUNCH_FLAGS },
     outsideCalls: app.outside, pageErrors: app.errors,
   }));
   await app.close();
   if (app.errors.length > 0) throw new Error(`The page threw: ${app.errors.join('; ')}`);
   console.log(`${png}\n${info.format.pixelWidth}x${info.format.pixelHeight} ${info.tier} frame ${frame} in ${seconds.toFixed(2)} s, pixels ${pixelSha256.slice(0, 16)}, stand-ins ${info.standIns}`);
-}, STILL_FLAGS);
+});

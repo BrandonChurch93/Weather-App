@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { ROOT, readJson, sha256 } from './facts.mjs';
-import { DIST, LAUNCH_FLAGS, STILL_FLAGS } from './browser.mjs';
+import { DIST, LAUNCH_FLAGS } from './browser.mjs';
 import { WORK } from './record.mjs';
 
 /** The default place of a unit's judged rows. Another is given with `--rows <path>`. */
@@ -244,12 +244,9 @@ export const filmHash = () => folderHash(FILM_BUILD, 'film.html', 'The film\'s p
 /** The build a row is drawn from. */
 export const builtHashOf = (draw) => (draw.page === 'film' ? filmHash() : distHash());
 
-/** The flags a row is drawn with: the film's page keeps the recorder's, every other still takes the still's (O23). */
-export const flagsOf = (draw) => (draw.page === 'film' ? LAUNCH_FLAGS : STILL_FLAGS);
-
 /** What a drawn frame hangs on: the built app, the browser's flags, and how it is asked for. The same key, the same bytes. */
 export function reuseKey(draw, frame) {
-  const key = { dist: builtHashOf(draw), flags: flagsOf(draw), size: draw.size, scale: draw.scale, route: draw.route, query: draw.query, before: draw.before, frame };
+  const key = { dist: builtHashOf(draw), flags: LAUNCH_FLAGS, size: draw.size, scale: draw.scale, route: draw.route, query: draw.query, before: draw.before, frame };
   // The newer words enter the key only where a row holds them: a row without them keeps the key it had.
   if (draw.page === 'film') Object.assign(key, { page: 'film', count: draw.count ?? 'film' });
   if (draw.move) key.move = draw.move;

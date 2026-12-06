@@ -10,7 +10,14 @@ import { ROOT } from './facts.mjs';
 /** The built app. WEATHER_DIST names another build's folder, so a check can be run against a build that is not this tree's. */
 export const DIST = process.env.WEATHER_DIST ? resolve(process.env.WEATHER_DIST) : join(ROOT, 'dist');
 
-/** The flags that make WebGL2 work with no window and no graphics card (software drawing, SwiftShader behind ANGLE). */
+/**
+ * The flags of every browser these tools and tests open: WebGL2 with no window and no graphics card (software
+ * drawing, SwiftShader behind ANGLE), and the page's own drawing in software as well
+ * (`--disable-gpu-rasterization`), so the type and the round corners over the canvas come out the same bytes at
+ * every draw (O23, Dec 5, 2026: without it 5 odd stills of 20 and 1 odd recorded frame of 30, with it 0 and 0).
+ * One list for the stills, the unit pictures, the recorder and the tests; each record names the list it was drawn
+ * with, and nothing drawn with another list is compared with it.
+ */
 export const LAUNCH_FLAGS = [
   '--use-gl=angle',
   '--use-angle=swiftshader',
@@ -18,18 +25,15 @@ export const LAUNCH_FLAGS = [
   '--ignore-gpu-blocklist',
   '--enable-webgl',
   '--disable-gpu-vsync',
+  '--disable-gpu-rasterization',
   '--hide-scrollbars',
   '--force-color-profile=srgb',
   '--disable-background-timer-throttling',
   '--disable-renderer-backgrounding',
 ];
 
-/**
- * A still's flags: the page's own drawing in software as well, so the type and the round corners over the canvas
- * come out the same bytes at every draw (O23: 5 odd takes of 20 without the flag, 0 of 20 with it). The recorder
- * keeps LAUNCH_FLAGS.
- */
-export const STILL_FLAGS = [...LAUNCH_FLAGS, '--disable-gpu-rasterization'];
+/** The list as it was before O23, for comparison only (`node tests/still-clock.mjs --plain`): the odd take lives here. */
+export const PLAIN_FLAGS = LAUNCH_FLAGS.filter((flag) => flag !== '--disable-gpu-rasterization');
 
 /** This machine's browser: CHROMIUM_PATH, then the workspace's pinned Chromium, then a system one. */
 export function findBrowser() {
