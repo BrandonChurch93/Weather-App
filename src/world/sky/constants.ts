@@ -164,19 +164,26 @@ export const DECK = {
   massDepth: 4, massDepthPerKm: 6, massShut: 1.5, massLit: 0.1, massUnder: 0.1, massSky: 0.3, probeKm: [1, 3.5],
   // D261, the bodies with height (METHOD part 4). The bank's bodies stand bodyTallKm over the layer's base at their
   // tallest, domed (bodyDome: the span of the masses' field over which a body rises from its edge to its full
-  // height), on their own tile (bodyAcrossKm, bodyAlongKm: cumulus stand 1 to a few km across, STATED:
-  // https://en.wikipedia.org/wiki/Cumulus_cloud ). The sight line is read at bodySteps heights; a body's edge fades
-  // over bodySoftKm of height, so no step shows as a level bar. bodyPerKm: a body's depth for the eye per km of the
-  // way inside. The sun stands low and lights a body from the side: a face is in the sun where no body stands over
-  // its height bodyProbeKm toward the sun, and sends on bodyLit of the sun's light; a shaded face gets bodyEven of
-  // that, falling with the depth under the body's own top (bodyShutPerKm), and with it the light under the layer
-  // (bodyUnder) and the open horizon's light (bodyGlow). bodyRing: the bodies' cover round the whole compass from
-  // bodyRingKm out (the pictures have cloud low across the whole width); none stand nearer than bodyNearKm (the
-  // shower's own sheet is overhead there) and they thin out over bodyFarKm into the far bands.
-  // All FITTED by eye to the three approved pictures in seven trials; starting numbers, not a finished fit.
-  bodyTallKm: 1.4, bodySteps: 6, bodyDome: 0.3, bodySoftKm: 0.5, bodyAcrossKm: 5, bodyAlongKm: 6, bodyPerKm: 3, bodyLit: 0.15, bodyShutPerKm: 1.0, bodyUnder: 2.0,
-  bodyGlow: 0.06, bodyEven: 0.25, bodyProbeKm: 1.5,
-  bodyRing: 0.4, bodyRingKm: [22, 40] as readonly [number, number], bodyNearKm: [10, 22] as readonly [number, number], bodyFarKm: [50, 80] as readonly [number, number],
+  // height), a few large ones of mixed sizes: the field's tile is bodyAcrossKm x bodyAlongKm, its largest features a
+  // quarter of that and its finer octaves smaller (cumulus and their clusters stand 1 to several km across, STATED:
+  // https://en.wikipedia.org/wiki/Cumulus_cloud ); bodyCover caps their share of the sky; bodyRagged is the share of
+  // the fine field that tears them. The sight line is read at bodySteps heights; a body's edge fades over bodySoftKm
+  // of height, so no step shows as a level bar. bodyPerKm: a body's depth for the eye per km of the way inside.
+  // The sun stands low and lights a body from the side: a face is in the sun where no body stands over its height
+  // bodyProbeKm toward the sun, and sends on bodyLit of the sun's light. Of that lit half the eye sees the share
+  // (1 - cos) / 2 of the bearing between the sun and the sight line (the phase of a lit ball), and where the body is
+  // thin (bodyRimKm of height) the light comes through. The other sides get bodyEven of it, falling with the depth
+  // under the body's own top (bodyShutPerKm), and the light under the layer (bodyUnder) and the open horizon's
+  // (bodyGlow). bodyRing: the bodies' cover from bodyRingKm out; none stand nearer than bodyNearKm (the shower's
+  // own sheet is overhead there) and they thin out over bodyFarKm into the far bands. bodySunCos: the cosine of the
+  // bearing from the sun between which the bodies' cover falls to none (the pictures' right side is deep blue with
+  // thin streaks alone). The bodies stand only in a kind whose break in the cloud is authored (BREAK); every other
+  // kind keeps the flat masses, so its sky does not move.
+  // All FITTED by eye to the three approved pictures in eleven trials; starting numbers, not a finished fit.
+  bodyTallKm: 2.0, bodySteps: 6, bodyDome: 0.2, bodySoftKm: 0.5, bodyAcrossKm: 14, bodyAlongKm: 14, bodyCover: 0.25, bodyRagged: 0.35, bodyPerKm: 5,
+  bodyLit: 0.2, bodyShutPerKm: 1.0, bodyUnder: 2.2, bodyGlow: 0.04, bodyEven: 0.1, bodyProbeKm: 1.5, bodyRimKm: 0.5,
+  bodyRing: 0.4, bodyRingKm: [22, 40] as readonly [number, number], bodyNearKm: [10, 22] as readonly [number, number], bodyFarKm: [45, 70] as readonly [number, number],
+  bodySunCos: [0.35, 0.8] as readonly [number, number],
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
   // band 20 to 30 short at every column, 1 lays a pale wash at the frame's sunward edge). A starting number.
