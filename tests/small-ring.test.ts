@@ -33,7 +33,10 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect((RING.core.body as { sunEven?: number }).sunEven ?? 0).toBe(0);
     expect(RING.tube.rimFacing.share).toBeGreaterThan(0);
     expect(RING.tube.rimFacing.floor).toBeGreaterThan(0);
-    expect(RING.tubeBody.sunEven).toBe(1);
+    // The middle's tone (the lead's order of Dec 6, 2026, 7:54 AM MT): the wall takes the sun by its side too, as the core does, no longer evenly (`sunEven` was 1 here): its own shade keeps the sun off the top arc and the far arc, and the mass toward the sun stands a mass's radius inside the ring so the arc toward the sun is on its sunward side. The measures are in src/world/small/settings.ts.
+    expect(RING.tubeBody.sunEven).toBe(0);
+    expect(RING.tubeBody.shade).toBeGreaterThan(0);
+    expect(1 - RING.tubeBody.at).toBeGreaterThanOrEqual(RING.tubeBody.massTimes - 1e-9);
     expect(RING.tubeBody.cover).toBeLessThanOrEqual(0.5);
     expect(RING.tubeBody.at).toBeGreaterThan(0);
     expect(RING.tubeBody.massTimes).toBeLessThan(1);
