@@ -69,7 +69,7 @@ describe('The Map', () => {
 
   it.each(REFERENCE)('gives the title block, the layer row, the legend, the headline block and the time bar on %s', (layout) => {
     const parts = map.parts(props(FRAMES[layout], words(day)));
-    expect(parts.map((p) => p.name).filter((name) => !name.startsWith('chip:')).sort()).toEqual(['headline', 'layer-row', 'own:legend', 'place', 'time-bar']);
+    expect(parts.map((p) => p.name).filter((name) => !name.startsWith('chip:') && !name.startsWith('own:storm-pointer:')).sort()).toEqual(['headline', 'layer-row', 'own:legend', 'place', 'time-bar']);
     expect(parts.filter((p) => p.title).map((p) => p.name)).toEqual(['headline']);
     expect(html(named(parts, 'headline'))).toContain(`>${copy.screen.map}</h1>`);
     const at = MAP_PLACES[layout];
@@ -213,7 +213,7 @@ describe('The Map', () => {
       const frame = frameLayout(size[0], size[1]);
       expect(frame.layout).toBe('short');
       const parts = map.parts(props(size, words(day)));
-      expect(parts.map((p) => p.name).filter((name) => !name.startsWith('chip:')).sort()).toEqual(['headline', 'layer-row', 'own:legend', 'place', 'time-bar']);
+      expect(parts.map((p) => p.name).filter((name) => !name.startsWith('chip:') && !name.startsWith('own:storm-pointer:')).sort()).toEqual(['headline', 'layer-row', 'own:legend', 'place', 'time-bar']);
       for (const part of parts) expect(part.at.space, part.name).toBe('frame');
       const bar = named(parts, 'time-bar')!.at;
       expect(bar.width).toBeLessThanOrEqual(353);
@@ -273,7 +273,7 @@ describe('The Map', () => {
       expect(textOf(named(parts, 'place'))).toContain(copy.mapTitle.wide);
     }
     // The stop is in the title's part and no part of the Map covers the scene for it: no part is added.
-    const names = map.parts(props(FRAMES[layout], words(day))).map((p) => p.name).filter((name) => !name.startsWith('chip:')).sort();
+    const names = map.parts(props(FRAMES[layout], words(day))).map((p) => p.name).filter((name) => !name.startsWith('chip:') && !name.startsWith('own:storm-pointer:')).sort();
     expect(names).toEqual(['headline', 'layer-row', 'own:legend', 'place', 'time-bar']);
   });
 

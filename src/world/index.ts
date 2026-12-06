@@ -192,7 +192,16 @@ export function createWorld(options: WorldOptions): World {
         triangles: renderer.info.render.triangles,
       };
     },
-    info: () => ({ world: 'stage', drawer: drawnBy, registered: builtParts(), last, pipeline: pipeline ? pipeline.info() : null }),
+    // `parts` (O24): each built drawer's own readout of the frame just drawn, by its part's name, where the drawer has an `info()`;
+    // a part with none is absent. A measuring page reads a drawer through here, and needs no name on the page.
+    info: () => ({
+      world: 'stage',
+      drawer: drawnBy,
+      registered: builtParts(),
+      last,
+      pipeline: pipeline ? pipeline.info() : null,
+      parts: Object.fromEntries([...built].filter(([, drawer]) => drawer.info !== undefined).map(([part, drawer]) => [part, drawer.info!()])),
+    }),
     dispose() {
       pipeline?.dispose();
       standIn.dispose();

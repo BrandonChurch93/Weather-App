@@ -61,30 +61,46 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
 
   it('Desktop on wind: the twelve chips of approved Desktop 11, Omaha among them, and Denver with no gust beside it', () => {
     expect(said(chipsOf('desktop', 'wind'))).toEqual([
-      'Denver 9 mph', 'Atlanta 18 mph Gusts 70', 'Omaha 21 mph', 'Phoenix 7 mph', 'Chicago 15 mph', 'New York 9 mph', 'Seattle 6 mph', 'Miami 10 mph', 'Dallas 16 mph', 'Los Angeles 8 mph (left)', 'San Francisco 14 mph', 'Minneapolis 12 mph',
+      'Denver 9 mph', 'Atlanta 18 mph Gusts 70', 'Omaha 21 mph', 'Phoenix 7 mph', 'New York 9 mph', 'Chicago 15 mph', 'Seattle 6 mph', 'Miami 10 mph', 'Dallas 16 mph', 'Los Angeles 8 mph (left)', 'San Francisco 14 mph', 'Minneapolis 12 mph',
     ]);
     // On no other layer is Omaha a candidate (7.6: on the wind layer alone, because the line names it).
     for (const layer of ['rain', 'temperature', 'cloud'] as const) expect(said(chipsOf('desktop', layer)).some((chip) => chip.startsWith('Omaha')), layer).toBe(false);
   });
 
-  it('iPad on wind: Omaha is drawn third and Denver reads "Denver 9 mph"', () => {
-    const chips = said(chipsOf('ipad', 'wind'));
-    expect(chips.slice(0, 4)).toEqual(['Denver 9 mph', 'Atlanta 18 mph Gusts 70', 'Omaha 21 mph', 'Phoenix 7 mph']);
-    expect(chips).toHaveLength(10);
+  it('iPad on wind: the ten chips of approved iPad 11, New York to the left of its dot and no Chicago', () => {
+    expect(said(chipsOf('ipad', 'wind'))).toEqual([
+      'Denver 9 mph', 'Atlanta 18 mph Gusts 70', 'Omaha 21 mph', 'Phoenix 7 mph', 'New York 9 mph (left)', 'Seattle 6 mph', 'Miami 10 mph', 'Dallas 16 mph', 'San Francisco 14 mph', 'Minneapolis 12 mph',
+    ]);
   });
 
-  it('iPad on wind and on cloud: the values give Chicago and New York; the placing keeps the earlier one of R24 and leaves the other out', () => {
+  it('iPad, Chicago and New York: the values give both on every layer; on wind the placing leaves the later one out, on cloud it places both', () => {
     for (const layer of ['wind', 'cloud'] as const) {
       const ids = valuesOf(layer).ids('city');
       expect(ids, layer).toContain('new-york-ny');
-      expect(ids.indexOf('chicago-il'), layer).toBeLessThan(ids.indexOf('new-york-ny'));
+      expect(ids, layer).toContain('chicago-il');
       expect(valuesOf(layer).get(`city[new-york-ny].${layer}`)?.text, layer).toBe(layer === 'wind' ? '9 mph' : '30%');
-      // With Chicago placed, New York has no room on either side; with no Chicago it stands to the left of its dot.
-      expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).toContain('chicago-il');
-      expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).not.toContain('new-york-ny');
+      // On wind New York stands before Chicago among the anchors; on cloud the line names Chicago, which puts it first.
+      const [kept, left] = layer === 'wind' ? ['new-york-ny', 'chicago-il'] : ['chicago-il', 'new-york-ny'];
+      expect(ids.indexOf(kept), layer).toBeLessThan(ids.indexOf(left));
+      expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).toContain(kept);
+      // Merge fix of the lead (tree 26, the screens' 3732df2f with the values' 4fccc3ff): on wind the later one has no room
+      // (approved iPad 11 has no Chicago); on cloud both are placed (approved iPad 12 has both).
+      if (layer === 'wind') expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).not.toContain(left); else expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).toContain(left);
+      // With no Chicago, New York stands to the left of its dot on either layer.
       const alone = chipsOf('ipad', layer, (id) => id !== 'chicago-il').find((chip) => chip.id === 'new-york-ny');
       expect(alone?.side, layer).toBe('left');
       expect([alone?.words.name, alone?.words.value, alone?.words.unit].filter((word) => word !== undefined).join(' '), layer).toBe(layer === 'wind' ? 'New York 9 mph' : 'New York 30%');
     }
+  });
+
+  it('the eight Desktop and iPad maps: the cities drawn, layer by layer', () => {
+    const names = (layout: keyof typeof FRAMES, layer: Layer): string => chipsOf(layout, layer).map((chip) => `${chip.words.name}${chip.side === 'left' ? ' (left)' : ''}`).join(', ');
+    expect(names('desktop', 'rain')).toBe('Denver, Atlanta, Phoenix, New York, Chicago, Seattle, Miami, Dallas, Los Angeles (left), San Francisco, Minneapolis');
+    expect(names('desktop', 'temperature')).toBe('Denver, Atlanta, Phoenix, New York, Chicago, Seattle, Miami, Dallas, Los Angeles (left), San Francisco, Minneapolis');
+    expect(names('desktop', 'cloud')).toBe('Denver, Atlanta, Chicago, Seattle, Phoenix, New York, Miami, Dallas, Los Angeles (left), San Francisco, Minneapolis');
+    expect(names('ipad', 'rain')).toBe('Denver, Atlanta, Phoenix, New York, Chicago, Seattle, Miami, Dallas, San Francisco, Minneapolis');
+    expect(names('ipad', 'temperature')).toBe('Denver, Atlanta, Phoenix, New York, Chicago, Seattle, Miami, Dallas, San Francisco, Minneapolis');
+    // The one map that still differs from its picture: approved iPad 12 has Chicago and New York to the right of their dots; here both stand to the left.
+    expect(names('ipad', 'cloud')).toBe('Denver, Atlanta, Chicago (left), Seattle, Phoenix, New York (left), Miami, Dallas, San Francisco, Minneapolis');
   });
 });

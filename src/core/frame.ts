@@ -53,6 +53,20 @@ export interface WorldFormat {
    * to the frame's width, as on the three reference frames. A layout with no ring (Desktop) is null.
    */
   ring?: WorldRing | null;
+  /**
+   * Where the interface's week row stands on this frame (O26, agreed with the frame's builder, Dec 5, 2026): the seven day columns'
+   * centres, the row the platforms' middles stand on and one platform's width, from the arithmetic that places the day words, at
+   * every width. Null or absent: the frame has no such word (or the layout no week row), and the stage keeps the config's pitch.
+   * The page fills it; the stage does not read it yet.
+   */
+  week?: WorldWeek | null;
+}
+
+/** The week row on the frame, CSS px of the frame: the columns' centres in day order, the platforms' row and one platform's width. */
+export interface WorldWeek {
+  xs: number[];
+  y: number;
+  widthPx: number;
 }
 
 /** A ring on the frame, CSS px of the frame. */
