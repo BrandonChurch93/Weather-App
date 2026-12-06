@@ -128,7 +128,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
+uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -308,8 +308,14 @@ void main(){
   // dark mark inside it, the sea turned over, small and off its middle, never a cap over half the ball. The mark
   // is not black: it keeps a share of the one sun of light(), so it is brown.
   float beadCore = smoothstep(1.0, 0.5, length((fq - uBeadMark.xy) / uBeadMark.zw)) * smoothstep(1.0, 0.7, length(fq)) * vKind.x * body * step(hair, body) * min(vInfo.y, 1.0) * uLensB.w;
-  float coreHid = uFootLens.x * max(footCore, beadCore) * vLead.y;
-  float hid = max(max(footRim, fleck), coreHid);
+  // A drop's body is seen by the light it carries (the lead's order of Dec 6, 5:59 AM MT, the spread: by night the
+  // picture shows no dark body, only fine pale threads). Where the bright body's light is under uDropSeen.x the
+  // body and its dark marks are not drawn and the drop is its thread's end only; over uDropSeen.y they are whole.
+  // One rule for every scene: it reads light() and nothing of the kind or the layout.
+  vec3 dropBright = sunLight.horizon * uDrop.x + sunLight.sun * lit * uDropDir.w;
+  float dropSeen = smoothstep(uDropSeen.x, uDropSeen.y, max(max(dropBright.r, dropBright.g), dropBright.b));
+  float coreHid = uFootLens.x * max(footCore, beadCore) * vLead.y * dropSeen;
+  float hid = max(max(footRim, fleck) * dropSeen, coreHid);
   gl_FragColor = vec4(col * a * (1.0 - hid) + sunLight.sun * lit * uLensB.x * coreHid, max(a * uAdd.x, hid));
   // One drop (the lead's order of Dec 6, 4:20 AM MT): the drop at a thread's foot and the drop alone are of one
   // make, a small body of glass, lit only through light(). Its rim is lit by the one sun on the sun's side
@@ -335,7 +341,7 @@ void main(){
   vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit, sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
   // Its outline is soft, and broken: the far side hides only a share of the ground, so the outline is lost there.
   float dropIn = max(inBall, inSwell);
-  float dropA = clamp(dropIn * uDropEdge.y, 0.0, 1.0) * vLead.y * mix(1.0, min(vInfo.y, 1.0), vKind.x) * uDropB.y;
+  float dropA = clamp(dropIn * uDropEdge.y, 0.0, 1.0) * vLead.y * mix(1.0, min(vInfo.y, 1.0), vKind.x) * uDropB.y * dropSeen;
   float dropK = mix(uDropEdge.x, 1.0, max(dropRim, wedge)) * safePow(dropIn, uDropEdge.y); // its light and its hiding fall together
   gl_FragColor = mix(gl_FragColor, vec4(dropCol * dropK, uDrop.z * dropK), dropA);
 }`;
