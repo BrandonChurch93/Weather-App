@@ -200,8 +200,9 @@ describe('the soft shade: the chunk and its model', () => {
   it('the sky\'s drawer reads the field first (the lead\'s ruling of 6:37 AM MT, Dec 6, 2026): no other file of the world names it yet', () => {
     const readers = sources().filter(({ path, text }) => path.startsWith('src/world/') && path !== 'src/world/shared/shade.ts' && /shade(FieldAt|Uniforms|KeepFalls)|fieldBy|SHADE_GLSL|[sS]oftShade|shared\/shade|frame\.shade\b/.test(text));
     // The caller's one line (the lead's ruling of 10:05 AM MT, Dec 6, 2026) hands the frame's shade to the sky's setter.
-    // The sea's one line (the same ruling): the sea under the horizon reads the scene's field as the sky above it does.
-    expect(readers.map(({ path }) => path).sort()).toEqual(['src/world/pipeline.ts', 'src/world/sky/index.ts', 'src/world/sky/panorama.ts', 'src/world/sky/shaders.ts', 'src/world/water/shaders.ts']);
+    // The sea is the water's to shade (the ruling of 11:40 AM MT, Dec 6, 2026): the sky puts no line in the water's file. The fit
+    // of the field's numbers stands in the sky's own shade.ts.
+    expect(readers.map(({ path }) => path).sort()).toEqual(['src/world/pipeline.ts', 'src/world/sky/index.ts', 'src/world/sky/panorama.ts', 'src/world/sky/shade.ts', 'src/world/sky/shaders.ts']);
   });
 });
 
