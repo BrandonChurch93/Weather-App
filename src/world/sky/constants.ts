@@ -176,10 +176,8 @@ export const DECK = {
   // under the body's own top (bodyShutPerKm), and the light under the layer (bodyUnder) and the open horizon's
   // (bodyGlow), and the open sky's light from over them (bodySky x the zenith's: it keeps the shaded sides plum, not
   // brown). bodyRing: the bodies' cover from bodyRingKm out; none stand nearer than bodyNearKm (the shower's
-  // own sheet is overhead there) and they thin out over bodyFarKm into the far bands; both are measured on the sight
-  // line's own way to the layer's base, the same for every step of height, so no step is cut alone and shows as a
-  // level sheet. Under about 3 degrees the steps of height stand further apart along the ground than a body is wide,
-  // so the bodies end there and the far bands carry on. bodySunCos: the cosine of the
+  // own sheet is overhead there) and they thin out over bodyFarKm into the far bands; both are measured from the eye
+  // to where the step stands on the ground. bodySunCos: the cosine of the
   // bearing from the sun between which the bodies' cover falls to none (the pictures' right side is deep blue with
   // thin streaks alone). The bodies stand only in a kind whose break in the cloud is authored (BREAK); every other
   // kind keeps the flat masses, so its sky does not move.
@@ -188,11 +186,22 @@ export const DECK = {
   // in that body's shade (the sun's ray and the sight line run nearly the same way), so it sends this share less of
   // its light where a body is behind it. What stands toward the sun (bodyProbeKm) and the fine tearing are read once,
   // at the middle of the bodies' height, not at every step: one read of the noise a step.
+  // The bodySteps steps are laid along the part of the sight line that is in the bodies' layer and between
+  // bodyNearKm[0] and bodyFarKm[1] of the eye (both now measured where the step stands, not where the line meets the
+  // base): read at six even heights, a low sight line met the bodies 3.8 km apart on the ground at 5 degrees up, and
+  // each body stood as stacked level bars. Ten steps over at most 16 km: 1.6 km a step.
+  // bodyMassShade: where the flat mass stood the layer is deep, so what lies under and behind it (the bands and the
+  // sky through them) reaches the eye less by this share; FITTED to the pictures' dark far left in six trials (0.6,
+  // 0.85 and 0.7 tried; 0.85 darkened the upper sky past the pictures). On the sun's side, where the bodies stand,
+  // the flat mass is read as its mean cover and not as its pattern: a level sheet read where a low sight line crosses
+  // it drew level edges 49 and 114 px long across the sky (MEASURED on Desktop, frame 600, by builds with one layer
+  // off each; 2 and 13 px with the mean, the picture's own 3 and 13). 0.9 tried with the mean: one more point of the
+  // grid, one proof point less, so it stays.
   // All FITTED by eye to the three approved pictures in nineteen trials; starting numbers, not a finished fit.
-  bodyTallKm: 2.0, bodySteps: 6, bodyDome: 0.14, bodySoftKm: 1.0, bodyAcrossKm: 30, bodyAlongKm: 30, bodyCover: 0.35, bodyRagged: 0.35, bodyPerKm: 8,
+  bodyTallKm: 2.0, bodySteps: 10, bodyDome: 0.14, bodySoftKm: 1.0, bodyAcrossKm: 30, bodyAlongKm: 30, bodyCover: 0.35, bodyRagged: 0.35, bodyPerKm: 8,
   bodyLit: 0.2, bodyShutPerKm: 1.0, bodyUnder: 0.3, bodySky: 2.6, bodyGlow: 0.01, bodyEven: 0.1, bodyProbeKm: 1.5, bodyRimKm: 0.1,
   bodyRing: 0.6, bodyRingKm: [15, 25] as readonly [number, number], bodyNearKm: [12, 20] as readonly [number, number], bodyFarKm: [16, 28] as readonly [number, number],
-  bodySunCos: [0.65, 0.95] as readonly [number, number], bodyGap: 0.85, bodyShadeAir: 0.9,
+  bodySunCos: [0.65, 0.95] as readonly [number, number], bodyGap: 0.85, bodyShadeAir: 0.9, bodyMassShade: 0.75,
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
   // band 20 to 30 short at every column, 1 lays a pale wash at the frame's sunward edge). A starting number.
@@ -257,9 +266,14 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 // so each channel of the gain is turned by it; behindCloud, the share of the glow that the sky's cloud on the line of
 // sight hides: on Desktop 01 the light lies on the bank itself; on iPad 01 it shows through the bank in part (hidden
 // wholly, the left edge had none of it, D169), and the bank's streaks across it are the bars below. With no layout
-// given the glow is off.
+// given the glow is off. The glow stands farKm off, so only the cloud nearer than that hides it: the layer's base
+// is nearer than farKm on a sight line from about 2 degrees up, and the hiding comes in from hideFromKm to farKm of
+// that distance (FITTED: with the hiding on the whole height the strip at the horizon lost its light, Desktop 01 at
+// 1.5 degrees up 181 to 153 against the picture's 177). On Desktop 01 the cloud over the glow now hides 0.45 of it
+// (0, 0.9, 0.5, 0.4 and 0.45 tried against the picture's far left at 5 degrees up); iPad 01's and iPhone 01's gains
+// came down with it, since their strip at the horizon is no longer hidden, and iPad 01's reach to the left to 2.5.
 export const LOW_GLOW = {
-  farKm: 30, fall: 3,
+  farKm: 30, fall: 3, hideFromKm: 15,
   // endFrom: on the short right side of a light that runs long to the left (iPad 01), the shares of its reach
   // between which the distance along the horizon goes over to its root, so the light thins out over a long way (D190).
   endFrom: [0.5, 1.5] as readonly [number, number],
@@ -280,9 +294,9 @@ export const LOW_GLOW = {
   // wisp[1] and takes wispShare of what a bar takes.
   wispLongDeg: 6.5, wispTallDeg: 6, wisp: [0.45, 0.62] as readonly [number, number], wispShare: 0.5,
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1.3, 3.2], behindCloud: 0, streaks: 0, leftReach: 1 },
-    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 1.03, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0, leftReach: 3.0 },
-    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.25, tint: [1, 0.15, 2.8], behindCloud: 0.5, streaks: 0, leftReach: 1 },
+    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1.3, 3.2], behindCloud: 0.55, streaks: 0, leftReach: 1 },
+    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0, leftReach: 2.5 },
+    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.16, tint: [1, 0.15, 2.8], behindCloud: 0.5, streaks: 0, leftReach: 1 },
   } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; streaks: number; leftReach: number }>,
 };
 

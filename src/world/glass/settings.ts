@@ -67,7 +67,10 @@ export const GLASS = {
   // the first line full to 0.07 with a shoulder to 0.28, a dip at the sky's own value, the band rising at 0.44 to its
   // peak, a lower plateau to 0.7, a dark line to 1.05 where nothing is added, the second line at 1.15.
   // Since the lead's D93 (the wall as clear glass between thin bright lines) the numbers below are no longer those
-  // places: the band rises over 0.5 to 0.6 and falls over 0.76 to 0.88, the second line stands at 1.22, a wall is
+  // places (fault 64, set against the close-up's profile at the dome's top, lab note of 11:25 PM: the picture's
+  // lines stand at 8, 20 and 44 px from the outline where a wall is about 43 px): the band rises over 0.38 to 0.45,
+  // keeps half its peak to 0.6 and falls by 0.74 (so the dark line before the second is as narrow as the picture's,
+  // about 5 px of Desktop 01), the second line stands at 1.05, the first line is gone by 0.13; a wall is
   // about 20 px of the desktop picture, and the sun's light takes only the thin parts of the three shapes (the first
   // line's crisp part, the band's leading peak, the second line), so nothing between the lines clips to a pale band.
   // lineFirst: full to `from`, gone `soft` further in; its `shoulder` share stays to `to`, falling over `toSoft`.
@@ -84,12 +87,12 @@ export const GLASS = {
   // of a wall of 17 px, where the top's has fallen to its plateau).
   // skyLine.domeLift: how far above the face's own direction the dome's colour is read (its hue alone: the high sky's
   // blue, where the low sky's pinks made the lines lilac; the brightness stays that of the sky the wall looks to).
-  sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 6.5, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8, farFill: 0.02, farReach: 0.4, farFillTight: 12.0, band: 0.8, bandTo: 0.86, bandSoft: 0.12 },
+  sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 6.5, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8, farFill: 0.02, farReach: 0.4, farFillTight: 12.0, band: 0.8, bandTo: 0.72, bandSoft: 0.12 },
   skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
-  lineFirst: { from: 0.07, soft: 0.12, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.03 },
-  lineWall: [0.49, 0.63, 0.76, 0.88],
-  linePeak: { to: 0.64, soft: 0.16, plateau: 0.2 },
-  lineSecond: { at: 1.22, width: 0.07 },
+  lineFirst: { from: 0.05, soft: 0.08, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.03 },
+  lineWall: [0.38, 0.45, 0.6, 0.74],
+  linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
+  lineSecond: { at: 1.05, width: 0.07 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
   // middle (many times white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it
   // takes, at the place in the wall its middle stands (in walls), reach how far to either side of that place it
@@ -119,7 +122,7 @@ export const GLASS = {
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   // faceSky: the sky's soft mirror over a lobe's whole face. lod is the soft copy's level, gain its strength at the
   // rim, middle the share of it left in the middle of a face, tight how fast it falls from the rim inward.
-  faceSky: { lod: 4.0, gain: 3.5, middle: 0.15, tight: 2.5 },
+  faceSky: { lod: 4.0, gain: 2.0, middle: 0.1, tight: 3.5 },
   // Where a face looks for it: forward is the lean toward the view ray, low the share of the face's up or down kept
   // (less than 1 holds the look toward the low sky), rise the walls over which it comes in past the second line, wall its share over the wall itself, under its share on a face that looks straight down (it is turned to the sea, darker than the sky; a crease under the body stays one thin line, not a band of sheen), seam its share at a seam between lobes where the face does not look up (the sky lights a shoulder; a crease at the side is one thin line).
   // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is;
@@ -128,13 +131,18 @@ export const GLASS = {
   faceSun: { gain: 1.7, tight: 12, wall: 1.6, rim: 5 },
   // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly; `side`
   // is the share of it left on a rim that faces sideways or down (the picture's band is pale on top of a lobe).
-  faceBand: { gain: 3.5, to: 1.7, soft: 0.8, side: 0.4 },
+  faceBand: { gain: 1.2, to: 1.5, soft: 0.4, side: 0.4 },
   // back: the share of the face's sky that is the far wall's mirror (the side of the look turned over): FITTED on the
   // far side's body and the sun's side's of Desktop 01 (0.6 stood too pale on the far side).
   faceLook: { forward: 0.5, low: 0.3, rise: 0.1, wall: 0, under: 0.2, seam: 1.0, back: 0.3 },
   // The wall as a lens: bend is how far (as a share of the view ray) it looks aside at its two edges, own the share of
   // the looked-at sky's own colour in the lines (the rest is the dome's colour at that brightness).
   wallLens: { bend: 0.8, own: 0.3 },
+  // rimTint: the lit rim's tint where a dress names none (GlassDressOptions.rimTint): none.
+  rimTint: [1, 1, 1],
+  // rimFacing: how far the lit rim dims where the face turns from light()'s sun, where a dress names none
+  // (GlassDressOptions.rimFacing): share 0 (not at all); the floor is the least it keeps on the far side.
+  rimFacing: [0, 0],
   // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
   // and its two waves (turns per metre along three axes, and the second wave's phase); leanPerM: how much thicker it
   // is per metre across the body (the picture's wall is about a fifth thicker on its far side than on the sun's).
@@ -160,7 +168,11 @@ export const GLASS = {
   // row are one body, the outline has four bumps (left, dome, shoulder, right) and a level underside. The lobes'
   // places and radii are not moved: laid on the approved picture they already stand on its outline. By eye and by
   // lab/glass/outline-overlap.py against the approved close-up.
-  smoothK: 0.045,
+  // Dec 6, 2026 (the lead's order of 11:53 PM MT: the navy notch where the dome meets the shoulder, the creases at
+  // the silhouette shallow, "a pillow where the picture has five clear bulges"): 0.03. The dome's and the shoulder's
+  // walls then meet in a V at the crease, where at 0.045 a navy wedge of clear glass lay between them; the front
+  // body stays one. By eye on Desktop 01, frame 600, against 0.045 and 0.022.
+  smoothK: 0.03,
   crease: [0.004, 0.03], // starting numbers, metres: the large cloud is at a seam from and to this much further in from the whole body's outline than from its own lobe's (see insideLobes)
   // lens: the world far behind the large cloud is bent by the whole body as one lens, so the bow does not jump at a
   // seam: roundM the wide roundness the lobes are joined over for it, share how much of this reading is taken (1 all),
@@ -175,7 +187,11 @@ export const GLASS = {
   // fold: the join between two lobes. reach: over how many of the join's roundness (smoothK) beside a fold the lines'
   // width is still the lobe's own radius's and not the face's bend's; sky, sun: the one soft line of light along the
   // fold's middle, as shares of the sky's and the sun's line. Starting numbers, by eye against the approved picture.
-  fold: { reach: 2.5, sky: 0.6, sun: 0.3 },
+  // lineM: the fold's line is that narrow (how much further off the next lobe's face may be, metres): one crisp short
+  // line, not a pale band as wide as the join. lineTo: it stands only near the outline, whole to the first number of
+  // walls in and gone by the second (the picture's fold where the dome meets the shoulder is bright for about 30 px
+  // of Desktop 01 from the outline; a line along the whole crease read as a strut across the body).
+  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2] },
   // melt: a crease inside the body (the lead's ruling of Dec 5, 2026, 5:15 PM MT: the approved front body is ONE
   // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, was not moved by that ruling; see smoothK).
   // Where two lobes' faces meet and both are turned to the eye, the shading reads the face of a rounder join:
@@ -202,7 +218,9 @@ export const GLASS = {
   // comes in from and to this many walls inside the whole body's outline (at the outline the wall's own lines stand).
   // behindFront: the share of a back lobe's line left where the front row stands before it. Starting numbers, by
   // eye against the approved close-up.
-  innerRim: { front: [4, 5, 6], back: [0], widthM: 0.007, peak: 0.25, sky: 2.2, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4] },
+  // backBeside: the lobes of the back row beside those: inside their discs a back lobe's rim is not drawn (the row is
+  // one body, as the front row is; the dome's right foot lies inside the shoulder).
+  innerRim: { front: [4, 5, 6], back: [0], backBeside: [1], widthM: 0.007, peak: 0.25, sky: 2.2, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4] },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's

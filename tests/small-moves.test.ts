@@ -8,6 +8,7 @@ import { MOTION } from '../src/world/shared/motion';
 import { builtParts, cameraOf } from '../src/world';
 import { boxInView, boxesOf, enterNear, markDress, piecesOf, type Moment } from '../src/world/small';
 import { nearUniforms, setNear } from '../src/world/light/bodies';
+import { NEAR } from '../src/world/light/settings';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, needleDeg, needleSwingDeg, onceALoop, ribbonPasses, runnerTurn, starSwell, startOf, swellsALoop, tearAt } from '../src/world/small/motion';
 import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, GLEAM, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, REDUCED, RING, RING_PART_NAME, STARS, SUNSET } from '../src/world/small/settings';
 import { staged } from './camera-shared';
@@ -90,7 +91,7 @@ describe('the small things: motion', () => {
     enterNear(u, [{ ...mark, colour: [3, 3, 3] }], held);
     expect(u.uGlowCol.value.slice(3, 9)).toEqual([3, 3, 3, 0, 0, 0]);
     // With no dark place left a light is left out and nothing lit is touched.
-    setNear(u, [sun, sun, sun, sun]);
+    setNear(u, new Array(NEAR.count).fill(sun));
     const before = [...u.uGlowAt.value];
     enterNear(u, [mark], held);
     expect(u.uGlowAt.value).toEqual(before);
