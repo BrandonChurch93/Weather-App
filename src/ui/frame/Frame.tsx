@@ -23,6 +23,7 @@ import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from
 import { glassByCanvasAt, litNow, underCut } from './panels';
 import { PartView } from './PartView';
 import { arrivedShare, controlsShare } from './opening';
+import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
 import { lateShares, NEVER_LATE, valuesBefore, type LateRead } from './late';
 import { addressDrawn, routeDrawn } from './states';
@@ -316,12 +317,16 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const controlsArrived = controlsShare(opening);
   const arriving = <T extends object>(style: T): T & { opacity?: number } => (controlsArrived < 1 ? { ...style, opacity: controlsArrived } : style);
   // The screen's props, built where the canvas's frame builds them (src/ui/frame/face.ts).
-  const screenProps: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving, opening, hours, timeBar, touch: touchRead, scroll });
+  // A reduced fade (fade.ts, Q41): both sides are drawn, each as it rests (the screens are handed no move), and the
+  // frame lays the fade's share on each: the side left at 1 less the share, the side arrived at at the share.
+  const fade = other ? fadeSides(moving, address) : null;
+  const screenMove = fade ? null : moving;
+  const screenProps: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours, timeBar, touch: touchRead, scroll });
   const state = screenProps.state;
   // Where the canvas draws the list's glass, the screen underneath is cut away under it (`underCut`).
   const listCut = canvasGlass && route === 'search' ? underCut(screenPanels(screenProps).find((panel) => panel.id === 'search-list') ?? null) : null;
   // The Back pill and the bottom row go and come with their screen through a move (R05), under the opening's share.
-  const through = controlShares(moving, address, frame);
+  const through = controlShares(moving, address, frame, fade ? fade.own : null);
   const fading = <T extends object>(style: T, share: number): T & { opacity?: number } => {
     const shownShare = controlsArrived * share;
     return shownShare < 1 ? { ...style, opacity: shownShare } : style;
@@ -345,13 +350,19 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const definition = registered.not?.includes(frame.layout) ? standInScreen(registered.route, registered.title) : registered;
   // The numbers' cross (late.ts): under the screen with its values, the same screen as it stood without them.
   const crossing = lateNow.before > 0 && lateNow.numbers > 0;
-  const beforeProps: ScreenProps | null = crossing ? screenPropsOf({ frame, address, nav: store.nav, values: valuesBefore(valuesTaken), motionBars, worldMinutes, reducedMotion, moving, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
+  const beforeProps: ScreenProps | null = crossing ? screenPropsOf({ frame, address, nav: store.nav, values: valuesBefore(valuesTaken), motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
   const beforeRegistered = beforeProps ? SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, beforeProps.state.name)] : null;
   const beforeDefinition = beforeRegistered ? (beforeRegistered.not?.includes(frame.layout) ? standInScreen(beforeRegistered.route, beforeRegistered.title) : beforeRegistered) : null;
   // The numbers' cross of a move (cross.ts): the move's other side, the same screen on the other address and values.
-  const otherProps: ScreenProps | null = other && frame.layout !== 'glance' ? screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes, reducedMotion, moving, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
+  const otherProps: ScreenProps | null = other && frame.layout !== 'glance' ? screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes, reducedMotion, moving: screenMove, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
   const otherRegistered = otherProps ? SCREENS[routeDrawn(otherProps.address.route, otherProps.state.name)] : null;
   const otherDefinition = otherRegistered ? (otherRegistered.not?.includes(frame.layout) ? standInScreen(otherRegistered.route, otherRegistered.title) : otherRegistered) : null;
+  // In a reduced fade the other side's Back pill and bottom row are drawn with it, where the side stood on has not
+  // the same one (a control both sides have stays whole, once).
+  const otherRoute = fade && otherProps ? otherProps.address.route : null;
+  const otherBack = otherRoute ? BACK_TREE[otherRoute] ?? null : null;
+  const otherPlaces = fade && otherRoute ? controlPlaces(frame, otherRoute, otherBack !== null) : null;
+  const otherThrough = fade && otherProps ? controlShares(moving, otherProps.address, frame, fade.otherShare) : null;
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
   // Behind Search: the screen underneath, not moved, dimmed (Desktop and iPad); a plain dark screen on iPhone.
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
@@ -369,7 +380,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     <LookTime.Provider value={motionBars}>
     <FocusShown.Provider value={store.address().focus}>
     <LookShown.Provider value={store.address().look}>
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null) }} data-interface="" data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null) }} data-interface="" data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${SEARCH_DIM_BRIGHTNESS})`, ...(listCut ?? {}) } : undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
@@ -445,11 +456,21 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
         </div>
       ) : null}
       {otherDefinition && otherProps ? (
-        <div key="move-other" className={styles.under} data-move-other={otherProps.address.place} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
-          <ScreenHost definition={otherDefinition} props={otherProps} />
+        <div key="move-other" className={styles.under} data-move-other={otherProps.address.place} data-fade-other={fade ? fade.otherShare.toFixed(3) : undefined} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+          {otherPlaces && otherThrough && otherPlaces.backPill && otherBack && otherThrough.backPill < 1 ? (
+            <div className={styles.part} style={fading(boxStyle(otherPlaces.backPill), otherThrough.backPill)} data-other-part="back-pill">
+              <BackPill s={frame.s} word={copy.tab[otherBack as Tab]} onBack={() => undefined} />
+            </div>
+          ) : null}
+          <ScreenHost definition={otherDefinition} props={otherProps} share={fade ? fade.otherShare : 1} />
+          {otherPlaces && otherThrough && otherPlaces.bottomRow && otherThrough.bottomRow < 1 ? (
+            <div className={styles.part} style={fading(boxStyle(otherPlaces.bottomRow), otherThrough.bottomRow)} data-other-part="bottom-row">
+              <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={otherProps.address.route as (typeof READING_PAGES)[number]} onPage={() => undefined} />
+            </div>
+          ) : null}
         </div>
       ) : null}
-      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={crossing ? lateNow.numbers : 1} />
+      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1)} />
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={fading(boxStyle(places.bottomRow), through.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />

@@ -76,13 +76,15 @@ export interface ControlShares {
  * other side goes in the first half and a new one comes in the second). A control both sides have, the Back pill
  * with the same word, stays whole; one that only the side drawn has goes and comes as that screen's own parts do
  * (`partShown`), so it is never there at once. `drawn` is the address the frame draws. No move: both whole.
+ * `side`: how much of the side drawn is there where the frame lays the shares itself (a reduced fade on the page,
+ * fade.ts); null or left out, the screens' word.
  */
-export function controlShares(move: MoveNow | null, drawn: Pick<Address, 'route' | 'place'>, frame: FrameLayout): ControlShares {
+export function controlShares(move: MoveNow | null, drawn: Pick<Address, 'route' | 'place'>, frame: FrameLayout, side: number | null = null): ControlShares {
   if (!move || move.state.done || !move.state.running || move.from.route === move.to.route) return { backPill: 1, bottomRow: 1 };
   const other = drawn.route === move.from.route ? move.to.route : move.from.route;
   const otherBack = BACK_TREE[other] ?? null;
   const there = controlPlaces(frame, other, otherBack !== null);
-  const shown = partShown(move, drawn);
+  const shown = side ?? partShown(move, drawn);
   return {
     backPill: there.backPill && otherBack === (BACK_TREE[drawn.route] ?? null) ? 1 : shown,
     bottomRow: there.bottomRow ? 1 : shown,
