@@ -24,6 +24,7 @@ import '../ui/global.css';
 import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, FIRST_PLACE, type Address, type Touch } from './address';
 import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
+import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import type { MoveNow } from '../motion';
@@ -178,6 +179,27 @@ function start(): void {
     const name = at.size.name;
     return name !== null && name in config.sizes ? config.sizes[name as keyof typeof config.sizes].insets : insets();
   };
+  /** The insets a size has by itself, with nothing of the store: its preset's, none for a size given in px, the device's with no size. */
+  const ownInsets = (at: Readonly<Address>): Insets => {
+    const name = at.size.name;
+    if (name !== null && name in config.sizes) return config.sizes[name as keyof typeof config.sizes].insets;
+    return at.size.width !== null && at.size.height !== null ? NO_INSETS : insets();
+  };
+  /**
+   * The insets of a frame `width` by `height` px that stands on `at`: inside a move between two sizes the insets of
+   * the instant (src/app/insetsInMove.ts), the same for both ends of the move and for the page, so nothing steps at
+   * the move's half; anywhere else the address's own, as before.
+   */
+  const insetsAt = (at: Readonly<Address>, width: number, height: number, moving: MoveNow | null = runtime ? runtime.moveNow() : null): Insets => {
+    if (moving !== null) {
+      const a = moving.from.size;
+      const b = moving.to.size;
+      if (a.width !== null && a.height !== null && b.width !== null && b.height !== null && (a.width !== b.width || a.height !== b.height)) {
+        return insetsInMove({ width: a.width, height: a.height, insets: ownInsets(moving.from) }, { width: b.width, height: b.height, insets: ownInsets(moving.to) }, width, height);
+      }
+    }
+    return insetsOf(at);
+  };
   /**
    * The week row's platforms on each layout's reference picture (O26), from the config's own camera: the row of their top
    * faces (the horizon row plus the camera's height seen at the plates' distance, the row MOTION 2.5 reads off the pictures) as a rise over the day
@@ -196,7 +218,7 @@ function start(): void {
   })();
   /** The week row for the stage on a frame staged (`WorldFormat.week`, O26): the layout's own, with the staged state's own insets as `ring`. */
   const weekFor = (size: FaceSize, at: Readonly<Address>): WeekSeen | null => {
-    const frame = frameLayout(size.width, size.height, insetsOf(at), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), size.layout);
     return frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone' ? weekSeen(frame, platesOnReference[frame.layout]) : null;
   };
   const worldMinutes = (): number => {
@@ -390,7 +412,7 @@ function start(): void {
    */
   const faceNow = (): InterfacePanels => {
     const now = shownAddress();
-    const frame = frameLayout(frameWidth(), frameHeight(), insets(), between?.cameFrom ?? null);
+    const frame = frameLayout(frameWidth(), frameHeight(), insetsAt(store.address(), frameWidth(), frameHeight()), between?.cameFrom ?? null);
     return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()));
   };
   /**
@@ -400,7 +422,7 @@ function start(): void {
    * frame cannot wait on itself.
    */
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
-    const frame = frameLayout(size.width, size.height, insetsOf(at), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
     // Numbers that land late (O20): until the page's clock has taken the state's values the frame is staged without
     // them, so its icons are the screen's without them (the runtime's `instant.late`).
@@ -415,7 +437,7 @@ function start(): void {
    */
   const placesFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): PlacesSeen | null => {
     if (at.route !== 'places') return null;
-    const frame = frameLayout(size.width, size.height, insetsOf(at), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsAt(at, size.width, size.height, instant.move), size.layout);
     const taken = lateRead(instant.late).taken;
     const stated = source.values(at, instant.worldMs);
     const props = screenPropsOf({ frame, address: at, nav: store.nav, values: taken ? stated : valuesBefore(stated), motionBars: instant.motionBars, worldMinutes: instant.worldMinutes, reducedMotion, moving: instant.move, opening: openingView(instant.opening), hours: null, timeBar: null, touch: null, scroll: null });
@@ -429,7 +451,7 @@ function start(): void {
           <Frame
             W={frameWidth()}
             H={frameHeight()}
-            insets={insets()}
+            insets={insetsAt(store.address(), frameWidth(), frameHeight())}
             store={store}
             values={valuesNow()}
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
@@ -496,7 +518,7 @@ function start(): void {
         // The interface's panels and icons for a frame staged (D153; the runtime's `RuntimeOptions.face`).
         face: (at, size, instant) => faceFor(at, size, instant),
         // The interface's own hour ring on the frame staged, from the layout's arithmetic and this window's insets (O13, D153; the runtime's `RuntimeOptions.ring`).
-        ring: (size, at) => ringSeen(frameLayout(size.width, size.height, at.size.name !== null && at.size.name in config.sizes ? config.sizes[at.size.name as keyof typeof config.sizes].insets : insets(), size.layout)),
+        ring: (size, at) => ringSeen(frameLayout(size.width, size.height, insetsAt(at, size.width, size.height), size.layout)),
         // The week row's day columns and its platforms' row on the frame staged (O26; the seam's `WorldFormat.week`). The runtime's option is the keeper's to write: until it reads this, the word goes unread and nothing changes.
         ...({ week: (size: FaceSize, at: Readonly<Address>) => weekFor(size, at) } as object),
         // The cells of Places on the frame staged (D256 i 2; the seam's `WorldFormat.places`): the keeper's option to write, as `week`.
