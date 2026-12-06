@@ -84,8 +84,11 @@ export const PLATE = {
   footRoundShare: 0.3,
   /** The side wall is flat from this share of a rounding's radius past each rounding (so the wall is seen through, not turned over). */
   wallLipShare: 0.25,
-  /** The wall's shallow rounds, one over the other between the foot's rounding and the rim: how many, how far each turns up and down from the level (degrees), and its steps. `count` 0: a flat wall. */
-  wallRounds: { count: 2, turnDeg: 45, steps: 6, lens: true },
+  // The lead's line of Dec 6, 2026, 5:27 AM MT ("at most two lines; the rounds may shape the wall but must not each draw a line"): as true rounds (`lens` 1, turn 45) each gathered the sea into fine stripes and drew the glass's two lines of its own, a stack of thin discs.
+  // The rounds are shallower (turn 30) and flat to the glass (`lens` 0): seen straight through, no line of their own; the two lines are the rim's and the foot's.
+  /** The wall's shallow rounds, one over the other between the foot's rounding and the rim: how many, how far each turns up and down from the level (degrees), and its steps. `count` 0: a flat wall.
+   *  `lens`: the radius the glass reads a round's faces by, in the round's own radii: 1 a true round (it gathers the sea behind it into fine stripes), more a weaker lens, 0 flat faces seen straight through as the slab's. */
+  wallRounds: { count: 2, turnDeg: 30, steps: 6, lens: 0 },
   /**
    * The least share of the sky's mirror on the flat top (the small bodies' glass: slabMirror). Fresnel alone gives
    * about a quarter at the row's angle, which leaves the top as dark as the sea; the picture's top is far brighter
@@ -113,7 +116,8 @@ export const PLATE = {
   // The lead's order eight, item 1 (Dec 6, 2026, 2:22 AM MT: "ours a dark navy disc with thin blue white lines and a mauve top; the picture's a clear thick glass disc one sees the water through, with a white silver rim"). The cause was here, MEASURED on Desktop, FRI, a 30 px column down the plate: the wall's blend stood at `edgeLight` 0.04 under the rim and the fill on the zenith's light, next to nothing at dusk (wall 26-41, 32-43, 50-66 against the picture's 52, 80, 109). The fill by more of the zenith (`topFill` [1.1, 0.25, 0] to [5, 0.4, 0]), the wall led out whole (`edgeLight` 0.04 to 0.7, `edgeFootShare` 25 to 0.8, `edgeTimes` 1 to 0.85: wall 46-53, 58-61, 92-100), the sky's own rim line down (`rim` 2.2 to 0.6) for the slab's two lines (`line`), the mirror by `sheen`, the sun's pool smaller (`topNear` 0.15 to 0.06), the rings a little steeper (`ripple.slope` 0.05 to 0.07; at 0.1 iPad's tops carried wavy streaks). By eye at full size on three layouts: lighter and less mauve, still matte; the sparkle, the dark roll and a wall colour of its own are not the glass's to give yet.
   // The lead's order of Dec 6, 2026, 3:02 AM MT, item 1 (the top's level back to the picture's without the mauve): the `sheen` of 0.35 took the mauve off and the level with it. MEASURED down a 6 px column at SAT's middle, the top's rows: the picture Desktop 100-139, 94-131, 108-148, iPhone 73-105, 79-95, 86-118; ours 62-82, 65-80, 99-111 and 46-60, 50-59, 80-86. The zenith's share down and the horizon's up ([5.0, 0.4, 0] to [1.5, 2.4, 0]): both lights are blue at this dusk, so the top stays bluer than the picture's by about 15 in blue over red; the warm part is not in these three lights.
   // The lead's ruling of Dec 6, 2026, 3:39 AM MT, item 2 (keep the top that reads as glass on the three sizes): with the wall's own fill under it the top takes less of the fill ([1.5, 2.4, 0] to [0.9, 1.6, 0]) and the sky's whole mirror image (`sheen` 0.35 to 1.0); SEEN on the three sizes side by side: the sky's streaks stand in the top, where the paler fill laid a flat lid over them.
-  topFill: [0.9, 1.6, 0.0],
+  // The lead's line of Dec 6, 2026, 5:27 AM MT (the top "darker and clearer than the cut's"): the top scatters less of light() ([0.9, 1.6, 0] to [0.75, 1.35, 0]), so more of the sea's dark shows through it.
+  topFill: [0.75, 1.35, 0.0],
   /**
    * The plate reads as a slab by its side (the lead's piece 5, item 3). MEASURED on icons/platform I01 and I12, the
    * same plate in both, down a column just right of its middle: 1280 px wide, its top face 183 px deep and its seen
@@ -149,9 +153,9 @@ export const PLATE = {
   edgeFill: [8.0, 0.6, 0.0] as [number, number, number], edgeBand: { share: 0.85, tilt: 0.15, width: 0.07 },
   /** The points in the slab's body: `cellShare` of the plate's width a cell, `depthShare` of its thickness the depth they are read at; the rest as the glass's `slabSparkle` names them. */
   // The lead's order of Dec 6, 2026, 4:47 AM MT, C (the top's blue lean down, its level unchanged). MEASURED on Desktop, SAT, the top's middle: the fill's shares do not move the lean (zenith for horizon, [0.9, 1.6, 0] to [0.3, 2.4, 0]: blue over red 28 and 28,
-  // both lights are blue at this hour) and neither does `tintAcross`; the sun's light on the grain does (the one warm light of light() the top takes). The grain is lit by the sun more and by the zenith less, finer and stronger on the top, fainter in the wall:
-  // `amount` 0.06 to 0.1, `sky` 0.4 to 0.04, `top.cells` 0.5 to 0.35, `top.times` 0.4 to 3.0. The top's middle went (97, 97, 125) to (107, 101, 126) on Desktop: blue over red 28 to 19 (the picture's 14); iPad 17 (22), iPhone 9 (15): it overshoots on the small plates, so it stops here (at 4.5: 16, 13, 4).
-  sparkle: { amount: 0.1, sky: 0.04, cellShare: 1 / 60, share: 0.5, size: 0.3, depthShare: 0.3, least: 0.2, top: { cells: 0.35, times: 3.0 } },
+  // both lights are blue at this hour) and neither does `tintAcross`; the sun's light on the grain does (amount 0.1, sky 0.04, top times 3.0: 28 to 19, the picture's 14), but the top then read as sanded grey stone: the number toward, the eye away (rule 42). Put back.
+  // The lead's line of 5:27 AM MT ("a fine silver grain as points, not as a field"; the top "darker and clearer than the cut's"): fewer cells hold a point (`share` 0.5 to 0.2) and the top's are brighter (`top.times` 0.4 to 3.0), lit by the zenith as before; the top's fill is less (`topFill`, below).
+  sparkle: { amount: 0.06, sky: 0.4, cellShare: 1 / 60, share: 0.2, size: 0.3, depthShare: 0.3, least: 0.2, top: { cells: 0.5, times: 3.0 } },
   /**
    * The lead's order of Dec 5, 2026, 9:12 PM MT (ours a dark matte disc with a pale ring; the approved's a thick clear disc with a bright rim line and a second line
    * under it): the thick edge shows more of the light the top gathers (`edgeLight` 0.3 to 0.8, `edgeTimes` 0.4 to 1, less at the foot, `edgeFootShare` 0.5 to 0.3), the top

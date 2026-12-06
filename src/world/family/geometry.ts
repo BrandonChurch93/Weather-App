@@ -90,7 +90,7 @@ export function plateMesh(widthM: number, thickM: number): FamilyMesh {
     for (let k = 0; k < rounds.count; k++) for (let s = 1; s <= rounds.steps; s++) {
       if (k === rounds.count - 1 && s === rounds.steps) break;
       const t = turn * ((2 * s) / rounds.steps - 1);
-      profile.push([R - r + r * Math.cos(t), wallFrom + each * (k + 0.5) + r * Math.sin(t), rounds.lens ? r : flat]);
+      profile.push([R - r + r * Math.cos(t), wallFrom + each * (k + 0.5) + r * Math.sin(t), rounds.lens > 0 ? r * rounds.lens : flat]);
     }
   } else if (h - rr - lip > -(h - a) + lip) profile.push([R, -(h - a) + lip, flat], [R, h - rr - lip, flat]);
   // The rolled rim: a round bead from the side wall over its crown and down to the dish.
