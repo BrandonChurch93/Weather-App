@@ -25,13 +25,14 @@ describe('the rain\'s marks', () => {
     // a floor is one px of the frame, so the longest gap is a few px there, and it keeps a share of its light. The
     // line does not break.
     const { cellFloors, most, share, wide, gapLight } = RAIN.lead.parts;
-    // The lead's ruling of the first look (Dec 5, 8:48 PM MT) over D117: a streak is one thread, whole from top to foot.
-    expect(most).toBe(1); expect(gapLight).toBe(1); expect(RAIN.lead.parts.shape.light).toBe(1);
+    // The lead's rulings of the first look (Dec 5, 8:48 and 9:38 PM MT) over D117: a streak is one thread, whole from
+    // top to foot, with at most one drop part way down it.
+    expect(most).toBeLessThanOrEqual(2); expect(gapLight).toBe(1); expect(RAIN.lead.parts.shape.light).toBe(1);
     expect((1 - share[0]) * cellFloors * RAIN.floorDevicePx.desktop / 2).toBeLessThan(3); // px of the 1408 frame, the longest gap
     expect(share[0]).toBeGreaterThan(0.5); // more of the string stands whole than has parted
     expect(wide[0]).toBeLessThan(1); expect(wide[1]).toBeGreaterThan(1); // parts of uneven width
     expect(gapLight).toBeGreaterThan(0); // a gap is dimmed, never cut
-    expect(RAIN.bead.round).toBeLessThan(1); // a bead is a ball, not a cone
+    expect(RAIN.bead.round).toBeLessThan(2); // a bead is a teardrop (the lead, 9:38 PM MT), never a long cone
     expect(RAIN_FRAG).toContain('body *= 1.0 - leadL * (1.0 - vKind.x)'); // no streak carries a ball (D155)
     expect(RAIN_FRAG).toContain('uBreak');
     expect(RAIN_VERT + RAIN_FRAG).not.toMatch(/uDash/); // no dash of the clock: the string rides with its drop
@@ -58,11 +59,14 @@ describe('the rain\'s marks', () => {
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
     for (const name of ['uLead', 'uLeadLight', 'uLeadSky', 'uBreak', 'uSeen']) { expect(u).toHaveProperty(name); expect(RAIN_VERT + RAIN_FRAG).toContain(name); }
     expect(RAIN.lead.fromMm).toBeLessThan(RAIN.lead.fullMm);
-    // The first look's ruling over piece 8 and D155: every thread ends in a small tapered drop, and no fat drop falls
-    // without its thread. The drop stays inside the streak's card: 1.4 of its half width under 0.4 of the card.
-    expect(RAIN.lead.foot.share).toBe(1);
+    // The first look's rulings (Dec 5, 8:48 and 9:38 PM MT) over piece 8 and D155: most threads end in a teardrop,
+    // and only a few fat drops fall without a thread. The drop stays inside the streak's card: 1.4 of its half width
+    // under 0.4 of the card.
+    expect(RAIN.lead.foot.share).toBeGreaterThanOrEqual(0.5);
+    expect(RAIN.lead.foot.share).toBeLessThan(1);
     expect(1.4 * 0.5 * RAIN.lead.foot.wide[1] / RAIN.lead.card).toBeLessThanOrEqual(0.4);
-    expect(RAIN.bead.apart).toBe(0);
+    expect(RAIN.bead.apart).toBeGreaterThan(0);
+    expect(RAIN.bead.apart).toBeLessThanOrEqual(0.2);
     expect(RAIN.streak.lenM * RAIN.streak.most).toBeGreaterThan(0.04); // 60 px of 2816 and over at the longest
     // A speck is a round bright dot (piece 8), and still the quieter voice: a long streak gathers more of the sky
     // (its lens and its cover) than a speck is given.
@@ -98,7 +102,9 @@ describe('the rain\'s marks', () => {
     expect(RAIN.streak.speckDark.share).toBeLessThan(0.5); // some with a dark side, not all
     expect(RAIN.lead.core.soft).toBeLessThan(0.5); // most of the light at the axis is the core's
     expect(RAIN.lead.core.narrow).toBeGreaterThan(1);
-    expect(RAIN.lead.parts.shape.tip).toBe(1); // one whole thread: it thins by `lead.top` alone (the first look)
+    expect(RAIN.lead.parts.shape.tip).toBeLessThan(1); // a part swells at its low end: a drop part way down the thread
+    expect(RAIN.lead.parts.gapLight).toBe(1); // and the thread never breaks: its gap and every part at full light
+    expect(RAIN.lead.parts.shape.light).toBe(1);
     expect(RAIN.lead.parts.gapLight).toBeGreaterThan(0); // the thread runs on between its parts
     expect(RAIN.lead.foot.rim).toBeGreaterThan(0); // the bead at the foot has a dark rim
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });

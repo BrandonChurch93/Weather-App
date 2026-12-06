@@ -23,15 +23,24 @@ describe('the rain of the first look', () => {
     expect(RAIN.streak.lenBy.skew).toBeGreaterThan(1);
     expect(RAIN_VERT).toContain('uLenBy');
   });
-  test('the threads are few, long and whole (the lead, Dec 5, 8:48 PM MT)', () => {
-    expect(RAIN.lead.parts.most).toBe(1); // one thread, not a string of parts
-    expect(RAIN.streak.lenM).toBeGreaterThanOrEqual(2 * 0.019); // two to three times the first look's length
+  test('the threads are many, thin, whole and evenly lit (the lead, Dec 5, 8:48 and 9:38 PM MT)', () => {
+    expect(RAIN.lead.parts.gapLight).toBe(1); // one thread, never a string of dashes
+    expect(RAIN.lead.parts.shape.light).toBe(1);
+    expect(RAIN.lead.parts.most).toBeLessThanOrEqual(2); // at most one drop part way down
+    expect(RAIN.streak.lenM).toBeGreaterThan(0.019); // longer than the first look's
     expect(RAIN.lead.fromMm).toBeGreaterThan(RAIN.bead.fromMm); // fewer threads than drops that raise a crown
-    expect(RAIN.lead.foot.share).toBe(1); // each ends in a drop
+    expect(RAIN.lead.wide).toBeLessThan(0.6); // thin: under the floor's width
+    expect(RAIN.lead.top[1]).toBeGreaterThanOrEqual(0.8); // no fade toward the upper end
+    expect(RAIN.lead.top[0]).toBeGreaterThanOrEqual(0.8);
   });
-  test('a long streak thins to a point at its upper end and a speck keeps a tail', () => {
-    expect(RAIN.lead.top[0]).toBeLessThanOrEqual(0.3);
-    expect(RAIN.streak.speckTail).toBeGreaterThan(0.5);
+  test('most threads end in a teardrop, a few drops fall alone, and a speck is a small drop with a short tail', () => {
+    expect(RAIN.lead.foot.share).toBeGreaterThanOrEqual(0.5);
+    expect(RAIN.lead.foot.wide[0]).toBeGreaterThanOrEqual(3); // a drop, several times the thread's width
+    expect(RAIN.lead.foot.swell).toBeGreaterThan(0); // the thread widens into it: a teardrop, not a ball on a line
+    expect(RAIN.bead.apart).toBeGreaterThan(0);
+    expect(RAIN.bead.apart).toBeLessThanOrEqual(0.2);
+    expect(RAIN.streak.speckTail).toBeGreaterThan(0);
+    expect(RAIN.streak.speckTail).toBeLessThan(0.5);
     expect(RAIN.lead.sun).toBeGreaterThan(RAIN.sunRim[1]);
   });
 });
