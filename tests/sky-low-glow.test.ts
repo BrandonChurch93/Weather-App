@@ -129,7 +129,9 @@ describe('the authored low glow', () => {
     }
     expect(LOW_GLOW.byLayout.ipad.streaks).toBe(0); // D261: the authored bars read as straight lines; the bodies cross the glow
     expect(LOW_GLOW.byLayout.ipad.leftReach).toBeGreaterThan(1);
-    const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
+    // The glow's own function, to the storm deck's relief that stands after it (that one billows by the loop: tests/sky-deck-shut.test.ts).
+    const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('float skyDeckHeap('));
+    expect(body.length).toBeGreaterThan(200);
     expect(body).toContain('body *= 1.0 - uLowGlowHide.y * bars;');
     expect(body).not.toContain('uLoop');
     // D190: the bars are broken along the horizon and thin wisps lie between them; both are steady fields read from
