@@ -7,12 +7,12 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { SubsolarPoint } from '../../data/astro';
 import type { FieldGrid } from '../../data/fields';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
-import type { PartFactory } from '../index';
-import { loadLand, type LandBaked } from './baked';
+import type { PartDrawer, PartFactory } from '../index';
+import { landSamplersSteps, loadLand, whole, type LandBaked, type LandSamplers, type Steps } from './baked';
 import { buildLandMesh, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { nightPicture, type NightPicture } from './night';
 import type { GridRectangle } from './projection';
-import { FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE } from './settings';
+import { COME, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE } from './settings';
 
 export { loadLand, landSamplers, parseLandSheet, type LandBaked, type LandReading, type LandSheet } from './baked';
 export { buildLandMesh, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
@@ -36,6 +36,20 @@ export interface LandGiven {
    * the whole land in the day's light. Not given: no such light at all, and the land is lit alike as before.
    */
   underSun?(frame: WorldFrame, object: WorldObject): SubsolarPoint | null;
+  /**
+   * THE LAND THAT COMES LATE (kit/FAULTS.md 132): frames were drawn with the slab and no land, because its files had not
+   * come (a page opened alone at the Map). The land then comes over this long, in the frame's own bars (`motionBars`), and is
+   * never whole in one frame. The stage's number; the land holds none. Not given, or 0: whole at once. A capture's land is
+   * never late: its frame is drawn again when the land is in (`settled`).
+   */
+  comeBars?: number;
+  /**
+   * Told once in each frame the land is handed the slab: how much of the land is there, 0 none, 1 the whole, between while
+   * it comes. What stands on the land goes by it. In a capture it is 0 or 1 and nothing between.
+   */
+  came?(share: number, frame: WorldFrame): void;
+  /** A look's own: the share of its coming the land is drawn at, to see it stand still. Never given by the app. */
+  comeShare?: number;
   /** A look's own: other numbers for the edge of night (`NIGHT`), to try them without a build. Never given by the app. */
   night?: Partial<typeof NIGHT>;
   /** A look's own: glass options laid over the land's (`LAND_GLASS`), to try a dress without a build. Never given by the app. */
@@ -48,6 +62,16 @@ export interface LandGiven {
   whole?: boolean;
   /** A look's own: another reading of the ground and other lines on the top, to try them without a build. Never given by the app. */
   trial?: Pick<LandMeshOptions, 'reading' | 'lines'>;
+}
+
+/**
+ * How much of a land that came late is there (0 to 1) at `bars`, when it first drew at `cameAt` and takes `comeBars` to come.
+ * In the frame it first draws in it is 0, so it is never whole in one frame. A land that was never late (`cameAt` null), or
+ * with no length given, is whole.
+ */
+export function cameShare(bars: number, cameAt: number | null, comeBars: number): number {
+  if (cameAt === null || !(comeBars > 0) || bars < cameAt) return 1;
+  return Math.min(1, (bars - cameAt) / comeBars);
 }
 
 /** The glass's pass an eye sees a body's near faces by (the last of the glass's three). */
@@ -67,8 +91,17 @@ function topPicture(bytes: Uint8Array, width: number, height: number, fine: bool
   return made;
 }
 
+/**
+ * The land's drawer: a part's drawer, and `warm`, THE LAND'S WORK AHEAD (kit/05-ARCHITECTURE.md, Load order: the map's
+ * relief after the first frame, in slices between frames). Each call does one slice and gives way: it asks for the files,
+ * then reads the ground a slice a call (./baked.ts, WORK IN SLICES). It needs no slab in the frame and does nothing when
+ * nothing is left. WHEN it is called is the caller's rule (the stage's: at rest, never in a move); never in a capture.
+ * What it has not done when the slab is first handed over is done then, at once.
+ */
+export interface LandDrawer extends PartDrawer { warm(frame: WorldFrame): void }
+
 /** The drawer of the Map's land. */
-export function landPart(given: LandGiven): PartFactory {
+export function landPart(given: LandGiven): (...context: Parameters<PartFactory>) => LandDrawer {
   return (context) => {
     let asked = false, failed: string | null = null, reading: Promise<void> | null = null;
     let baked: LandBaked | null = null;
@@ -79,17 +112,34 @@ export function landPart(given: LandGiven): PartFactory {
     const nightSet: typeof NIGHT = { ...NIGHT, ...given.night };
     const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); for (const picture of one.top) picture.dispose(); };
     let draws = 0;
+    // The work ahead: the reading of the ground, as far as it has been walked, and whole once it is.
+    let ahead: Steps<LandSamplers> | null = null, samplers: LandSamplers | null = null;
+    // The land that comes late (live frames only): whether a frame with the slab was drawn without it, the bars at which it
+    // first drew after that, and the share of it there in the frame being drawn.
+    let late = false, cameAt: number | null = null, share = 0;
+    const ask = (): void => {
+      if (asked) return;
+      asked = true;
+      reading = loadLand(given.read).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
+    };
     return {
       passes: GLASS_PASSES,
       draw(pass) {
         if (pass.objects.length === 0) return;
         if (pass.name === GLASS_PASSES[0]) draws = 0;
-        if (!asked) {
-          asked = true;
-          reading = loadLand(given.read).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
-        }
+        ask();
         const fields = given.fields(pass.frame);
-        if (!baked || !fields) return;
+        const first = pass.name === GLASS_PASSES[0], live = !pass.frame.format.capture;
+        if (!baked || !fields) {
+          if (first) { if (live) late = true; share = 0; given.came?.(0, pass.frame); }
+          return;
+        }
+        if (first) {
+          const bars = pass.frame.motionBars, comeBars = given.comeBars ?? 0;
+          if (live && late && cameAt === null) cameAt = bars;
+          share = given.comeShare ?? (live ? cameShare(bars, cameAt, comeBars) : 1);
+          given.came?.(share, pass.frame);
+        }
         for (const object of pass.objects) {
           const { key, lay } = given.laying(pass.frame, object);
           // The top of the coast: the top face of the stage's own slab. Level 0 is the stage's (the resting water's).
@@ -103,7 +153,10 @@ export function landPart(given: LandGiven): PartFactory {
             const box = landExtent(baked, fields.rectangle);
             const middle = lay((box.west + box.east) / 2, (box.south + box.north) / 2);
             const about: LandLay = (gridX, gridY) => { const at = lay(gridX, gridY); return [at[0] - middle[0], at[1] - middle[1]]; };
-            const land = buildLandMesh(baked, fields.rectangle, about, { cellMetres: fields.grid.cellMetres, wallM, ...given.trial });
+            // The ground's reading: what the work ahead has made, the rest of it now.
+            samplers ??= whole(ahead ?? landSamplersSteps(baked, given.trial?.reading));
+            ahead = null;
+            const land = buildLandMesh(baked, fields.rectangle, about, { cellMetres: fields.grid.cellMetres, wallM, ...given.trial, samplers });
             const dress: GlassDressOptions = { ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...given.dress };
             // The picture on the top goes to the glass with the side the eye sees (its `slabTop`). The pictures' matrix takes the
             // body's own point; the body stands at its middle, so the stage's point less the middle.
@@ -132,7 +185,10 @@ export function landPart(given: LandGiven): PartFactory {
             built.set(key, one);
           }
           if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object))) one.night.shown.needsUpdate = true;
-          model.makeTranslation(one.middle[0], 0, one.middle[1]);
+          // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole):
+          // from its highest point `COME.underM` under the resting water to its place.
+          const come = share * share * (3 - 2 * share);
+          model.makeTranslation(one.middle[0], -(1 - come) * (one.land.highest.y + COME.underM), one.middle[1]);
           // A line's width is the screen's (device pixels). A live frame may be drawn coarser than the screen (the level's cap):
           // the width is then told in the frame's own pixels. A capture is drawn at the screen's own ratio.
           const format = pass.frame.format, perDevice = format.capture || typeof window === 'undefined' ? 1 : Math.min(1, format.pixelRatio / window.devicePixelRatio);
@@ -141,10 +197,18 @@ export function landPart(given: LandGiven): PartFactory {
           if ((pass.name === FRONT_PASS ? one.front : one.under).draw(pass, model)) draws += 1;
         }
       },
+      warm(frame) {
+        if (frame.format.capture) return;
+        ask();
+        if (!baked || samplers) return;
+        ahead ??= landSamplersSteps(baked, given.trial?.reading);
+        const step = ahead.next();
+        if (step.done) { samplers = step.value; ahead = null; }
+      },
       settled: () => reading, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed
       info() {
         const one = [...built.values()][0];
-        return { asked, failed, read: baked !== null, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0 };
+        return { asked, failed, read: baked !== null, ahead: samplers !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0 };
       },
       dispose() { for (const one of built.values()) scrap(one); built.clear(); },
     };

@@ -132,5 +132,19 @@ export const LAND_GLASS = {
   slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
 } as const;
 
+/**
+ * THE LAND'S WORK AHEAD (kit/05-ARCHITECTURE.md, Load order: after the first frame, in slices between frames; ./baked.ts,
+ * WORK IN SLICES). One slice of the reading gives way to the frame after about `sliceSums` sums of a texel under a bell,
+ * or `plainTexels` texels of a plain pass (one value a texel). No config key; STARTS of Dec 6, 2026.
+ */
+export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000 } as const;
+
+/**
+ * THE LAND THAT COMES LATE (./index.ts, `comeBars`): it rises out of the water as one rigid body. `underM`: how far under
+ * the resting water its highest point starts, metres, so no crest shows in a wave's trough before it comes (no config key;
+ * a START of Dec 6, 2026).
+ */
+export const COME = { underM: 0.02 } as const;
+
 /** The addresses of the baked files, from the app's own address (public/land/ in the repo). */
 export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;

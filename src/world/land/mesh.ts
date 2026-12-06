@@ -7,7 +7,7 @@
 // a model that is a shift alone, and the glass (which takes a normal by the model's own matrix) gets true normals.
 // Heights are not squashed: a metre of height is a metre, raised over the land's east to west scale.
 import type { GlassMesh } from '../glass/dress';
-import { landSamplers, type LandBaked, type LandReading } from './baked';
+import { landSamplers, type LandBaked, type LandReading, type LandSamplers } from './baked';
 import { gridOfTexel, type GridRectangle } from './projection';
 import { BEVEL, FLAT_RADIUS_M, FOOT_UNDER_M, GROOVE, LAKE, LATTICE, MESH_STEP_TEXELS, RELIEF_TIMES, TOP_PICTURE } from './settings';
 
@@ -25,6 +25,8 @@ export interface LandMeshOptions {
   reading?: LandReading;
   /** The lines of the picture on the top; the settings' own where none is given. */
   lines?: { bellTexels: number; shoreAtTexels: number };
+  /** The ground's reading where it is already made (the land's work ahead, ./baked.ts); `reading` is then not read. */
+  samplers?: LandSamplers;
 }
 
 /** The picture on the top, the country's own size: RGBA bytes row by row from the north-west. */
@@ -88,7 +90,7 @@ export function landExtent(baked: LandBaked, rectangle: GridRectangle): GridRect
 export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: LandLay, options: LandMeshOptions): LandMesh {
   const W = baked.sheet.country.width, H = baked.sheet.country.height;
   const step = options.stepTexels ?? MESH_STEP_TEXELS;
-  const read = landSamplers(baked, options.reading);
+  const read = options.samplers ?? landSamplers(baked, options.reading);
   const drawn = options.lines ?? TOP_PICTURE;
 
   // The laying function's parts: where the picture's corner falls and what one texel east and one texel south add (its 2 x 2 part

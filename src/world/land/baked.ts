@@ -1,8 +1,8 @@
 // The baked land as the app reads it (public/land/, made by scripts/land/; kit/spec/DATA.md 7.4). Nothing here knows the
 // projection's numbers: the pictures lie on the rectangle of the map's field pictures, and `land.json` says what a byte means.
 import { decodePng, type Picture } from '../../data/fields';
-import { crestLines, withoutShort } from './crests';
-import { LAND_FILES, LAND_READING } from './settings';
+import { crestLinesSteps, withoutShortSteps } from './crests';
+import { LAND_FILES, LAND_READING, WARM } from './settings';
 
 export interface LandSheet {
   country: { width: number; height: number; relief: string; lines: string };
@@ -61,43 +61,75 @@ export async function loadLand(read: (path: string) => Promise<Uint8Array>): Pro
   return { sheet, relief, lines };
 }
 
-/** A picture's values, softened: each the mean of those about it under a bell `texels` wide (its standard deviation); 0 leaves them. */
-export function softened(values: Float32Array, width: number, height: number, texels: number): Float32Array {
-  if (!(texels > 0)) return values;
-  const reach = Math.ceil(texels * 3);
-  const bell = new Float32Array(reach * 2 + 1);
-  let whole = 0;
-  for (let k = -reach; k <= reach; k++) { bell[k + reach] = Math.exp((-k * k) / (2 * texels * texels)); whole += bell[k + reach]!; }
-  for (let k = 0; k < bell.length; k++) bell[k] = bell[k]! / whole;
-  const across = new Float32Array(values.length), out = new Float32Array(values.length);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    let sum = 0;
-    for (let k = -reach; k <= reach; k++) sum += values[y * width + Math.min(width - 1, Math.max(0, x + k))]! * bell[k + reach]!;
-    across[y * width + x] = sum;
-  }
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    let sum = 0;
-    for (let k = -reach; k <= reach; k++) sum += across[Math.min(height - 1, Math.max(0, y + k)) * width + x]! * bell[k + reach]!;
-    out[y * width + x] = sum;
-  }
+/**
+ * WORK IN SLICES (kit/05-ARCHITECTURE.md, Load order: the map's relief is made after the first frame, in slices between
+ * frames). The reading of the ground below is some seconds of sums: each of its passes is written as steps, and gives way
+ * after about `WARM.sliceSums` sums of a texel. Walked to its end at once (`whole`) or a step a frame, the sums and their
+ * order are the same, so the land is the same to the byte.
+ */
+export type Steps<T> = Generator<void, T, void>;
+/** Walks steps to their end at once. */
+export function whole<T>(steps: Steps<T>): T { for (;;) { const step = steps.next(); if (step.done) return step.value; } }
+
+/** A value for each texel, `count` of them, in slices. */
+function* fieldSteps(count: number, of: (index: number) => number): Steps<Float32Array> {
+  const out = new Float32Array(count), slice = WARM.plainTexels;
+  for (let i = 0; i < count; i++) { out[i] = of(i); if ((i + 1) % slice === 0) yield; }
   return out;
 }
 
-/** A picture's values softened under a broad bell: made at a quarter of the size (the mean of each 4 x 4), softened there, read back between. */
-function softenedBroad(values: Float32Array, width: number, height: number, texels: number): Float32Array {
-  const Q = 4, w = Math.ceil(width / Q), h = Math.ceil(height / Q);
-  const small = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let sum = 0, count = 0;
-    for (let b = 0; b < Q; b++) for (let a = 0; a < Q; a++) { const u = x * Q + a, v = y * Q + b; if (u < width && v < height) { sum += values[v * width + u]!; count += 1; } }
-    small[y * w + x] = sum / count;
+/** A picture's values, softened: each the mean of those about it under a bell `texels` wide (its standard deviation); 0 leaves them. */
+export function* softenedSteps(values: Float32Array, width: number, height: number, texels: number): Steps<Float32Array> {
+  if (!(texels > 0)) return values;
+  const reach = Math.ceil(texels * 3);
+  const bell = new Float32Array(reach * 2 + 1);
+  let all = 0;
+  for (let k = -reach; k <= reach; k++) { bell[k + reach] = Math.exp((-k * k) / (2 * texels * texels)); all += bell[k + reach]!; }
+  for (let k = 0; k < bell.length; k++) bell[k] = bell[k]! / all;
+  const rows = Math.max(1, Math.floor(WARM.sliceSums / (width * bell.length)));
+  const across = new Float32Array(values.length), out = new Float32Array(values.length);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let sum = 0;
+      for (let k = -reach; k <= reach; k++) sum += values[y * width + Math.min(width - 1, Math.max(0, x + k))]! * bell[k + reach]!;
+      across[y * width + x] = sum;
+    }
+    if ((y + 1) % rows === 0) yield;
   }
-  const soft = softened(small, w, h, texels / Q);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let sum = 0;
+      for (let k = -reach; k <= reach; k++) sum += across[Math.min(height - 1, Math.max(0, y + k)) * width + x]! * bell[k + reach]!;
+      out[y * width + x] = sum;
+    }
+    if ((y + 1) % rows === 0) yield;
+  }
+  return out;
+}
+export function softened(values: Float32Array, width: number, height: number, texels: number): Float32Array { return whole(softenedSteps(values, width, height, texels)); }
+
+/** A picture's values softened under a broad bell: made at a quarter of the size (the mean of each 4 x 4), softened there, read back between. */
+function* softenedBroadSteps(values: Float32Array, width: number, height: number, texels: number): Steps<Float32Array> {
+  const Q = 4, w = Math.ceil(width / Q), h = Math.ceil(height / Q);
+  const rows = Math.max(1, Math.floor(WARM.plainTexels / width));
+  const small = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sum = 0, count = 0;
+      for (let b = 0; b < Q; b++) for (let a = 0; a < Q; a++) { const u = x * Q + a, v = y * Q + b; if (u < width && v < height) { sum += values[v * width + u]!; count += 1; } }
+      small[y * w + x] = sum / count;
+    }
+    if ((y + 1) % rows === 0) yield;
+  }
+  const soft = yield* softenedSteps(small, w, h, texels / Q);
   const out = new Float32Array(values.length);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const fx = Math.min(w - 1, Math.max(0, (x + 0.5) / Q - 0.5)), fy = Math.min(h - 1, Math.max(0, (y + 0.5) / Q - 0.5));
-    const x0 = Math.min(w - 2, Math.floor(fx)), y0 = Math.min(h - 2, Math.floor(fy)), tx = fx - x0, ty = fy - y0, i = y0 * w + x0;
-    out[y * width + x] = (soft[i]! * (1 - tx) + soft[i + 1]! * tx) * (1 - ty) + (soft[i + w]! * (1 - tx) + soft[i + w + 1]! * tx) * ty;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const fx = Math.min(w - 1, Math.max(0, (x + 0.5) / Q - 0.5)), fy = Math.min(h - 1, Math.max(0, (y + 0.5) / Q - 0.5));
+      const x0 = Math.min(w - 2, Math.floor(fx)), y0 = Math.min(h - 2, Math.floor(fy)), tx = fx - x0, ty = fy - y0, i = y0 * w + x0;
+      out[y * width + x] = (soft[i]! * (1 - tx) + soft[i + 1]! * tx) * (1 - ty) + (soft[i + w]! * (1 - tx) + soft[i + w + 1]! * tx) * ty;
+    }
+    if ((y + 1) % rows === 0) yield;
   }
   return out;
 }
@@ -135,46 +167,59 @@ export interface LandReading {
  * its half) and blends the four texels about it. The top is not the ground's every fold: a broad base pressed toward flat and
  * the ridges that stand over it (`reading`), so basins are flat and ridges narrow.
  */
-export function landSamplers(baked: LandBaked, reading: LandReading = LAND_READING) {
+export function landSamplers(baked: LandBaked, reading: LandReading = LAND_READING): LandSamplers { return whole(landSamplersSteps(baked, reading)); }
+/** What `landSamplers` gives. */
+export type LandSamplers = ReturnType<typeof samplersOf>;
+
+/** The same reading as steps (see WORK IN SLICES above). */
+export function* landSamplersSteps(baked: LandBaked, reading: LandReading = LAND_READING): Steps<LandSamplers> {
   const { width, height } = baked.sheet.country;
   const relief = baked.relief.data, lines = baked.lines.data;
   const { offsetMetres, stepMetres } = baked.sheet.height;
   const { coast, state, lake } = baked.sheet.lines;
   const count = width * height;
-  const field = (of: (index: number) => number): Float32Array => { const out = new Float32Array(count); for (let i = 0; i < count; i++) out[i] = of(i); return out; };
-  const heights = field((i) => offsetMetres + stepMetres * (relief[i * 2]! * 256 + relief[i * 2 + 1]!));
-  const base = softenedBroad(heights, width, height, reading.baseTexels);
+  const field = (of: (index: number) => number): Steps<Float32Array> => fieldSteps(count, of);
+  const heights = yield* field((i) => offsetMetres + stepMetres * (relief[i * 2]! * 256 + relief[i * 2 + 1]!));
+  const base = yield* softenedBroadSteps(heights, width, height, reading.baseTexels);
   let rises: Float32Array;
   const band = reading.band;
   if (band) {
-    const near = softened(heights, width, height, band.narrowTexels), far = softenedBroad(heights, width, height, band.wideTexels);
-    const stands = field((i) => near[i]! - far[i]!);
-    rises = field((i) => { const over = stands[i]! - band.floorM; return over > 0 ? (band.share * over * over) / (over + band.kneeM) : 0; });
+    const near = yield* softenedSteps(heights, width, height, band.narrowTexels), far = yield* softenedBroadSteps(heights, width, height, band.wideTexels);
+    const stands = yield* field((i) => near[i]! - far[i]!);
+    rises = yield* field((i) => { const over = stands[i]! - band.floorM; return over > 0 ? (band.share * over * over) / (over + band.kneeM) : 0; });
     if (band.crest) {
       const c = band.crest;
-      const fine = softened(heights, width, height, c.findTexels);
-      const over = field((i) => fine[i]! - far[i]!);
+      const fine = yield* softenedSteps(heights, width, height, c.findTexels);
+      const over = yield* field((i) => fine[i]! - far[i]!);
       const near = c.near;
-      const share = near ? softenedBroad(field((i) => Math.abs(over[i]!)), width, height, near.texels).map((value) => Math.min(1, Math.max(near.leastShare, value / near.wholeM))) : undefined;
-      const found = crestLines(over, width, height, c.least, c.full, share);
+      const spread = near ? yield* softenedBroadSteps(yield* field((i) => Math.abs(over[i]!)), width, height, near.texels) : undefined;
+      const share = near && spread ? yield* field((i) => Math.min(1, Math.max(near.leastShare, spread[i]! / near.wholeM))) : undefined;
+      const plainRows = Math.max(1, Math.floor(WARM.plainTexels / width));
+      const found = yield* crestLinesSteps(over, width, height, c.least, c.full, share, plainRows);
       for (let i = 0; i < count; i++) if (!(over[i]! > c.floorM * (share ? share[i]! : 1))) found[i] = 0;
-      const kept = c.shorterTexels > 0 || (c.strong ?? 0) > 0 ? withoutShort(found, width, height, c.shorterTexels, c.strong ?? 0) : found;
+      const kept = c.shorterTexels > 0 || (c.strong ?? 0) > 0 ? yield* withoutShortSteps(found, width, height, c.shorterTexels, c.strong ?? 0, plainRows) : found;
       // A line a texel wide keeps its own height under a bell.
-      const under = (texels: number, metres: number): Float32Array => { const soft = softened(kept, width, height, texels), whole = metres * Math.max(1, texels * Math.sqrt(2 * Math.PI)); return soft.map((value) => value * whole); };
-      const lips = under(c.lipTexels, c.lipM), flanks = under(c.flankTexels, c.flankM);
+      const under = function* (texels: number, metres: number): Steps<Float32Array> { const soft = yield* softenedSteps(kept, width, height, texels), all = metres * Math.max(1, texels * Math.sqrt(2 * Math.PI)); return yield* field((i) => soft[i]! * all); };
+      const lips = yield* under(c.lipTexels, c.lipM), flanks = yield* under(c.flankTexels, c.flankM);
       for (let i = 0; i < count; i++) rises[i] = rises[i]! + lips[i]! + flanks[i]!;
     }
   } else {
-    const under = softenedBroad(heights, width, height, reading.ridgeOverTexels);
+    const under = yield* softenedBroadSteps(heights, width, height, reading.ridgeOverTexels);
     const ridge = (i: number): number => { const over = heights[i]! - under[i]! - reading.floorM; return over > 0 ? (over * over) / (over + reading.kneeM) : 0; };
-    const ridges = softened(field(ridge), width, height, reading.ridgeTexels);
-    rises = field((i) => reading.ridgeShare * ridges[i]!);
+    const ridges = yield* softenedSteps(yield* field(ridge), width, height, reading.ridgeTexels);
+    rises = yield* field((i) => reading.ridgeShare * ridges[i]!);
   }
-  const tops = field((i) => reading.baseShare * base[i]! + rises[i]!);
-  const meshTops = softened(tops, width, height, reading.meshTexels);
-  const coasts = softened(field((i) => (lines[i * 3 + coast.channel]! - coast.middle) / coast.perTexel), width, height, reading.coastTexels);
-  const states = field((i) => lines[i * 3 + state.channel]! / state.perTexel);
-  const lakes = field((i) => (lines[i * 3 + lake.channel]! - lake.middle) / lake.perTexel);
+  const tops = yield* field((i) => reading.baseShare * base[i]! + rises[i]!);
+  const meshTops = yield* softenedSteps(tops, width, height, reading.meshTexels);
+  const coasts = yield* softenedSteps(yield* field((i) => (lines[i * 3 + coast.channel]! - coast.middle) / coast.perTexel), width, height, reading.coastTexels);
+  const states = yield* field((i) => lines[i * 3 + state.channel]! / state.perTexel);
+  const lakes = yield* field((i) => (lines[i * 3 + lake.channel]! - lake.middle) / lake.perTexel);
+  return samplersOf(width, height, { heights, tops, meshTops, coasts, states, lakes });
+}
+
+/** The samplers over the read fields. */
+function samplersOf(width: number, height: number, of: { heights: Float32Array; tops: Float32Array; meshTops: Float32Array; coasts: Float32Array; states: Float32Array; lakes: Float32Array }) {
+  const { heights, tops, meshTops, coasts, states, lakes } = of;
   const blend = (u: number, v: number, of: Float32Array): number => {
     const x = Math.min(width - 1, Math.max(0, u - 0.5)), y = Math.min(height - 1, Math.max(0, v - 0.5));
     const x0 = Math.min(width - 2, Math.floor(x)), y0 = Math.min(height - 2, Math.floor(y));
