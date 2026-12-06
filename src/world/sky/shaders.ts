@@ -107,6 +107,17 @@ export const SKY = /* glsl */ `${SKY_DECLARE}
 // with it and does not include the chunk a second time.
 uniform vec2 uSkyFrame;
 ${SHADE_GLSL}
+// The amount by block (SHADE_NEED; ./panorama.ts draws it): the share of its own light the sky gives up under block i
+// so that its brightest part stands at the block's limit, one texel a block, 0 for a block under its limit. The
+// field is the shared one's, block by block at its own amount: the same reach, the same fall and the same keep-outs.
+uniform sampler2D uSoftShadeNeed;
+float skyShadeField(vec2 p){
+  float block = 0.0;
+  for (int i = 0; i < SHADE_BLOCKS_MOST; i++) { if (i < uSoftShadeBlockCount) block = max(block, texelFetch(uSoftShadeNeed, ivec2(i, 0), 0).r * uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), uSoftShadeFallPx)); }
+  float keep = 0.0;
+  for (int i = 0; i < SHADE_KEEPS_MOST; i++) { if (i < uSoftShadeKeepCount) keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i])); }
+  return block * (1.0 - keep);
+}
 const vec3 SKY_RAYLEIGH = ${v3(D.rayleigh)};
 const vec3 SKY_OZONE = ${v3(D.ozone)};
 float skyAirMass(float y){ float a = ${f(SHELL)} * max(y, 0.0); return sqrt(a * a + ${f(2 * SHELL + 1)}) - a; }
@@ -697,10 +708,11 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
 vec3 skyBlend(vec3 d, float soft){ return skyBlendWith(d, soft, 0.0); }
 vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
 // The sharp sky as the eye sees it: the far draw's own, with the stars. Where type stands on a bright kind it gives up
-// the soft shade's share of its own light, in its own colour (SCREENS 8); with no depth it is the sky to the bit.
+// the soft shade's share of its own light, in its own colour (SCREENS 8), block by block as far as the block's limit
+// asks and no further; with no depth it is the sky to the bit.
 vec3 skySharp(vec3 d){
   vec3 col = skyBlendWith(d, 0.0, 1.0);
-  if(uSoftShadeDepth > 0.0) col *= 1.0 - softShadeField(vec2(gl_FragCoord.x, uSkyFrame.x - gl_FragCoord.y) / max(uSkyFrame.y, 1e-4));
+  if(uSoftShadeDepth > 0.0) col *= 1.0 - skyShadeField(vec2(gl_FragCoord.x, uSkyFrame.x - gl_FragCoord.y) / max(uSkyFrame.y, 1e-4));
   return col;
 }
 `;

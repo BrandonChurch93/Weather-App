@@ -572,6 +572,22 @@ export const LOW_VEIL = {
  * softWidth and softHeight are the first blurred copy (a quarter of the size, its smaller copies below it);
  * softLods is how many halvings a roughness of 1 reads. Starting numbers.
  */
+/**
+ * The soft shade's amount by block (kit/03-METHOD.md part 15: "Where the brightest part of the scene inside a
+ * rectangle is over that section's limit, the scene darkens that zone in its own colour ... and only as far as the
+ * limit asks"; the lead's ruling of 8:02 AM MT, Dec 6, 2026). The amount is worked once a frame from the sky's own
+ * light at the block, through the last pass's own curve, into one texel a block (./panorama.ts): no pixel of the
+ * frame is read. A block whose brightest part stands under its limit gives up nothing; a block over it gives up
+ * the one share of its light, the same over the whole block, that brings its brightest part to the limit, so the
+ * sky's own gradient inside the block stays.
+ * across, down: the places in a block where the sky is worked, a grid from edge to edge (the sky is smooth beside a
+ * block of type, and its brightest part in a block lies on an edge more often than inside it). steps: the halvings
+ * that find the share (14: to one part in 16,000). under: the share of the limit the brightest part is brought to,
+ * a little under it for the frame's grain and dither (config look.grain, two display levels at most) and for the
+ * sky between two places of the grid. AUTHORED; the proof is the measured block beside the head.
+ */
+export const SHADE_NEED = { across: 7, down: 4, steps: 14, under: 0.96 } as const;
+
 export const PANORAMA = { width: 1024, height: 512, strips: 8, softWidth: 256, softHeight: 128, softLods: 5 } as const;
 
 /**
