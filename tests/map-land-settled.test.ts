@@ -6,7 +6,7 @@ import { ROOT } from './helpers';
 
 // The whole proof opens seven pages over the world and takes about four minutes of browser time (MEASURED Dec 6, 2026,
 // 10:18 AM MT), and one headless browser runs at a time on a builder's machine. So the default runs the short pass (iPhone,
-// two pages); the three sizes and the refused read run under `npm run test -- --full`, or alone:
+// two pages open at once, 16 s MEASURED alone at 12:51 PM MT); the three sizes and the refused read run under `npm run test -- --full`, or alone:
 //   node tests/map-land-settled.mjs --build
 const FULL = process.env.TEST_FULL === '1';
 

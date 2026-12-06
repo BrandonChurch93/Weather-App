@@ -124,7 +124,7 @@ export function landPart(given: LandGiven): PartFactory {
                 normal: top[0]!, lines: top[1]!, size: [pictures.width, pictures.height],
                 uv: new Matrix3().set(m[0]!, m[1]!, m[2]! - m[0]! * middle[0] - m[1]! * middle[1], m[3]!, m[4]!, m[5]! - m[3]! * middle[0] - m[4]! * middle[1], 0, 0, 1),
                 tilt: TOP_PICTURE.tilt, bellTexels: given.trial?.lines?.bellTexels ?? TOP_PICTURE.bellTexels, linePx, line: [line[0]!, line[1]!, line[2]!, line[3]!],
-                ...(night ? { light: { picture: night.shown, most: night.picture.most } } : {}),
+                ...(night ? { light: { picture: night.shown, most: night.picture.most, lineLeast: nightSet.lineLeast } } : {}),
               };
               if (night) top.push(night.shown);
             }

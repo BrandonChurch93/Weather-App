@@ -50,15 +50,21 @@ describe('the land\'s seam in the glass: a slab\'s top by picture', () => {
       expect(glassFrag(route, false, body, false, { ...own, slabTop: true, slabLight: false })).toBe(pictured);
       // The light with no picture of the top is nothing: the text is the plain body's.
       expect(glassFrag(route, false, body, false, { ...own, slabLight: true })).toBe(glassFrag(route, false, body, false, own));
-      // With it: one line of uniforms more, the body's colour multiplied before the lines, and the lines' own light by its alpha.
+      // With it: one line of uniforms more, the sun's glint by its alpha (the place's share of the sun), the body's colour
+      // multiplied before the lines, and the lines' own light between their least share and all of it by that alpha.
       expect(lit).not.toBe(pictured);
       expect(lit.match(/uniform sampler2D uSlabTopLight;/g)?.length).toBe(1);
-      expect(lit.match(/gl_FragColor\.rgb \*= stLight\.rgb \* uSlabTopLightMost;/g)?.length).toBe(1);
-      expect(lit.indexOf('gl_FragColor.rgb *= stLight.rgb')).toBeLessThan(lit.indexOf('uSlabTopLine.rgb * (uSlabTopWhite.x * stLight.a)'));
+      expect(lit.match(/gl_FragColor\.rgb \*= stLight\.rgb \* uSlabTopLightMost\.x;/g)?.length).toBe(1);
+      expect(lit.match(/  sunNow \*= texture2D\(uSlabTopLight, [^\n]*\)\.a;/g)?.length).toBe(1);
+      // The sun's share is taken after the light is read and before the glint is made of it.
+      expect(lit.indexOf('vec3 sunNow = bodyLight(L);')).toBeLessThan(lit.indexOf('  sunNow *= texture2D(uSlabTopLight'));
+      expect(lit.indexOf('  sunNow *= texture2D(uSlabTopLight')).toBeLessThan(lit.indexOf('sunNow * glintLobe(rd, L.sunDir)'));
+      expect(lit.indexOf('gl_FragColor.rgb *= stLight.rgb')).toBeLessThan(lit.indexOf('uSlabTopLine.rgb * (uSlabTopWhite.x * mix(uSlabTopLightMost.y, 1.0, stLight.a))'));
       const back = lit
-        .replace('uniform sampler2D uSlabTopLight; uniform float uSlabTopLightMost;\n', '')
+        .replace('uniform sampler2D uSlabTopLight; uniform vec2 uSlabTopLightMost;\n', '')
+        .replace(/  sunNow \*= texture2D\(uSlabTopLight[^\n]*\n/, '')
         .replace(/  vec4 stLight = [^\n]*\n  gl_FragColor\.rgb \*= stLight[^\n]*\n/, '')
-        .replace(/  gl_FragColor\.rgb = mix\(gl_FragColor\.rgb, uSlabTopLine\.rgb \* \(uSlabTopWhite\.x \* stLight\.a\)[^\n]*\n/, '');
+        .replace(/  gl_FragColor\.rgb = mix\(gl_FragColor\.rgb, uSlabTopLine\.rgb \* \(uSlabTopWhite\.x \* mix\(uSlabTopLightMost\.y, 1\.0, stLight\.a\)\)[^\n]*\n/, '');
       expect(back).toBe(pictured.replace(/  gl_FragColor\.rgb = mix\(gl_FragColor\.rgb, uSlabTopLine[^\n]*\n/, ''));   // all else to the letter
     }
   });
