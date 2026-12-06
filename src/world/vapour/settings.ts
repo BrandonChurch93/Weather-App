@@ -231,7 +231,18 @@ export const VAPOUR = {
   // left 179 151 144, middle 113 101 119, right 65 76 115 against the picture's 174 145 141 / 112 102 114 / 57 76 104.
   // COST, MEASURED (the big cloud's row at 1408x768, software drawing): 1,913 ms on main, 2,291 ms with the sky's cut,
   // 1,866 ms with skyCover 0 and the rest as here: the cut's read is the whole of the rise.
-  litEven: 0.35, litReach: 1, skyCover: 9, skyOpen: 2.6, skyUpM: 0.015, skyCutFrom: 0.5, skyCutTo: 2,
+  // THE BROAD BILLOWS (order of 5:18 PM, Dec 5). billowM: the lattice's cell, metres (0: the lines are not written).
+  // billowStray: how far a mound's middle strays in its cell. billowSmall: the smallest mound's size against the
+  // largest. billowR: the largest mound's radius in cells. billowSoft: how sharply the highest dome at a place rules
+  // it (the domes are joined softly). billowDark: the sun's share on a mound's far side; billowWrap, billowFull: the
+  // side (the place from the mound's middle along the light's way, of its radius) from which the light begins and at
+  // which it is whole. billowCrease, billowCreaseW: the crease where mounds meet, its depth and the height below which
+  // it lies. billowSkyDark, billowSkyLit: the sky's share on a mound's under side and on its upper side, in the
+  // shade. billowWarp: how far the carried read's low part bends the rims, cells. billowFarM: by how much a mound's far
+  // side lies deeper in the long shade than its middle (and its near side less deep), metres.
+  billowM: 0.21, billowStray: 0.7, billowSmall: 0.6, billowR: 0.6, billowSoft: 10, billowDark: 0.08, billowWrap: 0.5, billowFull: 0.3,
+  billowCrease: 0.6, billowCreaseW: 0.3, billowSkyDark: 0.05, billowSkyLit: 2.2, billowWarp: 0.6, billowFarM: 0.3,
+  litEven: 0.7, litReach: 1, skyCover: 9, skyOpen: 2.6, skyUpM: 0.015, skyCutFrom: 0.5, skyCutTo: 2,
   // PIECE 14's FIT (ruling D196, on the seventeenth join's glass, `acc4b73`). MEASURED by lab/vapour/direction-measure.py:
   // the picture's grain is locally more of one direction than piece 13's was (local coherence 0.46 against 0.30 to
   // 0.33) and turns over the body: long threads swept round a few large curls, where ours was a mottle with upright
