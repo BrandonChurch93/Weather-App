@@ -123,13 +123,13 @@ describe('the small things: shapes', () => {
     const lean = (shape: { tiltDeg: number; thick: number }): number => { const line = crescentMiddle(shape), a = line[0], b = line[line.length - 1]; return (Math.atan2(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 180) / Math.PI; };
     for (const shape of Object.values(MOON_SHAPES)) expect(lean(shape)).toBeCloseTo(shape.tiltDeg, 6);
   });
-  it('asks the glass\'s grown ring (fault 97, way B) for the list\'s moon and cloud and the ring\'s moons, and for no other body', () => {
+  it('asks the glass\'s grown ring (fault 97, way B) only where its setting names one: the list\'s cloud, the moons by their own number, and no other body', () => {
     const moon = (scale: Scale, px: number, where: 'box' | 'ring' | 'title') => piecesOf('I06', SPAN, scale, px, where)!.find((piece) => piece.key.startsWith('moon'))!;
-    expect(EDGE_RING_PX).toBe(1);
-    expect(moon('small', 30, 'box').dress.edgeRingPx).toBe(EDGE_RING_PX);
-    expect(moon('medium', 96, 'ring').dress.edgeRingPx).toBe(EDGE_RING_PX);
+    const asked = (px: number): number | undefined => (px > 0 ? px : undefined); // 0: the body asks none (the lead's ruling 1 of Dec 6, 2026, 3:33 AM MT: the moons' ring is smooth or off)
+    expect(moon('small', 30, 'box').dress.edgeRingPx).toBe(asked(EDGE_RING_PX.moon));
+    expect(moon('medium', 96, 'ring').dress.edgeRingPx).toBe(asked(EDGE_RING_PX.moon));
     expect(moon('small', 30, 'box').dress.edgeCoverPx).toBe(EDGE_PX); // the cover inside the outline stays
-    expect(piecesOf('I12', SPAN, 'small', 30)!.find((piece) => piece.key === 'cloud')!.dress.edgeRingPx).toBe(EDGE_RING_PX);
+    expect(piecesOf('I12', SPAN, 'small', 30)!.find((piece) => piece.key === 'cloud')!.dress.edgeRingPx).toBe(asked(EDGE_RING_PX.listCloud));
     expect(moon('medium', 96, 'title').dress.edgeRingPx).toBeUndefined();
     expect(crescentMake(SPAN, 'medium').dress.edgeRingPx).toBeUndefined(); // the make handed out of this folder stays as it was
     for (const piece of piecesOf('I01', SPAN, 'small', 30)!) expect(piece.dress.edgeRingPx, piece.key).toBeUndefined();

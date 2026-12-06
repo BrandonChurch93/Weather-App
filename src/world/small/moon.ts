@@ -21,7 +21,7 @@ export type RimLook = { inset: number; mass: number; depthAcross: number; bright
 /** A body lit by a row of small masses (the lit rim all round, `RIM_LIGHT`): `at` their middles, `massM` their soft radius. */
 export function rimDress(scale: Scale, massM: number, look: RimLook, at: readonly Point[], ring = false): GlassDressOptions {
   const tint = (look as { tint?: readonly [number, number, number] }).tint; // a look may name the bright lines' tint (the glass's `rimTint`)
-  return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(tint ? { rimTint: tint } : {}), ...(ring ? { edgeRingPx: EDGE_RING_PX } : {}), milk: milky(massM, look, at) };
+  return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(tint ? { rimTint: tint } : {}), ...(ring ? { edgeRingPx: EDGE_RING_PX.moon } : {}), milk: milky(massM, look, at) };
 }
 /** A mirrored body's masses change sides with it. */
 export const mirrorDress = (dress: GlassDressOptions): GlassDressOptions => (dress.milk ? { ...dress, milk: { ...dress.milk, lobes: dress.milk.lobes.map((lobe) => [-lobe[0], lobe[1], lobe[2], lobe[3]] as const) } } : dress);
@@ -41,7 +41,7 @@ export function crescentBody(spanM: number, scale: Scale, where: MoonWhere, shar
     const u = (k + 0.5) / count, p = pointOn(middle, u), far = (MOON.arc + side * look.inset * crescentHalf(u, shape)) / MOON.arc;
     at.push([p[0] * far * spanM * share, p[1] * far * spanM * share]);
   }
-  const dress = rimDress(scale, look.mass * shape.thick * spanM * share, look, at, EDGE_RING_PX > 0 && where !== 'title'), // the list's and the ring's moons ask the grown ring (settings: EDGE_RING_PX)
+  const dress = rimDress(scale, look.mass * shape.thick * spanM * share, look, at, EDGE_RING_PX.moon > 0 && where !== 'title'), // the list's and the ring's moons ask the grown ring (settings: EDGE_RING_PX)
      wider = (look as { innerTimes?: number }).innerTimes;
   // Where a look names `innerTimes`, the masses along the inner outline are that many times the outer ones' size (a wider glow inside the crescent's hollow).
   if (wider && dress.milk) return { mesh: () => crescentMesh(spanM * share, shape), dress: { ...dress, milk: { ...dress.milk, lobes: dress.milk.lobes.map((lobe, k) => (k < look.outer ? lobe : ([lobe[0], lobe[1], lobe[2], lobe[3] * wider] as const))) } } };
