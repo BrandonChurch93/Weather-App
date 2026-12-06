@@ -23,7 +23,7 @@
       "state": "built",
       "file": "src/ui/screens/now.tsx",
       "sha256": "a0d40e1bd1abd16c0173a5574b18b31129b4b9452a7590c7a909b27ffb92fd02",
-      "says": "Screen 1, Now: the place block, the hero block, the next hours, the four readings and the week labels, each read from the value map by name."
+      "says": "Screen 1, Now: the place block, the hero block, the next hours, the four readings and the week labels, each read from the value map by name; inside a warning the note's slot holds the warning line of R12 (`own:warning`, a control that opens Storm), drawn when the values give `place.warning`."
     },
     {
       "name": "screen-tonight",
@@ -134,15 +134,15 @@
       "unit": "interface",
       "state": "stand-in",
       "file": "src/ui/controls/standIn.ts",
-      "sha256": "2b3dba5aaf56fcd911af33e50f989379e5006332b13c1a3def7740c0e64a9176",
-      "says": "The shared controls are in their true places with their true sizes, words and behaviour; their glass is a flat fill, their type is the system's and the search glyph is a plain ring and stroke."
+      "sha256": "fb1e6fac48f507dc0b6efc30344176c930895368a37e5c8881ec18af3b54146f",
+      "says": "The shared controls are in their true places with their true sizes, words and behaviour, their words in the type's roles, and their glass is the canvas's (src/world/panels/). What still stands in: the search glyph and the Back chevron are plain strokes drawn by the page, and where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page', and Search on iPhone, whose plain dark screen covers the canvas) the page lays a flat fill, the named fallback of D214; two of the screens' own buttons still lay that fill themselves."
     },
     {
       "name": "values-slot",
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "0172cf23f889cb8b6aefcf4c9e8b829bbf5ddf00a0e5044829d32b3b48aa9062",
+      "sha256": "079d4a3cafb556539072c64dc60aa671a6bbd497cd50caf260ff56d5d7c5620f",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
@@ -150,16 +150,16 @@
       "unit": "interface",
       "state": "stand-in",
       "file": "src/ui/frame/dim.tsx",
-      "sha256": "980cf6175d67889e4a4cade25ba06c77b20e250649d2ec8f93bccd5505f0e4c8",
-      "says": "Behind Search on Desktop and iPad the dim is one flat layer over the whole frame, the interface underneath and the picture alike, until the canvas takes panels from the interface; on iPhone it is a flat dark ground."
+      "sha256": "fb25f82d4d2a345eab95cd79200c3bc779be1eddc5626249ecb739bc7d114161",
+      "says": "Behind Search on Desktop and iPad the dim is a panel the interface hands the canvas, which dims the picture, and the frame dims the interface underneath by the same share; the page's own layer only takes the tap outside. What still stands in: where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') the dim is one flat layer over the whole frame, the interface underneath and the picture alike, and on iPhone Search is a plain dark screen over the canvas (SCREENS line 547). It stands until a test shows the flat layer is reached in those cases and in no other."
     },
     {
       "name": "interface-panels",
       "unit": "interface",
       "state": "built",
       "file": "src/world/panels/index.ts",
-      "sha256": "e1fe9eadb8d16e7d1f5f6a3295e3687c334e317bf3681f64ea318672732d9696",
-      "says": "The canvas draws every panel the interface hands it as glass, in its own pass over the finished scene: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; Search's list and its lit row are quieter glass of their own, and the dim behind Search is one dark layer of the same pass. Built: it is drawn in every view wherever the pipeline draws the picture, and the page lays no fill under those panels and cuts the screen underneath away under Search's list, where the interface hands no icon of that screen either (the page's flat fill is the named fallback where the canvas draws none, and stands under Search on iPhone, where a plain dark screen covers the canvas). Listed faults, not placeholders: a small icon that stands on a panel would lie under its glass, because the small icons are drawn before this pass (held back meanwhile by the interface, row `icons-on-panels`); its numbers are fitted to the approved Now pictures and Desktop Search at one hour, no look round has judged it, hover and pressed are first numbers that no caller gives yet, and the rim bends the blurred picture and not the sharp one."
+      "sha256": "fe4ddd917c97df5f37b18759433ae89e6d378e337bac485131db1c936d639763",
+      "says": "The canvas draws every panel the interface hands it as glass, in its own pass over the finished scene: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; Search's list and its lit row are quieter glass of their own, and the dim behind Search is one dark layer of the same pass. Built: it is drawn in every view wherever the pipeline draws the picture, and the page lays no fill under those panels and cuts the screen underneath away under Search's list, where the interface hands no icon of that screen either (the page's flat fill is the named fallback where the canvas draws none, and stands under Search on iPhone, where a plain dark screen covers the canvas). Listed faults, not placeholders: a small icon that stands on a panel would lie under its glass, because the small icons are drawn before this pass (held back meanwhile by the interface, row `icons-on-panels`); its numbers are fitted to the approved Now pictures and Desktop Search at one hour, no look round has judged it, the interface gives hover and pressed by the touch's shares and their strengths are first numbers (hover: the tint 1.5 times and the rim 1.1 times; pressed: the tint 2.2 times and the rim 1.2 times), the ring of light of a pressed control (MOTION 9.6) is not drawn, and the rim bends the blurred picture and not the sharp one."
     },
     {
       "name": "icons-on-panels",
@@ -206,7 +206,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/vapour.ts",
-      "sha256": "85116f71bdcaea797c270c6ed9e453b7e8d50a52ab7540844f53cac32e16350c",
+      "sha256": "bfee9d313988c42e39d62a5ca3ebfe91e32a0ea2c3a12c59a1930ec775e9d6cb",
       "says": "The cloud inside the glass (method part 2). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). A cloud body marched inside the glass pass (this file; its numbers, noise and plain-number model are src/world/vapour/). At the plain level, by the world's own list (STATED): value and cell noise, not the Perlin-Worley recipe. Not built: half-size vapour on iPad and iPhone. Its cost in `capture` is over the 1,500 ms line (open item). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -230,16 +230,16 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/small/index.ts",
-      "sha256": "7329e65a23ab6c2d8d04da24f7f09966d3c17a94672be4e0671bb1ae397df566",
-      "says": "The hour ring of iPad and iPhone (method parts 11 and 1), made by the small things' builder; its drawer is createHourRingDrawer in src/world/small/index.ts. Built Dec 5, 2026: the twelve hour sculptures are drawn as glass by their codes (I01, I03, I06, I07, I09, I12, I17, I25, I27; any other code is left undrawn and named in the readout), full grade over 48 CSS px and light at 48 and under (D77), each in 2 draws or fewer (METHOD's table, Medium; tests/small-shapes.test.ts fails at 3); a gleam, a sliding light and a swelling core are lights inside the glass (the glass's own inner lights; no bead of glass); the ring's own tube (this builder's since ruling D142) is a clear glass ring with sixty ticks, full grade on iPad and light on iPhone; the NOW mark is a light that swells by 15% on beat 1 of every bar; a light runs round the ticks once a loop; with the frame's reduced-motion word (WorldFrame.reducedMotion) the NOW point swells once per loop and the sculptures keep their reduced forms (MOTION 7.1, 4.4, 4.5; tests/small-moves.test.ts). No stand-in path is left in it. At the plain level, judged by no look round yet: the tube is darker than the picture (1.20 times the sky beside it against the picture's 1.81; left as ruling D206 says), the moons are thinner than the picture's, the stars are flat silver with small warm hearts, and the sculptures on iPhone are the list-size shapes."
+      "sha256": "1748552744f52e326522ebf06cf9445133aaa65ad903f00c7f221341aa293556",
+      "says": "The hour ring of iPad and iPhone (method parts 11 and 1), made by the small things' builder; its drawer is createHourRingDrawer in src/world/small/index.ts. Built Dec 5, 2026: the twelve hour sculptures are drawn as glass by their codes (I01, I03, I06, I07, I09, I12, I17, I25, I27; any other code is left undrawn and named in the readout), full grade over 48 CSS px and light at 48 and under (D77), each in 2 draws or fewer (METHOD's table, Medium; tests/small-shapes.test.ts fails at 3); a gleam, a sliding light and a swelling core are lights inside the glass (the glass's own inner lights; no bead of glass); the ring's own tube (this builder's since ruling D142) is a clear glass ring with sixty ticks, full grade on iPad and light on iPhone; the NOW mark is a light that swells by 15% on beat 1 of every bar; a light runs round the ticks once a loop; with the frame's reduced-motion word (WorldFrame.reducedMotion) the NOW point swells once per loop and the sculptures keep their reduced forms (MOTION 7.1, 4.4, 4.5; tests/small-moves.test.ts); in a move every hour, the tube and the NOW mark are drawn at the three grades their arrival hands (glass, vapour, opacity) in 8 levels: as the glass clouds over a body of vapour stands through them and their rim and own light go, and as they thin they are mixed into what is behind them from the outline inward (src/world/small/arrival.ts, tests/small-arrival.test.ts; the glass has no presence of its own to hand, so the thinning is the outline's fade, widened). No stand-in path is left in it. At the plain level, judged by no look round yet: the tube is darker than the picture (1.20 times the sky beside it against the picture's 1.81; left as ruling D206 says), the moons are thinner than the picture's, the stars are flat silver with small warm hearts, and the sculptures on iPhone are the list-size shapes."
     },
     {
       "name": "icon-boxes",
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "0f9a7df95ce846c98adc4468ad14b35bc9a3dffc5e69876ea7945de31dbb1b5e",
-      "says": "The interface's icon boxes (WorldFrame.icons; kit/sheets/interface.md 8): the hours list's icons and the readings' glyphs of Desktop Now, drawn by the canvas as light glass at the place the interface gives. Drawn: I01, I03, I06, I07, I09, I12, I17, I25, I27 and the glyphs wind, drop, gauge, sunset, clear-night; any other code is left undrawn and named in the readout. A gleam, a sliding light and a swelling core are lights inside the glass (no bead of glass). Stand-in, flagged in src/world/small/settings.ts (STAND_IN_ICON_BOX_DRAWS): METHOD's table gives a small thing 1 draw; I01, I06, I07, clear-night, wind, I25 and drop are at 1 draw, and I03, I09, I12, I17, I27, gauge and sunset are at 2 (two bodies of different glass; their shared body look is Phase 4's). In capture, diag=small-lab gives the ten boxes of Desktop Now at their measured places while the interface gives none."
+      "sha256": "4719516b640971a8784f98b4a79b0c68d8f1aeb32eab384b02f5c7db59bde1b7",
+      "says": "The interface's icon boxes (WorldFrame.icons; kit/sheets/interface.md 8): the hours list's icons and the readings' glyphs of Desktop Now, drawn by the canvas as light glass at the place the interface gives. Drawn: I01, I03, I06, I07, I09, I12, I17, I25, I27 and the glyphs wind, drop, gauge, sunset, sunrise, clear-night; any other code is left undrawn and named in the readout. A gleam, a sliding light and a swelling core are lights inside the glass (no bead of glass). In a move a box keeps its size and thins toward what is behind it by the share it is handed (src/world/small/arrival.ts). The half sun of sunset and sunrise is no brighter on the screen at night than at the dusk it was fit at (src/world/small/ownlight.ts, tests/small-ownlight.test.ts). Stand-in, flagged in src/world/small/settings.ts (STAND_IN_ICON_BOX_DRAWS): METHOD's table gives a small thing 1 draw; I01, I06, I07, clear-night, wind, I25 and drop are at 1 draw, and I03, I09, I12, I17, I27, gauge, sunset and sunrise are at 2 (two bodies of different glass; their shared body look is Phase 4's). In capture, diag=small-lab gives the ten boxes of Desktop Now at their measured places while the interface gives none."
     },
     {
       "name": "platforms",
@@ -950,7 +950,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "e2c465a0f947f1bea07adeb03319bd79e682c06ae01f5bba060ab3045edb97ee",
+      "sha256": "d53ad3f3934e64ab7ddfc5bdc4ba38d6a546069bb10a2657a7aee6144d16b510",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {

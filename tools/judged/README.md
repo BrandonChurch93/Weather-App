@@ -78,4 +78,4 @@ Each is held in a row only where the row gives it: a row without them is drawn, 
 
 - Where the page has the view `raw` (asked as `diag=raw`; told as any view is, above) the two are held to be the same pixel for pixel.
 - Until then the page as drawn is read, where a grain follows the frame number: the largest difference of 255 and the count of pixels over 3 are printed, and the loop HOLDS when no pixel is over 3.
-- `unit.json` holds `loop` (`view`, the two frames, `largestOf255`, `pixelsOver3`, `pixelsDiffer`, `pixels`, `holds`); the two pictures are in `out/work/unit/<unit>/loop/`. A broken loop ends the run 1.
+- `unit.json` holds `loop` (`view`, the two frames, `largestOf255`, `pixelsOver3`, `pixelsDiffer`, `pixels`, `holds`); the two pictures are in `out/work/unit/<unit>/loop/`. A broken loop ends the run 1, and so does a loop whose row is not drawable (the check is then not made, and the run says NOT DRAWABLE with the row's words).
