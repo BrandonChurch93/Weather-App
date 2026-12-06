@@ -624,4 +624,16 @@ export const WATER = {
   // 2,4,13; with 0.06: 4,10,22 and 3,8,19. The sky's builder is asked for a night's `seaUp` (request Q54): when
   // it gives one, `least` goes to 0.
   deepLight: { fullFromDeg: 0, least: 0.045, luma: [0.2126, 0.7152, 0.0722] },
+  // The night's dark band under the line (the lead, Dec 6, 4:47 and 5:11 AM MT: the band is the water's, under the
+  // line only). The approved Clear Night has under its line a dark band about 30 rows deep, of 1584, and under it
+  // a lighter band; ours had one flat field from the line down. Far water there reads the sky higher than its
+  // mirrored ray: `rise` is added to the sine of the height the sky given back is read at, whole down to `wholeTo`
+  // of the frame's height under the line and none by `noneBy`. It is scaled by the sky's own night share
+  // (src/world/sky/air.ts, `nightShare`: nothing to the end of civil twilight, whole from the end of astronomical
+  // twilight; no switch at an hour), so by day it is nothing and the day's read is the old one, to the bit. By day
+  // the same rise was wrong: on Desktop frame 240 it dropped the water 8 to 24 rows under the line from L 101 to
+  // 56, where the picture has 103 to 108, and took the join's steepest fall from 3.8 to 6.2, over its bound.
+  // FITTED on Desktop at 11 PM, x 88 to 98 %, L at 12/20/30/40/50 rows under the line: the picture 12 13 16 22 24,
+  // before 23 23 23 23 23, with it 12 12 14 22 24 (MEASURED Dec 6, as a trial on tree 33 d78d75b8).
+  farLift: { rise: 0.25, wholeTo: 0.012, noneBy: 0.029 },
 };
