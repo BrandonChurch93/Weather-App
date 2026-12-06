@@ -216,11 +216,14 @@ export const STORM_PLACE_VALUES = { city: 'city', lat: 'lat', lon: 'lon' } as co
 export const LAND_PICTURES_LAYER = 'temp';
 
 /**
- * Frames: how many frames in a row a live page must stand at rest (no move) before the land's three files are asked for ahead of
- * the Map (`MapLandGiven.ahead`, ./land.ts; the lead's ruling of Dec 6, 2026: "after Now's first frame, only while idle, never
- * in a move"). 60: a second of rest at 60 frames a second, longer on a slower screen; the first frame's own reads go first.
+ * Beats: how long a live page must stand at rest (no move), by the motion's own time, before the land's files are asked for ahead
+ * of the Map (`MapLandGiven.ahead`, ./land.ts; the lead's ruling of Dec 6, 2026: "after Now's first frame, only while idle, never
+ * in a move"). 1: a second of rest live, on any screen. Until Dec 6, 2026, 3:36 PM MT this was 60 frames in a row
+ * (`LAND_AHEAD_REST_FRAMES`): a second at 60 frames a second, but on a slow screen never reached (kit/FAULTS.md 128: 3, 15
+ * and 36 frames at rest counted in 20, 60 and 120 s on Now at iPhone's size, the read ahead not begun). The first frame at rest
+ * begins the count and cannot end it: the first frame's own reads go first.
  */
-export const LAND_AHEAD_REST_FRAMES = 60;
+export const LAND_AHEAD_REST_BEATS = 1;
 /**
  * THE MAP'S LIGHT, the step of the instant handed to the land, ms. The land lays its light anew wherever the place under the
  * sun differs; live the instant differs every frame. In a second the sun goes 0.004 degrees over the Earth (360 in a day),
