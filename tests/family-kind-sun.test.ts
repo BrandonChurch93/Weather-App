@@ -1,0 +1,78 @@
+// The kinds' suns at the sculpture's size (the lead's D300): the family's one built sun, finer cut and set by the kind, registered under the kind's rows.
+import { describe, expect, it } from 'vitest';
+import { GLASS_PASSES } from '../src/world/glass/dress';
+import { createKindSunDrawer, dressOf, iconPieces, kindSunDress, registerFamilyParts } from '../src/world/family/index';
+import { sunMesh, triangleCount } from '../src/world/family/geometry';
+import { KIND_SUNS, SUN, SUN_MIRROR } from '../src/world/family/settings';
+import { readJson } from './helpers';
+
+const WIDTH_M = 0.389;
+const outline = (mesh: { positions: Float32Array }): number => { let most = 0; for (let v = 0; v < mesh.positions.length; v += 3) most = Math.max(most, Math.hypot(mesh.positions[v], mesh.positions[v + 1])); return most; };
+
+describe("the kinds' suns", () => {
+  it('registers every row of every kind, and the two drawers the family had', () => {
+    const names: string[] = [];
+    registerFamilyParts((name) => { names.push(name); });
+    expect(names.slice(0, 2)).toEqual(['platforms', 'small-icons']);
+    for (const kind of Object.values(KIND_SUNS)) for (const row of kind.rows) expect(names).toContain(row);
+    expect(new Set(names).size).toBe(names.length);
+  });
+  it('lists the rows as built, in the family\'s folder, each saying what it still lacks', () => {
+    const parts = readJson<{ parts: { name: string; unit: string; state: string; file: string; says: string }[] }>('parts/PARTS.json').parts;
+    for (const [kind, set] of Object.entries(KIND_SUNS)) for (const row of set.rows) {
+      const part = parts.find((p) => p.name === row);
+      expect(part, row).toBeTruthy();
+      expect(part!.unit).toBe(kind);
+      expect(part!.state).toBe('built');
+      expect(part!.file).toBe('src/world/family/index.ts');
+      expect(part!.says).toMatch(/LACKS/);
+    }
+  });
+  it('one row draws the one body; the others are in that draw and take no pass', () => {
+    const first = createKindSunDrawer('sunny', true), rest = createKindSunDrawer('sunny', false);
+    const none = rest({} as never);
+    expect(none.passes).toEqual([]);
+    expect(none.info?.()).toMatchObject({ family: 'kind-sun', kind: 'sunny', inTheDrawOf: 'sunny-rays' });
+    expect(typeof first).toBe('function');
+    expect(GLASS_PASSES).toContain('mirror');
+  });
+  it("leaves the icon's sun as it was: the finer cut and the kind's shape are asked for, never the default", () => {
+    const icon = sunMesh(0.05, 'medium'), same = sunMesh(0.05, 'medium', 1, {});
+    expect(Array.from(same.positions)).toEqual(Array.from(icon.positions));
+    expect(Array.from(same.indices)).toEqual(Array.from(icon.indices));
+    const piece = iconPieces('I01', 0.05, 'medium', 'one').find((p) => p.fire)!;
+    expect(dressOf(piece, 'medium').fire!.bodyShare).toBe(SUN.bodyShare);
+    expect(dressOf(piece, 'medium').fire!.root).toBe(SUN.rayLight);
+  });
+  it('cuts the sculpture finer, to the width asked, as one body', () => {
+    const K = KIND_SUNS.sunny, { piece, dress } = kindSunDress('sunny', WIDTH_M);
+    expect(triangleCount(piece.mesh)).toBeGreaterThan(triangleCount(sunMesh(WIDTH_M, 'medium')) * K.fine);
+    // Ray tip to ray tip is the width asked: the longest ray reaches half of it.
+    expect(outline(piece.mesh)).toBeCloseTo(WIDTH_M / 2, 4);
+    expect(piece.draws).toBe(1);
+    expect(piece.acrossM).toBeCloseTo(2 * WIDTH_M * K.shape.ballShare, 9);
+    expect(dress.body).toBe('solid');
+    expect(dress.grade).toBe('full');
+    expect(dress.reachM).toBeCloseTo(SUN.rayReachM * K.reachTimes, 9);
+  });
+  it("sets the kind's own body, glow and lines over the icon's dress, and leads no inner light into the clear glass", () => {
+    const K = KIND_SUNS.sunny, { piece, dress } = kindSunDress('sunny', WIDTH_M);
+    expect(dress.fire!.bodyShare).toBe(K.bodyShare);
+    expect(dress.fire!.root).toBe(K.look.rayLight);
+    expect(dress.fire!.skinTimes).toBe(K.look.skinTimes);
+    expect(dress.fire!.ballRim).toBe(K.look.ballRim);
+    expect(dress.fire!.rgb[0]).toBeCloseTo(SUN.glow * K.glow, 9);
+    expect(dress.fire!.radiusM).toBeCloseTo(piece.acrossM! / 2, 9);
+    expect(dress.absorbPerM![2]).toBeCloseTo((SUN.amberAcross[2] * K.tint) / (piece.acrossM! * K.bodyShare), 6);
+    expect(dress.rim).toBe(K.look.rim);
+    expect(dress.blur).toBe(K.look.blur);
+    // The seed bubbles ride with the ball's size.
+    expect(dress.bubbles!.at[0][3]).toBeCloseTo(SUN.bubbles.at[0][3] * (piece.acrossM! / 2), 9);
+  });
+  it('dims its inner light in the mirror pass as the icon does, and by night', () => {
+    const day = kindSunDress('sunny', WIDTH_M).dress.fire!, led = kindSunDress('sunny', WIDTH_M, 1, true).dress.fire!, night = kindSunDress('sunny', WIDTH_M, 0.25).dress.fire!;
+    expect(led.rgb[0]).toBeCloseTo(day.rgb[0] * SUN_MIRROR.glow, 9);
+    expect(led.root).toBe(0);
+    expect(night.rgb[0]).toBeCloseTo(day.rgb[0] * 0.25, 9);
+  });
+});

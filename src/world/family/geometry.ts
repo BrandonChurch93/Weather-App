@@ -130,16 +130,19 @@ export function ringMesh(atM: number, tubeM: number, steps: number, tubeSteps: n
 }
 
 /** The sun's ball: the clear glass ball the amber body stands in. `widthM` is the whole sun, ray tip to ray tip. */
-export function sunBallMesh(widthM: number, scale: Scale): FamilyMesh {
-  const ball = widthM * SUN.ballShare, rings = SUN.rings[scale];
+/** What a kind's sun at the sculpture's size may shape of its own (`KIND_SUNS`); what it leaves unsaid is the icon's (`SUN`). Shares of the sun's whole width. */
+export type SunShape = { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number };
+
+export function sunBallMesh(widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh {
+  const ball = widthM * (shape.ballShare ?? SUN.ballShare), rings = SUN.rings[scale] * fine;
   const half: [number, number, number][] = [];
   for (let k = 0; k <= rings; k++) { const t = Math.PI * (k / rings) - Math.PI / 2; half.push([k === 0 || k === rings ? 0 : ball * Math.cos(t), ball * Math.sin(t), ball]); }
-  return lathe(half, SUN.steps[scale]);
+  return lathe(half, SUN.steps[scale] * fine);
 }
 
 /** The sun's rays in the plane that faces the camera: clear fingers with round tips, of unequal reach, each slightly bent. One mesh. */
-export function sunRaysMesh(widthM: number, scale: Scale): FamilyMesh {
-  const from = widthM * SUN.rayFromShare, foot = widthM * SUN.rayFootShare[scale], tip = foot * SUN.rayTipShare;
+export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh {
+  const from = widthM * (shape.rayFromShare ?? SUN.rayFromShare), foot = widthM * (shape.rayFootShare ?? SUN.rayFootShare[scale]), tip = foot * (shape.rayTipShare ?? SUN.rayTipShare);
   const parts: FamilyMesh[] = [];
   for (let r = 0; r < SUN.rays; r++) {
     const len = widthM * SUN.rayToShare * SUN.reach[r] - from, bend = SUN.bend[r] * len;
@@ -149,7 +152,7 @@ export function sunRaysMesh(widthM: number, scale: Scale): FamilyMesh {
     const profile: [number, number, number][] = [[0, 0, foot], [foot, 0, foot]];
     for (const u of scale === 'medium' ? [0.2, 0.4, 0.6, 0.8] : [0.45]) profile.push([wide(u), len * u, u < 0.5 ? foot : tip]);
     profile.push([tip, len - tip, tip], [tip * 0.7, len - tip * 0.3, tip], [0, len, tip]);
-    const ray = lathe(profile, SUN.raySteps[scale]);
+    const ray = lathe(profile, SUN.raySteps[scale] * fine);
     // Clockwise from the top; the lathe's axis lies along the ray, its x goes toward the camera and its z across the ray, which keeps the faces' turn.
     const t = Math.PI / 2 - (TURN * r) / SUN.rays, c = Math.cos(t), s = Math.sin(t);
     const one: FamilyMesh = { ...ray, positions: new Float32Array(ray.positions.length), normals: new Float32Array(ray.normals.length) };
@@ -165,8 +168,8 @@ export function sunRaysMesh(widthM: number, scale: Scale): FamilyMesh {
   return merge(parts);
 }
 
-/** The whole sun as one mesh, one draw, at every size: the ball and its rays, one body of glass about the origin. */
-export const sunMesh = (widthM: number, scale: Scale): FamilyMesh => merge([sunBallMesh(widthM, scale), sunRaysMesh(widthM, scale)]);
+/** The whole sun as one mesh, one draw, at every size: the ball and its rays, one body of glass about the origin. `fine`: how many times finer its rounds are cut (1: the icon's; a kind's sun at the sculpture's size names more, `KIND_SUNS`). */
+export const sunMesh = (widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh => merge([sunBallMesh(widthM, scale, fine, shape), sunRaysMesh(widthM, scale, fine, shape)]);
 
 /**
  * A hanging drop, as icons/platform I12 shows it: a round head that draws up into a thin neck and widens again where it
