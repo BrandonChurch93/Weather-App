@@ -8,7 +8,14 @@ import { CITIES, baked, fields, rectangle, testLay } from './land-shared';
 const WALL = 0.07, STEP = 8;
 // 3.0 m over the land's 1,540.7 cells, a turn of -8 degrees, a squash of 0.73, a turn of 5 degrees: like the stage's, the test's own.
 const lay = testLay(3 / 1540.7, -8, 0.73, 5, [-1.4, 0.9]);
-const build = async (with_ = lay) => buildLandMesh(await baked(), rectangle, with_, { cellMetres: fields.grid.cellMetres, wallM: WALL, stepTexels: STEP });
+// Each body is built once for the file and read by every case that asks for it (no case writes to one): the test's coarse
+// lattice as laid, the same with no squash, and the land's own lattice. Nine builds before, three now (the lead's order of
+// Dec 6, 2026, 12:40 PM MT: under 20 s, every case kept).
+const once = <T>(make: () => Promise<T>): (() => Promise<T>) => { let made: Promise<T> | null = null; return () => (made ??= make()); };
+const coarse = (with_: typeof lay) => once(async () => buildLandMesh(await baked(), rectangle, with_, { cellMetres: fields.grid.cellMetres, wallM: WALL, stepTexels: STEP }));
+const build = coarse(lay);
+const buildPlain = coarse(testLay(3 / 1540.7, -8, 1, 5, [-1.4, 0.9]));
+const buildOwn = once(async () => buildLandMesh(await baked(), rectangle, lay, { cellMetres: fields.grid.cellMetres, wallM: WALL }));
 
 describe('the land: the slab\'s mesh', () => {
   it('is one closed body: every edge is walked once each way', async () => {
@@ -73,7 +80,7 @@ describe('the land: the slab\'s mesh', () => {
   });
 
   it('heights are not squashed: the same land laid with no squash stands as high at every vertex of the top', async () => {
-    const squashed = await build(), plain = await build(testLay(3 / 1540.7, -8, 1, 5, [-1.4, 0.9]));
+    const squashed = await build(), plain = await buildPlain();
     expect(plain.mesh.positions.length).toBe(squashed.mesh.positions.length);
     let most = 0;
     for (let i = 1; i < plain.mesh.positions.length; i += 3) most = Math.max(most, Math.abs(plain.mesh.positions[i]! - squashed.mesh.positions[i]!));
@@ -92,7 +99,7 @@ describe('the land: the slab\'s mesh', () => {
   });
 
   it('is a Large object at its own lattice: 120,000 triangles or fewer (METHOD line 243), the coast finer than inland', async () => {
-    const land = buildLandMesh(await baked(), rectangle, lay, { cellMetres: fields.grid.cellMetres, wallM: WALL });
+    const land = await buildOwn();
     expect(land.triangles).toBeLessThanOrEqual(120000);
     expect(land.triangles).toBeGreaterThan(60000);
     expect(land.count.top + land.count.foot + land.count.wall).toBe(land.triangles);
@@ -109,7 +116,7 @@ describe('the land: the slab\'s mesh', () => {
   });
 
   it('its two sides: the front is the top and the wall, the under the foot and the wall, of the same vertices; a frame draws the front once and the under twice', async () => {
-    const land = buildLandMesh(await baked(), rectangle, lay, { cellMetres: fields.grid.cellMetres, wallM: WALL });
+    const land = await buildOwn();
     expect(land.front.positions).toBe(land.mesh.positions);
     expect(land.under.positions).toBe(land.mesh.positions);
     expect(land.front.indices.length / 3).toBe(land.count.top + land.count.wall);
