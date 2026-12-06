@@ -187,7 +187,8 @@ export async function placesAndNow(page, check) {
     check(carried.every((one) => one.length === 1), `${label}: the chosen place's weather is handed on every frame read, once`);
     check(carried.every((one) => one.length === 1 && (!one[0].arrival || one[0].arrival.opacity * Math.max(one[0].arrival.glass, one[0].arrival.vapour) > 0)), `${label}: and on every one something of it stands: its glass, or its own vapour`);
     const half = BAR_STEPS / 2;
-    check(carried.every((one, i) => i === 0 || i === BAR_STEPS || (one[0]?.id === ((i < half) === leaving ? weather : SCULPTURE))), `${label}: it bears the old screen's name to the half of its way and the new screen's from there`);
+    // At the half itself it bears the sculpture's name both ways: going back hands at share s what the way there hands at 1 - s.
+    check(carried.every((one, i) => i === 0 || i === BAR_STEPS || (one[0]?.id === ((leaving ? i < half : i > half) ? weather : SCULPTURE))), `${label}: it bears the old screen's name to the half of its way and the new screen's from there`);
     const places3 = carried.map((one) => one[0]?.at.position);
     check(places3.every((one) => one !== undefined) && between.every((_, k) => [0, 1, 2].every((axis) => (places3[k + 1][axis] - places3[0][axis]) * (places3[k + 1][axis] - places3[BAR_STEPS][axis]) <= 0)) && Math.hypot(...places3[0].map((n, axis) => n - places3[BAR_STEPS][axis])) > 0.1, `${label}: between, it stands between its place on the old screen and its place on the new`);
     const up = glass.map((one) => (one ? one.at.position[1] - dome.at.position[1] : NaN));

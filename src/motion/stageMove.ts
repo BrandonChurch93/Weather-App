@@ -17,6 +17,12 @@
 //   handed through untouched. That is M11 in the staging: the sky, the water
 //   and the weather's box stay, and the weather reads motion time alone.
 // - The air goes across with the move; the time scale S eases and never steps.
+// - Going back (9.4: "The same move run the other way."; the lead's ruling,
+//   Dec 5, 2026): at share s the staging is the forward move's at 1 - s,
+//   object for object, so the side left unforms first and the side arrived at
+//   forms after, never both whole at the middle. Only an arrival's word and
+//   share are the way back's own. Where the fall stops in the move, or the
+//   side left is itself still arriving, the move is staged as any other.
 
 import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObject, WorldPose } from '../core/frame';
 import type { Staged } from '../scenes/contract';
@@ -57,14 +63,22 @@ const firstNamed = (travels: readonly TravellerState[], names: readonly string[]
 export function travelPlace(state: MoveState): Share {
   return firstNamed(state.travels, ['camera'])?.place ?? state.place;
 }
-/** The share of leaving done by what only the old screen holds: the move's own `unform` window, else its first half. */
+/** The travellers that carry a screen's rest: by name the forward move's (9.4 as written); going back they keep their names and swap their words (`reverseMove`). */
+const REST_NAMES = ['old-rest', 'new-rest', 'showcase', 'instrument'] as const;
+/** The first of the rest's travellers that bears that word: the one that leaves (`unform`) or the one that arrives (`form`), whichever way the move runs. */
+const restBy = (travels: readonly TravellerState[], word: 'form' | 'unform'): TravellerState | undefined =>
+  REST_NAMES.map((name) => travels.find((one) => one.name === name && one.word === word)).find((one) => one !== undefined);
+/**
+ * The share of leaving done by what only the old screen holds: the move's own `unform` window (9.3: "leaves by `unform` in
+ * beats 1 and 2"), read by its word so that a move run the other way leaves in its first beats too; else its first half.
+ */
 export function leaveShare(state: MoveState): Share {
-  const named = firstNamed(state.travels, ['old-rest', 'showcase', 'old-glass-clouds-over', 'old-clouds-over', 'old-sculpture-slides-off']);
+  const named = restBy(state.travels, 'unform') ?? firstNamed(state.travels, ['old-glass-clouds-over', 'old-clouds-over', 'old-sculpture-slides-off']);
   return named ? named.share : clamp01(state.share / HALF);
 }
-/** The share of arriving done by what only the new screen holds: the move's own `form` window, else its second half. */
+/** The share of arriving done by what only the new screen holds: the move's own `form` window (9.3: "arrives by `form` in beats 3 and 4"), read by its word; else its second half. */
 export function arriveShare(state: MoveState): Share {
-  const named = firstNamed(state.travels, ['new-rest', 'instrument', 'new-glass-clears', 'new-clears', 'new-sculpture-gathers']);
+  const named = restBy(state.travels, 'form') ?? firstNamed(state.travels, ['new-glass-clears', 'new-clears', 'new-sculpture-gathers']);
   return named ? named.share : clamp01((state.share - HALF) / HALF);
 }
 
@@ -253,6 +267,50 @@ export function stageMove(from: Staged, to: Staged, state: MoveState, crossOver:
   // Reduced motion (9.2, D53): no travel and no pose between. The frame is the new one whole, its camera at the new rest at once;
   // the runtime holds the last picture as a still and fades this one in over it (src/capture/still.ts).
   if (state.move === 'reduced-fade') return state.share <= 0 ? from : to;
+  const staged = state.forward !== null && runsBack(from, to) ? goingBack(from, to, state, state.forward, places) : movedBetween(from, to, state, places);
+  if (crossOver && skyCrosses(state.move)) {
+    return {
+      camera: { ...staged.camera, headingDeg: to.camera.headingDeg },
+      air: { ...to.air, kindFrom: staged.air.kindFrom, kindTo: staged.air.kindTo, kindShare: staged.air.kindShare, timeScale: staged.air.timeScale },
+      objects: staged.objects,
+    };
+  }
+  return staged;
+}
+
+/**
+ * Whether a move going back is staged as its forward move run the other way: the fall does not stop in it (a fall runs one way in
+ * time only) and nothing of the side it leaves is itself still arriving from an earlier move. Else it is staged as any move, the
+ * side it leaves unforming first and the side it arrives at forming after (`leaveShare`, `arriveShare`, by the travellers' words).
+ */
+function runsBack(from: Staged, to: Staged): boolean {
+  return !fallStops(from, to) && (from.objects as MovedObject[]).every((one) => !one.arrival);
+}
+
+/** An arrival of the forward move, said of the move going back: what unforms there forms here and what forms there unforms here, with the same glass, vapour and opacity. */
+function arrivalBack(arrival: ObjectArrival, share: Share): ObjectArrival {
+  if (arrival.way === 'cloud') return { ...arrival, share };
+  const done = 1 - arrival.share;
+  // Glass that only lifts and clears (no vapour) holds no weather; else the weather starts as the glass clears (`form`).
+  if (arrival.way === 'unform') return { ...arrival, way: 'form', share: done, weatherBorn: arrival.vapour > 0 && form(done * FORM_BEATS).weatherBorn };
+  return { ...arrival, way: 'unform', share: done, weatherBorn: false };
+}
+
+/**
+ * Going back (9.4: "The same move run the other way."): at share s the staging is the forward move's at 1 - s, object for
+ * object: the same names, parts, places, boxes, values, glass and vapour, and the same camera and air. Only what the frame
+ * says of the way it runs is this move's own: an arrival's word and share (what unforms on the way there forms on the way
+ * back), and the air's `kindFrom`, `kindTo`, `kindShare` and S.
+ */
+function goingBack(from: Staged, to: Staged, state: MoveState, forward: MoveState, places: MovePlaces | null): StagedMove {
+  const whole = (staged: Staged): StagedMove => ({ ...staged, objects: [...staged.objects] });
+  const there: StagedMove = forward.done ? whole(from) : !forward.running && forward.share <= 0 ? whole(to) : movedBetween(to, from, forward, places ? { from: places.to, to: places.from } : null);
+  const objects = (there.objects as MovedObject[]).map((one) => (one.arrival ? withArrival(one, arrivalBack(one.arrival, state.share)) : one));
+  return { camera: there.camera, air: { ...there.air, kindFrom: from.air.kind, kindTo: to.air.kind, kindShare: state.place, timeScale: timeScaleAcross(from.air.kind, to.air.kind, state.place) }, objects };
+}
+
+/** The staging of one frame of a running move, from its state: what leaves, what arrives, what travels, the camera and the air between. */
+function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePlaces | null): StagedMove {
   const place = travelPlace(state);
   const late = changedHands(state);
   const leaving = leaveShare(state);
@@ -410,14 +468,5 @@ export function stageMove(from: Staged, to: Staged, state: MoveState, crossOver:
     const glass = form(arriving * FORM_BEATS);
     objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: glass.weatherBorn }));
   }
-  const camera = cameraBetween(from.camera, to.camera, place);
-  const air = airBetween(from.air, to.air, state, late);
-  if (crossOver && skyCrosses(state.move)) {
-    return {
-      camera: { ...camera, headingDeg: to.camera.headingDeg },
-      air: { ...to.air, kindFrom: air.kindFrom, kindTo: air.kindTo, kindShare: air.kindShare, timeScale: air.timeScale },
-      objects,
-    };
-  }
-  return { camera, air, objects };
+  return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects };
 }

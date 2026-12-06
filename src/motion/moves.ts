@@ -33,6 +33,8 @@ export interface MoveSpec {
   newWeatherStartsBeat: Beats | null;
   /** The place in the kit. */
   source: string;
+  /** Going back (9.4: "The same move run the other way"): this move is another one run the other way (`reverseMove`). Left out: it is not. */
+  back?: boolean;
 }
 
 const t = (name: string, word: MoveWord, fromBeat: Beats, toBeat: Beats): Traveller => ({ name, word, fromBeat, toBeat });
@@ -146,7 +148,7 @@ function forward(from: string, to: string): MoveSpec | null {
 export function reverseMove(move: MoveSpec): MoveSpec {
   const swap = (word: MoveWord): MoveWord => (word === 'form' ? 'unform' : word === 'unform' ? 'form' : word);
   return {
-    ...move, from: move.to, to: move.from,
+    ...move, from: move.to, to: move.from, back: !move.back,
     travels: move.travels.map((one) => ({ name: one.name, word: swap(one.word), fromBeat: move.lengthBeats - one.toBeat, toBeat: move.lengthBeats - one.fromBeat })),
   };
 }
@@ -193,7 +195,8 @@ export function moveEndBars(move: MoveSpec, startedAtBars: MotionBars): MotionBa
   return barsOfBeats(Math.ceil(beatsOfBars(startedAtBars) + move.lengthBeats - NEAR_A_BEAT));
 }
 
-export interface TravellerState { name: string; share: Share; place: Share; glass: GlassState | null }
+/** A traveller on one frame: its name, the word the move gives it (going back, `form` and `unform` are swapped), its share, its place and its glass. */
+export interface TravellerState { name: string; word: MoveWord; share: Share; place: Share; glass: GlassState | null }
 export interface MoveState {
   /** The move's name in the table. */
   move: MoveName;
@@ -220,6 +223,12 @@ export interface MoveState {
   eventsHeldOff: boolean;
   /** Motion time itself, as handed in. A move never changes it: the weather reads this and nothing of the move. */
   weatherBars: MotionBars;
+  /**
+   * Going back (9.4: "The same move run the other way"): the state of the move this one runs backward, at the instant as far
+   * before its end as this one is past its start, so that what is handed at share s is what that move hands at 1 - s. Null in
+   * a move that is not another run the other way.
+   */
+  forward: MoveState | null;
 }
 export interface MoveOptions {
   /** In the film a move starts and ends on the beats its cues name, so it is not lengthened. */
@@ -235,9 +244,9 @@ export function moveState(move: MoveSpec, startedAtBars: MotionBars, nowBars: Mo
   const travels = move.travels.map((one): TravellerState => {
     const span = one.toBeat - one.fromBeat;
     const local = span <= 0 ? (beat >= one.toBeat ? 1 : 0) : clamp01((beat - one.fromBeat) / span);
-    if (one.word === 'form') return { name: one.name, share: local, place: local, glass: form(local * FORM_BEATS) };
-    if (one.word === 'unform') return { name: one.name, share: local, place: local, glass: unform(since < 0 || beat < one.fromBeat ? -1 : local * FORM_BEATS) };
-    return { name: one.name, share: local, place: ease(one.word, local), glass: null };
+    if (one.word === 'form') return { name: one.name, word: one.word, share: local, place: local, glass: form(local * FORM_BEATS) };
+    if (one.word === 'unform') return { name: one.name, word: one.word, share: local, place: local, glass: unform(since < 0 || beat < one.fromBeat ? -1 : local * FORM_BEATS) };
+    return { name: one.name, word: one.word, share: local, place: ease(one.word, local), glass: null };
   });
   const started = since >= 0;
   const running = started && share < 1;
@@ -259,6 +268,8 @@ export function moveState(move: MoveSpec, startedAtBars: MotionBars, nowBars: Mo
     newWeatherStartedBeats: inTheAir && move.newWeatherStartsBeat !== null && beat >= move.newWeatherStartsBeat ? beat - move.newWeatherStartsBeat + afterBeats : null,
     eventsHeldOff: started && share < 1,
     weatherBars: nowBars,
+    // Going back: the move run the other way, read as far before its end as this one is past its start.
+    forward: move.back && running ? moveState(reverseMove(move), startedAtBars, startedAtBars + (endBars - nowBars), options) : null,
   };
 }
 
