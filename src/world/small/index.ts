@@ -15,12 +15,16 @@ import { dropAt, raysTurn } from '../family/motion';
 import { BUILT_CODES, DROPS, GRADE, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
 import { ownLightLevel } from './ownlight';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
-import { arrowMesh, ball, fogBarMesh, dropBodyMesh, crescentHalf, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { arrowMesh, ball, fogBarMesh, dropBodyMesh, crescentHalf, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, shiftMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { BOX_DISTANCE_M, OWN_LIGHT, FOG, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, GLEAM, DROP_LIGHT, EDGE_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, RIM_LIGHT, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { BOX_DISTANCE_M, OWN_LIGHT, FOG, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, EDGE_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, RIM_LIGHT, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6, ROOT_PI = Math.sqrt(Math.PI);
 const KEPT_DRESSES = 96;
+/** The width in px a kept thing is made with (settings: KEPT_PX_STEP). */
+export const heldPx = (px: number): number => Math.round(px / KEPT_PX_STEP) * KEPT_PX_STEP;
+/** A dress in a move is made with its width in px (./arrival.ts), so that width stands in its key; at rest the dress does not read it and the key is the one it always had. */
+const movePx = (grade: Grade, px: number): string => (isWhole(grade) ? '' : `|p${px}`);
 
 /** Where a piece stands in its icon: shares of the span from the icon's middle, a turn about the line of sight (radians) and its size against rest. */
 export interface Pose { x: number; y: number; z: number; turn: number; size: number }
@@ -235,8 +239,10 @@ function workshop(context: PartContext) {
       const scale: Scale = px <= SMALL_PX ? 'small' : 'medium';
       // The half sun's own light is held to the hour (./ownlight.ts): under the sun height it was fit at it is drawn in levels, each its own recipe and dress; at that height and over, the key is the one it always had.
       const own = code === 'sunset' || code === 'sunrise' ? ownLightLevel(pass.shared.light?.sunAltitudeDeg) : OWN_LIGHT.levels;
-      const sized = `${code}|${scale}|${where}|${mirrored ? 'm' : ''}|${Math.round(spanM * MICRO)}${own < OWN_LIGHT.levels ? `|o${own}` : ''}`, side = mirrored ? -1 : 1;
-      if (!recipes.has(sized)) recipes.set(sized, piecesOf(code, spanM, scale, px, mirrored && (code === 'clear-night' || code === 'I06') ? 'title' : where, own / OWN_LIGHT.levels));
+      // What is kept is made with the stepped width, which stands in its key (settings: KEPT_PX_STEP).
+      const held = heldPx(px);
+      const sized = `${code}|${scale}|${where}|${mirrored ? 'm' : ''}|${Math.round(spanM * MICRO)}|p${held}${own < OWN_LIGHT.levels ? `|o${own}` : ''}`, side = mirrored ? -1 : 1;
+      if (!recipes.has(sized)) recipes.set(sized, piecesOf(code, spanM, scale, held, mirrored && (code === 'clear-night' || code === 'I06') ? 'title' : where, own / OWN_LIGHT.levels));
       const pieces = recipes.get(sized);
       const shares = sharesOf(grade);
       if (!pieces) return { id, code, drawn: false, scale: null, px, triangles: 0, draws: 0, ...shares };
@@ -246,7 +252,7 @@ function workshop(context: PartContext) {
         // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
         const key = `${sized}|${piece.key}${gradeKey(grade)}`;
         let one = kept.get(key);
-        if (!one) { const mesh = mirrored ? mirrorMesh(piece.mesh()) : piece.mesh(); one = { dress: dressGlass(context.renderer, mesh, arrivalDress(mirrored ? mirrorDress(piece.dress) : piece.dress, grade, spanM, px)), triangles: triangleCount(mesh), drawn: frameNo }; kept.set(key, one); }
+        if (!one) { const mesh = mirrored ? mirrorMesh(piece.mesh()) : piece.mesh(); one = { dress: dressGlass(context.renderer, mesh, arrivalDress(mirrored ? mirrorDress(piece.dress) : piece.dress, grade, spanM, held)), triangles: triangleCount(mesh), drawn: frameNo }; kept.set(key, one); }
         one.drawn = frameNo;
         const shift = mirrored ? TITLE_GLYPH.left * boxM : 0;
         const stand = (into: Matrix4, pose: Pose): Matrix4 => into.makeTranslation(side * pose.x * spanM - shift, pose.y * spanM, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
@@ -347,6 +353,11 @@ export function enterNear(u: NearUniforms, lights: readonly NearLight[], held: M
 
 
 /** The hour ring: its twelve hour sculptures by their codes, its own tube with the ticks (solid glass in the one dress, `full` on iPad and `light` on iPhone, METHOD part 11) and its mark, the point of light labelled NOW (a light of the scene, `RING.mark`). */
+/** The side of the tube its lit core stands to: away from the sun of light() in the ring's own plane, stepped to `RING.core.turns` of a turn so the mesh (which holds the ticks in their places against it) is one per step. */
+export function coreSide(sun: readonly [number, number, number]): { x: number; y: number; step: number } {
+  const step = Math.round((Math.atan2(-sun[1], -sun[0]) / (2 * Math.PI)) * RING.core.turns), turn = (step / RING.core.turns) * 2 * Math.PI;
+  return { x: Math.cos(turn), y: Math.sin(turn), step };
+}
 export function createHourRingDrawer(context: PartContext): PartDrawer {
   const shop = workshop(context), base = new Matrix4(), held = new Map<number, string>();
   let last: Readout[] = [];
@@ -377,8 +388,12 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         const turn = runnerTurn(frame.motionBars) * 2 * Math.PI;
         lights.push({ centreM: [cx + Math.sin(turn) * radius * RING.runner.at, cy + Math.cos(turn) * radius * RING.runner.at, cz], radiusM: tubeM * RING.runner.radius, colour: [RING.runner.near, RING.runner.near, RING.runner.near] });
         if (pass.shared.near) enterNear(pass.shared.near, lights, held);
-        const tubePx = (2 * tubeM * frame.camera.focalPx) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[2] - cz) || 1);
-        shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}${gradeKey(ringGrade)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks)]), arrivalDress({ ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: milky(radius * RING.tubeBody.massTimes, RING.tubeBody) }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx, cy, cz));
+        const tubePx = heldPx((2 * tubeM * frame.camera.focalPx) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[2] - cz) || 1));
+        shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => ringMesh(radius, tubeM, RING.steps, RING.sides), arrivalDress({ ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...milky(radius * RING.tubeBody.massTimes, RING.tubeBody), sunEven: RING.tubeBody.sunEven } }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx, cy, cz));
+        // The tube's lit core and the ticks, one draw over the tube (settings: RING.core): the core stands to the side of the tube away from the sun of light(), as a rod of glass gathers its light there; the ticks stay where they are.
+        const side = coreSide(pass.shared.light?.sunDirection ?? RING.core.sunWhenNone), ox = side.x * RING.core.off * tubeM, oy = side.y * RING.core.off * tubeM;
+        const near = (tubeM * RING.core.frontTubes) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[1] - cy, frame.camera.position[2] - cz) || 1);
+        shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => merge([ringMesh(radius, tubeM * RING.core.radius, RING.steps, RING.sides), shiftMesh(ringTicksMesh(radius, RING.ticks), -ox, -oy)]), arrivalDress({ ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.edgeCoverPx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...milky(radius * RING.tubeBody.massTimes, RING.core.body), sunEven: RING.core.body.sunEven } }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx + ox + (frame.camera.position[0] - cx) * near, cy + oy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near));
       }
       for (const { object: hour, grade: at } of shown) {
         const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];
@@ -392,7 +407,8 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         // Its light swells on beat 1 of every bar (MOTION 7.1); the dress takes its light when it is made, so the swell is drawn in `levels` steps, each its own dress.
         const level = Math.round(((markSwell(frame.motionBars, frame.reducedMotion) - 1) / RING.mark.swell) * RING.mark.levels);
         const far = Math.hypot(dx, dz) || 1;
-        shop.plain(pass, `mark|${Math.round(r * MICRO)}|${level}${gradeKey(at)}`, () => ball(r, 16, 8), arrivalDress(markDress(r, RING.mark.glow * (1 + (RING.mark.swell * level) / RING.mark.levels)), at, 2 * r, (2 * r * frame.camera.focalPx) / far), base.makeTranslation(x + dx * front, y + dy * front, z + dz * front));
+        const markPx = heldPx((2 * r * frame.camera.focalPx) / far);
+        shop.plain(pass, `mark|${Math.round(r * MICRO)}|${level}${gradeKey(at)}${movePx(at, markPx)}`, () => ball(r, 16, 8), arrivalDress(markDress(r, RING.mark.glow * (1 + (RING.mark.swell * level) / RING.mark.levels)), at, 2 * r, markPx), base.makeTranslation(x + dx * front, y + dy * front, z + dz * front));
       }
       if (pass.name === 'glass') { last = readout; tell(RING_PART_NAME, readout); }
     },
