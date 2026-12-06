@@ -250,7 +250,8 @@ export const SUNSET = {
 /** The ring's own tube and mark (stand-ins): the tube's radius as a share of the ring's, and the mark's bead as a share of its box. */
 export const RING = {
   /** MEASURED Dec 5, 2026, 9:38 PM MT by radial cuts at 312 and 318 degrees on iPad 01, bright line to bright line: the picture's tube 26 to 27 px, ours at 7 / 183 27 px. (A head of 9:32 PM took it to three quarters by eye; the cuts said 20 px, and it came back.) */
-  tubeShare: 7 / 183, steps: 96, sides: 8,
+  tubeShare: 7 / 183, steps: 64, sides: 8,
+  edge: { off: 1, half: 0.205, thin: -0.5, sharp: 12, covers: [0.02, 0.28, 0.008] as const },
   /** The NOW mark's ball as a share of its box (the picture's bright ball, MEASURED by eye about 16 px on iPad). */
   markShare: 0.9,
   /** The ticks inside the ring (METHOD part 11, the hour ring; iPad 01): sixty, every fifth the longer, from and to as shares of the ring's radius, and their thickness. */

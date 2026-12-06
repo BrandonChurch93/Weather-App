@@ -88,7 +88,12 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     const wall = ringMesh(radius, tube, RING.steps, RING.sides), lean = bandRingMesh(radius, tube * RING.core.radius, tube * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, side, RING.core.covers, 2 * tube * RING.core.fade, RING.core.facing.low, RING.core.facing.high);
     // The glints at the ticks' ends ride in the wall's draw (ruling 4 of 5:59 AM MT: white points): wall, ticks, glints and core together stay under the medium budget, each glint sits at its tick's inner end, and every face of one glint looks one way.
     const glints = ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings, { x: side.x, y: side.y, toEye: RING.glint.toEye });
-    expect(triangleCount(merge([wall, ringTicksMesh(radius, RING.ticks), glints])) + triangleCount(lean)).toBeLessThanOrEqual(6000);
+    // The broad line on the tube's edge toward the light (the lead's order of Dec 6, 2026, 7:54 AM MT) is the same ribbon on the other side, in the core's draw: its middle line on the tube's own edge, a shoulder on each side of it.
+    const edge = bandRingMesh(radius, tube * RING.edge.half, tube * RING.edge.off, { x: -side.x, y: -side.y }, RING.edge.sharp, RING.core.steps, RING.edge.thin, { x: -side.x, y: -side.y }, RING.edge.covers, 2 * tube * RING.core.fade, RING.core.facing.low, RING.core.facing.high);
+    expect(RING.edge.off).toBe(1);
+    // A line with a shoulder on each side, not a bar: its first and its last strip hide under half of what its strongest hides.
+    expect(Math.max(RING.edge.covers[0], RING.edge.covers[RING.edge.covers.length - 1])).toBeLessThan(Math.max(...RING.edge.covers) / 2);
+    expect(triangleCount(merge([wall, ringTicksMesh(radius, RING.ticks), glints])) + triangleCount(lean) + triangleCount(edge)).toBeLessThanOrEqual(6000);
     const perGlint = glints.normals.length / RING.ticks.count;
     for (let k = 3; k < perGlint; k += 3) for (let c = 0; c < 3; c++) expect(glints.normals[k + c]).toBeCloseTo(glints.normals[c], 6);
     for (let k = 0; k < glints.positions.length; k += 3) { const r = Math.hypot(glints.positions[k], glints.positions[k + 1]); expect(r).toBeGreaterThan(radius * RING.ticks.hourTo - radius * RING.glint.size * 1.01); expect(r).toBeLessThan(radius * RING.ticks.to + radius * RING.glint.size * 1.01); }
