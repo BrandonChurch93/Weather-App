@@ -55,8 +55,11 @@ export const DROPS = {
 } as const;
 
 /**
- * Rings on the wet ground of the plate where drops land (kit/spec/FILM.md, part 1: rings in the puddles): a stand-in
- * of flat ellipses, placed without chance from their own numbers, in the plate's own space so they ride its push.
+ * Rings on the wet ground of the plate where drops land (kit/spec/FILM.md, part 1: rings in the puddles), placed
+ * without chance from their own numbers, in the plate's own space so they ride its push. A ring has no colour of its
+ * own: it is seen only by what it bends. Inside its line the plate's own pixels are laid again, moved `bendPx` and
+ * brighter by `gain` of themselves, and only as far as the ground there is wet (`wet`). So it shows where lamp light
+ * is mirrored in the wet, and not on the dark faces of the stone.
  */
 export const GROUND_RINGS = {
   /** The wet ground on the plate, as shares of its width and height: from the far end of the street to the near edge. */
@@ -74,11 +77,18 @@ export const GROUND_RINGS = {
   radius: [0.006, 0.032],
   /** How flat the ellipse lies: its height over its width, at the far end and at the near edge. */
   flat: [0.2, 0.38],
-  colour: '255,236,206',
-  strength: 0.9,
+  /**
+   * Where the ground is wet enough to mirror, read from the plate's own pixels: a pixel's wetness runs from 0 at the
+   * luminance that `fromShare` of the ground's pixels lie under to 1 at the one `toShare` lie under. Start numbers.
+   */
+  wet: { fromShare: 0.25, toShare: 0.9 },
+  /** How far a new ring moves the mirrored light, film px down the frame; it falls to nothing as the ring spreads. A start number. */
+  bendPx: 4,
+  /** How much of its own light a new ring adds to the wet under it: 1 would double it. It falls to nothing as the ring spreads. A start number. */
+  gain: 1.5,
   /** The line of a ring, film px: never thinner than this, so it is seen in a 960 by 540 preview. */
   linePx: 2.5,
-  /** The splash where the drop lands: a bright point for this share of the ring's life. */
+  /** The splash where the drop lands: a point of the same bent light for this share of the ring's life. */
   splashShare: 0.2,
 } as const;
 
@@ -88,10 +98,25 @@ export const SHEEN = { everyBars: 1, width: 0.5, strength: 0.22 } as const;
 /** The screen lighting through bar 5: a glow on the dark glass from `home:phone`, whole on `home:wake`. Stand-in. */
 export const SCREEN_LIGHT = { fromCue: 'home:phone', toCue: 'home:wake', colour: '#1d2a44' } as const;
 
-/** The bow over the plate, a stand-in of flat light in the plate's sky (SKY): drawn from `return:hand`, whole on `return:bow`. */
-export const BOW = {
+/**
+ * The sunbreak on the plate in the return (kit/spec/FILM.md line 215: "the sun breaks through while the phone is
+ * lowered"; line 224: "rain with sun by `return:bow`"). The plate is a still with no sun of its own in it, so the break
+ * is a gain on the plate's own numbers: every pixel times 1 + `gain`, by degrees from cue to cue. No colour is added.
+ * `gain` is a start number.
+ */
+export const SUNBREAK = {
   fromCue: 'return:hand',
   toCue: 'return:bow',
+  gain: 0.12,
+} as const;
+
+/**
+ * The bow over the plate, a stand-in of light in the plate's sky (SKY). It does not shoot: the whole arc comes up
+ * together from `return:hand`, stands on `return:bow`, and is at its most on `return:hold`.
+ */
+export const BOW = {
+  /** The bow is in the frame's numbers from this cue. Its light is the sunbreak's times what the rain allows; see `inFullRain`. */
+  fromCue: 'return:hand',
   /**
    * Centre and radius as shares of the frame's width and height: the far end of the street, in the sky ahead. The
    * centre's x is the middle of the plate's sky; its y leaves the bow's top about 45 px under the frame's top edge.
@@ -100,9 +125,14 @@ export const BOW = {
   radius: 0.34,
   bandPx: 7,
   colours: ['#e0584f', '#eb9a4a', '#efd866', '#73c479', '#5a9be0', '#7b6fd0'],
+  /** The bow's light at its most, as the alpha of its colours screened on the sky. */
   strength: 0.8,
-  /** The fading head that runs ahead of the solid bow, as a share of the half circle. A start number. */
-  headShare: 0.3,
+  /**
+   * The share of its most that the bow can reach while the rain is still at its steadiest; the rest comes as the rain
+   * thins (GROUND_RINGS.thinsFromCue to thinsToCue). So the bow stands on `return:bow` and is at its most on
+   * `return:hold`. A start number.
+   */
+  inFullRain: 0.6,
   /** The bow's own softness: each of its two edges fades over this many film px. A start number. */
   soft: 6,
 } as const;

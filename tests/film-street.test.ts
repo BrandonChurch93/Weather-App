@@ -84,20 +84,36 @@ describe('film-street', () => {
     expect(street.streetFrame(timeline.cueFrame('home:wake')).screenLight).toBe(1);
   });
 
-  it('the bow has no cut end while it is drawn: a fading head runs ahead of it, and it is whole on return:bow', async () => {
-    const { bowReach } = await import('../src/film/street/draw');
-    expect(bowReach(0)).toEqual({ solid: 0, head: 0 });
-    // Early, all that is drawn is the fading head: nothing solid, so no piece with an edge (Preview 03, frame 6180).
-    const early = street.streetFrame(timeline.cueFrame('return:hand') + 9).bow!.drawn;
-    expect(early).toBeGreaterThan(0);
-    expect(bowReach(early).solid).toBe(0);
-    expect(bowReach(early).head).toBeGreaterThan(0);
-    for (const drawn of [0.1, 0.3, 0.5, 0.7, 0.9]) {
-      const { solid, head } = bowReach(drawn);
-      expect(head).toBeGreaterThan(solid);
-      expect(head).toBeLessThanOrEqual(1);
+  it('the bow does not shoot: the whole arc comes up together, its light the sunbreak times what the rain allows', async () => {
+    const hand = timeline.cueFrame('return:hand');
+    const bow = timeline.cueFrame('return:bow');
+    const hold = timeline.cueFrame('return:hold');
+    // No head and no reach: the frame carries one brightness for the whole arc, and the picture is the full half circle.
+    const draw = await import('../src/film/street/draw');
+    expect('bowReach' in draw).toBe(false);
+    const source = readFileSync('src/film/street/draw.ts', 'utf8');
+    expect(source).toContain('ctx.arc(cx, cy, (outer + inner) / 2, Math.PI, 2 * Math.PI);');
+    expect(source).not.toContain('createConicGradient');
+    expect('headShare' in settings.BOW).toBe(false);
+    // The sunbreak comes while the phone is lowered, and stays.
+    expect(street.sunAt(hand - 1)).toBe(0);
+    expect(street.sunAt(hand)).toBe(0);
+    expect(street.sunAt(bow)).toBe(1);
+    expect(street.sunAt(6599)).toBe(1);
+    // The rain thins from return:hand to return:hold, by the share the rings are made by.
+    expect(street.thinnedAt(hand)).toBe(0);
+    expect(street.thinnedAt(hold)).toBe(1);
+    // The bow's light is their product, rising on every frame to return:hold and never falling after.
+    let last = 0;
+    for (let frame = hand; frame <= 6599; frame += 1) {
+      const { light, thinned } = street.streetFrame(frame).bow!;
+      expect(light).toBeCloseTo(street.sunAt(frame) * (settings.BOW.inFullRain + (1 - settings.BOW.inFullRain) * thinned), 12);
+      expect(light).toBeGreaterThanOrEqual(last);
+      if (frame > hand && frame <= hold) expect(light).toBeGreaterThan(last);
+      last = light;
     }
-    expect(bowReach(1)).toEqual({ solid: 1, head: 1 });
+    expect(street.streetFrame(hold).bow!.light).toBe(1);
+    expect(settings.SUNBREAK).toEqual({ fromCue: 'return:hand', toCue: 'return:bow', gain: 0.12 });
   });
 
   it('the bow is light in the plate\'s sky alone: sky is blue joined to the top edge, read from the picture\'s own numbers', async () => {
@@ -138,9 +154,13 @@ describe('film-street', () => {
     const hand = timeline.cueFrame('return:hand');
     const bow = timeline.cueFrame('return:bow');
     expect(street.streetFrame(hand - 1).bow).toBeNull();
-    expect(street.streetFrame(hand).bow).toEqual({ drawn: 0 });
-    expect(street.streetFrame(bow).bow).toEqual({ drawn: 1 });
-    expect(street.streetFrame(6599).bow).toEqual({ drawn: 1 });
+    expect(street.streetFrame(hand).bow).toEqual({ light: 0, thinned: 0 });
+    // On the cue the sun is out and the rain is half thinned: the bow stands, the whole arc, short of its most.
+    expect(street.streetFrame(bow).bow!.light).toBeGreaterThan(settings.BOW.inFullRain);
+    expect(street.streetFrame(bow).bow!.light).toBeLessThan(1);
+    expect(street.streetFrame(6599).bow).toEqual({ light: 1, thinned: 1 });
+    expect(street.streetFrame(bow - 1).standIns).toContain('phone solid');
+    expect(street.streetFrame(bow).standIns).not.toContain('phone solid');
     expect(shots.shotState(bow - 1).layer.phone!.pane.y).toBeGreaterThan(900);
     expect(shots.shotState(bow).layer.phone).toBeNull();
     expect(street.streetFrame(6599).plate.scale).toBeGreaterThan(street.streetFrame(bow).plate.scale);
@@ -166,6 +186,31 @@ describe('film-street', () => {
     // A yes or no is still read: the plate behind the phone is whole soft.
     expect(street.streetFrame(1000, true).plate.softness).toBe(1);
     expect(street.streetFrame(1000, false).plate.soft).toBe(false);
+  });
+
+  it('a ring has no colour of its own: it is the plate\'s wet pixels, moved and brighter, and nothing on dry stone', async () => {
+    const { wetOf } = await import('../src/film/street/draw');
+    // 10 by 4: the top row is not ground. The ground's luminances run 0, 10, ... 90 in each row.
+    const width = 10;
+    const height = 4;
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) pixels.set([10 * x, 10 * x, 10 * x, 255], 4 * (y * width + x));
+    const wet = wetOf(pixels, width, height, { left: 0, right: 1, top: 0.25, bottom: 1 }, 0.5, 1);
+    const at = (x: number, y: number) => wet[y * width + x]!;
+    for (let x = 0; x < width; x += 1) expect(at(x, 0)).toBe(0); // not ground
+    for (let x = 0; x <= 4; x += 1) expect(at(x, 2)).toBe(0); // the darker half of the ground: dry faces
+    expect(at(9, 2)).toBe(255); // the brightest: light mirrored in the wet
+    expect(at(7, 2)).toBeGreaterThan(at(6, 2));
+    expect(at(7, 2)).toBeLessThan(255);
+    // No colour and no strength of ours is left in the rings; what they are made by is named.
+    expect('colour' in settings.GROUND_RINGS).toBe(false);
+    expect('strength' in settings.GROUND_RINGS).toBe(false);
+    expect(settings.GROUND_RINGS.wet).toEqual({ fromShare: 0.25, toShare: 0.9 });
+    expect(settings.GROUND_RINGS.bendPx).toBe(4);
+    expect(settings.GROUND_RINGS.gain).toBe(1.5);
+    const source = readFileSync('src/film/street/draw.ts', 'utf8');
+    expect(source).toContain("bentCtx.drawImage(plateWet!, left, top + GROUND_RINGS.bendPx, width, height);");
+    expect(source).not.toMatch(/rgba\(\$\{GROUND_RINGS/);
   });
 
   it('rings on the wet ground: none before the first drops, steady in the rain, thin in the ring-out, all on the ground', () => {
