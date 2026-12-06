@@ -401,6 +401,57 @@ await withApp(async ({ browser, origin }) => {
     record.pressLook = pressLook;
     for (const problem of problems) failures.push(`hover and pressed: ${problem}`);
     console.log(`look: hover in half a beat (a quarter beat on: ${JSON.stringify(pressLook['tab:map'].quarterBeat)}), pressed in the frame, let go in 1 beat, on 3 controls by the page's stepped time`);
+    // A part that wears a control's look (`ScreenPart.wears`): on Desktop Now the rows of the hours list wear the
+    // look of the one control that covers them, `own:hours`. At each instant every such part carries the control's
+    // own `--look` and `--look-white`, in the same frame; at rest neither writes any.
+    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/now`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+    await page.evaluate(() => window.drawn.ready);
+    await step(beatMs * 10);
+    const worn = () =>
+      page.evaluate(() => {
+        const wearers = [...document.querySelectorAll('[data-interface] [data-wears]')];
+        const by = {};
+        for (const el of wearers) {
+          const control = document.querySelector(`[data-interface] [data-control="${el.dataset.wears}"]`);
+          const of = (one) => (one ? [one.style.getPropertyValue('--look'), one.style.getPropertyValue('--look-white')].join('|') : 'none');
+          (by[el.dataset.wears] ??= { control: of(control), state: control ? control.dataset.state : 'none', box: control ? (({ left, top, width, height }) => [left + width / 2, top + height / 2])(control.getBoundingClientRect()) : null, parts: [] }).parts.push(of(el));
+        }
+        return by;
+      });
+    const first = await worn();
+    const names = Object.keys(first);
+    record.wears = { controls: names, parts: names.map((name) => first[name].parts.length) };
+    if (names.length === 0) screenFindings.push('no part of Desktop Now wears a control\'s look (`wears`): the frame writes it once a screen names one');
+    for (const name of names) {
+      const label = `wears ${name}`;
+      const same = (what, got, wantShare) => {
+        const one = got[name];
+        if (!one || one.box === null) failures.push(`${label}, ${what}: the control it names is not on the page`);
+        else if (one.parts.some((part) => part !== one.control)) failures.push(`${label}, ${what}: the control writes ${one.control} and its ${one.parts.length} parts ${[...new Set(one.parts)].join(' and ')}`);
+        else if (wantShare !== undefined && !wantShare(one.control === '|' ? null : Number(one.control.split('|')[0]))) failures.push(`${label}, ${what}: the look is ${one.control}`);
+        return one;
+      };
+      await page.mouse.move(5, 5);
+      await step(beatMs * 2);
+      const rest = same('at rest', await worn(), (share) => share === null);
+      if (!rest || rest.box === null) continue;
+      await page.mouse.move(rest.box[0], rest.box[1]);
+      await step(beatMs / 4);
+      same('a quarter beat under the pointer', await worn(), (share) => share !== null && about(share, 0.75));
+      await step(beatMs / 4);
+      same('half a beat under the pointer', await worn(), (share) => share === 1);
+      await page.mouse.down();
+      const pressed = same('pressed, in the frame', await worn(), (share) => share !== null && share > 0);
+      if (pressed && pressed.state !== 'pressed') failures.push(`${label}: the control is ${pressed.state} under a press`);
+      await page.mouse.move(5, 5);
+      await page.mouse.up();
+      await step(beatMs / 2);
+      same('half a beat after letting go', await worn(), (share) => share !== null && share !== 0);
+      await step(beatMs / 2);
+      same('a beat after letting go', await worn(), (share) => share === null);
+    }
+    if (names.length > 0) console.log(`wears: ${names.map((name, at) => `${record.wears.parts[at]} parts wear ${name}`).join(', ')} on Desktop Now, each with the control's own look at rest, a quarter and half a beat under the pointer, pressed, and half a beat and a beat after letting go`);
     await context.close();
   }
   // The hours' hand and the time bar are the runtime's, handed to the screens (`props.hours`, `props.timeBar`):
