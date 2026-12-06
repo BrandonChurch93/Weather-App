@@ -82,6 +82,11 @@ export const GROUND_RINGS = {
   gain: 1.5,
   /** The splash where the drop lands: a point of the same bent light for this share of the place's life. */
   splashShare: 0.2,
+  /**
+   * A splash is seen only on the brightest wet stone, under the lamps, not everywhere (the lead's word of Dec 6,
+   * 2026 for the fourth tuning): where the ground's wetness (`wet`) is this share of whole and over. A start number.
+   */
+  splashWet: 0.7,
 } as const;
 
 /**
@@ -104,6 +109,33 @@ export const POOLS = {
    * every other smooth piece 0.98 to 1.02.
    */
   pieceCool: 1.05,
+  /**
+   * A ring lands where the water mirrors a light (the lead's ruling of Dec 6, 2026: "the mirrored lamp and sky must
+   * wobble"): of the pool's pixels, those whose mirror within `lightReachPx` plate px has the most contrast, the
+   * top 1 less `lightShare` of them. Start numbers.
+   */
+  lightReachPx: 14,
+  lightShare: 0.6,
+  /**
+   * The standing water the finder cannot find, traced by hand on the one plate named here and joined to what the
+   * finder finds: a matte on a fixed plate (the lead's ruling of Dec 6, 2026, 4:20 AM MT). MEASURED Dec 6, 2026:
+   * the finder (smooth and cool) takes the sky's mirror only, 9,609 plate px; the lamp mirrored in the near puddle
+   * and the warm walls mirrored beside it are water too and are not in it, and no number of the plate parted warm
+   * mirror from wet stone (fine roughness: warm mirror 2.0, lit stone 2.25, the lamp's mirror 7.95).
+   * The points are in the plate's own pixels (x from its left edge, y from its top; the plate is `platePx` wide and
+   * high). They were read by eye off the plate enlarged four times under a grid of lines 20 plate px apart, along
+   * the line where the water's mirror meets the wet stone. One outline: the near puddle, 16 points.
+   * `plateSha256` is that plate's file. tests/film-street.test.ts holds the same hash against the file itself, so
+   * another plate fails there until the trace is done again; on any other plate no trace is laid (loadStreet).
+   */
+  traced: {
+    plate: 'assets-src/street/Weather App - Street Plate Empty - 1672x941.png',
+    plateSha256: '7939d27fb6790b2456a238851ef7d6211ca7ce4771b8a07f94c817ea322cdcfa',
+    platePx: [1672, 941],
+    outlines: [
+      [[1143, 741], [1200, 744], [1280, 747], [1350, 750], [1400, 758], [1440, 765], [1495, 772], [1480, 778], [1440, 792], [1400, 790], [1345, 787], [1290, 780], [1240, 775], [1195, 771], [1160, 770], [1143, 765]],
+    ],
+  },
   /** A pool's gaps narrower than this many plate px are water too: a lamp mirrored in it is warm, and it is still the pool. */
   fillPx: 15,
   /** A ring fades out over this many plate px at a pool's edge. */
@@ -119,8 +151,13 @@ export const POOLS = {
   /** How many crests follow the front, and how much of the ring's radius they take up: so they widen as it grows. */
   crests: 2.5,
   trainShare: 0.8,
-  /** How far a new ring moves the pixels outward at its front, as a share of the plate's width: at the far end, at the near edge. It falls to nothing as the ring spreads. */
-  bend: [0.046, 0.092],
+  /**
+   * How far a new ring moves the pixels outward at its front, as a share of the plate's width: at the far end, at
+   * the near edge. It falls to nothing as the ring spreads. Six tenths of the third tuning's (0.046, 0.092): with
+   * the near puddle's mirrored lamp in the water (POOLS.traced) those shredded the lamp into arcs; at these it
+   * wobbles and is still a lamp (clip of 2 s from frame 6240, 1920x1080 and 960x540, Dec 6, 2026).
+   */
+  bend: [0.028, 0.055],
   /** A pixel is never moved from further in than this share of its own way from the drop: nothing crosses the centre. */
   bendMostOfRadius: 0.9,
 } as const;

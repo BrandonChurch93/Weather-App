@@ -70,7 +70,7 @@ export interface SceneInput {
    * own choice, and Now stands the ring's mark at the time now. Agreed with the runtime's keeper, Dec 5, 2026.
    */
   hourTouched?: number | null;
-  /** True when the device asks for reduced motion (law M10); absent is false. It is carried to the frame as it is: no staging reads it. */
+  /** True when the device asks for reduced motion (law M10); absent is false. It is carried to the frame as it is; one staging reads it: Now's row on the way of the close view comes as one fade (`smallBodyAt`). */
   reducedMotion?: boolean;
   /**
    * The weather that ended a short while ago (the lead's order, Dec 5, 2026): the kind that was in view before this one and the beats of
