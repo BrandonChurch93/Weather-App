@@ -75,12 +75,24 @@ const cloudLight = (spanM: number, px: number) => (moment: Moment): GlassInnerLi
   return c.size > 0 ? [glint(spanM, px, GLEAM.cloud, c.at[0], c.at[1], c.size, c.way)] : [];
 };
 
+/** The list's cloud holds still lights low in its glass (settings: GLEAM.listCloudGlow), lights of the gleam's own path in a colour of their own, held to the hour; `slide`: the cloud's sliding light with them, in the same colour. */
+function listCloudLit(piece: Piece, mesh: FamilyMesh, spanM: number, px: number, slide = false): Piece {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
+  const wide = (x1 - x0) / spanM, cx = (x0 + x1) / 2 / spanM, cy = (y0 + y1) / 2 / spanM, sliding = cloudLight(spanM, px);
+  return lit(piece, (moment) => {
+    const share = moment.ownShare ?? 1;
+    return [...GLEAM.listCloudGlow.lights.map((light) => glint(spanM, px, { amount: light.amount, radius: light.radius * wide, ...('half' in light ? { half: light.half * wide } : {}) }, cx + light.at[0] * wide, cy + light.at[1] * wide, share, 'up' in light ? [0, 1] : [1, 0])),
+      ...(slide ? sliding(moment).map((light) => ({ ...light, amount: light.amount * share })) : [])];
+  }, GLEAM.listMoon.own);
+}
+
 /** The list-size cloud's own pale glass (D164 item 1; the lead's eye, D238 and Dec 5, 2026, 1:19 PM MT: it reads as lobes with a darker base): the family's cloud body with three soft masses, placed by the body's own width. */
 export function listCloudDress(mesh: FamilyMesh, scale: Scale): GlassDressOptions {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
   const wide = x1 - x0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  return { ...pearlDress(scale, wide, LIST_CLOUD, LIST_CLOUD.at.map((p): Point => [cx + p[0] * wide, cy + p[1] * wide])), rimTint: LIST_CLOUD.tint, ...(EDGE_RING_PX.listCloud > 0 ? { edgeRingPx: EDGE_RING_PX.listCloud } : {}) };
+  return { ...pearlDress(scale, wide, LIST_CLOUD, LIST_CLOUD.at.map((p): Point => [cx + p[0] * wide, cy + p[1] * wide])), rimTint: LIST_CLOUD.tint, rimFar: LIST_CLOUD.far, ...(EDGE_RING_PX.listCloud > 0 ? { edgeRingPx: EDGE_RING_PX.listCloud } : {}) };
 }
 /** The frosted glass of thin pieces that move inside one draw (drops, bars): one even mass as wide as the icon, as dense as the mass each piece `acrossM` wide would carry alone, so a piece is the same wherever it stands. */
 const frostWide = (scale: Scale, spanM: number, acrossM: number, look: Omit<PearlLook, 'blur' | 'rim' | 'rimThin'> = FROST): GlassDressOptions => ({ ...clearDress(scale), milk: milky(spanM * look.massTimes, { ...look, depthAcross: (look.depthAcross * spanM) / acrossM }) });
@@ -107,6 +119,7 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
     const p = places[piece.place];
     const one: Piece = { key: piece.name, mesh: () => piece.mesh, dress: pale && piece.name === 'cloud' ? listCloudDress(piece.mesh, scale) : dressOf(piece, scale), pose: (moment) => ({ x: p[0], y: p[1], z: p[2], turn: piece.place === 'sun' && !moment.reduced ? raysTurn(moment.loop) : 0, size: 1 }) };
     // The cloud's sliding light (I03) and the bolt's swelling glow (I17; the kit says the bolt glows, so the light is its own colour): lights inside the bodies.
+    if (pale && piece.name === 'cloud') return listCloudLit(one, piece.mesh, spanM, px, code === 'I03');
     if (code === 'I03' && piece.name === 'cloud') return lit(one, cloudLight(spanM, px));
     if (code === 'I17' && piece.name === 'bolt') return lit(one, (moment) => [glint(spanM, px, GLEAM.bolt, 0, 0, boltGlow(moment.loop, moment.reduced))], GLEAM.bolt.own);
     return one;
@@ -156,14 +169,16 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     const cloudPiece = iconPieces('I03', spanM * NIGHT_CLOUD.cloudSpan, scale).find((piece) => piece.name === 'cloud')!;
     return [
       where === 'box' ? moon(MOON_SHAPES.box.behind, ...MOON_SHAPES.box.behindAt) : moon(MOON.behindShare, ...NIGHT_CLOUD.moonAt), // the list's moon behind its cloud has its own share and place (settings: MOON_SHAPES.box)
-      lit({ key: 'cloud', mesh: () => cloudPiece.mesh, dress: scale === 'small' && where === 'box' ? listCloudDress(cloudPiece.mesh, scale) : dressOf(cloudPiece, scale), pose: still(...NIGHT_CLOUD.cloudAt) }, cloudLight(spanM, px)),
+      scale === 'small' && where === 'box' ? listCloudLit({ key: 'cloud', mesh: () => cloudPiece.mesh, dress: listCloudDress(cloudPiece.mesh, scale), pose: still(...NIGHT_CLOUD.cloudAt) }, cloudPiece.mesh, spanM, px, true)
+        : lit({ key: 'cloud', mesh: () => cloudPiece.mesh, dress: dressOf(cloudPiece, scale), pose: still(...NIGHT_CLOUD.cloudAt) }, cloudLight(spanM, px)),
     ];
   }
   if (code === 'I27') {
     // Fog (Free fog): the cloud over three frosted bars; each bar slides opposite to its neighbour, once a loop (MOTION 4.4 `bars`).
     const cloudPiece = iconPieces('I03', spanM * FOG.cloudSpan, scale).find((piece) => piece.name === 'cloud')!;
     return [
-      { key: 'cloud', mesh: () => cloudPiece.mesh, dress: scale === 'small' && where === 'box' ? listCloudDress(cloudPiece.mesh, scale) : dressOf(cloudPiece, scale), pose: still(...FOG.cloudAt) },
+      scale === 'small' && where === 'box' ? listCloudLit({ key: 'cloud', mesh: () => cloudPiece.mesh, dress: listCloudDress(cloudPiece.mesh, scale), pose: still(...FOG.cloudAt) }, cloudPiece.mesh, spanM, px)
+        : { key: 'cloud', mesh: () => cloudPiece.mesh, dress: dressOf(cloudPiece, scale), pose: still(...FOG.cloudAt) },
       // The three bars are one mesh and one draw: a piece a bar, each at its own place.
       { key: 'bars', mesh: () => pieced(FOG.bars.map((bar) => fogBarMesh(spanM, bar.half))), dress: frostWide(scale, spanM, spanM * FOG.tube * 2), pose: still(), lanes: (moment) => FOG.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: 0, turn: 0, size: 1 })) },
     ];
