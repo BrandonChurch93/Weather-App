@@ -11,10 +11,13 @@
 import { Camera, type Texture, type WebGLRenderer } from 'three';
 import type { AppConfig } from '../core/config';
 import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
+import { shippedReader } from '../data/shipped';
+import { mapLandGiven } from '../scenes/map/land';
 import type { NearUniforms } from './light/bodies';
 import { createStandInDrawer } from './standin';
 import { ALONE_GROUND_COLOUR } from './standin/settings';
 import { registerPanelParts } from './panels';
+import { landPart } from './land';
 import { createFramePipeline, registerWorldParts } from './pipeline';
 import { registerSmallParts } from './small';
 
@@ -67,6 +70,12 @@ export interface PartDrawer {
   passes?: readonly PassName[];
   draw(pass: PartPass): void;
   info?(): object;
+  /**
+   * What the drawer asked for and draws nothing without (the Map's land reads its files the first time it is handed the slab):
+   * the ONE promise of that read, the same object on every call, settled when it has come or failed; null before anything is
+   * asked. A drawer holds nothing that depends on WHEN it came: the frame drawn after it settled is the frame.
+   */
+  settled?(): Promise<void> | null;
   dispose(): void;
 }
 
@@ -90,7 +99,21 @@ export interface WorldOptions {
 export interface World {
   draw(frame: WorldFrame): void;
   info(): object;
+  /** Whether a drawer of the frame last drawn still waits for something it asked for: that frame is not yet the picture. */
+  unsettled(): boolean;
+  /**
+   * Settles when nothing a drawer asked for is on its way any more (come or failed). Who must not show or record a frame
+   * that depends on when a file came draws, and while `unsettled()` waits for this and draws again (src/capture/drawn.ts).
+   */
+  settled(): Promise<void>;
   dispose(): void;
+}
+
+/** Reads a file of the app's own address by its path under the app's folder (public/): the page's own address, no other host. */
+async function appFile(path: string): Promise<Uint8Array> {
+  const answer = await fetch(new URL(path, document.baseURI).href);
+  if (!answer.ok) throw new Error(`${path}: ${answer.status}`);
+  return new Uint8Array(await answer.arrayBuffer());
 }
 
 const registry = new Map<string, PartFactory>();
@@ -133,6 +156,20 @@ export function createWorld(options: WorldOptions): World {
   const built = new Map<string, PartDrawer>();
   // `reducedMotion` is the frame's own word as the world received it (law M10), so a check can read what the drawers were handed.
   let last: { unit: string; stagedBy: string; objects: number; reducedMotion: boolean; builtParts: string[]; standInParts: string[]; calls: number; triangles: number } | null = null;
+
+  // What the drawers wait for: each read's own promise, here until it settles. A read met once is never waited for again.
+  const waiting = new Set<Promise<void>>();
+  const met = new WeakSet<Promise<void>>();
+  const meetReads = (): void => {
+    for (const drawer of built.values()) {
+      const read = drawer.settled?.() ?? null;
+      if (!read || met.has(read)) continue;
+      met.add(read);
+      waiting.add(read);
+      const over = (): void => { waiting.delete(read); };
+      read.then(over, over);
+    }
+  };
 
   const drawerOf = (part: string): PartDrawer | null => {
     const factory = registry.get(part);
@@ -182,6 +219,7 @@ export function createWorld(options: WorldOptions): World {
         { standIn: true, part: null, drawer: standIn, objects: unbuilt },
         ...[...registry.keys()].map((part) => ({ standIn: false, part, drawer: drawerOf(part)!, objects: byPart.get(part) ?? [] })),
       ]);
+      meetReads();
       last = {
         unit: frame.unit,
         stagedBy: frame.stagedBy,
@@ -203,6 +241,8 @@ export function createWorld(options: WorldOptions): World {
       pipeline: pipeline ? pipeline.info() : null,
       parts: Object.fromEntries([...built].filter(([, drawer]) => drawer.info !== undefined).map(([part, drawer]) => [part, drawer.info!()])),
     }),
+    unsettled: () => waiting.size > 0,
+    settled: () => Promise.allSettled([...waiting]).then(() => undefined),
     dispose() {
       pipeline?.dispose();
       standIn.dispose();
@@ -214,6 +254,11 @@ export function createWorld(options: WorldOptions): World {
 
 // The world's built parts (sky, light, rainbow, glass, water, rain): registered once the registry exists.
 registerWorldParts(registerPart);
+// THE MAP'S LAND (src/world/land/, the land's builder's), hung in place of the stage's box: the part `map-slab`, laid by the
+// stage's one function (src/scenes/map/land.ts says what it is given). Its files are the app's own (public/land/), read by
+// their path under the app's folder the first time a frame holds the slab; its grid is the shipped meta its sheet names.
+// With the world's parts and before the panels, so the interface's glass is drawn over it.
+registerPart('map-slab', (context) => landPart(mapLandGiven(context.config, { file: appFile, shipped: shippedReader }))(context));
 registerPanelParts(registerPart);   // src/world/panels/: the interface's glass panels, over the scene and under the small icons
 // The small things (the interface's icon boxes and the hour ring's sculptures, src/world/small/): after the world's, so they are drawn over it.
 registerSmallParts(registerPart);
