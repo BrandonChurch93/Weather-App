@@ -83,6 +83,13 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(PLATE.edgeCoverPx).toBe(0);
   });
 
+  it('the wall\'s warm points are Desktop\'s and iPad\'s: none at the small scale (gate 18\'s iPhone still: coarse crumbs where approved iPhone 01 has clean plates)', () => {
+    expect(PLATE.sparkle.smallAmount).toBe(0);
+    expect(PLATE.sparkle.amount).toBeGreaterThan(0);
+    // No points on the top at either scale.
+    expect(PLATE.sparkle.top.times).toBe(0);
+  });
+
   it('the plate\'s wall carries its named shallow rounds one over the other, each widest at its middle and drawn in where two meet, and the plate is no wider for them', () => {
     const w = plates.desktop.widthM, t = w * PLATE_THICK_SHARE, mesh = plateMesh(w, t), rounds = PLATE.wallRounds;
     const h = t / 2, from = -(h - t * PLATE.footRoundShare), to = h - (w * PLATE.rimWidthShare) / 2, each = (to - from) / rounds.count;

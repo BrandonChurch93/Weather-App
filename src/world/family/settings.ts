@@ -312,7 +312,9 @@ export const PLATE = {
   // target, half the frame's size, never committed), the points over 1.3 of white that the mirror does not hold without them, TODAY to WED: amount 1: 0, 0, 1, 1, 1, 0, 0; amount 4, share 0.05:
   // 5, 2, 5, 7, 3, 4, 1; amount 6, share 0.1, cells 0.03: 17, 12, 15, 14, 14, 16, 15; amount 8, share 0.085: 7, 5, 4, 6, 8, 9, 10; these: 10, 6, 6, 7, 8, 10, 10 (each 1 to 6 texels of the mirror, about
   // 2.0, 0.9, 0.3 of white). By eye at 1.5x: single warm points at different heights on the near wall, not rows; they are round dots where the picture's glints are short upright strokes at the lip.
-  sparkle: { amount: 8, sky: 0, cellShare: 0.035, share: 0.1, size: 0.18, depthShare: 0.3, least: 0.8, top: { cells: 1, times: 0 } },
+  // SEEN on gate 18's iPhone still beside the tree's and approved iPhone 01 (Dec 6, 2026, 1:12 PM MT): at the small scale (48 CSS px and under, the light grade) the same points stood as coarse crumbs and
+  // dashes on the wall and along the top's far lip, a dozen a plate, where the picture's small plates are clean. `smallAmount`: the points' amount at the small scale, none; Desktop and iPad keep theirs.
+  sparkle: { amount: 8, smallAmount: 0, sky: 0, cellShare: 0.035, share: 0.1, size: 0.18, depthShare: 0.3, least: 0.8, top: { cells: 1, times: 0 } },
   /**
    * The lead's order of Dec 5, 2026, 9:12 PM MT (ours a dark matte disc with a pale ring; the approved's a thick clear disc with a bright rim line and a second line
    * under it): the thick edge shows more of the light the top gathers (`edgeLight` 0.3 to 0.8, `edgeTimes` 0.4 to 1, less at the foot, `edgeFootShare` 0.5 to 0.3), the top
