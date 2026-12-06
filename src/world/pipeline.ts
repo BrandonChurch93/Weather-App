@@ -29,6 +29,7 @@ import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } f
 import { landings, type Landing } from './weather/hits';
 import { lostByLevel, waveTrains } from './water/trains';
 import { plateDiscs, standDepths } from './water/stand';
+import { plateTops } from './water/plateTop';
 import { mirrorGrid } from './water/mirrorGrid';
 import { deepShare } from './water/deepLight';
 import { farLiftRise } from './water/farLift';
@@ -661,7 +662,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const lookX = -cam.matrixWorld.elements[8], lookZ = -cam.matrixWorld.elements[10], lookLen = Math.hypot(lookX, lookZ) || 1;
     const onFrame = (x: number, z: number) => onWater.set(x, 0, z).applyMatrix4(viewProj);
     const discs = plateDiscs(frame.objects, WATER.platesMost);
-    discs.forEach((d, i) => bgMat.uniforms.uPlates.value[i].set(...d));
+    const tops = plateTops(frame, WATER.platesMost); // the water's: each plate's own top over the water, the family's (see WATER.plateTopShare)
+    discs.forEach((d, i) => bgMat.uniforms.uPlates.value[i].set(d[0], d[1], d[2], tops[i] ?? 0));
     bgMat.uniforms.uRow.value.set(0.5 + 0.5 * onFrame(cam.position.x + lookX / lookLen * stood.nearM, cam.position.z + lookZ / lookLen * stood.nearM).y, Math.max(...discs.map((d) => d[2])));
     bgMat.uniforms.uCam.value.set(c.focalPx, c.axisX, c.horizonY ?? height / 2); // only the focal length is read
     bgMat.uniforms.uPix.value = 1 / (c.focalPx * pr);

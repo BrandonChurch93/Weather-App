@@ -1,65 +1,76 @@
-// The stair-steps under the plates (WATER.plateMark): the mark of a plate's tight image between four texels of
-// the mirror's depth. Worked by numbers alone, no drawing.
+// The mark of a plate's tight image (WATER.plateTopShare; fault 107, way one; the lead, Dec 6, 5:32 and 6:19 AM
+// MT): worked from the plate's own disc and top, with no read of the mirror's depth. By numbers alone, no drawing.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WATER } from '../src/world/water/settings';
-import { plateMark } from '../src/world/water/plateMark';
+import { plateMark, type PlateDisc } from '../src/world/water/plateMark';
 
-type Four = readonly [number, number, number, number];
-const ALL_PLATE: Four = [1, 1, 1, 1];
-const ALL_BODY: Four = [0, 0, 0, 0];
-// A body's edge standing upright between the texels: the left pair a plate's glass, the right pair a body.
-const EDGE: Four = [1, 0, 1, 0];
-const PLACES = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1];
-const STEPS = 200;
-// The most of a body's colour the plate's image may carry at any place across the edge: the image's share times
-// the body's weight in the colour read there.
-const BLEED_MOST = 0.15;
-const NEAR = 1e-12;
+// A trial eye and plate, m: the eye's height over the water, the plate's middle before it, its radius and its top.
+const EYE: readonly [number, number, number] = [0, 0.2, 1];
+const PLATE: PlateDisc = [0, 0.4, 0.03, 0.006];
+const STEPS = 400;
+const NEAR = 12; // digits
+// The share of the top's height from which a body on the plate has no image at all, at the most: a body stands on
+// the plate's top or over it.
+const NONE_FROM_MOST = 1.1;
+
+/** The ray from the eye whose mirrored ray enters the plate's near wall `highM` over the water, `offM` to the side of the plate's middle. */
+function rayTo(highM: number, offM: number, plate: PlateDisc = PLATE): [number, number, number] {
+  const halfChord = Math.sqrt(Math.max(plate[2] * plate[2] - offM * offM, 0));
+  // The mirrored ray is the eye's ray to the wall's image, as deep under the water as the wall stands over it.
+  const to = [plate[0] + offM - EYE[0], -highM - EYE[1], plate[1] + halfChord - EYE[2]];
+  const len = Math.hypot(to[0], to[1], to[2]);
+  return [to[0] / len, to[1] / len, to[2] / len];
+}
 
 describe('the mark of a plate\'s tight image', () => {
-  it('a read wholly on the plate marks all of the image, as before', () => {
-    for (const fx of PLACES) for (const fy of PLACES) expect(plateMark(ALL_PLATE, fx, fy)).toBeCloseTo(1, 12);
+  it('the wall\'s image is whole from the water to plateTopShare[0] of the plate\'s own top, and none from plateTopShare[1]', () => {
+    const [whole, none] = WATER.plateTopShare;
+    expect(plateMark(EYE, rayTo(0.0001, 0), PLATE)).toBeCloseTo(1, NEAR);
+    expect(plateMark(EYE, rayTo(PLATE[3] * whole * 0.999, 0), PLATE)).toBeCloseTo(1, 6);
+    expect(plateMark(EYE, rayTo(PLATE[3] * (whole + none) / 2, 0), PLATE)).toBeCloseTo(0.5, 2);
+    expect(plateMark(EYE, rayTo(PLATE[3] * none * 1.001, 0), PLATE)).toBe(0);
+    expect(plateMark(EYE, rayTo(PLATE[3] * 3, 0), PLATE)).toBe(0); // a body standing on the plate: the column's
   });
-  it('a read wholly on a body marks none of it, as before', () => {
-    for (const fx of PLACES) for (const fy of PLACES) expect(plateMark(ALL_BODY, fx, fy)).toBe(0);
-  });
-  it('a read on a texel\'s own middle takes that texel\'s mark alone, as before', () => {
-    expect(plateMark(EDGE, 0, 0.5)).toBeCloseTo(1, 12);
-    expect(plateMark(EDGE, 1, 0.5)).toBe(0);
-    expect(plateMark([0, 0, 0, 1], 1, 1)).toBeCloseTo(1, 12);
-    expect(plateMark([1, 1, 1, 0], 1, 1)).toBe(0);
-  });
-  it('a read with half or more of its weight on a body marks none of the plate\'s image', () => {
-    expect(WATER.plateMark[0]).toBeGreaterThanOrEqual(0.5);
-    expect(WATER.plateMark[1]).toBeGreaterThan(WATER.plateMark[0]);
-    expect(WATER.plateMark[1]).toBeLessThanOrEqual(1);
-    for (let i = 0; i <= STEPS; i++) {
-      const fx = 0.5 + 0.5 * i / STEPS;
-      for (const fy of PLACES) expect(plateMark(EDGE, fx, fy)).toBe(0);
+  it('it only falls with the height, with no step: no stairs at the image\'s edge', () => {
+    let last = 1, most = 0;
+    for (let i = 0; i <= STEPS; i += 1) {
+      const now = plateMark(EYE, rayTo((PLATE[3] * 1.2 * i) / STEPS + 1e-6, 0), PLATE);
+      expect(now).toBeLessThanOrEqual(last + 1e-9);
+      most = Math.max(most, last - now); last = now;
     }
+    expect(most).toBeLessThan(0.05);
+    expect(last).toBe(0);
   });
-  it('a body\'s edge does not bleed: across the edge the image never carries more than a named share of the body', () => {
-    for (let i = 0; i <= STEPS; i++) {
-      const fx = i / STEPS;
-      expect(plateMark(EDGE, fx, 0.5) * fx).toBeLessThan(BLEED_MOST);
-    }
+  it('the bound is the plate\'s own: a plate half as tall has an image half as tall', () => {
+    const low: PlateDisc = [PLATE[0], PLATE[1], PLATE[2], PLATE[3] / 2];
+    expect(plateMark(EYE, rayTo(PLATE[3] * 0.7, 0), PLATE)).toBeCloseTo(1, NEAR);
+    expect(plateMark(EYE, rayTo(PLATE[3] * 0.7, 0), low)).toBe(0);
+    expect(plateMark(EYE, rayTo(PLATE[3] * 0.35, 0), low)).toBeCloseTo(1, NEAR);
   });
-  it('across the edge the mark only falls, with no step of a whole texel', () => {
-    let before = 1;
-    for (let i = 0; i <= STEPS; i++) {
-      const mark = plateMark(EDGE, i / STEPS, 0.5);
-      expect(mark).toBeLessThanOrEqual(before + NEAR);
-      expect(before - mark).toBeLessThan(4 / STEPS);
-      before = mark;
-    }
+  it('no wider than the plate, soft over plateEdge of its radius; nothing for a place with no plate', () => {
+    const high = PLATE[3] * 0.3;
+    expect(plateMark(EYE, rayTo(high, PLATE[2] * 0.5), PLATE)).toBeCloseTo(1, NEAR);
+    // Beside the disc: the ray passes it by more than the soft edge.
+    const beside = rayTo(high, 0, [PLATE[0] + PLATE[2] * (1 + WATER.plateEdge) * 1.05, PLATE[1], PLATE[2], PLATE[3]]);
+    expect(plateMark(EYE, beside, PLATE)).toBe(0);
+    expect(plateMark(EYE, rayTo(high, 0), [PLATE[0], PLATE[1], 0, PLATE[3]])).toBe(0);
+    expect(plateMark(EYE, rayTo(high, 0), [PLATE[0], PLATE[1], PLATE[2], 0])).toBe(0); // a plate that has not arrived
   });
-  it('the water\'s shader works the same sum: four weighted marks, tightened once, and no least of four', () => {
+  it('the named shares: whole to under the top, none by a little over it', () => {
+    const [whole, none] = WATER.plateTopShare;
+    expect(whole).toBeGreaterThan(0.5); expect(whole).toBeLessThan(1);
+    expect(none).toBeGreaterThan(whole); expect(none).toBeLessThanOrEqual(NONE_FROM_MOST);
+    expect(WATER.plateEdge).toBeGreaterThan(0); expect(WATER.plateEdge).toBeLessThan(0.2);
+  });
+  it('the water\'s shader works the same sums, with no read of the mirror\'s depth for the plate\'s mark', () => {
     const src = readFileSync(new URL('../src/world/water/shaders.ts', import.meta.url), 'utf8');
-    expect(src).toContain('vec2 mf = fract((muv + mo) * msize - 0.5);');
-    expect(src).toContain('vec2 mw = mix(1.0 - mf, mf, vec2(float(k & 1), float(k >> 1)));');
-    expect(src).toContain('plate += mw.x * mw.y * inDisc');
-    expect(src).toContain('plate = smoothstep(${WATER.plateMark[0].toFixed(4)}, ${WATER.plateMark[1].toFixed(4)}, plate);');
+    expect(src).toContain('float toWater = uCamPos.y / down * lev;');
+    expect(src).toContain('float high = (first - toWater) * down / lev;');
+    expect(src).toContain('* (1.0 - smoothstep(${WATER.plateTopShare[0].toFixed(4)} * top, ${WATER.plateTopShare[1].toFixed(4)} * top, high)));');
+    // The one read of the mirror's depth left in the sea is the bow's foot's.
+    expect(src.split('texture2D(uMirrorDepth').length - 1).toBe(1);
+    expect(src).toContain('texture2D(uMirrorDepth, buv + mo)');
     expect(src).not.toContain('plate = min(plate,');
   });
 });
