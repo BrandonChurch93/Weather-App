@@ -18,15 +18,44 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
   const bytesOf = async (file: string) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null);
   /** The pictures the site ships (`src/data/shipped.ts`): `pres` and `wind` at every step, `temp` and `cloud` of the `now` family alone. */
   const SHIPPED = /\/(pres|wind)[^/]*\.png$|\/fields\/now\/.*\/(temp|cloud)\.png$/;
-  const whole = createSource(config, parseAddress('/map?mode=capture', config), { shipped: (file) => fromDisk(join(ROOT, file)), shippedBytes: bytesOf });
-  const site = createSource(config, parseAddress('/map?mode=capture', config), { shipped: (file) => fromDisk(join(ROOT, file)), shippedBytes: async (file) => (SHIPPED.test(file) ? bytesOf(file) : null) });
+  /** The pictures a source asked for, by its name. */
+  const asked: Record<string, string[]> = { whole: [], site: [] };
+  const whole = createSource(config, parseAddress('/map?mode=capture', config), {
+    shipped: (file) => fromDisk(join(ROOT, file)),
+    shippedBytes: async (file) => {
+      asked.whole!.push(file);
+      return bytesOf(file);
+    },
+  });
+  const site = createSource(config, parseAddress('/map?mode=capture', config), {
+    shipped: (file) => fromDisk(join(ROOT, file)),
+    shippedBytes: async (file) => {
+      asked.site!.push(file);
+      return SHIPPED.test(file) ? bytesOf(file) : null;
+    },
+  });
+  const stepFiles = (name: string, layer: string): number => asked[name]!.filter((file) => file.includes('/fields/forecast/') && new RegExp(`/${layer}-f(09|[12][0-9]|3[0-2])\\.png$`).test(file)).length;
+  const LAYERS = ['rain', 'temperature', 'wind', 'cloud'] as const;
+  /** What the site asked for before the Map left step 0, and after one step on the wind layer. */
+  const counts: Record<string, number[]> = {};
   beforeAll(async () => {
-    await whole.load(parseAddress('/map?mode=capture', config));
-    await site.load(parseAddress('/map?mode=capture', config));
+    await site.load(parseAddress('/map?mode=capture&layer=wind', config));
+    counts.atNow = [stepFiles('site', 'wind'), stepFiles('site', 'temp'), stepFiles('site', 'cloud')];
+    await site.load(parseAddress('/map?mode=capture&layer=wind&step=4', config));
+    counts.onWind = [stepFiles('site', 'wind'), stepFiles('site', 'temp'), stepFiles('site', 'cloud')];
+    await site.load(parseAddress('/map?mode=capture&layer=wind&step=12', config));
+    counts.onWindAgain = [stepFiles('site', 'wind'), stepFiles('site', 'temp'), stepFiles('site', 'cloud')];
+    for (const source of [whole, site]) for (const layer of LAYERS) await source.load(parseAddress(`/map?mode=capture&layer=${layer}&step=1`, config));
   });
   const at = (source: typeof whole, layer: Layer, step: number, more = ''): SourceValues => source.values(parseAddress(`/map?mode=capture&layer=${layer}&step=${step}${more}`, config), SHOWN_AT);
   const read = (values: SourceValues, id: string, field: string) => values.get(`city[${id}].${field}` as never)?.raw;
   const STEPS = [1, 4, 12, 24];
+
+  it('6.6: no later step is read while the Map stands at NOW; the first step on a layer reads that layer\'s 24 pictures once, and no other layer\'s', () => {
+    expect(counts.atNow).toEqual([0, 0, 0]);
+    expect(counts.onWind).toEqual([24, 0, 0]);
+    expect(counts.onWindAgain).toEqual([24, 0, 0]);
+  });
 
   it('wind, as the site ships it: Denver and Atlanta read the field at steps 1, 4, 12 and 24', () => {
     const rows = STEPS.map((step) => {
@@ -79,6 +108,7 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
   });
 
   it('with the day\'s whole forecast family to read, temperature and cloud follow the step too', () => {
+    expect(at(whole, 'rain', 4).get('city[denver-co].temp' as never)?.text).toBe('59°');
     const rows = STEPS.map((step) => {
       const values = at(whole, 'temperature', step);
       return [read(values, 'denver-co', 'temp'), read(values, 'atlanta-ga', 'temp'), read(values, 'denver-co', 'cloud'), read(values, 'atlanta-ga', 'cloud')];

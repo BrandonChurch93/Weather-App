@@ -157,10 +157,28 @@ export interface CityAtStep {
 /** The fields at the headline cities at the steps after NOW: by step (1 on), then by city id. */
 export type MapSteps = Record<number, Record<string, CityAtStep>>;
 
-/** 7.6: the field's value under each headline city at each step after NOW. Null with no step to read. */
-export async function mapStepsOf(cities: readonly HeadlineCity[], instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes): Promise<MapSteps | null> {
+/** A field a chip reads its value from. */
+export type StepLayer = 'temp' | 'wind' | 'cloud';
+/** The field under the chips of each layer of the Map (SCREENS.md section 4): on the rain layer a chip shows the temperature. */
+export const STEP_LAYER_OF: Record<string, StepLayer> = { rain: 'temp', temperature: 'temp', wind: 'wind', cloud: 'cloud' };
+
+/** Two reads of the steps as one: the later read's layers laid over the earlier's. */
+export function mergedSteps(held: MapSteps | null | undefined, read: MapSteps | null): MapSteps | null {
+  if (!held) return read;
+  if (!read) return held;
+  const out: MapSteps = {};
+  for (const step of new Set([...Object.keys(held), ...Object.keys(read)])) {
+    const at: Record<string, CityAtStep> = {};
+    for (const id of new Set([...Object.keys(held[Number(step)] ?? {}), ...Object.keys(read[Number(step)] ?? {})])) at[id] = { ...held[Number(step)]?.[id], ...read[Number(step)]?.[id] };
+    out[Number(step)] = at;
+  }
+  return out;
+}
+
+/** 7.6: the field's value under each headline city at each step after NOW, for the layers asked for. Null with no step to read. */
+export async function mapStepsOf(cities: readonly HeadlineCity[], layers: readonly StepLayer[], instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes): Promise<MapSteps | null> {
   const steps: MapSteps = {};
-  await readLayersAtSteps(['temp', 'wind', 'cloud'], instantMs, readJson, readBytes, (step, layer, read) => {
+  await readLayersAtSteps(layers, instantMs, readJson, readBytes, (step, layer, read) => {
     const at = (steps[step] ??= {});
     for (const city of cities) {
       if (layer === 'wind') {
