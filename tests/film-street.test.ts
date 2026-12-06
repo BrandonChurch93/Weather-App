@@ -1,6 +1,7 @@
 // The street's named fallback (kit/spec/FILM.md, The street: fallback and
 // proof shot): the phone alone against the still plate, each event on its cue
 // to the frame.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -265,6 +266,159 @@ describe('film-street', () => {
       if (!inWater) expect(at(x, y)).toBe(0);
     }
     expect(Array.from(pools).some((v) => v > 0 && v < 255)).toBe(true);
+  });
+
+  it('a ring lands where the water mirrors a light: the places are the pool\'s pixels of most contrast', async () => {
+    const { poolPlaces } = await import('../src/film/street/draw');
+    // 200 by 60: one pool over all of it, flat dark water, with one mirrored lamp in it (a bright column at x 150 to 155).
+    const width = 200;
+    const height = 60;
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < width * height; i += 1) pixels.set([40, 60, 110, 255], 4 * i);
+    for (let y = 10; y < 50; y += 1) for (let x = 150; x < 156; x += 1) pixels.set([250, 200, 120, 255], 4 * (y * width + x));
+    const soft = new Uint8Array(width * height).fill(255);
+    const places = poolPlaces(pixels, width, height, soft);
+    const reach = settings.POOLS.lightReachPx;
+    expect(places.length).toBeGreaterThan(0);
+    expect(places.length).toBeLessThanOrEqual(Math.ceil((1 - settings.POOLS.lightShare) * width * height) + 1);
+    // Every place is within reach of the lamp's mirror; none in the flat water far from it.
+    for (const at of places) {
+      const x = at % width;
+      expect(x).toBeGreaterThanOrEqual(150 - reach - 1);
+      expect(x).toBeLessThanOrEqual(155 + reach + 1);
+    }
+    // Outside the pool there is no place, whatever the contrast.
+    const none = poolPlaces(pixels, width, height, new Uint8Array(width * height));
+    expect(none.length).toBe(0);
+    // The same pixels give the same places.
+    expect(Array.from(poolPlaces(pixels, width, height, soft))).toEqual(Array.from(places));
+  });
+
+  it('at whole blur the air is summed, not stroked: a streak\'s light is all there, pixel by pixel, as a stroke lays it', async () => {
+    const { sumStreak } = await import('../src/film/street/draw');
+    const wide = 60;
+    const high = 80;
+    const total = (sum: Float32Array, channel: number) => {
+      let all = 0;
+      for (let i = channel; i < sum.length; i += 3) all += sum[i]!;
+      return all;
+    };
+    // Straight down, two pixels wide, on whole pixels: every pixel under it takes the stroke's whole step, no other.
+    const plain = new Float32Array(wide * high * 3);
+    sumStreak(plain, wide, high, 8, { x: 11, y: 30, tailX: 11, tailY: 20, width: 2 }, [200, 100, 50], 0.05);
+    for (let y = 0; y < high; y += 1) {
+      for (let x = 0; x < wide; x += 1) {
+        const under = x >= 18 && x < 20 && y >= 28 && y < 38; // the margin of 8 added
+        expect(plain[3 * (y * wide + x)], `${x},${y}`).toBe(under ? 10 : 0);
+        expect(plain[3 * (y * wide + x) + 1]).toBe(under ? 5 : 0);
+        expect(plain[3 * (y * wide + x) + 2]).toBe(under ? 3 : 0); // 2.5, to the nearest whole step as the canvas
+      }
+    }
+    // Leaning, at any place: its light over its own area, whole (to the rounding of whole steps a pixel).
+    const streak = { x: 40.3, y: 60.7, tailX: 31.1, tailY: 11.2, width: 1.6 };
+    const lean = new Float32Array(wide * high * 3);
+    sumStreak(lean, wide, high, 8, streak, [250, 200, 150], 0.8);
+    const area = streak.width * Math.hypot(streak.x - streak.tailX, streak.y - streak.tailY);
+    expect(Math.abs(total(lean, 0) / (250 * 0.8 * area) - 1)).toBeLessThan(0.01);
+    expect(Math.abs(total(lean, 1) / (200 * 0.8 * area) - 1)).toBeLessThan(0.01);
+    expect(Math.abs(total(lean, 2) / (150 * 0.8 * area) - 1)).toBeLessThan(0.01);
+    // Where it lies: lit under its middle, dark three pixels to its side; no pixel takes more than the stroke's step.
+    const midX = Math.floor((streak.x + streak.tailX) / 2 + 8);
+    const midY = Math.floor((streak.y + streak.tailY) / 2 + 8);
+    expect(lean[3 * (midY * wide + midX)]!).toBeGreaterThan(0);
+    expect(lean[3 * (midY * wide + midX + 3)]!).toBe(0);
+    expect(Math.max(...lean)).toBeLessThanOrEqual(200);
+    // Flatter than it is steep: the same light, summed column by column.
+    const flat = new Float32Array(wide * high * 3);
+    sumStreak(flat, wide, high, 8, { x: 45.2, y: 22.4, tailX: 5.6, tailY: 12.9, width: 1.6 }, [250, 200, 150], 0.8);
+    const flatArea = 1.6 * Math.hypot(45.2 - 5.6, 22.4 - 12.9);
+    expect(Math.abs(total(flat, 0) / (250 * 0.8 * flatArea) - 1)).toBeLessThan(0.01);
+    // Thinner than a pixel, a pixel takes its covered share: the same light over the same length.
+    const thin = new Float32Array(wide * high * 3);
+    sumStreak(thin, wide, high, 8, { ...streak, width: 0.4 }, [250, 200, 150], 0.8);
+    expect(Math.abs(total(thin, 0) / total(lean, 0) - 0.4 / streak.width)).toBeLessThan(0.02);
+    // Too faint to move any pixel a whole step: nothing, as on the canvas.
+    const faint = new Float32Array(wide * high * 3);
+    sumStreak(faint, wide, high, 8, streak, [200, 100, 50], 0.002);
+    expect(faint.every((v) => v === 0)).toBe(true);
+    // Off the picture: nothing, and no fault; half off it: the half on it only.
+    const off = new Float32Array(wide * high * 3);
+    sumStreak(off, wide, high, 0, { x: -50, y: -10, tailX: -60, tailY: -80, width: 2 }, [255, 255, 255], 1);
+    expect(off.every((v) => v === 0)).toBe(true);
+    const edge = new Float32Array(wide * high * 3);
+    sumStreak(edge, wide, high, 0, { x: 30, y: 10, tailX: 30, tailY: -10, width: 2 }, [255, 255, 255], 1);
+    expect(total(edge, 0)).toBe(255 * 2 * 10);
+    // The one who draws uses it only at whole softness, lays it once, and the sharp street keeps its strokes.
+    const source = readFileSync('src/film/street/draw.ts', 'utf8');
+    expect(source).toMatch(/const summed = street\.plate\.softness >= 1;/);
+    expect(source).toMatch(/ctx\.drawImage\(airPicture, 0, 0\);/);
+    expect(source).toMatch(/ctx\.stroke\(\);/);
+  });
+
+  it('a splash is seen on the brightest wet stone only, not everywhere', async () => {
+    const { splashSeen } = await import('../src/film/street/draw');
+    expect(settings.GROUND_RINGS.splashWet).toBeGreaterThan(0.5);
+    expect(settings.GROUND_RINGS.splashWet).toBeLessThan(1);
+    expect(splashSeen(255)).toBe(true);
+    expect(splashSeen(Math.ceil(settings.GROUND_RINGS.splashWet * 255))).toBe(true);
+    expect(splashSeen(Math.floor(settings.GROUND_RINGS.splashWet * 255) - 1)).toBe(false);
+    expect(splashSeen(0)).toBe(false);
+    const source = readFileSync('src/film/street/draw.ts', 'utf8');
+    expect(source).toMatch(/!inPool\(ring\.x, ring\.y\) && onBrightStone\(ring\.x, ring\.y\)/);
+  });
+
+  it('the traced water is joined to the found: whole inside its outline, nothing outside, fading inside its edge', async () => {
+    const { tracedPools } = await import('../src/film/street/draw');
+    const square = [[[50, 25], [150, 25], [150, 75], [50, 75]]] as const;
+    const pools = tracedPools(200, 100, square, 7, [200, 100]);
+    expect(pools[50 * 200 + 100]).toBe(255); // its middle
+    expect(pools[10 * 200 + 100]).toBe(0); // above it
+    expect(pools[50 * 200 + 20]).toBe(0); // left of it
+    expect(pools[50 * 200 + 160]).toBe(0); // right of it
+    const edge = pools[50 * 200 + 50]!; // its first pixel inside the left edge
+    expect(edge).toBeLessThan(128);
+    expect(pools[50 * 200 + 49]).toBe(0);
+    expect(pools[50 * 200 + 55]!).toBeGreaterThan(edge);
+    expect(tracedPools(200, 100, [], 7, [200, 100]).every((v) => v === 0)).toBe(true);
+    // Points are in the plate's own pixels: on a picture half the plate's size the same outline lies at half.
+    const half = tracedPools(100, 50, square, 3, [200, 100]);
+    expect(half[25 * 100 + 50]).toBe(255);
+    expect(half[25 * 100 + 10]).toBe(0);
+    // The film's own tracing: one outline, the near puddle, in the plate's own pixels, inside the wet ground, right
+    // of the frame's middle.
+    const traced = settings.POOLS.traced;
+    expect(traced.outlines.length).toBe(1);
+    expect(traced.plate).toBe(settings.STREET.plate);
+    expect(traced.platePx).toEqual([1672, 941]);
+    const g = settings.GROUND_RINGS.ground;
+    for (const [x, y] of traced.outlines[0]!) {
+      expect(Number.isInteger(x) && Number.isInteger(y)).toBe(true);
+      expect(x / traced.platePx[0]).toBeGreaterThan(0.5);
+      expect(x / traced.platePx[0]).toBeLessThan(g.right);
+      expect(y / traced.platePx[1]).toBeGreaterThan(g.top);
+      expect(y / traced.platePx[1]).toBeLessThan(g.bottom);
+    }
+    const own = tracedPools(1672, 941);
+    let water = 0;
+    for (const v of own) if (v >= 128) water += 1;
+    expect(water).toBeGreaterThan(5000);
+    expect(water).toBeLessThan(15000);
+    const source = readFileSync('src/film/street/draw.ts', 'utf8');
+    expect(source).toMatch(/const traced = tracedPools\(whole\.width, whole\.height\);/);
+    // On a plate that stands in for it, no trace is laid.
+    expect(source).toMatch(/if \(file === POOLS\.traced\.plate\) \{\n    const traced = tracedPools/);
+  });
+
+  it('the trace is a matte on one fixed plate: the plate file is this very file, or the trace is done again', () => {
+    // THE PIN (the lead's ruling of Dec 6, 2026, 4:20 AM MT). The near puddle's outline in POOLS.traced was read
+    // by eye off this plate. If the plate's file changes, this fails: read the outline again off the new plate,
+    // then set the new hash here and in POOLS.traced.plateSha256 together.
+    const TRACED_ON_SHA256 = '7939d27fb6790b2456a238851ef7d6211ca7ce4771b8a07f94c817ea322cdcfa';
+    const plate = readFileSync(settings.POOLS.traced.plate);
+    expect(createHash('sha256').update(plate).digest('hex')).toBe(TRACED_ON_SHA256);
+    expect(settings.POOLS.traced.plateSha256).toBe(TRACED_ON_SHA256);
+    // And its size is the one the points are written in (a PNG's width and height, bytes 16 to 23).
+    expect([plate.readUInt32BE(16), plate.readUInt32BE(20)]).toEqual([...settings.POOLS.traced.platePx]);
   });
 
   it('a ring in the water is not drawn: it moves pixels outward, in crests behind a front, each weaker, none outside the train', async () => {

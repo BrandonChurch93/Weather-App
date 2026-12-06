@@ -1,7 +1,7 @@
 // The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
-import { BOLT, CLOUD, DROPS, PLATE, SMALL_GLASS, SUN } from './settings';
+import { BOLT, CLOUD, DROPS, MOON, PLATE, SMALL_GLASS, STARS, SUN } from './settings';
 
 export type Scale = 'medium' | 'small';
 
@@ -74,26 +74,47 @@ export function pieced(meshes: readonly FamilyMesh[]): FamilyMesh {
   return { ...out, piece };
 }
 
-/** The plate: a clear disc with a rolled rim standing proud of a shallow dished top, and one fine ring inside the rim. Its middle is the origin. */
+/** The plate: a clear disc with a wide rolled lip standing over a sunk flat top. Its middle is the origin. */
 export function plateMesh(widthM: number, thickM: number): FamilyMesh {
   const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = (widthM * PLATE.rimWidthShare) / 2, flat = SMALL_GLASS.flatRadiusM;
   const dish = Math.min(widthM * PLATE.dishDepthShare, rr), floor = h - dish;
   const profile: [number, number, number][] = [[0, -h, flat], [(R - a) / 2, -h, flat], [R - a, -h, flat]];
   for (let s = 1; s <= PLATE.arcSteps; s++) { const t = (Math.PI / 2) * (s / PLATE.arcSteps - 1); profile.push([R - a + a * Math.cos(t), -(h - a) + a * Math.sin(t), a]); }
-  // The side wall: flat glass between the foot's rounding and the rolled rim, so it is seen through as a slab and only the two roundings carry lines.
-  const lip = Math.min(a, rr) * PLATE.wallLipShare;
-  if (h - rr - lip > -(h - a) + lip) profile.push([R, -(h - a) + lip, flat], [R, h - rr - lip, flat]);
+  // The side wall between the foot's rounding and the rolled rim: a named count of shallow rounds, one over the other (the lead's order of Dec 6, 2026, 4:47 AM MT, A: the picture's wall carries
+  // two or three level lines). Each is an arc that turns a named angle up and down from the level, widest at its middle, so the plate's width is unmoved; where two meet the face turns back: a level line.
+  // With no rounds the wall is flat glass, seen through as a slab, as before.
+  const lip = Math.min(a, rr) * PLATE.wallLipShare, wallFrom = -(h - a), wallTo = h - rr, rounds = PLATE.wallRounds;
+  if (rounds.count > 0 && wallTo > wallFrom) {
+    const each = (wallTo - wallFrom) / rounds.count, turn = rounds.turnDeg * (Math.PI / 180), r = each / (2 * Math.sin(turn));
+    // The first round begins where the foot's rounding ends and the last ends where the rim begins (both at the full width); two rounds share the ring where they meet, so no face is without area.
+    for (let k = 0; k < rounds.count; k++) for (let s = 1; s <= rounds.steps; s++) {
+      if (k === rounds.count - 1 && s === rounds.steps) break;
+      const t = turn * ((2 * s) / rounds.steps - 1);
+      profile.push([R - r + r * Math.cos(t), wallFrom + each * (k + 0.5) + r * Math.sin(t), rounds.lens > 0 ? r * rounds.lens : flat]);
+    }
+  } else if (h - rr - lip > -(h - a) + lip) profile.push([R, -(h - a) + lip, flat], [R, h - rr - lip, flat]);
   // The rolled rim: a round bead from the side wall over its crown and down to the dish.
-  const end = Math.PI - Math.asin(1 - dish / rr);
+  // It turns over past its crown by a named angle and hollows into the dish by a round of its own that ends flat on the floor (no crease); where the dish is too shallow for that round the bead ends on the floor as before.
+  const turn = PLATE.lipTurnDeg * (Math.PI / 180), hollow = dish / (1 - Math.sin(turn)) - rr;
+  const end = hollow > 0 ? turn : Math.PI - Math.asin(1 - dish / rr);
   const half = PLATE.rimSteps / 2;
   for (let s = 0; s <= PLATE.rimSteps; s++) { const t = s <= half ? (Math.PI / 2) * (s / half) : Math.PI / 2 + (end - Math.PI / 2) * ((s - half) / half); profile.push([R - rr + rr * Math.cos(t), h - rr + rr * Math.sin(t), rr]); }
-  const ringAt = R - widthM * PLATE.ringAtShare, rw = (widthM * PLATE.ringWidthShare) / 2, rh = widthM * PLATE.ringHeightShare;
-  profile.push([ringAt + rw, floor, flat], [ringAt, floor + rh, rw], [ringAt - rw, floor, flat], [(ringAt - rw) / 2, floor, flat], [0, floor, flat]);
+  if (hollow > 0) {
+    const fx = R - rr + (rr + hollow) * Math.cos(turn), fy = floor + hollow;
+    // The hollow is no ball: it is the thick plate's own face, seen through as the flat top is.
+    for (let s = 1; s <= half; s++) { const t = turn + (Math.PI / 2 - turn) * (s / half); profile.push([fx - hollow * Math.cos(t), fy - hollow * Math.sin(t), flat]); }
+  }
+  // The sunk top: flat from where the lip ends to the middle (no ring on it: the lip's hollow ends where the fine ring stood).
+  const flatFrom = R - widthM * PLATE.ringAtShare;
+  profile.push([flatFrom, floor, flat], [flatFrom / 2, floor, flat], [0, floor, flat]);
   return lathe(profile, PLATE.steps);
 }
 
-/** How far the plate's top face lies over its middle, at its centre (the dish's floor) and at the rim's crown. Metres. */
-export const plateTop = (widthM: number, thickM: number): { dish: number; lip: number } => ({ dish: thickM / 2 - Math.min(widthM * PLATE.dishDepthShare, (widthM * PLATE.rimWidthShare) / 2), lip: thickM / 2 });
+/** How far the plate's top lies over its middle: the icons' stand, the dish's floor and the rim's crown. Metres. */
+export const plateTop = (widthM: number, thickM: number): { dish: number; floor: number; lip: number } => ({
+  // `dish`: where the icons stand (a named share under the crown, unmoved by the dish's depth); `floor`: the dished top's own floor.
+  dish: thickM / 2 - Math.min(widthM * PLATE.standDepthShare, (widthM * PLATE.rimWidthShare) / 2), floor: thickM / 2 - Math.min(widthM * PLATE.dishDepthShare, (widthM * PLATE.rimWidthShare) / 2), lip: thickM / 2,
+});
 
 /** A closed ring (a torus) in the plane that faces the camera. */
 export function ringMesh(atM: number, tubeM: number, steps: number, tubeSteps: number): FamilyMesh {
@@ -174,6 +195,80 @@ export function dropMesh(heightM: number, scale: Scale): FamilyMesh {
   const profile: [number, number, number][] = [];
   for (let k = 0; k <= rings; k++) { const t = Math.PI * (k / rings); profile.push([k === 0 || k === rings ? 0 : (widest * shape(t)) / peak, (-heightM / 2) * Math.cos(t), widest]); }
   return lathe(profile, DROPS.steps[scale]);
+}
+
+/**
+ * One star of I07 about its own middle: eight round points (four long: up, down and the two sides; four short on the diagonals), each a spike of its own that tapers from
+ * its root at the star's middle to a blunt tip, wider than it is deep (settings: STARS). Each spike is closed (a cap at its root, hidden inside the others); they stand
+ * through one another at the middle, as the picture's points do, with a valley between two. The normals are the mean of the faces about each corner (round, D113).
+ */
+export function starMesh(spanM: number, scale: Scale): FamilyMesh {
+  const M = STARS.around[scale], rings = STARS.rings[scale], P: number[] = [], I: number[] = [], Rad: number[] = [];
+  for (let k = 0; k < 8; k++) {
+    // Counter-clockwise from straight up, seen from the front.
+    const a = Math.PI / 2 + (k * TURN) / 8, ux = Math.cos(a), uy = Math.sin(a), long = k % 2 === 0;
+    const reach = spanM * (!long ? STARS.diagonal : k === 0 ? STARS.up : k === 4 ? STARS.down : STARS.side), wide = spanM * (long ? STARS.wide : STARS.wideDiagonal), deep = wide * STARS.deep;
+    const base = P.length / 3, ring = (r: number, m: number): number => base + 1 + r * M + (m % M);
+    P.push(0, 0, 0); Rad.push(Math.min(wide, deep));
+    for (const [along, share] of rings) for (let m = 0; m < M; m++) {
+      const t = (m * TURN) / M, across = wide * share * Math.cos(t);
+      // Across the point lies at right angles to it in the star's plane: (uy, -ux).
+      P.push(ux * reach * along + uy * across, uy * reach * along - ux * across, deep * share * Math.sin(t)); Rad.push(Math.min(wide, deep) * share);
+    }
+    const tip = P.length / 3; P.push(ux * reach, uy * reach, 0); Rad.push(Math.min(wide, deep) * rings[rings.length - 1][1]);
+    for (let m = 0; m < M; m++) {
+      I.push(base, ring(0, m), ring(0, m + 1), tip, ring(rings.length - 1, m + 1), ring(rings.length - 1, m));
+      for (let r = 0; r + 1 < rings.length; r++) I.push(ring(r, m), ring(r + 1, m + 1), ring(r, m + 1), ring(r, m), ring(r + 1, m), ring(r + 1, m + 1));
+    }
+  }
+  return { positions: new Float32Array(P), normals: meanNormals(P, I), indices: new Uint32Array(I), radius: new Float32Array(Rad), along: new Float32Array(Rad.length) };
+}
+
+/** The five stars of I07 as one mesh (one draw), each at its place of `STARS.at` from the group's middle. */
+export function starsMesh(spanM: number, scale: Scale): FamilyMesh {
+  const one = starMesh(spanM, scale);
+  return merge(STARS.at.map((at) => ({ ...one, positions: one.positions.map((p, i) => p + at[i % 3] * spanM) })));
+}
+
+/** The corners' normals of a closed mesh with shared corners: the mean of the faces about each, by their size (round, D113). */
+function meanNormals(P: readonly number[], I: readonly number[]): Float32Array {
+  const count = P.length / 3, N = new Float32Array(count * 3);
+  for (let t = 0; t < I.length; t += 3) {
+    const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3];
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    for (const at of [a, b, c]) { N[at] += n[0]; N[at + 1] += n[1]; N[at + 2] += n[2]; }
+  }
+  for (let v = 0; v < count; v++) { const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1; N[v * 3] /= l; N[v * 3 + 1] /= l; N[v * 3 + 2] /= l; }
+  return N;
+}
+
+/**
+ * The crescent of I06 about the middle of its outer circle: between the outer circle and the hollow's (settings: MOON), a round body whose section at each place from horn to
+ * horn is an oval, as wide as the crescent is there and as deep as `depthShare` allows (falling with the width's root, so the horns come to points). Closed; the horns are one
+ * corner each.
+ */
+export function moonMesh(spanM: number, scale: Scale): FamilyMesh {
+  const R = spanM * MOON.radiusShare, d = R * MOON.inner.off, ri = R * MOON.inner.radius, axis = (MOON.openDeg * Math.PI) / 180;
+  // The horns stand where the two circles cross: this far round from the hollow's direction (the law of cosines).
+  const horn = Math.acos((R * R + d * d - ri * ri) / (2 * R * d)), K = MOON.stations[scale], M = MOON.around[scale], widest = R - (ri - d), deep = R * MOON.depthShare;
+  const P: number[] = [R * Math.cos(axis + horn), R * Math.sin(axis + horn), 0], Rad: number[] = [0];
+  for (let k = 1; k <= K; k++) {
+    const a = horn + (k / (K + 1)) * (TURN - 2 * horn), ux = Math.cos(axis + a), uy = Math.sin(axis + a);
+    // How far the hollow's circle stands from the outer circle's middle in this direction.
+    const inner = d * Math.cos(a) + Math.sqrt(Math.max(0, d * d * Math.cos(a) * Math.cos(a) - (d * d - ri * ri)));
+    const wide = Math.max(0, R - inner), mid = (R + inner) / 2, h = deep * Math.sqrt(wide / widest);
+    for (let m = 0; m < M; m++) { const t = (m * TURN) / M, r = mid + (wide / 2) * Math.cos(t); P.push(r * ux, r * uy, h * Math.sin(t)); Rad.push(Math.min(wide / 2, h)); }
+  }
+  const last = P.length / 3; P.push(R * Math.cos(axis - horn), R * Math.sin(axis - horn), 0); Rad.push(0);
+  const ring = (k: number, m: number): number => 1 + (k - 1) * M + (m % M), I: number[] = [];
+  for (let m = 0; m < M; m++) {
+    I.push(0, ring(1, m), ring(1, m + 1), last, ring(K, m + 1), ring(K, m));
+    for (let k = 1; k < K; k++) I.push(ring(k, m), ring(k + 1, m), ring(k + 1, m + 1), ring(k, m), ring(k + 1, m + 1), ring(k, m + 1));
+  }
+  // The thinnest the glass is told a corner's ball: a share of the widest, so a horn's tip is not a ball of no size.
+  const least = Math.min(widest / 2, deep) * 0.1;
+  return { positions: new Float32Array(P), normals: meanNormals(P, I), indices: new Uint32Array(I), radius: new Float32Array(Rad.map((r) => Math.max(r, least))), along: new Float32Array(Rad.length) };
 }
 
 /** Cuts a simple counter-clockwise outline into triangles (ears). */

@@ -16,7 +16,7 @@ import { BUILT_CODES, DROPS, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '..
 import { ownLightLevel, ownShareOf } from './ownlight';
 import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
-import { arrowMesh, ball, fogBarMesh, dropBodyMesh, crescentHalf, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, leanRingMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { arrowMesh, ball, bandRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
 import { BOX_DISTANCE_M, EDGE_RING_PX, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
@@ -80,7 +80,7 @@ export function listCloudDress(mesh: FamilyMesh, scale: Scale): GlassDressOption
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
   const wide = x1 - x0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  return { ...pearlDress(scale, wide, LIST_CLOUD, LIST_CLOUD.at.map((p): Point => [cx + p[0] * wide, cy + p[1] * wide])), rimTint: LIST_CLOUD.tint, ...(EDGE_RING_PX > 0 ? { edgeRingPx: EDGE_RING_PX } : {}) };
+  return { ...pearlDress(scale, wide, LIST_CLOUD, LIST_CLOUD.at.map((p): Point => [cx + p[0] * wide, cy + p[1] * wide])), rimTint: LIST_CLOUD.tint, ...(EDGE_RING_PX.listCloud > 0 ? { edgeRingPx: EDGE_RING_PX.listCloud } : {}) };
 }
 /** The frosted glass of thin pieces that move inside one draw (drops, bars): one even mass as wide as the icon, as dense as the mass each piece `acrossM` wide would carry alone, so a piece is the same wherever it stands. */
 const frostWide = (scale: Scale, spanM: number, acrossM: number, look: Omit<PearlLook, 'blur' | 'rim' | 'rimThin'> = FROST): GlassDressOptions => ({ ...clearDress(scale), milk: milky(spanM * look.massTimes, { ...look, depthAcross: (look.depthAcross * spanM) / acrossM }) });
@@ -127,7 +127,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   if (code === 'I06' || code === 'clear-night') {
     // iPad 01's ring moon has no sliding gleam (D164, item 2); it holds one still glint on its outer rim line (the lead's order, Dec 5, 2026, 11:33 PM MT; settings: GLEAM.ringMoon), a light of the body's sun of light().
     if (where === 'ring' && scale === 'medium') {
-      const look = GLEAM.ringMoon, middle = crescentMiddle(shape), p = pointOn(middle, look.along), a = pointOn(middle, look.along - look.step), b = pointOn(middle, look.along + look.step), far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, out = (MOON.arc + look.rim * crescentHalf(look.along, shape)) / MOON.arc;
+      const look = GLEAM.ringMoon, middle = crescentMiddle(shape), p = pointOn(middle, look.along), a = pointOn(middle, look.along - look.step), b = pointOn(middle, look.along + look.step), far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, arc = crescentArc(look.along, shape), out = (arc + look.rim * crescentHalf(look.along, shape)) / arc;
       return [lit(moon(shape.size, ...MOON.at), () => [glint(spanM * shape.size, px, look, p[0] * out, p[1] * out, 1, [(b[0] - a[0]) / far, (b[1] - a[1]) / far])])];
     }
     // The gleam (MOTION 4.4; the lead's D206): a soft band of light inside the crescent that slides along its outer rim line once a loop, no round dot.
@@ -135,7 +135,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     // The list's moon's gleam has a colour of its own (the lead's ruling 5 of Dec 6, 2026, 2:22 AM MT: no orange patch at dusk, the gleam stays; settings: GLEAM.listMoon.own), held to the hour as the half sun's light is (./ownlight.ts).
     const own = where === 'box' ? GLEAM.listMoon.own : undefined;
     return [lit(moon(shape.size, ...MOON.at), (moment) => {
-      const c = crossingOn(middle, moment.loop, MOON.passes), far = (MOON.arc + gleam.rim * crescentHalf(crossing(moment.loop, MOON.passes).along, shape)) / MOON.arc;
+      const c = crossingOn(middle, moment.loop, MOON.passes), along = crossing(moment.loop, MOON.passes).along, arc = crescentArc(along, shape), far = (arc + gleam.rim * crescentHalf(along, shape)) / arc;
       return c.size > 0 ? [glint(spanM * shape.size, px, gleam, c.at[0] * far, c.at[1] * far, c.size * (moment.reduced ? REDUCED.gleamShare : 1) * (own ? moment.ownShare ?? 1 : 1), c.way)] : [];
     }, own)];
   }
@@ -365,7 +365,7 @@ export function sunWay(sun: readonly [number, number, number]): { x: number; y: 
   return { x: Math.cos(turn), y: Math.sin(turn), step };
 }
 export function createHourRingDrawer(context: PartContext): PartDrawer {
-  const shop = workshop(context), base = new Matrix4(), held = new Map<number, string>();
+  const shop = workshop(context), base = new Matrix4(), nearer = new Vector3(), held = new Map<number, string>();
   let last: Readout[] = [];
   return {
     passes: GLASS_PASSES,
@@ -400,12 +400,16 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         const lightWay = pass.shared.light?.sunDirection ?? RING.core.sunWhenNone, sunny = sunWay(lightWay), toSun = radius * RING.tubeBody.at;
         // The wall's body: the mass toward the sun and one wide mass about the ring's middle, so the tube is a pale glass all the way round (settings: RING.tubeBody.evenTimes).
         const wall = milky(radius * RING.tubeBody.massTimes, RING.tubeBody, [[sunny.x * toSun, sunny.y * toSun]]);
-        shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}|${sunny.step}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks)]), arrivalDress({ ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...wall, lobes: [...wall.lobes, [0, 0, 0, radius * RING.tubeBody.evenTimes] as const], sunEven: RING.tubeBody.sunEven } }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx, cy, cz));
+        shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}|${sunny.step}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks), ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings, { x: sunny.x, y: sunny.y, toEye: RING.glint.toEye })]), arrivalDress({ ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...wall, lobes: [...wall.lobes, [0, 0, 0, radius * RING.tubeBody.evenTimes] as const], sunEven: RING.tubeBody.sunEven } }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx, cy, cz));
         // The tube's lit core, one draw over the tube (settings: RING.core): the core leans to the tube's side away from the light all round the ring (inner side on the arcs toward the light, outer side on the far arcs), as a rod of glass gathers its light there, and it is there as far as the tube runs across the light: two soft masses, toward the sun and away from it, none where the tube runs along the light.
         const side = coreSide(lightWay), front = radius * RING.core.body.at, back = radius * RING.core.body.back;
         const near = (tubeM * RING.core.frontTubes) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[1] - cy, frame.camera.position[2] - cz) || 1);
-        const thread = milky(radius * RING.core.body.massTimes, RING.core.body, [[sunny.x * front, sunny.y * front], [-sunny.x * back, -sunny.y * back]]); // and, as the wall's, one wide mass about the ring's middle: a thread all the way round (settings: RING.core.body.evenTimes)
-        shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}|${sunny.step}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => leanRingMesh(radius, tubeM * RING.core.radius, tubeM * RING.core.off, side, RING.core.sharp, RING.steps, RING.sides), arrivalDress({ ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.edgeCoverPx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...thread, lobes: [...thread.lobes, [0, 0, 0, radius * RING.core.body.evenTimes] as const], sunEven: RING.core.body.sunEven } }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx + (frame.camera.position[0] - cx) * near, cy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near));
+        const thread = milky(radius * RING.core.body.massTimes, RING.core.body, [[sunny.x * front, sunny.y * front], [-sunny.x * back, -sunny.y * back]]);
+        // The split of the one light (the lead's ruling 2 of Dec 6, 2026, 5:59 AM MT; settings: RING.core.body.along): the glass gives a milk the sun on the side of its masses the sun stands on and the sky's fill everywhere. So each mass stands off the arc it lights: the two above toward the ring's middle and past the far arc, so both arcs across the light lie on their masses' sunward side and take the sun's cream; and one mass by each arc that runs along the light, set toward the sun from it, so that arc lies on its mass's side away from the sun and keeps the zenith's blue alone. No draw, no light added.
+        // Where the eye stands before the ring, across its plane, in steps of the ring's radius (settings: RING.core.eyeSteps): the band's faces lean square to the sight, and the mesh is one per step.
+        const eyeStep = { x: Math.round(((frame.camera.position[0] - cx) / radius) * RING.core.eyeSteps), y: Math.round(((frame.camera.position[1] - cy) / radius) * RING.core.eyeSteps) };
+        const along = RING.core.body.along, alongLobes = [1, -1].map((up) => [sunny.x * radius * along.at - sunny.y * radius * along.up * up, sunny.y * radius * along.at + sunny.x * radius * along.up * up, 0, radius * along.times] as const); // and the body's own shade (the glass's `shade`) takes the sun from the side of a mass away from it
+        shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}|${sunny.step}|${eyeStep.x}|${eyeStep.y}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => bandRingMesh(radius, tubeM * RING.core.radius, tubeM * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, sunny, RING.core.covers, 2 * tubeM * RING.core.fade, RING.core.facing.low, RING.core.facing.high, { x: (eyeStep.x * radius) / RING.core.eyeSteps, y: (eyeStep.y * radius) / RING.core.eyeSteps }), arrivalDress({ ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.fade * tubePx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...thread, shade: RING.core.body.shade, lobes: [...thread.lobes, ...alongLobes] } }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx + (frame.camera.position[0] - cx) * near, cy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near).scale(nearer.set(1 - near, 1 - near, 1 - near))); // brought toward the eye along each place's own sight (smaller by the same share), so the band lies where it was built on the tube: brought nearer whole it stood larger than the tube by that share, short of the inner line on the arc toward the sun and over the outer line on the arc away from it
       }
       for (const { object: hour, grade: at } of shown) {
         const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];

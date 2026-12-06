@@ -13,6 +13,7 @@
 import { crescentMake } from '../small/moon';
 import type { GlassDressOptions, GlassInnerLight } from '../glass/dress';
 import type { FamilyMesh, Scale } from './geometry';
+import { ARRIVAL } from './settings';
 
 export const STAND_IN_TODAY_NIGHT_MOON = true;
 
@@ -34,7 +35,7 @@ export const NIGHT_MOON = {
 /** How far short of its neighbour a band ends, in soft radii: where two bells `exp(-d * d / (r * r))` sum to 1, d = r * sqrt(ln 2). */
 const JOIN = Math.sqrt(Math.LN2);
 
-export type NightMoon = { mesh: FamilyMesh; dress: GlassDressOptions; at: readonly [number, number, number]; /** A stand-in with a light of its own: its lights at a share of the fitted amount. */ lights?: (share: number) => GlassInnerLight[] };
+export type NightMoon = { mesh: FamilyMesh; dress: GlassDressOptions; at: readonly [number, number, number]; /** A stand-in with a light of its own: its lights at a share of the fitted amount. */ lights?: (share: number) => GlassInnerLight[]; /** The most times its fitted light it may be given toward dusk (none: `NIGHT_MOON.light.most`). */ most?: number };
 
 /**
  * The crescent's lights, read from its mesh (no number of the small icons' folder is read here): the crescent is a round body swept along an arc about the mesh's own origin, so its
@@ -68,7 +69,7 @@ export function moonBands(mesh: FamilyMesh, look: typeof NIGHT_MOON.light = NIGH
 export function nightMoon(spanM: number, scale: Scale): NightMoon {
   const made = crescentMake(spanM * NIGHT_MOON.spanShare, scale);
   const { milk, ...clear } = made.dress;
-  const dress: GlassDressOptions = { ...clear, ...(NIGHT_MOON.vapour && milk ? { milk } : {}), rim: NIGHT_MOON.rim, rimThin: NIGHT_MOON.rimThin, inner: { own: NIGHT_MOON.light.rgb } };
+  const dress: GlassDressOptions = { ...clear, ...(NIGHT_MOON.vapour && milk ? { milk } : {}), rim: NIGHT_MOON.rim, rimThin: NIGHT_MOON.rimThin, inner: { own: NIGHT_MOON.light.rgb }, /* May be drawn forming, as the row's other bodies (index.ts). */ arrival: { ...ARRIVAL } };
   const bands = moonBands(made.mesh);
   return {
     mesh: made.mesh, dress, at: [(made.at[0] + NIGHT_MOON.at[0]) * spanM, (made.at[1] + NIGHT_MOON.at[1]) * spanM, (made.at[2] + NIGHT_MOON.at[2]) * spanM],

@@ -13,6 +13,8 @@ import { placeOnEarth } from './place';
 import { worldWeather } from './now/weather';
 import { closeupOf } from './closeup';
 import { fallsOn } from './shared';
+import { shadeOf } from './shade';
+export { shadeWithBlocks } from './shade';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
@@ -116,9 +118,10 @@ function withFallsHeld(input: SceneInput, objects: WorldObject[]): WorldObject[]
 
 /** Stages one frame: the unit's scene gives the camera, the air and the objects; the rest is handed through. */
 export function stageFrame(given: SceneInput): WorldFrame {
-  // The place stands where its own values say (src/scenes/place.ts); the scene and the world are handed the same one.
+  // The place stands where its own values say, and on Storm and Warning where the storm's say (src/scenes/place.ts); the scene and
+  // the world are handed the same one.
   // The kind is the address's, or the one the values of the place in view give (`kindShown`).
-  const input: SceneInput = withKindShown({ ...given, place: placeOnEarth(given.place, given.values) });
+  const input: SceneInput = withKindShown({ ...given, place: placeOnEarth(given.place, given.values, sceneAddress(given).route) });
   const unit = unitOf(input);
   const scene = byUnit.get(unit) ?? byUnit.get(FALLBACK_UNIT)!;
   // Search is staged as the screen underneath, at that screen's own address, so nothing moves when it opens.
@@ -144,6 +147,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
     reducedMotion: input.reducedMotion ?? false,
     // The leaving sky of a cross-over (O27) is the runtime's word and is handed through untouched; absent, the frame has no such field.
     ...(input.skyFrom !== undefined ? { skyFrom: input.skyFrom } : {}),
+    // The soft shade behind the type (SCREENS 8): the stage's word, by the kind and the hour (`./shade.ts`).
+    shade: shadeOf(input, sceneAddress(input).kind, { camera: staged.camera, objects }),
   };
 }
 

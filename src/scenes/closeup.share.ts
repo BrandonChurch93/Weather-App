@@ -7,7 +7,7 @@
 import type { Vec3, WorldArrival, WorldCamera, WorldFormat } from '../core/frame';
 import { form } from '../motion/ease';
 import { FORM_BEATS } from '../motion/settings';
-import { CLOSEUP_BODIES, CLOSEUP_SAME_DEPTH_SHARE, CLOSEUP_WHOLE } from './closeup.settings';
+import { CLOSEUP_BODIES, CLOSEUP_EDGE_PASSES, CLOSEUP_SAME_DEPTH_SHARE, CLOSEUP_WHOLE } from './closeup.settings';
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 const lerp = (from: number, to: number, share: number): number => from + (to - from) * share;
@@ -59,14 +59,82 @@ export function cameraBetween(from: WorldCamera, to: WorldCamera, travel: number
 }
 
 /**
+ * What bounds a row's turns beside the share (the lead's rulings of Dec 6, 2026, 5:27 and 5:59 AM MT):
+ * `insideFrom[index]` is the share from which, downward, the body `index` stands whole inside the frame (`wholeInsideFrom`); a body's
+ * turn begins no earlier, so none begins while the frame's edge cuts it. `reducedMotion` is the device's ask (law M10).
+ */
+export interface SmallBodyTurns {
+  insideFrom?: readonly number[] | null;
+  reducedMotion?: boolean;
+}
+
+/**
  * A small body the close-up leaves out (a platform, the icon over it), at a share of the close view: not staged from
  * `CLOSEUP_BODIES.absentFrom` up, whole (no `arrival`, as on the screen's own frame) from `CLOSEUP_BODIES.wholeTo` down, and between
  * arriving by `form`, its vapour first and its glass after, as far as the share has come between the two.
+ *
+ * In a row of `count` bodies the body `index` (0 the first) has a window of its own inside those two shares: it starts
+ * `CLOSEUP_BODIES.stagger` of the way times `index / (count - 1)` after the first and forms over the rest of the way, so the row
+ * arrives one body after another and no two at one frame. From the first body's turn the whole row is staged; a body before its
+ * own turn carries an arrival of nothing (vapour 0, glass 0). The three numbers a body is drawn by are its arrival's `glass`, `vapour`
+ * and `opacity` (1 throughout: `form` is no fade). A body alone (`count` 1, as where none is named) takes the whole way.
+ *
+ * With `turns.insideFrom` (the frame's edge named) the row's way begins where its first body stands whole inside the frame (the
+ * greatest of the shares, `absentFrom` at most) and ends at `CLOSEUP_BODIES.edge.wholeTo`, share 0: the row is whole on the screen's
+ * own frame, the film's cue, and not before. The stagger, `CLOSEUP_BODIES.edge.stagger`, is laid over that way in the row's order,
+ * and a body whose own share is lower begins there and forms over what is left of its window. With no `insideFrom` the way is the
+ * whole of `absentFrom` to `wholeTo` with `CLOSEUP_BODIES.stagger`.
+ *
+ * Under reduced motion (`turns.reducedMotion`; kit/spec/MOTION.md, M10 and 9.2; kit/spec/SCREENS.md, Reduced motion) there is no
+ * stagger and no forming: the row comes as one fade, every body at one opacity from 0 at `absentFrom` to whole at `wholeTo`, glass
+ * and vapour whole throughout. How long the fade takes is the share's own time, the caller's.
  */
-export function smallBodyAt(share: number): { staged: boolean; arrival: WorldArrival | null } {
-  const done = clamp01((CLOSEUP_BODIES.absentFrom - share) / (CLOSEUP_BODIES.absentFrom - CLOSEUP_BODIES.wholeTo));
-  if (done <= 0) return { staged: false, arrival: null };
+export function smallBodyAt(share: number, index = 0, count = 1, turns: SmallBodyTurns | null = null): { staged: boolean; arrival: WorldArrival | null } {
+  // The row is staged as one from its first body's turn: a body whose own turn has not come stands at `form`'s start (vapour 0,
+  // glass 0: nothing of it is drawn), so the row's count, by which the family phases the plates' float, is the same on every frame.
+  if (!(share < CLOSEUP_BODIES.absentFrom)) return { staged: false, arrival: null };
+  if (turns?.reducedMotion) {
+    if (share <= CLOSEUP_BODIES.wholeTo) return { staged: true, arrival: null };
+    const faded = clamp01((CLOSEUP_BODIES.absentFrom - share) / (CLOSEUP_BODIES.absentFrom - CLOSEUP_BODIES.wholeTo));
+    return { staged: true, arrival: { way: 'fade', share: faded, vapour: 1, glass: 1, opacity: faded, weatherBorn: true } };
+  }
+  // With the frame's edge named the row's way ends at the screen's own frame (the cue) and has the edge's own stagger.
+  const inside = turns?.insideFrom ?? null;
+  const wholeTo = inside ? CLOSEUP_BODIES.edge.wholeTo : CLOSEUP_BODIES.wholeTo;
+  const stagger = inside ? CLOSEUP_BODIES.edge.stagger : CLOSEUP_BODIES.stagger;
+  if (share <= wholeTo) return { staged: true, arrival: null };
+  const rowFrom = inside && inside.length > 0 ? Math.min(CLOSEUP_BODIES.absentFrom, Math.max(...inside)) : CLOSEUP_BODIES.absentFrom;
+  const way = Math.max(0, rowFrom - wholeTo);
+  const late = count > 1 ? (stagger * way * clamp01(index / (count - 1))) : 0;
+  const own = count > 1 ? way * (1 - stagger) : way;
+  const from = Math.min(rowFrom - late, inside?.[index] ?? CLOSEUP_BODIES.absentFrom);
+  const to = Math.max(wholeTo, from - own);
+  // A body that stands inside the frame only from the way's end down has no window: it is at nothing until it is whole.
+  const done = from > to ? clamp01((from - share) / (from - to)) : 0;
   if (done >= 1) return { staged: true, arrival: null };
   const glass = form(done * FORM_BEATS);
   return { staged: true, arrival: { way: 'form', share: done, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: glass.weatherBorn } };
+}
+
+/**
+ * The share of the close view from which, downward, a body stands whole inside the frame: the camera pulls back as the share falls,
+ * so a body the near camera's frame cuts comes inside at one share and stays. `inside` says whether the camera at a share holds the
+ * body whole (read from the camera, by the caller: `seenBox` of the body's corners against the frame). `absentFrom` where the body is
+ * inside there already, and also where the far camera's own frame cuts it (share 0, the screen's own: no share then holds it, and
+ * its turn is not held back). Found by halving, `CLOSEUP_EDGE_PASSES` times.
+ */
+export function wholeInsideFrom(far: WorldCamera, near: WorldCamera, inside: (camera: WorldCamera) => boolean): number {
+  const at = (share: number): WorldCamera => {
+    const travel = travelOf(share, far.position[2], near.position[2]);
+    return cameraBetween(far, near, travel, grownOf(travel, far.position[2], near.position[2]));
+  };
+  if (inside(at(CLOSEUP_BODIES.absentFrom)) || !inside(far)) return CLOSEUP_BODIES.absentFrom;
+  let low = 0;
+  let high: number = CLOSEUP_BODIES.absentFrom;
+  for (let pass = 0; pass < CLOSEUP_EDGE_PASSES; pass += 1) {
+    const middle = (low + high) / 2;
+    if (inside(at(middle))) low = middle;
+    else high = middle;
+  }
+  return low;
 }

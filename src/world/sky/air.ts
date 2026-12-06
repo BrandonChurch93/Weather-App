@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR } from './constants';
+import { AIR, DECK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, NIGHT } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -92,6 +92,13 @@ export const SHELL = AIR.earthRadiusM / AIR.scaleHeightM;
 export function airMass(y: number): number {
   const a = SHELL * Math.max(y, 0);
   return Math.sqrt(a * a + 2 * SHELL + 1) - a;
+}
+
+/** The share of its own air mass a line of sight crosses of the ozone, by the sun's height in degrees (AIR.ozoneSeen). */
+export function ozoneSeen(sunAltitudeDeg: number): number {
+  const o = AIR.ozoneSeen;
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - o.sunDeg[0]) / (o.sunDeg[1] - o.sunDeg[0])));
+  return o.low + (o.high - o.low) * t * t * (3 - 2 * t);
 }
 
 /** The sky's fall once the sun is under the horizon. */
@@ -193,6 +200,7 @@ export function skyAir(dir: readonly number[], sun: readonly number[], heightM: 
   // The sun on the scene's air has crossed the far low air first (AIR.sunFarHazeKm): the same held sun as light()'s.
   const far = AIR.sunFarHazeKm / AIR.hazeLayerKm;
   const own = hazeOwnLight(sun[1]!, heightM, visibilityKm, ownLight);
+  const seenOzone = ozoneSeen(Math.asin(Math.min(1, Math.max(-1, sun[1]!))) / RAD);
   return [0, 1, 2].map((i) => {
     // The haze lies in its own shallow layer, so a line of sight crosses its own multiple of each: the long way at
     // the horizon stays hazy and bright, the air above goes clean.
@@ -202,8 +210,37 @@ export function skyAir(dir: readonly number[], sun: readonly number[], heightM: 
     const more = many * (1 - Math.exp(-d.rayleigh[i] * ms * AIR.manyTimesPath)) * ((d.rayleigh[i] * mv) / seen) * (1 - Math.exp(-seen));
     // The haze's own light is seen as far as the line of sight is filled with haze.
     const glow = own[i]! * (1 - Math.exp(-d.haze[i] * mvH));
-    return AIR.sunAboveAir * tw * Math.exp(-d.ozone[i] * (ms + mv * 0.5)) * (once * onceShare + more + glow);
+    return AIR.sunAboveAir * tw * Math.exp(-d.ozone[i] * (ms + mv * seenOzone)) * (once * onceShare + more + glow);
   }) as Rgb;
+}
+
+// The mean of the night's ground (NIGHT) between two heights and round the whole compass, even by solid angle.
+function nightMean(lowDeg: number, highDeg: number): [number, number, number] {
+  const sum = [0, 0, 0];
+  const N = 2000, B = 360;
+  const lo = Math.sin(lowDeg * RAD), hi = Math.sin(highDeg * RAD);
+  let side = 0;
+  for (let b = 0; b < B; b += 1) side += Math.exp(-NIGHT.glowTight * (1 - Math.cos((2 * Math.PI * (b + 0.5)) / B))) / B;
+  for (let i = 0; i < N; i += 1) {
+    const h = lo + ((hi - lo) * (i + 0.5)) / N;
+    const band = Math.exp(-h / NIGHT.bandUp);
+    const low = NIGHT.glowLine * Math.exp(-h / NIGHT.glowLineUp) + (1 - NIGHT.glowLine) * Math.exp(-h / NIGHT.glowUp);
+    for (let c = 0; c < 3; c += 1) sum[c]! += (NIGHT.zenith[c]! + (NIGHT.horizon[c]! - NIGHT.zenith[c]!) * band + NIGHT.glow[c]! * side * low) / N;
+  }
+  return [sum[0]!, sum[1]!, sum[2]!];
+}
+/** Over the whole dome: what lights a cloud or a fog by night. */
+export const nightAround = nightMean(0, 90);
+/** Over the heights the day's fills read: the sky overhead (30 to 90 degrees) and the ring of the horizon (0 to 15). */
+export const nightOverhead = nightMean(30, 90);
+export const nightRing = nightMean(0, 15);
+/** What the sea throws up of the night's own: its albedo of the sky overhead and of the ring by the day's shares, NIGHT.seaLit times over. No sea light stands under it. */
+export const nightSea = [0, 1, 2].map((i) => FILL.seaAlbedo * NIGHT.seaLit * (nightOverhead[i]! * 0.75 + nightRing[i]! * 0.25)) as [number, number, number];
+
+/** The night's share at a sun height: 0 to the end of civil twilight, 1 from the end of astronomical twilight (as the sky's shader reads it). */
+export function nightShare(sunAltitudeDeg: number): number {
+  const t = Math.min(1, Math.max(0, (Math.sin(sunAltitudeDeg * RAD) - NIGHT.full) / (NIGHT.from - NIGHT.full)));
+  return 1 - t * t * (3 - 2 * t);
 }
 
 /** The three fill lights for a sun height: the sky overhead, the ring of the horizon, and what the sea throws up. */
@@ -222,11 +259,23 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   // Overhead: the clear air in the gaps, and under cloud only the light scattered many times.
   const clear = mean(30, 90), under = skyAir([0, 1, 0], sun, heightM, 0, visibilityKm, ownLight);
   const top = skyAir([0, 1, 0], sun, heightM, 1, visibilityKm, ownLight);
-  const zenith = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * DECK.throughShare) * cover) as Rgb;
-  const horizon = mean(0, 15);
+  // By night the day's air above gives next to nothing, and the night's own ground (NIGHT) is the light there is:
+  // its mean over the same heights is the sky overhead and the horizon's ring then, and through them what the sea
+  // throws up.
+  // The night's ground is there at every hour and only drowned by day, so no fill stands under the night's own: each
+  // is the greater of the day's and the night's. This closed air loses the dusk's light sooner than the night's share
+  // came in (the sea's light stood at 0.004 of its light at sunset with the sun 7.5 degrees under, against 0.034 at
+  // full night), and the fills fell through a dip there. While the day's light is over the night's the fill is the
+  // day's, to the bit.
+  const zenithDay = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * DECK.throughShare) * cover) as Rgb;
+  const horizonDay = mean(0, 15);
+  const zenith = zenithDay.map((v, i) => Math.max(v, nightOverhead[i]!)) as Rgb;
+  const horizon = horizonDay.map((v, i) => Math.max(v, nightRing[i]!)) as Rgb;
   const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
-  // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly.
-  const seaUp = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenith[i] * 0.75 + horizon[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI)) as Rgb;
+  // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly; of the
+  // night's own it sends NIGHT.seaLit times as much (see there), and it never stands under that either.
+  const seaDay = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenithDay[i] * 0.75 + horizonDay[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI));
+  const seaUp = seaDay.map((v, i) => Math.max(v, nightSea[i]!)) as Rgb;
   return { zenith, horizon, seaUp };
 }
 

@@ -61,5 +61,5 @@ function PlaceSwipe({ props }: { props: ScreenProps }) {
 
 /** The part: nothing is drawn. */
 export function placeSwipe(props: ScreenProps): ScreenPart {
-  return { name: 'own:swipe', at: { x: 0, y: 0, space: 'frame' }, content: <PlaceSwipe props={props} /> };
+  return { name: 'own:swipe', block: false, at: { x: 0, y: 0, space: 'frame' }, content: <PlaceSwipe props={props} /> };
 }

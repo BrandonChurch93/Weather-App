@@ -102,6 +102,10 @@ describe('the authored low glow', () => {
     // On iPad 01 the light shows through the bank (D169): hidden in part, not wholly, or the left edge has none.
     expect(LOW_GLOW.byLayout.ipad.behindCloud).toBeGreaterThan(0);
     expect(LOW_GLOW.byLayout.ipad.behindCloud).toBeLessThan(1);
+    // On Desktop 01 the far streaks stand dark before the light: the cloud nearer than the glow hides the whole of it,
+    // and the light is rose, not tan: its green is not turned up over its red.
+    expect(LOW_GLOW.byLayout.desktop.behindCloud).toBe(1);
+    expect(LOW_GLOW.byLayout.desktop.tint[1]).toBeLessThanOrEqual(LOW_GLOW.byLayout.desktop.tint[0]);
     setSky(u, stateOf());
     expect(three(u.uLowGlowHide.value)).toEqual([0, 0, 1]);
     const blend = SKY.slice(SKY.indexOf('vec4 skyBody('));
@@ -164,9 +168,11 @@ describe('the authored low glow', () => {
     const frag = src.slice(src.indexOf('const PANO_FRAG'), src.indexOf('const SKY_NAMES'));
     expect(frag).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
     expect(frag).not.toMatch(/skyAir\(|skyCloud\(|skyLow\(|skyGlow\(/);
-    const blend = SKY.slice(SKY.indexOf('vec3 skyBlend('), SKY.indexOf('vec3 skyColor('));
+    const blend = SKY.slice(SKY.indexOf('vec3 skyBlendWith('), SKY.indexOf('vec3 skyColor('));
     expect(blend).toContain('vec4 body = skyBody(up, soft, pass);');
-    expect(blend).toContain('return body.rgb + disc * pass;');
+    expect(blend).toContain('vec3 col = body.rgb + disc * pass;');
+    // Past that only the dome's small stars are added, and only where the caller asks for them (0 in the panorama's sky).
+    expect(blend).toContain('vec3 skyBlend(vec3 d, float soft){ return skyBlendWith(d, soft, 0.0); }');
     const body = SKY.slice(SKY.indexOf('vec4 skyBody('), SKY.indexOf('vec3 skyBlend('));
     expect(body).toContain('vec3 direct = skyUnderLit(up, even);');
     expect(body).not.toContain('uSunCol');
