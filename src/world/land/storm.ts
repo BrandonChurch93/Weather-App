@@ -15,7 +15,7 @@ import { cameShare } from './index';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
 import type { GridRectangle } from './projection';
-import { COME, FOOT_UNDER_M, LAND_GLASS, STORM_SLAB, TOP_PICTURE, WARM, WATER_CUT } from './settings';
+import { COME, FOOT_UNDER_M, LAND_GLASS, STORM_GLASS, STORM_SLAB, TOP_PICTURE, WARM, WATER_CUT } from './settings';
 
 /** What the storm's slab is given by who registers it (the stage). Nothing here is a number of the land's own. */
 export interface StormSlabGiven {
@@ -84,7 +84,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         uv: new Matrix3().set(m[0]!, m[1]!, m[2]! - m[0]! * box.centre[0] - m[1]! * box.centre[1], m[3]!, m[4]!, m[5]! - m[3]! * box.centre[0] - m[4]! * box.centre[1], 0, 0, 1),
         tilt: TOP_PICTURE.tilt, bellTexels: TOP_PICTURE.bellTexels, linePx, line: [line[0]!, line[1]!, line[2]!, line[3]!],
       };
-      const dress: GlassDressOptions = { ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, waterCut: WATER_CUT, ...given.dress };
+      const dress: GlassDressOptions = { ...LAND_GLASS, ...STORM_GLASS, slabM: wallM + FOOT_UNDER_M, waterCut: WATER_CUT, ...given.dress };
       return { piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top };
     };
     return {

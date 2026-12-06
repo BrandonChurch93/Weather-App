@@ -7,6 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import { formatFor, withApp } from '../../tools/lib/browser.mjs';
 import { readJson } from '../../tools/lib/facts.mjs';
+import { stopOutside } from './stop-outside.mjs';
 
 const [size = 'iphone', waits = '20,60,120', out = ''] = process.argv.slice(2);
 const config = readJson('config/showcase.json');
@@ -21,13 +22,14 @@ const seconds = (from) => Number(process.hrtime.bigint() - from) / 1e9;
 const rows = [];
 await withApp(async ({ browser, origin }) => {
   for (const wait of waits.split(',').map(Number)) {
-    const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
+    const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale, serviceWorkers: 'block' });
+    // No page of the app before every outside address is stopped and counted (it throws if the stop is not proved).
+    const outside = await stopOutside(context, origin);
     const page = await context.newPage();
-    const outside = [], errors = [], asked = [];
+    const errors = [], asked = [];
     page.on('request', (request) => {
       const url = request.url();
-      if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:')) outside.push(url);
-      if (url.includes('/land/')) asked.push(url.slice(origin.length));
+      if (url.startsWith(origin) && url.includes('/land/')) asked.push(url.slice(origin.length));
     });
     page.on('pageerror', (error) => errors.push(String(error)));
     await page.goto(`${origin}/#/now`, { waitUntil: 'load' });
@@ -44,9 +46,7 @@ await withApp(async ({ browser, origin }) => {
     const askedBefore = asked.length;
     const tapped = process.hrtime.bigint();
     await page.getByRole('button', { name: 'Map', exact: true }).first().evaluate((button) => button.click());
-    const row = { size, waitedS: wait, onNowS: seconds(opened), before: { bars: before.bars, part: before.part }, askedOnNow: askedBefore, firstDrawn: null, firstBody: null, ownBody: null, whole: null, moveEnded: null, outside: outside.length, errors };
-    // The hosts a live page asked outside its own, by name (a live page reads the day's data where the app does).
-    row.outsideHosts = () => [...new Set(outside.map((url) => new URL(url).host))].sort();
+    const row = { size, waitedS: wait, onNowS: seconds(opened), before: { bars: before.bars, part: before.part }, askedOnNow: askedBefore, firstDrawn: null, firstBody: null, ownBody: null, whole: null, moveEnded: null, outsideAskedAndStopped: 0, outsideLetThrough: outside.through, errors };
     let moved = false;
     while (seconds(tapped) < WATCH_SECONDS) {
       const now = await read();
@@ -66,8 +66,9 @@ await withApp(async ({ browser, origin }) => {
     }
     row.askedAfter = asked.slice(askedBefore);
     row.last = (await read()).part;
-    row.outside = outside.length;
-    row.outsideHosts = row.outsideHosts();
+    // The outside addresses the live page asked for, each stopped; by host (a live page reads the day's data where the app does).
+    row.outsideAskedAndStopped = outside.asked;
+    row.outsideHosts = outside.hosts();
     rows.push(row);
     console.log(JSON.stringify(row));
     await context.close();

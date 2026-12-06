@@ -7,6 +7,7 @@
 import { writeFileSync } from 'node:fs';
 import { formatFor, withApp } from '../../tools/lib/browser.mjs';
 import { readJson } from '../../tools/lib/facts.mjs';
+import { stopOutside } from './stop-outside.mjs';
 
 const [size = 'iphone', out = ''] = process.argv.slice(2);
 const config = readJson('config/showcase.json');
@@ -20,10 +21,11 @@ const r1 = (n) => (n === null ? null : Number(n.toFixed(1)));
 const WATCH_SECONDS = 240;
 
 await withApp(async ({ browser, origin }) => {
-  const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
+  const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale, serviceWorkers: 'block' });
+  // No page of the app before every outside address is stopped and counted (it throws if the stop is not proved).
+  const outside = await stopOutside(context, origin);
   const page = await context.newPage();
-  const outside = [], errors = [];
-  page.on('request', (request) => { const url = request.url(); if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:')) outside.push(url); });
+  const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.goto(`${origin}/?warm=2&frames=1#/now`, { waitUntil: 'load' });
   await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
@@ -63,7 +65,7 @@ await withApp(async ({ browser, origin }) => {
     pairsOnNow: { framesWithASlice: during.withSlice.length, framesWithout: during.without.length, withMs: { median: r1(median(during.withSlice)), mean: r1(mean(during.withSlice)) }, withoutMs: { median: r1(median(during.without)), mean: r1(mean(during.without)) } },
     build: { slices: buildMs.length, readSlicesAfterTheButton: lateReads.length, sliceMs: { median: r1(median(buildMs)), mean: r1(mean(buildMs)), most: r1(buildMs.length ? Math.max(...buildMs) : null), sum: r1(buildMs.reduce((a, b) => a + b, 0)) }, bodies: builds.filter((one) => one.kind === 'build' && one.done).length,
       framesWithSlices: busy.length, busyFrameMs: { median: r1(median(busy.map((one) => one.ms))), mean: r1(mean(busy.map((one) => one.ms))) }, framesAtRestAfter: rest.length, restFrameMs: { median: r1(median(rest)) }, ownBodyAfterS: r1(seconds(tapped)) },
-    last: now, outside: outside.length, outsideHosts: [...new Set(outside.map((url) => new URL(url).host))].sort(), errors,
+    last: now, outsideAskedAndStopped: outside.asked, outsideLetThrough: outside.through, outsideHosts: outside.hosts(), errors,
   };
   console.log(JSON.stringify(row));
   if (out) writeFileSync(out, JSON.stringify({ row, onNowSlices: onNow.slices, buildSlices: builds, frames: onMap.frames }, null, 0));

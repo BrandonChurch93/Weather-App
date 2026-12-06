@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildLandMeshOf, landGrid, landSamplers, whole, type LandLay } from '../src/world/land/index';
 import { flatOf, grownLay, layStretch, pieceSteps, type PieceBox } from '../src/world/land/piece';
-import { STORM_SLAB } from '../src/world/land/settings';
+import { RELIEF_TIMES, STORM_SLAB } from '../src/world/land/settings';
 import { baked, CITIES, fields, rectangle, testLay } from './land-shared';
 
 /** The rod's measure (config `camera.heroes.rod.heightM` to the storm's top, 50,000 ft): the test's own scale for the piece. */
@@ -65,8 +65,9 @@ describe('the storm\'s piece of the land', () => {
     expect(most).toBeLessThan(1700);         // and under the Appalachians' highest
     expect(mesh.highest.y - WALL_M).toBeLessThanOrEqual(most * ROD_SCALE * STORM_SLAB.reliefTimes + 1e-6);
     expect(mesh.highest.y - WALL_M).toBeGreaterThan(0.5 * most * ROD_SCALE * STORM_SLAB.reliefTimes);
-    // Low hills, not peaks: the highest ground of the piece stands under a tenth of the rod over the slab.
-    expect(mesh.highest.y - WALL_M).toBeLessThan(0.048);
+    // Raised by the Map's own factor, and still under the rod's height (0.48 m).
+    expect(STORM_SLAB.reliefTimes).toBe(RELIEF_TIMES);
+    expect(mesh.highest.y - WALL_M).toBeLessThan(0.48);
     expect(low).toBeLessThan(0);             // the foot stands in the water
     // Smooth: along a row of the piece, the slope never steps by more than a small share of the row's whole rise (a
     // texel of the country's picture is many of the piece's; drawn out straight it would crease at each).

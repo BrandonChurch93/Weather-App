@@ -226,10 +226,19 @@ export const TOWNS = {
  * `texelM`: one texel of the piece's own picture, metres of the stage. `rimTexels`: the sea left round the box in that
  * picture (the machine's picture has no land on its rim). `stepTexels`: the mesh's lattice inland, one node every this
  * many of the piece's texels (finer along its edge by `LATTICE`). `reliefTimes`: the ground's heights over the laying's
- * own scale (the Map raises its relief `RELIEF_TIMES` times; at the Storm's size that would stand a hill of 1,000 ft
- * over the cloud). At 1, heights as far up as the same length lies along the ground, the highest ground under Atlanta's
- * box stood 7.3 mm over the slab and the plate read as flat (MEASURED by a look beside approved 13, Dec 6, 2026, 4:08 PM
- * MT); at 3 its hills read as low hills, as the picture's do. `shoreAtTexels`: where the shore's line stands from the
- * outline (TOP_PICTURE has it inside): far outside, so the box's cut edges carry no line.
+ * own scale: the Map's own `RELIEF_TIMES` (the lead's word of Dec 6, 2026, 4:10 PM MT: the picture wins over the rod's
+ * true measure, the relief is drawn raised, by the Map's factor if it reads). At 1 the highest ground under Atlanta's
+ * box stood 7.3 mm over the slab and the plate read as flat; at the Map's factor the hills north of Atlanta read as low
+ * ridges at the slab's far side on Desktop, iPad and iPhone (MEASURED by looks beside approved 13, Dec 6, 2026, 4:08 to
+ * 4:20 PM MT). `shoreAtTexels`: where the shore's line stands from the outline (TOP_PICTURE has it inside): far
+ * outside, so the box's cut edges carry no line.
  */
-export const STORM_SLAB = { texelM: 0.006, rimTexels: 3, stepTexels: 8, reliefTimes: 3, shoreAtTexels: -1000 } as const;
+export const STORM_SLAB = { texelM: 0.006, rimTexels: 3, stepTexels: 8, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000 } as const;
+/**
+ * THE STORM PIECE'S GLASS, laid over LAND_GLASS (kit/spec/MOTION.md 8.3: "a wet glass map slab"; approved 13: a slab of
+ * dark navy glass with a glossy face). No config key; STARTS of Dec 6, 2026, chosen by looks beside approved 13.
+ * `slabMirror`: the least share of the sky's mirror on the top (LAND_GLASS 0.6: the Map's land by day). `slabFill`: the
+ * shares of the zenith's and the horizon's light the top scatters (LAND_GLASS 0.6 and 0.7 gave a pale blue-grey plate
+ * under the Storm's dusk). `slabDew`: the share of the sky's dome its film scatters (LAND_GLASS 0.3).
+ */
+export const STORM_GLASS = { slabMirror: 1, slabFill: [0.4, 0.45, 0], slabDew: 0.15 } as const;
