@@ -444,6 +444,8 @@ export interface GlassOwn {
   bubbles?: boolean;
   /** A small solid whose dress names one of the slab's further options (./dress.ts: `slabEdge.fill`, `slabEdge.band`, `slabLine.sunSide`, `slabSparkle`). Left out: none, and the text is as before. */
   slabMore?: boolean;
+  /** A small solid whose dress names `arrival` (./dress.ts): it may be drawn forming, by a cover of light()'s colours (SMALL_ARRIVAL). Left out: the text is as before. */
+  smallArrival?: boolean;
   /** A small solid with a body that carries a fire (the small sun): a coloured body with one inner light inside a clear ball about the mesh's own origin. */
   fire?: boolean;
   /** A dressed body that may hold lights of its own for a draw (./dress.ts, `inner`): the most of them. Left out: none, and the text is as before. */
@@ -511,6 +513,45 @@ const SEAM_MASS_WALL = /* glsl */ `
 // outward, so it clouds from the outline inward: by the face's turn to the eye the wall, its lines and the bent
 // picture go first at the outline and last where the body faces the eye, and what stands in their place is the
 // vapour's own colour and cover over what lies under the body (the blend's, not a read of the picture behind).
+// A small body's arrival (kit/spec/MOTION.md 9.1 at the small bodies' size; fault 100, the lead's ruling of Dec 6,
+// 2026: by a cover of light()'s own colours inside the outline, NOT the vapour's march: the bodies are small and many).
+// uSmallArrival: how far the glass is clear, how far the vapour has gathered, the body's opacity, and how soft the two
+// fronts are. The vapour is a soft cover that gathers inward: it stands at the outline first and closes over the core
+// last. The glass clears from its core outward, as the large body's does (ARRIVAL_OUT): at the core first, at the
+// outline last. The measure of core and outline is the face's turn to the eye, or, where the dress names the body's
+// radius (uSmallArrivalLook.w, metres in the model's frame; a flat plate's face has one turn all over), the pixel's
+// distance across the sight from the model's own origin against that radius. The cover's colour is a white body lit by
+// light(): the sky's fill by the milk's own formula (uSmallArrivalFill: the zenith's, the horizon's, the sea's shares)
+// and the ONE sun on the side that looks to it (uSmallArrivalLook.y, with a floor .z away from it), so it is dark when
+// light() is; at its most it hides a named share (.x) of what is behind. Cover out: the pixel's colour is handed out
+// times its cover and the cover as alpha, so the body blends while the arrival runs (the dress sets the blend for that
+// draw); whole (glass 1, opacity 1) the text hands out what it did before and no pixel moves. In the sea's image the
+// same, by the straight alpha that image is laid with. Compiled only where a dress names `arrival`: every other text
+// is as before.
+const SMALL_ARRIVAL_UNIFORMS = 'uniform vec4 uSmallArrival, uSmallArrivalLook; uniform vec3 uSmallArrivalFill;\n';
+const SMALL_ARRIVAL = /* glsl */ `
+  float arrGlass = 1.0; vec4 arrMist = vec4(0.0);
+  if(uSmallArrival.x < 1.0 || uSmallArrival.z < 1.0){
+    vec3 arrOff = modelMatrix[3].xyz - vWp; arrOff -= V * dot(arrOff, V);
+    float core = uSmallArrivalLook.w > 0.0 ? 1.0 - clamp(length(arrOff) / (uSmallArrivalLook.w * length(modelMatrix[0].xyz)), 0.0, 1.0) : max(dot(N, V), 0.0);
+    arrGlass = smoothstep(0.0, 1.0, uSmallArrival.x * (1.0 + uSmallArrival.w) - (1.0 - core) * uSmallArrival.w);
+    float gather = smoothstep(0.0, 1.0, uSmallArrival.y * (1.0 + uSmallArrival.w) - core * uSmallArrival.w) * uSmallArrivalLook.x;
+    float arrUp = 0.5 + 0.5 * N.y;
+    vec3 arrLit = L.zenith * uSmallArrivalFill.x * mix(0.6, 1.0, arrUp) + L.horizon * uSmallArrivalFill.y + L.seaUp * uSmallArrivalFill.z * (1.0 - arrUp) + L.sun * (uSmallArrivalLook.y * mix(uSmallArrivalLook.z, 1.0, max(dot(N, L.sunDir), 0.0)));
+    // The cover's own outline is soft by the body's edge cover where the dress asks one (EDGE_COVER's figure).
+    if(uEdgeCover > 0.0){ float aq = dot(N, V); aq *= aq; gather *= clamp(aq / max(fwidth(aq) * uEdgeCover, 1e-6), 0.0, 1.0); }
+    arrMist = vec4(arrLit * gather, gather);
+  }
+`;
+const SMALL_ARRIVAL_MIRROR = /* glsl */ `
+  if(uEdgeCover < 0.0){
+    float mq = dot(N, V); mq *= mq; float arrAll = arrGlass + arrMist.a * (1.0 - arrGlass);
+    gl_FragColor = vec4((col * arrGlass + arrMist.rgb * (1.0 - arrGlass)) / max(arrAll, 1e-6), clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0) * arrAll * uSmallArrival.z); return;
+  }
+`;
+const SMALL_ARRIVAL_OUT = /* glsl */ `
+  gl_FragColor = vec4((col * arrGlass + arrMist.rgb * (1.0 - arrGlass)) * uSmallArrival.z, (arrGlass + arrMist.a * (1.0 - arrGlass)) * uSmallArrival.z);
+`;
 const ARRIVAL_OUT = /* glsl */ `
   float cover = 1.0;
   if(uArrival.x < 1.0 || uArrival.y < 1.0){
@@ -549,7 +590,7 @@ uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; 
 uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec3 uFaceClear; uniform float uWallBehind; uniform vec2 uHollowEdge; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-${smallUniforms(own)}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
+${smallUniforms(own)}${own.small && own.smallArrival ? SMALL_ARRIVAL_UNIFORMS : ''}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
 // its strength of the instant as light() gives them; nothing here gives light when that body gives none. What the
 // sky's cover takes from the sun belongs in light() itself, so the vapour, the rain and these lines dim as one.
 vec3 bodyLight(Light L){ return L.sun; }
@@ -1154,7 +1195,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
-${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
+${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1) : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
 #ifdef GLASS_RING
   gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
 #endif
