@@ -7,12 +7,17 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues } from '../src/scenes/contract';
-import { SLAB_BOX_DEG } from '../src/scenes/map/settings';
+import { mapCamera } from '../src/scenes/map/chips';
+import { CELL_WIDTH_SHARE, CLOUD_HEIGHT_SHARE, SLAB_BOX_DEG } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
 const config = readJson('config/showcase.json') as AppConfig;
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
+/** The storm's cloud on approved Desktop 09 and iPad 09, CSS px, MEASURED with a grid at full size, about 4 px either way: its middle, its width and its height as seen. */
+const CELL_ON_PICTURE: Partial<Record<Layout, { x: number; y: number; wide: number; tall: number }>> = { desktop: { x: 925, y: 446, wide: 245, tall: 92 }, ipad: { x: 842, y: 482, wide: 245, tall: 100 } };
+/** How far the staged cell may stand from the picture's, and its width and seen height differ, px (one make and one place on two pictures: 7.6 and 6.9 px in place, 7 in width and height). */
+const CELL_WITHIN_PX = 9;
 /** A day of many storms. */
 const MANY = ['s-1', 's-2', 's-3', 's-4', 's-5', 's-6', 's-7'];
 /** A place for each of them, spread across the slab's own box from west to east, on its middle parallel and off it by turns. */
@@ -70,5 +75,34 @@ describe('the Map\'s storm cells', () => {
       // Minneapolis stands north of Dallas: farther from the camera on the slab.
       expect(cells[0].at.position[2], layout).toBeLessThan(cells[1].at.position[2]);
     }
+  });
+
+  it('Atlanta\'s storm cell is the pictures\' size and stands where approved Desktop 09 and iPad 09 draw the storm\'s cloud (the lead\'s ruling 3 b of Dec 6, 2026, 8:43 AM MT)', () => {
+    // The showcase storm's own point (the values' `storm.lat`, `storm.lon` on the showcase day).
+    const raw = { 'storm[atl].lat': 33.77, 'storm[atl].lon': -84.3 };
+    for (const layout of ['desktop', 'ipad'] as Layout[]) {
+      const { cells } = cellsOf('/map', layout, ['atl'], raw);
+      expect(cells, layout).toHaveLength(1);
+      const cell = cells[0]!;
+      const format = { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final' as const, capture: true, diagnostic: null };
+      const camera = mapCamera(config, format, null);
+      const pitch = (camera.pitchDeg * Math.PI) / 180;
+      const [dx, dy, dz] = [cell.at.position[0] - camera.position[0], cell.at.position[1] - camera.position[1], cell.at.position[2] - camera.position[2]];
+      const depth = -(dy * Math.sin(pitch) + dz * Math.cos(pitch));
+      const perM = camera.focalPx / depth;
+      const middle = { x: camera.axisX + perM * dx, y: camera.axisY - perM * (dy * Math.cos(pitch) - dz * Math.sin(pitch)) };
+      const picture = CELL_ON_PICTURE[layout]!;
+      expect(Math.hypot(middle.x - picture.x, middle.y - picture.y), `${layout} middle ${middle.x.toFixed(1)}, ${middle.y.toFixed(1)}`).toBeLessThan(CELL_WITHIN_PX);
+      expect(Math.abs(cell.box![0] * perM - picture.wide), `${layout} width ${(cell.box![0] * perM).toFixed(1)}`).toBeLessThan(CELL_WITHIN_PX);
+      // A round body that fills the box: how tall it is seen under the camera's pitch. The stand-in itself draws flat on the box's
+      // upright plane and is seen about half as tall (52 and 49 px, MEASURED on the stills): this row holds the box, not the drawing.
+      const tall = Math.hypot(cell.box![1] * Math.cos(pitch), cell.box![2] * Math.sin(pitch)) * perM;
+      expect(Math.abs(tall - picture.tall), `${layout} height ${tall.toFixed(1)}`).toBeLessThan(CELL_WITHIN_PX);
+      expect(cell.box![1] / cell.box![0]).toBeCloseTo(CLOUD_HEIGHT_SHARE, 9);
+      expect(cell.box![0]).toBeCloseTo(config.world.sculptureWidthM * CELL_WIDTH_SHARE, 9);
+    }
+    // One make on the layouts (rigid glass, SP35).
+    const sizes = LAYOUTS.map((layout) => cellsOf('/map', layout, ['atl'], raw).cells[0]!.box!);
+    for (const size of sizes) expect(size).toEqual(sizes[0]);
   });
 });
