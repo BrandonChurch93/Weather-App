@@ -1,8 +1,8 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
 import { breakOf, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
-import { AIR, BREAK_KIND_DEFAULT, CLEAR_DAY, DECK, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT } from './constants';
-import { SHADE_BLOCKS_MOST, shadeUniforms } from '../shared/shade';
+import { AIR, BREAK_KIND_DEFAULT, CLEAR_DAY, DECK, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT, SHADE_FIELD_ON, SHADE_FORM } from './constants';
+import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
 
 export { exposureOf, fills, sunAfterAir, sunDirect, lowSun, skyAir, airMass, hazeDepth, hazeOwnLight, visibilityKmOf, farVisibilityKm } from './air';
@@ -33,20 +33,16 @@ export interface SkyState {
 
 const writable = (): number[] => [0, 0, 0];
 
-/** The least device px a CSS px the shade's pixel is divided by: nothing is divided by 0. */
-const PX_PER_CSS_LEAST = 1e-4;
-
 /**
  * Every uniform the sky and the light own, as plain `{ value }` holders of three numbers each, and after them the
- * soft shade's for the sharp sky (`setSkyShade`): the shared field's own holders by its own names, and `uSkyFrame`.
+ * soft shade's (`setSkyShade`): the shared field's own holders by its own names (../shared/shade.ts, shadeHolders).
  * The pipeline spreads them beside its own `uSunDir`, `uLoop`, `uNoise` and `uDeep`.
  */
 export function skyUniforms(): SkyUniforms {
-  const shade: SkyUniforms = {};
-  for (const [name, value] of Object.entries(shadeUniforms(null))) shade[name] = { value };
-  // The amount by block (SHADE_NEED): its texture (the panorama's own, given at its first draw), the blocks' limits, the
-  // camera the blocks' rays are worked by and the frame's exposure.
-  shade.uSoftShadeNeed = { value: null };
+  const shade: SkyUniforms = shadeHolders();
+  // The need by block (SHADE_NEED): its picture is the panorama's own, given at its first draw; here the blocks'
+  // limits, which blocks are of one zone (a table, one row a block), the camera the blocks' rays are worked by and
+  // the frame's exposure.
   shade.uSoftShadeLimits = { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) };
   shade.uSoftShadeCam = { value: [1, 0, 0, 1] };
   shade.uSoftShadeTurn = { value: [1, 0, 1, 0] };
@@ -130,21 +126,26 @@ export function shadeRayOf(camera: ShadeCamera, x: number, y: number): [number, 
 }
 
 /**
- * The frame's soft shade for the sharp sky (kit/spec/SCREENS.md 8; kit/03-METHOD.md part 15; the shared field of
- * ../shared/shade.ts): where a bright kind stands behind type the sky gives up a share of its own light, in its own
- * colour, with the field's own wide fall, block by block and only as far as the block's limit asks (SHADE_NEED: a
- * block under its limit is not touched). Once a frame, beside `setSky` and before the panorama is drawn. `heightPx`
- * is the height in device px of the target the sharp sky is drawn into and `pxPerCss` its device px a CSS px: the
- * field's pixel is `(gl_FragCoord.x, heightPx - gl_FragCoord.y) / pxPerCss`, CSS px of the frame from its top left,
- * as the frame's rectangles are. `camera` is the frame's own: the blocks' rays are worked by it. The shade's `depth`
- * is its word alone here: over 0 the shade stands, and its amount is the limit's. No shade, a depth of 0, no camera
- * or a view with no horizon: the sky is drawn as it was, to the bit. Only the sharp sky reads it: no mirror, no
- * blurred copy and no light.
+ * The frame's soft shade (kit/spec/SCREENS.md 8; kit/03-METHOD.md part 15; the scene's field of ../shared/shade.ts):
+ * where a bright kind stands behind type the scene gives up a share of its own light, in its own colour, with the
+ * field's own wide fall, only as far as the limit asks: the field is one smooth form over the whole frame and the
+ * blocks only fit its depths (SHADE_FORM, ./shade.ts); with no block over its limit nothing is touched (SHADE_NEED).
+ * `widthCss` is the frame's width in CSS px: a frame wider than tall has the oval, a taller one the pool. Once a
+ * frame, beside `setSky` and before the panorama is drawn: this fills the shared holders every layer behind type
+ * reads, and the sky's own for the need picture. `heightPx` is the height in device px of the target the layers are
+ * drawn into and `pxPerCss` its device px a CSS px: the field's pixel is `(gl_FragCoord.x, heightPx -
+ * gl_FragCoord.y) / pxPerCss`, CSS px of the frame from its top left, as the frame's rectangles are. `camera` is the
+ * frame's own: the blocks' rays are worked by it. The shade's `depth` is its word alone here: over 0 the shade
+ * stands, and its amount is the limit's. No shade, a depth of 0, no camera or a view with no horizon: the scene is
+ * drawn as it was, to the bit. No mirror, no blurred copy and no light reads it. `on` is the field's switch
+ * (SHADE_FIELD_ON, off in the app for now): off, this is the call with no shade.
  */
-export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined, heightPx: number, pxPerCss: number, camera?: ShadeCamera | null): void {
-  const seen = shade && camera && camera.horizonY != null ? shade : null;
-  for (const [name, value] of Object.entries(shadeUniforms(seen))) u[name].value = value;
-  u.uSkyFrame.value = [heightPx, Math.max(pxPerCss, PX_PER_CSS_LEAST)];
+export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined, heightPx: number, pxPerCss: number, camera?: ShadeCamera | null, widthCss: number = 0, on: boolean = SHADE_FIELD_ON): void {
+  const seen = on && shade && camera && camera.horizonY != null ? shade : null;
+  // The oval where the frame is wider than tall; the pool's form where it is not, or where the width is not given.
+  const sideFallPx = widthCss > heightPx / Math.max(pxPerCss, 1e-6) ? widthCss * SHADE_FORM.sideFallShare : 0;
+  const sideOpenPx = sideFallPx > 0 ? widthCss * SHADE_FORM.sideOpenShare * 0.5 : 0;
+  setShadeHolders(u, seen, heightPx, pxPerCss, seen && camera && camera.horizonY != null ? shadeFormOf(seen, camera.horizonY, sideFallPx, sideOpenPx) : null, SHADE_FORM.poolMost);
   const limits = new Array<number>(SHADE_BLOCKS_MOST).fill(0);
   seen?.blocks.forEach((block, i) => { limits[i] = block.limit; });
   u.uSoftShadeLimits.value = limits;
