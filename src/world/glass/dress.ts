@@ -73,6 +73,8 @@ export interface GlassDressOptions {
   rimTint?: readonly [number, number, number];
   /** The lit rim by where the face looks: at `share` 1 the bright lines' light is times the part of the face's outer normal turned to light()'s sun, never under `floor` (so the far side is dim, not gone); at 0 or unset as it was (GLASS.rimFacing). Asked by the small icons' builder for the hour ring's tube, whose lines were equally bright all round. */
   rimFacing?: { share: number; floor: number };
+  /** The sky's line on the side turned from light()'s sun: by `share` it leaves the sky's own colour for `rgb` at the line's own brightness (a cream line where the sky's would be blue); unset: as it was (GLASS.rimFar). Request Q56, the hour ring's tube. Nothing when light() is dark. */
+  rimFar?: { rgb: readonly [number, number, number]; share: number };
   /**
    * A solid only: the body may hold lights of its own, given for each draw with `GlassDress.inner` (a gleam, a band of
    * light, a swelling core inside the body; no bead, no draw of its own). They are seen inside the body's outline
@@ -222,6 +224,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   if (opts.sheen !== undefined) own.uSheen = { value: opts.sheen };
   if (opts.rimTint !== undefined) own.uRimTint = { value: new THREE.Vector3(...opts.rimTint) };
   if (opts.rimFacing !== undefined) own.uRimFacing = { value: new THREE.Vector2(opts.rimFacing.share, opts.rimFacing.floor) };
+  if (opts.rimFar !== undefined) own.uRimFar = { value: new THREE.Vector4(opts.rimFar.rgb[0], opts.rimFar.rgb[1], opts.rimFar.rgb[2], opts.rimFar.share) };
   if (pieces > 0) own.uPiece = pieceU;
   if (opts.pieceLook) own.uPieceLook = lookU;
   // The body's own lights: the lists' whole length, none of them lit until `inner` is called.

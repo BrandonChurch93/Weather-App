@@ -152,13 +152,13 @@ export const GLASS = {
   // luma 21 to 30 px inside the outline: iPad 01 the picture 99 to 116, without it 40 to 44, with it 81 to 86;
   // iPhone 01 the picture 109 to 174, without 41 to 54, with 82 to 88; Desktop 01 the picture 106 to 122 falling to
   // 50 to 73, without 46, with 80 to 83 (gain 2.0 gave 70 to 75 on iPad). The lead's fault 89 (c), the navy band.
-  faceClear: { gain: 3.0, to: 2.0, soft: 2.0 },
+  faceClear: { gain: 2.0, to: 2.0, soft: 2.0 },
   // wallBehind: the clear wall is never darker than this share of the sky straight behind it (the sky alone, read
   // along the sight: the picture behind holds the rain and the bow, which stood sharp in the lower wall, fault 98). On
   // Desktop 01 the sky behind the cloud is far darker than the wall's own light and little moves (the gaps 44 and 20 to 50 and 32); on iPad 01 and
   // iPhone 01 the wall's gap between its lines stood at 26 to 39 against a sky of 42 to 54 behind it, a navy band all
   // round inside the outline where the picture's rim is pale (111 to 136); with 1.6 it stands at 75 to 86.
-  wallBehind: 1.6,
+  wallBehind: 1.3,
   // hollowEdge: the switch from hollow to wall (the ray inside the wall can no longer leave into the hollow) is
   // decided whole for each pixel and stood as one-pixel stairs in runs of 4 to 12 px under a hard dark dashed line
   // along the vapour's lower edge (fault 97's last part; proved the shell's by a debug colour, Dec 6, 2026). px: over
@@ -187,6 +187,14 @@ export const GLASS = {
   // rimFacing: how far the lit rim dims where the face turns from light()'s sun, where a dress names none
   // (GlassDressOptions.rimFacing): share 0 (not at all); the floor is the least it keeps on the far side.
   rimFacing: [0, 0],
+  // rimFar: the sky's line on the side turned from light()'s sun leaves the sky's own colour, by `share`, for `rgb`
+  // at the line's own brightness (request Q56 and the big cloud's pale frame). A dress may name its own.
+  // A FIRST LOOK, not fitted (Dec 6, 2026): the big cloud's far side goes azure where it stood lavender. MEASURED over
+  // the dome's top at frame 600, the wall's brightest: Desktop the picture 111,138,173, before 115,126,152, this
+  // 106,127,147; iPad the picture 148,173,196, before 178,182,200, this 166,184,200. With it in this look faceClear's
+  // gain 3 to 2 (the clear dome: Desktop the picture 42,72,111, before 56,81,134, this 46,71,122) and wallBehind 1.6
+  // to 1.3 (the wall's darkest: Desktop the picture 6,23,49, before 16,33,68, this 11,29,61).
+  rimFar: { rgb: [0.7, 1.04, 1.45], share: 1 },
   // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
   // and its two waves (turns per metre along three axes, and the second wave's phase); leanPerM: how much thicker it
   // is per metre across the body (the picture's wall is about a fifth thicker on its far side than on the sun's).
