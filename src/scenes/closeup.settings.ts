@@ -66,7 +66,21 @@ export const CLOSEUP_BODIES = {
    * of the share after the one before it and forms over 0.45. A start number, for the lead to rule by the picture.
    */
   stagger: 0.5,
+  /**
+   * Where the frame's edge bounds the row's turns (`SmallBodyTurns.insideFrom`; the lead's ruling of Dec 6, 2026, 5:59 AM MT: "a
+   * forming of 7 to 10 frames is a pop. The row is whole at the cue, 5897; each body forms over 12 frames or more"). The row's way
+   * then runs from where its first body stands whole inside the frame down to `edge.wholeTo`, share 0: the screen's own frame, the
+   * film's cue. `edge.stagger` is the share of that way by which the last body of the row starts after the first; each body forms
+   * over the rest. At 0.35 on the film's desktop frames each of the seven forms over 13 frames or more (tests/closeup-share.test.ts
+   * pins the frames). Start numbers.
+   */
+  edge: { wholeTo: 0, stagger: 0.35 },
 } as const;
+/**
+ * The halvings by which the share a body comes whole inside the frame at is found (`wholeInsideFrom`): after 24 the share is known
+ * to under a ten-millionth, far under one film frame's step of it.
+ */
+export const CLOSEUP_EDGE_PASSES = 24;
 /** Two depths nearer than this share of one another are one depth: the camera then travels evenly with the share. */
 export const CLOSEUP_SAME_DEPTH_SHARE = 1e-9;
 /** The shares the travelling close view is proved at by `tests/closeup-share.test.ts`: eleven, from the screen's frame to the close-up. */

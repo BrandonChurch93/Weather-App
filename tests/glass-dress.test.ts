@@ -172,6 +172,35 @@ describe('glass dressed on any closed mesh', () => {
     expect(dress).toContain('const slabMore = small && (opts.slabEdge?.fill !== undefined || opts.slabEdge?.band !== undefined || opts.slabLine?.sunSide !== undefined || opts.slabSparkle !== undefined);');
   });
 
+  // A slab's rolled rim (the lead's order of Dec 6, 2026, 5:27 AM MT; asked by the family's builder).
+  it('compiles a slab\'s rolled rim only for a dress that names `slabRoll` or `slabLine.inward`, and leaves every other small text to the letter', () => {
+    const small = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true });
+    const more = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true });
+    const roll = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabRoll: true });
+    // Unnamed, neither text knows the rim's shares; named, the text is the further options' with four places changed.
+    for (const text of [small, more, glassFrag(0, true), glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, bubbles: true })]) { expect(text).not.toContain('uSlabRoll'); expect(text).not.toContain('slIn'); }
+    expect(glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true, slabRoll: true })).toBe(roll);
+    expect(roll.split('uniform vec2 uSlabRoll;\n').length).toBe(2);
+    // The rolled faces take a named share of the top's fill and mirror; a slab's flat face (isSlab) is not in that arm.
+    expect(roll).toContain('float slabUp = max(N.y, 0.0) * (isSlab ? 1.0 : step(1e-6, uSlabFill.x + uSlabFill.y + uSlabFill.z) * smoothstep(0.2, 0.8, N.y) * uSlabRoll.x);');
+    // The faces that look out carry the lines whole; those that look in a named share, the sun's side with them; at 0 they are not entered.
+    expect(roll).toContain(' && !isSlab && (dot(N.xz, so.xz) > 0.0 || uSlabRoll.y > 0.0)){ float slIn = dot(N.xz, so.xz) > 0.0 ? 1.0 : uSlabRoll.y;');
+    expect(roll).toContain('float slBell = slIn * (exp(-sl1 * sl1) + exp(-sl2 * sl2)) * mix(uSlabLineMore.x, 1.0, ');
+    expect(roll).toContain('trans += sunNow * (slIn * uSlabSun.x * (exp(-sl1 * sl1) + exp(-sl2 * sl2)) * (');
+    // Taking the four places back gives the further options' text, to the letter (and that one gives the plain small text back, above).
+    const back = roll.replace('uniform vec2 uSlabRoll;\n', '').replace('smoothstep(0.2, 0.8, N.y) * uSlabRoll.x);', 'smoothstep(0.2, 0.8, N.y));')
+      .replace(' && (dot(N.xz, so.xz) > 0.0 || uSlabRoll.y > 0.0)){ float slIn = dot(N.xz, so.xz) > 0.0 ? 1.0 : uSlabRoll.y;', ' && dot(N.xz, so.xz) > 0.0){')
+      .replace('float slBell = slIn * (', 'float slBell = (').replace('trans += sunNow * (slIn * uSlabSun.x * (', 'trans += sunNow * (uSlabSun.x * (');
+    expect(back).toBe(more);
+    // It reads nothing of the frame and no clock: two numbers of the dress.
+    expect(roll.split('uSlabRoll').length).toBe(5);
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('const slabRoll = small && (opts.slabRoll !== undefined || opts.slabLine?.inward !== undefined);');
+    // Where the dress names only one of the two, the other stands at what the glass had before: the whole fill, no inward line.
+    expect(dress).toContain('if (slabRoll) own.uSlabRoll = { value: new THREE.Vector2(opts.slabRoll?.wet ?? 1, opts.slabLine?.inward ?? 0) };');
+    expect(dress).toContain('if (slabMore || slabRoll) {');
+  });
+
   it('compiles a small body\'s forming only for a dress that names `arrival`: a cover of light()\'s colours, cover out, nothing of the frame', () => {
     const small = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true });
     const forms = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, smallArrival: true });
