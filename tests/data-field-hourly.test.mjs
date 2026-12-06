@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { SHOWCASE } from '../pipeline/showcase/lib.mjs';
-import { FIELD_HOURLY_LIMIT_F, FIELD_HOURLY_STEPS, cloudStepChanges, cloudStepHashes, fieldAgainstHourly, fieldHourlyFaults, largestJumpNearPlaces } from '../pipeline/showcase/field-check.mjs';
+import { FIELD_HOURLY_LIMIT_F, FIELD_HOURLY_STEPS, cloudStepChanges, cloudStepHashes, fieldAgainstHourly, fieldHourlyFaults, gradeReach, largestJumpNearPlaces, spreadAbout } from '../pipeline/showcase/field-check.mjs';
+import { CITIES } from '../pipeline/showcase/fields.mjs';
 
 const day = join(SHOWCASE, 'day');
 
@@ -45,4 +46,25 @@ test('the showcase day: the cloud at each saved place is what it was before the 
     if (r.place === 'new-york-ny' || r.place === 'nampa-id') assert.equal(Math.round(r.cloud), 30, `${r.place} step ${r.step}`);
     if (r.place === 'seattle-wa') assert.equal(Math.round(r.cloud), 100, `${r.place} step ${r.step}`);
   }
+});
+
+test('the showcase day: Denver stands on a grade, colder high ground west and warmer plains east, and in no closed line of its own', () => {
+  // From Denver one can walk 250 km over ground no warmer than Denver (the high ground to its west) and 250 km over
+  // ground no colder (the plains to its east), at every step. In a ring of warmer ground the first walk ends at the ring:
+  // before the high ground was given its points it ended 102 to 162 km out.
+  const denver = CITIES.find((a) => a.name === 'Denver').at;
+  for (let step = 0; step < FIELD_HOURLY_STEPS; step += 1) {
+    const reach = gradeReach(day, denver[0], denver[1], step, 250);
+    assert.equal(reach.cool, 250, `step ${step}: the ground no warmer than Denver ends ${reach.cool.toFixed(0)} km out`);
+    assert.equal(reach.warm, 250, `step ${step}: the ground no colder than Denver ends ${reach.warm.toFixed(0)} km out`);
+  }
+});
+
+test('the showcase day: no line is bent about Nampa, Boise\'s circle is one value at the later steps', () => {
+  // Nampa lies 30 km from Boise inside Boise's circle of the field. At the later steps the circle holds Nampa's HOURLY and
+  // nothing else; at step 0 the table of 10.8 holds Boise at 82 and Nampa's hour in progress says 83, one round rise of a
+  // degree that ends before Boise and before the circle's edge.
+  const boise = CITIES.find((a) => a.name === 'Boise').at;
+  for (let step = 1; step < FIELD_HOURLY_STEPS; step += 1) assert.equal(spreadAbout(day, boise[0], boise[1], step, 55), 0, `step ${step}`);
+  assert.ok(spreadAbout(day, boise[0], boise[1], 0, 55) <= 1.5);
 });

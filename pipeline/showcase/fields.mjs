@@ -172,6 +172,27 @@ export const CLOUD_ONLY = [
   { name: 'Lake Havasu City', at: [34.48, -114.32], cloud: 0 }, { name: 'Needles', at: [34.85, -114.61], cloud: 0 }, { name: 'Holbrook', at: [34.9, -110.16], cloud: 3 }, { name: 'Show Low', at: [34.25, -110.03], cloud: 0 }, { name: 'Zuni', at: [35.07, -108.85], cloud: 3 },
   { name: 'Socorro', at: [34.06, -106.89], cloud: 3 }, { name: 'Santa Rosa', at: [34.94, -104.68], cloud: 3 }, { name: 'Clovis', at: [34.4, -103.21], cloud: 3 }, { name: 'Pecos', at: [31.42, -103.49], cloud: 3 }, { name: 'Yuma', at: [32.69, -114.63], cloud: 0 },
 ];
+// Q34, the high ground west of Denver. Denver's own HOURLY is 5 to 10 degrees under the plains east of it at every hour, and
+// with no point to its west the blend drew that as a closed line about Denver alone. The land has it as a grade: colder
+// high ground to the west, warmer plains to the east. Three towns of the high ground hold temperature alone, each Denver's
+// own number at the step less the standard lapse (6.5 °C a km, 11.7 °F) for its height above Denver (1,609 m). Heights are
+// the USGS elevation point query's (epqs.nationalmap.gov, read Dec 5, 2026). Each is 175 km or more from Denver, so the
+// grade between Denver's circle and the town's is 55 km or more wide, and each is 139 km or more from the next, so no two
+// circles meet. Two more were tried and left out: a town between Steamboat Springs and Gunnison (its circle touched
+// Gunnison's and made a 3.75 °F edge) and Alamosa (so near Albuquerque that the grade between them was 2.25 °F a cell at steps 0 to 3).
+const LAPSE_F_A_KM = 11.7;
+// A town of the high ground speaks for the land near it only. Its share of a cell falls smoothly to nothing 300 km past its
+// circle, so the field far off is what it was without it: with no such reach the three cold towns took 3 °F off San Antonio
+// and Oklahoma City at step 0, 1,000 km away (tests/values-map-chips.test.ts holds them at 89 and 88).
+const HIGH_GROUND_REACH_KM = 300;
+/** How much of its plain share an anchor with a reach keeps at `d` km past its circle: 1 at the circle, 0 at the reach. */
+const kept = (d, reach) => { if (reach === undefined) return 1; const t = d / reach; return t >= 1 ? 0 : (1 - t * t) ** 2; };
+const DENVER_M = 1609;
+export const HIGH_GROUND = [
+  { name: 'Steamboat Springs', at: [40.485, -106.8317], metres: 2052 },
+  { name: 'Laramie', at: [41.3114, -105.5911], metres: 2184 },
+  { name: 'Gunnison', at: [38.5458, -106.9253], metres: 2348 },
+].map((a) => ({ ...a, under: (LAPSE_F_A_KM * (a.metres - DENVER_M)) / 1000, reach: HIGH_GROUND_REACH_KM }));
 const FLAT_KM = 60; // about each city the field holds the city's own value this far out
 // Q34: a saved place's field holds that place's own numbers, so a Map chip and the place's own screen say one number for one hour.
 // At step 0 the table of 10.8 stands (it is each place's temperature now, the HOURLY hour in progress); at a later step the
@@ -186,21 +207,27 @@ function hourTemp(periods, ms, inProgress = false) {
   if (!hit) throw new Error(`no HOURLY hour at ${new Date(ms).toISOString()}`);
   return hit.temperature;
 }
-/** The rider: how much warmer its place is than the city it rides (the same at every step), and its share of that at a point, 0 at the city to 1 at the place. */
+/**
+ * The rider at step 0, where the table of 10.8 holds its city (Boise 82) and the place's hour in progress is another number
+ * (Nampa 83): how much warmer the place is, and its share at a point, 1 at the place falling to 0 at the reach, a round
+ * rise that lies whole inside the city's own circle and ends before the city. At the later steps there is no rise: the
+ * city's part of the field is the place's own HOURLY.
+ */
 function riderOf(set) {
   const place = places.find((p) => p.id === RIDER.place);
   const city = CITIES.find((a) => a.name === RIDER.on);
   const from = gridMetres(city.at[0], city.at[1]);
   const to = gridMetres(place.latitude, place.longitude);
-  const span = (to.x - from.x) ** 2 + (to.y - from.y) ** 2;
+  const reach = FLAT_KM - Math.hypot(to.x - from.x, to.y - from.y) / KM;
   const more = hourTemp(hourlyOf(set, RIDER.place), new Date(readJson(join(set, 'manifest.json')).instant).getTime(), true) - city.temp;
-  return { more, share: (p) => { const t = Math.max(0, Math.min(1, ((p.x - from.x) * (to.x - from.x) + (p.y - from.y) * (to.y - from.y)) / span)); return t * t * (3 - 2 * t); } };
+  return { more, share: (p) => { const r = Math.hypot(p.x - to.x, p.y - to.y) / KM / reach; return r >= 1 ? 0 : (1 - r * r) ** 2; } };
 }
 const NOW_RUN_HOURS_BEFORE = 1; // the hourly run whose hour 01 is the step-0 field
 const STORM_CENTRE = { east: 16, north: 9, gust: 70 }; // 10.7, the wind inside the warning's polygon
 
 function nowLayers(set) {
-  const anchors = [...CITIES, ...PLAINS, ...CLOUD_ONLY].map((a) => ({ ...a, m: gridMetres(a.at[0], a.at[1]) }));
+  const denverNow = CITIES.find((a) => a.name === 'Denver').temp;
+  const anchors = [...CITIES, ...PLAINS, ...CLOUD_ONLY, ...HIGH_GROUND.map((a) => ({ name: a.name, at: a.at, temp: denverNow - a.under, reach: a.reach }))].map((a) => ({ ...a, m: gridMetres(a.at[0], a.at[1]) }));
   const warning = readJson(join(set, 'alerts.json')).features[0];
   const ring = warning ? warning.geometry.coordinates[0].map(([lon, lat]) => gridMetres(lat, lon)) : null;
   const rider = riderOf(set);
@@ -212,8 +239,9 @@ function nowLayers(set) {
       if (a[key] === undefined) continue;
       const d = Math.max(0, Math.hypot(p.x - a.m.x, p.y - a.m.y) / KM - FLAT_KM);
       if (d === 0) return held(a, key, p);
-      sum += held(a, key, p) / (d * d);
-      weight += 1 / (d * d);
+      const w = kept(d, a.reach) / (d * d);
+      sum += held(a, key, p) * w;
+      weight += w;
     }
     return sum / weight;
   };
@@ -309,7 +337,7 @@ function shares(layer, anchors) {
       for (let a = 0; a < anchors.length; a += 1) {
         const d = Math.max(0, Math.hypot(p.x - anchors[a].m.x, p.y - anchors[a].m.y) / KM - FLAT_KM);
         if (d === 0) { own = a; break; }
-        out[at + a] = 1 / (d * d);
+        out[at + a] = kept(d, anchors[a].reach) / (d * d);
         total += out[at + a];
       }
       for (let a = 0; a < anchors.length; a += 1) out[at + a] = own >= 0 ? (a === own ? 1 : 0) : out[at + a] / total;
@@ -360,7 +388,7 @@ function dayCurves(set, instantMs, firstMs) {
   };
 }
 
-function anchorsAt(set, step, valid, first, rider, change) {
+function anchorsAt(set, step, valid, first, change) {
   const denver = places.find((p) => p.id === 'denver-co');
   const hourly = readJson(join(set, 'hourly', `${denver.id}.json`)).properties.periods.find((p) => new Date(p.startTime).getTime() === valid.getTime());
   const grid = readJson(join(set, 'grid', `${denver.id}.json`)).properties;
@@ -373,9 +401,9 @@ function anchorsAt(set, step, valid, first, rider, change) {
     }
     const lon = a.at[1];
     const wind = (CALM_SHARE + (1 - CALM_SHARE) * dayShape(sunHour(valid, lon))) / (CALM_SHARE + (1 - CALM_SHARE) * dayShape(sunHour(first, lon)));
-    // Q34: a saved place's own HOURLY hour; Boise keeps its step-0 distance below Nampa, which rides it.
+    // Q34: a saved place's own HOURLY hour; Boise's part of the field is Nampa's, which rides it.
     const temp = OWN_HOURLY[a.name] ? hourTemp(hourlyOf(set, OWN_HOURLY[a.name]), valid.getTime())
-      : a.name === RIDER.on ? hourTemp(hourlyOf(set, RIDER.place), valid.getTime()) - rider.more
+      : a.name === RIDER.on ? hourTemp(hourlyOf(set, RIDER.place), valid.getTime())
         : a.temp + DAY_SWING[a.name] * change(a, valid.getTime());
     return { ...a, temp, east: a.east * wind, north: a.north * wind, gust: a.gust * wind, cloud: a.name === 'Atlanta' ? Math.max(ATLANTA_CLOUD.lowest, a.cloud - ATLANTA_CLOUD.perStep * step) : a.cloud, hPa: a.hPa + ELSEWHERE_HPA_SHARE * DENVER_HPA_CHANGE[step] };
   });
@@ -387,6 +415,10 @@ function forecastFamily(set, instant, generated) {
   const anchors = [...CITIES, ...PLAINS].map((a) => ({ m: gridMetres(a.at[0], a.at[1]) }));
   const A = anchors.length;
   const wide = shares(L.temp, anchors);
+  const tempAnchors = [...anchors, ...HIGH_GROUND.map((a) => ({ m: gridMetres(a.at[0], a.at[1]), reach: a.reach }))]; // temperature alone has the high ground
+  const T = tempAnchors.length;
+  const warm = shares(L.temp, tempAnchors);
+  const denverAnchor = [...CITIES, ...PLAINS].findIndex((a) => a.name === 'Denver');
   const cloudAnchors = [...anchors, ...CLOUD_ONLY.map((a) => ({ m: gridMetres(a.at[0], a.at[1]) }))];
   const C = cloudAnchors.length;
   const cloudy = shares(L.cloud, cloudAnchors);
@@ -410,11 +442,7 @@ function forecastFamily(set, instant, generated) {
   const driftMetresAStep = mphToMetresPerMinute(CLOUD_DRIFT.mph) * 60;
   const coarse = shares(L.pres, anchors);
   const byteOf = (channel, value) => Math.max(0, Math.min(channel.highest, Math.round((value - channel.offset) / channel.step)));
-  const rider = riderOf(set);
   const change = dayCurves(set, instant.getTime(), first.getTime());
-  const riddenAnchor = [...CITIES, ...PLAINS].findIndex((a) => a.name === RIDER.on);
-  const ride = new Float32Array(L.temp.columns * L.temp.rows); // what the rider adds to the ridden city's value, by cell
-  for (let r = 0; r < L.temp.rows; r += 1) for (let c = 0; c < L.temp.columns; c += 1) ride[(L.temp.rows - 1 - r) * L.temp.columns + c] = rider.more * rider.share(cellCentre(c, r, L.temp));
   const stepZero = nowLayers(set); // step 0 holds the same fields as the `now` family, which is valid at the same hour
   const dir = `forecast/${FORECAST.run}`;
   const files = [];
@@ -424,13 +452,13 @@ function forecastFamily(set, instant, generated) {
     const rain = step < BAND_FADE.length ? dayRain(set, -minutesOn, { band: BAND_FADE[step], storm: STORM_FADE[step] ?? 0 }, L.rain) : new Uint8Array(L.rain.columns * L.rain.rows);
     let out = stepZero;
     if (step > 0) {
-      const v = anchorsAt(set, step, valid, first, rider, change);
+      const v = anchorsAt(set, step, valid, first, change);
       const cells = L.temp.columns * L.temp.rows;
       out = { temp: new Uint8Array(cells), cloud: new Uint8Array(cells), wind: new Uint8Array(cells * 3), pres: new Uint8Array(L.pres.columns * L.pres.rows * 3) };
       for (let i = 0; i < cells; i += 1) {
         let temp = 0; let cloud = 0; let east = 0; let north = 0; let gust = 0;
-        for (let a = 0; a < A; a += 1) { const w = wide[i * A + a]; if (w === 0) continue; temp += w * v[a].temp; east += w * v[a].east; north += w * v[a].north; gust += w * v[a].gust; }
-        temp += wide[i * A + riddenAnchor] * ride[i];
+        for (let a = 0; a < A; a += 1) { const w = wide[i * A + a]; if (w === 0) continue; east += w * v[a].east; north += w * v[a].north; gust += w * v[a].gust; }
+        for (let a = 0; a < T; a += 1) { const w = warm[i * T + a]; if (w !== 0) temp += w * (a < A ? v[a].temp : v[denverAnchor].temp - HIGH_GROUND[a - A].under); }
         for (let a = 0; a < C; a += 1) { const w = cloudy[i * C + a]; if (w !== 0) cloud += w * (a < A ? v[a].cloud : CLOUD_ONLY[a - A].cloud); }
         out.temp[i] = byteOf(L.temp.channels[0], temp);
         if (loose[i] > 0) cloud += CLOUD_DRIFT.most * ((4 * cloud * (100 - cloud)) / 10000) * loose[i] * (cloudPattern(cloudAt[i * 2] - driftMetresAStep * step, cloudAt[i * 2 + 1]) - patternAtZero[i]);
