@@ -10,7 +10,7 @@ import type { SkyPort } from './skyPort';
 import { PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
 import { copy } from '../ui/copy';
 import { isRainKind } from './codes';
-import { ANCHOR_CITIES, COOLER_BY_F, boxOf, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
+import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, type Places } from './places';
@@ -213,12 +213,12 @@ export function refuseAuthored(set: RawSet): void {
 /** The values of every place of a set. Pure: the same set and options give the same values. */
 /**
  * The map's headline and line on the rain layer while a warning is active (3.11, first rule): "Storms over
- * {city}." and "{Kind word} until {end time, short form}." The city is the set's city nearest the first storm
- * of 8.2 (a city inside its polygon first). The view is not known here: the set's cities stand for it.
+ * {city}." and "{Kind word} until {end time, short form}." The city is the headline city (7.6) nearest the first
+ * storm of 8.2 (a saved place inside its polygon first). The view is not known here: the cities given stand for it.
  */
 /** The id of the city a rain headline names, by the words it was written into. */
 const STORM_CITY = new WeakMap<Record<string, Written>, string>();
-export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly SetPlace[], places: readonly PlaceValues[]): Record<string, Written> | null {
+export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly { id: string; name: string | null; latitude: number; longitude: number }[], places: readonly PlaceValues[]): Record<string, Written> | null {
   const id = w.stormId ?? w.id ?? null;
   const position = stormPosition(w);
   const inside = cities.find((city) => id !== null && places.find((p) => p.id === city.id)?.warnings.includes(id));
@@ -299,7 +299,10 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   }
   const first = sortStorms(alerts, instantMs, savedPlaces)[0] ?? null;
   const mapWords: SetValues['mapWords'] = {};
-  const rain = first === null ? null : mapRainWords(first, storms[0]!.values, savedPlaces, places);
+  // 3.11: the nearest city to the first storm among the headline cities (7.6), so a storm far from every saved
+  // place is not laid over one of them. With no place list the saved places stand for them.
+  const stormCities = options.gazetteer ? headlineCities(savedPlaces, options.gazetteer) : savedPlaces;
+  const rain = first === null ? null : mapRainWords(first, storms[0]!.values, stormCities, places);
   if (rain !== null) mapWords.rain = rain;
   const stormCityId = rain === null ? null : (STORM_CITY.get(rain) ?? null);
   const named: Record<string, string[]> = stormCityId === null ? {} : { rain: [stormCityId] };

@@ -117,6 +117,29 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
   it('cloud: "Cloud over the Great Lakes." / "Overcast in Chicago and Seattle. Storm cloud over Atlanta."', async () => {
     expect(await read('cloud')).toEqual(['Cloud over the Great Lakes.', 'Overcast in Chicago and Seattle. Storm cloud over Atlanta.']);
   });
+  it('rain: a storm far from every saved place is named by the nearest headline city, never by a saved place (3.11)', async () => {
+    // The day's one warning, moved 13.7 degrees west to the Red River: Denver is the nearest saved place, 500 miles off.
+    const moved = async (file: string): Promise<unknown> => {
+      const reply = await fromDisk(join(ROOT, file));
+      if (!file.endsWith('/alerts.json')) return reply;
+      const alerts = structuredClone(reply) as { features: { geometry: { coordinates: number[][][] }; properties: { parameters: { eventMotionDescription: string[] } } }[] };
+      const one = alerts.features[0]!;
+      one.geometry.coordinates = one.geometry.coordinates.map((ring) => ring.map(([lon, lat]) => [lon! - 13.7, lat! + 0.4]));
+      one.properties.parameters.eventMotionDescription = one.properties.parameters.eventMotionDescription.map((text) => text.replace('33.77,-84.30', '34.17,-98.00'));
+      return alerts;
+    };
+    const address = parseAddress('/map?mode=capture&layer=rain', config);
+    for (const options of [{ shipped: moved, shippedBytes: bytes }, { shipped: moved, shippedBytes: null }] as Parameters<typeof createSource>[2][]) {
+      const source = createSource(config, address, options);
+      await source.load(address);
+      const v = source.values(address, INSTANT);
+      expect([v.get('map.headline')?.text, v.get('map.line')?.text]).toEqual(['Storms over Oklahoma City.', 'Thunderstorms until 11 PM EDT.']);
+    }
+    // With the fields the named city gets a chip, after the place in view (7.6).
+    const source = createSource(config, address, { shipped: moved, shippedBytes: bytes });
+    await source.load(address);
+    expect(source.values(address, INSTANT).ids('city').slice(0, 2)).toEqual(['denver-co', 'oklahoma-city-ok']);
+  });
   it('rain keeps the first rule; with no pictures, or no state lines, a sentence that cannot be judged is left out', async () => {
     expect(await read('rain')).toEqual(['Storms over Atlanta.', 'Thunderstorms until 11 PM EDT.']);
     expect(await read('temperature', { shippedBytes: null })).toEqual([undefined, undefined]);
