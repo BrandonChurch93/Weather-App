@@ -67,6 +67,20 @@ export const CROWN = {
   // share of it wide. `lowH`, `tallH`: the height in metres the highest beads rise to (MOTION 2.2's numbers for the
   // tall crown).
   lowR: [0.0015, 0.0025], lowH: [0.02, 0.03], tallR: [0.002, 0.003], tallH: [0.03, 0.04],
+  // With the camera come close (`WATER.closeNear`, the same nearness the sea reads): the lead's order of Dec 6,
+  // 1:31 AM MT, from the rain's builder's measure on the close-up (frame 240, rows 1410 to 1500, x 900 to 1900):
+  // the picture has 8 to 10 crowns on one line, 60 to 100 px wide and 40 to 60 tall; ours were small pale blobs
+  // scattered. `wide`, `tall`: the burst's parts stand this many times as far apart and as high, about its hit, which
+  // stays where the drop lands; `part`: each blob and bead is this many times its size (the card is as tall as
+  // `tall`, so `tall` is never under `part`). `lineM`: only the drops that land within this far of the rain's own
+  // place, toward or away from the eye, raise a crown: the picture's stand on one line. On a screen the nearness
+  // is 0: the burst is the old one to the bit and every drop of `fromMm` raises its crown.
+  // MEASURED on the close-up, frame 240 (tools: a patch is light over the band's median by 60 of 255, joined over
+  // 6 px): picture 52 patches, widest 308 px, tallest 78; before 52, 87, 73; with wide alone as a magnifier (2.5,
+  // 1.6) fat pale blobs, worse by the eye, not kept; spread alone (3, 1.6) too thin; these numbers 53, 68, 61,
+  // and by the eye about nine crowns on one line. STILL UNLIKE the picture: its crowns are fine warm broken
+  // water with dark water round them and their streaks below; ours are pale blobs.
+  close: { wide: 3.0, tall: 1.8, part: 1.8, lineM: 0.04 },
   // The crown's own light, through light(): the share of the sun a bead's glint shows (a splash is white where the
   // low sun strikes it), the share of that the dimmest bead still shows (a bead of spray is a ball of water: it
   // throws a glint of the sun from wherever it stands), and the share of the sky's fills the broken water scatters.
@@ -138,7 +152,17 @@ export const WATER = {
   // 4.44 and 10.19, broader still by eye. Not met: the middle band is half the picture's depth, the low band over.
   // iPhone is as it was: trials with 0.9 m, crestAcross 0.5 to 0.8 and the fall at -0.5 and -1.0 gave thin level
   // or thin slanted lines, no nearer the picture's broad crisp wavelets than the swell it has.
-  swellM: { desktop: 0.4, ipad: 0.9, iphone: 1.4 },
+  // Dec 6, 1:15 AM MT, the lead on iPhone's sea: "a purplish sea combed in fine wavelets on one slant where the
+  // picture has a deep BLUE sea in broad dark swells with soft shoulders"; the broad swell first. iPhone's longest
+  // wave 1.4 to 2.4 m with its sets' gains (`chop`) from [2.7, 0.9] to [4.6, 0.45]: the weight to the long set.
+  // MEASURED with `tools/sea_bands.py`, frame 240, picture / before / now: a crest's run, px, foot left 30 / 30 /
+  // 26, foot right 34 / 38 / 40, low left 30 / 8 / 34, low right 32 / 10 / 30; the depth sd of L 6.61 / 5.61 /
+  // 4.92, 3.75 / 3.92 / 3.81, 10.04 / 4.76 / 6.11, 6.05 / 2.43 / 2.52; a crest's edge, L per px, 3.36 / 4.78 /
+  // 4.35, 2.00 / 2.99 / 2.49, 9.20 / 5.55 / 4.24, 4.81 / 2.85 / 1.96. NOT MET: the low boxes' crispness and
+  // depth, and the blue (red less blue low left -34.9 / -22.7 / -22.2: the swell does not move it). Trials not
+  // kept: gains [3.2, 0.45] (the depth fell: foot left 3.81, low right 1.77); with `skyLift` 0.16 the sea went
+  // flat (foot left 1.19) and no bluer (-21.9).
+  swellM: { desktop: 0.4, ipad: 0.9, iphone: 2.4 },
   spreadDeg: [20, 35], // MOTION 2.2: the trains stand this far either side of the wind
   // D151, the waves' shape. With every train 20 to 35 degrees off the wind there are two bundles of near-parallel
   // crests and nothing between them: seen across the wind, as Desktop 01 Now is, that stood as even slanted bands
@@ -210,7 +234,7 @@ export const WATER = {
   // picture's): largest swell on screen 0.81 and unsteady (the right's measure jumps between 19 and 65 px), streaks
   // per 1000 px2 1.14 and 0.85, median streak 2.33 by 0.67 against 3.33 by 0.67 and 1.33 by 0.33 against 1.67 by
   // 0.67, brightest 1% 0.91 and 1.21.
-  chop: { desktop: [1.6, 2.3], ipad: [2.8, 1.8], iphone: [2.7, 0.9] },
+  chop: { desktop: [1.6, 2.3], ipad: [2.8, 1.8], iphone: [4.6, 0.45] },
   // D227, the short crests. Seen from an eye as low as ours only a face's turn along the view moves what it mirrors
   // (the sky changes with height), so every wave that shows is a level band the width of the frame, whatever the
   // wind: the lead's eye on iPhone, "long level pink streaks on a flat dark sheet, where the picture is a heaving
@@ -279,6 +303,26 @@ export const WATER = {
   // sky is read higher. `skyLift`: added to the sine of the height the sky given back is read at, this layout's
   // (0 keeps the old read to the bit). `footSoftBy`: this layout's share of the footprint's softening (`footSoft`);
   // 1 keeps it. The trials and their numbers stand in the report of Dec 6, 1:25 AM MT.
+  // THE BOW'S FOOT (D88: the water shows no copy of a body, only the plates' tight images, the bow's foot and soft
+  // light; fault 69). The bow is drawn into the mirror by the world's builder, and after the mirror's last draw
+  // its depth-only mark (`BOW.mark`) stands at the bow's plane where the band has light. The water's read finds
+  // it by ONE read of the mirror's depth, made only inside a box round the foot (`boxBands` band widths to each
+  // side of the foot's x on the water) and only when the world's `bowFoot.strength` is over 0 (never on iPad or
+  // iPhone: the band has no foot there). The read's place is the bow's when it lies on the bow's plane
+  // (`planeM`: whole within the first, gone by the second, metres), inside the band (`wideBands`, band widths
+  // from its middle) and low (`highBands`: whole up to the first, gone by the second, band widths over the
+  // water): the foot alone, fading with height, never the arc. There a tight read of its own stands in place
+  // of the column, by `share`, and is kept past the sculpture's depth (the bow stands behind it). `soft`: the
+  // share of the long waves alone in that read's push (the plates' is `plateImageSoft`): the approved Desktop 01
+  // Now shows the foot's image broken into level dashes by the ripple, about two band widths long.
+  // Trials on Desktop, frame 600 (Dec 6, 1:37 AM MT), by eye beside that picture: soft 0.8 a smooth copy, 0.4 and
+  // 0 broken into dashes as the picture's; heights [0.5, 2.5] shorter than the picture's image, [1, 4] as long.
+  // MEASURED by a marked frame: the depth read finds the world's mark under the foot, on the bow's plane.
+  // `frontM`: the image stands only on water before the bow's plane, on the eye's side, whole from this far before
+  // it, m, and only for the bow this far over the water. Without it the close-up showed dashes of the arc's
+  // part under the water on the sea behind the foot (the mirror holds the whole quad; the scene cuts it at the
+  // water).
+  bowFoot: { boxBands: 3, planeM: [0.01, 0.03] as [number, number], wideBands: [0.6, 0.9] as [number, number], highBands: [1, 3.5] as [number, number], soft: 0.2, frontM: 0.004, share: 1 },
   skyLift: { desktop: 0, ipad: 0, iphone: 0.08 }, footSoftBy: { desktop: 1, ipad: 1, iphone: 0.5 },
   // D187, the far half. The sky's own colour at the horizon is laid over the sea from the horizon down to
   // horizonRow[0] under it (in the ray's height), with the share horizonRow[1] at the horizon: the line where sea
@@ -415,6 +459,11 @@ export const WATER = {
   // `mirrorGridShare` of the mirror's height; the column reads no copy smaller than that. At the rest row the frame
   // is the same to the bit. 0 turns it off: the mirror at the frame's own place. `mirrorGridEps`: a row that
   // differs from the rest row by a rounding alone counts as the rest row.
+  // LEFT (the lead, Dec 6, 1:15 AM MT: not now). On tree 31 at a scroll of 30 px, 704x396, 2.09% of the canvas is
+  // still not the rest picture moved (3.60% without this), about 1.27 points of it in the sea at 3 to 14 of 255.
+  // Part is the mirror's height: 198 texels there is not a whole number of blocks, so the smaller copies' texels
+  // are not whole blocks (at a frame 384 high, mirror 192, 1.05% against 1.57%). The cure is the mirror target's
+  // height in whole blocks, which moves every rest picture. About half a point came with tree 31: not bisected.
   mirrorGridShare: 0.35, mirrorGridEps: 1e-6,
   // Nothing drawn into the mirror stands farther than the bow's plane behind the sculpture, and water beyond a thing
   // cannot mirror it: the mirror's share of the water fades out between these distances past the sculpture, m.
