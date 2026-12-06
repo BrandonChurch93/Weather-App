@@ -60,7 +60,7 @@ describe('the small things: motion', () => {
         const moment = { loop, px: 30, windMph: 9 } as Moment, lights = pieces[0].lights!(moment);
         expect(pieces[0].pose(moment)!.size).toBe(1);
         expect(lights.length).toBe(STARS.at.length);
-        lights.forEach((light, i) => expect(light.amount).toBeCloseTo(GLEAM.star.amount * starSwell(i, loop)));
+        lights.forEach((light, i) => expect(light.amount).toBeCloseTo((where === 'ring' ? GLEAM.ringStar : GLEAM.star).amount * starSwell(i, loop)));
       }
     }
   });

@@ -47,7 +47,7 @@ export function clearDress(scale: Scale, acrossM?: number): GlassDressOptions {
 }
 const milky = (massM: number, look: { depthAcross: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; facet?: number }, at: readonly Point[] = [[0, 0]]) => ({ lobes: at.map((p) => [p[0], p[1], 0, massM] as const), sigmaPerM: look.depthAcross / (ROOT_PI * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover, sun: look.sun, ...(look.fill ? { fill: look.fill } : {}), ...(look.facet ? { facet: look.facet } : {}) });
 type PearlLook = { massTimes: number; depthAcross: number; bright: number; cover: number; sun: number; blur: number; rim: number; rimThin: number; fill?: readonly [number, number, number]; facet?: number };
-type RimLook = { inset: number; mass: number; depthAcross: number; bright: number; cover: number; sun: number; fill: readonly [number, number, number]; blur: number; rim: number; rimThin: number };
+type RimLook = { inset: number; mass: number; depthAcross: number; bright: number; cover: number; sun: number; fill: readonly [number, number, number]; blur: number; rim: number; rimThin: number; facet?: number };
 /** A body lit by a row of small masses (the lit rim all round, `RIM_LIGHT`): `at` their middles, `massM` their soft radius. */
 export function rimDress(scale: Scale, massM: number, look: RimLook, at: readonly Point[]): GlassDressOptions {
   return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(massM, look, at) };
@@ -135,8 +135,11 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     return { key: `moon${share}`, mesh: () => crescentMesh(spanM * share, shape), dress: rimDress(scale, look.mass * shape.thick * spanM * share, look, at), pose: still(x, y, z) };
   };
   if (code === 'I06' || code === 'clear-night') {
-    // iPad 01's ring moon has no gleam (D164, item 2).
-    if (where === 'ring' && scale === 'medium') return [moon(shape.size, ...MOON.at)];
+    // iPad 01's ring moon has no sliding gleam (D164, item 2); it holds one still glint on its outer rim line (the lead's order, Dec 5, 2026, 11:33 PM MT; settings: GLEAM.ringMoon), a light of the body's sun of light().
+    if (where === 'ring' && scale === 'medium') {
+      const look = GLEAM.ringMoon, middle = crescentMiddle(shape), p = pointOn(middle, look.along), a = pointOn(middle, look.along - look.step), b = pointOn(middle, look.along + look.step), far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, out = (MOON.arc + look.rim * crescentHalf(look.along, shape)) / MOON.arc;
+      return [lit(moon(shape.size, ...MOON.at), () => [glint(spanM * shape.size, px, look, p[0] * out, p[1] * out, 1, [(b[0] - a[0]) / far, (b[1] - a[1]) / far])])];
+    }
     // The gleam (MOTION 4.4; the lead's D206): a soft band of light inside the crescent that slides along its outer rim line once a loop, no round dot.
     const middle = crescentMiddle(shape);
     return [lit(moon(shape.size, ...MOON.at), (moment) => {
@@ -149,7 +152,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     const shape = where === 'ring' ? STARS.ring : STARS.list, spots = where === 'ring' ? STARS.ringAt : STARS.at, look = where === 'ring' ? RING.sparkle : PEARL;
     const body = (): FamilyMesh => merge(spots.map((at) => { const one = starMesh(spanM, shape); for (let i = 0; i < one.positions.length; i += 3) { one.positions[i] += at[0] * spanM; one.positions[i + 1] += at[1] * spanM; } return one; }));
     return [lit({ key: 'star', mesh: body, dress: { ...pearlDress(scale, spanM * shape.waist * 2, look, spots.map((at): Point => [at[0] * spanM, at[1] * spanM])), edgeCoverPx: STARS.edgePx }, pose: still() },
-      (moment) => spots.map((at, index) => glint(spanM, px, GLEAM.star, at[0], at[1], starSwell(index, moment.loop))))];
+      (moment) => spots.map((at, index) => glint(spanM, px, where === 'ring' ? GLEAM.ringStar : GLEAM.star, at[0], at[1], starSwell(index, moment.loop))))];
   }
   if (code === 'I09') {
     const cloudPiece = iconPieces('I03', spanM * NIGHT_CLOUD.cloudSpan, scale).find((piece) => piece.name === 'cloud')!;
