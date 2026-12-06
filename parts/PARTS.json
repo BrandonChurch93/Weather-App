@@ -262,7 +262,7 @@
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "1bbacf7f94d3c162183bd0bf830f837a059255dd4ec0dd7cee030fcdb30b7906",
+      "sha256": "ad3799a1d5da88d098b6aa84c22474d85aa0d10ab1573d4e0fde30cfd20025c2",
       "says": "The interface's icon boxes (WorldFrame.icons; kit/sheets/interface.md 8): the hours list's icons and the readings' glyphs of Desktop Now, drawn by the canvas as light glass at the place the interface gives. Drawn: I01, I03, I06, I07, I09, I12, I17, I25, I27 and the glyphs wind, drop, gauge, sunset, sunrise, clear-night; any other code is left undrawn and named in the readout. A gleam, a sliding light and a swelling core are lights inside the glass (no bead of glass). In a move a box keeps its size and thins toward what is behind it by the share it is handed (src/world/small/arrival.ts). The half sun of sunset and sunrise is no brighter on the screen at night than at the dusk it was fit at (src/world/small/ownlight.ts, tests/small-ownlight.test.ts). Stand-in, flagged in src/world/small/settings.ts (STAND_IN_ICON_BOX_DRAWS): METHOD's table gives a small thing 1 draw; I01, I06, I07, clear-night, wind, I25 and drop are at 1 draw, and I03, I09, I12, I17, I27, gauge, sunset and sunrise are at 2 (two bodies of different glass; their shared body look is Phase 4's). Fault 82 (Dec 5, 2026, 11:10 PM MT, MEASURED on Desktop 01's hours column, the pale pixels' mean): the list's moon is a full crescent of dark glass with a lit rim, (105, 96, 110) against the picture's (101, 100, 113), and the list's cloud a greyer glass, (120, 125, 154) against (116, 124, 141), still milkier and bluer than the picture's clear grey glass; the stars are not yet the picture's crisp silver. In capture, diag=small-lab gives the ten boxes of Desktop Now at their measured places while the interface gives none. The crescent's one make is src/world/small/moon.ts: `crescentMake(spanM, scale, mirrored)` gives a drawer outside this folder the Moon page title's crescent as it is (mesh, dress options, place), with no look of its own (the lead's order, Dec 6, 2026, 12:20 AM MT, for TODAY's plate at night)."
     },
     {
@@ -270,7 +270,7 @@
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "1bbacf7f94d3c162183bd0bf830f837a059255dd4ec0dd7cee030fcdb30b7906",
+      "sha256": "ad3799a1d5da88d098b6aa84c22474d85aa0d10ab1573d4e0fde30cfd20025c2",
       "says": "An icon code this folder does not make yet (I01 to I39 of src/data/codes.ts less the nine made: I01, I03, I06, I07, I09, I12, I17, I25, I27), in the hours' list and on the hour ring of iPad and iPhone. Stand-in, flagged STAND_IN_CODES_NOT_MADE in src/world/small/settings.ts (the lead's order, Dec 6, 2026, 12:44 AM MT): one plain bead of pale glass for all of them, still, one draw, no light of its own; it says nothing of the weather. Each drawer's info() lists the codes it stood for (standIns); tests/small-standin.test.ts holds that every code draws. Struck code by code as each is made."
     },
     {
