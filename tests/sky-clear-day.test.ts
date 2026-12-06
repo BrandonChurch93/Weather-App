@@ -5,7 +5,7 @@
 // is fitted to the approved Showcase Sunny. The drawn form is the look beside this head.
 import { describe, expect, it } from 'vitest';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
-import { exposureOf, ozoneSeen, skyAir } from '../src/world/sky/air';
+import { deckShare, exposureOf, ozoneSeen, skyAir } from '../src/world/sky/air';
 import { AIR, CLEAR_DAY, DECK, NIGHT } from '../src/world/sky/constants';
 
 const RAD = Math.PI / 180;
@@ -20,15 +20,20 @@ const v = (u: ReturnType<typeof skyUniforms>, name: string) => u[name].value as 
 describe('sky-clear-day', () => {
   it('a clear kind has no deck by day: the third number is 0, and 1 in every kind with cloud', () => {
     for (const kind of NIGHT.clearKinds) expect(v(sky(kind, 60), 'uNightCloud')[2], kind).toBe(0);
-    for (const kind of ['rainbow', 'thunderstorm', 'showers', 'cloudy']) expect(v(sky(kind, 60), 'uNightCloud')[2], kind).toBe(1);
+    for (const kind of ['rainbow', 'thunderstorm', 'cloudy']) expect(v(sky(kind, 60), 'uNightCloud')[2], kind).toBe(1);
+    // A kind of broken cloud has its share of the deck (DECK_SHEET.shareByKind, tests/sky-deck-sheet.test.ts).
+    for (const kind of ['showers', 'partly_cloudy']) expect(v(sky(kind, 60), 'uNightCloud')[2], kind).toBe(deckShare(kind));
   });
 
   it('the shader draws a clear kind as the clear air alone, and every other kind as it was', () => {
-    expect(SKY).toMatch(/if\(uNightCloud\.z < 1\.0\)\{ sky = mix\(skyAir\(up\) \* mix\(uClearDay, uClearDayLow, exp\(-max\(up\.y, 0\.0\) \/ [0-9.]+\)\), sky, uNightCloud\.z\); cloud\.a \*= uNightCloud\.z; \}/);
+    // The share seen is 0 in a clear kind by a plain branch (no power is worked), and in a kind of broken cloud the
+    // kind's share through the gaps on the slant way (tests/sky-deck-sheet.test.ts).
+    expect(SKY).toMatch(/if\(uNightCloud\.z < 1\.0\)\{\s+float part = uNightCloud\.z > 0\.0 \? 1\.0 - safePow\(1\.0 - uNightCloud\.z, 1\.0 \/ max\(up\.y, [0-9.]+\)\) : 0\.0;\s+sky = mix\(skyAir\(up\) \* mix\(uClearDay, uClearDayLow, exp\(-max\(up\.y, 0\.0\) \/ [0-9.]+\)\), sky, part\); cloud\.a \*= part;\s+\}/);
   });
 
   it('the sun reaches a clear kind\'s stage whole, and its fills are brighter than under the deck', () => {
-    const clear = sky('sunny', 60), deck = sky('showers', 60);
+    // The deck with no sheet's light named and no break at the sun (the storm's): a lit sheet is another matter (tests/sky-deck-sheet.test.ts).
+    const clear = sky('sunny', 60), deck = sky('thunderstorm', 60);
     expect(v(clear, 'uSunShare')).toEqual([1, 1, 1]);
     expect(v(deck, 'uSunShare')[0]).toBeLessThan(1);
     for (const name of ['uZenithLight', 'uSeaUp']) for (let i = 0; i < 3; i++) expect(v(clear, name)[i], `${name} ${i}`).toBeGreaterThan(v(deck, name)[i]!);
@@ -64,7 +69,7 @@ describe('sky-clear-day', () => {
     expect(v(sky('sunny', 73.7), 'uClearDayLow')).toEqual([...CLEAR_DAY.deepenLow]);
     for (const deg of [-30, 0, 7.5, 20]) expect(v(sky('sunny', deg), 'uClearDayLow'), `${deg}`).toEqual([1, 1, 1]);
     for (const deg of [-30, 0, 7.5, 20]) expect(v(sky('sunny', deg), 'uClearDay'), `${deg}`).toEqual([1, 1, 1]);
-    for (const kind of ['rainbow', 'thunderstorm', 'showers']) expect(v(sky(kind, 73.7), 'uClearDay'), kind).toEqual([1, 1, 1]);
+    for (const kind of ['rainbow', 'thunderstorm', 'cloudy']) expect(v(sky(kind, 73.7), 'uClearDay'), kind).toEqual([1, 1, 1]);
     expect(skyUniforms().uClearDay.value).toEqual([1, 1, 1]);
     // The blue is deepened: red is taken, blue is given, and the horizon is given more of it than the height.
     expect(CLEAR_DAY.deepen[0]).toBeLessThan(1);
