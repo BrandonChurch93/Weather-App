@@ -6,10 +6,12 @@ import { CLEAR, KEPT_PX_STEP, RING, SILVER, THIN_EDGE_PX } from '../src/world/sm
 
 // First look, fault 68: the hour ring's tube is clear glass with a bright edge and fine pale ticks, not a dark matte tube.
 describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
-  it('the tube is clear: it shows what is behind it no less than this folder\'s clear solids, with a line no stronger than theirs', () => {
+  it('the tube is clear: it shows what is behind it no less than this folder\'s clear solids, with a line no weaker than theirs', () => {
     expect(RING.tube.blur).toBeLessThanOrEqual(CLEAR.blur);
-    expect(RING.tube.rim).toBeGreaterThan(0);
-    expect(RING.tube.rim).toBeLessThanOrEqual(CLEAR.rim);
+    // The lead's ruling 2 of Dec 6, 2026, 3:00 AM MT: the clear wall stays and the lines come back to the picture's bright cream,
+    // so the line is no longer held under the clear solids' (it was, to this head); it is held to a narrow band of the wall instead.
+    expect(RING.tube.rim).toBeGreaterThanOrEqual(CLEAR.rim);
+    expect(RING.tube.rimFacing.share).toBeLessThan(0.5);
     expect(RING.tube.edgeCoverPx).toBe(THIN_EDGE_PX);
   });
   it('its body is pale, lit by the zenith and the horizon both, and it takes the sun by where it faces: one mass toward the sun, smaller than the ring, and one wide mass about the ring that makes it glass all the way round', () => {

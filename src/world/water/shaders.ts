@@ -4,6 +4,7 @@ import { ENV } from '../light/env';
 import { FAR_GLSL } from './far';
 import { SLOT } from '../weather/shaders';
 import { CROWN, RINGS, WATER } from './settings';
+import { DECK } from '../sky/constants';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
 export function seaTileFrag(per: number): string { return /* glsl */ `
@@ -44,6 +45,7 @@ uniform vec2 uSteep;       // the cosine from which the sky's share falls toward
 uniform float uSkyLow;     // the share of the mirrored ray's height the sky is read at with the camera come close (see settings, skyLow)
 uniform vec2 uCloseChop;   // the two sets' gains with the camera close (see settings, closeChop)
 uniform float uHorizonSoft; // the join's depth under the horizon, a share of the frame's height (see settings, horizonSoft)
+uniform float uHorizonCurve; // the power of the join's depth before its smoothstep, this layout's (see settings, horizonCurve)
 uniform vec4 uSwell; uniform vec2 uSwellAt; // the swell with the camera close: times longer, gain, its turn's cosine and sine; its offset, m (see settings, closeSwell)
 uniform float uCloseCrest; // crestAcross with the camera close (see settings, closeCrest)
 uniform float uPlateSoft;  // the share of the long waves alone in the push of a plate's tight image (see settings, plateImageSoft)
@@ -182,15 +184,18 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // water). It is a plate's own glass when it lies no higher than a plate's top (columnFromM) and inside one of
     // the plates' discs (soft over plateEdge of the radius). All else, a body on a plate with it, is read as the
     // column: soft, drawn out and dimmed, never a copy. Where nothing was drawn the depth is the far plane.
-    // The colour is read between four texels of the mirror and the depth from one, so the mark is the least of the
-    // four round the read's place: a body's edge does not bleed into the plate's image. Only under a plate's width.
+    // The colour is read between four texels of the mirror and the depth from one, so the mark is the four texels'
+    // marks round the read's place, weighted as the colour is and tightened (plateMark): a body's edge does not
+    // bleed into the plate's image and the image's edge does not move in whole texels. Only under a plate's width.
     float plate = 0.0;
     if(own > 0.0){
       vec4 meye = uInvProj * vec4(muv * 2.0 - 1.0, 0.0, 1.0);
       vec3 mdir = safeNormalize(mat3(uCamWorld) * (meye.xyz / meye.w));
       float along = max(dot(mdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4);
-      vec2 texel = 0.5 / vec2(textureSize(uMirrorDepth, 0));
-      plate = 1.0;
+      vec2 msize = vec2(textureSize(uMirrorDepth, 0));
+      vec2 texel = 0.5 / msize;
+      vec2 mf = fract((muv + mo) * msize - 0.5);
+      plate = 0.0;
       for(int k = 0; k < 4; k++){
         float md = texture2D(uMirrorDepth, muv + mo + texel * vec2(float(k & 1) * 2.0 - 1.0, float(k >> 1) * 2.0 - 1.0)).r;
         float mz = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - md * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6);
@@ -199,8 +204,10 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
         for(int i = 0; i < ${WATER.platesMost}; i++){
           inDisc = max(inDisc, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${(1 + WATER.plateEdge).toFixed(4)}, length(q.xz - uPlates[i].xy))));
         }
-        plate = min(plate, inDisc * (1.0 - smoothstep(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}, -q.y)));
+        vec2 mw = mix(1.0 - mf, mf, vec2(float(k & 1), float(k >> 1)));
+        plate += mw.x * mw.y * inDisc * (1.0 - smoothstep(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}, -q.y));
       }
+      plate = smoothstep(${WATER.plateMark[0].toFixed(4)}, ${WATER.plateMark[1].toFixed(4)}, plate);
     }
     // The bow's foot (D88; see settings, bowFoot): one read of the mirror's depth, only in a box round the foot and
     // only when the band has a foot. The world's depth-only mark stands at the bow's plane where the band has light.
@@ -237,11 +244,14 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
     // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
+    // The sky's fall at the row (the sky's DECK.seaEdgeShade, whole at height 0, gated by the kind with the break):
+    // the soft copy does not carry it, so the sea takes it here, or a light seam stands on the horizon.
+    float skyFoot = 1.0 - ${DECK.seaEdgeShade.toFixed(4)} * uBreakShape.z;
     float rowShare = smoothstep(-uHorizonRow.x, 0.0, d.y) * uHorizonRow.y; // see settings, horizonRow
     // It is read from the sky's soft copy (D210): from the sharp one, a single row of the panorama was drawn out
     // upright under the horizon, one texel wide, and stood as ticks.
     if(rowShare > 0.0) {
-      vec3 row = skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z)));
+      vec3 row = skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * mix(1.0, skyFoot, ${WATER.horizonRowFall.toFixed(4)});
       // D227: the row has its whole share only where the low sky is warm (the glow's side); where it is cool the
       // sea keeps a clear navy edge (see settings, horizonRowWarm).
       float warm = smoothstep(uHorizonWarm.x, uHorizonWarm.y, safeAtan(row.r, row.b)); // red over blue, as an angle
@@ -250,7 +260,7 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // The join (see settings, horizonSoft): over its first rows under the horizon the sea passes into the sky's
     // lowest row, whole at the line itself, so the two meet without a step whatever light the sky has.
     float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9); // the frame's height is 2 * uInvProj[1][1] in the ray's rise over run
-    if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))), col, smoothstep(0.0, 1.0, joinAt));
+    if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * skyFoot, col, smoothstep(0.0, 1.0, safePow(joinAt, uHorizonCurve)));
   }
   gl_FragColor = vec4(col, 1.0);
 }`; }

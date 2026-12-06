@@ -12,7 +12,7 @@ import type { Address } from '../../app/address';
 import type { AppConfig, Layout } from '../../core/config';
 import { cameraConfig } from '../camera';
 import { stagingOf } from '../staging';
-import { ALBERS, ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_DEPTH_SHARE, LAND_ON_STAGE, LAND_RIM_DEG, LAND_TURN_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEEN_EDGE_STEPS, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, STORM_POINTS_DEG, VIEW_WIDTH_DEG } from './settings';
+import { ALBERS, ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_DEPTH_SHARE, LAND_ON_STAGE, LAND_RIM_DEG, LAND_TURN_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEEN_EDGE_STEPS, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG } from './settings';
 
 /** A named stand-in (`parts/PARTS.json`, `map-points`): the anchors' table stands in for the values' own points. */
 export const STAND_IN_MAP_POINTS = true;
@@ -302,21 +302,23 @@ export function mapPointOf(input: Omit<MapPointsInput, 'values'>, latDeg: number
   };
 }
 
+/** The place of the storm in view as the values tell it (`storm.lat`, `storm.lon`), degrees; null where they tell none or no finite number. */
+export function mapStormDeg(values: MapCityValues | null | undefined): { lat: number; lon: number } | null {
+  const lat = values?.get(`storm.${STORM_PLACE_VALUES.lat}`)?.raw;
+  const lon = values?.get(`storm.${STORM_PLACE_VALUES.lon}`)?.raw;
+  return typeof lat === 'number' && Number.isFinite(lat) && typeof lon === 'number' && Number.isFinite(lon) ? { lat, lon } : null;
+}
+
 /**
  * Where a city's chip is anchored: the city that carries the storm in view on the storm's point (the lilac dot on its leader): the
- * values' `storm.city`, `storm.lat` and `storm.lon`, or the table until the values tell a storm's city; every other city on its own point: the values' `city[<id>].lat` and `city[<id>].lon` when both are
- * numbers, else the anchors' table, else unknown.
+ * values' `storm.city`, `storm.lat` and `storm.lon`, and no table in their place; every other city on its own point: the values'
+ * `city[<id>].lat` and `city[<id>].lon` when both are numbers, else the anchors' table, else unknown.
  */
 export function mapCityDeg(values: MapCityValues | null, id: string): { latDeg: number; lonDeg: number; storm: boolean } | null {
   // The storm in view, where the values tell its city and its place (the lead's ruling B): that city's chip stands on the storm's point,
-  // and no other city's does. Until the values tell a storm's city, the table's.
-  const city = values?.get(`storm.${STORM_PLACE_VALUES.city}`)?.raw;
-  if (typeof city === 'string') {
-    const stormLat = values?.get(`storm.${STORM_PLACE_VALUES.lat}`)?.raw;
-    const stormLon = values?.get(`storm.${STORM_PLACE_VALUES.lon}`)?.raw;
-    if (city === id && typeof stormLat === 'number' && Number.isFinite(stormLat) && typeof stormLon === 'number' && Number.isFinite(stormLon)) return { latDeg: stormLat, lonDeg: stormLon, storm: true };
-  } else {
-    const storm = STORM_POINTS_DEG[id];
+  // and no other city's does. Where the values tell no storm's city, every city stands on its own point.
+  if (values?.get(`storm.${STORM_PLACE_VALUES.city}`)?.raw === id) {
+    const storm = mapStormDeg(values);
     if (storm) return { latDeg: storm.lat, lonDeg: storm.lon, storm: true };
   }
   const lat = values?.get(`city[${id}].lat`)?.raw;
