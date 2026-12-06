@@ -7,7 +7,7 @@
 // 0.05, 1 to 21). The box's lower quarter is read (`LOW_SHARE`): a word fails when a quarter of its box stands under
 // `READ_FLOOR` to 1. The canvas is the renderer's own pixels: the world, its stand-ins and the glass panels.
 //
-// Whose it is: a case with a failing word is drawn again in the stand-ins' flagged view (`setDiagnostic('standins')`, every stand-in in one
+// Whose it is: a case with a failing word is drawn again in the stand-ins' flagged view (`diag=standins` in the address, every stand-in in one
 // flag colour). A pixel that changes by more than `FLAG_STEP` levels between the two draws is a stand-in's; a failing word is ON A
 // STAND-IN when more than `LOW_SHARE` of its box is. Only those fail this proof: a word lost on the sky, the water or a built
 // part is printed as "not on a stand-in" and is its owner's.
@@ -78,10 +78,9 @@ const readType = async ([address, bars, floor, lowShare, flagStep, flagView]) =>
   const canvas = document.querySelector('canvas');
   const gl = canvas.getContext('webgl2');
   const [W, H] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
-  // The flagged view is told by `setDiagnostic`: a view named in an address is kept by the addresses after it.
+  // The flagged view is named in the address (every address here has its words): an address names its view or has the page's own (fault 112).
   const drawn = async (flag) => {
-    await window.drawn.setDiagnostic(flag);
-    await window.drawn.setAddress(address, null, bars);
+    await window.drawn.setAddress(flag ? `${address}&diag=${flag}` : address, null, bars);
     await window.drawn.pixelHash();
     const read = new Uint8Array(W * H * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
