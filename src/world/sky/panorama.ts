@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 import { COPY_FRAG, FULLSCREEN_VERT, GUARD } from '../shared/glsl';
 import { GRADE } from '../light/settings';
-import { SHADE_BLOCKS_MOST } from '../shared/shade';
 import { PANORAMA, SHADE_NEED } from './constants';
+import { SHADE_FIT_GLSL } from './shade';
 import { SKY } from './shaders';
 
 export interface SkyPanorama {
@@ -47,25 +47,27 @@ void main(){
 }`;
 
 /**
- * The soft shade's need picture (SHADE_NEED): one texel a block, the need of the block's zone. A block's own need:
- * the scene behind it is worked at a grid of places in the block's rectangle, each place's ray by the frame's own
- * camera (its focal length, its axis and its turn, CSS px of the frame), and its light is carried through the last
- * pass's own steps (the frame's exposure, the tone curve of ../light/post.ts, its saturation and its contrast) to
- * the relative luminance the screen shows. Over the limit, the share of the light that the brightest place keeps at
- * the limit is found by halving, and the need is what the block gives up: 0 for a block under its limit. A place
- * under the horizon is worked from the sea's light, taken as the sky's own light mirrored at the horizon with the
- * sea's share at 1 (the lead's ruling of 10:05 AM MT, Dec 6, 2026: a first step, never too little; the sea is
- * darker than the sky it mirrors, so such a block is taken deeper than its limit asks). The texel is the deepest
- * need in the block's zone, each block's by how wholly it counts there (../shared/shade.ts, shadeLinks), so a zone
- * darkens as one body. Red: the zone's need. Green: the block's own brightest place before it, for the proof. The
- * sky's own stars are not in it (none by day).
+ * The soft shade's three numbers a frame (SHADE_NEED, SHADE_FORM): one texel, the depth of the scene's one field at
+ * the frame's top (red), the size of its pool of light as a share of the most (green) and the horizon's depth as a
+ * share of the top's (blue). A block's own need: the scene behind it is worked at a grid of
+ * places in the block's rectangle, each place's ray by the frame's own camera (its focal length, its axis and its
+ * turn, CSS px of the frame), and its light is carried through the last pass's own steps (the frame's exposure, the
+ * tone curve of ../light/post.ts, its saturation and its contrast) to the relative luminance the screen shows. Over
+ * the limit, the share of the light that the brightest place keeps at the limit is found by halving, and the need is
+ * what the block gives up: 0 for a block under its limit. A place under the horizon is worked from the sky's own
+ * light mirrored at the horizon with the sea's share at 1 (the lead's ruling of 10:05 AM MT, Dec 6, 2026).
+ * The blocks give the field no form (the lead's ruling of 11:40 AM MT, Dec 6, 2026); they fit its numbers:
+ * the pool is the largest that leaves every block that needs shade in the field's whole depth, and no smaller than
+ * SHADE_FORM.poolLeast of the showcase's box (a block nearer than that stands in the pool's fall and gets what the
+ * field gives there: the shadow on its type is the frame's, SCREENS 8's third means); the depth is the deepest need
+ * of the blocks, each by how wholly it stands outside the pool (SHADE_FORM.countFrom) and by the field's share at
+ * its own height. A block counts by its own share, so nothing of the field starts or ends at one frame.
  */
 export const SHADE_NEED_FRAG = /* glsl */ `
 #include <common>
 #include <tonemapping_pars_fragment>
 ${GUARD}${SKY}
 uniform float uSoftShadeLimits[SHADE_BLOCKS_MOST];
-uniform sampler2D uSoftShadeLinks; // row i, column j: how wholly block j's need counts under block i
 uniform vec4 uSoftShadeCam;  // the focal length, the axis's column, the axis's row (CSS px of the frame); the frame's exposure
 uniform vec4 uSoftShadeTurn; // the cosine and the sine of the camera's yaw, then of its pitch down
 // The relative luminance the screen shows for a light of the scene: the last pass without its glow and its grain.
@@ -83,8 +85,8 @@ vec3 shadeRay(vec2 p){
   return safeNormalize(vec3(c.x * uSoftShadeTurn.x + c.z * uSoftShadeTurn.y, c.y, c.z * uSoftShadeTurn.x - c.x * uSoftShadeTurn.y));
 }
 // A block's own need, and its brightest place's luminance before it.
-vec2 shadeNeedOf(int j){
-  float need = 0.0, most = 0.0;
+vec3 shadeNeedOf(int j){
+  float need = 0.0, most = 0.0, light = 0.0;
   if(j < uSoftShadeBlockCount && uSoftShadeLimits[j] > 0.0){
     vec4 r = uSoftShadeBlocks[j];
     vec3 worst = vec3(0.0);
@@ -97,56 +99,38 @@ vec2 shadeNeedOf(int j){
         if(seen > most){ most = seen; worst = lit; }
       }
     }
-    float limit = uSoftShadeLimits[j] * ${SHADE_NEED.under.toFixed(4)};
+    // The oval holds its sides a little further under the limit than the pool does: its level is a ceiling a whole
+    // sky stands at, and a place of another hue than the brightest lands a little over it.
+    float limit = uSoftShadeLimits[j] * (uSoftShadeRise.y > 0.0 ? ${SHADE_NEED.ovalUnder.toFixed(4)} : ${SHADE_NEED.under.toFixed(4)});
     if(most > limit){
       // The share kept: under the limit at low, over it at high.
       float low = 0.0, high = 1.0;
       for(int s = 0; s < ${SHADE_NEED.steps}; s++){ float mid = 0.5 * (low + high); if(shadeSeen(worst * mid) > limit) high = mid; else low = mid; }
       need = 1.0 - low;
+      light = dot(worst, vec3(0.2126, 0.7152, 0.0722)) / max(uSoftShadeCam.w, 1e-6);
     }
   }
-  return vec2(need, most);
+  return vec3(need, most, light);
 }
+${SHADE_FIT_GLSL}
 void main(){
-  int i = int(gl_FragCoord.x);
-  float need = 0.0, most = 0.0;
-  if(i < uSoftShadeBlockCount){
-    for(int j = 0; j < SHADE_BLOCKS_MOST; j++){
-      if(j < uSoftShadeBlockCount){
-        float link = texelFetch(uSoftShadeLinks, ivec2(j, i), 0).r;
-        if(link > 0.0){
-          vec2 own = shadeNeedOf(j);
-          need = max(need, link * own.x);
-          if(j == i) most = own.y;
-        }
-      }
-    }
+  float needs[SHADE_BLOCKS_MOST];
+  float lights[SHADE_BLOCKS_MOST];
+  for(int j = 0; j < SHADE_BLOCKS_MOST; j++){
+    vec3 own = j < uSoftShadeBlockCount ? shadeNeedOf(j) : vec3(0.0);
+    needs[j] = j < uSoftShadeBlockCount ? own.x * uSoftShadeBlockShares[j] : 0.0;
+    lights[j] = own.z;
   }
-  gl_FragColor = vec4(need, most, 0.0, 1.0);
+  bool sides = uSoftShadeRise.y > 0.0;
+  vec3 fit = shadeFit(needs);
+  vec4 more = vec4(0.0, 0.0, 0.0, 1.0);
+  vec4 first = sides ? shadeFitSides(needs, lights, more) : vec4(fit.x, fit.y / max(uSoftShadeRise.z, 1e-6), fit.z, 1.0);
+  // Two texels: the form's four numbers, then the oval's (one over each side's level, the oval's half height).
+  gl_FragColor = gl_FragCoord.x < 1.0 ? first : more;
 }`;
 
-/** The zones' table as a texture: one row a block, one byte a pair, read as it is. Made once; the frame's table is written into it. */
-export function shadeLinksTexture(): THREE.DataTexture {
-  const t = new THREE.DataTexture(new Uint8Array(SHADE_BLOCKS_MOST * SHADE_BLOCKS_MOST), SHADE_BLOCKS_MOST, SHADE_BLOCKS_MOST, THREE.RedFormat, THREE.UnsignedByteType);
-  t.minFilter = THREE.NearestFilter; t.magFilter = THREE.NearestFilter; t.generateMipmaps = false;
-  t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.colorSpace = THREE.NoColorSpace;
-  t.unpackAlignment = 1; t.needsUpdate = true;
-  return t;
-}
-
-/** Writes a frame's table (../shared/shade.ts, shadeLinks) into the texture: a share as a byte, sent again only where a byte moved. */
-export function writeShadeLinks(t: THREE.DataTexture, links: readonly (readonly number[])[]): void {
-  const data = t.image.data as Uint8Array;
-  let moved = false;
-  for (let i = 0; i < SHADE_BLOCKS_MOST; i++) for (let j = 0; j < SHADE_BLOCKS_MOST; j++) {
-    const byte = Math.round(Math.min(Math.max(links[i]?.[j] ?? 0, 0), 1) * 255);
-    if (data[i * SHADE_BLOCKS_MOST + j] !== byte) { data[i * SHADE_BLOCKS_MOST + j] = byte; moved = true; }
-  }
-  if (moved) t.needsUpdate = true;
-}
-
 /** The holders the amount's pass reads beside the sky's own: the frame's blocks, their limits and the camera. */
-const SHADE_NAMES = ['uSoftShadeBlocks', 'uSoftShadeBlockCount', 'uSoftShadeLimits', 'uSoftShadeLinks', 'uSoftShadeCam', 'uSoftShadeTurn'];
+const SHADE_NAMES = ['uSoftShadeBlocks', 'uSoftShadeBlockShares', 'uSoftShadeBlockCount', 'uSoftShadeLimits', 'uSoftShadeFallPx', 'uSoftShadePool', 'uSoftShadeRise', 'uSoftShadeCam', 'uSoftShadeTurn'];
 
 const SKY_NAMES = ['uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uOzoneSeen', 'uDusk', 'uClearDay', 'uClearDayLow', 'uLoop', 'uNoise'] as const;
 
@@ -162,8 +146,8 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const copyMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, uniforms: { uTex: { value: sharp.texture } }, depthTest: false, depthWrite: false });
   const sSky = scene(skyMat), sCopy = scene(copyMat);
   const uniforms = { uPano: { value: sharp.texture as THREE.Texture }, uPanoSoft: { value: soft.texture as THREE.Texture } };
-  // The soft shade's amount by block: one row of texels, read by the sharp sky as they are (no blend between two blocks).
-  const need = new THREE.WebGLRenderTarget(SHADE_BLOCKS_MOST, 1, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+  // The soft shade's numbers a frame: two texels (the form's four numbers, then the oval's levels and height), read by every layer behind type as they are.
+  const need = new THREE.WebGLRenderTarget(2, 1, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
   const needMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: SHADE_NEED_FRAG, uniforms: {}, depthTest: false, depthWrite: false });
   const sNeed = scene(needMat);
 

@@ -583,17 +583,57 @@ export const LOW_VEIL = {
  * limit asks"; the lead's ruling of 8:02 AM MT, Dec 6, 2026). The amount is worked once a frame from the sky's own
  * light at the block, through the last pass's own curve, into one texel a block (./panorama.ts): no pixel of the
  * frame is read. A block whose brightest part stands under its limit needs nothing; a block over it needs the one
- * share of its light that brings its brightest part to the limit. Blocks whose falls meet are one zone, and a zone
- * gives up the deepest need in it, the same over the whole zone, so the scene's own gradient inside it stays and no
- * block's own form is drawn (the lead's ruling of 10:05 AM MT, Dec 6, 2026: one body). A place under the horizon is
- * worked from the sky mirrored there, the sea's share taken as 1.
+ * share of its light that brings its brightest part to the limit. The needs give the field no form: they fit the
+ * depth and the pool of the scene's one field (SHADE_FORM). A place under the horizon is worked from the sky
+ * mirrored there, the sea's share taken as 1.
  * across, down: the places in a block where the sky is worked, a grid from edge to edge (the sky is smooth beside a
  * block of type, and its brightest part in a block lies on an edge more often than inside it). steps: the halvings
  * that find the share (14: to one part in 16,000). under: the share of the limit the brightest part is brought to,
  * a little under it for the frame's grain and dither (config look.grain, two display levels at most) and for the
- * sky between two places of the grid. AUTHORED; the proof is the measured block beside the head.
+ * sky between two places of the grid. ovalUnder: the same share in the oval (a frame wider than tall), where the
+ * side's level is a ceiling a whole sky can stand at: 0.9, so that a place of another hue than the brightest (it
+ * lands a little over the level, the curve not being one for every hue) and the grain still stand under the limit
+ * (the lead's word of 1:27 PM MT, Dec 6, 2026). AUTHORED; the proof is the measured block beside the head.
  */
-export const SHADE_NEED = { across: 7, down: 4, steps: 14, under: 0.96 } as const;
+export const SHADE_NEED = { across: 7, down: 4, steps: 14, under: 0.96, ovalUnder: 0.9 } as const;
+
+/**
+ * The soft shade's form (the lead's ruling of 11:40 AM MT, Dec 6, 2026: one smooth field over the whole frame, by the
+ * distance from the showcase's centre and by height; the blocks only fit its numbers). The fall's width is the
+ * frame's own (config shade.fallShare of the frame's short side, a quarter: wider than the fifth the ruling asks).
+ * poolLeast, poolMost: the pool of light is an ellipse on the showcase's seen box, its half sides the box's times the
+ * pool's size; the size is fitted a frame between these two. 0.6: the pool keeps the middle of the showcase in full
+ * light and lets the fall begin inside the box's ends, where on Desktop in fog the box is 498 px wide and the title
+ * stands 85 px from its end, nearer than any fall the ruling allows; 3: a frame whose type stands far off keeps the
+ * light over most of the sky. The depths at the top and at the horizon are fitted, not set (./shade.ts). countFrom: a block counts wholly for
+ * the depth where it stands in this share of the field or more, and by the share of that under it, so a block in the
+ * pool (the NOW label on the ring) asks for nothing it cannot get. needSoft: a block shrinks the pool by its need
+ * over this much of a need, so the pool does not jump as a block's need begins. THE SIDE FORM (the lead's words of
+ * 12:08 PM and 12:46 PM MT, Dec 6, 2026: a frame wider than tall has two side fields and an open middle; "the field
+ * reaches its side's need at the block's middle column and HOLDS that level to the frame's edge, no further fall";
+ * the pool's form stays where the frame is taller than wide and the type covers most of it). sideOpenShare: the open
+ * middle as a share of the frame's width, the quarter the ruling accepts; no field stands in it. sideFallShare: the
+ * longest fall a side may have, as a share of the frame's width; a side's own fall runs from the open middle's edge
+ * to its block's middle column and is shorter than this on every frame of the kit. sideCountAt: the column of a
+ * block that the fall ends on, as a share of its width from its inner edge (0.5: the middle column, the ruling's).
+ * sideFrom, sideWhole: a block asks its side field for nothing where that column stands nearer the open middle than
+ * sideFrom of the longest fall (the ring's labels beside the showcase: the third means), and wholly from sideWhole
+ * on; between the two by its share, so no depth jumps as a layout moves. A side is never deeper than the greatest
+ * need of the blocks that ask of it. ovalUp: the open oval's half height as a share of the way from the showcase's
+ * middle to the frame's top (the lead's word of 1:09 PM MT, Dec 6, 2026: the open part is round and "the top middle
+ * is dimmed a little"): at 0.8 the top middle stands a quarter of the oval's own size outside its rim. All AUTHORED; the proof is the sheets with type hidden and the blocks' measured
+ * luminance.
+ */
+export const SHADE_FORM = { poolLeast: 0.6, poolMost: 3, countFrom: 0.5, needSoft: 0.05, sideFallShare: 1 / 3, sideOpenShare: 1 / 4, sideCountAt: 0.5, sideFrom: 0.4, sideWhole: 0.55, ovalUp: 0.8 } as const;
+
+/**
+ * The scene's field is off in the app (the lead's word of 12:46 PM MT, Dec 6, 2026: it stays off until the water's
+ * one line stands beside the sky's and the lead turns it on, so that the sky is never dimmed over a sea that is not).
+ * Off, the holders are filled as for no shade and the scene is drawn as it was, to the bit. A test or a look asks for
+ * the field by `setSkyShade`'s last argument.
+ */
+export const SHADE_FIELD_ON: boolean = false;
+
 
 export const PANORAMA = { width: 1024, height: 512, strips: 8, softWidth: 256, softHeight: 128, softLods: 5 } as const;
 
