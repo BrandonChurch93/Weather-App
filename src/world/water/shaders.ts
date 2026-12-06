@@ -50,6 +50,7 @@ uniform float uPlateSoft;  // the share of the long waves alone in the push of a
 uniform float uCloseSoft;  // the footprint's softening with the camera close (see settings, closeSoft)
 uniform vec3 uClose;       // the camera's stand from the axis on this layout's screen, metres, and the nearness (1 less the camera's distance over it) where the close read begins and is whole
 uniform float uSteepShape; // the shape of that fall: 0 falls from its first cosine at once, 1 holds the sky first and then falls faster (see settings, steepShape)
+uniform vec4 uBowFoot;    // the bow's foot on the water: its x, the bow's plane z, the band's width, m, and its strength there (0: none; see settings, bowFoot)
 uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
@@ -201,6 +202,24 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
         plate = min(plate, inDisc * (1.0 - smoothstep(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}, -q.y)));
       }
     }
+    // The bow's foot (D88; see settings, bowFoot): one read of the mirror's depth, only in a box round the foot and
+    // only when the band has a foot. The world's depth-only mark stands at the bow's plane where the band has light.
+    float bowImg = 0.0; vec4 bowM = vec4(0.0);
+    if(uBowFoot.w > 0.0 && abs(p.x - uBowFoot.x) < uBowFoot.z * ${WATER.bowFoot.boxBands.toFixed(4)}){
+      vec2 bpush = mix(sl, slow, ${WATER.bowFoot.soft.toFixed(4)});
+      vec2 buv = vUv + share * vec2(2.0 * bpush.x * (-d.y) * uCam.x / uRes.x, 2.0 * bpush.y * uCam.x / uRes.y);
+      vec4 beye = uInvProj * vec4(buv * 2.0 - 1.0, 0.0, 1.0);
+      vec3 bdir = safeNormalize(mat3(uCamWorld) * (beye.xyz / beye.w));
+      float bd = texture2D(uMirrorDepth, buv + mo).r;
+      float bz = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - bd * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6);
+      vec3 bq = uCamPos + bdir * (bz / max(dot(bdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4));
+      bowImg = (1.0 - smoothstep(${WATER.bowFoot.planeM[0].toFixed(4)}, ${WATER.bowFoot.planeM[1].toFixed(4)}, abs(bq.z - uBowFoot.y)))
+        * (1.0 - smoothstep(${WATER.bowFoot.wideBands[0].toFixed(4)} * uBowFoot.z, ${WATER.bowFoot.wideBands[1].toFixed(4)} * uBowFoot.z, abs(bq.x - uBowFoot.x)))
+        * (1.0 - smoothstep(${WATER.bowFoot.highBands[0].toFixed(4)} * uBowFoot.z, ${WATER.bowFoot.highBands[1].toFixed(4)} * uBowFoot.z, -bq.y)) * ${WATER.bowFoot.share.toFixed(4)}
+        // Only water before the bow's plane, on the eye's side, and only the bow over the water (see settings, frontM).
+        * smoothstep(0.0, ${WATER.bowFoot.frontM.toFixed(4)}, (p.z - uBowFoot.y) * sign(uCamPos.z - uBowFoot.y)) * smoothstep(0.0, ${WATER.bowFoot.frontM.toFixed(4)}, -bq.y);
+      bowM = texture2D(uMirror, buv + mo);
+    }
     // Close before a plate, under its middle, the column keeps no less than columnUnderPlate of its light: the soft
     // light of the body on the plate, which the fall toward the frame's foot (steep) would put out. It is widest
     // under the plate's middle and gone at its edge (ownSoft), and gone by columnUnderReach of the way to the eye.
@@ -208,8 +227,9 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // D210: water behind the plates carries no tight image (a wave there, turned to the eye, read the plate's glass
     // from behind as dark dashes over the bodies).
     m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep, ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
+    m = mix(m, bowM, bowImg); // the bow's foot: its own tight read (bowImg is 0 outside its box: m to the bit)
     // Water beyond the farthest mirrored thing mirrors none of them.
-    m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
+    m *= 1.0 - (1.0 - bowImg) * smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
     // Where the water stops being a mirror of the sky it shows its own colour (never less than that: with the
     // sky's light dimmed and the mirror's share kept, the dark side of the sea stood darker than the frame's foot).
     // A mirrored thing keeps the whole share and covers the water's colour by it.

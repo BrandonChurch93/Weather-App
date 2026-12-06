@@ -279,6 +279,26 @@ export const WATER = {
   // sky is read higher. `skyLift`: added to the sine of the height the sky given back is read at, this layout's
   // (0 keeps the old read to the bit). `footSoftBy`: this layout's share of the footprint's softening (`footSoft`);
   // 1 keeps it. The trials and their numbers stand in the report of Dec 6, 1:25 AM MT.
+  // THE BOW'S FOOT (D88: the water shows no copy of a body, only the plates' tight images, the bow's foot and soft
+  // light; fault 69). The bow is drawn into the mirror by the world's builder, and after the mirror's last draw
+  // its depth-only mark (`BOW.mark`) stands at the bow's plane where the band has light. The water's read finds
+  // it by ONE read of the mirror's depth, made only inside a box round the foot (`boxBands` band widths to each
+  // side of the foot's x on the water) and only when the world's `bowFoot.strength` is over 0 (never on iPad or
+  // iPhone: the band has no foot there). The read's place is the bow's when it lies on the bow's plane
+  // (`planeM`: whole within the first, gone by the second, metres), inside the band (`wideBands`, band widths
+  // from its middle) and low (`highBands`: whole up to the first, gone by the second, band widths over the
+  // water): the foot alone, fading with height, never the arc. There a tight read of its own stands in place
+  // of the column, by `share`, and is kept past the sculpture's depth (the bow stands behind it). `soft`: the
+  // share of the long waves alone in that read's push (the plates' is `plateImageSoft`): the approved Desktop 01
+  // Now shows the foot's image broken into level dashes by the ripple, about two band widths long.
+  // Trials on Desktop, frame 600 (Dec 6, 1:37 AM MT), by eye beside that picture: soft 0.8 a smooth copy, 0.4 and
+  // 0 broken into dashes as the picture's; heights [0.5, 2.5] shorter than the picture's image, [1, 4] as long.
+  // MEASURED by a marked frame: the depth read finds the world's mark under the foot, on the bow's plane.
+  // `frontM`: the image stands only on water before the bow's plane, on the eye's side, whole from this far before
+  // it, m, and only for the bow this far over the water. Without it the close-up showed dashes of the arc's
+  // part under the water on the sea behind the foot (the mirror holds the whole quad; the scene cuts it at the
+  // water).
+  bowFoot: { boxBands: 3, planeM: [0.01, 0.03] as [number, number], wideBands: [0.6, 0.9] as [number, number], highBands: [1, 3.5] as [number, number], soft: 0.2, frontM: 0.004, share: 1 },
   skyLift: { desktop: 0, ipad: 0, iphone: 0.08 }, footSoftBy: { desktop: 1, ipad: 1, iphone: 0.5 },
   // D187, the far half. The sky's own colour at the horizon is laid over the sea from the horizon down to
   // horizonRow[0] under it (in the ray's height), with the share horizonRow[1] at the horizon: the line where sea
@@ -415,6 +435,11 @@ export const WATER = {
   // `mirrorGridShare` of the mirror's height; the column reads no copy smaller than that. At the rest row the frame
   // is the same to the bit. 0 turns it off: the mirror at the frame's own place. `mirrorGridEps`: a row that
   // differs from the rest row by a rounding alone counts as the rest row.
+  // LEFT (the lead, Dec 6, 1:15 AM MT: not now). On tree 31 at a scroll of 30 px, 704x396, 2.09% of the canvas is
+  // still not the rest picture moved (3.60% without this), about 1.27 points of it in the sea at 3 to 14 of 255.
+  // Part is the mirror's height: 198 texels there is not a whole number of blocks, so the smaller copies' texels
+  // are not whole blocks (at a frame 384 high, mirror 192, 1.05% against 1.57%). The cure is the mirror target's
+  // height in whole blocks, which moves every rest picture. About half a point came with tree 31: not bisected.
   mirrorGridShare: 0.35, mirrorGridEps: 1e-6,
   // Nothing drawn into the mirror stands farther than the bow's plane behind the sculpture, and water beyond a thing
   // cannot mirror it: the mirror's share of the water fades out between these distances past the sculpture, m.
