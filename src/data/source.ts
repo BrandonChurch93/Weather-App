@@ -27,7 +27,7 @@ import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, search
 import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
 import { STATE_NAMES, stateName } from './states';
 import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader, shippedStateLines } from './shipped';
-import { headlineCities, mapReadOf, viewKey, type MapSeen } from './mapWords';
+import { headlineCities, mapReadOf, mapStepsOf, viewKey, type MapSeen } from './mapWords';
 import { parseStateLines, type StateLines } from './regions';
 
 /** Where recorded days sit, from the root of the build that holds them. */
@@ -319,6 +319,20 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
   };
 
+  /** FIELDS of a set in a folder at the steps after NOW, at the headline cities (7.6): what a chip shows at a step other than 0. Only the pictures the folder holds are read. */
+  const mapStepsFor = async (raw: RawSet, folder: string, readJson: ReadJson, readBytes: ((address: string) => Promise<Uint8Array | null>) | null) => {
+    if (readBytes === null) return null;
+    try {
+      const manifest = parseManifest(raw.manifest, raw.files);
+      const index = (await readJson(`${folder}/fields/index.json`)) as { families?: Record<string, unknown> } | null;
+      if (manifest.instantMs === null || !index?.families?.forecast) return null;
+      const cities = headlineCities(manifest.places.filter((place) => place.saved !== false), (await gazetteer) ?? null);
+      return await mapStepsOf(cities, manifest.instantMs, (file) => readJson(`${folder}/fields/${file}`), (file) => readBytes(`${folder}/fields/${file}`));
+    } catch {
+      return null;
+    }
+  };
+
   /** The key in force: a recorded day that has no folder falls back as 1.3 says. */
   const keyOf = (address: Readonly<Address>): string => {
     const key = setKeyOf(address);
@@ -334,7 +348,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       log(`No set at ${folder}: its values are absent.`);
       return;
     }
-    const made: SetOptions = { gazetteer: await placesFor(raw), pressureSteps: await stepsFor(raw, folder, shipped, options.shippedBytes ?? null), stormWinds: await windsFor(raw, folder, shipped, options.shippedBytes ?? null), mapRead: await mapFor(raw, folder, shipped, options.shippedBytes ?? null) };
+    const made: SetOptions = { gazetteer: await placesFor(raw), pressureSteps: await stepsFor(raw, folder, shipped, options.shippedBytes ?? null), stormWinds: await windsFor(raw, folder, shipped, options.shippedBytes ?? null), mapRead: await mapFor(raw, folder, shipped, options.shippedBytes ?? null), mapSteps: await mapStepsFor(raw, folder, shipped, options.shippedBytes ?? null) };
     held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', made), made, fields: await shipped(`${folder}/fields/index.json`).catch(() => null), fetchedMs: null });
   }
 
@@ -376,6 +390,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         pressureSteps: await stepsFor(raw, folder, real, bytes),
         stormWinds: await windsFor(raw, folder, real, bytes, 'recorded'),
         mapRead: await mapFor(raw, folder, real, bytes),
+        mapSteps: await mapStepsFor(raw, folder, real, bytes),
       };
       held.set(key, { way: 'recorded', id, raw, values: setValues(raw, 'recorded', made), made, fields: await real(`${folder}/fields/index.json`), fetchedMs: null });
     } catch (error) {
@@ -697,7 +712,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!repoQuiet && address.route === 'pressure' && found.steps === undefined) askSteps(key, worldMs);
       if (!repoQuiet && address.route === 'map' && (found.mapMs === undefined || worldMs - found.mapMs >= LIVE_REFRESH_MS)) askMap(key, worldMs);
     }
-    const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}`;
+    const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}`;
     if (live && arriving !== null && !isHeld(found)) return withRows(address, key, live, makeArriving(address));
     if (cache !== null && cache.key === cacheKey) return cache.values;
     const made = withRows(address, key, live, make(address, key, live, seen), seen);
@@ -803,7 +818,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const young = lastMs - now.worldMs < STATION_HOLD_MS;
     const set = young ? withheld(now.values, now.values.places.filter((p) => stationsInFlight(now.raw, p.id)).map((p) => p.id)) : now.values;
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
-    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer);
+    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, null, address.route === 'map' ? address.step : 0);
     return {
       get: (name) => slot.get(name as ValueName),
       count: slot.count,
@@ -837,7 +852,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const set = found.values;
     // A set that does not hold the place of the address shows its own current place (a kind's set holds one place).
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
-    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, seen);
+    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, seen, address.route === 'map' ? address.step : 0);
     const note = found.map === 'radar' || found.map === 'rain-map' ? found.map : null;
     // A host left alone (the ceiling, D55) is a source that cannot be asked: `source-down`, with what is held still shown.
     const quiet = live && guard.stopped(NWS_HOST);

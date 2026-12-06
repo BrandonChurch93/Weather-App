@@ -451,6 +451,50 @@ export async function readLayerNow(layer: MapLayer, instantMs: number, readJson:
   return null;
 }
 
+/** The steps of the Map's time bar after NOW (SCREENS.md section 4, R27: the knob runs from step 0 to step 24). */
+export const MAP_STEPS = 24;
+/** Step 0 stands in for the whole hour nearest the instant; step k is that hour and k more (SCREENS.md section 4). */
+export const stepHourMs = (instantMs: number, step: number): number => (Math.round(instantMs / HOUR_MS) + step) * HOUR_MS;
+
+/**
+ * The map layers at the steps after NOW (7.6: at a step other than 0 every chip shows the field's value): for each
+ * step from 1 on and each layer, the `forecast` picture valid at that step's hour, from a run under 30 hours old
+ * (6.5), handed to `each` and then let go. A step with no file, or a file that cannot be read, is passed over: its
+ * cities show no value there.
+ */
+export async function readLayersAtSteps(layers: readonly MapLayer[], instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes, each: (step: number, layer: MapLayer, read: LayerRead) => void): Promise<void> {
+  let index: FieldsIndex;
+  let meta: FieldsMeta;
+  try {
+    const raw = await readJson('index.json');
+    if (raw === null || raw === undefined) return;
+    index = parseFieldsIndex(raw);
+    if (!index.forecast) return;
+    const run = index.forecast.runMs ?? index.forecast.generatedMs ?? null;
+    if (run !== null && instantMs - run > FORECAST_RUN_MAX_AGE_H * HOUR_MS) return;
+    const rawMeta = await readJson(index.forecast.meta);
+    if (rawMeta === null || rawMeta === undefined) return;
+    meta = parseFieldsMeta(rawMeta);
+  } catch {
+    return;
+  }
+  for (let step = 1; step <= MAP_STEPS; step += 1) {
+    const validMs = stepHourMs(instantMs, step);
+    await Promise.all(
+      layers.map(async (layer) => {
+        const file = meta.layers[layer] ? index.forecast?.[layer].find((f) => f.validMs === validMs) : undefined;
+        if (!file) return;
+        try {
+          const bytes = await readBytes(file.path);
+          if (bytes !== null) each(step, layer, { meta, picture: await decodePng(bytes) });
+        } catch {
+          // A picture that cannot be read: no value at this step.
+        }
+      }),
+    );
+  }
+}
+
 /** The wind of a read `wind` layer at a point; null outside the grid. */
 export function windOfLayer(read: LayerRead, latitude: number, longitude: number): WindAt | null {
   const east = valueAt(read.meta, 'wind', read.picture, latitude, longitude, WIND_EAST);

@@ -6,7 +6,7 @@
 // cloud lines take their iPhone forms. A sentence whose rule does not hold is
 // left out, never filled.
 
-import { readLayerNow, valueAt, windOfLayer, type LayerRead, type ReadFieldBytes, type ReadFieldJson, type WindAt } from './fields';
+import { readLayerNow, readLayersAtSteps, valueAt, windOfLayer, type LayerRead, type ReadFieldBytes, type ReadFieldJson, type WindAt } from './fields';
 import { bearingDeg, milesBetween, placeId, type Places } from './places';
 import { cellsMeeting, middleOfCells, regionOfCells, regionOfCity, regionWords, type CellsMet, type StateLines } from './regions';
 import * as u from './units';
@@ -146,6 +146,35 @@ export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLin
   const windRegion = lines !== null && cells.windy && !reaches ? regionOfCells(cells.windy, all) : null;
   const cloudRegion = lines !== null && cells.overcast ? regionOfCells(cells.overcast, all) : null;
   return { cities: read, windRegion, cloudRegion, cells };
+}
+
+/** What the fields hold at a city at one step after NOW: a layer with no picture for the step is left out. */
+export interface CityAtStep {
+  tempF?: number;
+  wind?: WindAt;
+  cloud?: number;
+}
+/** The fields at the headline cities at the steps after NOW: by step (1 on), then by city id. */
+export type MapSteps = Record<number, Record<string, CityAtStep>>;
+
+/** 7.6: the field's value under each headline city at each step after NOW. Null with no step to read. */
+export async function mapStepsOf(cities: readonly HeadlineCity[], instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes): Promise<MapSteps | null> {
+  const steps: MapSteps = {};
+  await readLayersAtSteps(['temp', 'wind', 'cloud'], instantMs, readJson, readBytes, (step, layer, read) => {
+    const at = (steps[step] ??= {});
+    for (const city of cities) {
+      if (layer === 'wind') {
+        const wind = windOfLayer(read, city.latitude, city.longitude);
+        if (wind !== null) (at[city.id] ??= {}).wind = wind;
+        continue;
+      }
+      const value = valueAt(read.meta, layer, read.picture, city.latitude, city.longitude);
+      if (value === null) continue;
+      if (layer === 'temp') (at[city.id] ??= {}).tempF = Math.round(value);
+      else (at[city.id] ??= {}).cloud = Math.round(value);
+    }
+  });
+  return Object.keys(steps).length === 0 ? null : steps;
 }
 
 export interface MapContext {

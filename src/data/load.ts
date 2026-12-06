@@ -10,7 +10,7 @@ import type { SkyPort } from './skyPort';
 import { PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
 import { copy } from '../ui/copy';
 import { isRainKind } from './codes';
-import { ANCHOR_CITIES, COOLER_BY_F, boxOf, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type MapContext, type MapRead, type MapSeen } from './mapWords';
+import { ANCHOR_CITIES, COOLER_BY_F, boxOf, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, type Places } from './places';
@@ -123,6 +123,8 @@ export interface SetOptions {
   stormWinds?: Record<string, WindAt> | null;
   /** FIELDS at step 0 at the headline cities, with the regions judged on the cells: the map's words on the temperature, wind and cloud layers (3.11). */
   mapRead?: MapRead | null;
+  /** FIELDS at the steps after NOW at the headline cities (7.6): what a chip shows at a step other than 0. */
+  mapSteps?: MapSteps | null;
   /** PLACES, parsed, once the baked list exists: a storm's place, the next town, the names kept in a warning's words. */
   gazetteer?: Places | null;
 }
@@ -147,6 +149,13 @@ export interface SetValues {
    * source is absent.
    */
   cities: Record<string, Record<string, Written>>;
+  /**
+   * The values of a city on the Map at a step other than 0 (7.6: every chip shows the field's value), by step, by
+   * city id and by `temp`, `wind`, `gust`, `cloud` and `sky`. A layer with no picture for a step, and a city outside
+   * the grid, have no value there: the chip shows the name alone. A place's own point values are of now and are not
+   * read here.
+   */
+  citySteps?: Record<number, Record<string, Record<string, Written>>>;
   /** `map.headline` and `map.line` by layer (3.8, 3.11). A layer with no rule that fits has no entry: both are hidden. */
   mapWords: Record<string, Record<string, Written>>;
   /**
@@ -347,17 +356,17 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     }
     cities[id] = city;
   };
-  const fieldOf = (id: string): Record<string, Written> => {
-    const read = options.mapRead?.cities.find((city) => city.id === id);
+  const written = (read: { tempF?: number | null; wind?: WindAt | null; cloud?: number | null } | undefined): Record<string, Written> => {
     const out: Record<string, Written> = {};
     if (!read) return out;
-    if (read.tempF !== null) out.temp = { text: u.writeTemp(read.tempF), spoken: u.speakTemp(read.tempF), raw: read.tempF };
-    if (read.wind !== null) out.wind = speedOf(read.wind.mph);
-    if (read.wind !== null && read.wind.gustMph !== null) out.gust = speedOf(read.wind.gustMph);
-    const cover = read.cloud === null ? null : u.writePercent(read.cloud);
-    if (read.cloud !== null && cover !== null) out.cloud = { text: cover, spoken: u.speakPercent(read.cloud) ?? cover, raw: read.cloud };
+    if (read.tempF != null) out.temp = { text: u.writeTemp(read.tempF), spoken: u.speakTemp(read.tempF), raw: read.tempF };
+    if (read.wind != null) out.wind = speedOf(read.wind.mph);
+    if (read.wind != null && read.wind.gustMph !== null) out.gust = speedOf(read.wind.gustMph);
+    const cover = read.cloud == null ? null : u.writePercent(read.cloud);
+    if (read.cloud != null && cover !== null) out.cloud = { text: cover, spoken: u.speakPercent(read.cloud) ?? cover, raw: read.cloud };
     return out;
   };
+  const fieldOf = (id: string): Record<string, Written> => written(options.mapRead?.cities.find((city) => city.id === id));
   for (const meta of manifest.places) {
     const own = places.find((p) => p.id === meta.id);
     const city = fieldOf(meta.id);
@@ -372,6 +381,21 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     finish(meta.id, meta, city);
   }
   for (const read of options.mapRead?.cities ?? []) if (!manifest.places.some((p) => p.id === read.id)) finish(read.id, read, fieldOf(read.id));
+  // The steps after NOW (7.6): the field's value under every city, the saved places too. The gust and the sky word
+  // follow the rules of now; a warning's gust is of now and is not carried to a later hour.
+  let citySteps: SetValues['citySteps'];
+  for (const [step, at] of Object.entries(options.mapSteps ?? {})) {
+    const cityAt: Record<string, Record<string, Written>> = {};
+    for (const [id, read] of Object.entries(at)) {
+      const city = written(read);
+      const speed = city.wind?.raw;
+      if (city.gust && !(typeof speed === 'number' && u.roundMph(city.gust.raw as number) >= u.roundMph(speed) + GUST_OVER_SPEED_MPH)) delete city.gust;
+      const sky = typeof city.cloud?.raw === 'number' ? u.skyWord(city.cloud.raw) : null;
+      if (sky !== null) city.sky = { text: sky, spoken: sky, raw: city.cloud!.raw };
+      if (cities[id] !== undefined && Object.keys(city).length > 0) cityAt[id] = city;
+    }
+    (citySteps ??= {})[Number(step)] = cityAt;
+  }
   // A city under a warning (7.6): of the cities known here, the largest one each storm's polygon holds, in the storms' order.
   const known = [...manifest.places.map((p) => ({ ...p, population: options.mapRead?.cities.find((c) => c.id === p.id)?.population ?? 0 })), ...(options.mapRead?.cities ?? []).filter((c) => !manifest.places.some((p) => p.id === c.id))];
   const underWarning: string[] = [];
@@ -381,7 +405,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   }
   const cityPoints: NonNullable<SetValues['cityPoints']> = {};
   for (const city of known) if (cities[city.id] !== undefined) cityPoints[city.id] = { latitude: city.latitude, longitude: city.longitude, population: city.population };
-  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, mapWords, cityOrder: { underWarning, named }, ...(mapParts ? { mapParts } : {}), cityPoints };
+  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), mapWords, cityOrder: { underWarning, named }, ...(mapParts ? { mapParts } : {}), cityPoints };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -766,7 +790,10 @@ function wordsUnder(set: SetValues, view: MapSeen): { words: Record<string, Reco
   return made;
 }
 
-export function screenValues(set: SetValues, placeId: string, stormId?: string, layer?: string, view: MapSeen | null = null): ScreenValues {
+/** The parts of a city that are no reading of an hour: they hold at every step. */
+const CITY_STANDING = ['name', 'lat', 'lon'];
+
+export function screenValues(set: SetValues, placeId: string, stormId?: string, layer?: string, view: MapSeen | null = null, step = 0): ScreenValues {
   const place = set.places.find((p) => p.id === placeId) ?? null;
   const pick = (w: Written | undefined) => (w ? { text: w.text, spoken: w.spoken, raw: w.raw, ...(w.short !== undefined ? { short: w.short } : {}) } : undefined);
   // The storm read: the one named, else the first that holds the place, else the first of the order.
@@ -796,6 +823,8 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
   return {
     get(name) {
       const city = CITY_NAME.exec(name);
+      // At a step other than 0 every chip shows the field's value for that step, or no value (7.6).
+      if (city && step !== 0 && !CITY_STANDING.includes(city[2]!)) return pick(set.cities[city[1]!] === undefined ? undefined : set.citySteps?.[step]?.[city[1]!]?.[city[2]!]);
       if (city) return pick(set.cities[city[1]!]?.[city[2]!]);
       if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
       if (name.startsWith('places.')) return pick(set.summary[name]);
