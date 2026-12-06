@@ -125,7 +125,7 @@ export interface GlassDressOptions {
   /** A small solid body's own glint: the sun of light() mirrored on its outer face, with a gain and a tightness of its own (none: no glint, as before). */
   glint?: { gain: number; tight: number };
   /** Fine bright points fixed in a slab's body (shaders.ts, uSlabSpark): `amount` of the sun's light of light() and `sky` of the zenith's each carries; cells `cellM` across, `share` of them holding a point of radius `size` cells (under 0.5); read `depthM` inside the glass along the sight (0 or none: at the face); the dimmest point `least` of the brightest (1 or none: all alike). None: no points, and the text is as before. */
-  slabSparkle?: { amount: number; sky?: number; cellM: number; share: number; size: number; depthM?: number; least?: number; /** On the slab's flat faces: the cells `cells` of `cellM` across and the points `times` as bright (none: as in the wall). */ top?: { cells: number; times: number } };
+  slabSparkle?: { amount: number; sky?: number; cellM: number; share: number; size: number; depthM?: number; least?: number; /** A cell's height along the body's own up axis, in times of its width: the points stand as upright ticks this many times as tall as wide (1 or none: the round cell, as before). */ tall?: number; /** On the slab's flat faces: the cells `cells` of `cellM` across and the points `times` as bright (none: as in the wall). */ top?: { cells: number; times: number } };
   /** A slab's rolled rim: `wet` is the share of the top's fill and mirror its rolled faces take where they look up (1 or none: the whole, as before; less: a darker, clearer lip). The flat faces are not touched. */
   slabRoll?: { wet: number };
   /**
@@ -299,6 +299,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uSlabSpark = { value: new THREE.Vector4(opts.slabSparkle?.amount ?? 0, opts.slabSparkle?.cellM ?? 1, opts.slabSparkle?.share ?? 0, opts.slabSparkle?.size ?? 0) };
       own.uSlabSparkMore = { value: new THREE.Vector3(opts.slabSparkle?.depthM ?? 0, opts.slabSparkle?.sky ?? 0, opts.slabSparkle?.least ?? 1) };
       own.uSlabSparkTop = { value: new THREE.Vector2(opts.slabSparkle?.top?.cells ?? 1, opts.slabSparkle?.top?.times ?? 1) };
+      own.uSlabSparkTall = { value: opts.slabSparkle?.tall ?? 1 };
     }
     own.uSmallGlint = { value: new THREE.Vector2(opts.glint?.gain ?? 0, opts.glint?.tight ?? 1) };
     if (opts.bubbles) {
