@@ -33,6 +33,18 @@ describe('water-close', () => {
     for (const g of WATER.closeChop) { expect(g).toBeGreaterThan(0); expect(g).toBeLessThan(6); }
   });
 
+  it('the swell and the short crests with the camera close are read by the same nearness and not on a screen', () => {
+    const src = backgroundFrag(WATER.trains);
+    expect(src).toContain('uniform vec4 uSwell; uniform vec2 uSwellAt;');
+    expect(src).toContain('if(close > 0.0){\n      mat2 turn = mat2(uSwell.z, uSwell.w, -uSwell.w, uSwell.z);');
+    expect(src).toContain('sl += (slS * turn) * (close * uSwell.y / float(FOOTA) / ');
+    expect(src).toContain('sl += along * (mix(uCrest, uCloseCrest, close) * dot(sl, acrossV));');
+    expect(WATER.closeSwell.timesLonger).toBeGreaterThan(1); expect(WATER.closeSwell.timesLonger).toBeLessThanOrEqual(8);
+    expect(WATER.closeSwell.gain).toBeGreaterThan(0); expect(WATER.closeSwell.gain).toBeLessThan(6);
+    expect(Math.abs(WATER.closeSwell.turnDeg)).toBeGreaterThan(5); expect(Math.abs(WATER.closeSwell.turnDeg)).toBeLessThan(45);
+    expect(WATER.closeCrest).toBeGreaterThanOrEqual(0); expect(WATER.closeCrest).toBeLessThanOrEqual(1);
+  });
+
   it('the join: the sea passes into the sky\'s lowest row over a named share of the frame\'s height', () => {
     const src = backgroundFrag(WATER.trains);
     expect(src).toContain('uniform float uHorizonSoft;');

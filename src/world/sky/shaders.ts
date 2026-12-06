@@ -271,7 +271,8 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float mass = skyMass(q, w, fine) * inside * w;
   // Toward the low sun the bank stands as layered sheets, not heaped bodies (D220): the field is open on that side
   // (see the field's edge above), so the bodies thin out round the compass toward the sun's bearing.
-  mass *= 1.0 - ${f(DECK.massSunOpen)} * smoothstep(${f(DECK.massSunCos[0])}, ${f(DECK.massSunCos[1])}, toSunCos) * (1.0 - smoothstep(${f(DECK.massSunCos[2])}, ${f(DECK.massSunCos[3])}, toSunCos));
+  float massOpen = 1.0 - ${f(DECK.massSunOpen)} * smoothstep(${f(DECK.massSunCos[0])}, ${f(DECK.massSunCos[1])}, toSunCos) * (1.0 - smoothstep(${f(DECK.massSunCos[2])}, ${f(DECK.massSunCos[3])}, toSunCos));
+  mass *= massOpen;
   thick *= 1.0 - open;
   float slant = min(1.0 / (y + ${f(DECK.curve)}), ${f(DECK.slantCap)});
   // A low sight line runs a long way through the bank's layer (its thickness times the slant) and crosses band and gap
@@ -324,23 +325,30 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // (uBreakShape.z): every other kind keeps the flat masses as they were.
   vec3 bodyCol = vec3(0.0);
   float bodyClear = 1.0;
-  if (bodies > 0.0) {
+  // The sight line is in the bodies' layer from the ground distance dist (at the base) to dist x (1 + tall / base)
+  // (at their tops), and the bodies stand between bodyNearKm[0] and bodyFarKm[1] of the eye: the march runs over the
+  // part of the line that is in both, so its steps are short on the ground where a low line runs far.
+  float k0 = max(1.0, ${f(DECK.bodyNearKm[0])} / max(dist, 1e-3));
+  float k1 = min(${f(1 + DECK.bodyTallKm / DECK.baseKm)}, ${f(DECK.bodyFarKm[1])} / max(dist, 1e-3));
+  if (bodies > 0.0 && k1 > k0) {
+    float dk = (k1 - k0) * ${f(1 / DECK.bodySteps)};
     // Of a body's sunlit half the eye sees the share (1 - cos) / 2 of the bearing between the sun and the sight
     // line: none of it looking at the sun, all of it with the sun behind.
     float seeLit = 0.5 - 0.5 * toSunCos;
     // What stands toward the sun is read once, at the middle of the bodies' height.
-    float kMid = ${f(1 + DECK.bodyTallKm / 2 / DECK.baseKm)};
+    float kMid = 0.5 * (k0 + k1);
     float wMid = max(skyBank(p * kMid), ${f(DECK.bodyRing)} * smoothstep(${f(DECK.bodyRingKm[0])}, ${f(DECK.bodyRingKm[1])}, dist * kMid)) * sunSide;
     float sunTopAll = ${f(DECK.bodyTallKm)} * skyBodyTopPlain(q * kMid + qs * ${f(DECK.bodyProbeKm)}, wMid);
     // The fine field that tears the bodies' edges, read once at the same height; the long run averages it away.
     float tear = mix(0.5, texture(uNoise, vec3(q.x * kMid / ${f(DECK.fineTileKm)} + 0.5, q.y * kMid / ${f(DECK.fineTileKm * 3)}, 0.77)).g, 1.0 - farRun);
     for (int i = 0; i < ${DECK.bodySteps}; i++) {
-      float hKm = ${f(DECK.bodyTallKm / DECK.bodySteps)} * (float(i) + 0.5);
-      float k = 1.0 + hKm / ${f(DECK.baseKm)};
+      float k = k0 + dk * (float(i) + 0.5);
+      float hKm = (k - 1.0) * ${f(DECK.baseKm)};
+      float at = dist * k;
       float wi = max(skyBank(p * k), ${f(DECK.bodyRing)} * smoothstep(${f(DECK.bodyRingKm[0])}, ${f(DECK.bodyRingKm[1])}, dist * k)) * sunSide;
       float below = ${f(DECK.bodyTallKm)} * skyBodyTop(q * k, wi, tear) - hKm;
-      float di = clamp(below / ${f(DECK.bodySoftKm)}, 0.0, 1.0) * (1.0 - open) * smoothstep(${f(DECK.bodyNearKm[0])}, ${f(DECK.bodyNearKm[1])}, dist) * (1.0 - smoothstep(${f(DECK.bodyFarKm[0])}, ${f(DECK.bodyFarKm[1])}, dist));
-      float ai = 1.0 - exp(-di * ${f(DECK.bodyPerKm * DECK.bodyTallKm / DECK.bodySteps)} * slant);
+      float di = clamp(below / ${f(DECK.bodySoftKm)}, 0.0, 1.0) * (1.0 - open) * smoothstep(${f(DECK.bodyNearKm[0])}, ${f(DECK.bodyNearKm[1])}, at) * (1.0 - smoothstep(${f(DECK.bodyFarKm[0])}, ${f(DECK.bodyFarKm[1])}, at));
+      float ai = 1.0 - exp(-di * ${f(DECK.bodyPerKm * DECK.baseKm)} * dk * slant);
       // The sun stands low, so its light comes in from the side: a body is in the sun where no body stands over this
       // height bodyProbeKm toward the sun. The eye sees that lit face by seeLit, and everywhere the thin edge under
       // the body's own top, which the light comes through (bodyRimKm). The other sides get bodyEven of it, falling
@@ -353,6 +361,15 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
       bodyClear *= 1.0 - ai;
     }
   }
+  // Where a flat mass stood the layer is deep: with the bodies it sends no light of its own, and the bands under it
+  // stand in its shade by bodyMassShade.
+  // Where the bodies stand (the sun's side) the flat mass is gathered into them: a level sheet read where the low
+  // sight line crosses it draws a level edge across the sky, so there its pattern reaches no pixel. What shades and
+  // what hides is its mean cover (the bank's weight, no pattern) and the bodies' own depth along the sight line.
+  float gathered = bodies * sunSide;
+  float meanMass = min(${f(massPeak)} * w, ${f(DECK.massCoverCap)}) * smoothstep(0.0, 0.25, w) * inside * w * massOpen;
+  float flatMass = mix(mass, meanMass, gathered);
+  float bandShade = 1.0 - ${f(DECK.bodyMassShade)} * bodies * mix(1.0 - exp(-mass * ${f(DECK.massDepth)} * slant), meanMass * (1.0 - exp(-${f(DECK.massDepth)} * slant)), gathered);
   hideMass = mix(hideMass, 1.0 - bodyClear, bodies);
   colMass = mix(colMass, bodyCol / max(1.0 - bodyClear, 1e-4), bodies);
   float all = 1.0 - (1.0 - hideMass) * (1.0 - hideBand);
@@ -363,7 +380,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float gt = ${f(DECK.throwForward)};
   float pt = 0.0795775 * (1.0 - gt * gt) / safePow(1.0 + gt * gt - 2.0 * gt * mu, 1.5);
   // Drops throw nearly all their light forward, so what counts on the way through is the depth less that share.
-  float deep = (mass * ${f(DECK.massDepth)} + dens * ${f(DECK.depth)}) * slant * ${f(1 - DECK.dropAsymmetry)};
+  float deep = ((flatMass * ${f(DECK.massDepth)} + dens * ${f(DECK.depth)}) * slant - bodies * log(max(bodyClear, 1e-4))) * ${f(1 - DECK.dropAsymmetry)};
   // Only the bank's cloud stands between the eye and the low sun with the sun on its far side (w, the bank's weight):
   // the cloud overhead lies deep in the field, where the direct light does not reach.
   // Nothing comes through the shower's own thick cloud.
@@ -373,7 +390,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // shallow and lets it through; the shower's sheet is deep and stays shut. What the cloud itself sends is unchanged.
   float seen = mix(all, 1.0 - exp(-deep), w * (1.0 - thick));
   seen = max(seen, hideMass * bodies); // a body hides by its own depth (D261)
-  vec3 col = (colMass * hideMass + colBand * hideBand * (1.0 - hideMass) + through) / max(seen, 1e-4);
+  vec3 col = (colMass * hideMass + colBand * hideBand * (1.0 - hideMass) * bandShade + through * bandShade) / max(seen, 1e-4);
   float hide = seen * smoothstep(0.0, ${f(DECK.horizonFade)}, d.y);
   // The air between the eye and the cloud. Its haze lies low (hazeLayerKm), so a far cloud is veiled sooner than the
   // whole air's depth would say. The near part of the way lies under the shower's cloud: in its shade and in its
@@ -464,7 +481,11 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   vec4 low = skyLow(up);
   vec3 far = exp(-skyLowExt() * ${f(LOW_VEIL.rangeKm)});
   pass = (1.0 - cloud.a) * (1.0 - far * low.a);
-  return vec4(sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a), cloud.a);
+  // The glow stands LOW_GLOW.farKm off: only the cloud nearer than that lies before it. The layer's base is that
+  // near on a sight line from about 2 degrees up (hideFromKm to farKm), so the cloud hides the glow over it and not
+  // the strip at the horizon.
+  float nearer = 1.0 - smoothstep(${f(LOW_GLOW.hideFromKm)}, ${f(LOW_GLOW.farKm)}, ${f(DECK.baseKm)} / (up.y + ${f(DECK.curve)}));
+  return vec4(sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer), cloud.a);
 }
 vec3 skyBlend(vec3 d, float soft){
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
