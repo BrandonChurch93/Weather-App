@@ -31,7 +31,7 @@ export const CLOSEUP_SUBJECTS: Readonly<Record<string, CloseupSubject>> = {
   places: { ids: /^places\.dome\.\d+$/, nearest: 1 },
 };
 
-/** The Map's unit, and its subject: a spot of the slab about the first storm's point, this share of the slab's width across and this tall over the slab's top face. */
+/** The Map's unit, and its subject: a spot of the slab about the place of the storm in view (about Denver where the values tell none), this share of the slab's width across and this tall over the slab's top face. */
 export const MAP_UNIT = 'map';
 export const MAP_SPOT = { widthShare: 0.12, heightM: 0.12 } as const;
 

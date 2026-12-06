@@ -2,10 +2,12 @@
 // and flat" in the close-up). On a layout's own screen the camera stands at `camera.now[layout].distanceM` from
 // the axis and the read is the old one to the letter; nearer than that, by a smooth share, the sea gives back
 // the low sky. In numbers and in the shader's text.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import config from '../config/showcase.json';
 import { backgroundFrag } from '../src/world/water/shaders';
 import { WATER } from '../src/world/water/settings';
+import { DECK } from '../src/world/sky/constants';
 
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 const closeAt = (camM: number, standM: number): number => smooth(WATER.closeNear[0], WATER.closeNear[1], 1 - Math.min(camM / Math.max(standM, 1e-4), 1));
@@ -51,10 +53,16 @@ describe('water-close', () => {
     const src = backgroundFrag(WATER.trains);
     expect(src).toContain('uniform float uHorizonSoft;');
     expect(src).toContain('float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9);');
-    expect(src).toContain('if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))), col, smoothstep(0.0, 1.0, joinAt));');
-    expect(WATER.horizonSoft).toBeGreaterThan(0); expect(WATER.horizonSoft).toBeLessThan(0.03);
+    // The joint with the sky (Dec 6): the join's target takes the sky's own fall at the row, and its way down has a named power.
+    expect(src).toContain(`float skyFoot = 1.0 - ${DECK.seaEdgeShade.toFixed(4)} * uBreakShape.z;`);
+    expect(src).toContain(`if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * skyFoot, col, smoothstep(0.0, 1.0, safePow(joinAt, ${WATER.horizonCurve.toFixed(4)})));`);
+    expect(WATER.horizonRowUp).toBe(0); // row and join are read where the sky's fall is whole
+    expect(WATER.horizonCurve).toBeGreaterThan(0.5); expect(WATER.horizonCurve).toBeLessThanOrEqual(1);
+    expect(WATER.horizonRowFall).toBeGreaterThanOrEqual(0); expect(WATER.horizonRowFall).toBeLessThanOrEqual(1);
     // the join lies under the horizon's own row share (it does not reach the plates)
-    for (const layout of ['desktop', 'ipad', 'iphone'] as const) expect(WATER.horizonSoft).toBeLessThan(Math.max(WATER.horizonRow[layout][0], 0.01) + 1e-9);
+    // by layout; never deeper than 0.012 of the frame's height (31 rows of iPhone's 2556: far over the plates' row)
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) { expect(WATER.horizonSoft[layout]).toBeGreaterThan(0); expect(WATER.horizonSoft[layout]).toBeLessThan(0.012); }
+    expect(readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8')).toContain('uHorizonSoft: { value: WATER.horizonSoft[layout] }');
   });
 
   it('on every layout\'s own screen, and farther, the close read is exactly nothing', () => {

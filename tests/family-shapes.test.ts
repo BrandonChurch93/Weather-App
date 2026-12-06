@@ -129,7 +129,8 @@ describe('family shapes: closed bodies for the one glass', () => {
     // The sun: one body, one draw; its fire is the one inner light, about a ball of the sun's own radius; nothing else carries one.
     const ball = of('I01', 'sun');
     expect(iconPieces('I01', span, 'medium').length).toBe(1); expect(iconPieces('I01', span, 'small').length).toBe(1);
-    expect(ball.blur).toBe(1); expect(ball.fire!.rgb[0]).toBe(SUN.glow); expect(ball.fire!.radiusM).toBeCloseTo(span * SUN.aloneShare * SUN.ballShare, 9);
+    // The lead's order eight, item 2 (Dec 6, 2026: "flat beige rays that read as paper; the picture's are rays of clear glass with bright edges"): the sun keeps most of the picture behind it, so a ray is seen through; the ball's amber body covers its own middle.
+    expect(ball.blur).toBe(SUN.blur); expect(SUN.blur).toBeLessThan(0.5); expect(ball.fire!.rgb[0]).toBe(SUN.glow); expect(ball.fire!.radiusM).toBeCloseTo(span * SUN.aloneShare * SUN.ballShare, 9);
     expect(ball.fire!.bodyShare).toBeLessThan(1); // The first look's fault 67 (Dec 5, 2026, 8:27 PM MT): the rays carry a named share of the ball's ONE inner light again (the glass's `fire.root`), under a third of it; no second lamp.
     expect(ball.fire!.root).toBe(SUN.rayLight); expect(SUN.rayLight).toBeGreaterThan(0); expect(SUN.rayLight).toBeLessThan(1 / 3); expect(ball.fire!.rootReach).toBe(SUN.rayLightReach);
     // The lead's order of Dec 5, 2026, 9:12 PM MT: the led light is pale (a named share left uncoloured) and gathered at a ray's edges (a named share), both shares of one.

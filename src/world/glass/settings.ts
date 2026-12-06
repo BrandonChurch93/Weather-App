@@ -96,14 +96,20 @@ export const GLASS = {
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
   // middle (many times white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it
   // takes, at the place in the wall its middle stands (in walls), reach how far to either side of that place it
-  // stands (in walls; at + reach under 1, it stays in the wall), tight how fast it falls (the light at squared
+  // stands (in walls), tight how fast it falls (the light at squared
   // distance q, 1 at the bound, is 1 / (1 + tight * q)^2 of the middle's: a long tail), end the last share of its radius over which what is left goes to nothing, lift
   // how far it is raised toward the top of the outline from the sun's own side (a share of the up direction; FITTED
   // to where the picture's two flares stand).
   // The First look's fault 75 (Dec 5, 2026: two small orange points with white cores read as lamps; the approved
   // rim carries a broad soft flare): before, gain 25000, halfDeg 3.5, tight 410, end 0.3, a point that clipped white.
   // Now a low wide spot that does not clip: a warm length of rim, the glow round it. Starting numbers, by eye.
-  sunCore: { gain: 18, halfDeg: 12, at: 0.45, reach: 0.5, tight: 6, end: 0.5, lift: 0.45 },
+  // The rim on iPad and iPhone (Dec 6, 2026: the picture's rim is brightest at the upper left with a white core;
+  // mine stood as a thin warm line 6 to 11 px wide, raised toward the dome's top, cut where the dome meets the left
+  // lobe): before, halfDeg 12, at 0.45, reach 0.5, lift 0.45, and nothing at a seam. Now the spot stands on the
+  // sun's own side (lift 0), shorter along the outline for its width and wider than the wall (at + reach over 1: its
+  // tail runs past the second line into the hollow, as the picture's glare does), and `seam` is the share of it a
+  // seam takes off (0: the heart crosses the join of two lobes whole, where the picture's flare stands).
+  sunCore: { gain: 18, halfDeg: 13, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.0, seam: 0.0 },
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
@@ -222,7 +228,23 @@ export const GLASS = {
   // third: the line stands only where TWO lobes meet. Where a third lobe's face is no further off than the first
   // number (metres, beyond the nearest's) it is gone, whole from the second: three creases meeting drew a Y of
   // strokes at the right join and a light stroke across the dome's left foot (fault 89, Dec 6, 2026).
-  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05] },
+  // own: the fold's own warm light, the sun's carried through the body (the lead's ruling of Dec 6, 2026, 2:02 AM
+  // MT). MEASURED by a debug colour: at the notch where the dome meets the shoulder the fold's mask was whole, and
+  // the line stood dark because its light was the sun's line's by the face's lobe, and that face looks away from the
+  // sun. gain: a share of the sun's line; lineM: its width, as lineM above; toM: metres in from the whole body's
+  // outline, brightest at the first and gone by the second (0.035 m is about 47 px of Desktop 01); up: it stands on
+  // the upper side and the flanks, from and to this much of the outline's upward lean (under the body the front
+  // lobes' creases drew warm ticks along the lower outline). Starting numbers, by eye against the picture's notch.
+  // own.gain is 0 by the lead's ruling of Dec 6, 2026, 2:26 AM MT: at 2.0 the fold's own light drew a straight pale
+  // stick with a flare at its head in the notch (a lit match), not the picture's warm curl along the outline. The
+  // code stays; the fold comes back as a curl along the outline, never a straight stick. At 0 no pixel moves.
+  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05], own: { gain: 0, lineM: 0.006, toM: [0.0, 0.035], up: [-0.1, 0.3] } },
+  // ring: the grown ring of a dress that asks one (way B of fault 97; ./shaders.ts above GLASS_VERT). shifts: the
+  // copies' moves, shares of the asked width (six, turned 60 degrees apart, long and short by turns, so the copies
+  // that reach a pixel outside the outline fall 3, 2, 1, 0 with the distance); share: what one copy lays over what is
+  // under it; white: the most the ring's colour is after the exposure (1: the display's white); back: how far behind
+  // the first draw a copy stands, in the depth's own slope and unit steps (one covers a move of a pixel).
+  ring: { shifts: [[0.966, 0.259], [0.129, 0.483], [-0.707, 0.707], [-0.483, -0.129], [-0.259, -0.966], [0.354, -0.354]], share: 0.25, white: 1.0, back: 2.0 },
   // melt: a crease inside the body (the lead's ruling of Dec 5, 2026, 5:15 PM MT: the approved front body is ONE
   // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, was not moved by that ruling; see smoothK).
   // Where two lobes' faces meet and both are turned to the eye, the shading reads the face of a rounder join:

@@ -109,4 +109,65 @@ describe('glass dressed on any closed mesh', () => {
       expect(src.indexOf('#if VAPOUR_AT >= 2\n  vec2 suv')).toBeLessThan(src.indexOf('#if ROUTE == 0\n  // One cast body'));
     }
   });
+
+  // The grown ring (the lead's ruling of Dec 6, 2026, 2:02 AM MT: fault 97, way B). Held on the text: the drawn proof
+  // (the three stills keep their hashes with no body asking; the ring on the hour ring's moon) was made by hand in
+  // the lab and is in the builder's report; no body asks one in this tree yet.
+  it('grows a ring outside the outline only for a dress that asks, by moved copies compiled under their own word', () => {
+    expect(GLASS_VERT).toContain('#ifdef GLASS_RING\nuniform vec2 uRingShift;\n#endif');
+    expect(GLASS_VERT).toContain('  gl_Position = projectionMatrix * viewMatrix * wp;\n#ifdef GLASS_RING\n  gl_Position.xy += uRingShift * gl_Position.w;\n#endif\n}');
+    for (const src of [glassFrag(0, true), glassFrag(1, false, 'solid', false, { small: true })]) {
+      expect(src).toContain('#ifdef GLASS_RING\nuniform vec2 uRing;\n#endif');
+      // The ring's colour is the text's own last colour, never over the white handed in, at the copies' constant share.
+      expect(src).toContain('#ifdef GLASS_RING\n  gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT\n#endif\n}');
+      expect(src.match(/GLASS_RING/g)?.length).toBe(2);
+    }
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    // Copies are drawn only where asked, only in the scene (not the sea's mirror, not the back pass), behind the first draw, writing no depth.
+    expect(dress).toContain('const ringPx = opts.edgeRingPx ?? 0;');
+    expect(dress).toContain("if (ringPx > 0 && as === 'glass') {");
+    expect(dress).toMatch(/GLASS_RING: 1 \}, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: GLASS\.ring\.back, polygonOffsetUnits: GLASS\.ring\.back,/);
+    expect(dress).toContain('blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor'); // the target's alpha is left as it is
+    expect(dress.match(/GLASS_RING/g)?.length).toBe(2); // the note and the ring's own material: no other material is compiled with it
+    // The moves: six, none longer than the asked width, and together no drift.
+    const { shifts, share, white, back } = GLASS.ring;
+    expect(shifts.length).toBe(6);
+    for (const [x, y] of shifts) expect(Math.hypot(x, y)).toBeLessThanOrEqual(1.001);
+    expect(Math.abs(shifts.reduce((sum, at) => sum + at[0], 0))).toBeLessThan(0.01);
+    expect(Math.abs(shifts.reduce((sum, at) => sum + at[1], 0))).toBeLessThan(0.01);
+    expect(share).toBeGreaterThan(0); expect(share).toBeLessThan(0.5);
+    expect(white).toBeLessThanOrEqual(1); expect(back).toBeGreaterThanOrEqual(1);
+    const pipe = readFileSync(join(__dirname, '..', 'src', 'world', 'pipeline.ts'), 'utf8');
+    expect(pipe).toContain('(glassU.uRing.value as THREE.Vector2).x = GLASS.ring.white / postMat.uniforms.uExposure.value;');
+  });
+
+  // A slab's further options (the lead's order of Dec 6, 2026, 2:46 AM MT; named by the family's builder).
+  it('compiles a slab\'s further options only for a dress that names one, and leaves every other small text to the letter', () => {
+    const small = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true });
+    const more = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true });
+    for (const word of ['uSlabEdgeFill', 'uSlabBand', 'uSlabSun', 'uSlabSpark', 'slabSpark(']) { expect(small).not.toContain(word); expect(more).toContain(word); }
+    const uniforms = more.slice(more.indexOf('uniform vec4 uSlabEdgeFill; uniform vec3 uSlabBand; uniform vec4 uSlabSun; uniform vec4 uSlabSpark; uniform vec3 uSlabSparkMore; uniform vec2 uSlabSparkTop;\n'), more.indexOf('\n}\n', more.indexOf('float slabSpark(')) + 3);
+    expect(uniforms).not.toContain('texture2D'); expect(uniforms).not.toContain('uTime'); expect(uniforms.length).toBeLessThan(940);
+    expect(more.split(uniforms).length).toBe(2);
+    // The edge's own fill takes the top's place only by its own switch; the edge's amount and reach are as before.
+    expect(more).toContain('mix(mix(skyLight(vec3(0.0, 1.0, 0.0), V), L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z, fillOn), L.zenith * uSlabEdgeFill.x + L.horizon * uSlabEdgeFill.y + L.seaUp * uSlabEdgeFill.z, uSlabEdgeFill.w) * uSlabEdge.z, ');
+    // The band and the sun's side are each one line behind its own amount: at 0 nothing is reckoned.
+    const band = more.slice(more.indexOf('    if(uSlabBand.x > 0.0 && !isSlab){'), more.indexOf('\n', more.indexOf('    if(uSlabBand.x > 0.0 && !isSlab){')) + 1);
+    const sun = more.slice(more.indexOf('      if(uSlabSun.x > 0.0){'), more.indexOf('\n', more.indexOf('      if(uSlabSun.x > 0.0){')) + 1);
+    expect(band).toContain('trans *= 1.0 - uSlabBand.x * exp(-sbn * sbn);'); expect(band.length).toBeLessThan(160);
+    expect(sun).toContain('uSlabSun.z * safePow('); expect(sun.length).toBeLessThan(520);
+    const spark = more.slice(more.indexOf('    if(uSlabSpark.x > 0.0 || uSlabSparkMore.y > 0.0){'), more.indexOf('\n', more.indexOf('    if(uSlabSpark.x > 0.0 || uSlabSparkMore.y > 0.0){')) + 1);
+    // The points are lit by the one sun and the zenith of light() alone, and stand in the body's own axes.
+    expect(spark).toContain('trans += (sunNow * uSlabSpark.x + L.zenith * uSlabSparkMore.y) * ((isSlab ? uSlabSparkTop.y : 1.0) * slabSpark('); expect(spark).toContain('normalize(modelMatrix[0].xyz)'); expect(spark.length).toBeLessThan(480);
+    expect(more.split(band).length).toBe(2); expect(more.split(sun).length).toBe(2); expect(more.split(spark).length).toBe(2);
+    // Taking the additions out gives the plain small text back, to the letter.
+    const back = more.replace(uniforms, '').replace(band, '').replace(spark, '').replace(sun, '')
+      .replace('uSlabLineMore.y > 0.0 || uSlabSun.x > 0.0)', 'uSlabLineMore.y > 0.0)')
+      .replace('mix(trans, mix(mix(skyLight', 'mix(trans, mix(skyLight').replace('fillOn), L.zenith * uSlabEdgeFill.x + L.horizon * uSlabEdgeFill.y + L.seaUp * uSlabEdgeFill.z, uSlabEdgeFill.w) * uSlabEdge.z', 'fillOn) * uSlabEdge.z');
+    expect(back).toBe(small);
+    // The sun's side is the one sun of light() alone (dark when the light is dark), and reads nothing of the frame.
+    expect(sun).toContain('trans += sunNow * ('); expect(sun).not.toContain('texture2D'); expect(band).not.toContain('texture2D');
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('const slabMore = small && (opts.slabEdge?.fill !== undefined || opts.slabEdge?.band !== undefined || opts.slabLine?.sunSide !== undefined || opts.slabSparkle !== undefined);');
+  });
 });
