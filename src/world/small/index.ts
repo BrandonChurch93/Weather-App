@@ -128,10 +128,10 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
       return [lit(moon(shape.size, ...MOON.at), () => [glint(spanM * shape.size, px, look, p[0] * out, p[1] * out, 1, [(b[0] - a[0]) / far, (b[1] - a[1]) / far])])];
     }
     // The gleam (MOTION 4.4; the lead's D206): a soft band of light inside the crescent that slides along its outer rim line once a loop, no round dot.
-    const middle = crescentMiddle(shape);
+    const middle = crescentMiddle(shape), gleam = where === 'box' ? GLEAM.listMoon : GLEAM.moon; // the list's moon has a line one pixel wide: its gleam rides that line (settings: GLEAM.listMoon)
     return [lit(moon(shape.size, ...MOON.at), (moment) => {
-      const c = crossingOn(middle, moment.loop, MOON.passes), far = (MOON.arc + GLEAM.moon.rim * crescentHalf(crossing(moment.loop, MOON.passes).along, shape)) / MOON.arc;
-      return c.size > 0 ? [glint(spanM * shape.size, px, GLEAM.moon, c.at[0] * far, c.at[1] * far, c.size * (moment.reduced ? REDUCED.gleamShare : 1), c.way)] : [];
+      const c = crossingOn(middle, moment.loop, MOON.passes), far = (MOON.arc + gleam.rim * crescentHalf(crossing(moment.loop, MOON.passes).along, shape)) / MOON.arc;
+      return c.size > 0 ? [glint(spanM * shape.size, px, gleam, c.at[0] * far, c.at[1] * far, c.size * (moment.reduced ? REDUCED.gleamShare : 1), c.way)] : [];
     })];
   }
   if (code === 'I07') {

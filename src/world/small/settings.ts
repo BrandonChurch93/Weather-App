@@ -142,6 +142,8 @@ export const MOON_SHAPES = { /** Fault 82 (Dec 5, 2026, 11:08 PM MT): MEASURED o
  */
 export const GLEAM = {
   moon: { amount: 0.5, radius: 0.03, half: 0.16, rim: 0.8 },
+  /** The list's moon (Dec 6, 2026, 2:20 AM MT): with its lit line one device px wide (`RIM_LIGHT.list`), the gleam of MOTION 4.4 at the moon's own size and place stood a yellow smear three to four px wide inside the line, where the picture has none. Here it rides the line (`rim` 0.8 to 0.9, as the line's `inset`) at half the radius: about two px wide, by eye at 5.7 times on Desktop 01. At a radius of 0.008 it drew the same (the glint's floor in pixels), so 0.015 stands. Its colour is the sun's of light(), orange at dusk; it is no new light. */
+  listMoon: { amount: 0.5, radius: 0.015, half: 0.16, rim: 0.9 },
   /** The still glint of the ring's moon on iPad (the lead's order, Dec 5, 2026, 11:33 PM MT): a short band on the outer rim line at the crescent's middle (`along`, with `step` the share of the line its way is read over), the side the sun of light() stands on at Now. By eye; it reads as a soft brighter limb, not the picture's small flare. */
   ringMoon: { amount: 5, radius: 0.03, half: 0.2, rim: 0.7, along: 0.5, step: 0.02 },
   /** The bead at the heart of a ring star (the same order): smaller and stronger than the list's. */
