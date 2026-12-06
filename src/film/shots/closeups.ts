@@ -4,7 +4,7 @@
 // the phone and pulls out of its screen (joins, not cuts).
 
 import { cueFrame, shotAt } from '../timeline';
-import { STAGE, CAMERA, CLOSEUP, FILM_PAGE, HAND_DISTANCE_M, HAND_LENS_MM } from '../settings';
+import { STAGE, CAMERA, CLOSEUP, CLOSE_VIEW_IN_THE_APP, FILM_PAGE, HAND_DISTANCE_M, HAND_LENS_MM } from '../settings';
 import { BAR_FRAMES,
   APP_STAND_IN, CENTRE, WHOLE_FRAME, addressOf, beatFrame, emptyLayer, fillsHeight, lerp, paneHeightAt, phoneBody, phonePane, placed, share, sizeOf, state, swell, widening,
   type Rect, type ShotState,
@@ -30,10 +30,27 @@ export function closePane(frame: number, fromFrame: number, startsOn: string | n
   return placed(FILM_PAGE.width * scale, FILM_PAGE.height * scale, CLOSEUP.centre, CENTRE);
 }
 
+/** True on the frames the world's own close view draws (CLOSE_VIEW_IN_THE_APP): the shots of one kind between two cuts. */
+export function closeViewAt(frame: number): boolean {
+  if (!CLOSE_VIEW_IN_THE_APP || frame < cueFrame('closeups:first') || frame >= cueFrame('closeups:back')) return false;
+  const shot = shotAt(frame);
+  return shot.kind !== undefined && shot.kind !== null;
+}
+
+/** The world's own close view on the film frame: whole, with the shot's push from its first frame about the centre. */
+export function ownClosePane(frame: number, fromFrame: number, startsOn: string | null = null): Rect {
+  const scale = closePush(frame, fromFrame, startsOn);
+  return placed(FILM_PAGE.width * scale, FILM_PAGE.height * scale);
+}
+
+/** The stand-in's name on the frames whose close view is still the Desktop frame enlarged by the film's layer. */
+export const ENLARGED_STAND_IN = 'close view by the Desktop frame enlarged';
+
 export function shotState(frame: number): ShotState {
   const shot = shotAt(frame);
   const layer = emptyLayer();
-  layer.standIns = [APP_STAND_IN];
+  // Named until `closeups:desktop`, where the pane is the Desktop frame at its own size again.
+  layer.standIns = closeViewAt(frame) || frame >= cueFrame('closeups:desktop') ? [APP_STAND_IN] : [ENLARGED_STAND_IN, APP_STAND_IN];
 
   // The end of shot 7: the dive has ended on the storm cloud.
   if (shot.kind === undefined || shot.kind === null) {
@@ -53,7 +70,7 @@ export function shotState(frame: number): ShotState {
       address: addressOf('now', { kind: shot.kind, size: 'desktop' }),
       appFrame: sizeOf('desktop'),
       interface: false,
-      camera: { move: 'close', lensMm: CAMERA.closeup.lensMm, distanceM: CAMERA.closeup.distanceM / closePush(frame, shot.from_frame, shot.starts_on), share: share(frame, shot.from_frame, (last ? landing : shot.to_frame) - 1), pane: closePane(frame, shot.from_frame, shot.starts_on) },
+      camera: { move: 'close', lensMm: CAMERA.closeup.lensMm, distanceM: CAMERA.closeup.distanceM / closePush(frame, shot.from_frame, shot.starts_on), share: share(frame, shot.from_frame, (last ? landing : shot.to_frame) - 1), pane: closeViewAt(frame) ? ownClosePane(frame, shot.from_frame, shot.starts_on) : closePane(frame, shot.from_frame, shot.starts_on) },
       layer,
     });
   }
