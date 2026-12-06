@@ -14,7 +14,8 @@ const frameOf = (panels: WorldPanel[]): WorldFrame => ({ panels } as unknown as 
 
 describe('the canvas\'s glass panels', () => {
   it('are drawn in the last pass, after the scene, and before the small icons', () => {
-    expect(PASSES[PASSES.length - 1]).toBe(PANEL_PASS);
+    expect(PASSES.indexOf(PANEL_PASS)).toBe(PASSES.indexOf('front') + 1);
+    expect(PASSES[PASSES.length - 1]).toBe('over-glass');
     const parts = builtParts();
     expect(parts).toContain(PANEL_PART);
     expect(parts.indexOf(PANEL_PART)).toBeLessThan(parts.indexOf(ICON_BOX_PART));

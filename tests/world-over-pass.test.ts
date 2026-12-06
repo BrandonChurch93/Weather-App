@@ -8,8 +8,7 @@ describe('the pass over the scene', () => {
   const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
   const frame = pipeline.slice(pipeline.indexOf("call('stamp', rtRings, true);"));
 
-  it('is the last pass of the frame, after the front', () => {
-    expect(PASSES[PASSES.length - 1]).toBe('over');
+  it('comes right after the front', () => {
     expect(PASSES.indexOf('over')).toBe(PASSES.indexOf('front') + 1);
   });
 
