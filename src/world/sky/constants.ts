@@ -285,6 +285,13 @@ export const DECK = {
   // (the pictures stand at about 0.8 of the sky's level on the row itself, in display values). The sea's join
   // reads this share (water/, read only), so the two fall together.
   seaEdgeUp: 0.0038, seaEdgeShade: 0.35,
+  // horizonHold: the share of the cloud that stands to the horizon in the kind with the break (the far streaks'
+  // even shade), where every other kind fades it out over horizonFade. FITTED to the join on the horizon's row,
+  // MEASURED on the three sizes at frame 600, columns 2 to 12 %, the sky's last row to the sea's first, joined with
+  // the water's row: without it 186,137,117 to 160,118,96 on Desktop, 189,129,121 to 181,123,108 on iPad and
+  // 150,83,96 to 129,62,78 on iPhone (a step); with it 151,112,87 to 153,114,90, 173,110,100 to 179,120,104 and
+  // 123,50,68 to 124,56,73.
+  horizonHold: 1,
   bodySunCos: [0.65, 0.95] as readonly [number, number], bodyGap: 0.85, bodyShadeAir: 0.9, bodyMassShade: 0.75,
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the

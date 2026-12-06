@@ -149,4 +149,11 @@ describe('the lowest sky darkens into the sea in the kind with the break', () =>
     expect(DECK.seaEdgeShade).toBeGreaterThanOrEqual(0);
     expect(DECK.seaEdgeShade).toBeLessThanOrEqual(0.5);
   });
+  it('holds the cloud to the horizon only in the kind with the break, and fades it out there in every other', () => {
+    expect(SKY).toMatch(/float hide = seen \* mix\(smoothstep\(0\.0, [0-9.]+, d\.y\), 1\.0, bodies \* [0-9.]+\);/);
+    expect(SKY.split('float hide = ').length).toBe(2);
+    expect(DECK.horizonHold).toBeGreaterThan(0);
+    expect(DECK.horizonHold).toBeLessThanOrEqual(1);
+    expect(breakOf('sunny', [0, 0.5, 1]).shape[2]).toBe(0);
+  });
 });
