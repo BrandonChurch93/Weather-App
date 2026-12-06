@@ -283,6 +283,10 @@ describe('a pressed panel on the canvas (D24, MOTION 9.6)', () => {
     const tab = capture('look=tab:map,hover#/');
     expect(state(tab, 'tab-pill')).toBe('rest');
     expect(state(tab, 'tab-pill:now')).toBe('chosen');
+    // Pressed, the word's pill is pressed with it; the lit fill keeps `chosen`.
+    const held = capture('look=tab:map,pressed#/');
+    expect(state(held, 'tab-pill')).toBe('pressed');
+    expect(state(held, 'tab-pill:now')).toBe('chosen');
     // Live the address holds no look.
     expect(state(faceOf(props(at('?look=back,hover#/wind')), null, wide, null).panels, 'back-pill')).toBe('rest');
   });

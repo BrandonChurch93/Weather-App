@@ -195,11 +195,14 @@ const GLASS_OF_CONTROL: Readonly<Record<string, string>> = { back: 'back-pill', 
 /**
  * A capture frame's `look=<control>,<hover|pressed>` on the canvas's glass: where the control named is itself a glass
  * panel (the Back pill, the round search button) and the panel is at rest, the panel takes that state, as the page's
- * own fill brightens with the control where the page draws it. Any other control's look is its type's alone.
+ * own fill brightens with the control where the page draws it; a tab word pressed gives the tab pill `pressed` (the
+ * judged row "the pressed tab pill"). Any other control's look is its type's alone.
  */
 export function lookPanels(panels: InterfacePanel[], look: Address['look']): InterfacePanel[] {
-  const id = look === null ? undefined : GLASS_OF_CONTROL[look.control];
-  if (look === null || id === undefined) return panels;
+  if (look === null) return panels;
+  // A tab word pressed is the pill pressed, as the pointer's hand presses the pill by the word under it; hovered it is type alone.
+  const id = GLASS_OF_CONTROL[look.control] ?? (look.state === 'pressed' && look.control.startsWith('tab:') ? 'tab-pill' : undefined);
+  if (id === undefined) return panels;
   return panels.map((panel) => (panel.id === id && panel.kind === 'glass' && panel.state === 'rest' ? { ...panel, state: look.state } : panel));
 }
 
