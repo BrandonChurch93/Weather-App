@@ -44,10 +44,17 @@ export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.0
  * lit streaks beside the row read 120, 99, 115 at their brightest hundredth. What numbers do not give: the vapour's cover is the same on a face and on its outline, so the plate's rim and a body's
  * creases are not read in it (the glass's text, shaders.ts SMALL_ARRIVAL: `arrLit` and `gather` carry no term by the facing but the fronts' own).
  */
-export const ARRIVAL = { cover: 0.28, fill: [12, 0.2, 0] as readonly [number, number, number], sun: 0.5, spread: 2 } as const;
+// The lead's ruling of Dec 6, 2026, 7:54 AM MT (fault 115: SAT's cloud is vapour at 5883 and glass at 5884, "a turn inside one frame is a pop"; the clearing is to take 8 frames
+// or more). MEASURED on the film's frames 5878 to 5888, Desktop, SAT: the stage hands the glass 0.11, 0.27, 0.42, 0.56, 0.70, 0.83, 0.95 on 5879 to 5885 (whole at 5886), seven
+// frames; at spread 2 the body was all vapour to 5883 (glass 0.70) and glass at 5884; at 0.7 all vapour to 5881 and glass at 5883; at 0 it clears from 5879 to 5885, every frame
+// a step. The cause, read in the glass's text (shaders.ts SMALL_ARRIVAL): the front's place on a body is `max(dot(N, V), 0.0)` with V from the eye to the point, which is 0 on
+// every face turned to the eye, so no front runs from the core outward: the spread only holds the whole body back to the last 1 / (1 + spread) of the stage's ramp (a third at 2).
+// So `spread` is 0 until the glass's line reads the facing (the arrival's block is the lead's to license): the clearing then takes the whole of the stage's ramp for the glass.
+export const ARRIVAL = { cover: 0.28, fill: [12, 0.2, 0] as readonly [number, number, number], sun: 0.5, spread: 0 } as const;
 /** The plates' own: the same vapour, gathered by the facing and not from the rim inward (with a radius the plate's middle stood open as a dark hole, the sea showing through,
  *  for four to six frames at spread 2: frames 5875, 5879, 5881, 5883 of the first fitted strip), and a sharper front, so the rim turns to glass while the top is still vapour. */
-export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 1 } as const;
+// Dec 6, 2026, 8:45 AM MT: with the icons at spread 0 a plate at 1 was still vapour two frames after its icon was glass (frames 5881 and 5882 of SAT); at 0 the two clear in step.
+export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
