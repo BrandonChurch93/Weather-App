@@ -114,7 +114,10 @@ export const PLATE = {
   // wall from 1.09 to 1.24 times the sea; `edgeTimes` 2.8 to 6 had moved it 1.06 to 1.17), the dew back up for the face.
   // The lead's D211 (a dark blue lid; the picture's is pale wet glass): with `topFill` the edge shows the horizon's light too, so `edgeTimes` and `rim` came down, and the tint with them (`tintAcross`).
   // The first look (critic B: "at small size the rims are the brightest things in the row"): the rim's line down, 6 to 4. By eye.
-  edgeLight: 0.04, edgeFootShare: 80.0, edgeTimes: 1.0, rim: 2.2, rimThin: 2.0,
+  // Dec 6, 2026, 12:55 AM MT, a fault of this builder's own (in tree 31 with `71b4325f`): with `edgeFootShare` 80 the glass's blend at the wall's foot was `edgeLight` times 80 = 3.2, past 1, so it no longer
+  // mixed toward the edge's light but ran past it; at night, where that light is darker than what shows through the slab, the wall went under zero and drew black (MEASURED on the night still: the wall's
+  // darkest row 0, tree 31 `cabb82f8` 60 to 69). The foot's share is held so the blend is 1 at most: `edgeLight` times `edgeFootShare` <= 1 (tests/family-moon.test.ts holds it).
+  edgeLight: 0.04, edgeFootShare: 25.0, edgeTimes: 1.0, rim: 2.2, rimThin: 2.0,
   /**
    * The lead's order of Dec 5, 2026, 9:12 PM MT (ours a dark matte disc with a pale ring; the approved's a thick clear disc with a bright rim line and a second line
    * under it): the thick edge shows more of the light the top gathers (`edgeLight` 0.3 to 0.8, `edgeTimes` 0.4 to 1, less at the foot, `edgeFootShare` 0.5 to 0.3), the top

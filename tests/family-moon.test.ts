@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon } from '../src/world/family/crescent';
 import { crescentMake } from '../src/world/small/moon';
-import { BUILT_CODES, GRADE } from '../src/world/family/settings';
+import { BUILT_CODES, GRADE, PLATE } from '../src/world/family/settings';
 import { readJson } from './helpers';
 import { beadBody, makeOf } from '../src/world/family';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from '../src/world/family/bead';
@@ -73,5 +73,12 @@ describe('the family: a plate is never empty', () => {
       expect(bead.dress.fire).toBeUndefined();
       expect(bead.dress.milk).toBeUndefined();
     }
+  });
+});
+
+describe('the family: the plate\'s wall never draws under zero', () => {
+  it('the blend toward the edge\'s light is 1 at most at the wall\'s foot (past 1 it ran beyond that light and the wall went black at night)', () => {
+    expect(PLATE.edgeLight * PLATE.edgeFootShare).toBeLessThanOrEqual(1);
+    expect(PLATE.edgeLight).toBeLessThanOrEqual(1);
   });
 });
