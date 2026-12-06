@@ -567,12 +567,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const read = handNow();
     return read && !read.atNow ? (((read.shownHour % HOURS_PER_DAY) + HOURS_PER_DAY) % HOURS_PER_DAY) : null;
   };
-  /** The Map's box in degrees, read off the staged slab; the runtime holds no geography of its own. */
+  /**
+   * The Map's box in degrees, read off the staged slab; the runtime holds no geography of its own. The box the frame
+   * sees (`values.seen`, tests/map-seen.test.ts) where the slab gives it, the whole land's (`values.box`) where it
+   * does not: on iPhone the frame sees a part of the land, and what the values say of the Map is said of that part
+   * (fault 129; the lead's order of Dec 6, 2026, 12:27 PM MT).
+   */
   const mapBox = (): DrawnInfo['mapBox'] => {
     const target = moverTarget(mover);
     if (target.address.route !== 'map') return null;
     const slab = stageShown(target).objects.find((one) => one.id === MAP_SLAB);
-    const box = (slab?.values as Record<string, unknown> | undefined)?.box;
+    const values = slab?.values as Record<string, unknown> | undefined;
+    const box = values?.seen ?? values?.box;
     if (!Array.isArray(box) || box.length !== MAP_BOX_ORDER.length || !box.every((one) => typeof one === 'number')) return null;
     const degrees = Object.fromEntries(MAP_BOX_ORDER.map((name, at) => [name, box[at] as number])) as Record<(typeof MAP_BOX_ORDER)[number], number>;
     return { layout: target.layout, ...degrees };

@@ -296,5 +296,32 @@
    "address": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/",
    "terms": "https://www.naturalearthdata.com/about/terms-of-use/"
   }
- ]
+ ],
+ "first": {
+  "note": "the small first body, from this land and src/world/land/settings.ts by scripts/land/first.mjs: the top's height in bytes 0 and 1 (the high byte first), the coast's and a lake shore's distance in 2 and 3",
+  "file": "first.png",
+  "per": 4,
+  "box": [
+   172,
+   61,
+   1925,
+   1145
+  ],
+  "width": 512,
+  "height": 302,
+  "top": {
+   "offsetMetres": -100,
+   "stepMetres": 0.1
+  },
+  "coast": {
+   "channel": 2,
+   "middle": 128,
+   "perTexel": 8
+  },
+  "lake": {
+   "channel": 3,
+   "middle": 128,
+   "perTexel": 8
+  }
+ }
 }
