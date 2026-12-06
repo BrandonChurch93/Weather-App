@@ -246,12 +246,12 @@ function meanNormals(P: readonly number[], I: readonly number[]): Float32Array {
 /**
  * The crescent of I06 about the middle of its outer circle: between the outer circle and the hollow's (settings: MOON), a round body whose section at each place from horn to
  * horn is an oval, as wide as the crescent is there and as deep as `depthShare` allows (falling with the width's root, so the horns come to points). Closed; the horns are one
- * corner each.
+ * corner each. `fine`: the stations from horn to horn and the points round a section, where a moon is not alone on its plate (I09: half behind its cloud, so a lighter mesh; none: I06's own).
  */
-export function moonMesh(spanM: number, scale: Scale): FamilyMesh {
+export function moonMesh(spanM: number, scale: Scale, fine?: { stations: number; around: number }): FamilyMesh {
   const R = spanM * MOON.radiusShare, d = R * MOON.inner.off, ri = R * MOON.inner.radius, axis = (MOON.openDeg * Math.PI) / 180;
   // The horns stand where the two circles cross: this far round from the hollow's direction (the law of cosines).
-  const horn = Math.acos((R * R + d * d - ri * ri) / (2 * R * d)), K = MOON.stations[scale], M = MOON.around[scale], widest = R - (ri - d), deep = R * MOON.depthShare;
+  const horn = Math.acos((R * R + d * d - ri * ri) / (2 * R * d)), K = fine?.stations ?? MOON.stations[scale], M = fine?.around ?? MOON.around[scale], widest = R - (ri - d), deep = R * MOON.depthShare;
   const P: number[] = [R * Math.cos(axis + horn), R * Math.sin(axis + horn), 0], Rad: number[] = [0];
   for (let k = 1; k <= K; k++) {
     const a = horn + (k / (K + 1)) * (TURN - 2 * horn), ux = Math.cos(axis + a), uy = Math.sin(axis + a);

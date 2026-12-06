@@ -59,6 +59,10 @@ export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
 export type BuiltCode = (typeof BUILT_CODES)[number];
+/** The codes the family builds for a plate besides `BUILT_CODES`. The small things' drawer (src/world/small/) reads `BUILT_CODES` and takes every code in it from the family whole;
+ * I09 on the ring and in the lists is the small things' own (its moon with the gleam), so I09 is named here and not there: on a plate it is the family's, elsewhere it stays theirs. */
+export const PLATE_CODES = ['I09'] as const;
+export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
 
 /**
  * I07, Stars ("Clear night, moon down"): five stars of clear glass over the plate, each of eight points (four long, four short between them), with a ridge down each point.
@@ -118,6 +122,18 @@ export const MOON = {
   bandsByWidth: 0.3,
   /** The least a band's soft radius is told from, a share of the crescent's half width at its thickest: in the thin horns a bell as narrow as the horn left dark wedges between two bands. */
   bandLeast: 0.6,
+} as const;
+
+/**
+ * I09 (Partly Cloudy Night): the clear glass cloud in front, low and left, the pearl crescent behind it, high and right, its hollow toward the upper right (the approved I09:
+ * the crescent's horns stand over the cloud's top and out past its right side, the cloud across its lower half). Two draws (METHOD line 244): the cloud's 3,380 triangles and a
+ * moon of 48 stations by 14 round (1,344), 4,724 of the table's 6,000; small, 500 and 320. The moon is I06's make (index.ts, moonBody: the family's clear small solid with the
+ * moon's own light within, D91) at `moonShare` of the icon's span; the cloud is I03's, with no sun behind it. MOTION 4.5, I09: the cloud drifts past the moon (I03's slide).
+ * By eye beside `references/approved/icons/platform` I09, on the night row and on the Showcase's dusk.
+ */
+export const NIGHT_CLOUD = {
+  moonShare: 0.74, cloudShare: 0.84,
+  moon: { medium: { stations: 48, around: 14 }, small: { stations: 20, around: 8 } } as Record<'medium' | 'small', { stations: number; around: number }>,
 } as const;
 
 /** The table of METHOD part 11. */
@@ -654,6 +670,8 @@ export const PLACES = {
   // The 9:43 PM order, (d): the sun behind the cloud as the approved has it (upper right, about a third of the cloud's width right and up of its middle, the cloud across its lower left): the sun lower
   // (0.14 to 0.1), the cloud a little higher (-0.1 to -0.07) and larger (`CLOUD.beforeSunShare` 0.8 to 0.84), and the cloud takes less of the ball's light (`milk.near` 0.55 to 0.06 by the 10:18 PM order: with the brighter mass the ball's light made it a muddy beige). By eye on Desktop, SAT.
   I03: { sun: [0.17, 0.1, -0.12], cloud: [-0.09, -0.07, 0.1] },
+  // I09: where the approved has them (the moon's outer circle's middle up and right of the icon's, behind; the cloud low and left, in front).
+  I09: { moon: [0.13, 0.12, -0.12], cloud: [-0.07, -0.12, 0.1] },
   I12: { cloud: [0, 0.16, 0] },
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
 } as const;
