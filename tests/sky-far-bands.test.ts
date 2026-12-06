@@ -45,7 +45,7 @@ describe('the far bands: a low sight line averages the bands shorter than its ru
   });
 
   it('lights the sheet toward its rim from the open horizon and sky, none of it overhead (D205)', () => {
-    expect(SKY).toContain('vec3 underEdge = (uHorizonLight * ');
+    expect(SKY).toContain('vec3 underEdge = (ringDay * ');
     expect(SKY).toContain('+ underEdge + zen');
     const step = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
     const share = (km: number) => step(DECK.underEdgeKm[0], DECK.underEdgeKm[1], km);

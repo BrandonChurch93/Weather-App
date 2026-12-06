@@ -13,6 +13,7 @@ import { placeOnEarth } from './place';
 import { worldWeather } from './now/weather';
 import { closeupOf } from './closeup';
 import { fallsOn } from './shared';
+import { shadeOf } from './shade';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
@@ -144,6 +145,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
     reducedMotion: input.reducedMotion ?? false,
     // The leaving sky of a cross-over (O27) is the runtime's word and is handed through untouched; absent, the frame has no such field.
     ...(input.skyFrom !== undefined ? { skyFrom: input.skyFrom } : {}),
+    // The soft shade behind the type (SCREENS 8): the stage's word, by the kind and the hour (`./shade.ts`).
+    shade: shadeOf(input, sceneAddress(input).kind, { camera: staged.camera, objects }),
   };
 }
 
