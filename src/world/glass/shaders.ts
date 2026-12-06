@@ -546,7 +546,7 @@ uniform vec3 uSeamMass;
 uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift, uSunCoreSeam; uniform vec2 uSunCoreAt;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
-uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec3 uFaceClear; uniform float uWallBehind; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
+uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec3 uFaceClear; uniform float uWallBehind; uniform vec2 uHollowEdge; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 ${smallUniforms(own)}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
@@ -944,6 +944,10 @@ ${own.small ? (own.slabMore ? slabMore(SMALL_SOLID) : SMALL_SOLID).slice(1) + (o
   vec3 P2 = Wp + dg * t1; vec3 N2 = (P2 - C) / Ri;
   vec3 dc = refract(dg, N2, uIor);
   float path = t1; vec3 trans; float F2 = 0.0; vec3 refl2 = vec3(0.0);
+  // How near the ray inside the wall stands to the angle at which it can no longer leave into the hollow: under 0 it
+  // is thrown back (the wall's branch below), over 0 it enters the hollow. Its change across one pixel is read here,
+  // before the branch, so the hollow's last pixels can run into the wall's look (uHollowEdge).
+  float leaveIn = max(dot(-dg, N2), 0.0); float leave = 1.0 - uIor * uIor * (1.0 - leaveIn * leaveIn); float leaveW = fwidth(leave);
   // The lines by the wall's place (see wallPlace): the sun's and the sky's take the same three shapes, each with its own shares.
   // The lines' width on the picture follows the face's turn by a named share: wide on a slow curve, tight in a crease.
   float place = wallPlace(ciW, mix(Rc, uWallTurn.x, uWallTurn.y), w); vec3 shp = wallShapes(place);
@@ -1105,6 +1109,23 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
     vec3 ro = refract(ri, -Nri, uIor);
     if(dot(ro, ro) < 0.5) ro = reflect(ri, -Nri);
     refl2 = env(ro) * uSheen;
+    // The switch between the wall and the hollow is decided whole for each pixel: it stood as one-pixel stairs along
+    // the hollow's lower edge, with dark pixels on them (the inner wall's mirror at its peak, narrower than a pixel,
+    // showing the dim mirrored sky). Over the hollow's last named pixels before the switch the pixel runs into what
+    // the wall's branch shows there (the same thrown-back ray, the same floor of sky), so the edge is a ramp.
+    // Not at a seam, and never further into the hollow than a named measure of that angle: where two lobes meet the
+    // measure jumps from one pixel to the next, and a ramp as wide as the jump stood as a dark hairline along the seam.
+    float wallOn = (1.0 - clamp(leave / max(min(leaveW * uHollowEdge.x, uHollowEdge.y), 1e-6), 0.0, 1.0)) * (1.0 - seamAt);
+    if(wallOn > 0.0){
+      vec3 wallSeen = env(ro);
+#if ROUTE != 1
+      vec2 uvw = proj(P2 + ri * t1 + ro * uReach);
+      if(dot(ro, V) > 0.0 && inFrame(uvw)) wallSeen = texture2D(uBehind, uvw).rgb;
+      wallSeen = max(wallSeen, env(V) * uWallBehind);
+      wallSeen = mix(wallSeen, texture2D(uBehind, suv).rgb, seamAt * uSeamThrough);
+#endif
+      refl2 = mix(refl2, wallSeen, wallOn); F2 = mix(F2, 1.0, wallOn); massCover *= 1.0 - wallOn;
+    }
   }
 #endif
 #if OWN_SHAPE == 1 && ROUTE == 0

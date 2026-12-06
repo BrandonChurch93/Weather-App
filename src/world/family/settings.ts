@@ -61,7 +61,21 @@ export const PLATE = {
   /** The share of the thickness under the resting water. The stage stands the plate's foot on the water; the drawer lowers it by this. */
   draughtShare: 0.33,
   /** Shares of the plate's width: the rolled rim's width, how far the dished top lies under the rim's crown, where the fine ring lies inside the outer edge, and the ring's width and height. */
-  rimWidthShare: 0.085, dishDepthShare: 0.012, ringAtShare: 0.11, ringWidthShare: 0.012, ringHeightShare: 0.003,
+  // The lead's order of Dec 6, 2026, 4:11 AM MT, item 1 (the dashed dark line round the inside of the rim: find its cause, mend it, no dress over it). Its cause is the small bodies' own
+  // cover at their outline (`edgeCoverPx`, D127 item 4): the glass fades every face that stands edge-on to the eye into the picture BEHIND the glass. On a ball that is the outline. On the
+  // plate the rim's crown is edge-on in front of the plate's own sunk top too (and the lip's inner wall at the back): there the picture behind the glass is the dark sea, not the top,
+  // and the line is thinner than a pixel, so it stood as dark dashes inside the plate. FOUND by trial on Desktop at 8x: the fine ring left out, the crease rounded, the mesh's steps
+  // raised (64 to 96 round, 8 to 32 over the rim): the dashes stayed each time; the plate's cover at 0: gone. So the plate takes no cover (`edgeCoverPx` 0): its outline is the
+  // target's own. A cover that tells the body's outline from an edge-on face inside it is the glass's to make (asked of the lead).
+  // The fine ring that stood on the top (under a pixel high) is left out: the lip's hollow ends where it stood. `ringAtShare` stays as the reach the drops and the icons keep inside.
+  rimWidthShare: 0.085, dishDepthShare: 0.03, ringAtShare: 0.11,
+  edgeCoverPx: 0,
+  /**
+   * The lead's ruling of Dec 6, 2026, 3:39 AM MT, item 3 (the wide rolled lip all round the top; the picture's plate has one, ours a thin line): the rim's bead turns over
+   * past its crown by `lipTurnDeg` and then hollows into the dish by a round of its own, with no crease (the crease stood as a dashed dark line round the inside of the rim
+   * at 3x); the dish is deeper for it (`dishDepthShare` 0.012 to 0.03). The icons' stand is unmoved: they stand `standDepthShare` of the width under the rim's crown, as before.
+   */
+  lipTurnDeg: 150, standDepthShare: 0.012,
   /** The foot's rounding radius as a share of the thickness. */
   footRoundShare: 0.45,
   /** The side wall is flat from this share of a rounding's radius past each rounding (so the wall is seen through, not turned over). */
@@ -136,7 +150,9 @@ export const PLATE = {
   // The 9:43 PM order, (a) (the two lines warm and brightest at the front, fading round the back): `backShare` is the share of the line left where the edge looks away from the eye, `warm` the share of light()'s
   // horizon and sun the line adds of its own colour (the glass's `slabLine.backShare`, `slabLine.warm`; both default to the even, uncoloured line). By eye at the pairs' size.
   // Order of 3:02 AM MT, item 2: the rim's line thinner to the eye (`share` 1.5 to 0.5: it stood blue white where the picture has the dark roll) and the sun's own light on the two lines, brightest on the sun's side with a second place a turn away (`sunSide`).
-  line: { share: 0.5, tilt: 0.7, width: 0.1, footTilt: -0.75, backShare: 0.15, warm: 0.5, sunSide: { amount: 80, tight: 12, also: { share: 0.7, turnDeg: 100 } } },
+  // Order of 4:11 AM MT, items 4 and 5: glints at BOTH ends of the rim from the sun's own line (the second place stands across the plate from the sun's side, `turnDeg` 100 to 180, and both are tighter, `tight` 12 to 60:
+  // at 12 and a share of 1.0 the second washed the whole wall warm; no second lamp: it is the sun's light of light() on the same two lines), and the lines go round the back on the small plates too (`backShare` 0.15 to 0.45: iPhone's rims read as one line at the front).
+  line: { share: 0.5, tilt: 0.7, width: 0.1, footTilt: -0.75, backShare: 0.45, warm: 0.5, sunSide: { amount: 80, tight: 60, also: { share: 0.6, turnDeg: 180 } } },
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
    * by absorption along the path, D80). The pictures' plate is blue to teal and lighter than the sea beside it
@@ -144,7 +160,8 @@ export const PLATE = {
    * approved Desktop 01, mean of the seven: top 2.75, wall 1.37, rim line 3.46 times the sea beside). A starting number.
    */
   // Order of 3:02 AM MT, item 2: the wall teal as the picture's (red and some blue taken along the chord: [0.03, 0.015, 0] to [0.25, 0, 0.2]).
-  tintAcross: [0.25, 0.0, 0.2],
+  // Order of 4:11 AM MT, item 6 (the night row's tops leaned teal green with the tint of [0.25, 0, 0.2]): the tint is back at the cut's.
+  tintAcross: [0.03, 0.015, 0.0],
   ripple: { slope: 0.07, waveShare: 0.3, reachShare: 0.45 },
   /**
    * The lead's D199 (the plate as clear wet glass, the 8 drops by formula, no draw more): eight drops standing on the
@@ -165,7 +182,7 @@ export const PLATE = {
    */
   body: 'solid',
   /** Steps round the plate and along each rounding. */
-  steps: 64, arcSteps: 6, rimSteps: 8,
+  steps: 64, arcSteps: 6, rimSteps: 16,
   /** MOTION 2.5: rise and sink as a share of the width, tip in degrees, 1 cycle a loop, each plate this share of a loop behind its upwind neighbour. */
   riseShare: 0.015, tipDeg: 0.8, cycles: 1, lagShare: 1 / 7,
   /**

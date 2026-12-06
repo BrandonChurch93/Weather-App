@@ -369,7 +369,7 @@ export const WATER = {
   // 0.0038 was tried on one head and RULED a step away (the lead, Dec 6, 1:15 AM MT: its word was the sea's
   // colour, not the join's length; the line was two to three times harder than the picture's). 0.0076 stands.
   // THE JOINT (Dec 6, 3:08 AM MT), by layout, with `horizonCurve`: the join's way down is smoothstep of its depth
-  // to that power, so its steepest part stands 0.37 of the way down in place of half (at 1 it is the old join).
+  // to that power, so its steepest part stands 0.3 of the way down at 0.75 in place of half (at 1 it is the old join).
   // MEASURED on the trial tree with the sky's shade at 0.35, frame 240, x 2 to 12% of the width, steepest row /
   // fall in L a row, the picture | tree 32 | these: Desktop 988 / 3.7 | 991 / 5.9 | 989 / 3.4; iPad 938 / 3.7 |
   // 949 / 3.3 | 938 / 3.5; iPhone 1492 / 2.6 | 1508 / 6.2 | 1514 / 3.2. iPhone's row is NOT in: its far sea is
@@ -377,7 +377,16 @@ export const WATER = {
   // thing there; with the row's share raised to [0.03, 0.3] it read 1489 / 3.2 but the sea turned mauve: not kept.
   // NOT there on any size: the picture's darker band AT the line with a lighter sea under it (it waits on the
   // sky's level over the line). Desktop's margin is thin: the sky's own fall is 3.0 a row at 980.
-  horizonSoft: { desktop: 0.0088, ipad: 0.011, iphone: 0.011 }, horizonCurve: 0.75,
+  // THE CURVE BY LAYOUT (Dec 6, 4:11 AM MT, the lead's word on the 2x strips beside the picture): iPhone 0.4, iPad
+  // 0.5, Desktop stays 0.75; the depth does not rise. Under 0.5 the join is steepest at the line itself, so the
+  // row stands at the camera's row (iPhone 1494, iPad 942) and no longer low in the join. MEASURED on a trial
+  // tree, frame 240, x 2 to 12% of the width, steepest row / fall in L a row, the sky's shade at 0 (alone) and at
+  // 0.35. iPhone, the picture 1492 / 2.6: 0.75: 1514 / 4.6 and 1514 / 3.2; 0.5: 1514 / 3.6 and 1489 / 3.2; 0.4:
+  // 1495 / 4.2 and 1494 / 3.8; 0.3: 1494 / 6.8 and 1494 / 6.3 (too hard). iPad, the picture 938 / 3.7: 0.75: 950
+  // / 3.2 and 938 / 3.5; 0.6: 945 / 3.1 and 938 / 3.5; 0.5: 943 / 3.7 and 938 / 3.5; 0.4: 943 / 4.8 (too hard).
+  // Desktop, the picture 988 / 3.7: 0.75: 990 / 4.5 and 989 / 3.4. The join's own steepest row and its share of
+  // the fall are worked in `join.ts` and pinned in tests/water-close.test.ts.
+  horizonSoft: { desktop: 0.0088, ipad: 0.011, iphone: 0.011 }, horizonCurve: { desktop: 0.75, ipad: 0.5, iphone: 0.4 },
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
   // plates' row of Desktop about 21 px across), which took the fine ripple's short crests and left broad level
@@ -418,13 +427,17 @@ export const WATER = {
   // plate's top lies about 8 mm over the water (its thickness less its draught), so the plate keeps its image and
   // what stands on it does not; to be read from the stage's `plateDepths(frame).plates[].topM` once that is on
   // main. FITTED to approved Desktop 01 Now, iPad 01 and iPhone 01, which show no copy of any body.
+  // Dec 6, 4:21 AM MT: the stage's plates are thicker (`PLATE_THICK_SHARE` 0.12 to 0.15, `agent/stage` 035b4567).
+  // STATED by the stage's builder, the top face over the resting water on SAT's plate: Desktop 0.00646 to 0.00794
+  // m, iPad 0.00481 to 0.00596 m, iPhone 0.00441 to 0.00549 m. Desktop's top stood 0.06 mm under the first of
+  // these numbers; they rise from [0.008, 0.010] to [0.0095, 0.0115], the same 1.5 mm clear of the tallest top.
   // `columnLevel` is the level of the slope texture the column is moved by: the long waves alone, so the fine
   // ripple does not comb it row by row.
   // `columnShareLeast` (D200): the least share the column is spread by. Close before a plate the share falls to
   // nothing, and a column spread by nothing is a sharp copy: the feet of the suns stood as small hard ticks under
   // their plates. With a least spread the light of a body on a plate is a short soft streak under the plate's
   // image, as under FRI in approved Desktop 01 Now. FITTED to that picture (tests/water-measure.mjs, mirror FRI).
-  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnFromM: [0.008, 0.010], columnLevel: 3, columnShareLeast: 0.08,
+  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnFromM: [0.0095, 0.0115], columnLevel: 3, columnShareLeast: 0.08,
   // D200: the tight image is a plate's own glass alone. From the mirror's depth (`uMirrorDepth`, the world's
   // builder's) and the ray through the read's place the water knows where the mirrored thing stands: it is a
   // plate's glass when it lies no higher than `columnFromM` over the water and inside one of the plates' discs,
