@@ -25,7 +25,7 @@ import '../ui/global.css';
 import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, FIRST_PLACE, type Address, type Touch } from './address';
 import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
-import { createOpeningHold } from './hold';
+import { createHeldClock, createOpeningHold, type HeldClock } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
@@ -33,7 +33,7 @@ import { beatsOfBars, type MoveNow } from '../motion';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
-import { createLandFade, landShare, landStrengthStill, sceneInHand } from '../ui/frame/land';
+import { createLandFade, landShare, landStrengthStill, partsCanDraw, partsLacking } from '../ui/frame/land';
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
 import { crossOther } from '../ui/frame/cross';
 import { fadeOther } from '../ui/frame/fade';
@@ -296,6 +296,8 @@ function start(): void {
   // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
   // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
   const liveClock = address.mode === 'capture' ? null : createLiveClock();
+  // The picture's own clock, made with the runtime: it stands still while the page holds its opening (src/app/hold.ts). The one above never does.
+  let pictureClock: HeldClock | null = null;
   // Whether the device gives its position: Live only. A change draws the interface again; the source lists its places again by itself.
   let locationChanged = (): void => undefined;
   const location = liveClock && address.data === 'live' ? createLocationWatch(positionPermission, () => locationChanged()) : null;
@@ -542,6 +544,7 @@ function start(): void {
     if (!canvas || runtime) return;
     try {
       const capture = address.mode === 'capture';
+      pictureClock = capture ? null : createHeldClock(createLiveClock());
       runtime = createRuntime({
         config,
         canvas,
@@ -549,7 +552,7 @@ function start(): void {
         width: frameWidth(),
         height: frameHeight(),
         devicePixelRatio: window.devicePixelRatio,
-        clock: capture ? null : createLiveClock(),
+        clock: pictureClock,
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
         values: (at, ms) => source.scene(at, ms),
         bars: null,
@@ -810,37 +813,63 @@ function start(): void {
         ended: (fence) => fence === null || gl.isContextLost() || gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED,
         drop: (fence) => gl.deleteSync(fence),
       },
+      // The gate counts in the wall's seconds: the picture's own clock stands still in a hold.
       () => liveClock!.seconds(),
     );
-    // The first picture waits for the scene in view (src/app/hold.ts; fault 128). Never under `gate=off`, where every tick draws.
-    const hold = createOpeningHold(HOLD_MOST_BEATS * config.motion.liveBeatSeconds, () => liveClock!.seconds(), gate.read().mode === 'off');
+    // The opening holds for the scene in view (src/app/hold.ts; fault 128 B). Never under `gate=off`, where every tick
+    // draws, and never in autopilot, whose time is the film's.
+    const hold = createOpeningHold(HOLD_MOST_BEATS * config.motion.liveBeatSeconds, () => liveClock!.seconds(), gate.read().mode === 'off' || address.mode === 'autopilot');
     const unseen = (hidden: boolean) => { rootElement.style.visibility = hidden ? 'hidden' : ''; };
-    Object.assign(window.drawn as object, { frameGate: () => gate.read(), openingHold: () => hold.read() });
+    const letGo = () => { pictureClock!.release(); unseen(false); };
+    // A tap or a key ends the opening at once (MOTION 9.3): it ends the hold too.
+    const acted = () => { if (hold.held()) { hold.end(); letGo(); } };
+    window.addEventListener('pointerdown', acted, true);
+    window.addEventListener('keydown', acted, true);
+    Object.assign(window.drawn as object, { frameGate: () => gate.read(), openingHold: () => ({ ...hold.read(), behindSeconds: pictureClock!.behindSeconds() }) });
+    const drawOne = () => {
+      if (address.mode === 'autopilot') live.drawAutopilot();
+      else live.drawLive();
+    };
+    const openingRuns = () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null;
+    /** The picture's clock just before the frame shown last was drawn; null before the first. */
+    let shownAt: number | null = null;
     const tick = () => {
       // Held back: nothing is drawn and no time is read; the next tick asks again.
       if (!gate.mayDraw()) {
         requestAnimationFrame(tick);
         return;
       }
-      // The page's first frame was drawn unseen and the scene is not yet in hand: nothing is drawn and no time is read.
-      if (!hold.open() && hold.asked()) {
-        if (hold.waits(sceneInHand(live.drawn.info()))) {
+      // The page holds its opening: nothing is drawn and its clock stands, until what the frame lacked can draw.
+      if (hold.held()) {
+        if (hold.waits(partsCanDraw(live.drawn.info(), hold.read().lacking))) {
           requestAnimationFrame(tick);
           return;
         }
-        unseen(false);
+        letGo();
       }
       pointerFrame();
-      if (address.mode === 'autopilot') live.drawAutopilot();
-      else live.drawLive();
-      // The page's first frame has asked for what the scene in view needs. Where a part of it has not come the frame
-      // is not shown, and the page waits (hold.ts); where nothing is missing the page goes on as it always did.
-      if (!hold.open() && hold.waits(sceneInHand(live.drawn.info()))) {
-        unseen(true);
-        gate.drew();
-        requestAnimationFrame(tick);
-        return;
+      const at = pictureClock!.seconds();
+      drawOne();
+      // While the opening runs the page looks at each frame it drew. One that holds a part which cannot draw yet is
+      // not shown: the picture before it is drawn again in its place, the clock stands there, and the page waits.
+      if (hold.watching() && hold.drew(partsLacking(live.drawn.info()), openingRuns())) {
+        if (shownAt === null) {
+          // The page's first frame: there is no picture before it, so the page is not shown.
+          pictureClock!.hold(at);
+          unseen(true);
+        } else {
+          pictureClock!.hold(shownAt);
+          drawOne();
+          // The picture before lacks it too (a frame so slow that the opening ended inside it): no hold.
+          if (partsLacking(live.drawn.info()).length > 0) { hold.end(); letGo(); }
+        }
+        if (hold.held()) {
+          gate.drew();
+          requestAnimationFrame(tick);
+          return;
+        }
       }
+      shownAt = at;
       // The store's time follows the injected clock: the interface is drawn again when the frame's times moved,
       // inside the same animation frame as the picture, so the two are shown together. Left to React's own
       // task the interface reached the page one picture late, which on a slow card is seconds (D110, D114).

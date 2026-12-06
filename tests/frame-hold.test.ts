@@ -1,79 +1,135 @@
-// The first picture waits for the scene in view (src/app/hold.ts; fault 128, the lead's order of Dec 6, 2026, 1:32 PM MT).
+// A page opened at the Map holds its opening until the scene in view is whole (src/app/hold.ts; fault 128 B, the lead's order of Dec 6, 2026, 1:32 PM MT).
 import { describe, expect, it } from 'vitest';
-import { createOpeningHold } from '../src/app/hold';
+import { createHeldClock, createOpeningHold } from '../src/app/hold';
 import { HOLD_MOST_BEATS } from '../src/app/settings';
 
 /**
- * A page's ticks as src/app/main.tsx runs them: the first frame is drawn unseen and looked at; while the hold waits
- * a tick draws nothing; from the look that ends it every tick draws and is shown. `wholeAt`: the second the scene is whole.
+ * A page's ticks as src/app/main.tsx runs them, at the wall's seconds `ticks`. The opening is the page's own time:
+ * it is blue until `turnAt` (no land in the frame), brings the land in from then, and ends at `endsAt`. The land's
+ * file comes at the wall's second `fileAt`. `shown`: the page's time of each picture left on the screen, and whether
+ * it held the land's place without the land.
  */
-function page(limitSeconds: number, wholeAt: number, ticks: readonly number[], off = false) {
-  let now = 0;
-  const hold = createOpeningHold(limitSeconds, () => now, off);
-  const drawn: number[] = [];
-  const shown: number[] = [];
-  for (const at of ticks) {
-    now = at;
-    if (!hold.open() && hold.asked() && hold.waits(now >= wholeAt)) continue;
-    drawn.push(at);
-    if (!hold.open() && hold.waits(now >= wholeAt)) continue;
-    shown.push(at);
+function page(options: { limit: number; turnAt: number; endsAt: number; fileAt: number; ticks: readonly number[]; off?: boolean; tapAt?: number }) {
+  let wall = 0;
+  const clock = createHeldClock({ seconds: () => wall });
+  const hold = createOpeningHold(options.limit, () => wall, options.off ?? false);
+  const shown: { at: number; wall: number; bare: boolean }[] = [];
+  let unseen = false;
+  let shownAt: number | null = null;
+  let tapped = false;
+  const frameAt = (at: number) => ({ at, land: at > options.turnAt, opening: at < options.endsAt });
+  const lacking = (frame: { land: boolean }) => (frame.land && wall < options.fileAt ? ['map-slab'] : []);
+  for (const now of ticks(options.ticks)) {
+    wall = now;
+    if (options.tapAt !== undefined && !tapped && wall >= options.tapAt) {
+      tapped = true;
+      if (hold.held()) { hold.end(); clock.release(); unseen = false; }
+    }
+    if (hold.held()) {
+      if (hold.waits(wall >= options.fileAt)) continue;
+      clock.release();
+      unseen = false;
+    }
+    const at = clock.seconds();
+    let frame = frameAt(at);
+    if (hold.watching() && hold.drew(lacking(frame), frame.opening)) {
+      if (shownAt === null) { clock.hold(at); unseen = true; }
+      else {
+        clock.hold(shownAt);
+        frame = frameAt(clock.seconds());
+        if (lacking(frame).length > 0) { hold.end(); clock.release(); }
+      }
+      if (hold.held()) continue;
+    }
+    shownAt = at;
+    if (!unseen) shown.push({ at, wall, bare: lacking(frame).length > 0 });
   }
-  return { drawn, shown, read: hold.read() };
+  return { shown, read: hold.read(), behind: clock.behindSeconds() };
 }
-const every = (seconds: number, count: number) => Array.from({ length: count }, (_, i) => i * seconds);
+function* ticks(all: readonly number[]) { yield* all; }
+const every = (seconds: number, count: number) => Array.from({ length: count }, (_, i) => Math.round(i * seconds * 1e6) / 1e6);
 
-describe('the hold of the first picture', () => {
-  it('never holds a page whose scene asks for nothing: its first frame is shown', () => {
-    const run = page(4, 0, every(1 / 60, 6));
-    expect(run.drawn).toEqual(run.shown);
-    expect(run.shown.length).toBe(6);
-    expect(run.read).toEqual({ held: false, heldSeconds: 0, ticks: 0, ranOut: false });
+describe('the clock that can stand still', () => {
+  it('runs with the clock under it, stands where it is held, and goes on from there', () => {
+    let wall = 0;
+    const clock = createHeldClock({ seconds: () => wall });
+    wall = 2;
+    expect(clock.seconds()).toBe(2);
+    clock.hold(1.5);
+    wall = 5;
+    expect(clock.seconds()).toBe(1.5);
+    expect(clock.behindSeconds()).toBe(3.5);
+    clock.release();
+    expect(clock.seconds()).toBe(1.5);
+    wall = 6;
+    expect(clock.seconds()).toBe(2.5);
+    expect(clock.behindSeconds()).toBe(3.5);
+    clock.release();
+    expect(clock.seconds()).toBe(2.5);
   });
-  it('draws the first frame unseen, then nothing, until the scene is whole; the first frame shown is drawn after that', () => {
-    const ticks = every(0.05, 12);
-    const run = page(4, 0.19, ticks);
-    expect(run.drawn[0]).toBe(0);
-    expect(run.shown[0]).toBeCloseTo(0.2, 9);
-    // Between the first frame and the first frame shown nothing is drawn.
-    expect(run.drawn.slice(0, 2)).toEqual([0, run.shown[0]]);
-    expect(run.shown.every((at) => at >= 0.19)).toBe(true);
-    expect(run.read.held).toBe(false);
-    expect(run.read.ranOut).toBe(false);
-    expect(run.read.heldSeconds).toBeCloseTo(0.2, 9);
-    expect(run.read.ticks).toBe(4);
+});
+
+describe('the hold of the opening', () => {
+  it('never holds a page whose frames lack nothing, and stops looking once the opening has ended whole', () => {
+    const run = page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 0, ticks: every(0.5, 20) });
+    expect(run.shown.length).toBe(20);
+    expect(run.shown.some((one) => one.bare)).toBe(false);
+    expect(run.read).toMatchObject({ held: false, heldSeconds: 0, ticks: 0, ranOut: false, lacking: [] });
+    expect(run.behind).toBe(0);
+    // Frames looked at: every one of the opening, and the first after it.
+    expect(run.read.frames).toBe(17);
   });
-  it('goes on without the part when the longest hold has run out, and says so', () => {
-    const run = page(4, 60, every(0.5, 12));
-    expect(run.shown[0]).toBe(4);
-    expect(run.read).toEqual({ held: false, heldSeconds: 4, ticks: 8, ranOut: true });
-    expect(run.shown).toEqual([4, 4.5, 5, 5.5]);
+
+  it('holds at the frame that brings the land in without its file: that frame is not shown, and the opening loses no beat', () => {
+    const run = page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 3.2, ticks: every(0.25, 60) });
+    expect(run.shown.some((one) => one.bare)).toBe(false);
+    // The last picture before the hold is the blue's last (page time 1). The tick that ends the hold draws at the time the
+    // clock stood at, that same picture, and the opening goes on from it in its own steps.
+    const pageTimes = run.shown.map((one) => one.at);
+    expect(pageTimes.slice(0, 8)).toEqual([0, 0.25, 0.5, 0.75, 1, 1, 1.25, 1.5]);
+    // The wall went from 1 to 3.25 between those two pictures: the page held 2 s (from the look at wall 1.25 to the one at 3.25).
+    expect(run.shown[4]!.wall).toBe(1);
+    expect(run.shown[5]!.wall).toBe(3.25);
+    expect(run.read).toMatchObject({ held: false, ranOut: false, lacking: ['map-slab'] });
+    expect(run.read.heldSeconds).toBeCloseTo(2, 6);
+    expect(run.behind).toBeCloseTo(2.25, 6);
   });
-  it('says while it waits that it waits, and for how long so far', () => {
-    let now = 0;
-    const hold = createOpeningHold(4, () => now);
-    expect(hold.read()).toEqual({ held: false, heldSeconds: 0, ticks: 0, ranOut: false });
-    expect(hold.open()).toBe(false);
-    expect(hold.asked()).toBe(false);
-    expect(hold.waits(false)).toBe(true);
-    now = 1.5;
-    expect(hold.asked()).toBe(true);
-    expect(hold.read()).toEqual({ held: true, heldSeconds: 1.5, ticks: 1, ranOut: false });
-    expect(hold.waits(true)).toBe(false);
-    expect(hold.open()).toBe(true);
-    now = 9;
-    expect(hold.read()).toEqual({ held: false, heldSeconds: 1.5, ticks: 1, ranOut: false });
-    // Once ended it never holds again, whatever the scene asks later (a move to the Map is the move's own).
-    expect(hold.waits(false)).toBe(false);
+
+  it('goes on without the land when the longest hold has run out, and holds no second time', () => {
+    const run = page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 30, ticks: every(0.25, 80) });
+    expect(run.read.ranOut).toBe(true);
+    expect(run.read.heldSeconds).toBeCloseTo(4, 6);
+    const bare = run.shown.filter((one) => one.bare);
+    expect(bare.length).toBeGreaterThan(0);
+    // No bare picture before the hold ran out (wall 1.25 + 4): the tick that ends it draws the blue once more, the next brings the land's place in.
+    expect(Math.min(...bare.map((one) => one.wall))).toBeCloseTo(5.5, 6);
+    // From there every tick is shown: the page waits once.
+    expect(run.shown.filter((one) => one.wall >= 5.25).length).toBe(every(0.25, 80).filter((at) => at >= 5.25).length);
   });
-  it('is never held where every tick draws (`gate=off`), nor with no time to hold', () => {
-    for (const run of [page(4, 60, every(0.05, 5), true), page(0, 60, every(0.05, 5))]) {
-      expect(run.shown).toEqual(run.drawn);
-      expect(run.shown.length).toBe(5);
-      expect(run.read.held).toBe(false);
+
+  it('does not show the page where its very first frame lacks the land, and shows it when the file has come', () => {
+    const run = page({ limit: 4, turnAt: -1, endsAt: 0, fileAt: 0.9, ticks: every(0.25, 12) });
+    expect(run.shown.some((one) => one.bare)).toBe(false);
+    expect(run.shown[0]).toMatchObject({ at: 0, wall: 1 });
+    expect(run.read.heldSeconds).toBeCloseTo(1, 6);
+  });
+
+  it('ends the hold at the visitor\'s tap', () => {
+    const run = page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 30, ticks: every(0.25, 40), tapAt: 2 });
+    expect(run.read).toMatchObject({ held: false, ranOut: false });
+    expect(run.read.heldSeconds).toBeCloseTo(0.75, 6);
+    expect(run.shown.find((one) => one.wall === 2)).toMatchObject({ at: 1, bare: false });
+    expect(run.shown.find((one) => one.bare)!.wall).toBe(2.25);
+  });
+
+  it('holds nothing where it is off, or with no length', () => {
+    for (const run of [page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 30, ticks: every(0.25, 20), off: true }), page({ limit: 0, turnAt: 1, endsAt: 8, fileAt: 30, ticks: every(0.25, 20) })]) {
+      expect(run.shown.length).toBe(20);
+      expect(run.read).toMatchObject({ held: false, heldSeconds: 0, frames: 0 });
     }
   });
-  it('holds for 4 beats at most: the beats SCREENS R36 keeps a screen without a word', () => {
+
+  it('the longest hold is 4 beats', () => {
     expect(HOLD_MOST_BEATS).toBe(4);
   });
 });

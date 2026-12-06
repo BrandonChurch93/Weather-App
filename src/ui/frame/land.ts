@@ -62,11 +62,23 @@ export function landShare(info: unknown): number {
 }
 
 /**
- * Whether the scene in view is in hand: every part in the frame drawn last that asked for a file can draw in the next
- * frame. A page that holds draws nothing, so it cannot wait for a share that moves only in frames drawn.
+ * The parts in the frame drawn last that asked for a file and cannot draw yet, by name. A page that holds draws
+ * nothing, so it cannot wait for a share that moves only in frames drawn: it waits for the file.
  */
+export function partsLacking(info: unknown): string[] {
+  return Object.entries(partsInFrame(info)).filter(([, part]) => !partCanDraw(part)).map(([name]) => name).sort();
+}
+
+/** Whether every one of these parts can draw now, by the world's readout, in the frame drawn last or not. */
+export function partsCanDraw(info: unknown, names: readonly string[]): boolean {
+  const world = isRecord(info) ? info.world : null;
+  const parts = isRecord(world) ? world.parts : null;
+  return names.every((name) => !isRecord(parts) || partCanDraw(parts[name]));
+}
+
+/** Whether the scene in view is in hand: no part in the frame drawn last is lacking. */
 export function sceneInHand(info: unknown): boolean {
-  return Object.values(partsInFrame(info)).every(partCanDraw);
+  return partsLacking(info).length === 0;
 }
 
 /** Whether a part of a screen stands on the land: the Map's chips (each with its dot), a chip that leaves, and the storm pointers. */

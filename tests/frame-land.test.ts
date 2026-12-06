@@ -1,7 +1,7 @@
 // The chips follow the land (src/ui/frame/land.ts; fault 128, the lead's order of Dec 6, 2026, 1:32 PM MT).
 // The land's readout `share` is its builder's and is not in this tree yet: it is pinned here with made values.
 import { describe, expect, it } from 'vitest';
-import { createLandFade, LAND_FADE_BEATS, LAND_PART, landShare, landStrengthStill, partCanDraw, partShare, partsOnLand, sceneInHand, standsOnLand } from '../src/ui/frame/land';
+import { createLandFade, LAND_FADE_BEATS, LAND_PART, landShare, landStrengthStill, partCanDraw, partsCanDraw, partShare, partsLacking, partsOnLand, sceneInHand, standsOnLand } from '../src/ui/frame/land';
 
 /** `info()` as the runtime answers it: the land's part as given, in the frame drawn last unless `inFrame` is false. */
 const infoWith = (land: unknown, others: Record<string, unknown> = {}, inFrame = true) => ({ world: { last: { builtParts: [...Object.keys(others), ...(inFrame ? [LAND_PART] : [])] }, parts: { ...others, [LAND_PART]: land } } });
@@ -71,6 +71,12 @@ describe('whether the scene in view is in hand', () => {
   it('does not wait for a part whose read failed, nor for one that is not in the frame', () => {
     expect(sceneInHand(infoWith({ asked: true, read: false, failed: 'gone' }))).toBe(true);
     expect(sceneInHand(infoWith(land({}), { sky: { draws: 1 } }, false))).toBe(true);
+    expect(partsLacking(infoWith(land({}), { moon: { asked: true, read: false } }))).toEqual([LAND_PART, 'moon']);
+    expect(partsLacking(infoWith(land({ firstRead: true })))).toEqual([]);
+    // What a page waits for is read by name, in the frame drawn last or not (the frame before, drawn again, has no land).
+    expect(partsCanDraw(infoWith(land({}), {}, false), [LAND_PART])).toBe(false);
+    expect(partsCanDraw(infoWith(land({ firstRead: true }), {}, false), [LAND_PART])).toBe(true);
+    expect(partsCanDraw(null, [LAND_PART])).toBe(true);
   });
 });
 
