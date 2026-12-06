@@ -11,7 +11,7 @@ import type { Layout } from '../../core/config';
  * the slab's own turned frame: one rigid size on the three layouts (SP35), since the land is `camera.map.slabWidthM` coast to coast
  * on every one (the second reading, `LAND_ON_STAGE`); a layout only places it. The config's width is coast to coast, Cape Alava to
  * West Quoddy Head; Cape Mendocino stands west of Cape Alava in the turned frame, so the rim's rectangle is wider than coast to coast:
- * 3.213 by 1.401 m (MEASURED by `tests/map-slab.test.ts`). Until 7:03 PM MT on Dec 5, 2026 the box was the config's width with the
+ * 3.161 by 1.389 m under the fields' projection (`LAND_LAY`; 3.213 by 1.401 m under D152's Albers) (MEASURED by `tests/map-slab.test.ts`). Until 7:03 PM MT on Dec 5, 2026 the box was the config's width with the
  * rim's shape (3.0 by 1.308 m) on a land each layout scaled; at the land's whole size that box leaves San Francisco's dot 20 px west
  * of it on Desktop and iPad and Miami's on its near edge.
  */
@@ -30,10 +30,10 @@ export const SLAB_THICK_M = 0.07;
 /**
  * The stand-in box's turn about the vertical, degrees: FITTED, the turn at which the rectangle that holds the land's rim (`LAND_RIM_DEG`)
  * is smallest, to a tenth of a degree (`tests/map-slab.test.ts` holds it to that). It was -4, MOTION 12.7's "far edge falls to the right
- * by about 25 px in 400"; since the fit of D150 that fall is the land's own (the 49th parallel's curve under Albers, 32.5 px in 400 on
- * Desktop), and a box turned -4 about a land turned `LAND_TURN_DEG` the other way stood out past it at two corners.
+ * by about 25 px in 400"; since the fit of D150 that fall is the land's own (the 49th parallel's curve under a conic), and a box turned -4
+ * about a land turned the other way stood out past it at two corners. Fitted again on the fields' projection, Dec 6, 2026 (`LAND_LAY`).
  */
-export const SLAB_TURN_DEG = -1.2;
+export const SLAB_TURN_DEG = -1.1;
 
 /**
  * Where Denver stands on the slab: its share of the way from the west coast
@@ -69,15 +69,37 @@ export const CLOUD_DEPTH_SHARE = 0.5;
  * a storm stood in a row east of Denver's cloud, which on a day of many storms ran past the slab's east edge: the lead's find on
  * recorded day two, Dec 5, 2026, 5:26 PM MT), and with no values there is no storm and no cell. A cell is as wide as this share of the
  * cloud and this share of the cloud's width higher than it. They are the Rain layer's alone (`CELL_LAYERS`): the approved
- * pictures 10, 11 and 12 have no storm cell on Temperature, Wind or Cloud. Starting numbers, none measured.
+ * pictures 10, 11 and 12 have no storm cell on Temperature, Wind or Cloud.
+ *
+ * The cell's size and place are the pictures' (the lead's ruling 3 b of Dec 6, 2026, 8:43 AM MT; starting numbers until then: 0.6 of
+ * the cloud's width, 0.9 of that tall, as deep as wide). MEASURED with a grid on approved Desktop 09 and iPad 09 at full size, about
+ * 4 px either way: the storm's cloud is 245 px wide on both and 92 (Desktop) and 100 px (iPad) tall as seen, and its middle stands 36
+ * px left of and 56 px above Atlanta's dot on Desktop (925, 446 against 961, 502), 45 and 53 on iPad (842, 482 against 887, 535).
+ * FITTED on the two through the config's cameras, one make for both (rigid glass, SP35):
+ *   - `CELL_WIDTH_SHARE`: 245 px is 0.613 m on Desktop and 0.648 m on iPad where the cell hangs, so 1.05 of the cloud's width
+ *     (252 and 238 px seen);
+ *   - `CELL_OVER_CLOUD_SHARE` stays: the cell's middle 0.315 m over its point is the fit's 0.32 to half a centimetre;
+ *   - `CELL_LEFT_M`: a body raised straight over a point right of the camera's axis is seen up and to the RIGHT of it, and the
+ *     pictures draw the cloud up and to the LEFT of its dot, so the cell hangs over the point of the slab this far toward the stage's
+ *     left (west on the frame) of its storm's point. It leaves the cell's middle 7.5 px right of the picture's on Desktop and 6.8 px
+ *     left on iPad, 1 to 3 px in height. ONE storm is all the pictures show, so whether every storm's cloud stands so is not known;
+ *   - `CELL_HEIGHT_SHARE` is the cloud's own (`CLOUD_HEIGHT_SHARE`: the cell is its relative), and `CELL_DEPTH_SHARE` is what then
+ *     gives a round body that fills the box the height seen under the camera's pitch (0.39 of its width, the two pictures' mean).
+ *     One view cannot tell height from depth: the split is STATED. The STAND-IN does not show that height: it draws a round part
+ *     flat on its box's upright plane (`SLAB_SHARE` of src/world/standin), so under the Map's 60 degrees it is seen about 52 px
+ *     tall on Desktop and 49 on iPad where the pictures' cloud is 92 and 100 (MEASURED on the stills, Dec 6, 2026). The box is
+ *     the body's; the stand-in's drawing is not changed for it.
  */
 export const CELL_LAYERS: readonly string[] = ['rain'];
 
 /** The layers Denver's glass cloud stands on: the approved pictures 10, 11 and 12 (Temperature, Wind, Cloud) have no glass cloud over Denver (SEEN). */
 export const CLOUD_LAYERS: readonly string[] = ['rain'];
-export const CELL_WIDTH_SHARE = 0.6;
-export const CELL_HEIGHT_SHARE = 0.9;
+export const CELL_WIDTH_SHARE = 1.05;
+export const CELL_HEIGHT_SHARE = 0.45;
+export const CELL_DEPTH_SHARE = 0.37;
 export const CELL_OVER_CLOUD_SHARE = 0.1;
+/** How far toward the stage's left of its storm's point the cell hangs, metres (see the note over `CELL_LAYERS`). */
+export const CELL_LEFT_M = 0.195;
 
 /**
  * Denver's own point in degrees, east and north positive (the first place, `src/scenes/settings.ts`). The land's projection is
@@ -96,42 +118,60 @@ export const VIEW_WIDTH_DEG = { least: 3, most: 62 } as const;
  */
 export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 26 };
 
-/**
- * The land's projection onto the slab's top face: Albers' equal-area conic with the two standard parallels the lower 48 are drawn by,
- * about a central meridian, FITTED (below). The country's builder draws the land by the same function, so a dot and the land agree by
- * construction.
- */
-export const ALBERS = { southParallelDeg: 29.5, northParallelDeg: 45.5, meridianDeg: -84.76 } as const;
 /** The land's two far points east and west, degrees (Cape Alava and West Quoddy Head): the span the land's width on the stage is told by. */
 export const LAND_COASTS_DEG = { west: { lat: 48.16, lon: -124.73 }, east: { lat: 44.81, lon: -66.95 } } as const;
-/** FITTED: the land's depth north to south as a share of the projection's own (the pictures draw the land shallower than the earth has it). */
-export const LAND_DEPTH_SHARE = 0.7245;
-/** FITTED: the land's turn about the vertical on the stage, degrees. With the central meridian east of the land's middle the far edge still falls to the right. */
-export const LAND_TURN_DEG = 4.92;
+
 /**
- * FITTED, per layout: the land's width coast to coast as a share of `camera.map.slabWidthM` as the picture draws it at the cloud's
- * scale, and where Denver stands at that scale, metres east (x) and toward the camera (z) of the origin under the cloud. On iPhone the
- * land is drawn smaller than its cloud's scale gives the slab (the lead's D149: the slab's scale and the sculptures' scale are two
- * numbers there).
+ * HOW THE LAND LIES ON THE SLAB, the numbers stated once, in plain numbers, for the land's builder, the fields, the dots and the cells
+ * (the lead's ruling of Dec 6, 2026, 8:02 AM MT, D287 N1: ONE function, `mapGround` of `./chips.ts`).
  *
- * How the stage takes it (the second reading, the lead's order of Dec 5, 2026, 7:03 PM MT): the land is whole and rigid, the config's
- * width on every layout (SP35), and the camera stands `sightM` over this share from it: 3.21, 4.40 and 3.09 m on Desktop, iPad and
- * iPhone against `sightM` 3.06, 4.26 and 2.23. Denver's place is this one over the share. The sculptures keep `sightM`: each is raised
- * on the rest camera's line of sight (`mapRaised`), Denver's cloud about 0.13, 0.12 and 0.74 m higher than on the first reading. Every
- * point of the land, the cloud and the cells are drawn where the first reading drew them at the opening view; the slab's box alone is
- * drawn smaller, by the share.
+ * The projection is the fields' own: Lambert's conformal conic on a sphere, one standard parallel, by the fields' `meta.json`
+ * (`grid.projection` "lambert_conformal", `standardParallel` 38.5, `centralLongitude` -97.5; `tests/map-cities.test.ts` holds these two
+ * numbers to the shipped file). A field's cell lies on its own place and no field is sampled a second time. The land is baked in that
+ * grid, plain, with no squash and no turn; this lays it:
  *
- * The fit (Dec 5, 2026, 8:05 AM MT): the chips' dots read by machine on approved Desktop 09, iPad 09 and iPhone 09 (the white discs'
- * centres, about 0.5 px; the table is in `tests/map-cities.test.ts`), least squares through the config's cameras with
- * `camera.map.pitchDeg` at 60. Desktop and iPad together give the meridian, the depth share and the turn; each layout its own share and
- * place. Atlanta is left out (its dot is the storm's). Worst: 4.2 px on Desktop and 5.2 on iPad (Miami on both), 5.9 on iPhone (Denver;
- * three dots nearly on one meridian, so the land's south tip at about 346, 691 was given a fifth of a dot's weight and lands 23 px off).
+ *   1. the point in the grid's plane (`gridPlane` of `./chips.ts`: east and north of 38.5 N, 97.5 W on a sphere of radius 1, so the
+ *      fields' metres over their `earthRadiusMetres`), taken from Denver's own point and scaled so that the land is `camera.map.slabWidthM` from
+ *      coast to coast along the grid's east (`LAND_COASTS_DEG`);
+ *   2. turned `gridTurnDeg` in the grid's plane (a turn that takes the grid's east toward its north is above zero);
+ *   3. squashed to `depthShare` along what is then north to south (the pictures draw the land shallower than the earth has it);
+ *   4. turned `stageTurnDeg` about the upright on the stage;
+ *   5. placed: Denver stands `denverX` east and `denverZ` toward the camera of the origin under the cloud, each over the layout's
+ *      `widthShare` (the second reading: the land is whole and rigid, the config's width on every layout, SP35, and the camera stands
+ *      `sightM` over the share from it, so the picture draws it at the share).
+ *
+ * So a cell of the fields is a parallelogram on the slab, the squash running along a line about 8 degrees off the grid's north.
+ *
+ * FITTED, Dec 6, 2026, 8:00 AM MT (it replaces D152's Albers, which could not carry the fields without a second sampling): the chips'
+ * dots read by machine on approved Desktop 09, iPad 09 and iPhone 09 (the white discs' centres, about 0.5 px; the table is in
+ * `tests/map-cities.test.ts`), least squares through the config's cameras with `camera.map.pitchDeg` at 60. Desktop and iPad together
+ * give the two turns and the depth share; each layout its own share and place. Atlanta is left out (its dot is the storm's). On iPhone
+ * the three dots stand nearly on one meridian, so the land's south tip (the Rio Grande's mouth, 25.95, -97.15, at about 346, 691 by
+ * MOTION 12.7 and D287's D3) is given `TIP_WEIGHT` of a dot's weight: the highest, to a hundredth, that leaves all 22 dots within 6 px.
+ * Worst: 5.4 px on Desktop and 4.0 on iPad (Miami on both), 6.0 on iPhone (Denver, 5.96); the tip lands 24 px off.
+ * With the fields' Lambert and a turn after the squash alone the fit misses (worst 19.4, 10.8, 1.3; 15 of 22 over 6 px).
  */
-export const LAND_ON_STAGE: Readonly<Record<Layout, { widthShare: number; denverX: number; denverZ: number }>> = {
-  desktop: { widthShare: 0.952, denverX: 0.037, denverZ: 0.028 },
-  ipad: { widthShare: 0.969, denverX: 0.033, denverZ: 0.074 },
-  iphone: { widthShare: 0.722, denverX: 0.017, denverZ: 0.037 },
-};
+export const LAND_LAY = {
+  standardParallelDeg: 38.5,
+  centralLongitudeDeg: -97.5,
+  gridTurnDeg: -8.16,
+  depthShare: 0.7302,
+  stageTurnDeg: 5.43,
+  layouts: {
+    desktop: { widthShare: 0.9666, denverX: 0.0359, denverZ: 0.031 },
+    ipad: { widthShare: 0.9838, denverX: 0.032, denverZ: 0.077 },
+    iphone: { widthShare: 0.7266, denverX: 0.0168, denverZ: 0.0396 },
+  },
+} as const;
+/** The weight of the land's south tip in iPhone's fit, as a share of a dot's (see `LAND_LAY`). */
+export const TIP_WEIGHT = 0.14;
+/**
+ * Per layout: the land's width coast to coast as a share of `camera.map.slabWidthM` as the picture draws it at the cloud's scale, and
+ * where Denver stands at that scale. `LAND_LAY.layouts` under the name the stage has used since the second reading (the lead's order
+ * of Dec 5, 2026, 7:03 PM MT): the camera stands `sightM` over this share from the land; the sculptures keep `sightM`, each raised on
+ * the rest camera's line of sight (`mapRaised`). On iPhone the land is drawn smaller than its cloud's scale gives the slab (D149).
+ */
+export const LAND_ON_STAGE: Readonly<Record<Layout, { widthShare: number; denverX: number; denverZ: number }>> = LAND_LAY.layouts;
 
 /** How near a depth may come to the camera's own plane before a point is not projected at all, metres. */
 export const LEAST_DEPTH_M = 0.001;
