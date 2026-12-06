@@ -20,6 +20,7 @@ import { registerPanelParts } from './panels';
 import { landPart } from './land';
 import { createFramePipeline, registerWorldParts } from './pipeline';
 import { registerSmallParts } from './small';
+import { registerStageParts } from './stage';
 
 const RAD = Math.PI / 180;
 
@@ -291,6 +292,8 @@ registerPart('map-slab', (context) => {
     info: () => ({ ...drawer.info?.(), readAhead: given.aheadInfo() }),
   };
 });
+// THE STAGE'S BUILT BODIES (src/world/stage/, the lead's grant of Dec 6, 2026, 3:08 PM MT): the Storm page's rod, in the glass's passes.
+registerStageParts(registerPart);
 registerPanelParts(registerPart);   // src/world/panels/: the interface's glass panels, over the scene and under the small icons
 // The small things (the interface's icon boxes and the hour ring's sculptures, src/world/small/): after the world's, so they are drawn over it.
 registerSmallParts(registerPart);
