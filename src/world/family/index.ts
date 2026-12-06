@@ -82,12 +82,12 @@ export function fireShare(sunDeg: unknown): number {
 
 /**
  * The share of its fitted light the stand-in moon (crescent.ts) shows at a sun height: the moon's light is a number of its own, fit at deep night, and the picture's exposure
- * is a fixed curve of the sun's height, so the light is given so that light times exposure is what it was fit at, never more, and `NIGHT_MOON.light.most` times at the most
+ * is a fixed curve of the sun's height, so the light is given so that light times exposure is what it was fit at, never more, and `most` times at the most (the stand-in's `NIGHT_MOON.light.most` where none is told; I06 and I07 tell their own)
  * (toward dusk the exposure falls and the share rises). No height told: 1.
  */
-export function moonShare(sunDeg: unknown): number {
+export function moonShare(sunDeg: unknown, most: number = NIGHT_MOON.light.most): number {
   if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
-  return Math.min(NIGHT_MOON.light.most, exposureOf(NIGHT_MOON.light.fitSunDeg) / exposureOf(sunDeg));
+  return Math.min(most, exposureOf(NIGHT_MOON.light.fitSunDeg) / exposureOf(sunDeg));
 }
 
 export function dressOf(piece: IconPiece, scale: Scale, fire = 1): GlassDressOptions {
@@ -192,8 +192,8 @@ export function makeOf(code: string): IconMake | null {
  * crescent's own middle line, each as wide as the crescent is there.
  */
 export function moonBody(spanM: number, scale: Scale): NightMoon {
-  const mesh = moonMesh(spanM, scale), look = NIGHT_MOON.light;
-  const piece: IconPiece = { name: 'moon', place: 'cloud', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON.blur, rim: NIGHT_MOON.rim, rimThin: NIGHT_MOON.rimThin };
+  const mesh = moonMesh(spanM, scale), look = { ...NIGHT_MOON.light, ...MOON.light };
+  const piece: IconPiece = { name: 'moon', place: 'cloud', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON.blur, rim: MOON.rim, rimThin: NIGHT_MOON.rimThin, tube: { ...MOON.tube } };
   const R = spanM * MOON.radiusShare, d = R * MOON.inner.off, ri = R * MOON.inner.radius, axis = (MOON.openDeg * Math.PI) / 180;
   const horn = Math.acos((R * R + d * d - ri * ri) / (2 * R * d)), join = Math.sqrt(Math.LN2), from = Math.PI - (Math.PI - horn) * look.sweep, to = Math.PI + (Math.PI - horn) * look.sweep;
   // How wide the crescent is at an angle from the hollow's direction, and its middle line's distance from the outer circle's middle there.
@@ -210,13 +210,15 @@ export function moonBody(spanM: number, scale: Scale): NightMoon {
     const soft = Math.max((R - inner) / 2, ((R - (ri - d)) / 2) * MOON.bandLeast) * look.radius, reach = Math.max(0, mid * (a1 - a0) * 0.5 - join * soft), off = look.bands > 1 ? Math.abs((k + 0.5) / look.bands - 0.5) * 2 : 0;
     return { at: [x * mid, y * mid, 0] as [number, number, number], radiusM: soft, amount: look.amount * (1 - (1 - look.horn) * off), along: [-y * reach, x * reach, 0] as [number, number, number] };
   });
-  return { mesh, dress: { ...dressOf(piece, scale), inner: { own: look.rgb } }, at: [MOON.at[0] * spanM, MOON.at[1] * spanM, MOON.at[2] * spanM], lights: (share) => bands.map((light) => ({ ...light, amount: light.amount * share })) };
+  return { mesh, dress: { ...dressOf(piece, scale), inner: { own: look.rgb } }, at: [MOON.at[0] * spanM, MOON.at[1] * spanM, MOON.at[2] * spanM], lights: (share) => bands.map((light) => ({ ...light, amount: light.amount * share })), most: look.most };
 }
-/** I07, the family's own make (not a stand-in): the five stars as one body of the family's clear small solid, one draw, lit by light() alone. */
+/** I07, the family's own make (not a stand-in): the five stars as one body of the family's clear small solid, one draw, lit by light() and by the point of light in each star's middle. */
 export function starsBody(spanM: number, scale: Scale): NightMoon {
   const mesh = starsMesh(spanM, scale);
   const piece: IconPiece = { name: 'stars', place: 'cloud', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: STARS.blur, rim: STARS.rim, rimThin: STARS.rimThin };
-  return { mesh, dress: dressOf(piece, scale), at: [0, 0, 0] };
+  // The point of light in each star's middle: the glass's own light within (`inner`), one bell a star, five of the eight a dress may carry.
+  const points = STARS.at.map((at) => ({ at: [at[0] * spanM, at[1] * spanM, at[2] * spanM] as [number, number, number], radiusM: STARS.point.radius * spanM, amount: STARS.point.amount }));
+  return { mesh, dress: { ...dressOf(piece, scale), edgeCoverPx: STARS.edgeCoverPx, sheen: STARS.sheen, inner: { own: STARS.point.rgb } }, at: [0, 0, 0], lights: (share) => points.map((light) => ({ ...light, amount: light.amount * share })), most: STARS.point.most };
 }
 /** The stand-in bead (bead.ts): the sun's ball mesh with no body in it, dressed as the family's clear small solid. */
 export function beadBody(spanM: number, scale: Scale): NightMoon {
@@ -345,7 +347,7 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
           const body = made, one = clothes.get(`stand-in|${key}`, () => body.mesh, body.dress);
           if (one.arrives) one.dress.arrival(...arrivalOf(icon)); else if (glassHere(icon) <= 0) { readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: 0 }); continue; }
           // The moon's own light (crescent.ts), given anew for each draw at the share the hour's exposure leaves it.
-          if (body.lights) one.dress.inner(body.lights(moonShare(pass.shared.light?.sunAltitudeDeg)));
+          if (body.lights) one.dress.inner(body.lights(moonShare(pass.shared.light?.sunAltitudeDeg, body.most)));
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation(body.at[0] + leanAcross(icon, body.at[2]), y + body.at[1], body.at[2]));
           readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: one.dress.draw(pass, model) ? 1 : 0 });
           continue;

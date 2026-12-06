@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, CLEAR_DAY, DECK, DECK_SHUT, LOW_GLOW, LOW_VEIL, NIGHT, STARS } from './constants';
+import { AIR, BANK, CLEAR_DAY, DECK, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, STARS } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
@@ -93,6 +93,7 @@ uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlow
 uniform vec3 uNightCloud;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
+uniform float uDusk;
 // What a clear kind's air is multiplied by where it is seen, by channel (CLEAR_DAY.deepen; 1, 1, 1 with the sun low).
 uniform vec3 uClearDay, uClearDayLow;
 uniform vec3 uZenithLight, uHorizonLight, uSeaUp;
@@ -119,14 +120,19 @@ float skyTwilight(){ return exp(min(uSunDir.y, 0.0) * ${f(AIR.twilightFall)}); }
 // The night's own ground (NIGHT): nothing while the sun is over the end of civil twilight, all of it from the end of
 // astronomical twilight. A dark zenith, a band on the horizon, and on the band the glow of a town off the stage's right,
 // most of it a thin line on the horizon itself.
-float skyNightShare(){ return 1.0 - smoothstep(${f(NIGHT.full)}, ${f(NIGHT.from)}, uSunDir.y); }
+// The ground's share: the night's own by the sun's height, or the dusk's where that is greater (DUSK; uDusk is 0
+// by day and deep in the night, and the greater of a share and 0 is the share itself). The stars come out by the
+// night's own share alone: the dusk's ground is the air's light, which hides them.
+float skyNightOwn(){ return 1.0 - smoothstep(${f(NIGHT.full)}, ${f(NIGHT.from)}, uSunDir.y); }
+float skyNightShare(){ return max(skyNightOwn(), uDusk); }
 vec3 skyNight(vec3 up){
   float share = skyNightShare();
   float h = max(up.y, 0.0);
   float band = exp(-h / ${f(NIGHT.bandUp)});
   float side = exp(-${f(NIGHT.glowTight)} * (1.0 - dot(safeNormalize2(up.xz), vec2(${f(Math.sin(NIGHT.glowBearingDeg * Math.PI / 180))}, ${f(-Math.cos(NIGHT.glowBearingDeg * Math.PI / 180))}))));
-  return share * (mix(vec3(${NIGHT.zenith.map(f).join(', ')}), vec3(${NIGHT.horizon.map(f).join(', ')}), band)
+  vec3 ground = share * (mix(vec3(${NIGHT.zenith.map(f).join(', ')}), vec3(${NIGHT.horizon.map(f).join(', ')}), band)
     + vec3(${NIGHT.glow.map(f).join(', ')}) * side * (${f(NIGHT.glowLine)} * exp(-h / ${f(NIGHT.glowLineUp)}) + ${f(1 - NIGHT.glowLine)} * exp(-h / ${f(NIGHT.glowUp)})));
+  return ground;
 }
 // Light scattered many times, before the sun's strength and the ozone: a deep blue, thrown evenly.
 vec3 skyMany(float mv, float mvH, float ms){
@@ -554,21 +560,41 @@ vec3 skyGlow(vec3 d){
 // low glow; in a, the cloud's cover. It is the one sky: the per ray sky draws it and the panorama stores it, so the
 // sea, the glass and the rain are lit by the sky that is seen (D158). pass: what is left of a light behind it all.
 // The under side of a deck that is shut all round, by night (DECK_SHUT): its light as a share of the even deck's.
-// Low, the billows are met at their sides: the field is read on a chart of bearing by the logarithm of the height.
+// Low, the masses are met at their sides: the field is read on a chart of bearing by the logarithm of the height.
 // Overhead the base is seen flat on and the field is read on the base. soft: the blurred copy reads the mean.
+// The heap of a deck that is shut: the masses and the round puffs on them, at a point of the chart.
+float skyDeckHeap(float az, float h, float swing){
+  return ${f(DECK_SHUT.mass.share)} * texture(uNoise, vec3(az * ${f(DECK_SHUT.mass.turns / (2 * Math.PI))}, h * ${f(DECK_SHUT.mass.turns * DECK_SHUT.mass.tall / (2 * Math.PI))}, 0.17 + ${f(DECK_SHUT.swing.mass)} * swing)).r
+    + ${f(DECK_SHUT.puff.share)} * (texture(uNoise, vec3(az * ${f(DECK_SHUT.puff.turns / (2 * Math.PI))}, h * ${f(DECK_SHUT.puff.turns * DECK_SHUT.puff.tall / (2 * Math.PI))}, 0.41 + ${f(DECK_SHUT.swing.mass)} * swing)).g - 0.5);
+}
 vec3 skyDeckRelief(vec3 up, float soft){
   float y = max(up.y, 0.0);
-  vec2 chart = vec2(safeAtan(up.x, -up.z), log(y + ${f(DECK_SHUT.chart.floor)})) * ${f(DECK_SHUT.chart.turns / (2 * Math.PI))};
-  vec2 p = up.xz / (y + ${f(DECK.curve)}) * ${f(DECK.baseKm / DECK_SHUT.reliefKm)};
-  float low = texture(uNoise, vec3(chart, 0.41)).r;
-  float high = texture(uNoise, vec3(p, 0.83)).r;
-  float field = mix(low, high, smoothstep(${f(DECK_SHUT.overhead[0])}, ${f(DECK_SHUT.overhead[1])}, y));
-  float mass = texture(uNoise, vec3(chart / ${f(DECK_SHUT.mass.times)}, 0.17)).r;
-  float billow = smoothstep(${f(DECK_SHUT.edge[0])}, ${f(DECK_SHUT.edge[1])}, mix(field, 0.5, soft))
-    * mix(${f(DECK_SHUT.mass.least)}, 1.0, smoothstep(${f(DECK_SHUT.mass.edge[0])}, ${f(DECK_SHUT.mass.edge[1])}, mix(mass, 0.5, soft)))
-    * mix(1.0, ${f(DECK_SHUT.core.share)}, smoothstep(${f(DECK_SHUT.core.from)}, ${f(DECK_SHUT.core.to)}, y));
+  float az = safeAtan(up.x, -up.z);
+  float h = log(y + ${f(DECK_SHUT.chart.floor)});
+  // The stream that returns each loop (MOTION 2.3): no drift, the field's third coordinate swings once a loop.
+  float turn = 6.28318530718 * uLoop;
+  float heap = skyDeckHeap(az, h, sin(turn));
+  float rise = skyDeckHeap(az, h + ${f(DECK_SHUT.under.step)}, sin(turn)) - heap;
+  heap += ${f(DECK_SHUT.fine.share)} * (texture(uNoise, vec3(az * ${f(DECK_SHUT.fine.turns / (2 * Math.PI))}, h * ${f(DECK_SHUT.fine.turns * DECK_SHUT.fine.tall / (2 * Math.PI))}, 0.83 + ${f(DECK_SHUT.swing.fine)} * cos(turn))).r - 0.5);
+  float over = smoothstep(${f(DECK_SHUT.overhead[0])}, ${f(DECK_SHUT.overhead[1])}, y);
+  if(over > 0.0){
+    vec2 p = up.xz / (y + ${f(DECK.curve)}) * ${f(DECK.baseKm / DECK_SHUT.reliefKm)};
+    heap = mix(heap, texture(uNoise, vec3(p, 0.83 + ${f(DECK_SHUT.swing.mass)} * sin(turn))).r, over);
+    rise *= 1.0 - over;
+  }
+  // The storm's own shape (DECK_SHUT.side): thin toward one side of the frame, its thick raining core toward the other.
+  float toCore = dot(safeNormalize2(up.xz), vec2(${f(Math.sin(DECK_SHUT.side.coreDeg * Math.PI / 180))}, ${f(-Math.cos(DECK_SHUT.side.coreDeg * Math.PI / 180))}));
+  float thick = smoothstep(${f(DECK_SHUT.side.across[0])}, ${f(DECK_SHUT.side.across[1])}, toCore);
+  heap += mix(${f(DECK_SHUT.side.heap[0])}, ${f(DECK_SHUT.side.heap[1])}, thick) * (1.0 - soft);
+  float billow = smoothstep(${f(DECK_SHUT.edge[0])}, ${f(DECK_SHUT.edge[1])}, mix(heap, 0.5, soft));
+  // The under side is lit: a mass is brighter where the heap rises over it on the chart.
+  billow = clamp(billow * (1.0 + ${f(DECK_SHUT.under.gain)} * rise * (1.0 - soft)), 0.0, ${f(DECK_SHUT.under.most)});
+  billow *= mix(1.0, ${f(DECK_SHUT.core.share)}, smoothstep(${f(DECK_SHUT.core.from)}, ${f(DECK_SHUT.core.to)}, y));
   billow = mix(billow, 1.0, ${f(DECK_SHUT.veil.most)} * (1.0 - smoothstep(0.0, ${f(DECK_SHUT.veil.top)}, y)));
-  return mix(vec3(${DECK_SHUT.dark.map(f).join(', ')}), vec3(${DECK_SHUT.light.map(f).join(', ')}), billow);
+  float low = exp(-y / ${f(DECK_SHUT.side.lowUp)});
+  vec3 side = mix(mix(vec3(${DECK_SHUT.side.thinHigh.map(f).join(', ')}), vec3(${DECK_SHUT.side.thinLow.map(f).join(', ')}), low),
+    mix(vec3(${DECK_SHUT.side.coreHigh.map(f).join(', ')}), vec3(${DECK_SHUT.side.coreLow.map(f).join(', ')}), low), thick);
+  return mix(vec3(${DECK_SHUT.dark.map(f).join(', ')}), vec3(${DECK_SHUT.light.map(f).join(', ')}), billow) * side;
 }
 vec4 skyBody(vec3 up, float soft, out vec3 pass){
   vec3 even;
@@ -610,6 +636,14 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   vec3 relief = uNightCloud.y > 0.0 ? skyDeckRelief(up, soft) : vec3(1.0);
   night = mix(night, around * ${f(NIGHT.cloudLit)} * relief, cloud.a * uNightCloud.x);
   night = mix(night, around * ${f(NIGHT.fogLit)}, 1.0 - exp(-max(uHaze - vec3(${hazeDepth(AIR.visibilityKm).map(f).join(', ')}), vec3(0.0)) * skyHazeMass(up.y)));
+  // The dusk (DUSK): the ground and what hides it take the blue hour's colour and stand brighter toward the horizon
+  // all round, and the last rose of the sun's light lies low over the place where the sun went down. Nothing of it
+  // is worked while the dusk's share is 0, so the day and the deep night keep their values to the bit.
+  if(uDusk > 0.0){
+    float low = max(up.y, 0.0);
+    night *= mix(vec3(1.0), vec3(${DUSK.tint.map(f).join(', ')}), uDusk * ${f(1 / DUSK.most)}) * (1.0 + ${f(DUSK.low)} * exp(-low / ${f(DUSK.lowUp)}));
+    night += uDusk * vec3(${DUSK.rose.map(f).join(', ')}) * exp(-low / ${f(DUSK.roseUp)}) * exp(-${f(DUSK.roseTight)} * (1.0 - dot(safeNormalize2(up.xz), safeNormalize2(uSunDir.xz))));
+  }
   return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer)) * foot + night, cloud.a);
 }
 // The dome's small stars (STARS; a stand-in field until the catalogue is in the build). One star to a cell, the
@@ -654,7 +688,7 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
   // The stars stand behind everything: 0 while the night's share is 0, hidden by the sky's cloud as the night's
   // ground is, and by the haze over a clear night's on the sight line, as the ground's own veil is (their light is
   // fitted through the clear night's air: the approved Clear Night keeps its count down to the horizon).
-  float night = skyNightShare() * stars;
+  float night = skyNightOwn() * stars;
   if(night > 0.0 && d.y > 0.0){
     col += night * skyStars(up) * (1.0 - body.a * uNightCloud.x) * exp(-max(uHaze - vec3(${hazeDepth(AIR.visibilityKm).map(f).join(', ')}), vec3(0.0)) * skyHazeMass(up.y));
   }

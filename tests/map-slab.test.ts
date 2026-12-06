@@ -7,7 +7,7 @@ import type { AppConfig, Layout } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
 import { cameraConfig } from '../src/scenes/camera';
 import { mapCamera, mapGround, mapRaised, mapSlabBox } from '../src/scenes/map/chips';
-import { CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, LAND_COASTS_DEG, LAND_ON_STAGE, LAND_RIM_DEG, SLAB_THICK_M, SLAB_TURN_DEG } from '../src/scenes/map/settings';
+import { CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, SLAB_THICK_M, SLAB_TURN_DEG } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { slabLie, slabOf as stormSlab } from '../src/scenes/storm';
 import { SCULPTURE_BOXES, SCULPTURE_MAKE_IPHONE, SCULPTURE_MAKE_WIDE, SLAB_DEPTH_FITTED_ON, SLAB_DEPTH_M, SLAB_DEPTH_STEP_M, SLAB_ROWS } from '../src/scenes/storm/settings';
@@ -125,12 +125,16 @@ describe('the Map\'s second reading (the lead\'s order of Dec 5, 2026, 7:03 PM M
       expect(size.width).toBeCloseTo(sizes[0]!.width, 9);
       expect(size.depth).toBeCloseTo(sizes[0]!.depth, 9);
     }
-    // Coast to coast along the land's own east (the stage's, turned back by the land's turn): the two capes' points.
+    // Coast to coast along the grid's own east (the lead's ruling of Dec 6, 2026, 8:02 AM MT): the two capes' points on the stage,
+    // with the turn on the stage, the squash and the turn in the grid's plane undone.
+    const [turn, gridTurn] = [LAND_LAY.stageTurnDeg * RAD, LAND_LAY.gridTurnDeg * RAD];
     for (const layout of LAYOUTS) {
       const west = mapGround(config, layout, LAND_COASTS_DEG.west.lat, LAND_COASTS_DEG.west.lon);
       const east = mapGround(config, layout, LAND_COASTS_DEG.east.lat, LAND_COASTS_DEG.east.lon);
-      expect(Math.hypot(east[0] - west[0], east[2] - west[2]), layout).toBeGreaterThan(cameraConfig(config).map.slabWidthM);
-      expect(Math.hypot(east[0] - west[0], east[2] - west[2]), layout).toBeLessThan(cameraConfig(config).map.slabWidthM * (1 + RIM_OVERRUN_SHARE));
+      const [dx, dz] = [east[0] - west[0], east[2] - west[2]];
+      const across = dx * Math.cos(turn) - dz * Math.sin(turn);
+      const down = (dz * Math.cos(turn) + dx * Math.sin(turn)) / LAND_LAY.depthShare;
+      expect(across * Math.cos(gridTurn) - down * Math.sin(gridTurn), layout).toBeCloseTo(cameraConfig(config).map.slabWidthM, 9);
     }
   });
 

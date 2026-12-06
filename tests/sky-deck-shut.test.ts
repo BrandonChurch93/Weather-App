@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { DECK_SHUT, NIGHT, STAND_IN_NOTES } from '../src/world/sky/constants';
 import { setSky, skyUniforms } from '../src/world/sky';
+import { nightAround } from '../src/world/sky/air';
 import showcase from '../config/showcase.json';
 
 const secondOf = (kind: string | null): number => {
@@ -37,32 +38,81 @@ describe('the deck that is shut all round', () => {
   });
 
   it('reads its under side on a chart that closes round the horizon, with guarded maths only', () => {
-    const relief = SKY.slice(SKY.indexOf('vec3 skyDeckRelief('), SKY.indexOf('vec4 skyBody('));
+    const relief = SKY.slice(SKY.indexOf('float skyDeckHeap('), SKY.indexOf('vec4 skyBody('));
     expect(relief.length).toBeGreaterThan(200);
     expect(relief).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(/);
     expect(relief).toContain('safeAtan(up.x, -up.z)');
-    // A whole number of the field's tiles round the horizon, for the billows and for the masses: no seam behind.
-    expect(Number.isInteger(DECK_SHUT.chart.turns)).toBe(true);
-    expect(Number.isInteger(DECK_SHUT.chart.turns / DECK_SHUT.mass.times)).toBe(true);
+    // A whole number of the field's tiles round the horizon for each of its three reads: no seam behind.
+    for (const read of [DECK_SHUT.mass, DECK_SHUT.puff, DECK_SHUT.fine]) {
+      expect(Number.isInteger(read.turns)).toBe(true);
+      expect(read.turns).toBeGreaterThan(0);
+      expect(read.tall).toBeGreaterThan(0);
+    }
+    // The masses are the largest read and the fine break the smallest (ruling 2: heaped masses, not level streaks).
+    expect(DECK_SHUT.mass.turns).toBeLessThan(DECK_SHUT.puff.turns);
+    expect(DECK_SHUT.puff.turns).toBeLessThan(DECK_SHUT.fine.turns);
     // The logarithm's argument stays over 0 at the line.
     expect(DECK_SHUT.chart.floor).toBeGreaterThan(0);
-    // The blurred copy reads the mean of both fields, so the sea is lit by the deck's mean and not by a billow.
-    expect(relief.split(', 0.5, soft)').length - 1).toBe(2);
-    // Nothing in it reads the frame or the loop: the field stands still.
-    expect(relief).not.toMatch(/uLoop|uTime/);
+    // The blurred copy reads the mean of the field, so the sea is lit by the deck's mean and not by a mass.
+    expect(relief).toContain('mix(heap, 0.5, soft)');
+    expect(relief.split('(1.0 - soft)').length - 1).toBe(2);
   });
 
-  it('keeps the hollows darker than the billows in every colour, and its shares inside 0 to 1', () => {
+  it('billows by a stream that returns each loop and does not drift (MOTION 2.3)', () => {
+    const relief = SKY.slice(SKY.indexOf('float skyDeckHeap('), SKY.indexOf('vec4 skyBody('));
+    // The loop enters only as the sine and the cosine of one whole turn a loop: the same field at loop 0 and loop 1.
+    expect(relief).toContain('float turn = 6.28318530718 * uLoop;');
+    expect(relief.split('uLoop').length - 1).toBe(1);
+    expect(relief).not.toMatch(/uTime|uFrame/);
+    // It moves the field's third coordinate alone, never the bearing or the height: every mass stays where it is.
+    expect(relief).not.toMatch(/az \+|az -/);
+    expect(relief.split('* swing').length - 1).toBe(2);
+    for (const swing of [DECK_SHUT.swing.mass, DECK_SHUT.swing.fine]) {
+      expect(swing).toBeGreaterThan(0);
+      // Under a sixteenth of a tile either way: the masses' own grain is a quarter of a tile.
+      expect(swing).toBeLessThan(1 / 16);
+    }
+  });
+
+  it('thins toward the frame\'s left and stands thick toward its right, with no warm colour (ruling 1)', () => {
+    const side = DECK_SHUT.side;
+    // The core stands to the right of the heading, the thin side to the left.
+    expect(side.coreDeg).toBeGreaterThan(0);
+    expect(side.coreDeg).toBeLessThan(180);
+    expect(side.across[0]).toBeLessThan(side.across[1]);
+    const luma = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    // The picture's low sky, left over right: 55.3 over 24.0 by the keeper's measure (kit/sheets/thunderstorm.md 4.6),
+    // 2.3 in display values. The setting's ratio in light stands inside 2.3 by a quarter either way of its logarithm.
+    const ratio = luma(side.thinLow) / luma(side.coreLow);
+    expect(ratio).toBeGreaterThan(2.3 / 1.25);
+    expect(ratio).toBeLessThan(2.3 * 1.25);
+    // High up the sides differ less than at the line, and the thin side is never the darker.
+    const high = luma(side.thinHigh) / luma(side.coreHigh);
+    expect(high).toBeGreaterThanOrEqual(1);
+    expect(high).toBeLessThan(ratio);
+    // No warm colour: on the thin side the light is the night's own made paler, so its blue is never under its red
+    // once it lies on the ground's mean and the under side's light, in the hollows and on the masses.
+    for (const tone of [DECK_SHUT.dark, DECK_SHUT.light]) expect(nightAround[2] * tone[2] * side.thinLow[2]).toBeGreaterThan(nightAround[0] * tone[0] * side.thinLow[0]);
+    // The lit masses stand larger on the thin side and the hollows wider on the core's.
+    expect(side.heap[0]).toBeGreaterThan(side.heap[1]);
+    const relief = SKY.slice(SKY.indexOf('vec3 skyDeckRelief('), SKY.indexOf('vec4 skyBody('));
+    expect(relief).toContain('safeNormalize2(up.xz)');
+    // Nothing of it reads the sun: it is the storm's shape, not the sun's place.
+    expect(relief).not.toMatch(/uSunDir|uSunCol|uSunSeen/);
+  });
+
+  it('keeps the hollows darker than the masses in every colour, and its shares inside 0 to 1', () => {
     for (let i = 0; i < 3; i += 1) {
       expect(DECK_SHUT.dark[i]).toBeGreaterThan(0);
       expect(DECK_SHUT.light[i]).toBeGreaterThan(DECK_SHUT.dark[i]);
     }
     expect(DECK_SHUT.edge[1]).toBeGreaterThan(DECK_SHUT.edge[0]);
-    expect(DECK_SHUT.mass.edge[1]).toBeGreaterThan(DECK_SHUT.mass.edge[0]);
-    for (const share of [DECK_SHUT.mass.least, DECK_SHUT.core.share, DECK_SHUT.veil.most]) {
+    for (const share of [DECK_SHUT.core.share, DECK_SHUT.veil.most]) {
       expect(share).toBeGreaterThan(0);
       expect(share).toBeLessThan(1);
     }
+    expect(DECK_SHUT.under.most).toBeGreaterThan(1);
+    expect(DECK_SHUT.under.step).toBeGreaterThan(0);
     expect(DECK_SHUT.core.to).toBeGreaterThan(DECK_SHUT.core.from);
     expect(DECK_SHUT.overhead[1]).toBeGreaterThan(DECK_SHUT.overhead[0]);
     expect(DECK_SHUT.veil.top).toBeGreaterThan(0);
