@@ -333,8 +333,10 @@ export const GLASS = {
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's
   // wall shows on the straight ray; floor: the share of the wall's floor of sky light that the mass's cover takes off;
-  // inner: the share of the inner wall's mirror that it takes off. Starting numbers (1: all).
-  seamMass: { wall: 1, floor: 1, inner: 1 },
+  // inner: the share of the inner wall's mirror that it takes off. Starting numbers (1: all). innerFull: the seam's
+  // share from which the inner wall's mirror is taken off whole (by trial on the Rainbow close-up, frame 240, the
+  // saddle at the cloud's upper left: at 1 a dotted dark outline of 98 px stood there, at 0.25 a few px, at 0.125 none).
+  seamMass: { wall: 1, floor: 1, inner: 1, innerFull: 0.125 },
   radiusBlendM: 0.03, // over what distance a face's radius turns from one lobe's to the next through a seam
   meshDetail: 44, // starting number
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape

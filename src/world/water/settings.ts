@@ -132,8 +132,11 @@ export const CROWN = {
   // The share of light()'s nearby lights the broken water shows while a flash runs (the pipeline sets `uCrownNear`
   // to this then and to 0 otherwise, as it does the glass's `nearLine`: so no trace of the week's suns, which stand
   // in `nearby` too, is in a crown). The flash's own level is low on purpose (LIGHTNING.rgb, D11) and each seat that
-  // is to brighten shows it by its own share, large for it. By eye on thunderstorm's close-up.
-  near: 60.0,
+  // is to brighten shows it by its own share, large for it. By eye on thunderstorm's close-up. It was 60: MEASURED
+  // Dec 6 at frame 1320 of the close-up, the brightest 0.5 % of the crowns' line away from the foot stood at 207,
+  // 204, 219 against the picture's 149, 153, 165 (white dots along the whole line before the bolt reaches the
+  // water), and it was this term's (67, 81, 105 with no flash). The lead's ruling of 2:24 PM MT: 20.
+  near: 20.0,
   // The smallest drop that raises a crown, in mm. FITTED to Desktop 01 with the rain off as the base
   // (tests/rain-measure.mjs --crowns --base): the picture holds eight bursts over 0.3 of white in the two windows
   // of sea under the cloud; at 1.6 mm and over (one drop in twenty-eight) ours held three, at 1.4 mm and over (one

@@ -173,8 +173,11 @@ const SMALL_SOLID = /* glsl */ `
 // to a named least share (More.z): dark when the light is dark (D63). Fixed in the glass: no clock, no chance beyond the
 // cell's own place. On the slab's flat faces the cells are a named share of that size (uSlabSparkTop.x; 1: the same) and the
 // points a named times as bright (.y; 1: the same): the picture's grain is finer over the top than in the wall. Its edge is softened over the pixel's own reach, so a point finer than a pixel dims and does not flicker hard.
+// uSlabSparkTall (the lead's leave of Dec 6, 2026, 1:59 PM MT; the family's builder's line): a cell's height along the body's own up axis, in times of its width, so a point stands as an
+// upright tick that many times as tall as it is wide (the picture's plate has short upright ticks along its wall, not round beads). 1: the round cell, the text's sums as before.
 const SLAB_MORE_UNIFORMS = 'uniform vec4 uSlabEdgeFill; uniform vec3 uSlabBand; uniform vec4 uSlabSun; uniform vec4 uSlabSpark; uniform vec3 uSlabSparkMore; uniform vec2 uSlabSparkTop;\n'
-  + 'float slabSpark(vec3 p){\n  vec3 q = p / uSlabSpark.y; vec3 c = floor(q); float fw = 0.7 * length(fwidth(q));\n'
+  + 'uniform float uSlabSparkTall;\n'
+  + 'float slabSpark(vec3 p){\n  vec3 q = p / uSlabSpark.y; q.y /= uSlabSparkTall; vec3 c = floor(q); float fw = 0.7 * length(fwidth(q));\n'
   + '  vec4 h = fract(sin(vec4(dot(c, vec3(127.1, 311.7, 74.7)), dot(c, vec3(269.5, 183.3, 246.1)), dot(c, vec3(113.5, 271.9, 124.6)), dot(c, vec3(419.2, 371.9, 17.3)))) * 43758.5453);\n'
   + '  if(h.w > uSlabSpark.z) return 0.0;\n'
   + '  float d = length(q - c - mix(vec3(uSlabSpark.w), vec3(1.0 - uSlabSpark.w), h.xyz));\n'
@@ -502,7 +505,9 @@ const SLAB_TOP_NORMAL = /* glsl */ `
 const SLAB_TOP_LINE = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uSlabTopLine.rgb * uSlabTopWhite.x, slabTopLineAt * uSlabTopLine.a); // the top\'s lines: a steady light of their own, not lit as the body is\n';
 // The light of each place on such a top (./dress.ts, `slabTop.light`; the Map's edge of night): a third picture over the same
 // rectangle, read at the same point of the stage. In red, green and blue the share of its own colour the body keeps there
-// (255 is uSlabTopLightMost times), laid before the lines; in alpha the share of their own light the lines keep there.
+// (255 is uSlabTopLightMost times), laid before the lines; in alpha the share of their own light the lines keep there,
+// and the same alpha is the sun's share of the place: the sun of light() on the body falls by it before the body's
+// glint and its lit sides are made (SLAB_TOP_SUN, the land's seam), so no glint stands on the night's side.
 // Compiled only for a dress that names it.
 const SLAB_TOP_LIGHT_UNIFORMS = 'uniform sampler2D uSlabTopLight; uniform vec2 uSlabTopLightMost;\n';
 const SLAB_TOP_SUN = '  sunNow *= texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy).a; // the sun of its place\n';
@@ -1245,8 +1250,12 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
     F2 = uInner * (0.04 + 0.96 * safePow(1.0 - ct2, 5.0));
 #if OWN_SHAPE == 1
     // At a seam before the mass there is no hollow's edge to mirror the sky: the inner wall's mirror (it stood as the
-    // dark line beside the seam's bright one) falls off by the mass's cover behind it.
-    F2 *= 1.0 - seamAt * massCover * uSeamMass.z;
+    // dark line beside the seam's bright one) falls off by the mass's cover behind it. It is wholly off from a named
+    // small share of the seam on (GLASS.seamMass.innerFull), not only at the whole seam: at a saddle where three lobes
+    // meet the seam's measure is a wide soft field, and where it stood at a part the mirror's peak at the hollow's
+    // last pixel (the dim mirrored sky, narrower than a pixel) stayed at a part too, as a hard thin dark dotted
+    // outline round the saddle's pocket across the pale mass (the lead's fault of Dec 6, 2026, 11:16 AM MT).
+    F2 *= 1.0 - min(seamAt / ${glslFloat(GLASS.seamMass.innerFull)}, 1.0) * massCover * uSeamMass.z;
 #endif
     // The mirrored ray's true way: thrown back by the inner wall, across the wall again and out by the outer face.
     vec3 ri = reflect(dg, N2);
