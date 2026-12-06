@@ -82,6 +82,11 @@ export const GROUND_RINGS = {
   gain: 1.5,
   /** The splash where the drop lands: a point of the same bent light for this share of the place's life. */
   splashShare: 0.2,
+  /**
+   * A splash is seen only on the brightest wet stone, under the lamps, not everywhere (the lead's word of Dec 6,
+   * 2026 for the fourth tuning): where the ground's wetness (`wet`) is this share of whole and over. A start number.
+   */
+  splashWet: 0.7,
 } as const;
 
 /**
@@ -104,6 +109,23 @@ export const POOLS = {
    * every other smooth piece 0.98 to 1.02.
    */
   pieceCool: 1.05,
+  /**
+   * A ring lands where the water mirrors a light (the lead's ruling of Dec 6, 2026: "the mirrored lamp and sky must
+   * wobble"): of the pool's pixels, those whose mirror within `lightReachPx` plate px has the most contrast, the
+   * top 1 less `lightShare` of them. Start numbers.
+   */
+  lightReachPx: 14,
+  lightShare: 0.6,
+  /**
+   * The standing water the finder cannot find, traced on the plate by hand, as shares of its width and height, and
+   * joined to what the finder finds. MEASURED Dec 6, 2026: the finder (smooth and cool) takes the sky's mirror only,
+   * 9,609 plate px; the lamp mirrored in the near puddle and the warm walls mirrored beside it are water too and are
+   * not in it, and no number of the plate parted warm mirror from wet stone (fine roughness: warm mirror 2.0, lit
+   * stone 2.25, the lamp's mirror 7.95). One outline: the near puddle, 16 points. A start, by eye, named as such.
+   */
+  traced: [
+    [[0.6836, 0.7875], [0.7177, 0.7906], [0.7656, 0.7938], [0.8074, 0.7970], [0.8373, 0.8055], [0.8612, 0.8130], [0.8941, 0.8204], [0.8852, 0.8268], [0.8612, 0.8417], [0.8373, 0.8395], [0.8044, 0.8363], [0.7715, 0.8289], [0.7416, 0.8236], [0.7147, 0.8193], [0.6938, 0.8183], [0.6836, 0.8130]],
+  ],
   /** A pool's gaps narrower than this many plate px are water too: a lamp mirrored in it is warm, and it is still the pool. */
   fillPx: 15,
   /** A ring fades out over this many plate px at a pool's edge. */
@@ -119,8 +141,13 @@ export const POOLS = {
   /** How many crests follow the front, and how much of the ring's radius they take up: so they widen as it grows. */
   crests: 2.5,
   trainShare: 0.8,
-  /** How far a new ring moves the pixels outward at its front, as a share of the plate's width: at the far end, at the near edge. It falls to nothing as the ring spreads. */
-  bend: [0.046, 0.092],
+  /**
+   * How far a new ring moves the pixels outward at its front, as a share of the plate's width: at the far end, at
+   * the near edge. It falls to nothing as the ring spreads. Six tenths of the third tuning's (0.046, 0.092): with
+   * the near puddle's mirrored lamp in the water (POOLS.traced) those shredded the lamp into arcs; at these it
+   * wobbles and is still a lamp (clip of 2 s from frame 6240, 1920x1080 and 960x540, Dec 6, 2026).
+   */
+  bend: [0.028, 0.055],
   /** A pixel is never moved from further in than this share of its own way from the drop: nothing crosses the centre. */
   bendMostOfRadius: 0.9,
 } as const;
