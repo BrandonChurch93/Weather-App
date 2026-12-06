@@ -1,10 +1,11 @@
 // The night's own ground (fault 91): the day's formula falls with the twilight to nothing, so the night sky has a
 // ground of its own as named settings. It is exactly nothing while the sun is over the end of civil twilight, it
 // comes in without a step, and it reaches the picture after everything else in the sky's body.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { FILL, NIGHT } from '../src/world/sky/constants';
-import { fills, nightAround, nightOverhead, nightRing, nightShare } from '../src/world/sky/air';
+import { fills, nightAround, nightOverhead, nightRing, nightSea, nightShare } from '../src/world/sky/air';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
 import showcase from '../config/showcase.json';
@@ -147,9 +148,48 @@ describe('the night\'s own light in the fills: overhead, the horizon\'s ring and
     }
   });
 
-  it('lights the sea by those two as by day, by the same albedo and the same shares', () => {
+  it('lights the sea by those two by the day\'s albedo and the day\'s shares, NIGHT.seaLit times over', () => {
     const f = fills(-21, H);
-    for (let i = 0; i < 3; i += 1) expect(f.seaUp[i]!).toBeCloseTo(FILL.seaAlbedo * (0.75 * f.zenith[i]! + 0.25 * f.horizon[i]!), 12);
+    expect(NIGHT.seaLit).toBeGreaterThanOrEqual(1);
+    for (let i = 0; i < 3; i += 1) {
+      expect(nightSea[i]!).toBeCloseTo(FILL.seaAlbedo * NIGHT.seaLit * (0.75 * nightOverhead[i]! + 0.25 * nightRing[i]!), 15);
+      expect(f.seaUp[i]!).toBe(nightSea[i]!);
+    }
+  });
+
+  it('never lets a fill stand under the night\'s own, at any sun height: no dip in the twilight', () => {
+    const night = fills(-40, H);
+    for (let alt = 10; alt >= -30; alt -= 0.5) {
+      const f = fills(alt, H);
+      for (let i = 0; i < 3; i += 1) {
+        expect(f.zenith[i]!).toBeGreaterThanOrEqual(nightOverhead[i]!);
+        expect(f.horizon[i]!).toBeGreaterThanOrEqual(nightRing[i]!);
+        expect(f.seaUp[i]!).toBeGreaterThanOrEqual(night.seaUp[i]! * (1 - 1e-6));
+      }
+    }
+  });
+
+  it('falls from sunset into the night without rising again: the sea\'s light never grows as the sun sinks', () => {
+    let last = Infinity;
+    for (let alt = 0; alt >= -30; alt -= 0.5) {
+      const now = luma(fills(alt, H).seaUp);
+      expect(now).toBeLessThanOrEqual(last);
+      last = now;
+    }
+  });
+
+  it('leaves the day\'s fills as they were, to the bit, while the day\'s light is over the night\'s', () => {
+    const src = readFileSync(new URL('../src/world/sky/air.ts', import.meta.url), 'utf8');
+    expect(src).toContain('Math.max(v, nightOverhead[i]!)');
+    expect(src).toContain('Math.max(v, nightRing[i]!)');
+    expect(src).toContain('Math.max(v, nightSea[i]!)');
+    for (const alt of [60, 20, 4, 0]) {
+      const f = fills(alt, H);
+      for (let i = 0; i < 3; i += 1) {
+        expect(f.zenith[i]!).toBeGreaterThan(nightOverhead[i]! * 5);
+        expect(f.seaUp[i]!).toBeGreaterThan(fills(-40, H).seaUp[i]! * 5);
+      }
+    }
   });
 
   it('keeps the night\'s fill out of the sky\'s own cloud: the ring it reads is the day\'s, held at nothing or more', () => {
@@ -164,9 +204,9 @@ describe('the night\'s own light in the fills: overhead, the horizon\'s ring and
     expect(nightShare(20)).toBe(0);
   });
 
-  it('stands at full night at a few hundredths of the sea\'s light at sunset, not at nothing', () => {
+  it('stands at full night at the water\'s old floor or over it, so the floor can go (Q54)', () => {
     const ratio = luma(fills(-21, H).seaUp) / luma(fills(0, H).seaUp);
-    expect(ratio).toBeGreaterThan(0.02);
-    expect(ratio).toBeLessThan(0.06);
+    expect(ratio).toBeGreaterThanOrEqual(0.045);
+    expect(ratio).toBeLessThan(0.2);
   });
 });

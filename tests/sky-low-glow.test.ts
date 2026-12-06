@@ -102,6 +102,10 @@ describe('the authored low glow', () => {
     // On iPad 01 the light shows through the bank (D169): hidden in part, not wholly, or the left edge has none.
     expect(LOW_GLOW.byLayout.ipad.behindCloud).toBeGreaterThan(0);
     expect(LOW_GLOW.byLayout.ipad.behindCloud).toBeLessThan(1);
+    // On Desktop 01 the far streaks stand dark before the light: the cloud nearer than the glow hides the whole of it,
+    // and the light is rose, not tan: its green is not turned up over its red.
+    expect(LOW_GLOW.byLayout.desktop.behindCloud).toBe(1);
+    expect(LOW_GLOW.byLayout.desktop.tint[1]).toBeLessThanOrEqual(LOW_GLOW.byLayout.desktop.tint[0]);
     setSky(u, stateOf());
     expect(three(u.uLowGlowHide.value)).toEqual([0, 0, 1]);
     const blend = SKY.slice(SKY.indexOf('vec4 skyBody('));
