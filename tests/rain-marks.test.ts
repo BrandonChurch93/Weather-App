@@ -101,6 +101,14 @@ describe('the rain\'s marks', () => {
     expect(RAIN.drop.rim.side[1]).toBeGreaterThan(RAIN.drop.rim.side[0]); expect(RAIN.drop.rim.dir[0]).toBeGreaterThan(0);
     expect(RAIN.drop.wedge.wide).toBeLessThan(0.5); expect(RAIN.drop.far).toBeLessThan(1); expect(RAIN.drop.wedge.soft).toBeGreaterThan(0.2); expect(RAIN.lead.top[1]).toBeLessThan(RAIN.lead.top[0]);
     expect(RAIN_FRAG).toContain('dropRim'); expect(RAIN_FRAG).toContain('uDropWedge');
+    // The lead's order of Dec 6, 5:14 and 5:32 AM MT: the outline soft and lost on the far side, the body narrower
+    // for its height, the wedge most of the body's height, and the draw growing with the drop's size (fine sparks
+    // with a few larger drops), the size law untouched.
+    expect(RAIN.drop.edge.far).toBeLessThan(1); expect(RAIN.drop.edge.far).toBeGreaterThan(0); expect(RAIN.drop.edge.slim).toBeLessThan(1);
+    expect(RAIN.drop.wedge.ends).toBeLessThan(RAIN.drop.wedge.soft); expect(RAIN.drop.wedge.tall).toBeGreaterThan(2);
+    expect(RAIN.bead.drawSmall).toBeLessThan(RAIN.bead.draw); expect(RAIN.bead.drawSmall).toBeGreaterThanOrEqual(1);
+    expect(RAIN.bead.drawMm[1]).toBeGreaterThan(RAIN.bead.drawMm[0]); expect(RAIN.bead.drawMm[0]).toBeGreaterThanOrEqual(RAIN.bead.fromMm);
+    expect(RAIN_VERT).toContain('uBeadDraw'); expect(RAIN_FRAG).toContain('uDropEdge'); expect(RAIN_FRAG).toContain('footLow');
     expect(RAIN_FRAG).toContain('uFootLens');
     expect(1.4 * 0.5 * RAIN.lead.foot.wide[1] / RAIN.lead.card).toBeLessThanOrEqual(0.4);
     expect(RAIN.bead.apart).toBeGreaterThan(0);
