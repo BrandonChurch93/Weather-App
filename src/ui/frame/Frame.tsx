@@ -27,7 +27,7 @@ import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
 import { lateShares, NEVER_LATE, valuesBefore, type LateRead } from './late';
 import { addressDrawn, routeDrawn } from './states';
-import { GLASS_HOVER_WHITE, PRESSED_WHITE, SEARCH_DIM_BRIGHTNESS } from './settings';
+import { GLASS_HOVER_WHITE, GLASS_PRESSED_WHITE, PRESSED_WHITE, SEARCH_DIM_BRIGHTNESS } from './settings';
 import { fontWordWidth } from './wordWidth';
 import styles from './Frame.module.css';
 
@@ -102,7 +102,7 @@ const OVER = OVER_ROUTES;
  * three, Controls.tsx), and with it the glass's hover and pressed looks (face.ts `pressedPanels`; the page's white
  * lift of a glass control under the pointer, controls.module.css, is the named fallback's alone).
  */
-const NO_PAGE_GLASS = { '--page-glass': 'transparent', '--page-glass-lit': 'transparent', '--page-edge': 'transparent', '--glass-hover': 0 } as const;
+const NO_PAGE_GLASS = { '--page-glass': 'transparent', '--page-glass-lit': 'transparent', '--page-edge': 'transparent', '--glass-hover': 0, '--glass-pressed': 0 } as const;
 const FIELD = 'search field';
 
 const TABS: readonly { id: Tab; word: string }[] = [
@@ -380,7 +380,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     <LookTime.Provider value={motionBars}>
     <FocusShown.Provider value={store.address().focus}>
     <LookShown.Provider value={store.address().look}>
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null) }} data-interface="" data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--glass-pressed' as string]: GLASS_PRESSED_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null) }} data-interface="" data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-fade-own={fade ? fade.own.toFixed(3) : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${SEARCH_DIM_BRIGHTNESS})`, ...(listCut ?? {}) } : undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (

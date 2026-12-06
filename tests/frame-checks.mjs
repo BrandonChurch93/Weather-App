@@ -394,7 +394,7 @@ await withApp(async ({ browser, origin }) => {
         if ([rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: the page lifts the glass the canvas draws (${[rest, onTheWay, hover, pressed, after].map((one) => one.glass).join(', ')})`);
         if (!(rest.canvasHover === 0 && onTheWay.canvasHover > 0.5 && onTheWay.canvasHover < 1 && about(hover.canvasHover, 1, 0.01) && Math.abs(after.canvasHover) < 0.06)) failures.push(`${label}: the canvas's hover of the pill is ${[rest, onTheWay, hover, pressed, letGo, goingBack, after].map((one) => one.canvasHover.toFixed(3)).join(', ')}`);
         pressLook[control].canvasHover = [rest, onTheWay, hover, pressed, letGo, goingBack, after].map((one) => Number(one.canvasHover.toFixed(3)));
-      } else if (isGlass ? !(about(hover.glass, 0.03) && about(pressed.glass, 0.03) && about(onTheWay.glass, 0.0225) && rest.glass === 0 && after.glass === 0) : [rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: glass ${rest.glass}, ${onTheWay.glass}, ${hover.glass}, ${pressed.glass}, ${after.glass}`);
+      } else if (isGlass ? !(about(hover.glass, 0.03) && about(pressed.glass, 0.06) && about(onTheWay.glass, 0.0225) && rest.glass === 0 && after.glass === 0) : [rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: glass ${rest.glass}, ${onTheWay.glass}, ${hover.glass}, ${pressed.glass}, ${after.glass}`);
     }
     // A press that is let go off the control does nothing; the address is still Wind.
     if (!(await page.evaluate(() => location.hash)).startsWith('#/wind')) failures.push(`hover and pressed: the address moved to ${await page.evaluate(() => location.hash)}`);
