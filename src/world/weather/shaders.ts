@@ -126,7 +126,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
+uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -195,7 +195,7 @@ void main(){
   // The foot (the lead's order, piece 8): a share of the long streaks end in a round bead of the streak's own light,
   // by the streak's seed, of uneven size, a little wider than the line; the rest end as a line does.
   float footR = vHead.y * footK;
-  float foot = smoothstep(1.4 * footR, 0.4 * footR, length(vec2(px, h - 1.25 * footR))) * footOn * vHead.z;
+  float foot = smoothstep(1.4 * footR, 0.9 * footR, length(vec2(px, h - 1.25 * footR))) * footOn * vHead.z;
   hair = max(hair, foot);
   // The bead at the foot has a dark rim (D193): a ball of water bends the light of what stands behind it away at its
   // edge, so a thin ring about it, strongest under it, hides this share of the ground and adds no light.
@@ -203,6 +203,16 @@ void main(){
   float footRim = smoothstep(0.85 * footR, 1.1 * footR, footD) * smoothstep(1.45 * footR, 1.15 * footR, footD) * smoothstep(0.5, 0.4, abs(px)) * footOn * vLead.y * uCore.z;
   Light sunLight = light(vec3(0.0), vec3(0.0, 1.0, 0.0)); // the one sun and the sky's fills, through light()
   float sunSide = clamp(px / max(rs, 1e-3), -1.0, 1.0) * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0);
+  // The drop at a thread's foot is a small lens (the lead's order of the first look): a dark core where it shows the
+  // dark sea, a bright rim on the sun's side and one glint high on that side. fo is the place in the drop, in its
+  // own radii: x toward the sun's side, y upward. The core loses a share of its light and hides the same share of
+  // the ground; the glint and the rim take their light from the one sun of light(), below.
+  vec2 fo = vec2(px * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0), h - 1.25 * footR) / max(footR, 1e-4);
+  float footIn = smoothstep(1.4, 0.9, length(fo)) * footOn;
+  float footCore = smoothstep(uFootLens.y, 0.3 * uFootLens.y, length(fo - vec2(-0.35, 0.0))) * footIn;
+  float footGlint = smoothstep(0.36, 0.1, length(fo - vec2(0.5, 0.35))) * footIn;
+  float footSun = max(smoothstep(-0.1, 0.9, fo.x) * (1.0 - footCore), footGlint) * footIn;
+  hair = max(hair * (1.0 - uFootLens.x * footCore), footGlint * uFootLens.z * vHead.z);
   float lit = mix(uShade.w, 1.0, vInfo.w);
   // A bead is a ball of water: it shows the sky and the sea upside down, bright on the sun's side, dark on the other.
   float ny = clamp((0.5 - h) * 2.0, -1.0, 1.0);
@@ -233,7 +243,7 @@ void main(){
   // Every drop is lit from the sun's side (MOTION 3.6) by the one sun: a bead on its sun side, a hair by the mean.
   // A fat drop's body takes its own share of the same sun where it is brightest, low on the sun's side (D217).
   // A long streak is a rod of water lit from the side by the low sun: it takes more of the sun than a speck does.
-  col += sunLight.sun * lit * mix(mix(uRim.y, uLeadLight.x, vLead.x), uRim.x * sunEdge + uBeadB.w * beadLit, vKind.x * step(hair, body));
+  col += sunLight.sun * lit * (mix(mix(uRim.y, uLeadLight.x, vLead.x), uRim.x * sunEdge + uBeadB.w * beadLit, vKind.x * step(hair, body)) + uFootLens.w * footSun);
   // A speck drawn at the floor is dimmed by the same ratio the floor widened it: its light is unchanged.
   // A bead narrower than the floor is drawn at the floor and dimmed by the same ratio, as a speck is.
   float aHead = body * mix(min(vInfo.y * uFine.x, 1.0), uBead.w * min(vInfo.y, 1.0), vKind.x);
@@ -252,7 +262,7 @@ void main(){
   float rag = 1.0 + uFleckB.y * (2.0 * abs(fract(fAng * 1.7 + vInfo.z * 13.0) - 0.5) - 0.5);
   float fleck = smoothstep(1.0, 0.5, abs(length(fq) - uFleck.y) / (uFleck.w * rag)) * smoothstep(uFleckB.x, 0.5 * uFleckB.x, abs(fAng))
     * vKind.x * body * step(hair, body) * min(vInfo.y, 1.0) * vLead.y * uFleck.x;
-  float hid = max(footRim, fleck);
+  float hid = max(max(footRim, fleck), uFootLens.x * footCore * vLead.y);
   gl_FragColor = vec4(col * a * (1.0 - hid), max(a * uAdd.x, hid));
 }`;
 
