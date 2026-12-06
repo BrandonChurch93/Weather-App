@@ -2,7 +2,7 @@
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
 import { AIR, BANK, DECK, LOW_GLOW, LOW_VEIL, NIGHT } from './constants';
-import { SHELL, HAZE_SHELL, depths, hazeDepth } from './air';
+import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -76,20 +76,6 @@ export const bandOutside = (() => {
 })();
 
 // The uniforms of the one light, on their own for a shader that reads the sky from the panorama.
-// The mean of the night's ground (NIGHT) over the whole dome, even by solid angle: what lights a cloud or a fog by night.
-const nightAround = ((): [number, number, number] => {
-  const sum = [0, 0, 0];
-  const N = 2000, B = 360;
-  let side = 0;
-  for (let b = 0; b < B; b += 1) side += Math.exp(-NIGHT.glowTight * (1 - Math.cos((2 * Math.PI * (b + 0.5)) / B))) / B;
-  for (let i = 0; i < N; i += 1) {
-    const h = (i + 0.5) / N;
-    const band = Math.exp(-h / NIGHT.bandUp);
-    const low = NIGHT.glowLine * Math.exp(-h / NIGHT.glowLineUp) + (1 - NIGHT.glowLine) * Math.exp(-h / NIGHT.glowUp);
-    for (let c = 0; c < 3; c += 1) sum[c]! += (NIGHT.zenith[c]! + (NIGHT.horizon[c]! - NIGHT.zenith[c]!) * band + NIGHT.glow[c]! * side * low) / N;
-  }
-  return [sum[0]!, sum[1]!, sum[2]!];
-})();
 export const SKY_DECLARE = /* glsl */ `
 uniform vec3 uSunDir, uSunCol, uSunSeen, uDeep;
 // The sun where it meets the sky's cloud, and the haze's depth overhead by wavelength (from the visibility).
@@ -331,7 +317,11 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float lit = exp(-dens * mix(${f(DECK.bandShut)}, 1.0, thick) * ${f(DECK.shutOut)}) * (1.0 - thick * ${f(DECK.thickShut)});
   float ms = skyAirMass(uSunDir.y);
   vec3 zen = skyAir(vec3(0.0, 1.0, 0.0));
-  under = skyOzone(1.0, ms) * skyMany(1.0, 1.0, ms) * ${f(DECK.underGain)} + zen * ${f(DECK.throughShare)} + uHorizonLight * ${f(DECK.underShare)};
+  // The horizon's ring as the day's air gives it. By night the fills hold the night's own ground too (for the bodies
+  // and the sea, air.ts): the sky's cloud does not take it here, since by night it is drawn by the night's ground and
+  // what hides it (below), and a clear night's picture shows no cloud.
+  vec3 ringDay = max(uHorizonLight - skyNightShare() * vec3(${nightRing.map(f).join(', ')}), vec3(0.0));
+  under = skyOzone(1.0, ms) * skyMany(1.0, 1.0, ms) * ${f(DECK.underGain)} + zen * ${f(DECK.throughShare)} + ringDay * ${f(DECK.underShare)};
   // The sun enters the field from its open edge: cloud at the edge stands in the sun, cloud overhead only in what
   // the layer between lets through.
   float inField = 1.0 - smoothstep(0.0, ${f(DECK.fieldEdgeKm)}, dist);
@@ -346,7 +336,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // sky past it (D205): none of it overhead, the whole share from underEdgeKm[1] out. The bands past the rim have the
   // open sky's light already; the rain's own light below keeps the plain underside. The field is open on the sun's
   // side (the west at the hour), so the share falls away round the compass from the sun's bearing (underEdgeSunCos).
-  vec3 underEdge = (uHorizonLight * ${f(DECK.underEdgeShare)} + zen * ${f(DECK.underEdgeSky)}) * (thick * smoothstep(${f(DECK.underEdgeKm[0])}, ${f(DECK.underEdgeKm[1])}, dist) * smoothstep(${f(DECK.underEdgeSunCos[0])}, ${f(DECK.underEdgeSunCos[1])}, toSunCos));
+  vec3 underEdge = (ringDay * ${f(DECK.underEdgeShare)} + zen * ${f(DECK.underEdgeSky)}) * (thick * smoothstep(${f(DECK.underEdgeKm[0])}, ${f(DECK.underEdgeKm[1])}, dist) * smoothstep(${f(DECK.underEdgeSunCos[0])}, ${f(DECK.underEdgeSunCos[1])}, toSunCos));
   // The low sun skims in under the layer from the open side and lights the under sides the eye looks up at (D220):
   // the sun at the layer's base, by the sine of its height (the under side lies level), on the sun's side of the
   // compass and not under the shower's own sheet.
@@ -393,7 +383,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
     // The level red light reaches a streak's under side from the sea's edge up (no opening over the horizon as on
     // the sheet: a streak hangs under it), and dies away in under the layer as there.
     float skimSide = bodies * smoothstep(${f(DECK.skimCos[0])}, ${f(DECK.skimCos[1])}, toSunCos) * (1.0 - ${f(1 - DECK.skimHigh)} * smoothstep(${f(DECK.skimUp[2])}, ${f(DECK.skimUp[3])}, y)) * (1.0 - thick);
-    vec3 cs = under * ${f(DECK.streakUnder)} + zen * ${f(DECK.streakSky)} + uHorizonLight * ${f(DECK.streakGlow)} + skim * (${f(DECK.streakBodyWarm)} * skimSide);
+    vec3 cs = under * ${f(DECK.streakUnder)} + zen * ${f(DECK.streakSky)} + ringDay * ${f(DECK.streakGlow)} + skim * (${f(DECK.streakBodyWarm)} * skimSide);
     for (int j = 0; j < ${DECK.streakSteps}; j++) {
       float k = sk0 + dks * (float(j) + 0.5);
       float at = dist * k;
@@ -436,7 +426,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
       float sunTop = sunTopAll - hKm;
       float inSun = 1.0 - clamp(sunTop / ${f(DECK.bodySoftKm)}, 0.0, 1.0);
       float face = inSun * max(seeLit, exp(-max(below + hKm, 0.0) / ${f(DECK.bodyRimKm)}));
-      vec3 ci = sunOn * (${f(DECK.bodyLit)} * sunIn * mix(${f(DECK.bodyEven)} * exp(-${f(DECK.bodyShutPerKm)} * max(below, 0.0)), 1.0, face)) + under * ${f(DECK.bodyUnder)} + zen * ${f(DECK.bodySky)} + uHorizonLight * ${f(DECK.bodyGlow)};
+      vec3 ci = sunOn * (${f(DECK.bodyLit)} * sunIn * mix(${f(DECK.bodyEven)} * exp(-${f(DECK.bodyShutPerKm)} * max(below, 0.0)), 1.0, face)) + under * ${f(DECK.bodyUnder)} + zen * ${f(DECK.bodySky)} + ringDay * ${f(DECK.bodyGlow)};
       bodyCol += bodyClear * ai * ci;
       bodyClear *= 1.0 - ai;
     }
@@ -486,7 +476,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   vec3 tf = tn * exp(-ext * (dist - nearKm));
   shade = (1.0 - tn) / max(1.0 - tf, vec3(1e-4));
   // The rain under the cloud is lit by the many-times light and by a share of the light from the open horizon.
-  vec3 veil = under * ${f(DECK.rainUnder)} + uHorizonLight * ${f(DECK.rainShare)};
+  vec3 veil = under * ${f(DECK.rainUnder)} + ringDay * ${f(DECK.rainShare)};
   // D261: toward the low sun the air between the eye and a body stands in that body's shade (the sun's ray and the
   // sight line run nearly the same way there), so it sends bodyShadeAir less of its light where a body is behind it.
   col = col * tf + veil * (1.0 - tn) + air * (tn - tf) * (1.0 - ${f(DECK.bodyShadeAir)} * hideMass * bodies * sunSide);

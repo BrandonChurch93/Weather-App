@@ -145,3 +145,10 @@ export const FALLS_ON: Readonly<Record<Route, boolean>> = {
 /** On the Map it falls on these layers alone. */
 export const FALLS_ON_MAP_LAYERS: readonly string[] = ['rain'];
 export const MAP_ROUTE: Route = 'map';
+
+/**
+ * The soft shade (kit/spec/SCREENS.md 8; `./shade.ts`): the shade is whole when the sun's centre stands this many degrees over the
+ * day's line (kit/spec/DATA.md 4.2) and 0 at the line and under it, so it comes in with the morning and never at one frame.
+ * A start number: no drawer reads the shade yet, and the proof of the type on a bright kind at a low sun sets it.
+ */
+export const SHADE_WHOLE_SUN_DEG = 3;

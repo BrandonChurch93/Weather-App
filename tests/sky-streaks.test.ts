@@ -135,7 +135,7 @@ describe('the streaks stand with their own height', () => {
     expect(DECK.streakNearKm[0]).toBeLessThan(DECK.streakNearKm[1]);
     expect(DECK.streakNearKm[1]).toBeLessThan(DECK.streakFarKm[0]);
     expect(DECK.streakFarKm[0]).toBeLessThan(DECK.streakFarKm[1]);
-    expect(SKY).toMatch(/vec3 cs = under \* [0-9.]+ \+ zen \* [0-9.]+ \+ uHorizonLight \* [0-9.]+ \+ skim \* \([0-9.]+ \* skimSide\);/);
+    expect(SKY).toMatch(/vec3 cs = under \* [0-9.]+ \+ zen \* [0-9.]+ \+ ringDay \* [0-9.]+ \+ skim \* \([0-9.]+ \* skimSide\);/);
     expect(DECK.streakBodyWarm).toBeLessThanOrEqual(DECK.skimLit);
     for (const v of [DECK.streakUnder, DECK.streakSky, DECK.streakGlow, DECK.streakBodyWarm, DECK.streakPerKm]) expect(v).toBeGreaterThanOrEqual(0);
   });
