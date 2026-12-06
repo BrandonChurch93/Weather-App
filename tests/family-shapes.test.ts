@@ -164,6 +164,16 @@ describe('family shapes: closed bodies for the one glass', () => {
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
     expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n', '').replace(/\/\/ The glint of a small body[^\n]*\nfloat smallGlint[^\n]*\n/, '')).toBe(cut(large));
     expect(large).not.toContain('uEdgeCover');
+    // Seed bubbles (the lead's seventh order, item 3; agreed with the world's builder): their uniforms, their function and their one line stand only in the text of a dress that names them; every other text is the same to the letter.
+    const bubbled = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, bubbles: true });
+    expect(small).not.toContain('uSmallBubble'); expect(large).not.toContain('uSmallBubble');
+    expect(bubbled).toContain('uniform vec4 uSmallBubble[4]; uniform vec4 uSmallBubbleLook;');
+    const line = '  refl += sunNow * smallBubbles(vWp, V, L.sunDir);\n';
+    expect(bubbled.split(line).length).toBe(2);
+    expect(bubbled.indexOf(line)).toBe(bubbled.indexOf('  refl += sunNow * smallGlint(rdSmall, L.sunDir);\n') + '  refl += sunNow * smallGlint(rdSmall, L.sunDir);\n'.length);
+    const own = bubbled.slice(bubbled.indexOf('uniform vec4 uSmallBubble[4]'), bubbled.indexOf('\n}\n', bubbled.indexOf('float smallBubbles(')) + 3);
+    expect(bubbled.replace(own, '').replace(line, '')).toBe(small);
+    expect(own).not.toContain('uBehind'); expect(own).not.toContain('texture2D');
   });
 
   it('prints the exact triangles and draws of every object (the readout the lead asked for)', () => {
