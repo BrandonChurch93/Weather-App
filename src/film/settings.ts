@@ -69,9 +69,16 @@ export const DESK = {
   // Round R4, fault 19 (Dec 5, 2026): the phone was 7% of the frame's width, the iPad touched the monitor's lower
   // left corner and the three sat in the upper two thirds. The phone is 10.4% wide now, the iPad stands 20 px clear
   // of the monitor, and the group spans 21% to 84% of the frame's height. Each box keeps its own frame's shape.
-  monitor: { x: 540, y: 230, width: 840, height: 472.5 },
-  ipad: { x: 140, y: 625, width: 380, height: 265.4 },
-  iphone: { x: 1470, y: 470, width: 200, height: 433.6 },
+  // Round R4, fault 12 (the lead's ruling, Dec 5, 2026, 5:23 PM MT): the iPad at the approved key's size and gap. In
+  // `references/approved/film/Weather App - Desk Scene - 2816x1584.png` the iPad's body is 23% of the frame's width and
+  // stands 3.6% of it clear of the monitor, beside it, its foot on the desk. Here: the pane 436 wide (the body 442,
+  // 23.0%), 69 px (3.6%) left of the monitor's body, its foot where it was (y 890). The monitor and the phone keep
+  // their sizes (declined by the key) and their gap of 90 px; the three move 108 px right with the stand and the
+  // glow so the group stands in the frame with 131 px left and 138 px right of it, and the slow push (to 1.12 by
+  // `desk:dive`) cuts none of them. The monitor's centre is then 56% across the frame; the key's is 57%.
+  monitor: { x: 648, y: 230, width: 840, height: 472.5 },
+  ipad: { x: 134, y: 585.5, width: 436, height: 304.5 },
+  iphone: { x: 1578, y: 470, width: 200, height: 433.6 },
 } as const;
 
 /** The close-ups: how large the desktop pane is drawn against the film frame, and the point of the pane held on the frame's centre. Stand-ins. */
@@ -203,13 +210,13 @@ export const HOME_MOTION = {
 /** The desk's room (kit/spec/MOTION.md, 10, The three devices on a desk). Stand-ins. */
 export const DESK_ROOM = {
   /** The violet glow behind the monitor: it rises and falls by `swing`, once every `everyBars` bars, highest on the bar line. */
-  glow: { colour: '108,72,200', strength: 0.42, swing: 0.05, everyBars: 2, centre: { x: 960, y: 466 }, radius: 760 },
+  glow: { colour: '108,72,200', strength: 0.42, swing: 0.05, everyBars: 2, centre: { x: 1068, y: 466 }, radius: 760 },
   /** The desk's surface, in the film px of the desk at rest; it is carried by the camera like the devices. */
   surface: { x: -1920, y: 880, width: 5760, height: 1400 },
   surfaceColour: '#0b0d12',
   edgeColour: '#1a1e27',
   /** The monitor's stand: a neck from its lower edge to the desk and a foot on it, in the film px of the desk at rest. */
-  stand: { neck: { x: 925, y: 702, width: 70, height: 183 }, foot: { x: 800, y: 872, width: 320, height: 18 }, colour: '#15181f' },
+  stand: { neck: { x: 1033, y: 702, width: 70, height: 183 }, foot: { x: 908, y: 872, width: 320, height: 18 }, colour: '#15181f' },
   /**
    * Each screen's light on the desk beneath it: a soft pool as wide as `reach` times the screen and `depth` of that
    * deep, in a flat colour for the kind on the screens (the app's own colours are not read by the film).

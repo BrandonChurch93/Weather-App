@@ -213,8 +213,10 @@ async function start(): Promise<void> {
       appBox.style.transform = `translate(${pane.x}px,${pane.y}px) scale(${pane.height / size.height})`;
       // The pane's corner keeps its device's roundness on the frosted stage, with a line of light round its edge.
       const frost = state.layer.stage;
-      appBox.style.borderRadius = frost ? `${frost.corner / (pane.height / size.height)}px` : '0';
-      appBox.style.overflow = frost ? 'hidden' : 'visible';
+      // On the phone's glass the pane has the phone's own corner (the solid's corner is drawn about the same centre).
+      const onPhone = state.layer.phone !== null && state.layer.phone.screen === 'app';
+      appBox.style.borderRadius = frost ? `${frost.corner / (pane.height / size.height)}px` : onPhone ? `${STAGE.corner.iphone}px` : '0';
+      appBox.style.overflow = frost || onPhone ? 'hidden' : 'visible';
       appBox.style.boxShadow = frost ? `0 0 0 ${1 / (pane.height / size.height)}px ${STAGE.edge}` : 'none';
       appBox.dataset.interface = state.interface ? 'on' : 'off';
       appBox.style.visibility = 'visible';
