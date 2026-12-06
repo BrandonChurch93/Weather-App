@@ -4,9 +4,9 @@ import type { WorldEvent } from '../src/core/frame';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
 import * as THREE from 'three';
-import { BOLT, boltGrown, boltLines, boltShare, channelLights, createBolt } from '../src/world/light/bolt';
+import { BOLT, boltGrown, boltLines, boltShare, channelLights, createBolt, strikeFoot } from '../src/world/light/bolt';
 import { eventsOfFrame } from '../src/motion/events';
-import { LIGHTNING, flashGapBeats, flashTimetable, flashesKept, flashesOf, flashShare, lightningLights, lightningShare, strikeFoot, strokesOf, type FlashBody } from '../src/world/light/lightning';
+import { LIGHTNING, flashGapBeats, flashTimetable, flashesKept, flashesOf, flashShare, lightningLights, lightningShare, strokesOf, type FlashBody } from '../src/world/light/lightning';
 
 // Lightning through light() (the lead's order of Dec 6, 2026, 6:33 AM MT; kit/spec/MOTION.md 3.8 and M10; METHOD, One
 // sky, one light). A flash is a running event of the frame; src/world/light/lightning.ts turns it into light()'s

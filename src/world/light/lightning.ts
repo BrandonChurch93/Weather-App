@@ -199,17 +199,6 @@ export function lightningLights(flashes: readonly Flash[], body: FlashBody, expo
   return lights;
 }
 
-/**
- * Where a strike's channel meets the water, on the water's own level, or null when no strike is among `flashes`:
- * the place the glare stands on (./bolt.ts) and the channel's image in the water falls from. Across as the heart's
- * own place, as the foot's light in lightningLights is.
- */
-export function strikeFoot(flashes: readonly Flash[], body: FlashBody): [number, number, number] | null {
-  const strike = flashes.find((flash) => flash.name === LIGHTNING.strike), h = LIGHTNING.heart;
-  if (!strike) return null;
-  return [body.middle[0] + (h.at[0] + h.spread[0] * strike.spot[0]) * body.widthM, body.waterY, body.middle[2] + (h.at[2] + h.spread[2] * strike.spot[2]) * body.widthM];
-}
-
 /** The share of its fitted light the lightning shows at a sun height, by the exposure at the fit's height over the exposure now (`exposureOf`, the sky's): never more than `most`. */
 export function lightningShare(exposureAtFit: number, exposureNow: number): number {
   return Math.min(LIGHTNING.most, exposureAtFit / Math.max(exposureNow, 1e-9));

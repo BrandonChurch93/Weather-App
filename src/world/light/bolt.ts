@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { hashSeed, hashToUnit } from '../../core/random';
 import { GUARD } from '../shared/glsl';
 import type { NearLight } from './bodies';
-import { LIGHTNING, type Stroke } from './lightning';
+import { LIGHTNING, type Flash, type FlashBody, type Stroke } from './lightning';
 
 /**
  * The channel's numbers. Starting numbers, by eye on the picture (Showcase Thunderstorm).
@@ -129,6 +129,17 @@ export function boltLines(seed: number, startBars: number, top: V3, foot: V3): B
     lines.push({ points, share: points.map((_, i) => whole * (1 - i / end)), along: points.map((_, i) => root / last + (1 - root / last) * (i / end) * (reach / length)) });
   }
   return lines;
+}
+
+/**
+ * Where a strike's channel meets the water, on the water's own level, or null when no strike is among `flashes`:
+ * the place the glare stands on and the channel's image in the water falls from. Across as the heart's own place,
+ * as the foot's light in lightningLights (./lightning.ts) is.
+ */
+export function strikeFoot(flashes: readonly Flash[], body: FlashBody): V3 | null {
+  const strike = flashes.find((flash) => flash.name === LIGHTNING.strike), h = LIGHTNING.heart;
+  if (!strike) return null;
+  return [body.middle[0] + (h.at[0] + h.spread[0] * strike.spot[0]) * body.widthM, body.waterY, body.middle[2] + (h.at[2] + h.spread[2] * strike.spot[2]) * body.widthM];
 }
 
 /** The channel's light now, a share of its full light: the strokes alone (no afterglow: the channel is lit no longer than a stroke's fade). */
