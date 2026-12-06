@@ -226,7 +226,10 @@ export const TOWNS = {
  * `texelM`: one texel of the piece's own picture, metres of the stage. `rimTexels`: the sea left round the box in that
  * picture (the machine's picture has no land on its rim). `stepTexels`: the mesh's lattice inland, one node every this
  * many of the piece's texels (finer along its edge by `LATTICE`). `reliefTimes`: the ground's heights over the laying's
- * own scale: 1, heights as far up as the same length lies along the ground (the Map raises its relief `RELIEF_TIMES`
- * times; at the Storm's size that would stand a hill of 1,000 ft over the cloud).
+ * own scale (the Map raises its relief `RELIEF_TIMES` times; at the Storm's size that would stand a hill of 1,000 ft
+ * over the cloud). At 1, heights as far up as the same length lies along the ground, the highest ground under Atlanta's
+ * box stood 7.3 mm over the slab and the plate read as flat (MEASURED by a look beside approved 13, Dec 6, 2026, 4:08 PM
+ * MT); at 3 its hills read as low hills, as the picture's do. `shoreAtTexels`: where the shore's line stands from the
+ * outline (TOP_PICTURE has it inside): far outside, so the box's cut edges carry no line.
  */
-export const STORM_SLAB = { texelM: 0.006, rimTexels: 3, stepTexels: 8, reliefTimes: 1 } as const;
+export const STORM_SLAB = { texelM: 0.006, rimTexels: 3, stepTexels: 8, reliefTimes: 3, shoreAtTexels: -1000 } as const;

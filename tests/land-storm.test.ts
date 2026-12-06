@@ -40,7 +40,7 @@ describe('the storm\'s piece of the land', () => {
     expect(piece.width % 2).toBe(0);
     expect((piece.width - 2 * STORM_SLAB.rimTexels) * piece.texelM).toBeGreaterThanOrEqual(BOX.widthM);
     expect((piece.width - 2 * STORM_SLAB.rimTexels - 2) * piece.texelM).toBeLessThan(BOX.widthM);
-    const mesh = buildLandMeshOf({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { cellMetres: piece.cellMetres, wallM: WALL_M, samplers: piece.samplers, box: [0, 0, piece.width, piece.height], stepTexels: STORM_SLAB.stepTexels, reliefTimes: STORM_SLAB.reliefTimes });
+    const mesh = buildLandMeshOf({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { cellMetres: piece.cellMetres, wallM: WALL_M, samplers: piece.samplers, box: [0, 0, piece.width, piece.height], stepTexels: STORM_SLAB.stepTexels, reliefTimes: STORM_SLAB.reliefTimes, lines: { bellTexels: 1.2, shoreAtTexels: STORM_SLAB.shoreAtTexels } });
     expect(mesh.scale).toBeCloseTo(ROD_SCALE, 9);
     expect(mesh.triangles).toBeLessThanOrEqual(120000);
     // The outline is the box: every vertex inside it, and the body reaches each of its four sides within a texel.
@@ -63,8 +63,10 @@ describe('the storm\'s piece of the land', () => {
     const most = piece.samplers.at.meshTops.reduce((a, b) => Math.max(a, b), -Infinity);
     expect(most).toBeGreaterThan(100);       // north Georgia's hills stand over Atlanta
     expect(most).toBeLessThan(1700);         // and under the Appalachians' highest
-    expect(mesh.highest.y - WALL_M).toBeLessThanOrEqual(most * ROD_SCALE + 1e-6);
-    expect(mesh.highest.y - WALL_M).toBeGreaterThan(0.5 * most * ROD_SCALE);
+    expect(mesh.highest.y - WALL_M).toBeLessThanOrEqual(most * ROD_SCALE * STORM_SLAB.reliefTimes + 1e-6);
+    expect(mesh.highest.y - WALL_M).toBeGreaterThan(0.5 * most * ROD_SCALE * STORM_SLAB.reliefTimes);
+    // Low hills, not peaks: the highest ground of the piece stands under a tenth of the rod over the slab.
+    expect(mesh.highest.y - WALL_M).toBeLessThan(0.048);
     expect(low).toBeLessThan(0);             // the foot stands in the water
     // Smooth: along a row of the piece, the slope never steps by more than a small share of the row's whole rise (a
     // texel of the country's picture is many of the piece's; drawn out straight it would crease at each).
