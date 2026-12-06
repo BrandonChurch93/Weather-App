@@ -74,7 +74,7 @@ export function pieced(meshes: readonly FamilyMesh[]): FamilyMesh {
   return { ...out, piece };
 }
 
-/** The plate: a clear disc with a rolled rim standing proud of a shallow dished top, and one fine ring inside the rim. Its middle is the origin. */
+/** The plate: a clear disc with a wide rolled lip standing over a sunk flat top. Its middle is the origin. */
 export function plateMesh(widthM: number, thickM: number): FamilyMesh {
   const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = (widthM * PLATE.rimWidthShare) / 2, flat = SMALL_GLASS.flatRadiusM;
   const dish = Math.min(widthM * PLATE.dishDepthShare, rr), floor = h - dish;
@@ -84,16 +84,27 @@ export function plateMesh(widthM: number, thickM: number): FamilyMesh {
   const lip = Math.min(a, rr) * PLATE.wallLipShare;
   if (h - rr - lip > -(h - a) + lip) profile.push([R, -(h - a) + lip, flat], [R, h - rr - lip, flat]);
   // The rolled rim: a round bead from the side wall over its crown and down to the dish.
-  const end = Math.PI - Math.asin(1 - dish / rr);
+  // It turns over past its crown by a named angle and hollows into the dish by a round of its own that ends flat on the floor (no crease); where the dish is too shallow for that round the bead ends on the floor as before.
+  const turn = PLATE.lipTurnDeg * (Math.PI / 180), hollow = dish / (1 - Math.sin(turn)) - rr;
+  const end = hollow > 0 ? turn : Math.PI - Math.asin(1 - dish / rr);
   const half = PLATE.rimSteps / 2;
   for (let s = 0; s <= PLATE.rimSteps; s++) { const t = s <= half ? (Math.PI / 2) * (s / half) : Math.PI / 2 + (end - Math.PI / 2) * ((s - half) / half); profile.push([R - rr + rr * Math.cos(t), h - rr + rr * Math.sin(t), rr]); }
-  const ringAt = R - widthM * PLATE.ringAtShare, rw = (widthM * PLATE.ringWidthShare) / 2, rh = widthM * PLATE.ringHeightShare;
-  profile.push([ringAt + rw, floor, flat], [ringAt, floor + rh, rw], [ringAt - rw, floor, flat], [(ringAt - rw) / 2, floor, flat], [0, floor, flat]);
+  if (hollow > 0) {
+    const fx = R - rr + (rr + hollow) * Math.cos(turn), fy = floor + hollow;
+    // The hollow is no ball: it is the thick plate's own face, seen through as the flat top is.
+    for (let s = 1; s <= half; s++) { const t = turn + (Math.PI / 2 - turn) * (s / half); profile.push([fx - hollow * Math.cos(t), fy - hollow * Math.sin(t), flat]); }
+  }
+  // The sunk top: flat from where the lip ends to the middle (no ring on it: the lip's hollow ends where the fine ring stood).
+  const flatFrom = R - widthM * PLATE.ringAtShare;
+  profile.push([flatFrom, floor, flat], [flatFrom / 2, floor, flat], [0, floor, flat]);
   return lathe(profile, PLATE.steps);
 }
 
-/** How far the plate's top face lies over its middle, at its centre (the dish's floor) and at the rim's crown. Metres. */
-export const plateTop = (widthM: number, thickM: number): { dish: number; lip: number } => ({ dish: thickM / 2 - Math.min(widthM * PLATE.dishDepthShare, (widthM * PLATE.rimWidthShare) / 2), lip: thickM / 2 });
+/** How far the plate's top lies over its middle: the icons' stand, the dish's floor and the rim's crown. Metres. */
+export const plateTop = (widthM: number, thickM: number): { dish: number; floor: number; lip: number } => ({
+  // `dish`: where the icons stand (a named share under the crown, unmoved by the dish's depth); `floor`: the dished top's own floor.
+  dish: thickM / 2 - Math.min(widthM * PLATE.standDepthShare, (widthM * PLATE.rimWidthShare) / 2), floor: thickM / 2 - Math.min(widthM * PLATE.dishDepthShare, (widthM * PLATE.rimWidthShare) / 2), lip: thickM / 2,
+});
 
 /** A closed ring (a torus) in the plane that faces the camera. */
 export function ringMesh(atM: number, tubeM: number, steps: number, tubeSteps: number): FamilyMesh {
