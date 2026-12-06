@@ -1,6 +1,7 @@
 // The snow flake's body: a closed mesh for the glass's dress (src/world/glass/dress.ts). Six arms in one plane, each a
-// long ridged crystal (two four-sided points joined at a waist), the large flake's with two pairs of barbs. The pieces
-// run into each other at the hub and where a barb leaves its arm; each is closed, its faces flat and turned outward.
+// long ridged crystal (two four-sided points joined at a waist) with pairs of barbs, and a six-sided plate at the
+// middle. The pieces run into each other at the plate and where a barb leaves its arm; each is closed, its faces flat
+// and turned outward. The small snow between the flakes is round grains; the driven flake is the shutter's fleck.
 import { SNOW } from './settings';
 
 export interface FlakeMesh { positions: Float32Array; normals: Float32Array; indices: Uint16Array; radius: number; piece?: Float32Array }
@@ -45,7 +46,30 @@ export function flakeTriangles(sizeM: number, barbs: boolean): P[][] {
       }
     }
   }
+  if (barbs) out.push(...hubTriangles(sizeM));
   return out;
+}
+
+/** The plate at a large flake's middle: six sides in the flake's plane, a low point to each face, closed. */
+export function hubTriangles(sizeM: number): P[][] {
+  const shape = SNOW.shape, r = shape.hub * sizeM, t = (shape.thick * sizeM) / 2, out: P[][] = [];
+  for (let i = 0; i < shape.arms; i++) {
+    const a0 = ((i + 0.5) / shape.arms) * 2 * Math.PI, a1 = ((i + 1.5) / shape.arms) * 2 * Math.PI;
+    const a: P = [Math.cos(a0) * r, Math.sin(a0) * r, 0], b: P = [Math.cos(a1) * r, Math.sin(a1) * r, 0];
+    out.push([[0, 0, t], a, b], [[0, 0, -t], b, a]);
+  }
+  return out;
+}
+
+/** A grain of snow: a round body of twenty flat faces, `sizeM` across, each face turned outward. */
+export function grainTriangles(sizeM: number): P[][] {
+  const g = (1 + Math.sqrt(5)) / 2, k = sizeM / 2 / Math.hypot(1, g);
+  const v: P[] = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]].map((p) => [p[0]! * k, p[1]! * k, p[2]! * k] as P);
+  const faces = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  return faces.map(([a, b, c]) => {
+    const A = v[a!]!, B = v[b!]!, C = v[c!]!, middle: P = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3, (A[2] + B[2] + C[2]) / 3];
+    return dot(cross(sub(B, A), sub(C, A)), middle) >= 0 ? [A, B, C] : [A, C, B];
+  });
 }
 
 /** A driven flake as the shutter leaves it: one crystal `sizeM` long along x, `SNOW.driving.wide` of that across and through. */
@@ -55,8 +79,8 @@ export function streakTriangles(sizeM: number): P[][] {
 }
 
 /** `pieces` flakes of one size as one mesh of pieces (GlassMesh.piece): each stands at its own place when drawn. */
-export function flakesMesh(sizeM: number, barbs: boolean, pieces: number, streak = false): FlakeMesh {
-  const triangles = streak ? streakTriangles(sizeM) : flakeTriangles(sizeM, barbs), each = triangles.length * 3;
+export function flakesMesh(sizeM: number, make: 'large' | 'small' | 'driving', pieces: number): FlakeMesh {
+  const triangles = make === 'driving' ? streakTriangles(sizeM) : make === 'small' ? grainTriangles(sizeM) : flakeTriangles(sizeM, true), each = triangles.length * 3;
   const positions = new Float32Array(each * 3 * pieces), normals = new Float32Array(each * 3 * pieces), piece = new Float32Array(each * pieces), indices = new Uint16Array(each * pieces);
   if (each * pieces > 65535) throw new Error(`flakesMesh: ${each * pieces} corners are more than one mesh holds`);
   for (let p = 0; p < pieces; p++) {
