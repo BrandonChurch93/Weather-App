@@ -7,7 +7,7 @@
 import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, onLayout, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { CURTAIN_DEPTH_SHARE, CURTAIN_WIDTH_SHARE, ROD_WIDTH_M, SCULPTURE_DEPTH_SHARE, SLAB_DEPTH_M, SLAB_OVERRUN, SLAB_TOP_M, SLAB_TURN_DEG } from './settings';
+import { CURTAIN_DEPTH_SHARE, CURTAIN_WIDTH_SHARE, ROD_WIDTH_M, SCULPTURE_DEPTH_SHARE, SLAB_DEPTH_M, SLAB_LAYOUTS, SLAB_OVERRUN, SLAB_TOP_M, SLAB_TURN_DEG } from './settings';
 
 const UNIT = 'storm';
 
@@ -27,7 +27,10 @@ export default defineScene({
     const rodBox = seen.seen.rodBox;
 
     const objects: WorldObject[] = worldOf(input);
-    objects.push(box(UNIT, 'storm.slab', 'map-slab', [0, SLAB_TOP_M / 2, 0], [config.sizes[layout].width * mPerPx * SLAB_OVERRUN, SLAB_TOP_M, SLAB_DEPTH_M], {}, [0, SLAB_TURN_DEG, 0]));
+    // Rigid glass (SP35): the slab is one size on the three layouts, the widest of their frames at the sculpture times `SLAB_OVERRUN`,
+    // so both side edges cut it on every layout. It was each layout's own frame times the overrun (4.28, 4.10 and 1.93 m).
+    const slabWidth = Math.max(...SLAB_LAYOUTS.map((one) => config.sizes[one].width * metresPerPx(config, one, screenRest(config, UNIT, one).distanceM))) * SLAB_OVERRUN;
+    objects.push(box(UNIT, 'storm.slab', 'map-slab', [0, SLAB_TOP_M / 2, 0], [slabWidth, SLAB_TOP_M, SLAB_DEPTH_M], {}, [0, SLAB_TURN_DEG, 0]));
     objects.push(box(UNIT, 'storm.sculpture', 'storm-sculpture', [0, SLAB_TOP_M + hover + heroes.storm.heightM / 2, 0], [width, heroes.storm.heightM, width * SCULPTURE_DEPTH_SHARE], { phase: 0 }));
     objects.push(box(UNIT, 'storm.curtain', 'rain', [0, SLAB_TOP_M + hover / 2, 0], [width * CURTAIN_WIDTH_SHARE, hover, width * CURTAIN_DEPTH_SHARE], { gapM: hover }));
     if (rodBox) {

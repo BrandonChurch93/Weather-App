@@ -6,8 +6,11 @@ import type { ScreenDefinition, Values } from './contract';
 import { readingParts } from './reading/parts';
 import { moved } from './shared/move';
 
-/** The drop is drawn narrower than the glyph's box by this much; the word closes up to it as the approved pictures set it. */
-const GLYPH_TRIM = 5;
+/**
+ * The drop is drawn narrower than the glyph's box by this share of its side; the word closes up to it as the
+ * approved pictures set it: "HUMIDITY" starts 19.4 px from the margin on Desktop 5 and iPad 5 and 18.2 px on iPhone 5.
+ */
+const GLYPH_TRIM = 0.233;
 
 /**
  * R18: the third fact reads LOWEST TONIGHT when the nearest whole hour is

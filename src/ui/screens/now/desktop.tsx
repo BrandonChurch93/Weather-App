@@ -448,6 +448,8 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
     return {
       name: `hour:${row.k}` as const,
       group: 'hours' as const,
+      // The row's type takes the looks of the one control that covers the list.
+      wears: 'own:hours' as const,
       at: { x: HOURS.x, y: HOURS.y + i * HOURS.step, width: HOURS.width, height: HOURS.step },
       content: (
         <Box fill>

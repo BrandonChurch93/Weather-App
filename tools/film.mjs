@@ -441,8 +441,11 @@ function status() {
   if (before) {
     console.log(`recorded from: ${short(before.commit)}${before.changed ? ', with changes not committed' : ''}, film page build ${String(before.buildHash).slice(0, 12)}`);
     console.log(`the tree is on: ${short(here.commit)}${here.changed ? ', with changes not committed' : ''}${before.commit && before.commit !== here.commit ? ' (another commit: a run refuses these frames unless --fresh)' : ''}`);
+    const kept = before.launch && typeof before.launch.hash === 'string' ? before.launch.hash : null;
+    console.log(`launch list of the frames: ${kept ?? 'not kept'}; of this tool: ${launchList().hash} (${LAUNCH_FLAGS.length} flags)${kept !== launchList().hash ? ' (another list: a run refuses these frames unless --fresh)' : ''}`);
   } else {
     console.log(`the tree is on: ${short(here.commit)}${here.changed ? ', with changes not committed' : ''}; no frames recorded yet`);
+    console.log(`launch list of this tool: ${launchList().hash} (${LAUNCH_FLAGS.length} flags)`);
   }
   const running = recordingOf(pidFile());
   console.log(running !== null ? `recording now: process ${running} (npm run film -- --stop ends it)` : 'recording now: no');
@@ -816,7 +819,8 @@ async function record() {
     realStills: realStillsRecord ?? 'not made in this run (add --stills-real)',
     worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it. The hours the app\'s hand turns the sky on (shot 3) are taken off first: what is held is the address\'s own instant', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
     secondsToMake: (Date.now() - started) / 1000,
-    browser: { executablePath, version, flags: LAUNCH_FLAGS },
+    browser: { executablePath, version, flags: LAUNCH_FLAGS, launchList: launchList().hash },
+    phone: 'the phone is a solid drawn by the film itself (src/film/phone/: three.js, one body with a bevel, a band, front glass and four buttons), through the shot\'s own lens and distance, its glass square to the camera; its band and bevel are lit by the street plate\'s light of the frame; no hand, thumb or walker is drawn or stood in for (the street\'s named fallback, FILM.md)',
     outsideCalls: outside,
     pageErrors: errors,
     made: now(),

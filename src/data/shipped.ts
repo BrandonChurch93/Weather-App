@@ -48,11 +48,17 @@ export const shippedStateLines = async (): Promise<unknown | null> => {
   return load ? load() : null;
 };
 
-// FIELDS: the `pres` and the `wind` pictures of the shipped sets, and the `temp` and `cloud` pictures of step 0, each a file of the site named by its address.
+// FIELDS: the `pres` and the `wind` pictures of the shipped sets and the `temp` and `cloud` pictures of step 0: each a file of the site named by its
+// address, fetched when it is first asked for. The pictures the Map alone reads (`shippedSteps.ts`) are listed in a piece of their own, so that the
+// first load carries neither them nor their names.
+/** A picture that may be among the Map's own: a `temp` or `cloud` picture of a later step, or a rain picture. */
+const LATER = /\/fields\/(forecast\/.*\/(temp|cloud)-f\d+|rain\/[^/]+)\.png$/;
 const PRES = import.meta.glob<string>(['../../data/showcase/day/fields/**/pres*.png', '../../data/showcase/kinds/*/fields/**/pres*.png', '../../data/showcase/day/fields/**/wind*.png', '../../data/showcase/kinds/*/fields/**/wind*.png', '../../data/showcase/day/fields/now/**/{temp,cloud}.png', '../../data/showcase/kinds/*/fields/now/**/{temp,cloud}.png'], { query: '?url', import: 'default' });
 
 /** The address, on the app's own origin, of a shipped `pres` or `wind` picture; null when it is not shipped. */
 export const shippedPictureAddress = async (address: string): Promise<string | null> => {
   const load = PRES[`${FROM_HERE}${address}`];
-  return load ? load() : null;
+  if (load) return load();
+  if (!LATER.test(address)) return null;
+  return (await import('./shippedSteps')).laterPictureAddress(`${FROM_HERE}${address}`);
 };

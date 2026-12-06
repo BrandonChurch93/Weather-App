@@ -60,4 +60,18 @@ describe('the leaving sky of a cross-over', () => {
       expect(rest, `${layout} ${path}`).toEqual(plain);
     }
   });
+
+  it('an icon keeps its `panel` (the lead\'s ruling A: the interface names the panel an icon stands on; the stage hands the icons on whole)', () => {
+    const icons = [
+      { id: 'tab:now', rect: { x: 300, y: 20, width: 20, height: 20 }, code: 'I01', state: 'rest', phase: 1, panel: 'tabs' },
+      { id: 'under:search', rect: { x: 900, y: 20, width: 20, height: 20 }, code: 'I05', state: 'rest', phase: 1, panel: null },
+      { id: 'hour:1', rect: { x: 100, y: 400, width: 20, height: 20 }, code: 'I09', state: 'rest', phase: 1 },
+    ];
+    for (const layout of LAYOUTS) for (const path of PATHS) {
+      const frame = frameOf(path, layout, { icons });
+      expect(frame.icons, `${layout} ${path}`).toEqual(icons);
+      expect(frame.icons[0].panel).toBe('tabs');
+      expect('panel' in frame.icons[2]).toBe(false);
+    }
+  });
 });
