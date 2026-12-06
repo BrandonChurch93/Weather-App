@@ -155,11 +155,11 @@ const size = (metres: number) => Math.round(metres * MICRO);
 /** How many stand-in bodies are kept at once (two makes, a size or two each for the layout in use; see crescent.ts and bead.ts). */
 const KEPT_STAND_INS = 8;
 
-/** What draws for a code on its plate: the family's own make, a named stand-in, or nothing (never, for I01 to I29: a plate is not left empty). */
+/** What draws for a code on its plate: the family's own make, a named stand-in, or nothing (never, for I01 to I39: a plate is not left empty). */
 export type IconMake = 'built' | 'today-night-moon' | 'unbuilt-code-bead';
 export function makeOf(code: string): IconMake | null {
   if ((BUILT_CODES as readonly string[]).includes(code)) return 'built';
-  if (STAND_IN_TODAY_NIGHT_MOON && code === NIGHT_MOON.code) return 'today-night-moon';
+  if (STAND_IN_TODAY_NIGHT_MOON && NIGHT_MOON.codes.includes(code)) return 'today-night-moon';
   return STAND_IN_UNBUILT_CODE_BEAD && ALL_CODES.includes(code) ? 'unbuilt-code-bead' : null;
 }
 /** The stand-in bead (bead.ts): the sun's ball mesh with no body in it, dressed as the family's clear small solid. */
