@@ -16,7 +16,7 @@ import {
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverPlace, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
-  lateMet, lateNumbers, lateStaged, lateState, type Late, type LateNumbers,
+  lateMet, lateNumbers, lateStaged, lateState, type FallWords, type Late, type LateNumbers,
   FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
 } from '../motion';
 import {
@@ -646,8 +646,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     lateDoneBars.set(lateKey(shown), state.endBars);
     return state.done ? null : { without, state };
   };
-  const stageShown = (shown: Shown): WorldFrame => {
-    const input = inputOf(shown);
+  const stageShown = (shown: Shown, falls?: FallWords): WorldFrame => {
+    // The stage's two words of a fall that stops and starts in a move (the mover says them, src/motion/mover.ts); none at rest.
+    const input = falls ? { ...inputOf(shown), weatherEnded: falls.weatherEnded, weatherStartedBeats: falls.weatherStartedBeats } : inputOf(shown);
     if (lateBy.size === 0) return stageFrame(input);
     const late = lateOf(shown, input);
     if (late === null) return stageFrame(input);
@@ -670,8 +671,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    */
   const frameNow = (): WorldFrame => {
     if (mover.legs.length === 0) return stageShown(mover.shown);
-    const staged = moverStaged(mover, motionBars, (shown) => {
-      const frame = stageShown(shown);
+    const staged = moverStaged(mover, motionBars, (shown, falls) => {
+      const frame = stageShown(shown, falls);
       return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
     });
     const arrived = stageShown(moverTarget(mover));

@@ -16,7 +16,7 @@ import type { Staged } from '../scenes/contract';
 import type { Beats } from './clock';
 import { MOVES, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
 import { MAX_RUNNING_MOVES, MINUTES_PER_HOUR } from './settings';
-import { changedHands, stageMove, travelPlace, type StagedMove } from './stageMove';
+import { changedHands, fallStops, stageMove, travelPlace, type StagedMove } from './stageMove';
 
 /** A state a move starts or ends in: the address, and the layout the frame has. */
 export interface Shown {
@@ -138,10 +138,35 @@ export function setReducedMotion(mover: Mover, reducedMotion: boolean): Mover {
   return { ...mover, reducedMotion };
 }
 
-/** The staging of the frame: the state shown, with every running move folded in, oldest first. `stage` stages one state at this frame's two times. */
-export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Shown) => Staged): StagedMove {
+/**
+ * The stage's two words for a fall that stops and starts in a move (`weatherEnded`, `weatherStartedBeats` of the stage's input,
+ * src/scenes/contract.ts): the kind that was in view before, with the beats since its weather ended, and the beats since the new
+ * weather began. The stage holds nothing between frames; the mover does, so it says them.
+ */
+export interface FallWords { weatherEnded: { kind: string; beats: Beats } | null; weatherStartedBeats: Beats | null }
+
+/** The two words for the state a leg arrives at, or null: the leg stops no fall, is not running, or neither instant has come. */
+export function fallWords(fromKind: string | null, state: MoveState): FallWords | null {
+  if (state.oldWeatherEndedBeats === null && state.newWeatherStartedBeats === null) return null;
+  return {
+    weatherEnded: state.oldWeatherEndedBeats === null || fromKind === null ? null : { kind: fromKind, beats: state.oldWeatherEndedBeats },
+    weatherStartedBeats: state.newWeatherStartedBeats,
+  };
+}
+
+/**
+ * The staging of the frame: the state shown, with every running move folded in, oldest first. `stage` stages one state at this frame's
+ * two times. Where the fall stops in a leg (`fallStops`) the state arrived at is staged with the two words of the fall (`falls`), so
+ * the stage keeps what is in the air of the old weather and says how long the new has run.
+ */
+export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Shown, falls?: FallWords) => Staged): StagedMove {
   let staged: StagedMove = stage(mover.shown);
-  for (const leg of mover.legs) staged = stageMove(staged, stage(leg.to), legState(leg, nowBars));
+  for (const leg of mover.legs) {
+    const state = legState(leg, nowBars);
+    const plain = stage(leg.to);
+    const words = fallStops(staged, plain) ? fallWords(staged.air.kind, state) : null;
+    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state);
+  }
   return staged;
 }
 

@@ -209,6 +209,10 @@ export interface MoveState {
   travels: TravellerState[];
   oldWeatherBorn: boolean;
   newWeatherBorn: boolean;
+  /** Beats of motion time since the old weather ended in this move, while the move runs; null before it ends, where the move stops no weather, and once the move is done. */
+  oldWeatherEndedBeats: Beats | null;
+  /** Beats of motion time since the new weather began in this move, while the move runs; null before it begins, where the move starts no weather, and once the move is done. */
+  newWeatherStartedBeats: Beats | null;
   eventsHeldOff: boolean;
   /** Motion time itself, as handed in. A move never changes it: the weather reads this and nothing of the move. */
   weatherBars: MotionBars;
@@ -232,6 +236,7 @@ export function moveState(move: MoveSpec, startedAtBars: MotionBars, nowBars: Mo
     return { name: one.name, share: local, place: ease(one.word, local), glass: null };
   });
   const started = since >= 0;
+  const running = started && share < 1;
   return {
     move: move.name,
     running: started && share < 1,
@@ -243,6 +248,8 @@ export function moveState(move: MoveSpec, startedAtBars: MotionBars, nowBars: Mo
     travels,
     oldWeatherBorn: move.oldWeatherEndsBeat === null ? true : !started || beat < move.oldWeatherEndsBeat,
     newWeatherBorn: move.newWeatherStartsBeat === null ? true : started && beat >= move.newWeatherStartsBeat,
+    oldWeatherEndedBeats: running && move.oldWeatherEndsBeat !== null && beat >= move.oldWeatherEndsBeat ? beat - move.oldWeatherEndsBeat : null,
+    newWeatherStartedBeats: running && move.newWeatherStartsBeat !== null && beat >= move.newWeatherStartsBeat ? beat - move.newWeatherStartsBeat : null,
     eventsHeldOff: started && share < 1,
     weatherBars: nowBars,
   };

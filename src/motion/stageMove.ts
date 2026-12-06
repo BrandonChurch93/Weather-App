@@ -147,6 +147,8 @@ export function objectBetween(from: MovedObject, to: MovedObject, place: Share, 
  * writes anything else, and only here.
  */
 export const BORN = 'born';
+/** The stage's word for the beats since a fall's births stopped (`BORN_STOPPED_VALUE`, src/scenes/settings.ts; the same word, proved in tests/motion-stage.test.ts). */
+export const BORN_STOPPED = 'bornStoppedBeats';
 /** The ids of the world's own objects, the same on every screen of one kind (D47). */
 export const WORLDS = 'world.';
 const fallsIn = (object: WorldObject): boolean => object.id.startsWith(WORLDS) && typeof object.values[BORN] === 'number';
@@ -168,9 +170,13 @@ export function fallStops(from: Staged, to: Staged): boolean {
  * the stop and the start are in the value `born`.
  */
 function fallBetween(old: MovedObject, next: MovedObject, state: MoveState): MovedObject {
-  const held = state.newWeatherBorn ? next : old;
-  const born = state.newWeatherBorn || state.oldWeatherBorn ? (held.values[BORN] as number) : 0;
-  return { ...held, values: { ...held.values, [BORN]: born } };
+  if (state.newWeatherBorn) return next;
+  if (state.oldWeatherBorn) return old;
+  return fallStopped(old, state);
+}
+/** A fall whose weather has ended in this move: nothing is born, and it says how long ago the births stopped, so what is in the air lands. */
+function fallStopped(old: MovedObject, state: MoveState): MovedObject {
+  return { ...old, values: { ...old.values, [BORN]: 0, ...(state.oldWeatherEndedBeats === null ? {} : { [BORN_STOPPED]: state.oldWeatherEndedBeats }) } };
 }
 
 /**
@@ -281,6 +287,13 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
       } else objects.push(withArrival(objectBetween(old, next, place, late), carriedOn(old.arrival, place)));
       continue;
     }
+    if (stops && fallsIn(old)) {
+      // A fall only the old weather holds, in a move that stops it (9.1, M11): it falls whole while its weather is born and is gone
+      // once the stage holds it no more (the stage keeps what is in the air, under this id, while its hold runs: the branch above).
+      // It never leaves as vapour: a fall is no glass.
+      if (state.oldWeatherBorn) objects.push(withArrival(old, carriedOn(old.arrival, place)));
+      continue;
+    }
     if (leaving >= 1) continue;
     const glass = unform(leaving * FORM_BEATS);
     const carried = old.arrival;
@@ -293,6 +306,11 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
     const rises = ofTheSea(next, fromById, false);
     if (rises) {
       if (rises.way > 0) objects.push(withArrival(posed(next, mixVec(rises.under, next.at.position, rises.way)), undefined));
+      continue;
+    }
+    if (stops && fallsIn(next)) {
+      // A fall only the new weather holds: there from the beat the new weather starts, with no arrival; it fills by its own births.
+      if (state.newWeatherBorn) objects.push(withArrival(next, undefined));
       continue;
     }
     if (arriving <= 0) continue;
