@@ -627,3 +627,18 @@ An arriving stand-in shows its `form` share: with the vapour state of section 15
 The Map's storm cells (the lead's find on recorded day two, 5:26 PM MT). A cell stands over its storm's point on the slab (`STORM_POINTS_DEG`, in the table's order) and a storm with no point has no cell. Before, such a storm stood in a row east of Denver's cloud, a step of the slab's width apart, and on a day of many storms the row ran past the slab's east edge: that was the row of ovals, not a field cell and not the chips' projection (the placed cells are laid by `mapGround`, the chips' own). `CELL_STEP_SHARE` is gone; `values.placed` is always true. `tests/map-cells.test.ts`. Until the values give a storm's place, a day with more storms than the table has points shows fewer cells than storms.
 
 The registry of passes ends with `over-glass` (the world's; `src/world/index.ts`), and `WorldIcon.panel` is declared (`src/core/frame.ts`); nothing of the stage fills it yet. In a frame that carries `skyFrom` every drawer is called twice in `mirror`, `behind`, `glass-back`, `glass` and `front`: the stand-in drawer draws from the frame alone and advances nothing per call.
+
+## 17. The lead's order of Dec 5, 2026, 5:58 PM MT
+
+The iPad Map's view. RULED 6:02 PM MT: approved iPad 09 (Rain) rules the view; the four approved iPad pictures put the same city up to 11.5 px apart in x and 16.5 px in y, and MOTION 12.7 holds every dot at one spot on all four layers. Nothing in the view changed. The table is `out/looks/stage/Weather App - Stage iPad Map dots on the four approved pictures.md`.
+
+Ruling A, the panel under an icon. The interface names it: `faceOf` (`src/ui/frame/face.ts`, the frame's) sets `WorldIcon.panel` on every icon whose centre stands inside a glass panel of the same face. The stage hands `input.icons` on whole (`src/scenes/index.ts`), so nothing is copied here; `tests/sky-from.test.ts` holds it.
+
+Ruling B, the storm's place. `STORM_PLACE_VALUES` (`src/scenes/map/settings.ts`): `storm[<id>].lat` and `storm[<id>].lon` (degrees) and `storm[<id>].city`, the names given to the values' builder. A storm whose lat and lon are finite numbers has its cell there (`values.told` true); until the values give them the table `STORM_POINTS_DEG` stands in by its order (`values.told` false), and it goes when they do. A storm with neither has no cell. `tests/map-cells.test.ts`.
+
+The Places clip (Places to Now at Seattle, `screen-to-screen`, frames 480 to 720). What the mover hands and what the stand-ins show, by the move's share: 0.125 and 0.25, the fifteen objects of Places by `unform`, shown as vapour at `VAPOUR_SEEN_SHARE`; 0.5, nothing of either screen is handed (the old rest's `unform` ends at beat 2 where the new rest's `form` begins: the mover's table); 0.75 and 0.875, Now's sixteen objects by `form`, the stand-ins shown. Before the vapour state of section 15 the stand-in drew nothing for vapour, which emptied the frames either side of the middle. `tests/standin-vapour.test.ts`.
+
+A box's edges. Every stand-in box is drawn with the lines of its twelve edges in its own colour times `EDGE_SHARE` (`src/world/standin/settings.ts`), as far here as the box is, so a pale box is told from a pale ground (fault 18). Not on a round shape, a thin part or a flagged one.
+
+The floor round's faults read as the stage's stand-ins. 10 and 11, the rain's block: `rain` is a built part now (the world's), and nothing that falls is staged on Tonight or This Week (section 16). 13 and 14, the green band and the purple slab: the aurora's curtains and the Milky Way, thin stand-ins since section 15. 18, the pale boxes of the kinds: the edges above; that six kinds look alike is the kinds' own parts not being built.
+

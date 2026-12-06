@@ -15,10 +15,10 @@ const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 /** A day of many storms, more than the table has points for. */
 const MANY = ['s-1', 's-2', 's-3', 's-4', 's-5', 's-6', 's-7'];
 
-const cellsOf = (path: string, layout: Layout, storms: readonly string[] | null) => {
+const cellsOf = (path: string, layout: Layout, storms: readonly string[] | null, raw: Readonly<Record<string, unknown>> = {}) => {
   const address = parseAddress(path, config);
   const format = { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final' as const, capture: true, diagnostic: null };
-  const values = storms ? ({ get: () => undefined, ids: (kind: string) => (kind === 'storm' ? storms : []), count: (kind: string) => (kind === 'storm' ? storms.length : 0) } as unknown as SceneValues) : null;
+  const values = storms ? ({ get: (name: string) => (name in raw ? { raw: raw[name] } : undefined), ids: (kind: string) => (kind === 'storm' ? storms : []), count: (kind: string) => (kind === 'storm' ? storms.length : 0) } as unknown as SceneValues) : null;
   const frame = stageFrame({ address, format, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values, config });
   const slab = frame.objects.find((object) => object.id === 'map.slab')!;
   return { slab, cells: frame.objects.filter((object) => object.id.startsWith('map.cell.')) };
@@ -48,6 +48,19 @@ describe('the Map\'s storm cells', () => {
     for (const layout of LAYOUTS) {
       expect(cellsOf('/map', layout, null).cells, layout).toHaveLength(1);
       for (const layer of ['temperature', 'wind', 'cloud']) expect(cellsOf(`/map?layer=${layer}`, layout, MANY).cells, `${layout} ${layer}`).toHaveLength(0);
+    }
+  });
+
+  it('a storm whose place the values tell (`storm[<id>].lat`, `.lon`) has its cell there, over the slab, whatever its order; one with no finite place and no point of the table has none', () => {
+    const raw = { 'storm[s-3].lat': 44.98, 'storm[s-3].lon': -93.27, 'storm[s-5].lat': 32.78, 'storm[s-5].lon': -96.8, 'storm[s-6].lat': 'north', 'storm[s-6].lon': -90 };
+    for (const layout of LAYOUTS) {
+      const { cells } = cellsOf('/map', layout, MANY, raw);
+      const told = cells.filter((cell) => cell.values.told === true);
+      expect(told.map((cell) => cell.values.storm), layout).toEqual(['s-3', 's-5']);
+      // Minneapolis stands north of Dallas: farther from the camera on the slab.
+      expect(told[0].at.position[2], layout).toBeLessThan(told[1].at.position[2]);
+      expect(cells.some((cell) => cell.values.storm === 's-6'), layout).toBe(false);
+      expect(cells.filter((cell) => cell.values.told === false).length, layout).toBe(Object.keys(STORM_POINTS_DEG).length);
     }
   });
 });

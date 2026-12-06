@@ -8,8 +8,9 @@ import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { SCULPTURE_ID } from '../src/scenes/plates';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
-import { standInHere, standInPale } from '../src/world/standin';
-import { THIN_SEEN_SHARES, VAPOUR_SEEN_SHARE } from '../src/world/standin/settings';
+import { Color } from 'three';
+import { standInEdge, standInHere, standInPale } from '../src/world/standin';
+import { EDGE_SHARE, THIN_SEEN_SHARES, VAPOUR_SEEN_SHARE } from '../src/world/standin/settings';
 import { config } from './camera-shared';
 
 const FRAMES_PER_BEAT = 30;
@@ -106,5 +107,47 @@ describe("the stand-in's vapour state", () => {
     expect(first).toBeGreaterThanOrEqual(0);
     expect(first).toBeLessThan(frames);
     expect(last).toBe(1);
+  });
+
+  it('Places to Now at another place (the Places clip, frames 540 and 659 of 720): what the mover hands of the leaving and of the arriving screen is seen', () => {
+    const stagedAt = (path: string): Staged => {
+      const size = config.sizes.desktop;
+      const address = parseAddress(path, config);
+      const frame = stageFrame({
+        address,
+        format: { layout: 'desktop', width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
+        motionBars: 0,
+        worldMs: Date.parse(config.showcase.moment),
+        place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 },
+        values: null,
+        config,
+      });
+      return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
+    };
+    const a = stagedAt('/places');
+    const b = stagedAt('/?place=seattle-wa');
+    const move = motion.MOVES['screen-to-screen'];
+    const at = (beat: number) => motion.stageMove(a, b, motion.moveState(move, 0, motion.barsOfBeats(beat), { film: true })).objects.filter((one) => !one.id.startsWith('world.'));
+    // A quarter of the move in: every dome and plate of Places is handed in vapour, and seen at the vapour's share.
+    const leaving = at(move.lengthBeats / 4);
+    expect(leaving.length).toBeGreaterThan(0);
+    for (const one of leaving) {
+      expect(one.id.startsWith('places.'), one.id).toBe(true);
+      expect(standInHere(one), one.id).toBeGreaterThanOrEqual(VAPOUR_SEEN_SHARE - 1e-9);
+    }
+    // Three quarters in: Now's sculpture and plates are handed, and seen.
+    const arriving = at((move.lengthBeats * 3) / 4);
+    expect(arriving.some((one) => one.id === SCULPTURE_ID)).toBe(true);
+    for (const one of arriving) expect(standInHere(one), one.id).toBeGreaterThanOrEqual(VAPOUR_SEEN_SHARE - 1e-9);
+  });
+
+  it('a box\'s edges are darker than its faces by `EDGE_SHARE` (fault 18: a pale box on a pale ground)', () => {
+    const pale = new Color(0xd9e4ee);
+    const edge = standInEdge(pale);
+    expect(edge.r).toBeCloseTo(pale.r * EDGE_SHARE, 6);
+    expect(edge.g).toBeCloseTo(pale.g * EDGE_SHARE, 6);
+    expect(edge.b).toBeCloseTo(pale.b * EDGE_SHARE, 6);
+    expect(EDGE_SHARE).toBeLessThan(1);
+    expect(pale.getHex()).toBe(0xd9e4ee);
   });
 });

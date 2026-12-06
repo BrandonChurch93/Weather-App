@@ -7,13 +7,13 @@
 // It keeps one box, one plane and one material; everything a pixel depends on
 // is set again from the `WorldFrame` on every draw.
 
-import { BoxGeometry, BufferAttribute, type BufferGeometry, Color, ConeGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, SphereGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, type BufferGeometry, Color, ConeGeometry, EdgesGeometry, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, SphereGeometry, TorusGeometry } from 'three';
 import { STANDINS_COLOUR } from '../../app/settings';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { MINUTES_PER_DAY } from '../../core/settings';
 import { minutesOfLocalDay } from '../../core/time';
 import type { PartContext, PartDrawer } from '../index';
-import { BOB_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, STRIKE_BOLT, STRIKE_COLOUR, STRIKE_EVENT, STRIKE_PARTS, THIN_SEEN_SHARES, TUBE_STEPS, VAPOUR_COLOUR, VAPOUR_SEEN_SHARE } from './settings';
+import { BOB_SHARE, EDGE_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, STRIKE_BOLT, STRIKE_COLOUR, STRIKE_EVENT, STRIKE_PARTS, THIN_SEEN_SHARES, TUBE_STEPS, VAPOUR_COLOUR, VAPOUR_SEEN_SHARE } from './settings';
 
 /** Flags the stand-in drawer for the stand-in count and the `standins` view. */
 export const STAND_IN_DRAWER = true;
@@ -65,6 +65,11 @@ export function standInPale(object: WorldObject): number {
   return Math.min(1, Math.max(0, object.arrival.vapour * (1 - object.arrival.glass)));
 }
 
+/** The colour of a stand-in box's edges: its own colour times `EDGE_SHARE`, so the box is told from a ground of its own colour. */
+export function standInEdge(colour: Color): Color {
+  return colour.clone().multiplyScalar(EDGE_SHARE);
+}
+
 /** How far a strike lights the frame's stand-ins: the strongest running `STRIKE_EVENT`, its strength times what is left of it, 0 to 1. */
 export function standInStrike(frame: Pick<WorldFrame, 'events'>): number {
   let lit = 0;
@@ -82,6 +87,8 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
   FACE_SHARES.forEach((share, face) => shares.fill(share, face * VERTS_PER_FACE * 3, (face + 1) * VERTS_PER_FACE * 3));
   box.setAttribute('color', new BufferAttribute(shares, 3));
   const plane = new PlaneGeometry(1, 1);
+  // The lines of the box's twelve edges, so a pale box is told from a pale ground (fault 18).
+  const edges = new EdgesGeometry(box);
   // The round shapes, each one unit wide, tall and deep about its middle, shaded from foot to top.
   const shaded = <G extends BufferGeometry>(geometry: G): G => {
     const at = geometry.getAttribute('position');
@@ -116,6 +123,7 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
       const sky = skyColour(frame);
       const scene = new Scene();
       const passing: MeshBasicMaterial[] = [];
+      const lining: LineBasicMaterial[] = [];
       const strike = standInStrike(frame);
       for (const object of objects) {
         if (object.part === 'sky') {
@@ -170,14 +178,26 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
         const quiet = QUIET_SIZE_SHARES[object.part] ?? 1;
         mesh.scale.set(object.box[0] * object.at.scale[0] * quiet, object.box[1] * object.at.scale[1] * quiet, object.box[2] * object.at.scale[2] * quiet * (shape === 'ring' || FLAT_PARTS.has(object.part) ? 1 : SLAB_SHARE));
         scene.add(mesh);
+        // A box's edges are drawn darker than its faces, as far here as the box is; a thin part is its lines already, and a flagged one is flat.
+        if (!shape && !flagged && !material.wireframe) {
+          const line = new LineBasicMaterial({ color: standInEdge(material.color), transparent: here < 1, opacity: here, depthWrite: false });
+          lining.push(line);
+          const outline = new LineSegments(edges, line);
+          outline.position.copy(mesh.position);
+          outline.rotation.copy(mesh.rotation);
+          outline.scale.copy(mesh.scale);
+          scene.add(outline);
+        }
       }
       renderer.render(scene, camera);
       for (const material of passing) material.dispose();
+      for (const line of lining) line.dispose();
       drawn = objects.length;
     },
     info: () => ({ standIn: true, drawn }),
     dispose() {
       box.dispose();
+      edges.dispose();
       for (const geometry of Object.values(shapes)) geometry.dispose();
       plane.dispose();
       for (const material of materials.values()) material.dispose();

@@ -10,7 +10,7 @@ import { cameraConfig, frameScale } from '../camera';
 import { mapCamera, mapGround, mapSeenBox, mapStagingOf } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { CELL_HEIGHT_SHARE, CELL_LAYERS, CLOUD_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_WIDTH_SHARE, CELLS_WITH_NO_VALUES, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, DENVER_ON_SLAB, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_DEPTH_SHARE, SLAB_THICK_M, SLAB_TURN_DEG, STORM_POINTS_DEG } from './settings';
+import { CELL_HEIGHT_SHARE, CELL_LAYERS, CLOUD_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_WIDTH_SHARE, CELLS_WITH_NO_VALUES, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, DENVER_ON_SLAB, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_DEPTH_SHARE, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, STORM_POINTS_DEG } from './settings';
 
 const UNIT = 'map';
 const HALF = 0.5;
@@ -42,11 +42,15 @@ export default defineScene({
     const cellY = cloudY + cloudWidth * CELL_OVER_CLOUD_SHARE;
     if (CELL_LAYERS.includes(address.layer)) {
       storms.forEach((storm, index) => {
-        const point = points[index];
+        // The storm's own place from the values (the lead's ruling B, Dec 5, 2026, 5:58 PM MT); until they give it, the table's.
+        const lat = storm ? input.values?.get(`storm[${storm}].${STORM_PLACE_VALUES.lat}`)?.raw : undefined;
+        const lon = storm ? input.values?.get(`storm[${storm}].${STORM_PLACE_VALUES.lon}`)?.raw : undefined;
+        const told = typeof lat === 'number' && Number.isFinite(lat) && typeof lon === 'number' && Number.isFinite(lon) ? { lat, lon } : null;
+        const point = told ?? points[index];
         const ground = point ? mapGround(config, staging, point.lat, point.lon) : null;
         // A storm with no point is not staged: a cell stands over the slab or nowhere (the lead's find, Dec 5, 2026, 5:26 PM MT).
         if (!ground) return;
-        objects.push(box(UNIT, `map.cell.${index}`, 'storm-cells', [ground[0], cellY, ground[2]], [cellWidth, cellWidth * CELL_HEIGHT_SHARE, cellWidth], { index, of: storms.length, storm, placed: true, phase: index / storms.length }));
+        objects.push(box(UNIT, `map.cell.${index}`, 'storm-cells', [ground[0], cellY, ground[2]], [cellWidth, cellWidth * CELL_HEIGHT_SHARE, cellWidth], { index, of: storms.length, storm, placed: true, told: told !== null, phase: index / storms.length }));
       });
     }
 
