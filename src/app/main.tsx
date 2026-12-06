@@ -15,7 +15,7 @@ import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
 import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
-import { canvasDrawsGlass, panelsForCanvas, type InterfacePanels } from '../ui/frame/panels';
+import { glassByCanvas, panelsForCanvas, type InterfacePanels } from '../ui/frame/panels';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
@@ -26,8 +26,7 @@ import { createFrameGate } from './frameGate';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import type { MoveNow } from '../motion';
-import { ringSeen, screenIcons } from '../ui/screens/icons';
-import * as screensFace from '../ui/screens/icons';
+import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
@@ -53,9 +52,9 @@ export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 const SCREEN_ICONS: IconsOf = screenIcons;
 /**
  * A screen's own glass panels for the canvas (D214): the screens' `screenPanels(props)`, Search's list and its lit
- * row, after the shared controls'. Until the screens' file on main has the call, no screen has glass of its own.
+ * row, after the shared controls'.
  */
-const SCREEN_PANELS: PanelsOf | null = (screensFace as { screenPanels?: PanelsOf }).screenPanels ?? null;
+const SCREEN_PANELS: PanelsOf = screenPanels;
 /** The key the places last opened are kept under on the device (R31). */
 const KEPT_OPENED = 'opened';
 /** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
@@ -160,6 +159,16 @@ function start(): void {
     return device;
   };
   let device: Insets | null = null;
+  /**
+   * The insets of an address asked: its own size preset's, else the store's. A frame the runtime stages is asked
+   * with the staged state's address while the store may stand on another (in a move between two sizes `setMove`
+   * holds the store on the arriving one while the picture is drawn), and the page then draws the leaving address
+   * with the leaving size's insets: the face handed to the canvas takes the same.
+   */
+  const insetsOf = (at: Readonly<Address>): Insets => {
+    const name = at.size.name;
+    return name !== null && name in config.sizes ? config.sizes[name as keyof typeof config.sizes].insets : insets();
+  };
   const worldMinutes = (): number => {
     const now = store.address();
     if (now.time !== null) return now.time;
@@ -292,8 +301,8 @@ function start(): void {
   let panelScroll: PanelScroll | null = null;
 
   // Who draws the panels' glass (METHOD part 15): the canvas, or the page's own fill (the named fallback) where the
-  // stand-in drawer draws the picture, where no picture can be drawn at all, and while the controls are a stand-in.
-  let canvasGlass = canvasDrawsGlass(address.diag, drawerOf(window.location.href) === 'standins' ? 'standins' : 'pipeline');
+  // stand-in drawer draws the picture and where no picture can be drawn at all.
+  let canvasGlass = glassByCanvas(drawerOf(window.location.href) === 'standins' ? 'standins' : 'pipeline');
 
   /** The interface for the canvas from one frame's own facts: the page's screen is drawn from the same. */
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): InterfacePanels =>
@@ -334,7 +343,7 @@ function start(): void {
    * frame cannot wait on itself.
    */
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
-    const frame = frameLayout(size.width, size.height, insets(), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsOf(at), size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
     const { panels, icons } = faceWith(frame, at, under, source.values(at, instant.worldMs), instant.motionBars, instant.worldMinutes, instant.move, instant.opening);
     return { panels: panelsForCanvas(panels), icons };

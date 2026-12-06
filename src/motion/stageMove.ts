@@ -16,7 +16,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
-import { FORM_BEATS } from './settings';
+import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, WHOLE_TURN_DEG } from './settings';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -27,6 +27,22 @@ export interface StagedMove extends Staged { objects: MovedObject[] }
 const HALF = 0.5;
 const mix = (a: number, b: number, way: number): number => (a === b ? a : a + (b - a) * way);
 const mixVec = (a: Vec3, b: Vec3, way: number): Vec3 => [mix(a[0], b[0], way), mix(a[1], b[1], way), mix(a[2], b[2], way)];
+const turned = (deg: number): number => ((deg % WHOLE_TURN_DEG) + WHOLE_TURN_DEG) % WHOLE_TURN_DEG;
+/**
+ * An angle between two, by the short arc: 332 to 0 degrees is 28 degrees on, never 332 back. Two ends half a turn apart
+ * go the way the numbers run. Where both ends are bearings of 0 to under 360 the angle between is one too; else it is
+ * left as it runs (a yaw of -10 to 10 passes 0). At either end it is that end's own number.
+ */
+export function mixDeg(a: number, b: number, way: number): number {
+  if (a === b || way <= 0) return a;
+  if (way >= 1) return b;
+  const apart = turned(b - a);
+  const arc = apart === HALF_TURN_DEG ? b - a : apart > HALF_TURN_DEG ? apart - WHOLE_TURN_DEG : apart;
+  const at = a + arc * way;
+  return a >= 0 && a < WHOLE_TURN_DEG && b >= 0 && b < WHOLE_TURN_DEG ? turned(at) : at;
+}
+const mixDegVec = (a: Vec3, b: Vec3, way: number): Vec3 => [mixDeg(a[0], b[0], way), mixDeg(a[1], b[1], way), mixDeg(a[2], b[2], way)];
+const between = (key: string, a: number, b: number, way: number): number => (BEARING_KEYS.includes(key) ? mixDeg(a, b, way) : mix(a, b, way));
 const firstNamed = (travels: readonly TravellerState[], names: readonly string[]): TravellerState | undefined =>
   names.map((name) => travels.find((one) => one.name === name)).find((one) => one !== undefined);
 
@@ -45,13 +61,13 @@ export function arriveShare(state: MoveState): Share {
   return named ? named.share : clamp01((state.share - HALF) / HALF);
 }
 
-/** Every field of the camera between its two rest values. A row that one end does not have (the Map has no horizon) changes hands at the half. */
+/** Every field of the camera between its two rest values; its heading and its yaw go the short way round (`mixDeg`). A row that one end does not have (the Map has no horizon) changes hands at the half. */
 export function cameraBetween(from: WorldCamera, to: WorldCamera, place: Share): WorldCamera {
   return {
     position: mixVec(from.position, to.position, place),
-    yawDeg: mix(from.yawDeg, to.yawDeg, place),
+    yawDeg: mixDeg(from.yawDeg, to.yawDeg, place),
     pitchDeg: mix(from.pitchDeg, to.pitchDeg, place),
-    headingDeg: mix(from.headingDeg, to.headingDeg, place),
+    headingDeg: mixDeg(from.headingDeg, to.headingDeg, place),
     focalPx: mix(from.focalPx, to.focalPx, place),
     axisX: mix(from.axisX, to.axisX, place),
     horizonY: from.horizonY !== null && to.horizonY !== null ? mix(from.horizonY, to.horizonY, place) : place < HALF ? from.horizonY : to.horizonY,
@@ -83,7 +99,7 @@ export function airBetween(from: WorldAir, to: WorldAir, state: MoveState, late:
   for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
     const a = from[key];
     const b = to[key];
-    air[key] = typeof a === 'number' && typeof b === 'number' ? mix(a, b, place) : late ? b ?? null : a ?? null;
+    air[key] = typeof a === 'number' && typeof b === 'number' ? between(key, a, b, place) : late ? b ?? null : a ?? null;
   }
   return { ...(air as WorldAir), kindFrom: from.kind, kindTo: to.kind, kindShare: place, timeScale: timeScaleAcross(from.kind, to.kind, place) };
 }
@@ -104,7 +120,7 @@ export function sameStaging(a: WorldObject, b: WorldObject): boolean {
 }
 
 function poseBetween(from: WorldPose, to: WorldPose, place: Share): WorldPose {
-  return { position: mixVec(from.position, to.position, place), rotation: mixVec(from.rotation, to.rotation, place), scale: mixVec(from.scale, to.scale, place) };
+  return { position: mixVec(from.position, to.position, place), rotation: mixDegVec(from.rotation, to.rotation, place), scale: mixVec(from.scale, to.scale, place) };
 }
 /** One object between its two stagings: the pose, the box and every number ease; a word changes hands when `late` says so. */
 export function objectBetween(from: MovedObject, to: MovedObject, place: Share, late: boolean): MovedObject {
@@ -112,7 +128,7 @@ export function objectBetween(from: MovedObject, to: MovedObject, place: Share, 
   for (const key of new Set([...Object.keys(from.values), ...Object.keys(to.values)])) {
     const a = from.values[key];
     const b = to.values[key];
-    if (typeof a === 'number' && typeof b === 'number') values[key] = mix(a, b, place);
+    if (typeof a === 'number' && typeof b === 'number') values[key] = between(key, a, b, place);
     else if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) values[key] = a.map((value, i) => mix(value, b[i], place));
     else values[key] = (late ? b : a) ?? null;
   }

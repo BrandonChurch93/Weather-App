@@ -4,19 +4,20 @@
 // The slab, the weather on it and the storm cells are the world's.
 
 import { loadConfig } from '../../core/config';
-import { mapCityPoints } from '../../scenes/map/chips';
+import { mapCityPoints, mapViewOf } from '../../scenes/map/chips';
 import { copy } from '../copy';
 import { LAYOUT_RULES } from '../layout/layout';
 import { HEADLINE_LINE_WHITE, TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import { balancedLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces } from './group3/chipRoom';
-import { chipOver, chipParts, chipWords, stormCity, type ChipKind, type ChipWords } from './group3/chips';
+import { chipOver, chipParts, chipWords, isTornado, stormCity, type ChipKind, type ChipWords } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
 import { barLabels, dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
 import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, STEPS, type Layer } from './group3/mapPlaces';
 import type { Group3Layout } from './group3/places';
+import { placePointers, pointerParts } from './group3/pointers';
 import { moved } from './shared/move';
 
 /** The heavier of the two measured weights stands in for the headline's own 560 where its lines are broken (iPhone 09 to 12). */
@@ -141,7 +142,8 @@ const map: ScreenDefinition = {
     // where it stands clear. A state that bares the screen shows none.
     if (!state.bare) {
       const title = mapTitle(address.view, phone, values.get('place.state'));
-      const points = mapCityPoints({ config: loadConfig(), format: { layout: frame.layout, width: frame.W, height: frame.H }, address, values });
+      const format = { layout: frame.layout, width: frame.W, height: frame.H };
+      const points = mapCityPoints({ config: loadConfig(), format, address, values });
       // The warned cities are the ones the stage anchors on their storm's point; a stage that names none leaves it to the storm's gust among the cities' values.
       const anchored = points.filter((point) => 'storm' in point && point.storm === true).map((point) => point.id);
       const fallback = anchored.length === 0 ? stormCity(values) : null;
@@ -155,9 +157,10 @@ const map: ScreenDefinition = {
       };
       const scale = phone ? Math.max(1, frame.s) : frame.s;
       // Moving the map (section 4): the placing stands while the view moves and is worked out again when it has rested half a beat.
+      const room = chipRoom(frame, { title, date, stamp, headline, line });
       const now = chipsNow(
         HELD.get(nav) ?? null,
-        { layout, scale, points, words, kind, ...chipRoom(frame, { title, date, stamp, headline, line }) },
+        { layout, scale, points, words, kind, ...room },
         [frame.layout, frame.W, frame.H, layer, step, address.place].join(' '),
         address.view ?? '',
         time.motionBars,
@@ -182,6 +185,23 @@ const map: ScreenDefinition = {
           { bars: time.motionBars, reduced: props.reducedMotion, seed: loadConfig().seed },
         ),
       );
+      // The storm pointers (R25): a warned storm the view does not hold, at the edge of the map nearest to it, clear of the blocks and of the chips that stand.
+      // Pressed, the view's middle goes to the storm and the view keeps its width; the address holds a hundredth of a degree.
+      if (storms.length > 0) {
+        const outside = points.flatMap((point) => {
+          const name = warned(point.id) && !point.inFrame ? values.get(`city[${point.id}].name`)?.text : undefined;
+          return name === undefined ? [] : [{ id: point.id, x: point.x, y: point.y, name }];
+        });
+        const pointers = placePointers({ layout, scale, frame: { width: frame.W, height: frame.H }, storms: outside, keepOut: [...room.keepOut, ...now.chips.map((chip) => chip.body)], within: room.within });
+        const warning = isTornado(values.get('storm.event')) ? copy.readAloud.warning.tornado : copy.readAloud.warning.severeThunderstorm;
+        const hundredth = (n: number): number => Math.floor(n * 100 + 0.5) / 100;
+        parts.push(
+          ...pointerParts(pointers, layout, scale, (pointer) => copy.readAloud.stormPointer(warning, pointer.name), (pointer) => {
+            const storm = points.find((point) => point.id === pointer.id);
+            if (storm) nav.set({ view: [storm.latDeg, storm.lonDeg, mapViewOf(address.view, format, loadConfig()).widthDeg].map(hundredth).join(',') });
+          }),
+        );
+      }
     } else {
       HELD.delete(nav);
     }
