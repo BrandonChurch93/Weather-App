@@ -142,6 +142,11 @@ export const GLASS = {
   curveStepM: 0.003, curveShare: [0.2, 1.5], // starting numbers: the step the face's bend is read over, and the least and most of the lobe's own radius it may come to
   normalStepM: 0.0006, // starting number: the step the surface's slope is read over, well under a seam's width
   fitToleranceM: 0.0004, fitPasses: 3, // starting numbers: the mesh is fitted to the seen box again while it misses by more than this
+  // fitStartShare: the height the fit starts from, as a share of the sculpture's width. It is the share the scene of
+  // `rainbow` stages its sculpture's box by (src/scenes/rainbow/settings.ts, SCULPTURE_HEIGHT_SHARE; a test holds the
+  // two equal), written here so the pipeline is made the same whatever a frame hands (Q39): a frame's own box
+  // reaches the cloud's place each frame, never what the pipeline is made for.
+  fitStartShare: 0.618,
   smoothK: 0.012, // starting number: how round a seam between lobes is
   crease: [0.004, 0.03], // starting numbers, metres: the large cloud is at a seam from and to this much further in from the whole body's outline than from its own lobe's (see insideLobes)
   // lens: the world far behind the large cloud is bent by the whole body as one lens, so the bow does not jump at a
