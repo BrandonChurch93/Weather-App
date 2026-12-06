@@ -276,8 +276,22 @@ const ATLANTA_CLOUD = { perStep: 10, lowest: 40 }; // the storm cloud thins afte
 // only Atlanta's and Denver's changed, so the steps from the sixth on were one picture. Broken cloud between the cities now
 // thickens and thins as a slow pattern travels east: nothing is added inside a city's or a cloud line's own circle, nothing
 // where the sky is clear or overcast (the most at half cover), and nothing at step 0, which is the `now` family's picture.
-const CLOUD_DRIFT = { mph: 22, acrossKm: 900, alongKm: 1300, bend: 1.3, most: 15 };
-const cloudPattern = (x, y) => Math.sin((2 * Math.PI * x) / (CLOUD_DRIFT.acrossKm * KM) + CLOUD_DRIFT.bend * Math.sin((2 * Math.PI * y) / (CLOUD_DRIFT.alongKm * KM)));
+const CLOUD_DRIFT = { mph: 22, most: 14 };
+// Three long waves of unlike length and heading: together they are soft patches and not bands, and they do not come round in a day.
+const CLOUD_WAVES = [
+  { eastKm: 1500, northKm: 0, bend: 1.0, bendKm: 2100, weight: 1 },
+  { eastKm: 2400, northKm: 1500, bend: 0, bendKm: 1, weight: 0.8 },
+  { eastKm: 1900, northKm: -2600, bend: 0.7, bendKm: 1700, weight: 0.7 },
+];
+const cloudPattern = (x, y) => {
+  let sum = 0;
+  let weight = 0;
+  for (const w of CLOUD_WAVES) {
+    sum += w.weight * Math.sin(2 * Math.PI * (x / (w.eastKm * KM) + (w.northKm ? y / (w.northKm * KM) : 0)) + w.bend * Math.sin((2 * Math.PI * y) / (w.bendKm * KM)));
+    weight += w.weight;
+  }
+  return sum / weight;
+};
 const BAND_FADE = [1, 0.5, 0.3, 0.15]; // the Front Range band, by step; none after
 const STORM_FADE = [1, 0.6, 0.25]; // the Atlanta storm, by step; none after
 const dayShape = (h) => { const x = (((h - COLDEST_HOUR) % 24) + 24) % 24; return x <= WARMING_HOURS ? 0.5 - 0.5 * Math.cos((Math.PI * x) / WARMING_HOURS) : 0.5 + 0.5 * Math.cos((Math.PI * (x - WARMING_HOURS)) / (24 - WARMING_HOURS)); };
