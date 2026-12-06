@@ -12,6 +12,13 @@
 //   iPad 09     Now 138.4, 137.8       Map lit 153.9, 152.7   Places 192.8, 192.6
 // Every word is within 1% of its picture. At the row word's 500 and 600 a word not lit has 6% less ink than the
 // picture's and the lit word 4 to 5% more; at 560 and 660 the lit word has 12 to 13% more.
+//
+// The size on iPhone is 13.5 px, not the row word's 13 (the frame's builder, by the lead's leave, Dec 6, 2026).
+// MEASURED on iPhone 01 against the build at 3 px a px, on the words alone inside their cells: the first letter's
+// height is 9.88, 9.86 and 9.85 px in the picture (Now, Map, Places) and 9.45, 9.45 and 9.44 px at 13 px, with 8 to
+// 9% less ink; at 13.5 px Map and Places stand 9.87 and 9.86 px high, 26.7 and 41.3 px wide (the picture: 26.7 and
+// 41.3) with 0.8 and 1.0% less ink. Desktop and iPad stay at 15 px: there the same measure gives each word within
+// 1.5% of its picture at these weights.
 
 export const TAB_WORD = {
   /** A word not lit. */

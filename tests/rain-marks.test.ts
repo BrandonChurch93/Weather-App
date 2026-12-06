@@ -27,7 +27,11 @@ describe('the rain\'s marks', () => {
     const { cellFloors, most, share, wide, gapLight } = RAIN.lead.parts;
     // The lead's rulings of the first look (Dec 5, 8:48 and 9:38 PM MT) over D117: a streak is one thread, whole from
     // top to foot, with at most one drop part way down it.
-    expect(most).toBeLessThanOrEqual(2); expect(gapLight).toBe(1); expect(RAIN.lead.parts.shape.light).toBe(1);
+    // The lead's ruling of Dec 6, 12:09 AM MT over those: a bare thread is lit in runs along its length (the picture's
+    // threads of 40 px and over show four runs at the median), and is never dashed: a gap keeps a share of the light.
+    expect(most).toBeLessThanOrEqual(4); expect(gapLight).toBeLessThan(1); expect(gapLight).toBeGreaterThanOrEqual(0.3); expect(RAIN.lead.parts.shape.light).toBeGreaterThanOrEqual(0.5);
+    expect(RAIN.lead.core.floorPx).toBeGreaterThanOrEqual(0.5); // a line is never drawn narrower than the pixels can hold: no dashes from the grid
+    expect(RAIN_FRAG).toContain('fwidth(px)');
     expect((1 - share[0]) * cellFloors * RAIN.floorDevicePx.desktop / 2).toBeLessThan(3); // px of the 1408 frame, the longest gap
     expect(share[0]).toBeGreaterThan(0.5); // more of the string stands whole than has parted
     expect(wide[0]).toBeLessThan(1); expect(wide[1]).toBeGreaterThan(1); // parts of uneven width
@@ -65,14 +69,18 @@ describe('the rain\'s marks', () => {
     // The first look's rulings (Dec 5, 8:48 PM to 10:52 PM MT) over piece 8 and D155: a drop is the swollen lower end
     // of a tapered thread (a tadpole), so most threads end in one, and few drops stand alone (27 % of the picture's
     // drops by the count). The drop stays inside the streak's card: 1.4 of its half width under 0.4 of the card.
-    expect(RAIN.lead.foot.share).toBeGreaterThan(0.6);
+    expect(RAIN.lead.foot.share).toBeGreaterThan(0.1); // Dec 6, 12:09 AM MT: of the picture's threads 32 % end in a drop, the rest are bare
     expect(RAIN.lead.foot.share).toBeLessThanOrEqual(1);
     for (const k of ['core', 'coreAt', 'glint', 'sun'] as const) expect(RAIN.lead.foot.lens[k]).toBeGreaterThan(0);
     expect(RAIN.lead.foot.lens.core).toBeLessThan(1); // a dark core, never a hole
+    expect(RAIN.lead.foot.lens.brown).toBeGreaterThan(0); expect(RAIN.lead.foot.lens.brown).toBeLessThan(0.2); // the dark half is brown, not black, and never bright
+    expect(RAIN.lead.foot.lens.sky).toBeLessThan(1); // the bright half is amber: less of the sky's fill
+    expect(RAIN.bead.lens).toBeGreaterThan(0); expect(RAIN.bead.fleck.hide).toBe(0); // a drop alone is the same lens, with no black dot
+    expect(RAIN.lead.foot.share).toBeLessThan(0.5); // most threads are bare (the picture: 32 % end in a drop)
     expect(RAIN_FRAG).toContain('uFootLens');
     expect(1.4 * 0.5 * RAIN.lead.foot.wide[1] / RAIN.lead.card).toBeLessThanOrEqual(0.4);
     expect(RAIN.bead.apart).toBeGreaterThan(0);
-    expect(RAIN.bead.apart).toBeLessThan(RAIN.lead.foot.share); // few drops stand alone
+    expect(RAIN.bead.apart).toBeLessThan(0.5); // few drops stand alone (Dec 6, 12:09 AM MT: no longer fewer than the feet, most threads are bare)
     expect(RAIN.streak.lenM * RAIN.streak.most).toBeGreaterThan(0.03); // 45 px of 2816 and over at the longest
     // A speck is a round bright dot (piece 8), and still the quieter voice: a long streak gathers more of the sky
     // (its lens and its cover) than a speck is given.
@@ -109,8 +117,8 @@ describe('the rain\'s marks', () => {
     expect(RAIN.lead.core.soft).toBeLessThan(0.5); // most of the light at the axis is the core's
     expect(RAIN.lead.core.narrow).toBeGreaterThan(1);
     expect(RAIN.lead.parts.shape.tip).toBeLessThan(1); // a part swells at its low end: a drop part way down the thread
-    expect(RAIN.lead.parts.gapLight).toBe(1); // and the thread never breaks: its gap and every part at full light
-    expect(RAIN.lead.parts.shape.light).toBe(1);
+    expect(RAIN.lead.parts.gapLight).toBeLessThan(1); // the thread is lit in runs (the lead, Dec 6, 12:09 AM MT) and never breaks
+    expect(RAIN.lead.parts.shape.light).toBeLessThanOrEqual(1);
     expect(RAIN.lead.parts.gapLight).toBeGreaterThan(0); // the thread runs on between its parts
     expect(RAIN.lead.foot.rim).toBeGreaterThan(0); // the bead at the foot has a dark rim
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });

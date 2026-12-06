@@ -730,11 +730,11 @@ vec3 outOfWall(vec3 d, vec3 n, float ws){
 // its slope, not in its bend), so a width read from the face's bend jumped there and a seam showed hard edges. x: how
 // far the point stands off its nearest lobe's own round face (nothing outside a fold, most along its middle); y: how
 // much further off the next lobe's face is (under the join's roundness inside a fold).
-uniform vec3 uFold; uniform vec3 uFoldLine;
-vec2 foldAt(vec3 p){
-  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; float d1 = 1e3; float d2 = 1e3;
-  for(int i = 0; i < NL; i++){ float d = length(pl - uLobe[i].xyz) - uLobe[i].w; d2 = min(d2, max(d, d1)); d1 = min(d1, d); }
-  return vec2(max(d1, 0.0), d2 - d1);
+uniform vec3 uFold; uniform vec3 uFoldLine; uniform vec2 uFoldThird;
+vec3 foldAt(vec3 p){
+  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; float d1 = 1e3; float d2 = 1e3; float d3 = 1e3;
+  for(int i = 0; i < NL; i++){ float d = length(pl - uLobe[i].xyz) - uLobe[i].w; d3 = min(d3, max(d, d2)); d2 = min(d2, max(d, d1)); d1 = min(d1, d); }
+  return vec3(max(d1, 0.0), d2 - d1, d3 - d1);
 }
 float faceRadius(vec3 p, vec3 V, vec3 N, float R){
   vec3 u = N * dot(V, N) - V; float ul = length(u); if(ul < 1e-4) return R;
@@ -787,9 +787,9 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   float Rc = faceRadius(Wp, V, Nown, R);
   // In a fold and a named count of its roundness beside it the lines' width is the lobe's own radius's, which turns
   // smoothly from one lobe to the next; the fold itself carries one soft line of light along its middle.
-  vec2 foldD = foldAt(Wp);
+  vec3 foldD = foldAt(Wp);
   Rc = mix(Rc, R, 1.0 - smoothstep(uLobeK, uLobeK * uFold.x, foldD.y));
-  float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x) * (1.0 - smoothstep(0.0, uFoldLine.x, foldD.y)) * (1.0 - melted.w * uMeltShare.y); // a melted crease carries no line of its own
+  float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x) * (1.0 - smoothstep(0.0, uFoldLine.x, foldD.y)) * smoothstep(uFoldThird.x, uFoldThird.y, foldD.z) * (1.0 - melted.w * uMeltShare.y); // a melted crease carries no line of its own
 #else
   float fold = 0.0;
   float Rc = R;

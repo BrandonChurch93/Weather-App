@@ -7,6 +7,10 @@
 //   5. Frames in flight and tick to picture under each frame gate (`gate=off|wait|auto`), also with the page's thread slowed.
 //   6. The same frame in capture. 7. The interface and the picture through a stepped move.
 // The page's own clock is read here because a cost is what is measured; nothing drawn depends on it.
+// Outside the stepped pages' guard (`ownHostOnly`, tests/motion-steps.mjs) by the lead's ruling, Dec 6, 2026: its
+// pages carry `data=showcase` or `mode=capture`, but the stepped page of part 7 opens `?gate=off#/` with no kind,
+// so by src/app/address.ts it stands on live data (read, not run here). A cost is measured there and no picture is
+// held to another.
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
