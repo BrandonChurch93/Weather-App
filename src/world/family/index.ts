@@ -15,7 +15,7 @@ import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, moonMesh, pieced, plate
 import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, NIGHT_CLOUD, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, KIND_SUNS, type PlateCode } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, NIGHT_CLOUD, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, KIND_SUNS, type KindSun, type PlateCode } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -446,11 +446,13 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
 
 /** The dress of a kind's sun at the sculpture's size: the icon's own dress (`dressOf`) with the kind's settings laid over it (`KIND_SUNS`). `mirror`: the dress of the mirror pass (`SUN_MIRROR`). */
 export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire = 1, mirror = false): { piece: IconPiece; dress: GlassDressOptions } {
-  const K = KIND_SUNS[kind];
+  const K: KindSun = KIND_SUNS[kind], tint = typeof K.tint === 'number' ? [K.tint, K.tint, K.tint] : K.tint;
   const piece: IconPiece = { name: 'sun', place: 'sun', body: 'solid', tint: 'amber', mesh: sunMesh(widthM, 'medium', K.fine, K.shape), draws: 1, lane: 0, acrossM: 2 * widthM * (K.shape.ballShare ?? SUN.ballShare), reachM: SUN.rayReachM * K.reachTimes, blur: K.look.blur, rim: K.look.rim, rimThin: SUN.rayRimThin, fire: true };
-  const dress = dressOf(piece, 'medium', fire, mirror);
-  dress.absorbPerM = SUN.amberAcross.map((across) => (across * K.tint) / (piece.acrossM! * K.bodyShare)) as [number, number, number];
-  dress.fire = { ...dress.fire!, rgb: dress.fire!.rgb.map((v) => v * K.glow) as [number, number, number], bodyShare: K.bodyShare, skinTimes: K.look.skinTimes, ballRim: K.look.ballRim, root: mirror ? 0 : K.look.rayLight };
+  const dress = dressOf(piece, 'medium', fire, mirror), own = { ...(K.fire ?? {}) };
+  // The kind's own reach of the light is led down in the mirror's pass as the icon's is.
+  if (mirror && own.reach !== undefined) own.reach *= SUN_MIRROR.glowReach;
+  dress.absorbPerM = SUN.amberAcross.map((across, c) => (across * tint[c]) / (piece.acrossM! * K.bodyShare)) as [number, number, number];
+  dress.fire = { ...dress.fire!, rgb: dress.fire!.rgb.map((v) => v * K.glow) as [number, number, number], bodyShare: K.bodyShare, skinTimes: K.look.skinTimes, ballRim: K.look.ballRim, root: mirror ? 0 : K.look.rayLight, ...own };
   return { piece, dress };
 }
 
@@ -461,7 +463,7 @@ export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire 
 export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean): PartFactory {
   return (context) => {
     if (!draws) return { passes: [], draw() {}, info: () => ({ family: 'kind-sun', kind, inTheDrawOf: KIND_SUNS[kind].rows[0] }), dispose() {} };
-    const clothes = wardrobe(context), model = new Matrix4(), turn = new Matrix4(), K = KIND_SUNS[kind];
+    const clothes = wardrobe(context), model = new Matrix4(), turn = new Matrix4(), K: KindSun = KIND_SUNS[kind];
     let last = { triangles: 0, draws: 0, widthM: 0 };
     return {
       passes: GLASS_PASSES,

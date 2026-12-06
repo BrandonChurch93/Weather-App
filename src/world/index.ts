@@ -20,6 +20,8 @@ import { registerPanelParts } from './panels';
 import { landPart } from './land';
 import { createFramePipeline, registerWorldParts } from './pipeline';
 import { registerSmallParts } from './small';
+import { registerWeatherParts } from './weather/parts';
+import { registerStageParts } from './stage';
 
 const RAD = Math.PI / 180;
 
@@ -275,6 +277,7 @@ export function createWorld(options: WorldOptions): World {
 
 // The world's built parts (sky, light, rainbow, glass, water, rain): registered once the registry exists.
 registerWorldParts(registerPart);
+registerWeatherParts(registerPart); // src/world/weather/parts.ts: the weather's built parts (the snow), after the world's
 // THE MAP'S LAND (src/world/land/, the land's builder's), hung in place of the stage's box: the part `map-slab`, laid by the
 // stage's one function (src/scenes/map/land.ts says what it is given). Its files are the app's own (public/land/), read by
 // their path under the app's folder the first time a frame holds the slab; its grid is the shipped meta its sheet names.
@@ -291,6 +294,8 @@ registerPart('map-slab', (context) => {
     info: () => ({ ...drawer.info?.(), readAhead: given.aheadInfo() }),
   };
 });
+// THE STAGE'S BUILT BODIES (src/world/stage/, the lead's grant of Dec 6, 2026, 3:08 PM MT): the Storm page's rod, in the glass's passes.
+registerStageParts(registerPart);
 registerPanelParts(registerPart);   // src/world/panels/: the interface's glass panels, over the scene and under the small icons
 // The small things (the interface's icon boxes and the hour ring's sculptures, src/world/small/): after the world's, so they are drawn over it.
 registerSmallParts(registerPart);

@@ -13,15 +13,19 @@ import type { AppConfig } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { frameAtRest, mapLandGiven } from '../src/scenes/map/land';
-import { DENVER_DEG, LAND_AHEAD_REST_FRAMES } from '../src/scenes/map/settings';
+import { BEATS_PER_BAR } from '../src/core/settings';
+import { DENVER_DEG, LAND_AHEAD_REST_BEATS } from '../src/scenes/map/settings';
 import { loadLand } from '../src/world/land/baked';
 import { LAND_FILES } from '../src/world/land/settings';
 import { readJson, ROOT } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
 const repoFile = async (path: string): Promise<unknown> => JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
-/** The land's files, by the sheet's own names: the sheet, the country's two pictures and the small first body's one (four since the land's first body; the name is kept). */
-const THE_THREE = ['land/first.png', 'land/land.json', 'land/lines.png', 'land/relief.png'];
+/**
+ * The land's files, by the sheet's own names: the sheet, the country's two pictures, the small first body's one and the
+ * reading's three (four since the land's first body, seven since the reading was baked; the name is kept).
+ */
+const THE_THREE = ['land/first.png', 'land/land.json', 'land/lines.png', 'land/read/coasts.png', 'land/read/mesh.png', 'land/read/tops.png', 'land/relief.png'];
 
 function frameOf(route: string, capture: boolean): WorldFrame {
   const size = config.sizes.desktop;
@@ -39,6 +43,13 @@ function frameOf(route: string, capture: boolean): WorldFrame {
 function moving(frame: WorldFrame): WorldFrame {
   const [first, ...rest] = frame.objects;
   return { ...frame, objects: [{ ...first!, arrival: { way: 'form', share: 0.5, vapour: 0.5, glass: 0.5, opacity: 1, weatherBorn: false } }, ...rest] };
+}
+/** A screen of 60 frames a second: the frames of the named rest, and one page's frames in turn, each a 60th of a beat on (or `frames` of them). */
+const FRAMES_A_BEAT = 60;
+const REST_FRAMES = LAND_AHEAD_REST_BEATS * FRAMES_A_BEAT;
+function screen(): (frame: WorldFrame, frames?: number) => WorldFrame {
+  let drawn = -1;
+  return (frame, frames = 1) => { drawn += frames; return { ...frame, motionBars: drawn / (FRAMES_A_BEAT * BEATS_PER_BAR) }; };
 }
 /** A reader of the app's own files that counts what it was asked, and fails the paths it is told to. */
 function counted(fails: Set<string> = new Set()) {
@@ -68,14 +79,16 @@ describe('the land\'s read ahead', () => {
     expect(frameAtRest({ ...now, skyFrom: {} as NonNullable<WorldFrame['skyFrom']> })).toBe(false);
   });
 
-  it('begins after the named run of frames at rest and not one frame sooner, and asks for each of the three files once', async () => {
+  it('begins after the named rest by the motion\'s time and not one frame sooner, and asks for each of the three files once', async () => {
     const reader = counted();
     const set = countedShipped();
     const given = mapLandGiven(config, { file: reader.file, shipped: set.shipped });
-    for (let frame = 1; frame < LAND_AHEAD_REST_FRAMES; frame++) given.ahead(now);
-    expect(given.aheadInfo()).toEqual({ restFrames: LAND_AHEAD_REST_FRAMES - 1, begun: false, held: [] });
+    const next = screen();
+    // The first frame at rest begins the count; the frame a whole beat after it ends it, and not one frame sooner.
+    for (let frame = 0; frame < REST_FRAMES; frame++) given.ahead(next(now));
+    expect(given.aheadInfo()).toEqual({ restFrames: REST_FRAMES, begun: false, held: [] });
     expect(reader.asked).toEqual([]);
-    given.ahead(now);
+    given.ahead(next(now));
     expect(given.aheadInfo().begun).toBe(true);
     await settle();
     expect([...reader.asked].sort()).toEqual(THE_THREE);
@@ -86,16 +99,34 @@ describe('the land\'s read ahead', () => {
     expect(given.fields(now)).not.toBeNull();
     expect([...reader.asked].sort()).toEqual(THE_THREE);
     // And never begun twice.
-    for (let frame = 0; frame < LAND_AHEAD_REST_FRAMES * 2; frame++) given.ahead(now);
+    for (let frame = 0; frame < REST_FRAMES * 2; frame++) given.ahead(next(now));
     await settle();
     expect(reader.asked.length).toBe(THE_THREE.length);
+  });
+
+  it('a slow screen rests as long as a fast one: two frames at rest three beats apart begin it (kit/FAULTS.md 128)', () => {
+    const reader = counted();
+    const given = mapLandGiven(config, { file: reader.file, shipped: repoFile });
+    const next = screen();
+    given.ahead(next(now));
+    expect(given.aheadInfo()).toEqual({ restFrames: 1, begun: false, held: [] });
+    given.ahead(next(now, 3 * FRAMES_A_BEAT));
+    expect(given.aheadInfo().begun).toBe(true);
+    // And a frame of a move between two slow frames at rest parts them: the count begins anew.
+    const other = mapLandGiven(config, { file: reader.file, shipped: repoFile });
+    const later = screen();
+    other.ahead(later(now));
+    other.ahead(later(moving(now), 3 * FRAMES_A_BEAT));
+    other.ahead(later(now, 3 * FRAMES_A_BEAT));
+    expect(other.aheadInfo()).toEqual({ restFrames: 1, begun: false, held: [] });
   });
 
   it('a load of Now that never opens the Map asks for no file under a layer\'s folder: the land\'s own three and nothing of the data\'s set (DATA 6.4)', async () => {
     const reader = counted();
     const set = countedShipped();
     const given = mapLandGiven(config, { file: reader.file, shipped: set.shipped });
-    for (let frame = 0; frame < LAND_AHEAD_REST_FRAMES * 4; frame++) given.ahead(now);
+    const next = screen();
+    for (let frame = 0; frame < REST_FRAMES * 4; frame++) given.ahead(next(now));
     await settle();
     expect(given.aheadInfo().held).toEqual(THE_THREE);
     // Every file asked is the land's own, under the app's `land/` folder: no layer's file, no `index.json`, no meta of the set.
@@ -114,11 +145,12 @@ describe('the land\'s read ahead', () => {
   it('counts the run anew after a frame of a move: never begun in a move, nor on the rest frames a move parts', () => {
     const reader = counted();
     const given = mapLandGiven(config, { file: reader.file, shipped: repoFile });
-    for (let frame = 1; frame < LAND_AHEAD_REST_FRAMES; frame++) given.ahead(now);
-    given.ahead(moving(now));
+    const next = screen();
+    for (let frame = 0; frame < REST_FRAMES; frame++) given.ahead(next(now));
+    given.ahead(next(moving(now)));
     expect(given.aheadInfo().restFrames).toBe(0);
-    for (let frame = 0; frame < LAND_AHEAD_REST_FRAMES * 3; frame++) given.ahead(moving(now));
-    for (let frame = 1; frame < LAND_AHEAD_REST_FRAMES; frame++) given.ahead(now);
+    for (let frame = 0; frame < REST_FRAMES * 3; frame++) given.ahead(next(moving(now)));
+    for (let frame = 0; frame < REST_FRAMES; frame++) given.ahead(next(now));
     expect(given.aheadInfo().begun).toBe(false);
     expect(reader.asked).toEqual([]);
   });
@@ -127,7 +159,8 @@ describe('the land\'s read ahead', () => {
     const reader = counted();
     const given = mapLandGiven(config, { file: reader.file, shipped: repoFile });
     const still = frameOf('now', true);
-    for (let frame = 0; frame < LAND_AHEAD_REST_FRAMES * 3; frame++) given.ahead(still);
+    const next = screen();
+    for (let frame = 0; frame < REST_FRAMES * 3; frame++) given.ahead(next(still));
     expect(given.aheadInfo()).toEqual({ restFrames: 0, begun: false, held: [] });
     expect(reader.asked).toEqual([]);
   });
@@ -136,7 +169,8 @@ describe('the land\'s read ahead', () => {
     const fails = new Set(['land/relief.png']);
     const reader = counted(fails);
     const given = mapLandGiven(config, { file: reader.file, shipped: repoFile });
-    for (let frame = 0; frame < LAND_AHEAD_REST_FRAMES; frame++) given.ahead(now);
+    const next = screen();
+    for (let frame = 0; frame <= REST_FRAMES; frame++) given.ahead(next(now));
     await settle();
     expect(given.aheadInfo().held).not.toContain('land/relief.png');
     fails.clear();
