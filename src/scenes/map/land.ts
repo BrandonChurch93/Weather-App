@@ -30,8 +30,8 @@ import { LATE_OBJECTS_BEATS } from '../../motion/settings';
 import type { LandGiven } from '../../world/land/index';
 import type { LandLay } from '../../world/land/mesh';
 import { planeOfGrid, rectangleOf, type GridRectangle } from '../../world/land/projection';
-import { parseLandSheet } from '../../world/land/baked';
-import { LAND_FILES } from '../../world/land/settings';
+import { parseLandSheet, readingText } from '../../world/land/baked';
+import { LAND_FILES, LAND_READING } from '../../world/land/settings';
 import { mapGroundOfPlane, mapStagingOf } from './chips';
 import { LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, RIDES_THE_SLAB, UNDER_SUN_STEP_MS } from './settings';
 
@@ -195,10 +195,15 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
       if (restSinceBars === null || frame.motionBars < restSinceBars) restSinceBars = frame.motionBars;
       if (frame.motionBars - restSinceBars < LAND_AHEAD_REST_BEATS / BEATS_PER_BAR) return;
       begun = true;
-      // The sheet names its two pictures (the land's own reading of it). A failure here is not the drawer's: forget what failed.
+      // The sheet names its two pictures (the land's own reading of it), the first body's one, and the reading's three where they
+      // are this reading's (the land's own rule, `loadLandWhole`: files made by other numbers are not read). A failure here is
+      // not the drawer's: forget what failed.
       bytesOf(LAND_FILES.sheet)
         .then((bytes) => parseLandSheet(JSON.parse(new TextDecoder().decode(bytes))))
-        .then((sheet) => Promise.all([sheet.country.relief, sheet.country.lines, ...(sheet.first ? [sheet.first.file] : [])].map((file) => bytesOf(LAND_FILES.folder + file))))
+        .then((sheet) => {
+          const baked = sheet.read && sheet.read.reading === readingText(LAND_READING) ? [sheet.read.tops, sheet.read.mesh, sheet.read.coasts] : [];
+          return Promise.all([sheet.country.relief, sheet.country.lines, ...(sheet.first ? [sheet.first.file] : []), ...baked].map((file) => bytesOf(LAND_FILES.folder + file)));
+        })
         .catch(() => { for (const path of [...reads.keys()]) if (!held.includes(path)) reads.delete(path); });
     },
     aheadInfo: () => ({ restFrames, begun, held: [...held].sort() }),

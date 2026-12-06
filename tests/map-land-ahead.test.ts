@@ -21,8 +21,11 @@ import { readJson, ROOT } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
 const repoFile = async (path: string): Promise<unknown> => JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
-/** The land's files, by the sheet's own names: the sheet, the country's two pictures and the small first body's one (four since the land's first body; the name is kept). */
-const THE_THREE = ['land/first.png', 'land/land.json', 'land/lines.png', 'land/relief.png'];
+/**
+ * The land's files, by the sheet's own names: the sheet, the country's two pictures, the small first body's one and the
+ * reading's three (four since the land's first body, seven since the reading was baked; the name is kept).
+ */
+const THE_THREE = ['land/first.png', 'land/land.json', 'land/lines.png', 'land/read/coasts.png', 'land/read/mesh.png', 'land/read/tops.png', 'land/relief.png'];
 
 function frameOf(route: string, capture: boolean): WorldFrame {
   const size = config.sizes.desktop;
