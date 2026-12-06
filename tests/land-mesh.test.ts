@@ -2,7 +2,7 @@
 // under a laying that is not an even scale (a turn, a squash north to south, a turn), its heights not squashed.
 import { describe, expect, it } from 'vitest';
 import { buildLandMesh, landGrid } from '../src/world/land/index';
-import { BEVEL, FOOT_UNDER_M, MESH_STEP_TEXELS } from '../src/world/land/settings';
+import { BEVEL, FOOT_UNDER_M, LATTICE, MESH_STEP_TEXELS } from '../src/world/land/settings';
 import { CITIES, baked, fields, rectangle, testLay } from './land-shared';
 
 const WALL = 0.07, STEP = 8;
@@ -91,11 +91,42 @@ describe('the land: the slab\'s mesh', () => {
     expect(land.topAt(miami.x, miami.y)).toBeLessThan(WALL + 0.002);
   });
 
-  it('is a Large object at its own lattice: 120,000 triangles or fewer (METHOD line 243)', async () => {
+  it('is a Large object at its own lattice: 120,000 triangles or fewer (METHOD line 243), the coast finer than inland', async () => {
     const land = buildLandMesh(await baked(), rectangle, lay, { cellMetres: fields.grid.cellMetres, wallM: WALL });
-    expect(MESH_STEP_TEXELS).toBeGreaterThanOrEqual(7);
     expect(land.triangles).toBeLessThanOrEqual(120000);
     expect(land.triangles).toBeGreaterThan(60000);
+    expect(land.count.top + land.count.foot + land.count.wall).toBe(land.triangles);
+    // The outline is cut at the fine step: its pieces are short, and no piece of the wall is longer than one fine square's diagonal as laid.
+    expect(MESH_STEP_TEXELS / LATTICE.innerTimes).toBeLessThanOrEqual(2);
+    const p = land.mesh.positions, wall = land.mesh.indices.subarray((land.count.top + land.count.foot) * 3);
+    const texelM = 3 / 1540.7 * (1799 / 2048), fineM = (MESH_STEP_TEXELS / LATTICE.innerTimes) * texelM;
+    let longest = 0;
+    for (let t = 0; t < wall.length; t += 3) for (let k = 0; k < 3; k++) {
+      const a = wall[t + k]! * 3, b = wall[t + ((k + 1) % 3)]! * 3;
+      longest = Math.max(longest, Math.hypot(p[a]! - p[b]!, p[a + 2]! - p[b + 2]!));
+    }
+    expect(longest).toBeLessThan(fineM * Math.SQRT2 * 1.001);
+  });
+
+  it('its two sides: the front is the top and the wall, the under the foot and the wall, of the same vertices; a frame draws the front once and the under twice', async () => {
+    const land = buildLandMesh(await baked(), rectangle, lay, { cellMetres: fields.grid.cellMetres, wallM: WALL });
+    expect(land.front.positions).toBe(land.mesh.positions);
+    expect(land.under.positions).toBe(land.mesh.positions);
+    expect(land.front.indices.length / 3).toBe(land.count.top + land.count.wall);
+    expect(land.under.indices.length / 3).toBe(land.count.foot + land.count.wall);
+    // No face of the front looks down and none of the under looks up: the eye over the land sees the front's faces alone.
+    const looks = (mesh: typeof land.mesh, t: number): number => {
+      const q = mesh.positions, [a, b, c] = [mesh.indices[t]! * 3, mesh.indices[t + 1]! * 3, mesh.indices[t + 2]! * 3];
+      return (q[b + 2]! - q[a + 2]!) * (q[c]! - q[a]!) - (q[b]! - q[a]!) * (q[c + 2]! - q[a + 2]!);
+    };
+    let down = 0, up = 0;
+    for (let t = 0; t < land.front.indices.length; t += 3) if (looks(land.front, t) < 0) down += 1;
+    for (let t = 0; t < land.under.indices.length; t += 3) if (looks(land.under, t) > 0) up += 1;
+    expect(down).toBe(0);
+    expect(up).toBe(0);
+    // What the land adds to a frame (the glass's three passes): the front once and the under twice. iPhone's Map is held to 300,000
+    // a frame (the lead's ruling of 8:53 AM, Dec 6); the frame without the land was 106,334 there (MEASURED, 8:27 AM).
+    expect(land.front.indices.length / 3 + 2 * (land.under.indices.length / 3)).toBeLessThanOrEqual(300000 - 106334);
   });
 
   it('the picture on the top: its matrix carries a laid point back to its texel, its normal is a unit that looks up, a state line is drawn and the sea holds none', async () => {

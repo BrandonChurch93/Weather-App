@@ -1064,14 +1064,6 @@
       "file": "src/world/standin/index.ts",
       "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
       "says": "The weather inside each dome of Places (SCREENS section 4). Stand-in: one box on the plate inside the dome, of no kind."
-    },
-    {
-      "name": "land",
-      "unit": "map",
-      "state": "built",
-      "file": "src/world/land/index.ts",
-      "sha256": "8ea0515874404f685342b4c522626be0ac6108e1754c877b190799b530559233",
-      "says": "The Map's land (METHOD part 13): the lower 48 as one closed body of cast glass, made from the baked files of public/land/ (scripts/land/ bakes them; nothing is fetched from anywhere else at run time). A Large object: 97,484 triangles at its own lattice, one draw a pass. The mesh carries the broad shape, the coast cut straight down, the bevel and the wall; the Great Lakes and Lake Saint Clair are cut out like the sea. The top is read from the ground by the relief's kind (a broad base pressed toward flat and the ridges over it, raised 30 times), and its ridges, grooves and lines are made as two pictures for the top (a normal and the lines) that the glass is asked to read as `slabTop`; until it does they are read only in a look's trial (scripts/land/look-entry.ts) and the app's land shows the broad shape alone. The one projection function is src/world/land/projection.ts, its numbers the data's meta.json. Built as a drawer for the part `map-slab`; the stage hangs it in place of the stand-in box, and until it does `map-slab` stays the stand-in's row. Not built yet: the finer set for the region in view, and the piece under the Storm page."
     }
   ]
 }

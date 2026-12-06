@@ -14,7 +14,7 @@ import { FOOT_UNDER_M, LAND_GLASS } from './settings';
 
 export { loadLand, landSamplers, parseLandSheet, type LandBaked, type LandSheet } from './baked';
 export { buildLandMesh, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
-export { gridOfTexel, landGrid, landPlace, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
+export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
 
 /** What the land is given by who registers it (the stage). Nothing here is a number of the land's own. */
 export interface LandGiven {
@@ -34,9 +34,15 @@ export interface LandGiven {
    * pictures and the body's middle on the stage when the body is built, so a lab can try them. Never given by the app.
    */
   top?: (pictures: LandPictures, middle: readonly [number, number]) => void;
+  /** A look's own: the whole closed body drawn in every pass, to measure what drawing its two sides apart costs. Never given by the app. */
+  whole?: boolean;
 }
 
-interface Built { land: LandMesh; dress: GlassDress; middle: readonly [number, number] }
+/** The glass's pass an eye sees a body's near faces by (the last of the glass's three). */
+const FRONT_PASS = GLASS_PASSES[GLASS_PASSES.length - 1];
+
+/** A body as built: its two sides dressed apart (the mesh's `front` and `under`), and where its middle stands. */
+interface Built { land: LandMesh; front: GlassDress; under: GlassDress; middle: readonly [number, number] }
 
 /** The drawer of the Map's land. */
 export function landPart(given: LandGiven): PartFactory {
@@ -63,7 +69,7 @@ export function landPart(given: LandGiven): PartFactory {
           const wallM = object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2;
           let one = built.get(key);
           if (!one) {
-            for (const old of built.values()) old.dress.dispose();
+            for (const old of built.values()) { old.front.dispose(); old.under.dispose(); }
             built.clear();
             // The body is made in the stage's own metres through the stage's laying, about the land's middle (the glass reads a
             // slab's edge from the body's own origin): its place in the world is a shift to that middle and nothing else.
@@ -73,18 +79,19 @@ export function landPart(given: LandGiven): PartFactory {
             const land = buildLandMesh(baked, fields.rectangle, about, { cellMetres: fields.grid.cellMetres, wallM });
             const dress: GlassDressOptions = { ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...given.dress };
             given.top?.(land.pictures(), middle);
-            one = { land, dress: dressGlass(context.renderer, land.mesh, dress), middle };
+            one = { land, front: dressGlass(context.renderer, given.whole ? land.mesh : land.front, dress), under: dressGlass(context.renderer, given.whole ? land.mesh : land.under, dress), middle };
             built.set(key, one);
           }
           model.makeTranslation(one.middle[0], 0, one.middle[1]);
-          if (one.dress.draw(pass, model)) draws += 1;
+          // The eye's own pass takes the top and the wall; the pass of what faces away and the water's mirror take the foot and the wall.
+          if ((pass.name === FRONT_PASS ? one.front : one.under).draw(pass, model)) draws += 1;
         }
       },
       info() {
         const one = [...built.values()][0];
         return { asked, failed, read: baked !== null, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0 };
       },
-      dispose() { for (const one of built.values()) one.dress.dispose(); built.clear(); },
+      dispose() { for (const one of built.values()) { one.front.dispose(); one.under.dispose(); } built.clear(); },
     };
   };
 }

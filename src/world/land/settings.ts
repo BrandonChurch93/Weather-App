@@ -4,14 +4,20 @@
 export const RELIEF_TIMES = 30;
 
 /**
- * The mesh's lattice: one node every this many texels of the country's 2048 x 1206 picture. The body is a Large object
+ * The mesh's lattice inland: one node every this many texels of the country's 2048 x 1206 picture. The body is a Large object
  * (kit/03-METHOD.md line 243: at most 120,000 triangles); what the mesh cannot carry at that size is carried by the picture
  * on the top (the normal and the lines).
  */
-export const MESH_STEP_TEXELS = 7;
+export const MESH_STEP_TEXELS = 8;
+
+/**
+ * The lattice along the coast: `innerTimes` finer than inland (a power of 2), over the bevel and `bandTexels` further in, so
+ * the wall follows the shore's line. `rootTimes` (a power of 2): the widest square of the foot, which is flat, in fine nodes.
+ */
+export const LATTICE = { innerTimes: 4, rootTimes: 64, bandTexels: 0 } as const;
 
 /** The outline is softened under a bell this wide before the mesh is made (texels, about 2.6 km each): a cast coast, not every inlet. */
-export const SOFTEN = { coastTexels: 3 } as const;
+export const SOFTEN = { coastTexels: 1.2 } as const;
 
 /**
  * The relief's kind (the lead's ruling of 8:36 AM, Dec 6, against Desktop 09): basins flat, ridges narrow and crisp. The top

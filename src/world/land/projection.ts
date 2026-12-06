@@ -30,6 +30,19 @@ export function landPlace(grid: FieldGrid, x: number, y: number): { latitude: nu
   };
 }
 
+/**
+ * A grid position in THE GRID'S PLANE on a sphere of radius 1: east and north of the point where the standard parallel crosses
+ * the central meridian (the grid's metres over the earth's radius, both the data's). What the stage's one laying function takes.
+ */
+export function planeOfGrid(grid: FieldGrid, x: number, y: number): { east: number; north: number } {
+  const n = Math.sin(grid.standardParallel * RAD);
+  const f = (Math.cos(grid.standardParallel * RAD) * Math.tan(Math.PI / 4 + (grid.standardParallel * RAD) / 2) ** n) / n;
+  const rho = (lat: number) => f / Math.tan(Math.PI / 4 + (lat * RAD) / 2) ** n;
+  const theta0 = n * (((grid.firstLongitude - grid.centralLongitude + 540) % 360) - 180) * RAD;
+  const cell = grid.cellMetres / grid.earthRadiusMetres;
+  return { east: rho(grid.firstLatitude) * Math.sin(theta0) + x * cell, north: rho(grid.standardParallel) - rho(grid.firstLatitude) * Math.cos(theta0) + y * cell };
+}
+
 /** The rectangle a picture of the map covers, in grid positions: west, east, south, north. */
 export interface GridRectangle { west: number; east: number; south: number; north: number }
 

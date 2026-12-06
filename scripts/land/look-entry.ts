@@ -1,14 +1,15 @@
 // A LOOK'S OWN ENTRY, never the app's: it gives the part `map-slab` the land's drawer before the app starts, so the
-// built app draws the slab in place of the stage's box. The laying used here is a STAND-IN for the stage's one function
-// (the stage hangs the land with its own): a flat fit, by least squares, of the stage's present `mapGround` over the
-// land, so no number of the stage is copied. Built only by scripts/land/look.mjs, into a folder outside the repo.
+// built app draws the land in place of the stage's box on the Map (the stage hangs the land with its own lines; this is
+// how a look sees it before that). The land lies by the stage's ONE function, `mapGroundOfPlane` (src/scenes/map/chips.ts),
+// handed the baked grid's points in the grid's plane: no number of the stage is copied and no fit is made here.
+// Built only by scripts/land/look.mjs, into a folder outside the repo.
 import meta from '../../data/showcase/day/fields/now/2026061902/meta.json';
 import { loadConfig } from '../../src/core/config';
 import { parseFieldsMeta } from '../../src/data/fields';
-import { mapGround, mapStagingOf } from '../../src/scenes/map/chips';
+import { mapGroundOfPlane, mapStagingOf } from '../../src/scenes/map/chips';
 import { registerPart } from '../../src/world/index';
 import * as THREE from 'three';
-import { landPart, landPlace, rectangleOf, type LandLay } from '../../src/world/land/index';
+import { landPart, planeOfGrid, rectangleOf, type LandLay } from '../../src/world/land/index';
 import { TOP_PICTURE } from '../../src/world/land/settings';
 
 const fields = parseFieldsMeta(meta);
@@ -17,30 +18,13 @@ const rectangle = rectangleOf(layer);
 const config = loadConfig();
 const lays = new Map<string, LandLay>();
 
-/** The flat function nearest the stage's `mapGround` over the grid's rectangle: x and z each a + b gridX + c gridY. */
-function fit(layout: Parameters<typeof mapGround>[1]): LandLay {
-  const rows: [number, number, number, number][] = [];
-  for (let j = 0; j <= 8; j++) for (let i = 0; i <= 12; i++) {
-    const gx = 150 + (i / 12) * 1540, gy = 120 + (j / 8) * 860;
-    const place = landPlace(fields.grid, gx, gy);
-    const at = mapGround(config, layout, place.latitude, place.longitude);
-    rows.push([gx, gy, at[0], at[2]]);
-  }
-  const n = rows.length;
-  const mean = (k: number) => rows.reduce((sum, row) => sum + row[k]!, 0) / n;
-  const mx = mean(0), my = mean(1);
-  let sxx = 0, sxy = 0, syy = 0;
-  for (const row of rows) { sxx += (row[0] - mx) ** 2; sxy += (row[0] - mx) * (row[1] - my); syy += (row[1] - my) ** 2; }
-  const det = sxx * syy - sxy * sxy;
-  const solve = (k: 2 | 3): [number, number, number] => {
-    const mk = mean(k);
-    let sxk = 0, syk = 0;
-    for (const row of rows) { sxk += (row[0] - mx) * (row[k] - mk); syk += (row[1] - my) * (row[k] - mk); }
-    const b = (sxk * syy - syk * sxy) / det, c = (syk * sxx - sxk * sxy) / det;
-    return [mk - b * mx - c * my, b, c];
+/** The stage's laying of a layout: a point of the grid (cells) to the grid's plane (the data's numbers), then the stage's one function. */
+function stageLay(layout: Parameters<typeof mapGroundOfPlane>[1]): LandLay {
+  return (gridX, gridY) => {
+    const plane = planeOfGrid(fields.grid, gridX, gridY);
+    const at = mapGroundOfPlane(config, layout, plane.east, plane.north);
+    return [at[0], at[2]];
   };
-  const x = solve(2), z = solve(3);
-  return (gx, gy) => [x[0] + x[1] * gx + x[2] * gy, z[0] + z[1] * gx + z[2] * gy];
 }
 
 const land = { asked: [] as string[], settle: null as Promise<unknown> | null, trial: 0 };
@@ -52,7 +36,7 @@ const tried = new URLSearchParams(location.search).get('dress');
 // glass reads the top's normal and lines itself, this look changes the text of the land's own front material as it is
 // compiled, here and nowhere else: nothing in src/world/glass/ is touched and no other body's text changes. The three
 // changes are the three strings below.
-const top = { on: new URLSearchParams(location.search).get('top') !== 'off', drawing: false, normal: null as THREE.DataTexture | null, lines: null as THREE.DataTexture | null, uv: new THREE.Matrix3() };
+const top = { on: new URLSearchParams(location.search).get('top') === 'trial', drawing: false, normal: null as THREE.DataTexture | null, lines: null as THREE.DataTexture | null, uv: new THREE.Matrix3() };
 const lineTry = new URLSearchParams(location.search).get('line');
 const lineOf = lineTry ? (JSON.parse(lineTry) as number[]) : [...TOP_PICTURE.lineColour, TOP_PICTURE.lineGain];
 const picture = (bytes: Uint8Array, width: number, height: number): THREE.DataTexture => {
@@ -86,7 +70,7 @@ material.onBeforeCompile = function (shader) {
   land.trial += 1;
 };
 
-const drawer = landPart({
+const topTrial: Pick<Parameters<typeof landPart>[0], 'top'> = {
   top(pictures, middle) {
     top.normal?.dispose(); top.lines?.dispose();
     top.normal = picture(pictures.normal, pictures.width, pictures.height);
@@ -95,8 +79,12 @@ const drawer = landPart({
     // The pictures' matrix takes the body's own point; the body stands at its middle, so the stage's point less the middle.
     top.uv.set(m[0]!, m[1]!, m[2]! - m[0]! * middle[0] - m[1]! * middle[1], m[3]!, m[4]!, m[5]! - m[3]! * middle[0] - m[4]! * middle[1], 0, 0, 1);
   },
+};
 
+const drawer = landPart({
+  ...(top.on ? topTrial : {}),
   ...(tried ? { dress: JSON.parse(tried) } : {}),
+  ...(new URLSearchParams(location.search).get('body') === 'whole' ? { whole: true } : {}),
   read(path) {
     land.asked.push(path);
     const got = fetch(path).then(async (answer) => {
@@ -110,11 +98,12 @@ const drawer = landPart({
   laying(frame) {
     const key = frame.format.layout;
     let lay = lays.get(key);
-    if (!lay) { lay = fit(mapStagingOf(frame.format, config)); lays.set(key, lay); }
+    if (!lay) { lay = stageLay(mapStagingOf(frame.format, config)); lays.set(key, lay); }
     return { key, lay };
   },
 });
 registerPart('map-slab', (context) => {
   const part = drawer(context);
-  return { ...part, draw(pass) { top.drawing = true; try { part.draw(pass); } finally { top.drawing = false; } } };
+  // The Map's own slab alone: the piece under the Storm page is not built, and this look does not draw it.
+  return { ...part, draw(pass) { top.drawing = true; try { part.draw({ ...pass, objects: pass.objects.filter((object) => object.id === 'map.slab') }); } finally { top.drawing = false; } } };
 });

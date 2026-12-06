@@ -9,7 +9,7 @@
 import type { GlassMesh } from '../glass/dress';
 import { landSamplers, type LandBaked } from './baked';
 import { gridOfTexel, type GridRectangle } from './projection';
-import { BEVEL, FLAT_RADIUS_M, FOOT_UNDER_M, GROOVE, LAKE, MESH_STEP_TEXELS, RELIEF_TIMES, TOP_PICTURE } from './settings';
+import { BEVEL, FLAT_RADIUS_M, FOOT_UNDER_M, GROOVE, LAKE, LATTICE, MESH_STEP_TEXELS, RELIEF_TIMES, TOP_PICTURE } from './settings';
 
 /** Lays a point of the grid's plane (cells, x east and y north of the first point) on the stage: metres, x and z. The stage's. */
 export type LandLay = (gridX: number, gridY: number) => readonly [number, number];
@@ -19,7 +19,7 @@ export interface LandMeshOptions {
   cellMetres: number;
   /** The height of the coast's top over the mesh's own level 0 (the resting water), metres: the stage's slab thickness. */
   wallM: number;
-  /** One lattice node every this many texels; the settings' own where none is given. */
+  /** One lattice node every this many texels inland (the coast's are finer by the settings' `LATTICE`); the settings' own where none is given. */
   stepTexels?: number;
 }
 
@@ -35,8 +35,18 @@ export interface LandPictures {
 }
 
 export interface LandMesh {
+  /** The whole body, closed: the top, the foot and the wall. */
   mesh: GlassMesh;
+  /**
+   * The same body's two sides, of the same vertices: `front` is what an eye over the land can see of it (the top and the wall),
+   * `under` what faces away from that eye or stands in the water's mirror (the foot and the wall). Drawn so, a frame passes the
+   * top once and not three times.
+   */
+  front: GlassMesh;
+  under: GlassMesh;
+  /** The whole body's triangles; `count` says how many are the top's, the foot's and the wall's, and the outline's pieces. */
   triangles: number;
+  count: { top: number; foot: number; wall: number; pieces: number };
   vertices: number;
   /** The mesh's top over level 0 at a grid position, metres (the broad shape, the bevel and the lakes). */
   topAt(gridX: number, gridY: number): number;
@@ -108,77 +118,129 @@ export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: L
   /** The top as the picture on it carries it: the ridges and the grooves with it. */
   const shownY = (u: number, v: number): number => options.wallM + read.topM(u, v) * rise - cut(read.coast(u, v), read.lake(u, v), read.state(u, v), true);
   /** The top face's normal there: the slope on the picture carried to the stage by the inverse transpose of the 2 x 2 part. */
-  const d = step / 2;
-  const normalAt = (u: number, v: number, out: number[]): void => {
+  const normalAt = (u: number, v: number, d: number, out: number[]): void => {
     const du = (topY(u + d, v) - topY(u - d, v)) / (2 * d), dv = (topY(u, v + d) - topY(u, v - d)) / (2 * d);
     const gx = (m11 * du - m10 * dv) / det, gz = (-m01 * du + m00 * dv) / det;
     const l = Math.hypot(gx, 1, gz);
     out.push(-gx / l, 1 / l, -gz / l);
   };
 
-  // The lattice, and which of its nodes are land. The picture's own rim is never land.
-  const nx = Math.floor(W / step) + 1, ny = Math.floor(H / step) + 1;
+  // THE LATTICE: fine along the coast, coarse inland. Its finest nodes stand `fine` texels apart; a square of the lattice is
+  // halved again and again until it is wholly inland (every node of it further in from the outline than `band`) and no wider
+  // than `inner` nodes, or wholly sea (dropped), or one fine square (cut by the outline where the outline crosses it). So the
+  // outline, the bevel and the wall are carried at the fine step and the broad shape at the coarse one, inside the kit's
+  // Large object. The picture's own rim is never land.
+  const inner = LATTICE.innerTimes, root = Math.max(inner, LATTICE.rootTimes);
+  const fine = step / inner;
+  const nx = Math.ceil(W / (fine * root)) * root + 1, ny = Math.ceil(H / (fine * root)) * root + 1;
   const sd = new Float32Array(nx * ny);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) sd[j * nx + i] = i === 0 || j === 0 || i === nx - 1 || j === ny - 1 ? -1 : read.coast(i * step, j * step);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const u = i * fine, v = j * fine;
+    sd[j * nx + i] = u <= 0 || v <= 0 || u >= W - fine || v >= H - fine ? -1 : read.coast(u, v);
+  }
+  const CROSS_LEAST = 0.02;
+  const crossing = (a: number, b: number): number => Math.min(1 - CROSS_LEAST, Math.max(CROSS_LEAST, sd[a]! / (sd[a]! - sd[b]!)));
 
-  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
-  // The top's vertices: a land node, or the point of a lattice edge where the outline crosses it.
-  const nodeVertex = new Int32Array(nx * ny).fill(-1), eastEdge = new Int32Array(nx * ny).fill(-1), southEdge = new Int32Array(nx * ny).fill(-1);
-  const uvOf: number[] = [];
+  const positions: number[] = [], normals: number[] = [];
   let highest = { y: -Infinity, gridX: 0, gridY: 0 };
-  const topVertex = (u: number, v: number): number => {
+  // A vertex of the top: its normal is taken over half the square it was made for (the fine step at the coast, the coarse inland).
+  const topVertex = (u: number, v: number, size: number): number => {
     const y = topY(u, v);
     positions.push(X(u, v), y, Z(u, v));
-    normalAt(u, v, normals);
-    uvOf.push(u, v);
+    normalAt(u, v, (size * fine) / 2, normals);
     if (y > highest.y) { const g = gridOfTexel(rectangle, W, H, u, v); highest = { y, gridX: g.x, gridY: g.y }; }
     return positions.length / 3 - 1;
   };
-  const CROSS_LEAST = 0.02;
-  const crossing = (a: number, b: number): number => Math.min(1 - CROSS_LEAST, Math.max(CROSS_LEAST, sd[a]! / (sd[a]! - sd[b]!)));
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const n = j * nx + i;
-    if (sd[n]! > 0) nodeVertex[n] = topVertex(i * step, j * step);
-    if (i + 1 < nx && sd[n]! > 0 !== sd[n + 1]! > 0) eastEdge[n] = topVertex((i + crossing(n, n + 1)) * step, j * step);
-    if (j + 1 < ny && sd[n]! > 0 !== sd[n + nx]! > 0) southEdge[n] = topVertex(i * step, (j + crossing(n, n + nx)) * step);
-  }
-  const topCount = positions.length / 3;
+  const footY = -FOOT_UNDER_M;
+  const footVertex = (u: number, v: number): number => { positions.push(X(u, v), footY, Z(u, v)); normals.push(0, -1, 0); return positions.length / 3 - 1; };
 
-  // Each lattice square's land, walked round its rim (its corners that are land and the crossings between), is one convex shape:
-  // a fan of triangles. Two crossings next to each other on the walk are a piece of the outline: a piece of the wall.
   // Walked north-west, north-east, south-east, south-west, the land is on the walk's right on the picture; the stage's side of that
   // follows the laying function's handedness.
   const upIsWalk = det < 0;     // true where the walk's order is counter-clockwise seen from above on the stage
-  const cuts: number[] = [];    // pairs of top vertices: a piece of the outline, in the walk's order
-  const ring: number[] = [], isCrossing: boolean[] = [];
-  for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
-    const n = j * nx + i;
-    ring.length = 0; isCrossing.length = 0;
-    const add = (vertex: number, cross: boolean) => { if (vertex >= 0) { ring.push(vertex); isCrossing.push(cross); } };
-    add(nodeVertex[n]!, false); add(eastEdge[n]!, true);
-    add(nodeVertex[n + 1]!, false); add(southEdge[n + 1]!, true);
-    add(nodeVertex[n + nx + 1]!, false); add(eastEdge[n + nx]!, true);
-    add(nodeVertex[n + nx]!, false); add(southEdge[n]!, true);
-    if (ring.length < 3) continue;
-    for (let k = 1; k + 1 < ring.length; k++) {
-      if (upIsWalk) indices.push(ring[0]!, ring[k]!, ring[k + 1]!); else indices.push(ring[0]!, ring[k + 1]!, ring[k]!);
-    }
-    for (let k = 0; k < ring.length; k++) {
-      const next = (k + 1) % ring.length;
-      if (isCrossing[k] && isCrossing[next]) cuts.push(ring[k]!, ring[next]!);
-    }
-  }
-  const topTriangles = indices.length / 3;
 
-  // The bottom: the top's own vertices at the foot, facing down, each triangle turned over.
-  const footY = -FOOT_UNDER_M;
-  for (let n = 0; n < topCount; n++) { positions.push(positions[n * 3]!, footY, positions[n * 3 + 2]!); normals.push(0, -1, 0); }
-  for (let t = 0; t < topTriangles; t++) indices.push(indices[t * 3]! + topCount, indices[t * 3 + 2]! + topCount, indices[t * 3 + 1]! + topCount);
+  /**
+   * One face of the body (the top, or the foot) over the lattice: its triangles, and the pieces of the outline (pairs of its
+   * vertices, in the walk's order). `innerMost` is the widest a square wholly inland may stay, in fine nodes; `band` how far in
+   * from the outline the fine squares reach, texels. Both faces meet the outline at the same fine squares, so both end on the
+   * same pieces and the wall between them closes the body.
+   */
+  const face = (innerMost: number, band: number, vertex: (u: number, v: number, size: number) => number, up: boolean): { indices: number[]; cuts: number[] } => {
+    const nodeVertex = new Int32Array(nx * ny).fill(-1), eastEdge = new Int32Array(nx * ny).fill(-1), southEdge = new Int32Array(nx * ny).fill(-1);
+    const leaves: number[] = [];   // i, j, size
+    const least = new Uint16Array(nx * ny);   // the narrowest square a node is a corner of, in fine nodes; 0 where it is no corner
+    const corner = (n: number, size: number): void => { if (least[n] === 0 || size < least[n]!) least[n] = size; };
+    const walk = (i0: number, j0: number, size: number, inland: boolean): void => {
+      if (!inland) {
+        let lo = Infinity, hi = -Infinity;
+        for (let j = j0; j <= j0 + size; j++) for (let i = i0; i <= i0 + size; i++) { const d = sd[j * nx + i]!; if (d < lo) lo = d; if (d > hi) hi = d; }
+        if (hi <= 0) return;
+        inland = lo > band;
+      }
+      if (inland ? size <= innerMost : size === 1) {
+        leaves.push(i0, j0, size);
+        const n = j0 * nx + i0;
+        corner(n, size); corner(n + size, size); corner(n + size * nx, size); corner(n + size * nx + size, size);
+        return;
+      }
+      const half = size / 2;
+      walk(i0, j0, half, inland); walk(i0 + half, j0, half, inland); walk(i0, j0 + half, half, inland); walk(i0 + half, j0 + half, half, inland);
+    };
+    for (let j = 0; j + root < ny; j += root) for (let i = 0; i + root < nx; i += root) walk(i, j, root, false);
+    for (let n = 0; n < least.length; n++) if (least[n]! > 0 && sd[n]! > 0) nodeVertex[n] = vertex((n % nx) * fine, Math.floor(n / nx) * fine, least[n]!);
+
+    const indices: number[] = [], cuts: number[] = [];
+    const triangle = (a: number, b: number, c: number): void => { if (upIsWalk === up) indices.push(a, b, c); else indices.push(a, c, b); };
+    const east = (n: number): number => {
+      if (sd[n]! > 0 === sd[n + 1]! > 0) return -1;
+      if (eastEdge[n]! < 0) eastEdge[n] = vertex(((n % nx) + crossing(n, n + 1)) * fine, Math.floor(n / nx) * fine, 1);
+      return eastEdge[n]!;
+    };
+    const south = (n: number): number => {
+      if (sd[n]! > 0 === sd[n + nx]! > 0) return -1;
+      if (southEdge[n]! < 0) southEdge[n] = vertex((n % nx) * fine, (Math.floor(n / nx) + crossing(n, n + nx)) * fine, 1);
+      return southEdge[n]!;
+    };
+    const ring: number[] = [], isCrossing: boolean[] = [];
+    const add = (at: number, cross: boolean) => { if (at >= 0) { ring.push(at); isCrossing.push(cross); } };
+    for (let l = 0; l < leaves.length; l += 3) {
+      const i0 = leaves[l]!, j0 = leaves[l + 1]!, size = leaves[l + 2]!, n = j0 * nx + i0;
+      ring.length = 0; isCrossing.length = 0;
+      if (size === 1) {
+        // A fine square's land, walked round its rim (its corners that are land and the crossings between), is one convex shape: a
+        // fan of triangles. Two crossings next to each other on the walk are a piece of the outline: a piece of the wall.
+        add(nodeVertex[n]!, false); add(east(n), true);
+        add(nodeVertex[n + 1]!, false); add(south(n + 1), true);
+        add(nodeVertex[n + nx + 1]!, false); add(east(n + nx), true);
+        add(nodeVertex[n + nx]!, false); add(south(n), true);
+        if (ring.length < 3) continue;
+        for (let k = 1; k + 1 < ring.length; k++) triangle(ring[0]!, ring[k]!, ring[k + 1]!);
+        for (let k = 0; k < ring.length; k++) {
+          const next = (k + 1) % ring.length;
+          if (isCrossing[k] && isCrossing[next]) cuts.push(ring[k]!, ring[next]!);
+        }
+        continue;
+      }
+      // A wider square, wholly inland: its rim holds its four corners and every vertex a finer square beside it has put on its
+      // edges. Four alone are two triangles; more are a fan about the square's middle, so no edge is left open against a finer one.
+      for (let i = i0; i < i0 + size; i++) add(nodeVertex[j0 * nx + i]!, false);
+      for (let j = j0; j < j0 + size; j++) add(nodeVertex[j * nx + i0 + size]!, false);
+      for (let i = i0 + size; i > i0; i--) add(nodeVertex[(j0 + size) * nx + i]!, false);
+      for (let j = j0 + size; j > j0; j--) add(nodeVertex[j * nx + i0]!, false);
+      if (ring.length === 4) { triangle(ring[0]!, ring[1]!, ring[2]!); triangle(ring[0]!, ring[2]!, ring[3]!); continue; }
+      const middle = vertex((i0 + size / 2) * fine, (j0 + size / 2) * fine, size);
+      for (let k = 0; k < ring.length; k++) triangle(middle, ring[k]!, ring[(k + 1) % ring.length]!);
+    }
+    return { indices, cuts };
+  };
+
+  // The top: fine over the bevel, the coarse step inland. The foot: flat, so as wide as a square may be.
+  const top = face(inner, BEVEL.widthM / texelM + LATTICE.bandTexels, topVertex, true);
+  const foot = face(root, 0, footVertex, false);
+  const cuts = top.cuts;
 
   // The wall: for each piece of the outline a face from the top's edge (under the bevel) straight down to the foot. A wall vertex
   // takes the mean of its two pieces' outward directions, so the wall turns smoothly round the coast and creases only at the bevel.
   const outward = new Map<number, [number, number]>();
-  const pieceOut: number[] = [];
   for (let c = 0; c < cuts.length; c += 2) {
     const a = cuts[c]!, b = cuts[c + 1]!;
     const dx = positions[b * 3]! - positions[a * 3]!, dz = positions[b * 3 + 2]! - positions[a * 3 + 2]!;
@@ -186,9 +248,9 @@ export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: L
     // The land is on the walk's right on the picture. Seen from above on the stage (x to the right, z toward the eye) the walk runs
     // clockwise where the laying keeps the picture's hand, and the land is still on its right: outward is its left, (dz, -dx).
     const ox = (upIsWalk ? -dz : dz) / l, oz = (upIsWalk ? dx : -dx) / l;
-    pieceOut.push(ox, oz);
     for (const vertex of [a, b]) { const sum = outward.get(vertex) ?? [0, 0]; sum[0] += ox; sum[1] += oz; outward.set(vertex, sum); }
   }
+  const wall: number[] = [];
   const wallTop = new Map<number, number>();
   for (const [vertex, sum] of outward) {
     const l = Math.hypot(sum[0], sum[1]) || 1;
@@ -199,7 +261,7 @@ export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: L
   for (let c = 0; c < cuts.length; c += 2) {
     const a = wallTop.get(cuts[c]!)!, b = wallTop.get(cuts[c + 1]!)!;
     // Counter-clockwise seen from outside the land.
-    if (upIsWalk) indices.push(a, a + 1, b + 1, a, b + 1, b); else indices.push(a, b + 1, a + 1, a, b, b + 1);
+    if (upIsWalk) wall.push(a, a + 1, b + 1, a, b + 1, b); else wall.push(a, b + 1, a + 1, a, b, b + 1);
   }
 
   // The picture on the top (asked of the glass as `slabTop`): at each texel the top's unit normal on the stage, from the top as
@@ -226,10 +288,14 @@ export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: L
   };
 
   const vertices = positions.length / 3;
-  const mesh: GlassMesh = { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: FLAT_RADIUS_M };
+  const shared = { positions: new Float32Array(positions), normals: new Float32Array(normals), radius: FLAT_RADIUS_M };
+  const mesh: GlassMesh = { ...shared, indices: new Uint32Array([...top.indices, ...foot.indices, ...wall]) };
+  const front: GlassMesh = { ...shared, indices: new Uint32Array([...top.indices, ...wall]) };
+  const under: GlassMesh = { ...shared, indices: new Uint32Array([...foot.indices, ...wall]) };
   const texel = (gridX: number, gridY: number): [number, number] => [((gridX - rectangle.west) / (rectangle.east - rectangle.west)) * W, ((rectangle.north - gridY) / (rectangle.north - rectangle.south)) * H];
   return {
-    mesh, triangles: indices.length / 3, vertices, scale, highest,
+    mesh, front, under, triangles: mesh.indices.length / 3, vertices, scale, highest,
+    count: { top: top.indices.length / 3, foot: foot.indices.length / 3, wall: wall.length / 3, pieces: cuts.length / 2 },
     topAt: (gridX, gridY) => topY(...texel(gridX, gridY)),
     shownAt: (gridX, gridY) => shownY(...texel(gridX, gridY)),
     groundAt: (gridX, gridY) => read.groundM(...texel(gridX, gridY)),
