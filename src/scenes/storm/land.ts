@@ -34,6 +34,7 @@ export function stormSlabGiven(config: AppConfig, readers: MapLandReaders): Stor
   let reduced = false;
   return {
     read: map.read,
+    clock: map.clock, // the app's one live clock for the piece's budget of slices (src/world/land/budget.ts), the Map's own line
     fields: (frame) => map.fields(frame),
     laying(frame: WorldFrame, object: WorldObject) {
       reduced = frame.reducedMotion;
