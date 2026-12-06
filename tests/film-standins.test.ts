@@ -37,6 +37,23 @@ describe('film-standins', () => {
     expect(register).not.toHaveBeenCalled();
   });
 
+  it('a --standins build says so in the page\'s address, and no other build does', async () => {
+    const tool = readFileSync('tools/film.mjs', 'utf8');
+    expect(tool).toContain('__FILM_STAND_INS__: JSON.stringify(Boolean(standIns)),');
+    const page = readFileSync('src/film/main.ts', 'utf8');
+    expect(page).toContain("if (standInsBuild()) query.set('drawer', 'standins');");
+    expect(page.indexOf("query.set('drawer', 'standins')")).toBeLessThan(page.indexOf("await import('../app/main')"));
+    const g = globalThis as Record<string, unknown>;
+    const config = await import('../src/film/config');
+    delete g.__FILM_STAND_INS__;
+    expect(config.standInsBuild()).toBe(false);
+    g.__FILM_STAND_INS__ = true;
+    expect(config.standInsBuild()).toBe(true);
+    g.__FILM_STAND_INS__ = false;
+    expect(config.standInsBuild()).toBe(false);
+    delete g.__FILM_STAND_INS__;
+  });
+
   it('the swap is made only by the tool, only with --standins, and only where the world\'s entry asks for its pipeline', () => {
     const tool = readFileSync('tools/film.mjs', 'utf8');
     expect(tool).toContain("async function filmViteConfig(command, standIns = flag('standins'))");

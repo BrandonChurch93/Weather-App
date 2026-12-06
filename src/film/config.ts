@@ -14,6 +14,7 @@ export interface FilmBlock {
 
 declare const __FILM_BLOCK__: FilmBlock | undefined;
 declare const __FILM_RECORDED__: string[] | undefined;
+declare const __FILM_STAND_INS__: boolean | undefined;
 
 /** The `film` block of config/showcase.json. */
 export function filmBlock(): FilmBlock {
@@ -37,4 +38,13 @@ export function realDataDay(): string | null {
   const named = filmBlock().realDataDay;
   if (named !== null && days.includes(named)) return named;
   return days.length > 0 ? days[days.length - 1] : null;
+}
+
+/**
+ * True on a page built with `npm run film -- --standins` (a preview's choice, never the final's): the tool swaps the
+ * world's pipeline for the stand-in drawer at build time, and the page must say so in its address (`drawer=standins`)
+ * for the app to lay its own flat fills under its controls (the frame's builder, Dec 5, 2026, 6:44 PM MT).
+ */
+export function standInsBuild(): boolean {
+  return typeof __FILM_STAND_INS__ !== 'undefined' && __FILM_STAND_INS__ === true;
 }

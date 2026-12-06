@@ -123,6 +123,25 @@ function commitNow() {
     return { commit: 'unknown', changed: false };
   }
 }
+/**
+ * Where the head stands beside main, for the record: the branch, main as this clone last fetched it (nothing is fetched
+ * here), and the head's own commits main does not hold yet. A preview recorded before its head lands says so itself.
+ */
+function headBesideMain() {
+  try {
+    const git = (...words) => execFileSync('git', words, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
+    const head = git('rev-parse', '--short=8', 'HEAD');
+    const main = git('rev-parse', '--short=8', 'origin/main');
+    let holdsMain = true;
+    try { git('merge-base', '--is-ancestor', 'origin/main', 'HEAD'); } catch { holdsMain = false; }
+    const notOnMain = git('log', '--no-merges', '--format=%h %s', 'origin/main..HEAD').split('\n').filter(Boolean);
+    const line = `${branch} at ${head}, ${holdsMain ? 'over' : 'NOT holding'} main ${main} as last fetched; ${notOnMain.length === 0 ? 'every commit of it is on main' : `${notOnMain.length} of its commits not on main yet`}`;
+    return { line, branch, head, main, holdsMain, notOnMain };
+  } catch {
+    return { line: 'the head beside main is not known here (no git, or no origin/main)', branch: null, head: null, main: null, holdsMain: null, notOnMain: [] };
+  }
+}
 const short = (commit) => (commit && commit !== 'unknown' ? `commit ${commit.slice(0, 7)}` : 'a commit that was not kept');
 const framesBefore = () => (existsSync(PROGRESS) ? JSON.parse(readFileSync(PROGRESS, 'utf8')) : null);
 /**
@@ -229,6 +248,7 @@ async function filmViteConfig(command, standIns = flag('standins')) {
       ...(base.define ?? {}),
       __FILM_BLOCK__: JSON.stringify(config.film),
       __FILM_RECORDED__: JSON.stringify(recordedDays()),
+      __FILM_STAND_INS__: JSON.stringify(Boolean(standIns)),
     },
   };
 }
@@ -451,6 +471,7 @@ function status() {
   console.log(running !== null ? `recording now: process ${running} (npm run film -- --stop ends it)` : 'recording now: no');
   console.log(existsSync(OUT) ? `made: ${relative(ROOT, OUT)}` : `not made yet: ${relative(ROOT, OUT)}`);
   console.log(`log: ${relative(ROOT, LOG)}`);
+  console.log(`the head: ${headBesideMain().line}`);
 }
 
 async function record() {
@@ -478,6 +499,7 @@ async function record() {
   }
   const here = commitNow();
   say(`recording from: ${short(here.commit)}${here.changed ? ', with changes not committed' : ''}`);
+  say(`the head: ${headBesideMain().line}`);
   const progress = { buildHash, commit: here.commit, changed: here.changed, launch: launchList(), name: NAME, every, shots: {}, started: now() };
   const saveProgress = () => { if (!stillsWanted) writeJson(PROGRESS, progress); };
   saveProgress();
@@ -600,24 +622,37 @@ async function record() {
       const { wholeContext, wholePage } = await openWhole();
       const paneStarted = Date.now();
       let fresh = 0;
+      // Which frames hold which pane, first; then one pane at a time through all its frames in their order. A pane's
+      // own pass is its frames in a row: taking the panes turn about on each frame made the app change its size and
+      // its address on every call (MEASURED Dec 5, 2026: 8 s a film frame for the two turn about, 4 to 5 s apart).
+      const passes = {};
       for (const shot of shots) {
         for (const f of framesOfShot(shot)) {
           const names = await page.evaluate((n) => window.drawn.filmState(n).layer.devices.map((device) => device.name), f);
           for (const name of names) {
-            const file = join(PANES, name, `f${String(f).padStart(6, '0')}.jpg`);
             (panesLaid[name] ??= []).push(f);
-            if (existsSync(file)) continue;
-            mkdirSync(join(PANES, name), { recursive: true });
-            const drawn = await wholePage.evaluate(([pane, n]) => window.drawn.paneFrame(pane, n), [name, f]);
-            if (!drawn) throw new Error(`Frame ${f} names the pane ${name}, and the page has none there.`);
-            await wholePage.screenshot({ path: `${file}.part.jpg`, type: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: drawn.width, height: drawn.height } });
-            execFileSync('mv', [`${file}.part.jpg`, file]);
-            paneSizes[name] = `${drawn.width}x${drawn.height}`;
-            // A body frame recorded before its panes were is recorded again, with them laid in.
-            rmSync(frameFile(shot, f), { force: true });
-            fresh += 1;
+            (passes[name] ??= []).push({ shot, f });
           }
         }
+      }
+      for (const [name, frames] of Object.entries(passes)) {
+        const passStarted = Date.now();
+        let made = 0;
+        for (const { shot, f } of frames) {
+          const file = join(PANES, name, `f${String(f).padStart(6, '0')}.jpg`);
+          if (existsSync(file)) continue;
+          mkdirSync(join(PANES, name), { recursive: true });
+          const drawn = await wholePage.evaluate(([pane, n]) => window.drawn.paneFrame(pane, n), [name, f]);
+          if (!drawn) throw new Error(`Frame ${f} names the pane ${name}, and the page has none there.`);
+          await wholePage.screenshot({ path: `${file}.part.jpg`, type: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: drawn.width, height: drawn.height } });
+          execFileSync('mv', [`${file}.part.jpg`, file]);
+          paneSizes[name] = `${drawn.width}x${drawn.height}`;
+          // A body frame recorded before its panes were is recorded again, with them laid in.
+          rmSync(frameFile(shot, f), { force: true });
+          fresh += 1;
+          made += 1;
+        }
+        if (made > 0) say(`pane ${name}: ${made} frames in its own pass, ${((Date.now() - passStarted) / 1000 / made).toFixed(2)} s a frame`);
       }
       await wholeContext.close();
       await page.evaluate(([base, frames]) => window.drawn.usePanes(base, frames), ['/panes', panesLaid]);
@@ -819,6 +854,7 @@ async function record() {
     realStills: realStillsRecord ?? 'not made in this run (add --stills-real)',
     worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it. The hours the app\'s hand turns the sky on (shot 3) are taken off first: what is held is the address\'s own instant', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
     secondsToMake: (Date.now() - started) / 1000,
+    recordedFrom: headBesideMain(),
     browser: { executablePath, version, flags: LAUNCH_FLAGS, launchList: launchList().hash },
     phone: 'the phone is a solid drawn by the film itself (src/film/phone/: three.js, one body with a bevel, a band, front glass and four buttons), through the shot\'s own lens and distance, its glass square to the camera; its band and bevel are lit by the street plate\'s light of the frame; no hand, thumb or walker is drawn or stood in for (the street\'s named fallback, FILM.md)',
     outsideCalls: outside,

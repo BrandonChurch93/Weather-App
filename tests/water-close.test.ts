@@ -19,6 +19,30 @@ describe('water-close', () => {
     expect(src).toContain('vec3 sky = skySpan(rSky, uSkySpan)');
   });
 
+  it('the waves\' softening and gains turn by the same nearness: on a screen they are footSoft and chop to the bit', () => {
+    const src = backgroundFrag(WATER.trains);
+    expect(src).toContain('uniform float uCloseSoft;');
+    expect(src).toContain('uniform vec2 uCloseChop;');
+    expect(src).toContain(`float footK = mix(${WATER.footSoft.toFixed(2)}, uCloseSoft, close);`);
+    expect(src).toContain('vec2 chop = mix(uChop, uCloseChop, close);');
+    // one nearness: declared once, before its first use
+    expect(src.split('float close = ').length).toBe(2);
+    expect(src.indexOf('float close = ')).toBeLessThan(src.indexOf('float footK = '));
+    expect(src).not.toContain(`foot * ${WATER.footSoft.toFixed(2)}`);
+    expect(WATER.closeSoft).toBeGreaterThanOrEqual(1); expect(WATER.closeSoft).toBeLessThanOrEqual(WATER.footSoft);
+    for (const g of WATER.closeChop) { expect(g).toBeGreaterThan(0); expect(g).toBeLessThan(6); }
+  });
+
+  it('the join: the sea passes into the sky\'s lowest row over a named share of the frame\'s height', () => {
+    const src = backgroundFrag(WATER.trains);
+    expect(src).toContain('uniform float uHorizonSoft;');
+    expect(src).toContain('float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9);');
+    expect(src).toContain('if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))), col, smoothstep(0.0, 1.0, joinAt));');
+    expect(WATER.horizonSoft).toBeGreaterThan(0); expect(WATER.horizonSoft).toBeLessThan(0.03);
+    // the join lies under the horizon's own row share (it does not reach the plates)
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) expect(WATER.horizonSoft).toBeLessThan(Math.max(WATER.horizonRow[layout][0], 0.01) + 1e-9);
+  });
+
   it('on every layout\'s own screen, and farther, the close read is exactly nothing', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       const stand = config.camera.now[layout].distanceM;
