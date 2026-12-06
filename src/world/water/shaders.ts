@@ -50,6 +50,7 @@ uniform float uPlateSoft;  // the share of the long waves alone in the push of a
 uniform float uCloseSoft;  // the footprint's softening with the camera close (see settings, closeSoft)
 uniform vec3 uClose;       // the camera's stand from the axis on this layout's screen, metres, and the nearness (1 less the camera's distance over it) where the close read begins and is whole
 uniform float uSteepShape; // the shape of that fall: 0 falls from its first cosine at once, 1 holds the sky first and then falls faster (see settings, steepShape)
+uniform vec4 uBowFoot;    // the bow's foot on the water: its x, the bow's plane z, the band's width, m, and its strength there (0: none; see settings, bowFoot)
 uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
@@ -201,6 +202,24 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
         plate = min(plate, inDisc * (1.0 - smoothstep(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}, -q.y)));
       }
     }
+    // The bow's foot (D88; see settings, bowFoot): one read of the mirror's depth, only in a box round the foot and
+    // only when the band has a foot. The world's depth-only mark stands at the bow's plane where the band has light.
+    float bowImg = 0.0; vec4 bowM = vec4(0.0);
+    if(uBowFoot.w > 0.0 && abs(p.x - uBowFoot.x) < uBowFoot.z * ${WATER.bowFoot.boxBands.toFixed(4)}){
+      vec2 bpush = mix(sl, slow, ${WATER.bowFoot.soft.toFixed(4)});
+      vec2 buv = vUv + share * vec2(2.0 * bpush.x * (-d.y) * uCam.x / uRes.x, 2.0 * bpush.y * uCam.x / uRes.y);
+      vec4 beye = uInvProj * vec4(buv * 2.0 - 1.0, 0.0, 1.0);
+      vec3 bdir = safeNormalize(mat3(uCamWorld) * (beye.xyz / beye.w));
+      float bd = texture2D(uMirrorDepth, buv + mo).r;
+      float bz = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - bd * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6);
+      vec3 bq = uCamPos + bdir * (bz / max(dot(bdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4));
+      bowImg = (1.0 - smoothstep(${WATER.bowFoot.planeM[0].toFixed(4)}, ${WATER.bowFoot.planeM[1].toFixed(4)}, abs(bq.z - uBowFoot.y)))
+        * (1.0 - smoothstep(${WATER.bowFoot.wideBands[0].toFixed(4)} * uBowFoot.z, ${WATER.bowFoot.wideBands[1].toFixed(4)} * uBowFoot.z, abs(bq.x - uBowFoot.x)))
+        * (1.0 - smoothstep(${WATER.bowFoot.highBands[0].toFixed(4)} * uBowFoot.z, ${WATER.bowFoot.highBands[1].toFixed(4)} * uBowFoot.z, -bq.y)) * ${WATER.bowFoot.share.toFixed(4)}
+        // Only water before the bow's plane, on the eye's side, and only the bow over the water (see settings, frontM).
+        * smoothstep(0.0, ${WATER.bowFoot.frontM.toFixed(4)}, (p.z - uBowFoot.y) * sign(uCamPos.z - uBowFoot.y)) * smoothstep(0.0, ${WATER.bowFoot.frontM.toFixed(4)}, -bq.y);
+      bowM = texture2D(uMirror, buv + mo);
+    }
     // Close before a plate, under its middle, the column keeps no less than columnUnderPlate of its light: the soft
     // light of the body on the plate, which the fall toward the frame's foot (steep) would put out. It is widest
     // under the plate's middle and gone at its edge (ownSoft), and gone by columnUnderReach of the way to the eye.
@@ -208,8 +227,9 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // D210: water behind the plates carries no tight image (a wave there, turned to the eye, read the plate's glass
     // from behind as dark dashes over the bodies).
     m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep, ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
+    m = mix(m, bowM, bowImg); // the bow's foot: its own tight read (bowImg is 0 outside its box: m to the bit)
     // Water beyond the farthest mirrored thing mirrors none of them.
-    m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
+    m *= 1.0 - (1.0 - bowImg) * smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
     // Where the water stops being a mirror of the sky it shows its own colour (never less than that: with the
     // sky's light dimmed and the mirror's share kept, the dark side of the sea stood darker than the frame's foot).
     // A mirrored thing keeps the whole share and covers the water's colour by it.
@@ -297,7 +317,8 @@ export const CROWN_VERT = /* glsl */ `
 ${GUARD}${SLOT}
 uniform float uCrownLife; uniform vec4 uCrownLow, uCrownTall; // the core's radius r0, r1; the high beads' rise h0, h1
 uniform vec2 uPlace; // where the rain stands, metres from the sculpture's axis (the rain's own holder): a crown rises where its drop lands
-varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall;
+uniform vec3 uClose; // the sea's own: the camera's stand on this layout's screen, and the nearness where the close read begins and is whole
+varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall; varying vec3 vSpread;
 void main(){
   float land = slotAge() - uHang - aSlot2.w; float ac = land * uS;
   float k = clamp(ac / uCrownLife, 0.0, 1.0);
@@ -311,17 +332,21 @@ void main(){
   vec3 right = safeNormalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
   vec2 c = vec2(aSlot.y + slotLean() * slotY0(), aSlot.z);
   float qx = position.x * halfW; float qy = (position.y + 0.5) * tall;
+  // The camera come close (see settings, CROWN.close): 0 on every layout's own screen.
+  float close = smoothstep(uClose.y, uClose.z, 1.0 - min(length(cameraPosition.xz) / max(uClose.x, 1e-4), 1.0));
+  vSpread = vec3(mix(1.0, ${CROWN.close.wide.toFixed(3)}, close), mix(1.0, ${CROWN.close.tall.toFixed(3)}, close), mix(1.0, ${CROWN.close.part.toFixed(3)}, close));
+  qx *= vSpread.x; qy *= vSpread.y; // the card grows with the spread; its parts keep their own size
   vec3 wp = vec3(c.x + uPlace.x, 0.0, c.y + uPlace.y) + right * qx + vec3(0.0, qy, 0.0);
   vWp = wp; vBurst = vec4(qx, qy, ac, position.z);
   vSeed = vec4(aSlot2.y, aSlot2.z, core, sqrt(max(2.0 * uG * rise, 0.0))); // the highest bead's speed up, m/s
   vFall = vec2(uG, 1.0 - smoothstep(0.75, 1.0, k));
-  float live = slotLive() * step(${CROWN.fromMm.toFixed(3)}, aSlot.w) * step(0.0, land) * step(ac, uCrownLife);
+  float live = slotLive() * step(${CROWN.fromMm.toFixed(3)}, aSlot.w) * step(0.0, land) * step(ac, uCrownLife) * (close > 0.0 ? step(abs(c.y) * close, ${CROWN.close.lineM.toFixed(4)}) : 1.0);
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
 export const CROWN_FRAG = /* glsl */ `
 ${GUARD}${ENV}
-varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall;
+varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall; varying vec3 vSpread; // how far the parts stand spread with the camera close (see settings, CROWN.close): 1 on a screen
 void main(){
   if(vBurst.w < -1e-3) discard; // the back half of the ring of faces lies behind the card
   vec2 q = vBurst.xy; float t = vBurst.z; float g = vFall.x;
@@ -343,10 +368,10 @@ void main(){
       float up = vSeed.w * mix(${CROWN.burst.blobUp[0].toFixed(3)}, ${CROWN.burst.blobUp[1].toFixed(3)}, h2);
       float away = ${CROWN.burst.blobOutMS.toFixed(3)} * h3;
       float y = up * t - 0.5 * g * t * t;
-      float rx = vSeed.z * mix(${CROWN.burst.blobWide[0].toFixed(3)}, ${CROWN.burst.blobWide[1].toFixed(3)}, h5);
+      float rx = vSpread.z * vSeed.z * mix(${CROWN.burst.blobWide[0].toFixed(3)}, ${CROWN.burst.blobWide[1].toFixed(3)}, h5);
       float ry = rx * mix(${CROWN.burst.blobTall[0].toFixed(3)}, ${CROWN.burst.blobTall[1].toFixed(3)}, h4);
       vec2 at = vec2(cos(ang) * (away * t + ${CROWN.burst.blobApart.toFixed(3)} * h3 * vSeed.z), max(y, 0.0) + 0.8 * ry + sin(ang) * away * t * ${CROWN.burst.tilt.toFixed(3)});
-      vec2 d = (q - at) / vec2(rx, ry);
+      vec2 d = (q - at * vSpread.xy) / vec2(rx, ry);
       float edge = 1.0 + ${CROWN.burst.uneven.toFixed(3)} * sin(3.0 * safeAtan(d.y, d.x) + 6.2831853 * h2);
       on = smoothstep(edge, 0.55 * edge, length(d)) * (1.0 - ${CROWN.burst.blobFade.toFixed(3)} * kAge) * step(-0.25 * ry, y);
       shine = smoothstep(${CROWN.glint.wide.toFixed(3)}, 0.3 * ${CROWN.glint.wide.toFixed(3)}, length(d - glintAt));
@@ -356,9 +381,9 @@ void main(){
       float away = mix(${CROWN.burst.outMS[0].toFixed(3)}, ${CROWN.burst.outMS[1].toFixed(3)}, h3) * mix(1.0, ${CROWN.burst.highOut.toFixed(3)}, high);
       float y = up * t - 0.5 * g * t * t;
       vec2 at = vec2(cos(ang) * away * t, y + sin(ang) * away * t * ${CROWN.burst.tilt.toFixed(3)});
-      float rad = mix(${CROWN.burst.sizeM[0].toFixed(4)}, ${CROWN.burst.sizeM[1].toFixed(4)}, h5 * h5);
-      on = smoothstep(rad, rad * 0.35, length(q - at)) * step(0.0, y) * mix(${CROWN.burst.dim.toFixed(3)}, ${CROWN.burst.most.toFixed(3)}, h5);
-      shine = h5 * smoothstep(${CROWN.glint.wide.toFixed(3)}, 0.3 * ${CROWN.glint.wide.toFixed(3)}, length((q - at) / rad - glintAt));
+      float rad = vSpread.z * mix(${CROWN.burst.sizeM[0].toFixed(4)}, ${CROWN.burst.sizeM[1].toFixed(4)}, h5 * h5);
+      on = smoothstep(rad, rad * 0.35, length(q - at * vSpread.xy)) * step(0.0, y) * mix(${CROWN.burst.dim.toFixed(3)}, ${CROWN.burst.most.toFixed(3)}, h5);
+      shine = h5 * smoothstep(${CROWN.glint.wide.toFixed(3)}, 0.3 * ${CROWN.glint.wide.toFixed(3)}, length((q - at * vSpread.xy) / rad - glintAt));
     }
     glint = mix(glint, shine, step(beads, on) * step(1e-3, on)); beads = max(beads, on);
   }
@@ -366,14 +391,14 @@ void main(){
   // at v t - g t t / 2 now, so the speed a bead needs to stand at this pixel is known, and the field says whether
   // there is one: each place of the field holds at most one bead, by the drop's seed.
   float tt = max(t, 1e-3);
-  vec2 v = vec2(q.x, q.y + 0.5 * g * t * t) / tt;
+  vec2 v = vec2(q.x / vSpread.x, q.y / vSpread.y + 0.5 * g * t * t) / tt;
   vec2 cell = floor(v / ${CROWN.burst.fine.cellMS.toFixed(3)});
   float s1 = fract(cell.x * 0.1031 + cell.y * 0.3719 + vSeed.x * 5.3 + vSeed.y * 3.1); s1 = fract(s1 * (s1 + 33.33) * 17.0); s1 = fract(s1 * (s1 + 19.19) * 29.0);
   float s2 = fract(s1 * 61.7 + 0.37); float s3 = fract(s1 * 113.3 + 0.71); float s4 = fract(s2 * 47.9 + 0.13);
   vec2 vc = (cell + 0.5 + ${CROWN.burst.fine.stray.toFixed(3)} * (vec2(s2, s3) - 0.5)) * ${CROWN.burst.fine.cellMS.toFixed(3)};
   float plume = smoothstep(${CROWN.burst.fine.outMS.toFixed(3)}, 0.3 * ${CROWN.burst.fine.outMS.toFixed(3)}, abs(vc.x)) * smoothstep(vSeed.w, 0.8 * vSeed.w, vc.y) * smoothstep(0.15 * vSeed.w, 0.4 * vSeed.w, vc.y);
-  float fineRad = mix(${CROWN.burst.fine.sizeM[0].toFixed(4)}, ${CROWN.burst.fine.sizeM[1].toFixed(4)}, s4 * s4);
-  float fine = smoothstep(fineRad, 0.35 * fineRad, length(v - vc) * tt) * step(s1, ${CROWN.burst.fine.share.toFixed(3)} * plume) * mix(${CROWN.burst.fine.cover[0].toFixed(3)}, ${CROWN.burst.fine.cover[1].toFixed(3)}, s4);
+  float fineRad = vSpread.z * mix(${CROWN.burst.fine.sizeM[0].toFixed(4)}, ${CROWN.burst.fine.sizeM[1].toFixed(4)}, s4 * s4);
+  float fine = smoothstep(fineRad, 0.35 * fineRad, length((v - vc) * vSpread.xy) * tt) * step(s1, ${CROWN.burst.fine.share.toFixed(3)} * plume) * mix(${CROWN.burst.fine.cover[0].toFixed(3)}, ${CROWN.burst.fine.cover[1].toFixed(3)}, s4);
   glint = mix(glint, s4 * s4 * ${CROWN.burst.fine.warm.toFixed(3)}, step(beads, fine) * step(1e-3, fine)); beads = max(beads, fine);
   // A splash is broken water: it scatters the sky's fills, and it is white where the one sun strikes it. A bead of
   // spray is a ball of water: it throws a glint of the sun from wherever it stands, some more than others.
