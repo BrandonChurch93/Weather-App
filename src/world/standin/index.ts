@@ -14,7 +14,7 @@ import { MINUTES_PER_DAY } from '../../core/settings';
 import { minutesOfLocalDay } from '../../core/time';
 import type { PartContext, PartDrawer } from '../index';
 import { exposureOf } from '../sky';
-import { BOB_SHARE, BODY_LIFT, EDGE_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, STRIKE_BOLT, STRIKE_COLOUR, STRIKE_EVENT, STRIKE_PARTS, THIN_CORNER_SHARE, THIN_SEEN_SHARES, TUBE_STEPS, VAPOUR_COLOUR, VAPOUR_SEEN_SHARE } from './settings';
+import { BOB_SHARE, BODY_LIFT, EDGE_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, STRIKE_COLOUR, STRIKE_EVENT, STRIKE_PARTS, THIN_CORNER_SHARE, THIN_PIECES, THIN_SEEN_SHARES, TUBE_STEPS, VAPOUR_COLOUR, VAPOUR_SEEN_SHARE } from './settings';
 
 /** Flags the stand-in drawer for the stand-in count and the `standins` view. */
 export const STAND_IN_DRAWER = true;
@@ -47,6 +47,12 @@ export function standInMove(object: WorldObject, motionBars: number): { lift: nu
   return { lift: 0, turn: 0 };
 }
 
+/** The share a thin stand-in is seen at, or null where the object is a solid one: a thin part, or a thin piece of a solid part (`THIN_PIECES`). */
+export function standInThin(object: WorldObject): number | null {
+  const piece = object.values.piece;
+  return THIN_SEEN_SHARES[object.part] ?? (typeof piece === 'string' ? THIN_PIECES[object.part]?.[piece] ?? null : null);
+}
+
 /**
  * How much of a stand-in is seen: whole, or during a move its opacity times how far it is here, as clear glass or as the vapour
  * standing in its outline (`VAPOUR_SEEN_SHARE` of whole at full vapour). So at the half of a kind's change, where the glass is
@@ -54,7 +60,7 @@ export function standInMove(object: WorldObject, motionBars: number): { lift: nu
  * at its share of that.
  */
 export function standInHere(object: WorldObject): number {
-  const thin = THIN_SEEN_SHARES[object.part] ?? 1;
+  const thin = standInThin(object) ?? 1;
   if (!object.arrival) return thin;
   const vapour = Math.min(1, Math.max(0, object.arrival.vapour)) * VAPOUR_SEEN_SHARE;
   return thin * Math.min(1, Math.max(0, object.arrival.opacity * Math.max(object.arrival.glass, vapour)));
@@ -210,25 +216,19 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
           material.color.multiplyScalar(seen);
           passing.push(material);
         }
-        // A strike: the part is lit by it, as far as a body is lifted and no further, and the bolt stands under its box. The bolt
-        // is the light itself and keeps its whole colour.
+        // A strike: the part is lit by it, as far as a body is lifted and no further. No bolt is drawn: the bar that stood under
+        // the box is left out until a sculpture can hold a bolt (the lead's ruling b of Dec 6, 2026, 6:14 AM MT).
         if (strike > 0 && STRIKE_PARTS.has(object.part) && !flagged) {
           const lit = material.clone();
           lit.color.lerp(new Color(STRIKE_COLOUR).multiplyScalar(struck), strike);
           passing.push(lit);
           material = lit;
-          const tall = object.box[1] * object.at.scale[1];
-          const across = object.box[0] * object.at.scale[0] * STRIKE_BOLT.widthShare;
-          const bolt = new Mesh(box, materialOf(new Color(STRIKE_COLOUR), false));
-          bolt.position.set(object.at.position[0], object.at.position[1] + lift - tall * HALF * (1 + STRIKE_BOLT.lengthShare), object.at.position[2]);
-          bolt.scale.set(across, tall * STRIKE_BOLT.lengthShare, across);
-          placed(bolt);
         }
         // A cone and a sphere are flattened to the object's own plane like a slab, so the outline seen is the staged one; a ring keeps its depth.
         const shape = SHAPES[object.part];
         // A thin part is its box's corners alone: where the frame's light is turned up (a night kind), a see-through face is still a
         // bright slab, and a whole edge or a face's diagonal is a line through the type before it.
-        const thin = object.part in THIN_SEEN_SHARES;
+        const thin = standInThin(object) !== null;
         let mesh: Mesh | LineSegments;
         if (thin) {
           const line = new LineBasicMaterial({ color: material.color, transparent: true, opacity: here, depthWrite: false });

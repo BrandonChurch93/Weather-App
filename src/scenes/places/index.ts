@@ -7,7 +7,7 @@ import { defineScene, type WorldObject } from '../contract';
 import type { WorldFormat, WorldPlaces } from '../../core/frame';
 import { cameraConfig, frameScale, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { BASE_OVER_CELL_PX, COLUMNS, DOME_HEIGHT_SHARE, DOME_WEATHER_HEIGHT_SHARE, DOME_WEATHER_MIDDLE_SHARE, DOME_WEATHER_WIDTH_SHARE, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
+import { BASE_OVER_CELL_PX, COLUMNS, DOME_FALL_DEPTH_SHARE, DOME_FALL_WIDTH_SHARE, DOME_HEIGHT_SHARE, DOME_WEATHER_DEPTH_SHARE, DOME_WEATHER_HEIGHT_SHARE, DOME_WEATHER_MIDDLE_SHARE, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
 
 const UNIT = 'places';
 
@@ -42,10 +42,15 @@ export default defineScene({
           const x = cell ? (((cell.x + cell.width / 2) / k - rest.axisX) * (rest.distanceM - z)) / focalPx : (column - (columns - 1) / 2) * PITCH_M[layout];
           objects.push(box(UNIT, `places.plate.${index}`, 'dome-plates', [x, PLATE_THICK_M / 2, z], [domes.plateWidthM, PLATE_THICK_M, domes.plateWidthM], { index, row, slot }));
           objects.push(box(UNIT, `places.dome.${index}`, 'domes', [x, PLATE_THICK_M + height / 2, z], [domes.widthM, height, domes.widthM], { index, row, slot, place: saved[slot] ?? null, kind: null }));
-          // The weather inside the dome, a named stand-in in the upper middle of the glass (settings.ts says what its `kind` waits on).
-          const inside = domes.widthM * DOME_WEATHER_WIDTH_SHARE;
+          // The weather inside the dome, a named stand-in in two boxes (settings.ts says what their `kind` waits on): the body in
+          // the upper middle of the glass, the showcase's own width, and the fall under it, from the body's base to the plate's top.
+          const inside = config.world.sculptureWidthM;
           const tall = height * DOME_WEATHER_HEIGHT_SHARE;
-          objects.push(box(UNIT, `places.dome.${index}.weather`, 'dome-weather', [x, PLATE_THICK_M + height * DOME_WEATHER_MIDDLE_SHARE, z], [inside, tall, inside], { index, row, slot, kind: null, phase: index / (columns * ROWS[layout]) }));
+          const middle = PLATE_THICK_M + height * DOME_WEATHER_MIDDLE_SHARE;
+          const phase = index / (columns * ROWS[layout]);
+          objects.push(box(UNIT, `places.dome.${index}.weather`, 'dome-weather', [x, middle, z], [inside, tall, inside * DOME_WEATHER_DEPTH_SHARE], { index, row, slot, kind: null, phase, piece: 'body' }));
+          const drop = middle - tall / 2 - PLATE_THICK_M;
+          objects.push(box(UNIT, `places.dome.${index}.fall`, 'dome-weather', [x, PLATE_THICK_M + drop / 2, z], [inside * DOME_FALL_WIDTH_SHARE, drop, inside * DOME_WEATHER_DEPTH_SHARE * DOME_FALL_DEPTH_SHARE], { index, row, slot, kind: null, phase, piece: 'fall', gapM: drop }));
         }
       }
     }

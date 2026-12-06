@@ -9,6 +9,8 @@ import { cameraConfig } from '../src/scenes/camera';
 import { mapCamera, mapGround, mapRaised, mapSlabBox } from '../src/scenes/map/chips';
 import { CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, LAND_COASTS_DEG, LAND_ON_STAGE, LAND_RIM_DEG, SLAB_THICK_M, SLAB_TURN_DEG } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { slabOf as stormSlab } from '../src/scenes/storm';
+import { SCULPTURE_BOXES, SLAB_EDGE_ROWS, SLAB_NEAR_FALL_PX, SLAB_READ_ON } from '../src/scenes/storm/settings';
 import { readJson } from './helpers';
 
 const config = readJson('config/showcase.json') as AppConfig;
@@ -166,20 +168,113 @@ describe('the Map\'s second reading (the lead\'s order of Dec 5, 2026, 7:03 PM M
 });
 
 describe('the slab of Storm and of the storm warning', () => {
-  it('is rigid glass: one box on the three layouts, wider than every frame at the sculpture', () => {
+  const stormFrame = (route: string, layout: Layout) => {
+    const address = parseAddress(`/${route}`, config);
+    return stageFrame({ address, format: formatOf(layout), motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
+  };
+  /** A point of the stage on a level camera's frame. */
+  const level = (frame: ReturnType<typeof stormFrame>, x: number, y: number, z: number): { x: number; y: number } => {
+    const camera = frame.camera;
+    const away = camera.position[2] - z;
+    return { x: camera.axisX + (camera.focalPx * (x - camera.position[0])) / away, y: camera.horizonY! + (camera.focalPx * (camera.position[1] - y)) / away };
+  };
+  /** The four corners of the slab's top face on the frame: far left, far right, near left, near right. */
+  const topFace = (frame: ReturnType<typeof stormFrame>) => {
+    const slab = frame.objects.find((object) => object.id === 'storm.slab')!;
+    const turn = slab.at.rotation[1] * RAD;
+    const [w, h, d] = slab.box!;
+    return [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => {
+      const [lx, lz] = [(sx! * w) / 2, (sz! * d) / 2];
+      return level(frame, slab.at.position[0] + lx * Math.cos(turn) + lz * Math.sin(turn), slab.at.position[1] + h / 2, slab.at.position[2] - lx * Math.sin(turn) + lz * Math.cos(turn));
+    });
+  };
+  /** The row an edge of the top face crosses a column on: the edge is straight on a level camera's frame. */
+  const rowAt = (a: { x: number; y: number }, b: { x: number; y: number }, x: number): number => a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+
+  it('is rigid glass: one box on the three layouts, both side edges cut it at its far edge and at its near edge', () => {
     for (const route of ['storm', 'warning']) {
       const slabs = LAYOUTS.map((layout) => {
-        const address = parseAddress(`/${route}`, config);
-        const frame = stageFrame({ address, format: formatOf(layout), motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
+        const frame = stormFrame(route, layout);
         return { layout, frame, slab: frame.objects.find((object) => object.id === 'storm.slab')! };
       });
       for (const { layout, frame, slab } of slabs) {
         expect(slab.box, `${route} ${layout}`).toEqual(slabs[0]!.slab.box);
         expect(slab.at, `${route} ${layout}`).toEqual(slabs[0]!.slab.at);
-        // The frame's width in metres at the slab's own depth from the camera.
-        const across = (config.sizes[layout].width * (frame.camera.position[2] - slab.at.position[2])) / frame.camera.focalPx;
-        expect(slab.box![0], `${route} ${layout}`).toBeGreaterThan(across);
+        // Where each long edge leaves the frame by its left and its right column, the slab is still under it: the point of the edge
+        // seen on that column lies inside the slab's own width, in front of the camera. (A corner may stand beside or behind the
+        // camera, so the corners are not asked.)
+        const turn = slab.at.rotation[1] * RAD;
+        const camera = frame.camera;
+        for (const lz of [-slab.box![2] / 2, slab.box![2] / 2]) {
+          for (const column of [0, config.sizes[layout].width]) {
+            const k = column - camera.axisX;
+            const lx = (k * (camera.position[2] - slab.at.position[2] - lz * Math.cos(turn)) - camera.focalPx * (slab.at.position[0] + lz * Math.sin(turn))) / (camera.focalPx * Math.cos(turn) - k * Math.sin(turn));
+            expect(Math.abs(lx), `${route} ${layout} column ${column}`).toBeLessThan(slab.box![0] / 2);
+            const z = slab.at.position[2] - lx * Math.sin(turn) + lz * Math.cos(turn);
+            expect(camera.position[2] - z, `${route} ${layout} column ${column}`).toBeGreaterThan(camera.near);
+            expect(level(frame, slab.at.position[0] + lx * Math.cos(turn) + lz * Math.sin(turn), 0, z).x, `${route} ${layout}`).toBeCloseTo(column, 6);
+          }
+        }
       }
     }
+  });
+
+  it('lies where Desktop 13 has it: the near edge inside the frame and falling to the right as the picture has it (MOTION 12.8), the far edge higher', () => {
+    const frame = stormFrame('storm', SLAB_READ_ON);
+    const width = config.sizes[SLAB_READ_ON].width;
+    const [farLeft, farRight, nearLeft, nearRight] = topFace(frame);
+    const near = { left: rowAt(nearLeft!, nearRight!, 0), axis: rowAt(nearLeft!, nearRight!, frame.camera.axisX), right: rowAt(nearLeft!, nearRight!, width) };
+    const far = { left: rowAt(farLeft!, farRight!, 0), axis: rowAt(farLeft!, farRight!, frame.camera.axisX), right: rowAt(farLeft!, farRight!, width) };
+    // The settings' two rows at the axis, and the kit's fall of the near edge.
+    expect(near.axis).toBeCloseTo(SLAB_EDGE_ROWS.near, 6);
+    expect(far.axis).toBeCloseTo(SLAB_EDGE_ROWS.far, 6);
+    expect(near.right - near.left).toBeCloseTo(SLAB_NEAR_FALL_PX, 6);
+    // The picture's own rows at the frame's two sides (measured at full size, about 3 px either way): near 649 and 748, far 447 and 482.
+    expect(Math.abs(near.left - 649)).toBeLessThan(6);
+    expect(Math.abs(near.right - 748)).toBeLessThan(6);
+    expect(Math.abs(far.left - 447)).toBeLessThan(10);
+    expect(Math.abs(far.right - 482)).toBeLessThan(10);
+    // The near edge is inside the frame from side to side, and falls to the right.
+    expect(near.right).toBeLessThan(config.sizes[SLAB_READ_ON].height);
+    expect(near.right).toBeGreaterThan(near.left);
+    expect(far.right).toBeGreaterThan(far.left);
+    const slab = stormSlab(config);
+    if (process.env.STAGE_OFFSETS) {
+      const lines = LAYOUTS.map((layout) => {
+        const one = stormFrame('storm', layout);
+        const [a, b, c, d] = topFace(one);
+        const w = config.sizes[layout].width;
+        return `${layout}: near edge rows ${rowAt(c!, d!, 0).toFixed(1)} to ${rowAt(c!, d!, w).toFixed(1)} (${rowAt(c!, d!, one.camera.axisX).toFixed(1)} at the axis), far edge ${rowAt(a!, b!, 0).toFixed(1)} to ${rowAt(a!, b!, w).toFixed(1)} (${rowAt(a!, b!, one.camera.axisX).toFixed(1)}); the frame is ${config.sizes[layout].height} tall`;
+      });
+      console.log(`storm slab: ${slab.widthM.toFixed(3)} m wide by ${slab.depthM.toFixed(3)} m deep, turned ${slab.turnDeg.toFixed(2)} degrees, from ${slab.nearM.toFixed(3)} m in front of the axis to ${(-slab.farM).toFixed(3)} m behind it\n${lines.join('\n')}`);
+    }
+    expect(slab.depthM).toBeGreaterThan(2);
+    expect(slab.turnDeg).toBeLessThan(0);
+  });
+
+  it('the sculpture is three boxes of the one part, top over tower over base, in the hero\'s own box, with air beside the tower', () => {
+    for (const route of ['storm', 'warning']) {
+      for (const layout of LAYOUTS) {
+        const frame = stormFrame(route, layout);
+        const pieces = frame.objects.filter((object) => object.part === 'storm-sculpture');
+        expect(pieces.map((object) => object.id), `${route} ${layout}`).toEqual(SCULPTURE_BOXES.map((one) => `storm.sculpture.${one.name}`));
+        const heroes = cameraConfig(config).heroes as unknown as { storm: { widthM: number | Record<Layout, number>; heightM: number; hoverM: number } };
+        const wide = typeof heroes.storm.widthM === 'number' ? heroes.storm.widthM : heroes.storm.widthM[layout];
+        const slabTop = frame.objects.find((object) => object.id === 'storm.slab')!.box![1];
+        // Stacked with no gap and no overlap, from the hero's top to its foot, the hover over the slab.
+        let top = slabTop + heroes.storm.hoverM + heroes.storm.heightM;
+        for (const piece of pieces) {
+          expect(piece.at.position[1] + piece.box![1] / 2, piece.id).toBeCloseTo(top, 9);
+          expect(piece.at.position[0], piece.id).toBe(0);
+          top -= piece.box![1];
+        }
+        expect(top).toBeCloseTo(slabTop + heroes.storm.hoverM, 9);
+        expect(pieces[0]!.box![0]).toBeCloseTo(wide, 9);
+        expect(pieces[1]!.box![0]).toBeLessThan(wide / 2);
+        expect(pieces[2]!.box![0]).toBeGreaterThan(pieces[1]!.box![0]);
+        expect(pieces[2]!.box![0]).toBeLessThan(wide / 2);
+      }
+    }
+    expect(SCULPTURE_BOXES.reduce((sum, one) => sum + one.heightShare, 0)).toBeCloseTo(1, 9);
   });
 });
