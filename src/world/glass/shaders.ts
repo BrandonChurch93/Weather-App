@@ -7,6 +7,14 @@ import { GLASS } from './settings';
 
 // With GLASS_PIECES defined (a dressed mesh that names pieces, ./dress.ts) each vertex stands at the model's place
 // times its own piece's: one mesh, one draw, its pieces moved by the frame. Without it nothing is read but the model.
+// The grown ring (the lead's ruling of Dec 6, 2026, 2:02 AM MT, fault 97, way B: the small bodies' pass has one sample
+// a pixel and more samples on the target cost 2.3 times the frame). A dress that asks (`edgeRingPx`, ./dress.ts) is
+// drawn again a few times after its own draw, each copy moved by a share of a pixel (uRingShift, clip units; compiled
+// only under GLASS_RING, so every other program's text is what it was), a little behind its first draw and writing no
+// depth: a copy shows only outside the body's own outline, where it lays the body's own edge colour (never over white
+// after the exposure, RING_OUT: a line many times white would stay white at a quarter's share and the body would only
+// grow) at a constant share (uRing.y). The copies that reach a pixel grow fewer with the distance from the outline, so
+// the ring falls to nothing across about `edgeRingPx` pixels.
 export const GLASS_VERT = /* glsl */ `
 attribute float aRadius;
 #ifdef GLASS_PIECES
@@ -16,6 +24,9 @@ attribute float aPiece; uniform mat4 uPiece[GLASS_PIECES];
 uniform vec2 uPieceLook[GLASS_PIECES]; varying vec2 vPieceLook;
 #endif
 varying vec3 vWp, vN; varying float vR;
+#ifdef GLASS_RING
+uniform vec2 uRingShift;
+#endif
 void main(){
 #ifdef GLASS_PIECE_LOOK
   vPieceLook = uPieceLook[int(aPiece + 0.5)];
@@ -28,6 +39,9 @@ void main(){
   vec4 wp = own * vec4(position, 1.0);
   vWp = wp.xyz; vN = mat3(own) * normal; vR = aRadius;
   gl_Position = projectionMatrix * viewMatrix * wp;
+#ifdef GLASS_RING
+  gl_Position.xy += uRingShift * gl_Position.w;
+#endif
 }`;
 
 export const BACK_FRAG = /* glsl */ `
@@ -474,6 +488,9 @@ export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid'
 ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word: its step rule reads it in the small draw alone */}${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 ${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
+#ifdef GLASS_RING
+uniform vec2 uRing;
+#endif
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
 ${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
 uniform vec3 uSeamMass;
@@ -1069,4 +1086,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
 ${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
+#ifdef GLASS_RING
+  gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
+#endif
 }`; }
