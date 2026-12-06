@@ -182,7 +182,7 @@ export function makeVapourModel(scene: ModelScene) {
         }
         far = Math.max(far + VAPOUR.shadeRoughM * scale * (bumpHere - 0.5), 0);
         // The broad billows: the body lit as a field of round mounds, softly joined, their rims frayed along the fine read.
-        let mound = 1, moundSky = 1;
+        let mound = 1, moundSky = 1, moundOpen = 0;
         if (VAPOUR.billowM > 0) {
           const warp = VAPOUR.billowWarp * (bumpHere - 0.5);
           const ll2 = Math.hypot(ld[0], ld[1], 1e-4), lx = ld[0] / ll2, ly = ld[1] / ll2;
@@ -209,7 +209,8 @@ export function makeVapourModel(scene: ModelScene) {
           const fray = VAPOUR.billowWisp * (wispHere - 0.5) + VAPOUR.billowThread * sp / ws;
           const seam = 1 - VAPOUR.billowCrease * (1 - smoothstep(0, VAPOUR.billowCreaseW, hi / ws + VAPOUR.billowWispSeam * fray));
           far = Math.max(far - VAPOUR.billowFarM * scale * sd / ws, 0);
-          mound = mixn(VAPOUR.billowDark, 1, smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, sd / ws + fray)) * seam;
+          moundOpen = smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, sd / ws + fray);
+          mound = mixn(VAPOUR.billowDark, 1, moundOpen) * seam;
           moundSky = mixn(VAPOUR.billowSkyDark, VAPOUR.billowSkyLit, smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, su / ws * smoothstep(0, VAPOUR.billowSeamSoft, hi / ws) + fray)) * seam;
         }
         const tauL = far * sigma * VAPOUR.shadeMean * Math.pow(far / (VAPOUR.shadeLenM * scale), VAPOUR.shadeBow);
@@ -220,6 +221,8 @@ export function makeVapourModel(scene: ModelScene) {
             tau += coarse([p[0] + ld[0] * r, p[1] + ld[1] * r, p[2] + ld[2] * r]) * sl * (1 + j);
           }
         } else tau = VAPOUR.shadeSkipDepth;
+        // The sun's way out of a mound: on a mound's sun side the six steps' depth counts less (the gap before it).
+        if (VAPOUR.billowM > 0 && VAPOUR.billowOpen > 0) tau *= 1 - VAPOUR.billowOpen * moundOpen;
         // The sky's light in the shade is cut by the cover a little way above the place.
         let cutUp = 1;
         if (VAPOUR.skyCover > 0 && tauL > VAPOUR.skyCutFrom) {

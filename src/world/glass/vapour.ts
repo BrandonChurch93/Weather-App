@@ -209,7 +209,7 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   float s0 = ds * max(ceil(tIn / ds - jitter), 0.0), len = ds; tOut = min(tOut, uVLen - 0.5 * ds);
   // The shade toward the light is found by its six steps and then held for lightHoldM of the ray: the still body it
   // is counted through is smooth over far more than that.
-  float tau6 = 0.0, tauL = 0.0, held = 1e3, cutUp = 1.0, mound = 1.0, moundSky = 1.0; vec3 ln = safeNormalize(ll); vRay = dl / sqrt(dd);
+  float tau6 = 0.0, tauL = 0.0, held = 1e3, cutUp = 1.0, mound = 1.0, moundSky = 1.0, moundOpen = 0.0; vec3 ln = safeNormalize(ll); vRay = dl / sqrt(dd);
   // The clouded glass is no lamp: with its gaps and creases closed the milk would stand brighter than the mass did, so
   // its light is held down by a share as the glass goes.
   float dim = 1.0 - ${f(V.formDim)} * vGone();
@@ -295,7 +295,8 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
           float fray = ${f(V.billowWisp)} * (wisp - 0.5) + ${f(V.billowThread)} * sp / ws;
           float seam = 1.0 - ${f(V.billowCrease)} * (1.0 - smoothstep(0.0, ${f(V.billowCreaseW)}, hi / ws + ${f(V.billowWispSeam)} * fray));
           far = max(far - ${f(V.billowFarM)} * (uVMassR.x / ${f(V.massRefM)}) * sd / ws, 0.0); // the long shade's edge runs round the mounds: a mound's far side lies deeper in it
-          mound = mix(${f(V.billowDark)}, 1.0, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, sd / ws + fray)) * seam;
+          moundOpen = smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, sd / ws + fray);
+          mound = mix(${f(V.billowDark)}, 1.0, moundOpen) * seam;
           moundSky = mix(${f(V.billowSkyDark)}, ${f(V.billowSkyLit)}, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, su / ws * smoothstep(0.0, ${f(V.billowSeamSoft)}, hi / ws) + fray)) * seam; // toward a mound's rim its upper and under sides come to the middle tone, so the upper side of one mound does not meet the under side of the next above it in a level line (the shelf low in the right lobes)
         }
 ` : ''}        tauL = far * sigma * ${f(V.shadeMean)} * safePow(far / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)});
@@ -304,7 +305,12 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
           tau6 = 0.0; float sl = uVSunStep;
           for(int j = 0; j < ${V.lightSteps}; j++){ tau6 += vapourCoarseL(pl + ll * sl * (float(j) + 0.5) * (1.0 + 0.5 * float(j))) * sl * (1.0 + float(j)); }
         } else tau6 = ${f(V.shadeSkipDepth)};
-${V.skyCover > 0 ? `        // The sky's light in the shade is cut by the cover above the place: one read of the whole density a little
+${V.billowM > 0 && V.billowOpen > 0 ? `        // The sun's way out of a mound (order of 11:28 PM, Dec 5, the flat mass): the six steps count the one full
+        // body, which has no gaps between its mounds, so past the sun's end of the mass no mound's sun side was reached
+        // by the sun at all and the middle was lit by the sky alone. A mound's sun side faces the gap before it: there
+        // the six steps' depth counts less, by billowOpen at most, and on its far side in full (the mound's own shadow).
+        tau6 *= 1.0 - ${f(V.billowOpen)} * moundOpen;
+` : ''}${V.skyCover > 0 ? `        // The sky's light in the shade is cut by the cover above the place: one read of the whole density a little
         // way up. Open above, the sky reaches it (a curl's upper side); under a thick strand it does not. Only where
         // the long shade lies, and brought in over its edge, so the lit side is as it was.
         cutUp = 1.0;
