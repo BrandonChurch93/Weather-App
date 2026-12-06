@@ -222,6 +222,8 @@ export const SUN = {
   ballShare: 0.27, rayFromShare: 0.268, rayToShare: 0.5, rayFootShare: { medium: 0.05, small: 0.055 }, rayTipShare: 0.25, rayTaper: 1.0,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
+  /** The sun's height, degrees, of the picture the fire's light was fit on (the showcase's dusk, 7.5), and the steps the fire is drawn in under that height (index.ts, fireShare); `nightFall` the power by which the fire falls as the exposure rises (1: fire times exposure the same at every hour). */
+  fitSunDeg: 7.5, lightLevels: 64, nightFall: 1.15,
   /**
    * The amber of the sun's body: what the glass takes of red, green and blue across the body's own middle (the way
    * through the body alone is reckoned, its denser skin counted `skinTimes`). Starting numbers, fitted by eye and by
