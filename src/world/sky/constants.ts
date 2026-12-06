@@ -630,9 +630,20 @@ export const SHADE_FORM = { poolLeast: 0.6, poolMost: 3, countFrom: 0.5, needSof
  * The scene's field is on in the app (the lead's word of 1:27 PM MT, Dec 6, 2026: the switch is its own change, laid
  * on the head that held the field off; the water's one line stands beside the sky's so that the sky is never dimmed
  * over a sea that is not). Off, the holders are filled as for no shade and the scene is drawn as it was, to the bit.
- * A test or a look asks for either by `setSkyShade`'s last argument.
+ * A test or a look asks for either by `setSkyShade`'s `on`.
  */
 export const SHADE_FIELD_ON: boolean = true;
+
+/**
+ * The field's share by kind (the lead's ruling of 2:55 PM MT, Dec 6, 2026, by eye on the sheets of every asking kind
+ * with the field off beside on): 0 to 1, what a kind's blocks get of what they ask. 1: the field as the blocks ask
+ * (on sunny, hot, haze, dust and snow it can hardly be seen). 0 for fog: its whole frame is pale and even in the
+ * picture, so a darker side is seen at once (a vignette on Desktop, a pillar on iPad, curtains on iPhone); its type
+ * waits for fog's own sky to stand at the picture's level. A kind not named has other: as its blocks ask. In a move
+ * between two kinds the share goes from the one's to the other's with the move's own share, so nothing starts at one
+ * frame. AUTHORED.
+ */
+export const SHADE_KIND_SHARE = { byKind: { sunny: 1, hot: 1, haze: 1, dust: 1, snow: 1, fog: 0 } as Readonly<Record<string, number>>, other: 1 } as const;
 
 
 export const PANORAMA = { width: 1024, height: 512, strips: 8, softWidth: 256, softHeight: 128, softLods: 5 } as const;

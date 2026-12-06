@@ -125,12 +125,14 @@ void main(){
   vec3 fit = shadeFit(needs);
   vec4 more = vec4(0.0, 0.0, 0.0, 1.0);
   vec4 first = sides ? shadeFitSides(needs, lights, more) : vec4(fit.x, fit.y / max(uSoftShadeRise.z, 1e-6), fit.z, 1.0);
-  // Two texels: the form's four numbers, then the oval's (one over each side's level, the oval's half height).
+  if(!sides) more.r = shadePoolOver(needs, lights);
+  // Two texels: the form's four numbers, then the oval's (one over each side's level, the oval's half height) or the
+  // pool's (one over its level).
   gl_FragColor = gl_FragCoord.x < 1.0 ? first : more;
 }`;
 
 /** The holders the amount's pass reads beside the sky's own: the frame's blocks, their limits and the camera. */
-const SHADE_NAMES = ['uSoftShadeBlocks', 'uSoftShadeBlockShares', 'uSoftShadeBlockCount', 'uSoftShadeLimits', 'uSoftShadeFallPx', 'uSoftShadePool', 'uSoftShadeRise', 'uSoftShadeCam', 'uSoftShadeTurn'];
+const SHADE_NAMES = ['uSoftShadeBlocks', 'uSoftShadeBlockShares', 'uSoftShadeBlockCount', 'uSoftShadeLimits', 'uSoftShadeFallPx', 'uSoftShadeDepth', 'uSoftShadePool', 'uSoftShadeRise', 'uSoftShadeCam', 'uSoftShadeTurn'];
 
 const SKY_NAMES = ['uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uOzoneSeen', 'uDusk', 'uClearDay', 'uClearDayLow', 'uLoop', 'uNoise'] as const;
 
