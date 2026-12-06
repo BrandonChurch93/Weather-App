@@ -10,26 +10,32 @@ export const SLAB_TOP_M = 0.03;
  * The slab is a piece of the map and is not square to the frame (MOTION 12.8): "its near edge falls to the right by about 4 degrees
  * on desktop and on iPad (93 px across the frame on desktop, 80 on iPad)". That is the fall SEEN, in px across the frame; it is not
  * the turn in the world. (Until Dec 6, 2026 this file turned the slab 4 degrees in the world, which is seen as about 30 px across
- * the Desktop frame: a misreading, mended under the lead's ruling a of 6:14 AM MT.) The turn in the world is worked out from it on
- * the layout of `SLAB_READ_ON`, since the slab is rigid glass (SP35) and is one box on the three layouts.
- * The kit's 93 px is a starting number read by eye; the figure fitted is the picture's (the lead's order of Dec 6, 2026, 6:33 AM
- * MT): the four rows MEASURED on Desktop 13 at full size, the near edge 649 at the frame's left edge and 748 at its right, the
- * far edge about 447 and about 482. One flat box seen by the camera of MOTION 12.8 has three numbers to give (the turn, and the
- * row each edge crosses the axis on), and its two edges are parallel in the world, so the far edge falls less than the picture's
- * (24 px across the frame for the picture's 35). Fitted by least squares on the four rows: a near fall of 101.6 px (a turn of
- * 13.5 degrees in the world), the near edge on row 710.0 at the axis and the far on 468.2; the four misses are 1.5 px high and
- * 1.1 low on the near edge, 6.6 low and 4.7 high on the far.
+ * the Desktop frame: a misreading, mended under the lead's ruling a of 6:14 AM MT.)
+ *
+ * The lead's ruling 1 of Dec 6, 2026, 7:35 AM MT: the slab is ONE box (rigid glass, SP35), and its lie, where it is placed and how
+ * far it is turned, is set per layout, as a camera is. The eye reads the near edge, so on each layout the near edge of the top face
+ * is laid on that layout's own picture, and the far edge is what the one rigid box then gives.
+ *
+ * The rows the top face's two long edges cross the frame's left and right columns on, CSS px, MEASURED with a grid on the approved
+ * 13 Storm of each layout at full size: Desktop about 3 px either way, iPad about 4, iPhone about 6 (its near edge is the map's
+ * broken coast and the row is a line laid through it). The kit's 93 and 80 px are starting numbers read by eye; these are the
+ * pictures' own (Desktop 99, iPad 84).
  */
-export const SLAB_READ_ON: Layout = 'desktop';
-export const SLAB_NEAR_FALL_PX = 101.6;
+export const SLAB_ROWS: Readonly<Record<Layout, { near: readonly [left: number, right: number]; far: readonly [left: number, right: number] }>> = {
+  desktop: { near: [649, 748], far: [447, 482] },
+  ipad: { near: [608, 692], far: [422, 458] },
+  iphone: { near: [641, 671], far: [426, 423] },
+};
 /**
- * The slab's two long edges on the frame of `SLAB_READ_ON`, the rows they cross the sculpture's axis on, CSS px. MEASURED on
- * Desktop 13 at full size with a grid, about 3 px either way (the lead's ruling a): the near edge of the top face runs from row 649
- * at the frame's left edge to 748 at its right, so 710 at the axis (column 867); the far edge from about 447 to about 482, so 468.
- * The two rows here are the fit's (the note above). With the camera of MOTION 12.8 that is a slab from about 0.33 m in front of
- * the axis to about 2.08 m behind it.
+ * The one box's depth, metres, near edge to far edge square to them. FITTED: with each layout's near edge on its picture, the depth
+ * at which the far edge's misses on the layouts of `SLAB_DEPTH_FITTED_ON`, at the frame's two side columns, are least by squares,
+ * to a centimetre (`tests/map-slab.test.ts` holds it to that). Desktop and iPad share the make (the lead's ruling 1); iPhone takes
+ * the same box and what it gives.
  */
-export const SLAB_EDGE_ROWS = { near: 710, far: 468.2 } as const;
+export const SLAB_DEPTH_FITTED_ON: readonly Layout[] = ['desktop', 'ipad'];
+export const SLAB_DEPTH_M = 3.4;
+/** The step the depth is fitted to, metres. */
+export const SLAB_DEPTH_STEP_M = 0.01;
 /**
  * The slab's width as a multiple of the widest frame at its far edge on the axis, so both side edges cut it on every layout of
  * `SLAB_LAYOUTS` however it is turned (the sculpture's axis is not the frame's middle column on Desktop and iPad).
@@ -44,15 +50,34 @@ export const ROD_WIDTH_M = 0.027;
  * The sculpture, a named stand-in in three boxes of the one part (the lead's ruling c of 6:14 AM MT, Dec 6, 2026): the anvil top,
  * the tower under it and the base disc, by the footprint of the approved picture, so that air shows where the picture has air.
  * Each box's width is a share of the sculpture's width and its height a share of the sculpture's height, top to bottom; the three
- * heights add to 1. MEASURED on Desktop 13 at full size with a grid, about 4 px either way: the whole 592 px wide (571 to 1163) and
- * 444 tall (133 to 577); the top its whole width over rows 133 to 258; the tower about 180 px wide (742 to 925 at its head, 770 to
- * 905 at its waist) over rows 258 to 535; the base disc about 240 px wide (720 to 960) over rows 535 to 577.
+ * heights add to 1.
+ *
+ * Rigid glass (SP35): Desktop and iPad share one make, and iPhone has its own (the lead's ruling 4 of 7:35 AM MT, Dec 6, 2026: the
+ * picture wins, and the pin's makes give iPhone its own make).
+ *
+ * `SCULPTURE_MAKE_WIDE`, MEASURED on Desktop 13 at full size with a grid, about 4 px either way: the whole 592 px wide (571 to 1163)
+ * and 444 tall (133 to 577); the top its whole width over rows 133 to 258; the tower about 180 px wide (742 to 925 at its head, 770
+ * to 905 at its waist) over rows 258 to 535; the base disc about 240 px wide (720 to 960) over rows 535 to 577.
+ *
+ * `SCULPTURE_MAKE_IPHONE`, MEASURED on iPhone 13 Storm and iPhone 14 Warning (the one cloud, the same rows on both; the sheet cuts
+ * 14 from row 375) at full size with a grid, about 4 px either way: the whole 268 px wide (22 to 290) and 275 tall (234 to 509);
+ * the top its whole width, its crown at row 232 and its lobes' under side at about 320; the tower 95 px wide at its head (105 to
+ * 200 at row 330), 80 at its waist (113 to 193 at row 400) and 61 at its foot (122 to 183 at row 480), over rows 320 to 486; the
+ * base disc 106 px wide (101 to 207) over rows 485 to 507. So the top is a taller share of the whole than on Desktop and the tower
+ * a shorter one: the low wide mushroom of the phone's picture.
  */
-export const SCULPTURE_BOXES = [
+export interface SculptureBox { readonly name: 'top' | 'tower' | 'base'; readonly widthShare: number; readonly heightShare: number }
+export const SCULPTURE_MAKE_WIDE: readonly SculptureBox[] = [
   { name: 'top', widthShare: 1, heightShare: 0.28 },
   { name: 'tower', widthShare: 0.3, heightShare: 0.625 },
   { name: 'base', widthShare: 0.405, heightShare: 0.095 },
-] as const;
+];
+export const SCULPTURE_MAKE_IPHONE: readonly SculptureBox[] = [
+  { name: 'top', widthShare: 1, heightShare: 0.312 },
+  { name: 'tower', widthShare: 0.3, heightShare: 0.604 },
+  { name: 'base', widthShare: 0.396, heightShare: 0.084 },
+];
+export const SCULPTURE_BOXES: Readonly<Record<Layout, readonly SculptureBox[]>> = { desktop: SCULPTURE_MAKE_WIDE, ipad: SCULPTURE_MAKE_WIDE, iphone: SCULPTURE_MAKE_IPHONE };
 
 /** A sculpture box's depth, and the rain curtain's width and depth, as shares of the sculpture's width (the box's own for its depth). */
 export const SCULPTURE_DEPTH_SHARE = 0.5;

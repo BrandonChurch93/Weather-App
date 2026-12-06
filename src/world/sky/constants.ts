@@ -47,6 +47,14 @@ export const AIR = {
   sunFarHazeKm: 1.0,
   // Ozone's absorption overhead: Hillaire 2020's coefficients (0.650, 1.881, 0.085) per Mm over a 15 km mean layer.
   ozoneDepth: [0.0098, 0.0282, 0.0013],
+  // How much of the ozone a line of sight crosses, as a share of its own air mass. The ozone lies high, about 15 to 35 km
+  // up (STATED: https://en.wikipedia.org/wiki/Ozone_layer ), over nearly all the air that scatters. With the sun low or
+  // down the lit air is the high air, seen through the layer on a long way: the share ozoneSeen.low, the number the
+  // dusk's horizon was fitted with (its rose, METHOD part 4). With the sun high the light on a line of sight comes from
+  // the low air under the layer and crosses none of it on the way to the eye (ozoneSeen.high): the day's horizon is
+  // pale, not rose. Between the two sun heights of ozoneSeen.sunDeg the share falls smoothly. sunDeg: a starting span
+  // that leaves every sun height up to 20 degrees as it was.
+  ozoneSeen: { low: 0.5, high: 0, sunDeg: [20, 45] as readonly [number, number] },
   // Light scattered more than once: the share of the sun's ray that the air has thrown out along a part of its path
   // (manyTimesPath) is thrown again, evenly. Two Rayleigh scatterings make it a much deeper blue than the once-scattered
   // sky; it is the only light under thick cloud, and with ozone on the long way it gives the dusk its blue and the
@@ -382,12 +390,35 @@ export const FILL = {
   seaAlbedo: 0.06,
 };
 
+// The clear day's blue. AUTHORED and named as such, not physics (the low glow of D148 is the precedent): the approved
+// pictures' day is a deeper and purer blue than the air's own light, as a photograph taken through a polarising filter
+// is. MEASURED on the approved Showcase Sunny against the air alone at the same exposure, left sky, top of the frame:
+// 4, 49, 90 against 24, 53, 82; at the horizon 63, 126, 168 against 86, 95, 102. deepen: what the clear air's light is
+// multiplied by, by channel, where it is SEEN (the sharp sky, the panorama and so the mirrors); the light that falls
+// on the bodies and the sea is the air's own and does not take it. Only a clear kind (NIGHT.clearKinds) takes it, and
+// only with the sun high: none of it up to sunDeg[0], all of it from sunDeg[1], so a dusk keeps its own colours.
+// deepenLow: the same at the horizon, where the picture's sky is brighter and bluer still than the air's own pale
+// band; between the two the share of deepenLow falls as exp(-sine of the height / lowUp).
+// FITTED to that picture's left sky at seven heights from the top of the frame to the horizon: with these numbers the
+// seven stand at 0, 49, 92; 2, 55, 101; 11, 67, 115; 27, 86, 135; 53, 113, 158; 67, 126, 164; 63, 121, 161 against the
+// picture's 4, 49, 90; 4, 56, 102; 8, 69, 118; 19, 85, 135; 39, 106, 153; 54, 120, 163; 63, 126, 168.
+export const CLEAR_DAY = {
+  deepen: [0.5, 0.78, 1.07] as readonly [number, number, number],
+  deepenLow: [0.45, 1.6, 3.1] as readonly [number, number, number],
+  lowUp: 0.14,
+  sunDeg: [20, 45] as readonly [number, number],
+};
+
 /**
  * Exposure as a fixed curve of the sun's height (METHOD part 4, LOOK 5): [degrees, exposure], joined by straight lines.
- * Only the row nearest the showcase moment (7.5 degrees) is set beside the pictures; the others are starting numbers.
+ * The row nearest the showcase moment (7.5 degrees) is set beside the pictures. The last row is FITTED to the approved
+ * Showcase Sunny (sun 73.7 degrees up, exposure 0.48 by this curve): the clear day's left sky a quarter of the way down
+ * the frame and at the horizon then stand at the picture's luminance (0.054 against 0.056, 0.161 against 0.188); at the
+ * 0.3 it began with the same two stood at 0.027 and 0.069, a day half as bright as the picture's. The others are
+ * starting numbers.
  */
 export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
-  [-18, 6.0], [-6, 2.4], [0, 0.95], [7.5, 0.5], [20, 0.42], [90, 0.3],
+  [-18, 6.0], [-6, 2.4], [0, 0.95], [7.5, 0.5], [20, 0.42], [90, 0.5],
 ];
 
 // The low glow on the horizon (D148). AUTHORED, not physics: a painted light of the approved pictures. One scatter
