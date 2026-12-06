@@ -31,7 +31,7 @@ if (what === 'build') {
             code = code.replace(what, `const __t = performance.now(); ${what} (globalThis.__landSlices ??= []).push({ kind: '${kind}', ms: performance.now() - __t, done: step.done === true });`);
           };
           timed('const step = ahead.next();', 'read');
-          timed('const step = making.steps.next();', 'build');
+          timed('const step = steps.next();', 'build');
           const warm = 'if (frame.format.capture) return;\n        ask();';
           if (code.split(warm).length !== 2) throw new Error('the look: the work ahead is not as it was');
           return code.replace(warm, 'if (frame.format.capture) return;\n        if (globalThis.__landWarmEvery > 1 && (globalThis.__landWarmN = (globalThis.__landWarmN ?? 0) + 1) % globalThis.__landWarmEvery !== 0) return;\n        ask();');
