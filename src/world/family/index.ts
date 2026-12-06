@@ -80,6 +80,16 @@ export function fireShare(sunDeg: unknown): number {
   return Math.max(1, Math.floor(Math.min(1, exposureOf(SUN.fitSunDeg) / exposureOf(sunDeg)) ** SUN.nightFall * SUN.lightLevels + 1e-9)) / SUN.lightLevels;
 }
 
+/**
+ * The share of its fitted light the stand-in moon (crescent.ts) shows at a sun height: the moon's light is a number of its own, fit at deep night, and the picture's exposure
+ * is a fixed curve of the sun's height, so the light is given so that light times exposure is what it was fit at, never more, and `NIGHT_MOON.light.most` times at the most
+ * (toward dusk the exposure falls and the share rises). No height told: 1.
+ */
+export function moonShare(sunDeg: unknown): number {
+  if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  return Math.min(NIGHT_MOON.light.most, exposureOf(NIGHT_MOON.light.fitSunDeg) / exposureOf(sunDeg));
+}
+
 export function dressOf(piece: IconPiece, scale: Scale, fire = 1): GlassDressOptions {
   const across = piece.tint === 'amber' ? SUN.amberAcross : piece.tint === 'smoke' ? CLOUD.smokeAcross : null;
   if (piece.body === 'shell') {
@@ -283,6 +293,8 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
           let made = moons.get(key);
           if (!made) { if (moons.size >= KEPT_STAND_INS) moons.clear(); made = make === 'today-night-moon' ? nightMoon(span, scale) : beadBody(span, scale); moons.set(key, made); }
           const body = made, one = clothes.get(`stand-in|${key}`, () => body.mesh, body.dress);
+          // The moon's own light (crescent.ts), given anew for each draw at the share the hour's exposure leaves it.
+          if (body.lights) one.dress.inner(body.lights(moonShare(pass.shared.light?.sunAltitudeDeg)));
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation(body.at[0] + leanAcross(icon, body.at[2]), y + body.at[1], body.at[2]));
           readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: one.dress.draw(pass, model) ? 1 : 0 });
           continue;
