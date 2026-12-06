@@ -15,7 +15,7 @@ import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, moonMesh, pieced, plate
 import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, NIGHT_CLOUD, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, type PlateCode } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, NIGHT_CLOUD, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, KIND_SUNS, type PlateCode } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -444,8 +444,52 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
   };
 }
 
+/** The dress of a kind's sun at the sculpture's size: the icon's own dress (`dressOf`) with the kind's settings laid over it (`KIND_SUNS`). `mirror`: the dress of the mirror pass (`SUN_MIRROR`). */
+export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire = 1, mirror = false): { piece: IconPiece; dress: GlassDressOptions } {
+  const K = KIND_SUNS[kind];
+  const piece: IconPiece = { name: 'sun', place: 'sun', body: 'solid', tint: 'amber', mesh: sunMesh(widthM, 'medium', K.fine, K.shape), draws: 1, lane: 0, acrossM: 2 * widthM * (K.shape.ballShare ?? SUN.ballShare), reachM: SUN.rayReachM * K.reachTimes, blur: K.look.blur, rim: K.look.rim, rimThin: SUN.rayRimThin, fire: true };
+  const dress = dressOf(piece, 'medium', fire, mirror);
+  dress.absorbPerM = SUN.amberAcross.map((across) => (across * K.tint) / (piece.acrossM! * K.bodyShare)) as [number, number, number];
+  dress.fire = { ...dress.fire!, rgb: dress.fire!.rgb.map((v) => v * K.glow) as [number, number, number], bodyShare: K.bodyShare, skinTimes: K.look.skinTimes, ballRim: K.look.ballRim, root: mirror ? 0 : K.look.rayLight };
+  return { piece, dress };
+}
+
+/**
+ * A kind's sun at the sculpture's size (the lead's D300): the family's one built sun, drawn where the stage puts the kind's sculpture and as wide as its box (`KIND_SUNS`).
+ * `draws`: the kind's first row draws the one body; its other rows are in that draw and draw nothing of their own (a ball with fire in it and a ring of rays is one body of glass, one draw).
+ */
+export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean): PartFactory {
+  return (context) => {
+    if (!draws) return { passes: [], draw() {}, info: () => ({ family: 'kind-sun', kind, inTheDrawOf: KIND_SUNS[kind].rows[0] }), dispose() {} };
+    const clothes = wardrobe(context), model = new Matrix4(), turn = new Matrix4(), K = KIND_SUNS[kind];
+    let last = { triangles: 0, draws: 0, widthM: 0 };
+    return {
+      passes: GLASS_PASSES,
+      draw(pass: PartPass) {
+        if (pass.name === GLASS_PASSES[0]) clothes.next();
+        const fire = fireShare(pass.shared.light?.sunAltitudeDeg), loop = loopAt(pass.frame.motionBars), led = pass.name === 'mirror';
+        for (const object of pass.objects) {
+          if (!here(object)) continue;
+          const box = object.box[0] * object.at.scale[0], widthM = box * K.widthShare;
+          const one = clothes.get(`${kind}|${size(widthM)}|${fire}${led ? '|mirror' : ''}`, () => kindSunDress(kind, widthM, fire, led).piece.mesh, kindSunDress(kind, widthM, fire, led).dress);
+          if (one.arrives) one.dress.arrival(...arrivalOf(object)); else if (glassHere(object) <= 0) continue;
+          const [x, y, z] = object.at.position;
+          // The ring of rays turns as one rigid piece about the ball's middle, one ray spacing a loop (kit/spec/MOTION.md 3.1); the ball is round, so the one body turns.
+          model.makeTranslation(x + K.at[0] * box, y + K.at[1] * box, z + K.at[2] * box).multiply(turn.makeRotationZ(raysTurn(loop)));
+          const drawn = one.dress.draw(pass, model) ? 1 : 0;
+          if (pass.name === 'glass') last = { triangles: one.triangles, draws: drawn, widthM };
+        }
+      },
+      info: () => ({ family: 'kind-sun', kind, ...last }),
+      dispose: () => clothes.dispose(),
+    };
+  };
+}
+
 /** Gives the registry the family's drawers. Called once, inside `registerWorldParts` (src/world/pipeline.ts). */
 export function registerFamilyParts(register: (name: string, factory: PartFactory) => void): void {
   register('platforms', createPlatesDrawer);
   register('small-icons', createIconsDrawer);
+  // The kinds' suns at the sculpture's size (the lead's D300): each kind's rows, the first drawing the one body.
+  for (const kind of Object.keys(KIND_SUNS) as (keyof typeof KIND_SUNS)[]) KIND_SUNS[kind].rows.forEach((row, n) => register(row, createKindSunDrawer(kind, n === 0)));
 }

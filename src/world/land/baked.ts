@@ -17,6 +17,8 @@ export interface LandSheet {
   first?: LandFirstSheet;
   /** The ground's reading as files (THE READING BAKED below; made by scripts/land/read.mjs after the bake), where the land has them. */
   read?: LandReadSheet;
+  /** The towns whose lights the night side shows (scripts/land/towns.mjs; ./towns.ts): latitude, longitude (degrees) and the people of the place in thousands, three numbers a town, the largest first. */
+  towns?: readonly number[];
 }
 
 /**
@@ -60,6 +62,8 @@ export function parseLandSheet(raw: unknown): LandSheet {
   if (!isObject(lines.coast) || !isObject(lines.state) || !isObject(lines.lake)) throw new Error('land.json: no lines');
   const slices = Array.isArray(fine.slices) ? fine.slices : [];
   const first = raw.first, read = raw.read;
+  const places = isObject(raw.towns) && Array.isArray(raw.towns.places) ? raw.towns.places : null;
+  const towns = places && places.length % 3 === 0 && places.every((one) => typeof one === 'number' && Number.isFinite(one)) ? (places as number[]).map((one, i) => (i % 3 === 2 ? one : one / 100)) : null;
   const line = (of: unknown, what: string) => { if (!isObject(of)) throw new Error(`land.json: no ${what}`); return { channel: need(of.channel, `${what} channel`), middle: need(of.middle, `${what} middle`), perTexel: need(of.perTexel, `${what} scale`) }; };
   return {
     ...(isObject(first) && isObject(first.top) ? { first: {
@@ -68,6 +72,7 @@ export function parseLandSheet(raw: unknown): LandSheet {
       top: { offsetMetres: need(first.top.offsetMetres, 'first top offset'), stepMetres: need(first.top.stepMetres, 'first top step') },
       coast: line(first.coast, 'first coast'), lake: line(first.lake, 'first lake'),
     } } : {}),
+    ...(towns ? { towns } : {}),
     ...(isObject(read) && isObject(read.top) && isObject(read.coast) ? { read: {
       tops: text(read.tops, 'read tops'), mesh: text(read.mesh, 'read mesh'), coasts: text(read.coasts, 'read coasts'),
       top: { offsetMetres: need(read.top.offsetMetres, 'read top offset'), stepMetres: need(read.top.stepMetres, 'read top step') },

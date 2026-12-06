@@ -13,11 +13,13 @@ import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { nightPicture, type NightPicture } from './night';
 import type { GridRectangle } from './projection';
-import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, WARM, WATER_CUT } from './settings';
+import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
+import { drawTowns, townSpecks, type TownsDrawn } from './towns';
 
 export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
 export { buildLandMesh, buildLandMeshOf, extentOfBox, landBox, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 export { nightLight, nightPicture, type NightPicture } from './night';
+export { drawTowns, shareOf, specksOfTown, townSpecks, townsTurns, type TownSpecks, type TownsDrawn } from './towns';
 export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
 
 /** What the land is given by who registers it (the stage). Nothing here is a number of the land's own. */
@@ -57,6 +59,8 @@ export interface LandGiven {
   growShare?: number;
   /** A look's own: other numbers for the edge of night (`NIGHT`), to try them without a build. Never given by the app. */
   night?: Partial<typeof NIGHT>;
+  /** A look's trial of the towns' lights: other numbers of `TOWNS`. Never given by the app. */
+  towns?: Partial<typeof TOWNS>;
   /** A look's own: the land not cut at the waterline (`WATER_CUT`), to compare. Never given by the app. */
   uncut?: boolean;
   /** A look's own: glass options laid over the land's (`LAND_GLASS`), to try a dress without a build. Never given by the app. */
@@ -85,7 +89,7 @@ export function cameShare(bars: number, cameAt: number | null, comeBars: number)
 const FRONT_PASS = GLASS_PASSES[GLASS_PASSES.length - 1];
 
 /** A body as built: its two sides dressed apart (the mesh's `front` and `under`), and where its middle stands. */
-interface Built { fine: boolean; land: LandMesh; front: GlassDress; under: GlassDress; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture } | null }
+interface Built { fine: boolean; land: LandMesh; front: GlassDress; under: GlassDress; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture } | null; /** The night side's towns (./towns.ts): on the country's own body where it has the light's picture, else none. */ towns: TownsDrawn | null }
 
 /**
  * A picture of the top for the glass (its `slabTop`). The normal is read the soft way, with smaller copies; the lines are
@@ -117,7 +121,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     const line = given.line ?? [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
     const linePx = new Vector2(line[4], line[5]);
     const nightSet: typeof NIGHT = { ...NIGHT, ...given.night };
-    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); for (const picture of one.top) picture.dispose(); };
+    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.towns?.dispose(); for (const picture of one.top) picture.dispose(); };
     let draws = 0;
     // The work ahead: the reading of the ground, as far as it has been walked, and whole once it is.
     let ahead: Steps<LandSamplers> | null = null, samplers: LandSamplers | null = null;
@@ -184,7 +188,11 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         };
         if (night) top.push(night.shown);
       }
-      return { fine: own, land, front: dressGlass(context.renderer, given.whole ? land.mesh : land.front, slabTop ? { ...dress, slabTop } : dress), under: dressGlass(context.renderer, given.whole ? land.mesh : land.under, dress), middle, top, night };
+      // The night side's towns: on the country's own body, lit by the same picture of the light through the same matrix.
+      const places = own ? baked?.sheet.towns : undefined;
+      const townsSet = given.towns ? ({ ...TOWNS, ...given.towns } as typeof TOWNS) : TOWNS;
+      const towns = places && night && slabTop ? drawTowns(context.renderer, townSpecks(places, fields.grid, fields.rectangle, country, about, land.topAt, read, townsSet), night.shown, slabTop.uv, townsSet) : null;
+      return { fine: own, land, front: dressGlass(context.renderer, given.whole ? land.mesh : land.front, slabTop ? { ...dress, slabTop } : dress), under: dressGlass(context.renderer, given.whole ? land.mesh : land.under, dress), middle, top, night, towns };
     };
     /**
      * The body this frame shows for an object of the stage, or none. Called once a frame (its first pass). A body not yet
@@ -274,6 +282,8 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           linePx.set((line[4]! - less) * perDevice, (line[5]! - less) * perDevice);
           // The eye's own pass takes the top and the wall; the pass of what faces away and the water's mirror take the foot and the wall.
           if ((pass.name === FRONT_PASS ? one.front : one.under).draw(pass, model)) draws += 1;
+          // The towns' lights lie on the top: in the eye's pass, after the body, grown in with its lines and cut at the water with it.
+          if (pass.name === FRONT_PASS) one.towns?.draw(pass.camera, model, { share: grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : WATER_CUT.levelM, ...(pass.frame.events ? { events: pass.frame.events } : {}), reducedMotion: pass.frame.reducedMotion, motionBars: pass.frame.motionBars });
         });
       },
       warm(frame) {
@@ -284,7 +294,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       settled: () => reading, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed
       info() {
         const one = [...built.values()][0];
-        return { asked, failed, read: baked !== null, firstRead: small !== null, ahead: samplers !== null, first: one ? !one.fine : false, share, grow, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0 };
+        return { asked, failed, read: baked !== null, firstRead: small !== null, ahead: samplers !== null, first: one ? !one.fine : false, share, grow, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, towns: one?.towns?.towns ?? 0, specks: one?.towns?.specks ?? 0 };
       },
       dispose() { for (const one of built.values()) scrap(one); built.clear(); },
     };

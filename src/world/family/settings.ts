@@ -559,6 +559,24 @@ export const SUN = {
 export const SUN_MIRROR = { glow: 0.2, glowReach: 0.2, rayLight: 0, rayLightReach: 0.5 };
 
 /**
+ * The kinds' suns at the sculpture's size (the lead's order of Dec 6, 2026, 2:54 PM MT, D300: "`sunny`: `sunny-rays`, `sunny-orb`, `sunny-core` retired in ONE gated head: a ball with fire in it
+ * and a ring of glass rays, your built sun at the sculpture's size and place"; then the other kinds "as settings of the same body (tint, glow, size, place)"). The body is the family's one sun
+ * (`sunMesh`, `dressOf`): one mesh, one dress, one draw, so a kind's rows are retired together: the FIRST row named is the one the drawer draws at (its box is the kind's whole sculpture), the
+ * others are in that one draw and draw nothing of their own. What a kind sets:
+ * - `widthShare`: the sun from ray tip to ray tip, as a share of the first row's box's width; `at`: its middle off the box's middle, in shares of that width.
+ * - `fine`: how many times finer than the row's icon the rounds are cut (the icon's ball is 24 steps round: a 24-sided outline at this size).
+ * - `tint`: times the amber's absorption across the body; `glow`: times the inner light; `bodyShare`: the amber body's radius as a share of the ball's (the icon's is `SUN.bodyShare`).
+ * - `reachTimes`: the leaving ray's landing distance (`SUN.rayReachM`, fitted to an icon 5 cm wide) times this, so what is seen through the glass bends as the icon's does at its size.
+ * - `shape`: the ball and the rays as shares of the whole width where they are not the icon's (the approved Sunny: a ball 0.47 of the width, the rays standing a little off it, slimmer at the foot).
+ * - `look`: the icon's numbers a kind sets its own (`SUN`'s names): `rayLight` 0 (no inner light led into the clear glass: at this size it is a flat grey fill of the shell and the rays, MEASURED by eye
+ *   on the first making), `skinTimes` (the body's edge ring), `rim`, `ballRim` (the bright lines), `blur` 0 (the sea and the sky are seen through the clear shell).
+ * `sunny` (first making, by eye beside `references/approved/showcases` Sunny at the unit's fixed stills): a clear ball, a gold body 0.42 of it, clear rays with bright lines.
+ */
+export const KIND_SUNS = {
+  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.42, reachTimes: 3, shape: { ballShare: 0.235, rayFromShare: 0.27, rayFootShare: 0.026, rayTipShare: 0.1 }, look: { rayLight: 0, skinTimes: 2, rim: 14, ballRim: 20, blur: 0 } },
+} as const satisfies Record<string, { rows: readonly string[]; widthShare: number; at: readonly [number, number, number]; fine: number; tint: number; glow: number; bodyShare: number; reachTimes: number; shape: { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number }; look: { rayLight: number; skinTimes: number; rim: number; ballRim: number; blur: number } }>;
+
+/**
  * The cloud before the sun was lit warm by a share of light()'s sun of its own (`CLOUD.milk.sunBeside`, `fillBeside`,
  * `sunBesideEven`) until light() carried the sun's ball as a nearby light. It does now (`L.nearby`, the lead's D127 item 6,
  * D199 item 5): the suns are written where light() reads them (`sunLights` in index.ts) and the mass takes them by
