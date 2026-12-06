@@ -156,12 +156,15 @@ export const NIGHT_CLOUD = {
   // lobe on iPhone: the lobe drawn in to nothing; 1.5).
   // STILL NOT THE PICTURE'S, by eye: the band is flat and pale blue (a stencil's band), not the sky's image rolled in a rim, with no darker inner edge; no fine specks; at the row's size the moon is still
   // the brighter of the two; at night the cloud is a faint blue band.
-  clear: { coverShare: 0.08, opacity: 0.5, tube: { amountTimes: 4, widthTimes: 2.4, smallWidthTimes: 1.5, bandShare: 0.3, joinTimes: 1.5 }, sheen: 1.5 },
+  // The lead's 1:13 PM MT, (3) ("one more round on I09's rim"): the rim's band broader and softer (`bandShare` 0.3 to 0.5, `widthTimes` 2.4 to 3, `amountTimes` 4 to 2), the moon's light within lower beside it
+  // (`glass.lightShare` 0.6 to 0.35). SEEN at the row's size and at 3x, four trials: a small step toward one broad band. STILL NOT THE PICTURE'S: a flat pale band round an empty dark inside, no darker inner
+  // edge, no specks, and the moon is still seen first. A white body in the cloud read as fog (frosted) in two trials and is not taken.
+  clear: { coverShare: 0.08, opacity: 0.5, tube: { amountTimes: 2, widthTimes: 3, smallWidthTimes: 1.5, bandShare: 0.5, joinTimes: 1.5 }, sheen: 1.5 },
   /** The moon as glass by the dress the family has (the same ruling, 2: "the dome mirrored on it, a thin bright rim, the body pale and clear, not white"): `lightShare` of I06's own light within
    * (at 1 a flat white cut-out at dusk and a halo outside the body at night; at 0.25 a grey stone); `blur`: how little of the picture behind it the body keeps (I06's is 0.4); `rim`: the outline's
    * bright line (I06's is 10); `sheen`: the dome's mirror image on its face, times Fresnel's own; `tubeAmount`: the clear rim's inner line (I06's is 4). By eye in four rounds of LAB stills at dusk and
    * at night beside the approved I09 (10:56 to 11:10 AM MT). NOT BUILT: the warm light low in the moon where its lower horn meets the cloud (the ruling leaves it open). */
-  glass: { lightShare: 0.6, blur: 0.2, rim: 60, sheen: 6, tubeAmount: 8 },
+  glass: { lightShare: 0.35, blur: 0.2, rim: 60, sheen: 6, tubeAmount: 8 },
   moon: { medium: { stations: 48, around: 14 }, small: { stations: 20, around: 8 } } as Record<'medium' | 'small', { stations: number; around: number }>,
 } as const;
 
@@ -316,7 +319,12 @@ export const PLATE = {
   // top's far lip, a dozen a plate, where the picture's small plates are clean. `smallAmount`: the points' amount on a plate whose icon is small (the icon's span 48 CSS px or less, index.ts,
   // `plateSparkleAmount`), none; Desktop and iPad keep theirs. NOT by the plate's own scale: the iPhone's plate is wider than its icon, over 48 CSS px, and so medium (a first mend by the plate's scale,
   // 64341df7, left the iPhone's still the same to the pixel: SEEN by its hash).
-  sparkle: { amount: 8, smallAmount: 0, sky: 0, cellShare: 0.035, share: 0.1, size: 0.18, depthShare: 0.3, least: 0.8, top: { cells: 1, times: 0 } },
+  // The lead's order 1 of Dec 6, 2026, 1:59 PM MT ("On Desktop the head's points are round white beads low on the wall and a few under the plate; the picture's plate at full size has... two or three short warm
+  // upright strokes at the sun's end and short upright ticks at about six places along the wall"). (a), the sun's side alone (`line.sunSide` 80 at tightness 4000), gave strokes at TWO places only, SEEN, so (b):
+  // the glass's `slabSparkle.tall` (`c6fd50fc`), a cell 8 times as tall as wide, the points finer (`size` 0.18 to 0.1), in more cells (`share` 0.1 to 0.16, `cellShare` 0.035 to 0.03) and read nearer the face
+  // (`depthShare` 0.3 to 0.15). SEEN at 1.8x beside approved FRI and SAT, seven trials: upright ticks at five or six places a plate. STILL NOT THE PICTURE'S: ours stand mostly on the lip and at the foot, few on
+  // the wall's middle, are orange where the picture's are white, and the wall behind them is a pale satin band where the picture's is clear glass.
+  sparkle: { amount: 12, smallAmount: 0, sky: 0, cellShare: 0.03, share: 0.16, size: 0.1, depthShare: 0.15, least: 0.8, tall: 8, top: { cells: 1, times: 0 } },
   /**
    * The lead's order of Dec 5, 2026, 9:12 PM MT (ours a dark matte disc with a pale ring; the approved's a thick clear disc with a bright rim line and a second line
    * under it): the thick edge shows more of the light the top gathers (`edgeLight` 0.3 to 0.8, `edgeTimes` 0.4 to 1, less at the foot, `edgeFootShare` 0.5 to 0.3), the top
@@ -344,7 +352,10 @@ export const PLATE = {
   // One share, one width and one sun serve the lip's line and the wall together: the wall cannot be made paler without the lip's line, nor the lip's glint sharper without the wall's (the foot's own share is ordered of the world).
   // The lead's word of Dec 6, 2026, 11:17 AM MT (the wall's far side toward the picture's teal): `warm` 0.15 to 0. MEASURED on FRI, a 6 by 6 px box 60 px left of the plate's middle on the wall's middle line, one
   // term off at a time (LAB stills of 9a2bcd2d): the picture (46, 77, 104), blue over red 2.26; with 0.15 (74, 76, 105), 1.42; with 0 (51, 67, 104), 2.04; the sun's side keeps its warmth (the sun's own line, `sunSide`).
-  line: { share: 0.8, tilt: 0.75, width: 0.06, footTilt: -0.08, inward: 0.2, backShare: 0.45, warm: 0, sunSide: { amount: 3, tight: 6, also: { share: 1.0, turnDeg: 168 } } },
+  // The lead's order 1 of 1:59 PM MT, (a) ("two or three short warm upright strokes at the sun's end"): the sun's side as a hard narrow stroke and not a blush (`sunSide.amount` 3 to 50, `tight` 6 to 8000), the
+  // foot's line with less of it and thinner (`footSun` 0.35, `footShare` 0.45, `footWidth` 0.2; the world's `747c8e81`). SEEN: ONE hard upright stroke lip to foot at the second place (168 degrees) and a short
+  // one at the sun's own end; not the picture's two or three short ones. Wider trials (tight 300 to 1200) were broad bars; `footWidth` 0.3 with `footShare` 0.8 made the wall a flat pale band.
+  line: { share: 0.8, tilt: 0.75, width: 0.06, footTilt: -0.08, inward: 0.2, backShare: 0.45, warm: 0, sunSide: { amount: 50, tight: 8000, also: { share: 1.0, turnDeg: 168 } }, footSun: 0.35, footShare: 0.45, footWidth: 0.2 },
   lipWet: 0.6,
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
@@ -538,6 +549,14 @@ export const SUN = {
   /** The fire off the ball's middle, as a soft star (the lead's seventh order, item 7; the glass's `fire.coreAt`, `fire.arms`, agreed with the world's builder): where the core stands, in shares of the ball's radius, and its arms: the count, the share by which its width rises and falls round it, the first arm's turn in radians. By eye on the approved Sunny icon: the fire right of the middle and a little under it, drawn out down to the right. */
   coreAt: [0.16, -0.1, 0], arms: { count: 2, share: 0.6, turn: 0.9 },
 } as const;
+
+/**
+ * The sun's image in the water (the lead's ruling of Dec 6, 2026, 1:59 PM MT: "the second dress of the sun's piece with the led light's numbers lowered, drawn in the mirror
+ * pass alone"; the picture's images are short, narrow and broken, ours were wide soft columns of orange under FRI, SAT and SUN). Shares of SUN's own numbers, for the dress
+ * the sun's piece wears in the mirror pass and nowhere else: the inner light's amount (`glow`), how far it falls off above the ball's middle (`glowReach`), the light led
+ * into the rays (`rayLight`) and how far along them (`rayLightReach`). All 1: the one dress's numbers. The glass and glass-back passes are not touched.
+ */
+export const SUN_MIRROR = { glow: 0.2, glowReach: 0.2, rayLight: 0, rayLightReach: 0.5 };
 
 /**
  * The cloud before the sun was lit warm by a share of light()'s sun of its own (`CLOUD.milk.sunBeside`, `fillBeside`,
@@ -744,7 +763,9 @@ export const BOLT = {
 export const THUNDER_NIGHT = {
   cloudShare: 0.94, moonShare: 0.46, boltShare: 0.44,
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */
-  moon: { lightShare: 0.2, sheen: 2 },
+  // The lead's 12:08 PM MT, 1 ("The crescent is a flat white body. The picture's is thick clear glass, bright on its rim and dim within"): the light within lower still (`lightShare` 0.2 to 0.03). SEEN: the
+  // body dimmer inside its rim. STILL NOT THE PICTURE'S: pale and thin, not thick clear glass.
+  moon: { lightShare: 0.03, sheen: 2 },
   looks: { moon: [0, 1], bolt: [1, 1] },
 } as const;
 

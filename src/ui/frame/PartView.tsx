@@ -28,9 +28,9 @@ export function placeStyle(at: Place, frame: FrameLayout): CSSProperties {
 
 /**
  * `arrived`: how far the part has come in the opening, 0 to 1 (src/ui/frame/opening.ts); 1 or left out, it stands.
- * `hover`: how far the hover of the staged thing the control is one with has come (src/ui/frame/touched.ts); 0 or left out, none.
+ * `hover`, `press`: how far the hover and the press of the staged thing the control is one with have come (src/ui/frame/touched.ts); 0 or left out, none.
  */
-export function PartView({ part, frame, stop = true, arrived = 1, hover = 0 }: { part: ScreenPart; frame: FrameLayout; stop?: boolean; arrived?: number; hover?: number }) {
+export function PartView({ part, frame, stop = true, arrived = 1, hover = 0, press = 0 }: { part: ScreenPart; frame: FrameLayout; stop?: boolean; arrived?: number; hover?: number; press?: number }) {
   const placed = placeStyle(part.at, frame);
   // The look of the control the part wears (`wears`): the same two properties the control writes on itself, so the
   // part's type takes the hover and the pressed looks with it. At rest nothing is written, as on a control.
@@ -43,7 +43,7 @@ export function PartView({ part, frame, stop = true, arrived = 1, hover = 0 }: {
   if (part.press) {
     return (
       <div className={styles.part} style={style} data-part={part.name} data-group={part.group} data-arriving={arriving} data-arrives={arrives}>
-        <Press onPress={part.press} spoken={part.spoken} role={part.role} part={part.name} stop={stop} hoverShared={hover} style={{ width: '100%', height: '100%', display: 'block', textAlign: 'inherit' }}>
+        <Press onPress={part.press} spoken={part.spoken} role={part.role} part={part.name} stop={stop} hoverShared={hover} pressShared={press} style={{ width: '100%', height: '100%', display: 'block', textAlign: 'inherit' }}>
           {part.content}
         </Press>
       </div>

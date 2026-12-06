@@ -28,6 +28,10 @@ if (process.argv.includes('--build')) {
 
 const config = readJson('config/showcase.json');
 const OUT = join(ROOT, 'out', 'work', 'frame-checks');
+// The longest a page may take to load or load again, ms: stated on every `goto` and `reload` of this file, so that a
+// slow tree on a machine with no graphics card does not trip the library's own 30 s (the lead's order of Dec 6, 2026,
+// about 10:45 AM MT; one reload took 32.5 s on the lead's machine).
+const LOAD_MS = 120000;
 mkdirSync(OUT, { recursive: true });
 const SIZES = ['desktop', 'ipad', 'iphone'];
 const ADDRESSES = [
@@ -107,7 +111,7 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
-    await page.goto(`${origin}${url}`, { waitUntil: 'load' });
+    await page.goto(`${origin}${url}`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     return { page, context, problems };
@@ -311,7 +315,7 @@ await withApp(async ({ browser, origin }) => {
     const { page, context } = await open('desktop', '/index.html?size=desktop&data=showcase#/', { width: 1440, height: 900 });
     const asked = [];
     page.on('request', (request) => asked.push(request.url()));
-    await page.reload({ waitUntil: 'load' });
+    await page.reload({ waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
     const outside = asked.filter((url) => !url.startsWith('data:') && !url.startsWith('blob:') && (!url.startsWith(`${origin}/`) || /favicon/i.test(url)));
     if (outside.length > 0) failures.push(`the built page asked outside its own folder: ${outside.slice(0, 4).join(', ')}`);
@@ -345,7 +349,7 @@ await withApp(async ({ browser, origin }) => {
     await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
     await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
     // `gate=off`: stepped time, so every step must draw (src/app/frameGate.ts).
-    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/wind`, { waitUntil: 'load' });
+    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/wind`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     const beatMs = (await page.evaluate(() => window.drawn.info().barSeconds)) * 250;
@@ -425,7 +429,7 @@ await withApp(async ({ browser, origin }) => {
     // A part that wears a control's look (`ScreenPart.wears`): on Desktop Now the rows of the hours list wear the
     // look of the one control that covers them, `own:hours`. At each instant every such part carries the control's
     // own `--look` and `--look-white`, in the same frame; at rest neither writes any.
-    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/now`, { waitUntil: 'load' });
+    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/now`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     // The address changed in the same page: the move from Wind runs on the stepped clock until Now stands.
@@ -488,7 +492,7 @@ await withApp(async ({ browser, origin }) => {
       if (spot.thing === null) failures.push('the lift: the lit tab is in no part of the frame');
       else {
         await page.mouse.move(spot.x, spot.y);
-        await page.reload({ waitUntil: 'load', timeout: 120000 }); // 32.5 s on the lead's machine with no graphics card (Dec 6), past the library's own 30 s
+        await page.reload({ waitUntil: 'load', timeout: LOAD_MS }); // 32.5 s on the lead's machine with no graphics card (Dec 6), past the library's own 30 s
         await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
         await page.evaluate(() => window.drawn.ready);
         await step(beatMs * 10);
@@ -1001,7 +1005,7 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
-    await page.goto(`${origin}/index.html#/map?layer=rain`, { waitUntil: 'load' });
+    await page.goto(`${origin}/index.html#/map?layer=rain`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
     // The opening is ended by a key, and the lines wait for it and for no move.
     await page.keyboard.press('Shift');
@@ -1317,7 +1321,7 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
-    await page.goto(`${origin}/index.html#/map?layer=rain`, { waitUntil: 'load' });
+    await page.goto(`${origin}/index.html#/map?layer=rain`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
     await page.keyboard.press('Shift');
     await page.waitForFunction(() => window.drawn.info().opening === null && window.drawn.info().move === null, null, { timeout: 120000 });
@@ -1582,7 +1586,7 @@ await withApp(async ({ browser, origin }) => {
     still.on('pageerror', (error) => stillProblems.push(`page: ${error}`));
     await still.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
     await still.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
-    await still.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/map`, { waitUntil: 'load' });
+    await still.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/map`, { waitUntil: 'load', timeout: LOAD_MS });
     await still.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await still.evaluate(() => window.drawn.ready);
     const beatMs = (await still.evaluate(() => window.drawn.info().barSeconds)) * 250;
@@ -1753,7 +1757,7 @@ await withApp(async ({ browser, origin }) => {
       const problems = [];
       page.on('pageerror', (error) => problems.push(`page: ${error}`));
       const load = async () => {
-        await page.goto(`${origin}/index.html#/`, { waitUntil: 'load' });
+        await page.goto(`${origin}/index.html#/`, { waitUntil: 'load', timeout: LOAD_MS });
         await page.waitForFunction(() => window.__forms.length > 0, null, { timeout: 120000 });
       };
       await load();
@@ -1810,7 +1814,7 @@ await withApp(async ({ browser, origin }) => {
     if (!lastPoint || Math.abs(lastPoint[1] - 912) > 0.5 || Math.abs(lastPoint[2] - 316) > 0.5) failures.push(`calls: the mouse at 912, 316 of the frame was told to view.point as ${JSON.stringify(lastPoint)}`);
     if (!calls.length || calls[calls.length - 1][0] !== 'away') failures.push(`calls: the pointer leaving the frame did not call view.pointAway (${JSON.stringify(calls.slice(-2))})`);
     // Come back to at once (a reload: going to the same address again would not load the page): no opening.
-    await fresh.page.reload({ waitUntil: 'load' });
+    await fresh.page.reload({ waitUntil: 'load', timeout: LOAD_MS });
     await fresh.page.waitForFunction(() => window.__calls === undefined && window.__forms.length > 0, null, { timeout: 120000 });
     await fresh.page.waitForFunction(() => window.__forms.length > 5);
     record.calls.soon = [...new Set(await forms(fresh.page))];
@@ -1980,7 +1984,7 @@ await withApp(async ({ browser, origin }) => {
           await route.continue();
         });
       }
-      await page.goto(`${origin}${url}`, { waitUntil: 'load' });
+      await page.goto(`${origin}${url}`, { waitUntil: 'load', timeout: LOAD_MS });
       await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
       await page.evaluate(() => window.drawn.ready);
       await page.evaluate(() => window.drawn.frame(600));

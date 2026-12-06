@@ -173,8 +173,11 @@ const SMALL_SOLID = /* glsl */ `
 // to a named least share (More.z): dark when the light is dark (D63). Fixed in the glass: no clock, no chance beyond the
 // cell's own place. On the slab's flat faces the cells are a named share of that size (uSlabSparkTop.x; 1: the same) and the
 // points a named times as bright (.y; 1: the same): the picture's grain is finer over the top than in the wall. Its edge is softened over the pixel's own reach, so a point finer than a pixel dims and does not flicker hard.
+// uSlabSparkTall (the lead's leave of Dec 6, 2026, 1:59 PM MT; the family's builder's line): a cell's height along the body's own up axis, in times of its width, so a point stands as an
+// upright tick that many times as tall as it is wide (the picture's plate has short upright ticks along its wall, not round beads). 1: the round cell, the text's sums as before.
 const SLAB_MORE_UNIFORMS = 'uniform vec4 uSlabEdgeFill; uniform vec3 uSlabBand; uniform vec4 uSlabSun; uniform vec4 uSlabSpark; uniform vec3 uSlabSparkMore; uniform vec2 uSlabSparkTop;\n'
-  + 'float slabSpark(vec3 p){\n  vec3 q = p / uSlabSpark.y; vec3 c = floor(q); float fw = 0.7 * length(fwidth(q));\n'
+  + 'uniform float uSlabSparkTall;\n'
+  + 'float slabSpark(vec3 p){\n  vec3 q = p / uSlabSpark.y; q.y /= uSlabSparkTall; vec3 c = floor(q); float fw = 0.7 * length(fwidth(q));\n'
   + '  vec4 h = fract(sin(vec4(dot(c, vec3(127.1, 311.7, 74.7)), dot(c, vec3(269.5, 183.3, 246.1)), dot(c, vec3(113.5, 271.9, 124.6)), dot(c, vec3(419.2, 371.9, 17.3)))) * 43758.5453);\n'
   + '  if(h.w > uSlabSpark.z) return 0.0;\n'
   + '  float d = length(q - c - mix(vec3(uSlabSpark.w), vec3(1.0 - uSlabSpark.w), h.xyz));\n'

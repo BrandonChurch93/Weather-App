@@ -66,7 +66,11 @@ describe('how the land comes', () => {
     expect(s.frame()).toEqual([]);
     // The first file in: the first body, and it is not whole in the frame it first draws in.
     await s.let(['land/' + FIRST.file], () => s.info().firstRead);
-    let seen = s.frame();
+    // Its build is a slice a frame: a few frames more with nothing, never one frame that does the whole of it.
+    let seen = s.frame(), building = 0;
+    while (seen.length === 0 && building < 500) { seen = s.frame(); building += 1; }
+    expect(building).toBeGreaterThan(5);
+    expect(building).toBeLessThan(200);
     expect(seen.length).toBe(3);
     expect(s.info().first).toBe(true);
     expect(s.info().share).toBe(0);
@@ -87,8 +91,8 @@ describe('how the land comes', () => {
     await s.let(['land/relief.png', 'land/lines.png'], () => s.info().read);
     let walked = 0;
     while (s.info().first && walked < 5000) { seen = s.frame(); walked += 1; }
-    expect(walked).toBeGreaterThan(100);   // 670 slices at two a frame on Dec 6, 2026: 335 frames
-    expect(walked).toBeLessThan(2000 / WARM.shownSlices);
+    expect(walked).toBeGreaterThan(100);   // 710 slices of the reading at two a frame, then the build's at one a frame (Dec 6, 2026)
+    expect(walked).toBeLessThan(2000 / WARM.shownSlices + 1000);
     // The frame that first shows the country's own body: in place (no second rise), more triangles, and no line yet.
     expect(s.info().ahead).toBe(true);
     expect(s.info().triangles).toBeGreaterThan(small * 2);
@@ -100,7 +104,7 @@ describe('how the land comes', () => {
     for (let i = 0; i < COME_BARS / BARS_A_FRAME + 1; i++) { seen = s.frame(); expect(seen[2]!.linePx![1]).toBeGreaterThanOrEqual(width); width = seen[2]!.linePx![1]; }
     expect(seen[2]!.linePx).toEqual([TOP_PICTURE.linePx[0], TOP_PICTURE.linePx[1]]);
     expect(s.shares.every((share) => share >= 0 && share <= 1)).toBe(true);
-    console.log(`COMES frames with the first body while the reading was walked: ${walked}; first body ${small} triangles, the country's own ${s.info().triangles}`);
+    console.log(`COMES frames with nothing while the first body was built: ${building}; frames with the first body while the reading was walked and the country's own built: ${walked}; first body ${small} triangles, the country's own ${s.info().triangles}`);
   });
 
   it('live with no first body: nothing while the reading is walked, never a stopped frame, then the country\'s own rising', async () => {
