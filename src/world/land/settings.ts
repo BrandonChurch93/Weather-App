@@ -38,8 +38,8 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels } 
 /**
  * The picture on the top (asked of the glass as `slabTop`): the top's normal and its lines, the country's own size. In the
  * picture a state line is a soft bell `stateTexels` wide and the shore's line a bell `shoreTexels` wide standing
- * `shoreAtTexels` in from the outline, so both are read between texels with no beads; as drawn a line is that bell raised
- * to `lineSharp` (its width the bell's over the root of it). `tilt`: below the first upward part of the mesh's normal a face
+ * `shoreAtTexels` in from the outline, so both are read between texels with no beads; as drawn a line is that bell cut
+ * between the two shares of `lineCore` (none under the first, whole over the second). `tilt`: below the first upward part of the mesh's normal a face
  * is not a top, above the second it wholly is.
  * The line carries its own steady pale light and is not lit as relief (the lead's ruling of 8:53 AM, Dec 6): `lineColour` is
  * that light as the display has it (linear, after the exposure, before the tone curve) and `lineShare` how far a line's
@@ -47,7 +47,7 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels } 
  * By the approved Desktop 09 and 10 (MEASURED Dec 6, 2026): a state line 1.9 to 2.6 device px wide at half its light, near
  * white (253, 233, 231 of 255 in the rose west; 238, 229, 244 east).
  */
-export const TOP_PICTURE = { stateTexels: 1, shoreAtTexels: 1.5, shoreTexels: 0.8, tilt: [0.2, 0.5], lineColour: [5, 4.7, 4.8], lineShare: 0.9, lineSharp: 6 } as const;
+export const TOP_PICTURE = { stateTexels: 1, shoreAtTexels: 1.5, shoreTexels: 0.8, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, lineCore: [0.5, 0.9] } as const;
 
 /** How far under the resting water the slab's foot lies, metres, so its wall meets the sea with no gap under a wave's trough. */
 export const FOOT_UNDER_M = 0.02;

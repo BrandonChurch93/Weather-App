@@ -39,17 +39,17 @@ const tried = asked.get('dress');
 // changes are the three strings below.
 const top = { on: new URLSearchParams(location.search).get('top') === 'trial', drawing: false, normal: null as THREE.DataTexture | null, lines: null as THREE.DataTexture | null, uv: new THREE.Matrix3() };
 const lineTry = asked.get('line');
-const lineOf = lineTry ? (JSON.parse(lineTry) as number[]) : [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, TOP_PICTURE.lineSharp];
+const lineOf = lineTry ? (JSON.parse(lineTry) as number[]) : [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.lineCore];
 
 // THE TRIALS OF THE RELIEF'S KIND (the lead's ruling of 8:53 AM, Dec 6: looks, no gate). `relief=A`, `B` or `C`, or a reading as
 // json. A: a wider band (the ground softened a little less the ground under a far wider bell). B: A with the crests' own lines
-// found and drawn as a narrow lip on a soft flank. C: B with every piece of a crest shorter than `shorterTexels` (20 texels, about 52 km), or nowhere strong, left out.
+// found and drawn as a narrow lip on a soft flank. C: B with every piece of a crest shorter than `shorterTexels` (28 texels, about 74 km), or nowhere strong, left out.
 const BAND = { narrowTexels: 4, wideTexels: 24, share: 1, floorM: 60, kneeM: 150 };
-const CREST = { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 0, strong: 0, lipM: 200, lipTexels: 1, flankM: 80, flankTexels: 3 };
+const CREST = { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 0, strong: 0, lipM: 200, lipTexels: 1, flankM: 60, flankTexels: 2.5 };
 const RELIEFS: Record<string, Partial<LandReading>> = {
   A: { band: BAND },
   B: { band: { ...BAND, crest: CREST } },
-  C: { band: { ...BAND, crest: { ...CREST, shorterTexels: 20, strong: 0.3 } } },
+  C: { band: { ...BAND, crest: { ...CREST, shorterTexels: 28, strong: 0.6 } } },
 };
 const reliefTry = asked.get('relief'), linesTry = asked.get('lines');
 const trial = {
@@ -63,12 +63,12 @@ const picture = (bytes: Uint8Array, width: number, height: number, fine = false)
   made.minFilter = fine ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; made.magFilter = THREE.LinearFilter; made.generateMipmaps = !fine; made.anisotropy = fine ? 1 : 8; made.needsUpdate = true;
   return made;
 };
-const TRIAL_DECLARE = 'uniform sampler2D uLandNormal, uLandLines; uniform mat3 uLandUv; uniform vec2 uLandTilt; uniform vec4 uLandLine; uniform vec2 uLandWhite; uniform float uLandSharp; float landLineAt = 0.0;\n';
+const TRIAL_DECLARE = 'uniform sampler2D uLandNormal, uLandLines; uniform mat3 uLandUv; uniform vec2 uLandTilt; uniform vec4 uLandLine; uniform vec2 uLandWhite; uniform vec2 uLandCore; float landLineAt = 0.0;\n';
 const TRIAL_NORMAL = `  { // the land's top by picture: where the mesh's own normal looks up, the picture's normal stands in its place
     vec2 landUv = (uLandUv * vec3(Wp.x, Wp.z, 1.0)).xy;
     float landTop = smoothstep(uLandTilt.x, uLandTilt.y, N.y);
     N = safeNormalize(mix(N, texture2D(uLandNormal, landUv).xyz * 2.0 - 1.0, landTop));
-    landLineAt = pow(texture2D(uLandLines, landUv).r, uLandSharp) * landTop; // the picture's soft bell, raised: a fine line with no beads
+    landLineAt = smoothstep(uLandCore.x, uLandCore.y, texture2D(uLandLines, landUv).r) * landTop; // the picture's soft bell, cut: a fine line with a whole middle and no beads
   }
 `;
 const TRIAL_LINE = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uLandLine.rgb * uLandWhite.x, landLineAt * uLandLine.a); // the lines: their own steady pale light (the display\'s, whatever the exposure), not lit by the sun\n';
@@ -86,7 +86,7 @@ material.onBeforeCompile = function (shader) {
   shader.uniforms.uLandNormal = { value: top.normal }; shader.uniforms.uLandLines = { value: top.lines }; shader.uniforms.uLandUv = { value: top.uv };
   shader.uniforms.uLandTilt = { value: new THREE.Vector2(TOP_PICTURE.tilt[0], TOP_PICTURE.tilt[1]) };
   shader.uniforms.uLandWhite = shader.uniforms.uRing!; // the glass's own: one over the frame's exposure
-  shader.uniforms.uLandSharp = { value: lineOf[4] ?? TOP_PICTURE.lineSharp };
+  shader.uniforms.uLandCore = { value: new THREE.Vector2(lineOf[4] ?? TOP_PICTURE.lineCore[0], lineOf[5] ?? TOP_PICTURE.lineCore[1]) };
   shader.uniforms.uLandLine = { value: new THREE.Vector4(lineOf[0], lineOf[1], lineOf[2], lineOf[3]) };
   land.trial += 1;
 };
