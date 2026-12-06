@@ -1,7 +1,8 @@
 // The thread by night (the lead's order of Dec 6, 2026, 10:35 AM MT): where the light shows no body the picture's
 // thread is one unbroken stroke, wide and bright below with a blunt end, thinning and fading to nothing upward, and
-// the threads are fewer and thicker and differ in light. No lamp and no tint: it is the thread's own light, read
-// through light() as the thread's is. By day every line gives the value it gave.
+// the threads are thicker and differ in light. The second look (11:05 AM MT): one width over most of its length
+// with soft ends, shorter, a softer edge, and a share of the threads faint. No lamp and no tint: it is the thread's
+// own light, read through light() as the thread's is. By day every line gives the value it gave.
 import { describe, expect, it } from 'vitest';
 import { RAIN } from '../src/world/weather/settings';
 import { rainUniforms } from '../src/world/weather/setup';
@@ -14,6 +15,7 @@ describe('the thread where the light shows no body', () => {
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
     expect(u.uNight.value.toArray()).toEqual([night.wide, night.taper, night.fade, night.shown]);
     expect(u.uNightB.value.toArray()).toEqual([night.lightBy[0], night.lightBy[1], night.light]);
+    expect(u.uNightC.value.toArray()).toEqual([night.top, night.end, night.soft, night.long]);
     expect(night.wide).toBeGreaterThan(1); // thicker than the line by day
     expect(night.taper).toBeGreaterThan(0);
     expect(night.taper).toBeLessThanOrEqual(1); // the taper is over the thread's own length
@@ -22,13 +24,16 @@ describe('the thread where the light shows no body', () => {
     expect(night.shown).toBeGreaterThan(0);
     expect(night.shown).toBeLessThanOrEqual(1); // fewer threads, never more than the list's
     expect(night.lightBy[0]).toBeGreaterThan(0);
-    expect(night.lightBy[0]).toBeLessThan(1); // the threads differ in light
+    expect(night.lightBy[0]).toBeLessThan(0.3); // the threads differ in light, and a share of them are faint
+    expect(night.lightBy[1]).toBeGreaterThan(1); // the seed leans toward the faint
   });
 
   it('is a full streak with no body at all, and by day every line gives the value it gave', () => {
     expect(RAIN_FRAG).toContain('float night = step(0.999, leadL) * (1.0 - vKind.x) * (1.0 - step(1e-6, dropLight)); float nightGo = night * letGo;');
     // each of its lines is a mix by night or nightGo, or a product with (1.0 - night): at 0 the old value stands
-    expect(RAIN_FRAG).toContain('uNight.x * rise, nightGo)');
+    expect(RAIN_FRAG).toContain('uNight.x * mix(uNightC.x, 1.0, rise), nightGo)');
+    expect(RAIN_FRAG).toContain('leadL * (1.0 - uNightC.z * night));');
+    expect(RAIN_VERT).toContain('* mix(1.0, uNightC.w, noBody), shut * uHead.y);');
     expect(RAIN_FRAG).toContain('riseL, nightGo)');
     expect(RAIN_FRAG).toContain('smoothstep(0.0, mix(hb, endR, night), h)');
     expect(RAIN_FRAG).toContain('* mix(1.0, uNightB.z * mix(uNightB.x, 1.0, safePow(fract(vInfo.z * 17.3 + 0.29), uNightB.y)), night);');
@@ -39,9 +44,15 @@ describe('the thread where the light shows no body', () => {
     expect(RAIN_FRAG.match(/vLead\.x \* \(1\.0 - night\)/g)).toHaveLength(2); // a part's width and its shape
   });
 
-  it('tapers in width and in light from its wide low end to nothing at its top, with no bead set on its end', () => {
+  it('holds one width over two thirds of its length and fades to nothing at its top, with no bead set on its end', () => {
     expect(RAIN_FRAG).toContain('float rise = smoothstep(0.0, uNight.y, down), riseL = smoothstep(0.0, uNight.z, down);');
-    expect(RAIN_FRAG).toContain('float endR = uNight.x * max(vHead.y, pxW);'); // the end falls over the stroke's own half width: blunt
+    expect(RAIN_FRAG).toContain('float endR = uNightC.y * uNight.x * max(vHead.y, pxW);'); // the low end falls over so many of the stroke's half widths: soft
+    expect(night.taper).toBeLessThanOrEqual(1 / 3 + 1e-9); // the full width is held over the lower two thirds
+    expect(night.top).toBeGreaterThanOrEqual(0.5); // and the top is no needle
+    expect(night.top).toBeLessThanOrEqual(1);
+    expect(night.end).toBeGreaterThan(1); // a soft end
+    expect(night.soft).toBeGreaterThan(0);
+    expect(night.soft).toBeLessThanOrEqual(1);
     expect(RAIN_FRAG).not.toContain('endOn');
     expect(RAIN_FRAG).not.toMatch(/\buEnd\b/);
   });
@@ -54,6 +65,15 @@ describe('the thread where the light shows no body', () => {
   it('is fewer threads by the drop\'s own seed, from birth to landing, and only where the light shows no body', () => {
     expect(RAIN_VERT).toContain('live *= 1.0 - noBody * step(1e-4, lead) * (1.0 - bead) * step(uNight.w, fract(aSlot2.z * 13.7 + 0.61));');
     expect(RAIN_VERT).toContain('float bare = noBody * step(uFoot.w, lead) * step(0.35, back);');
+  });
+
+  it('is shorter than the same drop\'s streak by day, and only where the light shows no body', () => {
+    expect(night.long).toBeGreaterThan(0);
+    expect(night.long).toBeLessThan(1);
+    const at = RAIN_VERT.indexOf('float noBody =');
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(RAIN_VERT.indexOf('float streak =')); // read before the streak is measured
+    expect(RAIN_VERT.match(/float noBody =/g)).toHaveLength(1);
   });
 
   it('stands inside the cut card with its soft edge', () => {
