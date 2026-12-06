@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { CLOUD, DROPS, ICON, PLATE, SUN, BOLT } from './settings';
+import { CLOUD, DROPS, ICON, MOON, PLATE, SUN, BOLT } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -52,6 +52,9 @@ export const raysTurn = (loop: number): number => (TURN / SUN.rays) * SUN.turnsP
 
 /** The cloud's slide across the sun, as a share of the span (I03). */
 export const cloudSlide = (loop: number): number => CLOUD.slideShare * Math.sin(TURN * CLOUD.slideCycles * loop);
+
+/** Where the moon's gleam stands on the way from horn to horn (0 to 1), from well before the first horn to well past the last, once a loop: at the loop's two ends it is off the moon. */
+export const moonGleam = (loop: number): number => { const off = 2.5 * MOON.gleam.width; return fract(loop) * (1 + 2 * off) - off; };
 
 /** Where the pulse of light stands on the bolt, 0 at its top to 1 at its tip. */
 export const boltPulse = (loop: number): number => fract(BOLT.pulsesPerLoop * loop);
