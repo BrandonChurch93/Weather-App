@@ -190,7 +190,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "d8d04c43f13c6edaa2f44a0af0ef4ab90110e1e918e8b1c5fe489cc97308c208",
+      "sha256": "1bddc51f005580711e9cff967c6aa16735d337a0db7dbf69d0caccf4eaaad66d",
       "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -374,7 +374,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/index.ts",
-      "sha256": "811af75bfdb2027e8edc2a29f99b78ce673638fdda4befcacc9beb8ed8c798bd",
+      "sha256": "694501c9fd913ba60a91d970e38362b57c32d5d4031397d170d694cecbc6fdae",
       "says": "The Map's land: the lower 48 states as one glass body with the ground's real relief, raised 30 times on a slab 3.0 m wide (METHOD part 13; D2). Built: baked by scripts/land/ into public/land/, read when the Map opens, meshed and drawn by this drawer through the glass's own dress, the relief's fine part and the state lines as a picture on the top (the glass's slabTop); hung on the part by the stage (src/scenes/map/land.ts) on Dec 6, 2026. It was a stand-in (one still plain box in src/world/standin/index.ts) until then; the piece under the Storm page is its own part, storm-slab. Open differences, first-version work for the look rounds: tan and matte where the approved Map is a dark glass lit rose in the west; the lines one white where the picture's take the light of their place; no rivers and no city specks; on iPhone the relief reads coarse."
     },
     {
@@ -558,7 +558,7 @@
       "unit": "thunderstorm",
       "state": "built",
       "file": "src/world/light/bolt.ts",
-      "sha256": "6c2a5ef5e8cb4d41bb8f55a1fd946c9db56619860b80636c0149bb1f6297089d",
+      "sha256": "c0e9210c4e392b755e0f6cea45bef404a182be6947f0251faf4a7abe2899d505",
       "says": "The one bolt to the water, with spray at its foot (MOTION 3.8). Built, a first version, in tree 34 since Dec 6, 2026, 9:58 AM MT (the world's gated head `912b6550`, D291): one channel from the flash's place in the cloud to the water with fine side forks, a thin ribbon that faces the camera, drawn in the front pass and in the mirror's. As seen by the lead on the close-up: a thin pale even line with no bright core and no sheath, which starts in the open inside the dark body. Not built: the spray and the glare at its foot. The stand-in box is no longer drawn. A first version for the look rounds, not a pass."
     },
     {
