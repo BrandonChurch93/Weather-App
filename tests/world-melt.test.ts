@@ -64,7 +64,8 @@ describe('a crease inside the body is shaded as a soft valley', () => {
     // cover, the large cloud's alone) and the clear wall is never darker than its share of the picture straight behind.
     expect(large).toContain('col += faceClearBand * (faceLow * (1.0 - massCover));');
     expect(large).toContain('faceClearBand = sky * (uFaceClear.x * mix(uFaceBand.w, 1.0, max(safeNormalize(side).y, 0.0)) * past * (1.0 - smoothstep(uFaceClear.y, uFaceClear.y + uFaceClear.z, place)));');
-    expect(large).toContain('seen = max(seen, behindHere * uWallBehind);');
+    expect(large).toContain('seen = max(seen, env(V) * uWallBehind);'); // the sky alone: no rain or bow unbent in the wall (fault 98)
+    expect(large).not.toContain('behindHere * uWallBehind');
     expect(GLASS.faceClear.gain).toBeGreaterThan(0);
     expect(GLASS.wallBehind).toBeGreaterThanOrEqual(1);
     // The lines' hue (the lead's item 3): the sky's line on the large cloud goes white by a named share, toward the
