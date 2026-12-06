@@ -572,9 +572,31 @@ export const SUN_MIRROR = { glow: 0.2, glowReach: 0.2, rayLight: 0, rayLightReac
  *   on the first making), `skinTimes` (the body's edge ring), `rim`, `ballRim` (the bright lines), `blur` 0 (the sea and the sky are seen through the clear shell).
  * `sunny` (first making, by eye beside `references/approved/showcases` Sunny at the unit's fixed stills): a clear ball, a gold body 0.42 of it, clear rays with bright lines.
  */
+/** What a kind's sun sets (see above). `tint`: one number, or one for each of red, green and blue. `fire`: the glass's own names of the inner light a kind sets its own (what is unsaid is the icon's). */
+export type KindSun = {
+  rows: readonly string[]; widthShare: number; at: readonly [number, number, number]; fine: number; tint: number | readonly [number, number, number]; glow: number; bodyShare: number; reachTimes: number;
+  shape: { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number };
+  look: { rayLight: number; skinTimes: number; rim: number; ballRim: number; blur: number };
+  fire?: { reach?: number; low?: number; under?: number; coreReach?: number; coreLeast?: number; climb?: number; dome?: number; mirror?: number; glint?: number };
+};
+const SUN_SHAPE = { ballShare: 0.235, rayFromShare: 0.27, rayFootShare: 0.026, rayTipShare: 0.1 } as const;
+// The lead's order of Dec 6, 2026, 3:46 PM MT (the rim and rays cold white where the picture's glass is warm gold): the white lines lower (`rim` 14 to 8, `ballRim` 20 to 10). The lines take the colour of light()'s sun,
+// so no setting warms them: the inner light led back into the clear glass (`rayLight` 0.01 to 0.04) was a muddy or tan fill of the shell with the lines still white (`out/looks/family/RECIPE.md`).
+const SUN_LOOK = { rayLight: 0, skinTimes: 2, rim: 8, ballRim: 10, blur: 0 } as const;
+/** The sun behind a cloud's shoulder (`partly_cloudy`, `showers`): a larger ball, short rays, the gold body nearly filling it (their approved pictures). */
+const SHOULDER_SHAPE = { ballShare: 0.3, rayFromShare: 0.325, rayFootShare: 0.035, rayTipShare: 0.15 } as const;
 export const KIND_SUNS = {
-  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.42, reachTimes: 3, shape: { ballShare: 0.235, rayFromShare: 0.27, rayFootShare: 0.026, rayTipShare: 0.1 }, look: { rayLight: 0, skinTimes: 2, rim: 14, ballRim: 20, blur: 0 } },
-} as const satisfies Record<string, { rows: readonly string[]; widthShare: number; at: readonly [number, number, number]; fine: number; tint: number; glow: number; bodyShare: number; reachTimes: number; shape: { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number }; look: { rayLight: number; skinTimes: number; rim: number; ballRim: number; blur: number } }>;
+  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: SUN_LOOK },
+  // Hot (kit/spec/MOTION.md 3.17: "a bright gold swirling core", "the 12 rays in glare"): Sunny's body, a tighter core, its body wider and a deeper orange (the amber takes more green and blue; a stronger light, `glow` 3 to 5, read as a white or salmon disc).
+  hot: { rows: ['hot-rays', 'hot-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.6, 4], glow: 2, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: SUN_LOOK, fire: { coreReach: 0.3, coreLeast: 0.08 } },
+  // Smoke (3.14: "an ember-red swirling core"): the amber takes the green too, the light low: a dull coal. By eye beside the approved Smoke.
+  smoke: { rows: ['smoke-rays', 'smoke-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.5, 10, 1], glow: 0.5, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: SUN_LOOK, fire: { coreReach: 0.3, coreLeast: 0.1 } },
+  // Haze (3.13: "a flat, dull peach disc with no swirl"): the amber keeps some blue (peach, not gold), an even low light with no core and no climb. By eye beside the approved Haze.
+  haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 4, 0.5], glow: 0.4, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 1, rim: 6, ballRim: 8 }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
+  // `widthShare` 1.22: the sun is as wide as the stage's box is tall (the box is 0.46 of the sculpture wide, 0.6 of its height tall).
+  partly_cloudy: { rows: ['partly-cloudy-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK },
+  showers: { rows: ['showers-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK },
+} as const satisfies Record<string, KindSun>;
 
 /**
  * The cloud before the sun was lit warm by a share of light()'s sun of its own (`CLOUD.milk.sunBeside`, `fillBeside`,
