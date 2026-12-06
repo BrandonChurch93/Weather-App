@@ -132,6 +132,18 @@ export const GLASS = {
   // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly; `side`
   // is the share of it left on a rim that faces sideways or down (the picture's band is pale on top of a lobe).
   faceBand: { gain: 1.2, to: 1.5, soft: 0.4, side: 0.4 },
+  // faceClear: the large cloud's band where its body is clear, between the second line and the vapour: its gain, where
+  // it starts to end (in walls) and over how many walls it fades; it takes faceBand's `side` and is taken off by the
+  // vapour's cover, so it lies on no vapour. MEASURED Dec 6, 2026 on the column through the dome's top at frame 600,
+  // luma 21 to 30 px inside the outline: iPad 01 the picture 99 to 116, without it 40 to 44, with it 81 to 86;
+  // iPhone 01 the picture 109 to 174, without 41 to 54, with 82 to 88; Desktop 01 the picture 106 to 122 falling to
+  // 50 to 73, without 46, with 80 to 83 (gain 2.0 gave 70 to 75 on iPad). The lead's fault 89 (c), the navy band.
+  faceClear: { gain: 3.0, to: 2.0, soft: 2.0 },
+  // wallBehind: the clear wall is never darker than this share of the picture straight behind it (the sky's own). On
+  // Desktop 01 the sky behind the cloud is far darker than the wall's own light and little moves (the gaps 44 and 20 to 50 and 32); on iPad 01 and
+  // iPhone 01 the wall's gap between its lines stood at 26 to 39 against a sky of 42 to 54 behind it, a navy band all
+  // round inside the outline where the picture's rim is pale (111 to 136); with 1.6 it stands at 75 to 86.
+  wallBehind: 1.6,
   // back: the share of the face's sky that is the far wall's mirror (the side of the look turned over): FITTED on the
   // far side's body and the sun's side's of Desktop 01 (0.6 stood too pale on the far side).
   faceLook: { forward: 0.5, low: 0.3, rise: 0.1, wall: 0, under: 0.2, seam: 1.0, back: 0.3 },
