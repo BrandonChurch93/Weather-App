@@ -11,7 +11,7 @@ export const MESH_STEP_TEXELS = 2;
  * `reliefTexels` wide and the outline under one `coastTexels` wide (texels of the country's picture, about 2.6 km each; the
  * bell's standard deviation). The baked files keep the ground as it is. A start from the first look against Desktop 09.
  */
-export const SOFTEN = { reliefTexels: 2.5, coastTexels: 1.5 } as const;
+export const SOFTEN = { reliefTexels: 2.5, coastTexels: 3 } as const;
 
 /** How far under the resting water the slab's foot lies, metres, so its wall meets the sea with no gap under a wave's trough. */
 export const FOOT_UNDER_M = 0.02;
@@ -43,8 +43,8 @@ export const LAND_GLASS = {
   body: 'solid', grade: 'full',
   slabMirror: 0.6, slabFill: [0.2, 0.35, 0], slabDew: 0.1,
   glint: { gain: 3, tight: 5 },
-  slabEdge: { share: 0.5, footShare: 0.6, times: 1, fill: [8, 0.6, 0] },
-  slabLine: { share: 0.8, tilt: 0.5, width: 0.06, footTilt: -0.75, warm: 0.5 },
+  slabEdge: { share: 0.7, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
+  slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
 } as const;
 
 /** The addresses of the baked files, from the app's own address (public/land/ in the repo). */
