@@ -140,6 +140,9 @@ export const GLASS = {
   wallLens: { bend: 0.8, own: 0.3 },
   // rimTint: the lit rim's tint where a dress names none (GlassDressOptions.rimTint): none.
   rimTint: [1, 1, 1],
+  // rimFacing: how far the lit rim dims where the face turns from light()'s sun, where a dress names none
+  // (GlassDressOptions.rimFacing): share 0 (not at all); the floor is the least it keeps on the far side.
+  rimFacing: [0, 0],
   // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
   // and its two waves (turns per metre along three axes, and the second wave's phase); leanPerM: how much thicker it
   // is per metre across the body (the picture's wall is about a fifth thicker on its far side than on the sun's).
@@ -165,7 +168,11 @@ export const GLASS = {
   // row are one body, the outline has four bumps (left, dome, shoulder, right) and a level underside. The lobes'
   // places and radii are not moved: laid on the approved picture they already stand on its outline. By eye and by
   // lab/glass/outline-overlap.py against the approved close-up.
-  smoothK: 0.045,
+  // Dec 6, 2026 (the lead's order of 11:53 PM MT: the navy notch where the dome meets the shoulder, the creases at
+  // the silhouette shallow, "a pillow where the picture has five clear bulges"): 0.03. The dome's and the shoulder's
+  // walls then meet in a V at the crease, where at 0.045 a navy wedge of clear glass lay between them; the front
+  // body stays one. By eye on Desktop 01, frame 600, against 0.045 and 0.022.
+  smoothK: 0.03,
   crease: [0.004, 0.03], // starting numbers, metres: the large cloud is at a seam from and to this much further in from the whole body's outline than from its own lobe's (see insideLobes)
   // lens: the world far behind the large cloud is bent by the whole body as one lens, so the bow does not jump at a
   // seam: roundM the wide roundness the lobes are joined over for it, share how much of this reading is taken (1 all),
@@ -180,7 +187,11 @@ export const GLASS = {
   // fold: the join between two lobes. reach: over how many of the join's roundness (smoothK) beside a fold the lines'
   // width is still the lobe's own radius's and not the face's bend's; sky, sun: the one soft line of light along the
   // fold's middle, as shares of the sky's and the sun's line. Starting numbers, by eye against the approved picture.
-  fold: { reach: 2.5, sky: 0, sun: 0 },
+  // lineM: the fold's line is that narrow (how much further off the next lobe's face may be, metres): one crisp short
+  // line, not a pale band as wide as the join. lineTo: it stands only near the outline, whole to the first number of
+  // walls in and gone by the second (the picture's fold where the dome meets the shoulder is bright for about 30 px
+  // of Desktop 01 from the outline; a line along the whole crease read as a strut across the body).
+  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2] },
   // melt: a crease inside the body (the lead's ruling of Dec 5, 2026, 5:15 PM MT: the approved front body is ONE
   // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, was not moved by that ruling; see smoothK).
   // Where two lobes' faces meet and both are turned to the eye, the shading reads the face of a rounder join:
