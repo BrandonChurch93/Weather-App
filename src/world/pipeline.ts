@@ -809,10 +809,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     };
     nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []), lightning: bolts.length }); // the small lights' places, in the stated order
     // Lightning (light/lightning.ts): the frame's flashes enter light() here, before any draw, so every pass of the frame
-    // reads them. While one gives light the week's suns are entered here too, by the family's own formula of the frame
-    // (what its drawers write again as they draw): the glass reads light()'s nearby lights in the mirror pass, before
-    // those drawers, and must not read the suns of the frame drawn before.
-    if (bolts.length > 0) { setNear(nearDesks.deskOf('light'), bolts); setNear(nearDesks.deskOf('platforms'), sunLights(frame, fireShare(sunAt.altitudeDeg))); }
+    // reads them. The week's suns are entered here too, at every frame's start, by the family's own formula of the frame
+    // (what its drawers write again as they draw): the glass in the mirror pass and the rain read light()'s nearby
+    // lights before those drawers, and must not read the suns of the frame drawn before. Every pass of a frame reads
+    // that frame's own lights (the lead's ruling of Dec 6, 12:40 PM MT).
+    if (bolts.length > 0) setNear(nearDesks.deskOf('light'), bolts);
+    setNear(nearDesks.deskOf('platforms'), sunLights(frame, fireShare(sunAt.altitudeDeg)));
     ringsNow(); call('stamp', rtRings, true);
     bowMirrored = false;
     call('mirror', rtMirror, true);
