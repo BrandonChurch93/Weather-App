@@ -134,6 +134,15 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(ball.fire!.root).toBe(SUN.rayLight); expect(SUN.rayLight).toBeGreaterThan(0); expect(SUN.rayLight).toBeLessThan(1 / 3); expect(ball.fire!.rootReach).toBe(SUN.rayLightReach);
     // The lead's order of Dec 5, 2026, 9:12 PM MT: the led light is pale (a named share left uncoloured) and gathered at a ray's edges (a named share), both shares of one.
     expect(ball.fire!.rootPale).toBe(SUN.rayPale); expect(ball.fire!.rootEdge).toBe(SUN.rayEdge); expect(SUN.rayPale).toBeGreaterThan(0); expect(SUN.rayPale).toBeLessThanOrEqual(1); expect(SUN.rayEdge).toBeGreaterThanOrEqual(0); expect(SUN.rayEdge).toBeLessThanOrEqual(1);
+    // The lead's seventh order (Dec 6, 2026): the ball's seed bubbles stand inside its coloured body, at most four, their peak no over the small glint's (item 3); the fire stands off the middle, inside the body, as a soft star (item 7);
+    // the cloud's own glint at the medium scale is the small scale's, under the other bodies' (item 5: the haze past the outline).
+    expect(ball.bubbles!.at.length).toBeGreaterThan(0); expect(ball.bubbles!.at.length).toBeLessThanOrEqual(4);
+    for (const b of ball.bubbles!.at) { expect(Math.hypot(b[0], b[1], b[2]) + b[3]).toBeLessThan(ball.fire!.radiusM * SUN.bodyShare); expect(b[3]).toBeGreaterThan(0); }
+    expect(ball.bubbles!.gain * Math.max(1, ball.bubbles!.rim + ball.bubbles!.fill)).toBeLessThanOrEqual(SMALL_GLASS.glint.gain * 1.1 + 1e-9);
+    expect(of('I12', 'cloud').bubbles).toBeUndefined();
+    expect(ball.fire!.coreAt).toEqual(SUN.coreAt); expect(Math.hypot(...SUN.coreAt)).toBeGreaterThan(0); expect(Math.hypot(...SUN.coreAt)).toBeLessThan(SUN.bodyShare);
+    expect(ball.fire!.arms).toEqual(SUN.arms); expect(SUN.arms.share).toBeGreaterThan(0); expect(SUN.arms.share).toBeLessThan(1);
+    expect(of('I12', 'cloud').glint).toEqual(CLOUD.glint); expect(CLOUD.glint.gain).toBeLessThan(SMALL_GLASS.glint.gain); expect(ball.glint).toEqual(SMALL_GLASS.glint);
     // The lead's piece 16 item 1: the sun's glow reaches what stands by it through light() only: the plate's wet top reads light()'s nearby by a named share, at its own point and normal.
     expect(PLATE.topNear).toBeGreaterThan(0); expect(glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true })).toContain('if(uSlabNear > 0.0) refl += L.nearby * (uSlabNear * slabUp * slabWet);');
     expect(glassFrag(0, false, 'solid', false)).not.toContain('uSlabNear');
