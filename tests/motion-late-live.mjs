@@ -12,7 +12,7 @@
 // A small frame on purpose: a frame of the world costs seconds at full size here.
 import { withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
-import { GATE_OFF, steps } from './motion-steps.mjs';
+import { GATE_OFF, ownHostHeld, ownHostOnly, steps } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
@@ -51,6 +51,7 @@ const HELD = '**/assets/**';
 async function openLive(browser, origin, address, reduced) {
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const page = await context.newPage();
+  await ownHostOnly(page, origin);
   await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
   await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
   const errors = [];
@@ -254,5 +255,6 @@ await withApp(async ({ browser, origin }) => {
   await prove(browser, origin, true);
 });
 
+{ const held = ownHostHeld(); check(held.ok, held.text); }
 console.log(failures.length === 0 ? 'motion late live: pass' : `motion late live: ${failures.length} FAIL`);
 process.exit(failures.length === 0 ? 0 : 1);
