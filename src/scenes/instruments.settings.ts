@@ -24,9 +24,16 @@ export const ARCH_SUN_NO_VALUE_SHARE = 0.5;
 export const ARCH_SUN_ACROSS_SHARE = 0.62;
 export const ARCH_SUN_UP_SHARE = 0.39;
 
-/** Wind: the arrow's length and thickness as shares of the ring's width; it lies in the ring's plane, north up and east to the right. */
-export const ARROW_LENGTH_SHARE = 0.56;
-export const ARROW_THICK_SHARE = 0.05;
+/**
+ * Wind: the arrow's length and its shaft's thickness as shares of the ring's width, and its head's length and width the same way; it
+ * lies in the ring's plane, north up and east to the right. MEASURED on approved Desktop 04 on a grid of 50 px, about 4 px either way:
+ * the ring's outer edges at 610 and 1089 (479 px), the arrow from 657 to the head's tip at 985 (328 px), the shaft about 5 px thick, the
+ * head 62 px long and 47 px wide. They were 0.56 and 0.05 (268 and 24 px), starting numbers, with no head.
+ */
+export const ARROW_LENGTH_SHARE = 0.685;
+export const ARROW_THICK_SHARE = 0.012;
+export const ARROW_HEAD_LENGTH_SHARE = 0.13;
+export const ARROW_HEAD_WIDTH_SHARE = 0.098;
 
 /** Pressure (SCREENS R20): the needle stands straight up at this pressure, turns this many degrees an inch, and stops this far either way. */
 export const NEEDLE_UP_INHG = 29.92;
