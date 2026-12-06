@@ -257,7 +257,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // Slots.
   const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
   const slotCount = Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)); // a layout may hold more than the table's (the phone's curtain)
-  const slots = buildSlots(seed, slotCount, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S);
+  const slots = buildSlots(seed, slotCount, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S, RAIN.rate.poolMmH);
   const slotsInUse = Math.round(RAIN.bornPerShownSecond * loopSec * countK);
 
   // The light: the sky's own holders (the sun's colour after the air and the three fills), written once a frame by
@@ -759,7 +759,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
     state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving));
-    updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg });
+    updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg, objects: frame.objects });
     // The frame's rain object, as the frame gives it, to the rain's own reader: when its drops are born and how many.
     const rain = frame.objects.find((object) => object.part === 'rain');
     rainBirthsNow = updateRainWeather(rainOwn, rain, { bars: frame.motionBars, loopSeconds: loopSec, reducedMotion: frame.reducedMotion === true });
