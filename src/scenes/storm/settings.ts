@@ -12,16 +12,24 @@ export const SLAB_TOP_M = 0.03;
  * the turn in the world. (Until Dec 6, 2026 this file turned the slab 4 degrees in the world, which is seen as about 30 px across
  * the Desktop frame: a misreading, mended under the lead's ruling a of 6:14 AM MT.) The turn in the world is worked out from it on
  * the layout of `SLAB_READ_ON`, since the slab is rigid glass (SP35) and is one box on the three layouts.
+ * The kit's 93 px is a starting number read by eye; the figure fitted is the picture's (the lead's order of Dec 6, 2026, 6:33 AM
+ * MT): the four rows MEASURED on Desktop 13 at full size, the near edge 649 at the frame's left edge and 748 at its right, the
+ * far edge about 447 and about 482. One flat box seen by the camera of MOTION 12.8 has three numbers to give (the turn, and the
+ * row each edge crosses the axis on), and its two edges are parallel in the world, so the far edge falls less than the picture's
+ * (24 px across the frame for the picture's 35). Fitted by least squares on the four rows: a near fall of 101.6 px (a turn of
+ * 13.5 degrees in the world), the near edge on row 710.0 at the axis and the far on 468.2; the four misses are 1.5 px high and
+ * 1.1 low on the near edge, 6.6 low and 4.7 high on the far.
  */
 export const SLAB_READ_ON: Layout = 'desktop';
-export const SLAB_NEAR_FALL_PX = 93;
+export const SLAB_NEAR_FALL_PX = 101.6;
 /**
  * The slab's two long edges on the frame of `SLAB_READ_ON`, the rows they cross the sculpture's axis on, CSS px. MEASURED on
  * Desktop 13 at full size with a grid, about 3 px either way (the lead's ruling a): the near edge of the top face runs from row 649
  * at the frame's left edge to 748 at its right, so 710 at the axis (column 867); the far edge from about 447 to about 482, so 468.
- * With the camera of MOTION 12.8 that is a slab from about 0.33 m in front of the axis to about 2.09 m behind it.
+ * The two rows here are the fit's (the note above). With the camera of MOTION 12.8 that is a slab from about 0.33 m in front of
+ * the axis to about 2.08 m behind it.
  */
-export const SLAB_EDGE_ROWS = { near: 710, far: 468 } as const;
+export const SLAB_EDGE_ROWS = { near: 710, far: 468.2 } as const;
 /**
  * The slab's width as a multiple of the widest frame at its far edge on the axis, so both side edges cut it on every layout of
  * `SLAB_LAYOUTS` however it is turned (the sculpture's axis is not the frame's middle column on Desktop and iPad).
