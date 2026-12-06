@@ -4,14 +4,14 @@
     "hours": 36,
     "pickedOn": "2026-12-04",
     "added": [],
-    "usedHours": 0.7925,
+    "usedHours": 1.4193,
     "startedAt": "2026-12-06T03:21:29.446Z",
     "running": true,
     "buildTeamDone": false,
     "check": "not reached"
   },
-  "lastTickAt": "2026-12-06T04:16:59.673Z",
-  "lastStatusAt": "2026-12-06T04:13:16.074Z",
+  "lastTickAt": "2026-12-06T04:58:10.819Z",
+  "lastStatusAt": "2026-12-06T04:58:10.819Z",
   "log": [
     {
       "event": "start",
@@ -48,9 +48,9 @@
     {
       "event": "build time",
       "phase": "2",
-      "hours": 4.7878,
+      "hours": 5.4146,
       "firstAt": "2026-12-05T22:18:28.088Z",
-      "lastAt": "2026-12-06T04:13:16.074Z"
+      "lastAt": "2026-12-06T04:58:10.819Z"
     },
     {
       "event": "start",
@@ -64,9 +64,9 @@
     },
     {
       "event": "start",
-      "at": "2026-12-06T04:16:59.673Z",
+      "at": "2026-12-06T04:46:52.286Z",
       "machine": "afcbb4804c46",
-      "count": 3
+      "count": 4
     }
   ]
 }
