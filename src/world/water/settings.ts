@@ -58,16 +58,6 @@ export const RINGS = {
 // eye, as a share of its radius (the rain's builder's eye on Desktop 01 Now: the dark sits a little toward the
 // viewer of the splash). STATED shape, not yet measured against the picture.
 export const HOLLOW = { baseTimes: 1.5, softShare: 1 / 3, depth: 0.6, towardEye: 0.5 };
-/**
- * The landing's glint (the lead's order of Dec 5, 9:53 PM MT: "no warm glints at the landings"; the approved close-up
- * shows under each splash a broken warm streak on the water toward the eye). It is the crown's light on the water,
- * read from the hollow of the ring's own stamp, so it lives and dies with the crown (D88: the rain's landings, no
- * second mechanism). `reachShare`: how far toward the frame's foot it is drawn out, a share of the frame's height;
- * `taps`: the reads along it; `gain`: its share of the crown's own colour; `broken`: how much the waves' faces along the
- * view break it (0: an even streak); `narrow`: the power the hollow's stamp is raised to, so the streak is
- * narrower than the hollow (1: as wide).
- */
-export const GLINT = { reachShare: 0.04, taps: 12, gain: 16, broken: 6, narrow: 2 };
 export const CROWN = {
   lifeS: 0.11, // real: MOTION 2.2 (20 to 110 ms)
   // The crown is a small burst from the hit (the lead's rulings D107 and D117): a few tall uneven blobs of broken

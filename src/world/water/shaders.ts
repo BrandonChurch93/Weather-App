@@ -3,7 +3,7 @@ import { GUARD } from '../shared/glsl';
 import { ENV } from '../light/env';
 import { FAR_GLSL } from './far';
 import { SLOT } from '../weather/shaders';
-import { CROWN, RINGS, WATER, GLINT } from './settings';
+import { CROWN, RINGS, WATER } from './settings';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
 export function seaTileFrag(per: number): string { return /* glsl */ `
@@ -46,7 +46,6 @@ uniform vec2 uCloseChop;   // the two sets' gains with the camera close (see set
 uniform float uHorizonSoft; // the join's depth under the horizon, a share of the frame's height (see settings, horizonSoft)
 uniform vec4 uSwell; uniform vec2 uSwellAt; // the swell with the camera close: times longer, gain, its turn's cosine and sine; its offset, m (see settings, closeSwell)
 uniform float uCloseCrest; // crestAcross with the camera close (see settings, closeCrest)
-uniform vec3 uGlint;       // the landing's glint: its reach up the frame (a share of its height), its gain, the waves' part (see settings, GLINT)
 uniform float uCloseSoft;  // the footprint's softening with the camera close (see settings, closeSoft)
 uniform vec3 uClose;       // the camera's stand from the axis on this layout's screen, metres, and the nearness (1 less the camera's distance over it) where the close read begins and is whole
 uniform float uSteepShape; // the shape of that fall: 0 falls from its first cosine at once, 1 holds the sky first and then falls faster (see settings, steepShape)
@@ -208,21 +207,6 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float Fs = F * steep;
     col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
-    // The landing's glint (see settings, GLINT): the crown's warm light on the water, drawn out toward the eye from
-    // the hollow of the ring's own stamp (the rain's landings, no second mechanism), broken by the waves' faces.
-    float glintAt = 0.0;
-    float tau = -d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4);
-    for(int k = 1; k <= ${GLINT.taps}; k++){
-      float tk = tau - float(k) * (uGlint.x * 2.0 * uInvProj[1][1] / ${GLINT.taps.toFixed(1)});
-      vec2 q = (uCamPos.xz + (p.xz - uCamPos.xz) * (tau / max(tk, 1e-5)) - uRingRect.xy) / uRingRect.z + 0.5;
-      if(tk > 1e-5 && q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) glintAt += pow(max(textureLod(uRings, q, 0.0).z, 0.0), ${GLINT.narrow.toFixed(1)}) * (1.0 - float(k - 1) / ${GLINT.taps.toFixed(1)});
-    }
-    if(glintAt > 0.0){
-      // the crown's own colour (see settings, CROWN: sky, sun, sunAll), so the streak is the splash's image
-      Light gl = light(p, vec3(0.0, 1.0, 0.0));
-      vec3 crownCol = 0.5 * (gl.zenith + gl.horizon) * ${CROWN.sky.toFixed(3)} + gl.sun * ${(CROWN.sun * (CROWN.sunAll + 1) / 2).toFixed(3)};
-      col += crownCol * (uGlint.y * glintAt / ${GLINT.taps.toFixed(1)} * clamp(0.5 + uGlint.z * dot(sl, along), 0.0, 1.0));
-    }
     // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
     float rowShare = smoothstep(-uHorizonRow.x, 0.0, d.y) * uHorizonRow.y; // see settings, horizonRow
     // It is read from the sky's soft copy (D210): from the sharp one, a single row of the panorama was drawn out

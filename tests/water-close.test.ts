@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import config from '../config/showcase.json';
 import { backgroundFrag } from '../src/world/water/shaders';
-import { GLINT, WATER } from '../src/world/water/settings';
+import { WATER } from '../src/world/water/settings';
 
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 const closeAt = (camM: number, standM: number): number => smooth(WATER.closeNear[0], WATER.closeNear[1], 1 - Math.min(camM / Math.max(standM, 1e-4), 1));
@@ -43,21 +43,6 @@ describe('water-close', () => {
     expect(WATER.closeSwell.gain).toBeGreaterThan(0); expect(WATER.closeSwell.gain).toBeLessThan(6);
     expect(Math.abs(WATER.closeSwell.turnDeg)).toBeGreaterThan(5); expect(Math.abs(WATER.closeSwell.turnDeg)).toBeLessThan(45);
     expect(WATER.closeCrest).toBeGreaterThanOrEqual(0); expect(WATER.closeCrest).toBeLessThanOrEqual(1);
-  });
-
-  it('the landing\'s glint is read from the ring\'s own stamp (D88: no second mechanism), guarded, by named settings', () => {
-    const src = backgroundFrag(WATER.trains);
-    expect(src).toContain('uniform vec3 uGlint;');
-    expect(src).toContain(`for(int k = 1; k <= ${GLINT.taps}; k++){`);
-    expect(src).toContain(`glintAt += pow(max(textureLod(uRings, q, 0.0).z, 0.0), ${GLINT.narrow.toFixed(1)})`);
-    expect(src).toContain('if(tk > 1e-5 && q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0)');
-    // it reads no texture but the rings' (no copy of any body, no new pass)
-    const from = src.indexOf('float glintAt = 0.0;'); const to = src.indexOf('col += crownCol * (uGlint.y');
-    expect(from).toBeGreaterThan(0); expect(to).toBeGreaterThan(from);
-    expect(src.slice(from, to).match(/texture(2D|Lod)?\((\w+)/g)).toEqual(['textureLod(uRings']);
-    expect(GLINT.reachShare).toBeGreaterThan(0); expect(GLINT.reachShare).toBeLessThanOrEqual(0.1);
-    expect(Number.isInteger(GLINT.taps)).toBe(true); expect(GLINT.taps).toBeGreaterThanOrEqual(4); expect(GLINT.taps).toBeLessThanOrEqual(16);
-    expect(GLINT.gain).toBeGreaterThan(0); expect(GLINT.broken).toBeGreaterThanOrEqual(0); expect(GLINT.narrow).toBeGreaterThanOrEqual(1);
   });
 
   it('the join: the sea passes into the sky\'s lowest row over a named share of the frame\'s height', () => {
