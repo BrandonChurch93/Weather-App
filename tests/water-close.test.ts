@@ -7,7 +7,21 @@ import { describe, expect, it } from 'vitest';
 import config from '../config/showcase.json';
 import { backgroundFrag } from '../src/world/water/shaders';
 import { WATER } from '../src/world/water/settings';
+import { joinShare, joinSteepest } from '../src/world/water/join';
 import { DECK } from '../src/world/sky/constants';
+
+const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
+// The horizon's line in the approved pictures (01 Now, frame 240's pair), x 2 to 12% of the width: the row of the
+// steepest fall of luma and that fall in L a row. MEASURED Dec 6.
+const PICTURE = { desktop: { row: 988, fallL: 3.7 }, ipad: { row: 938, fallL: 3.7 }, iphone: { row: 1492, fallL: 2.6 } } as const;
+const ROWS_OFF_MOST = 8; // the lead, Dec 6, 3:47 AM MT: "within 8"
+const FALL_MOST_L = 4.6; // the lead, the same word: "the fall not over 4.6"
+// The whole fall across our line, L, from the sky's lowest row to the sea under the join, with the sky's shade 0:
+// the drawn fall of the steepest row over that row's share of the join. MEASURED on frame 240, Dec 6: Desktop
+// 4.5 / 0.105, iPad 3.7 / 0.126, iPhone 4.2 / 0.125. It moves with the sky's level; read again when that moves.
+const LINE_FALL_L = { desktop: 43, ipad: 29.5, iphone: 33.5 } as const;
+const CURVE_LEAST = 0.25;
+const SHARE_STEPS = 400;
 
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 const closeAt = (camM: number, standM: number): number => smooth(WATER.closeNear[0], WATER.closeNear[1], 1 - Math.min(camM / Math.max(standM, 1e-4), 1));
@@ -55,14 +69,44 @@ describe('water-close', () => {
     expect(src).toContain('float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9);');
     // The joint with the sky (Dec 6): the join's target takes the sky's own fall at the row, and its way down has a named power.
     expect(src).toContain(`float skyFoot = 1.0 - ${DECK.seaEdgeShade.toFixed(4)} * uBreakShape.z;`);
-    expect(src).toContain(`if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * skyFoot, col, smoothstep(0.0, 1.0, safePow(joinAt, ${WATER.horizonCurve.toFixed(4)})));`);
+    expect(src).toContain('uniform float uHorizonCurve;');
+    expect(src).toContain('if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * skyFoot, col, smoothstep(0.0, 1.0, safePow(joinAt, uHorizonCurve)));');
     expect(WATER.horizonRowUp).toBe(0); // row and join are read where the sky's fall is whole
-    expect(WATER.horizonCurve).toBeGreaterThan(0.5); expect(WATER.horizonCurve).toBeLessThanOrEqual(1);
+    // the power by layout (the lead, Dec 6, 4:11 AM MT: the bound moved from over 0.5 to over 0.25)
+    for (const layout of LAYOUTS) { expect(WATER.horizonCurve[layout]).toBeGreaterThan(CURVE_LEAST); expect(WATER.horizonCurve[layout]).toBeLessThanOrEqual(1); }
     expect(WATER.horizonRowFall).toBeGreaterThanOrEqual(0); expect(WATER.horizonRowFall).toBeLessThanOrEqual(1);
     // the join lies under the horizon's own row share (it does not reach the plates)
     // by layout; never deeper than 0.012 of the frame's height (31 rows of iPhone's 2556: far over the plates' row)
-    for (const layout of ['desktop', 'ipad', 'iphone'] as const) { expect(WATER.horizonSoft[layout]).toBeGreaterThan(0); expect(WATER.horizonSoft[layout]).toBeLessThan(0.012); }
-    expect(readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8')).toContain('uHorizonSoft: { value: WATER.horizonSoft[layout] }');
+    for (const layout of LAYOUTS) { expect(WATER.horizonSoft[layout]).toBeGreaterThan(0); expect(WATER.horizonSoft[layout]).toBeLessThan(0.012); }
+    expect(readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8')).toContain('uHorizonSoft: { value: WATER.horizonSoft[layout] }, uHorizonCurve: { value: WATER.horizonCurve[layout] }');
+  });
+
+  it('the join alone (the sky\'s shade 0): each layout\'s steepest row stands within 8 rows of the picture\'s, and is no harder than the fall allowed', () => {
+    for (const layout of LAYOUTS) {
+      const size = config.sizes[layout];
+      const horizonRow = config.camera.now[layout].horizonY * size.pixelRatio;
+      const { row, rise } = joinSteepest(horizonRow, size.picture.height, WATER.horizonSoft[layout], WATER.horizonCurve[layout]);
+      expect(Math.abs(row - PICTURE[layout].row)).toBeLessThanOrEqual(ROWS_OFF_MOST);
+      expect(row).toBeGreaterThanOrEqual(Math.floor(horizonRow)); // never over the line: the sea is dark from its own first row
+      expect(rise * LINE_FALL_L[layout]).toBeLessThanOrEqual(FALL_MOST_L);
+      // the old join (a plain smoothstep) stood lower on every size
+      expect(joinSteepest(horizonRow, size.picture.height, WATER.horizonSoft[layout], 1).row).toBeGreaterThan(row);
+    }
+    // what the bound keeps out: iPhone and iPad at Desktop's power stand more than 8 rows under the picture's row
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const size = config.sizes[layout];
+      const old = joinSteepest(config.camera.now[layout].horizonY * size.pixelRatio, size.picture.height, WATER.horizonSoft[layout], WATER.horizonCurve.desktop);
+      expect(Math.abs(old.row - PICTURE[layout].row)).toBeGreaterThan(ROWS_OFF_MOST);
+    }
+  });
+
+  it('the join\'s share: none at the line, whole at its foot, never falling on the way', () => {
+    for (const layout of LAYOUTS) {
+      const curve = WATER.horizonCurve[layout];
+      expect(joinShare(0, curve)).toBe(0); expect(joinShare(1, curve)).toBe(1); expect(joinShare(-1, curve)).toBe(0); expect(joinShare(2, curve)).toBe(1);
+      let last = 0;
+      for (let k = 0; k <= SHARE_STEPS; k++) { const s = joinShare(k / SHARE_STEPS, curve); expect(s).toBeGreaterThanOrEqual(last); last = s; }
+    }
   });
 
   it('on every layout\'s own screen, and farther, the close read is exactly nothing', () => {
