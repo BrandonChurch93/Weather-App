@@ -174,6 +174,11 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
     : null;
 
   const line = { fontSize: px(at.textSize), lineHeight: `${px(at.pitch)}px` } as const;
+  // iPhone: the sheet's glass runs to the frame's foot, its words do not. They keep to the bottom inset (SCREENS 10:
+  // type and controls keep to the insets; R01: the home bar is the device's) and the last line's height of the
+  // column fades out, so that no line is crossed by the home bar and a line that does not fit is not cut in half.
+  const fade = `linear-gradient(to bottom, #000 calc(100% - ${px(at.pitch)}px), transparent)`;
+  const foot = layout === 'iphone' ? ({ bottom: frame.insets.bottom, maskImage: fade, WebkitMaskImage: fade } as const) : undefined;
   const corner = px(at.corner);
   return (
     <div
@@ -191,7 +196,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
         </Press>
       </span>
       {/* A stop of its own, so the keys scroll the seven parts (R30) in every browser. */}
-      <div className={styles.scroll} data-sheet-scroll="" tabIndex={0} role="group" aria-label={copy.screen.warning}>
+      <div className={styles.scroll} style={foot} data-sheet-scroll="" tabIndex={0} role="group" aria-label={copy.screen.warning}>
         <div className={styles.top} style={{ height: px(at.rule - lift) }}>
           <span className={styles.at} style={{ left: px(at.pad), top: px(at.heading) }}>
             {/* The heading names the screen; with no warning to show, the screen's own name is there to be read aloud. */}

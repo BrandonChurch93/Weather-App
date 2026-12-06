@@ -73,7 +73,7 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     ]);
   });
 
-  it('iPad, Chicago and New York: the values give both on every layer; the placing keeps the earlier one and leaves the other out', () => {
+  it('iPad, Chicago and New York: the values give both on every layer; on wind the placing leaves the later one out, on cloud it places both', () => {
     for (const layer of ['wind', 'cloud'] as const) {
       const ids = valuesOf(layer).ids('city');
       expect(ids, layer).toContain('new-york-ny');
@@ -83,7 +83,9 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
       const [kept, left] = layer === 'wind' ? ['new-york-ny', 'chicago-il'] : ['chicago-il', 'new-york-ny'];
       expect(ids.indexOf(kept), layer).toBeLessThan(ids.indexOf(left));
       expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).toContain(kept);
-      expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).not.toContain(left);
+      // Merge fix of the lead (tree 26, the screens' 3732df2f with the values' 4fccc3ff): on wind the later one has no room
+      // (approved iPad 11 has no Chicago); on cloud both are placed (approved iPad 12 has both).
+      if (layer === 'wind') expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).not.toContain(left); else expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).toContain(left);
       // With no Chicago, New York stands to the left of its dot on either layer.
       const alone = chipsOf('ipad', layer, (id) => id !== 'chicago-il').find((chip) => chip.id === 'new-york-ny');
       expect(alone?.side, layer).toBe('left');
@@ -98,8 +100,8 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     expect(names('desktop', 'cloud')).toBe('Denver, Atlanta, Chicago, Seattle, Phoenix, New York, Miami, Dallas, Los Angeles (left), San Francisco, Minneapolis');
     expect(names('ipad', 'rain')).toBe('Denver, Atlanta, Phoenix, New York, Chicago, Seattle, Miami, Dallas, San Francisco, Minneapolis');
     expect(names('ipad', 'temperature')).toBe('Denver, Atlanta, Phoenix, New York, Chicago, Seattle, Miami, Dallas, San Francisco, Minneapolis');
-    // The one map that still differs from its picture: approved iPad 12 has "New York 30%" beside Chicago.
-    expect(names('ipad', 'cloud')).toBe('Denver, Atlanta, Chicago, Seattle, Phoenix, Miami, Dallas, San Francisco, Minneapolis');
+    // The one map that still differs from its picture: approved iPad 12 has Chicago and New York to the right of their dots; here both stand to the left.
+    expect(names('ipad', 'cloud')).toBe('Denver, Atlanta, Chicago (left), Seattle, Phoenix, New York (left), Miami, Dallas, San Francisco, Minneapolis');
   });
   // ---- The Map's view (D71): the box the frame sees and the layout's name, handed with the request for values ----
 

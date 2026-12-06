@@ -87,6 +87,9 @@ const read = () => {
     under: face.querySelector('[data-under]')?.dataset.under ?? null,
     underInert: face.querySelector('[data-under]')?.hasAttribute('inert') ?? null,
     dim: face.querySelector('[data-standin="search-dim"]') ? getComputedStyle(face.querySelector('[data-standin="search-dim"]')).backgroundColor : null,
+    dimBy: face.querySelector('[data-standin="search-dim"]')?.dataset.dimBy ?? null,
+    panelsBy: face.dataset.panels ?? null,
+    underFilter: face.querySelector('[data-under]') ? getComputedStyle(face.querySelector('[data-under]')).filter : null,
     review: face.querySelector('[data-review]') ? { form: face.querySelector('[data-review]').dataset.reviewForm, width: face.querySelector('[data-review]').getBoundingClientRect().width, settings: Array.from(face.querySelectorAll('[data-review-setting]')).map((el) => el.dataset.reviewSetting) } : null,
     active: document.activeElement?.dataset?.control ?? (document.activeElement?.hasAttribute?.('data-title') ? 'title' : document.activeElement?.tagName ?? null),
     clock: face.querySelector('[data-chrome="status-bar"] span')?.textContent ?? null,
@@ -191,7 +194,13 @@ await withApp(async ({ browser, origin }) => {
       } else {
         if (loaded.under !== 'now') failures.push(`${size}: Search by its address stands over ${loaded.under}, wanted Now`);
         if (fromWind.under !== 'wind' || fromWind.underInert !== true) failures.push(`${size}: Search from Wind stands over ${fromWind.under} (inert ${fromWind.underInert})`);
-        if (fromWind.dim !== 'rgba(0, 0, 0, 0.28)') failures.push(`${size}: the dim is ${fromWind.dim}`);
+        // Who dims (METHOD part 15): the canvas, by the panel `search-dim` over the picture, the page dimming the interface underneath by the same share and laying no layer of its own; or the page's one flat layer (the named fallback).
+        if (fromWind.panelsBy === 'canvas') {
+          if (fromWind.dimBy !== 'canvas' || fromWind.dim !== 'rgba(0, 0, 0, 0)') failures.push(`${size}: the canvas draws the glass and the page's dim is ${fromWind.dim} by ${fromWind.dimBy}`);
+          if (fromWind.underFilter !== 'brightness(0.72)') failures.push(`${size}: the interface under Search is dimmed by ${fromWind.underFilter}, wanted brightness(0.72)`);
+          const handed = await page.evaluate(() => window.drawn.interfacePanels().panels.filter((panel) => panel.kind === 'dim').map((panel) => ({ id: panel.id, brightness: panel.brightness })));
+          if (handed.length !== 1 || handed[0].id !== 'search-dim' || handed[0].brightness !== 0.72) failures.push(`${size}: the canvas is handed ${JSON.stringify(handed)} for the dim, wanted search-dim at 0.72`);
+        } else if (fromWind.dimBy !== 'page' || fromWind.dim !== 'rgba(0, 0, 0, 0.28)') failures.push(`${size}: the dim is ${fromWind.dim} by ${fromWind.dimBy}`);
         if (fromWind.route !== 'search') failures.push(`${size}: "/" did not open Search`);
       }
       await page.keyboard.press('Escape');
@@ -933,7 +942,8 @@ await withApp(async ({ browser, origin }) => {
             tabs[tab] = box(el);
             if (Number(getComputedStyle(el.querySelector('span') ?? el).fontWeight) >= 600) heavy.push(tab);
             if (el.getAttribute('aria-current') !== null) current.push(tab);
-            if (!['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(el).backgroundColor)) filled.push(tab);
+            // The word that carries the lit fill as its own (the page's fill, or the place the canvas draws it): its style names one.
+            if (el.style.background !== '' && el.style.background !== 'none') filled.push(tab);
           }
           const chosen = (face) => (face ? face.panels.filter((panel) => panel.id.startsWith('tab-pill:')).map((panel) => ({ id: panel.id, ...panel.rect })) : null);
           const move = window.drawn.info().move;
