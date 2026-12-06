@@ -246,12 +246,12 @@ function meanNormals(P: readonly number[], I: readonly number[]): Float32Array {
 /**
  * The crescent of I06 about the middle of its outer circle: between the outer circle and the hollow's (settings: MOON), a round body whose section at each place from horn to
  * horn is an oval, as wide as the crescent is there and as deep as `depthShare` allows (falling with the width's root, so the horns come to points). Closed; the horns are one
- * corner each.
+ * corner each. `fine`: the stations from horn to horn and the points round a section, where a moon is not alone on its plate (I09: half behind its cloud, so a lighter mesh; none: I06's own).
  */
-export function moonMesh(spanM: number, scale: Scale): FamilyMesh {
+export function moonMesh(spanM: number, scale: Scale, fine?: { stations: number; around: number }): FamilyMesh {
   const R = spanM * MOON.radiusShare, d = R * MOON.inner.off, ri = R * MOON.inner.radius, axis = (MOON.openDeg * Math.PI) / 180;
   // The horns stand where the two circles cross: this far round from the hollow's direction (the law of cosines).
-  const horn = Math.acos((R * R + d * d - ri * ri) / (2 * R * d)), K = MOON.stations[scale], M = MOON.around[scale], widest = R - (ri - d), deep = R * MOON.depthShare;
+  const horn = Math.acos((R * R + d * d - ri * ri) / (2 * R * d)), K = fine?.stations ?? MOON.stations[scale], M = fine?.around ?? MOON.around[scale], widest = R - (ri - d), deep = R * MOON.depthShare;
   const P: number[] = [R * Math.cos(axis + horn), R * Math.sin(axis + horn), 0], Rad: number[] = [0];
   for (let k = 1; k <= K; k++) {
     const a = horn + (k / (K + 1)) * (TURN - 2 * horn), ux = Math.cos(axis + a), uy = Math.sin(axis + a);
@@ -318,20 +318,21 @@ export function boltMesh(heightM: number): FamilyMesh {
 /**
  * The small cloud: the large cloud's own lobe builder, at the large cloud's size, welded to shared vertices and scaled
  * to `widthM` about the middle of its outline. A shell for the glass; `radius` is each vertex's lobe radius.
+ * `detail`: how fine the builder cuts it (the cells across a lobe); a caller may pass its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud by its builder), the default is the scale's (`CLOUD.detail`), as before.
  */
-export function cloudMesh(widthM: number, scale: Scale): FamilyMesh & { heightM: number; lobes: [number, number, number, number][] } {
-  const built = cloudBuilt(scale), k = widthM / built.width;
+export function cloudMesh(widthM: number, scale: Scale, detail: number = CLOUD.detail[scale]): FamilyMesh & { heightM: number; lobes: [number, number, number, number][] } {
+  const built = cloudBuilt(detail), k = widthM / built.width;
   const mesh = { positions: built.mesh.positions.map((v) => v * k), normals: built.mesh.normals, indices: built.mesh.indices, radius: built.mesh.radius.map((v) => v * k), along: built.mesh.along };
   // The balls the cloud is made of, in the mesh's own space: what its white body is summed through (METHOD part 2, no march).
   return { ...mesh, heightM: built.height * k, lobes: built.lobes.map((L) => [L[0] * k, L[1] * k, L[2] * k, L[3] * k]) };
 }
 
-const builtClouds = new Map<Scale, { mesh: FamilyMesh; width: number; height: number; lobes: Lobe[] }>();
-function cloudBuilt(scale: Scale) {
-  const kept = builtClouds.get(scale);
+const builtClouds = new Map<number, { mesh: FamilyMesh; width: number; height: number; lobes: Lobe[] }>();
+function cloudBuilt(detail: number) {
+  const kept = builtClouds.get(detail);
   if (kept) return kept;
   const lobes = CLOUD.lobes.map((L): Lobe => [L[0] * CLOUD.builtWidthM, L[1] * CLOUD.builtWidthM, L[2] * CLOUD.builtWidthM, L[3] * CLOUD.builtWidthM]);
-  const { geometry } = buildCloudGeometry(lobes, CLOUD.smoothShare * CLOUD.builtWidthM, CLOUD.detail[scale]);
+  const { geometry } = buildCloudGeometry(lobes, CLOUD.smoothShare * CLOUD.builtWidthM, detail);
   const p = geometry.getAttribute('position').array as Float32Array, nn = geometry.getAttribute('normal').array as Float32Array, rr = geometry.getAttribute('aRadius').array as Float32Array;
   // Weld: the builder gives each triangle its own corners; corners at one place become one vertex.
   const cell = CLOUD.weldM * 4, grid = new Map<string, number[]>();
@@ -356,7 +357,7 @@ function cloudBuilt(scale: Scale) {
   for (let v = 0; v < R.length; v++) { x0 = Math.min(x0, P[v * 3]); x1 = Math.max(x1, P[v * 3]); y0 = Math.min(y0, P[v * 3 + 1]); y1 = Math.max(y1, P[v * 3 + 1]); z0 = Math.min(z0, P[v * 3 + 2]); z1 = Math.max(z1, P[v * 3 + 2]); }
   for (let v = 0; v < R.length; v++) { P[v * 3] -= (x0 + x1) / 2; P[v * 3 + 1] -= (y0 + y1) / 2; P[v * 3 + 2] -= (z0 + z1) / 2; }
   const made = { mesh: { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(R.length) }, width: x1 - x0, height: y1 - y0 , lobes: lobes.map((L): Lobe => [L[0] - (x0 + x1) / 2, L[1] - (y0 + y1) / 2, L[2] - (z0 + z1) / 2, L[3]]) };
-  builtClouds.set(scale, made);
+  builtClouds.set(detail, made);
   return made;
 }
 
