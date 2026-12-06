@@ -119,6 +119,14 @@ export const GLASS = {
   // of the body's middle, in shares of the arrival's own way (0: the whole body clouds at once; 1: the outline is
   // gone when the way is half done and the middle starts then). A starting number, not yet fitted to a picture.
   arrival: { spread: 1 },
+  // smallArrival: a small body's forming (MOTION 9.1 at the small bodies' size; the lead's ruling of Dec 6, 2026: a
+  // cover of light()'s own colours inside the outline, not the vapour's march). spread: how soft the gathering's and
+  // the clearing's fronts are (as arrival.spread); cover: the most the gathered vapour hides of what is behind; sun:
+  // the sun's share in its colour on the side that looks to it, sunFloor its share of that on the side that does not
+  // (the sky's fill is a share, `fill`, of the milk's, milkFill); mirrorPx: the edge cover, pixels, the sea's image of a forming body is
+  // drawn with where its dress asked none (next to nothing: the image needs an alpha, not a softer outline).
+  // Starting numbers, by eye on one plate; the family's builder fits them on its own bodies.
+  smallArrival: { spread: 1, cover: 0.7, fill: 0.5, sun: 0.35, sunFloor: 0.35, mirrorPx: 0.001 },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
@@ -151,6 +159,13 @@ export const GLASS = {
   // iPhone 01 the wall's gap between its lines stood at 26 to 39 against a sky of 42 to 54 behind it, a navy band all
   // round inside the outline where the picture's rim is pale (111 to 136); with 1.6 it stands at 75 to 86.
   wallBehind: 1.6,
+  // hollowEdge: the switch from hollow to wall (the ray inside the wall can no longer leave into the hollow) is
+  // decided whole for each pixel and stood as one-pixel stairs in runs of 4 to 12 px under a hard dark dashed line
+  // along the vapour's lower edge (fault 97's last part; proved the shell's by a debug colour, Dec 6, 2026). px: over
+  // how many pixels before the switch the hollow's pixels run into the wall's look (0: the switch as it was, no pixel
+  // moves). most: the ramp's greatest width in the angle's own measure (1 minus the squared sine of the leaving
+  // angle), so a jump of that measure between two lobes is not taken for an edge; nor is a seam.
+  hollowEdge: { px: 1.5, most: 0.1 },
   // back: the share of the face's sky that is the far wall's mirror (the side of the look turned over): FITTED on the
   // far side's body and the sun's side's of Desktop 01 (0.6 stood too pale on the far side).
   faceLook: { forward: 0.5, low: 0.3, rise: 0.1, wall: 0, under: 0.2, seam: 1.0, back: 0.3 },
