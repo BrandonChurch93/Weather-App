@@ -149,8 +149,12 @@ export const VAPOUR = {
   // jitterShare: the share of a step by which a ray's first step is offset (about its middle). At 1 the offset is the
   // whole step and shows at 4x as a stipple: MEASURED on the shaded edge's box (lab/vapour/stipple-4x.py, a pixel's
   // luma against its four neighbours' mean) 0.85 with it, 0.64 with none, the picture's 0.67. The reads are taken
-  // flat along the ray, so a third of a step still hides the steps.
-  jitterShare: 0.35,
+  // flat along the ray, so a third of a step still hides the steps. 0.35 to 0.15 (fault 102, order of 4:26 AM, Dec 6):
+  // the grain on the lit heads at 2x was this offset, turned every frame. MEASURED on the close-up's box (x 1130 to
+  // 1430, y 560 to 760; a pixel's luma against its 3 by 3 mean): 1.570 at 0.35, 0.867 at 0.15, at no cost in the
+  // draw; frames 240 and 241 differ by more than 2 on 17.2 % of the box. At 0 the steps show as terraced lines; at
+  // 0.15 a few faint soft bands are left by the neck at 4x.
+  jitterShare: 0.15,
   jitterSpread: 0.9, jitterTurns: 297, blueTile: 64,
 
   // THE LIGHT. Only from light(). sunStepM: the first of the six steps toward the sun or moon (they reach 0.38 m, so

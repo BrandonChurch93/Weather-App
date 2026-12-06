@@ -91,6 +91,16 @@ export interface GlassDressOptions {
   edgeCoverPx?: number;
   /** The grown ring (fault 97, way B): over how many pixels outside its outline the body's own edge colour falls to nothing, laid by a few moved copies of the body after its own draw in the glass pass (the sea's mirror material and the back pass take none). 0 or left out: none, and no pixel of the body or beside it moves. A copy is the body as it shows itself, its own `edgeCoverPx` with it: where that cover already fades the edge to nothing the ring adds nothing, and a body that wants the ring whole lowers its cover. A copy stands a little behind the first draw (GLASS.ring.back), so no pixel inside the outline moves; over another body close behind a steep edge the ring may be hidden. */
   edgeRingPx?: number;
+  /**
+   * A small solid only: the body may be drawn forming (kit/spec/MOTION.md 9.1 at the small bodies' size; `arrival()`
+   * below). Naming it compiles the forming's text for this dress; a dress that leaves it out is drawn by the text it
+   * had. `radiusM`: the body's radius about its own origin, metres in the model's frame, by which core and outline are
+   * told (a flat plate's face has one turn to the eye all over); left out, the face's turn to the eye tells them.
+   * `cover`: the most the gathered vapour hides of what is behind; `sun`: the sun's share in its colour; `fill`: the
+   * sky's, as the milk's (`milk.fill`: the zenith's, the horizon's, the sea's shares of light()); `spread`: how soft
+   * the gathering's and the clearing's fronts are. Left out: GLASS.smallArrival's (a share of the milk's own fill).
+   */
+  arrival?: { radiusM?: number; cover?: number; sun?: number; spread?: number; fill?: readonly [number, number, number] };
   /** The least radius, metres, a face is bent by; GLASS.floorM where none is given. A body smaller than the floor names its own, so it bends by its true radius. */
   floorM?: number;
   /** A solid only: the body's thickness between its two flat faces, metres. Where the ball that fits a face is thicker than this the face is a slab's: in, across, out by the parallel face, the entering direction kept. A flat face is given a very large radius. */
@@ -167,6 +177,15 @@ export interface GlassDress {
   inner(lights: readonly GlassInnerLight[]): void;
   /** A touch brightens a small body's rim for the draws that follow (kit/spec/MOTION.md 9.6): its bright lines' amount, and on a slab its glass whole, times this. 1: as dressed; never under 1. Nothing on a body that is not small. */
   rimTimes(times: number): void;
+  /**
+   * The body's forming for the draws that follow (until it is called again), as the large cloud reads its own arrival:
+   * `vapour` 0 to 1, how far the vapour has gathered into the outline (a soft cover of light()'s own colours, at the
+   * outline first, over the core last); `glass` 0 to 1, how far the glass is clear (from its core outward); `opacity`
+   * 0 to 1, the whole body's. While glass or opacity is under 1 the body is drawn with its cover as alpha and blends
+   * with what is behind it, and its grown ring (`edgeRingPx`) is not drawn. (1, any, 1): the body whole, as it is drawn
+   * where this is never called. Throws where the dress named no `arrival`.
+   */
+  arrival(glass: number, vapour: number, opacity: number): void;
   dispose(): void;
 }
 
@@ -222,7 +241,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const small = bodied || (opts.body === 'solid' && (opts.floorM !== undefined || opts.slabM !== undefined || opts.slabReachM !== undefined || opts.reachM !== undefined || opts.slabMirror !== undefined || opts.slabDew !== undefined));
   // A slab's further options are compiled only for a dress that names one of them (shaders.ts, slabMore).
   const slabMore = small && (opts.slabEdge?.fill !== undefined || opts.slabEdge?.band !== undefined || opts.slabLine?.sunSide !== undefined || opts.slabSparkle !== undefined);
-  const glassOwn: GlassOwn = { ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(small && opts.bubbles ? { bubbles: true } : {}), ...(slabMore ? { slabMore: true } : {}), ...(small && opts.arrival ? { smallArrival: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
@@ -283,6 +302,19 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     }
   }
   const mirrorCoverPx = small ? opts.edgeCoverPx ?? 0 : 0;
+  // A dress that names `arrival`: its forming's uniforms (whole until `arrival()` says otherwise), the mirror's own
+  // cover figure (the sea's image takes the forming by its alpha, so while the body forms it is drawn with one even
+  // where the dress asked no edge cover), and the blend of a forming draw (the colour times its cover over what is behind).
+  const arrives = small && opts.arrival !== undefined;
+  const forming = { glass: 1, opacity: 1 };
+  const mirrorCover = { value: -mirrorCoverPx };
+  const FORMING_BLEND = { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
+  if (arrives) {
+    own.uSmallArrival = { value: new THREE.Vector4(1, 0, 1, opts.arrival?.spread ?? GLASS.smallArrival.spread) };
+    own.uSmallArrivalLook = { value: new THREE.Vector4(opts.arrival?.cover ?? GLASS.smallArrival.cover, opts.arrival?.sun ?? GLASS.smallArrival.sun, GLASS.smallArrival.sunFloor, opts.arrival?.radiusM ?? 0) };
+    const fillShare = GLASS.milkFill.gain * GLASS.smallArrival.fill;
+    own.uSmallArrivalFill = { value: new THREE.Vector3(...(opts.arrival?.fill ?? [GLASS.milkFill.zenith * fillShare, GLASS.milkFill.horizon * fillShare, GLASS.milkFill.sea * fillShare])) };
+  }
   const made = new WeakMap<Uniforms, Record<GlassPass, THREE.ShaderMaterial>>();
   const all: THREE.ShaderMaterial[] = [];
   const mk = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; all.push(m); return m; };
@@ -292,13 +324,13 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       const uniforms = { ...u, ...own };
       m = {
         'glass-back': mk({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide, ...pieced, ...(pieces > 0 ? { uniforms: { uPiece: pieceU, ...(opts.pieceLook ? { uPieceLook: lookU } : {}) } } : {}) }),
-        glass: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false, glassOwn), uniforms, ...pieced }),
+        glass: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false, glassOwn), uniforms, ...pieced, ...(arrives ? FORMING_BLEND : {}) }),
         // The mirror is drawn before the picture behind the glass is: a small body's own cover at its outline reads that
         // picture, which in this pass still holds the frame before (a frame after another was not the frame drawn fresh:
         // twice-same caught it). So the mirror's small body takes no cover of that kind; every other body's uniforms are the same object as before.
         // Its outline in the sea is softened by the blend instead: with an edge cover asked, the mirror's material is drawn
         // with alpha and hands out the share of the pixel it covers (uEdgeCover with a minus before it: the same width in pixels; MIRROR_COVER).
-        mirror: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, glassOwn), side: THREE.BackSide, transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: { value: -mirrorCoverPx } } : uniforms, ...pieced }),
+        mirror: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, glassOwn), side: THREE.BackSide, transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: mirrorCover } : uniforms, ...pieced }),
       };
       made.set(u, m);
     }
@@ -335,6 +367,11 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       lookU.value[i].set(look?.[0] ?? 1, look?.[1] ?? 1);
     }
     object.material = materials(u)[as];
+    if (arrives) {
+      const whole = forming.glass >= 1 && forming.opacity >= 1;
+      if (as === 'glass') { object.material.blending = whole ? THREE.NormalBlending : THREE.CustomBlending; object.material.transparent = !whole; }
+      if (as === 'mirror') { mirrorCover.value = -(whole ? mirrorCoverPx : Math.max(mirrorCoverPx, GLASS.smallArrival.mirrorPx)); object.material.transparent = mirrorCoverPx > 0 || !whole; }
+    }
     if (model instanceof THREE.Matrix4) object.matrix.copy(model); else object.matrix.fromArray(model);
     object.matrixWorld.copy(object.matrix);
     if (opts.milk) inverse.copy(object.matrix).invert();
@@ -352,6 +389,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     }
     renderer.render(scene, pass.camera);
     if (ringPx > 0 && as === 'glass') {
+      if (forming.glass < 1 || forming.opacity < 1) return true; // a forming body is drawn without its grown ring
       const size = u.uRT.value as THREE.Vector2;
       object.material = ringOf(u);
       for (const [x, y] of GLASS.ring.shifts) {
@@ -374,5 +412,12 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (own.uBodyRead) (own.uBodyRead.value as THREE.Vector4).z = (opts.rim ?? 1) * t;
     if (own.uSlabFill) (own.uSlabFill.value as THREE.Vector4).w = t;
   }
-  return { draw, dispose, inner, rimTimes };
+  function arrival(glass: number, vapour: number, opacity: number): void {
+    if (!arrives) throw new Error('GlassDress.arrival: the dress named no `arrival`');
+    const unit = (x: number) => Math.min(1, Math.max(0, x));
+    forming.glass = unit(glass); forming.opacity = unit(opacity);
+    const set = own.uSmallArrival!.value as THREE.Vector4;
+    set.x = forming.glass; set.y = unit(vapour); set.z = forming.opacity;
+  }
+  return { draw, dispose, inner, rimTimes, arrival };
 }

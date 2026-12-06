@@ -82,7 +82,25 @@ describe('the rain\'s marks', () => {
     expect(RAIN.lead.edge.sky).toBeLessThan(1); expect(RAIN.lead.edge.to).toBeGreaterThan(RAIN.lead.edge.from);
     expect(RAIN.layoutSun.desktop).toBe(1); expect(RAIN.layoutSun.ipad).toBeGreaterThan(1);
     expect(RAIN_FRAG).toContain('uLeadEdge'); expect(RAIN_FRAG).toContain('uBeadMark');
+    // The lead's order of Dec 6, 2:25 AM MT: a thread swells into the drop it ends in and is never paler there; the
+    // edge takes more of the sun than the core; a drop alone is glass with one small bright point.
+    expect(RAIN.lead.foot.swell).toBeGreaterThan(0.3); expect(RAIN.lead.foot.swellPow).toBeGreaterThanOrEqual(1);
+    expect(RAIN.lead.foot.swellLight).toBeLessThan(1); expect(RAIN.hair.swell.wide).toBeLessThan(1);
+    expect(RAIN.lead.edge.sun).toBeGreaterThan(1); expect(RAIN.bead.glass).toBeLessThan(1);
+    expect(RAIN.bead.glint.size).toBeLessThan(0.5); expect(RAIN.lead.foot.lens.brown).toBeGreaterThan(0);
+    expect(RAIN_FRAG).toContain('uSwell'); expect(RAIN_FRAG).toContain('uBeadGlint'); expect(RAIN_FRAG).toContain('uBeadGlass');
+    // The lead's order of Dec 6, 3:37 AM MT: the foot is glass, not a lamp. Seen through inside, one rim on the
+    // sun's side, the sky's fill whole in the swelling, and no layout number hides the warmth on iPhone.
+    expect(RAIN.lead.foot.swellLight).toBeLessThan(0.3); expect(RAIN_FRAG).toContain('swellRim'); expect(RAIN_FRAG).toContain('footLit');
+    expect(RAIN_FRAG).toContain('edgeK *= 1.0 - max(swell, swellB)'); expect(RAIN.layoutSun.iphone).toBe(1);
+    expect(RAIN.lead.sun).toBeLessThan(0.6); expect(RAIN.lead.edge.sun).toBeLessThan(1.4);
     expect(RAIN.lead.foot.share).toBeLessThan(0.5); // most threads are bare (the picture: 32 % end in a drop)
+    // The lead's order of Dec 6, 4:20 AM MT: one drop, a small body of glass. Its inside is dark (what is behind it,
+    // turned over), its rim is lit on the sun's side only, and the lone drop and the foot are of one make.
+    expect(RAIN.drop.on).toBe(1); expect(RAIN.drop.hide).toBeGreaterThan(0.5); expect(RAIN.drop.brown).toBeLessThan(0.1);
+    expect(RAIN.drop.rim.side[1]).toBeGreaterThan(RAIN.drop.rim.side[0]); expect(RAIN.drop.rim.dir[0]).toBeGreaterThan(0);
+    expect(RAIN.drop.wedge.wide).toBeLessThan(0.5); expect(RAIN.drop.far).toBeLessThan(1); expect(RAIN.drop.wedge.soft).toBeGreaterThan(0.2); expect(RAIN.lead.top[1]).toBeLessThan(RAIN.lead.top[0]);
+    expect(RAIN_FRAG).toContain('dropRim'); expect(RAIN_FRAG).toContain('uDropWedge');
     expect(RAIN_FRAG).toContain('uFootLens');
     expect(1.4 * 0.5 * RAIN.lead.foot.wide[1] / RAIN.lead.card).toBeLessThanOrEqual(0.4);
     expect(RAIN.bead.apart).toBeGreaterThan(0);

@@ -6,12 +6,17 @@ import { CLEAR, KEPT_PX_STEP, RING, SILVER, THIN_EDGE_PX } from '../src/world/sm
 
 // First look, fault 68: the hour ring's tube is clear glass with a bright edge and fine pale ticks, not a dark matte tube.
 describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
-  it('the tube is clear: it shows what is behind it no less than this folder\'s clear solids, with a line no weaker than theirs', () => {
+  it('the tube is clear: it shows what is behind it no less than this folder\'s clear solids, with a line no weaker than theirs that falls where the face turns from the sun', () => {
     expect(RING.tube.blur).toBeLessThanOrEqual(CLEAR.blur);
-    // The lead's ruling 2 of Dec 6, 2026, 3:00 AM MT: the clear wall stays and the lines come back to the picture's bright cream,
-    // so the line is no longer held under the clear solids' (it was, to this head); it is held to a narrow band of the wall instead.
+    // What this test pinned before, in its own words to the head `a1df09f9` (Dec 6, 2026, 2:20 AM MT): "with a line no
+    // stronger than theirs", `RING.tube.rim` over 0 and not over `CLEAR.rim` (8). The lead's ruling 2 of 3:00 AM MT
+    // (the lines on the left arcs back to the picture's bright cream) took the line to 9, over the clear solids', so
+    // the pin turned: no weaker than theirs. The head `9b0e7320` (3:10 AM MT) pinned beside it a facing share under
+    // 0.5; the top arc's lines stood over the picture's (152 and 204 against 82 and 148), so the share is 0.9 now and
+    // the pin is what holds of it: the line falls where the face turns from the sun, and is never gone there.
     expect(RING.tube.rim).toBeGreaterThanOrEqual(CLEAR.rim);
-    expect(RING.tube.rimFacing.share).toBeLessThan(0.5);
+    expect(RING.tube.rimFacing.share).toBeGreaterThan(0);
+    expect(RING.tube.rimFacing.floor).toBeGreaterThan(0);
     expect(RING.tube.edgeCoverPx).toBe(THIN_EDGE_PX);
   });
   it('its body is pale, lit by the zenith and the horizon both, and it takes the sun by where it faces: one mass toward the sun, smaller than the ring, and one wide mass about the ring that makes it glass all the way round', () => {
@@ -83,7 +88,7 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect(most).toBeLessThan(radius + tube);
     expect(out).toBeGreaterThan(radius + tube * RING.core.off * 0.9);
     expect(inn).toBeLessThan(radius);
-    // The wall is clear: its body is thinner than the core's, and hides less.
+    // The wall is clear: its body is thinner than the core's, and hides less. (The head `c3c665dc` of Dec 6, 2026, 3:47 AM MT pinned only that the wall is paler than the core, for a wide shallow core that was not taken; with the core back the first pin is back, by the lead's ruling of 4:06 AM MT.)
     expect(RING.tubeBody.depthAcross).toBeLessThan(RING.core.body.depthAcross);
     expect(RING.tubeBody.cover).toBeLessThan(RING.core.body.cover);
     // The ticks are hairlines: finer than the core.

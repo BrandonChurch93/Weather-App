@@ -148,14 +148,20 @@ export function crescentOutline(): Point[] {
 }
 /** The middle line of the crescent, horn to horn: shares of the span. The body is swept along it and the gleam follows it. */
 export function crescentMiddle(shape: MoonShape = MOON): Point[] {
-  const a = shape.tiltDeg * RAD, out: Point[] = [];
-  for (let k = 0; k <= MOON.sweepSteps; k++) { const t = Math.PI + a + (k / MOON.sweepSteps - 0.5) * 2 * (shape.halfDeg ?? MOON.halfDeg) * RAD; out.push([MOON.arc * Math.cos(t), MOON.arc * Math.sin(t)]); }
+  const a = shape.tiltDeg * RAD, out: Point[] = [], half = shape.lune ? luneHalfSweep(shape.lune) : (shape.halfDeg ?? MOON.halfDeg) * RAD;
+  for (let k = 0; k <= MOON.sweepSteps; k++) { const u = k / MOON.sweepSteps, t = Math.PI + a + (u - 0.5) * 2 * half, r = crescentArc(u, shape); out.push([r * Math.cos(t), r * Math.sin(t)]); }
   return out;
 }
 /** How a crescent leans (its horns' line against upright, degrees) and its half thickness at the middle (share of the span). */
-export interface MoonShape { readonly tiltDeg: number; readonly thick: number; /** Over 1: thickest below the middle, the upper horn longer and thinner. */ readonly skew?: number; /** Where given: half the sweep of its middle line, degrees, in place of the moon's own. */ readonly halfDeg?: number; /** Where given: the power its width falls by toward the horns, in place of the moon's own (higher: finer horn tips). */ readonly sharp?: number; /** Where given: how flat its section is (1: round), in place of the moon's own. */ readonly flat?: number }
+export interface MoonShape { readonly tiltDeg: number; readonly thick: number; /** Over 1: thickest below the middle, the upper horn longer and thinner. */ readonly skew?: number; /** Where given: half the sweep of its middle line, degrees, in place of the moon's own. */ readonly halfDeg?: number; /** Where given: the power its width falls by toward the horns, in place of the moon's own (higher: finer horn tips). */ readonly sharp?: number; /** Where given: how flat its section is (1: round), in place of the moon's own. */ readonly flat?: number; /** Where given: the crescent of two discs (the pictures' ring moon: its horns lie on the outer disc's outline and run to points), in place of the body of one width swept along one circle: the outer disc's radius, the inner disc's, and how far the inner's middle stands from the outer's toward the horns, shares of the span. `skew`, `halfDeg` and `sharp` are then not read. */ readonly lune?: { readonly outer: number; readonly inner: number; readonly offset: number } }
+/** Two discs' crescent: the angle from its back at which the horns end, radians. */
+const luneHalfSweep = (l: NonNullable<MoonShape['lune']>): number => Math.acos(Math.max(-1, Math.min(1, (l.inner * l.inner - l.outer * l.outer - l.offset * l.offset) / (2 * l.outer * l.offset))));
+/** Two discs' crescent: how far from the outer disc's middle its inner outline stands, at an angle from its back. */
+const luneInner = (l: NonNullable<MoonShape['lune']>, a: number): number => Math.min(l.outer, -l.offset * Math.cos(a) + Math.sqrt(Math.max(0, l.inner * l.inner - Math.pow(l.offset * Math.sin(a), 2))));
+/** The radius of the crescent's middle line at a share of its way from horn to horn, share of the span. */
+export const crescentArc = (u: number, shape: MoonShape = MOON): number => (shape.lune ? (shape.lune.outer + luneInner(shape.lune, (u - 0.5) * 2 * luneHalfSweep(shape.lune))) / 2 : MOON.arc);
 /** The crescent's half thickness at a share of its way from horn to horn, share of the span. */
-export const crescentHalf = (u: number, shape: MoonShape = MOON): number => Math.max(MOON.hornShare, shape.thick * Math.pow(Math.sin(Math.PI * Math.pow(u, shape.skew ?? 1)), shape.sharp ?? MOON.sharp));
+export const crescentHalf = (u: number, shape: MoonShape = MOON): number => (shape.lune ? Math.max(MOON.hornShare, (shape.lune.outer - luneInner(shape.lune, (u - 0.5) * 2 * luneHalfSweep(shape.lune))) / 2) : Math.max(MOON.hornShare, shape.thick * Math.pow(Math.sin(Math.PI * Math.pow(u, shape.skew ?? 1)), shape.sharp ?? MOON.sharp)));
 /** The crescent: a round body swept along its middle line, thickest at its middle and drawn to a point at each horn, so the glass has a curved face to bend and light by. */
 export const crescentMesh = (spanM: number, shape: MoonShape = MOON): FamilyMesh => taperTube(scaled(crescentMiddle(shape), spanM), (u) => spanM * crescentHalf(u, shape), MOON.sides, shape.flat ?? MOON.flat);
 
