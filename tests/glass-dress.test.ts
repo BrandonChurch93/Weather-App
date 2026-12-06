@@ -41,7 +41,8 @@ describe('glass dressed on any closed mesh', () => {
   it('softens a small body\'s outline in the sea by the blend, reading nothing of the frame', () => {
     const dress = readFileSync(join(__dirname, '../src/world/glass/dress.ts'), 'utf8');
     expect(dress).toContain('const mirrorCoverPx = small ? opts.edgeCoverPx ?? 0 : 0;');
-    expect(dress).toContain("transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: { value: -mirrorCoverPx } } : uniforms, ...pieced })"); // a minus before it on the mirror's material alone
+    expect(dress).toContain('const mirrorCover = { value: -mirrorCoverPx };'); // a minus before it on the mirror's material alone
+    expect(dress).toContain("transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: mirrorCover } : uniforms, ...pieced })");
     const small = glassFrag(1, false, 'solid', false, { small: true });
     const mine = small.slice(small.indexOf('  if(uEdgeCover < 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
     expect(mine).toBe('  if(uEdgeCover < 0.0){ float mq = dot(N, V); mq *= mq; gl_FragColor = vec4(col, clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0)); return; }\n');
@@ -169,5 +170,30 @@ describe('glass dressed on any closed mesh', () => {
     expect(sun).toContain('trans += sunNow * ('); expect(sun).not.toContain('texture2D'); expect(band).not.toContain('texture2D');
     const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
     expect(dress).toContain('const slabMore = small && (opts.slabEdge?.fill !== undefined || opts.slabEdge?.band !== undefined || opts.slabLine?.sunSide !== undefined || opts.slabSparkle !== undefined);');
+  });
+
+  it('compiles a small body\'s forming only for a dress that names `arrival`: a cover of light()\'s colours, cover out, nothing of the frame', () => {
+    const small = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true });
+    const forms = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, smallArrival: true });
+    expect(small).not.toContain('uSmallArrival'); expect(small).not.toContain('arrGlass');
+    expect(glassFrag(0, true)).not.toContain('uSmallArrival'); // the large cloud keeps its own arrival
+    expect(forms.split('uniform vec4 uSmallArrival, uSmallArrivalLook; uniform vec3 uSmallArrivalFill;\n').length).toBe(2);
+    // Whole (glass 1 and opacity 1) the block is not entered: the glass is all of the pixel and the cover is nothing.
+    const from = forms.indexOf('  float arrGlass = 1.0; vec4 arrMist = vec4(0.0);\n  if(uSmallArrival.x < 1.0 || uSmallArrival.z < 1.0){'), to = forms.indexOf('  if(uEdgeCover > 0.0){');
+    expect(from).toBeGreaterThan(0); expect(to).toBeGreaterThan(from);
+    const block = forms.slice(from, to);
+    expect(block).not.toContain('texture2D'); // it reads nothing of the frame
+    expect(block).toContain('L.zenith * uSmallArrivalFill.x'); expect(block).toContain('L.sun * ('); // light()'s own colours: dark when it is
+    // the vapour gathers inward (the outline first), the glass clears from the core outward
+    expect(block).toContain('arrGlass = smoothstep(0.0, 1.0, uSmallArrival.x * (1.0 + uSmallArrival.w) - (1.0 - core) * uSmallArrival.w);');
+    expect(block).toContain('float gather = smoothstep(0.0, 1.0, uSmallArrival.y * (1.0 + uSmallArrival.w) - core * uSmallArrival.w) * uSmallArrivalLook.x;');
+    // cover out, the colour times its cover; in the sea's image by the straight alpha that image is laid with
+    expect(forms).toContain('  gl_FragColor = vec4((col * arrGlass + arrMist.rgb * (1.0 - arrGlass)) * uSmallArrival.z, (arrGlass + arrMist.a * (1.0 - arrGlass)) * uSmallArrival.z);\n');
+    expect(forms).not.toContain('  gl_FragColor = vec4(col, 1.0);\n');
+    expect(forms).toContain('/ max(arrAll, 1e-6), clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0) * arrAll * uSmallArrival.z); return;');
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain("if (!arrives) throw new Error('GlassDress.arrival: the dress named no `arrival`');");
+    expect(dress).toContain('...(small && opts.arrival ? { smallArrival: true } : {})');
+    expect(dress).toContain('own.uSmallArrival = { value: new THREE.Vector4(1, 0, 1, '); // whole until it is told otherwise
   });
 });
