@@ -33,7 +33,10 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect((RING.core.body as { sunEven?: number }).sunEven ?? 0).toBe(0);
     expect(RING.tube.rimFacing.share).toBeGreaterThan(0);
     expect(RING.tube.rimFacing.floor).toBeGreaterThan(0);
-    expect(RING.tubeBody.sunEven).toBe(1);
+    // The middle's tone (the lead's order of Dec 6, 2026, 7:54 AM MT): the wall takes the sun by its side too, as the core does, no longer evenly (`sunEven` was 1 here): its own shade keeps the sun off the top arc and the far arc, and the mass toward the sun stands a mass's radius inside the ring so the arc toward the sun is on its sunward side. The measures are in src/world/small/settings.ts.
+    expect(RING.tubeBody.sunEven).toBe(0);
+    expect(RING.tubeBody.shade).toBeGreaterThan(0);
+    expect(1 - RING.tubeBody.at).toBeGreaterThanOrEqual(RING.tubeBody.massTimes - 1e-9);
     expect(RING.tubeBody.cover).toBeLessThanOrEqual(0.5);
     expect(RING.tubeBody.at).toBeGreaterThan(0);
     expect(RING.tubeBody.massTimes).toBeLessThan(1);
@@ -85,7 +88,28 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     const wall = ringMesh(radius, tube, RING.steps, RING.sides), lean = bandRingMesh(radius, tube * RING.core.radius, tube * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, side, RING.core.covers, 2 * tube * RING.core.fade, RING.core.facing.low, RING.core.facing.high);
     // The glints at the ticks' ends ride in the wall's draw (ruling 4 of 5:59 AM MT: white points): wall, ticks, glints and core together stay under the medium budget, each glint sits at its tick's inner end, and every face of one glint looks one way.
     const glints = ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings, { x: side.x, y: side.y, toEye: RING.glint.toEye });
-    expect(triangleCount(merge([wall, ringTicksMesh(radius, RING.ticks), glints])) + triangleCount(lean)).toBeLessThanOrEqual(6000);
+    // The two edge lines (the lead's order of Dec 6, 2026, 7:54 AM MT: "the two edge lines are the picture's strongest marks") are the same ribbon in the core's draw: one on the tube's edge toward the light all round the two arcs that run across the light, one on its other edge on the arc toward the light only. Each has its middle line on the tube's own edge and a shoulder on each side of it, comes to its whole width over a short way and has no faces where it has no width; whatever way the light stands, the ring stays under the medium budget.
+    const edges = (to: { readonly x: number; readonly y: number }) => [
+      bandRingMesh(radius, tube * RING.edge.half * RING.edge.grow, tube * RING.edge.off, to, RING.edge.sharp, RING.core.steps, RING.edge.thin, to, RING.edge.covers, 2 * tube * RING.core.fade, RING.core.facing.low, RING.core.facing.high, { x: 0, y: 0 }, false, tube * RING.edge.half),
+      bandRingMesh(radius, tube * RING.edgeFar.half * RING.edgeFar.grow, tube * RING.edgeFar.off, { x: -to.x, y: -to.y }, RING.edgeFar.sharp, RING.core.steps, RING.edgeFar.thin, to, RING.edgeFar.covers, 2 * tube * RING.core.fade, RING.core.facing.low, RING.core.facing.high, { x: 0, y: 0 }, true, tube * RING.edgeFar.half),
+    ];
+    for (const set of [RING.edge, RING.edgeFar]) {
+      expect(set.off).toBe(1);
+      expect(set.thin).toBeLessThan(0);
+      expect(set.grow).toBeGreaterThan(1);
+      // A line with a shoulder on each side, not a bar: its first and its last strip hide under half of what its strongest hides.
+      expect(Math.max(set.covers[0], set.covers[set.covers.length - 1])).toBeLessThan(Math.max(...set.covers) / 2);
+    }
+    let edgeMost = 0;
+    for (let k = 0; k < RING.core.turns; k++) {
+      const a = (2 * Math.PI * (k + 0.37)) / RING.core.turns, [near, far] = edges({ x: Math.cos(a), y: Math.sin(a) });
+      // The far line stands on one arc only: under half of the near line's faces.
+      expect(triangleCount(far)).toBeLessThan(triangleCount(near) * 0.6);
+      expect(triangleCount(near)).toBeLessThan(RING.core.steps * RING.edge.covers.length * 2);
+      for (const mesh of [near, far]) for (let v = 0; v < mesh.radius.length; v++) expect(mesh.radius[v]).toBeLessThanOrEqual(tube * RING.edge.half + 1e-9);
+      edgeMost = Math.max(edgeMost, triangleCount(near) + triangleCount(far));
+    }
+    expect(triangleCount(merge([wall, ringTicksMesh(radius, RING.ticks), glints])) + triangleCount(lean) + edgeMost).toBeLessThanOrEqual(6000);
     const perGlint = glints.normals.length / RING.ticks.count;
     for (let k = 3; k < perGlint; k += 3) for (let c = 0; c < 3; c++) expect(glints.normals[k + c]).toBeCloseTo(glints.normals[c], 6);
     for (let k = 0; k < glints.positions.length; k += 3) { const r = Math.hypot(glints.positions[k], glints.positions[k + 1]); expect(r).toBeGreaterThan(radius * RING.ticks.hourTo - radius * RING.glint.size * 1.01); expect(r).toBeLessThan(radius * RING.ticks.to + radius * RING.glint.size * 1.01); }
