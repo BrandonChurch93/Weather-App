@@ -59,7 +59,7 @@ function topPicture(bytes: Uint8Array, width: number, height: number, fine: bool
 /** The drawer of the Map's land. */
 export function landPart(given: LandGiven): PartFactory {
   return (context) => {
-    let asked = false, failed: string | null = null;
+    let asked = false, failed: string | null = null, reading: Promise<void> | null = null;
     let baked: LandBaked | null = null;
     const built = new Map<string, Built>();
     const model = new Matrix4();
@@ -74,7 +74,7 @@ export function landPart(given: LandGiven): PartFactory {
         if (pass.name === GLASS_PASSES[0]) draws = 0;
         if (!asked) {
           asked = true;
-          loadLand(given.read).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
+          reading = loadLand(given.read).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
         }
         const fields = given.fields(pass.frame);
         if (!baked || !fields) return;
@@ -118,6 +118,7 @@ export function landPart(given: LandGiven): PartFactory {
           if ((pass.name === FRONT_PASS ? one.front : one.under).draw(pass, model)) draws += 1;
         }
       },
+      settled: () => reading, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed
       info() {
         const one = [...built.values()][0];
         return { asked, failed, read: baked !== null, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0 };
