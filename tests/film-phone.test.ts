@@ -84,6 +84,36 @@ describe('the phone as a solid', () => {
     expect(seen).toBeGreaterThan(20);
   });
 
+  it('is lit by the plate\'s own pixels: the means left and right of the phone and of the sky, by the frame\'s push', () => {
+    // A plate of 8 by 6: warm and bright on the left half, dim blue on the right, the top two rows a blue sky.
+    const width = 8;
+    const height = 6;
+    const pixels: number[] = [];
+    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) pixels.push(...(y < 2 ? [40, 60, 160, 255] : x < 4 ? [255, 180, 90, 255] : [20, 30, 60, 255]));
+    const means = solid.plateMeans(pixels, width, height, 1, 0.5);
+    expect(means.left.r).toBeGreaterThan(means.right.r);
+    expect(means.above.b).toBeGreaterThan(means.above.r);
+    const lit = solid.plateLights(means);
+    expect(lit.left.strength).toBeGreaterThan(lit.right.strength);
+    expect(lit.left.r).toBe(1);
+    expect(lit.left.b).toBeLessThan(lit.left.r);
+    expect(lit.above.b).toBe(1);
+    expect(lit.left.from!.x).toBeLessThan(0);
+    expect(lit.right.from!.x).toBeGreaterThan(0);
+    expect(lit.above.from!.y).toBeGreaterThan(0);
+    expect(lit.around.from).toBeNull();
+    // A phone further left has less of the plate to its left; a push shows the middle of the plate alone.
+    expect(solid.plateMeans(pixels, width, height, 1, 0.25).right.r).toBeGreaterThan(means.right.r);
+    const pushed = solid.plateMeans(pixels, width, height, 2, 0.5);
+    expect(pushed.above).not.toEqual(means.above);
+    expect(solid.plateMeans(pixels, width, height, 1.3, 0.38)).toEqual(solid.plateMeans(pixels, width, height, 1.3, 0.38));
+    // A black plate lights nothing.
+    const dark = solid.plateLights(solid.plateMeans(new Array(width * height * 4).fill(0), width, height, 1, 0.5));
+    expect(dark.left.strength + dark.right.strength + dark.above.strength + dark.around.strength).toBe(0);
+    // The street's layer hands the plate's light to the solid on every frame the plate is behind the phone.
+    expect(readFileSync('src/film/layer.ts', 'utf8')).toContain('layer.street ? plateLight(layer.street,');
+  });
+
   it('reads no clock and no dice, and stands in for no walker, hand or thumb', () => {
     for (const name of readdirSync('src/film/phone')) {
       const source = readFileSync(`src/film/phone/${name}`, 'utf8');
