@@ -5,8 +5,9 @@
 
 import { FILM_PAGE } from '../settings';
 import { plateMeans, type PlateMeans } from '../phone/solid';
+import { airAt } from './air';
 import type { StreetFrame, StreetPoolRing, StreetRect } from './index';
-import { BOW, DROPS, GROUND_RINGS, POOLS, SCREEN_LIGHT, SHEEN, SKY, STREET, SUNBREAK } from './settings';
+import { BOW, DROPS, GROUND_RINGS, POOLS, SCREEN_LIGHT, SHEEN, SKY, STREET, STREET_AIR, SUNBREAK } from './settings';
 
 const found = import.meta.glob('../../../assets-src/street/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -22,6 +23,9 @@ let plateSky: HTMLCanvasElement | null = null;
 let plateWet: HTMLCanvasElement | null = null;
 /** The plate's standing water at the plate's own size (POOLS): `soft` 0 to 255 with a faded edge, `list` every pool pixel's number in rows. */
 let platePools: { soft: Uint8Array; list: Uint32Array } | null = null;
+
+/** The plate's own pixels, small (STREET_AIR.lightRead of its size): the light behind a streak of rain. */
+let plateSmall: { data: Uint8ClampedArray; width: number; height: number } | null = null;
 
 /** The mean over a box of `box` px round every pixel, cut off at the picture's edges. */
 function boxMean(values: Float32Array, width: number, height: number, box: number): Float32Array {
@@ -246,6 +250,13 @@ export async function loadStreet(): Promise<{ file: string; standsInForThePlate:
   for (let i = 0; i < wet.length; i += 1) wetPixels.data[4 * i + 3] = wet[i]!;
   wetCanvas.getContext('2d')!.putImageData(wetPixels, 0, 0);
   plateWet = wetCanvas;
+  // The plate's light behind the rain in the air, once, small.
+  const lit = document.createElement('canvas');
+  lit.width = Math.max(1, Math.round(image.naturalWidth * STREET_AIR.lightRead));
+  lit.height = Math.max(1, Math.round(image.naturalHeight * STREET_AIR.lightRead));
+  const litCtx = lit.getContext('2d', { willReadFrequently: true })!;
+  litCtx.drawImage(image, 0, 0, lit.width, lit.height);
+  plateSmall = { data: litCtx.getImageData(0, 0, lit.width, lit.height).data, width: lit.width, height: lit.height };
   // The plate's standing water, once: where the rings are.
   const soft = poolsOf(seen.data, whole.width, whole.height);
   let pooled = 0;
@@ -454,6 +465,39 @@ export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = GROUND_RINGS.gain;
     ctx.drawImage(bent, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // The rain in the air (./air.ts), on the plate's own canvas before its one blur pass, so it takes the plate's
+  // softness behind the phone. A streak has no colour of ours: the plate's own colour behind it, added by how
+  // bright the plate is there, and by the sunbreak with the plate. Under the phone: none wholly inside its glass.
+  if (street.air.share > 0 && plateSmall) {
+    const lit = plateSmall;
+    const sunK = 1 + SUNBREAK.gain * street.sun;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'butt';
+    for (const streak of airAt(street.air.frame, street.phone ? street.phone.pane : null)) {
+      // Off the film frame on either side: not drawn.
+      if (Math.max(streak.x, streak.tailX) < -streak.width || Math.min(streak.x, streak.tailX) > FILM_PAGE.width + streak.width || streak.y < 0) continue;
+      const midX = (streak.x + streak.tailX) / 2 + margin;
+      const midY = (streak.y + streak.tailY) / 2 + margin;
+      const px = Math.min(lit.width - 1, Math.max(0, Math.floor(((midX - left) / width) * lit.width)));
+      const py = Math.min(lit.height - 1, Math.max(0, Math.floor(((midY - top) / height) * lit.height)));
+      const at = 4 * (py * lit.width + px);
+      const r = lit.data[at]!;
+      const g = lit.data[at + 1]!;
+      const b = lit.data[at + 2]!;
+      const light = STREET_AIR.gain * streak.light * ((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255) * sunK;
+      // Less than half a step of any colour: it would change no pixel, so it is not drawn.
+      if (light * Math.max(r, g, b) < 0.5) continue;
+      ctx.globalAlpha = Math.min(light, 1);
+      ctx.strokeStyle = `rgb(${r},${g},${b})`;
+      ctx.lineWidth = streak.width;
+      ctx.beginPath();
+      ctx.moveTo(streak.tailX + margin, streak.tailY + margin);
+      ctx.lineTo(streak.x + margin, streak.y + margin);
+      ctx.stroke();
+    }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }

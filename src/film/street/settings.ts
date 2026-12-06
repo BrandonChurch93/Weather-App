@@ -63,13 +63,8 @@ export const DROPS = {
 export const GROUND_RINGS = {
   /** The wet ground on the plate, as shares of its width and height: from the far end of the street to the near edge. */
   ground: { left: 0.04, right: 0.96, top: 0.6, bottom: 0.99 },
-  /** A place for a ring comes up this many times a beat; `share` of them hold a ring. */
+  /** A place for a drop comes up this many times a beat; the rain's share of them (`rainShare`, RAIN_COURSE) hold one. */
   placesPerBeat: 32,
-  /** The share of places that hold a ring: the first drops, the steady rain, and what is left of it in the ring-out. */
-  share: { firstDrops: 0.1, steady: 1, ringOut: 0.15 },
-  /** In the return the rain thins from this cue to this cue. */
-  thinsFromCue: 'return:hand',
-  thinsToCue: 'return:hold',
   /** A ring spreads and fades over this many beats. */
   lifeBeats: 1.5,
   /** Its widest radius as a share of the plate's width: at the far end, at the near edge. */
@@ -130,6 +125,57 @@ export const POOLS = {
   bendMostOfRadius: 0.9,
 } as const;
 
+/**
+ * The course of the street's rain (kit/spec/FILM.md lines 212, 216, 224; the lead's ruling of Dec 6, 2026): ONE
+ * share of the steady rain, read by the rain in the air and by the ground's rings and splashes (`rainShare` in
+ * ./air.ts). The steady rain is the kind `steadyKind`; rain with sun is the kind `withSunKind`. Their rates are
+ * config/showcase.json's, read by these names, and the shares come from them through the rain part's own table
+ * (`bornAtRate`): no share after the first drops is typed here.
+ */
+export const RAIN_COURSE = {
+  /** The share of the steady rain that falls from `street:drops` until `street:rain`: the first drops. A start number. */
+  firstDrops: 0.1,
+  steadyKind: 'rain',
+  withSunKind: 'rainbow',
+  /** The rain thins from this cue and has reached rain with sun ON the second; from there it goes on down to the table's first row on the last frame. */
+  thinsFromCue: 'return:hand',
+  withSunOnCue: 'return:bow',
+} as const;
+
+/**
+ * The rain in the air over the street (./air.ts). The drops, their births, their fall speed and their lean are the
+ * rain part's; these are the street's own numbers, each a start number.
+ */
+export const STREET_AIR = {
+  /**
+   * The street's air holds each slot of the rain part's list this many times. One slot list is the fall under one
+   * small cloud, about 2 feet across; a street is a few hundred times that air. Set once by eye, at the steady rain
+   * only, at 960 by 540 and at 3840 by 2160; every count after it is the table's.
+   */
+  tiles: 4,
+  /** How far away the drops are, metres: from the plate's focus to the far end. Nothing is drawn nearer than the phone. */
+  depthM: [4, 40],
+  /** The lens stands this high over the ground, metres: a drop ends where the ground is at its depth. */
+  cameraHeightM: 1.5,
+  /** The fall a drop's lean is worked over by the rain part's `leanTan`, metres: from the roofs. */
+  fallM: 10,
+  /** The drops fall over the frame's width and this share past it on each side, so the lean leaves no bare edge. */
+  pastFrame: 0.15,
+  /** A streak is drawn this many times as wide as its drop (the eye sees its glare, not its glass), and never thinner or shorter than these, film px: a thinner one is drawn at the least width with less light. */
+  widen: 3,
+  leastWidePx: 1,
+  leastLongPx: 2,
+  /**
+   * A streak has no colour of its own: it is the plate's own colour behind it, added at `gain` times the plate's
+   * own luminance there (0 to 1). So it is bright in front of a lamp or a lit window and gone against a dark wall.
+   */
+  gain: 0.9,
+  /** The plate is read for that light at this share of its size. */
+  lightRead: 0.125,
+  /** The one flat lobe handed to the rain part's `buildSlots` in `streetSlots` (Q50 replaces it): its underside this high, its radius. */
+  flatLobe: { underM: 0.5, radiusM: 100 },
+} as const;
+
 /** The plate's light sliding on the wet phone from `street:rain`: one pass of a soft band every this many bars. */
 export const SHEEN = { everyBars: 1, width: 0.5, strength: 0.22 } as const;
 
@@ -166,11 +212,13 @@ export const BOW = {
   /** The bow's light at its most, as the alpha of its colours screened on the sky. */
   strength: 0.8,
   /**
-   * The share of its most that the bow can reach while the rain is still at its steadiest; the rest comes as the rain
-   * thins (GROUND_RINGS.thinsFromCue to thinsToCue). So the bow stands on `return:bow` and is at its most on
-   * `return:hold`. A start number.
+   * The share of its most that the bow has while the sun is first out; the rest comes by degrees from `wholeFromCue`
+   * to `wholeOnCue`, the bow's own two cues (the lead's ruling of Dec 6, 2026: the bow's rise does not move with the
+   * rain's course). So it stands at 0.80 of its most on `return:bow` and is whole on `return:hold`. A start number.
    */
   inFullRain: 0.6,
+  wholeFromCue: 'return:hand',
+  wholeOnCue: 'return:hold',
   /** The bow's own softness: each of its two edges fades over this many film px. A start number. */
   soft: 6,
 } as const;
