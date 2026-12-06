@@ -113,11 +113,13 @@ export const VIEW_WIDTH_DEG = { least: 3, most: 62 } as const;
 
 /**
  * The width of the opening view of each layout, in degrees of longitude: the width `address.view` would name for the rest camera of
- * MOTION 12.7. Desktop and iPad open on the lower 48 states, R23's widest view; iPhone opens on the region round the place, and its
- * 393 px at Denver's row cross 1.364 m, where the land's 57.78 degrees stand 3.0 m wide (0.985 of 2.17 m before the second reading, `LAND_ON_STAGE`): 26 degrees (worked from
- * `camera.map`, not measured on a picture). A view half as wide stands the camera half as far along the same line of sight.
+ * MOTION 12.7. Desktop and iPad open on the lower 48 states, R23's widest view; iPhone opens on the region round the place:
+ * MEASURED on the stage's own frame (the lead's yes of Dec 6, 2026, 1:59 PM MT, fault 129 c), the frame's middle row meets its
+ * left side over -117.12 and its right side over -93.71 on the slab's top face (`mapSeenBox`, ./chips.ts), 23.41 degrees, in
+ * the hundredths an address holds. It was 26, worked from `camera.map` across Denver's row and never measured.
+ * tests/map-seen.test.ts holds the number to the frame. A view half as wide stands the camera half as far along the same line of sight.
  */
-export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 26 };
+export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 23.41 };
 
 /** The land's two far points east and west, degrees (Cape Alava and West Quoddy Head): the span the land's width on the stage is told by. */
 export const LAND_COASTS_DEG = { west: { lat: 48.16, lon: -124.73 }, east: { lat: 44.81, lon: -66.95 } } as const;
@@ -208,13 +210,22 @@ export const ANCHOR_POINTS_DEG: Readonly<Record<string, { lat: number; lon: numb
 export const STORM_PLACE_VALUES = { city: 'city', lat: 'lat', lon: 'lon' } as const;
 
 /**
- * The seen box (`values.seen` on `map.slab`, for the values' builder): the frame's edge is walked in this many steps a side, each
- * point cast onto the slab's top face, and the box is the least and most longitude and latitude met, held to the slab's own box.
- */
-export const SEEN_EDGE_STEPS = 8;
-
-/**
  * The layer whose pictures' rectangle the land's pictures cover (public/land/land.json, `rectangle`: "the rectangle of the map's
  * field pictures", half a cell beyond the grid's first and last points): one of the Map's three field layers, which share it.
  */
 export const LAND_PICTURES_LAYER = 'temp';
+
+/**
+ * Frames: how many frames in a row a live page must stand at rest (no move) before the land's three files are asked for ahead of
+ * the Map (`MapLandGiven.ahead`, ./land.ts; the lead's ruling of Dec 6, 2026: "after Now's first frame, only while idle, never
+ * in a move"). 60: a second of rest at 60 frames a second, longer on a slower screen; the first frame's own reads go first.
+ */
+export const LAND_AHEAD_REST_FRAMES = 60;
+/**
+ * THE MAP'S LIGHT, the step of the instant handed to the land, ms. The land lays its light anew wherever the place under the
+ * sun differs; live the instant differs every frame. In a second the sun goes 0.004 degrees over the Earth (360 in a day),
+ * about a 200th of a texel of the land's light picture (a texel there is about 0.8 degrees of the sun's height), so a step
+ * of one second is not seen and the land lays its light once a second, not once a frame. An instant held at a whole second
+ * (the showcase's moment, held through the film by D50) is not moved by it.
+ */
+export const UNDER_SUN_STEP_MS = 1000;
