@@ -104,26 +104,40 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
 }
 
 /**
- * The lit core of the hour ring's tube: a closed thin ring whose middle line leans off the tube's own by `offM`, to the
+ * The lit band of the hour ring's tube as a flat ribbon in the ring's plane (the lead's ruling 1 of Dec 6, 2026, 6:29 AM
+ * MT: the band's rise is shaped before the tone curve). Its middle line leans off the tube's own by `offM`, to the
  * tube's inner side where that side is away from the light and to its outer side where the outer is (`away`: the unit
  * way from the light in the ring's plane), turning over within a short stretch where the tube runs along the light
- * (`sharp`: how fast; the lean is tanh(sharp x the cosine between `away` and the way out of the ring)).
+ * (`sharp`: the lean is tanh(sharp x the cosine between `away` and the way out of the ring)); its half width is `halfM`
+ * where the tube runs across the light (`sunny`: the way to the sun in the ring's plane) and `thin` of it where it runs
+ * along the light. It is `covers.length` strips wide, the first at the side toward the tube's middle and the last at
+ * the tube's own edge; `covers` names how much of what is behind each strip hides (0 to 1). The glass fades a body's
+ * cover by the square of how its face looks to the eye against that square's change over a pixel, times its fade's
+ * width (`fadeM`, in metres here). A strip whose facing changes across it by the share `width / (2 x fadeM x cover)`
+ * therefore has just that cover. So the facing rises to `high` at the last strip, strip by strip, and is never under
+ * `low`: a face nearly edge on to the sight drew a dark line at the band's foot (MEASURED: 95 where the tube's body is
+ * 109, with `low` 0.001). The faces lean across the sight (square, in the ring's plane, to the way from each place to
+ * the eye, `eye`), so the sight's own lean adds nothing to the change: with the faces leaning along the tube the arc
+ * away from the sun rose to 193 only, where the picture's rises to 244. Where the tube runs along the light the lean
+ * turns over and the strips' change falls with it, so the band is a plain thread there.
  */
-export function leanRingMesh(radiusM: number, tubeM: number, offM: number, away: { readonly x: number; readonly y: number }, sharp: number, steps: number, sides: number): FamilyMesh {
-  const P: number[] = [], N: number[] = [], I: number[] = [];
-  const mid = (i: number): Point => { const t = (TURN * i) / steps, c = Math.cos(t), q = Math.sin(t), r = radiusM + offM * Math.tanh(sharp * (c * away.x + q * away.y)); return [c * r, q * r]; };
+export function bandRingMesh(radiusM: number, halfM: number, offM: number, away: { readonly x: number; readonly y: number }, sharp: number, steps: number, thin: number, sunny: { readonly x: number; readonly y: number }, covers: readonly number[], fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }): FamilyMesh {
+  const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [], n = covers.length;
   for (let i = 0; i < steps; i++) {
-    const a = mid(i - 1), b = mid(i + 1), m = mid(i), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l;
-    for (let j = 0; j < sides; j++) {
-      const w = (TURN * j) / sides, c = Math.cos(w), q = Math.sin(w);
-      // The way out of the ring at this place is (ty, -tx) for a line that runs counter-clockwise.
-      N.push(ty * c, -tx * c, q);
-      P.push(m[0] + ty * c * tubeM, m[1] - tx * c * tubeM, q * tubeM);
+    const t = (TURN * i) / steps, ox = Math.cos(t), oy = Math.sin(t), lean = Math.tanh(sharp * (ox * away.x + oy * away.y)), across = Math.abs(ox * sunny.x + oy * sunny.y);
+    const wide = halfM * (thin + (1 - thin) * across), mid = radiusM + offM * lean, strip = (2 * wide) / n, facing: number[] = new Array<number>(n + 1).fill(high);
+    for (let k = n - 1; k >= 0; k--) facing[k] = Math.max(facing[k + 1] / (1 + (Math.abs(lean) * strip) / (2 * fadeM * Math.max(covers[k], 1e-4))), low);
+    for (let j = 0; j <= n; j++) {
+      // The strips are counted from the side toward the tube's middle: that is the ring's inner side where the band leans outward, and its outer side where it leans inward.
+      const f = facing[lean < 0 ? n - j : j], lie = Math.sqrt(1 - f * f), r = mid + wide * ((2 * j) / n - 1), sx = eye.x - ox * r, sy = eye.y - oy * r, sl = Math.hypot(sx, sy);
+      // A face leans across the sight: square, in the ring's plane, to the way from its place to the eye (`eye`, from the ring's middle; along the tube where the eye stands before the ring's middle).
+      const lx = sl > 1e-9 ? -sy / sl : -oy, ly = sl > 1e-9 ? sx / sl : ox, turn = lx * -oy + ly * ox < 0 ? -1 : 1;
+      P.push(ox * r, oy * r, 0); N.push(lx * turn * lie, ly * turn * lie, f); R.push(wide);
     }
   }
-  const at = (i: number, j: number) => (i % steps) * sides + (j % sides);
-  for (let i = 0; i < steps; i++) for (let j = 0; j < sides; j++) I.push(at(i, j), at(i + 1, j), at(i, j + 1), at(i, j + 1), at(i + 1, j), at(i + 1, j + 1));
-  return outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(tubeM), along: new Float32Array(P.length / 3) });
+  const at = (i: number, j: number) => (i % steps) * (n + 1) + j;
+  for (let i = 0; i < steps; i++) for (let j = 0; j < n; j++) I.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
+  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) };
 }
 
 /** The same mesh seen in a mirror that stands upright through its middle: left and right change places, the faces stay counter-clockwise from outside. */
@@ -295,6 +309,20 @@ export function roofTick(a: Point, b: Point, halfM: number, leanDeg: number): Fa
     if (side === 1) I.push(first, first + 1, first + 2, first + 1, first + 3, first + 2); else I.push(first, first + 2, first + 1, first + 1, first + 2, first + 3);
   }
   return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(halfM), along: new Float32Array(P.length / 3) };
+}
+/** The glints at the ticks' inner ends (the picture's ticks each end in a small bright point where the tube takes the sun): one small ball at each tick's end, drawn with the tube's wall (settings: RING.glint). `sizeM`: a ball's radius. */
+export function ringGlintsMesh(radiusM: number, ticks: { readonly count: number; readonly every: number; readonly to: number; readonly hourTo: number }, sizeM: number, steps: number, rings: number, face?: { readonly x: number; readonly y: number; readonly toEye: number }): FamilyMesh {
+  const parts: FamilyMesh[] = [];
+  for (let k = 0; k < ticks.count; k++) {
+    const t = (TURN * k) / ticks.count, to = radiusM * (k % ticks.every === 0 ? ticks.hourTo : ticks.to), bead = ball(sizeM, steps, rings), positions = new Float32Array(bead.positions);
+    for (let n = 0; n < positions.length; n += 3) { positions[n] += Math.cos(t) * to; positions[n + 1] += Math.sin(t) * to; }
+    // `face` (none: a ball's own faces, as before): every face of a point is turned one way, toward the sun in the ring's plane and by `toEye` toward the eye, so the glass's bright line, which stands where a face turns from the eye and looks to the sun, covers the whole point and its edge fade (the change of that facing over a pixel) finds none.
+    const normals = new Float32Array(bead.normals);
+    // And it turns from the sun where the tube runs along the light (half a turn there, none on the arcs across the light), so a point falls with the tube's lit band and is no light of its own.
+    if (face) { const w = Math.PI * (1 - Math.abs(Math.cos(t) * face.x + Math.sin(t) * face.y)), fx = face.x * Math.cos(w) - face.y * Math.sin(w), fy = face.x * Math.sin(w) + face.y * Math.cos(w), l = Math.hypot(fx, fy, face.toEye) || 1; for (let n = 0; n < normals.length; n += 3) { normals[n] = fx / l; normals[n + 1] = fy / l; normals[n + 2] = face.toEye / l; } }
+    parts.push({ ...bead, positions, normals });
+  }
+  return merge(parts);
 }
 export function ringTicksMesh(radiusM: number, ticks: { readonly count: number; readonly every: number; readonly from: number; readonly to: number; readonly hourTo: number; readonly tube: number; readonly leanDeg?: number }): FamilyMesh {
   const parts: FamilyMesh[] = [];
