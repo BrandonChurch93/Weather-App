@@ -12,15 +12,17 @@ import styles from './controls.module.css';
 
 /**
  * The page's own fill under a control: the frame sets the three (`--page-glass`, `--page-glass-lit`, `--page-edge`)
- * to nothing where the canvas draws the glass (src/world/panels/); with none set it is the flat fill.
+ * to nothing where the canvas draws the glass (src/world/panels/); with none set it is the flat fill. `--page-rim` is
+ * the lit line along a pill's upper edge, over its edge: none unless the frame names one (iPhone Search, where the
+ * pill's fill is fitted to the approved picture; src/ui/frame/panels.ts, `PHONE_SEARCH_PILL`).
  */
-const PAGE = { glass: `var(--page-glass, ${FLAT.glass})`, glassLit: `var(--page-glass-lit, ${FLAT.glassLit})`, edge: `var(--page-edge, ${FLAT.edge})` } as const;
+const PAGE = { glass: `var(--page-glass, ${FLAT.glass})`, glassLit: `var(--page-glass-lit, ${FLAT.glassLit})`, edge: `var(--page-edge, ${FLAT.edge})`, rim: 'var(--page-rim, transparent)' } as const;
 
 const glass = (s: number, height: number): CSSProperties => ({
   height,
   borderRadius: height / 2,
   background: PAGE.glass,
-  boxShadow: `inset 0 0 0 ${Math.max(1, s)}px ${PAGE.edge}`,
+  boxShadow: `inset 0 0 0 ${Math.max(1, s)}px ${PAGE.edge}, inset 0 ${Math.max(1, s)}px 0 0 ${PAGE.rim}`,
   fontFamily: FLAT.type,
   color: '#fff',
 });
