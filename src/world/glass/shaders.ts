@@ -7,6 +7,14 @@ import { GLASS } from './settings';
 
 // With GLASS_PIECES defined (a dressed mesh that names pieces, ./dress.ts) each vertex stands at the model's place
 // times its own piece's: one mesh, one draw, its pieces moved by the frame. Without it nothing is read but the model.
+// The grown ring (the lead's ruling of Dec 6, 2026, 2:02 AM MT, fault 97, way B: the small bodies' pass has one sample
+// a pixel and more samples on the target cost 2.3 times the frame). A dress that asks (`edgeRingPx`, ./dress.ts) is
+// drawn again a few times after its own draw, each copy moved by a share of a pixel (uRingShift, clip units; compiled
+// only under GLASS_RING, so every other program's text is what it was), a little behind its first draw and writing no
+// depth: a copy shows only outside the body's own outline, where it lays the body's own edge colour (never over white
+// after the exposure, RING_OUT: a line many times white would stay white at a quarter's share and the body would only
+// grow) at a constant share (uRing.y). The copies that reach a pixel grow fewer with the distance from the outline, so
+// the ring falls to nothing across about `edgeRingPx` pixels.
 export const GLASS_VERT = /* glsl */ `
 attribute float aRadius;
 #ifdef GLASS_PIECES
@@ -16,6 +24,9 @@ attribute float aPiece; uniform mat4 uPiece[GLASS_PIECES];
 uniform vec2 uPieceLook[GLASS_PIECES]; varying vec2 vPieceLook;
 #endif
 varying vec3 vWp, vN; varying float vR;
+#ifdef GLASS_RING
+uniform vec2 uRingShift;
+#endif
 void main(){
 #ifdef GLASS_PIECE_LOOK
   vPieceLook = uPieceLook[int(aPiece + 0.5)];
@@ -28,6 +39,9 @@ void main(){
   vec4 wp = own * vec4(position, 1.0);
   vWp = wp.xyz; vN = mat3(own) * normal; vR = aRadius;
   gl_Position = projectionMatrix * viewMatrix * wp;
+#ifdef GLASS_RING
+  gl_Position.xy += uRingShift * gl_Position.w;
+#endif
 }`;
 
 export const BACK_FRAG = /* glsl */ `
@@ -474,6 +488,9 @@ export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid'
 ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word: its step rule reads it in the small draw alone */}${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 ${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
+#ifdef GLASS_RING
+uniform vec2 uRing;
+#endif
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
 ${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
 uniform vec3 uSeamMass;
@@ -745,7 +762,7 @@ vec3 outOfWall(vec3 d, vec3 n, float ws){
 // its slope, not in its bend), so a width read from the face's bend jumped there and a seam showed hard edges. x: how
 // far the point stands off its nearest lobe's own round face (nothing outside a fold, most along its middle); y: how
 // much further off the next lobe's face is (under the join's roundness inside a fold).
-uniform vec3 uFold; uniform vec3 uFoldLine; uniform vec2 uFoldThird;
+uniform vec3 uFold; uniform vec3 uFoldLine; uniform vec2 uFoldThird; uniform vec4 uFoldOwn; uniform vec2 uFoldUp;
 vec3 foldAt(vec3 p){
   vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; float d1 = 1e3; float d2 = 1e3; float d3 = 1e3;
   for(int i = 0; i < NL; i++){ float d = length(pl - uLobe[i].xyz) - uLobe[i].w; d3 = min(d3, max(d, d2)); d2 = min(d2, max(d, d1)); d1 = min(d1, d); }
@@ -805,8 +822,16 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   vec3 foldD = foldAt(Wp);
   Rc = mix(Rc, R, 1.0 - smoothstep(uLobeK, uLobeK * uFold.x, foldD.y));
   float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x) * (1.0 - smoothstep(0.0, uFoldLine.x, foldD.y)) * smoothstep(uFoldThird.x, uFoldThird.y, foldD.z) * (1.0 - melted.w * uMeltShare.y); // a melted crease carries no line of its own
+  // The fold's own light (the lead's ruling of Dec 6, 2026, 2:02 AM MT): the sun's light carried through the body
+  // comes out along the fold as one thin warm line, whatever way the fold's face looks (by the face's lobe it stood
+  // dark at the notch, which looks away from the sun). The one sun's of light(): dark when that is dark. It stands
+  // near the WHOLE body's outline alone (brightest at the rim, gone a named length in), not at a lobe's own outline
+  // inside the body.
+  float foldOwn = smoothstep(0.0, uLobeK * 0.25, foldD.x) * (1.0 - smoothstep(0.0, uFoldOwn.y, foldD.y)) * smoothstep(uFoldThird.x, uFoldThird.y, foldD.z) * (1.0 - melted.w * uMeltShare.y);
+  if(foldOwn > 0.0) foldOwn *= 1.0 - smoothstep(uFoldOwn.z, uFoldOwn.w, insideLobes(Wp, V));
 #else
   float fold = 0.0;
+  float foldOwn = 0.0;
   float Rc = R;
 #endif
   float whole = 1.0;
@@ -903,6 +928,7 @@ ${own.small ? SMALL_SOLID.slice(1) + (own.bubbles ? '  refl += sunNow * smallBub
   // outline that faces away from it, a narrow warm line there with a named share of its shoulder. The sun's own light, zero when light() gives none.
   fold *= 1.0 - smoothstep(uFoldLine.y, uFoldLine.z, place);
   sunShare += uFold.z * fold; skyShare += uFold.y * fold;
+  foldOwn *= smoothstep(uFoldUp.x, uFoldUp.y, Ns.y); // on the body's upper side and its flanks, not under it: the picture's lower outline carries no warm ticks
   // At a seam the wall is not kept clear of the face's light (its lines are cut there, and a clear wall stood as a
   // dark sliver along a front lobe's edge): by a named share it reads the face's light as just past the second line.
   float facePlace = mix(place, max(place, uLineSecond.x + uFaceLook.z), seamAt * uSeamFace);
@@ -1043,6 +1069,7 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
   vec3 skyCol = skyLight(N, look);
 #endif
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyCol * (uSkyLine.x * skyShare);
+  lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn);
   lines *= uRimTint; // a dress may tint its lit rim (GLASS.rimTint where it names none: 1, 1, 1, nothing changed)
   lines *= mix(1.0, max(uRimFacing.y, dot(N, L.sunDir)), uRimFacing.x); // a dress may dim its lit rim where the face turns from light()'s sun (GLASS.rimFacing where it names none: share 0, nothing changed)
 #if OWN_SHAPE == 1 && ROUTE == 0
@@ -1059,4 +1086,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
 ${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
+#ifdef GLASS_RING
+  gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
+#endif
 }`; }
