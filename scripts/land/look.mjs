@@ -16,7 +16,7 @@ if (what === 'build') {
   await build(mergeConfig(own.config, {
     configFile: false, root: resolve('.'), logLevel: 'warn',
     build: { outDir: resolve(dist), emptyOutDir: true },
-    plugins: [{
+    plugins: process.argv.includes('--plain') ? [] : [{
       name: 'land-look',
       transformIndexHtml: { order: 'pre', handler: (html) => html.replace('<script type="module" src="./src/app/main.tsx">', '<script type="module" src="./scripts/land/look-entry.ts"></script>\n    <script type="module" src="./src/app/main.tsx">') },
     }],
@@ -35,6 +35,7 @@ if (what === 'build') {
       const t = process.hrtime.bigint();
       await app.page.evaluate((f) => window.drawn.frame(f), n);
       const part = await app.page.evaluate(() => window.drawn.info().world.parts['map-slab']);
+      if (!part) break;   // a build with no land: the stage's stand-in draws the slab
       if (part.failed) throw new Error(part.failed);
       if (part.triangles > 0) { build = Number(process.hrtime.bigint() - t) / 1e6; break; }
       await new Promise((done) => setTimeout(done, 50));
@@ -51,10 +52,31 @@ if (what === 'build') {
     if (Number(timed) > 0) await app.page.evaluate((f) => window.drawn.frame(f), n);
     await app.page.screenshot({ path: out, type: 'png' });
     const info = await app.page.evaluate(() => window.drawn.info());
-    const record = { size, frame: n, out, drawThatBuiltTheBodyMs: build, drawAfterMs: first, frameMs: times, asked: await app.page.evaluate(() => window.__land?.asked ?? null), outside: app.outside, errors: app.errors, info };
+    const last = info.world.last;
+    const record = { triangles: last.triangles, calls: last.calls, size, frame: n, out, drawThatBuiltTheBodyMs: build, drawAfterMs: first, frameMs: times, asked: await app.page.evaluate(() => window.__land?.asked ?? null), outside: app.outside, errors: app.errors, info };
     writeFileSync(out.replace(/\.png$/, '.json'), JSON.stringify(record, null, 1));
     const sorted = [...times].sort((a, b) => a - b);
-    console.log(JSON.stringify({ size, out, built: Math.round(build), first: Math.round(first), median: sorted.length ? Math.round(sorted[sorted.length >> 1]) : null, asked: record.asked, errors: app.errors, outside: app.outside.length }));
+    console.log(JSON.stringify({ triangles: last.triangles, calls: last.calls, size, out, built: build === null ? null : Math.round(build), first: Math.round(first), median: sorted.length ? Math.round(sorted[sorted.length >> 1]) : null, asked: record.asked, errors: app.errors, outside: app.outside.length }));
     await app.close();
   });
-} else throw new Error('build or draw');
+} else if (what === 'load') {
+  // What a first load asks for and how many bytes it is handed: `load <size> <route or ''>`.
+  const { formatFor, openCapture, withApp } = await import('../../tools/lib/browser.mjs');
+  const { readJson } = await import('../../tools/lib/facts.mjs');
+  const config = readJson('config/showcase.json');
+  const route = frame === '120' ? '' : frame;
+  await withApp(async ({ browser, origin }) => {
+    const context = await browser.newContext({ viewport: formatFor(config, size).viewport, deviceScaleFactor: formatFor(config, size).scale });
+    const page = await context.newPage();
+    const got = [];
+    page.on('response', async (answer) => { try { got.push({ url: answer.url().slice(origin.length), bytes: (await answer.body()).length }); } catch { got.push({ url: answer.url().slice(origin.length), bytes: 0 }); } });
+    await page.goto(`${origin}/?mode=capture&${formatFor(config, size).query}${route ? `#/${route}` : ''}`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 60000 });
+    await page.evaluate(() => window.drawn.ready);
+    for (let i = 0; i < 3; i++) { await page.evaluate((f) => window.drawn.frame(f), 120); await new Promise((done) => setTimeout(done, 300)); }
+    await page.waitForLoadState('networkidle');
+    const land = got.filter((one) => one.url.startsWith('/land/'));
+    console.log(JSON.stringify({ size, route: route || 'now', files: got.length, bytes: got.reduce((sum, one) => sum + one.bytes, 0), landFiles: land.length, landBytes: land.reduce((sum, one) => sum + one.bytes, 0) }));
+    await context.close();
+  });
+} else throw new Error('build, draw or load');

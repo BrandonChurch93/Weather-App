@@ -1064,6 +1064,14 @@
       "file": "src/world/standin/index.ts",
       "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
       "says": "The weather inside each dome of Places (SCREENS section 4). Stand-in: one box on the plate inside the dome, of no kind."
+    },
+    {
+      "name": "land",
+      "unit": "map",
+      "state": "built",
+      "file": "src/world/land/index.ts",
+      "sha256": "9fd4fbe1080c933e3663a76b91ad2291e586973dc10dd53106fe40e209df7d9c",
+      "says": "The Map's land (METHOD part 13): the lower 48 as one closed body of cast glass, made from the baked files of public/land/ (scripts/land/ bakes them; nothing is fetched from anywhere else at run time). The top is the relief raised 30 times, the coast is cut straight down with a bevel, a state line is a groove, a lake is a flat; the Great Lakes and Lake Saint Clair are cut out like the sea. The one projection function is src/world/land/projection.ts, its numbers the data's meta.json. Built as a drawer for the part `map-slab`; the stage hangs it in place of the stand-in box, and until it does `map-slab` stays the stand-in's row. Not built yet: the finer set for the region in view (the country's one 2048 x 1206 picture is drawn at every zoom), and the piece under the Storm page."
     }
   ]
 }

@@ -9,7 +9,7 @@
 import type { GlassMesh } from '../glass/dress';
 import { landSamplers, type LandBaked } from './baked';
 import { gridOfTexel, type GridRectangle } from './projection';
-import { BEVEL, FLAT_RADIUS_M, FOOT_UNDER_M, GROOVE, LAKE, MESH_STEP_TEXELS, RELIEF_TIMES } from './settings';
+import { BEVEL, FLAT_RADIUS_M, FOOT_UNDER_M, GROOVE, LAKE, MESH_STEP_TEXELS, RELIEF_TIMES, SOFTEN } from './settings';
 
 /** Lays a point of the grid's plane (cells, x east and y north of the first point) on the stage: metres, x and z. The stage's. */
 export type LandLay = (gridX: number, gridY: number) => readonly [number, number];
@@ -57,7 +57,7 @@ export function landExtent(baked: LandBaked, rectangle: GridRectangle): GridRect
 export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: LandLay, options: LandMeshOptions): LandMesh {
   const W = baked.sheet.country.width, H = baked.sheet.country.height;
   const step = options.stepTexels ?? MESH_STEP_TEXELS;
-  const read = landSamplers(baked);
+  const read = landSamplers(baked, { reliefTexels: SOFTEN.reliefTexels, coastTexels: SOFTEN.coastTexels });
 
   // The laying function's parts: where the picture's corner falls and what one texel east and one texel south add (its 2 x 2 part
   // on the picture). It is held to be flat (a turn, a squash, a turn, a shift): a fourth point is checked against the three.

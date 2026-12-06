@@ -8,7 +8,7 @@ import type { FieldGrid } from '../../data/fields';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartFactory } from '../index';
 import { loadLand, type LandBaked } from './baked';
-import { buildLandMesh, type LandLay, type LandMesh } from './mesh';
+import { buildLandMesh, landExtent, type LandLay, type LandMesh } from './mesh';
 import type { GridRectangle } from './projection';
 import { FOOT_UNDER_M, LAND_GLASS } from './settings';
 
@@ -31,7 +31,7 @@ export interface LandGiven {
   dress?: Partial<GlassDressOptions>;
 }
 
-interface Built { land: LandMesh; dress: GlassDress }
+interface Built { land: LandMesh; dress: GlassDress; middle: readonly [number, number] }
 
 /** The drawer of the Map's land. */
 export function landPart(given: LandGiven): PartFactory {
@@ -60,12 +60,17 @@ export function landPart(given: LandGiven): PartFactory {
           if (!one) {
             for (const old of built.values()) old.dress.dispose();
             built.clear();
-            const land = buildLandMesh(baked, fields.rectangle, lay, { cellMetres: fields.grid.cellMetres, wallM });
+            // The body is made in the stage's own metres through the stage's laying, about the land's middle (the glass reads a
+            // slab's edge from the body's own origin): its place in the world is a shift to that middle and nothing else.
+            const box = landExtent(baked, fields.rectangle);
+            const middle = lay((box.west + box.east) / 2, (box.south + box.north) / 2);
+            const about: LandLay = (gridX, gridY) => { const at = lay(gridX, gridY); return [at[0] - middle[0], at[1] - middle[1]]; };
+            const land = buildLandMesh(baked, fields.rectangle, about, { cellMetres: fields.grid.cellMetres, wallM });
             const dress: GlassDressOptions = { ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...given.dress };
-            one = { land, dress: dressGlass(context.renderer, land.mesh, dress) };
+            one = { land, dress: dressGlass(context.renderer, land.mesh, dress), middle };
             built.set(key, one);
           }
-          // The body is made in the stage's own metres through the stage's laying: its place is the stage's origin.
+          model.makeTranslation(one.middle[0], 0, one.middle[1]);
           if (one.dress.draw(pass, model)) draws += 1;
         }
       },
