@@ -306,7 +306,14 @@ export const RAIN = {
     // read as a pin's head, a drawn out one as a comet's): the end is now the stroke's own wide end.
     // By eye and by the streak measure on the close-up beside the picture: 2.0 wide with 0.72 shown read as darts,
     // too few (173) and too wide.
-    night: { wide: 1.6, taper: 0.4, fade: 0.5, shown: 1.0, lightBy: [0.3, 1.5], light: 1.0 },
+    // The second look (the lead's order of Dec 6, 11:05 AM MT: the first read as darts, wide at the low end and a
+    // needle above, all near one light, and too long): `top`: the stroke's width at its top, as a share of its width
+    // below, so it holds one width over most of its length; `end`: its low end falls over this many of its half
+    // widths, a soft end and not a blunt one; `soft`: the share of the line's narrow bright core taken off, so its
+    // edge is soft; `long`: a streak's length against the same drop's by day (the picture's p50 and p90 are 27 and
+    // 59 px on the close-up to our 36 and 78). Measured so on the close-up: 244 streaks, 28 and 57 px, 7.14 % of
+    // the window lit; by eye thinner and more unlike in light than at 1.8 wide from 0.12 (235, 30 and 62, 8.67 %).
+    night: { wide: 1.5, taper: 0.33, fade: 0.35, shown: 1.0, lightBy: [0.1, 2.0], light: 1.25, top: 0.6, end: 2.0, soft: 1.0, long: 0.57 },
     parts: { cellFloors: 1.6, most: 4, share: [0.52, 0.9], wide: [0.9, 1.7], gapLight: 0.33, softFloors: 0.8,
       // `shape` (D198): a part is a drop of the thread: `round` is the share of its length over which its low end
       // rounds, `tip` the share of its width left at its top, `light` the least share of its light by its seed.
