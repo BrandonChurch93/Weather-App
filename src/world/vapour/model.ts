@@ -94,6 +94,7 @@ export function makeVapourModel(scene: ModelScene) {
       }
     }
   };
+  const head = (pf: number): number => { const t = Math.max(pf - VAPOUR.formHeadFloor, 0); return VAPOUR.formHeadFloor + t * t / Math.max(t + VAPOUR.formHeadRound, 1e-6) - VAPOUR.formHeadAt; }; // a head's height from the puff's value
   const form = (u: Vec3, n0: number, pf: number): number => {
     if (VAPOUR.formRings.length === 0) return 1;
     const mx = u[0] * R[0], my = u[1] * R[1], mz = u[2] * R[2], kj = VAPOUR.formJoin * R[0]; let e = 0, d1 = 1e3, d2 = 1e3;
@@ -103,14 +104,18 @@ export function makeVapourModel(scene: ModelScene) {
     }
     const d = -kj * Math.log(Math.max(e, 1e-30));
     const cleft = 1 - VAPOUR.formCleft * (1 - smoothstep(0, VAPOUR.formCleftW * R[0], d2 - d1 + VAPOUR.formCleftBump * R[0] * (n0 - 0.5)));
-    return Math.max(VAPOUR.formVeil, (1 - smoothstep(-VAPOUR.formSoft * R[0], 0, d + VAPOUR.formBump * R[0] * (n0 - 0.5) - VAPOUR.formHead * R[0] * (pf - VAPOUR.formHeadAt))) * cleft);
+    const dd = d + VAPOUR.formBump * R[0] * (n0 - 0.5) - VAPOUR.formHead * R[0] * head(pf);
+    const core = 1 - smoothstep(-VAPOUR.formSoft * R[0], 0, dd);
+    const reach = VAPOUR.formReach * (1 + VAPOUR.formReachRight * smoothstep(-0.3, 0.5, u[0]) + VAPOUR.formReachUp * smoothstep(-0.3, 0.5, u[1]));
+    const t = 1 - smoothstep(0, reach * R[0], dd + (1 - VAPOUR.formThinHead) * VAPOUR.formHead * R[0] * head(pf)); const thin = VAPOUR.formThin * t * t; // the same body thinning out past its heads
+    return Math.max(VAPOUR.formVeil, (core + (1 - core) * thin) * cleft);
   };
   const body = (u: Vec3, n0: number, pf: number): number => {
     const level = VAPOUR.levelMid - VAPOUR.levelSlope * u[0] + VAPOUR.levelBump * (n0 - 0.5);
     const right = 1 + (VAPOUR.rightShare - 1) * smoothstep(VAPOUR.rightFrom, VAPOUR.rightTo, u[0]);
     const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right;
     const veil = VAPOUR.veil * (1 - smoothstep(Math.max(level, VAPOUR.veilFoot), VAPOUR.veilTop, u[1])) * (1 + (right - 1) * VAPOUR.veilRight);
-    const deep = VAPOUR.depthOut > 0 ? 1 - smoothstep(VAPOUR.depthIn, VAPOUR.depthOut, Math.abs(u[2]) + VAPOUR.depthBump * (n0 - 0.5) - VAPOUR.depthHead * (pf - VAPOUR.formHeadAt)) : 1; // one cloud in depth: its front is its own, not each lobe's bulge
+    const deep = VAPOUR.depthOut > 0 ? 1 - smoothstep(VAPOUR.depthIn, VAPOUR.depthOut, Math.abs(u[2]) + VAPOUR.depthBump * (n0 - 0.5) - VAPOUR.depthHead * head(pf)) : 1; // one cloud in depth: its front is its own, not each lobe's bulge
     return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill * deep, 0), 1) * form(u, n0, pf);
   };
   /** The whole density at a place (object space, metres) at a share of the loop. */

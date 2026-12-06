@@ -311,7 +311,6 @@ export const VAPOUR = {
   // still low read (formCleftBump, same): each body a mound of its own for the light.
   formRings: [
     [-0.3, -0.3, 0.28, 0.34, 7, 1, 0.3, 0.22, 1.9, 0.06],
-    [0.12, -0.4, 0.18, 0.14, 5, -1, 0.2, 0.14, 3.14, 0.05],
   ] as readonly (readonly number[])[],
   // formFlat: how many times thinner than wide a body is in depth (1: a ball): flatter bodies standing before and
   // behind one another (the rings' last number) give the mass a front of its own mounds for the light.
@@ -321,6 +320,14 @@ export const VAPOUR = {
   // share of the half width at a puff's middle and draw it in between two puffs; formHeadAt: the puff's value at
   // which the surface stands where the bodies put it.
   formHead: 0.18, formHeadAt: 0.5,
+  // formHeadFloor, formHeadRound: below this puff value all heads stand level, and the rise from it starts with no
+  // corner over this much (0, 0: the puff as read), so the straight lines where two puffs' cells meet are not seen.
+  formHeadFloor: 0.3, formHeadRound: 0.1,
+  // formThin, formReach: the same body thinning out (order of 2:00 AM, Dec 6): past its heads the density falls from
+  // formThin to nothing over formReach of the half width, times 1 + formReachRight toward the right and
+  // + formReachUp upward, so the edge is soft and the thin parts are lit through.
+  // formThinHead: the share of the heads' height that the thin part carries (1: as the core; lower: a smoother veil).
+  formThin: 0.35, formReach: 0.3, formReachRight: 1.3, formReachUp: 0.5, formThinHead: 0.3,
   // lightFront: the share by which the way the shade is counted along is turned toward the eye (0: as it was, in the
   // picture's plane): a dense body's face is lit only from before it, and a head on it then has a lit side.
   lightFront: 0.3,

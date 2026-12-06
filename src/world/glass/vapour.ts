@@ -74,6 +74,9 @@ vec4 vBlob[${FORM_N}];
 void vFormSet(){
 ${FORM_SET}
 }
+// A head's height from the puff's value: below formHeadFloor all stand level, and the rise from there starts with no
+// corner (formHeadRound), so the straight lines where two puffs' cells meet lie in a level bed and are not seen.
+float vHead(float pf){ float t = max(pf - ${f(V.formHeadFloor)}, 0.0); return ${f(V.formHeadFloor)} + t * t / max(t + ${f(V.formHeadRound)}, 1e-6) - ${f(V.formHeadAt)}; }
 // How far inside the bodies a place of the mass's own box stands: 0 outside (formVeil), 1 from formSoft inside a rim.
 float vForm(vec3 u, float n0, float pf){
   // The join is a sum over the bodies, so it does not hang on their order: a loop later each stands in the next one's
@@ -87,7 +90,15 @@ float vForm(vec3 u, float n0, float pf){
   // The cleft between two bodies: where the nearest two are equally near the density dips, so each body is a mound
   // of its own for the light and the sun's steps find a way in between them.
   float cleft = 1.0 - ${f(V.formCleft)} * (1.0 - smoothstep(0.0, ${f(V.formCleftW)} * uVMassR.x, d2 - d1 + ${f(V.formCleftBump)} * uVMassR.x * (n0 - 0.5)));
-  return max(${f(V.formVeil)}, (1.0 - smoothstep(-${f(V.formSoft)} * uVMassR.x, 0.0, d + ${f(V.formBump)} * uVMassR.x * (n0 - 0.5) - ${f(V.formHead)} * uVMassR.x * (pf - ${f(V.formHeadAt)}))) * cleft);
+  float dd = d + ${f(V.formBump)} * uVMassR.x * (n0 - 0.5) - ${f(V.formHead)} * uVMassR.x * vHead(pf);
+  float core = 1.0 - smoothstep(-${f(V.formSoft)} * uVMassR.x, 0.0, dd);
+  // The same body thinning out (order of 2:00 AM, Dec 6): past its heads the density does not stop, it falls from
+  // formThin to nothing over formReach of the half width (further to the right and upward: formReachRight, formReachUp;
+  // the heads stand on the thin part by the share formThinHead only, or it is a scatter of pale spots),
+  // so the edge is soft and the thin parts are lit through.
+  float reach = ${f(V.formReach)} * (1.0 + ${f(V.formReachRight)} * smoothstep(-0.3, 0.5, u.x) + ${f(V.formReachUp)} * smoothstep(-0.3, 0.5, u.y));
+  float thin = 1.0 - smoothstep(0.0, reach * uVMassR.x, dd + ${f((1 - V.formThinHead) * V.formHead)} * uVMassR.x * vHead(pf)); thin = ${f(V.formThin)} * thin * thin;
+  return max(${f(V.formVeil)}, (core + (1.0 - core) * thin) * cleft);
 }
 ` : ''}// The heads travel (MOTION 2.4): the place the still read is taken at goes once round a small circle in one loop, each
 // part of the mass at its own point of the round (a slow wave across it), so the heads roll past one another and the
@@ -108,7 +119,7 @@ float vBody(vec3 u, float n0, float fill, float pf){
   // The body is one cloud in depth too: it thins from depthIn to depthOut of the mass's own half depth either side of
   // its middle (its face follows the still read, depthBump), so its front is its own, not each lobe's bulge, and it
   // runs behind the lobes' walls as one.
-  ${V.depthOut > 0 ? `float deep = 1.0 - smoothstep(${f(V.depthIn)}, ${f(V.depthOut)}, abs(u.z) + ${f(V.depthBump)} * (n0 - 0.5) - ${f(V.depthHead)} * (pf - ${f(V.formHeadAt)}));` : 'float deep = 1.0;'}
+  ${V.depthOut > 0 ? `float deep = 1.0 - smoothstep(${f(V.depthIn)}, ${f(V.depthOut)}, abs(u.z) + ${f(V.depthBump)} * (n0 - 0.5) - ${f(V.depthHead)} * vHead(pf));` : 'float deep = 1.0;'}
   return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill * deep, 0.0, 1.0)${FORM_N > 0 ? ' * vForm(u, n0, pf)' : ''};
 }
 vec2 vStill(vec3 pl){ return vNoise(vSway(pl) / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).rg; }
