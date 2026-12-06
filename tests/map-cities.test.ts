@@ -5,8 +5,8 @@ import { LAYERS, parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
-import { mapCityPoints, mapGround, mapPointOf, mapRestView, mapStagingOf, mapViewOf, type MapCityValues } from '../src/scenes/map/chips';
-import { ANCHOR_POINTS_DEG, DENVER_DEG, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG, VIEW_WIDTH_DEG } from '../src/scenes/map/settings';
+import { gridPlane, mapCityPoints, mapGround, mapGroundOfPlane, mapPointOf, mapRestView, mapStagingOf, mapViewOf, type MapCityValues } from '../src/scenes/map/chips';
+import { ANCHOR_POINTS_DEG, DENVER_DEG, LAND_LAY, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG, VIEW_WIDTH_DEG } from '../src/scenes/map/settings';
 import { screenValues, setValues } from '../src/data/load';
 import { diskSet, SHOWCASE } from './dataSet';
 import { readJson } from './helpers';
@@ -30,6 +30,11 @@ const DOTS_SEEN: Readonly<Record<Layout, Readonly<Record<string, readonly [numbe
 };
 /** The two cities of iPhone 09 that are not anchors, degrees: the values give no point yet, so the test brings its own. */
 const OTHERS_DEG: Readonly<Record<string, readonly [number, number]>> = { 'albuquerque-nm': [35.08, -106.65], 'el-paso-tx': [31.76, -106.49] };
+/** The shipped fields' grid (`scripts/fields`): every field of the showcase is on this one grid. */
+const FIELDS_META = 'data/showcase/day/fields/rain/meta.json';
+/** Cells of the fields' grid stepped east and north of its first point in the test of the grid's plane, and how near two spots of the slab count as one, metres. */
+const CELLS_STEPPED = 500;
+const SAME_M = 1e-12;
 /** CSS px: the lead's bar (D149), every dot of the three pictures within this of its city's point. */
 const DOT_WITHIN_PX = 6;
 /**
@@ -133,6 +138,35 @@ describe('the Map\'s city points', () => {
     expect(pointsOf('desktop', '/map', day).filter((point) => point.storm).map((point) => point.id)).toEqual(['atlanta-ga']);
     expect(pointsOf('desktop', '/map').some((point) => point.storm)).toBe(false);
     if (process.env.STAGE_OFFSETS) console.log(`map dots, worst: ${worst.join('; ')}`);
+  });
+
+  it('the land lies in the fields\' own projection (D287 N1): the standard parallel and the central meridian are the shipped fields\', and a cell\'s corner lies where its place on the earth does', () => {
+    const { grid } = readJson<{ grid: { projection: string; standardParallel: number; referenceLatitude: number; centralLongitude: number; earthRadiusMetres: number; cellMetres: number; columns: number; rows: number; firstPoint: { latitude: number; longitude: number; corner: string } } }>(FIELDS_META);
+    expect(grid.projection).toBe('lambert_conformal');
+    expect(LAND_LAY.standardParallelDeg).toBe(grid.standardParallel);
+    expect(grid.referenceLatitude).toBe(grid.standardParallel);
+    expect(LAND_LAY.centralLongitudeDeg).toBe(grid.centralLongitude);
+    // The grid's plane is flat: a step of cells east and north of the first point, laid plain, lands where the earth's point there lands.
+    const first = gridPlane(grid.firstPoint.latitude, grid.firstPoint.longitude);
+    // The grid stands about the point the plane is measured from: its south-west corner half the grid west and south of it, within a cell.
+    expect(grid.firstPoint.corner).toBe('south-west');
+    expect(Math.abs(first.east * grid.earthRadiusMetres + ((grid.columns - 1) / 2) * grid.cellMetres)).toBeLessThan(grid.cellMetres);
+    expect(Math.abs(first.north * grid.earthRadiusMetres + ((grid.rows - 1) / 2) * grid.cellMetres)).toBeLessThan(grid.cellMetres);
+    const step = (CELLS_STEPPED * grid.cellMetres) / grid.earthRadiusMetres;
+    for (const layout of LAYOUTS) {
+      const [x, , z] = mapGroundOfPlane(config, layout, first.east + step, first.north + step);
+      const [x0, , z0] = mapGroundOfPlane(config, layout, first.east, first.north);
+      const [x1, , z1] = mapGroundOfPlane(config, layout, first.east + step, first.north);
+      const [x2, , z2] = mapGroundOfPlane(config, layout, first.east, first.north + step);
+      // A cell is a parallelogram on the slab: the far corner is the sum of the two sides.
+      expect(Math.hypot(x - (x1 + x2 - x0), z - (z1 + z2 - z0)), layout).toBeLessThan(SAME_M);
+      const [dx, , dz] = mapGround(config, layout, DENVER_DEG.lat, DENVER_DEG.lon);
+      const denver = gridPlane(DENVER_DEG.lat, DENVER_DEG.lon);
+      const [px, , pz] = mapGroundOfPlane(config, layout, denver.east, denver.north);
+      expect(Math.hypot(dx - px, dz - pz), layout).toBe(0);
+      expect(dx, layout).toBeCloseTo(LAND_LAY.layouts[layout].denverX / LAND_LAY.layouts[layout].widthShare, 12);
+      expect(dz, layout).toBeCloseTo(LAND_LAY.layouts[layout].denverZ / LAND_LAY.layouts[layout].widthShare, 12);
+    }
   });
 
   it('the opening view shows the anchors the pictures show: all eleven on Desktop and iPad, Denver but neither coast on iPhone', () => {
