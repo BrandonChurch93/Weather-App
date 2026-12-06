@@ -23,7 +23,7 @@ import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from './face';
 import { glassByCanvasAt, litNow, underCut } from './panels';
 import { PartView } from './PartView';
-import { hoverShared } from './touched';
+import { touchShared } from './touched';
 import { arrivedShare, controlsShare } from './opening';
 import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
@@ -142,9 +142,11 @@ function ScreenHost({ definition, props, share = 1 }: { definition: ScreenDefini
   for (const part of parts) if (part.group && part.press && !first.has(part.group)) first.set(part.group, part.name);
   return (
     <>
-      {parts.map((part) => (
-        <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share} hover={part.press ? hoverShared(props.address.route, part.name, props.touch) : 0} />
-      ))}
+      {parts.map((part) => {
+        // A control that is one thing with a staged thing takes that thing's hover and press (touched.ts; D295).
+        const shared = part.press ? touchShared(props.address.route, part.name, props.touch) : null;
+        return <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share} hover={shared?.hover ?? 0} press={shared?.press ?? 0} />;
+      })}
     </>
   );
 }

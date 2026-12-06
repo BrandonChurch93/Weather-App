@@ -1,7 +1,8 @@
 // A control that is one thing with a thing on the stage is under the pointer when the stage's thing is
 // (kit/spec/SCREENS.md 4: "a control under the pointer brightens its type to full white", from the app's own
 // state; src/ui/frame/touched.ts): with `now.plate.3` hovered by the runtime's touch, the day's control over it
-// writes the hover look on itself by the same share in the same frame, and no other control does.
+// writes the hover look on itself by the same share in the same frame, and no other control does. And a press on
+// the plate is a press on the day (the lead's ruling D295, Dec 6, 2026, 12:27 PM MT: one control, one state).
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -12,7 +13,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { settle, touchedAt, touchHover, touchLeave, touchPress, type Touched } from '../src/motion';
 import { LOOK_AT_REST, LOOK_BEATS, lookAt, lookOf, lookTo, wornAt, wornWith } from '../src/ui/controls/look';
 import { Frame } from '../src/ui/frame/Frame';
-import { hoverShared, ONE_WITH, oneWith } from '../src/ui/frame/touched';
+import { hoverShared, ONE_WITH, oneWith, touchShared } from '../src/ui/frame/touched';
 import type { TouchRead, Values } from '../src/ui/screens/contract';
 import { diskSet, SHOWCASE } from './dataSet';
 import { readJson } from './helpers';
@@ -58,6 +59,18 @@ describe('what a control wears with a hover shared', () => {
     expect(wornWith({ hover: 0, dim: 0 }, 1)).toEqual({ hover: 1, dim: 0 });
     expect(wornWith({ hover: 0.25, dim: 0.2 }, 0.5)).toEqual({ hover: 0.5, dim: 0.2 });
     expect(wornWith({ hover: 0.75, dim: 0 }, 0.5)).toEqual({ hover: 0.75, dim: 0 });
+  });
+  it('with a press shared: the deeper dim of the two, whole while the thing is held (D295)', () => {
+    const whole = wornAt(lookTo(LOOK_AT_REST, 1, 'pressed'), 2).dim;
+    expect(whole).toBeGreaterThan(0);
+    expect(wornWith({ hover: 0, dim: 0 }, 0, 1)).toEqual({ hover: 0, dim: whole });
+    expect(wornWith({ hover: 0, dim: 0 }, 1, 1)).toEqual({ hover: 1, dim: whole });
+    expect(wornWith({ hover: 0, dim: 0 }, 0, 0.5)).toEqual({ hover: 0, dim: whole / 2 });
+    // The control's own press is not deepened by the plate's: one press, not two.
+    expect(wornWith({ hover: 1, dim: whole }, 1, 1)).toEqual({ hover: 1, dim: whole });
+    // A release that carries the plate's press a hair past rest dims nothing.
+    const own = { hover: 0, dim: 0 };
+    expect(wornWith(own, 0, -0.01)).toBe(own);
   });
   it('with none shared it is the control\'s own to the last figure, also a hair past rest on the release (found by tests/frame-checks.mjs, `wears own:hours`)', () => {
     // Pressed under the pointer, let go off it: half a beat on, the spring has carried both a hair past rest.
@@ -113,9 +126,26 @@ describe('the day\'s control under a hovered plate', () => {
     expect(share).toBeCloseTo(settle(0.5), 6);
     expect(control(half, 'day:3')).toContain('--look-white:1;');
   });
-  it('a press on the plate is not the page\'s to dim: the control keeps the hover it had and no more', () => {
-    const pressed = drawn('desktop', readOf(touchPress(touchHover(null, 'now.plate.3', 2), 'now.plate.3', [700, 600], 8), 9));
-    expect(control(pressed, 'day:3')).toContain('--look-white:1;--look:1');
+  it('a press on the plate is a press on the day (D295): its type wears what a pressed control wears, and springs back with the plate', () => {
+    // The plate hovered whole at bar 2, pressed at bar 8, read at bar 9 while still held.
+    const held = touchPress(touchHover(null, 'now.plate.3', 2), 'now.plate.3', [700, 600], 8);
+    expect(touchShared('now', 'day:3', readOf(held, 9))).toEqual({ hover: 1, press: 1 });
+    const pressed = drawn('desktop', readOf(held, 9));
+    // What the control's own press over its own hover wears, to the figure.
+    const own = lookAt(lookTo(lookTo(LOOK_AT_REST, 1, 'hover'), 8, 'pressed'), 9);
+    expect(own.share).toBeGreaterThan(0);
+    expect(control(pressed, 'day:3')).toContain(`--look-white:${own.white};--look:${own.share}`);
+    expect(control(pressed, 'day:3')).not.toContain('--look-white:1;--look:1');
+    for (const day of days(pressed)) if (day !== 'day:3') expect(control(pressed, day)).not.toContain('--look');
+    // Let go: by the release's end the day stands as it stood under the hover that went with it.
+    const left = touchLeave(held, 9);
+    expect(touchShared('now', 'day:3', readOf(left, 9 + LOOK_BEATS.release * BEAT))).toEqual({ hover: 0, press: 0 });
+    expect(drawn('desktop', readOf(left, 9 + LOOK_BEATS.release * BEAT))).toBe(drawn('desktop', null));
+  });
+  it('a press on the icon over the plate is the same day\'s', () => {
+    const held = touchPress(null, 'now.plate.3.icon', [700, 560], 8);
+    expect(touchShared('now', 'day:3', readOf(held, 9)).press).toBe(1);
+    expect(touchShared('now', 'day:2', readOf(held, 9))).toEqual({ hover: 0, press: 0 });
   });
   it('a hover on another screen\'s thing of the same name reaches no control of Now', () => {
     const other = drawn('desktop', readOf(touchHover(null, 'week.pillar.3', 2), 9));
