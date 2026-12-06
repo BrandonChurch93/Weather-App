@@ -36,7 +36,8 @@ describe('the dome\'s small stars', () => {
   it('stand in the sharp sky only: every mirror and every blurred copy asks for none', () => {
     expect(SKY).toContain('vec3 skyBlend(vec3 d, float soft){ return skyBlendWith(d, soft, 0.0); }');
     expect(SKY).toContain('vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }');
-    expect(SKY).toContain('vec3 skySharp(vec3 d){ return skyBlendWith(d, 0.0, 1.0); }');
+    // The sharp sky is the one blend with the stars in it; the soft shade behind the type is its one more line (tests/sky-shade.test.ts).
+    expect(SKY).toContain('vec3 skySharp(vec3 d){\n  vec3 col = skyBlendWith(d, 0.0, 1.0);');
     expect(SKY.split('skyBlendWith(').length - 1).toBe(3);
     // What the sea and the glass mirror is never the sharp sky with its stars.
     for (const file of ['../src/world/water/seaShort.ts', '../src/world/light/env.ts']) expect(read(file)).not.toContain('skySharp');
