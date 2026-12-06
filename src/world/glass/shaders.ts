@@ -108,8 +108,9 @@ const SMALL_SOLID = /* glsl */ `
     // share of the sky's light as its flat top has it (uSlabEdge.x), less toward the slab's foot (uSlabEdge.y of it there), times a named amount (uSlabEdge.z: the top gathers more sky than the side shows). 0: none.
     vec3 so = vWp - modelMatrix[3].xyz;
     // With a named fill the edge shows the same light the wet top scatters (uSlabFill), not the dome's colour.
+    // The blend is held in 0 to 1: past 1 it led the wall's colour past the fill and under nothing (the family's fault of Dec 6, 2026, 12:55 AM MT, footShare 80).
     float fillOn = step(1e-6, uSlabFill.x + uSlabFill.y + uSlabFill.z);
-    trans = mix(trans, mix(skyLight(vec3(0.0, 1.0, 0.0), V), L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z, fillOn) * uSlabEdge.z, uSlabEdge.x * (1.0 - abs(N.y)) * mix(uSlabEdge.y, 1.0, clamp(0.5 + so.y / uSlabM, 0.0, 1.0)));
+    trans = mix(trans, mix(skyLight(vec3(0.0, 1.0, 0.0), V), L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z, fillOn) * uSlabEdge.z, clamp(uSlabEdge.x * (1.0 - abs(N.y)) * mix(uSlabEdge.y, 1.0, clamp(0.5 + so.y / uSlabM, 0.0, 1.0)), 0.0, 1.0));
     // The slab's rounded edge carries two bright lines of the sky's own line (uSlabLine.x their share of it; 0: none, as before): one on the shoulder of its rim, where the face's
     // upward tilt N.y passes a named value (.y), and one under it on the foot's rounding (.w), each a bell a named width in N.y (.z), on the faces that look out from the slab's middle only.
     // They are brightest where the edge looks to the eye and fall round the back to a named share (uSlabLineMore.x; 1: even all round, as before); and besides the sky's line they may
@@ -543,7 +544,7 @@ ${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
 uniform vec3 uSeamMass;
 #endif
 uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
-uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift; uniform vec2 uSunCoreAt;
+uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift, uSunCoreSeam; uniform vec2 uSunCoreAt;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec3 uFaceClear; uniform float uWallBehind; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
@@ -980,7 +981,7 @@ ${own.small ? (own.slabMore ? slabMore(SMALL_SOLID) : SMALL_SOLID).slice(1) + (o
   // dark sliver along a front lobe's edge): by a named share it reads the face's light as just past the second line.
   float facePlace = mix(place, max(place, uLineSecond.x + uFaceLook.z), seamAt * uSeamFace);
   look = wallLook(V, Nh, place); faceLow = mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0))); face = faceSky(V, N, ci, facePlace, sunNow, L.sunDir) * faceLow;
-  sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt);
+  sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt * uSunCoreSeam);
   // With it a warm fill of the whole wall there (falling off over the last named share of the wall), kept more closely
   // to the point straight across from the sun: the picture's far rim glows warm through its wall low on that side only.
   float farAt = max(dot(Ns, -safeNormalize(L.sunDir - V * dot(L.sunDir, V))), 0.0);

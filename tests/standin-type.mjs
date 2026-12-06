@@ -1,4 +1,5 @@
-// The type against what lies behind it (fault 85, request Q48): on Now, in each kind, by day and by night, on the three layouts,
+// The type against what lies behind it (fault 85, request Q48): on Now, in each kind, by day and by night (a night kind by night
+// alone), on the three layouts,
 // no word of the interface stands on a stand-in so that it cannot be read.
 //
 // The measure: for each run of type the page shows, its ink (the computed colour times the opacity it is shown at) against each
@@ -12,7 +13,8 @@
 // part is printed as "not on a stand-in" and is its owner's.
 //
 // Run alone, after a build:  npm run -s build && node tests/standin-type.mjs
-// One page a layout, 150 cases and one more draw for each case with a word under the floor. MEASURED Dec 6, 2026: 1044 s before
+// One page a layout, 147 cases (25 kinds by day and by night on three layouts, less the three night kinds by day, `NIGHT_ALONE`)
+// and one more draw for each case with a word under the floor. MEASURED Dec 6, 2026: 1044 s before
 // the mend (49 cases lost), 798 s after. Limit 25 minutes.
 // Exit 0: no word is lost on a stand-in; 1: one is.
 // TYPE_OUT names a folder: the words of every case as `words.json`, and a picture of each failing case.
@@ -34,6 +36,11 @@ const LOW_SHARE = 0.25;
 const BAR_READ = 25;
 /** Day and night as the address's `time`. */
 const TIMES = { day: '12:00', night: '23:00' };
+/**
+ * The kinds the data hands by night alone (DATA 4.3: the night column of `skc`, `few`, `sct` and `bkn`; 4.7 for `stars`). They are
+ * read by night only (the lead's ruling E, Dec 6, 2026): a night kind at noon is a state no place can be in.
+ */
+const NIGHT_ALONE = ['clear_night', 'partly_cloudy_night', 'stars'];
 const JPEG_QUALITY = 85;
 /** The least change of a channel, in levels of 255, by which a pixel is a stand-in's in the flagged view. */
 const FLAG_STEP = 8;
@@ -163,6 +170,7 @@ await withApp(async ({ browser, origin }) => {
     const app = await openCapture(browser, origin, formatFor(config, size));
     for (const { name: kind, address: addressOf } of cases) {
       for (const [when, time] of Object.entries(TIMES)) {
+        if (!routes && when === 'day' && NIGHT_ALONE.includes(kind)) continue;
         if (named && !named.includes(`${size} ${kind} ${when}`)) continue;
         const address = addressOf(time, size);
         const read = await app.page.evaluate(readType, [address, BAR_READ, READ_FLOOR, LOW_SHARE, FLAG_STEP, FLAG_VIEW]);
