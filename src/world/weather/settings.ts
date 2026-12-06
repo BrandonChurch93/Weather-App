@@ -83,7 +83,7 @@ export const RAIN = {
   // `layoutSun` (the lead's ruling of Dec 6, 1:31 AM MT): the share of light().sun the marks take on each layout, a
   // multiple of `sunRim` and `lead.sun`. iPad's ground under the cloud is the bluest of the three, so the same
   // marks read cool there (MEASURED on its ring: red over blue 0.951 to the picture's 1.056).
-  layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 2.1 },
+  layoutSun: { desktop: 1.0, ipad: 1.3, iphone: 1.0 },
   layoutLight: { desktop: 1.0, ipad: 0.78, iphone: 0.76 }, layoutZenith: { desktop: 0.0, ipad: 4.0, iphone: -2.0 },
   // The cloud's shadow on its own rain, from the one sun of light(): the cloud's footprint as a multiple of the
   // rain's oval, the soft edge of the shadow in metres, and the share of the sun's rim a shaded drop keeps.
@@ -253,7 +253,14 @@ export const RAIN = {
   // (`bead.glint`: its place and size in the drop's radii, x toward the sun's side, and its light). The lens at a
   // thread's foot hides less (`foot.lens.core`) and its dark is brown (`foot.lens.brown`), so over a pale ground
   // it is not a black cap.
-  lead: { fromMm: 1.01, fullMm: 1.1, wide: 0.85, sun: 0.85, sky: 4.7, cover: 3.2, top: [0.5, 0.5], core: { soft: 0.4, narrow: 3.0, floorPx: 0.6 }, edge: { sky: 0.1, from: 0.3, to: 0.9, sun: 1.4 }, foot: { share: 0.35, wide: [3.0, 4.2], rim: 0.15, swell: 0.5, swellPow: 2.0, swellLight: 0.55, lens: { core: 0.6, coreAt: 0.3, glint: 1.6, sun: 1.2, brown: 0.1, sky: 0.6 } },
+  // The lead's order of Dec 6, 3:37 AM MT (the foot is glass, not a lamp). Where a thread swells it has a drop's
+  // clean outline and no glow: inside it keeps `foot.swellLight` of its light, so it is seen through, and its
+  // light is whole only along its edge on the sun's side, one rim (from `edge.from` to `edge.to` across it). The
+  // ball at the foot is lit the same way, low on the sun's side. The swelling keeps the sky's fill whole: its
+  // colour is the sky's seen through it, and it takes no more of the sun than its thread. The warmth comes down
+  // at its source on every size: `sun`, `edge.sun`, `foot.lens.sun`, `bead.sun` and `bead.glint.light` are lower,
+  // `sky` and `edge.sky` are tree 32's again, and `layoutSun.iphone` is 1.
+  lead: { fromMm: 1.01, fullMm: 1.1, wide: 0.85, sun: 0.45, sky: 5.8, cover: 3.2, top: [0.5, 0.5], core: { soft: 0.4, narrow: 3.0, floorPx: 0.6 }, edge: { sky: 0.3, from: 0.3, to: 0.9, sun: 1.05 }, foot: { share: 0.3, wide: [3.0, 4.2], rim: 0.15, swell: 0.35, swellPow: 2.0, swellLight: 0.12, lens: { core: 0.6, coreAt: 0.3, glint: 1.6, sun: 0.46, brown: 0.1, sky: 0.98 } },
     // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
     // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
     lightBy: 0.2,
@@ -302,7 +309,7 @@ export const RAIN = {
   // its half length, in radians (well under a quarter of the body); `rag`: how far its width wanders along it by
   // the drop's seed.
   // The first look (fault 70: grey teardrop pellets): `draw` is 1.7, from 2.6, so a fat drop is a small bead.
-  bead: { fromMm: 1.0, draw: 1.8, dark: 0.55, cover: 2.0, white: 0.15, round: 1.6, apart: 0.29, light: 1.2, point: 1.5, low: 0.8, sun: 0.3, lens: 0.5, glass: 0.3, glint: { at: [0.35, 0.25], size: 0.36, light: 2.5 }, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
+  bead: { fromMm: 1.0, draw: 2.1, dark: 0.55, cover: 2.0, white: 0.15, round: 1.6, apart: 0.29, light: 1.2, point: 1.5, low: 0.8, sun: 0.2, lens: 0.5, glass: 0.45, glint: { at: [0.35, 0.25], size: 0.36, light: 1.5 }, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
     fleck: { hide: 0.0, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.
