@@ -68,8 +68,9 @@ export const GLASS = {
   // peak, a lower plateau to 0.7, a dark line to 1.05 where nothing is added, the second line at 1.15.
   // Since the lead's D93 (the wall as clear glass between thin bright lines) the numbers below are no longer those
   // places (fault 64, set against the close-up's profile at the dome's top, lab note of 11:25 PM: the picture's
-  // lines stand at 8, 20 and 44 px from the outline where a wall is about 43 px): the band rises over 0.38 to 0.45
-  // and falls over 0.5 to 0.6, the second line stands at 1.05, the first line is gone by 0.13; a wall is
+  // lines stand at 8, 20 and 44 px from the outline where a wall is about 43 px): the band rises over 0.38 to 0.45,
+  // keeps half its peak to 0.6 and falls by 0.74 (so the dark line before the second is as narrow as the picture's,
+  // about 5 px of Desktop 01), the second line stands at 1.05, the first line is gone by 0.13; a wall is
   // about 20 px of the desktop picture, and the sun's light takes only the thin parts of the three shapes (the first
   // line's crisp part, the band's leading peak, the second line), so nothing between the lines clips to a pale band.
   // lineFirst: full to `from`, gone `soft` further in; its `shoulder` share stays to `to`, falling over `toSoft`.
@@ -89,8 +90,8 @@ export const GLASS = {
   sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 6.5, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8, farFill: 0.02, farReach: 0.4, farFillTight: 12.0, band: 0.8, bandTo: 0.72, bandSoft: 0.12 },
   skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
   lineFirst: { from: 0.05, soft: 0.08, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.03 },
-  lineWall: [0.38, 0.45, 0.5, 0.6],
-  linePeak: { to: 0.5, soft: 0.1, plateau: 0.1 },
+  lineWall: [0.38, 0.45, 0.6, 0.74],
+  linePeak: { to: 0.5, soft: 0.12, plateau: 0.5 },
   lineSecond: { at: 1.05, width: 0.07 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
   // middle (many times white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it
