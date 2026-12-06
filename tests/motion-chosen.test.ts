@@ -23,6 +23,11 @@ const FRAMES_PER_BAR = 60 * config.motion.liveBeatSeconds * 4;
 const START_BARS = 3.37;
 /** No word leaves faster than `spring`, under 4.2 times its mean speed (tests/motion.test.ts, M11). */
 const FASTEST = 4.2;
+/** The shares a move is read at: its quarter and its half. */
+const QUARTER = 0.25;
+const HALF = 0.5;
+/** The decimal place two numbers that should be one are compared to. */
+const NINTH_PLACE = 9;
 /** The saved places, in the order the values show them: the chosen one is the third dome. */
 const SAVED = ['boise-id', 'denver-co', 'seattle-wa', 'miami-fl', 'chicago-il'];
 const CHOSEN_PLACE = 'seattle-wa';
@@ -188,7 +193,8 @@ describe('Now to Places (9.4, going back): the same move run the other way', () 
       const held = staged.objects.filter((one) => one.id === WEATHER || one.id === SCULPTURE);
       expect(held.length, `share ${share}`).toBe(1);
       expect(seen(held[0])).toBe(true);
-      if (share > 0 && share < 1) expect(held[0].id).toBe(share < 0.5 ? SCULPTURE : WEATHER);
+      // At the half itself it bears the name the way there bears at its half: the sculpture's.
+      if (share > 0 && share < 1) expect(held[0].id).toBe(share <= 0.5 ? SCULPTURE : WEATHER);
     }
     expect(back[back.length - 1].staged).toEqual(real(places));
   });
@@ -289,5 +295,65 @@ describe('every row of 9.4 at its middle: what is handed there', () => {
     // Places to Now hands the chosen place's weather at its middle, both ways, on both stagings.
     for (const line of lines.filter((one) => String(one.row).startsWith('Places to Now'))) expect(line.middle, `${line.row} ${line.layout}`).toBeGreaterThan(0);
     expect(lines.length).toBe(ROWS.length * 4);
+  });
+
+  it('going back leaves over the first half and arrives over the second, as the way there does (9.3; 9.4: "The same move run the other way")', () => {
+    for (const { row, from, to } of ROWS) {
+      for (const back of [false, true]) {
+        const [a, b] = back ? [shown(to), shown(from)] : [shown(from), shown(to)];
+        const leg = motion.moverOfMove(a, b, START_BARS).legs[0];
+        const at = (share: number) => motion.moveState(leg.move, START_BARS, START_BARS + share * motion.barsOfBeats(leg.move.lengthBeats), { film: true });
+        const label = back ? `${row}, going back` : row;
+        // At the quarter: what only the old screen holds is on its way out and nothing of the new has begun.
+        expect(motion.leaveShare(at(QUARTER)), `${label}: leaving at the quarter`).toBeGreaterThan(0);
+        expect(motion.leaveShare(at(QUARTER)), `${label}: leaving at the quarter`).toBeLessThan(1);
+        expect(motion.arriveShare(at(QUARTER)), `${label}: arriving at the quarter`).toBe(0);
+        // At the half: the old has left and the new begins.
+        expect(motion.leaveShare(at(HALF)), `${label}: leaving at the half`).toBe(1);
+        expect(motion.arriveShare(at(HALF)), `${label}: arriving at the half`).toBe(0);
+        // At three quarters: the new is on its way in.
+        expect(motion.leaveShare(at(1 - QUARTER)), `${label}: leaving at three quarters`).toBe(1);
+        expect(motion.arriveShare(at(1 - QUARTER)), `${label}: arriving at three quarters`).toBeGreaterThan(0);
+        expect(motion.arriveShare(at(1 - QUARTER)), `${label}: arriving at three quarters`).toBeLessThan(1);
+      }
+    }
+  });
+
+  it('going back at share s hands what the way there hands at 1 - s: every object by its name, part, place, box, values, glass and vapour, the camera and the air (the lead\'s ruling, Dec 5, 2026)', () => {
+    /** What a frame hands, without what it says of the way it runs: an arrival's word and share, and the air's words of the move. */
+    const handed = (staged: motion.StagedMove) => ({
+      camera: staged.camera,
+      air: { ...staged.air, kindFrom: null, kindTo: null, kindShare: null, timeScale: null },
+      objects: [...staged.objects].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map((one) => {
+        const arrival = arrivalOf(one);
+        return { id: one.id, part: one.part, unit: one.unit, at: one.at, box: one.box, values: one.values, arrival: arrival ? { vapour: arrival.vapour, glass: arrival.glass, opacity: arrival.opacity } : null };
+      }),
+    });
+    /** Numbers to the ninth place: the two instants are each read from their own start, a last bit apart. */
+    const rounded = (value: unknown): unknown => JSON.parse(JSON.stringify(value, (_key, one) => (typeof one === 'number' ? Number(one.toFixed(NINTH_PLACE)) : one)));
+    let read = 0;
+    for (const layout of ['desktop', 'iphone'] as const) {
+      for (const { row, from, to } of ROWS) {
+        const start = from.startsWith('/places') && layout === 'iphone' ? `${from}&page=${Math.floor(CHOSEN_DOME / 2) + 1}` : from;
+        const there = frames(shown(start, layout), shown(to, layout));
+        const back = frames(shown(to, layout), shown(start, layout));
+        expect(back.length).toBe(there.length);
+        const last = there.length - 1;
+        for (const share of [QUARTER, HALF, 1 - QUARTER]) {
+          const i = Math.round(share * last);
+          expect(rounded(handed(back[i].staged)), `${row}, going back at ${share}, ${layout}`).toEqual(rounded(handed(there[last - i].staged)));
+          // What is said of the way it runs is the way back's own: what forms there unforms here.
+          const forward = new Map(there[last - i].staged.objects.map((one) => [one.id, arrivalOf(one)]));
+          for (const one of back[i].staged.objects) {
+            const mine = arrivalOf(one);
+            const theirs = forward.get(one.id);
+            if (!mine || !theirs) continue;
+            expect(mine.way, `${row}, going back at ${share}, ${layout}: ${one.id}`).toBe(theirs.way === 'form' ? 'unform' : theirs.way === 'unform' ? 'form' : theirs.way);
+          }
+          read += 1;
+        }
+      }
+    }
+    expect(read).toBe(ROWS.length * 2 * 3);
   });
 });
