@@ -2,6 +2,7 @@
 // the static site in dist/, then checks what was made.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { devProblems } from './lib/built.mjs';
 import { ROOT, gatherFacts, loadSource, readJson } from './lib/facts.mjs';
 
 const full = process.argv.includes('--hash-pictures');
@@ -40,8 +41,14 @@ const STRICT_FAILS_THE_BUILD = false;
   console.log(`strict: ${found.fails.length} fail, ${found.warns.length} warn in ${found.shaders.length} fragment shader texts${found.fails.length > 0 ? ' (NOT failing the build: STRICT_FAILS_THE_BUILD is off; npm run strict lists them)' : ''}`);
 }
 
+// The product is a production build whatever ran before it in this process (fault 122). The loader above is a
+// Vite dev server, and a dev server leaves NODE_ENV at "development" after it closes; Vite's build reads NODE_ENV
+// before its own mode, so the product was a development build: React's development code, a record of the file
+// and line of every element, this machine's folders. The mode is stated here, at the build, and the check of what
+// was made (tools/lib/built.mjs) fails the build on any mark of it.
+process.env.NODE_ENV = 'production';
 const { build } = await import('vite');
-await build({ root: ROOT, logLevel: 'warn' });
+await build({ root: ROOT, logLevel: 'warn', mode: 'production' });
 
 // What was made.
 const dist = join(ROOT, 'dist');
@@ -63,6 +70,7 @@ for (const file of files) {
     }
   }
   if (/perplexity/i.test(text)) problems.push(`${name} carries the maker's name.`);
+  if (name.endsWith('.js')) problems.push(...devProblems(name, text));
   for (const found of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) hosts.add(found[1].toLowerCase());
 }
 if (problems.length > 0) {
@@ -70,5 +78,5 @@ if (problems.length > 0) {
   for (const line of [...new Set(problems)]) console.error(`- ${line}`);
   process.exit(1);
 }
-console.log(`dist: ok, ${files.length} files, ${(bytes / 1024).toFixed(0)} kB, relative paths, no server code`);
+console.log(`dist: ok, ${files.length} files, ${(bytes / 1024).toFixed(0)} kB, relative paths, no server code, a production build`);
 console.log(`hosts named in the built text (none is called in capture; see determinism): ${[...hosts].sort().join(', ') || 'none'}`);
