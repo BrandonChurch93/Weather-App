@@ -504,9 +504,10 @@ const SLAB_TOP_LINE = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uSlabTopLine.r
 // rectangle, read at the same point of the stage. In red, green and blue the share of its own colour the body keeps there
 // (255 is uSlabTopLightMost times), laid before the lines; in alpha the share of their own light the lines keep there.
 // Compiled only for a dress that names it.
-const SLAB_TOP_LIGHT_UNIFORMS = 'uniform sampler2D uSlabTopLight; uniform float uSlabTopLightMost;\n';
-const SLAB_TOP_LIGHT = '  vec4 stLight = texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy);\n  gl_FragColor.rgb *= stLight.rgb * uSlabTopLightMost; // the light of its place\n';
-const SLAB_TOP_LINE_LIT = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uSlabTopLine.rgb * (uSlabTopWhite.x * stLight.a), slabTopLineAt * uSlabTopLine.a); // the top\'s lines: a light of their own, as much of it as their place keeps\n';
+const SLAB_TOP_LIGHT_UNIFORMS = 'uniform sampler2D uSlabTopLight; uniform vec2 uSlabTopLightMost;\n';
+const SLAB_TOP_SUN = '  sunNow *= texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy).a; // the sun of its place\n';
+const SLAB_TOP_LIGHT = '  vec4 stLight = texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy);\n  gl_FragColor.rgb *= stLight.rgb * uSlabTopLightMost.x; // the light of its place\n';
+const SLAB_TOP_LINE_LIT = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uSlabTopLine.rgb * (uSlabTopWhite.x * mix(uSlabTopLightMost.y, 1.0, stLight.a)), slabTopLineAt * uSlabTopLine.a); // the top\'s lines: a light of their own, as much of it as their place keeps\n';
 export interface GlassOwn {
   /** The least radius, metres, a face is bent by. GLASS.floorM where none is given. */
   floorM?: number;
@@ -1000,7 +1001,7 @@ ${own.slabTop ? SLAB_TOP_NORMAL.slice(1) : ''}${own.small ? LEAN_NORMAL.slice(1)
   float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);
   vec3 rd = reflect(V, N);
   Light L = light(vWp, N); vec3 sunNow = bodyLight(L);
-  vec3 refl = env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir);
+${own.slabTop && own.slabLight ? SLAB_TOP_SUN : ''}  vec3 refl = env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir);
 #if OWN_SHAPE == 1
   float R = lobeRadius(Wp); // a mean of the lobes' own radii, never under the smallest lobe's: the floor is the varying's alone
 #else
