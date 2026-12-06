@@ -272,6 +272,14 @@ export const WATER = {
   // height, turned by every small face) and is the nearer on iPad. The wavelets themselves are not the sky read's:
   // they are carried by the fall of the sky's share with the face's cosine (`steepFall`).
   skySpan: { desktop: 0.06, ipad: 0, iphone: 0.06 },
+  // FAULT 72, iPhone's sea (the lead, Dec 6, 12:07 AM MT: "Sharpness and colour are both off, not spacing alone";
+  // the picture is crisp dark blue wavelets, ours soft pink bands). MEASURED with `tools/sea_bands.py`'s boxes of
+  // sea alone on a tall picture, frame 240 (the depth sd of L, a crest's edge in L per px, the share of pink
+  // pixels): the pink is the left sky given back low, and no setting of the waves takes it out; it goes when the
+  // sky is read higher. `skyLift`: added to the sine of the height the sky given back is read at, this layout's
+  // (0 keeps the old read to the bit). `footSoftBy`: this layout's share of the footprint's softening (`footSoft`);
+  // 1 keeps it. The trials and their numbers stand in the report of Dec 6, 1:25 AM MT.
+  skyLift: { desktop: 0, ipad: 0, iphone: 0.08 }, footSoftBy: { desktop: 1, ipad: 1, iphone: 0.5 },
   // D187, the far half. The sky's own colour at the horizon is laid over the sea from the horizon down to
   // horizonRow[0] under it (in the ray's height), with the share horizonRow[1] at the horizon: the line where sea
   // and sky meet is soft on Desktop. On iPad and iPhone the pictures' sea is navy to a clear horizon, and at the
@@ -300,6 +308,14 @@ export const WATER = {
   // horizon the sea passes into the sky's lowest row (the soft copy, read at `horizonRowUp`), whole at the line
   // itself. 12 rows at 1584, agreed with the sky's builder (Dec 5, 9:25 PM MT: its own soft band above the line
   // is to be 12 rows; the approved's fall is spread over about 20 rows, no row over 1.7 L).
+  // The lead, Dec 6, 12:39 AM MT: "the sea must be dark from its own first row" (the first 6 to 12 px of far sea
+  // read as sky; the low sky's darkening before the row is the sky's builder's share). MEASURED on frame 240, the
+  // row of the steepest fall of luma at the left (x 2 to 12% of the width), the picture / 0.0076 / 0.0038 / 0.0019
+  // / 0.0008: Desktop 988 / 991 / 987 / 985 / 984 (the camera's row 984), iPad 938 / 949 / 945 / 943 / 942 (942);
+  // that fall in L a row: Desktop 3.7 / 5.6 / 10.9 / 18.8 / 23.2, iPad 3.7 / 3.7 / 6.8 / 11.4 / 15.5; iPhone's
+  // row 1492 / 1501 / 1501 / 1496 / 1495 and fall 2.6 / 3.0 / 5.5 / 9.0 / 13.9. A shorter join is a harder line:
+  // 0.0038 was tried on one head and RULED a step away (the lead, Dec 6, 1:15 AM MT: its word was the sea's
+  // colour, not the join's length; the line was two to three times harder than the picture's). 0.0076 stands.
   horizonSoft: 0.0076,
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
@@ -389,6 +405,17 @@ export const WATER = {
   // level of the mirror whose texel is the step between two reads times `columnSoft`, so the reads join into one
   // soft column with no streak and no dot. FITTED by eye to approved Desktop 01 Now and iPhone 01 Now.
   columnSoft: 1.5,
+  // The mirror's grid held on the scene (the gate's touches line: a scrolled frame must move as one rigid whole).
+  // The mirror's smaller copies are blocks of its texels, fixed to the target; with the mirror drawn at the frame's
+  // own place a scroll of 30 px moved the scene 15 texels over them, and the column, which reads those copies, gave
+  // another picture (3.26% of the canvas was not the rest picture 30 px up; 1.73% with this, 0.99% with no mirror at
+  // all). So the mirror is drawn with its horizon a whole number of blocks from the layout's rest row, never lower
+  // than the frame's own (what is lost is at the mirror's top, over the horizon, where nothing mirrored lies), and
+  // the water's reads are moved by the rest. A block is one texel of the largest copy no taller than
+  // `mirrorGridShare` of the mirror's height; the column reads no copy smaller than that. At the rest row the frame
+  // is the same to the bit. 0 turns it off: the mirror at the frame's own place. `mirrorGridEps`: a row that
+  // differs from the rest row by a rounding alone counts as the rest row.
+  mirrorGridShare: 0.35, mirrorGridEps: 1e-6,
   // Nothing drawn into the mirror stands farther than the bow's plane behind the sculpture, and water beyond a thing
   // cannot mirror it: the mirror's share of the water fades out between these distances past the sculpture, m.
   // (Without it the far water's column reads reached down into the plates' images: blocks under the horizon.)
