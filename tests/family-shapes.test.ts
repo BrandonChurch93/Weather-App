@@ -124,8 +124,8 @@ describe('family shapes: closed bodies for the one glass', () => {
     // Across the widest mass's middle the light is taken to 1/e `depthAcross` times, and it never closes: a third of what is behind shows through.
     expect(cloud.milk!.sigmaPerM * Math.sqrt(Math.PI) * Math.max(...cloud.milk!.lobes.map((mass) => mass[3]))).toBeCloseTo(CLOUD.milk.depthAcross, 6);
     // The lead's D165 had the mass opaque enough to be the palest thing in the row (0.8 at least); the lead's order of Dec 5, 2026, 10:18 PM MT overrules it ("the mass no longer matte and opaque: the sea and sky show
-    // through its thin parts"): at least two fifths, never wholly closed; the thunder cloud's covers more.
-    expect(cloud.milk!.cover).toBeGreaterThanOrEqual(0.4); expect(cloud.milk!.cover).toBeLessThan(1); expect(of('I17', 'cloud').milk!.cover).toBeGreaterThan(cloud.milk!.cover);
+    // through its thin parts"): never wholly closed; the thunder cloud's covers more. The lead's seventh order, item 4 (Dec 6, 2026: "the clouds' faces: clear, not pale") takes the floor from two fifths to three tenths.
+    expect(cloud.milk!.cover).toBeGreaterThanOrEqual(0.3); expect(cloud.milk!.cover).toBeLessThan(1); expect(of('I17', 'cloud').milk!.cover).toBeGreaterThan(cloud.milk!.cover);
     // The sun: one body, one draw; its fire is the one inner light, about a ball of the sun's own radius; nothing else carries one.
     const ball = of('I01', 'sun');
     expect(iconPieces('I01', span, 'medium').length).toBe(1); expect(iconPieces('I01', span, 'small').length).toBe(1);
@@ -134,6 +134,15 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(ball.fire!.root).toBe(SUN.rayLight); expect(SUN.rayLight).toBeGreaterThan(0); expect(SUN.rayLight).toBeLessThan(1 / 3); expect(ball.fire!.rootReach).toBe(SUN.rayLightReach);
     // The lead's order of Dec 5, 2026, 9:12 PM MT: the led light is pale (a named share left uncoloured) and gathered at a ray's edges (a named share), both shares of one.
     expect(ball.fire!.rootPale).toBe(SUN.rayPale); expect(ball.fire!.rootEdge).toBe(SUN.rayEdge); expect(SUN.rayPale).toBeGreaterThan(0); expect(SUN.rayPale).toBeLessThanOrEqual(1); expect(SUN.rayEdge).toBeGreaterThanOrEqual(0); expect(SUN.rayEdge).toBeLessThanOrEqual(1);
+    // The lead's seventh order (Dec 6, 2026): the ball's seed bubbles stand inside its coloured body, at most four, their peak no over the small glint's (item 3); the fire stands off the middle, inside the body, as a soft star (item 7);
+    // the cloud's own glint at the medium scale is the small scale's, under the other bodies' (item 5: the haze past the outline).
+    expect(ball.bubbles!.at.length).toBeGreaterThan(0); expect(ball.bubbles!.at.length).toBeLessThanOrEqual(4);
+    for (const b of ball.bubbles!.at) { expect(Math.hypot(b[0], b[1], b[2]) + b[3]).toBeLessThan(ball.fire!.radiusM * SUN.bodyShare); expect(b[3]).toBeGreaterThan(0); }
+    expect(ball.bubbles!.gain * Math.max(1, ball.bubbles!.rim + ball.bubbles!.fill)).toBeLessThanOrEqual(SMALL_GLASS.glint.gain * 1.1 + 1e-9);
+    expect(of('I12', 'cloud').bubbles).toBeUndefined();
+    expect(ball.fire!.coreAt).toEqual(SUN.coreAt); expect(Math.hypot(...SUN.coreAt)).toBeGreaterThan(0); expect(Math.hypot(...SUN.coreAt)).toBeLessThan(SUN.bodyShare);
+    expect(ball.fire!.arms).toEqual(SUN.arms); expect(SUN.arms.share).toBeGreaterThan(0); expect(SUN.arms.share).toBeLessThan(1);
+    expect(of('I12', 'cloud').glint).toEqual(CLOUD.glint); expect(CLOUD.glint.gain).toBeLessThan(SMALL_GLASS.glint.gain); expect(ball.glint).toEqual(SMALL_GLASS.glint);
     // The lead's piece 16 item 1: the sun's glow reaches what stands by it through light() only: the plate's wet top reads light()'s nearby by a named share, at its own point and normal.
     expect(PLATE.topNear).toBeGreaterThan(0); expect(glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true })).toContain('if(uSlabNear > 0.0) refl += L.nearby * (uSlabNear * slabUp * slabWet);');
     expect(glassFrag(0, false, 'solid', false)).not.toContain('uSlabNear');
@@ -164,6 +173,24 @@ describe('family shapes: closed bodies for the one glass', () => {
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
     expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n', '').replace(/\/\/ The glint of a small body[^\n]*\nfloat smallGlint[^\n]*\n/, '')).toBe(cut(large));
     expect(large).not.toContain('uEdgeCover');
+    // Seed bubbles (the lead's seventh order, item 3; agreed with the world's builder): their uniforms, their function and their one line stand only in the text of a dress that names them; every other text is the same to the letter.
+    const bubbled = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, bubbles: true });
+    expect(small).not.toContain('uSmallBubble'); expect(large).not.toContain('uSmallBubble');
+    expect(bubbled).toContain('uniform vec4 uSmallBubble[4]; uniform vec4 uSmallBubbleLook;');
+    const line = '  refl += sunNow * smallBubbles(vWp, V, L.sunDir);\n';
+    expect(bubbled.split(line).length).toBe(2);
+    expect(bubbled.indexOf(line)).toBe(bubbled.indexOf('  refl += sunNow * smallGlint(rdSmall, L.sunDir);\n') + '  refl += sunNow * smallGlint(rdSmall, L.sunDir);\n'.length);
+    const own = bubbled.slice(bubbled.indexOf('uniform vec4 uSmallBubble[4]'), bubbled.indexOf('\n}\n', bubbled.indexOf('float smallBubbles(')) + 3);
+    expect(bubbled.replace(own, '').replace(line, '')).toBe(small);
+    expect(own).not.toContain('uBehind'); expect(own).not.toContain('texture2D');
+    // The fire off its axis and its arms (the seventh order, item 7; agreed with the world's builder): two uniforms beside uFireCore, declared only where a fire is compiled, read only inside the core's own line.
+    const fired = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, body: 0, fire: true }), plain = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, body: 0 });
+    expect(fired).toContain('uniform vec2 uFireCore; uniform vec3 uFireCoreAt, uFireArms; uniform vec4 uFireEdge;');
+    expect(plain).not.toContain('uFireCoreAt'); expect(small).not.toContain('uFireArms'); expect(large).not.toContain('uFireCoreAt');
+    const core = fired.split('\n').filter((row) => !row.trim().startsWith('//') && (row.includes('uFireCoreAt') || row.includes('uFireArms')));
+    expect(core.length).toBe(2);
+    expect(core[1].trim().startsWith('if(uFireCore.x > 0.0){')).toBe(true);
+    expect(core[1]).toContain('mat3(modelMatrix) * uFireCoreAt * fRb'); expect(core[1]).toContain('if(uFireArms.y != 0.0 && fcd.x * fcd.x + fcd.y * fcd.y > 1e-12)');
   });
 
   it('prints the exact triangles and draws of every object (the readout the lead asked for)', () => {

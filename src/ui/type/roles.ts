@@ -118,7 +118,7 @@ export const TYPE_ROLES: Readonly<Record<TypeRoleName, TypeRole>> = {
   // Not a row of section 8's table: a departure from its row word, set by the pictures (TAB_WORD in settings.ts).
   tabWord: {
     role: 'tab word',
-    size: sizes(15, 15, 13),
+    size: sizes(15, 15, 13.5),
     weight: TAB_WORD.weight,
     litWeight: TAB_WORD.litWeight,
     white: TAB_WORD.white,

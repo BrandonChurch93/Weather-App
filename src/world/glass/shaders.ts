@@ -232,7 +232,10 @@ const fireLight = /* glsl */ `
     if(uFireEdge.w > 0.0){ float fgu = max((fCb.y - uFireBody.w * fRb) - fPm.y, 0.0) / (uFireEdge.w * fRb); fire *= exp(-fgu * fgu); }
     // A core: the light is brightest where the sight passes nearest its own place and falls round it as a bell
     // (uFireCore.x of the ball's radius wide; 0: none, even across the body) to a named share (.y) at the body's edge.
-    if(uFireCore.x > 0.0){ vec3 fcd = fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0)); fire *= mix(uFireCore.y, 1.0, exp(-dot(fcd, fcd) / (uFireCore.x * uFireCore.x * fRb * fRb))); }
+    // The core may stand off the ball's upright axis (uFireCoreAt, shares of the ball's radius in the body's own frame; 0, 0, 0: on it, as before) and be a soft star, not a round spot (uFireArms: the count of arms, the share
+    // by which the bell's width squared rises and falls round the core across x and y, and the turn of the first arm, radians; share 0: round, as before). At the core's own middle the bell is whole whatever the arms say
+    // (exp(0)), and the arms' term is left out there, so atan is never asked for the angle of nothing. (The builder of the family, agreed with the builder of the world Dec 6, 2026, 12:16 AM MT.)
+    if(uFireCore.x > 0.0){ vec3 fcd = fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0) + mat3(modelMatrix) * uFireCoreAt * fRb); float fcw = uFireCore.x * uFireCore.x * fRb * fRb; if(uFireArms.y != 0.0 && fcd.x * fcd.x + fcd.y * fcd.y > 1e-12) fcw *= 1.0 + uFireArms.y * cos(uFireArms.x * atan(fcd.y, fcd.x) + uFireArms.z); fire *= mix(uFireCore.y, 1.0, exp(-dot(fcd, fcd) / fcw)); }
     // Clear glass outside the body shows the light led into it, coloured by the body's middle, falling with the way out from the ball.
     // Two named shares of the family's (uFireRay; 0 and 0: as before): by .x the led light is left uncoloured (a pale ray, not the body's own colour);
     // by .y it is gathered, outside the ball, where the sight goes through the least glass (a ray's two edges and its tip), so its middle stays clear.
@@ -335,7 +338,16 @@ const MIRROR_COVER = /* glsl */ `
 const LEAN_NORMAL = /* glsl */ `
   if(abs(dot(modelMatrix[0].xyz, modelMatrix[2].xyz)) > 1e-6){ mat3 leanInv = inverse(mat3(modelMatrix)); N = safeNormalize(transpose(leanInv) * (leanInv * N)); }
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n// The glint of a small body (the builder of the family, agreed with the builder of the world Dec 5, 2026, 10:56 PM MT): the sun of light() mirrored on the outer face, as glintLobe has it, with a gain and a tightness of its own (uSmallGlint; gain 0: none, as before).\nfloat smallGlint(vec3 rd, vec3 S){ return uSmallGlint.x * safePow(max(dot(rd, S), 0.0), uSmallGlint.y); }\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec4 uFireEdge; uniform vec2 uFireRay;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
+// Seed bubbles cast in a small solid (kit/spec/MOTION.md, "seed bubbles and flecks cast in the glass are fixed in it;
+// they only glint as the sculpture turns"; the builder of the family, agreed with the builder of the world Dec 5, 2026,
+// 11:36 PM MT). Up to four, each a point of the body's own frame (uSmallBubble.xyz, brought to the world by the model
+// as the milk's lobes are) and a radius, metres (.w; 0: none). A bubble is a small mirror ball seen along the sight:
+// inside its outline it gives the sun of light() by a faint fill (uSmallBubbleLook.y), a brighter rim (.z) and one hard
+// point where the ball mirrors the sun to the eye (tightness .w), all times one gain (.x). It adds to the mirrored light
+// only, beside the small glint, so it is still times F at the end and feeds the one bloom; it reads nothing of the frame.
+// Compiled only where a dress names bubbles: every other text is as before.
+const SMALL_BUBBLES = 'uniform vec4 uSmallBubble[4]; uniform vec4 uSmallBubbleLook;\nfloat smallBubbles(vec3 P, vec3 V, vec3 S){\n  float sum = 0.0; float unit = length(modelMatrix[0].xyz);\n  for(int i = 0; i < 4; i++){\n    vec3 c = (modelMatrix * vec4(uSmallBubble[i].xyz, 1.0)).xyz - P; vec3 off = c - V * dot(c, V);\n    float q = length(off) / max(uSmallBubble[i].w * unit, 1e-6); float w = max(fwidth(q), 1e-4);\n    float disc = (1.0 - smoothstep(1.0 - w, 1.0 + w, q)) * step(1e-6, uSmallBubble[i].w);\n    vec3 bn = safeNormalize(-off / max(uSmallBubble[i].w * unit, 1e-6) - V * sqrt(max(1.0 - q * q, 0.0)));\n    sum += disc * (uSmallBubbleLook.y + uSmallBubbleLook.z * smoothstep(0.5, 1.0, q) + safePow(max(dot(reflect(V, bn), S), 0.0), uSmallBubbleLook.w));\n  }\n  return uSmallBubbleLook.x * sum;\n}\n';
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n// The glint of a small body (the builder of the family, agreed with the builder of the world Dec 5, 2026, 10:56 PM MT): the sun of light() mirrored on the outer face, as glintLobe has it, with a gain and a tightness of its own (uSmallGlint; gain 0: none, as before).\nfloat smallGlint(vec3 rd, vec3 S){ return uSmallGlint.x * safePow(max(dot(rd, S), 0.0), uSmallGlint.y); }\n' + (own.bubbles ? SMALL_BUBBLES : '') + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec3 uFireCoreAt, uFireArms; uniform vec4 uFireEdge; uniform vec2 uFireRay;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 // A dressed body's own lights for a draw (./dress.ts, `inner`): a gleam, a band of light, a swelling core inside the
@@ -368,6 +380,8 @@ export interface GlassOwn {
   small?: boolean;
   /** A small solid with a body (a blurred read, a rim amount, an inner light, a white body): the count of the white body's balls, 0 where it has none. Left out: clear glass. */
   body?: number;
+  /** A small solid with seed bubbles cast in it (./dress.ts, `bubbles`). Left out: none, and the text is as before. */
+  bubbles?: boolean;
   /** A small solid with a body that carries a fire (the small sun): a coloured body with one inner light inside a clear ball about the mesh's own origin. */
   fire?: boolean;
   /** A dressed body that may hold lights of its own for a draw (./dress.ts, `inner`): the most of them. Left out: none, and the text is as before. */
@@ -716,11 +730,11 @@ vec3 outOfWall(vec3 d, vec3 n, float ws){
 // its slope, not in its bend), so a width read from the face's bend jumped there and a seam showed hard edges. x: how
 // far the point stands off its nearest lobe's own round face (nothing outside a fold, most along its middle); y: how
 // much further off the next lobe's face is (under the join's roundness inside a fold).
-uniform vec3 uFold; uniform vec3 uFoldLine;
-vec2 foldAt(vec3 p){
-  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; float d1 = 1e3; float d2 = 1e3;
-  for(int i = 0; i < NL; i++){ float d = length(pl - uLobe[i].xyz) - uLobe[i].w; d2 = min(d2, max(d, d1)); d1 = min(d1, d); }
-  return vec2(max(d1, 0.0), d2 - d1);
+uniform vec3 uFold; uniform vec3 uFoldLine; uniform vec2 uFoldThird;
+vec3 foldAt(vec3 p){
+  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; float d1 = 1e3; float d2 = 1e3; float d3 = 1e3;
+  for(int i = 0; i < NL; i++){ float d = length(pl - uLobe[i].xyz) - uLobe[i].w; d3 = min(d3, max(d, d2)); d2 = min(d2, max(d, d1)); d1 = min(d1, d); }
+  return vec3(max(d1, 0.0), d2 - d1, d3 - d1);
 }
 float faceRadius(vec3 p, vec3 V, vec3 N, float R){
   vec3 u = N * dot(V, N) - V; float ul = length(u); if(ul < 1e-4) return R;
@@ -773,9 +787,9 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   float Rc = faceRadius(Wp, V, Nown, R);
   // In a fold and a named count of its roundness beside it the lines' width is the lobe's own radius's, which turns
   // smoothly from one lobe to the next; the fold itself carries one soft line of light along its middle.
-  vec2 foldD = foldAt(Wp);
+  vec3 foldD = foldAt(Wp);
   Rc = mix(Rc, R, 1.0 - smoothstep(uLobeK, uLobeK * uFold.x, foldD.y));
-  float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x) * (1.0 - smoothstep(0.0, uFoldLine.x, foldD.y)) * (1.0 - melted.w * uMeltShare.y); // a melted crease carries no line of its own
+  float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x) * (1.0 - smoothstep(0.0, uFoldLine.x, foldD.y)) * smoothstep(uFoldThird.x, uFoldThird.y, foldD.z) * (1.0 - melted.w * uMeltShare.y); // a melted crease carries no line of its own
 #else
   float fold = 0.0;
   float Rc = R;
@@ -833,7 +847,7 @@ ${own.arrival ? '  vec4 vapourAlone = vec4(0.0); // the vapour of this pixel, pr
   w = mix(w, min(w, uSeam.x), seamAt);
 #endif
 #if SOLID == 1
-${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
+${own.small ? SMALL_SOLID.slice(1) + (own.bubbles ? '  refl += sunNow * smallBubbles(vWp, V, L.sunDir);\n' : '') + smallBody(own).slice(1) : SOLID_BODY}#else
   float Ri = R - w;
   vec3 C = Wp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);

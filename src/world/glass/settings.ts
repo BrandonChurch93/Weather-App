@@ -173,7 +173,12 @@ export const GLASS = {
   // walls then meet in a V at the crease, where at 0.045 a navy wedge of clear glass lay between them; the front
   // body stays one. By eye on Desktop 01, frame 600, against 0.045 and 0.022.
   smoothK: 0.03,
-  crease: [0.004, 0.03], // starting numbers, metres: the large cloud is at a seam from and to this much further in from the whole body's outline than from its own lobe's (see insideLobes)
+  // crease: metres. The large cloud is at a seam from and to this much further in from the whole body's outline than
+  // from its own lobe's (see insideLobes). 0.004 to 0.03 until Dec 6, 2026: with the joins at 0.03 a lobe's wall
+  // (line, navy gap, line) then ran on under its neighbour's foot before the seam took it, and stood as a dark stroke
+  // crossed by a light one at the dome's left foot (fault 89). BY EYE on Desktop 01 and iPad 01 at frame 600 against
+  // 0.003 to 0.02 and 0.002 to 0.012: at 0.001 to 0.008 the wall's lines draw together into the neck and no stroke is left.
+  crease: [0.001, 0.008],
   // lens: the world far behind the large cloud is bent by the whole body as one lens, so the bow does not jump at a
   // seam: roundM the wide roundness the lobes are joined over for it, share how much of this reading is taken (1 all),
   // from and to the wall's places over which it comes in (the wall's own lines keep each lobe's bend). Starting numbers.
@@ -191,7 +196,10 @@ export const GLASS = {
   // line, not a pale band as wide as the join. lineTo: it stands only near the outline, whole to the first number of
   // walls in and gone by the second (the picture's fold where the dome meets the shoulder is bright for about 30 px
   // of Desktop 01 from the outline; a line along the whole crease read as a strut across the body).
-  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2] },
+  // third: the line stands only where TWO lobes meet. Where a third lobe's face is no further off than the first
+  // number (metres, beyond the nearest's) it is gone, whole from the second: three creases meeting drew a Y of
+  // strokes at the right join and a light stroke across the dome's left foot (fault 89, Dec 6, 2026).
+  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05] },
   // melt: a crease inside the body (the lead's ruling of Dec 5, 2026, 5:15 PM MT: the approved front body is ONE
   // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, was not moved by that ruling; see smoothK).
   // Where two lobes' faces meet and both are turned to the eye, the shading reads the face of a rounder join:
