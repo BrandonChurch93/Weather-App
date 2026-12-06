@@ -334,6 +334,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       const instantMs = atMs ?? manifest.instantMs;
       const index = (await readJson(`${base}index.json`)) as { families?: Record<string, unknown> } | null;
       if (instantMs === null || !index?.families?.forecast) return null;
+      // The place list is asked for here too: in Live the steps can be read before the fields at NOW have asked for it.
+      gazetteer ??= (options.places ?? shippedPlaces)()
+        .then((list) => (placesRead = list === null ? null : parsePlaces(list)))
+        .catch(() => null);
       const cities = headlineCities(manifest.places.filter((place) => place.saved !== false), (await gazetteer) ?? null);
       return await mapStepsOf(cities, [layer], instantMs, (file) => readJson(`${base}${file}`), (file) => readBytes(`${base}${file}`));
     } catch {

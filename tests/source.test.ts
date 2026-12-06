@@ -555,6 +555,20 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await settle();
     expect(repo.length).toBe(after);
   }, 20000);
+  it('Live opened on the Map at a step: the steps are read at every headline city, though the fields at NOW have not landed yet', async () => {
+    const day = dayWarnings();
+    const { repo, outside, outsideBytes } = fakedRepo(() => day);
+    const places = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
+    const stepped = at('/map?layer=temperature&step=3');
+    const source = createSource(config, stepped, { outside, outsideBytes, wait, livePlaces: denver, places });
+    source.onChange(() => void source.values(stepped, INSTANT));
+    await source.load(stepped, INSTANT);
+    source.values(stepped, INSTANT);
+    await vi.waitFor(() => expect(source.values(stepped, INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe('96°'), { timeout: 8000 });
+    expect(source.values(stepped, INSTANT).get('city[denver-co].temp' as never)?.text).toMatch(/^\d+°$/);
+    expect(repo.filter((file) => /temp-f\d+\.png$/.test(file)).length).toBe(24);
+    expect(repo.filter((file) => file === 'index.json').length).toBe(1);
+  }, 20000);
   it('Live on the Map, rain layer, no warning: the rain\'s cells are read off the data repo and the headline is written from them (3.11)', async () => {
     const day = dayWarnings();
     const { repo, outside, outsideBytes } = fakedRepo(() => ({ ...day, features: [] }));
