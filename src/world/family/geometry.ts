@@ -1,7 +1,7 @@
 // The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
-import { BOLT, CLOUD, DROPS, PLATE, SMALL_GLASS, SUN } from './settings';
+import { BOLT, CLOUD, DROPS, MOON, PLATE, SMALL_GLASS, STARS, SUN } from './settings';
 
 export type Scale = 'medium' | 'small';
 
@@ -195,6 +195,93 @@ export function dropMesh(heightM: number, scale: Scale): FamilyMesh {
   const profile: [number, number, number][] = [];
   for (let k = 0; k <= rings; k++) { const t = Math.PI * (k / rings); profile.push([k === 0 || k === rings ? 0 : (widest * shape(t)) / peak, (-heightM / 2) * Math.cos(t), widest]); }
   return lathe(profile, DROPS.steps[scale]);
+}
+
+/**
+ * One star of I07 about its own middle: an outline of sixteen corners (eight points, eight turns in between) in the star's plane, domed to `depthShare` of the span at the
+ * middle on both sides, so a ridge runs down each point and a valley between two. Closed, the outline's corners shared by the front and the back; the normals are the mean of
+ * the faces about each corner (round, D113).
+ */
+export function starMesh(spanM: number, scale: Scale): FamilyMesh {
+  const rings = STARS.rings[scale], R = rings.length, half = spanM * STARS.depthShare;
+  const reach = (k: number): number => spanM * (k % 2 === 1 ? STARS.notch : k % 4 === 2 ? STARS.diagonal : k === 0 ? STARS.up : k === 8 ? STARS.down : STARS.side);
+  // Corners: the front's middle, the back's, then ring by ring from the middle outward, sixteen a ring, the front's and (but on the outline) the back's.
+  const P: number[] = [0, 0, half, 0, 0, -half], front: number[][] = [], back: number[][] = [];
+  for (let r = 0; r < R; r++) {
+    const f = rings[r], z = half * Math.sqrt(Math.max(0, 1 - f * f)), outline = r === R - 1;
+    front.push([]); back.push([]);
+    for (let k = 0; k < 16; k++) {
+      // Counter-clockwise from straight up, seen from the front.
+      const a = Math.PI / 2 + (k * TURN) / 16, x = Math.cos(a) * reach(k) * f, y = Math.sin(a) * reach(k) * f;
+      front[r].push(P.length / 3); P.push(x, y, outline ? 0 : z);
+      if (outline) back[r].push(front[r][k]); else { back[r].push(P.length / 3); P.push(x, y, -z); }
+    }
+  }
+  const I: number[] = [];
+  for (let k = 0; k < 16; k++) {
+    const j = (k + 1) % 16;
+    I.push(0, front[0][k], front[0][j], 1, back[0][j], back[0][k]);
+    for (let r = 0; r + 1 < R; r++) {
+      I.push(front[r][k], front[r + 1][k], front[r + 1][j], front[r][k], front[r + 1][j], front[r][j]);
+      I.push(back[r][k], back[r + 1][j], back[r + 1][k], back[r][k], back[r][j], back[r + 1][j]);
+    }
+  }
+  const count = P.length / 3, N = new Float32Array(count * 3);
+  for (let t = 0; t < I.length; t += 3) {
+    const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3];
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    for (const at of [a, b, c]) { N[at] += n[0]; N[at + 1] += n[1]; N[at + 2] += n[2]; }
+  }
+  for (let v = 0; v < count; v++) { const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1; N[v * 3] /= l; N[v * 3 + 1] /= l; N[v * 3 + 2] /= l; }
+  return { positions: new Float32Array(P), normals: N, indices: new Uint32Array(I), radius: new Float32Array(count).fill(half), along: new Float32Array(count) };
+}
+
+/** The five stars of I07 as one mesh (one draw), each at its place of `STARS.at` from the group's middle. */
+export function starsMesh(spanM: number, scale: Scale): FamilyMesh {
+  const one = starMesh(spanM, scale);
+  return merge(STARS.at.map((at) => ({ ...one, positions: one.positions.map((p, i) => p + at[i % 3] * spanM) })));
+}
+
+/** The corners' normals of a closed mesh with shared corners: the mean of the faces about each, by their size (round, D113). */
+function meanNormals(P: readonly number[], I: readonly number[]): Float32Array {
+  const count = P.length / 3, N = new Float32Array(count * 3);
+  for (let t = 0; t < I.length; t += 3) {
+    const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3];
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    for (const at of [a, b, c]) { N[at] += n[0]; N[at + 1] += n[1]; N[at + 2] += n[2]; }
+  }
+  for (let v = 0; v < count; v++) { const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1; N[v * 3] /= l; N[v * 3 + 1] /= l; N[v * 3 + 2] /= l; }
+  return N;
+}
+
+/**
+ * The crescent of I06 about the middle of its outer circle: between the outer circle and the hollow's (settings: MOON), a round body whose section at each place from horn to
+ * horn is an oval, as wide as the crescent is there and as deep as `depthShare` allows (falling with the width's root, so the horns come to points). Closed; the horns are one
+ * corner each.
+ */
+export function moonMesh(spanM: number, scale: Scale): FamilyMesh {
+  const R = spanM * MOON.radiusShare, d = R * MOON.inner.off, ri = R * MOON.inner.radius, axis = (MOON.openDeg * Math.PI) / 180;
+  // The horns stand where the two circles cross: this far round from the hollow's direction (the law of cosines).
+  const horn = Math.acos((R * R + d * d - ri * ri) / (2 * R * d)), K = MOON.stations[scale], M = MOON.around[scale], widest = R - (ri - d), deep = R * MOON.depthShare;
+  const P: number[] = [R * Math.cos(axis + horn), R * Math.sin(axis + horn), 0], Rad: number[] = [0];
+  for (let k = 1; k <= K; k++) {
+    const a = horn + (k / (K + 1)) * (TURN - 2 * horn), ux = Math.cos(axis + a), uy = Math.sin(axis + a);
+    // How far the hollow's circle stands from the outer circle's middle in this direction.
+    const inner = d * Math.cos(a) + Math.sqrt(Math.max(0, d * d * Math.cos(a) * Math.cos(a) - (d * d - ri * ri)));
+    const wide = Math.max(0, R - inner), mid = (R + inner) / 2, h = deep * Math.sqrt(wide / widest);
+    for (let m = 0; m < M; m++) { const t = (m * TURN) / M, r = mid + (wide / 2) * Math.cos(t); P.push(r * ux, r * uy, h * Math.sin(t)); Rad.push(Math.min(wide / 2, h)); }
+  }
+  const last = P.length / 3; P.push(R * Math.cos(axis - horn), R * Math.sin(axis - horn), 0); Rad.push(0);
+  const ring = (k: number, m: number): number => 1 + (k - 1) * M + (m % M), I: number[] = [];
+  for (let m = 0; m < M; m++) {
+    I.push(0, ring(1, m), ring(1, m + 1), last, ring(K, m + 1), ring(K, m));
+    for (let k = 1; k < K; k++) I.push(ring(k, m), ring(k + 1, m), ring(k + 1, m + 1), ring(k, m), ring(k + 1, m + 1), ring(k, m + 1));
+  }
+  // The thinnest the glass is told a corner's ball: a share of the widest, so a horn's tip is not a ball of no size.
+  const least = Math.min(widest / 2, deep) * 0.1;
+  return { positions: new Float32Array(P), normals: meanNormals(P, I), indices: new Uint32Array(I), radius: new Float32Array(Rad.map((r) => Math.max(r, least))), along: new Float32Array(Rad.length) };
 }
 
 /** Cuts a simple counter-clockwise outline into triangles (ears). */

@@ -34,6 +34,43 @@ export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.0
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
 export type BuiltCode = (typeof BUILT_CODES)[number];
 
+/**
+ * I07, Stars ("Clear night, moon down"): five stars of clear glass over the plate, each of eight points (four long, four short between them), with a ridge down each point.
+ * MEASURED on references/approved/icons/platform I07 at its full 2816 px (the plate 1280 px wide, so the icon's span, 0.68 of it, is 870 px): the stars' middles stand at
+ * (127, 248), (-118, 103), (290, -67), (-301, -142) and (27, -232) px right and up of the group's middle; a star's points reach 182 px up, 193 px down, 154 px to each side and
+ * 87 px on the diagonals, and the outline turns in to about 28 px between them. All in shares of the span. `depthShare`: half the star's depth at its middle (by eye: the
+ * picture's stars are flat pieces with a ridge, about as deep as a point is wide at its root). `rings`: the rings of points between the middle and the outline, by size.
+ * `back`: how far behind the group's plane each star stands, shares of the span (by eye: none is in front of another in the picture; a little depth so they part as the eye moves).
+ * The point of light in each star's middle is NOT built: the picture has it, and whether it is a light of the star's own (as the moon's, D91) or the glass's glint is the lead's to rule.
+ */
+export const STARS = {
+  codes: ['I07'] as readonly string[],
+  at: [[0.146, 0.285, -0.06], [-0.135, 0.118, 0.02], [0.334, -0.076, -0.02], [-0.346, -0.163, 0.05], [0.031, -0.266, 0.08]] as readonly (readonly [number, number, number])[],
+  up: 0.209, down: 0.222, side: 0.177, diagonal: 0.1, notch: 0.032, depthShare: 0.03,
+  rings: { medium: [0.25, 0.6, 1], small: [0.5, 1] } as Record<'medium' | 'small', readonly number[]>,
+  blur: 0.4, rim: 9, rimThin: 4,
+} as const;
+
+/**
+ * I06, Clear Night: the crescent moon, the family's own make. One round body of glass swept from horn to horn the long way about the outer circle's middle.
+ * MEASURED on references/approved/icons/platform I06 at its full 2816 px (the plate 1280 px wide, the span 870 px): the outer outline is a circle about 366 px in radius
+ * (0.42 of the span); its hollow looks up and to the right, 34 degrees over the level; the horns stand 54 degrees to each side of that; at its thickest (opposite the hollow)
+ * the crescent is about 0.6 of the outer radius across. So the hollow is a circle of `inner.radius` outer radii whose middle stands `inner.off` outer radii toward the hollow
+ * (the two figures that give those horns and that thickness). `depthShare`: half the body's depth at its thickest, in outer radii (by eye: a lens, flatter than it is wide).
+ * `stations`, `around`: the rings from horn to horn and the corners round each, by size. `at`: its middle from the icon's middle, shares of the span (the picture's crescent
+ * all but stands on the plate's far rim). The look (the clear rim's line, the moon's own light: a moon is a light, D91) is `NIGHT_MOON`'s (crescent.ts), as the stand-in had it.
+ */
+export const MOON = {
+  codes: ['I06'] as readonly string[],
+  radiusShare: 0.42, openDeg: 34, inner: { radius: 0.823, off: 0.434 }, depthShare: 0.17,
+  stations: { medium: 48, small: 20 } as Record<'medium' | 'small', number>, around: { medium: 14, small: 8 } as Record<'medium' | 'small', number>,
+  at: [0, -0.05, 0] as readonly [number, number, number], blur: 0.4,
+  /** The moon's bands of light (index.ts, moonBody): a band's share of the sweep goes by the crescent's width there to this power (0: even in angle; by eye, so the straight bands do not stand out of the thin horns). */
+  bandsByWidth: 0.3,
+  /** The least a band's soft radius is told from, a share of the crescent's half width at its thickest: in the thin horns a bell as narrow as the horn left dark wedges between two bands. */
+  bandLeast: 0.6,
+} as const;
+
 /** The table of METHOD part 11. */
 export const BUDGET = {
   medium: { triangles: 6000, draws: 2, onScreen: 14 },

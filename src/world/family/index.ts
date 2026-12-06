@@ -11,11 +11,11 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } fro
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { setNear, type NearLight } from '../light/bodies';
 import { exposureOf } from '../sky/air';
-import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, pieced, plateMesh, plateTop, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
+import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
 import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, PLACES, PLATE, SMALL_GLASS, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, type BuiltCode } from './settings';
+import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, PLACES, PLATE, SMALL_GLASS, STARS, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, type BuiltCode } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -178,11 +178,45 @@ const size = (metres: number) => Math.round(metres * MICRO);
 const KEPT_STAND_INS = 8;
 
 /** What draws for a code on its plate: the family's own make, a named stand-in, or nothing (never, for I01 to I39: a plate is not left empty). */
-export type IconMake = 'built' | 'today-night-moon' | 'unbuilt-code-bead';
+export type IconMake = 'built' | 'moon' | 'stars' | 'today-night-moon' | 'unbuilt-code-bead';
 export function makeOf(code: string): IconMake | null {
   if ((BUILT_CODES as readonly string[]).includes(code)) return 'built';
+  if (MOON.codes.includes(code)) return 'moon';
+  if (STARS.codes.includes(code)) return 'stars';
   if (STAND_IN_TODAY_NIGHT_MOON && NIGHT_MOON.codes.includes(code)) return 'today-night-moon';
   return STAND_IN_UNBUILT_CODE_BEAD && ALL_CODES.includes(code) ? 'unbuilt-code-bead' : null;
+}
+/**
+ * I06, the family's own make (not a stand-in): the crescent of the picture (geometry.ts, moonMesh), the family's clear small solid with the clear rim's line and the moon's own
+ * light within (a moon is a light, D91): the glass's `inner` light in the colour and the bands the stand-in was fit with (`NIGHT_MOON`, crescent.ts), the bands laid along this
+ * crescent's own middle line, each as wide as the crescent is there.
+ */
+export function moonBody(spanM: number, scale: Scale): NightMoon {
+  const mesh = moonMesh(spanM, scale), look = NIGHT_MOON.light;
+  const piece: IconPiece = { name: 'moon', place: 'cloud', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON.blur, rim: NIGHT_MOON.rim, rimThin: NIGHT_MOON.rimThin };
+  const R = spanM * MOON.radiusShare, d = R * MOON.inner.off, ri = R * MOON.inner.radius, axis = (MOON.openDeg * Math.PI) / 180;
+  const horn = Math.acos((R * R + d * d - ri * ri) / (2 * R * d)), join = Math.sqrt(Math.LN2), from = Math.PI - (Math.PI - horn) * look.sweep, to = Math.PI + (Math.PI - horn) * look.sweep;
+  // How wide the crescent is at an angle from the hollow's direction, and its middle line's distance from the outer circle's middle there.
+  const innerAt = (a: number): number => d * Math.cos(a) + Math.sqrt(Math.max(0, d * d * Math.cos(a) * Math.cos(a) - (d * d - ri * ri)));
+  // The bands are not even in angle: each is straight and the crescent is not, so where it is thin (the horns) a band is short. A band's share of the sweep goes by the
+  // crescent's width there, to the power `MOON.bandsByWidth` (0: even).
+  const FINE = 256, sums = [0];
+  for (let n = 0; n < FINE; n++) sums.push(sums[n] + Math.pow(Math.max(R - innerAt(from + ((n + 0.5) / FINE) * (to - from)), 0), MOON.bandsByWidth));
+  const angleAt = (share: number): number => { const want = share * sums[FINE]; let n = 0; while (n < FINE - 1 && sums[n + 1] < want) n++; return from + ((n + (want - sums[n]) / Math.max(sums[n + 1] - sums[n], 1e-12)) / FINE) * (to - from); };
+  const bands = Array.from({ length: look.bands }, (_, k) => {
+    const a0 = angleAt(k / look.bands), a1 = angleAt((k + 1) / look.bands), a = (a0 + a1) / 2, x = Math.cos(axis + a), y = Math.sin(axis + a);
+    const inner = innerAt(a), mid = (R + inner) / 2;
+    // Two bands that meet end to end each end `join` soft radii short of the join, so the two bells sum to one amount there (as crescent.ts).
+    const soft = Math.max((R - inner) / 2, ((R - (ri - d)) / 2) * MOON.bandLeast) * look.radius, reach = Math.max(0, mid * (a1 - a0) * 0.5 - join * soft), off = look.bands > 1 ? Math.abs((k + 0.5) / look.bands - 0.5) * 2 : 0;
+    return { at: [x * mid, y * mid, 0] as [number, number, number], radiusM: soft, amount: look.amount * (1 - (1 - look.horn) * off), along: [-y * reach, x * reach, 0] as [number, number, number] };
+  });
+  return { mesh, dress: { ...dressOf(piece, scale), inner: { own: look.rgb } }, at: [MOON.at[0] * spanM, MOON.at[1] * spanM, MOON.at[2] * spanM], lights: (share) => bands.map((light) => ({ ...light, amount: light.amount * share })) };
+}
+/** I07, the family's own make (not a stand-in): the five stars as one body of the family's clear small solid, one draw, lit by light() alone. */
+export function starsBody(spanM: number, scale: Scale): NightMoon {
+  const mesh = starsMesh(spanM, scale);
+  const piece: IconPiece = { name: 'stars', place: 'cloud', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: STARS.blur, rim: STARS.rim, rimThin: STARS.rimThin };
+  return { mesh, dress: dressOf(piece, scale), at: [0, 0, 0] };
 }
 /** The stand-in bead (bead.ts): the sun's ball mesh with no body in it, dressed as the family's clear small solid. */
 export function beadBody(spanM: number, scale: Scale): NightMoon {
@@ -304,10 +338,10 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
         const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
         const y = rest + hoverLift(index, loop, span, scale === 'small', frame.reducedMotion);
         if (make !== 'built') {
-          // A stand-in (`today-night-moon`, crescent.ts; `unbuilt-code-bead`, bead.ts): one body, one draw, kept by its scale and size.
+          // One body, one draw, kept by its scale and size: the stars (I07, built), or a stand-in (`today-night-moon`, crescent.ts; `unbuilt-code-bead`, bead.ts).
           const key = `${make}|${scale}|${size(span)}`;
           let made = moons.get(key);
-          if (!made) { if (moons.size >= KEPT_STAND_INS) moons.clear(); made = make === 'today-night-moon' ? nightMoon(span, scale) : beadBody(span, scale); moons.set(key, made); }
+          if (!made) { if (moons.size >= KEPT_STAND_INS) moons.clear(); made = make === 'moon' ? moonBody(span, scale) : make === 'stars' ? starsBody(span, scale) : make === 'today-night-moon' ? nightMoon(span, scale) : beadBody(span, scale); moons.set(key, made); }
           const body = made, one = clothes.get(`stand-in|${key}`, () => body.mesh, body.dress);
           if (one.arrives) one.dress.arrival(...arrivalOf(icon)); else if (glassHere(icon) <= 0) { readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: 0 }); continue; }
           // The moon's own light (crescent.ts), given anew for each draw at the share the hour's exposure leaves it.
