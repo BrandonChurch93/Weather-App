@@ -120,6 +120,13 @@ export const NIGHT = {
   // and far, so a few times. fogLit: the fog's, whose eye stands inside it: the mean itself. FITTED by eye inside
   // that range; no measurement is claimed.
   cloudLit: 3, fogLit: 1,
+  // seaLit: how many times the day's share of the night's light the sea sends up (FILL.seaAlbedo of the sky overhead
+  // and of the horizon's ring). By the day's share alone the sea at full night stood at 0.034 of its light at sunset,
+  // and the approved Clear Night's sea reads lighter than that gives: its window reads 10, 26, 44 where that share
+  // gave 3, 7, 18. FITTED to that picture's sea on the three sizes: at 2.5 the window's red stands just under the
+  // picture's and its lowest rows meet it; at 3 the left of the sea stands well over the picture's. A share of the
+  // night's light and no measurement of a sea.
+  seaLit: 2.5,
   // The kinds whose night shows no cloud (their approved pictures have none on the band), and the kinds that show a
   // share of it (partCloud, AUTHORED); every other kind shows the whole of the sky's cloud by night.
   clearKinds: ['sunny', 'hot', 'cold', 'windy', 'clear_night', 'stars', 'full_moon', 'northern_lights'] as readonly string[],
