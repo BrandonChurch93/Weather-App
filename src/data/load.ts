@@ -10,10 +10,10 @@ import type { SkyPort } from './skyPort';
 import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
 import { copy } from '../ui/copy';
 import { isRainKind } from './codes';
-import { ANCHOR_CITIES, COOLER_BY_F, boxOf, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
+import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import * as u from './units';
 import type { Warning } from './parse';
-import { parseStormsIndex, placeId, stormPlace, type Places } from './places';
+import { milesBetween, parseStormsIndex, placeId, stormPlace, type Places } from './places';
 import { placesSummary, sortStorms, stormPosition, stormValuesWith } from './storm';
 import { GUST_OVER_SPEED_MPH, LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
@@ -262,23 +262,37 @@ export function stormPlaceValues(w: Warning, gazetteer: Places | null, saved: re
   return values;
 }
 
+/**
+ * The city a sentence of 3.11 names for a storm (DATA 3.11 with 7.6): the headline city nearest the storm's own
+ * place, a saved place inside its polygon first. It is one of the headline cities given (the saved places, the
+ * anchors, the places of 250,000 people or more), never the storm place of 8.1 unless that is one of them. The
+ * kit sets no limit of distance. The view is not known here: the cities given stand for it.
+ */
+export function headlineCityOf(w: Warning, cities: readonly StormCity[], places: readonly PlaceValues[]): StormCity | null {
+  const id = w.stormId ?? w.id ?? null;
+  const position = stormPosition(w);
+  const inside = cities.find((city) => id !== null && places.find((p) => p.id === city.id)?.warnings.includes(id));
+  const near = position === null ? null : [...cities].sort((a, b) => milesBetween(position.latitude, position.longitude, a.latitude, a.longitude) - milesBetween(position.latitude, position.longitude, b.latitude, b.longitude))[0];
+  return inside ?? near ?? null;
+}
+
 /** The id of the city a rain headline names, by the words it was written into. */
 const STORM_CITY = new WeakMap<Record<string, Written>, string>();
 /**
  * The map's headline and line on the rain layer while a warning is active (3.11, first rule): "Storms over
- * {city}." and "{Kind word} until {end time, short form}." The city is the first storm's own (`storm.city`, 8.1),
- * so the headline, the line and the storm's chip speak of one place. A storm with no city carries its county's
- * name (`storm.place`) and names no chip. Null with neither.
+ * {city}." and "{Kind word} until {end time, short form}." The city is the headline's city (`headlineCityOf`),
+ * which is the storm's own place (`storm.city`, 8.1) only where that place is a headline city.
  */
-export function mapRainWords(w: Warning, storm: Record<string, Written>): Record<string, Written> | null {
-  const over = storm['storm.city'];
-  const city = over?.text ?? storm['storm.place']?.text ?? null;
-  if (city === null) return null;
+export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly StormCity[], places: readonly PlaceValues[]): Record<string, Written> | null {
+  const over = headlineCityOf(w, cities, places);
+  const city = over?.name ?? null;
+  if (over === null || city === null) return null;
   const words: Record<string, Written> = {};
+  // The id of the city rides with the words: it is named, so it gets a chip (7.6).
+  const cityId = over.id;
   const headline = `${copy.thunderstorms.short} over ${city}.`;
   words['map.headline'] = { text: headline, spoken: headline, raw: city };
-  // The id of the city rides with the words: it is named, so it gets a chip (7.6).
-  if (typeof over?.raw === 'string') STORM_CITY.set(words, over.raw);
+  STORM_CITY.set(words, cityId);
   const until = storm['storm.untilTime'];
   if (until?.short) {
     const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
@@ -333,6 +347,9 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
+  // 3.11 with 7.6: the cities a sentence may name, the headline cities. With no place list the saved places stand
+  // for them. The storms' own places (8.1) are read for their chips and are not among these unless they are one.
+  const headline = options.gazetteer ? headlineCities(savedPlaces, options.gazetteer) : savedPlaces;
   const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => {
     const id = stormIdOf(w, index);
     return { id, values: { ...stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }), ...stormWindValues(options.stormWinds?.[id] ?? null), ...stormPlaceValues(w, options.gazetteer ?? null, savedPlaces) }, blockMs: read(set.files, path.storms, parseStormsIndex)?.find((entry) => entry.id === w.stormId)?.blockMs ?? null, endsIso: w.endsIso };
@@ -350,12 +367,14 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   }
   const first = sortStorms(alerts, instantMs, savedPlaces)[0] ?? null;
   const mapWords: SetValues['mapWords'] = {};
-  const rain = first === null ? null : mapRainWords(first, storms[0]!.values);
+  const rain = first === null ? null : mapRainWords(first, storms[0]!.values, headline, places);
   if (rain !== null) mapWords.rain = rain;
   const stormCityId = rain === null ? null : (STORM_CITY.get(rain) ?? null);
   const named: Record<string, string[]> = stormCityId === null ? {} : { rain: [stormCityId] };
   let mapParts: SetValues['mapParts'];
   if (options.mapRead) {
+    // The sentences are written over the headline cities alone (7.6); the chips keep every city read.
+    const wordsRead: MapRead = { ...options.mapRead, cities: options.mapRead.cities.filter((city) => headline.some((one) => one.id === city.id)) };
     const here = places.find((p) => p.id === currentPlace) ?? null;
     const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
     const temp = here?.values['now.temp']?.raw;
@@ -363,7 +382,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     const warnings = sortStorms(alerts, instantMs, savedPlaces);
     const rainEnds = here?.values['tonight.rain_ends'] ?? null;
     const hereAt = manifest.places.find((p) => p.id === currentPlace) ?? null;
-    const stormAt = first === null ? null : stormCityOf(first, options.gazetteer ?? null, savedPlaces);
+    const stormAt = stormCityId === null ? null : (headline.find((city) => city.id === stormCityId) ?? null);
     const context: MapContext = {
       current: here !== null && hereName !== null ? { name: hereName, id: here.id, ...(hereAt ? { latitude: hereAt.latitude, longitude: hereAt.longitude } : {}), coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F, rainEnds: rainEnds ? { text: rainEnds.text, spoken: rainEnds.spoken } : null } : null,
       storm:
@@ -373,9 +392,9 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
       underWarning: new Set([...options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id), ...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : []))]),
     };
     // The first storm's words hold on the rain layer while a warning is active (3.11): the field's words fill the rest.
-    Object.assign(mapWords, mapFieldWords(options.mapRead, context), rain !== null ? { rain } : {});
-    Object.assign(named, mapFieldNamed(options.mapRead, context), stormCityId !== null ? { rain: [stormCityId] } : {});
-    mapParts = { read: options.mapRead, context };
+    Object.assign(mapWords, mapFieldWords(wordsRead, context), rain !== null ? { rain } : {});
+    Object.assign(named, mapFieldNamed(wordsRead, context), stormCityId !== null ? { rain: [stormCityId] } : {});
+    mapParts = { read: wordsRead, context };
   }
   // The cities of the Map (3.8, D8): point values for the current place and the saved places, the field for the rest.
   const cities: SetValues['cities'] = {};

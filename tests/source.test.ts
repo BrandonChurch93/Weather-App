@@ -11,6 +11,7 @@ import { milesBetween, parsePlaces, stormPlace } from '../src/data/places';
 import { parseAlerts } from '../src/data/parse';
 import { sortStorms, stormPosition } from '../src/data/storm';
 import { holdsPlace } from '../src/data/values';
+import { headlineCities } from '../src/data/mapWords';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -109,7 +110,7 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
     // Fort Worth, about 96 miles from the first storm, is no storm's city.
     expect(v.ids('storm').map((storm) => v.get(`storm[${storm}].city`)?.raw)).not.toContain('fort-worth-tx');
   });
-  it('one storm, one city, one point: the headline\'s city, the storm\'s city and the chip after the place in view are one, on every layer', async () => {
+  it('two values, each its own: the storm place (8.1) is the chip after the place in view on every layer; the rain headline names the nearest headline city (3.11 with 7.6), Fort Worth, a chip third in R24\'s order and under no warning', async () => {
     for (const layer of ['wind', 'rain', 'temperature', 'cloud']) {
       const v = await read(layer);
       const city = v.get('storm.city');
@@ -122,9 +123,35 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
       expect(holdsPlace(warnings[0]!, point), layer).toBe(true);
     }
     const rain = await read('rain');
-    expect(rain.get('map.headline')).toMatchObject({ text: 'Storms over Waurika.', raw: rain.get('storm.city')?.text });
+    // The headline's city: Waurika is no saved place, no anchor and no place of 250,000 people, so no sentence of
+    // 3.11 may name it (7.6). Fort Worth is the headline city nearest the first storm.
+    expect(rain.get('map.headline')).toMatchObject({ text: 'Storms over Fort Worth.', raw: 'Fort Worth' });
+    expect(rain.get('map.headline')?.raw).not.toBe(rain.get('storm.city')?.text);
     expect(rain.get('map.line')?.text).toBe('Tornado until 6:45 PM CST.');
-    expect(rain.get(`city[${rain.get('storm.city')?.raw}].condition`)?.text).toBe('Tornado until 6:45 PM CST');
+    // The storm's words stand on the storm place's chip: "Waurika", its temperature, "Tornado".
+    expect([rain.get('city[waurika-ok].name')?.text, rain.get('city[waurika-ok].condition')?.text, rain.get('city[waurika-ok].condition')?.short]).toEqual(['Waurika', 'Tornado until 6:45 PM CST', 'Tornado']);
+    expect(rain.get('city[waurika-ok].temp')?.text).toMatch(/^-?\d+°$/);
+    // Fort Worth is named, so it is a chip: after the place in view and every city under a warning. It lies in no
+    // warning's polygon and carries no storm's note.
+    const ids = rain.ids('city');
+    const under = [...new Set(rain.ids('storm').map((storm) => rain.get(`storm[${storm}].city`)?.raw).filter((id) => typeof id === 'string'))];
+    expect(ids.slice(0, under.length + 2)).toEqual(['denver-co', ...under, 'fort-worth-tx']);
+    const fortWorth = { latitude: rain.get('city[fort-worth-tx].lat')?.raw as number, longitude: rain.get('city[fort-worth-tx].lon')?.raw as number };
+    expect(warnings.some((w) => holdsPlace(w, fortWorth))).toBe(false);
+    expect(rain.get('city[fort-worth-tx].condition')?.text ?? '').not.toMatch(/until|Tornado/);
+    // No sentence of any layer names a city that is no headline city: the cities named are saved places, anchors
+    // or places of 250,000 people or more.
+    const manifestPlaces = (JSON.parse(readFileSync(join(ROOT, `data/recorded/${id}/manifest.json`), 'utf8')) as { places: { id: string; name: string; state: string; latitude: number; longitude: number; saved?: boolean }[] }).places.filter((place) => place.saved !== false);
+    const headline = new Set(headlineCities(manifestPlaces, gazetteer).map((city) => city.id));
+    for (const layer of ['wind', 'rain', 'temperature', 'cloud']) {
+      const v = await read(layer);
+      const words = `${v.get('map.headline')?.text ?? ''} ${v.get('map.line')?.text ?? ''}`;
+      for (const storm of v.ids('storm')) {
+        const id = v.get(`storm[${storm}].city`)?.raw as string | undefined;
+        const name = v.get(`storm[${storm}].city`)?.text;
+        if (id !== undefined && name !== undefined && !headline.has(id)) expect(words, `${layer} ${name}`).not.toContain(name);
+      }
+    }
   });
   it('one city per storm in the storms\' order; a tornado warning gives no gust, so the chip keeps the field\'s (3.8)', async () => {
     const v = await read('wind');
