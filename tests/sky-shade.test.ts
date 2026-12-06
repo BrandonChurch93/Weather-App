@@ -105,9 +105,9 @@ describe('sky-shade', () => {
     expect(u.uSoftShadeKeepCount.value).toBe(1);
     expect(u.uSoftShadeDepth.value).toBe(0.5);
     expect(u.uSoftShadeFrame.value).toEqual([1584, 2]);
-    // Which blocks are of one zone, as bytes, one row a block: the two blocks' falls meet (a gap of 220 under a fall of 250),
-    // so each counts under the other by the other's share; a block counts wholly under itself.
-    expect([linksOf(u)[0], linksOf(u)[1], linksOf(u)[SHADE_BLOCKS_MOST], linksOf(u)[SHADE_BLOCKS_MOST + 1], linksOf(u)[2]]).toEqual([255, 128, 255, 255, 0]);
+    // Which blocks are of one zone, as bytes, one row a block: the two blocks stand 220 px apart under a fall of 250, so each
+    // counts under the other by 0.12 of the other's share; a block counts wholly under itself.
+    expect([linksOf(u)[0], linksOf(u)[1], linksOf(u)[SHADE_BLOCKS_MOST], linksOf(u)[SHADE_BLOCKS_MOST + 1], linksOf(u)[2]]).toEqual([255, 15, 31, 255, 0]);
     expect((u.uSoftShadeLimits.value as number[]).slice(0, 3)).toEqual([0.183, 0.115, 0]);
     expect((u.uSoftShadeCam.value as number[]).slice(0, 3)).toEqual([1046, 672, 492]);
     expect(u.uSoftShadeTurn.value).toEqual([1, 0, 1, 0]);
@@ -193,8 +193,8 @@ describe('sky-shade', () => {
 
   describe('one body (the lead\'s ruling of 10:05 AM MT, Dec 6, 2026)', () => {
     const rect = (x: number, y: number, width = 200, height = 40) => ({ x, y, width, height });
-    // Three lines of type one under the other 20 px apart, and a fourth far below: a fall of 100 px.
-    const stack: WorldShade = { blocks: [{ rect: rect(40, 100), limit: 0.183 }, { rect: rect(40, 160), limit: 0.141 }, { rect: rect(40, 220), limit: 0.115 }, { rect: rect(40, 600), limit: 0.183 }], keep: [], fallPx: 100, depth: 1 };
+    // Three lines of type one on the other, edge to edge, and a fourth far below: a fall of 100 px.
+    const stack: WorldShade = { blocks: [{ rect: rect(40, 100), limit: 0.183 }, { rect: rect(40, 140), limit: 0.141 }, { rect: rect(40, 180), limit: 0.115 }, { rect: rect(40, 600), limit: 0.183 }], keep: [], fallPx: 100, depth: 1 };
 
     it('blocks whose falls meet are one zone and take its deepest need; a block that stands alone keeps its own', () => {
       const links = shadeLinks(stack);
@@ -206,13 +206,11 @@ describe('sky-shade', () => {
 
     it('a zone is one body: inside every block of it the field is the zone\'s one need, and no block\'s own form is drawn', () => {
       const needs = shadeZoneNeeds(stack, [0.2, 0.5, 0.1, 0.3]);
-      for (const y of [100, 120, 140, 160, 180, 200, 220, 240, 260]) expect(shadeSceneAt(stack, needs, 140, y)).toBeCloseTo(0.5, 12);
-      // Between two lines 20 px apart the field gives way by under a tenth of itself (the fall's own curve at a tenth of its way).
-      for (const y of [150, 210]) { expect(shadeSceneAt(stack, needs, 140, y)).toBeGreaterThan(0.48); expect(shadeSceneAt(stack, needs, 140, y)).toBeLessThanOrEqual(0.5); }
-      // By each block's own need the same places would step down from the middle line's 0.5 to under 0.35 in the lines beside it: the bars the eye found.
-      expect(shadeSceneAt(stack, [0.2, 0.5, 0.1, 0.3], 140, 180)).toBeCloseTo(0.5, 12);
-      expect(shadeSceneAt(stack, [0.2, 0.5, 0.1, 0.3], 140, 120)).toBeLessThan(0.35);
-      expect(shadeSceneAt(stack, [0.2, 0.5, 0.1, 0.3], 140, 240)).toBeLessThan(0.35);
+      for (let y = 100; y <= 220; y += 10) expect(shadeSceneAt(stack, needs, 140, y)).toBeCloseTo(0.5, 12);
+      // By each block's own need the same places would step down from the middle line's 0.5 in the lines beside it: the bars the eye found.
+      expect(shadeSceneAt(stack, [0.2, 0.5, 0.1, 0.3], 140, 160)).toBeCloseTo(0.5, 12);
+      expect(shadeSceneAt(stack, [0.2, 0.5, 0.1, 0.3], 140, 105)).toBeLessThan(0.4);
+      expect(shadeSceneAt(stack, [0.2, 0.5, 0.1, 0.3], 140, 215)).toBeLessThan(0.4);
       // The lone block: its own need, and nothing between it and the zone.
       expect(shadeSceneAt(stack, needs, 140, 620)).toBeCloseTo(0.3, 12);
       expect(shadeSceneAt(stack, needs, 140, 430)).toBe(0);
@@ -224,13 +222,13 @@ describe('sky-shade', () => {
       for (let y = 0; y <= 800; y += 20) for (let x = 0; x <= 400; x += 20) expect(shadeSceneAt(stack, needs, x, y)).toBe(0);
     });
 
-    it('two blocks join with no step as they draw near: not at all where their falls only touch, wholly where one\'s fall reaches the other', () => {
+    it('two blocks join with no step as they draw near: not at all where a whole fall stands between them, wholly where they touch', () => {
       const pair = (gap: number): WorldShade => ({ blocks: [{ rect: rect(40, 100), limit: 0.183 }, { rect: rect(40, 140 + gap), limit: 0.183 }], keep: [], fallPx: 100, depth: 1 });
       expect(shadeLinks(pair(260))[0]![1]).toBe(0);
-      expect(shadeLinks(pair(200))[0]![1]).toBe(0);
-      expect(shadeLinks(pair(150))[0]![1]).toBeCloseTo(0.5, 12);
-      expect(shadeLinks(pair(100))[0]![1]).toBe(1);
+      expect(shadeLinks(pair(100))[0]![1]).toBe(0);
+      expect(shadeLinks(pair(50))[0]![1]).toBeCloseTo(0.5, 12);
       expect(shadeLinks(pair(0))[0]![1]).toBe(1);
+      expect(shadeLinks(pair(-20))[0]![1]).toBe(1);
       let last = 0, most = 0;
       for (let gap = 260; gap >= 0; gap--) { const now = shadeZoneNeeds(pair(gap), [0, 0.6])[0]!; expect(now).toBeGreaterThanOrEqual(last); most = Math.max(most, now - last); last = now; }
       expect(last).toBeCloseTo(0.6, 12);
@@ -238,14 +236,15 @@ describe('sky-shade', () => {
     });
 
     it('a block that is arriving joins by as much as it stands: at share 0 it counts for nothing and joins no two groups', () => {
-      const bridge = (share: number): WorldShade => ({ blocks: [{ rect: rect(40, 100), limit: 0.183 }, { rect: rect(40, 240), limit: 0.183, share }, { rect: rect(40, 380), limit: 0.183 }], keep: [], fallPx: 100, depth: 1 });
-      // The outer two are 240 px apart, more than two falls: only the middle one, a fall from each, joins them.
+      const bridge = (share: number): WorldShade => ({ blocks: [{ rect: rect(40, 100), limit: 0.183 }, { rect: rect(40, 140), limit: 0.183, share }, { rect: rect(40, 180), limit: 0.183 }], keep: [], fallPx: 100, depth: 1 });
+      // The outer two are 40 px apart, each touching the middle one: wholly joined through it, and by 0.6 on their own.
       expect(shadeLinks(bridge(1))).toEqual([[1, 1, 1], [1, 1, 1], [1, 1, 1]]);
-      expect(shadeLinks(bridge(0))).toEqual([[1, 0, 0], [1, 1, 1], [0, 0, 1]]);
-      expect(shadeLinks(bridge(0.25))[0]).toEqual([1, 0.25, 0.25]);
-      expect(shadeZoneNeeds(bridge(0.25), [0, 0, 0.8])[0]).toBeCloseTo(0.2, 12);
+      expect(shadeLinks(bridge(0))).toEqual([[1, 0, 0.6], [1, 1, 1], [0.6, 0, 1]]);
+      expect(shadeLinks(bridge(0.25))[0]).toEqual([1, 0.25, 0.6]);
+      expect(shadeLinks(bridge(0.8))[0]).toEqual([1, 0.8, 0.8]);
+      expect(shadeZoneNeeds(bridge(0.8), [0, 0, 0.5])[0]).toBeCloseTo(0.4, 12);
       // At share 0 the block's own field is 0 whatever its zone's need.
-      expect(shadeSceneAt(bridge(0), shadeZoneNeeds(bridge(0), [0, 0.5, 0.8]), 140, 260)).toBe(0);
+      expect(shadeSceneAt(bridge(0), shadeZoneNeeds(bridge(0), [0, 0.5, 0]), 140, 160)).toBe(0);
     });
 
     it('the script\'s field is the chunk\'s, line for line', () => {
