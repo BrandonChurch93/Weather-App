@@ -1,0 +1,44 @@
+// The sea with the camera come close (WATER.skyLow, WATER.closeNear; kit/FAULTS.md 72: "the sea is near black
+// and flat" in the close-up). On a layout's own screen the camera stands at `camera.now[layout].distanceM` from
+// the axis and the read is the old one to the letter; nearer than that, by a smooth share, the sea gives back
+// the low sky. In numbers and in the shader's text.
+import { describe, expect, it } from 'vitest';
+import config from '../config/showcase.json';
+import { backgroundFrag } from '../src/world/water/shaders';
+import { WATER } from '../src/world/water/settings';
+
+const smooth = (a: number, b: number, x: number): number => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+const closeAt = (camM: number, standM: number): number => smooth(WATER.closeNear[0], WATER.closeNear[1], 1 - Math.min(camM / Math.max(standM, 1e-4), 1));
+
+describe('water-close', () => {
+  it('the shader reads the sky lower by the camera\'s nearness and by nothing else', () => {
+    const src = backgroundFrag(WATER.trains);
+    expect(src).toContain('uniform vec3 uClose;');
+    expect(src).toContain('float close = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));');
+    expect(src).toContain('vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close), r.z)) : r;');
+    expect(src).toContain('vec3 sky = skySpan(rSky, uSkySpan)');
+  });
+
+  it('on every layout\'s own screen, and farther, the close read is exactly nothing', () => {
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const stand = config.camera.now[layout].distanceM;
+      expect(closeAt(stand, stand)).toBe(0);
+      expect(closeAt(stand * 3, stand)).toBe(0);
+      expect(closeAt(stand * (1 - WATER.closeNear[0]), stand)).toBe(0);
+    }
+  });
+
+  it('nearer it rises without a step and is whole by the second nearness; the numbers are in bounds', () => {
+    expect(WATER.closeNear[0]).toBeGreaterThan(0);
+    expect(WATER.closeNear[1]).toBeGreaterThan(WATER.closeNear[0] + 0.05);
+    expect(WATER.closeNear[1]).toBeLessThan(1);
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const stand = config.camera.now[layout].distanceM;
+      expect(WATER.skyLow[layout]).toBeGreaterThan(0.1); expect(WATER.skyLow[layout]).toBeLessThanOrEqual(1);
+      let last = 0;
+      for (let cam = stand; cam >= 0; cam -= stand / 400) { const c = closeAt(cam, stand); expect(c).toBeGreaterThanOrEqual(last - 1e-12); expect(c - last).toBeLessThan(0.02); last = c; }
+      expect(last).toBe(1);
+      expect(closeAt(stand * (1 - WATER.closeNear[1]), stand)).toBeCloseTo(1, 9);
+    }
+  });
+});
