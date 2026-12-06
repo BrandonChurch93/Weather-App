@@ -178,20 +178,30 @@ describe('focus and the field\'s text cursor in a capture frame (O-order of Dec 
     const drawn = field(true, 'Sea', true);
     expect(drawn).toContain('data-caret-drawn');
     expect(drawn).toContain('<span>Sea</span>');
-    expect(drawn).toContain(`width:${CARET.width * 2}px;height:${CARET.height * 2}px`);
+    // A drawn bar with round ends, 1.5 by 19 at scale 1, in a box half a px larger a side.
+    expect(CARET).toEqual({ width: 1.5, height: 19, after: 1.7, pad: 0.5 });
+    expect(drawn).toContain('width="5" height="40" viewBox="0 0 2.5 20"');
+    expect(drawn).toContain('<rect x="0.5" y="0.5" width="1.5" height="19" rx="0.75" fill="#fff"');
     expect(drawn).toContain('data-caret=""');
     // With nothing typed it stands where the first letter will: the placeholder is still read.
     expect(field(true, '', true)).toContain('<span></span>');
   });
-  it('the field\'s letters weigh what a line weighs, begin a gap of 8 after the glyph and stand above the middle line by the approved\'s measure', () => {
+  it('the field\'s letters are the body role\'s, the typed word at full white; they begin a gap of 8 after the glyph and stand above the middle line by the approved\'s measure', () => {
     const drawn = field(true, 'Sea', true);
-    expect(FIELD_TEXT).toEqual({ gap: 8, lift: 1.5 });
+    expect(FIELD_TEXT).toEqual({ gap: 8, lift: 1, placeholderLift: 0.5, typedWhite: 1 });
     expect(drawn).toContain(`gap:${FIELD_TEXT.gap * 2}px`);
     expect(drawn).toContain(`padding-top:0;padding-bottom:${2 * FIELD_TEXT.lift * 2}px`);
+    // The typed word stands on the lift alone; the placeholder half a px higher (1 px at this scale of 2).
+    expect(drawn).not.toContain('translateY');
+    expect(field(true, '', true)).toContain('transform:translateY(-1px)');
+    expect(field(false, 'Sea', false)).toContain('transform:translateY(-1px)');
     // The lit row word's heavier weight is the tab's and the bottom row's, not the field's.
     const input = drawn.slice(drawn.indexOf('<input'), drawn.indexOf('>', drawn.indexOf('<input')));
-    expect(input).toContain(typeClass('line'));
+    expect(input).toContain(typeClass('body'));
     expect(input).not.toContain(typeClass('rowWord', { lit: true }));
+    // Typed, the word is at full white; the placeholder keeps the role's own.
+    expect(input).toContain('--type-white:1');
+    expect(field(true, '', true)).not.toContain('--type-white');
   });
   it('live, and at rest, nothing is drawn: the cursor is the browser\'s own', () => {
     for (const html of [field(true, 'Sea', false), field(false, 'Sea', true), field(false, '', false)]) {

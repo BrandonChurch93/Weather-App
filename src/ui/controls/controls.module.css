@@ -33,7 +33,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: rgb(255 255 255 / calc(var(--glass-hover, 0.08) * var(--look, 0)));
+  background: rgb(255 255 255 / calc(var(--glass-hover, 0.03) * var(--look, 0)));
   pointer-events: none;
 }
 /* The focus ring: white, 2 px thick, 2 px clear, the control's own corners; keyboard only. */
@@ -106,11 +106,13 @@
   visibility: hidden;
 }
 .caret {
+  display: block;
   flex: none;
-  background: #fff;
+  overflow: visible;
 }
+/* The placeholder is the field's own role at its own white (body, 76%: approved Desktop 01, peak 203 on 37). */
 .field::placeholder {
-  color: rgba(255, 255, 255, 0.74);
+  color: inherit;
   opacity: 1;
 }
 .field::-webkit-search-cancel-button {
