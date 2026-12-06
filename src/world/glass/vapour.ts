@@ -7,6 +7,9 @@ import { VAPOUR as V } from '../vapour/settings';
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 const K = V.kinds[V.defaultKind];
+// The mass's own form (settings: formRings): the bodies' places and sizes, found once a pixel before the march.
+const FORM_N = V.formRings.reduce((n, r) => n + r[4], 0);
+const FORM_SET = (() => { let at = 0; return V.formRings.map(([cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp]) => { const from = at; at += n; return `  for(int k = 0; k < ${n}; k++){ float th = 6.2831853 * (float(k) + ${f(turn)} * (uLoop * 1.0)) / ${f(n)}; vBlob[${from} + k] = vec4(vec3(${f(cx)} + ${f(ax)} * cos(th), ${f(cy)} + ${f(ay)} * sin(th), ${f(zAmp)} * sin(2.0 * th + 1.3)) * uVMassR, uVMassR.x * mix(${f(rSmall)}, ${f(rBig)}, 0.5 + 0.5 * cos(th - ${f(bigAt)}))); }`; }).join('\n'); })();
 const ROLLS = V.rolls.map(([cx, cy, r, mps]) => `  m = vTurn(m, vec2(${f(cx)}, ${f(cy)}) * uVMassR.xy, ${f(r)} * uVMassR.x, ${f(mps)}, T);`).join('\n');
 
 export const VAPOUR = /* glsl */ `
@@ -64,11 +67,51 @@ ${ROLLS}
   return vec3(m + uVMassC.xy, pl.z);
 }
 float vLoopSec(){ return uVOwn > 0.5 ? uVLoopSec : ${f(V.loopSeconds)}; }
+${FORM_N > 0 ? `// The mass's own form (order of 12:03 AM, Dec 6): the body stands only inside a few large soft round bodies, joined
+// softly, that go round their circuits and take one another's places in one loop. vBlob: each body's middle, metres
+// from the mass's middle, and its radius, metres. Set once a pixel (vFormSet) before any read.
+vec4 vBlob[${FORM_N}];
+void vFormSet(){
+${FORM_SET}
+}
+// A head's height from the puff's value: below formHeadFloor all stand level, and the rise from there starts with no
+// corner (formHeadRound), so the straight lines where two puffs' cells meet lie in a level bed and are not seen.
+float vHead(float pf){ float t = max(pf - ${f(V.formHeadFloor)}, 0.0); return ${f(V.formHeadFloor)} + t * t / max(t + ${f(V.formHeadRound)}, 1e-6) - ${f(V.formHeadAt)}; }
+// How far inside the bodies a place of the mass's own box stands: 0 outside (formVeil), 1 from formSoft inside a rim.
+float vForm(vec3 u, float n0, float pf){
+  // The join is a sum over the bodies, so it does not hang on their order: a loop later each stands in the next one's
+  // place and the mass is the same.
+  vec3 m = u * uVMassR; float kj = ${f(V.formJoin)} * uVMassR.x; float e = 0.0; float d1 = 1e3; float d2 = 1e3;
+  for(int i = 0; i < ${FORM_N}; i++){
+    vec3 q = m - vBlob[i].xyz; q.z *= ${f(V.formFlat)}; float di = length(q) - vBlob[i].w; e += exp(-min(di / kj, 60.0));
+    if(di < d1){ d2 = d1; d1 = di; } else if(di < d2){ d2 = di; }
+  }
+  float d = -kj * log(max(e, 1e-30));
+  // The cleft between two bodies: where the nearest two are equally near the density dips, so each body is a mound
+  // of its own for the light and the sun's steps find a way in between them.
+  float cleft = 1.0 - ${f(V.formCleft)} * (1.0 - smoothstep(0.0, ${f(V.formCleftW)} * uVMassR.x, d2 - d1 + ${f(V.formCleftBump)} * uVMassR.x * (n0 - 0.5)));
+  float dd = d + ${f(V.formBump)} * uVMassR.x * (n0 - 0.5) - ${f(V.formHead)} * uVMassR.x * vHead(pf);
+  float core = 1.0 - smoothstep(-${f(V.formSoft)} * uVMassR.x, 0.0, dd);
+  // The same body thinning out (order of 2:00 AM, Dec 6): past its heads the density does not stop, it falls from
+  // formThin to nothing over formReach of the half width (further to the right and upward: formReachRight, formReachUp;
+  // the heads stand on the thin part by the share formThinHead only, or it is a scatter of pale spots),
+  // so the edge is soft and the thin parts are lit through.
+  float reach = ${f(V.formReach)} * (1.0 + ${f(V.formReachRight)} * smoothstep(-0.3, 0.5, u.x) + ${f(V.formReachUp)} * smoothstep(-0.3, 0.5, u.y));
+  float thin = 1.0 - smoothstep(0.0, reach * uVMassR.x, dd + ${f((1 - V.formThinHead) * V.formHead)} * uVMassR.x * vHead(pf)); thin = ${f(V.formThin)} * thin * thin;
+  return max(${f(V.formVeil)}, (core + (1.0 - core) * thin) * cleft);
+}
+` : ''}// The heads travel (MOTION 2.4): the place the still read is taken at goes once round a small circle in one loop, each
+// part of the mass at its own point of the round (a slow wave across it), so the heads roll past one another and the
+// loop closes with no fade.
+vec3 vSway(vec3 pl){
+  float th = 6.2831853 * ((uLoop * 1.0) + dot(pl.xy - uVMassC.xy, vec2(${f(V.formSwayWave[0])}, ${f(V.formSwayWave[1])})) / uVMassR.x);
+  return pl + ${f(V.formSway)} * uVMassR.x * vec3(cos(th), sin(th), 0.0);
+}
 // From the edge inward the density rises as the square: thin veils at the edge, dense cores.
 float vRamp(float dn){ float x = clamp(dn / ${f(V.soft)}, 0.0, 1.0); return x * x; }
 // The still mass: it rests on the body's floor up to a billowed level, higher on the left and thinner on the right,
 // with thin veils climbing above it. 0 in clear air, 1 in the core. n0: the still low read at this place.
-float vBody(vec3 u, float n0, float fill){
+float vBody(vec3 u, float n0, float fill, float pf){
   float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5);
   float rs = mix(1.0, ${f(V.rightShare)}, smoothstep(${f(V.rightFrom)}, ${f(V.rightTo)}, u.x));
   float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * rs;
@@ -76,10 +119,10 @@ float vBody(vec3 u, float n0, float fill){
   // The body is one cloud in depth too: it thins from depthIn to depthOut of the mass's own half depth either side of
   // its middle (its face follows the still read, depthBump), so its front is its own, not each lobe's bulge, and it
   // runs behind the lobes' walls as one.
-  ${V.depthOut > 0 ? `float deep = 1.0 - smoothstep(${f(V.depthIn)}, ${f(V.depthOut)}, abs(u.z) + ${f(V.depthBump)} * (n0 - 0.5));` : 'float deep = 1.0;'}
-  return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill * deep, 0.0, 1.0);
+  ${V.depthOut > 0 ? `float deep = 1.0 - smoothstep(${f(V.depthIn)}, ${f(V.depthOut)}, abs(u.z) + ${f(V.depthBump)} * (n0 - 0.5) - ${f(V.depthHead)} * vHead(pf));` : 'float deep = 1.0;'}
+  return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill * deep, 0.0, 1.0)${FORM_N > 0 ? ' * vForm(u, n0, pf)' : ''};
 }
-float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).r; }
+vec2 vStill(vec3 pl){ return vNoise(vSway(pl) / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).rg; }
 // The whole density at a place in the world. The body and the read that eats it are both taken where the flow
 // brought them from, so the mass's edge rolls and the read is wound into curls. Two phases of the carrying, half a
 // loop apart, of the one pattern, are blended, each weightless where it starts again.
@@ -95,7 +138,7 @@ float vapourDensityL(vec3 pl){
   ${V.wallJoin > 1 ? 'vec2 hw = vHollowW(pl); float d = hw.x, dWall = hw.y;' : 'float d = vHollow(pl), dWall = d;'}
   vFold = 0.0; vCrease = 0.0; vBump = 0.0; vLong = 1.0; vCarry = vec3(0.0); vWisp = 0.0;
   if(d > 0.0) return 0.0;
-  vec4 s4 = vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)); float n0 = s4.r; float fill = vKind().z;
+  vec4 s4 = vNoise(vSway(pl) / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)); float n0 = s4.r; float fill = vKind().z;
   // The eddies: standing bends of the place the reads are taken at, at two sizes (the rolls are the third and largest).
   vec3 bend = ${f(V.eddyLargeM)} * (s4.gba - 0.5)${V.eddySmallM > 0 ? ` + ${f(V.eddySmallM)} * (vNoise(pl / uVTile * ${f(V.eddyScale)} + vec3(0.71, 0.29, 0.53)).gba - 0.5)` : ''};
   // The round eddies (ruling D146): the place is turned about the middle of its own cell of a mid-size lattice, most at
@@ -122,7 +165,7 @@ float vapourDensityL(vec3 pl){
     float rz = abs(vRay.z) < 0.2 ? (vRay.z < 0.0 ? -0.2 : 0.2) : vRay.z; vec3 flatWay = vRay * ((uVMassC.z - pl.z) / rz);
     vec4 c = vNoise((q + ${f(V.carryFlat)} * flatWay) * vec3(1.0, 1.0, ${f(1 / V.depthStretch)}) / uVTile * ${f(V.carryScale)});
     // The level's billows travel with the body: a share of the bump is the carried read's own low part.
-    float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) - uVMassC) / uVMassR, mix(n0, c.r, ${f(V.bumpCarry)}), fill);
+    float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) - uVMassC) / uVMassR, mix(n0, c.r, ${f(V.bumpCarry)}), fill, s4.g);
     // Short steps through the veil where the march is drawn at half size (ruling D146): the drawer of the small
     // target defines VAPOUR_HALF, and the long step is then kept for the empty stretches alone.
     #ifdef VAPOUR_HALF
@@ -151,7 +194,7 @@ float vapourDensity(vec3 p){ return vapourDensityL((uInvModel * vec4(p, 1.0)).xy
 float vapourCoarseL(vec3 pl){
   ${V.wallJoin > 1 ? 'vec2 hw = vHollowW(pl); float d = hw.x, dWall = hw.y;' : 'float d = vHollow(pl), dWall = d;'}
   if(d > 0.0) return 0.0;
-  vec3 pc = pl + vCarry; float body = vBody((pc - uVMassC) / uVMassR, vStill(pc), vKind().z);
+  vec3 pc = pl + vCarry; vec2 st = vStill(pc); float body = vBody((pc - uVMassC) / uVMassR, st.x, vKind().z, st.y);
   return vWall(dWall) * vRamp(body) * (1.0 - ${f(V.gapDepth * V.coarseErode)} * (1.0 - ${f(V.coreKeep)} * body)) * ${f(V.haze + V.filGain * V.fineMean)};
 }
 float vapourCoarse(vec3 p){ return vapourCoarseL((uInvModel * vec4(p, 1.0)).xyz); }
@@ -186,12 +229,13 @@ vec4 vapourLift(sampler2D halfTex, sampler2D keyTex, vec2 uv, vec2 halfSize, flo
 // Front to back; 6 short steps toward the sun or moon at each step (METHOD part 2). Premultiplied colour, and cover.
 vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   vec4 kind = vKind(); float sigma = uVSigma * kind.x;
-  float ds = uVLen / steps; vec3 col = vec3(0.0); float T = 1.0;
+${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec3(0.0); float T = 1.0;
   Light Lt = light(ro, vec3(0.0, 1.0, 0.0));
   float mu = dot(rd, Lt.sunDir);
   // The path the shade is counted along: toward the light, turned by a share into the plane that faces the eye.
   vec3 lb = mix(Lt.sunDir, vec3(Lt.sunDir.xy / max(length(Lt.sunDir.xy), 1e-3), 0.0), ${f(V.lightBend)}); lb.y *= ${f(1 - V.lightLevel)};
-  vec3 ld = safeNormalize(lb);
+  // And by a share toward the eye (lightFront): the face the eye sees is lit, so a head on it has a lit side.
+  vec3 ld = safeNormalize(safeNormalize(lb) - ${f(V.lightFront)} * rd);
   float phase = mix(hgPhase(mu, ${f(V.hgBack)}), hgPhase(mu, ${f(V.hgForward)}), ${f(V.hgForwardShare)}) * 12.566;
   // The ray in the sculpture's own space, and the stretch of it that lies inside the lobes' own bounds (each lobe's
   // ball, a little larger for the smooth join): the march starts at the first of its steps inside that stretch and
