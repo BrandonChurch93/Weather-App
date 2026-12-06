@@ -389,6 +389,17 @@ export const WATER = {
   // level of the mirror whose texel is the step between two reads times `columnSoft`, so the reads join into one
   // soft column with no streak and no dot. FITTED by eye to approved Desktop 01 Now and iPhone 01 Now.
   columnSoft: 1.5,
+  // The mirror's grid held on the scene (the gate's touches line: a scrolled frame must move as one rigid whole).
+  // The mirror's smaller copies are blocks of its texels, fixed to the target; with the mirror drawn at the frame's
+  // own place a scroll of 30 px moved the scene 15 texels over them, and the column, which reads those copies, gave
+  // another picture (3.26% of the canvas was not the rest picture 30 px up; 1.73% with this, 0.99% with no mirror at
+  // all). So the mirror is drawn with its horizon a whole number of blocks from the layout's rest row, never lower
+  // than the frame's own (what is lost is at the mirror's top, over the horizon, where nothing mirrored lies), and
+  // the water's reads are moved by the rest. A block is one texel of the largest copy no taller than
+  // `mirrorGridShare` of the mirror's height; the column reads no copy smaller than that. At the rest row the frame
+  // is the same to the bit. 0 turns it off: the mirror at the frame's own place. `mirrorGridEps`: a row that
+  // differs from the rest row by a rounding alone counts as the rest row.
+  mirrorGridShare: 0.35, mirrorGridEps: 1e-6,
   // Nothing drawn into the mirror stands farther than the bow's plane behind the sculpture, and water beyond a thing
   // cannot mirror it: the mirror's share of the water fades out between these distances past the sculpture, m.
   // (Without it the far water's column reads reached down into the plates' images: blocks under the horizon.)
