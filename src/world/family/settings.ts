@@ -57,7 +57,7 @@ export const PLATE = {
   /** The plate's own glass highlight (the lead's order of Dec 5, 2026, 10:52 PM MT, item 1), as SMALL_GLASS.glint has it. */
   glint: { gain: 100, tight: 600 },
   /** The share of the sky's mirror image the top and the rim keep of Fresnel's own (the glass's `sheen`; 1: the plain figure). The lead's order eight, item 1 (a mauve top; the picture's is clear glass one sees the water through): at the row's low angle Fresnel alone lays the dusk horizon's pink on the whole top. */
-  sheen: 0.35,
+  sheen: 1.0,
   /** The share of the thickness under the resting water. The stage stands the plate's foot on the water; the drawer lowers it by this. */
   draughtShare: 0.33,
   /** Shares of the plate's width: the rolled rim's width, how far the dished top lies under the rim's crown, where the fine ring lies inside the outer edge, and the ring's width and height. */
@@ -92,7 +92,8 @@ export const PLATE = {
   // the wall is thinner to the eye (`edgeTimes`), the rim's line is wider (`rimThin`) and the wall's foot carries a second line (`edgeLight`, `edgeFootShare`); the tint is lighter (`tintAcross`).
   // The lead's order eight, item 1 (Dec 6, 2026, 2:22 AM MT: "ours a dark navy disc with thin blue white lines and a mauve top; the picture's a clear thick glass disc one sees the water through, with a white silver rim"). The cause was here, MEASURED on Desktop, FRI, a 30 px column down the plate: the wall's blend stood at `edgeLight` 0.04 under the rim and the fill on the zenith's light, next to nothing at dusk (wall 26-41, 32-43, 50-66 against the picture's 52, 80, 109). The fill by more of the zenith (`topFill` [1.1, 0.25, 0] to [5, 0.4, 0]), the wall led out whole (`edgeLight` 0.04 to 0.7, `edgeFootShare` 25 to 0.8, `edgeTimes` 1 to 0.85: wall 46-53, 58-61, 92-100), the sky's own rim line down (`rim` 2.2 to 0.6) for the slab's two lines (`line`), the mirror by `sheen`, the sun's pool smaller (`topNear` 0.15 to 0.06), the rings a little steeper (`ripple.slope` 0.05 to 0.07; at 0.1 iPad's tops carried wavy streaks). By eye at full size on three layouts: lighter and less mauve, still matte; the sparkle, the dark roll and a wall colour of its own are not the glass's to give yet.
   // The lead's order of Dec 6, 2026, 3:02 AM MT, item 1 (the top's level back to the picture's without the mauve): the `sheen` of 0.35 took the mauve off and the level with it. MEASURED down a 6 px column at SAT's middle, the top's rows: the picture Desktop 100-139, 94-131, 108-148, iPhone 73-105, 79-95, 86-118; ours 62-82, 65-80, 99-111 and 46-60, 50-59, 80-86. The zenith's share down and the horizon's up ([5.0, 0.4, 0] to [1.5, 2.4, 0]): both lights are blue at this dusk, so the top stays bluer than the picture's by about 15 in blue over red; the warm part is not in these three lights.
-  topFill: [1.5, 2.4, 0.0],
+  // The lead's ruling of Dec 6, 2026, 3:39 AM MT, item 2 (keep the top that reads as glass on the three sizes): with the wall's own fill under it the top takes less of the fill ([1.5, 2.4, 0] to [0.9, 1.6, 0]) and the sky's whole mirror image (`sheen` 0.35 to 1.0); SEEN on the three sizes side by side: the sky's streaks stand in the top, where the paler fill laid a flat lid over them.
+  topFill: [0.9, 1.6, 0.0],
   /**
    * The plate reads as a slab by its side (the lead's piece 5, item 3). MEASURED on icons/platform I01 and I12, the
    * same plate in both, down a column just right of its middle: 1280 px wide, its top face 183 px deep and its seen
