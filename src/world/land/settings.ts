@@ -174,5 +174,15 @@ export const WATER_CUT = { levelM: 0, softPx: 1 } as const;
  */
 export const FIRST = { file: 'first.png', per: 4, topOffsetM: -100, topStepM: 0.1, stepTexels: 16, noLineTexels: 255 } as const;
 
+/**
+ * THE READING BAKED (./baked.ts; scripts/land/read.mjs writes its files): the steps the reading's three summed fields end
+ * on, which are the steps their files keep in two bytes a texel. `topOffsetM` and `topStepM`: the top's height, in the
+ * ground's metres (a sixteenth of a metre a step, from 100 m under the sea to 3,995 m over it; the tallest top read is
+ * 2,239 m, MEASURED Dec 6, 2026). `coastOffsetTexels` and `coastStepTexels`: the softened distance to the outline (a
+ * 1,024th of a texel a step, 32 texels to each side; the picture's own reach is 16). `folder` and the three names: where
+ * the files lie under the land's folder. No config key; STARTS of Dec 6, 2026.
+ */
+export const LAND_READ = { topOffsetM: -100, topStepM: 0.0625, coastOffsetTexels: -32, coastStepTexels: 1 / 1024, folder: 'read/', tops: 'tops.png', mesh: 'mesh.png', coasts: 'coasts.png' } as const;
+
 /** The addresses of the baked files, from the app's own address (public/land/ in the repo). */
 export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;

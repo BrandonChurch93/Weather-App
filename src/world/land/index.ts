@@ -8,14 +8,14 @@ import type { SubsolarPoint } from '../../data/astro';
 import type { FieldGrid } from '../../data/fields';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartDrawer, PartFactory } from '../index';
-import { landSamplersSteps, loadLand, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
+import { landReadSteps, landSamplersSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { nightPicture, type NightPicture } from './night';
 import type { GridRectangle } from './projection';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, WARM, WATER_CUT } from './settings';
 
-export { loadLand, landSamplers, parseLandSheet, type LandBaked, type LandReading, type LandSheet } from './baked';
+export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
 export { buildLandMesh, buildLandMeshOf, extentOfBox, landBox, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 export { nightLight, nightPicture, type NightPicture } from './night';
 export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
@@ -137,7 +137,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       if (asked) return;
       asked = true;
       const sheetRead = loadLandSheet(given.read);
-      reading = loadLand(given.read, sheetRead).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
+      reading = loadLandWhole(given.read, sheetRead).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
       // A first body that does not come is no failure: the country's own comes without it.
       if (given.first !== 'none') void sheetRead.then(async (read) => { const first = await loadFirst(given.read, read); sheet = read; small = first; }).catch(() => undefined);
     };
@@ -145,7 +145,8 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     const walk = (): boolean => {
       if (samplers) return true;
       if (!baked) return false;
-      ahead ??= landSamplersSteps(baked, given.trial?.reading);
+      // The reading's own files where the land has them (./baked.ts, THE READING BAKED); a look's other reading is made here.
+      ahead ??= baked.read && !given.trial?.reading ? landReadSteps(baked) : landSamplersSteps(baked, given.trial?.reading);
       const step = ahead.next();
       if (step.done) { samplers = step.value; ahead = null; }
       return samplers !== null;
@@ -233,7 +234,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           else if (live) fine = samplers !== null;
           else {
             fine = true;
-            if (baked && !samplers) { samplers = whole(ahead ?? landSamplersSteps(baked, given.trial?.reading)); ahead = null; }
+            if (baked && !samplers) { samplers = whole(ahead ?? (baked.read && !given.trial?.reading ? landReadSteps(baked) : landSamplersSteps(baked, given.trial?.reading))); ahead = null; }
           }
           shown.length = 0;
           if (fields) for (const object of pass.objects) shown.push(bodyFor(pass.frame, object, fields, live));
