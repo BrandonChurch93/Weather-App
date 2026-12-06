@@ -74,7 +74,9 @@ export const PLATE_THICK_SHARE = 0.13;
  * MEASURED Dec 6, 2026 by one rule on the three sizes, FRI's middle column, CSS px, film frame 240: the side from the lip's line
  * (on iPhone, where the picture draws no bright lip, from the dark line under it) to the last fall to the dark water.
  *   iPad:   the picture 15.26; at 0.15 15.39; at 0.13 13.04. On the picture's at 0.149.
- *   iPhone: the picture 5.39; at 0.15 5.24; at 0.13 4.20. On the picture's at 0.153.
+ *   iPhone: the picture 5.39; at 0.15 5.24; at 0.13 4.20. On the picture's at 0.153, by the line between those two. The rule is
+ *     no finer than a device row there (0.33 px): on one tree it read 5.22, 5.01, 5.57 and 5.23 at 0.15, 0.153, 0.157 and 0.161,
+ *     because the foot's last bright line is thinner than a row and shows on some shares alone. The fit is the long line's.
  *   Desktop: the picture 16.22; at 0.13 16.40; at 0.125 15.38: 0.13 stays (0.129 by the line between; a device row is 0.5 px).
  * The staging holds each top face on its row whatever these are, and the icon's stand over the top face as drawn is held
  * (`ICON_STAND_SHARE`), so a share moves its layout's foot alone.
