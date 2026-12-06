@@ -5,9 +5,10 @@
 /**
  * The crests of `values` (a picture `width` by `height`, row by row): at each texel 0, or on a crest's line how strongly the
  * ground bends there, from 0 at `least` to 1 at `full` (the height's fall per texel per texel across the crest). A texel is on
- * the line where none of its two neighbours across the crest stands higher.
+ * the line where none of its two neighbours across the crest stands higher. `share`, where given: at each texel the part of
+ * `least` and `full` that holds there (1 the whole), so a low country's crests are judged against the ground near them.
  */
-export function crestLines(values: Float32Array, width: number, height: number, least: number, full: number): Float32Array {
+export function crestLines(values: Float32Array, width: number, height: number, least: number, full: number, share?: Float32Array): Float32Array {
   const out = new Float32Array(values.length);
   const at = (x: number, y: number): number => {
     const x0 = Math.min(width - 2, Math.max(0, Math.floor(x))), y0 = Math.min(height - 2, Math.max(0, Math.floor(y)));
@@ -19,7 +20,8 @@ export function crestLines(values: Float32Array, width: number, height: number, 
     const xx = values[i + 1]! - 2 * here + values[i - 1]!, yy = values[i + width]! - 2 * here + values[i - width]!;
     const xy = (values[i + width + 1]! - values[i + width - 1]! - values[i - width + 1]! + values[i - width - 1]!) / 4;
     const mean = (xx + yy) / 2, spread = Math.hypot((xx - yy) / 2, xy), bend = spread - mean;   // the most the ground bends down
-    if (!(bend > least)) continue;
+    const part = share ? share[i]! : 1;
+    if (!(bend > least * part)) continue;
     // The direction it bends down most in: across the crest.
     const low = mean - spread;
     let ax = xy, ay = low - xx;
@@ -28,7 +30,7 @@ export function crestLines(values: Float32Array, width: number, height: number, 
     if (!(long > 0)) continue;
     ax /= long; ay /= long;
     if (at(x + ax, y + ay) > here || at(x - ax, y - ay) >= here) continue;
-    const t = Math.min(1, (bend - least) / (full - least));
+    const t = Math.min(1, (bend - least * part) / ((full - least) * part));
     out[i] = t * t * (3 - 2 * t);
   }
   return out;

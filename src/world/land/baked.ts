@@ -120,10 +120,13 @@ export interface LandReading {
    * where that stands over `floorM`, by its bend (from `least` to `full` metres a texel a texel); every piece shorter than
    * `shorterTexels`, or nowhere as strong as `strong` (0 to 1), is left out; each is drawn as a lip `lipM` metres of ground high under a bell `lipTexels` wide, on a flank
    * `flankM` high under a bell `flankTexels` wide.
+   * `near`, where given: a crest is judged against the ground near it. How far the ground stands from its own wide mean, taken
+   * under a bell `texels` wide, over `wholeM` metres gives the share of `floorM`, `least` and `full` that holds there, never
+   * under `leastShare`: a low country's long ridges are found as a high country's are.
    */
   band?: {
     narrowTexels: number; wideTexels: number; share: number; floorM: number; kneeM: number;
-    crest?: { findTexels: number; floorM: number; least: number; full: number; shorterTexels: number; strong?: number; lipM: number; lipTexels: number; flankM: number; flankTexels: number };
+    crest?: { findTexels: number; floorM: number; least: number; full: number; shorterTexels: number; strong?: number; lipM: number; lipTexels: number; flankM: number; flankTexels: number; near?: { texels: number; wholeM: number; leastShare: number } };
   };
 }
 
@@ -151,8 +154,10 @@ export function landSamplers(baked: LandBaked, reading: LandReading = LAND_READI
       const c = band.crest;
       const fine = softened(heights, width, height, c.findTexels);
       const over = field((i) => fine[i]! - far[i]!);
-      const found = crestLines(over, width, height, c.least, c.full);
-      for (let i = 0; i < count; i++) if (!(over[i]! > c.floorM)) found[i] = 0;
+      const near = c.near;
+      const share = near ? softenedBroad(field((i) => Math.abs(over[i]!)), width, height, near.texels).map((value) => Math.min(1, Math.max(near.leastShare, value / near.wholeM))) : undefined;
+      const found = crestLines(over, width, height, c.least, c.full, share);
+      for (let i = 0; i < count; i++) if (!(over[i]! > c.floorM * (share ? share[i]! : 1))) found[i] = 0;
       const kept = c.shorterTexels > 0 || (c.strong ?? 0) > 0 ? withoutShort(found, width, height, c.shorterTexels, c.strong ?? 0) : found;
       // A line a texel wide keeps its own height under a bell.
       const under = (texels: number, metres: number): Float32Array => { const soft = softened(kept, width, height, texels), whole = metres * Math.max(1, texels * Math.sqrt(2 * Math.PI)); return soft.map((value) => value * whole); };

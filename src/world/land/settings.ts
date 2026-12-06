@@ -24,30 +24,45 @@ export const LATTICE = { innerTimes: 4, rootTimes: 64, bandTexels: 0 } as const;
 export const SOFTEN = { coastTexels: 2 } as const;
 
 /**
- * The relief's kind (the lead's ruling of 8:36 AM, Dec 6, against Desktop 09): basins flat, ridges narrow and crisp. The top
- * is a broad base (the ground under a bell `baseTexels` wide) kept by `baseShare`, plus the ridges (the ground less itself
- * under a bell `ridgeOverTexels` wide, above `floorM` metres with a knee `kneeM` wide) kept by `ridgeShare` and softened
- * under `ridgeTexels`. The mesh carries the top softened under `meshTexels`. Each is a start, tuned by the pictures; the
- * baked files keep the ground.
+ * The relief's base and the mesh's share of it: the top is a broad base (the ground under a bell `baseTexels` wide) kept by
+ * `baseShare`, plus what `RELIEF_BAND` raises on it; the mesh carries the top softened under `meshTexels` and the picture on
+ * the top the rest. The ridge numbers are the first kind's (the ground less itself under a bell `ridgeOverTexels` wide, above
+ * `floorM` with a knee `kneeM`, kept by `ridgeShare`, softened under `ridgeTexels`): read only where no band is given.
+ * Each is a start, tuned by the pictures; the baked files keep the ground.
  */
 export const RELIEF_KIND = { baseTexels: 14, baseShare: 0.35, ridgeOverTexels: 8, ridgeShare: 1.5, floorM: 80, kneeM: 150, ridgeTexels: 1, meshTexels: 3 } as const;
 
+/**
+ * The relief's kind (the lead's ruling of 10:05 AM, Dec 6, by a look against Desktop 09: long ranges, each with one lit edge):
+ * ranges between two widths (the ground under a bell `narrowTexels` wide less itself under `wideTexels`, about 10 and 62 km,
+ * above `floorM` with a knee `kneeM`), and on them the crests' own lines: found by the ground's bend at `findTexels`, each
+ * piece shorter than `shorterTexels` (about 74 km) or nowhere as strong as `strong` left out, drawn as a lip `lipM` of ground
+ * high under a bell `lipTexels` wide on a flank `flankM` under `flankTexels`. `near`: a crest is judged against the ground
+ * near it, so the East's low long ridges stand as the West's high ones do. A lip twice as high and wider drew as worms with
+ * broad dark sides (MEASURED by a look, Dec 6, 2026).
+ */
+export const RELIEF_BAND = {
+  narrowTexels: 4, wideTexels: 24, share: 1, floorM: 60, kneeM: 150,
+  crest: { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 28, strong: 0.6, lipM: 100, lipTexels: 0.7, flankM: 40, flankTexels: 2, near: { texels: 40, wholeM: 120, leastShare: 0.45 } },
+} as const;
+
 /** The whole reading, as the baked land's samplers take it. */
-export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels } as const;
+export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, band: RELIEF_BAND } as const;
 
 /**
  * The picture on the top (asked of the glass as `slabTop`): the top's normal and its lines, the country's own size. In the
- * picture a state line is a soft bell `stateTexels` wide and the shore's line a bell `shoreTexels` wide standing
- * `shoreAtTexels` in from the outline, so both are read between texels with no beads; as drawn a line is that bell cut
- * between the two shares of `lineCore` (none under the first, whole over the second). `tilt`: below the first upward part of the mesh's normal a face
- * is not a top, above the second it wholly is.
+ * picture a state line and the shore's line (standing `shoreAtTexels` in from the outline) are one soft bell, e to the minus
+ * the square of the distance over `bellTexels`, so the distance to the line's middle can be read back between texels with no
+ * beads. As drawn a line's width is the screen's and not the texel's: whole within `linePx[0]` pixels of its middle, none
+ * beyond `linePx[1]`, so it is as fine on a phone as on a desk. `tilt`: below the first upward part of the mesh's normal a
+ * face is not a top, above the second it wholly is.
  * The line carries its own steady pale light and is not lit as relief (the lead's ruling of 8:53 AM, Dec 6): `lineColour` is
  * that light as the display has it (linear, after the exposure, before the tone curve) and `lineShare` how far a line's
  * middle is taken to it.
  * By the approved Desktop 09 and 10 (MEASURED Dec 6, 2026): a state line 1.9 to 2.6 device px wide at half its light, near
  * white (253, 233, 231 of 255 in the rose west; 238, 229, 244 east).
  */
-export const TOP_PICTURE = { stateTexels: 1, shoreAtTexels: 1.5, shoreTexels: 0.8, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, lineCore: [0.5, 0.9] } as const;
+export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, linePx: [0.3, 0.8] } as const;
 
 /** How far under the resting water the slab's foot lies, metres, so its wall meets the sea with no gap under a wave's trough. */
 export const FOOT_UNDER_M = 0.02;

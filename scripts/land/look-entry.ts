@@ -37,19 +37,22 @@ const tried = asked.get('dress');
 // glass reads the top's normal and lines itself, this look changes the text of the land's own front material as it is
 // compiled, here and nowhere else: nothing in src/world/glass/ is touched and no other body's text changes. The three
 // changes are the three strings below.
-const top = { on: new URLSearchParams(location.search).get('top') === 'trial', drawing: false, normal: null as THREE.DataTexture | null, lines: null as THREE.DataTexture | null, uv: new THREE.Matrix3() };
+const top = { on: new URLSearchParams(location.search).get('top') === 'trial', drawing: false, normal: null as THREE.DataTexture | null, lines: null as THREE.DataTexture | null, uv: new THREE.Matrix3(), width: 1, height: 1 };
 const lineTry = asked.get('line');
-const lineOf = lineTry ? (JSON.parse(lineTry) as number[]) : [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.lineCore];
+const lineOf = lineTry ? (JSON.parse(lineTry) as number[]) : [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
 
 // THE TRIALS OF THE RELIEF'S KIND (the lead's ruling of 8:53 AM, Dec 6: looks, no gate). `relief=A`, `B` or `C`, or a reading as
 // json. A: a wider band (the ground softened a little less the ground under a far wider bell). B: A with the crests' own lines
 // found and drawn as a narrow lip on a soft flank. C: B with every piece of a crest shorter than `shorterTexels` (28 texels, about 74 km), or nowhere strong, left out.
+// With no `relief` the land is the settings' own (C with each crest judged against the ground near it).
 const BAND = { narrowTexels: 4, wideTexels: 24, share: 1, floorM: 60, kneeM: 150 };
 const CREST = { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 0, strong: 0, lipM: 100, lipTexels: 0.7, flankM: 40, flankTexels: 2 };
 const RELIEFS: Record<string, Partial<LandReading>> = {
   A: { band: BAND },
   B: { band: { ...BAND, crest: CREST } },
   C: { band: { ...BAND, crest: { ...CREST, shorterTexels: 28, strong: 0.6 } } },
+  first: { band: undefined },                                // the first kind: ridges over a broad base
+  flat: { baseShare: 0, band: { ...BAND, share: 0 } },       // no relief at all: the lines alone
 };
 const reliefTry = asked.get('relief'), linesTry = asked.get('lines');
 const trial = {
@@ -63,12 +66,15 @@ const picture = (bytes: Uint8Array, width: number, height: number, fine = false)
   made.minFilter = fine ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; made.magFilter = THREE.LinearFilter; made.generateMipmaps = !fine; made.anisotropy = fine ? 1 : 8; made.needsUpdate = true;
   return made;
 };
-const TRIAL_DECLARE = 'uniform sampler2D uLandNormal, uLandLines; uniform mat3 uLandUv; uniform vec2 uLandTilt; uniform vec4 uLandLine; uniform vec2 uLandWhite; uniform vec2 uLandCore; float landLineAt = 0.0;\n';
+const TRIAL_DECLARE = 'uniform sampler2D uLandNormal, uLandLines; uniform mat3 uLandUv; uniform vec2 uLandTilt; uniform vec4 uLandLine; uniform vec2 uLandWhite; uniform vec2 uLandCore; uniform vec3 uLandBell; float landLineAt = 0.0;\n';
 const TRIAL_NORMAL = `  { // the land's top by picture: where the mesh's own normal looks up, the picture's normal stands in its place
     vec2 landUv = (uLandUv * vec3(Wp.x, Wp.z, 1.0)).xy;
     float landTop = smoothstep(uLandTilt.x, uLandTilt.y, N.y);
     N = safeNormalize(mix(N, texture2D(uLandNormal, landUv).xyz * 2.0 - 1.0, landTop));
-    landLineAt = smoothstep(uLandCore.x, uLandCore.y, texture2D(uLandLines, landUv).r) * landTop; // the picture's soft bell, cut: a fine line with a whole middle and no beads
+    vec2 landTexel = landUv * uLandBell.yz;
+    float landPerPx = sqrt(abs(dFdx(landTexel).x * dFdy(landTexel).y - dFdx(landTexel).y * dFdy(landTexel).x)); // texels to a pixel of the frame
+    float landFar = uLandBell.x * sqrt(-log(max(texture2D(uLandLines, landUv).r, 0.004))) / max(landPerPx, 1e-4); // pixels to the line's middle, read back from the picture's bell
+    landLineAt = (1.0 - smoothstep(uLandCore.x, uLandCore.y, landFar)) * landTop; // a line as wide as the screen says, not the texel
   }
 `;
 const TRIAL_LINE = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uLandLine.rgb * uLandWhite.x, landLineAt * uLandLine.a); // the lines: their own steady pale light (the display\'s, whatever the exposure), not lit by the sun\n';
@@ -86,7 +92,8 @@ material.onBeforeCompile = function (shader) {
   shader.uniforms.uLandNormal = { value: top.normal }; shader.uniforms.uLandLines = { value: top.lines }; shader.uniforms.uLandUv = { value: top.uv };
   shader.uniforms.uLandTilt = { value: new THREE.Vector2(TOP_PICTURE.tilt[0], TOP_PICTURE.tilt[1]) };
   shader.uniforms.uLandWhite = shader.uniforms.uRing!; // the glass's own: one over the frame's exposure
-  shader.uniforms.uLandCore = { value: new THREE.Vector2(lineOf[4] ?? TOP_PICTURE.lineCore[0], lineOf[5] ?? TOP_PICTURE.lineCore[1]) };
+  shader.uniforms.uLandCore = { value: new THREE.Vector2(lineOf[4] ?? TOP_PICTURE.linePx[0], lineOf[5] ?? TOP_PICTURE.linePx[1]) };
+  shader.uniforms.uLandBell = { value: new THREE.Vector3((trial.lines ?? TOP_PICTURE).bellTexels, top.width, top.height) };
   shader.uniforms.uLandLine = { value: new THREE.Vector4(lineOf[0], lineOf[1], lineOf[2], lineOf[3]) };
   land.trial += 1;
 };
@@ -94,7 +101,7 @@ material.onBeforeCompile = function (shader) {
 const topTrial: Pick<Parameters<typeof landPart>[0], 'top'> = {
   top(pictures, middle) {
     top.normal?.dispose(); top.lines?.dispose();
-    top.normal = picture(pictures.normal, pictures.width, pictures.height);
+    top.normal = picture(pictures.normal, pictures.width, pictures.height); top.width = pictures.width; top.height = pictures.height;
     top.lines = picture(pictures.lines, pictures.width, pictures.height, asked.get('mips') !== '1');
     const m = pictures.uvOfModel;
     // The pictures' matrix takes the body's own point; the body stands at its middle, so the stage's point less the middle.
