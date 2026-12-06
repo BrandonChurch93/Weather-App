@@ -214,7 +214,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "126f88d31976d89ffe4b2c4a50868240dd1c1d1e8ce2d87bbb29c2956d55be63",
+      "sha256": "0bd9582228fd4d2e3e88615b2cf8c92b193f64df12412f10d51186471d4d3afe",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -374,7 +374,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/index.ts",
-      "sha256": "f2e735492daa6a9781534b35163b0bd215b3f2a87a127fa4284371c7014f4bde",
+      "sha256": "94b939eab0b52361ff71950f7a96987ada9d7cc8e95291cd63dc0c153aa129d7",
       "says": "The Map's land: the lower 48 states as one glass body with the ground's real relief, raised 30 times on a slab 3.0 m wide (METHOD part 13; D2). Built: baked by scripts/land/ into public/land/, read when the Map opens, meshed and drawn by this drawer through the glass's own dress, the relief's fine part and the state lines as a picture on the top (the glass's slabTop); hung on the part by the stage (src/scenes/map/land.ts) on Dec 6, 2026. It was a stand-in (one still plain box in src/world/standin/index.ts) until then; the piece under the Storm page is its own part, storm-slab. Open differences, first-version work for the look rounds: tan and matte where the approved Map is a dark glass lit rose in the west; the lines one white where the picture's take the light of their place; no rivers and no city specks; on iPhone the relief reads coarse."
     },
     {
@@ -384,6 +384,14 @@
       "file": "src/world/standin/index.ts",
       "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The wet piece of the map's slab under the Storm page (MOTION 8.3, 12.8), its own part since the Map's land was hung on `map-slab` (Dec 6, 2026). Stand-in: one still plain box, not a piece of the land."
+    },
+    {
+      "name": "map-night",
+      "unit": "map",
+      "state": "stand-in",
+      "file": "src/world/land/night.ts",
+      "sha256": "c06c49766c12665365d9b13eaf81b97a764bba15a42c64d9d5c8a4a6e988629c",
+      "says": "The edge of night on the Map (METHOD part 13; kit/sheets/map.md 4.6; MOTION 8.2): each place of the land in the light of its own sun's height at the instant shown, the line between day and night where that height is -0.833 degrees (DATA 5.6), a warm band from there to 6 degrees down, the night side cool and dim with lit towns. STAND-IN, flagged STAND_IN_MAP_NIGHT in src/world/land/night.ts, begun Dec 6, 2026: the land's part is made (a picture of each place's light from the place under the sun, by the data's own sun function; the glass carries it as slabTop.light, off unless given, and the drawer lays it when it is handed the place under the sun; tests/map-night.test.ts holds the kit's three cities and the line's place at five times within 1% of the slab's width, on the picture) but the app does not show it: the stage does not yet hand the place under the sun, so the Map's land is lit alike, as from Denver. Not made: the lit towns and their twinkle; the sea, the clouds and the rain do not take the night. Built when the stage hands the place under the sun and MOTION 8.2's test stands in the app."
     },
     {
       "name": "map-clouds",
