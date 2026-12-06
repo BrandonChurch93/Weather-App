@@ -134,6 +134,44 @@ export const NIGHT = {
 } as const;
 
 /**
+ * The deck that is shut all round. Only `rainbow`'s deck was fitted: its shower's field ends toward the sun
+ * (DECK.fieldEdgeKm), the west being open at its hour, and its bank keeps gaps. A storm's deck has no open side:
+ * in the kinds named here the field has no edge, the sheet is thick everywhere and stands to the horizon (fault 110:
+ * with the rainbow's open edge the clear twilight air showed under the deck on the sun's side of `thunderstorm`, a
+ * saturated blue band over the line that the approved Showcase Thunderstorm does not have).
+ * By night a shut deck is seen by the ground's light on its under side, and that under side is not level: it hangs
+ * in billows, and a low sight line meets their sides, not a flat sheet. So the under side's light is read on a chart
+ * of bearing by the logarithm of the height over the line (chart.turns tiles of the field round the horizon;
+ * chart.floor is added to the height's sine before the logarithm): a billow keeps its width in bearing at every
+ * height and flattens toward the line into long layers, and no hair line stands on the horizon. Overhead
+ * (overhead[0] to overhead[1] of the height's sine) the base is seen flat on and the field is read on the base itself
+ * with tile reliefKm. edge: the field's values between which a billow comes out of the dark. mass: the billows
+ * stand in masses, the same chart read mass.times as large; between the masses (under mass.edge[0]) a billow keeps
+ * mass.least of its light. core: the storm's own core stands overhead, thickest and darkest: from core.from to
+ * core.to of the height's sine the billows' light falls to core.share. veil: toward the line the sight line runs
+ * long under the deck through its lit rain and haze, which closes the hollows: at the line veil.most of the way to
+ * the billows' light, none from veil.top of the height's sine up. dark, light: the under
+ * side's light in the hollows and on the billows that hang lowest, as shares of the even deck's (NIGHT.cloudLit times
+ * the ground's mean), colour by colour.
+ * FITTED by eye and by measure to the approved Showcase Thunderstorm (its sky's dark fifth about 6, 16, 26, its
+ * light fifth about 22, 40, 55 and its middle about 11, 23, 35 at the middle heights, against our even deck's
+ * 9, 15, 31); no measurement of a storm's deck is claimed, and the green of its light is the picture's.
+ * A STAND-IN for the marched layer's own form (STAND_IN_NOTES, the sky's cloud). The field stands still.
+ */
+export const DECK_SHUT = {
+  kinds: ['thunderstorm'] as readonly string[],
+  chart: { turns: 12, floor: 0.18 },
+  overhead: [0.5, 0.85] as readonly [number, number],
+  reliefKm: 4.5,
+  edge: [0.38, 0.88] as readonly [number, number],
+  mass: { times: 3, edge: [0.35, 0.65] as readonly [number, number], least: 0.45 },
+  core: { from: 0.2, to: 0.45, share: 0.2 },
+  veil: { top: 0.1, most: 0.7 },
+  dark: [0.9, 1.13, 0.82] as readonly [number, number, number],
+  light: [2.6, 3.8, 2.9] as readonly [number, number, number],
+} as const;
+
+/**
  * The sky's own cloud (METHOD part 4: a layer between 1.5 and 4 km whose cover is the data's cloud cover).
  * Here it is one flat layer met by the ray, not yet the marched layer: see STAND_IN_NOTES.
  */
@@ -475,6 +513,7 @@ export const STAND_IN_NOTES = [
   'air: the closed form of one even layer of air (Rayleigh, haze, ozone) with a fixed share for light scattered many times, not the tables of Hillaire 2020',
   'sky cloud: one flat layer met by the ray, not the 24-step march into a 1024x512 panorama',
   'panorama: drawn once a frame for the glass, the rain and the water; the far sky and the sea still work the sky out per ray',
+  'shut deck: the storm\'s under side by night is a steady field on a chart of bearing by height, fitted to the approved Showcase Thunderstorm, not the marched layer\'s own form lit from below',
   'stars: a seeded even field with the approved Clear Night\'s count, not the HYG catalogue turned by the hour and the latitude',
 ];
 

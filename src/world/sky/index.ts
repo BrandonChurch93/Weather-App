@@ -1,7 +1,7 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
 import { breakOf, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, sunAfterAir, sunDirect, sunShare } from './air';
-import { BREAK_KIND_DEFAULT, DECK, LOW_GLOW, NEAR_SUN, NIGHT } from './constants';
+import { BREAK_KIND_DEFAULT, DECK, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT } from './constants';
 
 export { exposureOf, fills, sunAfterAir, sunDirect, lowSun, skyAir, airMass, hazeDepth, hazeOwnLight, visibilityKmOf, farVisibilityKm } from './air';
 export { SKY } from './shaders';
@@ -70,10 +70,11 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0], glow.gain * glow.tint[1], glow.gain * glow.tint[2]] : [0, 0, 0]);
   // How much of the glow the bank's cloud on the line of sight hides (the first number; the other two are not used).
   put(u.uLowGlowHide, glow ? [glow.behindCloud, glow.streaks, glow.leftReach] : [0, 0, 1]);
-  // How much of the sky's cloud this kind shows by night (the first number; the other two are not used).
+  // How much of the sky's cloud this kind shows by night (the first number; the third is not used).
   const kind = state.kind ?? BREAK_KIND_DEFAULT;
   const nightCloud = NIGHT.clearKinds.includes(kind) ? 0 : NIGHT.partKinds.includes(kind) ? NIGHT.partCloud : 1;
-  put(u.uNightCloud, [nightCloud, 0, 0]);
+  // The second number: 1 in a kind whose deck is shut all round (DECK_SHUT), 0 in every other.
+  put(u.uNightCloud, [nightCloud, DECK_SHUT.kinds.includes(kind) ? 1 : 0, 0]);
 }
 
 /** The exposure of the last pass for this sun height. */
