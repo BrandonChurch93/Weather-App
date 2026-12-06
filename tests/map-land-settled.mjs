@@ -7,12 +7,15 @@
 //   - a page opened on Now (the land not asked for): the Map's address, film frame `FRAME`, then Now, then the Map's address and
 //     the film frame again. The two draws of the address hold the same bytes, and the two of the frame;
 //   - a second page opened on the Map whose first call is the film frame: the same bytes as the first page's.
+//   - a third page opened on Now whose first call is a MOVE to the Map, read `MOVE_AT_BEATS` beats into it (`setMove`; the lead's
+//     ruling of Dec 6, 2026, 11:40 AM MT, item 4): the land is read and drawn within that call, and the same call made again,
+//     the files in, holds the same bytes. So no frame of a move to the Map draws a bare sea.
 // And on Desktop, a page whose land files do not come (every request under `land/` is refused): the Map's address still answers,
 // the drawer says why it draws nothing (`failed`), and a second draw holds the first's bytes.
 //
 // Run alone:  node tests/map-land-settled.mjs --build     (without --build it reads dist/ as it stands, or WEATHER_DIST)
-// Seven pages. Limit 10 minutes; the time is printed by line. Exit 0: every line holds; 1: one does not.
-// `--short`: the smallest size alone and no refused read (two pages, under a minute of browser time), for the default
+// Ten pages. Limit 10 minutes; the time is printed by line. Exit 0: every line holds; 1: one does not.
+// `--short`: the smallest size alone and no refused read (three pages, about a minute of browser time), for the default
 // `npm run test` through tests/map-land-settled.test.ts, since one headless browser runs at a time on a builder's machine.
 // The whole runs under `npm run test -- --full`, or alone as above.
 import { spawnSync } from 'node:child_process';
@@ -37,6 +40,10 @@ const PART = 'map-slab';
 /** The size the refused read is tried on. */
 const REFUSED_ON = 'desktop';
 const LAND_FILES = '**/land/**';
+/** The move read: from Now to the Map, begun at bar `MOVE_FROM_BARS`, read `MOVE_AT_BEATS` beats in (inside the move, the Map already in the frame). */
+const MOVE_FROM_BARS = 25;
+const MOVE_AT_BEATS = 3;
+const BEATS_PER_BAR = 4;
 
 const config = readJson('config/showcase.json');
 const began = Date.now();
@@ -44,6 +51,7 @@ const since = () => `${((Date.now() - began) / 1000).toFixed(1)} s`;
 const limit = setTimeout(() => { console.log(`OVER THE LIMIT of ${LIMIT_MINUTES} minutes`); process.exit(3); }, LIMIT_MINUTES * 60 * 1000);
 
 const atAddress = async ([address, bars]) => { await window.drawn.setAddress(address, null, bars); return window.drawn.pixelHash(); };
+const atMove = async ([move, bars]) => { await window.drawn.setMove(move, null, bars); return window.drawn.pixelHash(); };
 const atFrame = async (n) => { await window.drawn.frame(n); return window.drawn.pixelHash(); };
 const landOf = (part) => window.drawn.info().world.parts[part] ?? null;
 const short = (hash) => String(hash).slice(0, 8);
@@ -77,6 +85,19 @@ await withApp(async ({ browser, origin }) => {
     const landSecond = await second.page.evaluate(landOf, PART);
     await second.close();
     say(frameFirst === frameFresh && landSecond !== null && landSecond.triangles > 0, `${size}: film frame ${FRAME} as a fresh page's first call ${short(frameFirst)}, the other page's ${short(frameFresh)}`);
+    // A page opened on Now: its first call is a move to the Map, read inside the move.
+    const third = await openCapture(browser, origin, format);
+    const move = { from: `/now?size=${size}`, to: map, startedAtBars: MOVE_FROM_BARS };
+    const moveBars = MOVE_FROM_BARS + MOVE_AT_BEATS / BEATS_PER_BAR;
+    const moveFresh = await third.page.evaluate(atMove, [move, moveBars]);
+    const landMove = await third.page.evaluate(landOf, PART);
+    const moving = await third.page.evaluate(() => window.drawn.info().move);
+    const moveAfter = await third.page.evaluate(atMove, [move, moveBars]);
+    const moveErrors = third.errors.length;
+    await third.close();
+    say(landMove !== null && landMove.read === true && landMove.failed === null && landMove.triangles > 0 && landMove.draws > 0, `${size}: a move to the Map as a fresh page's first call answers with the land drawn (${JSON.stringify(landMove)})`);
+    say(moving !== null && moving.share > 0 && moving.share < 1, `${size}: the instant read is inside the move, ${MOVE_AT_BEATS} beats in (${JSON.stringify(moving)})`);
+    say(moveFresh === moveAfter && moveErrors === 0, `${size}: that instant of the move ${short(moveFresh)}, and again with the files in ${short(moveAfter)}; errors ${moveErrors}`);
   }
   if (SHORT) return;
   // The files do not come: the address still answers, the drawer says why, and the picture is one picture.
