@@ -703,8 +703,8 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     expect(slot.get('warning.hazard')?.text).toBe('70 mph wind gusts and quarter size hail.');
     expect(slot.get('warning.text')?.text).toMatch(/^At 9:38 PM EDT, a severe thunderstorm was located over /);
   });
-  it('ids(\'city\'): the candidates for a chip in the order of R24 (DATA 7.6): Denver, Atlanta, on wind Omaha, then the other nine anchors, and no other city', () => {
-    const ANCHORS = ['denver-co', 'atlanta-ga', 'phoenix-az', 'chicago-il', 'new-york-ny', 'seattle-wa', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn'];
+  it('ids(\'city\'): the candidates for a chip in the order of R24 (DATA 7.6): Denver, Atlanta, on wind Omaha, then the other nine anchors (New York before Chicago), and no other city', () => {
+    const ANCHORS = ['denver-co', 'atlanta-ga', 'phoenix-az', 'new-york-ny', 'chicago-il', 'seattle-wa', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn'];
     const rest = ANCHORS.slice(2);
     expect(through('/map?mode=capture').ids('city')).toEqual(['denver-co', 'atlanta-ga', ...rest]);
     expect(through('/map?mode=capture&layer=wind').ids('city')).toEqual(['denver-co', 'atlanta-ga', 'omaha-ne', ...rest]);
@@ -718,10 +718,32 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     // The count is the list's, every candidate has its name, and the saved places are not this list.
     const wind = through('/map?mode=capture&layer=wind');
     expect(wind.count('city')).toBe(12);
-    expect(wind.ids('city').map((id) => wind.get(`city[${id}].name`)?.text)).toEqual(['Denver', 'Atlanta', 'Omaha', 'Phoenix', 'Chicago', 'New York', 'Seattle', 'Miami', 'Dallas', 'Los Angeles', 'San Francisco', 'Minneapolis']);
+    expect(wind.ids('city').map((id) => wind.get(`city[${id}].name`)?.text)).toEqual(['Denver', 'Atlanta', 'Omaha', 'Phoenix', 'New York', 'Chicago', 'Seattle', 'Miami', 'Dallas', 'Los Angeles', 'San Francisco', 'Minneapolis']);
     expect(wind.ids('place')).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
     // Every chip's value is what the data gives for that city (7.6): a value, or the name alone.
     for (const id of wind.ids('city')) expect(wind.get(`city[${id}].wind`)?.text, id).toMatch(/^(\d+ mph|Calm)$/);
+  });
+  it('R12, the warning of the place in view: Atlanta lies inside one at the showcase moment (event, until, the storm\'s id); Denver lies inside none', () => {
+    const atlanta = through('/now?mode=capture&place=atlanta-ga');
+    expect(atlanta.get('place.warning' as never)?.text).toBe('Severe Thunderstorm Warning');
+    expect(atlanta.get('place.warning_until' as never)?.text).toBe('Until 11:00 PM EDT');
+    expect(atlanta.get('place.warning_until' as never)).toEqual(atlanta.get('storm.until'));
+    expect(atlanta.get('place.warning' as never)?.raw).toBe(atlanta.get('storm.event')?.raw);
+    expect(atlanta.get('place.warning' as never)?.spoken).toBe('Severe Thunderstorm Warning');
+    expect(atlanta.get('place.warning_until' as never)?.short).toBe(atlanta.get('storm.until')?.short);
+    // The id is the one `ids('storm')` lists and the address takes as `storm=`.
+    const id = atlanta.get('place.warning_storm' as never)?.raw;
+    expect(atlanta.ids('storm')).toEqual([id]);
+    expect(through(`/storm?mode=capture&storm=${String(id)}`).get('storm.place')?.text).toBe('Atlanta');
+    // Denver: `storm.*` still reads the first storm (the Storm screen's fallback), and the place says it lies in none.
+    const denver = through('/now?mode=capture');
+    expect(denver.get('storm.event')?.raw).toBe('Severe Thunderstorm Warning');
+    for (const name of ['place.warning', 'place.warning_until', 'place.warning_storm']) expect(denver.get(name as never), name).toBeUndefined();
+    // Every other place of the day, and a cell of Places read through `of`.
+    for (const id of ['nampa-id', 'seattle-wa', 'new-york-ny']) expect(denver.of(id)?.get('place.warning' as never), id).toBeUndefined();
+    expect(denver.of('atlanta-ga')?.get('place.warning_storm' as never)?.raw).toBe(id);
+    // The recorded day: the place in view lies inside no warning.
+    expect(text(place('denver-co'), 'place.warning')).toBeUndefined();
   });
   it('ids(\'city\') with the two storm kinds: the city under the Tornado Warning stands before the city under the thunderstorm warning (R24, 8.2)', async () => {
     const ALERTS = 'data/showcase/day/alerts.json';
@@ -734,7 +756,7 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
       geometry: { type: 'Polygon', coordinates: [[[-97.1, 32.5], [-97.1, 33.1], [-96.4, 33.1], [-96.4, 32.5], [-97.1, 32.5]]] },
       properties: { ...storm.properties, '@id': `${String(storm.properties['@id'])}.tornado`, id: `${String(storm.properties.id)}.tornado`, event: 'Tornado Warning', areaDesc: 'Dallas, TX' },
     };
-    const ANCHORS = ['denver-co', 'atlanta-ga', 'phoenix-az', 'chicago-il', 'new-york-ny', 'seattle-wa', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn'];
+    const ANCHORS = ['denver-co', 'atlanta-ga', 'phoenix-az', 'new-york-ny', 'chicago-il', 'seattle-wa', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn'];
     const rest = ANCHORS.filter((id) => !['denver-co', 'atlanta-ga', 'dallas-tx'].includes(id));
     for (const features of [[storm, tornado], [tornado, storm]]) {
       const two = createSource(config, parseAddress('/map?mode=capture', config), {

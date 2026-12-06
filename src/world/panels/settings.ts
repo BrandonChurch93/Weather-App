@@ -6,15 +6,6 @@
 
 /** The part's name in parts/PARTS.json and in the registry. */
 export const PANEL_PART = 'interface-panels';
-/**
- * True while the page still lays its own flat fill under the shared controls (`STAND_IN_CONTROLS`,
- * src/ui/controls/standIn.ts; the two turn in one head, held together by tests/frame-panels-switch.test.ts): the
- * panels are then drawn only in the view `PANELS_VIEW` of capture, where the page drops that fill, so no panel is
- * ever filled twice.
- */
-export const PAGE_STILL_FILLS = true;
-/** The view of capture (`diag=panels`) that shows the canvas's glass before the page's fill is gone. */
-export const PANELS_VIEW = 'panels';
 /** The pass the panels are drawn in: over the finished scene, before the glow and the last pass. */
 export const PANEL_PASS = 'over';
 
@@ -44,11 +35,18 @@ export interface PanelLook {
   /** A fainter glow of the sheen's colour inside the whole rim: its share of the sheen at the very edge, and the way in, CSS px, it falls to 1/e over. */
   inner: number;
   innerFallPx: number;
-  /** The lit rim: its brightness on the upper arc, and the share of that on the sides and the lower edge. */
+  /** The lit rim: its brightness on the upper arc, and the share of that on the sides and the lower edge (over 1 where the lower line is the brighter). */
   rim: number;
   rimLeast: number;
   /** The share of the shadow (SHADOW.dark) this state lays: none under a panel that lies in another. */
   shadow: number;
+  /**
+   * The rim's bend, as shares of RIM.bendPx and RIM.reachPx: `bend` 1 reads the picture behind outward at the very
+   * edge, as a rounded edge of glass shows it; a negative `bend` reads it from inside the panel's own outline, so
+   * nothing bright that stands beside the panel shows through its edge; `reach` is how far inside the bend falls to none.
+   */
+  bend: number;
+  reach: number;
 }
 
 /**
@@ -62,15 +60,38 @@ export interface PanelLook {
  * pass's curve on the build's own Desktop Now; hover and pressed are START numbers (the kit gives none: D24 says
  * a glass control "brightens only").
  */
-const REST: PanelLook = { keep: 0.9, tint: [0.0085, 0.0068, 0.0128], sheen: [0.025, 0.029, 0.04], sheenFallPx: 11.5, sheenShape: 2, inner: 0.3, innerFallPx: 11, rim: 0.76, rimLeast: 0.12, shadow: 1 };
+const REST: PanelLook = { keep: 0.9, tint: [0.0085, 0.0068, 0.0168], sheen: [0.025, 0.029, 0.04], sheenFallPx: 11.5, sheenShape: 2, inner: 0.3, innerFallPx: 11, rim: 0.76, rimLeast: 0.12, shadow: 1, bend: 1, reach: 1 };
 export const LOOKS: Readonly<Record<string, PanelLook>> = {
   rest: REST,
   hover: { ...REST, tint: [REST.tint[0] * 1.5, REST.tint[1] * 1.5, REST.tint[2] * 1.5], rim: REST.rim * 1.1 },
   pressed: { ...REST, tint: [REST.tint[0] * 2.2, REST.tint[1] * 2.2, REST.tint[2] * 2.2], rim: REST.rim * 1.2 },
-  chosen: { keep: 0.9, tint: [0.04, 0.049, 0.095], sheen: [0.115, 0.119, 0.134], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.92, rimLeast: 0.25, shadow: 0 },
+  chosen: { keep: 0.9, tint: [0.04, 0.045, 0.088], sheen: [0.115, 0.119, 0.134], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.92, rimLeast: 0.25, shadow: 0, bend: 1, reach: 1 },
 };
 /** The look of a state this table does not name. */
 export const LOOK_DEFAULT = 'rest';
+
+/**
+ * The quiet glass reads the picture behind from inside its own outline: 28 CSS px in at the very edge (RIM.bendPx
+ * times this), falling to none 28 px inside (RIM.reachPx times that), so no point of it reads nearer its edge than
+ * 21 px. MEASURED on Desktop 15 at frame 600, the list's foot over the under screen's humidity drop, device x 2426
+ * to 2446: with the outward bend of a control the drop's blur stood in the foot as a glow of 71, 61, 83 at 2 CSS px
+ * above the edge and 30, 34, 63 at 8, against 6, 20, 52 from 20 px in and the approved picture's flat 8, 20, 46.
+ */
+const QUIET_BEND = -4, QUIET_REACH = 28 / 9;
+
+/**
+ * Search's list and its lit row (kit/spec/SCREENS.md, screen 15) are quieter glass than a control, and the interface
+ * names them by id with the states `rest` and `chosen`: these two looks stand for those ids. MEASURED on the approved
+ * Desktop 15 Search (2816 x 1584, device px) at x 2444: the list's body is the dimmed ground itself, 5, 13, 38
+ * against 5, 17, 41 beside it, under a line of 83, 87, 103 on its upper edge and 43, 53, 75 on its sides and foot,
+ * with no sheen; the lit row is a flat plate of 26, 32, 53 from its upper edge to its foot, with no upper line and a
+ * lower line of 42, 48, 67. The soft scene a panel reads is the scene before the dim, so `keep` carries the dim's
+ * share (0.72) as well.
+ */
+export const LOOKS_BY_PANEL: Readonly<Record<string, PanelLook>> = {
+  'search-list': { keep: 0.65, tint: [0.001, 0.0015, 0.004], sheen: [0, 0, 0], sheenFallPx: 11.5, sheenShape: 2, inner: 0, innerFallPx: 11, rim: 0.081, rimLeast: 0.45, shadow: 1, bend: QUIET_BEND, reach: QUIET_REACH },
+  'search-row-lit': { keep: 0.65, tint: [0.0141, 0.0139, 0.0185], sheen: [0, 0, 0], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.02, rimLeast: 2, shadow: 0, bend: QUIET_BEND, reach: QUIET_REACH },
+};
 
 /** The rim: the lit line and the bend of the picture behind. */
 export const RIM = {
@@ -99,7 +120,7 @@ export const SHADOW = {
   /** Dropped this far down, CSS px. */
   dropPx: 6,
   /** Its softness, CSS px: the way out over which it falls to nothing. */
-  softPx: 18,
+  softPx: 14,
   /** The share of the scene's light it takes at the panel's edge. */
-  dark: 0.22,
+  dark: 0.13,
 } as const;

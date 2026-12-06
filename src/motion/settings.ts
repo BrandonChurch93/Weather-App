@@ -194,3 +194,12 @@ export const MAP_SOLVE_LOOSE = 1000;
 export const MAP_STEP_MOST_SHARE = 0.25;
 /** Two widths whose ratio is nearer 1 than this are one width: the middle then travels with the ease itself. */
 export const MAP_SAME_WIDTH_RATIO = 1e-9;
+
+/** A whole turn, in degrees (half of it is `HALF_TURN_DEG`): two angles that differ by a whole turn are one angle (a compass bearing, a heading, a yaw). */
+export const WHOLE_TURN_DEG = 360;
+/**
+ * The numbers of the air and of an object that are bearings on the compass (the seam, src/core/frame.ts, and the stagings of
+ * src/scenes/): across a move each goes the short way round (kit/spec/MOTION.md, 9.2: nothing in a move is drawn that is
+ * not asked for; 9.3: no turn the two ends do not ask is drawn). A needle between stops (`deg`) is not one: it never wraps.
+ */
+export const BEARING_KEYS: readonly string[] = ['windFromDeg', 'towardDeg', 'headingDeg'];

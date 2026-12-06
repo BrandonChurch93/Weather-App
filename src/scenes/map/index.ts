@@ -10,7 +10,7 @@ import { cameraConfig, frameScale } from '../camera';
 import { mapCamera, mapGround, mapStagingOf } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_STEP_SHARE, CELL_WIDTH_SHARE, CELLS_WITH_NO_VALUES, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, DENVER_ON_SLAB, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_DEPTH_SHARE, SLAB_THICK_M, SLAB_TURN_DEG, STORM_POINTS_DEG } from './settings';
+import { CELL_HEIGHT_SHARE, CELL_LAYERS, CLOUD_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_STEP_SHARE, CELL_WIDTH_SHARE, CELLS_WITH_NO_VALUES, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, DENVER_ON_SLAB, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_DEPTH_SHARE, SLAB_THICK_M, SLAB_TURN_DEG, STORM_POINTS_DEG } from './settings';
 
 const UNIT = 'map';
 const HALF = 0.5;
@@ -30,7 +30,8 @@ export default defineScene({
 
     const objects: WorldObject[] = worldOf(input);
     objects.push(box(UNIT, 'map.slab', 'map-slab', [(HALF - DENVER_ON_SLAB.east) * width, SLAB_THICK_M / 2, (HALF - DENVER_ON_SLAB.south) * depth], [width, SLAB_THICK_M, depth], { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]) }, [0, SLAB_TURN_DEG, 0]));
-    objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', [0, cloudY, 0], [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
+    // Denver's glass cloud is the Rain layer's (`CLOUD_LAYERS`).
+    if (CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', [0, cloudY, 0], [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
 
     // The storm cells, named stand-ins, on the Rain layer alone: one for each warned storm of the values, each over its storm's point on
     // the slab where the table has one, else in a row east of Denver's cloud (settings.ts says why).

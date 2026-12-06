@@ -1,6 +1,6 @@
 # The judged rows of a unit
 
-`npm run unit -- <unit>` reads one small JSON file: `tools/judged/<unit>.json`, or the file given with `--rows <path>`. It says how each of the unit's four fixed stills and its clip is drawn (`kit/07-QUALITY-BAR.md`, Judged stills and frames; `kit/02-SUBJECT.md`, The units). Where the rows finally live is the lead's to say: the tools read whatever path they are given.
+`npm run unit -- <unit>` reads the unit's rows from `config/showcase.json`, `units[<unit>]`: the config is the one table, and since Dec 5, 2026 it holds all 41 units, so no rows file stands in this folder (the provisional `rainbow`, `week`, `desk`, `stage` were removed that day). A file given with `--rows <path>` is still read, for a trial; it has the shape below. It says how each of the unit's four fixed stills and its clip is drawn (`kit/07-QUALITY-BAR.md`, Judged stills and frames; `kit/02-SUBJECT.md`, The units). Where the rows finally live is the lead's to say: the tools read whatever path they are given.
 
 ```json
 {
@@ -25,7 +25,7 @@
 - `clip`: `firstFrame` (0 when left out) and `frames`, the clip's length. `parts`, optional, cut the clip with no gap; a motion sheet is made for each. `sheetFrames` (16 when left out) is how many frames the motion sheets hold in all, evenly spaced in each part with the part's first and last frame among them.
 - `"provisional": true` marks rows that are not the judged ones. The pack made from them says so.
 - A unit's still is a frame of its own clip. Where the clip starts with a cued event (the bow of `rainbow` shoots on the cue `bow.shoot`), every row of the unit, stills and clip, carries the same `before` step that sets the cue, or a still is a frame of the natural schedule and not of the clip (the stage's builder, Dec 5, 2026).
-- Where the rows are read from: the file given by `--rows`; else `config/showcase.json`, `units[<unit>]`, once every still of the unit there has a whole frame number (the kit's judged list, written by the lead; the stills and the clip there then carry the same fields as here, beside the `shows` they already have, and `fps` is `film.fps`); else `tools/judged/<unit>.json`. `npm run unit` and `npm run seq` print which was read.
+- Where the rows are read from: the file given by `--rows`; else `config/showcase.json`, `units[<unit>]`, once every still of the unit there has a whole frame number (the kit's judged list, written by the lead; the stills and the clip there then carry the same fields as here, beside the `shows` they already have, and `fps` is `film.fps`); else `tools/judged/<unit>.json`. So where the config and a file here both hold a unit, the config wins, and the file is read only when it is named by `--rows`. `npm run unit` and `npm run seq` print which was read.
 
 ## The newer shapes (Dec 5, 2026)
 

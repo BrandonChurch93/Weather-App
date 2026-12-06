@@ -556,7 +556,7 @@ Where the stand-ins stand, measured against the approved pictures with a grid (r
 
 | Fault | What stands where now | Named settings |
 |---|---|---|
-| 10, Tonight | Each hour object on its label's column, its top a set drop under the label's top; the tube runs one drop under the objects' feet with its lowest point at the hover, and levels off toward the frame's edges; the sunrise glow stands between the two labelled hours its time falls between. A named hold, `HOURS_HELD_IN_RULED_BOX`, keeps the last hour's top inside the camera's framing test, 38 to 50 px lower than the pictures have it; it comes out when `tests/camera-shared.ts` reads the ribbon alone as Tonight's hero | `HOUR_POINTS`, `TOP_UNDER_LABEL_PX`, `END_SLOPE_SHARE`, `HOURS_AHEAD`, `HOURS_HELD_IN_RULED_BOX`, `HOURS_HELD_UNDER_TOP_PX` in `src/scenes/tonight/settings.ts` |
+| 10, Tonight | Each hour object on its label's column, its top a set drop under the label's top; the tube runs one drop under the objects' feet with its lowest point at the hover, and levels off toward the frame's edges; the sunrise glow stands between the two labelled hours its time falls between. (Section 14 replaces the tube's line and takes the hold of the first head out.) | `HOUR_POINTS`, `TOP_UNDER_LABEL_PX`, `HOURS_AHEAD`, `TUBE_ROWS`, `HOUR_OVER_TUBE_PX` in `src/scenes/tonight/settings.ts` |
 | 11, Moon | The three stars inside the disc, drawn along the camera's line so the stand-in ball does not hide them, at one real size on every layout | `MOON_STARS`, `MOON_STARS_NEARER_SHARE` in `src/scenes/instruments.settings.ts` |
 | 12, Map | The storm cell over the storm's point (Atlanta's, from `STORM_POINTS_DEG`) and on the Rain layer alone | `CELL_LAYERS` in `src/scenes/map/settings.ts` |
 | 15, Sun | The sun on a half ellipse inside the arch, twice the width it had | `ARCH_SUN_SHARE`, `ARCH_SUN_ACROSS_SHARE`, `ARCH_SUN_UP_SHARE` in `src/scenes/instruments.settings.ts` |
@@ -564,3 +564,21 @@ Where the stand-ins stand, measured against the approved pictures with a grid (r
 | 18, Places | The weather inside each dome in the upper middle of the glass | `DOME_WEATHER_MIDDLE_SHARE`, `DOME_WEATHER_HEIGHT_SHARE` in `src/scenes/places/settings.ts` |
 
 Not changed, and why: the Map's slab is still a plain box wider than the country (the outline is the country's builder's; section 11); the iPhone pillars' width is the one real size of the glass (SP30); the instruments' and the storm's heights come from the camera's rows in `config/showcase.json`.
+
+## 14. The lead's second order on R4 (Dec 5, 2026, 4:08 PM MT)
+
+Tonight's tube. The ruled box (MOTION 12.6) is the tube's own; `tests/camera-shared.ts` reads the ribbon alone as Tonight's hero (the lead's leave for that one line). The tube's centre line is the approved pictures' (`TUBE_ROWS` in `src/scenes/tonight/settings.ts`): a row at each side edge and one under each labelled hour, 48 straight pieces turned to lie along it, level past the edges, its lowest point at the hover. Each hour object's middle stands midway between the line under its label (`TOP_UNDER_LABEL_PX`) and the line over the tube (`HOUR_OVER_TUBE_PX`). The sunrise glow stands in the tube, on its centre line. MEASURED, the tube's centre row under the labelled hours, approved then staged (reference px, grid read about 5 px either way):
+
+| Layout | Approved | Staged |
+|---|---|---|
+| Desktop | 491, 518, 540, 554, 565, 568, 537, 470, 410 | 487, 514, 536, 550, 560, 562, 530, 467, 407 |
+| iPad | 476, 497, 516, 529, 537, 541, 515, 452, 401 | 478, 499, 517, 530, 538, 541, 514, 455, 405 |
+| iPhone | 531, 552, 562, 554, 498 | 536, 557, 567, 557, 504 |
+
+The stand-in hour box is the config's 0.16 m, about 128 px high on Desktop against glass 80 to 107 px high in the picture, so its top reaches its label's lower line; the real object inherits the middle.
+
+The Sun's arch is a half ellipse of `ARCH_PIECES` straight pieces (ids `sun.arch.<index>`), its centre line reaching the ruled width at the feet and the ruled height at the crown. Denver's glass cloud on the Map stands on the Rain layer alone (`CLOUD_LAYERS`).
+
+The rain's hold. The stage holds nothing between frames, so the word comes in with the input (`src/scenes/contract.ts`): `weatherEnded: { kind, beats }`, the kind that was in view before and the beats of motion time since it ended, and `weatherStartedBeats`. While `weatherEnded.beats` is under `FALL_HELD_BEATS` (1.25, `src/scenes/settings.ts`) `stageFrame` keeps that kind's falling parts the kind in view does not hold itself, staged as that kind stages them, with `born` 0 and `bornStoppedBeats`; `weatherStartedBeats` is written on the frame's own falling parts as `bornStartedBeats`. Nobody writes the two words yet: the runtime's side is open. Tests: `tests/rain-hold.test.ts`.
+
+`info()` of the world carries `parts`: each built drawer's own `info()` by its part's name (O24). `WorldFormat.week` is declared for the page to fill (O26); the stage does not read it yet.

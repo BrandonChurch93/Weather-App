@@ -5,11 +5,12 @@
 
 import { defineScene } from '../contract';
 import { cameraConfig } from '../camera';
-import { at, instrumentCamera, instrumentPlace } from '../instruments';
-import { ARCH_DEPTH_SHARE, ARCH_LEG_SHARE, ARCH_SUN_ACROSS_SHARE, ARCH_SUN_NO_VALUE_SHARE, ARCH_SUN_SHARE, ARCH_SUN_UP_SHARE } from '../instruments.settings';
+import { instrumentCamera, instrumentPlace } from '../instruments';
+import { ARCH_DEPTH_SHARE, ARCH_LEG_SHARE, ARCH_PIECES, ARCH_SUN_ACROSS_SHARE, ARCH_SUN_NO_VALUE_SHARE, ARCH_SUN_SHARE, ARCH_SUN_UP_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 
 const UNIT = 'sun';
+const DEG_PER_RAD = 180 / Math.PI;
 
 export default defineScene({
   unit: UNIT,
@@ -24,10 +25,19 @@ export default defineScene({
     const leg = arch.widthM * ARCH_LEG_SHARE;
     const depth = arch.widthM * ARCH_DEPTH_SHARE;
     const objects = worldOf(input);
-    for (const [name, side] of [['left', -1], ['right', 1]] as const) {
-      objects.push(box(UNIT, `sun.arch.${name}`, 'arch', [place.x + (side * (arch.widthM - leg)) / 2, (arch.heightM - leg) / 2, place.z], [leg, arch.heightM - leg, depth], { make }));
+    // The arch is a half ellipse standing on the water, as the approved pictures 07 have it, made of `ARCH_PIECES` straight pieces: its
+    // centre line reaches the ruled width at the feet and the ruled height at the crown, each piece turned to lie along it.
+    const acrossM = (arch.widthM - leg) / 2;
+    const upM = arch.heightM - leg / 2;
+    const point = (index: number): [number, number] => {
+      const turnAt = (Math.PI * index) / ARCH_PIECES;
+      return [place.x + acrossM * Math.cos(turnAt), upM * Math.sin(turnAt)];
+    };
+    for (let index = 0; index < ARCH_PIECES; index += 1) {
+      const [fromX, fromY] = point(index);
+      const [toX, toY] = point(index + 1);
+      objects.push(box(UNIT, `sun.arch.${index}`, 'arch', [(fromX + toX) / 2, (fromY + toY) / 2, place.z], [Math.hypot(toX - fromX, toY - fromY), leg, depth], { make, index, of: ARCH_PIECES }, [0, 0, Math.atan2(toY - fromY, toX - fromX) * DEG_PER_RAD]));
     }
-    objects.push(box(UNIT, 'sun.arch.top', 'arch', at(place, arch.heightM - leg / 2), [arch.widthM, leg, depth], { make }));
     // The glass sun (SCREENS section 4), a named stand-in: on a half ellipse inside the arch (`ARCH_SUN_ACROSS_SHARE`, `ARCH_SUN_UP_SHARE`; the hero's seen box stays the arch's), at the share of the
     // day that has passed (0 at sunrise on the left foot, 1 at sunset on the right); with no value, at the top with `share` null.
     const rise = input.values?.get('sun.rise')?.raw;

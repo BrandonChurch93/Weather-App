@@ -48,6 +48,9 @@ export const CLOUD_DEPTH_SHARE = 0.5;
  * pictures 10, 11 and 12 have no storm cell on Temperature, Wind or Cloud. Starting numbers, none measured.
  */
 export const CELL_LAYERS: readonly string[] = ['rain'];
+
+/** The layers Denver's glass cloud stands on: the approved pictures 10, 11 and 12 (Temperature, Wind, Cloud) have no glass cloud over Denver (SEEN). */
+export const CLOUD_LAYERS: readonly string[] = ['rain'];
 export const CELL_STEP_SHARE = 0.12;
 export const CELL_WIDTH_SHARE = 0.6;
 export const CELL_HEIGHT_SHARE = 0.9;
