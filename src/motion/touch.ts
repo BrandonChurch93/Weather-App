@@ -177,10 +177,15 @@ export function touchPress(touched: Touched | null, id: string, atPx: readonly [
   const hover = touched && touched.id === id ? touched.input.hoverSinceBars : null;
   return { id, atPx, input: { scale: touchScaleOf(id), hoverSinceBars: hover, pressedSinceBars: atBars, releasedAtBars: null } };
 }
-/** The press is lifted: under a pointer still over it the thing goes back to its hover; else it goes to rest in 1 beat from where it stood. */
-export function touchRelease(touched: Touched, atBars: MotionBars): Touched {
+/**
+ * The press is lifted: under a pointer still over it the thing goes back to its hover; else it goes to rest in 1 beat from where
+ * it stood. `stillOver`: the caller says the pointer is over the thing as it lifts (a mouse pressed with no hover told before): the
+ * hover then counts from the press, the latest the pointer can have come over it, so a press held half a beat lifts to the full hover.
+ */
+export function touchRelease(touched: Touched, atBars: MotionBars, stillOver = false): Touched {
   if (touched.input.pressedSinceBars === null) return touched;
   if (touched.input.hoverSinceBars !== null) return { ...touched, input: { ...touched.input, pressedSinceBars: null } };
+  if (stillOver) return { ...touched, input: { ...touched.input, hoverSinceBars: touched.input.pressedSinceBars, pressedSinceBars: null } };
   return touchLeave(touched, atBars);
 }
 /** The pointer leaves, or the finger lifts: back to rest in 1 beat with `spring`, from where it stood. */

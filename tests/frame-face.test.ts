@@ -6,7 +6,7 @@ import { parseAddress, type Address } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldIcon } from '../src/core/frame';
 import { moveNow, moverOfMove, touchedAt, touchHover, touchPress, touchLeave, touchRelease, type MoveNow, type Touched } from '../src/motion';
-import { controlShares, faceOf, pressHeld, screenPropsOf, touchShares, STAND_IN_ICONS_ON_PANELS, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
+import { controlShares, faceOf, onPanel, pressHeld, screenPropsOf, touchShares, STAND_IN_ICONS_ON_PANELS, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
 import { interfacePanels, type InterfacePanel, type WordWidth } from '../src/ui/frame/panels';
 import { addressDrawn } from '../src/ui/frame/states';
 import { frameLayout } from '../src/ui/layout/layout';
@@ -181,6 +181,22 @@ describe('a screen\'s own panels for the canvas', () => {
     expect(faceOf(props(at('#/search')), at('#/wind'), wide, two, null).icons.map((icon) => icon.id)).toContain('search:inside');
     // With no list handed, nothing of the screen underneath is cut.
     expect(faceOf(props(at('#/search')), at('#/wind'), wide, two, null).icons.map((icon) => icon.id)).toContain(`${UNDER_ID}wind:inside`);
+  });
+  it('every icon names the glass panel its centre stands on, the last of those handed, and none where it stands on none (the stage\'s `WorldIcon.panel`)', () => {
+    const panels = [
+      { id: 'a', kind: 'glass', rect: { x: 0, y: 0, width: 200, height: 100 } },
+      { id: 'a:lit', kind: 'glass', rect: { x: 10, y: 10, width: 50, height: 50 } },
+      { id: 'dim', kind: 'dim', rect: { x: 0, y: 0, width: 1000, height: 1000 } },
+    ] as unknown as Parameters<typeof onPanel>[1];
+    expect(onPanel({ rect: { x: 20, y: 20, width: 10, height: 10 } }, panels).panel).toBe('a:lit');
+    expect(onPanel({ rect: { x: 120, y: 20, width: 10, height: 10 } }, panels).panel).toBe('a');
+    expect('panel' in onPanel({ rect: { x: 500, y: 500, width: 10, height: 10 } }, panels)).toBe(false);
+    // On the page: the field's magnifier stands on the field's panel, and so it is handed.
+    const face = faceOf(props(at('#/')), null, wide, () => [], null);
+    expect(face.icons.find((icon) => icon.id === 'search-field:glyph')?.panel).toBe('search-field');
+    // An icon of the screen that stands on no panel names none.
+    const beside: IconsOf = () => [{ id: 'now:beside', rect: { x: 400, y: 400, width: 24, height: 24 }, code: 'I01', state: 'rest', phase: 1 }];
+    expect(faceOf(props(at('#/')), null, wide, beside, null).icons.find((icon) => icon.id === 'now:beside')).not.toHaveProperty('panel');
   });
   it('are none off the screen that has them, with no interface, and with no function given', () => {
     expect(faceOf(props(at('#/wind')), null, wide, iconsOf, panelsOf)).toEqual(faceOf(props(at('#/wind')), null, wide, iconsOf));

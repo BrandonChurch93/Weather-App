@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { BackPill, CARET, clearShown, FIELD_TEXT, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
+import { FIELD_PLACES, fieldLift } from '../src/ui/controls/places';
 import { controlName, copy } from '../src/ui/copy';
 import { controlPlaces, CONTROL } from '../src/ui/controls/places';
 import { FocusShown, LookShown, nearestControl, Press } from '../src/ui/controls/Press';
@@ -178,20 +179,53 @@ describe('focus and the field\'s text cursor in a capture frame (O-order of Dec 
     const drawn = field(true, 'Sea', true);
     expect(drawn).toContain('data-caret-drawn');
     expect(drawn).toContain('<span>Sea</span>');
-    expect(drawn).toContain(`width:${CARET.width * 2}px;height:${CARET.height * 2}px`);
+    // A drawn bar with round ends, 1.5 by 19 at scale 1, in a box half a px larger a side.
+    expect(CARET).toEqual({ width: 1.5, height: 19, after: 1.7, pad: 0.5 });
+    expect(drawn).toContain('width="5" height="40" viewBox="0 0 2.5 20"');
+    expect(drawn).toContain('<rect x="0.5" y="0.5" width="1.5" height="19" rx="0.75" fill="#fff"');
     expect(drawn).toContain('data-caret=""');
     // With nothing typed it stands where the first letter will: the placeholder is still read.
     expect(field(true, '', true)).toContain('<span></span>');
   });
-  it('the field\'s letters weigh what a line weighs, begin a gap of 8 after the glyph and stand above the middle line by the approved\'s measure', () => {
+  it('the iPhone\'s field stands its glyph 3 px and its letters 4 px nearer the left edge, the typed word a third of a px above the middle (approved iPhone 15)', () => {
+    const phone = renderToStaticMarkup(createElement(SearchField, { s: 1, words: copy.searchField, value: 'Sea', inUse: true, onOpen: () => undefined, onType: () => undefined, clearWord: controlName('clear'), onClear: () => undefined, field: { current: null }, caret: true, phone: true }));
+    const wide = renderToStaticMarkup(createElement(SearchField, { s: 1, words: copy.searchField, value: 'Sea', inUse: true, onOpen: () => undefined, onType: () => undefined, clearWord: controlName('clear'), onClear: () => undefined, field: { current: null }, caret: true }));
+    expect(FIELD_PLACES).toEqual({ wide: { pad: 16, gap: 8, lift: 1, after: 1.7 }, phone: { pad: 13, gap: 7, lift: 1 / 3, after: 1.7 + 1 / 3 } });
+    expect(phone).toContain('0 13px;gap:7px');
+    expect(wide).toContain('0 16px;gap:8px');
+    // The drawn cursor's row begins where the letters do: padding, the glyph's 18, the gap, the field's own 2.
+    expect(phone).toContain('left:40px');
+    expect(wide).toContain('left:44px');
+    // A field's line stands on whole px: the lift's whole px are padding at the foot, the rest a move as painted.
+    expect(fieldLift(1)).toEqual({ foot: 2, down: 0 });
+    expect(fieldLift(1 / 3).foot).toBe(2);
+    expect(fieldLift(1 / 3).down).toBeCloseTo(2 / 3, 12);
+    expect(phone).toContain('padding-bottom:2px');
+    expect(phone).toContain(`transform:translateY(${1 - 1 / 3}px)`);
+    expect(wide).not.toContain('translateY');
+    // The cursor a third of a px further after the word than Desktop's.
+    expect(phone).toContain(`margin-left:${1.7 - 0.5}px`);
+    expect(phone).toContain(`<rect x="${0.5 + (1.7 + 1 / 3 - 1.7)}"`);
+    expect(wide).toContain('<rect x="0.5"');
+  });
+  it('the field\'s letters are the body role\'s, the typed word at full white; they begin a gap of 8 after the glyph and stand above the middle line by the approved\'s measure', () => {
     const drawn = field(true, 'Sea', true);
-    expect(FIELD_TEXT).toEqual({ gap: 8, lift: 1.5 });
+    expect(FIELD_TEXT).toEqual({ gap: 8, lift: 1, placeholderLift: 0.5, typedWhite: 1 });
     expect(drawn).toContain(`gap:${FIELD_TEXT.gap * 2}px`);
     expect(drawn).toContain(`padding-top:0;padding-bottom:${2 * FIELD_TEXT.lift * 2}px`);
+    // The role's shadow is not laid under a field's letters (the field would clip it to a rectangle).
+    expect(drawn).toContain('text-shadow:none;padding-top:0');
+    // The typed word stands on the lift alone; the placeholder half a px higher (1 px at this scale of 2).
+    expect(drawn).not.toContain('translateY');
+    expect(field(true, '', true)).toContain('transform:translateY(-1px)');
+    expect(field(false, 'Sea', false)).toContain('transform:translateY(-1px)');
     // The lit row word's heavier weight is the tab's and the bottom row's, not the field's.
     const input = drawn.slice(drawn.indexOf('<input'), drawn.indexOf('>', drawn.indexOf('<input')));
-    expect(input).toContain(typeClass('line'));
+    expect(input).toContain(typeClass('body'));
     expect(input).not.toContain(typeClass('rowWord', { lit: true }));
+    // Typed, the word is at full white; the placeholder keeps the role's own.
+    expect(input).toContain('--type-white:1');
+    expect(field(true, '', true)).not.toContain('--type-white');
   });
   it('live, and at rest, nothing is drawn: the cursor is the browser\'s own', () => {
     for (const html of [field(true, 'Sea', false), field(false, 'Sea', true), field(false, '', false)]) {

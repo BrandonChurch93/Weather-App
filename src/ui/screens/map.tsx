@@ -11,10 +11,10 @@ import { HEADLINE_LINE_WHITE, TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import { balancedLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces } from './group3/chipRoom';
-import { chipOver, chipParts, chipWords, isTornado, stormCity, type ChipKind, type ChipWords } from './group3/chips';
+import { chipOver, chipParts, chipWords, isTornado, stormCity, stormCityNamed, type ChipKind, type ChipWords } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
-import { barLabels, dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
+import { dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepLabels, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
 import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, STEPS, type Layer } from './group3/mapPlaces';
 import type { Group3Layout } from './group3/places';
 import { placePointers, pointerParts } from './group3/pointers';
@@ -128,7 +128,7 @@ const map: ScreenDefinition = {
           px={px}
           step={Math.min(step, last)}
           last={last}
-          labels={barLabels(clock, at.bar.every)}
+          labels={stepLabels((name) => values.get(name), at.bar.every)}
           track={trackPaint(dayRuns(values.get('place.time'), values.get('sun.rise'), values.get('sun.set'), clock))}
           spoken={stepSpoken(step, clock, date)}
           motionBars={time.motionBars}
@@ -147,13 +147,14 @@ const map: ScreenDefinition = {
       // The warned cities are the ones the stage anchors on their storm's point; a stage that names none leaves it to the storm's gust among the cities' values.
       const anchored = points.filter((point) => 'storm' in point && point.storm === true).map((point) => point.id);
       const fallback = anchored.length === 0 ? stormCity(values) : null;
-      const warned = (id: string): boolean => step === 0 && (anchored.includes(id) || id === fallback);
+      // The storm's own city, where the values name it (`storm.city`): its chip alone carries the storm's words, whatever city the stage anchors. Absent, the older rule stands.
+      const named = stormCityNamed(values);
+      const warned = (id: string): boolean => step === 0 && (named !== null ? id === named : anchored.includes(id) || id === fallback);
       // The violet dot and its leader stand on Rain, where the chip speaks of the storm's end; on Wind the chip keeps a city's look and carries the storm's gust.
       const kind = (id: string): ChipKind => (id === address.place ? 'selected' : warned(id) && layer === 'rain' ? 'storm' : 'plain');
       const words = (id: string): ChipWords | undefined => {
-        const now = chipWords(layer, id, values, kind(id), warned(id));
-        // Away from step 0 a chip shows its forecast value for that step or no value: the source gives a city no value by the step, so the name stands alone.
-        return now === undefined || step === 0 ? now : { name: now.name, notes: [], spoken: now.name, opensStorm: false };
+        // Away from step 0 a chip shows its forecast value for that step or no value: the values hand a city's fields by the step (kit/spec/DATA.md 7.6), and a field they do not hand leaves the name alone.
+        return chipWords(layer, id, values, kind(id), warned(id), step);
       };
       const scale = phone ? Math.max(1, frame.s) : frame.s;
       // Moving the map (section 4): the placing stands while the view moves and is worked out again when it has rested half a beat.
