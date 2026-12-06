@@ -55,10 +55,16 @@ function partsInFrame(info: unknown): Record<string, unknown> {
   return out;
 }
 
-/** How much of the land has come on the frame drawn last, 0 to 1 (`info()` of the runtime); 1 where the land is not in that frame. */
-export function landShare(info: unknown): number {
+/**
+ * How much of the land has come on the frame drawn last, 0 to 1 (`info()` of the runtime); 1 where the land is not in
+ * that frame. `openingOnMap`: the frame is the opening's and the page stands on the Map. The opening leaves the land
+ * out of its first frames (the icon's blue and the cloud, src/motion/opening.ts): there the land is not there yet, 0,
+ * so nothing that stands on it is drawn over the blue.
+ */
+export function landShare(info: unknown, openingOnMap = false): number {
   const parts = partsInFrame(info);
-  return LAND_PART in parts ? partShare(parts[LAND_PART]) : 1;
+  if (LAND_PART in parts) return partShare(parts[LAND_PART]);
+  return openingOnMap ? 0 : 1;
 }
 
 /**

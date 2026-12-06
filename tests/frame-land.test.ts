@@ -22,6 +22,16 @@ describe('how much of the land has come', () => {
     expect(landShare(infoWith(land({ firstRead: true, first: true, share: 1, draws: 2 })))).toBe(1);
     expect(landShare(infoWith(land({ read: true, ahead: true, share: 1, draws: 2 })))).toBe(1);
   });
+  it('reads no land in the frames of the opening on the Map that leave it out (the blue of the icon), and its own share once it is in the frame', () => {
+    const blue = { world: { last: { builtParts: ['glass', 'sky', 'water'] }, parts: { [LAND_PART]: land({ read: true, share: 1 }) } } };
+    expect(landShare(blue)).toBe(1);
+    expect(landShare(blue, true)).toBe(0);
+    expect(landShare(infoWith(land({ read: true, share: 0.3, draws: 2 })), true)).toBe(0.3);
+    expect(landShare(infoWith(land({ read: true, share: 1, draws: 2 })), true)).toBe(1);
+    // The chips on such a page: none over the blue, none while the land rises, then by the type's fade.
+    const fade = createLandFade(1);
+    expect([landShare(blue, true), landShare(blue, true), 0, 0.5, 1, 1, 1].map((share, at) => fade.read(share, at * 0.5))).toEqual([0, 0, 0, 0, 0, 0.5, 1]);
+  });
   it('lets the share win over the older words of the readout', () => {
     expect(landShare(infoWith({ asked: true, read: true, share: 0.5 }))).toBe(0.5);
     expect(landShare(infoWith({ asked: true, read: false, share: 1 }))).toBe(1);

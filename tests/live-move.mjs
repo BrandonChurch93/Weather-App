@@ -55,6 +55,8 @@ const LAND = 'map-slab';
 /** The most same steps the two pages take until the land stands whole on both (a step draws one frame). */
 const LAND_STEPS_MOST = 60;
 const OPENED_WATCH_MS = 2500;
+/** The longest such a page is waited for until its opening is over and its land whole, ms beside the files' lateness: the land's body is made in frames drawn, some twenty of them, and a frame of this rig takes seconds. The wait ends when the land stands. */
+const OPENED_LIMIT_MS = 90000;
 const OPENED_LATE_MS = [0, 1500, 7000];
 /** The kind every address of this run carries: fixed data, so the page asks no host for the weather. */
 const KIND = 'rainbow';
@@ -303,7 +305,7 @@ await withApp(async ({ browser, origin }) => {
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     // Until the opening is over and the land stands whole with its chips whole on it.
-    const limit = SETTLE_LIMIT_MS + lateMs * 4;
+    const limit = OPENED_LIMIT_MS + lateMs;
     const came = await page.waitForFunction((land) => { const info = window.drawn.info(); return (info.opening ?? null) === null && (info.world?.parts?.[land]?.share ?? (info.world?.parts?.[land]?.read === true ? 1 : 0)) >= 1; }, LAND, { timeout: limit }).then(() => true, () => false);
     const whole = await page.waitForFunction(() => { const last = window.__shown[window.__shown.length - 1]; return Boolean(last) && last.onLand > 0 && last.opacity === 1; }, null, { timeout: limit }).then(() => true, () => false);
     await page.waitForTimeout(OPENED_WATCH_MS);
@@ -317,8 +319,8 @@ await withApp(async ({ browser, origin }) => {
     const bare = frames.filter((one) => one.open && one.inFrame && one.canDraw === false);
     // The blue open, the file in, and no land drawn yet: the land's own (its body is made a slice a frame).
     const making = frames.filter((one) => one.open && one.inFrame && one.canDraw === true && !drew(one));
-    // A chip a visitor can see in a frame whose land is not whole.
-    const chipped = frames.filter((one) => one.inFrame && (one.share ?? (one.canDraw ? 1 : 0)) < 1 && one.chipsSeen > 0);
+    // A chip a visitor can see in a frame whose land is not whole: in the frame and not all there, or left out of it by the opening (the icon's blue).
+    const chipped = frames.filter((one) => (one.inFrame ? (one.share ?? (one.canDraw ? 1 : 0)) < 1 : one.beats !== null) && one.chipsSeen > 0);
     const blue = frames.filter((one) => !one.open);
     const hidden = shown.filter((one) => !one.seen);
     const last = shown[shown.length - 1] ?? null;
@@ -327,7 +329,7 @@ await withApp(async ({ browser, origin }) => {
     check(came, `${name}: the opening ended and the land stands whole (${came ? 'yes' : `not within ${limit / 1000} s`})`);
     check(whole, `${name}: when the land stands the chips come, and stand whole (${last ? `${last.onLand} at opacity ${last.opacity}` : 'none'})`);
     check(hold !== null, `${name}: the page says how its opening was held (\`window.drawn.openingHold()\`)`);
-    check(chipped.length === 0, `${name}: no chip, dot or pointer is seen in a frame whose land is not whole (${chipped.length} of ${frames.length} frames shown)`);
+    check(chipped.length === 0, `${name}: no chip, dot or pointer is seen in a frame whose land is not whole or not there (${chipped.length} of ${frames.length} frames shown)`);
     if (hold !== null && !hold.ranOut) {
       check(bare.length === 0, `${name}: no frame shown has the blue open on a sea whose land's file has not come (${bare.length} of ${frames.length} shown)`);
       check(hold.heldSeconds * 1000 >= lateMs * 0.8, `${name}: the opening held for the land's file (${Math.round(hold.heldSeconds * 1000)} ms held, the file made ${lateMs} ms late)`);

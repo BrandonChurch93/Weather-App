@@ -273,7 +273,8 @@ function start(): void {
   let landNow = address.mode === 'capture' ? 1 : 0;
   const takeLand = (live: Runtime): boolean => {
     const info = live.drawn.info();
-    const share = landShare(info);
+    // Live, the opening's first frames on the Map leave the land out (the icon's blue): nothing stands on it there.
+    const share = landShare(info, address.mode !== 'capture' && ((info as { opening?: unknown }).opening ?? null) !== null && shownAddress().route === 'map');
     const next = address.mode === 'capture' ? landStrengthStill(share) : landFade.read(share, beatsOfBars(info.motionTime));
     const moved = next !== landNow;
     landNow = next;
