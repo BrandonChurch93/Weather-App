@@ -255,8 +255,14 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
 
 /** R12: the violet of a warning's bar and dot, the Map's storm dot and its glow (`group3/chips.tsx`). */
 export const WARNING_INK = { bar: '#b79cff', dot: '#e3d9ff', glow: '0 0 10px #b79cff' } as const;
-/** R12: the control's box, reference px: a 44 px target round the 40 px bar, or round the one label line of iPhone. */
-export const WARNING_BOX = { width: 345, height: 44, bar: 40, text: 15, step: 22, dot: 6, label: 14 } as const;
+/**
+ * R12: the control's box, reference px: a 44 px target round the 40 px bar, or over the one label line of iPhone.
+ * MEASURED on the build with Atlanta in view. iPad: the ring's label of the twelfth hour starts at x 336, so the box
+ * ends at x 324 (`widthPad`; the words end at x 290). iPhone: the line is 224 px long with its dot (`widthLabel`
+ * holds it), and the ring's top label starts 18 px under the line's top, so the target stands over the line, its
+ * foot 8 px over that label (`leadLabel`), and not centred on it.
+ */
+export const WARNING_BOX = { width: 345, widthPad: 280, widthLabel: 230, height: 44, bar: 40, text: 15, step: 22, dot: 6, label: 14, leadLabel: 34 } as const;
 
 /**
  * R12: the place in view is inside a warning, so the note's slot holds the warning instead: a violet bar, the event
@@ -276,11 +282,12 @@ export function warningPart(props: ScreenProps, at: Place, form: 'bar' | 'label'
   const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
   const k = at.space === 'frame' ? frame.px(1) : 1;
   // The room above the ink inside the 44 px target.
-  const lead = form === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : (WARNING_BOX.height - WARNING_BOX.label) / 2;
+  const lead = form === 'bar' ? (WARNING_BOX.height - WARNING_BOX.bar) / 2 : WARNING_BOX.leadLabel;
+  const width = form === 'label' ? WARNING_BOX.widthLabel : frame.layout === 'ipad' ? WARNING_BOX.widthPad : WARNING_BOX.width;
   return [
     {
       name: 'own:warning',
-      at: { ...at, y: at.y - lead * k, width: WARNING_BOX.width * (form === 'bar' ? 1 : 0.62) * k, height: WARNING_BOX.height * k },
+      at: { ...at, y: at.y - lead * k, width: width * k, height: WARNING_BOX.height * k },
       press: () => nav.go('storm', typeof storm === 'string' ? { storm } : undefined),
       spoken: `${[event.spoken, until?.spoken].filter(Boolean).join('. ')}. ${copy.readAloud.opens(copy.screen.storm)}`,
       content: (

@@ -108,4 +108,13 @@ describe('R12: the warning line on Now', () => {
   it('a bare state shows no warning line', () => {
     expect(named(give('desktop', warned, { state: { name: null, words: [], slot: null, note: null, bare: true } as ScreenProps['state'] }), 'own:warning')).toBeUndefined();
   });
+
+  it('keeps clear of the ring: on iPad the box ends 12 px before the twelfth hour\'s label, on iPhone the target stands over the line', () => {
+    // MEASURED on the build with Atlanta in view: the label of the twelfth hour starts at x 336 on iPad; on iPhone
+    // the line is 224 px long with its dot and the ring's top label starts 18 px under the line's top.
+    expect(44 + WARNING_BOX.widthPad).toBeLessThanOrEqual(336 - 12);
+    expect(WARNING_BOX.widthLabel).toBeGreaterThanOrEqual(224);
+    expect(WARNING_BOX.leadLabel - WARNING_BOX.height + 18).toBeGreaterThanOrEqual(8);
+    expect(WARNING_BOX.leadLabel).toBeLessThanOrEqual(WARNING_BOX.height - 8);
+  });
 });

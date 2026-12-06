@@ -12,7 +12,7 @@ const ROW = 23.5;
 const RING_TUBE = 10;
 const WIDTH = 140;
 /** R12: the top of the warning's label line under the top of the feels line, px of the reference frame. */
-export const WARNING_UNDER_FEELS = 24;
+export const WARNING_UNDER_FEELS = 20;
 
 /**
  * iPhone 01: the picture sets each hour's type by hand. How far each stands from the reach's own place, by the hour

@@ -25,8 +25,8 @@ export const TAB_WORD = {
 
 /** The pictures' ink of each word and the build's at TAB_WORD, as measured (the table over this line). */
 export const TAB_WORD_MEASURES = [
-  { picture: 'Desktop 01', lit: 'Now', words: { Now: [138.5, 138.4], Map: [152.7, 152.5], Places: [192.7, 192.7] } },
-  { picture: 'Desktop 09', lit: 'Map', words: { Now: [138.5, 137.8], Map: [154.0, 152.8], Places: [192.8, 192.6] } },
-  { picture: 'iPad 01', lit: 'Now', words: { Now: [138.7, 138.3], Map: [152.7, 152.4], Places: [192.8, 192.6] } },
-  { picture: 'iPad 09', lit: 'Map', words: { Now: [138.4, 137.8], Map: [153.9, 152.7], Places: [192.8, 192.6] } },
+  { picture: 'Desktop 01', lit: 'now', words: { now: [138.5, 138.4], map: [152.7, 152.5], places: [192.7, 192.7] } },
+  { picture: 'Desktop 09', lit: 'map', words: { now: [138.5, 137.8], map: [154.0, 152.8], places: [192.8, 192.6] } },
+  { picture: 'iPad 01', lit: 'now', words: { now: [138.7, 138.3], map: [152.7, 152.4], places: [192.8, 192.6] } },
+  { picture: 'iPad 09', lit: 'map', words: { now: [138.4, 137.8], map: [153.9, 152.7], places: [192.8, 192.6] } },
 ] as const;
