@@ -12,7 +12,12 @@
 // running there is no light and nothing is entered: such a frame is drawn as it was.
 import type { WorldEvent, WorldFrame } from '../../core/frame';
 import { hashSeed, hashToUnit } from '../../core/random';
+import { eventSchedule, scheduleBars } from '../../motion/clock';
+import { linesFor } from '../../motion/events';
 import type { NearLight } from './bodies';
+import { MOTION } from '../shared/motion';
+
+const MOTION_BEATS_PER_BAR = MOTION.beatsPerBar; // the schedule's round in beats (law M4: the world's own named beats a bar)
 
 /**
  * The lightning's numbers (the lead's rulings of Dec 6, 2026, 7:35 AM MT: D2, D4, D5, D11, D13 of kit/sheets/thunderstorm.md).
@@ -40,6 +45,8 @@ import type { NearLight } from './bodies';
  *   and the type do not brighten; each seat that is to brighten (the vapour, the glass's lines, the rain's dots, the
  *   water's column, the ring's rim) shows it by its own named share. At another sun height it is given so that light
  *   times exposure stays what it was fit at, `most` times at the most.
+ * - `gap`: the guard (D12, law M10; the lead's order of Dec 6, 2026, 9:06 AM MT): a flash that starts within `beats`
+ *   beats of the one before, or within `leastS` seconds where those beats are shorter, is not drawn.
  * - `white`: the level called white (D13), a share of full scale on each of the three channels of the shown frame.
  */
 export const LIGHTNING = {
@@ -56,6 +63,7 @@ export const LIGHTNING = {
   rgb: [0.105, 0.0875, 0.14] as const,
   fitSunDeg: -18,
   most: 4,
+  gap: { beats: 3, leastS: 1.1 },
   white: 240 / 255,
 } as const;
 
@@ -91,11 +99,66 @@ export function flashShare(strokes: readonly Stroke[], sinceS: number, afterS: n
 /** One flash of a frame: the event it is, its share of the full light now, how long it has run, its strokes, its seeded place (shares of the heart's spread, -1 to 1), and its hidden path: how many sources and the path's heading (a unit vector). All but `share` and `sinceS` are the flash's own, the same on every frame of it. */
 export interface Flash { name: string; share: number; sinceS: number; strokes: Stroke[]; spot: [number, number, number]; sources: number; heading: [number, number, number]; startBars: number }
 
-/** The frame's flashes, from its running events. `beatS`: a beat in shown seconds. None where no event of lightning runs. */
-export function flashesOf(frame: Pick<WorldFrame, 'events' | 'motionBars'>, seed: number, beatsPerBar: number, beatS: number): Flash[] {
+/** The guard's gap between two flashes' starts, in beats: `gap.beats`, or `gap.leastS` seconds where those are shorter. */
+export const flashGapBeats = (beatS: number): number => Math.max(LIGHTNING.gap.beats, LIGHTNING.gap.leastS / beatS);
+
+const HAIR = 1e-9; // beats: two starts are told apart, and a gap is counted whole, to this
+
+/**
+ * The guard on a timetable that goes round (the natural schedule): of its flashes' starts (beats, from 0 up to
+ * `loopBeats`), those that are drawn. In the order of the round from its first start, a flash that starts within
+ * `gapBeats` of the drawn one before is not drawn; and where the round's last drawn flash would stand within the gap
+ * of the next round's first, it is the last that is not drawn, so that every round is the same.
+ */
+export function flashesKept(startBeats: readonly number[], loopBeats: number, gapBeats: number): number[] {
+  const kept: number[] = [];
+  for (const start of [...startBeats].sort((a, b) => a - b)) if (kept.length === 0 || start - kept[kept.length - 1] >= gapBeats - HAIR) kept.push(start);
+  while (kept.length > 1 && kept[0] + loopBeats - kept[kept.length - 1] < gapBeats - HAIR) kept.pop();
+  return kept;
+}
+
+/**
+ * The starts of a kind's flashes on the screen's natural schedule (beats of the round), glows and strikes together,
+ * and the round's length: read from the runtime's own schedule (src/motion: the same seed and the same name as the
+ * runtime's), never written here. A kind with no lightning has none.
+ */
+export function flashTimetable(seed: number, kind: string | null): { startBeats: number[]; loopBeats: number } {
+  const lines = linesFor(kind, false), loopBeats = scheduleBars() * MOTION_BEATS_PER_BAR;
+  if (kind === null || !lines.some((line) => line.timesPerSchedule > 0)) return { startBeats: [], loopBeats };
+  return { startBeats: eventSchedule(seed, `showcase:${kind}`, lines).filter((one) => one.name === LIGHTNING.glow || one.name === LIGHTNING.strike).map((one) => one.startBeat), loopBeats };
+}
+
+/**
+ * The frame's lightning events that the guard lets be drawn (D12; fault 119: the runtime's schedule may start two
+ * flashes a beat apart). Two rules, both pure:
+ * - an event of the natural schedule is drawn only where its start is one of the kept starts of the kind's
+ *   timetable (`flashesKept`); a start the timetable does not hold (another seed, a kind not in view) is left to
+ *   the second rule;
+ * - of the events running in this frame, in the order of their starts, one that starts within the gap of a drawn
+ *   one before it is not drawn (the film's cues and the events a move brings stand under this rule alone: only
+ *   what the frame holds is known of them).
+ * A move holds the schedule off; a flash it holds off still counts as the one before on the timetable, so the guard
+ * may leave a flash out after a move but never lets two in.
+ */
+export function flashEvents(frame: Pick<WorldFrame, 'events'> & { air?: { kind: string | null } }, seed: number, beatsPerBar: number, beatS: number): WorldEvent[] {
+  const events = ((frame.events ?? []) as readonly WorldEvent[]).filter((event) => (event.name === LIGHTNING.glow || event.name === LIGHTNING.strike) && !event.waiting);
+  if (events.length === 0) return [];
+  const gapBeats = flashGapBeats(beatS), table = flashTimetable(seed, frame.air?.kind ?? null), kept = flashesKept(table.startBeats, table.loopBeats, gapBeats);
+  const onRound = (event: WorldEvent): number => { const beat = event.startBars * beatsPerBar; return beat - Math.floor(beat / table.loopBeats + HAIR) * table.loopBeats; };
+  const near = (list: readonly number[], beat: number): boolean => list.some((one) => Math.abs(one - beat) < HAIR);
+  const drawn: WorldEvent[] = [];
+  for (const event of [...events].sort((a, b) => a.startBars - b.startBars)) {
+    if (event.by === 'schedule' && near(table.startBeats, onRound(event)) && !near(kept, onRound(event))) continue;
+    if (drawn.some((before) => (event.startBars - before.startBars) * beatsPerBar < gapBeats - HAIR)) continue;
+    drawn.push(event);
+  }
+  return drawn;
+}
+
+/** The frame's flashes, from its running events that the guard lets be drawn (`flashEvents`). `beatS`: a beat in shown seconds. None where no event of lightning runs. */
+export function flashesOf(frame: Pick<WorldFrame, 'events' | 'motionBars'> & { air?: { kind: string | null } }, seed: number, beatsPerBar: number, beatS: number): Flash[] {
   const flashes: Flash[] = [];
-  for (const event of (frame.events ?? []) as readonly WorldEvent[]) {
-    if ((event.name !== LIGHTNING.glow && event.name !== LIGHTNING.strike) || event.waiting) continue;
+  for (const event of flashEvents(frame, seed, beatsPerBar, beatS)) {
     const sinceS = (frame.motionBars - event.startBars) * beatsPerBar * beatS;
     const strokes = strokesOf(seed, event.name, event.startBars);
     const share = flashShare(strokes, sinceS, LIGHTNING.afterglow.beats * beatS) * Math.max(0, event.strength);

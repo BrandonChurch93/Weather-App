@@ -39,12 +39,12 @@ export const BOLT = {
   fineLength: [0.07, 0.14] as const,
   lean: [0.45, 0.95] as const,
   fineShare: 0.6,
-  corePx: 1.5,
+  corePx: 1,
   glowPx: 26,
   glowAtPx: 1080,
-  glowShare: 0.1,
-  core: [6, 5.8, 6.4] as const,
-  glow: [3.0, 2.5, 4.0] as const,
+  glowShare: 0.04,
+  core: [3.4, 3.3, 3.7] as const,
+  glow: [1.2, 1.0, 1.6] as const,
   growS: 2 / 60,
 } as const;
 

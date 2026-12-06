@@ -4,7 +4,8 @@ import type { WorldEvent } from '../src/core/frame';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
 import { BOLT, boltGrown, boltLines, boltShare } from '../src/world/light/bolt';
-import { LIGHTNING, flashShare, flashesOf, lightningLights, lightningShare, strokesOf, type FlashBody } from '../src/world/light/lightning';
+import { eventsOfFrame } from '../src/motion/events';
+import { LIGHTNING, flashGapBeats, flashTimetable, flashesKept, flashesOf, flashShare, lightningLights, lightningShare, strokesOf, type FlashBody } from '../src/world/light/lightning';
 
 // Lightning through light() (the lead's order of Dec 6, 2026, 6:33 AM MT; kit/spec/MOTION.md 3.8 and M10; METHOD, One
 // sky, one light). A flash is a running event of the frame; src/world/light/lightning.ts turns it into light()'s
@@ -173,5 +174,86 @@ describe('the channel (METHOD part 6, the bolt; D3)', () => {
     expect(boltGrown(0)).toBe(0.5);
     expect(boltGrown(1 / 60)).toBe(1);
     expect(boltGrown(0.2)).toBe(1); // later strokes relight the same channel, whole
+  });
+});
+
+describe('the guard: a flash that starts within 3 beats (or 1.1 s) of the one before is not drawn (D12, law M10; the lead\'s order of Dec 6, 2026, 9:06 AM MT)', () => {
+  const SCHEDULE_BEATS = 32, STEP_BARS = 1 / 16; // the 8-bar timetable, read every quarter beat (a flash's event runs 2 beats)
+  /** The flashes drawn over one round of a kind's natural timetable: their starts (beats) and every stroke's time (seconds). */
+  const drawnOver = (seed: number, kind: string, beatS: number, reducedMotion = false): { starts: number[]; peaks: number[]; running: number[] } => {
+    const starts = new Map<number, number[]>(), running = new Set<number>();
+    for (let motionBars = 0; motionBars < SCHEDULE_BEATS / BEATS_PER_BAR; motionBars += STEP_BARS) {
+      const events = eventsOfFrame({ seed, kind, motionBars, moves: [], cues: null, reducedMotion }) as unknown as WorldEvent[];
+      for (const one of events) if (one.name === LIGHTNING.glow || one.name === LIGHTNING.strike) running.add(((one.startBars * BEATS_PER_BAR) % SCHEDULE_BEATS + SCHEDULE_BEATS) % SCHEDULE_BEATS);
+      for (const flash of flashesOf({ motionBars, events, air: { kind } }, seed, BEATS_PER_BAR, beatS)) {
+        const beat = ((flash.startBars * BEATS_PER_BAR) % SCHEDULE_BEATS + SCHEDULE_BEATS) % SCHEDULE_BEATS;
+        starts.set(beat, flash.strokes.map((stroke) => beat * beatS + stroke.atS));
+      }
+    }
+    const order = [...starts.keys()].sort((a, b) => a - b);
+    return { starts: order, peaks: order.flatMap((beat) => starts.get(beat)!), running: [...running].sort((a, b) => a - b) };
+  };
+
+  it('of a round\'s starts the kept ones stand the gap apart, round the round; the gap is 3 beats, or 1.1 s where 3 beats are shorter', () => {
+    expect(LIGHTNING.gap).toEqual({ beats: 3, leastS: 1.1 });
+    expect(flashGapBeats(1)).toBe(3);
+    expect(flashGapBeats(0.5)).toBe(3); // 1.5 s: the beats are the longer
+    expect(flashGapBeats(0.25)).toBeCloseTo(4.4, 12); // 3 beats are 0.75 s: 1.1 s holds
+    expect(flashesKept([0, 12, 13, 17, 22, 29], 32, 3)).toEqual([0, 12, 17, 22, 29]); // the showcase seed's timetable of thunderstorm: beat 13 is not drawn
+    expect(flashesKept([13, 12, 14, 15, 16], 32, 3)).toEqual([12, 15]); // the one before is the DRAWN one before
+    expect(flashesKept([0, 10, 12, 30], 32, 3)).toEqual([0, 10]); // 12 within 3 of 10; 30 within 3 of the next round's 0
+    expect(flashesKept([1, 30], 32, 3)).toEqual([1, 30]); // exactly 3 beats apart round the round: both stand
+    expect(flashesKept([5], 32, 3)).toEqual([5]);
+    expect(flashesKept([], 32, 3)).toEqual([]);
+  });
+
+  it('of two events running in one frame the later is not drawn where it starts within the gap, whatever brought them', () => {
+    for (const by of ['schedule', 'cue', 'move'] as const) {
+      const two = [event(LIGHTNING.glow, 3.25, { by }), event(LIGHTNING.strike, 3, { by })];
+      expect(flashesOf({ motionBars: 3.25, events: two }, SEED, BEATS_PER_BAR, BEAT_S).map((flash) => flash.startBars)).toEqual([3]);
+      expect(flashesOf({ motionBars: 3.25, events: [two[0]] }, SEED, BEATS_PER_BAR, BEAT_S).map((flash) => flash.startBars)).toEqual([3.25]); // alone in the frame and on no timetable: drawn
+    }
+    // The showcase's own timetable: the glow of beat 13 runs (the runtime's schedule, fault 119) and is not drawn, on every frame of its life, also once the glow of beat 12 has ended.
+    for (const motionBars of [3.25, 3.5, 3.6, 3.74]) {
+      const events = [event(LIGHTNING.glow, 3.25)];
+      expect(flashesOf({ motionBars, events, air: { kind: 'thunderstorm' } }, SEED, BEATS_PER_BAR, BEAT_S)).toEqual([]);
+    }
+    expect(flashTimetable(SEED, 'thunderstorm')).toEqual({ startBeats: [0, 12, 13, 17, 22, 29], loopBeats: 32 });
+    expect(flashTimetable(SEED, 'rainbow').startBeats).toEqual([]);
+    expect(flashTimetable(SEED, null).startBeats).toEqual([]);
+  });
+
+  it('over the 8-bar timetable no two drawn flashes start within 3 beats, no stroke comes within 2 beats of a flash\'s last, and no window of 1 s holds more than 3 peaks', () => {
+    let left = 0, seen = 0;
+    for (const kind of ['thunderstorm', 'tornado']) {
+      for (const beatS of [1, 0.5, 0.3]) {
+        for (let n = 0; n < 24; n++) {
+          const seed = SEED + n * 7919, { starts, peaks, running } = drawnOver(seed, kind, beatS), gap = flashGapBeats(beatS);
+          expect(running.length).toBeGreaterThan(0);
+          expect(starts.length).toBeGreaterThan(0); // the guard never leaves a round with no flash
+          seen += running.length; left += running.length - starts.length;
+          for (const beat of starts) expect(running).toContain(beat); // nothing drawn that the runtime did not start
+          const round = SCHEDULE_BEATS * beatS;
+          for (let i = 0; i < starts.length && starts.length > 1; i++) {
+            const next = i + 1 < starts.length ? starts[i + 1] : starts[0] + SCHEDULE_BEATS;
+            expect(next - starts[i]).toBeGreaterThanOrEqual(gap - 1e-9); // D12, first half
+            expect((next - starts[i]) * beatS).toBeGreaterThanOrEqual(LIGHTNING.gap.leastS - 1e-9);
+            const last = starts[i] * beatS + (LIGHTNING.strokes.length - 1) * LIGHTNING.apartS; // a flash's last stroke at the latest
+            if (beatS >= 0.5) expect(next * beatS - last).toBeGreaterThanOrEqual(2 * beatS - 1e-9); // D12, second half, where 2 beats are no shorter than a flash
+          }
+          // M10 (D6): every stroke is a peak; a window of one second, begun on any peak, holds 3 at the most, round the round.
+          const twice = [...peaks, ...peaks.map((at) => at + round)];
+          for (const from of peaks) expect(twice.filter((at) => at >= from - 1e-9 && at < from + 1 - 1e-9).length).toBeLessThanOrEqual(3);
+        }
+      }
+    }
+    expect(left).toBeGreaterThan(0); // the guard had work to do on these timetables
+    expect(left).toBeLessThan(seen / 2); // and most flashes stand
+  });
+
+  it('reduced motion: the runtime starts no flash, so none is drawn (proved on the functions; fault 117: not on a page yet)', () => {
+    const { starts, running } = drawnOver(SEED, 'thunderstorm', BEAT_S, true);
+    expect(running).toEqual([]);
+    expect(starts).toEqual([]);
   });
 });
