@@ -276,7 +276,15 @@ export const WATER = {
   // (MEASURED, tests/water-measure.mjs on main 63db178). The reach and share of Desktop and iPad are FITTED to
   // those two pictures. `horizonRowWarm`: the row's red over blue where its share begins and where it is whole;
   // `horizonRowCool`: the part of the share a cool row keeps. Both FITTED to the same two pictures.
-  horizonRow: { desktop: [0.05, 0.45], ipad: [0.07, 0.45], iphone: [0.01, 0.2] }, horizonRowUp: 0.004,
+  // FAULT 72 and 79 (first look on `rainbow`, Dec 5): "a beige haze slab under the horizon (close-up, Desktop)",
+  // "a lighter flat strip on the sea with a hard top edge and no waves in it". The strip is this row's flat share
+  // (MEASURED by the one switch: the close-up's sea 0 to 2% of the frame under the horizon at the left, Lab 58.3,
+  // 13.0, 12.2 with the share 0.45 and 41.4, 7.8, 0.2 with none). Desktop's share goes from 0.45 to 0.2. MEASURED
+  // on the unit's stills, frame 240, against approved Desktop 01 Now, L of the sea under the horizon at the left
+  // (x 1 to 12% of the width): 0 to 2% of the frame's height 56.9 to 49.1 (the picture 45.7), 2 to 5% 52.4 to 47.1
+  // (44.9); left of the middle (x 13 to 20%): 53.0 to 44.4 (40.5) and 46.8 to 40.7 (38.7). iPad's and iPhone's
+  // shares stay: not tried.
+  horizonRow: { desktop: [0.05, 0.2], ipad: [0.07, 0.45], iphone: [0.01, 0.2] }, horizonRowUp: 0.004,
   horizonRowWarm: [0.8, 1.2], horizonRowCool: 0.3,
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
@@ -405,6 +413,20 @@ export const WATER = {
   // sea (0.94 of it a quarter of the width in, where the old shape has 0.78) and is gone at the frame's foot all
   // the same (0.0001 at three widths, the old 0.05). iPad's and iPhone's stay 0: not yet tried (their own fits).
   steepShape: { desktop: 1, ipad: 0, iphone: 0 },
+  // FAULT 72, the close-up: "the sea is near black and flat". The approved showcase (Rain With a Rainbow) shows
+  // the sea as a lit plane: under the horizon it is lighter than the sky over it (left L 65 to 72 under a sky of
+  // 51; right 31 under 26), where approved Desktop 01 Now's sea is darker than its sky (46 under 62; 13 under 24).
+  // One read cannot give both, so the read turns with the camera: `closeNear` is the camera's nearness, 1 less its
+  // distance from the axis over the layout's own stand (`camera.now[layout].distanceM`), where the close read
+  // begins and where it is whole; on a screen the nearness is 0 and the read is the old one to the bit. With the
+  // camera close the sky is read at `skyLow` of the mirrored ray's height: the sea gives back the low sky, with
+  // the waves still in it. FITTED to the showcase, the unit `rainbow`'s close-up, frame 240, L of the sea at 0 to
+  // 2, 2 to 5, 5 to 10 and 10 to 18% of the frame under the horizon: left 58.3, 54.2, 40.3, 24.4 to 60.6, 59.7,
+  // 54.9, 41.9 (the picture 65.0, 69.6, 71.8, 51.7); right 11.8, 11.4, 8.9, 6.0 to 16.6, 16.4, 14.5, 9.6 (30.9,
+  // 29.7, 31.7, 17.1). With the same number on the screen itself (no nearness) Desktop's left went cream down to
+  // the plates: two cells from 5.6 and 9.0 to 24.5 and 27.1 against the picture. A film's dive to the close-up
+  // passes through the share smoothly (tests/water-close.test.ts: no step over 0.02 in 400).
+  skyLow: { desktop: 0.35, ipad: 0.35, iphone: 0.35 }, closeNear: [0.1, 0.3] as [number, number],
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
   // D116: the frame's foot is this colour alone (with the sky's share and the whole mirror off the foot stood
