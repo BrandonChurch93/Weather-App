@@ -229,6 +229,8 @@ export interface WorldIcon {
   state: string;
   /** 0 to 1: how much of the icon has arrived. */
   phase: number;
+  /** The id of the panel (`WorldPanel.id`) the icon stands on; null or absent when it stands on none. */
+  panel?: string | null;
 }
 
 /** Everything the world needs for one frame. */
