@@ -12,8 +12,16 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect(RING.tube.rim).toBeLessThanOrEqual(CLEAR.rim);
     expect(RING.tube.edgeCoverPx).toBe(THIN_EDGE_PX);
   });
-  it('its body is pale and lit by the horizon more than the zenith, and it takes the sun by where it faces: one mass toward the sun, smaller than the ring', () => {
-    expect(SILVER.tube[1]).toBeGreaterThan(SILVER.tube[0]);
+  it('its body is pale, lit by the zenith and the horizon both, and it takes the sun by where it faces: one mass toward the sun, smaller than the ring, and one wide mass about the ring that makes it glass all the way round', () => {
+    // Dec 6, 2026, 1:31 AM MT order, item 5: the fill was the horizon's over the zenith's (fault 68) and the top arc stood mauve, (69, 64, 89) where the picture's is (47, 77, 107); the measure is in src/world/small/settings.ts.
+    expect(SILVER.tube[0]).toBeGreaterThan(0);
+    expect(SILVER.tube[1]).toBeGreaterThan(0);
+    expect(RING.tubeBody.evenTimes).toBeGreaterThan(RING.tubeBody.massTimes);
+    expect(RING.tubeBody.evenTimes).toBeLessThan(1);
+    expect(RING.core.body.evenTimes).toBeGreaterThan(0);
+    expect(RING.core.body.evenTimes).toBeLessThan(1);
+    expect(RING.tube.rimFacing.share).toBeGreaterThan(0);
+    expect(RING.tube.rimFacing.floor).toBeGreaterThan(0);
     expect(RING.tubeBody.sunEven).toBe(1);
     expect(RING.tubeBody.cover).toBeLessThanOrEqual(0.5);
     expect(RING.tubeBody.at).toBeGreaterThan(0);
