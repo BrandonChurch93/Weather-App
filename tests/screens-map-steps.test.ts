@@ -14,6 +14,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
 import { chipWords, stormCityNamed } from '../src/ui/screens/group3/chips';
+import { stepLabels } from '../src/ui/screens/group3/map';
 import map from '../src/ui/screens/map';
 import { SHOWCASE, diskSet, fromDisk } from './dataSet';
 
@@ -41,15 +42,17 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
   const ROOT = join(__dirname, '..');
   const SHOWN_AT = Date.parse('2026-06-19T01:42:00Z');
   const bytesOf = async (file: string) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null);
-  // The pictures the site ships: wind at every step, temperature and cloud of now alone.
-  const SHIPPED = /\/(pres|wind)[^/]*\.png$|\/fields\/now\/.*\/(temp|cloud)\.png$/;
+  // The pictures the site ships (`src/data/shipped.ts`): wind at every step, temperature and cloud of now, and of the
+  // showcase day temperature and cloud at steps 1 to 24.
+  const SHIPPED = /\/(pres|wind)[^/]*\.png$|\/fields\/now\/.*\/(temp|cloud)\.png$|\/day\/fields\/forecast\/.*\/(temp|cloud)-f(09|[12][0-9]|3[0-2])\.png$/;
   const source = createSource(config, parseAddress('/map?mode=capture', config), { shipped: (file) => fromDisk(join(ROOT, file)), shippedBytes: async (file) => (SHIPPED.test(file) ? bytesOf(file) : null) });
   const at = (layer: string, step: number) => {
     const address = parseAddress(`/map?mode=capture&layer=${layer}&step=${step}`, config);
     return map.parts(props(source.values(address, SHOWN_AT) as unknown as Values, { layer, step }));
   };
   beforeAll(async () => {
-    for (const layer of ['wind', 'temperature']) await source.load(parseAddress(`/map?mode=capture&layer=${layer}&step=1`, config));
+    for (const layer of ['wind', 'temperature', 'cloud']) await source.load(parseAddress(`/map?mode=capture&layer=${layer}&step=1`, config));
+    await source.load(parseAddress('/map?mode=capture&place=new-york-ny', config));
   });
 
   it('wind: Denver\'s and Atlanta\'s chips write the field\'s wind at steps 0, 4 and 12, never the name alone', () => {
@@ -57,9 +60,17 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     expect(rows).toEqual(WIND_ROWS);
   });
 
-  it('temperature, as the site ships it: the value at step 0, the name alone at steps 4 and 12 (no value handed), and no "Feels like" away from step 0', () => {
+  it('temperature and cloud: the value of the step at steps 4 and 12, and no "Feels like" away from step 0', () => {
     const rows = [0, 4, 12].map((step) => textOf(chip(at('temperature', step), 'denver-co')));
     expect(rows).toEqual(TEMP_ROWS);
+    expect([0, 4, 12].map((step) => textOf(chip(at('cloud', step), 'denver-co')))).toEqual(CLOUD_ROWS);
+  });
+
+  it('a step whose label the values do not give carries none, and the screen reads no clock for the bar', () => {
+    const none = { get: () => undefined } as unknown as Values;
+    expect(stepLabels((name) => none.get(name), 3)).toEqual([{ step: 0, text: 'NOW' }]);
+    const some = (name: string) => (name === 'bar[0].label' ? value('NOW') : name === 'bar[6].label' ? value('2 AM') : undefined);
+    expect(stepLabels(some, 3)).toEqual([{ step: 0, text: 'NOW' }, { step: 6, text: '2 AM' }]);
   });
 });
 
@@ -68,12 +79,31 @@ const WIND_ROWS: string[][] = [
   ['Denver 5 mph', 'Atlanta 15 mph'],
   ['Denver 6 mph', 'Atlanta 14 mph'],
 ];
-const TEMP_ROWS: string[] = ['Denver 64° Feels like 62°', 'Denver', 'Denver'];
+const TEMP_ROWS: string[] = ['Denver 64° Feels like 62°', 'Denver 59°', 'Denver 64°'];
+const CLOUD_ROWS: string[] = ['Denver 70% Mostly cloudy', 'Denver 5% Clear', 'Denver 5% Clear'];
 
 describe('the chip\'s words by the step and the storm\'s own city', () => {
   let day: Values;
   beforeAll(async () => {
     day = screenValues(setValues(await diskSet(SHOWCASE), 'showcase'), 'denver-co');
+  });
+
+  it('the bar\'s words are the values\' `bar[k].label`: Denver at 7:42 PM and at 7:10 PM, New York in its own hours', async () => {
+    const bar = (values: Values, place: string, frame: readonly [number, number] = DESKTOP) => {
+      const parts = map.parts({ ...props(values, { place }), frame: frameLayout(frame[0], frame[1]) });
+      return [...renderToStaticMarkup(parts.find((part) => part.name === 'time-bar')!.content as ReactElement).matchAll(/data-bar-label="\d+"[^>]*>([^<]*)</g)].map((found) => found[1]);
+    };
+    const set = await diskSet(SHOWCASE);
+    // 7:42 PM in Denver: the first hour is 8 PM, so every third step reads 11 PM, 2 AM and on to 8 PM.
+    expect(bar(day, 'denver-co')).toEqual(['NOW', '11 PM', '2 AM', '5 AM', '8 AM', '11 AM', '2 PM', '5 PM', '8 PM']);
+    expect(bar(day, 'denver-co', [393, 852])).toEqual(['NOW', '2 AM', '8 AM', '2 PM', '8 PM']);
+    // 7:10 PM in Denver: the first hour is 7 PM, the hours list's own first hour.
+    const early = setValues({ ...set, manifest: { ...(set.manifest as Record<string, unknown>), instant: '2026-06-19T01:10:00Z' } } as typeof set, 'showcase');
+    expect(bar(screenValues(early, 'denver-co'), 'denver-co')).toEqual(['NOW', '10 PM', '1 AM', '4 AM', '7 AM', '10 AM', '1 PM', '4 PM', '7 PM']);
+    // New York at the showcase instant reads its own clock: 9:42 PM there, first hour 10 PM.
+    const newYork = screenValues(setValues(set, 'showcase'), 'new-york-ny');
+    expect(newYork.get('place.time')?.text).toBe('9:42 PM');
+    expect(bar(newYork, 'new-york-ny')).toEqual(['NOW', '1 AM', '4 AM', '7 AM', '10 AM', '1 PM', '4 PM', '7 PM', '10 PM']);
   });
 
   it('the "Feels like" note is of now: written at step 0, not at another step, whatever the values hand', () => {
@@ -91,10 +121,13 @@ describe('the chip\'s words by the step and the storm\'s own city', () => {
   });
 
   it('the storm\'s words go to the chip of the city the values name (`storm.city`), and to no other', () => {
-    expect(stormCityNamed(day)).toBeNull();
-    // Today: no city named, so the older rule stands and Atlanta's chip carries the storm.
-    const old = map.parts(props(day));
-    expect(textOf(chip(old, 'atlanta-ga'))).toContain('until');
+    // The showcase day: the values name Atlanta, and Atlanta's chip carries the storm.
+    expect(stormCityNamed(day)).toBe('atlanta-ga');
+    expect(textOf(chip(map.parts(props(day)), 'atlanta-ga'))).toContain('until');
+    // No city named (a values' head before the three): the older rule stands, Atlanta's chip still carries it.
+    const unnamed = withValues(day, { 'storm.city': undefined });
+    expect(stormCityNamed(unnamed)).toBeNull();
+    expect(textOf(chip(map.parts(props(unnamed)), 'atlanta-ga'))).toContain('until');
     // A day whose storm is not near Atlanta: the values name Seattle.
     const named = withValues(day, { 'storm.city': value('Seattle', 'seattle-wa') });
     expect(stormCityNamed(named)).toBe('seattle-wa');

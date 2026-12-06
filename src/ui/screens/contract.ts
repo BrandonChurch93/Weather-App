@@ -78,6 +78,7 @@ export type ValueName =
   | `moon.${MoonField}`
   | `city[${string}].${CityField}`
   | 'map.headline'
+  | `bar[${number}].label`
   | 'map.line'
   | `storm.${StormField}`
   | `storm[${string}].${StormPointField}`
