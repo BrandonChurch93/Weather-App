@@ -5,7 +5,7 @@
 import { defineScene } from '../contract';
 import { cameraConfig } from '../camera';
 import { at, instrumentCamera, instrumentPlace } from '../instruments';
-import { MOON_STARS } from '../instruments.settings';
+import { MOON_STARS, MOON_STARS_NEARER_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 
 const UNIT = 'moon';
@@ -19,11 +19,19 @@ export default defineScene({
     const place = instrumentPlace(config, format.layout, UNIT);
     const objects = worldOf(input);
     objects.push(box(UNIT, 'moon.ball', 'moon-ball', at(place, ball.hoverM + ball.widthM / 2), [ball.widthM, ball.widthM, ball.widthM], { phase: 0 }));
-    // The glass stars beside the ball (SCREENS section 4), named stand-ins: where `MOON_STARS` puts each, in the ball's own plane.
+    // The glass stars inside the ball (SCREENS section 4), named stand-ins: where `MOON_STARS` puts each, nearer the camera than the ball's middle.
+    // Each is first put in the ball's own plane, then drawn along the camera's line to it, so it is seen where the plane's point is.
+    const camera = instrumentCamera(config, format, kindOf(address, config).kind.headingDeg);
+    const [eyeX, eyeY, eyeZ] = camera.position;
+    const middleY = ball.hoverM + ball.widthM / 2;
+    const share = (eyeZ - (place.z + MOON_STARS_NEARER_SHARE * ball.widthM)) / (eyeZ - place.z);
     MOON_STARS.forEach((star, index) => {
+      // One real size on every layout (SP35): the width is not drawn in with the place.
       const side = ball.widthM * star.width;
-      objects.push(box(UNIT, `moon.star.${index}`, 'moon-stars', at({ x: place.x + star.across * ball.widthM, z: place.z }, ball.hoverM + ball.widthM / 2 + star.up * ball.widthM), [side, side, side], { index, of: MOON_STARS.length, phase: index / MOON_STARS.length }));
+      const x = eyeX + (place.x + star.across * ball.widthM - eyeX) * share;
+      const y = eyeY + (middleY + star.up * ball.widthM - eyeY) * share;
+      objects.push(box(UNIT, `moon.star.${index}`, 'moon-stars', [x, y, eyeZ + (place.z - eyeZ) * share], [side, side, side], { index, of: MOON_STARS.length, phase: index / MOON_STARS.length }));
     });
-    return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
+    return { camera, air: airOf(address, config), objects };
   },
 });

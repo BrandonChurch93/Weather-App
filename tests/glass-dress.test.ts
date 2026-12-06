@@ -94,7 +94,7 @@ describe('glass dressed on any closed mesh', () => {
     for (const src of [glassFrag(0, true), glassFrag(1, false), glassFrag(0, false, 'solid', false), glassFrag(1, false, 'solid', false, { small: true })]) expect(src).not.toContain('float oc = ');
     // The mirror is drawn before the picture behind the glass is: its text asks for none.
     const pipe = readFileSync(join(__dirname, '../src/world/pipeline.ts'), 'utf8');
-    expect(pipe).toContain('const glassMirrorMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(1, false), side: THREE.BackSide,');
+    expect(pipe).toContain('const glassMirrorMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(1, false, \'shell\', true, { arrival: true }), side: THREE.BackSide,');
     expect(pipe.split('outlinePx').length - 1).toBe(1);
   });
 

@@ -62,13 +62,19 @@ export const TOUR_IPAD_FILLS = 'height' as const;
 /** The desk, stand-in boxes in film px (Q10): the monitor carries the app; the iPad and the phone are flat boxes until three panes are ruled. */
 export const DESK = {
   room: '#07080b',
-  monitor: { x: 520, y: 150, width: 880, height: 495 },
-  ipad: { x: 150, y: 640, width: 372, height: 260 },
-  iphone: { x: 1500, y: 610, width: 138, height: 299 },
+  // Round R4, fault 19 (Dec 5, 2026): the phone was 7% of the frame's width, the iPad touched the monitor's lower
+  // left corner and the three sat in the upper two thirds. The phone is 10.4% wide now, the iPad stands 20 px clear
+  // of the monitor, and the group spans 21% to 84% of the frame's height. Each box keeps its own frame's shape.
+  monitor: { x: 540, y: 230, width: 840, height: 472.5 },
+  ipad: { x: 140, y: 625, width: 380, height: 265.4 },
+  iphone: { x: 1470, y: 470, width: 200, height: 433.6 },
 } as const;
 
 /** The close-ups: how large the desktop pane is drawn against the film frame, and the point of the pane held on the frame's centre. Stand-ins. */
-export const CLOSEUP = { scale: 2.2, centre: { x: 0.5, y: 0.42 } } as const;
+export const CLOSEUP = { scale: 2.0, centre: { x: 0.5, y: 0.37 } } as const;
+// Round R4, fault 21 (Dec 5, 2026): at 2.2 about 0.42 the frame showed the pane from 0.193 to 0.647 of its height and
+// the main object, whose box on desktop Now stands from 0.167 to 0.507, was cut by the top edge. At 2.0 about 0.37 the
+// frame shows 0.12 to 0.62: the object keeps about 9% of the frame above it at a shot's start and 6% after two bars of push.
 /**
  * The most the app is drawn at, as a share of the film frame's width in drawn pixels. The close-ups today are the
  * desktop frame enlarged by the film's layer, a stand-in for the app's own camera; past this cap they are enlarged pixels.
@@ -86,14 +92,20 @@ export const REAL_DATA_LINE = {
   colour: '#ffffff',
   family: "'Inter', system-ui, sans-serif",
   weight: 500,
-  /** Its place on the frame, as shares of the frame: the centre of the line. A stand-in until the Map's quietest region can be measured. */
-  centre: { x: 0.5, y: 0.86 },
+  /**
+   * Its place on the frame, as shares of the frame: the centre of the line. Measured on the Map at its national
+   * view, desktop, Dec 5, 2026: the band of sky between the header (the layer names end at y 181, the legend at
+   * x 308, the search field at y 128, of 1920 by 1080) and the country's far edge (y 286 at its nearest). The
+   * line's box there is x 329 to 1591, y 195 to 255, and lies on no word, control, chip or legend of the Map.
+   */
+  centre: { x: 0.5, y: 0.208 },
 } as const;
 /**
- * Which screen plays the recorded day. The spec's screen is `map`; until the Map can play a recorded day
- * the spec's fallback is the Places screen on a recorded day. Change this one word when the Map can.
+ * Which screen the shot `tour:map` is on. The spec's screen is `map`; `places` is the spec's fallback, used only
+ * if no recorded day can play the Map when the film freezes. The lead's order on round R4's fault 1, Dec 5, 2026:
+ * the shot is the Map.
  */
-export const REAL_DATA_SCREEN: 'map' | 'places' = 'places';
+export const REAL_DATA_SCREEN: 'map' | 'places' = 'map';
 
 /** The prompt opening, Part 0, With Prompt cut only (kit/03-METHOD.md, The prompt opening). Frames at the film's 60 a second. */
 export const PROMPT = {
@@ -182,13 +194,13 @@ export const HOME_MOTION = {
 /** The desk's room (kit/spec/MOTION.md, 10, The three devices on a desk). Stand-ins. */
 export const DESK_ROOM = {
   /** The violet glow behind the monitor: it rises and falls by `swing`, once every `everyBars` bars, highest on the bar line. */
-  glow: { colour: '108,72,200', strength: 0.42, swing: 0.05, everyBars: 2, centre: { x: 960, y: 400 }, radius: 760 },
+  glow: { colour: '108,72,200', strength: 0.42, swing: 0.05, everyBars: 2, centre: { x: 960, y: 466 }, radius: 760 },
   /** The desk's surface, in the film px of the desk at rest; it is carried by the camera like the devices. */
   surface: { x: -1920, y: 880, width: 5760, height: 1400 },
   surfaceColour: '#0b0d12',
   edgeColour: '#1a1e27',
   /** The monitor's stand: a neck from its lower edge to the desk and a foot on it, in the film px of the desk at rest. */
-  stand: { neck: { x: 925, y: 645, width: 70, height: 240 }, foot: { x: 800, y: 872, width: 320, height: 18 }, colour: '#15181f' },
+  stand: { neck: { x: 925, y: 702, width: 70, height: 183 }, foot: { x: 800, y: 872, width: 320, height: 18 }, colour: '#15181f' },
   /**
    * Each screen's light on the desk beneath it: a soft pool as wide as `reach` times the screen and `depth` of that
    * deep, in a flat colour for the kind on the screens (the app's own colours are not read by the film).
