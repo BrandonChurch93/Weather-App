@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CROWN } from '../src/world/water/settings';
 import { CROWN_FRAG, CROWN_VERT } from '../src/world/water/shaders';
@@ -62,5 +63,8 @@ describe('the crown of every rain: fine spray and short jets', () => {
     expect(CROWN.near).toBeGreaterThan(0);
     expect(CROWN_FRAG).toContain('uniform float uCrownNear;');
     expect(CROWN_FRAG).toContain('col += crownLight.nearby * uCrownNear;');
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(pipeline).toContain('uCrownNear: { value: 0 }');
+    expect(pipeline).toContain('crownMat.uniforms.uCrownNear.value = bolts.length > 0 ? CROWN.near : 0;');
   });
 });
