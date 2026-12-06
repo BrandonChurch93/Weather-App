@@ -1,0 +1,135 @@
+// THE STORM'S SLAB (kit/spec/MOTION.md 8.3: the storm stands over "a wet glass map slab"; 12.8: "The slab under the
+// sculpture is a piece of the map and is not square to the frame"): the drawer of the part `storm-slab`. The same land,
+// read from the same files and made by the same machine as the Map's (./mesh.ts), under the stage's box: the ground the
+// box covers by the stage's laying, its outline the box, its top the ground's own relief, its glass the land's.
+// It reads the land's files the first time it is handed the slab and holds nothing that depends on when they came: a
+// capture's frame is drawn again once they are in (`settled`); a live frame makes the body a few slices a frame and the
+// body then rises out of the water as a rigid whole over the stage's length (`comeBars`), as the Map's late land does.
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Matrix4, RGBAFormat, Vector2 } from 'three';
+import type { WorldFrame, WorldObject } from '../../core/frame';
+import type { FieldGrid } from '../../data/fields';
+import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
+import type { PartDrawer, PartFactory } from '../index';
+import { landReadSteps, landSamplersSteps, loadLandWhole, whole, type LandBaked, type Steps } from './baked';
+import { cameShare } from './index';
+import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
+import { pieceSteps, type Piece, type PieceBox } from './piece';
+import type { GridRectangle } from './projection';
+import { COME, FOOT_UNDER_M, LAND_GLASS, STORM_SLAB, TOP_PICTURE, WARM, WATER_CUT } from './settings';
+
+/** What the storm's slab is given by who registers it (the stage). Nothing here is a number of the land's own. */
+export interface StormSlabGiven {
+  /** Reads a file of the app's own address, by its path under the app's folder (`land/land.json`). */
+  read(path: string): Promise<Uint8Array>;
+  /** The fields' grid and the rectangle the land's pictures cover on it; null until the data is in. */
+  fields(frame: WorldFrame): { grid: FieldGrid; rectangle: GridRectangle } | null;
+  /**
+   * The stage's laying of the ground for this frame: `lay` puts a point of the grid (cells) on the stage (metres, x and
+   * z), and `key` names it, a new name wherever the laying differs (a layout, another storm). The ground the box covers by
+   * this laying is the piece; null: no storm's place is known and nothing is drawn.
+   */
+  laying(frame: WorldFrame, object: WorldObject): { key: string; lay: LandLay } | null;
+  /** The stage's point (x, z) whose ground lies level with the slab's top; the stage's origin where none is given. */
+  levelAt?: readonly [number, number];
+  /** How long a body that came after a frame without it takes to rise, in the frame's bars; 0 or not given: whole at once. */
+  comeBars?: number;
+  /** A look's own: glass options laid over the land's, and other numbers of `STORM_SLAB`. Never given by the app. */
+  dress?: Partial<GlassDressOptions>;
+  set?: Partial<typeof STORM_SLAB>;
+}
+
+interface Built { piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; centre: readonly [number, number]; top: DataTexture[] }
+
+function topPicture(bytes: Uint8Array, width: number, height: number, mips: boolean): DataTexture {
+  const picture = new DataTexture(bytes, width, height, RGBAFormat);
+  picture.magFilter = LinearFilter; picture.minFilter = mips ? LinearMipmapLinearFilter : LinearFilter; picture.generateMipmaps = mips;
+  picture.needsUpdate = true;
+  return picture;
+}
+
+/** The stage's box of an object as the piece reads it. */
+export function pieceBoxOf(object: WorldObject): PieceBox {
+  return { centre: [object.at.position[0], object.at.position[2]], widthM: object.box[0] * object.at.scale[0], depthM: object.box[2] * object.at.scale[2], turnDeg: object.at.rotation[1] };
+}
+
+/** The drawer of the Storm page's slab. */
+export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<PartFactory>) => PartDrawer {
+  return (context) => {
+    const set = { ...STORM_SLAB, ...given.set } as typeof STORM_SLAB;
+    let asked = false, failed: string | null = null, reading: Promise<void> | null = null;
+    let baked: LandBaked | null = null;
+    let built: { key: string; body: Built } | null = null;
+    let making: { key: string; steps: Steps<Built> } | null = null;
+    let late = false, cameAt: number | null = null, share = 0, draws = 0;
+    const model = new Matrix4();
+    const line = [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
+    const linePx = new Vector2(line[4], line[5]);
+    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); for (const picture of one.top) picture.dispose(); };
+    const ask = (): void => {
+      if (asked) return;
+      asked = true;
+      reading = loadLandWhole(given.read).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
+    };
+    /** The body for a laying and a box, in slices: the country's reading, the piece under the box, its mesh, its pictures, its glass. */
+    const make = function* (land: LandBaked, fields: { grid: FieldGrid; rectangle: GridRectangle }, lay: LandLay, box: PieceBox, wallM: number): Steps<Built> {
+      const read = yield* (land.read ? landReadSteps(land) : landSamplersSteps(land));
+      const piece = yield* pieceSteps(read, land.sheet.country, fields.rectangle, fields.grid.cellMetres, lay, box, given.levelAt, set);
+      const mesh = yield* buildLandMeshSteps({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { cellMetres: piece.cellMetres, wallM, samplers: piece.samplers, box: [0, 0, piece.width, piece.height], stepTexels: set.stepTexels, reliefTimes: set.reliefTimes });
+      const pictures = yield* mesh.picturesSteps(), m = pictures.uvOfModel;
+      yield;
+      const top = [topPicture(pictures.normal, pictures.width, pictures.height, false), topPicture(pictures.lines, pictures.width, pictures.height, true)];
+      // The pictures' matrix takes the body's own point; the body stands at the box's middle, so the stage's point less it.
+      const slabTop: GlassDressOptions['slabTop'] = {
+        normal: top[0]!, lines: top[1]!, size: [pictures.width, pictures.height],
+        uv: new Matrix3().set(m[0]!, m[1]!, m[2]! - m[0]! * box.centre[0] - m[1]! * box.centre[1], m[3]!, m[4]!, m[5]! - m[3]! * box.centre[0] - m[4]! * box.centre[1], 0, 0, 1),
+        tilt: TOP_PICTURE.tilt, bellTexels: TOP_PICTURE.bellTexels, linePx, line: [line[0]!, line[1]!, line[2]!, line[3]!],
+      };
+      const dress: GlassDressOptions = { ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, waterCut: WATER_CUT, ...given.dress };
+      return { piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top };
+    };
+    return {
+      passes: GLASS_PASSES,
+      draw(pass) {
+        const object = pass.objects[0];
+        if (!object) return;
+        const first = pass.name === GLASS_PASSES[0], live = !pass.frame.format.capture;
+        if (first) {
+          draws = 0;
+          ask();
+          const fields = given.fields(pass.frame), laying = given.laying(pass.frame, object);
+          if (baked && fields && laying) {
+            const box = pieceBoxOf(object);
+            const key = [laying.key, box.centre[0], box.centre[1], box.widthM, box.depthM, box.turnDeg].join(' ');
+            if (built?.key !== key) {
+              if (making?.key !== key) {
+                // The top of the slab: the top face of the stage's own box. Level 0 is the stage's (the resting water's).
+                const wallM = object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2;
+                making = { key, steps: make(baked, fields, laying.lay, box, wallM) };
+              }
+              let made: Built | null = null;
+              if (live) { for (let slices: number = WARM.shownSlices; slices > 0 && !made; slices--) { const step = making.steps.next(); if (step.done) made = step.value; } }
+              else made = whole(making.steps);
+              if (made) { if (built) scrap(built.body); built = { key, body: made }; making = null; }
+            }
+          }
+          const bars = pass.frame.motionBars;
+          if (!built) { if (live) { late = true; cameAt = null; } share = 0; }
+          else { if (live && late && cameAt === null) cameAt = bars; share = live ? cameShare(bars, cameAt, given.comeBars ?? 0) : 1; }
+        }
+        if (!built) return;
+        const one = built.body, come = share * share * (3 - 2 * share);
+        // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole).
+        model.makeTranslation(one.centre[0], come < 1 ? -(1 - come) * (one.land.highest.y + COME.underM) : 0, one.centre[1]);
+        const format = pass.frame.format, perDevice = format.capture || typeof window === 'undefined' ? 1 : Math.min(1, format.pixelRatio / window.devicePixelRatio);
+        linePx.set(line[4]! * perDevice, line[5]! * perDevice);
+        if ((pass.name === GLASS_PASSES[GLASS_PASSES.length - 1] ? one.front : one.under).draw(pass, model)) draws += 1;
+      },
+      settled: () => reading,
+      info() {
+        const one = built?.body;
+        return { asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null };
+      },
+      dispose() { if (built) scrap(built.body); built = null; },
+    };
+  };
+}

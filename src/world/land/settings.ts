@@ -219,3 +219,14 @@ export const TOWNS = {
   twinkle: 1.5, among: 120, turns: 8,
   swell: 0.2, loopBars: 2,
 } as const;
+
+/**
+ * THE STORM'S PIECE OF THE LAND (kit/spec/MOTION.md 8.3: "a wet glass map slab"; 12.8: "a piece of the map ... cut by both
+ * side edges"; ./piece.ts, ./storm.ts). No config key holds any of these; STARTS of Dec 6, 2026.
+ * `texelM`: one texel of the piece's own picture, metres of the stage. `rimTexels`: the sea left round the box in that
+ * picture (the machine's picture has no land on its rim). `stepTexels`: the mesh's lattice inland, one node every this
+ * many of the piece's texels (finer along its edge by `LATTICE`). `reliefTimes`: the ground's heights over the laying's
+ * own scale: 1, heights as far up as the same length lies along the ground (the Map raises its relief `RELIEF_TIMES`
+ * times; at the Storm's size that would stand a hill of 1,000 ft over the cloud).
+ */
+export const STORM_SLAB = { texelM: 0.006, rimTexels: 3, stepTexels: 8, reliefTimes: 1 } as const;
