@@ -900,3 +900,33 @@ Tests: `tests/map-cells.test.ts` (rewritten on told places), `tests/map-cities.t
 
 The register's words for two stand-in rows name the table still; `parts/restamp.mjs` refuses a stand-in row, so the words are the lead's to enter. `map-points`: drop "and the one storm's point". `storm-cells`: it stands over each warned storm's place as the values tell it, none where no place is told (not "in a row east of Denver's cloud").
 
+## 26. The plates' seen wall against the pictures: a read, nothing changed (the lead's order after 3:02 AM MT, Dec 6, 2026)
+
+Asked: the family's builder measured the plates' seen wall over the plate's width on SAT's plate (the picture 0.125, 0.133, 0.130; ours 0.112, 0.115, 0.107 on Desktop, iPad, iPhone); is our top low or our foot high, and which of `PLATE_THICK_SHARE` and `PLATE_DRAUGHT_SHARE` closes it with the icons' stand unmoved.
+
+How it was read (MEASURED Dec 6, 2026, 3:26 to 3:30 AM MT): the approved 01 Now of each size and our page at the same size (a build of `5570a213`, tree 32's cut with this head), SAT's plate, the brightness down the plate's middle column (seven columns' mean), rows of the picture's own pixels (2x on Desktop and iPad, 3x on iPhone), each read to about one row. "The rim's last row" is the last row of the rim before the wall's dark; "the foot's last row" is the last lit row of the wall before the water.
+
+| SAT's plate, rows of the picture | Approved | Ours, thick 0.12 | Ours against approved, CSS px | Trial, thick 0.15 (not committed) |
+|---|---|---|---|---|
+| Desktop, the rim's last row | 1303.5 | 1302 | 0.75 high | 1302 |
+| Desktop, the foot's last row | 1335.5 | 1328.5 | 3.5 high | 1336.5 (0.5 low) |
+| Desktop, wall over width | 32 / 258 = 0.124 | 26.5 / 265 = 0.100 | | 34.5 / 265 = 0.130 |
+| iPad, the rim's last row | 1446.5 | 1444.5 | 1.0 high | 1444.5 |
+| iPad, the foot's last row | 1475.5 | 1466.5 | 4.5 high | 1472.5 (1.5 high) |
+| iPad, wall over width | 29 / 223 = 0.130 | 22 / 221.5 = 0.099 | | 28 / 221.5 = 0.126 |
+| iPhone, the rim's last row | 2111.5 | 2108.5 | 1.0 high | 2108.5 |
+| iPhone, the foot's last row | 2130.5 | 2121.5 | 3.0 high | 2125.5 (1.7 high) |
+| iPhone, wall over width | 19 / 143.4 = 0.132 | 13 / 147 = 0.088 | | 17 / 147 = 0.116 |
+
+The picture's shares agree with the family's (0.125, 0.133, 0.130). Ours read lower here than the family's by 0.012 to 0.019: the family's wall begins at the top of the rim's bright line, this one at its last row.
+
+So: our top is not low. It is 0.75 to 1 px high, within a row or two of the picture on every size (the top face is solved onto the kit's rows 643, 715 and 698). Our foot is high, by 3 to 4.5 px: the wall is short at its foot.
+
+Which setting. The seen wall over the water is the staged thickness times `1 - PLATE_DRAUGHT_SHARE`; the staging holds the top face on its row whatever the two are, so either one moves the foot alone. `PLATE_DRAUGHT_SHARE` cannot close it: the picture's wall is 0.124 to 0.132 of the width and the whole staged thickness is 0.12, so even with no draught at all the wall is short, and a plate with little draught leaves the water on the swell (`kit/spec/MOTION.md` 2.5: it rises 1.5% of its width, 4% in rough water). `PLATE_THICK_SHARE` closes it. MEASURED by a trial in a scratch build (0.12 to 0.15): the foot goes down 4.0 px on Desktop, 3.0 on iPad, 1.3 on iPhone and the rim stays on its rows. By that rate the foot meets the picture's at a thickness of about 0.147 on Desktop, 0.165 on iPad and 0.188 on iPhone: no one share serves the three; 0.15 leaves Desktop 0.5 px low, iPad 1.5 and iPhone 1.7 px high.
+
+The icons' stand. An icon stands `PLATE_THICK_SHARE + ICON_GAP_SHARE` of the width over the water, and its place in the frame over the top face is `ICON_GAP_SHARE + PLATE_THICK_SHARE * PLATE_DRAUGHT_SHARE` of the width (0.0596 today). Neither setting alone leaves it unmoved: with the thickness raised and the gap kept the icon rises (STATED by the formula: 1.3 px on Desktop at 0.15). With `ICON_GAP_SHARE` set to 0.0596 less the thickness times the draught (0.0101 at 0.15) the stand is unmoved, MEASURED in the trial: the icon's lowest lit row is 1245 on Desktop, 1394 to 1395 on iPad and 2072 to 2073 on iPhone before and after. `tests/stage.test.ts` line 573 holds the sum at 0.14 and would be restated (0.1601 at 0.15); line 184 holds the draught equal to the family's and stands.
+
+What the eye finds wrong beside the wall: our plate reads as a dark disc with a lit rim where the picture's is clear glass with a bright face and a lit wall, and on iPhone our foot's line is faint. Those are the family's.
+
+UNKNOWN: which other tests pin a number that follows the thickness (the gate was not run on the trial); how the trial looks in the film.
+
