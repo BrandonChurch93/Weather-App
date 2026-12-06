@@ -39,7 +39,7 @@ export interface StormSlabGiven {
   set?: Partial<typeof STORM_SLAB>;
 }
 
-interface Built { piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; centre: readonly [number, number]; top: DataTexture[]; valleys: ValleysDrawn }
+interface Built { piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; centre: readonly [number, number]; top: DataTexture[]; valleys: ValleysDrawn; edgeLine: ValleysDrawn }
 
 function topPicture(bytes: Uint8Array, width: number, height: number, mips: boolean): DataTexture {
   const picture = new DataTexture(bytes, width, height, RGBAFormat);
@@ -65,7 +65,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     const model = new Matrix4();
     const line = [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
     const linePx = new Vector2(line[4], line[5]);
-    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.valleys.dispose(); for (const picture of one.top) picture.dispose(); };
+    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.valleys.dispose(); one.edgeLine.dispose(); for (const picture of one.top) picture.dispose(); };
     const ask = (): void => {
       if (asked) return;
       asked = true;
@@ -98,7 +98,14 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       const dress: GlassDressOptions = { ...LAND_GLASS, ...STORM_GLASS, slabM: wallM + FOOT_UNDER_M, waterCut: WATER_CUT, ...given.dress };
       // The fine lines of the face: the valleys' lines as ribbons on the top (./valleys.ts).
       const valleys = drawValleys(context.renderer, valleyRibbons(piece.valleyLines, (x, z) => mesh.topAt(...piece.gridOf(x, z)), set.valley), set.valley);
-      return { piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top, valleys };
+      // The bright line on the near edge's top: one ribbon along the box's near side, just in from the outline.
+      const along: number[] = [], rim = set.rimTexels + set.edgeLine.insetTexels;
+      for (let u = rim; u < piece.width - rim; u += set.edgeLine.everyTexels) {
+        const a = piece.lay(u, rim), b = piece.lay(Math.min(piece.width - rim, u + set.edgeLine.everyTexels), rim);
+        along.push(a[0], a[1], b[0], b[1]);
+      }
+      const edgeLine = drawValleys(context.renderer, valleyRibbons(along, (x, z) => mesh.topAt(...piece.gridOf(x, z)), set.edgeLine), set.edgeLine);
+      return { piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top, valleys, edgeLine };
     };
     return {
       passes: GLASS_PASSES,
@@ -138,12 +145,12 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         const eye = pass.name === GLASS_PASSES[GLASS_PASSES.length - 1];
         if ((eye ? one.front : one.under).draw(pass, model)) draws += 1;
         // The valleys' lines lie on the top: in the eye's pass, after the body, come as far as it has.
-        if (eye) one.valleys.draw(pass.camera, model, come);
+        if (eye) { one.valleys.draw(pass.camera, model, come); one.edgeLine.draw(pass.camera, model, come); }
       },
       settled: () => reading,
       info() {
         const one = built?.body;
-        return { asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null, valleys: one?.valleys.pieces ?? 0, valleyTriangles: one?.valleys.triangles ?? 0 };
+        return { asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null, valleys: one?.valleys.pieces ?? 0, valleyTriangles: one ? one.valleys.triangles + one.edgeLine.triangles : 0 };
       },
       dispose() { if (built) scrap(built.body); built = null; },
     };

@@ -237,13 +237,19 @@ export const TOWNS = {
  * No state line lies in the box about Atlanta, and the app ships no line finer than a state's.
  */
 export const STORM_SLAB = {
-  texelM: 0.006, rimTexels: 3, stepTexels: 8, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000, valleyCells: 8,
+  texelM: 0.006, rimTexels: 3, stepTexels: 8, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000, valleyCells: 5,
   /**
    * THE VALLEYS' LINES AS DRAWN (./valleys.ts): thin ribbons on the top. `widthM`: a line's width on the stage.
    * `liftM`: how far over the top it lies. `cuts`: the parts a piece is cut in, to follow the relief. `colour` and
-   * `gain`: its light, added to the frame.
+   * `gain`: its light, added to the frame. `leastPx`: a line is never drawn narrower than this many pixels of the
+   * frame (it is as much fainter instead), so far off it stays a line.
    */
-  valley: { widthM: 0.003, liftM: 0.0015, cuts: 4, colour: [0.9, 0.95, 1], gain: 1.2 },
+  valley: { widthM: 0.003, liftM: 0.0015, cuts: 4, colour: [0.9, 0.95, 1], gain: 0.45, leastPx: 1.5 },
+  /**
+   * THE LINE ON THE NEAR EDGE'S TOP (approved 13: a bright line on the clear edge's top): one more ribbon, along the
+   * near side of the box, `insetTexels` in from the outline, a part every `everyTexels` of the piece's texels.
+   */
+  edgeLine: { widthM: 0.005, liftM: 0.001, cuts: 1, colour: [1, 0.98, 0.92], gain: 2.5, leastPx: 1.5, insetTexels: 1.5, everyTexels: 16 },
   /**
    * THE SHEEN: a light of the piece's own over its face, handed to the glass as `slabTop.light` (the picture the Map's
    * edge of night is carried by). Approved 13's face is a lit pale steel blue, warm and brightest left of the middle
@@ -259,7 +265,7 @@ export const STORM_SLAB = {
     size: [256, 256], most: 12, from: 0.42,
     least: [0.41, 0.62, 0.54],
     lobes: [{ at: 0.49, reach: 0.07, more: [2.0, 2.96, 2.66] }, { at: 0.42, reach: 0.06, more: [2.78, 0.56, 0] }],
-    edge: { rows: 2, least: [1.2, 2.6, 2.0], lobes: [{ at: 0.51, reach: 0.012, more: [9, 4, 0] }] },
+    edge: { rows: 2, least: [1.6, 3.2, 2.6], lobes: [{ at: 0.484, reach: 0.006, more: [10, 6, 1] }, { at: 0.496, reach: 0.003, more: [7, 4, 0.5] }] },
   },
 } as const;
 /**
