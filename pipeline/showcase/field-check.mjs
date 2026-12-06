@@ -140,6 +140,74 @@ export function largestJumpNearPlaces(set = join(SHOWCASE, 'day'), km = 150) {
   return worst;
 }
 
+/** A step's temperature picture of a set, with its layer and grid: step 0 from the `now` family. */
+function tempStep(set, step) {
+  const index = readJson(join(set, 'fields', 'index.json'));
+  const meta = readJson(join(set, 'fields', index.families.forecast.meta));
+  const path = step === 0 ? index.families.now.files.find((f) => f.path.endsWith('/temp.png')).path : index.families.forecast.files[step].files.find((f) => f.includes('/temp-'));
+  const layer = meta.layers.temp;
+  return { picture: readPng(join(set, 'fields', path)), layer, cellKm: (meta.grid.cellMetres * layer.stride) / 1000, grid: meta.grid };
+}
+const cellOf = (t, latitude, longitude) => {
+  const m = gridMetres(latitude, longitude);
+  return { c: Math.round((m.x / t.grid.cellMetres - t.layer.centreOfFirstCell) / t.layer.stride), r: Math.round((m.y / t.grid.cellMetres - t.layer.centreOfFirstCell) / t.layer.stride) };
+};
+
+/**
+ * Whether a point stands on a grade or alone inside a closed line. From the point's cell, how far (km) one can walk
+ * over cells no more than `slack` stored levels warmer than it (`cool`), and over cells no more than `slack` levels
+ * colder (`warm`), up to `most` km. A point in a ring of warmer ground has a short `cool` reach: every way out climbs.
+ * A point on a grade reaches `most` both ways: down the grade on one side and up it on the other.
+ */
+export function gradeReach(set, latitude, longitude, step, most = 250, slack = 1) {
+  const t = tempStep(set, step);
+  const { c: pc, r: pr } = cellOf(t, latitude, longitude);
+  const W = t.picture.width;
+  const rows = t.layer.rows;
+  const here = t.picture.data[(rows - 1 - pr) * W + pc];
+  const walk = (ok) => {
+    const seen = new Uint8Array(W * rows);
+    const queue = [pr * W + pc];
+    seen[pr * W + pc] = 1;
+    let far = 0;
+    while (queue.length > 0) {
+      const at = queue.pop();
+      const r = Math.floor(at / W);
+      const c = at - r * W;
+      const km = Math.hypot(c - pc, r - pr) * t.cellKm;
+      if (km > far) far = km;
+      if (far >= most) return most;
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nc = c + dc;
+        const nr = r + dr;
+        if (nc < 0 || nr < 0 || nc >= W || nr >= rows || seen[nr * W + nc]) continue;
+        seen[nr * W + nc] = 1;
+        if (ok(t.picture.data[(rows - 1 - nr) * W + nc])) queue.push(nr * W + nc);
+      }
+    }
+    return far;
+  };
+  return { cool: walk((b) => b <= here + slack), warm: walk((b) => b >= here - slack), value: t.layer.channels[0].offset + t.layer.channels[0].step * here };
+}
+
+/** The spread of the temperature field (°F, highest less lowest) over the cells within `km` of a point at a step. */
+export function spreadAbout(set, latitude, longitude, step, km) {
+  const t = tempStep(set, step);
+  const { c: pc, r: pr } = cellOf(t, latitude, longitude);
+  const reach = Math.ceil(km / t.cellKm);
+  let low = 255;
+  let high = 0;
+  for (let r = Math.max(0, pr - reach); r <= Math.min(t.layer.rows - 1, pr + reach); r += 1) {
+    for (let c = Math.max(0, pc - reach); c <= Math.min(t.layer.columns - 1, pc + reach); c += 1) {
+      if (Math.hypot(c - pc, r - pr) * t.cellKm > km) continue;
+      const b = t.picture.data[(t.layer.rows - 1 - r) * t.picture.width + c];
+      if (b < low) low = b;
+      if (b > high) high = b;
+    }
+  }
+  return (high - low) * t.layer.channels[0].step;
+}
+
 const cloudPaths = (set) => readJson(join(set, 'fields', 'index.json')).families.forecast.files.map((s) => join(set, 'fields', s.files.find((f) => f.includes('/cloud-'))));
 /** The sha256 of each step's cloud picture, step 0 first. */
 export const cloudStepHashes = (set = join(SHOWCASE, 'day')) => cloudPaths(set).map((p) => createHash('sha256').update(readFileSync(p)).digest('hex'));
