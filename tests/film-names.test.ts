@@ -25,6 +25,23 @@ describe('film-names', () => {
     expect(names.captureNames(close).opening).toBeNull();
   });
 
+  it('on the way back the interface is let through by degrees from closeups:desktop, never at once', () => {
+    const back = timeline.cueFrame('closeups:desktop');
+    expect(names.interfaceShown(back - 1)).toBe(0);
+    expect(names.interfaceShown(back)).toBe(0);
+    // No frame lets through more than a tenth more than the frame before it.
+    for (let frame = back; frame < timeline.cueFrame('closeups:iphone'); frame += 1) {
+      expect(names.interfaceShown(frame + 1) - names.interfaceShown(frame), `frame ${frame}`).toBeLessThan(0.1);
+      expect(names.interfaceShown(frame + 1)).toBeGreaterThanOrEqual(names.interfaceShown(frame));
+    }
+    // Whole 2 beats on, which is the cue `closeups:ipad`, and from then on.
+    expect(names.interfaceShown(timeline.cueFrame('closeups:ipad') + 1)).toBe(1);
+    expect(names.interfaceShown(timeline.cueFrame('return:hand'))).toBe(1);
+    // Everywhere before the close views the app's interface is whole; in them there is none.
+    expect(names.interfaceShown(timeline.cueFrame('hand:close'))).toBe(1);
+    expect(names.interfaceShown(timeline.cueFrame('closeups:first'))).toBe(0);
+  });
+
   it('the ring is carried 3 hours on by the drag and stands on now again after the tap', () => {
     const close = timeline.cueFrame('hand:close');
     const turn = timeline.cueFrame('hand:turn');

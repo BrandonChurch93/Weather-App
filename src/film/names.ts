@@ -7,7 +7,7 @@
 import { cueFrame } from './timeline';
 import { motionBars } from './moves';
 import { shotState } from './shots';
-import { HAND_SCRIPT_IN_THE_APP } from './settings';
+import { HAND_SCRIPT_IN_THE_APP, INTERFACE_RETURNS } from './settings';
 
 const BEATS_PER_BAR = 4;
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -46,4 +46,17 @@ export function withCaptureNames(address: string, frame: number): string {
   if (names.ahead !== null && !HAND_SCRIPT_IN_THE_APP) added.push(`ahead=${names.ahead}`);
   if (names.touch) added.push(`touch=${names.touch.control},${names.touch.state}`);
   return added.length === 0 ? address : `${address}${address.includes('?') ? '&' : '?'}${added.join('&')}`;
+}
+
+/**
+ * How much of the app's interface the film lets through on a frame, 0 to 1: none where the cut list asks for none,
+ * all elsewhere, and on the way back (INTERFACE_RETURNS) a swell from the cue over its beats. Pure.
+ */
+export function interfaceShown(frame: number): number {
+  const state = shotState(frame);
+  if (state.address === null || !state.interface) return 0;
+  const back = cueFrame(INTERFACE_RETURNS.cue);
+  if (frame < back) return 1;
+  const t = Math.min(((motionBars(frame) - motionBars(back)) * BEATS_PER_BAR) / INTERFACE_RETURNS.beats, 1);
+  return round(t * t * (3 - 2 * t));
 }

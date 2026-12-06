@@ -159,6 +159,17 @@ export type CutName = (typeof CUTS)[number];
 export const ADDRESS_NAMES_IN_THE_APP = true;
 
 /**
+ * The interface's way back in the pull back (cut/CUES.md, `closeups:desktop`: "The interface arrives round the cloud
+ * ... Fires form on now, desktop"). A stand-in for the app's own `form`: from the cue the film lets the app's interface
+ * through over `beats` (the 2 beats `form` takes, kit/spec/MOTION.md, 9.1), eased; the app is not told. Before this
+ * (Preview 03, Dec 5, 2026) the film only stopped giving `ui=0` on the cue and the whole interface stood at once on
+ * frame 5897. The app's own way was run the same evening and not taken: with `opening=<beats>` from beat 4 the parts
+ * arrive by `form`, but the opening holds the bow off again (it was shot on `closeups:bow`, 3 beats before) and the
+ * place, the temperature and the empty pills stand at once on beat 4.
+ */
+export const INTERFACE_RETURNS = { cue: 'closeups:desktop', beats: 2 } as const;
+
+/**
  * True when the app's own `setMove` (src/app/main.tsx) carries its frame and its interface through a move, so
  * the film asks for a move with one call. False: the film first gives the app the address of the instant, then
  * asks for the move (three draws in a size move, two in a kind move). It is true on `agent/frame` from

@@ -209,7 +209,7 @@ export function streetFrame(frame: number, soft = false): StreetFrame {
   const drops = inStreet ? dropsAt(frame) : [];
   const rings = ringsAt(frame);
 
-  const standIns = ['phone box'];
+  const standIns = ['phone solid'];
   if (drops.length > 0) standIns.push('drops');
   if (rings.length > 0) standIns.push('ground rings');
   if (raining) standIns.push('light on the wet glass');

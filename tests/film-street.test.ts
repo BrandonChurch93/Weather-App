@@ -84,6 +84,22 @@ describe('film-street', () => {
     expect(street.streetFrame(timeline.cueFrame('home:wake')).screenLight).toBe(1);
   });
 
+  it('the bow has no cut end while it is drawn: a fading head runs ahead of it, and it is whole on return:bow', async () => {
+    const { bowReach } = await import('../src/film/street/draw');
+    expect(bowReach(0)).toEqual({ solid: 0, head: 0 });
+    // Early, all that is drawn is the fading head: nothing solid, so no piece with an edge (Preview 03, frame 6180).
+    const early = street.streetFrame(timeline.cueFrame('return:hand') + 9).bow!.drawn;
+    expect(early).toBeGreaterThan(0);
+    expect(bowReach(early).solid).toBe(0);
+    expect(bowReach(early).head).toBeGreaterThan(0);
+    for (const drawn of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+      const { solid, head } = bowReach(drawn);
+      expect(head).toBeGreaterThan(solid);
+      expect(head).toBeLessThanOrEqual(1);
+    }
+    expect(bowReach(1)).toEqual({ solid: 1, head: 1 });
+  });
+
   it('on bar 46 the phone sinks out of the frame and the bow is whole on return:bow, then stands', () => {
     const hand = timeline.cueFrame('return:hand');
     const bow = timeline.cueFrame('return:bow');

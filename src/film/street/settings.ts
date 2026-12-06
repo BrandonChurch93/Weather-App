@@ -92,6 +92,11 @@ export const BOW = {
   bandPx: 7,
   colours: ['#e0584f', '#eb9a4a', '#efd866', '#73c479', '#5a9be0', '#7b6fd0'],
   strength: 0.8,
+  /** The fading head that runs ahead of the solid bow, as a share of the half circle, and the steps it is drawn in. Start numbers. */
+  headShare: 0.3,
+  headSteps: 24,
+  /** The bow's own softness: it is drawn this many times smaller than the frame and laid at the frame's size. A start number. */
+  soft: 4,
 } as const;
 
 /** A touch with no hand: a ripple of light on the glass. Radius as a share of the pane's width, from and to. */

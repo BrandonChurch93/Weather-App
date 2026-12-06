@@ -248,6 +248,7 @@ async function filmViteConfig(command, standIns = flag('standins')) {
       ...(base.define ?? {}),
       __FILM_BLOCK__: JSON.stringify(config.film),
       __FILM_RECORDED__: JSON.stringify(recordedDays()),
+      __FILM_STAND_INS__: JSON.stringify(Boolean(standIns)),
     },
   };
 }
