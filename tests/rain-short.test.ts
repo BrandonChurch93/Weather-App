@@ -91,4 +91,31 @@ describe('the short path: a mark with no body is a thread and its end', () => {
     // with no swelling the body of glass over the thread has no share: its from-value is over 0
     expect(RAIN.drop.swell[0]).toBeGreaterThan(0);
   });
+
+  it('lets no card that may be cut carry a dash (the lead\'s ruling of Dec 6, 10:45 AM MT: a card changes its size the frame its thread lets go, and a dash\'s pattern must not flip with it)', () => {
+    // The card is cut by `bare` alone, and `bare` asks for no body by the light, a full streak, and a thread let go.
+    expect(RAIN_VERT).toContain('float bare = noBody * step(uFoot.w, lead) * step(0.35, back);');
+    const code = RAIN_VERT.split('\n').map((line) => line.replace(/\/\/.*$/, '')).join('\n');
+    expect(code.match(/\bcut\b/g)).toHaveLength(3); // made once, and used on the card's side and on vUv.x: nothing else cuts a card
+    // A full streak is never a bead: a drop is one or the other by one step of its seed.
+    expect(RAIN_VERT).toContain('float apart = step(fract(aSlot2.y * 13.7 + aSlot2.z * 5.3), uBeadOwn);');
+    expect(RAIN_VERT).toContain('float bead = step(uBead.x, aSlot.w) * apart;');
+    expect(RAIN_VERT).toContain('float lead = smoothstep(uLead.x, uLead.y, aSlot.w) * (1.0 - apart);');
+    // The dashes: the parts' light, their widths and their shapes, each taken off by `night`.
+    expect(RAIN_FRAG).toContain('float night = step(0.999, leadL) * (1.0 - vKind.x) * (1.0 - step(1e-6, dropLight)); float nightGo = night * letGo;');
+    expect(RAIN_FRAG).toContain('hair *= mix(1.0, mix(uBreak.z, partLight, whole), smoothstep(0.0, 0.3, vLead.x) * (1.0 - swell) * (1.0 - night));');
+    expect(RAIN_FRAG.match(/vLead\.x \* \(1\.0 - night\)/g)).toHaveLength(2);
+    // The two rules, worked as the shaders work them: wherever `bare` is 1, `night` is 1.
+    const step = (edge: number, x: number) => (x < edge ? 0 : 1);
+    const smooth = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+    const footFull = RAIN.lead.lightBy; // uFoot.w
+    let cutCards = 0;
+    for (const noBody of [0, 1]) for (const apart of [0, 1]) for (let l = 0; l <= 20; l++) for (const back of [0, 0.2, 0.35, 0.7, 1]) {
+      const lead = (l / 20) * (1 - apart), bead = apart;
+      const bare = noBody * step(footFull, lead) * step(0.35, back);
+      const night = step(0.999, smooth(0, footFull, lead)) * (1 - bead) * noBody;
+      if (bare > 0) { cutCards++; expect(night).toBe(1); }
+    }
+    expect(cutCards).toBeGreaterThan(0);
+  });
 });
