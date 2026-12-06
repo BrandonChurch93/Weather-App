@@ -94,6 +94,13 @@ export function airMass(y: number): number {
   return Math.sqrt(a * a + 2 * SHELL + 1) - a;
 }
 
+/** The share of its own air mass a line of sight crosses of the ozone, by the sun's height in degrees (AIR.ozoneSeen). */
+export function ozoneSeen(sunAltitudeDeg: number): number {
+  const o = AIR.ozoneSeen;
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - o.sunDeg[0]) / (o.sunDeg[1] - o.sunDeg[0])));
+  return o.low + (o.high - o.low) * t * t * (3 - 2 * t);
+}
+
 /** The sky's fall once the sun is under the horizon. */
 export function twilight(sunY: number): number {
   return Math.exp(Math.min(sunY, 0) * AIR.twilightFall);
@@ -193,6 +200,7 @@ export function skyAir(dir: readonly number[], sun: readonly number[], heightM: 
   // The sun on the scene's air has crossed the far low air first (AIR.sunFarHazeKm): the same held sun as light()'s.
   const far = AIR.sunFarHazeKm / AIR.hazeLayerKm;
   const own = hazeOwnLight(sun[1]!, heightM, visibilityKm, ownLight);
+  const seenOzone = ozoneSeen(Math.asin(Math.min(1, Math.max(-1, sun[1]!))) / RAD);
   return [0, 1, 2].map((i) => {
     // The haze lies in its own shallow layer, so a line of sight crosses its own multiple of each: the long way at
     // the horizon stays hazy and bright, the air above goes clean.
@@ -202,7 +210,7 @@ export function skyAir(dir: readonly number[], sun: readonly number[], heightM: 
     const more = many * (1 - Math.exp(-d.rayleigh[i] * ms * AIR.manyTimesPath)) * ((d.rayleigh[i] * mv) / seen) * (1 - Math.exp(-seen));
     // The haze's own light is seen as far as the line of sight is filled with haze.
     const glow = own[i]! * (1 - Math.exp(-d.haze[i] * mvH));
-    return AIR.sunAboveAir * tw * Math.exp(-d.ozone[i] * (ms + mv * 0.5)) * (once * onceShare + more + glow);
+    return AIR.sunAboveAir * tw * Math.exp(-d.ozone[i] * (ms + mv * seenOzone)) * (once * onceShare + more + glow);
   }) as Rgb;
 }
 
