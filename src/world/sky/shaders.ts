@@ -5,7 +5,7 @@ import { AIR, BANK, CLEAR_DAY, DECK, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT,
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
-import { SHADE_GLSL } from '../shared/shade';
+import { SHADE_GLSL, shadeSceneLine } from '../shared/shade';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 const v3 = (a: readonly number[]) => `vec3(${a.map(f).join(', ')})`;
@@ -102,22 +102,10 @@ uniform sampler3D uNoise;
 `;
 
 export const SKY = /* glsl */ `${SKY_DECLARE}
-// The soft shade behind the type (../shared/shade.ts), read by the sharp sky alone. The frame's two numbers: the height in device px
-// of the target the sharp sky is drawn into, and its device px a CSS px. A shader that includes SKY has the field
-// with it and does not include the chunk a second time.
-uniform vec2 uSkyFrame;
+// The soft shade behind the type (../shared/shade.ts): the shared chunk, whole, once. The sharp sky reads the scene's
+// field through it as every layer behind type does (shadeSceneLine); a shader that includes SKY has the field with it
+// and does not include the chunk a second time.
 ${SHADE_GLSL}
-// The amount by block (SHADE_NEED; ./panorama.ts draws it): the share of its own light the sky gives up under block i
-// so that its brightest part stands at the block's limit, one texel a block, 0 for a block under its limit. The
-// field is the shared one's, block by block at its own amount: the same reach, the same fall and the same keep-outs.
-uniform sampler2D uSoftShadeNeed;
-float skyShadeField(vec2 p){
-  float block = 0.0;
-  for (int i = 0; i < SHADE_BLOCKS_MOST; i++) { if (i < uSoftShadeBlockCount) block = max(block, texelFetch(uSoftShadeNeed, ivec2(i, 0), 0).r * uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), uSoftShadeFallPx)); }
-  float keep = 0.0;
-  for (int i = 0; i < SHADE_KEEPS_MOST; i++) { if (i < uSoftShadeKeepCount) keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i])); }
-  return block * (1.0 - keep);
-}
 const vec3 SKY_RAYLEIGH = ${v3(D.rayleigh)};
 const vec3 SKY_OZONE = ${v3(D.ozone)};
 float skyAirMass(float y){ float a = ${f(SHELL)} * max(y, 0.0); return sqrt(a * a + ${f(2 * SHELL + 1)}) - a; }
@@ -713,7 +701,7 @@ vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
 // asks and no further; with no depth it is the sky to the bit.
 vec3 skySharp(vec3 d){
   vec3 col = skyBlendWith(d, 0.0, 1.0);
-  if(uSoftShadeDepth > 0.0) col *= 1.0 - skyShadeField(vec2(gl_FragCoord.x, uSkyFrame.x - gl_FragCoord.y) / max(uSkyFrame.y, 1e-4));
+  ${shadeSceneLine('col')}
   return col;
 }
 `;
