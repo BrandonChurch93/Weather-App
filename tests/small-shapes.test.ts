@@ -6,7 +6,7 @@ import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMes
 import { clearDress, piecesOf, type Moment } from '../src/world/small';
 import { crescentMake } from '../src/world/small/moon';
 import { SMALL_GLASS } from '../src/world/family/settings';
-import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, LIST_CLOUD_DETAIL, NIGHT_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -151,6 +151,32 @@ describe('the small things: shapes', () => {
     // The ring's clouds keep the family's glass and the one sliding light (or none).
     expect(piecesOf('I03', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(1);
     expect(piecesOf('I09', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(1);
+  });
+  it('slides the list cloud\'s band across the cloud once a loop, never twice (MOTION 4.4), behind the still lights', () => {
+    expect(NIGHT_CLOUD.passes).toBe(1);
+    const still = GLEAM.listCloudGlow.lights.length;
+    for (const code of ['I03', 'I09'] as const) {
+      const cloud = piecesOf(code, SPAN, 'small', 30)!.find((one) => one.key === 'cloud')!;
+      const band = (loop: number) => cloud.lights!({ loop, px: 30, windMph: 0 } as Moment)[still];
+      const xs = Array.from({ length: 99 }, (_, k) => band((k + 1) / 100).at[0]);
+      // One crossing: it goes one way through the whole loop and never starts again inside it.
+      for (let k = 1; k < xs.length; k++) expect(xs[k], `${code} ${k}`).toBeGreaterThan(xs[k - 1]);
+      expect(xs[0], code).toBeCloseTo(-xs[98], 9);
+      // It fades to nothing where the loop turns over, and stands at the same place a whole loop later.
+      expect(band(0.005).amount, code).toBeLessThan(band(0.5).amount / 5);
+      expect(band(1.3).at[0], code).toBeCloseTo(band(0.3).at[0], 9);
+      expect(band(0.5).along, code).toBeDefined();
+    }
+  });
+  it('cuts the list\'s cloud finer than the family\'s small cloud where the icon stays under 1,200 triangles, and nowhere else (the family\'s `cloudDetail`)', () => {
+    const triangles = (code: string, where: 'box' | 'ring', scale: Scale, px: number) => piecesOf(code, SPAN, scale, px, where)!.find((one) => one.key === 'cloud')!.mesh().indices.length / 3;
+    for (const code of ['I12', 'I17', 'I27'] as const) {
+      expect(LIST_CLOUD_DETAIL[code], code).toBe(6);
+      expect(triangles(code, 'box', 'small', 30), code).toBeGreaterThan(triangles('I03', 'box', 'small', 30));
+    }
+    // I03 and I09 keep the family's own cut: with the sun or the moon beside it the finer cloud passes 1,200.
+    expect(Object.keys(LIST_CLOUD_DETAIL).sort()).toEqual(['I12', 'I17', 'I27']);
+    expect(triangles('I09', 'box', 'small', 30)).toBe(triangles('I03', 'box', 'small', 30));
   });
   it('fills the list-size cloud with an even field of masses, paler where it is thin, and leaves the ring\'s cloud to the family (D164, D232)', () => {
     for (const code of ['I12', 'I03', 'I09']) {
