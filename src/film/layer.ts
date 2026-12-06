@@ -3,13 +3,15 @@
 // the desk's boxes, the ripple of a touch, the real-data line and the prompt page.
 // It is redrawn whole from a frame's state; it keeps nothing between frames.
 
-import { BODIES, DESK_ROOM, HOME_MOTION, STAGE, APP_FRAMES, FILM_PAGE, HOME_SCREEN, DESK, PROMPT, REAL_DATA_LINE } from './settings';
+import { BODIES, DESK_ROOM, HOME_LENS_MM, HOME_MOTION, STAGE, APP_FRAMES, FILM_PAGE, HOME_SCREEN, DESK, PROMPT, REAL_DATA_LINE } from './settings';
 import type { PromptState } from './shots/prompt';
 import type { Rect, ShotState } from './shots/common';
 import { DEVICE_LABELS, layerTexts } from './texts';
 import { drawGlass, drawPlate } from './street/draw';
 import { RIPPLE } from './street/settings';
 import { touchPlace } from './shots/bodies';
+import { drawPhoneSolid } from './phone/draw';
+import { paneCorner } from './phone/solid';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
@@ -98,11 +100,13 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         for (const rect of layer.bodies.hand) box(under, rect, `background:${hand.colour};border:2px solid ${hand.edge};border-radius:${px(Math.min(rect.width, rect.height) * 0.2)};opacity:${layer.bodies.opacity};`, 'hand');
       }
       if (layer.phone) {
-        const radius = px(layer.phone.body.width * 0.12);
-        box(under, layer.phone.body, `background:#0a0a0c;border-radius:${radius};box-shadow:0 0 0 2px #2a2c31;`, 'phone');
+        // The phone is a solid (Q2, round R4): a body with a band, front glass and buttons, drawn by the film's own
+        // small scene through the shot's lens. The box under it marks the body's place for the record and draws nothing.
+        box(under, layer.phone.body, '', 'phone');
+        drawPhoneSolid(under, layer.phone.pane, state.camera.lensMm ?? HOME_LENS_MM);
         if (layer.phone.screen !== 'app') {
           const awake = layer.phone.screen === 'home';
-          const screen = box(over, layer.phone.pane, `background:${awake ? HOME_SCREEN.wallpaper : HOME_SCREEN.asleep};overflow:hidden;opacity:1;`, 'home-screen');
+          const screen = box(over, layer.phone.pane, `background:${awake ? HOME_SCREEN.wallpaper : HOME_SCREEN.asleep};overflow:hidden;opacity:1;border-radius:${px(paneCorner(layer.phone.pane))};`, 'home-screen');
           if (awake) {
             const k = layer.phone.pane.height / APP_FRAMES.iphone.height;
             // As the app's icon swells the other icons slide away from it and fade; before that a slow sheen crosses them, one a bar.
@@ -141,7 +145,7 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           words(label, names.shortName, "font:500 13px/1.3 'Inter',system-ui,sans-serif;color:#ffffff;");
         }
       }
-      if (layer.street && layer.phone) drawGlass(over, layer.street, layer.phone.pane);
+      if (layer.street && layer.phone) drawGlass(over, layer.street, layer.phone.pane, paneCorner(layer.phone.pane));
       if (layer.touch && layer.phone) {
         // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;
