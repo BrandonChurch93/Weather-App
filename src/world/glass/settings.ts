@@ -234,7 +234,10 @@ export const GLASS = {
   // lens: the world far behind the large cloud is bent by the whole body as one lens, so the bow does not jump at a
   // seam: roundM the wide roundness the lobes are joined over for it, share how much of this reading is taken (1 all),
   // from and to the wall's places over which it comes in (the wall's own lines keep each lobe's bend). Starting numbers.
-  lens: { roundM: 0.15, share: 1, from: 1.0, to: 1.6 },
+  // hold: the lens's face is held from turning past the place where a ray can no longer enter the hollow (see
+  // lensHeld): most the share of that limit the turn is held under, knee the share of it the hold comes in over.
+  // Starting numbers, Dec 6, 2026.
+  lens: { roundM: 0.15, share: 1, from: 1.0, to: 1.6, hold: { most: 0.85, knee: 0.3 } },
   // The share of the bow's light the glass shows of the bow behind it (the picture's bow stands below and behind the
   // cloud and is not drawn through its body). A starting number, by eye against the approved picture.
   bowThrough: 0.25,

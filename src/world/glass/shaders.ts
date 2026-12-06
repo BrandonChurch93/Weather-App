@@ -847,6 +847,16 @@ vec3 outOfWall(vec3 d, vec3 n, float ws){
   float t = -b + sqrt(max(b * b + (1.0 - ri * ri), 0.0));
   vec3 o = refract(dg, -safeNormalize(n * ri + dg * t), uIor); return dot(o, o) < 0.5 ? d : o;
 }
+// The lens's face held. intoWall lets a ray pass only while its face is turned from the ray by less than the hollow's
+// own share of the radius; past it the ray kept its way, whole from one pixel to the next: low in the large cloud's
+// hollow, where the one lens turns under, the world behind stood squeezed to a thin dark curve and then jumped back
+// to straight along a second, stepped one. The turn is held under a named share of that limit over a named knee, so
+// the bend runs on at its last value and nothing jumps.
+vec3 lensHeld(vec3 d, vec3 n){
+  vec3 t = n + d * dot(n, -d); float s = length(t); float most = (1.0 - uWall) * ${glslFloat(GLASS.lens.hold.most)}; float knee = most * ${glslFloat(GLASS.lens.hold.knee)};
+  float h = s <= most - knee ? s : most - knee * exp(-(s - (most - knee)) / knee);
+  return safeNormalize(-d * sqrt(max(1.0 - h * h, 0.0)) + t * (h / max(s, 1e-6)));
+}
 // A fold between two lobes: the lobes are joined by a round whose bend starts at a hard line (the join is smooth in
 // its slope, not in its bend), so a width read from the face's bend jumped there and a seam showed hard edges. x: how
 // far the point stands off its nearest lobe's own round face (nothing outside a fold, most along its middle); y: how
@@ -1104,7 +1114,7 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
 #if OWN_SHAPE == 1
     // The world far behind the large cloud, past its wall's lines, is bent by the whole body as one lens (see
     // lensNormal), so the bow crosses a seam between two lobes in one piece.
-    vec3 dcw = intoWall(V, lensNormal(Wp), uWall); vec3 Nbw = lensNormal(P3); if(dot(Nbw, dcw) < 0.0) Nbw = -Nbw;
+    vec3 dcw = intoWall(V, lensHeld(V, lensNormal(Wp)), uWall); vec3 Nbw = lensNormal(P3); if(dot(Nbw, dcw) < 0.0) Nbw = -Nbw;
     vec2 uv = proj(P4 + safeNormalize(mix(dout, outOfWall(dcw, Nbw, uWall), uLens.y * smoothstep(uLens.z, uLens.w, place))) * uReach);
 #else
     vec2 uv = proj(P4 + dout * uReach);
