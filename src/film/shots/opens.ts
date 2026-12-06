@@ -7,13 +7,15 @@ import { HOME_DISTANCE_M, HOME_LENS_MM } from '../settings';
 import { APP_STAND_IN, addressOf, emptyLayer, phoneBody, share, sizeOf, state, type ShotState } from './common';
 import { homePane } from './home';
 import { streetFrame } from './street';
+import { handFor } from './bodies';
 
 export function shotState(frame: number): ShotState {
   const pane = homePane(frame);
   const layer = emptyLayer();
   layer.street = streetFrame(frame, true);
   layer.phone = { body: phoneBody(pane), pane, screen: 'app', wake: 1 };
-  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone box'), 'phone box', APP_STAND_IN];
+  layer.bodies = handFor(phoneBody(pane), pane);
+  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone box'), 'phone box', 'hand box', 'thumb point', APP_STAND_IN];
   return state(frame, 'opens', shotAt(frame).shot, {
     address: addressOf('now', { size: 'iphone' }),
     appFrame: sizeOf('iphone'),

@@ -10,6 +10,7 @@ import { BAR_FRAMES,
   type Rect, type ShotState,
 } from './common';
 import { streetFrame } from './street';
+import { handFor } from './bodies';
 
 /** The frame the bow lands on in the last shot: 43.3. From it the frame pulls back. */
 export const PULL_BACK_FROM = '43.3';
@@ -93,7 +94,9 @@ export function shotState(frame: number): ShotState {
   const pane = phonePane(lerp(FILM_PAGE.height, paneHeightAt(HAND_LENS_MM, HAND_DISTANCE_M), out));
   layer.street = streetFrame(frame, true);
   layer.phone = { body: phoneBody(pane), pane, screen: 'app', wake: 1 };
-  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone box'), 'phone box', APP_STAND_IN];
+  layer.bodies = handFor(phoneBody(pane), pane, null, 0, out);
+  layer.frost = 1 - out;
+  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone box'), 'phone box', 'hand box', 'thumb point', APP_STAND_IN];
   return state(frame, 'closeups', shot.shot, {
     address: addressOf('now', { kind: shot.kind, size: 'iphone' }),
     appFrame: sizeOf('iphone'),

@@ -1,7 +1,7 @@
 // The film tool starts nothing it was not asked for: `--help` prints its header and exits, and anything it does
 // not know stops it with one line (the lead ran `--help` on Dec 5, 2026 and it began a whole detached recording).
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const run = (...words: string[]) => spawnSync(process.execPath, ['tools/film.mjs', ...words], { encoding: 'utf8', timeout: 20000 });
@@ -73,4 +73,42 @@ describe('film-tool', () => {
     // The guard still compares the instant after the hours are off, never the hours themselves, and lets one millisecond by.
     expect(tool.indexOf('at.worldTime = instantUnderTheHand')).toBeLessThan(tool.indexOf('Math.abs(Date.parse(first.worldTime) - Date.parse(at.worldTime)) > 1'));
   });
+
+  it('a recorded day is served to the film page from data/recorded/, a file not there is a 404, and a day the page never read stops the run', () => {
+    const tool = readFileSync('tools/film.mjs', 'utf8');
+    expect(tool).toMatch(/path\.startsWith\('\/data\/recorded\/'\)/);
+    expect(tool).toMatch(/file = join\(RECORDED, path\.slice\('\/data\/recorded\/'\.length\)\)/);
+    expect(tool).toMatch(/if \(!there\) \{\s*response\.writeHead\(404\)/);
+    expect(tool).toContain('the film page never read data/recorded/');
+    // The day the real-data shot plays has its manifest in the folder the tool serves.
+    const day = readdirSync('data/recorded').filter((name) => /^\d{8}T\d{4}Z$/.test(name)).sort()[0];
+    expect(JSON.parse(readFileSync(`data/recorded/${day}/manifest.json`, 'utf8')).recorded).toBe(true);
+  });
+
+  it('the music is laid with one fixed gain and no limiter, and the peak of its AAC is at or under the ceiling', () => {
+    const tool = readFileSync('tools/film.mjs', 'utf8');
+    const gain = Number(/const MUSIC_GAIN_DB = (-?[\d.]+);/.exec(tool)?.[1]);
+    const ceiling = Number(/const MUSIC_PEAK_CEILING_DB = (-?[\d.]+);/.exec(tool)?.[1]);
+    expect(gain).toBeLessThanOrEqual(0);
+    expect(ceiling).toBeLessThanOrEqual(-1);
+    expect(tool).toContain("const musicFilter = (seconds) => `atrim=0:${seconds},asetpts=PTS-STARTPTS,volume=${MUSIC_GAIN_DB}dB`;");
+    // No limiter, no compressor, no loudness filter anywhere in the tool: the music is not reshaped.
+    expect(tool).not.toMatch(/alimiter|acompressor|loudnorm|dynaudnorm/);
+    // Every file with the music on it has its peak read back, and one over the ceiling stops the run.
+    expect(tool.match(/checkedPeak\(OUT(_WITH_PROMPT)?\)/g)?.length).toBe(2);
+    // The peak itself, read where the track is on the machine (it is never committed): the track through the tool's
+    // own filter and codec, then the true peak and the highest sample of what was made.
+    const track = JSON.parse(readFileSync('cut/CUTLIST.json', 'utf8')).music.file as string;
+    const ffmpeg = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
+    if (!existsSync(track) || ffmpeg.status !== 0) return;
+    mkdirSync('out/work/check', { recursive: true });
+    const made = 'out/work/check/film-music-peak.m4a';
+    const encode = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', track, '-af', `atrim=0:110,asetpts=PTS-STARTPTS,volume=${gain}dB`, '-c:a', 'aac', '-b:a', '192k', made], { encoding: 'utf8', timeout: 60000 });
+    expect(encode.status).toBe(0);
+    const read = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', made, '-af', 'ebur128=peak=true,volumedetect', '-f', 'null', '-'], { encoding: 'utf8', timeout: 60000, maxBuffer: 1 << 28 });
+    const truePeak = Number(/True peak:\s*Peak:\s*(-?[\d.]+) dBFS/.exec(read.stderr)?.[1]);
+    const sample = Number(/max_volume: (-?[\d.]+) dB/.exec(read.stderr)?.[1]);
+    expect(truePeak).toBeLessThanOrEqual(ceiling);
+    expect(sample).toBeLessThanOrEqual(ceiling);
+  }, 120000);
 });

@@ -24,9 +24,13 @@ export const PHONE_BODY_MARGIN = 0.035;
 /** Shot 2: 50 mm, 0.55 m from the phone (cut/SHOTS.md, chosen). */
 export const HOME_LENS_MM = 50;
 export const HOME_DISTANCE_M = 0.55;
-/** Shot 3: 50 mm, 0.40 m from the phone (kit/spec/FILM.md, The film's own camera). */
+/**
+ * Shot 3: 50 mm. kit/spec/FILM.md, The film's own camera, starts from 0.40 m; at 0.40 m the phone's box is 97% of the
+ * frame's height and its top edge met the frame's edge through the shot (round R4, the second critic). Chosen: 0.46 m,
+ * the box 84% of the height at the cut and 87% after three bars of the slow push.
+ */
 export const HAND_LENS_MM = 50;
-export const HAND_DISTANCE_M = 0.4;
+export const HAND_DISTANCE_M = 0.46;
 /** The street: 35 mm, 2.5 m behind the walker (kit/spec/FILM.md). */
 export const STREET_LENS_MM = 35;
 export const STREET_DISTANCE_M = 2.5;
@@ -117,6 +121,8 @@ export const PROMPT = {
   framesPerEllipsis: 14,
   /** Frames the whole text is held before it is sent. */
   holdFrames: 45,
+  /** The act of sending: the send button is pressed for this many frames, the last of the hold (round R4, the second critic: the sending was not seen). */
+  pressFrames: 12,
   /** Frames from sent to the first build step. */
   sendFrames: 20,
   /** The build screen: its steps, and frames a step. The same titles, in the same order, as PROMPT_SKILL.steps in tools/film.mjs. */
@@ -124,6 +130,9 @@ export const PROMPT = {
   framesPerStep: 36,
   /** Frames the finished build screen is held before the hard cut to frame 0 of the body. */
   tailFrames: 30,
+  /** The page's sizes on 1920 by 1080: the field, its type, a step's type (round R4: the request and steps were small in the frame). */
+  field: { x: 180, width: 1560, height: 160, typePx: 48 },
+  stepPx: 44,
   background: '#0e0f10',
   ink: '#e8e8e6',
   quiet: '#8b8d90',
@@ -224,4 +233,40 @@ export const STAGE = {
   /** The pane's corner on each device, in the app's CSS px; it is gone where the pane meets the frame. */
   corner: { iphone: 47, ipad: 18, desktop: 10 },
   edge: 'rgba(255,255,255,0.14)',
+} as const;
+
+/**
+ * Off, and no recording sets it (the lead, Dec 5, 2026, 4:34 PM MT; D256 b): the film stands on FILM's named fallback,
+ * which has no walker and no hand; each touch is a ripple of light. The stand-in boxes below (a walker box, a hand
+ * box, a thumb point) are drawn only with this on, and only Brandon brings the walker or the hand back.
+ */
+export const BODIES_SHOWN: boolean = false;
+
+/**
+ * The film's own bodies as stand-in boxes, behind `BODIES_SHOWN`: no words on them; their names stand in the frame's
+ * state. Sizes of a person in metres; the hand's in shares of the phone's box.
+ */
+export const BODIES = {
+  walker: {
+    colour: '#14171c',
+    edge: '#2b303a',
+    shouldersM: 0.5,
+    heightM: 1.75,
+    headM: { width: 0.2, height: 0.25, neck: 0.05 },
+    /** The camera's height, metres, and where the street runs to on the frame. */
+    eyeM: 1.5,
+    vanish: { x: 0.5, y: 0.5 },
+    /** Part 1, over the walker's shoulder: 35 mm, the shoulder 0.9 m away, 0.42 m to the right. */
+    street: { distanceM: 0.9, offsetM: 0.42 },
+    /** The ring-out: the walker walks on from `return:bow`, from this far to this far by the last frame, 50 mm. */
+    walksOn: { fromM: 1.2, toM: 9, offsetM: 0.45, vanish: { x: 0.62, y: 0.5 } },
+  },
+  hand: {
+    colour: '#4a4f5a',
+    edge: '#6a707c',
+    /** The palm shows this share of the box's width at each side, from this share of its height down to this share under it. */
+    palm: { side: 0.14, from: 0.5, under: 0.07 },
+    arm: { left: 0.2, width: 0.95 },
+    thumb: { rest: { x: 0.9, y: 0.8 }, radius: 0.1, colour: '#c9ced6', edge: '#ffffff' },
+  },
 } as const;

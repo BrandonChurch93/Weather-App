@@ -277,6 +277,21 @@ async function start(): Promise<void> {
           ripple.style.top = `${state.camera.pane.y + touched.y - ripple.offsetHeight / 2}px`;
           ripple.dataset.at = 'the app';
         }
+        // The thumb rides the app's own mark (`data-touch="ring"`, the ring's point of light; `data-touch="now"`):
+        // from its rest to the mark's place on the page by the share the frame's state gives. With no mark on the
+        // page it stays where the film put it.
+        const thumb = state.layer.bodies?.thumb ?? null;
+        const thumbBox = over.querySelector<HTMLElement>('[data-film="thumb"]');
+        if (thumb && thumb.on && thumbBox && appBox.style.visibility === 'visible') {
+          const mark = appBox.querySelector<HTMLElement>(`[data-touch="${thumb.on}"]`);
+          if (mark) {
+            const [m, s] = [mark.getBoundingClientRect(), stage.getBoundingClientRect()];
+            const to = { x: m.left + m.width / 2 - s.left, y: m.top + m.height / 2 - s.top };
+            thumbBox.style.left = `${thumb.rest.x + (to.x - thumb.rest.x) * thumb.reach - thumb.radius}px`;
+            thumbBox.style.top = `${thumb.rest.y + (to.y - thumb.rest.y) * thumb.reach - thumb.radius}px`;
+            thumbBox.dataset.at = 'the app';
+          }
+        }
         filmFrame = n;
         promptFrameNow = null;
         await shown();

@@ -28,7 +28,7 @@
 //   unless --fresh, which records every frame again.
 //
 // It needs ffmpeg and ffprobe on the path. It lays the music only if audio/private/ holds it, and says so if not.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync, appendFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
@@ -178,8 +178,11 @@ function say(line) {
   }
 }
 
+/** The repo's recorded days, served to the film page under /data/recorded/. */
+const RECORDED = join(ROOT, 'data', 'recorded');
+
 function recordedDays() {
-  const folder = join(ROOT, 'data', 'recorded');
+  const folder = RECORDED;
   return existsSync(folder) ? readdirSync(folder).filter((name) => /^\d{8}T\d{4}Z$/.test(name) && statSync(join(folder, name)).isDirectory()).sort() : [];
 }
 
@@ -240,12 +243,27 @@ const TYPES = {
 
 function serveFilm(from = FILM_BUILD) {
   const FILM_BUILD = from;
+  // Every file of a recorded day the page asked for, and whether it was there.
+  const recordedAsked = [];
   const server = createHttpServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
     let file = join(FILM_BUILD, path);
     // The panes' own passes are fetched by the film page from this same origin, by frame number.
     if (path.startsWith('/panes/')) file = join(PANES, path.slice('/panes/'.length));
-    else if (!file.startsWith(FILM_BUILD) || !existsSync(file) || statSync(file).isDirectory()) file = join(FILM_BUILD, 'film.html');
+    else if (path.startsWith('/data/recorded/')) {
+      // A recorded day is read by the app from this same origin (src/data/source.ts, RECORDED_ROOT) and the build of
+      // the film page never holds it, so it is served from the repo's own data/recorded/. A file that is not there
+      // is a 404 and never the film page: until Dec 5, 2026, 4:38 PM MT the manifest was answered with film.html,
+      // the app refused the day and played the showcase day under the real-data line (kit/spec/DATA.md 1.3).
+      file = join(RECORDED, path.slice('/data/recorded/'.length));
+      const there = file.startsWith(RECORDED) && existsSync(file) && !statSync(file).isDirectory();
+      recordedAsked.push({ path, there });
+      if (!there) {
+        response.writeHead(404);
+        response.end();
+        return;
+      }
+    } else if (!file.startsWith(FILM_BUILD) || !existsSync(file) || statSync(file).isDirectory()) file = join(FILM_BUILD, 'film.html');
     if (!existsSync(file)) {
       response.writeHead(404);
       response.end();
@@ -255,7 +273,7 @@ function serveFilm(from = FILM_BUILD) {
     createReadStream(file).pipe(response);
   });
   return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => resolve({ origin: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((done) => server.close(done)) }));
+    server.listen(0, '127.0.0.1', () => resolve({ origin: `http://127.0.0.1:${server.address().port}`, recordedAsked, close: () => new Promise((done) => server.close(done)) }));
   });
 }
 
@@ -367,6 +385,33 @@ function framesOfShot(shot) {
 const shotFolder = (shot) => join(FRAMES, `shot-${String(shot.shot).padStart(2, '0')}`);
 const frameFile = (shot, f) => join(shotFolder(shot), `f${String(f).padStart(6, '0')}.jpg`);
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28, ...options });
+
+// The music's level in the file (the lead, Dec 5, 2026): one fixed gain and nothing else, no limiter, so the music
+// is not reshaped. MEASURED on this track (peak -0.6 dBFS in the WAV): the AAC of it at 192k peaked at +1.2 dBFS
+// true peak with no gain; with -3 dB it peaks at -2.2 dBFS. The peak of every file made is read back and a file
+// over the ceiling stops the run.
+const MUSIC_GAIN_DB = -3;
+const MUSIC_PEAK_CEILING_DB = -1;
+const musicFilter = (seconds) => `atrim=0:${seconds},asetpts=PTS-STARTPTS,volume=${MUSIC_GAIN_DB}dB`;
+
+/** The peak of a file's sound, dBFS: the true peak (EBU R 128, oversampled) and the highest sample. */
+function soundPeak(file) {
+  const read = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', 'ebur128=peak=true,volumedetect', '-f', 'null', '-'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const text = `${read.stderr ?? ''}`;
+  const truePeak = /True peak:\s*Peak:\s*(-?[\d.]+|-inf) dBFS/.exec(text)?.[1];
+  const sample = /max_volume: (-?[\d.]+) dB/.exec(text)?.[1];
+  if (truePeak === undefined || sample === undefined) throw new Error(`The peak of ${relative(ROOT, file)} could not be read (ffmpeg, ebur128 and volumedetect).`);
+  return { truePeakDb: truePeak === '-inf' ? -Infinity : Number(truePeak), samplePeakDb: Number(sample) };
+}
+
+/** Reads the peak of a file with the music on it and stops the run if it is over the ceiling. */
+function checkedPeak(file) {
+  const peak = soundPeak(file);
+  const highest = Math.max(peak.truePeakDb, peak.samplePeakDb);
+  say(`music: the peak of ${relative(ROOT, file)} is ${peak.truePeakDb} dBFS true peak, ${peak.samplePeakDb} dB by sample (gain ${MUSIC_GAIN_DB} dB, ceiling ${MUSIC_PEAK_CEILING_DB} dB)`);
+  if (highest > MUSIC_PEAK_CEILING_DB) throw new Error(`The sound of ${relative(ROOT, file)} peaks at ${highest} dB, over ${MUSIC_PEAK_CEILING_DB} dB. Lower MUSIC_GAIN_DB in tools/film.mjs; no limiter.`);
+  return { ...peak, gainDb: MUSIC_GAIN_DB, ceilingDb: MUSIC_PEAK_CEILING_DB };
+}
 
 function status() {
   const shots = cut.shots.filter((shot) => !shotsWanted || shotsWanted.includes(shot.shot));
@@ -629,10 +674,14 @@ async function record() {
         if (!id) continue;
         const manifest = join('data', 'recorded', id, 'manifest.json');
         if (!existsSync(manifest)) throw new Error(`Shot ${shot.shot} asks for the recorded day ${id}, and data/recorded/${id}/manifest.json is not there.`);
+        // The day is played only if the page read it: world time alone does not say so (the app shows a refused
+        // day's instant too). The manifest and every file the manifest's day was asked for must have been there.
+        const asked = server.recordedAsked.filter((one) => one.path.startsWith(`/data/recorded/${id}/`));
+        if (!asked.some((one) => one.there && one.path === `/data/recorded/${id}/manifest.json`)) throw new Error(`Shot ${shot.shot} asks for the recorded day ${id}, and the film page never read data/recorded/${id}/manifest.json: the app would play the showcase day under the real-data line (kit/spec/DATA.md 1.3).`);
         const wanted = new Date(JSON.parse(readFileSync(manifest, 'utf8')).instant).toISOString();
         const passes = one.worldTime === wanted;
         const expected = EXPECTED_FAILS.find((fail) => fail.case === 'recorded day');
-        recordedDays.push({ shot: shot.shot, address: one.address, wanted, got: one.worldTime, passes, expectedFail: expected ? expected.waitsOn : null });
+        recordedDays.push({ shot: shot.shot, address: one.address, wanted, got: one.worldTime, passes, filesRead: asked.filter((one) => one.there).length, filesNotThere: asked.filter((one) => !one.there).map((one) => one.path), expectedFail: expected ? expected.waitsOn : null });
         if (passes && expected) say(`shot ${shot.shot}: the expected fail \`recorded day\` now passes (world time is ${wanted}); take it off EXPECTED_FAILS in tools/film.mjs`);
         else if (!passes && expected) say(`shot ${shot.shot}: EXPECTED FAIL, recorded day: world time is ${one.worldTime}, the manifest's instant is ${wanted}. Waits on: ${expected.waitsOn}`);
         else if (!passes) throw new Error(`World time on the recorded day ${id} in shot ${shot.shot} is ${one.worldTime}; the manifest's instant is ${wanted} (kit/spec/DATA.md 48).`);
@@ -682,10 +731,11 @@ async function record() {
   else say(`music: ${cut.music.file}`);
   const seconds = total / fps;
   const args = ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(sequence, '%06d.jpg')];
-  if (music) args.push('-i', MUSIC, '-af', `atrim=0:${seconds},asetpts=PTS-STARTPTS`, '-c:a', 'aac', '-b:a', '192k');
+  if (music) args.push('-i', MUSIC, '-af', musicFilter(seconds), '-c:a', 'aac', '-b:a', '192k');
   args.push('-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv',
     '-r', String(fps), '-fps_mode', 'cfr', '-frames:v', String(total), '-t', String(seconds), '-movflags', '+faststart', OUT);
   run('ffmpeg', args, { cwd: ROOT });
+  const peak = music ? checkedPeak(OUT) : null;
 
   const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,codec_name,pix_fmt,width,height,r_frame_rate,nb_read_frames,duration:format=duration,size', '-of', 'json', OUT]));
   const video = probe.streams.find((stream) => stream.codec_type === 'video');
@@ -702,13 +752,16 @@ async function record() {
     const promptFrames = promptRecord.previewFrames;
     const promptSeconds = promptFrames / fps;
     const join2 = ['-v', 'error', '-y', '-i', part0, '-i', OUT];
+    // The music comes from the track itself with the same gain: one encode, not the body's AAC encoded a second time.
+    if (music) join2.push('-i', MUSIC);
     const graph = ['[0:v][1:v]concat=n=2:v=1:a=0,format=yuv420p[v]'];
-    if (music) graph.push(`[1:a]adelay=${Math.round(promptSeconds * 1000)}:all=1[a]`);
+    if (music) graph.push(`[2:a]${musicFilter(seconds)},adelay=${Math.round(promptSeconds * 1000)}:all=1[a]`);
     join2.push('-filter_complex', graph.join(';'), '-map', '[v]');
     if (music) join2.push('-map', '[a]', '-c:a', 'aac', '-b:a', '192k');
     join2.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-r', String(fps), '-fps_mode', 'cfr',
       '-frames:v', String(promptFrames + total), '-movflags', '+faststart', OUT_WITH_PROMPT);
     run('ffmpeg', join2, { cwd: ROOT });
+    const joinedPeak = music ? checkedPeak(OUT_WITH_PROMPT) : null;
     const joined = JSON.parse(run('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,codec_name,pix_fmt,width,height,nb_read_frames,start_time:format=duration,size', '-of', 'json', OUT_WITH_PROMPT]));
     const joinedVideo = joined.streams.find((stream) => stream.codec_type === 'video');
     const joinedAudio = joined.streams.find((stream) => stream.codec_type === 'audio') ?? null;
@@ -717,7 +770,7 @@ async function record() {
     withPromptRecord = {
       file: relative(ROOT, OUT_WITH_PROMPT), frames: promptFrames + total, promptFrames, bodyFrames: total, bodyStartsOnFrame: promptFrames,
       seconds: (promptFrames + total) / fps, promptSeconds,
-      music: music ? { file: cut.music.file, startsAtSeconds: promptSeconds, codec: joinedAudio?.codec_name ?? null } : null,
+      music: music ? { file: cut.music.file, startsAtSeconds: promptSeconds, codec: joinedAudio?.codec_name ?? null, peak: joinedPeak } : null,
       musicNote: music ? 'the prompt section is silent; the music starts on the first frame after it' : 'silent: no music was laid on the body in this run',
       bytes: Number(joined.format.size),
     };
@@ -739,7 +792,7 @@ async function record() {
     seconds,
     size: `${video.width}x${video.height}`,
     video: { codec: video.codec_name, pixelFormat: video.pix_fmt, frames: Number(video.nb_read_frames), bytes: Number(probe.format.size) },
-    music: music ? { file: cut.music.file, codec: audio?.codec_name ?? null } : null,
+    music: music ? { file: cut.music.file, codec: audio?.codec_name ?? null, peak } : null,
     musicNote: music ? null : whole ? `${cut.music.file} is not on this machine: silent` : 'a partial file carries no music',
     cutList: { schema: cut.schema, sha256: sha256(readFileSync(join(ROOT, 'cut', 'CUTLIST.json'))), frames: cut.frames, shots: cut.shots.length, cues: cut.cues.length },
     film: { build: buildHash, realData: film.realData, cuts: film.cuts },
