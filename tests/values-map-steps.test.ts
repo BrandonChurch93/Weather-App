@@ -153,9 +153,10 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
       return [read(values, 'denver-co', 'temp'), read(values, 'atlanta-ga', 'temp'), read(values, 'denver-co', 'cloud'), read(values, 'atlanta-ga', 'cloud')];
     });
     expect(rows).toEqual([
-      [61, 77, 45, 86],
-      [59, 72, 5, 56],
-      [64, 71, 5, 40],
+      // Q34: Atlanta's chip is Atlanta's own HOURLY at the step (76, 73, 79, 79); before, the field's own curve gave 77, 72, 71.
+      [61, 76, 45, 86],
+      [59, 73, 5, 56],
+      [64, 79, 5, 40],
       [78, 79, 5, 40],
     ]);
     expect(at(site, 'cloud', 4).get('city[denver-co].sky' as never)?.text).toBe(at(site, 'cloud', 4).get('city[denver-co].sky' as never)?.spoken);

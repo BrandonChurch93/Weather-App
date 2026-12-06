@@ -3,7 +3,7 @@
 // `index.json`, the `rain` family and the storm blocks for every set, and for the day the `now` and `forecast` families. Run after build.mjs:
 //   node pipeline/showcase/fields.mjs
 import { deflateSync } from 'node:zlib';
-import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, SHOWCASE, readJson, zIso, MINUTE_MS, HOUR_MS, KMH_TO_MPH, entryAt, roundHalfUp } from './lib.mjs';
@@ -173,6 +173,29 @@ export const CLOUD_ONLY = [
   { name: 'Socorro', at: [34.06, -106.89], cloud: 3 }, { name: 'Santa Rosa', at: [34.94, -104.68], cloud: 3 }, { name: 'Clovis', at: [34.4, -103.21], cloud: 3 }, { name: 'Pecos', at: [31.42, -103.49], cloud: 3 }, { name: 'Yuma', at: [32.69, -114.63], cloud: 0 },
 ];
 const FLAT_KM = 60; // about each city the field holds the city's own value this far out
+// Q34: a saved place's field holds that place's own numbers, so a Map chip and the place's own screen say one number for one hour.
+// At step 0 the table of 10.8 stands (it is each place's temperature now, the HOURLY hour in progress); at a later step the
+// field takes the place's HOURLY hour, as Denver's always did. Nampa is no city of the table: it rides Boise's part of the
+// field, which grades from Boise's value to Nampa's along the line between the two, so no edge and no ring is drawn about either.
+const OWN_HOURLY = { Atlanta: 'atlanta-ga', 'New York': 'new-york-ny', Seattle: 'seattle-wa' };
+const RIDER = { on: 'Boise', place: 'nampa-id' };
+// A set that is the showcase day itself with one place's files (the kind `rainbow`) takes the other places' hours from the day.
+const hourlyOf = (set, id) => readJson(join(existsSync(join(set, 'hourly', `${id}.json`)) ? set : join(SHOWCASE, 'day'), 'hourly', `${id}.json`)).properties.periods;
+function hourTemp(periods, ms, inProgress = false) {
+  const hit = periods.find((p) => (inProgress ? new Date(p.startTime).getTime() <= ms && ms < new Date(p.endTime).getTime() : new Date(p.startTime).getTime() === ms));
+  if (!hit) throw new Error(`no HOURLY hour at ${new Date(ms).toISOString()}`);
+  return hit.temperature;
+}
+/** The rider: how much warmer its place is than the city it rides (the same at every step), and its share of that at a point, 0 at the city to 1 at the place. */
+function riderOf(set) {
+  const place = places.find((p) => p.id === RIDER.place);
+  const city = CITIES.find((a) => a.name === RIDER.on);
+  const from = gridMetres(city.at[0], city.at[1]);
+  const to = gridMetres(place.latitude, place.longitude);
+  const span = (to.x - from.x) ** 2 + (to.y - from.y) ** 2;
+  const more = hourTemp(hourlyOf(set, RIDER.place), new Date(readJson(join(set, 'manifest.json')).instant).getTime(), true) - city.temp;
+  return { more, share: (p) => { const t = Math.max(0, Math.min(1, ((p.x - from.x) * (to.x - from.x) + (p.y - from.y) * (to.y - from.y)) / span)); return t * t * (3 - 2 * t); } };
+}
 const NOW_RUN_HOURS_BEFORE = 1; // the hourly run whose hour 01 is the step-0 field
 const STORM_CENTRE = { east: 16, north: 9, gust: 70 }; // 10.7, the wind inside the warning's polygon
 
@@ -180,14 +203,16 @@ function nowLayers(set) {
   const anchors = [...CITIES, ...PLAINS, ...CLOUD_ONLY].map((a) => ({ ...a, m: gridMetres(a.at[0], a.at[1]) }));
   const warning = readJson(join(set, 'alerts.json')).features[0];
   const ring = warning ? warning.geometry.coordinates[0].map(([lon, lat]) => gridMetres(lat, lon)) : null;
+  const rider = riderOf(set);
+  const held = (a, key, p) => (key === 'temp' && a.name === RIDER.on ? a.temp + rider.more * rider.share(p) : a[key]);
   const blend = (p, key) => {
     let sum = 0;
     let weight = 0;
     for (const a of anchors) {
       if (a[key] === undefined) continue;
       const d = Math.max(0, Math.hypot(p.x - a.m.x, p.y - a.m.y) / KM - FLAT_KM);
-      if (d === 0) return a[key];
-      sum += a[key] / (d * d);
+      if (d === 0) return held(a, key, p);
+      sum += held(a, key, p) / (d * d);
       weight += 1 / (d * d);
     }
     return sum / weight;
@@ -247,6 +272,26 @@ const COLDEST_HOUR = 5.5; // by the sun's own time at the place
 const WARMING_HOURS = 10; // coldest to warmest
 const CALM_SHARE = 0.6; // the wind at the coldest hour, as a share of the warmest hour's
 const ATLANTA_CLOUD = { perStep: 10, lowest: 40 }; // the storm cloud thins after the warning ends
+// The cloud through the hours. The cities and the cloud lines of 10.8 hold their own numbers at every step, and before this
+// only Atlanta's and Denver's changed, so the steps from the sixth on were one picture. Broken cloud between the cities now
+// thickens and thins as a slow pattern travels east: nothing is added inside a city's or a cloud line's own circle, nothing
+// where the sky is clear or overcast (the most at half cover), and nothing at step 0, which is the `now` family's picture.
+const CLOUD_DRIFT = { mph: 22, most: 14 };
+// Three long waves of unlike length and heading: together they are soft patches and not bands, and they do not come round in a day.
+const CLOUD_WAVES = [
+  { eastKm: 1500, northKm: 0, bend: 1.0, bendKm: 2100, weight: 1 },
+  { eastKm: 2400, northKm: 1500, bend: 0, bendKm: 1, weight: 0.8 },
+  { eastKm: 1900, northKm: -2600, bend: 0.7, bendKm: 1700, weight: 0.7 },
+];
+const cloudPattern = (x, y) => {
+  let sum = 0;
+  let weight = 0;
+  for (const w of CLOUD_WAVES) {
+    sum += w.weight * Math.sin(2 * Math.PI * (x / (w.eastKm * KM) + (w.northKm ? y / (w.northKm * KM) : 0)) + w.bend * Math.sin((2 * Math.PI * y) / (w.bendKm * KM)));
+    weight += w.weight;
+  }
+  return sum / weight;
+};
 const BAND_FADE = [1, 0.5, 0.3, 0.15]; // the Front Range band, by step; none after
 const STORM_FADE = [1, 0.6, 0.25]; // the Atlanta storm, by step; none after
 const dayShape = (h) => { const x = (((h - COLDEST_HOUR) % 24) + 24) % 24; return x <= WARMING_HOURS ? 0.5 - 0.5 * Math.cos((Math.PI * x) / WARMING_HOURS) : 0.5 + 0.5 * Math.cos((Math.PI * (x - WARMING_HOURS)) / (24 - WARMING_HOURS)); };
@@ -274,7 +319,48 @@ function shares(layer, anchors) {
 }
 
 /** What each anchor holds at a step: the table of 10.8 at step 0, carried through the day; Denver from its own files. */
-function anchorsAt(set, step, valid, first) {
+// Q34, the day's curve of the other cities. They kept one cosine curve, which cools slowly through the evening and is
+// warmest at half past three; the saved places' HOURLY cools and warms faster, so a place that took its own hours stood
+// in a ring among neighbours on the old curve. Each city now takes the shape of the saved places' own hours at the same
+// hour by the sun, the nearer place counting more, scaled to the city's own swing. Denver gives no shape: its evening is
+// cooled by the rain.
+const SHAPE_FROM = ['nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny'];
+const SHAPE_SOFT_KM = 300;
+const DAY_MS = 24 * HOUR_MS;
+function dayCurves(set, instantMs, firstMs) {
+  const curves = SHAPE_FROM.map((id) => {
+    const place = places.find((p) => p.id === id);
+    const periods = hourlyOf(set, id);
+    const times = [instantMs];
+    const temps = [hourTemp(periods, instantMs, true)];
+    for (let k = 0; k < FORECAST.steps; k += 1) { times.push(firstMs + k * HOUR_MS); temps.push(hourTemp(periods, firstMs + k * HOUR_MS)); }
+    const swing = Math.max(...temps) - Math.min(...temps);
+    return { m: gridMetres(place.latitude, place.longitude), lon: place.longitude, times, share: temps.map((t) => t / swing) };
+  });
+  const at = (curve, ms) => { // a time off the curve's ends is read a day later or earlier
+    let t = ms;
+    while (t < curve.times[0]) t += DAY_MS;
+    while (t > curve.times[curve.times.length - 1]) t -= DAY_MS;
+    let i = 1;
+    while (curve.times[i] < t) i += 1;
+    return curve.share[i - 1] + ((t - curve.times[i - 1]) / (curve.times[i] - curve.times[i - 1])) * (curve.share[i] - curve.share[i - 1]);
+  };
+  /** A city's change of temperature from now to a time, as a share of its day's swing. */
+  return (a, ms) => {
+    const m = gridMetres(a.at[0], a.at[1]);
+    let sum = 0;
+    let weight = 0;
+    for (const c of curves) {
+      const w = 1 / (Math.hypot(m.x - c.m.x, m.y - c.m.y) / KM + SHAPE_SOFT_KM) ** 2;
+      const sun = ((a.at[1] - c.lon) / 15) * HOUR_MS; // the same hour by the sun
+      sum += w * (at(c, ms + sun) - at(c, instantMs + sun));
+      weight += w;
+    }
+    return sum / weight;
+  };
+}
+
+function anchorsAt(set, step, valid, first, rider, change) {
   const denver = places.find((p) => p.id === 'denver-co');
   const hourly = readJson(join(set, 'hourly', `${denver.id}.json`)).properties.periods.find((p) => new Date(p.startTime).getTime() === valid.getTime());
   const grid = readJson(join(set, 'grid', `${denver.id}.json`)).properties;
@@ -287,7 +373,11 @@ function anchorsAt(set, step, valid, first) {
     }
     const lon = a.at[1];
     const wind = (CALM_SHARE + (1 - CALM_SHARE) * dayShape(sunHour(valid, lon))) / (CALM_SHARE + (1 - CALM_SHARE) * dayShape(sunHour(first, lon)));
-    return { ...a, temp: a.temp + DAY_SWING[a.name] * (dayShape(sunHour(valid, lon)) - dayShape(sunHour(first, lon))), east: a.east * wind, north: a.north * wind, gust: a.gust * wind, cloud: a.name === 'Atlanta' ? Math.max(ATLANTA_CLOUD.lowest, a.cloud - ATLANTA_CLOUD.perStep * step) : a.cloud, hPa: a.hPa + ELSEWHERE_HPA_SHARE * DENVER_HPA_CHANGE[step] };
+    // Q34: a saved place's own HOURLY hour; Boise keeps its step-0 distance below Nampa, which rides it.
+    const temp = OWN_HOURLY[a.name] ? hourTemp(hourlyOf(set, OWN_HOURLY[a.name]), valid.getTime())
+      : a.name === RIDER.on ? hourTemp(hourlyOf(set, RIDER.place), valid.getTime()) - rider.more
+        : a.temp + DAY_SWING[a.name] * change(a, valid.getTime());
+    return { ...a, temp, east: a.east * wind, north: a.north * wind, gust: a.gust * wind, cloud: a.name === 'Atlanta' ? Math.max(ATLANTA_CLOUD.lowest, a.cloud - ATLANTA_CLOUD.perStep * step) : a.cloud, hPa: a.hPa + ELSEWHERE_HPA_SHARE * DENVER_HPA_CHANGE[step] };
   });
 }
 
@@ -300,8 +390,31 @@ function forecastFamily(set, instant, generated) {
   const cloudAnchors = [...anchors, ...CLOUD_ONLY.map((a) => ({ m: gridMetres(a.at[0], a.at[1]) }))];
   const C = cloudAnchors.length;
   const cloudy = shares(L.cloud, cloudAnchors);
+  // For each cloud cell: how far it is from being one anchor's own (0 inside an anchor's circle), and the pattern at step 0.
+  const cloudCells = L.cloud.columns * L.cloud.rows;
+  const loose = new Float32Array(cloudCells);
+  const patternAtZero = new Float32Array(cloudCells);
+  const cloudAt = new Float32Array(cloudCells * 2);
+  for (let r = 0; r < L.cloud.rows; r += 1) {
+    for (let c = 0; c < L.cloud.columns; c += 1) {
+      const i = (L.cloud.rows - 1 - r) * L.cloud.columns + c;
+      const p = cellCentre(c, r, L.cloud);
+      let most = 0;
+      for (let a = 0; a < C; a += 1) most = Math.max(most, cloudy[i * C + a]);
+      loose[i] = 1 - most;
+      patternAtZero[i] = cloudPattern(p.x, p.y);
+      cloudAt[i * 2] = p.x;
+      cloudAt[i * 2 + 1] = p.y;
+    }
+  }
+  const driftMetresAStep = mphToMetresPerMinute(CLOUD_DRIFT.mph) * 60;
   const coarse = shares(L.pres, anchors);
   const byteOf = (channel, value) => Math.max(0, Math.min(channel.highest, Math.round((value - channel.offset) / channel.step)));
+  const rider = riderOf(set);
+  const change = dayCurves(set, instant.getTime(), first.getTime());
+  const riddenAnchor = [...CITIES, ...PLAINS].findIndex((a) => a.name === RIDER.on);
+  const ride = new Float32Array(L.temp.columns * L.temp.rows); // what the rider adds to the ridden city's value, by cell
+  for (let r = 0; r < L.temp.rows; r += 1) for (let c = 0; c < L.temp.columns; c += 1) ride[(L.temp.rows - 1 - r) * L.temp.columns + c] = rider.more * rider.share(cellCentre(c, r, L.temp));
   const stepZero = nowLayers(set); // step 0 holds the same fields as the `now` family, which is valid at the same hour
   const dir = `forecast/${FORECAST.run}`;
   const files = [];
@@ -311,14 +424,16 @@ function forecastFamily(set, instant, generated) {
     const rain = step < BAND_FADE.length ? dayRain(set, -minutesOn, { band: BAND_FADE[step], storm: STORM_FADE[step] ?? 0 }, L.rain) : new Uint8Array(L.rain.columns * L.rain.rows);
     let out = stepZero;
     if (step > 0) {
-      const v = anchorsAt(set, step, valid, first);
+      const v = anchorsAt(set, step, valid, first, rider, change);
       const cells = L.temp.columns * L.temp.rows;
       out = { temp: new Uint8Array(cells), cloud: new Uint8Array(cells), wind: new Uint8Array(cells * 3), pres: new Uint8Array(L.pres.columns * L.pres.rows * 3) };
       for (let i = 0; i < cells; i += 1) {
         let temp = 0; let cloud = 0; let east = 0; let north = 0; let gust = 0;
         for (let a = 0; a < A; a += 1) { const w = wide[i * A + a]; if (w === 0) continue; temp += w * v[a].temp; east += w * v[a].east; north += w * v[a].north; gust += w * v[a].gust; }
+        temp += wide[i * A + riddenAnchor] * ride[i];
         for (let a = 0; a < C; a += 1) { const w = cloudy[i * C + a]; if (w !== 0) cloud += w * (a < A ? v[a].cloud : CLOUD_ONLY[a - A].cloud); }
         out.temp[i] = byteOf(L.temp.channels[0], temp);
+        if (loose[i] > 0) cloud += CLOUD_DRIFT.most * ((4 * cloud * (100 - cloud)) / 10000) * loose[i] * (cloudPattern(cloudAt[i * 2] - driftMetresAStep * step, cloudAt[i * 2 + 1]) - patternAtZero[i]);
         out.cloud[i] = byteOf(L.cloud.channels[0], cloud);
         out.wind[i * 3] = byteOf(L.wind.channels[0], east);
         out.wind[i * 3 + 1] = byteOf(L.wind.channels[1], north);
