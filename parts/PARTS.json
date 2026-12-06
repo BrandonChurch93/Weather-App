@@ -38,7 +38,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/tonight.tsx",
-      "sha256": "594f6f2e7c227e61d2df75ec1ce18265ad1920d4108f2cd142b893bd10a9fc79",
+      "sha256": "41363ac2f067d34538c165e85c41c10262ce4757447b61ac441a0a5807ecf265",
       "says": "Screen 2, Tonight: the title, the summary and the hours of the night, each read from the value map by name."
     },
     {
@@ -46,7 +46,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/week.tsx",
-      "sha256": "58a6ceaea29890779c23d1e72251f92a8852f753163eaec04bf38c84010ec838",
+      "sha256": "c831a4a3c95cccabc28da76d0dd96f59400b4870151f9e3e7d3e0b04314f3f58",
       "says": "Screen 3, This week: the title, the summary and the seven days, each read from the value map by name."
     },
     {
@@ -94,7 +94,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "0065beea2ba445a5bf770dde1d8806c7bc2ec0cd8ec69872eb941deb43481c1c",
+      "sha256": "23de7c6890bd1f9e9687b33232cbd5d7291e322affd37e07fe6c4db118d9c9a5",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, the time bar with play, the chips (R24, `group3/chips.tsx`) and the storm pointers (R25, `group3/pointers.tsx`: a warned storm outside the view has a pointer at the nearest edge of the map; pressed, it moves the map to the storm). Glance shows the headline block alone."
     },
     {
@@ -102,7 +102,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/storm.tsx",
-      "sha256": "d10e4654911e5054e15ad1e2eb57190b3d6f4d67261f8822c2a7708ded959050",
+      "sha256": "e9424f4563e35e6712458e286b239cb1d61be8a51723bf38f9de764fa0821bf9",
       "says": "Screen 13, Storm: the heading block that opens Warning, the four facts, the marks of the measuring rod placed from the rod box of the config."
     },
     {
@@ -110,7 +110,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/warning.tsx",
-      "sha256": "1f93d5a257001e10c5c3f51b0dc3661dd57d995ac86f221f8da18cc1c7abdb7d",
+      "sha256": "67caed69f3884d859dcd6aa39b2d46469a08b11ee211a81bae14db48b1af8852",
       "says": "Screen 14, Warning: the glass sheet, a dialog, with the Storm heading, the four facts, the seven parts of the warning and its close control."
     },
     {
@@ -126,7 +126,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "1839291216195b4129edee1e29e17429c922e0ea52280ca657acf6330baca36b",
+      "sha256": "2406065bb84e2577c8c07be94349af5ff8f47b1f95b8fe8a4f2479f3e62a5c34",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
@@ -134,7 +134,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/sources.tsx",
-      "sha256": "2b7f9dbcbe536269b1e5d27cb530a1b169b6922dc1e34eb7fd6c1674bce47389",
+      "sha256": "a9a15332f01a32da51696c9b937e1db6acf601dbce5a45fb7d06e8d3ee6b1342",
       "says": "The Sources page: the title and every credit line of copy in order, in a column that scrolls inside itself, opened by the showcase line in Showcase mode."
     },
     {
@@ -214,7 +214,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "a650d726c0d88ac5565c6b48a0c06727b486816ffb662e692cdda1b5b5e23e3b",
+      "sha256": "02fd940e3f685d2bb6ea03a9d3ad428c16398cbf0e59548132bfb3eb82ad7ab7",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -238,7 +238,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/weather/shaders.ts",
-      "sha256": "342785a0f57d381232d3fda091cb026ed5ecb98b676bdbee4a2fd8e55632255c",
+      "sha256": "474e1bc9603d963efe317e11f02e7b590bd8accbb10d157a2450a9dd8d4ca330",
       "says": "The rain model (method part 5). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). Every drop is a slot of one seeded list and a formula of the share of the loop (this file, slots.ts, flight.ts), leaned by the wind (lean.ts); its landings (hits.ts) are the ones the water's rings and crowns start from; a veil of fine rain hangs under the cloud. Not built: beads that gather on the underside before a drop lets go. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {

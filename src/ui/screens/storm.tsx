@@ -3,11 +3,13 @@
 // controls. The sculpture, the slab and the measuring rod are the world's.
 
 import { copy } from '../copy';
+import { limitUnder } from '../frame/ink';
 import { labelWide, roleHigh, roleWide } from '../frame/typeBox';
 import { Press } from '../controls/Press';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import { HEADING, STORM_PLACES, type Group3Layout } from './group3/places';
 import { FactBlock, Heading, headingWords, rodParts, stormFacts } from './group3/storm';
+import { factPieces } from './reading/parts';
 import { moved } from './shared/move';
 
 /** The Short layout's column: the text block left at the iPhone sizes (section 2). */
@@ -51,6 +53,8 @@ const storm: ScreenDefinition = {
               y: -1,
               width: Math.max(words.event !== undefined ? heading.dot + heading.dotGap + labelWide(words.event, layout) : 0, roleWide(words.place, 'condition', layout), roleWide(`${words.end ?? ''}${words.note !== null ? `   ${words.note}` : ''}`, 'line', layout)),
               height: 1 + Math.max(heading.height, heading.until + roleHigh('line', layout)),
+              // The warning's line is lit; the end line is the `line` role at the pictures' share; a data note after it is the body's.
+              limit: limitUnder(words.event !== undefined ? 'label.lit' : null, words.place !== undefined ? 'condition' : null, words.end !== undefined ? 'line' : null, words.note !== null ? 'body' : null),
             },
           }
         : { block: false as const }),
@@ -83,6 +87,7 @@ const storm: ScreenDefinition = {
           y: -2,
           width: 2 + Math.max(labelWide(fact.label, layout), roleWide(fact.texts.join(' '), 'value', layout), roleWide(fact.third, 'secondLine', layout)),
           height: 2 + (fact.third !== undefined ? places.third + roleHigh('secondLine', layout) : places.value + roleHigh('value', layout)),
+          limit: limitUnder('label', 'value', factPieces(fact.texts.join(' ')).some((piece) => piece.unit) ? 'unit' : null, fact.third !== undefined ? 'secondLine' : null),
         },
         content: <FactBlock fact={fact} value={px(places.value)} third={px(places.third)} />,
       });

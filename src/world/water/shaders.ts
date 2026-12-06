@@ -36,6 +36,8 @@ uniform vec4 uTile;        // one over each set's tile side, then each set's tex
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius, and its top's height over the water, m (0: no plate there now)
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
+uniform vec4 uSteepCam;    // the relief the light under a steep camera reads, for this layout: the long set's gain, the fine set's, the crossed read's, and how many times shorter the crossed read's waves are
+uniform vec4 uSteepLight;  // that light for this layout: the sun's gain, the sky's, then the cosine and sine of the crossed read's turn
 uniform vec3 uHorizonWarm; // the row's red over blue (as an angle) where its share begins and is whole, and its share's part where it is cool
 uniform float uHollowMost;  // the most the hollows under landings may darken the water (see settings, HOLLOW)
 uniform float uCrest;      // the share of a face's turn across the view that shows as a turn along it (see settings, crestAcross)
@@ -257,6 +259,28 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // A mirrored thing keeps the whole share and covers the water's colour by it.
     float Fs = F * steep;
     col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
+    // The sea under a steep camera (fault 118; see settings, steepCam): the sun's light on the faces that turn the
+    // eye's ray toward it and the sky's fill on the faces turned up, by the one light(). The camera's pitch alone
+    // gates it (uCamWorld[2] is the camera's back, its height the sine of the pitch): 0 under a level camera.
+    float steepCam = smoothstep(${Math.sin((WATER.steepCam.fromDeg * Math.PI) / 180).toFixed(5)}, ${Math.sin((WATER.steepCam.byDeg * Math.PI) / 180).toFixed(5)}, uCamWorld[2].y);
+    if(steepCam > 0.0){
+      Light L = light(p, n);
+      // The crossed read: the long set once more, its waves uSteepCam.w times shorter and turned, so the crests of
+      // the few trains do not stand in rows (one read, under the steep camera alone).
+      mat2 turnX = mat2(uSteepLight.z, uSteepLight.w, -uSteepLight.w, uSteepLight.z);
+      float lodX = clamp(log2(max(foot * footK * uSteepCam.w / uTile.z, 1.0)) + ${WATER.steepCam.crossSoft.toFixed(3)}, 0.0, top);
+      vec2 slX = (textureLod(uSea, (turnX * p.xz) * (uTile.x * uSteepCam.w), lodX).rg - 0.5) * turnX;
+      vec2 slR = (slA * (uSteepCam.x / float(FOOTA)) + slB * (uSteepCam.y / float(FOOTB)) + slX * uSteepCam.z) / ${WATER.tileGain.toFixed(2)};
+      vec3 nR = safeNormalize(vec3(-slR.x, 1.0, -slR.y));
+      float side = max(dot(vec3(d.x, -d.y, d.z), L.sunDir), 0.0); // the level sea's mirrored ray toward the sun
+      // The sky's fill falls most on the faces turned to the bright low sky on the sun's side (skyDeg up from the
+      // sea), by the level sea's own share of the sky seen (1 - the eye's ray's fall), so the far rows take more.
+      vec2 toSun = L.sunDir.xz / max(length(L.sunDir.xz), 1e-4);
+      float faceSky = max(dot(nR, vec3(toSun.x * ${Math.cos((WATER.steepCam.skyDeg * Math.PI) / 180).toFixed(5)}, ${Math.sin((WATER.steepCam.skyDeg * Math.PI) / 180).toFixed(5)}, toSun.y * ${Math.cos((WATER.steepCam.skyDeg * Math.PI) / 180).toFixed(5)})), 0.0) / ${Math.sin((WATER.steepCam.skyDeg * Math.PI) / 180).toFixed(5)};
+      float turned = min(safePow((1.0 - max(-d.y, 0.0)) / ${WATER.steepCam.skyAt.toFixed(4)}, ${WATER.steepCam.skyPow.toFixed(3)}), ${WATER.steepCam.skyMost.toFixed(3)}) * safePow(faceSky, ${WATER.steepCam.sharp.toFixed(3)});
+      float face = max(dot(nR, L.sunDir), 0.0) / max(L.sunDir.y, ${WATER.steepCam.sunLow.toFixed(4)}); // 1 on the level sea
+      col += steepCam * (1.0 - m.a) * (L.sun * (uSteepLight.x * safePow(side, ${WATER.steepCam.sidePow[0].toFixed(3)}) * safePow(face, ${WATER.steepCam.sharp.toFixed(3)})) + L.zenith * (uSteepLight.y * turned * (${WATER.steepCam.sky[0].toFixed(4)} + ${WATER.steepCam.sky[1].toFixed(4)} * safePow(side, ${WATER.steepCam.sidePow[1].toFixed(3)}))));
+    }
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
     // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
     // The sky's fall at the row (the sky's DECK.seaEdgeShade, whole at height 0, gated by the kind with the break):
