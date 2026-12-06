@@ -12,19 +12,26 @@ import * as THREE from 'three';
 import { hashSeed, hashToUnit } from '../../core/random';
 import { GUARD } from '../shared/glsl';
 import type { NearLight } from './bodies';
-import { LIGHTNING, type Stroke } from './lightning';
+import { LIGHTNING, type Flash, type FlashBody, type Stroke } from './lightning';
 
 /**
  * The channel's numbers. Starting numbers, by eye on the picture (Showcase Thunderstorm).
- * - `splits`: how many times the line is split (5: 32 pieces); `sway`: the first sideways step, a share of the
+ * - `splits`: how many times the line is split (6: 64 pieces, so the line is broken at a small scale as the picture's is); `sway`: the first sideways step, a share of the
  *   channel's length; `rough`: each split's step as a share of the one before; `depth`: the step toward the eye as
  *   a share of the step across.
  * - `forks`: the least and the most side forks; `large`: how many of them are seen at a glance. `rootAt`: where
  *   along the channel a fork may leave it (shares from the core to the water). `largeLength`, `fineLength`: a fork's
  *   length, shares of the channel's; `lean`: how far it runs sideways for each length it falls; `fineShare`: a hair
  *   fine fork's width and light as shares of the channel's. A fork thins and dims to nothing at its end.
- * - `corePx`: the white core's width, px (METHOD: 1.5); `glowPx`: the glow's whole width, px at a 1080 px high
- *   frame, scaled with the frame's height; `glowShare`: the glow's light at the core's edge, a share of the core's.
+ * - `corePx`: the white core's width and `glowPx`: the sheath's whole width, both px at a frame `glowAtPx` high and
+ *   scaled with the frame's height (METHOD's 1.5 px core is a CSS px: 3 of the capture's, and the white it burns to in the grade stands wider than the number); `glowShare`: the
+ *   sheath's light at the core's edge, a share of its own colour; `glowBow`: the power of its fall across. MEASURED
+ *   on the picture (Showcase Thunderstorm, 2816 x 1584, mean of the three channels of 255, three rows of the
+ *   channel under the cloud): the core 4 to 8 px wide at 250, then 200 at 3 px out, 180 at 6, 150 at 12, 125 at 20,
+ *   and 105 at 30 where the sky far from it is 65. So a white core in a violet sheath that falls slowly.
+ * - `across`: over how many pieces each way the ribbon's heading is taken (see the drawer's build); `root`: the
+ *   share of the channel's length over which its light rises from nothing at the heart, so it has no cut end
+ *   standing in the open inside the body (the burst it grows out of in the picture is the vapour's to light).
  * - `core`, `glow`: their linear colours as shown (after the hour's exposure: the pipeline gives them over it): the
  *   picture's near white and its violet (LIGHTNING.rgb's hue).
  * - `growS`: on a strike's first stroke the channel runs to the water over this long (2 frames at 60): half of it on
@@ -37,8 +44,8 @@ import { LIGHTNING, type Stroke } from './lightning';
  *   water (`from` of its run: the run's last step is a hair under 1 by the frame's clock).
  * - `image`: the channel's and the glare's image in the water (the picture has a long image down the water). The
  *   water draws out and dims what stands over it (its column), so a line one px wide left nothing: in the mirror's
- *   pass the ribbon is `wide` times as wide and gives `gain` times the light, with `glow` for the glow's share
- *   (so the image is the violet's more than the core's white), and the glare gives `footGain` times its light at
+ *   pass the ribbon is `glowPx` wide (as the seen one's is given) with a core of `core` of that, and gives `gain`
+ *   times the light, with `glow` for the sheath's share (so the image is the violet's more than the core's white), and the glare gives `footGain` times its light at
  *   `footWide` of its width (the water's column spreads it again) and `footTall` times its height: a narrow
  *   column of light over the foot. MEASURED Dec 6: the image the water gives is about 200 px wide of 2816 with
  *   straight sides whatever the source's width (its column reads a blurred copy of the mirror), where the
@@ -56,7 +63,7 @@ import { LIGHTNING, type Stroke } from './lightning';
  *   four places here two suns were dropped for the stroke's length, with two none is.
  */
 export const BOLT = {
-  splits: 5,
+  splits: 6,
   sway: 0.14,
   rough: 0.52,
   depth: 0.3,
@@ -67,15 +74,18 @@ export const BOLT = {
   fineLength: [0.07, 0.14] as const,
   lean: [0.45, 0.95] as const,
   fineShare: 0.6,
-  corePx: 1,
-  glowPx: 26,
+  corePx: 2.5,
+  glowPx: 60,
   glowAtPx: 1080,
-  glowShare: 0.04,
+  glowShare: 0.25,
+  glowBow: 3.7,
+  across: 6,
+  root: 0.12,
   core: [3.4, 3.3, 3.7] as const,
-  glow: [1.2, 1.0, 1.6] as const,
+  glow: [1.1, 0.7, 1.8] as const,
   growS: 2 / 60,
   foot: { reach: 0.06, flat: 1.0, bow: 3, light: [4.0, 3.5, 5.6] as const, hot: 0.8, from: 0.999 },
-  image: { wide: 3, gain: 2, glow: 0.3, footGain: 10, footWide: 0.3, footTall: 8 },
+  image: { glowPx: 78, core: 0.026, gain: 2, glow: 0.3, footGain: 10, footWide: 0.3, footTall: 8 },
   light: { places: 2, span: [0.3, 0.9] as const, radius: 0.15, share: 0.6 },
 } as const;
 
@@ -119,6 +129,17 @@ export function boltLines(seed: number, startBars: number, top: V3, foot: V3): B
     lines.push({ points, share: points.map((_, i) => whole * (1 - i / end)), along: points.map((_, i) => root / last + (1 - root / last) * (i / end) * (reach / length)) });
   }
   return lines;
+}
+
+/**
+ * Where a strike's channel meets the water, on the water's own level, or null when no strike is among `flashes`:
+ * the place the glare stands on and the channel's image in the water falls from. Across as the heart's own place,
+ * as the foot's light in lightningLights (./lightning.ts) is.
+ */
+export function strikeFoot(flashes: readonly Flash[], body: FlashBody): V3 | null {
+  const strike = flashes.find((flash) => flash.name === LIGHTNING.strike), h = LIGHTNING.heart;
+  if (!strike) return null;
+  return [body.middle[0] + (h.at[0] + h.spread[0] * strike.spot[0]) * body.widthM, body.waterY, body.middle[2] + (h.at[2] + h.spread[2] * strike.spot[2]) * body.widthM];
 }
 
 /** The channel's light now, a share of its full light: the strokes alone (no afterglow: the channel is lit no longer than a stroke's fade). */
@@ -172,8 +193,8 @@ varying vec3 vLook;
 void main(){
   float across = abs(vLook.x);
   float core = 1.0 - smoothstep(uBolt.z * 0.5, uBolt.z * 1.5, across);
-  float glow = safePow(1.0 - across, 3.0) * uBolt.w;
-  float seen = uBolt.x * vLook.y * step(vLook.z, uBolt.y);
+  float glow = safePow(1.0 - across, ${BOLT.glowBow.toFixed(2)}) * uBolt.w;
+  float seen = uBolt.x * vLook.y * step(vLook.z, uBolt.y) * smoothstep(0.0, ${BOLT.root.toFixed(3)}, vLook.z);
   gl_FragColor = vec4((uCore * core + uGlow * glow) * seen, 0.0);
 }`;
 
@@ -220,13 +241,15 @@ export function createBolt() {
   const scene = new THREE.Scene(); scene.add(mesh); scene.add(footMesh);
   let built = '', lit = false;
   // The frame's own numbers, kept so the mirror's pass can ask for its wider, brighter image and give them back.
-  const own = { half: 1, share: 0, grown: 0, foot: 0, reach: 1 };
+  const own = { half: 1, scale: 1, share: 0, grown: 0, foot: 0, reach: 1 };
   const build = (lines: readonly BoltLine[]) => {
     const position: number[] = [], dir: number[] = [], look: number[] = [], index: number[] = [];
     for (const line of lines) {
       const base = position.length / 3, n = line.points.length;
       for (let i = 0; i < n; i++) {
-        const p = line.points[i], before = line.points[Math.max(0, i - 1)], after = line.points[Math.min(n - 1, i + 1)];
+        // The ribbon is set out across the line's heading over a few pieces each way, not its own kink's: a sheath wider
+        // than a piece is long folded over itself at each sharp kink and showed as a star of spikes there.
+        const p = line.points[i], before = line.points[Math.max(0, i - BOLT.across)], after = line.points[Math.min(n - 1, i + BOLT.across)];
         const d = [after[0] - before[0], after[1] - before[1], after[2] - before[2]], len = Math.hypot(d[0], d[1], d[2]) || 1;
         for (const side of [-1, 1]) { position.push(p[0], p[1], p[2]); dir.push(d[0] / len * 0.01, d[1] / len * 0.01, d[2] / len * 0.01); look.push(side, line.share[i], line.along[i]); }
         if (i + 1 < n) { const v = base + i * 2; index.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
@@ -251,10 +274,10 @@ export function createBolt() {
       uniforms.uRT.value.set(strike.widthPx, strike.heightPx); uniforms.uHalfPx.value = half;
       uniforms.uCore.value.set(BOLT.core[0] * over, BOLT.core[1] * over, BOLT.core[2] * over);
       uniforms.uGlow.value.set(BOLT.glow[0] * over, BOLT.glow[1] * over, BOLT.glow[2] * over);
-      uniforms.uBolt.value.set(strike.share, strike.grown, (BOLT.corePx / 2) / half, BOLT.glowShare);
+      uniforms.uBolt.value.set(strike.share, strike.grown, BOLT.corePx / BOLT.glowPx, BOLT.glowShare);
       // The glare at the foot: there only once the channel has run to the water.
       const length = Math.hypot(strike.top[0] - strike.foot[0], strike.top[1] - strike.foot[1], strike.top[2] - strike.foot[2]);
-      own.half = half; own.share = strike.share; own.grown = strike.grown; own.foot = strike.grown >= BOLT.foot.from ? strike.share : 0;
+      own.half = half; own.scale = strike.heightPx / BOLT.glowAtPx; own.share = strike.share; own.grown = strike.grown; own.foot = strike.grown >= BOLT.foot.from ? strike.share : 0;
       footUniforms.uFootAt.value.set(strike.foot[0], strike.foot[1], strike.foot[2]);
       own.reach = BOLT.foot.reach * length;
       footUniforms.uFootSize.value.set(own.reach, own.reach * BOLT.foot.flat);
@@ -263,9 +286,8 @@ export function createBolt() {
     },
     /** Which pass draws next: the mirror's takes the wider, brighter image (BOLT.image), every other the channel as it is seen. */
     mirrored(on: boolean) {
-      const wide = on ? BOLT.image.wide : 1;
-      uniforms.uHalfPx.value = own.half * wide;
-      uniforms.uBolt.value.set(own.share * (on ? BOLT.image.gain : 1), own.grown, (BOLT.corePx / 2) / own.half, on ? BOLT.image.glow : BOLT.glowShare);
+      uniforms.uHalfPx.value = on ? (BOLT.image.glowPx / 2) * own.scale : own.half;
+      uniforms.uBolt.value.set(own.share * (on ? BOLT.image.gain : 1), own.grown, on ? BOLT.image.core : BOLT.corePx / BOLT.glowPx, on ? BOLT.image.glow : BOLT.glowShare);
       footUniforms.uFootLook.value.x = own.foot * (on ? BOLT.image.footGain : 1);
       footUniforms.uFootSize.value.set(own.reach * (on ? BOLT.image.footWide : 1), own.reach * BOLT.foot.flat * (on ? BOLT.image.footTall : 1));
     },
