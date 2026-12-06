@@ -135,10 +135,18 @@ export const LAND_GLASS = {
 /**
  * THE LAND'S WORK AHEAD (kit/05-ARCHITECTURE.md, Load order: after the first frame, in slices between frames; ./baked.ts,
  * WORK IN SLICES). One slice of the reading gives way to the frame after about `sliceSums` sums of a texel under a bell,
- * or `plainTexels` texels of a plain pass (one value a texel). `shownSlices`: slices walked in a frame that shows the Map
- * before the reading is whole (the small first body standing, ./first.ts). No config key; STARTS of Dec 6, 2026.
+ * or `plainTexels` texels of a plain pass (one value a texel). `shownSlices`: slices done in a live frame that shows the
+ * Map before the land is whole, of the body's build in hand (BUILD) or else of the reading. No config key; STARTS of Dec 6, 2026.
  */
 export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2 } as const;
+
+/**
+ * THE BODY'S BUILD IN SLICES (./mesh.ts, `buildLandMeshSteps`, `picturesSteps`; ./index.ts): a live frame does one slice of
+ * the build and is drawn. A slice gives way after about `sliceNodes` nodes of the lattice read, or `sliceVertices` vertices
+ * made, or `sliceTexels` texels of the top's pictures (each about the time of a slice of the reading, MEASURED in node).
+ * No config key; STARTS of Dec 6, 2026.
+ */
+export const BUILD = { sliceNodes: 150_000, sliceVertices: 4_000, sliceTexels: 30_000 } as const;
 
 /**
  * THE LAND THAT COMES LATE (./index.ts, `comeBars`): it rises out of the water as one rigid body. `underM`: how far under
