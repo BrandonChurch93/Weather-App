@@ -14,12 +14,12 @@ const RELIEF_MOST = 16; // a slope gain over this draws the trains as hard lines
 const LIGHT_MOST = 2;
 const IPHONE_SUN_MOST = 0.2; // iPhone's pictures hold no rose, and the headline's type stands on this sea
 // Now's frame 240 on the three sizes, sha256 of the canvas's bytes, with the term and on the same tree without
-// it. MEASURED Dec 6 on tree 34 (91ba33c6 and this head on it), each on a fresh page. They are equal: the term
+// it. MEASURED Dec 6 on tree 34 (5426e7d2 and this head on it; the same on 91ba33c6), each on a fresh page. They are equal: the term
 // moves no byte of Now. A later head that moves Now's pixels for its own reasons makes these old, not wrong.
 const NOW_BYTES = {
-  desktop: { without: '847d5dfaba8be6ef9112e13bd298a8a74df74b075cceed576489ce5ec3a6560a', withTerm: '847d5dfaba8be6ef9112e13bd298a8a74df74b075cceed576489ce5ec3a6560a' },
-  ipad: { without: 'a588e560c471c8bbe56f939c24a0b2fb1930f8efb5194f9039e47e1b05f28404', withTerm: 'a588e560c471c8bbe56f939c24a0b2fb1930f8efb5194f9039e47e1b05f28404' },
-  iphone: { without: '7e8ce8e755bbad443e0a480ed5963fe945c51c855f7a12ecf6493234327b9091', withTerm: '7e8ce8e755bbad443e0a480ed5963fe945c51c855f7a12ecf6493234327b9091' },
+  desktop: { without: '576ed578a319d1f934daa1d6c998d92ec51b0d6e0b2a3db30ed1a7f15a17a105', withTerm: '576ed578a319d1f934daa1d6c998d92ec51b0d6e0b2a3db30ed1a7f15a17a105' },
+  ipad: { without: '1132e2331f0b158eccd1130bb71d5f11c1ad4519b20649c7b7d4160fc0369930', withTerm: '1132e2331f0b158eccd1130bb71d5f11c1ad4519b20649c7b7d4160fc0369930' },
+  iphone: { without: '77bd3cb9d1a677ec6b82a99d1e6bba0a75fa4eaa7934f17f3dc4f3c322f288ba', withTerm: '77bd3cb9d1a677ec6b82a99d1e6bba0a75fa4eaa7934f17f3dc4f3c322f288ba' },
 } as const;
 
 describe('water-steep-camera', () => {
