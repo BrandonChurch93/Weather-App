@@ -23,6 +23,10 @@ const FRAME_BARS = 1 / FRAMES_PER_BAR;
 const FRAME_BEATS = motion.beatsOfBars(FRAME_BARS);
 /** No word leaves faster than `spring`, under 4.2 times its mean speed (tests/motion.test.ts, M11). */
 const FASTEST = 4.2;
+/** How long past a move's end its fall's two words are still said (src/motion/settings.ts). */
+const { FALL_AFTER_BEATS } = motion.motionSettings;
+/** A sliver of a bar past an instant, so a sum of bars that should reach it has reached it. */
+const SOON_BARS = 1e-9;
 /** The bar a move starts on here: off zero, off a beat, so the weather's phase is mid-loop as the move begins. */
 const START_BARS = 3.37;
 
@@ -192,10 +196,32 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
     last = staged;
   }
   const end = START_BARS + frames * FRAME_BARS;
+  if (!stops) {
+    try {
+      expect(last).toEqual(real(to, end));
+    } catch {
+      wrong.push(`${label}: the move does not end on the arrived screen's own staging`);
+    }
+    return wrong;
+  }
+  // A move that stops the fall (9.2 law 2; the lead's ruling of 5:21 PM MT, December 5): past its end the frame is the arrived
+  // screen staged with the fall's two words, for `FALL_AFTER_BEATS`; from then on it is the arrived screen's own staging alone.
+  const ended = motion.legState(leg, end);
+  const words = motion.fallWords(a.air.kind, ended);
   try {
-    expect(last).toEqual(real(to, end));
+    expect(words).not.toBeNull();
+    expect(last).toEqual(real(to, end, words ?? undefined));
   } catch {
-    wrong.push(`${label}: the move does not end on the arrived screen's own staging`);
+    wrong.push(`${label}: past its end the move is not the arrived screen staged with the fall's two words`);
+  }
+  const gone = ended.endBars + motion.barsOfBeats(FALL_AFTER_BEATS) + SOON_BARS;
+  const rested = motion.moverSettle(mover, gone);
+  try {
+    expect(motion.moverStages(rested, gone)).toBe(false);
+    expect(rested.landed).toBeUndefined();
+    expect(motion.moverStaged(rested, gone, (state, falls) => real(state, gone, falls))).toEqual(real(to, gone));
+  } catch {
+    wrong.push(`${label}: ${FALL_AFTER_BEATS} beats after its end the frame is not the arrived screen's own staging alone`);
   }
   return wrong;
 }

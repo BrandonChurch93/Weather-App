@@ -17,7 +17,11 @@ const KIND = motion.MOVES['kind-to-kind'];
 const ENDS = KIND.oldWeatherEndsBeat as number;
 const STARTS = KIND.newWeatherStartsBeat as number;
 /** Half a beat after an instant: well inside the hold and well before the next instant. */
+/** How long past a move's end its fall's two words are still said (src/motion/settings.ts). */
+const { FALL_AFTER_BEATS } = motion.motionSettings;
 const HALF_A_BEAT = 0.5;
+/** A sliver of a beat: just past, or just before, an instant. */
+const SOON = 1e-6;
 
 const address = (path: string): Address => parseAddress(`${path}&mode=capture`, config);
 const shown = (kind: string): motion.Shown => ({ address: address(`/now?kind=${kind}`), layout: LAYOUT });
@@ -60,14 +64,22 @@ describe('the fall through a move that stops it: the mover says the stage\'s two
     // The hold ends before the new weather starts: the two never meet in this move.
     expect(ENDS + FALL_HELD_BEATS).toBeLessThan(STARTS);
   });
-  it('a move says how long ago its old weather ended and how long its new has run, while it runs and at no other time', () => {
+  it('a move says how long ago its old weather ended and how long its new has run: while it runs and for FALL_AFTER_BEATS after its end', () => {
     const state = (beat: number) => motion.moveState(KIND, START_BARS, START_BARS + motion.barsOfBeats(beat), { film: true });
     expect(state(-1).oldWeatherEndedBeats).toBeNull();
     expect(state(ENDS + HALF_A_BEAT).oldWeatherEndedBeats).toBeCloseTo(HALF_A_BEAT, 9);
     expect(state(ENDS + HALF_A_BEAT).newWeatherStartedBeats).toBeNull();
     expect(state(STARTS + HALF_A_BEAT).newWeatherStartedBeats).toBeCloseTo(HALF_A_BEAT, 9);
-    expect(state(KIND.lengthBeats).oldWeatherEndedBeats).toBeNull();
-    expect(state(KIND.lengthBeats).newWeatherStartedBeats).toBeNull();
+    // At the end and after it the beats run on with no step (9.2 law 2: what is in the air lands; the new fall fills).
+    expect(state(KIND.lengthBeats).oldWeatherEndedBeats).toBeCloseTo(KIND.lengthBeats - ENDS, 9);
+    expect(state(KIND.lengthBeats).newWeatherStartedBeats).toBeCloseTo(KIND.lengthBeats - STARTS, 9);
+    expect(state(KIND.lengthBeats + HALF_A_BEAT).newWeatherStartedBeats).toBeCloseTo(KIND.lengthBeats - STARTS + HALF_A_BEAT, 9);
+    expect(motion.fallInTheAir(state(KIND.lengthBeats + HALF_A_BEAT))).toBe(true);
+    // From FALL_AFTER_BEATS after the end on, neither is said.
+    for (const beat of [KIND.lengthBeats + FALL_AFTER_BEATS + SOON, KIND.lengthBeats + FALL_AFTER_BEATS + 1]) {
+      expect([state(beat).oldWeatherEndedBeats, state(beat).newWeatherStartedBeats]).toEqual([null, null]);
+      expect(motion.fallInTheAir(state(beat))).toBe(false);
+    }
     // A move that stops no weather says neither.
     const hour = motion.moveState(motion.MOVES['hour-to-hour'], START_BARS, START_BARS + motion.barsOfBeats(HALF_A_BEAT), { film: true });
     expect([hour.oldWeatherEndedBeats, hour.newWeatherStartedBeats]).toEqual([null, null]);
@@ -104,10 +116,52 @@ describe('the fall through a move that stops it: the mover says the stage\'s two
     expect(begun[0].values[BORN_STARTED_VALUE]).toBeCloseTo(HALF_A_BEAT, 9);
     expect(begun[0].values[BORN_STOPPED_VALUE]).toBeUndefined();
   });
-  it('before the move and when it is done no word is said: the ends are the two addresses staged alone', () => {
-    for (const beat of [-1, KIND.lengthBeats, KIND.lengthBeats + 1]) expect(at('rain', 'sunny', beat).said).toEqual([]);
-    const mover = motion.moverOfMove(shown('rain'), shown('sunny'), START_BARS);
+  it('before the move no word is said; after its end the words stay for FALL_AFTER_BEATS, then the frame is the arrived address staged alone', () => {
+    expect(at('rain', 'sunny', -1).said).toEqual([]);
+    const mover = motion.moverOfMove(shown('sunny'), shown('rain'), START_BARS);
     const end = START_BARS + motion.barsOfBeats(KIND.lengthBeats);
-    expect(motion.moverStaged(mover, end, (state, falls) => staged(state, end, falls))).toEqual(staged(shown('sunny'), end));
+    // On the end frame the new fall still says how long it has run: no step in its births there.
+    const justBefore = at('sunny', 'rain', KIND.lengthBeats - SOON).falls[0].values[BORN_STARTED_VALUE] as number;
+    const onTheEnd = at('sunny', 'rain', KIND.lengthBeats).falls[0].values[BORN_STARTED_VALUE] as number;
+    expect(onTheEnd).toBeCloseTo(KIND.lengthBeats - STARTS, 9);
+    expect(onTheEnd - justBefore).toBeLessThan(2 * SOON);
+    expect(at('sunny', 'rain', KIND.lengthBeats + HALF_A_BEAT).falls[0].values[BORN_STARTED_VALUE]).toBeCloseTo(KIND.lengthBeats - STARTS + HALF_A_BEAT, 9);
+    // FALL_AFTER_BEATS after the end: no word, and the frame is the arrived address alone.
+    const gone = end + motion.barsOfBeats(FALL_AFTER_BEATS + SOON);
+    expect(at('sunny', 'rain', KIND.lengthBeats + FALL_AFTER_BEATS + SOON).said).toEqual([]);
+    expect(motion.moverStaged(mover, gone, (state, falls) => staged(state, gone, falls))).toEqual(staged(shown('rain'), gone));
+  });
+  it('live, a move done is dropped and still says its fall: kept aside for FALL_AFTER_BEATS, said to another screen of the arrived kind, then forgotten', () => {
+    const from = shown('sunny');
+    const to = shown('rain');
+    let mover = motion.moverFollow(motion.moverAt(from), to, START_BARS);
+    const end = motion.legState(mover.legs[0], START_BARS).endBars;
+    const after = end + motion.barsOfBeats(HALF_A_BEAT);
+    mover = motion.moverSettle(mover, after);
+    expect(mover.legs).toEqual([]);
+    expect(mover.shown).toBe(to);
+    expect(mover.landed).toHaveLength(1);
+    expect(motion.moverStages(mover, after)).toBe(true);
+    const said: motion.FallWords[] = [];
+    const frame = motion.moverStaged(mover, after, (state, falls) => {
+      if (falls) said.push(falls);
+      return staged(state, after, falls);
+    });
+    expect(said).toHaveLength(1);
+    expect(said[0].weatherStartedBeats).toBeCloseTo(KIND.lengthBeats - STARTS + HALF_A_BEAT, 9);
+    expect(frame.objects.find((one) => one.id === 'world.rain')?.values[BORN_STARTED_VALUE]).toBeCloseTo(KIND.lengthBeats - STARTS + HALF_A_BEAT, 9);
+    // A second move inside the span, to another screen of the same kind: both its ends carry the words, so the fall does not step in it.
+    const week: motion.Shown = { address: address('/week?kind=rain'), layout: LAYOUT };
+    const second = motion.moverFollow(mover, week, after);
+    expect(second.legs).toHaveLength(1);
+    const midway = after + motion.barsOfBeats(HALF_A_BEAT);
+    const mixed = motion.moverStaged(second, midway, (state, falls) => staged(state, midway, falls));
+    expect(mixed.objects.find((one) => one.id === 'world.rain')?.values[BORN_STARTED_VALUE]).toBeCloseTo(KIND.lengthBeats - STARTS + 2 * HALF_A_BEAT, 9);
+    // FALL_AFTER_BEATS after the end the move is forgotten and the frame is the state shown alone.
+    const gone = end + motion.barsOfBeats(FALL_AFTER_BEATS + SOON);
+    const rested = motion.moverSettle(mover, gone);
+    expect(rested.landed).toBeUndefined();
+    expect(motion.moverStages(rested, gone)).toBe(false);
+    expect(motion.moverStaged(rested, gone, (state, falls) => staged(state, gone, falls))).toEqual(staged(to, gone));
   });
 });

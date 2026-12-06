@@ -60,6 +60,13 @@ export const HOUR_MOVE_MIN_BEATS = 4;
 export const ARRIVAL_GAP_BEATS = 0.25;
 /** A live move is lengthened by up to 1 beat so that it ends on a beat. kit/spec/MOTION.md, 9.2. */
 export const LIVE_LENGTHEN_BEATS = 1;
+/**
+ * How long after a move's end the two words of its fall (`weatherEnded`, `weatherStartedBeats`) stay on the frame: as long as a
+ * drop born before the end can still be in the air or the new fall is not yet full. kit/spec/MOTION.md, 9.2 law 2 ("Nothing in
+ * the air is removed... the last ones land") and line 1129; ruled by the lead, 5:21 PM MT of December 5. The number is the
+ * rain's builder's (its longest fall, in beats); until it answers, 4 beats.
+ */
+export const FALL_AFTER_BEATS = 4;
 /** Reduced motion: every move is a 1-beat fade. kit/spec/MOTION.md, 9.2. */
 export const REDUCED_FADE_BEATS = 1;
 /** In a move of 4 beats or more the bow launches 2 beats before the end. kit/spec/MOTION.md, the ruling after 9.7. */

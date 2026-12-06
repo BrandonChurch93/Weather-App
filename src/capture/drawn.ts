@@ -14,7 +14,7 @@ import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldRing, WorldWe
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
-  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverPlace, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
+  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverPlace, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
   lateMet, lateNumbers, lateStaged, lateState, type FallWords, type Late, type LateNumbers,
   FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
@@ -672,7 +672,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * (src/motion/stageMove.ts); the rest is the frame of the state arrived at.
    */
   const frameNow = (): WorldFrame => {
-    if (mover.legs.length === 0) return stageShown(mover.shown);
+    // At rest the frame is the state shown, staged alone: no move runs and no fall of a move just done is still said.
+    if (!moverStages(mover, motionBars)) return stageShown(mover.shown);
     const staged = moverStaged(mover, motionBars, (shown, falls) => {
       const frame = stageShown(shown, falls);
       return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };

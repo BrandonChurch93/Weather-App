@@ -14,7 +14,7 @@ import type { Layout } from '../core/config';
 import type { MotionBars } from '../core/time';
 import type { Staged } from '../scenes/contract';
 import type { Beats } from './clock';
-import { MOVES, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
+import { MOVES, fallInTheAir, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
 import { MAX_RUNNING_MOVES, MINUTES_PER_HOUR } from './settings';
 import { changedHands, fallStops, stageMove, travelPlace, type StagedMove } from './stageMove';
 
@@ -35,6 +35,11 @@ export interface Mover {
   /** A state asked for while `MAX_RUNNING_MOVES` moves run: it starts when one ends. */
   queued: Shown | null;
   reducedMotion: boolean;
+  /**
+   * Moves that are done and whose fall may still be in the air (`fallInTheAir`), oldest first: no move runs by them and nothing
+   * waits on them; they are kept only so that the fall's two words stay on the frame until `FALL_AFTER_BEATS` after the end.
+   */
+  landed?: readonly Leg[];
 }
 /** What a screen reads of the frame's move. */
 export interface MoveNow { from: Address; to: Address; move: MoveSpec; state: MoveState }
@@ -97,13 +102,22 @@ function startLeg(mover: Mover, to: Shown, nowBars: MotionBars, underFinger = fa
   return { ...mover, legs: [...mover.legs, leg], queued: null };
 }
 
+function withoutLanded(mover: Mover): Mover {
+  if (mover.landed === undefined) return mover;
+  const { landed: _gone, ...rest } = mover;
+  return rest;
+}
+
 /** Drops every move that is done, and starts a state that was waiting. When the newest move is done, the state shown is the one it arrived at. */
 export function moverSettle(mover: Mover, nowBars: MotionBars, underFinger = false): Mover {
   let lastDone = -1;
   mover.legs.forEach((leg, i) => {
     if (legState(leg, nowBars).done) lastDone = i;
   });
-  let next: Mover = lastDone < 0 ? mover : { ...mover, shown: mover.legs[lastDone].to, legs: mover.legs.slice(lastDone + 1) };
+  // A move dropped as done is kept aside while its fall may still be in the air; one whose words have gone is forgotten.
+  const landed = [...(mover.landed ?? []), ...mover.legs.slice(0, lastDone + 1)].filter((leg) => fallInTheAir(legState(leg, nowBars)));
+  const kept: Mover = landed.length ? { ...mover, landed } : withoutLanded(mover);
+  let next: Mover = lastDone < 0 ? kept : { ...kept, shown: mover.legs[lastDone].to, legs: mover.legs.slice(lastDone + 1) };
   if (next.queued && next.legs.length < (underFinger ? 1 : MAX_RUNNING_MOVES)) next = startLeg(next, next.queued, nowBars, underFinger);
   return next;
 }
@@ -123,6 +137,7 @@ export function moverRestated(mover: Mover, restate: (shown: Shown) => Shown): M
     ...mover,
     shown: restate(mover.shown),
     legs: mover.legs.map((leg) => ({ ...leg, from: restate(leg.from), to: restate(leg.to) })),
+    ...(mover.landed ? { landed: mover.landed.map((leg) => ({ ...leg, from: restate(leg.from), to: restate(leg.to) })) } : {}),
     queued: mover.queued ? restate(mover.queued) : null,
   };
 }
@@ -145,7 +160,7 @@ export function setReducedMotion(mover: Mover, reducedMotion: boolean): Mover {
  */
 export interface FallWords { weatherEnded: { kind: string; beats: Beats } | null; weatherStartedBeats: Beats | null }
 
-/** The two words for the state a leg arrives at, or null: the leg stops no fall, is not running, or neither instant has come. */
+/** The two words for the state a leg arrives at, or null: the leg stops no fall, neither instant has come, or `FALL_AFTER_BEATS` have passed since its end. */
 export function fallWords(fromKind: string | null, state: MoveState): FallWords | null {
   if (state.oldWeatherEndedBeats === null && state.newWeatherStartedBeats === null) return null;
   return {
@@ -155,15 +170,44 @@ export function fallWords(fromKind: string | null, state: MoveState): FallWords 
 }
 
 /**
+ * The words of a fall whose move is done and dropped (`Mover.landed`), with the kind it arrived at; null when none stands. The
+ * newest such move speaks: an older one's drops have had at least as long to land.
+ */
+function fallAfter(mover: Mover, nowBars: MotionBars, stage: (shown: Shown) => Staged): { kind: string | null; words: FallWords } | null {
+  const landed = mover.landed ?? [];
+  for (let i = landed.length - 1; i >= 0; i -= 1) {
+    const state = legState(landed[i], nowBars);
+    if (!fallInTheAir(state)) continue;
+    const from = stage(landed[i].from);
+    const to = stage(landed[i].to);
+    const words = fallStops(from, to) ? fallWords(from.air.kind, state) : null;
+    if (words) return { kind: to.air.kind, words };
+  }
+  return null;
+}
+
+/** Whether the frame is more than the state shown drawn alone: a move runs, or the fall of a move just done is still said. */
+export function moverStages(mover: Mover, nowBars: MotionBars): boolean {
+  return mover.legs.length > 0 || (mover.landed ?? []).some((leg) => fallInTheAir(legState(leg, nowBars)));
+}
+
+/**
  * The staging of the frame: the state shown, with every running move folded in, oldest first. `stage` stages one state at this frame's
  * two times. Where the fall stops in a leg (`fallStops`) the state arrived at is staged with the two words of the fall (`falls`), so
- * the stage keeps what is in the air of the old weather and says how long the new has run.
+ * the stage keeps what is in the air of the old weather and says how long the new has run. The words stay past the move's end for
+ * `FALL_AFTER_BEATS` (9.2 law 2: what is in the air lands): a move done and dropped still says them to every state of the kind it
+ * arrived at. From the frame they go null on, the frame is the arrived state drawn alone.
  */
 export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Shown, falls?: FallWords) => Staged): StagedMove {
-  let staged: StagedMove = stage(mover.shown);
+  const after = fallAfter(mover, nowBars, stage);
+  const plainOf = (shown: Shown): Staged => {
+    const plain = stage(shown);
+    return after && plain.air.kind === after.kind ? stage(shown, after.words) : plain;
+  };
+  let staged: StagedMove = plainOf(mover.shown);
   for (const leg of mover.legs) {
     const state = legState(leg, nowBars);
-    const plain = stage(leg.to);
+    const plain = plainOf(leg.to);
     const words = fallStops(staged, plain) ? fallWords(staged.air.kind, state) : null;
     staged = stageMove(staged, words ? stage(leg.to, words) : plain, state);
   }
