@@ -34,8 +34,9 @@ const numbered = (objects, pattern) => {
   }
   return found;
 };
-const topOf = (one) => one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2;
-const footOf = (one) => one.at.position[1] - (one.box[1] * one.at.scale[1]) / 2;
+// An object that is not there has no top and no foot (NaN): every check that reads one then fails, and none throws.
+const topOf = (one) => (one ? one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2 : NaN);
+const footOf = (one) => (one ? one.at.position[1] - (one.box[1] * one.at.scale[1]) / 2 : NaN);
 
 /** Draws `move` at each of SHARES and at its end drawn alone; gives the objects handed and the pixels' hash of each. */
 async function drawnAt(page, move) {
@@ -77,6 +78,7 @@ async function weekWay(page, check, label, move, sinks, rises, beneath) {
   check(days.every((i) => BETWEEN.every((f) => {
     const [rise, icon] = [rising[f].get(i), icons[f].get(i)];
     // A pillar stands under its icon all the way (line 1143); a plate comes up at its own place and its icon comes down to it (line 1151: the same, backwards).
+    if (!rise || !icon) return false;
     const under = !beneath || (Math.abs(rise.at.position[0] - icon.at.position[0]) < SAME_PLACE_M && Math.abs(rise.at.position[2] - icon.at.position[2]) < SAME_PLACE_M);
     return under && topOf(rise) <= footOf(icon);
   })), `${label}: ${beneath ? 'each one rises beneath its icon and never stands through it' : 'each one rises at its own place and never stands through its icon'}`);

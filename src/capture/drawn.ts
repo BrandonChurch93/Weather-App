@@ -165,6 +165,8 @@ export interface Drawn {
   info(): DrawnInfo;
   /** Draws film frame n and resolves when its pixels exist (one is read back after the draw) and the browser has shown it. */
   frame(n: number): Promise<void>;
+  /** The motion time of film frame n in bars, as `frame(n)` stands at it. Nothing is drawn and nothing is changed (asked by the tools' builder, Dec 5, 2026). */
+  barsOfFrame(n: number): number;
   /** Puts the app in any state without the film: an address, a world time (ISO instant, or null for the address's own) and a motion time in bars. */
   setAddress(address: string, worldTime: string | null, motionTime: number): Promise<void>;
   /**
@@ -1105,6 +1107,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     ready: Promise.resolve(),
     info,
+    barsOfFrame: (n) => timesAtFrame(n, captureClock()).motionBars,
     async frame(n) {
       const times = timesAtFrame(n, captureClock());
       frameNumber = n;
