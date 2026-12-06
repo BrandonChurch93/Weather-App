@@ -1069,7 +1069,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const adopted = (next: string): Address => {
     // Read in the mode the page holds, as the store's `load` reads it: the names only capture reads (`ahead`, `opening`) are then read here too.
     const parsed = (parseAddress as (address: string, config: AppConfig, held?: Address['mode']) => Address)(next, config, address.mode);
-    return { ...parsed, mode: address.mode, data: address.mode === 'capture' || address.mode === 'autopilot' ? 'showcase' : parsed.data, diag: address.mode === 'capture' ? parsed.diag ?? diagnostic : null };
+    return { ...parsed, mode: address.mode, data: address.mode === 'capture' || address.mode === 'autopilot' ? 'showcase' : parsed.data, diag: address.mode === 'capture' ? parsed.diag ?? options.address.diag : null }; // Fault 112: an address names its view or has the page's own (the one it was opened with), never the view the address before it named.
   };
 
   const captureClock = () => ({ fps: config.film.fps, worldStartMs: worldStart(), liveBeatSeconds: config.motion.liveBeatSeconds, bars: options.bars });
