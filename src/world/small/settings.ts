@@ -346,10 +346,11 @@ export const RING = {
    * 147 / 104 / 200), so the top arc is the tree's again and not nearer the picture.
    */
   /** Dec 6, 2026, 5:27 AM MT order: `rimFacing.floor` 0.75 to 0.12, the floor brought down until the top arc at column 1090 reads the picture's within 15 (see `core`: 100 / 104 / 148 against 86 / 111 / 147; at 0.75 it read 147 / 104 / 200), while the left arc keeps its line: row 640 outer 212, row 700 outer 220, 196, 191 with 17 px over 180 (the picture 18, the tree 17; that row crosses a moon on mine and the tree, so the count is not clean). */
-  // `rimFar` (ruling 3 of 6:56 AM MT): the far edge's line, a neutral near white of this ring's own in place of the glass's azure. MEASURED (iPad 01 Now, brightest pixel
-  // of the left arc's inner line): (221,207,191) with it, (196,196,189) without, the picture's (253,240,223). ITS COST: through `rimTint` the top arc's two lines go warm,
-  // column 1090 row 375 (117,105,104) and row 402 (176,158,139) where the picture's are (65,84,110) and (127,146,170). Not the picture's there.
-  tube: { blur: 0.3, rim: 9, rimThin: 1, edgeCoverPx: 1, rimFacing: { share: 0.9, floor: 0.12 }, rimTint: [1, 0.72, 0.36] as const, rimFar: { rgb: [1.5, 1.45, 1.45] as const, share: 1 } },
+  // `rimFar` is NOT named here: the far edge's line is the glass's own azure (`GLASS.rimFar`). A neutral near white of the ring's own was tried (the lead's
+  // ruling 3 of Dec 6, 2026, 6:56 AM MT, rgb 1.5, 1.45, 1.45) and RULED OUT at 7:19 AM MT. MEASURED with it (iPad 01 Now, frame 600, numpy): the left arc's inner line
+  // (221,207,191) where it is (196,196,189) without and the picture's is (253,240,223); but through `rimTint` the top arc's two lines went warm, column 1090 row 375
+  // (117,105,104) and row 402 (176,158,139) where the picture's are (65,84,110) and (127,146,170). The warm white on the sun's side has to come by `light()`.
+  tube: { blur: 0.3, rim: 9, rimThin: 1, edgeCoverPx: 1, rimFacing: { share: 0.9, floor: 0.12 }, rimTint: [1, 0.72, 0.36] as const },
   /** The tube's and the ticks' body (D154: a thick clear tube with solid ticks): one even pale mass through the whole ring, `massTimes` of the ring's radius wide so it is the same all the way round, thin enough (`depthAcross` of that mass) that the tube is fuller along its middle than at its edges and the thin ticks are paler than the tube, and `cover` the most it hides of what is behind. */
   /** First look, fault 68: paler and a little warm (the horizon's fill and a share of the sun of light(), taken evenly so the ring does not swing from one side to the other), so the tube stands lighter than the sky and the ticks are pale strokes. The mass is even through the ring: tube and ticks take the same share of it. */
   /** Second look (10:40 PM MT): clear, the sky seen through its middle. MEASURED at 315 degrees on iPad 01: the picture's body is its sky and (28, 22, 17) more; ours was the sky and (54, 31, 15), a mauve band: less of the sun, more of the zenith. */
