@@ -34,18 +34,23 @@ export function crestLines(values: Float32Array, width: number, height: number, 
   return out;
 }
 
-/** The same lines without every piece (texels that touch, corners too) of fewer than `texels` texels: a line a texel wide is about as long as its count. */
-export function withoutShort(lines: Float32Array, width: number, height: number, texels: number): Float32Array {
+/**
+ * The same lines without every piece (texels that touch, corners too) of fewer than `texels` texels (a line a texel wide is about
+ * as long as its count), and without every piece that is nowhere as strong as `strong` (0 to 1): a long crest keeps its faint
+ * parts, a faint crest goes whole.
+ */
+export function withoutShort(lines: Float32Array, width: number, height: number, texels: number, strong = 0): Float32Array {
   const out = new Float32Array(lines);
   const seen = new Uint8Array(lines.length), stack = new Int32Array(lines.length);
   for (let start = 0; start < lines.length; start++) {
     if (seen[start] || !(lines[start]! > 0)) continue;
-    let top = 0;
+    let top = 0, most = 0;
     stack[top++] = start; seen[start] = 1;
     const piece: number[] = [];
     while (top > 0) {
       const i = stack[--top]!, x = i % width, y = (i - x) / width;
       piece.push(i);
+      if (lines[i]! > most) most = lines[i]!;
       for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
         const u = x + a, v = y + b;
         if (u < 0 || v < 0 || u >= width || v >= height) continue;
@@ -54,7 +59,7 @@ export function withoutShort(lines: Float32Array, width: number, height: number,
         seen[j] = 1; stack[top++] = j;
       }
     }
-    if (piece.length < texels) for (const i of piece) out[i] = 0;
+    if (piece.length < texels || most < strong) for (const i of piece) out[i] = 0;
   }
   return out;
 }

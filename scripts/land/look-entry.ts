@@ -30,43 +30,45 @@ function stageLay(layout: Parameters<typeof mapGroundOfPlane>[1]): LandLay {
 const land = { asked: [] as string[], settle: null as Promise<unknown> | null, trial: 0 };
 (window as unknown as { __land: typeof land }).__land = land;
 
-const tried = new URLSearchParams(location.search).get('dress');
+const asked = new URLSearchParams(location.search);
+const tried = asked.get('dress');
 
 // THE TRIAL OF THE PICTURE ON THE TOP (the lead's ruling of 8:36 AM, Dec 6; asked of the glass as `slabTop`). Until the
 // glass reads the top's normal and lines itself, this look changes the text of the land's own front material as it is
 // compiled, here and nowhere else: nothing in src/world/glass/ is touched and no other body's text changes. The three
 // changes are the three strings below.
 const top = { on: new URLSearchParams(location.search).get('top') === 'trial', drawing: false, normal: null as THREE.DataTexture | null, lines: null as THREE.DataTexture | null, uv: new THREE.Matrix3() };
-const asked = new URLSearchParams(location.search);
 const lineTry = asked.get('line');
-const lineOf = lineTry ? (JSON.parse(lineTry) as number[]) : [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare];
+const lineOf = lineTry ? (JSON.parse(lineTry) as number[]) : [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, TOP_PICTURE.lineSharp];
 
 // THE TRIALS OF THE RELIEF'S KIND (the lead's ruling of 8:53 AM, Dec 6: looks, no gate). `relief=A`, `B` or `C`, or a reading as
 // json. A: a wider band (the ground softened a little less the ground under a far wider bell). B: A with the crests' own lines
-// found and drawn as a narrow lip on a soft flank. C: B with every piece of a crest shorter than `shorterTexels` left out.
-const BAND = { narrowTexels: 4, wideTexels: 24, share: 1.5, floorM: 60, kneeM: 150 };
-const CREST = { findTexels: 2.5, floorM: 80, least: 3, full: 20, shorterTexels: 0, lipM: 250, lipTexels: 0.8, flankM: 100, flankTexels: 2.5 };
+// found and drawn as a narrow lip on a soft flank. C: B with every piece of a crest shorter than `shorterTexels` (20 texels, about 52 km), or nowhere strong, left out.
+const BAND = { narrowTexels: 4, wideTexels: 24, share: 1, floorM: 60, kneeM: 150 };
+const CREST = { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 0, strong: 0, lipM: 200, lipTexels: 1, flankM: 80, flankTexels: 3 };
 const RELIEFS: Record<string, Partial<LandReading>> = {
   A: { band: BAND },
   B: { band: { ...BAND, crest: CREST } },
-  C: { band: { ...BAND, crest: { ...CREST, shorterTexels: 16 } } },
+  C: { band: { ...BAND, crest: { ...CREST, shorterTexels: 20, strong: 0.3 } } },
 };
 const reliefTry = asked.get('relief'), linesTry = asked.get('lines');
 const trial = {
   ...(reliefTry ? { reading: { ...LAND_READING, ...(RELIEFS[reliefTry] ?? (JSON.parse(reliefTry) as Partial<LandReading>)) } } : {}),
   ...(linesTry ? { lines: { ...TOP_PICTURE, ...(JSON.parse(linesTry) as object) } } : {}),
 };
-const picture = (bytes: Uint8Array, width: number, height: number): THREE.DataTexture => {
+// The lines' picture is read between its texels with no smaller copies (`fine`): a line a texel wide keeps its width and its
+// light where the Map shows a texel on about a device pixel (Desktop, iPad) or larger (iPhone). `mips=1` reads it the soft way.
+const picture = (bytes: Uint8Array, width: number, height: number, fine = false): THREE.DataTexture => {
   const made = new THREE.DataTexture(bytes, width, height, THREE.RGBAFormat);
-  made.minFilter = THREE.LinearMipmapLinearFilter; made.magFilter = THREE.LinearFilter; made.generateMipmaps = true; made.anisotropy = 8; made.needsUpdate = true;
+  made.minFilter = fine ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; made.magFilter = THREE.LinearFilter; made.generateMipmaps = !fine; made.anisotropy = fine ? 1 : 8; made.needsUpdate = true;
   return made;
 };
-const TRIAL_DECLARE = 'uniform sampler2D uLandNormal, uLandLines; uniform mat3 uLandUv; uniform vec2 uLandTilt; uniform vec4 uLandLine; uniform vec2 uLandWhite; float landLineAt = 0.0;\n';
+const TRIAL_DECLARE = 'uniform sampler2D uLandNormal, uLandLines; uniform mat3 uLandUv; uniform vec2 uLandTilt; uniform vec4 uLandLine; uniform vec2 uLandWhite; uniform float uLandSharp; float landLineAt = 0.0;\n';
 const TRIAL_NORMAL = `  { // the land's top by picture: where the mesh's own normal looks up, the picture's normal stands in its place
     vec2 landUv = (uLandUv * vec3(Wp.x, Wp.z, 1.0)).xy;
     float landTop = smoothstep(uLandTilt.x, uLandTilt.y, N.y);
     N = safeNormalize(mix(N, texture2D(uLandNormal, landUv).xyz * 2.0 - 1.0, landTop));
-    landLineAt = texture2D(uLandLines, landUv).r * landTop;
+    landLineAt = pow(texture2D(uLandLines, landUv).r, uLandSharp) * landTop; // the picture's soft bell, raised: a fine line with no beads
   }
 `;
 const TRIAL_LINE = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uLandLine.rgb * uLandWhite.x, landLineAt * uLandLine.a); // the lines: their own steady pale light (the display\'s, whatever the exposure), not lit by the sun\n';
@@ -84,6 +86,7 @@ material.onBeforeCompile = function (shader) {
   shader.uniforms.uLandNormal = { value: top.normal }; shader.uniforms.uLandLines = { value: top.lines }; shader.uniforms.uLandUv = { value: top.uv };
   shader.uniforms.uLandTilt = { value: new THREE.Vector2(TOP_PICTURE.tilt[0], TOP_PICTURE.tilt[1]) };
   shader.uniforms.uLandWhite = shader.uniforms.uRing!; // the glass's own: one over the frame's exposure
+  shader.uniforms.uLandSharp = { value: lineOf[4] ?? TOP_PICTURE.lineSharp };
   shader.uniforms.uLandLine = { value: new THREE.Vector4(lineOf[0], lineOf[1], lineOf[2], lineOf[3]) };
   land.trial += 1;
 };
@@ -92,7 +95,7 @@ const topTrial: Pick<Parameters<typeof landPart>[0], 'top'> = {
   top(pictures, middle) {
     top.normal?.dispose(); top.lines?.dispose();
     top.normal = picture(pictures.normal, pictures.width, pictures.height);
-    top.lines = picture(pictures.lines, pictures.width, pictures.height);
+    top.lines = picture(pictures.lines, pictures.width, pictures.height, asked.get('mips') !== '1');
     const m = pictures.uvOfModel;
     // The pictures' matrix takes the body's own point; the body stands at its middle, so the stage's point less the middle.
     top.uv.set(m[0]!, m[1]!, m[2]! - m[0]! * middle[0] - m[1]! * middle[1], m[3]!, m[4]!, m[5]! - m[3]! * middle[0] - m[4]! * middle[1], 0, 0, 1);

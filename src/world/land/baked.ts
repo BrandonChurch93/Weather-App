@@ -118,12 +118,12 @@ export interface LandReading {
    * kept by `share`.
    * `crest`: the crests' own lines. They are found on the ground under a bell `findTexels` wide less the same far wider bell,
    * where that stands over `floorM`, by its bend (from `least` to `full` metres a texel a texel); every piece shorter than
-   * `shorterTexels` is left out; each is drawn as a lip `lipM` metres of ground high under a bell `lipTexels` wide, on a flank
+   * `shorterTexels`, or nowhere as strong as `strong` (0 to 1), is left out; each is drawn as a lip `lipM` metres of ground high under a bell `lipTexels` wide, on a flank
    * `flankM` high under a bell `flankTexels` wide.
    */
   band?: {
     narrowTexels: number; wideTexels: number; share: number; floorM: number; kneeM: number;
-    crest?: { findTexels: number; floorM: number; least: number; full: number; shorterTexels: number; lipM: number; lipTexels: number; flankM: number; flankTexels: number };
+    crest?: { findTexels: number; floorM: number; least: number; full: number; shorterTexels: number; strong?: number; lipM: number; lipTexels: number; flankM: number; flankTexels: number };
   };
 }
 
@@ -153,7 +153,7 @@ export function landSamplers(baked: LandBaked, reading: LandReading = LAND_READI
       const over = field((i) => fine[i]! - far[i]!);
       const found = crestLines(over, width, height, c.least, c.full);
       for (let i = 0; i < count; i++) if (!(over[i]! > c.floorM)) found[i] = 0;
-      const kept = c.shorterTexels > 0 ? withoutShort(found, width, height, c.shorterTexels) : found;
+      const kept = c.shorterTexels > 0 || (c.strong ?? 0) > 0 ? withoutShort(found, width, height, c.shorterTexels, c.strong ?? 0) : found;
       // A line a texel wide keeps its own height under a bell.
       const under = (texels: number, metres: number): Float32Array => { const soft = softened(kept, width, height, texels), whole = metres * Math.max(1, texels * Math.sqrt(2 * Math.PI)); return soft.map((value) => value * whole); };
       const lips = under(c.lipTexels, c.lipM), flanks = under(c.flankTexels, c.flankM);
