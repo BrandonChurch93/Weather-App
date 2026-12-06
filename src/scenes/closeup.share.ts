@@ -62,9 +62,17 @@ export function cameraBetween(from: WorldCamera, to: WorldCamera, travel: number
  * A small body the close-up leaves out (a platform, the icon over it), at a share of the close view: not staged from
  * `CLOSEUP_BODIES.absentFrom` up, whole (no `arrival`, as on the screen's own frame) from `CLOSEUP_BODIES.wholeTo` down, and between
  * arriving by `form`, its vapour first and its glass after, as far as the share has come between the two.
+ *
+ * In a row of `count` bodies the body `index` (0 the first) has a window of its own inside those two shares: it starts
+ * `CLOSEUP_BODIES.stagger` of the way times `index / (count - 1)` after the first and forms over the rest of the way, so the row
+ * arrives one body after another and no two at one frame. The three numbers a body is drawn by are its arrival's `glass`, `vapour`
+ * and `opacity` (1 throughout: `form` is no fade). A body alone (`count` 1, as where none is named) takes the whole way.
  */
-export function smallBodyAt(share: number): { staged: boolean; arrival: WorldArrival | null } {
-  const done = clamp01((CLOSEUP_BODIES.absentFrom - share) / (CLOSEUP_BODIES.absentFrom - CLOSEUP_BODIES.wholeTo));
+export function smallBodyAt(share: number, index = 0, count = 1): { staged: boolean; arrival: WorldArrival | null } {
+  const way = CLOSEUP_BODIES.absentFrom - CLOSEUP_BODIES.wholeTo;
+  const late = count > 1 ? (CLOSEUP_BODIES.stagger * way * clamp01(index / (count - 1))) : 0;
+  const own = count > 1 ? way * (1 - CLOSEUP_BODIES.stagger) : way;
+  const done = clamp01((CLOSEUP_BODIES.absentFrom - late - share) / own);
   if (done <= 0) return { staged: false, arrival: null };
   if (done >= 1) return { staged: true, arrival: null };
   const glass = form(done * FORM_BEATS);
