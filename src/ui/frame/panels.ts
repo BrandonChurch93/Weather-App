@@ -54,6 +54,8 @@ export interface InterfaceIcon {
   code: string;
   state: string;
   phase: number;
+  /** The id of the glass panel the icon stands on (`WorldIcon.panel`, named in `faceOf`); absent where it stands on none. */
+  panel?: string | null;
 }
 
 /**
