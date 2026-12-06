@@ -14,6 +14,7 @@ import { worldWeather } from './now/weather';
 import { closeupOf } from './closeup';
 import { fallsOn } from './shared';
 import { shadeOf } from './shade';
+export { shadeWithBlocks } from './shade';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
