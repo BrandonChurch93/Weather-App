@@ -79,7 +79,8 @@ describe('the night sky\'s own ground', () => {
 
   it('is written once, with held maths, and added last in the body of the sky', () => {
     expect(SKY).toContain('vec3 skyNight(vec3 up){');
-    expect(SKY).toContain('float skyNightShare(){ return 1.0 - smoothstep(');
+    expect(SKY).toContain('float skyNightOwn(){ return 1.0 - smoothstep(');
+    expect(SKY).toContain('float skyNightShare(){ return max(skyNightOwn(), uDusk); }');
     expect(SKY).toContain('float share = skyNightShare();');
     expect(SKY).toContain('float h = max(up.y, 0.0);');
     expect(SKY).toContain('safeNormalize2(up.xz)');

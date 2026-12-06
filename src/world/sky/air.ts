@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, NIGHT } from './constants';
+import { AIR, DECK, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, NIGHT } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -241,6 +241,12 @@ export const nightSea = [0, 1, 2].map((i) => FILL.seaAlbedo * NIGHT.seaLit * (ni
 export function nightShare(sunAltitudeDeg: number): number {
   const t = Math.min(1, Math.max(0, (Math.sin(sunAltitudeDeg * RAD) - NIGHT.full) / (NIGHT.from - NIGHT.full)));
   return 1 - t * t * (3 - 2 * t);
+}
+
+/** The dusk's share at a sun height (DUSK): 0 over riseDeg[0] and from fallDeg[1] down. */
+export function duskShare(sunAltitudeDeg: number): number {
+  const step = (from: number, to: number): number => { const t = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (to - from))); return t * t * (3 - 2 * t); };
+  return DUSK.most * step(DUSK.riseDeg[0], DUSK.riseDeg[1]) * (1 - step(DUSK.fallDeg[0], DUSK.fallDeg[1]));
 }
 
 /** The three fill lights for a sun height: the sky overhead, the ring of the horizon, and what the sea throws up. */
