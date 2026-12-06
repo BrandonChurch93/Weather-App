@@ -146,6 +146,21 @@ describe('the glass\'s bright lines', () => {
     expect(main(dressed)).toMatch(/#if OWN_SHAPE == 1[\s\S]*#else\s+float bodyBehind = bk\.a - length\(Wp - cameraPosition\) - 2\.0 \* R \* ci;/);
   });
 
+  it('meet the hollow in a ramp: the hollow\'s last pixels before the wall run into the wall\'s look, not at a seam and never across a jump', () => {
+    const src = glassFrag(0, true), pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    // The measure and its change across a pixel are read before the branch (a derivative inside it is not defined).
+    const measure = src.indexOf('float leave = 1.0 - uIor * uIor * (1.0 - leaveIn * leaveIn); float leaveW = fwidth(leave);');
+    expect(measure).toBeGreaterThan(0); expect(measure).toBeLessThan(src.indexOf('if(dot(dc, dc) < 0.5){', measure));
+    expect(src).toContain('float wallOn = (1.0 - clamp(leave / max(min(leaveW * uHollowEdge.x, uHollowEdge.y), 1e-6), 0.0, 1.0)) * (1.0 - seamAt);');
+    // What the ramp runs into is the wall's branch's own: the thrown-back ray, its floor of sky, the mirror whole, no vapour's cover.
+    expect(src).toContain('wallSeen = max(wallSeen, env(V) * uWallBehind);');
+    expect(src).toContain('refl2 = mix(refl2, wallSeen, wallOn); F2 = mix(F2, 1.0, wallOn); massCover *= 1.0 - wallOn;');
+    expect(pipeline).toContain('uHollowEdge: { value: new THREE.Vector2(GLASS.hollowEdge.px, GLASS.hollowEdge.most) }');
+    // A ramp of a pixel or two, and a jump between two lobes is not an edge.
+    expect(GLASS.hollowEdge.px).toBeGreaterThanOrEqual(1); expect(GLASS.hollowEdge.px).toBeLessThanOrEqual(3);
+    expect(GLASS.hollowEdge.most).toBeGreaterThan(0); expect(GLASS.hollowEdge.most).toBeLessThanOrEqual(0.25);
+  });
+
   it('answer a touch (MOTION 9.6): the rim brighter by the share handed, a ring of light from the point touched, both of the light of light() and the sky', () => {
     const t = GLASS.touchRing, reach = 0.4;
     // The ring stands at the share of its reach done, strongest as it leaves and gone as it arrives.
