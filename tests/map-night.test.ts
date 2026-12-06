@@ -29,14 +29,18 @@ describe('map-night: the edge of night on the land', () => {
   it('the light by the sun\'s height: the night beyond the band, the line\'s own light on the line, the day whole', () => {
     expect(nightLight(-30)).toEqual([...NIGHT.night]);
     expect(nightLight(NIGHT.bandEndDeg)).toEqual([...NIGHT.night]);
-    expect(nightLight(DAY_SUN_ALTITUDE_DEG)).toEqual([...NIGHT.line]);
-    expect(nightLight(NIGHT.pinkDeg)).toEqual([...NIGHT.pink]);
-    expect(nightLight(NIGHT.dayDeg)).toEqual([...NIGHT.day]);
+    // At a stop between two the light is the stop's own to the last bits of a float (the run between is a sum).
+    for (const [deg, at] of [[DAY_SUN_ALTITUDE_DEG, NIGHT.line], [NIGHT.pinkDeg, NIGHT.pink], [NIGHT.dayDeg, NIGHT.day]] as const) nightLight(deg).forEach((share, c) => expect(share).toBeCloseTo(at[c]!, 12));
     expect(nightLight(60)).toEqual([...NIGHT.day]);
     // No step anywhere: a twentieth of a degree moves no share by more than 0.02.
+    // No jump anywhere: over a twentieth of a degree the light moves no more than a smooth run between two stops can
+    // at its steepest (one and a half times the stops' difference over their distance).
+    const stops = [[NIGHT.bandEndDeg, NIGHT.night], [DAY_SUN_ALTITUDE_DEG, NIGHT.line], [NIGHT.pinkDeg, NIGHT.pink], [NIGHT.dayDeg, NIGHT.day]] as const;
+    let steepest = 0;
+    for (let i = 1; i < stops.length; i++) for (let c = 0; c < 4; c++) steepest = Math.max(steepest, 1.5 * Math.abs(stops[i]![1][c]! - stops[i - 1]![1][c]!) / (stops[i]![0] - stops[i - 1]![0]));
     for (let deg = -12; deg < 14; deg += 0.05) {
       const a = nightLight(deg), b = nightLight(deg + 0.05);
-      for (let c = 0; c < 4; c++) expect(Math.abs(a[c]! - b[c]!)).toBeLessThan(0.02);
+      for (let c = 0; c < 4; c++) expect(Math.abs(a[c]! - b[c]!)).toBeLessThanOrEqual(steepest * 0.05 * 1.001);
     }
   });
 

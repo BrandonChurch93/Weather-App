@@ -76,12 +76,19 @@ export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.
  * their own light the state lines keep there (approved Desktop 09: a line is near white in the west and dim in the east,
  * 100 to 215 of 255, MEASURED Dec 6, 2026). `picture`: the picture's size, texels (the country's shape, 2048 to 1206, a
  * thirteenth as fine: the sun's height turns by a degree in about 16 of the country's texels).
- * Each colour is a START from the first look (Dec 6, 2026), to be set beside approved Desktop 09 with the body's glass.
+ * `lineLeast`: the least share of their own light the lines keep, where the sun's share (the fourth number) is 0.
+ * The fourth number is also the sun's share of the place: the glass lets the sun's glint on the relief fall by it, so a crest
+ * on the night side catches none (the glass's seam of Dec 6, 2026, 1:09 PM MT).
+ * The colours are set with the body's glass (LAND_GLASS) beside approved Desktop 09, Map at 7:42 PM (the look of Dec 6, 2026,
+ * 1:04 PM MT, taken by the lead at 1:09 PM): the day and the band keep more red than blue and less green, which is the rose
+ * and mauve of the picture's west; the night is navy. Over 13 patches of the land the mean distance to the picture is 15.4 of
+ * 255 a channel, where the first numbers stood at 30.4 (MEASURED on the look's build, the place under the sun given).
  */
 export const NIGHT = {
-  bandEndDeg: -6, pinkDeg: 3, dayDeg: 9,
-  night: [0.42, 0.75, 0.95, 0.07], line: [0.62, 0.62, 0.82, 0.2], pink: [0.95, 0.78, 0.9, 0.6], day: [1, 1, 1, 1],
+  bandEndDeg: -9, pinkDeg: 3, dayDeg: 9,
+  night: [0.34, 0.68, 0.76, 0.08], line: [0.85, 1.2, 1.3, 0.25], pink: [3.0, 1.4, 1.9, 0.6], day: [2.8, 1.4, 1.9, 1],
   picture: [160, 94],
+  lineLeast: 0.3,
 } as const;
 
 /** How far under the resting water the slab's foot lies, metres, so its wall meets the sea with no gap under a wave's trough. */
@@ -109,17 +116,19 @@ export const FLAT_RADIUS_M = 100;
 
 /**
  * How the slab is dressed: one solid of cast glass at the full grade, a slab between its top and its foot, with the glass's own
- * slab options. Each number is a start from the first look (Dec 6, 2026), to be tuned against Desktop 09:
- * `slabMirror` the least share of the sky's mirror on a face that looks up; `slabFill` the shares of the zenith's and the
- * horizon's light the top scatters; `slabDew` the share of the dome it scatters; `glint` the sun mirrored on the relief, wide
- * and low so a slope turned to a low sun is lit as a face and not as a point; `slabEdge` the light the wall leads out;
- * `slabLine` the two bright lines of the rim.
+ * slab options. Set beside approved Desktop 09 with the edge of night (NIGHT), by the look of Dec 6, 2026, 1:04 PM MT:
+ * `slabMirror` the least share of the sky's mirror on a face that looks up (under 1: at 1 what stands over the land is not
+ * seen through its top); `slabFill` the shares of the zenith's and the horizon's light the top scatters, the body's own
+ * colour under the glint; `slabDew` the share of the dome it scatters; `glint` the sun mirrored on the relief: tight enough
+ * that a crest is a bright edge on a glossy body (at a gain of 3 and a tightness of 5 the land read as tan clay, and wider
+ * still as plaster; MEASURED by looks); `slabEdge` the light the wall leads out (at a share of 0.7 the east coast's wall
+ * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim.
  */
 export const LAND_GLASS = {
   body: 'solid', grade: 'full',
-  slabMirror: 0.6, slabFill: [0.2, 0.35, 0], slabDew: 0.1,
-  glint: { gain: 3, tight: 5 },
-  slabEdge: { share: 0.7, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
+  slabMirror: 0.6, slabFill: [0.6, 0.7, 0], slabDew: 0.3,
+  glint: { gain: 6, tight: 10 },
+  slabEdge: { share: 0.1, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
   slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
 } as const;
 
