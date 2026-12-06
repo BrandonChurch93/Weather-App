@@ -37,7 +37,7 @@ float slotLive(){
 
 export const RAIN_VERT = /* glsl */ `
 ${GUARD}${SLOT}
-uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn, uSpeckShut; uniform vec4 uSpeck; uniform vec3 uSpeckSkew; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine; uniform vec4 uHair, uHairLen, uBead, uShade, uStreak, uLead; uniform vec3 uSunDir; uniform vec2 uAreaMid;
+uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn, uSpeckShut; uniform vec4 uSpeck; uniform vec3 uSpeckSkew; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine; uniform vec4 uHair, uHairLen, uBead, uShade, uStreak, uLead; uniform vec3 uSunDir; uniform vec2 uAreaMid; uniform vec3 uLenBy;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 uniform vec2 uPlace;
 void main(){
@@ -81,7 +81,10 @@ void main(){
   float shut = uG * tr * uS * uShutter * mix(uSpeckShut, 1.0, max(lead, bead));
   // A drop draws a streak of water behind it, as long at the rim as at the sea, and a heavier drop a longer one:
   // the picture's long bright streaks end in its beads. It is never shorter than the open shutter draws it.
-  float streak = max(lead * uStreak.w * min(exp(uStreak.x * (aSlot.w - uStreak.y)), uStreak.z), shut * uHead.y);
+  // The streaks are of many lengths (the first look, fault 70): each drop's streak is this share of its size's
+  // length by its own seed, most of them short and a few long.
+  float lenBy = mix(uLenBy.x, uLenBy.y, safePow(fract(aSlot2.z * 29.7 + 0.43), uLenBy.z));
+  float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (aSlot.w - uStreak.y)), uStreak.z), shut * uHead.y);
   float taper = max(shut * uHead.y, uHead.x * seen) * (1.0 - hang);
   float headLen = seen * (1.0 + 0.5 * hang) + taper;
   // The hair: the thread of water the drop draws out of its place on the belly. It hangs from the belly to the drop
@@ -123,7 +126,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
+uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -211,6 +214,10 @@ void main(){
   // across the fall, pale and cool.
   vec3 fineCol = (env(vDir) * uGain.y + sunLight.zenith * uFine.y + sunLight.horizon * uAdd.y) * vKind.z;
   fineCol *= mix(1.0, uLeadSky.x, leadL); // a long streak is a wider lens: it gathers more of the sky
+  // Where the sun reaches the rain (the first look, fault 70: the rain white beside an orange glow on the glass), a
+  // mark's light is mostly the sun's own glint in it: it keeps this share of the sky's fills, by the share of the
+  // sun light() says reaches the stage. Under a closed sky it keeps them whole.
+  fineCol *= mix(1.0, uSunFill, sunLight.sunShare.x);
   // The bead at a streak's foot is the streak's own water gathered: it is white as its streak for this share, and
   // shows the world upside down for the rest.
   beadCol = mix(beadCol, fineCol * mix(uBead.z, 1.0, smoothstep(-0.6, 0.6, sunSide)), uLeadSky.z);
