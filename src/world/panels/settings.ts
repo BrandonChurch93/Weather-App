@@ -69,6 +69,12 @@ export const LOOKS: Readonly<Record<string, PanelLook>> = {
   pressed: { ...REST, tint: [REST.tint[0] * 2.2, REST.tint[1] * 2.2, REST.tint[2] * 2.2], rim: REST.rim * 1.2 },
   chosen: { keep: 0.9, tint: [0.04, 0.045, 0.088], sheen: [0.115, 0.119, 0.134], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.92, rimLeast: 0.25, shadow: 0, bend: 1, reach: 1 },
 };
+/**
+ * A STAND-IN, named (D249 c): MOTION 9.6 asks, on a press, a ring of light spreading over the glass from the point
+ * touched over 1 beat. It is not drawn: the pressed panel's whole glass takes `LOOKS.pressed` within the frame
+ * instead. Struck when the ring is drawn from the touch's `ringOfLight` and `atPx`.
+ */
+export const STAND_IN_RING_OF_LIGHT = true;
 /** The look of a state this table does not name. */
 export const LOOK_DEFAULT = 'rest';
 
