@@ -7,9 +7,9 @@
 // a model that is a shift alone, and the glass (which takes a normal by the model's own matrix) gets true normals.
 // Heights are not squashed: a metre of height is a metre, raised over the land's east to west scale.
 import type { GlassMesh } from '../glass/dress';
-import { landSamplers, type LandBaked, type LandReading, type LandSamplers } from './baked';
+import { landSamplers, whole, type LandBaked, type LandReading, type LandSamplers, type Steps } from './baked';
 import { gridOfTexel, type GridRectangle } from './projection';
-import { BEVEL, FLAT_RADIUS_M, FOOT_UNDER_M, GROOVE, LAKE, LATTICE, MESH_STEP_TEXELS, RELIEF_TIMES, TOP_PICTURE } from './settings';
+import { BEVEL, BUILD, FLAT_RADIUS_M, FOOT_UNDER_M, GROOVE, LAKE, LATTICE, MESH_STEP_TEXELS, RELIEF_TIMES, TOP_PICTURE } from './settings';
 
 /** Lays a point of the grid's plane (cells, x east and y north of the first point) on the stage: metres, x and z. The stage's. */
 export type LandLay = (gridX: number, gridY: number) => readonly [number, number];
@@ -64,6 +64,8 @@ export interface LandMesh {
   groundAt(gridX: number, gridY: number): number;
   /** The picture on the top: made when asked. */
   pictures(): LandPictures;
+  /** The same pictures in slices of about `BUILD.sliceTexels` texels. */
+  picturesSteps(): Steps<LandPictures>;
   /** True where a grid position is land of the lower 48. */
   isLand(gridX: number, gridY: number): boolean;
   /** Slab metres to a metre of the ground, east to west. */
@@ -107,6 +109,14 @@ export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: L
  * is then of their size, and covers the texels they cover. `box`: the land's box on the country's picture (`landBox`).
  */
 export function buildLandMeshOf(country: { width: number; height: number }, rectangle: GridRectangle, lay: LandLay, options: LandMeshOptions & { samplers: LandSamplers; box: readonly number[] }): LandMesh {
+  return whole(buildLandMeshSteps(country, rectangle, lay, options));
+}
+
+/**
+ * The same body in slices (./baked.ts, WORK IN SLICES): each `next()` does about `BUILD.sliceNodes` nodes of the lattice or
+ * `BUILD.sliceVertices` vertices and gives way; walked to its end it is `buildLandMeshOf`, to the byte.
+ */
+export function* buildLandMeshSteps(country: { width: number; height: number }, rectangle: GridRectangle, lay: LandLay, options: LandMeshOptions & { samplers: LandSamplers; box: readonly number[] }): Steps<LandMesh> {
   const W = country.width, H = country.height;
   const step = options.stepTexels ?? MESH_STEP_TEXELS;
   const read = options.samplers;
@@ -160,9 +170,15 @@ export function buildLandMeshOf(country: { width: number; height: number }, rect
   const fine = step / inner;
   const nx = Math.ceil(W / (fine * root)) * root + 1, ny = Math.ceil(H / (fine * root)) * root + 1;
   const sd = new Float32Array(nx * ny);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    const u = i * fine, v = j * fine;
-    sd[j * nx + i] = u <= 0 || v <= 0 || u >= W - fine || v >= H - fine ? -1 : read.coast(u, v);
+  // What a slice has done so far, in nodes and in vertices; `rest` gives way once a slice has done its share.
+  let done = 0;
+  const due = (nodes: number, vertices = 0): boolean => { done += nodes / BUILD.sliceNodes + vertices / BUILD.sliceVertices; if (done < 1) return false; done = 0; return true; };
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      const u = i * fine, v = j * fine;
+      sd[j * nx + i] = u <= 0 || v <= 0 || u >= W - fine || v >= H - fine ? -1 : read.coast(u, v);
+    }
+    if (due(nx)) yield;
   }
   const CROSS_LEAST = 0.02;
   const crossing = (a: number, b: number): number => Math.min(1 - CROSS_LEAST, Math.max(CROSS_LEAST, sd[a]! / (sd[a]! - sd[b]!)));
@@ -190,7 +206,7 @@ export function buildLandMeshOf(country: { width: number; height: number }, rect
    * from the outline the fine squares reach, texels. Both faces meet the outline at the same fine squares, so both end on the
    * same pieces and the wall between them closes the body.
    */
-  const face = (innerMost: number, band: number, vertex: (u: number, v: number, size: number) => number, up: boolean): { indices: number[]; cuts: number[] } => {
+  const face = function* (innerMost: number, band: number, vertex: (u: number, v: number, size: number) => number, up: boolean): Steps<{ indices: number[]; cuts: number[] }> {
     const nodeVertex = new Int32Array(nx * ny).fill(-1), eastEdge = new Int32Array(nx * ny).fill(-1), southEdge = new Int32Array(nx * ny).fill(-1);
     const leaves: number[] = [];   // i, j, size
     const least = new Uint16Array(nx * ny);   // the narrowest square a node is a corner of, in fine nodes; 0 where it is no corner
@@ -211,8 +227,11 @@ export function buildLandMeshOf(country: { width: number; height: number }, rect
       const half = size / 2;
       walk(i0, j0, half, inland); walk(i0 + half, j0, half, inland); walk(i0, j0 + half, half, inland); walk(i0 + half, j0 + half, half, inland);
     };
-    for (let j = 0; j + root < ny; j += root) for (let i = 0; i + root < nx; i += root) walk(i, j, root, false);
-    for (let n = 0; n < least.length; n++) if (least[n]! > 0 && sd[n]! > 0) nodeVertex[n] = vertex((n % nx) * fine, Math.floor(n / nx) * fine, least[n]!);
+    for (let j = 0; j + root < ny; j += root) for (let i = 0; i + root < nx; i += root) { walk(i, j, root, false); if (due(root * root)) yield; }
+    for (let n = 0; n < least.length; n++) {
+      if (least[n]! > 0 && sd[n]! > 0) { nodeVertex[n] = vertex((n % nx) * fine, Math.floor(n / nx) * fine, least[n]!); if (due(1, 1)) yield; }
+      else if ((n & 4095) === 0 && due(4096)) yield;
+    }
 
     const indices: number[] = [], cuts: number[] = [];
     const triangle = (a: number, b: number, c: number): void => { if (upIsWalk === up) indices.push(a, b, c); else indices.push(a, c, b); };
@@ -229,6 +248,7 @@ export function buildLandMeshOf(country: { width: number; height: number }, rect
     const ring: number[] = [], isCrossing: boolean[] = [];
     const add = (at: number, cross: boolean) => { if (at >= 0) { ring.push(at); isCrossing.push(cross); } };
     for (let l = 0; l < leaves.length; l += 3) {
+      if (due(1, 1)) yield;
       const i0 = leaves[l]!, j0 = leaves[l + 1]!, size = leaves[l + 2]!, n = j0 * nx + i0;
       ring.length = 0; isCrossing.length = 0;
       if (size === 1) {
@@ -260,8 +280,10 @@ export function buildLandMeshOf(country: { width: number; height: number }, rect
   };
 
   // The top: fine over the bevel, the coarse step inland. The foot: flat, so as wide as a square may be.
-  const top = face(inner, BEVEL.widthM / texelM + LATTICE.bandTexels, topVertex, true);
-  const foot = face(root, 0, footVertex, false);
+  const top = yield* face(inner, BEVEL.widthM / texelM + LATTICE.bandTexels, topVertex, true);
+  yield;
+  const foot = yield* face(root, 0, footVertex, false);
+  yield;
   const cuts = top.cuts;
 
   // The wall: for each piece of the outline a face from the top's edge (under the bevel) straight down to the foot. A wall vertex
@@ -276,6 +298,7 @@ export function buildLandMeshOf(country: { width: number; height: number }, rect
     const ox = (upIsWalk ? -dz : dz) / l, oz = (upIsWalk ? dx : -dx) / l;
     for (const vertex of [a, b]) { const sum = outward.get(vertex) ?? [0, 0]; sum[0] += ox; sum[1] += oz; outward.set(vertex, sum); }
   }
+  yield;
   const wall: number[] = [];
   const wallTop = new Map<number, number>();
   for (const [vertex, sum] of outward) {
@@ -289,15 +312,16 @@ export function buildLandMeshOf(country: { width: number; height: number }, rect
     // Counter-clockwise seen from outside the land.
     if (upIsWalk) wall.push(a, a + 1, b + 1, a, b + 1, b); else wall.push(a, b + 1, a + 1, a, b, b + 1);
   }
+  yield;
 
   // The picture on the top (asked of the glass as `slabTop`): at each texel the top's unit normal on the stage, from the top as
   // shown, by the same inverse transpose; and the lines, a state line and the shore's line. Made when first asked for.
-  const pictures = (): LandPictures => {
+  const picturesSteps = function* (): Steps<LandPictures> {
     const { tops, coasts, states, lakes } = read.at;
     // The picture is of the reading's own size: `per` of the country's texels to one of its own.
     const pw = read.width, ph = read.height, per = read.per, lined = options.unlined !== true;
     const shown = new Float32Array(pw * ph);
-    for (let i = 0; i < shown.length; i++) shown[i] = tops[i]! * rise - cut(coasts[i]!, lakes[i]!, states[i]!, true);
+    for (let i = 0; i < shown.length; i++) { shown[i] = tops[i]! * rise - cut(coasts[i]!, lakes[i]!, states[i]!, true); if ((i + 1) % BUILD.sliceTexels === 0) yield; }
     const normal = new Uint8Array(pw * ph * 4), lines = new Uint8Array(pw * ph * 4);
     const byte = (x: number): number => Math.round(Math.min(1, Math.max(0, x * 0.5 + 0.5)) * 255);
     for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
@@ -309,18 +333,23 @@ export function buildLandMeshOf(country: { width: number; height: number }, rect
       const line = lined && coasts[i]! > 0 ? Math.max(Math.exp(-st * st) * (1 - smooth(lakes[i]! + 0.5)), Math.exp(-sh * sh)) : 0;
       const amount = Math.round(line * 255);
       lines[i * 4] = amount; lines[i * 4 + 1] = amount; lines[i * 4 + 2] = amount; lines[i * 4 + 3] = 255;
+      if ((i + 1) % BUILD.sliceTexels === 0) yield;
     }
     // A point of the body (x and z, metres) to the picture's u and v (0 to 1): the laying walked back, over the texels the picture covers.
     const cw = pw * per, ch = ph * per;
     const uvOfModel = [m11 / det / cw, -m01 / det / cw, (-m11 * o[0] + m01 * o[1]) / det / cw, -m10 / det / ch, m00 / det / ch, (m10 * o[0] - m00 * o[1]) / det / ch, 0, 0, 1];
     return { width: pw, height: ph, normal, lines, uvOfModel };
   };
+  const pictures = (): LandPictures => whole(picturesSteps());
 
   const vertices = positions.length / 3;
   const shared = { positions: new Float32Array(positions), normals: new Float32Array(normals), radius: FLAT_RADIUS_M };
-  const mesh: GlassMesh = { ...shared, indices: new Uint32Array([...top.indices, ...foot.indices, ...wall]) };
-  const front: GlassMesh = { ...shared, indices: new Uint32Array([...top.indices, ...wall]) };
-  const under: GlassMesh = { ...shared, indices: new Uint32Array([...foot.indices, ...wall]) };
+  yield;
+  // The three lists of triangles, each laid into an array of its own size (no list is copied twice).
+  const joined = (...lists: number[][]): Uint32Array => { const out = new Uint32Array(lists.reduce((sum, list) => sum + list.length, 0)); let at = 0; for (const list of lists) { out.set(list, at); at += list.length; } return out; };
+  const mesh: GlassMesh = { ...shared, indices: joined(top.indices, foot.indices, wall) };
+  const front: GlassMesh = { ...shared, indices: joined(top.indices, wall) };
+  const under: GlassMesh = { ...shared, indices: joined(foot.indices, wall) };
   const texel = (gridX: number, gridY: number): [number, number] => [((gridX - rectangle.west) / (rectangle.east - rectangle.west)) * W, ((rectangle.north - gridY) / (rectangle.north - rectangle.south)) * H];
   return {
     mesh, front, under, triangles: mesh.indices.length / 3, vertices, scale, highest,
@@ -328,7 +357,7 @@ export function buildLandMeshOf(country: { width: number; height: number }, rect
     topAt: (gridX, gridY) => topY(...texel(gridX, gridY)),
     shownAt: (gridX, gridY) => shownY(...texel(gridX, gridY)),
     groundAt: (gridX, gridY) => read.groundM(...texel(gridX, gridY)),
-    pictures,
+    pictures, picturesSteps,
     isLand: (gridX, gridY) => read.coast(...texel(gridX, gridY)) > 0,
     extent: extentOfBox(country, options.box, rectangle),
   };
