@@ -50,44 +50,62 @@ describe('where the bow launches', () => {
 });
 
 // Section 11's band for a lit pixel of the bow, as the lead ruled on Dec 5, 2026, 5:51 PM MT where MOTION's lines
-// differ: the head's pixels may stand HEAD_BAND_WIDTHS band widths wide on the same circle, plus MARGIN_PX; the band
+// differ, and again at 7:33 PM MT: the head is HEAD_BAND_WIDTHS band widths wide at a tenth of its peak, and its own
+// bell may reach HEAD_REACH_BAND_WIDTHS band widths wide on the same circle, plus MARGIN_PX; the band
 // behind the head the band, plus MARGIN_PX. The glass's and the water's images of the bow are not counted.
 const HEAD_BAND_WIDTHS = 1.5;
+const HEAD_REACH_BAND_WIDTHS = 2.2;
+const END_AT_MOST = 0.02; // of the head's peak, at the end of its reach
 const MARGIN_PX = 2;
+const HEAD_WITHIN = 0.15; // either way, at a tenth of the head's peak on the whole drawing
 
 describe('the head of the bow', () => {
   // The bow's radius as seen at the moment, CSS px (MOTION 3.6, Numbers).
   const SEEN_RADIUS_PX = { desktop: 242, ipad: 118, iphone: 79 };
   it('is a point on the launch beat: under 3 px across its half on every layout (section 11)', () => {
     for (const radius of Object.values(SEEN_RADIUS_PX)) {
-      const grownHalf = 0.5 * BOW.head.widthBands * BOW.bandShare * radius;
+      const grownHalf = 0.5 * BOW.head.reachBands * BOW.bandShare * radius;
       expect(grownHalf * BOW.head.pointShare).toBeLessThan(3);
-      expect(grownHalf * 2).toBeCloseTo(1.5 * BOW.bandShare * radius, 6); // grown: about 1.5 times the band's width (3.6)
+      expect(grownHalf * 2).toBeCloseTo(HEAD_REACH_BAND_WIDTHS * BOW.bandShare * radius, 6); // grown: the bell's reach; 3.6's 1.5 is its width at a tenth of its peak
     }
     expect(BOW.head.grownByLit).toBeGreaterThan(0);
     expect(BOW.head.grownByLit).toBeLessThanOrEqual(0.25); // grown before the band has opened into its colours behind it
   });
 
-  it('never reaches past HEAD_BAND_WIDTHS band widths on the circle, and the band behind it never past the band', () => {
+  it('never reaches past HEAD_REACH_BAND_WIDTHS band widths on the circle, has no rim there, and the band behind it never past the band', () => {
     expect(BOW.head.widthBands).toBe(HEAD_BAND_WIDTHS);
-    // The head's light is 0 at its reach and beyond: the glow is the square of (1 - distance squared), the core is cut there.
+    expect(BOW.head.reachBands).toBe(HEAD_REACH_BAND_WIDTHS);
+    // The head's light is 0 at its reach and beyond: two bells, taken to nothing over the last share of (1 - distance squared),
+    // where under END_AT_MOST of the peak is left (no rim, nothing seen is cut).
     expect(BOW_FRAG).toContain('float near = max(0.0, 1.0 - away);');
-    expect(BOW_FRAG).toContain('core = exp(-away / (uBowHead.w * uBowHead.w)) * step(away, 1.0);');
+    expect(BOW_FRAG).toContain('float rim = smoothstep(0.0, uBowHeadLight.w, near);');
+    expect(BOW_FRAG).toContain('float glow = exp(-uBowHead.w * away) * rim, core = exp(-uBowHeadCore * away) * rim;');
+    const { fall, coreFall, core, glow } = BOW.head;
+    expect((glow * Math.exp(-fall) + core * Math.exp(-coreFall)) / (glow + core)).toBeLessThan(END_AT_MOST);
+    expect(coreFall).toBeGreaterThan(fall); // the white is at the heart, the gold around it
     // The band is drawn inside the circle's band only, and no wider than its grown share of it.
     expect(BOW_FRAG).toContain('float band = step(0.0, s) * step(s, 1.0) *');
     expect(MARGIN_PX).toBe(2);
-    expect(BOW.head.coreShare).toBeLessThan(1);
-    expect(BOW.head.core).toBeGreaterThan(BOW.head.glow); // a light: brightest at its centre
+    expect(BOW.head.fall).toBeGreaterThan(1); // a light: it falls over its reach, it is no disc
+    expect(BOW.head.rimShare).toBeGreaterThan(0);
+    expect(BOW.head.rimShare).toBeLessThan(0.5);
+    // The lead's ruling of 7:33 PM MT: on the whole drawing, glow on, the head at a tenth of its peak is HEAD_BAND_WIDTHS
+    // band widths across the circle within HEAD_WITHIN, soft, and no longer along the circle than the band is wide
+    // (measured by lab/glass/bow-head.py on frames 484, 510, 530); so it is drawn shorter along the circle than across.
+    expect(HEAD_WITHIN).toBe(0.15);
+    expect(BOW.head.alongShare).toBeLessThanOrEqual(1 / HEAD_BAND_WIDTHS);
+    expect(readFileSync('lab/glass/bow-head.py', 'utf8')).toMatch(/HEAD_BAND_WIDTHS = 1\.5 .*\nWITHIN = 0\.15 .*\nHALF_FROM, HALF_TO = 0\.7, 1\.0 .*\nEND_AT_MOST = 0\.02 .*\nALONG_AT_MOST = 1\.0 /);
+    expect(readFileSync('lab/glass/bow-launch.py', 'utf8')).toMatch(/HEAD_REACH_BAND_WIDTHS = 2\.2 /);
   });
 
   it.todo('on drawn frames of the three layouts: the first lit pixel within 3 px of the launch\'s place, every lit pixel inside the band allowed (heavy, for --full; measured by lab/glass/bow-proof.mjs and lab/glass/bow-launch.py)');
 
   it('stands at the lit end counted from the glass\'s edge, and the band behind it widens with it and ends under it', () => {
     expect(BOW_FRAG).toContain('float u = (ang - uBowEdge) / (uBowArc.y - uBowEdge);');
-    expect(BOW_FRAG).toContain('vec2 fromHead = vec2((ang - mix(uBowEdge, uBowArc.y, lit)) * mid, r - mid);');
+    expect(BOW_FRAG).toContain('vec2 fromHead = vec2((ang - mix(uBowEdge, uBowArc.y, lit)) * mid / uBowHeadLight.z, r - mid);');
     expect(BOW_FRAG).toContain('float grown = mix(uBowHead.y, 1.0, smoothstep(0.0, uBowHead.z, lit));');
     expect(BOW_FRAG).toContain('step(abs(r - mid), 0.5 * uBow.z * uBowArc.z * grown)');
-    expect(BOW_FRAG).toContain('float run = lit < 1.0 ? step(0.001, lit) * smoothstep(0.0, uBowHead.x * grown, behind) : 1.0;');
+    expect(BOW_FRAG).toContain('float run = lit < 1.0 ? step(0.001, lit) * smoothstep(0.0, uBowHead.x * uBowHeadLight.z * grown, behind) : 1.0;');
     // The old head, a bell along the arc as wide as the band at once (the pale block), is gone.
     expect(BOW_FRAG).not.toContain('exp(-80.0');
   });

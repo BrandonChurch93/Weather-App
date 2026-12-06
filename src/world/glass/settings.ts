@@ -170,8 +170,13 @@ export const GLASS = {
   // open the turn to the eye (0 across the sight, 1 toward it) of the least turned of those faces from and to which
   // the round face comes in, so a front lobe's edge before a back lobe and the outline keep their own face; share
   // how much of the round face is taken; lines how much of the fold's own line of light is dropped there.
+  // row, openOneRow (the lead's ruling of Dec 5, 2026, 5:51 PM MT: the creases between lobes of the front body
+  // that face the eye are shading, melted until the line is gone; the creases between different bodies hold): two
+  // lobes whose centres stand less than row[0] of the nearest's radius apart in depth are of one row, more than
+  // row[1] of two (the front three stand 0.26 at most apart, the nearest of the back 0.36); between lobes of one
+  // row the round face comes in from and to the turn openOneRow, where a lobe of another row stands, from open.
   // Starting numbers, by eye against the approved close-up.
-  melt: { roundM: 0.05, reach: 1.5, open: [0.3, 0.6], share: 1, lines: 1 },
+  melt: { roundM: 0.05, reach: 1.5, open: [0.3, 0.6], openOneRow: [0, 0.3], row: [0.27, 0.34], share: 1, lines: 1 },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's

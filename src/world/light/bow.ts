@@ -91,8 +91,9 @@ export const BOW_FRAG = /* glsl */ `
 ${GUARD}
 uniform vec4 uBow; uniform vec4 uBowArc; // a0 (edge of glass), a1 (end), band share, end fade share
 uniform vec4 uBowState; // lit share, strength, head, side
-uniform vec4 uBowHead; // the head: its half width when grown (m), the point's share of it, the lit share by which it is grown, its core's share of its reach
-uniform vec2 uBowHeadLight; // the head's light: of its white core, of its gold glow
+uniform vec4 uBowHead; // the head: half its reach across the circle when grown (m), the point's share of it, the lit share by which it is grown, how fast its gold bell falls over the reach (the exponent at the reach)
+uniform float uBowHeadCore; // the same for its white core
+uniform vec4 uBowHeadLight; // the head's light: of its white core, of its gold glow; its length along the circle as a share of its width across; the share of its reach (in 1 - distance squared) over which it is brought to nothing
 uniform float uBowEdge; // where the circle passes behind the edge of the glass: the launch's angle
 uniform float uLoop;
 varying vec3 vWp;
@@ -118,24 +119,25 @@ void main(){
   float mid = uBow.z * (1.0 - 0.5 * uBowArc.z);
   float grown = mix(uBowHead.y, 1.0, smoothstep(0.0, uBowHead.z, lit));
   float band = step(0.0, s) * step(s, 1.0) * safePow(sin(3.14159265 * clamp(s, 0.0, 1.0)), 0.6) * step(abs(r - mid), 0.5 * uBow.z * uBowArc.z * grown);
-  // The lit length ends under the head: over the head's own reach behind the front the band comes up, so the head
+  // The lit length ends under the head: over the head's own reach along the circle behind the front the band comes up, so the head
   // covers its end and no straight cut shows. At rest the band is whole to its end.
   float behind = (mix(uBowEdge, uBowArc.y, lit) - ang) * mid;
-  float run = lit < 1.0 ? step(0.001, lit) * smoothstep(0.0, uBowHead.x * grown, behind) : 1.0;
+  float run = lit < 1.0 ? step(0.001, lit) * smoothstep(0.0, uBowHead.x * uBowHeadLight.z * grown, behind) : 1.0;
   float body = smoothstep(0.03, 0.3, ang) * step(ang, uBowArc.y) * run;
   float endFade = 1.0 - uBowArc.w * smoothstep(0.8, 1.0, limb);
   // The head (MOTION 3.6): a round light on the band's middle line at the lit end. With nothing lit it is a point
   // where the circle passes behind the edge of the glass; it grows to its size over the first lit shares, and it
   // never passes the bow's end.
   float headR = uBowHead.x * grown;
-  vec2 fromHead = vec2((ang - mix(uBowEdge, uBowArc.y, lit)) * mid, r - mid);
+  vec2 fromHead = vec2((ang - mix(uBowEdge, uBowArc.y, lit)) * mid / uBowHeadLight.z, r - mid); // shorter along the circle than across it: it leads the band, it does not sit on it as a disc
   float away = dot(fromHead, fromHead) / (headR * headR); // the square of the distance, in the head's reach
   float near = max(0.0, 1.0 - away);
-  float glow = near * near, core = exp(-away / (uBowHead.w * uBowHead.w)) * step(away, 1.0);
+  float rim = smoothstep(0.0, uBowHeadLight.w, near); // under a fiftieth of the peak is left here: it is taken to nothing, nothing seen is cut
+  float glow = exp(-uBowHead.w * away) * rim, core = exp(-uBowHeadCore * away) * rim; // a soft light: a wide gold bell over the reach and a narrow white one at its heart
   float head = uBowState.z * step(ang, uBowArc.y);
   float open = lit < 1.0 ? smoothstep(0.0, 0.25, lit - u) : 1.0;
   vec3 col = mix(vec3(1.0, 0.9, 0.6), spectrum(s), open) * band * body * endFade * uBowState.y
-    + head * (vec3(1.0, 0.8, 0.42) * glow * uBowHeadLight.y + vec3(1.0, 0.96, 0.86) * core * uBowHeadLight.x); // gold glow, white core
+    + head * (vec3(1.0, 0.8, 0.42) * glow * uBowHeadLight.y + mix(vec3(1.0, 0.8, 0.42), vec3(1.0, 0.96, 0.86), core) * core * uBowHeadLight.x); // gold glow; the core white, its fall-off gold
   col *= step(0.0, vWp.y);
   gl_FragColor = vec4(col, 0.0);
 }`;
