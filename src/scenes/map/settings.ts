@@ -93,7 +93,7 @@ export const VIEW_WIDTH_DEG = { least: 3, most: 62 } as const;
 /**
  * The width of the opening view of each layout, in degrees of longitude: the width `address.view` would name for the rest camera of
  * MOTION 12.7. Desktop and iPad open on the lower 48 states, R23's widest view; iPhone opens on the region round the place, and its
- * 393 px at Denver's row cross 0.985 m, where the land's 57.78 degrees stand 2.17 m wide (`LAND_ON_STAGE`): 26 degrees (worked from
+ * 393 px at Denver's row cross 1.364 m, where the land's 57.78 degrees stand 3.0 m wide (0.985 of 2.17 m before the second reading, `LAND_ON_STAGE`): 26 degrees (worked from
  * `camera.map`, not measured on a picture). A view half as wide stands the camera half as far along the same line of sight.
  */
 export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 26 };
