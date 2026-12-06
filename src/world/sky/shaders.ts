@@ -102,14 +102,15 @@ const float SKY_SUN_HAZE = ${f(1 + AIR.sunFarHazeKm / AIR.hazeLayerKm)};
 float skyBreak(vec3 d){ return uBreakShape.z * smoothstep(uBreakShape.y, uBreakShape.x, dot(d, uBreakDir)); }
 float skyTwilight(){ return exp(min(uSunDir.y, 0.0) * ${f(AIR.twilightFall)}); }
 // The night's own ground (NIGHT): nothing while the sun is over the end of civil twilight, all of it from the end of
-// astronomical twilight. A dark zenith, a band on the horizon, and on the band the glow of a town off the stage's right.
+// astronomical twilight. A dark zenith, a band on the horizon, and on the band the glow of a town off the stage's right,
+// most of it a thin line on the horizon itself.
 vec3 skyNight(vec3 up){
   float share = 1.0 - smoothstep(${f(NIGHT.full)}, ${f(NIGHT.from)}, uSunDir.y);
   float h = max(up.y, 0.0);
   float band = exp(-h / ${f(NIGHT.bandUp)});
   float side = exp(-${f(NIGHT.glowTight)} * (1.0 - dot(safeNormalize2(up.xz), vec2(${f(Math.sin(NIGHT.glowBearingDeg * Math.PI / 180))}, ${f(-Math.cos(NIGHT.glowBearingDeg * Math.PI / 180))}))));
   return share * (mix(vec3(${NIGHT.zenith.map(f).join(', ')}), vec3(${NIGHT.horizon.map(f).join(', ')}), band)
-    + vec3(${NIGHT.glow.map(f).join(', ')}) * side * exp(-h / ${f(NIGHT.glowUp)}));
+    + vec3(${NIGHT.glow.map(f).join(', ')}) * side * (${f(NIGHT.glowLine)} * exp(-h / ${f(NIGHT.glowLineUp)}) + ${f(1 - NIGHT.glowLine)} * exp(-h / ${f(NIGHT.glowUp)})));
 }
 // Light scattered many times, before the sun's strength and the ozone: a deep blue, thrown evenly.
 vec3 skyMany(float mv, float mvH, float ms){

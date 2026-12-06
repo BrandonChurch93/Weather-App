@@ -96,19 +96,23 @@ export const AIR = {
  * the band. It is a fixture of the stage as the near lights are, not a compass bearing: glowBearingDeg is counted
  * from the view's own axis to the right, since the view's heading is each kind's own and the pictures' stronger side
  * is always their right. glowTight: how fast it falls with the bearing away from it, as exp(-glowTight * (1 - cos)).
- * glowUp: the sine of the height over which it falls to 1/e, lower than the band's.
- * zenith, horizon, bandUp, glow, glowUp, glowBearingDeg, glowTight: FITTED by eye and by measure to the four
- * approved night pictures (references/approved/showcases, Clear Night, Clear Night Moon Down, Full Moon, Partly
- * Cloudy Night: top about 2, 4, 16, one degree up about 7, 21, 37 on the dim side and 15, 62, 97 on the strong
- * side, in display values). No measurement of a real sky is behind them. It carries no stars and no moon's light.
+ * glowUp: the sine of the height over which it falls to 1/e, lower than the band's. glowLine, glowLineUp: the share
+ * of the glow that lies as a thin line on the horizon itself (the low air seen edge on, where the whole way to the
+ * town lies in one line of sight) and the sine of the height over which that line falls to 1/e, about a degree.
+ * zenith, horizon, bandUp, glow, glowUp, glowLine, glowLineUp, glowBearingDeg, glowTight: FITTED by eye and by measure
+ * to the approved night pictures (references/approved/showcases, Clear Night and Clear Night Moon Down read row by
+ * row, Full Moon and Partly Cloudy Night by their sides), in display values: the top about 2, 4, 16; on the horizon
+ * about 7, 19, 32 at the far left and 22, 76, 118 where it is strongest, a little right of the middle; on the strong
+ * side about 13, 55, 89 one degree up, 11, 34, 60 four degrees up and 7, 21, 38 eight degrees up.
+ * No measurement of a real sky is behind them. It carries no stars and no moon's light.
  */
 export const NIGHT = {
   from: -0.1045, full: -0.309,
-  zenith: [0.0005, 0.00062, 0.0013] as readonly [number, number, number],
-  horizon: [0.0012, 0.002, 0.0037] as readonly [number, number, number],
-  bandUp: 0.25,
-  glow: [0.0019, 0.006, 0.0147] as readonly [number, number, number],
-  glowUp: 0.095, glowBearingDeg: 45, glowTight: 4.1,
+  zenith: [0.0006, 0.00068, 0.0015] as readonly [number, number, number],
+  horizon: [0.0014, 0.0015, 0.0025] as readonly [number, number, number],
+  bandUp: 0.3,
+  glow: [0.0011, 0.0083, 0.0211] as readonly [number, number, number],
+  glowUp: 0.125, glowLine: 0.65, glowLineUp: 0.018, glowBearingDeg: 18, glowTight: 9,
 } as const;
 
 /**

@@ -54,6 +54,19 @@ describe('the night sky\'s own ground', () => {
     expect(NIGHT.glowUp).toBeLessThan(NIGHT.bandUp);
   });
 
+  it('lays most of the glow as a thin line on the horizon, about a degree high', () => {
+    expect(NIGHT.glowLine).toBeGreaterThan(0.5);
+    expect(NIGHT.glowLine).toBeLessThan(1);
+    expect(Math.asin(NIGHT.glowLineUp) / RAD).toBeGreaterThan(0.5);
+    expect(Math.asin(NIGHT.glowLineUp) / RAD).toBeLessThan(1.5);
+    expect(NIGHT.glowLineUp).toBeLessThan(NIGHT.glowUp / 4);
+    // The glow two degrees up is under half of the glow on the horizon; eight degrees up, about a tenth.
+    const low = (deg: number): number => { const h = Math.sin(deg * RAD); return NIGHT.glowLine * Math.exp(-h / NIGHT.glowLineUp) + (1 - NIGHT.glowLine) * Math.exp(-h / NIGHT.glowUp); };
+    expect(low(0)).toBeCloseTo(1, 9);
+    expect(low(2)).toBeLessThan(0.5);
+    expect(low(8)).toBeLessThan(0.16);
+  });
+
   it('has its stronger side on the right of the view and little of it on the left', () => {
     const side = (deg: number): number => Math.exp(-NIGHT.glowTight * (1 - Math.cos((deg - NIGHT.glowBearingDeg) * RAD)));
     expect(NIGHT.glowBearingDeg).toBeGreaterThan(0);
