@@ -19,12 +19,13 @@ export function gradeOf(arrival: WorldArrival | undefined): Grade | null {
 }
 /**
  * The grades of an icon box from the one share the interface hands it (`WorldIcon.phase`, how much of it has arrived):
- * its glass clears as it comes and clouds over as it goes, and as much of it stands. It is never drawn smaller
- * (MOTION 9.1: nothing grows from nothing). Null: nothing of it stands.
+ * that much of it stands, and its glass stays clear. It is handed no vapour, and a body of vapour in a box is lit by
+ * light() alone, so at dusk it stood darker than the sky behind it; clear glass thins toward what is behind it instead.
+ * It is never drawn smaller (MOTION 9.1: nothing grows from nothing). Null: nothing of it stands.
  */
 export function gradeOfPhase(phase: number): Grade | null {
   const level = Math.round(unit(phase) * ARRIVAL.levels);
-  return level === 0 ? null : level >= ARRIVAL.levels ? WHOLE : { glass: level, here: level };
+  return level === 0 ? null : level >= ARRIVAL.levels ? WHOLE : { glass: ARRIVAL.levels, here: level };
 }
 export const isWhole = (grade: Grade): boolean => grade.glass >= ARRIVAL.levels && grade.here >= ARRIVAL.levels;
 /** The grades as shares, 0 to 1: `glass` how far the glass is clear, `here` how much of the body stands. */

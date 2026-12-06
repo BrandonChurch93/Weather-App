@@ -78,7 +78,9 @@ describe('the small things: arriving and leaving in a move', () => {
   it('an icon box is graded by the one share the interface hands it, a step at a time, and is whole at 1', () => {
     expect(gradeOfPhase(1)).toBe(WHOLE);
     expect(gradeOfPhase(0)).toBeNull();
-    expect(gradeOfPhase(0.5)).toEqual({ glass: ARRIVAL.levels / 2, here: ARRIVAL.levels / 2 });
+    // A box is handed no vapour: its glass stays clear and it thins toward what is behind it (a clouded box stood darker than the sky at dusk).
+    expect(gradeOfPhase(0.5)).toEqual({ glass: ARRIVAL.levels, here: ARRIVAL.levels / 2 });
+    expect(arrivalDress(clear, gradeOfPhase(0.5)!, SPAN, PX).milk).toBeUndefined();
     let before = 0;
     for (let k = 1; k <= 960; k++) { const now = gradeOfPhase(k / 960)?.here ?? 0; expect(now - before).toBeGreaterThanOrEqual(0); expect(now - before).toBeLessThanOrEqual(1); before = now; }
     expect(before).toBe(ARRIVAL.levels);
