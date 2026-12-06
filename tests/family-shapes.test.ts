@@ -94,6 +94,9 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect((plates.iphone.widthM * focal.iphone) / plates.iphone.distanceM).toBeGreaterThan(BUDGET.smallPx);
     // No points on the top anywhere.
     expect(PLATE.sparkle.top.times).toBe(0);
+    // The points stand as upright ticks (the lead's order 1 of 1:59 PM MT, (b)): a cell taller than wide, by the glass's one number, which stands in the slab's point line.
+    expect(PLATE.sparkle.tall).toBeGreaterThan(1);
+    expect(glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true })).toContain('q.y /= uSlabSparkTall;');
   });
 
   it('the plate\'s wall carries its named shallow rounds one over the other, each widest at its middle and drawn in where two meet, and the plate is no wider for them', () => {

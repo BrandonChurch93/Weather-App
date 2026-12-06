@@ -316,7 +316,12 @@ export const PLATE = {
   // top's far lip, a dozen a plate, where the picture's small plates are clean. `smallAmount`: the points' amount on a plate whose icon is small (the icon's span 48 CSS px or less, index.ts,
   // `plateSparkleAmount`), none; Desktop and iPad keep theirs. NOT by the plate's own scale: the iPhone's plate is wider than its icon, over 48 CSS px, and so medium (a first mend by the plate's scale,
   // 64341df7, left the iPhone's still the same to the pixel: SEEN by its hash).
-  sparkle: { amount: 8, smallAmount: 0, sky: 0, cellShare: 0.035, share: 0.1, size: 0.18, depthShare: 0.3, least: 0.8, top: { cells: 1, times: 0 } },
+  // The lead's order 1 of Dec 6, 2026, 1:59 PM MT ("On Desktop the head's points are round white beads low on the wall and a few under the plate; the picture's plate at full size has... two or three short warm
+  // upright strokes at the sun's end and short upright ticks at about six places along the wall"). (a), the sun's side alone (`line.sunSide` 80 at tightness 4000), gave strokes at TWO places only, SEEN, so (b):
+  // the glass's `slabSparkle.tall` (`c6fd50fc`), a cell 8 times as tall as wide, the points finer (`size` 0.18 to 0.1), in more cells (`share` 0.1 to 0.16, `cellShare` 0.035 to 0.03) and read nearer the face
+  // (`depthShare` 0.3 to 0.15). SEEN at 1.8x beside approved FRI and SAT, seven trials: upright ticks at five or six places a plate. STILL NOT THE PICTURE'S: ours stand mostly on the lip and at the foot, few on
+  // the wall's middle, are orange where the picture's are white, and the wall behind them is a pale satin band where the picture's is clear glass.
+  sparkle: { amount: 12, smallAmount: 0, sky: 0, cellShare: 0.03, share: 0.16, size: 0.1, depthShare: 0.15, least: 0.8, tall: 8, top: { cells: 1, times: 0 } },
   /**
    * The lead's order of Dec 5, 2026, 9:12 PM MT (ours a dark matte disc with a pale ring; the approved's a thick clear disc with a bright rim line and a second line
    * under it): the thick edge shows more of the light the top gathers (`edgeLight` 0.3 to 0.8, `edgeTimes` 0.4 to 1, less at the foot, `edgeFootShare` 0.5 to 0.3), the top
@@ -344,7 +349,10 @@ export const PLATE = {
   // One share, one width and one sun serve the lip's line and the wall together: the wall cannot be made paler without the lip's line, nor the lip's glint sharper without the wall's (the foot's own share is ordered of the world).
   // The lead's word of Dec 6, 2026, 11:17 AM MT (the wall's far side toward the picture's teal): `warm` 0.15 to 0. MEASURED on FRI, a 6 by 6 px box 60 px left of the plate's middle on the wall's middle line, one
   // term off at a time (LAB stills of 9a2bcd2d): the picture (46, 77, 104), blue over red 2.26; with 0.15 (74, 76, 105), 1.42; with 0 (51, 67, 104), 2.04; the sun's side keeps its warmth (the sun's own line, `sunSide`).
-  line: { share: 0.8, tilt: 0.75, width: 0.06, footTilt: -0.08, inward: 0.2, backShare: 0.45, warm: 0, sunSide: { amount: 3, tight: 6, also: { share: 1.0, turnDeg: 168 } } },
+  // The lead's order 1 of 1:59 PM MT, (a) ("two or three short warm upright strokes at the sun's end"): the sun's side as a hard narrow stroke and not a blush (`sunSide.amount` 3 to 50, `tight` 6 to 8000), the
+  // foot's line with less of it and thinner (`footSun` 0.35, `footShare` 0.45, `footWidth` 0.2; the world's `747c8e81`). SEEN: ONE hard upright stroke lip to foot at the second place (168 degrees) and a short
+  // one at the sun's own end; not the picture's two or three short ones. Wider trials (tight 300 to 1200) were broad bars; `footWidth` 0.3 with `footShare` 0.8 made the wall a flat pale band.
+  line: { share: 0.8, tilt: 0.75, width: 0.06, footTilt: -0.08, inward: 0.2, backShare: 0.45, warm: 0, sunSide: { amount: 50, tight: 8000, also: { share: 1.0, turnDeg: 168 } }, footSun: 0.35, footShare: 0.45, footWidth: 0.2 },
   lipWet: 0.6,
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
