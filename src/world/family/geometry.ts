@@ -198,43 +198,30 @@ export function dropMesh(heightM: number, scale: Scale): FamilyMesh {
 }
 
 /**
- * One star of I07 about its own middle: an outline of sixteen corners (eight points, eight turns in between) in the star's plane, domed to `depthShare` of the span at the
- * middle on both sides, so a ridge runs down each point and a valley between two. Closed, the outline's corners shared by the front and the back; the normals are the mean of
- * the faces about each corner (round, D113).
+ * One star of I07 about its own middle: eight round points (four long: up, down and the two sides; four short on the diagonals), each a spike of its own that tapers from
+ * its root at the star's middle to a blunt tip, wider than it is deep (settings: STARS). Each spike is closed (a cap at its root, hidden inside the others); they stand
+ * through one another at the middle, as the picture's points do, with a valley between two. The normals are the mean of the faces about each corner (round, D113).
  */
 export function starMesh(spanM: number, scale: Scale): FamilyMesh {
-  const rings = STARS.rings[scale], R = rings.length, half = spanM * STARS.depthShare;
-  const reach = (k: number): number => spanM * (k % 2 === 1 ? STARS.notch : k % 4 === 2 ? STARS.diagonal : k === 0 ? STARS.up : k === 8 ? STARS.down : STARS.side);
-  // Corners: the front's middle, the back's, then ring by ring from the middle outward, sixteen a ring, the front's and (but on the outline) the back's.
-  const P: number[] = [0, 0, half, 0, 0, -half], front: number[][] = [], back: number[][] = [];
-  for (let r = 0; r < R; r++) {
-    const f = rings[r], z = half * Math.sqrt(Math.max(0, 1 - f * f)), outline = r === R - 1;
-    front.push([]); back.push([]);
-    for (let k = 0; k < 16; k++) {
-      // Counter-clockwise from straight up, seen from the front.
-      const a = Math.PI / 2 + (k * TURN) / 16, x = Math.cos(a) * reach(k) * f, y = Math.sin(a) * reach(k) * f;
-      front[r].push(P.length / 3); P.push(x, y, outline ? 0 : z);
-      if (outline) back[r].push(front[r][k]); else { back[r].push(P.length / 3); P.push(x, y, -z); }
+  const M = STARS.around[scale], rings = STARS.rings[scale], P: number[] = [], I: number[] = [], Rad: number[] = [];
+  for (let k = 0; k < 8; k++) {
+    // Counter-clockwise from straight up, seen from the front.
+    const a = Math.PI / 2 + (k * TURN) / 8, ux = Math.cos(a), uy = Math.sin(a), long = k % 2 === 0;
+    const reach = spanM * (!long ? STARS.diagonal : k === 0 ? STARS.up : k === 4 ? STARS.down : STARS.side), wide = spanM * (long ? STARS.wide : STARS.wideDiagonal), deep = wide * STARS.deep;
+    const base = P.length / 3, ring = (r: number, m: number): number => base + 1 + r * M + (m % M);
+    P.push(0, 0, 0); Rad.push(Math.min(wide, deep));
+    for (const [along, share] of rings) for (let m = 0; m < M; m++) {
+      const t = (m * TURN) / M, across = wide * share * Math.cos(t);
+      // Across the point lies at right angles to it in the star's plane: (uy, -ux).
+      P.push(ux * reach * along + uy * across, uy * reach * along - ux * across, deep * share * Math.sin(t)); Rad.push(Math.min(wide, deep) * share);
+    }
+    const tip = P.length / 3; P.push(ux * reach, uy * reach, 0); Rad.push(Math.min(wide, deep) * rings[rings.length - 1][1]);
+    for (let m = 0; m < M; m++) {
+      I.push(base, ring(0, m), ring(0, m + 1), tip, ring(rings.length - 1, m + 1), ring(rings.length - 1, m));
+      for (let r = 0; r + 1 < rings.length; r++) I.push(ring(r, m), ring(r + 1, m + 1), ring(r, m + 1), ring(r, m), ring(r + 1, m), ring(r + 1, m + 1));
     }
   }
-  const I: number[] = [];
-  for (let k = 0; k < 16; k++) {
-    const j = (k + 1) % 16;
-    I.push(0, front[0][k], front[0][j], 1, back[0][j], back[0][k]);
-    for (let r = 0; r + 1 < R; r++) {
-      I.push(front[r][k], front[r + 1][k], front[r + 1][j], front[r][k], front[r + 1][j], front[r][j]);
-      I.push(back[r][k], back[r + 1][j], back[r + 1][k], back[r][k], back[r][j], back[r + 1][j]);
-    }
-  }
-  const count = P.length / 3, N = new Float32Array(count * 3);
-  for (let t = 0; t < I.length; t += 3) {
-    const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3];
-    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
-    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-    for (const at of [a, b, c]) { N[at] += n[0]; N[at + 1] += n[1]; N[at + 2] += n[2]; }
-  }
-  for (let v = 0; v < count; v++) { const l = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1; N[v * 3] /= l; N[v * 3 + 1] /= l; N[v * 3 + 2] /= l; }
-  return { positions: new Float32Array(P), normals: N, indices: new Uint32Array(I), radius: new Float32Array(count).fill(half), along: new Float32Array(count) };
+  return { positions: new Float32Array(P), normals: meanNormals(P, I), indices: new Uint32Array(I), radius: new Float32Array(Rad), along: new Float32Array(Rad.length) };
 }
 
 /** The five stars of I07 as one mesh (one draw), each at its place of `STARS.at` from the group's middle. */

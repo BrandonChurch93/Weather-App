@@ -38,16 +38,19 @@ export type BuiltCode = (typeof BUILT_CODES)[number];
  * I07, Stars ("Clear night, moon down"): five stars of clear glass over the plate, each of eight points (four long, four short between them), with a ridge down each point.
  * MEASURED on references/approved/icons/platform I07 at its full 2816 px (the plate 1280 px wide, so the icon's span, 0.68 of it, is 870 px): the stars' middles stand at
  * (127, 248), (-118, 103), (290, -67), (-301, -142) and (27, -232) px right and up of the group's middle; a star's points reach 182 px up, 193 px down, 154 px to each side and
- * 87 px on the diagonals, and the outline turns in to about 28 px between them. All in shares of the span. `depthShare`: half the star's depth at its middle (by eye: the
- * picture's stars are flat pieces with a ridge, about as deep as a point is wide at its root). `rings`: the rings of points between the middle and the outline, by size.
+ * 116 px on the diagonals (the top star's four: 112 to 120); a long point is about 60 px wide at its root and a short one 35 px (`wide`, `wideDiagonal`: the halves). All in
+ * shares of the span. The points are round and blunt at the tip, not cut flat (seen at twice the picture's size). `deep`: a point's half depth as a share of its half width
+ * (by eye: wider than deep). `rings`: the rings of points between the middle and the outline, by size.
  * `back`: how far behind the group's plane each star stands, shares of the span (by eye: none is in front of another in the picture; a little depth so they part as the eye moves).
  * The point of light in each star's middle is NOT built: the picture has it, and whether it is a light of the star's own (as the moon's, D91) or the glass's glint is the lead's to rule.
  */
 export const STARS = {
   codes: ['I07'] as readonly string[],
   at: [[0.146, 0.285, -0.06], [-0.135, 0.118, 0.02], [0.334, -0.076, -0.02], [-0.346, -0.163, 0.05], [0.031, -0.266, 0.08]] as readonly (readonly [number, number, number])[],
-  up: 0.209, down: 0.222, side: 0.177, diagonal: 0.1, notch: 0.032, depthShare: 0.03,
-  rings: { medium: [0.25, 0.6, 1], small: [0.5, 1] } as Record<'medium' | 'small', readonly number[]>,
+  up: 0.209, down: 0.222, side: 0.177, diagonal: 0.133, wide: 0.034, wideDiagonal: 0.02, deep: 0.7,
+  /** A point's rings from its root to its tip: how far along the point each stands and its share of the root's width (the last one keeps the tip blunt), and the corners round each ring, by size. */
+  rings: { medium: [[0, 1], [0.5, 0.5], [0.94, 0.12]], small: [[0, 1], [0.9, 0.16]] } as Record<'medium' | 'small', readonly (readonly [number, number])[]>,
+  around: { medium: 8, small: 5 } as Record<'medium' | 'small', number>,
   blur: 0.4, rim: 9, rimThin: 4,
 } as const;
 

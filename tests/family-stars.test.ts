@@ -12,7 +12,7 @@ describe('the family: I07, the stars', () => {
     expect(makeOf('I07')).toBe('stars');
     for (const code of STARS.codes) expect((BUILT_CODES as readonly string[]).includes(code)).toBe(false);
   });
-  it('a star is closed, turned outward, eight points about its middle: up, down and the sides long, the diagonals short', () => {
+  it('a star is closed, turned outward, eight round points about its middle: up, down and the sides long, the diagonals short', () => {
     for (const scale of ['medium', 'small'] as const) {
       const star = starMesh(SPAN, scale);
       expect(openEdges(star)).toBe(0);
@@ -25,8 +25,12 @@ describe('the family: I07, the stars', () => {
       }
       expect(up).toBeCloseTo(SPAN * STARS.up, 7); expect(down).toBeCloseTo(-SPAN * STARS.down, 7);
       expect(right).toBeCloseTo(SPAN * STARS.side, 7); expect(left).toBeCloseTo(-SPAN * STARS.side, 7);
-      expect(deep).toBeCloseTo(SPAN * STARS.depthShare, 7);
-      expect(STARS.diagonal).toBeLessThan(STARS.side); expect(STARS.notch).toBeLessThan(STARS.diagonal);
+      // A long point is `wide` to each side of its line at its root and `deep` of that deep; a short one is narrower and shorter.
+      expect(deep).toBeLessThanOrEqual(SPAN * STARS.wide * STARS.deep * (1 + 1e-6)); expect(deep).toBeGreaterThan(SPAN * STARS.wide * STARS.deep * 0.95); // the small size's five corners a ring miss the deepest place by a little
+      expect(STARS.diagonal).toBeLessThan(STARS.side); expect(STARS.wideDiagonal).toBeLessThan(STARS.wide); expect(STARS.deep).toBeLessThan(1);
+      // Each of the eight points is closed by itself and turned outward.
+      const each = triangleCount(star) / 8;
+      for (let k = 0; k < 8; k++) expect(volume({ ...star, indices: star.indices.slice(k * each * 3, (k + 1) * each * 3) })).toBeGreaterThan(0);
     }
   });
   it('the five are one mesh inside the table\'s budget at each size, one draw, and stand inside the icon\'s span but for a point\'s tip', () => {
