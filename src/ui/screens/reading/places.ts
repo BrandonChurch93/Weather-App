@@ -92,15 +92,15 @@ export const READING_PLACES: Record<LayoutName, ReadingPlaces> = {
     chart: { x: 36, step: 52, values: 364, labels: 420, drop: [1, 0], band: 392, bandHeight: DOT_BAND_IPAD, labelled: ALL, from: 'top' },
   },
   iphone: {
-    left: 20, top: 120, glyph: 18, glyphGap: 4, reading: 146, hang: 1.8, line: 197, sentence: 227, facts: 264, fact: 118, factGap: 0.5,
+    left: 20, top: 120, glyph: 18, glyphGap: 4.4, reading: 146, hang: 1.8, line: 197, sentence: 227, facts: 264, fact: 118, factGap: 0.5,
     chart: { x: 15, step: 45.6, values: 648, labels: 706, drop: [0, 1], band: 675, bandHeight: DOT_BAND_IPHONE, labelled: EVERY_OTHER, from: 'bottom' },
   },
   short: {
-    left: 0, top: SHORT_TOP, glyph: 18, glyphGap: 4, reading: SHORT_TOP + 22, hang: 2, line: SHORT_TOP + 72, sentence: SHORT_TOP + 96, facts: SHORT_TOP + 126, fact: SHORT_COLUMN / 3, factGap: 0.5,
+    left: 0, top: SHORT_TOP, glyph: 18, glyphGap: 4.4, reading: SHORT_TOP + 22, hang: 2, line: SHORT_TOP + 72, sentence: SHORT_TOP + 96, facts: SHORT_TOP + 126, fact: SHORT_COLUMN / 3, factGap: 0.5,
     chart: { x: -5, step: SHORT_COLUMN / CHART_COLUMNS, values: SHORT_TOP + 172, labels: SHORT_TOP + 230, drop: [0, 1], band: SHORT_TOP + 198, bandHeight: DOT_BAND_IPHONE, labelled: EVERY_OTHER, from: 'top' },
   },
   glance: {
-    left: 0, top: 0, glyph: 18, glyphGap: 4, reading: 24, hang: 2, line: 0, sentence: 0, facts: 0, fact: 0, factGap: 0, chart: null,
+    left: 0, top: 0, glyph: 18, glyphGap: 4.4, reading: 24, hang: 2, line: 0, sentence: 0, facts: 0, fact: 0, factGap: 0, chart: null,
   },
 };
 

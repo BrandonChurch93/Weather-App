@@ -12,7 +12,7 @@ import type { Address } from '../../app/address';
 import type { AppConfig, Layout } from '../../core/config';
 import { cameraConfig } from '../camera';
 import { stagingOf } from '../staging';
-import { ALBERS, ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_DEPTH_SHARE, LAND_ON_STAGE, LAND_TURN_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEEN_EDGE_STEPS, SLAB_BOX_DEG, SLAB_THICK_M, STORM_POINTS_DEG, VIEW_WIDTH_DEG } from './settings';
+import { ALBERS, ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_DEPTH_SHARE, LAND_ON_STAGE, LAND_RIM_DEG, LAND_TURN_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEEN_EDGE_STEPS, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, STORM_POINTS_DEG, VIEW_WIDTH_DEG } from './settings';
 
 /** A named stand-in (`parts/PARTS.json`, `map-points`): the anchors' table stands in for the values' own points. */
 export const STAND_IN_MAP_POINTS = true;
@@ -104,28 +104,93 @@ function albers(latDeg: number, lonDeg: number): { east: number; north: number }
 const DENVER_PROJECTED = albers(DENVER_DEG.lat, DENVER_DEG.lon);
 const COASTS_PROJECTED = albers(LAND_COASTS_DEG.east.lat, LAND_COASTS_DEG.east.lon).east - albers(LAND_COASTS_DEG.west.lat, LAND_COASTS_DEG.west.lon).east;
 
-/** Metres of the stage for one unit of the projection, on a layout: the land's width coast to coast is its share of the slab's. */
-function landScale(config: AppConfig, layout: Layout): number {
-  return (cameraConfig(config).map.slabWidthM * LAND_ON_STAGE[layout].widthShare) / COASTS_PROJECTED;
+/**
+ * Metres of the stage for one unit of the projection: the land is the slab, whole and rigid, `camera.map.slabWidthM` coast to coast on
+ * every layout (SP35; the second reading of D149 and D150). What a layout's picture draws smaller is the camera standing farther off
+ * (`landSight`), not a smaller land.
+ */
+function landScale(config: AppConfig): number {
+  return cameraConfig(config).map.slabWidthM / COASTS_PROJECTED;
+}
+
+/**
+ * How far the rest camera stands from Denver's spot on the land along its line of sight, metres: `camera.map.<layout>.sightM` over the
+ * layout's share (`LAND_ON_STAGE`). `sightM` itself is the camera's distance from Denver's cloud (MOTION 12.7 takes it from the cloud's
+ * drawn width), so the cloud stands on the same line, nearer (`mapRaised`).
+ */
+function landSight(config: AppConfig, layout: Layout): number {
+  return cameraConfig(config).map[layout].sightM / LAND_ON_STAGE[layout].widthShare;
+}
+
+/** Where Denver stands on a layout's stage, metres east and toward the camera of the origin: the fit's place at the land's whole size. */
+function denverOnStage(layout: Layout): { x: number; z: number } {
+  const place = LAND_ON_STAGE[layout];
+  return { x: place.denverX / place.widthShare, z: place.denverZ / place.widthShare };
+}
+
+/**
+ * A point of the top face raised on the rest camera's line of sight to where a sculpture stands: the sculptures keep their own size
+ * and their own distance from the camera (`sightM` for Denver's cloud), so each stands over its point of the land on the line the rest
+ * camera sees that point by, the layout's share of the way from the camera. At a share of 1 it is the point itself.
+ */
+export function mapRaised(config: AppConfig, layout: Layout, ground: readonly [number, number, number]): [number, number, number] {
+  const share = LAND_ON_STAGE[layout].widthShare;
+  const pitch = cameraConfig(config).map.pitchDeg * RAD;
+  const sight = landSight(config, layout);
+  const camera: [number, number, number] = [0, SLAB_THICK_M + sight * Math.sin(pitch), sight * Math.cos(pitch)];
+  return [camera[0] + (ground[0] - camera[0]) * share, camera[1] + (ground[1] - camera[1]) * share, camera[2] + (ground[2] - camera[2]) * share];
 }
 
 /** A point of the earth on the slab's top face, in metres of a layout's stage (the origin is on the water under Denver's cloud). */
 export function mapGround(config: AppConfig, layout: Layout, latDeg: number, lonDeg: number): [number, number, number] {
-  const scale = landScale(config, layout);
+  const scale = landScale(config);
   const at = albers(latDeg, lonDeg);
   const east = (at.east - DENVER_PROJECTED.east) * scale;
   const south = -(at.north - DENVER_PROJECTED.north) * scale * LAND_DEPTH_SHARE;
   const turn = LAND_TURN_DEG * RAD;
-  const place = LAND_ON_STAGE[layout];
-  return [east * Math.cos(turn) + south * Math.sin(turn) + place.denverX, SLAB_THICK_M, south * Math.cos(turn) - east * Math.sin(turn) + place.denverZ];
+  const place = denverOnStage(layout);
+  return [east * Math.cos(turn) + south * Math.sin(turn) + place.x, SLAB_THICK_M, south * Math.cos(turn) - east * Math.sin(turn) + place.z];
+}
+
+/** The stand-in slab's box on a layout's stage: its middle on the ground (x, z), its width and its depth, metres; turned `SLAB_TURN_DEG` about y. */
+export interface MapSlabBox {
+  x: number;
+  z: number;
+  widthM: number;
+  depthM: number;
+}
+
+/** A ground point in the slab's own turned frame: along its width (east) and across its depth (toward the camera). */
+function inSlabFrame(x: number, z: number): { along: number; across: number } {
+  const turn = SLAB_TURN_DEG * RAD;
+  return { along: x * Math.cos(turn) - z * Math.sin(turn), across: x * Math.sin(turn) + z * Math.cos(turn) };
+}
+
+/**
+ * The stand-in slab's box (`LAND_RIM_DEG` says the rule): the rectangle that holds the land's rim in the slab's own turned frame. The
+ * land is `camera.map.slabWidthM` coast to coast on every layout, so the box is one size on the three (3.213 by 1.401 m); a layout
+ * only places it, where its land stands.
+ */
+export function mapSlabBox(config: AppConfig, layout: Layout): MapSlabBox {
+  const rim = LAND_RIM_DEG.map((point) => {
+    const [x, , z] = mapGround(config, layout, point.lat, point.lon);
+    return inSlabFrame(x, z);
+  });
+  const alongs = rim.map((point) => point.along);
+  const acrosses = rim.map((point) => point.across);
+  const [west, east, north, south] = [Math.min(...alongs), Math.max(...alongs), Math.min(...acrosses), Math.max(...acrosses)];
+  const [widthM, depthM] = [east - west, south - north];
+  const [along, across] = [(west + east) / 2, (north + south) / 2];
+  const turn = SLAB_TURN_DEG * RAD;
+  return { x: along * Math.cos(turn) + across * Math.sin(turn), z: across * Math.cos(turn) - along * Math.sin(turn), widthM, depthM };
 }
 
 /** The other way: the point of the earth under a point of the slab's top face. */
 function groundToDeg(config: AppConfig, layout: Layout, x: number, z: number): { latDeg: number; lonDeg: number } {
-  const scale = landScale(config, layout);
+  const scale = landScale(config);
   const turn = LAND_TURN_DEG * RAD;
-  const place = LAND_ON_STAGE[layout];
-  const [dx, dz] = [x - place.denverX, z - place.denverZ];
+  const place = denverOnStage(layout);
+  const [dx, dz] = [x - place.x, z - place.z];
   const east = (dx * Math.cos(turn) - dz * Math.sin(turn)) / scale + DENVER_PROJECTED.east;
   const north = -(dz * Math.cos(turn) + dx * Math.sin(turn)) / (scale * LAND_DEPTH_SHARE) + DENVER_PROJECTED.north;
   const rho = Math.hypot(east, north);
@@ -138,7 +203,7 @@ function rest(config: AppConfig, format: MapFrame): { layout: Layout; k: number;
   const k = format.width / config.sizes[layout].width;
   const seen = camera.screens.map[layout];
   const denverX = DENVER_SEEN_X[layout] ?? (seen.box ? seen.box.x0 + DENVER_ON_SLAB.east * (seen.box.x1 - seen.box.x0) : config.sizes[layout].width * HALF);
-  return { layout, k, sight: camera.map[layout].sightM, focalPx: camera.focalPx[layout] * k, axisX: denverX * k, pitchDeg: camera.map.pitchDeg };
+  return { layout, k, sight: landSight(config, layout), focalPx: camera.focalPx[layout] * k, axisX: denverX * k, pitchDeg: camera.map.pitchDeg };
 }
 
 /** The opening view of a frame: what the rest camera of MOTION 12.7 shows, its middle the point seen at the frame's middle. */
@@ -164,7 +229,7 @@ export function mapViewOf(view: string | null, format: MapFrame, config: AppConf
 
 /**
  * The Map's one camera for a frame and a view. With no view it is the rest camera of MOTION 12.7, looking down at Denver's spot on the
- * slab's top face from `sightM`. With a view it keeps its pitch and its lens, stands nearer or farther along its line of sight as the
+ * slab's top face from `landSight` (`sightM` over the layout's share: `sightM` from Denver's cloud, which stands on the line). With a view it keeps its pitch and its lens, stands nearer or farther along its line of sight as the
  * view is narrower or wider than the opening one, and moves over the slab so that the view's middle is seen at the frame's middle.
  */
 export function mapCamera(config: AppConfig, format: MapFrame, view: string | null): MapCamera {
@@ -238,13 +303,22 @@ export function mapPointOf(input: Omit<MapPointsInput, 'values'>, latDeg: number
 }
 
 /**
- * Where a city's chip is anchored: a city that carries a storm on the storm's point (the lilac dot on its leader; a table, until the
- * values give a storm's place), every other city on its own point: the values' `city[<id>].lat` and `city[<id>].lon` when both are
+ * Where a city's chip is anchored: the city that carries the storm in view on the storm's point (the lilac dot on its leader): the
+ * values' `storm.city`, `storm.lat` and `storm.lon`, or the table until the values tell a storm's city; every other city on its own point: the values' `city[<id>].lat` and `city[<id>].lon` when both are
  * numbers, else the anchors' table, else unknown.
  */
 export function mapCityDeg(values: MapCityValues | null, id: string): { latDeg: number; lonDeg: number; storm: boolean } | null {
-  const storm = STORM_POINTS_DEG[id];
-  if (storm) return { latDeg: storm.lat, lonDeg: storm.lon, storm: true };
+  // The storm in view, where the values tell its city and its place (the lead's ruling B): that city's chip stands on the storm's point,
+  // and no other city's does. Until the values tell a storm's city, the table's.
+  const city = values?.get(`storm.${STORM_PLACE_VALUES.city}`)?.raw;
+  if (typeof city === 'string') {
+    const stormLat = values?.get(`storm.${STORM_PLACE_VALUES.lat}`)?.raw;
+    const stormLon = values?.get(`storm.${STORM_PLACE_VALUES.lon}`)?.raw;
+    if (city === id && typeof stormLat === 'number' && Number.isFinite(stormLat) && typeof stormLon === 'number' && Number.isFinite(stormLon)) return { latDeg: stormLat, lonDeg: stormLon, storm: true };
+  } else {
+    const storm = STORM_POINTS_DEG[id];
+    if (storm) return { latDeg: storm.lat, lonDeg: storm.lon, storm: true };
+  }
   const lat = values?.get(`city[${id}].lat`)?.raw;
   const lon = values?.get(`city[${id}].lon`)?.raw;
   if (typeof lat === 'number' && Number.isFinite(lat) && typeof lon === 'number' && Number.isFinite(lon)) return { latDeg: lat, lonDeg: lon, storm: false };

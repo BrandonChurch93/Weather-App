@@ -1,0 +1,208 @@
+{
+  "unit": "rainbow",
+  "page": "app",
+  "rows": {
+    "file": "config/showcase.json, units[rainbow]",
+    "sha256": "281faecc61457d5de9d8023c5a499dba59ca82939277b320ff5dd83f862e42b9",
+    "provisional": false,
+    "says": null
+  },
+  "distHash": "f5091334518a9f8b08254af0585f85658e4927c25489ed984e967e0ba83bce8e",
+  "fps": 60,
+  "stills": [
+    {
+      "id": "desktop",
+      "shows": "Desktop Now at the moment",
+      "size": "desktop",
+      "route": "",
+      "query": "",
+      "scale": 2,
+      "before": [
+        {
+          "call": "setCues",
+          "args": [
+            [
+              {
+                "name": "bow.shoot",
+                "atBars": 0,
+                "instant": "launch",
+                "on": "rainbow"
+              }
+            ]
+          ]
+        }
+      ],
+      "frame": 240,
+      "key": "desktop-01",
+      "compare": "camera",
+      "regions": [],
+      "file": "out/work/unit/rainbow/stills/desktop.png",
+      "drawn": true
+    },
+    {
+      "id": "ipad",
+      "shows": "iPad Now at the moment",
+      "size": "ipad",
+      "route": "",
+      "query": "",
+      "scale": 2,
+      "before": [
+        {
+          "call": "setCues",
+          "args": [
+            [
+              {
+                "name": "bow.shoot",
+                "atBars": 0,
+                "instant": "launch",
+                "on": "rainbow"
+              }
+            ]
+          ]
+        }
+      ],
+      "frame": 240,
+      "key": "ipad-01",
+      "compare": "camera",
+      "regions": [],
+      "file": "out/work/unit/rainbow/stills/ipad.png",
+      "drawn": true
+    },
+    {
+      "id": "iphone",
+      "shows": "iPhone Now at the moment",
+      "size": "iphone",
+      "route": "",
+      "query": "",
+      "scale": 3,
+      "before": [
+        {
+          "call": "setCues",
+          "args": [
+            [
+              {
+                "name": "bow.shoot",
+                "atBars": 0,
+                "instant": "launch",
+                "on": "rainbow"
+              }
+            ]
+          ]
+        }
+      ],
+      "frame": 240,
+      "key": "iphone-01",
+      "compare": "camera",
+      "regions": [],
+      "file": "out/work/unit/rainbow/stills/iphone.png",
+      "drawn": true
+    },
+    {
+      "id": "closeup",
+      "shows": "A close-up a hand's width from the glass",
+      "size": "desktop",
+      "route": "",
+      "query": "diag=closeup&ui=0",
+      "scale": 2,
+      "before": [
+        {
+          "call": "setCues",
+          "args": [
+            [
+              {
+                "name": "bow.shoot",
+                "atBars": 0,
+                "instant": "launch",
+                "on": "rainbow"
+              }
+            ]
+          ]
+        }
+      ],
+      "frame": 240,
+      "key": "showcase-rainbow",
+      "compare": "look",
+      "regions": [
+        {
+          "name": "glass",
+          "box": [
+            0.3,
+            0.1,
+            0.7,
+            0.55
+          ]
+        },
+        {
+          "name": "water",
+          "box": [
+            0.25,
+            0.6,
+            0.75,
+            0.95
+          ]
+        }
+      ],
+      "file": "out/work/unit/rainbow/stills/closeup.png",
+      "drawn": true
+    }
+  ],
+  "clip": {
+    "shows": "Desktop, `bow.shoot`, then one loop",
+    "size": "desktop",
+    "route": "",
+    "query": "",
+    "scale": 1,
+    "before": [
+      {
+        "call": "setCues",
+        "args": [
+          [
+            {
+              "name": "bow.shoot",
+              "atBars": 0,
+              "instant": "launch",
+              "on": "rainbow"
+            }
+          ]
+        ]
+      }
+    ],
+    "firstFrame": 0,
+    "frames": 600,
+    "parts": [
+      {
+        "name": "bow.shoot",
+        "firstFrame": 0,
+        "frames": 120
+      },
+      {
+        "name": "loop",
+        "firstFrame": 120,
+        "frames": 480
+      }
+    ],
+    "sheetFrames": 16,
+    "sheetFrameList": [
+      0,
+      60,
+      119,
+      120,
+      160,
+      200,
+      240,
+      280,
+      320,
+      360,
+      399,
+      439,
+      479,
+      519,
+      559,
+      599
+    ],
+    "folder": "out/work/unit/rainbow/clip"
+  },
+  "asked": 20,
+  "owed": [],
+  "notDrawable": []
+}

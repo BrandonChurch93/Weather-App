@@ -3,7 +3,7 @@
 // beat and the release goes back over its beat, where the state alone could only step.
 import { describe, expect, it } from 'vitest';
 import { lookDrawn, lookMixed, lookOf, type TouchedPanel } from '../src/world/panels';
-import { LOOKS, LOOKS_BY_PANEL } from '../src/world/panels/settings';
+import { LOOKS, LOOKS_BY_PANEL, STAND_IN_RING_OF_LIGHT } from '../src/world/panels/settings';
 
 const panel = (over: Partial<TouchedPanel> = {}): TouchedPanel => ({ id: 'tab-pill', rect: { x: 584, y: 50, width: 240, height: 44 }, radius: 22, kind: 'glass', brightness: 1, state: 'rest', phase: 1, ...over });
 const sum = (rgb: readonly number[]) => rgb[0]! + rgb[1]! + rgb[2]!;
@@ -44,5 +44,10 @@ describe('the look of a touched panel', () => {
     expect(lookMixed(LOOKS.rest!, LOOKS.chosen!, 0)).toBe(LOOKS.rest);
     expect(lookMixed(LOOKS.rest!, LOOKS.chosen!, 1)).toBe(LOOKS.chosen);
     expect(lookMixed(LOOKS.rest!, LOOKS.chosen!, 0.3)).toEqual(lookMixed(LOOKS.rest!, LOOKS.chosen!, 0.3));
+  });
+
+  it('under the pointer the rim brightens 15% (MOTION 9.6); the ring of light of a press is a named stand-in until it is drawn', () => {
+    expect(LOOKS.hover!.rim).toBeCloseTo(LOOKS.rest!.rim * 1.15, 12);
+    expect(STAND_IN_RING_OF_LIGHT).toBe(true);
   });
 });
