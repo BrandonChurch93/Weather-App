@@ -7,12 +7,12 @@
 //   street:rain    the rain is steady on the glass and the plate's light slides on the wet phone
 //   street:pocket  the phone begins to rise toward the eye
 //   home:phone     (the cut) one step nearer; through bar 5 its screen lights
-//   return:hand    the phone sinks out of the frame and the bow is drawn in the sky over the plate
+//   return:hand    the phone sinks out of the frame; the sun breaks on the plate and the whole bow comes up in its sky
 //   return:bow     the phone is down, the bow stands; the plate's push goes on through the ring-out
 
 import { CUTLIST, barBeatAt, cueFrame, partAt, shotAt } from '../timeline';
 import { APP_FRAMES, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_PANE_HEIGHT_M } from '../settings';
-import { BOW, DROPS, GROUND_RINGS, SCREEN_LIGHT, SHEEN, STREET } from './settings';
+import { BOW, DROPS, GROUND_RINGS, SCREEN_LIGHT, SHEEN, STREET, SUNBREAK } from './settings';
 
 export interface StreetRect {
   x: number;
@@ -61,8 +61,13 @@ export interface StreetFrame {
   sheen: number | null;
   /** The screen lighting through bar 5, 0 to 1. */
   screenLight: number;
-  /** The bow over the plate: how much of it is drawn, 0 to 1, or null before it. */
-  bow: { drawn: number } | null;
+  /** The sunbreak on the plate, 0 to 1 (SUNBREAK): 0 until the return, whole from `return:bow`. */
+  sun: number;
+  /**
+   * The bow over the plate, or null before it. The whole arc comes up together: `light` is its brightness, 0 to 1,
+   * the sunbreak times what the rain allows (`thinned`: how far the rain has thinned, 0 to 1).
+   */
+  bow: { light: number; thinned: number } | null;
   /** The stand-ins on this frame, by name. */
   standIns: string[];
   /** The words on the frame that name them. */
@@ -144,6 +149,26 @@ export function rainShare(frame: number): number {
   return lerp(GROUND_RINGS.share.steady, GROUND_RINGS.share.ringOut, thin);
 }
 
+/** The sunbreak on the plate, 0 to 1: it comes while the phone is lowered (SUNBREAK), and stays. */
+export function sunAt(frame: number): number {
+  return ease(share(frame, cueFrame(SUNBREAK.fromCue), cueFrame(SUNBREAK.toCue)));
+}
+
+/** How far the rain has thinned, 0 (steady) to 1 (what is left in the ring-out): read from the same share the rings are made by. */
+export function thinnedAt(frame: number): number {
+  const { steady, ringOut } = GROUND_RINGS.share;
+  return Math.min(Math.max((steady - rainShare(frame)) / (steady - ringOut), 0), 1);
+}
+
+/**
+ * The bow's light: the sunbreak times what the rain allows. A bow needs sun and rain, so it is nothing without the
+ * sun, `BOW.inFullRain` of its most in steady rain, and at its most when the rain has thinned.
+ */
+export function bowAt(frame: number): { light: number; thinned: number } {
+  const thinned = thinnedAt(frame);
+  return { light: sunAt(frame) * lerp(BOW.inFullRain, 1, thinned), thinned };
+}
+
 const PLACE_FRAMES = BEAT_FRAMES / GROUND_RINGS.placesPerBeat;
 const RING_LIFE_FRAMES = GROUND_RINGS.lifeBeats * BEAT_FRAMES;
 
@@ -204,8 +229,8 @@ export function streetFrame(frame: number, soft: boolean | number = false): Stre
   const pushedBars = (frame - from) / BAR_FRAMES;
   const raining = inStreet && frame >= cueFrame('street:rain');
   const bars = barBeatAt(frame).bars ?? 0;
-  const bowFrom = cueFrame(BOW.fromCue);
-  const bow = frame >= bowFrom ? { drawn: ease(share(frame, bowFrom, cueFrame(BOW.toCue))) } : null;
+  const sun = sunAt(frame);
+  const bow = frame >= cueFrame(BOW.fromCue) ? bowAt(frame) : null;
   const screenLight = inStreet ? 0 : early ? ease(share(frame, cueFrame(SCREEN_LIGHT.fromCue), cueFrame(SCREEN_LIGHT.toCue))) : 1;
   const drops = inStreet ? dropsAt(frame) : [];
   const rings = ringsAt(frame);
@@ -216,7 +241,7 @@ export function streetFrame(frame: number, soft: boolean | number = false): Stre
   if (raining) standIns.push('light on the wet glass');
   if (!inStreet && early && screenLight < 1) standIns.push('screen light');
   if (bow) standIns.push('bow arcs');
-  if (bow && bow.drawn >= 1) standIns.shift();
+  if (frame >= cueFrame(SUNBREAK.toCue)) standIns.shift();
 
   return {
     name: 'street',
@@ -229,6 +254,7 @@ export function streetFrame(frame: number, soft: boolean | number = false): Stre
     rings,
     sheen: raining ? ((bars / SHEEN.everyBars) % 1) * 2 - 0.5 : null,
     screenLight,
+    sun,
     bow,
     standIns,
     label: `Stand-ins: ${standIns.join(', ')}`,

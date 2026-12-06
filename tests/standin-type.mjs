@@ -1,0 +1,170 @@
+// The type against what lies behind it (fault 85, request Q48): on Now, in each kind, by day and by night, on the three layouts,
+// no word of the interface stands on a stand-in so that it cannot be read.
+//
+// The measure: for each run of type the page shows, its ink (the computed colour times the opacity it is shown at) against each
+// canvas pixel inside the type's own box, as the contrast of the two luminances (the larger plus 0.05 over the smaller plus
+// 0.05, 1 to 21). The box's lower quarter is read (`LOW_SHARE`): a word fails when a quarter of its box stands under
+// `READ_FLOOR` to 1. The canvas is the renderer's own pixels: the world, its stand-ins and the glass panels.
+//
+// Whose it is: a case with a failing word is drawn again in the stand-ins' flagged view (`setDiagnostic('standins')`, every stand-in in one
+// flag colour). A pixel that changes by more than `FLAG_STEP` levels between the two draws is a stand-in's; a failing word is ON A
+// STAND-IN when more than `LOW_SHARE` of its box is. Only those fail this proof: a word lost on the sky, the water or a built
+// part is printed as "not on a stand-in" and is its owner's.
+//
+// Run alone, after a build:  npm run -s build && node tests/standin-type.mjs
+// One page a layout, 150 cases and one more draw for each case with a word under the floor. MEASURED Dec 6, 2026: 1044 s before
+// the mend (49 cases lost), 798 s after. Limit 25 minutes.
+// Exit 0: no word is lost on a stand-in; 1: one is.
+// TYPE_OUT names a folder: the words of every case as `words.json`, and a picture of each failing case.
+// TYPE_KINDS and TYPE_SIZES narrow the run (comma lists).
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
+import { readJson } from '../tools/lib/facts.mjs';
+
+const LIMIT_MINUTES = 25;
+/** The least contrast a word is read at: the floor the web's own guideline gives large type and marks. */
+const READ_FLOOR = 3;
+/** The share of a word's box that may stand under the floor before the word fails. */
+const LOW_SHARE = 0.25;
+/** The bar drawn: the screen at rest. */
+const BAR_READ = 25;
+/** Day and night as the address's `time`. */
+const TIMES = { day: '12:00', night: '23:00' };
+const JPEG_QUALITY = 85;
+/** The least change of a channel, in levels of 255, by which a pixel is a stand-in's in the flagged view. */
+const FLAG_STEP = 8;
+/** The stand-ins' flagged view, as the capture names it. */
+const FLAG_VIEW = 'standins';
+
+/**
+ * Left, named: a word that stands on a kind's own sculpture, which is the screen's figure and is not thinned. The ring's NOW label
+ * is set inside the ring at the hour of now (the screens'); on iPad at 10 PM it stands on the thunderstorm's box, and on iPhone its
+ * top touches the foot of the ice's icicles; the night's light turns both white. It is printed and does not fail the proof; it is
+ * judged again on the built sculptures.
+ */
+const LEFT = { 'ipad thunderstorm night': ['NOW'], 'iphone ice night': ['NOW'] };
+
+const config = readJson('config/showcase.json');
+const only = (name, all) => (process.env[name] ? process.env[name].split(',') : all);
+const kinds = only('TYPE_KINDS', Array.isArray(config.kinds) ? config.kinds : Object.keys(config.kinds));
+const sizes = only('TYPE_SIZES', ['desktop', 'ipad', 'iphone']);
+const OUT = process.env.TYPE_OUT ?? null;
+if (OUT) mkdirSync(OUT, { recursive: true });
+const began = Date.now();
+const since = () => `${((Date.now() - began) / 1000).toFixed(1)} s`;
+const limit = setTimeout(() => { console.log(`OVER THE LIMIT of ${LIMIT_MINUTES} minutes`); process.exit(3); }, LIMIT_MINUTES * 60 * 1000);
+
+/** In the page: draws the address and reads every run of type against the canvas behind it. */
+const readType = async ([address, bars, floor, lowShare, flagStep, flagView]) => {
+  const canvas = document.querySelector('canvas');
+  const gl = canvas.getContext('webgl2');
+  const [W, H] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+  // The flagged view is told by `setDiagnostic`: a view named in an address is kept by the addresses after it.
+  const drawn = async (flag) => {
+    await window.drawn.setDiagnostic(flag);
+    await window.drawn.setAddress(address, null, bars);
+    await window.drawn.pixelHash();
+    const read = new Uint8Array(W * H * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, read);
+    return read;
+  };
+  const bytes = await drawn(null);
+  const frame = canvas.getBoundingClientRect();
+  const [sx, sy] = [W / frame.width, H / frame.height];
+  const linear = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const light = (r, g, b) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  const words = [];
+  const unread = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const text = node.textContent.trim();
+    const element = node.parentElement;
+    if (!text || !element) continue;
+    const style = getComputedStyle(element);
+    if (style.visibility === 'hidden') continue;
+    let opacity = 1; let shown = true;
+    for (let e = element; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none') { shown = false; break; } opacity *= parseFloat(cs.opacity); }
+    if (!shown || opacity <= 0) continue;
+    const ink = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(style.color);
+    if (!ink) { unread.push(`${text.slice(0, 24)}: ${style.color}`); continue; }
+    const [r, g, b] = [Number(ink[1]), Number(ink[2]), Number(ink[3])];
+    const alpha = (ink[4] === undefined ? 1 : Number(ink[4])) * opacity;
+    const range = document.createRange(); range.selectNodeContents(node);
+    const all = [];
+    const cuts = [];
+    let box = null;
+    for (const rect of range.getClientRects()) {
+      if (rect.width < 2 || rect.height < 2) continue;
+      const [x0, x1] = [Math.max(0, Math.floor((rect.left - frame.left) * sx)), Math.min(W, Math.ceil((rect.right - frame.left) * sx))];
+      const [y0, y1] = [Math.max(0, Math.floor((rect.top - frame.top) * sy)), Math.min(H, Math.ceil((rect.bottom - frame.top) * sy))];
+      if (x1 <= x0 || y1 <= y0) continue;
+      cuts.push([x0, x1, y0, y1]);
+      box = box ? [Math.min(box[0], rect.left), Math.min(box[1], rect.top), Math.max(box[2], rect.right), Math.max(box[3], rect.bottom)] : [rect.left, rect.top, rect.right, rect.bottom];
+      for (let y = y0; y < y1; y += 1) {
+        const row = (H - 1 - y) * W;
+        for (let x = x0; x < x1; x += 1) {
+          const p = (row + x) * 4;
+          const behind = light(bytes[p], bytes[p + 1], bytes[p + 2]);
+          const seen = light(r * alpha + bytes[p] * (1 - alpha), g * alpha + bytes[p + 1] * (1 - alpha), b * alpha + bytes[p + 2] * (1 - alpha));
+          all.push((Math.max(seen, behind) + 0.05) / (Math.min(seen, behind) + 0.05));
+        }
+      }
+    }
+    if (!box || all.length === 0) continue;
+    all.sort((a, c) => a - c);
+    const low = all[Math.floor(all.length * lowShare)];
+    words.push({ text: text.slice(0, 32), low: Number(low.toFixed(2)), mid: Number(all[Math.floor(all.length / 2)].toFixed(2)), box: box.map((v) => Math.round(v)), reads: low >= floor, cuts });
+  }
+  // Whose: the same address in the stand-ins' flagged view; a pixel that changes is a stand-in's.
+  if (words.some((one) => !one.reads)) {
+    const flagged = await drawn(flagView);
+    for (const one of words) {
+      if (one.reads) continue;
+      let count = 0; let theirs = 0;
+      for (const [x0, x1, y0, y1] of one.cuts) {
+        for (let y = y0; y < y1; y += 1) {
+          const row = (H - 1 - y) * W;
+          for (let x = x0; x < x1; x += 1) {
+            const p = (row + x) * 4;
+            count += 1;
+            if (Math.max(Math.abs(bytes[p] - flagged[p]), Math.abs(bytes[p + 1] - flagged[p + 1]), Math.abs(bytes[p + 2] - flagged[p + 2])) > flagStep) theirs += 1;
+          }
+        }
+      }
+      one.standIn = Number((theirs / count).toFixed(2));
+    }
+    await drawn(null);
+  }
+  for (const one of words) delete one.cuts;
+  return { words, unread };
+};
+
+let failed = 0;
+const all = {};
+await withApp(async ({ browser, origin }) => {
+  for (const size of sizes) {
+    const app = await openCapture(browser, origin, formatFor(config, size));
+    for (const kind of kinds) {
+      for (const [when, time] of Object.entries(TIMES)) {
+        const address = `/now?kind=${kind}&time=${time}&size=${size}`;
+        const read = await app.page.evaluate(readType, [address, BAR_READ, READ_FLOOR, LOW_SHARE, FLAG_STEP, FLAG_VIEW]);
+        const onOne = read.words.filter((one) => !one.reads && one.standIn > LOW_SHARE);
+        const left = onOne.filter((one) => (LEFT[`${size} ${kind} ${when}`] ?? []).includes(one.text));
+        const lost = onOne.filter((one) => !left.includes(one));
+        if (left.length) console.log(`left ${size} ${kind} ${when}: ${left.map((one) => `"${one.text}" ${one.low}`).join('; ')} on the kind's own sculpture`);
+        const others = read.words.filter((one) => !one.reads && !(one.standIn > LOW_SHARE));
+        all[`${size} ${kind} ${when}`] = read;
+        if (lost.length) failed += 1;
+        console.log(`${lost.length === 0 ? 'ok  ' : 'FAIL'} ${size} ${kind} ${when}: ${read.words.length} runs of type, ${lost.length} lost on a stand-in${lost.length ? `: ${lost.map((one) => `"${one.text}" ${one.low}`).join('; ')}` : ''}; ${others.length} under ${READ_FLOOR} to 1 not on a stand-in${others.length ? `: ${others.map((one) => `"${one.text}" ${one.low}`).join('; ')}` : ''}${read.unread.length ? `; colour not read: ${read.unread.join(', ')}` : ''}; page errors ${app.errors.length} [${since()}]`);
+        if (OUT && (lost.length || others.length)) await app.page.screenshot({ path: `${OUT}/${size}-${kind}-${when}.jpg`, type: 'jpeg', quality: JPEG_QUALITY });
+      }
+    }
+    await app.close();
+  }
+});
+if (OUT) writeFileSync(`${OUT}/words.json`, JSON.stringify(all));
+clearTimeout(limit);
+console.log(failed === 0 ? `PASSED in ${since()}` : `${failed} cases with a word lost on a stand-in, in ${since()}`);
+process.exit(failed === 0 ? 0 : 1);

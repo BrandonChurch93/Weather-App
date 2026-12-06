@@ -235,6 +235,8 @@ export function stormValuesWith(w: Warning, context: StormContext): Record<strin
 
 /** 6.5: a block this old or older, and not past `BLOCK_MAX_AGE_MIN`, is shown with its own time in the Updated words. */
 export const BLOCK_STALE_MIN = 20;
+/** 12.2 (DATA line 1300): an ALERTS reply older than this is shown with its own time in the Updated words. */
+export const ALERTS_STALE_MIN = 15;
 /** Two digits of a number under 100. */
 const two = (n: number): string => String(100 + n).slice(1);
 /**

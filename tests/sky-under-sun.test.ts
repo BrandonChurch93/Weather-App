@@ -11,7 +11,8 @@ const win = (w: readonly [number, number, number, number], c: number) => step(w[
 
 describe('the bank on the sun\'s side: the low sun comes in under the layer and the heaped bodies thin (D220)', () => {
   it('thins the heaped bodies toward the sun\'s bearing by a window, never to nothing and never past the sun', () => {
-    expect(SKY).toContain('mass *= 1.0 - ');
+    expect(SKY).toContain('float massOpen = 1.0 - ');
+    expect(SKY).toContain('mass *= massOpen;');
     expect(DECK.massSunOpen).toBeGreaterThan(0);
     expect(DECK.massSunOpen).toBeLessThan(1);
     const w = DECK.massSunCos;
@@ -41,7 +42,7 @@ describe('the bank on the sun\'s side: the low sun comes in under the layer and 
   });
 
   it('keeps guarded maths and no clock in the lines it adds', () => {
-    const lines = SKY.split('\n').filter((l) => l.includes('underSun') || l.includes('mass *= 1.0 - '));
+    const lines = SKY.split('\n').filter((l) => l.includes('underSun') || l.includes('float massOpen = 1.0 - '));
     expect(lines.length).toBeGreaterThan(0);
     for (const l of lines) {
       expect(l).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(/);
