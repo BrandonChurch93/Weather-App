@@ -276,7 +276,10 @@ export const RING = {
    * 7:19 AM MT), and no haze (two strips of haze outside the outline read as a second outline: NOT KEPT). Under a ribbon
    * the wall is not seen (the picture behind a body lacks the ring's wall), so on these arcs the ribbon stands for the
    * wall's own line; the ruling of 6:29 AM MT (the band never covers the wall's outer line) was for the band, and the lead
-   * rules whether this stands. The wall's steps 96 to 64 pay for them: the ring is 5,752 triangles of 6,000, two draws.
+   * ruled on Dec 6, 2026, 8:35 AM MT that the ribbons stand as a named choice. THEY STAND FOR THE GLASS'S OWN LINES AND
+   * COME OUT when the dress can draw the tube's two edges itself (the three asks of the world: the lit line under white
+   * before the cover's mix, a value per vertex into the cover, a dress's own `lineHue.toward`). The wall's steps 96 to 64
+   * pay for them: the ring is 5,752 triangles of 6,000, two draws.
    */
   edge: { off: 1, half: 0.205, grow: 4, thin: -1.5, sharp: 12, covers: [0.02, 0.28, 0.008] as const },
   edgeFar: { off: 1, half: 0.205, grow: 4, thin: -1.5, sharp: 12, covers: [0.1, 0.4, 0.02] as const },
