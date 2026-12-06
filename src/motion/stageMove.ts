@@ -6,6 +6,9 @@
 //   camera's traveller (or by the move's own word where it names none).
 // - An object only the old screen holds leaves by `unform`; one only the new
 //   screen holds arrives by `form`. Each carries its share in `arrival`.
+// - What 9.4 says travels (travellers.ts) is one object through the move, whole: a pair
+//   carried from its place on the old screen to its place on the new, a thing
+//   of the sea rising out of it or sinking under it as a rigid whole.
 // - An object both hold under one id is one object through the move. It is
 //   never unformed: where the two stagings give it the same staging it is
 //   handed through untouched. That is M11 in the staging: the sky, the water
@@ -16,7 +19,8 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
-import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, NOTHING_WHEN_ABSENT_KEYS, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, WHOLE_TURN_DEG } from './settings';
+import { CARRIED, OF_THE_SEA, idOf, numberIn } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -143,6 +147,8 @@ export function objectBetween(from: MovedObject, to: MovedObject, place: Share, 
  * writes anything else, and only here.
  */
 export const BORN = 'born';
+/** The stage's word for the beats since a fall's births stopped (`BORN_STOPPED_VALUE`, src/scenes/settings.ts; the same word, proved in tests/motion-stage.test.ts). */
+export const BORN_STOPPED = 'bornStoppedBeats';
 /** The ids of the world's own objects, the same on every screen of one kind (D47). */
 export const WORLDS = 'world.';
 const fallsIn = (object: WorldObject): boolean => object.id.startsWith(WORLDS) && typeof object.values[BORN] === 'number';
@@ -164,9 +170,35 @@ export function fallStops(from: Staged, to: Staged): boolean {
  * the stop and the start are in the value `born`.
  */
 function fallBetween(old: MovedObject, next: MovedObject, state: MoveState): MovedObject {
-  const held = state.newWeatherBorn ? next : old;
-  const born = state.newWeatherBorn || state.oldWeatherBorn ? (held.values[BORN] as number) : 0;
-  return { ...held, values: { ...held.values, [BORN]: born } };
+  if (state.newWeatherBorn) return next;
+  if (state.oldWeatherBorn) return old;
+  return fallStopped(old, state);
+}
+/** A fall whose weather has ended in this move: nothing is born, and it says how long ago the births stopped, so what is in the air lands. */
+function fallStopped(old: MovedObject, state: MoveState): MovedObject {
+  return { ...old, values: { ...old.values, [BORN]: 0, ...(state.oldWeatherEndedBeats === null ? {} : { [BORN_STOPPED]: state.oldWeatherEndedBeats }) } };
+}
+
+/**
+ * One thing with two names between its two stagings (9.4, a pair carried; travellers.ts): as `objectBetween`, its name the
+ * old screen's until the words change hands, its values those of the screen whose name it bears, and a number that is
+ * nothing where it is absent eases to nothing.
+ */
+function carriedBetween(from: MovedObject, to: MovedObject, way: Share, late: boolean): MovedObject {
+  const between = objectBetween(from, to, way, late);
+  // It holds the words and numbers of the screen whose name it bears, and no key of the other.
+  const values: Record<string, ObjectValue> = {};
+  for (const key of Object.keys((late ? to : from).values)) values[key] = between.values[key];
+  for (const key of NOTHING_WHEN_ABSENT_KEYS) {
+    const a = from.values[key];
+    const b = to.values[key];
+    if ((typeof a === 'number') === (typeof b === 'number')) continue;
+    const eased = mix(typeof a === 'number' ? a : 0, typeof b === 'number' ? b : 0, way);
+    // Nothing is no key: at the end that does not have it the object is that end's own, key for key.
+    if (eased !== 0 || key in (late ? to : from).values) values[key] = eased;
+    else delete values[key];
+  }
+  return { ...between, id: late ? to.id : from.id, values };
 }
 
 const WHOLE: ObjectArrival = { way: 'form', share: 1, vapour: 1, glass: 1, opacity: 1, weatherBorn: true };
@@ -180,8 +212,23 @@ const withArrival = (object: MovedObject, arrival: ObjectArrival | undefined): M
   return arrival ? { ...rest, arrival } : rest;
 };
 
-/** The staging of one frame of a move. Before the move it is the old screen's staging itself; when the move is done it is the new screen's, object for object. */
-export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMove {
+/** Whether the sky crosses over in this move (O27; `SKY_CROSS_MOVES`): two whole skies mixed, with no travel and no turn drawn. */
+export function skyCrosses(move: string): boolean {
+  return SKY_CROSS_MOVES.includes(move);
+}
+/** The leaving sky's part of the mix in a move whose sky crosses over: 1 on its first frame, 0 at its end, by the sky's own traveller (`swell` over the whole move). */
+export function skyFromShare(state: MoveState): Share {
+  const sky = state.travels.find((one) => one.name === 'sky' || one.name === 'sky-light-water');
+  return 1 - (state.done ? 1 : sky?.place ?? travelPlace(state));
+}
+
+/**
+ * The staging of one frame of a move. Before the move it is the old screen's staging itself; when the move is done it is the new
+ * screen's, object for object. With `crossOver`, in a move whose sky crosses over the camera's heading and the air's own numbers
+ * and words are the arriving end's from the first frame (the leaving end's go whole on `WorldFrame.skyFrom`); what the air says of
+ * the move itself (`kindFrom`, `kindTo`, `kindShare`, and S, which never steps: M11) stays as in any move.
+ */
+export function stageMove(from: Staged, to: Staged, state: MoveState, crossOver: boolean = SKY_CROSSES_OVER): StagedMove {
   if (state.done) return to;
   if (!state.running && state.share <= 0) return from;
   // Reduced motion (9.2, D53): no travel and no pose between. The frame is the new one whole, its camera at the new rest at once;
@@ -195,9 +242,55 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
   const fromIds = new Set(from.objects.map((object) => object.id));
   const objects: MovedObject[] = [];
   const stops = fallStops(from, to);
+  const fromById = new Map<string, MovedObject>((from.objects as MovedObject[]).map((object) => [object.id, object]));
+  const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
+  // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
+  const pairs = new Map<string, { next: MovedObject; way: Share }>();
+  const carriedTo = new Set<string>();
+  for (const pair of CARRIED) {
+    const way = wayOf(pair.traveller);
+    if (way === null) continue;
+    for (const old of from.objects as MovedObject[]) {
+      if (toById.has(old.id)) continue;
+      for (const [here, there] of [[pair.one, pair.other], [pair.other, pair.one]]) {
+        const number = numberIn(here, old.id);
+        const next = number === null ? undefined : toById.get(idOf(there, number));
+        if (next && !fromIds.has(next.id) && !carriedTo.has(next.id)) {
+          pairs.set(old.id, { next, way });
+          carriedTo.add(next.id);
+          break;
+        }
+      }
+    }
+  }
+  // A thing of the sea: where it stands at this share of its way, between its place and the sea beneath (or beneath the thing it is said to stand under on the other screen).
+  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean): { way: Share; under: Vec3 } | null => {
+    if (taken) return null;
+    for (const thing of OF_THE_SEA) {
+      const number = numberIn(thing.id, object.id);
+      const way = number === null ? null : wayOf(thing.traveller);
+      if (number === null || way === null) continue;
+      const beneath = thing.beneath === null ? undefined : other.get(idOf(thing.beneath, number));
+      const at = beneath ? beneath.at.position : object.at.position;
+      return { way, under: [at[0], -(object.box[1] * object.at.scale[1]) / 2 - UNDER_SEA_M, at[2]] };
+    }
+    return null;
+  };
+  const posed = (object: MovedObject, position: Vec3): MovedObject => ({ ...object, at: { ...object.at, position } });
 
   for (const old of from.objects as MovedObject[]) {
     const next = toById.get(old.id);
+    const far = next ? undefined : pairs.get(old.id);
+    if (far) {
+      // One thing with two names: whole all the way, its name the old screen's until the words change hands.
+      objects.push(withArrival(carriedBetween(old, far.next, far.way, late), carriedOn(old.arrival, far.way)));
+      continue;
+    }
+    const sinks = next ? null : ofTheSea(old, toById, false);
+    if (sinks) {
+      if (sinks.way < 1) objects.push(withArrival(posed(old, mixVec(old.at.position, sinks.under, sinks.way)), carriedOn(old.arrival, sinks.way)));
+      continue;
+    }
     if (next) {
       // One object through the move.
       if (stops && old.part === next.part && fallsIn(old) && fallsIn(next)) objects.push(withArrival(fallBetween(old, next, state), carriedOn(old.arrival, place)));
@@ -209,6 +302,13 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
       } else objects.push(withArrival(objectBetween(old, next, place, late), carriedOn(old.arrival, place)));
       continue;
     }
+    if (stops && fallsIn(old)) {
+      // A fall only the old weather holds, in a move that stops it (9.1, M11): it falls whole while its weather is born and is gone
+      // once the stage holds it no more (the stage keeps what is in the air, under this id, while its hold runs: the branch above).
+      // It never leaves as vapour: a fall is no glass.
+      if (state.oldWeatherBorn) objects.push(withArrival(old, carriedOn(old.arrival, place)));
+      continue;
+    }
     if (leaving >= 1) continue;
     const glass = unform(leaving * FORM_BEATS);
     const carried = old.arrival;
@@ -217,14 +317,29 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
     }));
   }
   for (const next of to.objects as MovedObject[]) {
-    if (fromIds.has(next.id)) continue;
+    if (fromIds.has(next.id) || carriedTo.has(next.id)) continue;
+    const rises = ofTheSea(next, fromById, false);
+    if (rises) {
+      if (rises.way > 0) objects.push(withArrival(posed(next, mixVec(rises.under, next.at.position, rises.way)), undefined));
+      continue;
+    }
+    if (stops && fallsIn(next)) {
+      // A fall only the new weather holds: there from the beat the new weather starts, with no arrival; it fills by its own births.
+      if (state.newWeatherBorn) objects.push(withArrival(next, undefined));
+      continue;
+    }
     if (arriving <= 0) continue;
     const glass = form(arriving * FORM_BEATS);
     objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: glass.weatherBorn }));
   }
-  return {
-    camera: cameraBetween(from.camera, to.camera, place),
-    air: airBetween(from.air, to.air, state, late),
-    objects,
-  };
+  const camera = cameraBetween(from.camera, to.camera, place);
+  const air = airBetween(from.air, to.air, state, late);
+  if (crossOver && skyCrosses(state.move)) {
+    return {
+      camera: { ...camera, headingDeg: to.camera.headingDeg },
+      air: { ...to.air, kindFrom: air.kindFrom, kindTo: air.kindTo, kindShare: air.kindShare, timeScale: air.timeScale },
+      objects,
+    };
+  }
+  return { camera, air, objects };
 }
