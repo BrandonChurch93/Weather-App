@@ -32,7 +32,6 @@ describe('map-night: the edge of night on the land', () => {
     // At a stop between two the light is the stop's own to the last bits of a float (the run between is a sum).
     for (const [deg, at] of [[DAY_SUN_ALTITUDE_DEG, NIGHT.line], [NIGHT.pinkDeg, NIGHT.pink], [NIGHT.dayDeg, NIGHT.day]] as const) nightLight(deg).forEach((share, c) => expect(share).toBeCloseTo(at[c]!, 12));
     expect(nightLight(60)).toEqual([...NIGHT.day]);
-    // No step anywhere: a twentieth of a degree moves no share by more than 0.02.
     // No jump anywhere: over a twentieth of a degree the light moves no more than a smooth run between two stops can
     // at its steepest (one and a half times the stops' difference over their distance).
     const stops = [[NIGHT.bandEndDeg, NIGHT.night], [DAY_SUN_ALTITUDE_DEG, NIGHT.line], [NIGHT.pinkDeg, NIGHT.pink], [NIGHT.dayDeg, NIGHT.day]] as const;
