@@ -219,3 +219,11 @@ export const LAND_PICTURES_LAYER = 'temp';
  * in a move"). 60: a second of rest at 60 frames a second, longer on a slower screen; the first frame's own reads go first.
  */
 export const LAND_AHEAD_REST_FRAMES = 60;
+/**
+ * THE MAP'S LIGHT, the step of the instant handed to the land, ms. The land lays its light anew wherever the place under the
+ * sun differs; live the instant differs every frame. In a second the sun goes 0.004 degrees over the Earth (360 in a day),
+ * about a 200th of a texel of the land's light picture (a texel there is about 0.8 degrees of the sun's height), so a step
+ * of one second is not seen and the land lays its light once a second, not once a frame. An instant held at a whole second
+ * (the showcase's moment, held through the film by D50) is not moved by it.
+ */
+export const UNDER_SUN_STEP_MS = 1000;

@@ -9,12 +9,16 @@
 //     (`cutBy.gridSha256`). The stage reads that meta once, and takes it only where its grid hashes to the mark
 //     (`landGridMark`); no dated path is written in `src/` and nothing new rides on the frame;
 //   - `read`: the reader the world hands in for the land's files, wrapped: the land's sheet is answered only when the
-//     grid is in too, so the drawer's one read covers both and a frame never holds a land without its grid.
+//     grid is in too, so the drawer's one read covers both and a frame never holds a land without its grid;
+//   - `underSun`: THE MAP'S LIGHT (the lead's ruling of Dec 6, 2026, 11:40 AM MT, item 1: "a sun per point, by the kit"): the
+//     place on Earth under the sun at the instant the Map shows, from the data's sun module (`subsolarPoint`, no second
+//     formula). The land lights its body per point from it. `mapShownMs` says which instant that is.
 //
 // A read that fails, or a grid that does not carry the mark, throws inside the read: the land's drawer keeps the words
 // (`failed` in its `info()`) and draws nothing.
 import type { AppConfig, Layout } from '../../core/config';
-import type { WorldFrame } from '../../core/frame';
+import type { WorldFrame, WorldObject } from '../../core/frame';
+import { subsolarPoint, type SubsolarPoint } from '../../data/astro';
 import { parseFieldsMeta, type FieldGrid } from '../../data/fields';
 import type { LandGiven } from '../../world/land/index';
 import type { LandLay } from '../../world/land/mesh';
@@ -22,7 +26,7 @@ import { planeOfGrid, rectangleOf, type GridRectangle } from '../../world/land/p
 import { parseLandSheet } from '../../world/land/baked';
 import { LAND_FILES } from '../../world/land/settings';
 import { mapGroundOfPlane, mapStagingOf } from './chips';
-import { LAND_AHEAD_REST_FRAMES, LAND_PICTURES_LAYER } from './settings';
+import { LAND_AHEAD_REST_FRAMES, LAND_PICTURES_LAYER, UNDER_SUN_STEP_MS } from './settings';
 
 /** The stage's laying of a layout: a point of the grid (cells), east and north of its first point, to the stage's ground (metres, x and z). */
 export function mapLandLay(config: AppConfig, layout: Layout, grid: FieldGrid): LandLay {
@@ -62,6 +66,8 @@ export interface MapLandReaders {
 
 /** What the stage gives the land's drawer, and the read ahead the world asks of it (`PartDrawer.ahead`, src/world/index.ts). */
 export interface MapLandGiven extends Pick<LandGiven, 'read' | 'fields' | 'laying'> {
+  /** The place under the sun at the instant the Map shows (`mapShownMs`), from the data's sun module. Never null: the slab stands on the Map alone. */
+  underSun(frame: WorldFrame, object: WorldObject): SubsolarPoint;
   /**
    * THE READ AHEAD (the lead's ruling of Dec 6, 2026, 11:40 AM MT: "after Now's first frame, only while idle, never in a move").
    * Handed every frame the world has drawn. On a live page, once `LAND_AHEAD_REST_FRAMES` frames in a row stood at rest (no
@@ -80,6 +86,21 @@ export function frameAtRest(frame: WorldFrame): boolean {
   return (frame.skyFrom ?? null) === null && frame.objects.every((object) => object.arrival === undefined);
 }
 
+/**
+ * THE INSTANT THE MAP SHOWS for a frame's slab: the frame's own world time. Live that is the time now with the hours the
+ * time bar's knob stands ahead (src/capture/drawn.ts, `nowMs + hoursFromNow()`), in the film the cue's own, and it is the
+ * instant the Map's time line is written from: one clock, so the light on the land and the hour in the type cannot part.
+ * The knob's own rate (1 hour per beat in a play, 4 hours per beat on the way back and after a drag: MOTION 9.5,
+ * `SKY_HOURS_PER_BEAT` of src/motion/settings.ts) is therefore the light's, and no second limit is kept here.
+ * ONE CASE APART: a slab that is LEAVING in a move whose sky crosses over. There the frame's `worldMs` is the arriving
+ * end's from the move's first frame (src/core/frame.ts, `WorldSkyFrom`), which may stand hours from the Map's; the slab
+ * keeps the instant it left with (`skyFrom.worldMs`), so its light does not jump while it goes.
+ */
+export function mapShownMs(frame: WorldFrame, object: WorldObject): number {
+  const leaving = object.arrival?.way === 'unform' || frame.unit !== object.unit;
+  return leaving && frame.skyFrom ? frame.skyFrom.worldMs : frame.worldMs;
+}
+
 /** What the stage gives the land's drawer (see the head of this file). One for a world: it holds the grid once read. */
 export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLandGiven {
   let fields: { grid: FieldGrid; rectangle: GridRectangle } | null = null;
@@ -88,6 +109,8 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
   const reads = new Map<string, Promise<Uint8Array>>();
   const held: string[] = [];
   let restFrames = 0, begun = false;
+  // The place under the sun last worked out: a frame's passes ask for it more than once, and it is the same for a step.
+  let sunAt: { stepMs: number; point: SubsolarPoint } | null = null;
 
   async function gridOf(sheetBytes: Uint8Array): Promise<void> {
     const cut = landCutBy(JSON.parse(new TextDecoder().decode(sheetBytes)));
@@ -143,6 +166,11 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
     },
     aheadInfo: () => ({ restFrames, begun, held: [...held].sort() }),
     fields: () => fields,
+    underSun(frame, object) {
+      const stepMs = Math.floor(mapShownMs(frame, object) / UNDER_SUN_STEP_MS) * UNDER_SUN_STEP_MS;
+      if (!sunAt || sunAt.stepMs !== stepMs) sunAt = { stepMs, point: subsolarPoint(stepMs) };
+      return sunAt.point;
+    },
     laying(frame: WorldFrame) {
       const layout = mapStagingOf(frame.format, config);
       let lay = lays.get(layout);
