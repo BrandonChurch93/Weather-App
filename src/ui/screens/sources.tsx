@@ -3,6 +3,7 @@
 // A page of type: it needs no data and shows in every state.
 import { typeClass } from '../type';
 import { copy } from '../copy';
+import { roleHigh, roleWide } from '../frame/typeBox';
 import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
 import { T } from './shared/Type';
 import { moved } from './shared/move';
@@ -29,7 +30,7 @@ function parts(props: ScreenProps): ScreenPart[] {
   const wide = layout === 'desktop' || layout === 'ipad';
   const x = wide ? frame.x(frame.reference.margin) : frame.margin;
   const y = wide || layout === 'iphone' ? frame.y(TOP[wide ? layout : 'iphone']) : frame.top + (layout === 'short' ? 56 : 0);
-  const out: ScreenPart[] = [{ name: 'title', at: { x, y, space: 'frame' }, title: true, content: <T role="title" heading>{copy.sources}</T> }];
+  const out: ScreenPart[] = [{ name: 'title', at: { x, y, space: 'frame' }, title: true, block: { y: -3 * s, width: roleWide(copy.sources, 'title', layout) * s, height: roleHigh('title', layout) * s }, content: <T role="title" heading>{copy.sources}</T> }];
   if (layout === 'glance') return out;
   const width = wide ? Math.min(COLUMN * s, frame.W - 2 * frame.margin) : frame.W - 2 * frame.margin;
   const top = y + UNDER_TITLE * s;
