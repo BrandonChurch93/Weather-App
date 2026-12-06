@@ -212,6 +212,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const mirrorDepth = new THREE.DepthTexture(rtMirror.width, rtMirror.height);
   mirrorDepth.minFilter = THREE.NearestFilter; mirrorDepth.magFilter = THREE.NearestFilter; mirrorDepth.generateMipmaps = false;
   rtMirror.depthTexture = mirrorDepth;
+  // The water's: the rest row of the mirror's grid, the horizon's row of an unscrolled frame at the frame's PRESENT
+  // width (fault 99). `horizonY` above is fixed when the pipeline is made, and a change of pane keeps the
+  // pipeline (resize): with it the mirror was snapped against the first pane's row, and the sea drawn by a size
+  // move differed from the same frame drawn alone (the film's size step, tree 31). `width` is the one resize keeps.
+  const mirrorRestRow = (): number => camCfg.horizonY * (width / size.width);
   renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;
   const sNone = new THREE.Scene();
   const mirrorCopies = () => { rtMirror.texture.generateMipmaps = true; renderer.setRenderTarget(rtMirror); renderer.render(sNone, cam); rtMirror.texture.generateMipmaps = false; };
@@ -625,7 +630,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // Set here once a frame, before any draw into the mirror: every such draw takes camMirror, so they move together.
     {
       const row = c.horizonY ?? height / 2;
-      const grid = mirrorGrid(row, horizonY, height, rtMirror.width, rtMirror.height);
+      const grid = mirrorGrid(row, mirrorRestRow(), height, rtMirror.width, rtMirror.height);
       camMirror.projectionMatrix.elements[9] += (2 * (grid.mirrorRow - row)) / height; // the row offset alone (-oy)
       camMirror.projectionMatrixInverse.copy(camMirror.projectionMatrix).invert();
       bgMat.uniforms.uMirrorGrid.value.set(grid.readUp, grid.level);
