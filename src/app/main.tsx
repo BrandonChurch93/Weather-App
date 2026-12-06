@@ -86,6 +86,8 @@ const kept = {
 };
 
 /** What is not the scene: a part of the interface (a control, a panel, the dim behind Search, the review menu). */
+/** A place chip of the Map, by the name the screen gives its control and its part (`chip:<place>`). */
+const MAP_CHIP = '[data-control^="chip:"], [data-part^="chip:"]';
 const SCENE_NOT = '[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label';
 
 /** The device's position, or null when it is refused, absent, or not given in 10 s. */
@@ -666,7 +668,15 @@ function start(): void {
         // Hover and pressed (MOTION 9.6): a panel by its `data-part`, else the staged object in front.
         touch: () => touch,
         partOf: (target) => (target instanceof Element ? (target.closest<HTMLElement>('[data-part]')?.dataset.part ?? null) : null),
+        // A place chip of the Map (D264): a press on it that travels past the slop is the map's drag.
+        onMapChip: (target) => target instanceof Element && target.closest(MAP_CHIP) !== null,
       });
+      // The click of a press the map took from a chip is not the chip's: stopped before a control hears it.
+      window.addEventListener('click', (event) => {
+        if (!hand.clickTaken()) return;
+        event.stopPropagation();
+        event.preventDefault();
+      }, true);
       pointerFrame = hand.frame;
       frameElement.addEventListener('pointerdown', hand.down);
       frameElement.addEventListener('pointermove', hand.move);

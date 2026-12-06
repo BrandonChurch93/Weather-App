@@ -18,6 +18,14 @@
 
 import type { MapFingers } from './mapFingers';
 
+/**
+ * The tap's slop, CSS px: a press let go within this far of where it went down is a tap; one that travels farther is
+ * a drag. The one slop of every press in the app (the lead's ruling D264, Dec 5, 2026, 9:34 PM MT, where the kit is
+ * silent: SCREENS 13, "Moving the map", names no starting point for a drag and speaks of a tap on a chip only). The
+ * code held no slop before it. Read today by the press that goes down on a place chip of the Map.
+ */
+export const TAP_SLOP_PX = 8;
+
 /** The runtime's calls this hand makes (`ViewHand` of src/capture/drawn.ts). */
 export interface ViewCalls {
   drag(acrossPx: number, downPx: number, pointer?: 'mouse' | 'touch'): void;
@@ -67,6 +75,13 @@ export interface PointerHandOptions {
    * Left out: every drag on the scene turns the view.
    */
   map?: { on(): boolean; fingers: Pick<MapFingers, 'down' | 'move' | 'up' | 'held'> };
+  /**
+   * True where the event's target is a place chip of the Map (D264). While the Map's fingers are on, a press that
+   * goes down on a chip and is let go within `TAP_SLOP_PX` is a tap on the chip; one that travels past it becomes
+   * the map's drag, from where it went down, and does not select the chip; a second finger down while the first is
+   * on a chip makes a pinch. A chip never makes the map dead under a finger. Left out: a chip is a control only.
+   */
+  onMapChip?(target: unknown): boolean;
 }
 
 export interface PointerHand {
@@ -82,6 +97,11 @@ export interface PointerHand {
   pressed(): boolean;
   /** Once a frame, before the picture is drawn: the hover follows where the pointer has come to since the last frame. */
   frame(): void;
+  /**
+   * Asked at each click: true, once, when the press that ends in this click became the map's drag or pinch (D264),
+   * so the click is not the chip's. The app stops such a click before a control hears it.
+   */
+  clickTaken(): boolean;
 }
 
 /** A pen points as a mouse does; a finger has no hover. */
@@ -96,6 +116,23 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
   let pointed: { x: number; y: number; target: unknown } | 'away' | null = null;
   let hovered: string | null = null;
   let touching: number | null = null;
+  // Presses that went down on a place chip of the Map and have not travelled past the slop (D264), by pointer, in
+  // px of the frame; and whether the press now ending was taken from a chip by the map.
+  const onChip = new Map<number, { x: number; y: number }>();
+  let taken = false;
+  /** The chip's presses become the map's fingers, each from where it went down; the runtime's pressed look is let go. */
+  const mapTakes = (): void => {
+    if (!options.map || onChip.size === 0) return;
+    for (const [id, at] of onChip) {
+      options.map.fingers.down(id, at.x, at.y);
+      if (touching === id) {
+        touching = null;
+        options.touch?.()?.release();
+      }
+    }
+    onChip.clear();
+    taken = true;
+  };
   /** The thing at a point: the panel the target is in; on the scene, the staged object in front; else none. */
   const thingAt = (touch: TouchCalls, x: number, y: number, target: unknown): string | null => {
     const part = options.partOf?.(target) ?? null;
@@ -105,6 +142,8 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
   return {
     down(event) {
       endOpening();
+      // A new press, none held: the last one's click, if it never came, is forgotten.
+      if (onChip.size === 0 && options.map?.fingers.held() !== true) taken = false;
       const touch = options.touch?.() ?? null;
       if (touch !== null && touching === null && (event.button ?? 0) === 0) {
         const frame = options.frame();
@@ -117,10 +156,23 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
         }
       }
       // On the Map the drag is the map's, with one pointer or two; the view is not turned.
-      if (options.map && press === null && (event.button ?? 0) === 0 && options.map.on() && options.onScene(event.target)) {
+      if (options.map && press === null && (event.button ?? 0) === 0 && options.map.on()) {
         const frame = options.frame();
-        options.map.fingers.down(event.pointerId, event.clientX - frame.left, event.clientY - frame.top);
-        return;
+        const x = event.clientX - frame.left;
+        const y = event.clientY - frame.top;
+        const chip = options.onMapChip?.(event.target) === true;
+        if (options.onScene(event.target) || (chip && (options.map.fingers.held() || onChip.size > 0))) {
+          // A finger more while one is on a chip, or a finger on a chip while the map is held: a pinch (D264).
+          if (chip) onChip.set(event.pointerId, { x, y });
+          mapTakes();
+          if (!chip) options.map.fingers.down(event.pointerId, x, y);
+          return;
+        }
+        if (chip) {
+          // A press on a chip: a tap until it travels past the slop.
+          onChip.set(event.pointerId, { x, y });
+          return;
+        }
       }
       // One press at a time: a second finger changes nothing. Only the main button, and only on the scene.
       if (press !== null || (event.button ?? 0) !== 0 || !options.onScene(event.target)) return;
@@ -130,6 +182,11 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
       if (pointerKind(event.pointerType) === 'mouse') {
         const frame = options.frame();
         pointed = { x: event.clientX - frame.left, y: event.clientY - frame.top, target: event.target };
+      }
+      const waits = onChip.get(event.pointerId);
+      if (waits) {
+        const frame = options.frame();
+        if (Math.hypot(event.clientX - frame.left - waits.x, event.clientY - frame.top - waits.y) > TAP_SLOP_PX) mapTakes();
       }
       if (options.map?.fingers.held()) {
         const frame = options.frame();
@@ -148,6 +205,7 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
         touching = null;
         options.touch?.()?.release();
       }
+      onChip.delete(event.pointerId);
       options.map?.fingers.up(event.pointerId);
       if (press === null || event.pointerId !== press.id) return;
       press = null;
@@ -170,7 +228,12 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
     key() {
       endOpening();
     },
-    pressed: () => press !== null || options.map?.fingers.held() === true,
+    pressed: () => press !== null || onChip.size > 0 || options.map?.fingers.held() === true,
+    clickTaken() {
+      const was = taken;
+      taken = false;
+      return was;
+    },
   };
 }
 
