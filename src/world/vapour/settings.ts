@@ -216,13 +216,19 @@ export const VAPOUR = {
   // so the shaded side of the lit puffs is the same smoke, dark and warm, not blue. shadeSkip: where the long shade's
   // depth is over this (the sun under 3%) the six steps toward the light are not taken; the place counts as shaded
   // by shadeSkipDepth (a depth in the six steps' own unit, deep enough that nothing of the sun is left).
-  shadeGlow: 0.01, shadeSkip: 100, shadeSkipDepth: 0.05,
+  // THE DARKS (look i9, ruled 10:10 AM, Dec 6): shadeGlow 0.01 to 0.025, the sun's light scattered round the body fills
+  // the long shade warm (the picture's shade is a warm taupe, not navy); no gain on the lit side (ruling 4).
+  shadeGlow: 0.025, shadeSkip: 100, shadeSkipDepth: 0.05,
   // The sky's light reaches a place as the sun's does, or from above: skyTop is the share it has at the top of the
   // mass's box whatever the shade, falling to none between the heights skyToH and skyFromH (shares of the box's
   // height, 0 the foot, 1 the top). So the top of the shaded mass is lit blue-grey and its foot is dark.
   // sunTop: the sun's own share there (it grazes the top of the mass), so the top is grey, not blue. skyBow: the
   // sky's reach is the sun's to this power, so the sky's blue leaves the body sooner than the sun does.
-  skyTop: 0.08, skyFromH: 0.45, skyToH: 0.8, sunTop: 0.11, skyBow: 0.9,
+  // THE DARKS (look i9, ruled 10:10 AM, Dec 6): skyBow 0.9 to 0.45. At 0.9 the sky's light fell with the sun's reach,
+  // so a pocket of the lit mass was left with the sun's own scattered tail alone (deepLight, deepReach: 170/125/79,
+  // orange brown, by the sun-only still) and read brown; at 0.45 the sky reaches further into the shade than the sun
+  // and the pockets read mauve.
+  skyTop: 0.08, skyFromH: 0.45, skyToH: 0.8, sunTop: 0.11, skyBow: 0.45,
   // skyFar (order of 3:13 AM, Dec 6: the blue goes with the shade, not with thinness): the share of the sky's light
   // that reaches a place the sun does not, in the mass's own long shadow. The heads' own shade and thin vapour on
   // the sun's side stay warm.
@@ -235,7 +241,9 @@ export const VAPOUR = {
   // straight through its middle as long as through the ball), so no rim is on the sun's way and the shade grades.
   // shadeDeepK: how many times thinner in depth than across the shading body is (1: round): a way turned toward the
   // eye leaves a thin body sooner.
-  skyFar: 0.08, skyFarBow: 2.0, shadeForm: 1, shadeSoftR: 1.1, shadeDeepK: 1.0,
+  // THE DARKS (look i9, ruled 10:10 AM, Dec 6): skyFar 0.08 to 0.10, the sky's share in the long shade (the right
+  // third's level).
+  skyFar: 0.10, skyFarBow: 2.0, shadeForm: 1, shadeSoftR: 1.1, shadeDeepK: 1.0,
   // skyBody: the body's own share of skyGain. The glass's milk reads skyGain too (glass/shaders.ts), so a sky strong
   // enough to turn the lit side pink washed the whole glass blue: skyGain is now set by the glass on the right, and
   // the body's sky is skyGain * skyBody.
