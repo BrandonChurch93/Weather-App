@@ -160,9 +160,11 @@ describe('the travelling close view', () => {
       if (share <= CLOSEUP_BODIES.wholeTo) { expect(here, label).toEqual(rest); continue; }
       for (let index = 0; index < ROW; index += 1) {
         const body = smallBodyAt(share, index, ROW);
-        // A body's platform and the icon over it are one body: staged together, with one arrival.
+        // A body's platform and the icon over it are one body: staged together, with one arrival. The whole row is staged from
+        // the first body's turn (the row's count holds); a body before its own turn carries an arrival of nothing.
         const own = here.filter((object) => object.values.index === index);
-        expect(own.length, `${label}, body ${index}`).toBe(body.staged ? 2 : 0);
+        expect(body.staged, `${label}, body ${index}`).toBe(true);
+        expect(own.length, `${label}, body ${index}`).toBe(2);
         for (const object of own) {
           // It stands where it stands on the screen, at its own size: only how far it has formed differs.
           const { arrival, ...staged } = object;
@@ -193,7 +195,7 @@ describe('the travelling close view', () => {
         expect(now.glass, label).toBeGreaterThanOrEqual(last.glass);
         if (now.glass > 0) expect(now.vapour, label).toBe(1);
         if (body.arrival) { expect(body.arrival.opacity, label).toBe(1); expect(body.arrival.way, label).toBe('form'); }
-        if (body.staged && firstSeen[index] === undefined) firstSeen[index] = frame;
+        if (now.vapour > 0 && firstSeen[index] === undefined) firstSeen[index] = frame;
         if (now.glass > 0 && glassFrom[index] === undefined) glassFrom[index] = frame;
         if (body.staged && !body.arrival && whole[index] === undefined) whole[index] = frame;
         last = now;
@@ -208,9 +210,12 @@ describe('the travelling close view', () => {
     for (const frame of frames.filter((one) => one >= firstSeen[0]! && one < whole[ROW - 1]!)) {
       expect(Array.from({ length: ROW }, (_, index) => smallBodyAt(shareAt(frame), index, ROW)).some((body) => body.arrival !== null), `frame ${frame}`).toBe(true);
     }
-    // The film's frame 5856 (share 0.652): the first body's vapour whole and its glass a third clear, three more in vapour, three not yet seen.
+    // The film's frame 5856 (share 0.652): the first body's vapour whole and its glass a third clear, three more in vapour, three not yet seen
+    // (staged with the row, at nothing: vapour 0, glass 0).
     const at5856 = Array.from({ length: ROW }, (_, index) => smallBodyAt(shareAt(5856), index, ROW));
-    expect(at5856.map((body) => body.staged)).toEqual([true, true, true, true, false, false, false]);
+    expect(at5856.map((body) => body.staged)).toEqual([true, true, true, true, true, true, true]);
+    expect(at5856.map((body) => (body.arrival?.vapour ?? 1) > 0)).toEqual([true, true, true, true, false, false, false]);
+    for (const body of at5856.slice(4)) expect(body.arrival).toMatchObject({ way: 'form', share: 0, vapour: 0, glass: 0, opacity: 1 });
     expect(at5856[0]!.arrival!.vapour).toBe(1);
     expect(at5856[0]!.arrival!.glass).toBeCloseTo(0.323, 3);
     expect(at5856[3]!.arrival!.vapour).toBeCloseTo(0.323, 3);
@@ -226,7 +231,7 @@ describe('the travelling close view', () => {
     // The first of a row starts where a body alone does, and the last ends where it does.
     expect(smallBodyAt(CLOSEUP_BODIES.absentFrom, 0, ROW).staged).toBe(false);
     expect(smallBodyAt(CLOSEUP_BODIES.absentFrom - 1e-6, 0, ROW).staged).toBe(true);
-    expect(smallBodyAt(CLOSEUP_BODIES.absentFrom - 1e-6, 1, ROW).staged).toBe(false);
+    expect(smallBodyAt(CLOSEUP_BODIES.absentFrom - 1e-6, 1, ROW)).toMatchObject({ staged: true, arrival: { share: 0, vapour: 0, glass: 0 } });
     expect(smallBodyAt(CLOSEUP_BODIES.wholeTo + 1e-6, ROW - 1, ROW).arrival).not.toBeNull();
     expect(smallBodyAt(CLOSEUP_BODIES.wholeTo, ROW - 1, ROW)).toEqual({ staged: true, arrival: null });
     expect(smallBodyAt(CLOSEUP_BODIES.wholeTo + 1e-6, ROW - 2, ROW)).toEqual({ staged: true, arrival: null });
