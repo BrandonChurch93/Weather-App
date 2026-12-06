@@ -798,5 +798,18 @@ Not changed, and named: the close-up's own framing at share 1 (D126), which the 
 
 `TYPE_ROUTES` in `tests/standin-type.mjs` reads the ten screens that are not Now (`tonight`, `week`, `wind`, `humidity`, `pressure`, `sun`, `moon`, `map`, `storm`, `places`) on the showcase day, by day and by night, on the three layouts: 60 cases. MEASURED Dec 6, 2026, 1:46 AM MT on this head's build: 60 of 60 ok, no word lost on a stand-in, no word under 3 to 1 on no stand-in, no page error, 220.3 s. `TYPE_CASES` narrows a run to named cases. A word that does not read now carries its two colours in `words.json` (`ink` and `behind`). The proof reads the canvas alone: a plate of the interface between the type and the canvas is not counted, so a word on such a plate is judged against the scene under the plate.
 
+Fault 96, the words under 3 to 1 that stand on no stand-in, by cause (MEASURED Dec 6, 2026 with `TYPE_CASES` on the 44 cases of the whole run; the colours are `ink` and `behind` of `words.json`, the canvas's mean in the word's box; a case can hold two causes). First column of counts: the stage's head before tree 31 (build of `f1a33bad`, 1:55 AM MT). Second: the merged tree (build of `4d8fb88f`, with tree 31 `d0caf921`, 2:15 AM MT). There is no approved picture of these kinds and hours, so there is no approved column. No mend here: each cause is its owner's.
+
+| Cause, what lies behind | Size, day or night | Words | Ink | Behind | Ratio | Cases before tree 31 | Cases on the merged tree |
+|---|---|---|---|---|---|---|---|
+| Fog at night: the whole canvas is one flat colour | Desktop, iPad, iPhone, night | every run of type (54, 64, 52) | white at 0.74 to 1 | 212 118 208 in every box | 2.22 to 2.86 | 3 | 3 |
+| Fog by day: the fog's grey field | Desktop, iPad, iPhone, day | the date, the Feels like line, the hours' labels, the four facts' labels and units, the Now tab (19, 20, 14) | white at 0.74 to 0.88, the tab at 1 | 140 136 133 to 155 153 156 | 2.40 to 2.90 | 3 | 3 |
+| The week row at night: the day's name under a sun's plate, on the sun's warm light in the water | iPad night on 23 kinds, iPhone night on stars | SUN 19, FRI 14, SAT 6, MON, TUE, WED, THU 1 each | white at 0.85 | 157 123 125 to 177 135 131 (iPhone 149 120 127) | 2.55 to 2.99 | 24 | 0 |
+| The chance of rain in the rain's blue, on the grey sea under the ring's foot (night) or the grey sky beside the ring (day) | iPad night on 7 wet kinds; iPad and iPhone day on ice and snow | 80%, 70%, 100%, 50% (14) | 154 214 255 at 1 | night 127 119 131 to 133 125 135; day 96 99 109 to 134 129 128 | 2.36 to 2.98 | 11 | 4 (the day's) |
+| A night kind at 1 PM (clear_night, partly_cloudy_night, stars): the pale band of cloud at the horizon under a dark sky | Desktop 3, iPad 3, iPhone 2, day | the hours' labels 2 AM to 4 AM and 9 AM, WIND, Steady, in, AM, Clear, the Feels like line, 57° and 58° (24) | white at 0.74 to 1 | 109 111 117 to 166 162 159 | 2.21 to 2.98 | 8 | 8 |
+| Hot by day: the pale sky behind the ring | iPad, day | the hours' labels 7 PM to 5 AM, 77° (8) | white at 0.85 and 1 | 111 106 114 to 151 149 147 | 2.75 to 2.98 | 1 | 1 |
+| Ice by day: the rose grey sky behind the pressure's unit | Desktop, day | in (1) | white at 0.74 | 146 119 122 | 2.93 | 1 | 1 |
+| Cases with any such word | | 313 words, then 263 | | | | 44 of 150 | 20 of the same 44 |
+
 Left: `STORM_POINTS_DEG` (the table that stands in for a storm's place) is still read by the Map's cells, the chips and the close-up's spot on the Map.
 
