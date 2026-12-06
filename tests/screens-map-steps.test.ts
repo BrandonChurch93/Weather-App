@@ -1,0 +1,117 @@
+// The Map's chips at a step other than 0 and the storm's own chip (kit/spec/SCREENS.md section 4: "each chip shows
+// its forecast value for that step or no value"; kit/spec/DATA.md 7.6). The values hand a city's fields by the step;
+// the screen writes what it is handed, drops the note that is of now alone, and gives the storm's words to the
+// chip of the city the values name for the storm.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { parseAddress } from '../src/app/address';
+import { loadConfig } from '../src/core/config';
+import { createSource } from '../src/data/source';
+import { screenValues, setValues } from '../src/data/load';
+import { frameLayout } from '../src/ui/layout/layout';
+import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
+import { chipWords, stormCityNamed } from '../src/ui/screens/group3/chips';
+import map from '../src/ui/screens/map';
+import { SHOWCASE, diskSet, fromDisk } from './dataSet';
+
+const DESKTOP = [1408, 792] as const;
+const never = () => undefined;
+const value = (text: string, raw: Value['raw'] = text): Value => ({ text, spoken: text, raw });
+const withValues = (values: Values, more: Record<string, Value | undefined>): Values => ({ ...values, get: (name: string) => (name in more ? more[name] : values.get(name as never)), count: (of: never) => values.count(of), ids: (of: never) => values.ids(of) }) as Values;
+
+function props(values: Values, address: Record<string, unknown> = {}, went: unknown[] = []): ScreenProps {
+  return {
+    frame: frameLayout(DESKTOP[0], DESKTOP[1]),
+    address: { route: 'map', place: 'denver-co', layer: 'rain', view: null, step: 0, ...address },
+    nav: { go: (...to: unknown[]) => went.push(to), set: (change: unknown) => went.push(change), back: never, openSearch: never, closeSearch: never, href: () => '' },
+    values,
+    state: { name: null, words: [], slot: null, note: null, bare: false },
+    time: { motionBars: 0, worldMinutes: 0 },
+    reducedMotion: false,
+  } as unknown as ScreenProps;
+}
+const textOf = (part: ScreenPart | undefined): string => (part === undefined ? '' : renderToStaticMarkup(part.content as ReactElement)).replace(/<[^>]+>/g, '\u0001').replace(/\u0001+/g, ' ').trim();
+const chip = (parts: ScreenPart[], id: string): ScreenPart | undefined => parts.find((part) => part.name === `chip:${id}`);
+
+describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips at a step, from the values of that step (Q17)', () => {
+  const config = loadConfig();
+  const ROOT = join(__dirname, '..');
+  const SHOWN_AT = Date.parse('2026-06-19T01:42:00Z');
+  const bytesOf = async (file: string) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null);
+  // The pictures the site ships: wind at every step, temperature and cloud of now alone.
+  const SHIPPED = /\/(pres|wind)[^/]*\.png$|\/fields\/now\/.*\/(temp|cloud)\.png$/;
+  const source = createSource(config, parseAddress('/map?mode=capture', config), { shipped: (file) => fromDisk(join(ROOT, file)), shippedBytes: async (file) => (SHIPPED.test(file) ? bytesOf(file) : null) });
+  const at = (layer: string, step: number) => {
+    const address = parseAddress(`/map?mode=capture&layer=${layer}&step=${step}`, config);
+    return map.parts(props(source.values(address, SHOWN_AT) as unknown as Values, { layer, step }));
+  };
+  beforeAll(async () => {
+    for (const layer of ['wind', 'temperature']) await source.load(parseAddress(`/map?mode=capture&layer=${layer}&step=1`, config));
+  });
+
+  it('wind: Denver\'s and Atlanta\'s chips write the field\'s wind at steps 0, 4 and 12, never the name alone', () => {
+    const rows = [0, 4, 12].map((step) => [textOf(chip(at('wind', step), 'denver-co')), textOf(chip(at('wind', step), 'atlanta-ga'))]);
+    expect(rows).toEqual(WIND_ROWS);
+  });
+
+  it('temperature, as the site ships it: the value at step 0, the name alone at steps 4 and 12 (no value handed), and no "Feels like" away from step 0', () => {
+    const rows = [0, 4, 12].map((step) => textOf(chip(at('temperature', step), 'denver-co')));
+    expect(rows).toEqual(TEMP_ROWS);
+  });
+});
+
+const WIND_ROWS: string[][] = [
+  ['Denver 9 mph', 'Atlanta 18 mph Gusts 70'],
+  ['Denver 5 mph', 'Atlanta 15 mph'],
+  ['Denver 6 mph', 'Atlanta 14 mph'],
+];
+const TEMP_ROWS: string[] = ['Denver 64° Feels like 62°', 'Denver', 'Denver'];
+
+describe('the chip\'s words by the step and the storm\'s own city', () => {
+  let day: Values;
+  beforeAll(async () => {
+    day = screenValues(setValues(await diskSet(SHOWCASE), 'showcase'), 'denver-co');
+  });
+
+  it('the "Feels like" note is of now: written at step 0, not at another step, whatever the values hand', () => {
+    expect(chipWords('temperature', 'denver-co', day, 'selected', false)!.notes.join(' ')).toContain('Feels like');
+    expect(chipWords('temperature', 'denver-co', day, 'selected', false, 0)!.notes.join(' ')).toContain('Feels like');
+    expect(chipWords('temperature', 'denver-co', day, 'selected', false, 4)!.notes).toEqual([]);
+    expect(chipWords('temperature', 'denver-co', day, 'selected', false, 12)!.notes).toEqual([]);
+  });
+
+  it('a value handed at a step is written at that step: the screen keeps no name-alone rule of its own', () => {
+    const later = withValues(day, { 'city[denver-co].temp': value('59°', 59), 'city[atlanta-ga].temp': undefined, 'city[atlanta-ga].condition': undefined });
+    const parts = map.parts(props(later, { step: 4 }));
+    expect(textOf(chip(parts, 'denver-co'))).toContain('59°');
+    expect(textOf(chip(parts, 'atlanta-ga'))).toBe('Atlanta');
+  });
+
+  it('the storm\'s words go to the chip of the city the values name (`storm.city`), and to no other', () => {
+    expect(stormCityNamed(day)).toBeNull();
+    // Today: no city named, so the older rule stands and Atlanta's chip carries the storm.
+    const old = map.parts(props(day));
+    expect(textOf(chip(old, 'atlanta-ga'))).toContain('until');
+    // A day whose storm is not near Atlanta: the values name Seattle.
+    const named = withValues(day, { 'storm.city': value('Seattle', 'seattle-wa') });
+    expect(stormCityNamed(named)).toBe('seattle-wa');
+    const went: unknown[] = [];
+    const parts = map.parts(props(named, {}, went));
+    expect(textOf(chip(parts, 'atlanta-ga'))).not.toContain('until');
+    expect(textOf(chip(parts, 'seattle-wa'))).toContain('until');
+    const stormy = parts.filter((part) => part.name.startsWith('chip:') && textOf(part).includes('until')).map((part) => part.name);
+    expect(stormy).toEqual(['chip:seattle-wa']);
+    // Seattle opens Storm; Atlanta is a city's chip again and makes itself the place in view.
+    chip(parts, 'seattle-wa')!.press!();
+    chip(parts, 'atlanta-ga')!.press!();
+    expect(went).toEqual([['storm', { storm: 'kffc-sv-0142' }], { place: 'atlanta-ga' }]);
+    // On Wind the storm's gust words follow the same city.
+    expect(chipWords('wind', 'seattle-wa', named, 'plain', true)!.opensStorm).toBe(true);
+    // At a step other than 0 no chip speaks of the storm.
+    const later = map.parts(props(named, { step: 4 }));
+    expect(later.filter((part) => part.name.startsWith('chip:') && textOf(part).includes('until'))).toEqual([]);
+  });
+});
