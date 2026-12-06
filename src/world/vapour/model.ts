@@ -203,7 +203,7 @@ export function makeVapourModel(scene: ModelScene) {
           const seam = 1 - VAPOUR.billowCrease * (1 - smoothstep(0, VAPOUR.billowCreaseW, hi / ws + VAPOUR.billowWispSeam * fray));
           far = Math.max(far - VAPOUR.billowFarM * scale * sd / ws, 0);
           mound = mixn(VAPOUR.billowDark, 1, smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, sd / ws + fray)) * seam;
-          moundSky = mixn(VAPOUR.billowSkyDark, VAPOUR.billowSkyLit, smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, su / ws + fray)) * seam;
+          moundSky = mixn(VAPOUR.billowSkyDark, VAPOUR.billowSkyLit, smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, su / ws * smoothstep(0, VAPOUR.billowSeamSoft, hi / ws) + fray)) * seam;
         }
         const tauL = far * sigma * VAPOUR.shadeMean * Math.pow(far / (VAPOUR.shadeLenM * scale), VAPOUR.shadeBow);
         let tau = 0; const sl = VAPOUR.sunStepM;
@@ -230,11 +230,13 @@ export function makeVapourModel(scene: ModelScene) {
         const skyLow = VAPOUR.skyShade * (VAPOUR.skyCover > 0 ? cutUp : 1);
         const shade = VAPOUR.skyGain * VAPOUR.skyBody * (skyLow + (1 - skyLow) * sky) * (1 - kind.darkBase * (1 - h));
         // The mounds shade every light on the body: by the sun's side where the long shade has not reached, by the upper side where it has.
-        const lined = (1 - VAPOUR.creaseDepth * creaseHere) * (VAPOUR.billowM > 0 ? mixn(moundSky, mound, Math.exp(-tauL)) : 1);
+        // A mound's shaded side is lit by the mass round it: the sun's own light is put back by the share taken away.
+        const mm = VAPOUR.billowM > 0 ? mixn(moundSky, mound, Math.exp(-tauL)) : 1, creased = 1 - VAPOUR.creaseDepth * creaseHere;
+        const bounce = Math.pow(Math.max(Math.min(reach, 1), 1e-6), VAPOUR.billowBounceBow);
         const a = 1 - Math.exp(-(dn - VAPOUR.emptyBelow) * sigma * ds);
         for (let c = 0; c < 3; c++) {
           const fill = Lt.zenith[c] * VAPOUR.zenithShare * (0.6 + 0.4 * h) + Lt.horizon[c] * VAPOUR.horizonShare + Lt.seaUp[c] * VAPOUR.seaShare * (1 - h);
-          col[c] += T * a * (Lt.sun[c] * reach * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) + fill * shade) * lined * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
+          col[c] += T * a * ((Lt.sun[c] * reach * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) + fill * shade) * mm + Math.max(1 - mm, 0) * VAPOUR.billowBounce * (Lt.sun[c] * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) * bounce + fill * shade)) * creased * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
         }
         T *= 1 - a;
       }
