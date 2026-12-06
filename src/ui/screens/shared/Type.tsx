@@ -2,6 +2,7 @@
 // screen can place it by px of the reference frame.
 import type { CSSProperties, ReactNode } from 'react';
 import { typeClass, unitClass, type TypeRoleName } from '../../type';
+import type { Ink } from '../../frame/ink';
 import type { FrameLayout } from '../contract';
 import { splitUnit } from './words';
 
@@ -30,6 +31,11 @@ export function WithUnit({ text, before, role = 'value' }: { text: string; befor
       {unit !== '' ? <span className={unitClass({ percent })} style={{ lineHeight: 1 }}>{unit}</span> : null}
     </T>
   );
+}
+
+/** The inks `WithUnit` draws a written value in, for the limit its block carries (src/ui/frame/ink.ts): the role's, and the unit's where the value has one. */
+export function inksWithUnit(text: string, role: TypeRoleName = 'value'): Ink[] {
+  return [role, splitUnit(text).unit !== '' ? 'unit' : null];
 }
 
 export type Align = 'left' | 'centre' | 'right';
