@@ -500,6 +500,18 @@ const SLAB_TOP_NORMAL = /* glsl */ `
   }
 `;
 const SLAB_TOP_LINE = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uSlabTopLine.rgb * uSlabTopWhite.x, slabTopLineAt * uSlabTopLine.a); // the top\'s lines: a steady light of their own, not lit as the body is\n';
+// A body cut at the water's level (./dress.ts, `waterCut`; the Map's land as it rises out of the sea). The sea is a picture
+// and hides nothing, so a body that stands partly under the resting water is cut there: a point under the level
+// (uWaterCut.x, the stage's metres) is not drawn, and the cut's edge is soft over uWaterCut.y pixels of the frame (the
+// height over the level against its change over one pixel), so the waterline has no stairs. In the eye's pass the edge
+// is laid over the picture behind the glass; the mirror's pass may not read that picture (it still holds the frame
+// before), so there the edge is the alpha the text hands out and the dress draws the mirror's material with a blend.
+// The soft edge is the end of the text's: a text that leaves earlier (a small body's own covers, a vapour's pass) is cut
+// hard. Both numbers are the dress's. Compiled only for a dress that names it.
+const WATER_CUT_UNIFORMS = 'uniform vec2 uWaterCut; float waterCutAt = 1.0;\n';
+const WATER_CUT_IN = '  waterCutAt = clamp((vWp.y - uWaterCut.x) / max(fwidth(vWp.y) * uWaterCut.y, 1e-6) + 0.5, 0.0, 1.0); if(waterCutAt <= 0.0) discard; // under the water: not drawn\n';
+const WATER_CUT_EYE = '  gl_FragColor.rgb = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, gl_FragColor.rgb, waterCutAt); // the waterline: soft over the picture behind\n';
+const WATER_CUT_MIRROR = '  gl_FragColor.a *= waterCutAt; // the waterline in the sea\'s image: soft by the blend\n';
 // The light of each place on such a top (./dress.ts, `slabTop.light`; the Map's edge of night): a third picture over the same
 // rectangle, read at the same point of the stage. In red, green and blue the share of its own colour the body keeps there
 // (255 is uSlabTopLightMost times), laid before the lines; in alpha the share of their own light the lines keep there.
@@ -555,6 +567,8 @@ export interface GlassOwn {
   slabTop?: boolean;
   /** With `slabTop`: the top's light by picture too (SLAB_TOP_LIGHT). Left out: none, and the text is as with `slabTop` alone. */
   slabLight?: boolean;
+  /** A body cut at the water's level (./dress.ts, `waterCut`; WATER_CUT): the eye's text or the mirror's. Left out: no cut, and the text is as before. */
+  waterCut?: 'eye' | 'mirror';
 }
 
 // The vapour's ray. At rest it starts on the inner wall and runs as the wall bends it. While the glass clouds the
@@ -664,7 +678,7 @@ ${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' 
 uniform vec2 uRing;
 #endif
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
-${own.slabTop ? SLAB_TOP_UNIFORMS + (own.slabLight ? SLAB_TOP_LIGHT_UNIFORMS : '') : ''}${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
+${own.slabTop ? SLAB_TOP_UNIFORMS + (own.slabLight ? SLAB_TOP_LIGHT_UNIFORMS : '') : ''}${own.waterCut ? WATER_CUT_UNIFORMS : ''}${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
 uniform vec3 uSeamMass;
 // uNearLine: the weather's own short-lived light on the large cloud's glass (lightning: light()'s nearby lights, entered by the pipeline while a flash runs).
 // .x its share on the wall's bright lines, .y on the rims seen through the body; both 0 while no flash gives light: nothing is read and the frame is as it was.
@@ -979,7 +993,7 @@ float touchRing(vec2 at){
 }
 bool inFrame(vec2 u){ return u.x > 0.0 && u.x < 1.0 && u.y > 0.0 && u.y < 1.0; }
 void main(){
-  vec3 Wp = vWp;
+${own.waterCut ? WATER_CUT_IN : ''}  vec3 Wp = vWp;
   vec3 V = safeNormalize(Wp - cameraPosition);
 #if OWN_SHAPE == 1
   // The mesh is flat triangles and stands in steps in a crease between two lobes: the point is moved along the view
@@ -1309,7 +1323,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
 ${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1) : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
-${own.slabTop ? (own.slabLight ? SLAB_TOP_LIGHT + SLAB_TOP_LINE_LIT : SLAB_TOP_LINE) : ''}#ifdef GLASS_RING
+${own.slabTop ? (own.slabLight ? SLAB_TOP_LIGHT + SLAB_TOP_LINE_LIT : SLAB_TOP_LINE) : ''}${own.waterCut === 'eye' ? WATER_CUT_EYE : own.waterCut === 'mirror' ? WATER_CUT_MIRROR : ''}#ifdef GLASS_RING
   gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
 #endif
 }`; }
