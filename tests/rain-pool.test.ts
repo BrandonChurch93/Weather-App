@@ -49,20 +49,22 @@ describe('the pool of slots: the count by the rate', () => {
     expect(make(RAIN.rate.listMmH).list).toEqual(alone.list);
   });
 
-  it('gives each further list its own drops, its number whole in the birth and the birth itself in the fraction', () => {
+  it('gives each further list its own drops, its number whole in the birth and the birth itself in the fraction, the further lists woven in the order of birth', () => {
+    const further = poolTiers() - 1;
     for (let tier = 1; tier < poolTiers(); tier++) {
-      const from = tier * COUNT;
       let same = 0;
       for (let n = 0; n < COUNT; n++) {
-        const slot = pool.list[from + n];
+        const id = COUNT + n * further + (tier - 1), slot = pool.list[id]; // after the list: the first drop of each further list, then the second of each
         expect(slot.tier).toBe(tier);
-        expect(Math.floor(pool.a[(from + n) * 4])).toBe(tier);
-        expect(pool.a[(from + n) * 4] - tier).toBeCloseTo(slot.birth, 5);
+        expect(Math.floor(pool.a[id * 4])).toBe(tier);
+        expect(pool.a[id * 4] - tier).toBeCloseTo(slot.birth, 5);
+        expect(Math.floor(slot.birth * COUNT)).toBe(n); // a list's births rise with its numbers: the woven lists stand in the order of birth together
         if (slot.x === alone.list[n].x && slot.z === alone.list[n].z) same++;
-        expect(slotInUse(from + n, 1, COUNT)).toBe(true); // held by every layout: the rate says whether it falls
+        expect(slotInUse(id, 1, COUNT)).toBe(true); // held by every layout: the rate says whether it falls
       }
       expect(same).toBe(0); // not the list again
     }
+    expect(pool.list.every((slot) => slot !== undefined)).toBe(true);
   });
 
   it('draws the table\'s count at every rate of the table, and the list alone at the list\'s rate', () => {
@@ -91,15 +93,26 @@ describe('the pool of slots: the count by the rate', () => {
     for (const line of SLOT.split('\n').filter((l) => l.includes('aSlot.x') && !l.includes('slotTier'))) expect(line).toMatch(/fract\([^)]*aSlot\.x/);
   });
 
-  it('cuts each list into its own runs, the first list\'s as without the pool, and draws no run of a list the rate does not reach', () => {
+  it('cuts the list into its own runs, as without the pool, and the further lists together into as many: twice the list\'s draws for a heavy rain, and no run of the further lists at the list\'s rate', () => {
     const births = (s: { a: Float32Array }) => Array.from({ length: s.a.length / 4 }, (_, id) => s.a[id * 4]);
     const runs = flightParts(births(pool), RAIN.flight.parts), first = flightParts(births(alone), RAIN.flight.parts);
     expect(runs.slice(0, first.length)).toEqual(first);
-    expect(runs).toHaveLength(first.length * poolTiers());
-    for (const run of runs) { expect(run.first).toBeGreaterThanOrEqual(0); expect(run.last).toBeLessThan(1); expect(Math.floor(run.from / COUNT)).toBe(run.tier ?? 0); expect(Math.floor((run.to - 1) / COUNT)).toBe(run.tier ?? 0); }
+    expect(runs).toHaveLength(first.length * 2);
+    const all = births(pool);
+    for (const run of runs.slice(first.length)) {
+      expect(run.tier).toBe(1); // the least list a run holds: the rate that reaches no further list draws none of them
+      expect(run.from).toBeGreaterThanOrEqual(COUNT);
+      expect(run.first).toBeGreaterThanOrEqual(0); expect(run.last).toBeLessThan(1);
+      // one run holds the drops of every further list born in one share of the loop
+      expect(run.last - run.first).toBeLessThan(2 / RAIN.flight.parts);
+      expect(new Set(all.slice(run.from, run.to).map(Math.floor)).size).toBe(poolTiers() - 1);
+    }
+    expect(runs[runs.length - 1].to).toBe(all.length);
     const shown = (lists: number) => { sayListsFalling(lists); return runs.filter((run) => partInFlight(run, 0.5, -1, 2)).map((run) => run.tier ?? 0); };
     expect(new Set(shown(1))).toEqual(new Set([0]));
-    expect(new Set(shown(383 / 98))).toEqual(new Set([0, 1, 2, 3]));
+    expect(new Set(shown(383 / 98))).toEqual(new Set([0, 1]));
+    expect(shown(383 / 98)).toHaveLength(first.length * 2);
+    expect(new Set(shown(1.2))).toEqual(new Set([0, 1])); // a rate that reaches into the first further list draws the runs; the shader keeps the drops by their rank
     expect(new Set(shown(0.5))).toEqual(new Set([0]));
     sayListsFalling(Infinity);
     expect(runs.every((run) => partInFlight(run, 0.5, -1, 2))).toBe(true);

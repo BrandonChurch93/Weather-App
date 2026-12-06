@@ -8,6 +8,7 @@ import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
 import { T } from '../shared/Type';
 import { onTheHour } from '../shared/words';
+import { limitUnder } from '../../frame/ink';
 import { lineWide, roleSize } from '../../frame/typeBox';
 import { TYPE_ROLES } from '../../type/roles';
 
@@ -373,7 +374,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     out.push({
       name: `hour:${k}`,
       group: 'hours',
-      block: { y: -frame.px(2), width: wide, height: high },
+      block: { y: -frame.px(2), width: wide, height: high, limit: limitUnder('label', 'value', pop ? 'chanceOfRain' : null) },
       at: { x: seat.x, y: seat.y, space: 'frame', hang: ['centre', 'top'] },
       content: (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
@@ -396,7 +397,8 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     out.push({
       name: 'own:now-mark',
       // The word's box, hung as the part is (its middle on the seat's): the label's line and 2 px over and under it.
-      block: { width: nowWide, height: frame.px(16) },
+      // Lit at rest; while the hours are turned the word is a control in the label's own ink.
+      block: { width: nowWide, height: frame.px(16), limit: limitUnder(turned && hours ? 'label' : 'label.lit') },
       at: { x: seat.x - nowWide / 2, y: seat.y, space: 'frame', hang: ['left', 'middle'] },
       content: (
         <span data-touch="now">

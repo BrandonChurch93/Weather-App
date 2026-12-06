@@ -48,6 +48,8 @@ export function rainUniforms(o: RainSetup) {
     uDropWedge: { value: new THREE.Vector4(RAIN.drop.wedge.at[0], RAIN.drop.wedge.at[1], RAIN.drop.wedge.wide, RAIN.drop.wedge.tall) },
     uDropSeen: { value: new THREE.Vector2(RAIN.drop.seen[0], RAIN.drop.seen[1]) },
     uDropPx: { value: new THREE.Vector2(RAIN.drop.bodyPx[0], RAIN.drop.bodyPx[1]) },
+    uCardBare: { value: new THREE.Vector2(RAIN.lead.cardBare, RAIN.lead.cardBareFloors) },
+    uEnd: { value: new THREE.Vector4(RAIN.lead.end.share, RAIN.lead.end.wide, RAIN.lead.end.light, RAIN.lead.end.long) },
     uDropEdge: { value: new THREE.Vector4(RAIN.drop.edge.far, RAIN.drop.edge.soft, RAIN.drop.edge.slim, RAIN.drop.wedge.ends) },
     uBeadDraw: { value: new THREE.Vector3(RAIN.bead.drawSmall, RAIN.bead.drawMm[0], RAIN.bead.drawMm[1]) },
     uDropWedgeB: { value: new THREE.Vector4(RAIN.drop.wedge.soft, RAIN.drop.wedge.taper, RAIN.drop.wedge.dark, RAIN.drop.far) },

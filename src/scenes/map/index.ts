@@ -1,9 +1,12 @@
 // The `map` unit's staging (kit/spec/MOTION.md 8.1, 8.2 and 12.7): one rigid
 // glass slab in the shape of the lower 48 states standing in the sea, the
-// glass cloud over Denver, and the one camera that looks down. Stand-in
-// boxes: the slab is a plain box, not the states' outline. The origin is on
-// the resting water under the cloud over Denver; one staging serves the four
-// layers.
+// glass cloud over Denver, and the one camera that looks down. The slab's
+// object is the box that holds the land's rim: the land's drawer
+// (src/world/land/, hung by ./land.ts) takes its top face's height from it and
+// lays the body by the stage's one function; the stand-in drawer alone draws
+// it as a plain box. The cloud and the cells are stand-in boxes. The origin is
+// on the resting water under the cloud over Denver; one staging serves the
+// four layers.
 
 import { defineScene, type WorldCamera, type WorldObject } from '../contract';
 import { cameraConfig, frameScale } from '../camera';

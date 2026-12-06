@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon } from '../src/world/family/crescent';
 import { crescentMake } from '../src/world/small/moon';
-import { BUILT_CODES, GRADE, MOON, PLATE, STARS } from '../src/world/family/settings';
+import { BUILT_CODES, PLATE_CODES, GRADE, MOON, PLATE, STARS } from '../src/world/family/settings';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, ROOT } from './helpers';
@@ -99,11 +99,11 @@ describe('the family: a plate is never empty', () => {
     expect(readFileSync(join(ROOT, 'kit/00-README.md'), 'utf8')).toMatch(/I01\b[^\n]*\bI39\b/);
     const makes = ALL_CODES.map((code) => makeOf(code));
     expect(ALL_CODES.filter((code) => makeOf(code) === null)).toEqual([]);
-    expect(makes.filter((make) => make === 'built')).toHaveLength(BUILT_CODES.length);
+    expect(makes.filter((make) => make === 'built')).toHaveLength(BUILT_CODES.length + PLATE_CODES.length);
     expect(makes.filter((make) => make === 'moon')).toHaveLength(MOON.codes.length);
     expect(makes.filter((make) => make === 'today-night-moon')).toHaveLength(NIGHT_MOON.codes.length - MOON.codes.length);
     expect(makes.filter((make) => make === 'stars')).toHaveLength(STARS.codes.length);
-    expect(makes.filter((make) => make === 'unbuilt-code-bead')).toHaveLength(CODE_COUNT - BUILT_CODES.length - NIGHT_MOON.codes.length - STARS.codes.length);
+    expect(makes.filter((make) => make === 'unbuilt-code-bead')).toHaveLength(CODE_COUNT - BUILT_CODES.length - PLATE_CODES.length - NIGHT_MOON.codes.length - STARS.codes.length);
     expect(makeOf('none')).toBeNull();
     // And every icon code the data's own rules name draws something, whatever the count says.
     const named = new Set<string>();

@@ -3,6 +3,7 @@
 // A page of type: it needs no data and shows in every state.
 import { typeClass } from '../type';
 import { copy } from '../copy';
+import { limitUnder } from '../frame/ink';
 import { roleHigh, roleWide } from '../frame/typeBox';
 import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
 import { T } from './shared/Type';
@@ -40,6 +41,8 @@ function parts(props: ScreenProps): ScreenPart[] {
   out.push({
     name: 'own:credits',
     at: { x, y: top, width, height: Math.max(44, foot - top), space: 'frame' },
+    // The credits are the body's ink; the first line alone is white.
+    block: { limit: limitUnder('body') },
     content: (
       <div data-credits="" tabIndex={0} role="group" aria-label={copy.sources} style={{ width: '100%', height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: BETWEEN * s }}>
         {first !== null ? <p className={body} data-first-line="" style={{ margin: 0, ['--type-white' as string]: 1, lineHeight: 1.4 }}>{first}</p> : null}

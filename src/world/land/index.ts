@@ -8,11 +8,11 @@ import type { FieldGrid } from '../../data/fields';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartFactory } from '../index';
 import { loadLand, type LandBaked } from './baked';
-import { buildLandMesh, landExtent, type LandLay, type LandMesh, type LandPictures } from './mesh';
+import { buildLandMesh, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import type { GridRectangle } from './projection';
 import { FOOT_UNDER_M, LAND_GLASS } from './settings';
 
-export { loadLand, landSamplers, parseLandSheet, type LandBaked, type LandSheet } from './baked';
+export { loadLand, landSamplers, parseLandSheet, type LandBaked, type LandReading, type LandSheet } from './baked';
 export { buildLandMesh, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
 
@@ -36,6 +36,8 @@ export interface LandGiven {
   top?: (pictures: LandPictures, middle: readonly [number, number]) => void;
   /** A look's own: the whole closed body drawn in every pass, to measure what drawing its two sides apart costs. Never given by the app. */
   whole?: boolean;
+  /** A look's own: another reading of the ground and other lines on the top, to try them without a build. Never given by the app. */
+  trial?: Pick<LandMeshOptions, 'reading' | 'lines'>;
 }
 
 /** The glass's pass an eye sees a body's near faces by (the last of the glass's three). */
@@ -47,7 +49,7 @@ interface Built { land: LandMesh; front: GlassDress; under: GlassDress; middle: 
 /** The drawer of the Map's land. */
 export function landPart(given: LandGiven): PartFactory {
   return (context) => {
-    let asked = false, failed: string | null = null;
+    let asked = false, failed: string | null = null, reading: Promise<void> | null = null;
     let baked: LandBaked | null = null;
     const built = new Map<string, Built>();
     const model = new Matrix4();
@@ -59,7 +61,7 @@ export function landPart(given: LandGiven): PartFactory {
         if (pass.name === GLASS_PASSES[0]) draws = 0;
         if (!asked) {
           asked = true;
-          loadLand(given.read).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
+          reading = loadLand(given.read).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
         }
         const fields = given.fields(pass.frame);
         if (!baked || !fields) return;
@@ -76,7 +78,7 @@ export function landPart(given: LandGiven): PartFactory {
             const box = landExtent(baked, fields.rectangle);
             const middle = lay((box.west + box.east) / 2, (box.south + box.north) / 2);
             const about: LandLay = (gridX, gridY) => { const at = lay(gridX, gridY); return [at[0] - middle[0], at[1] - middle[1]]; };
-            const land = buildLandMesh(baked, fields.rectangle, about, { cellMetres: fields.grid.cellMetres, wallM });
+            const land = buildLandMesh(baked, fields.rectangle, about, { cellMetres: fields.grid.cellMetres, wallM, ...given.trial });
             const dress: GlassDressOptions = { ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...given.dress };
             given.top?.(land.pictures(), middle);
             one = { land, front: dressGlass(context.renderer, given.whole ? land.mesh : land.front, dress), under: dressGlass(context.renderer, given.whole ? land.mesh : land.under, dress), middle };
@@ -87,6 +89,7 @@ export function landPart(given: LandGiven): PartFactory {
           if ((pass.name === FRONT_PASS ? one.front : one.under).draw(pass, model)) draws += 1;
         }
       },
+      settled: () => reading, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed
       info() {
         const one = [...built.values()][0];
         return { asked, failed, read: baked !== null, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0 };
