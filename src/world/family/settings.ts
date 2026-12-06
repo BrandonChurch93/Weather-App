@@ -205,7 +205,13 @@ export const PLATE = {
   /** The wall's shallow rounds, one over the other between the foot's rounding and the rim: how many, how far each turns up and down from the level (degrees), and its steps. `count` 0: a flat wall.
    *  `lens`: the radius the glass reads a round's faces by, in the round's own radii: 1 a true round (it gathers the sea behind it into fine stripes), more a weaker lens, 0 flat faces seen straight through as the slab's. */
   // The lead's six points of 8:27 AM MT, (1) "the mid wall line OUT". SEEN: the line was where the two rounds met (drawn in there, the faces turn and take the sky's line); with one round the wall has no meeting and the line is gone.
-  wallRounds: { count: 1, turnDeg: 30, steps: 6, lens: 0 },
+  // The lead's ruling of 9:35 AM MT, 2 ("The plate is a navy drum, a solid puck; the picture's is clear lit glass whose wall is a pale silver band with a brighter band along its lower edge and a thin dark line under the lip. So THE WALL is
+  // the next order") and his line of 10:05 AM MT ("what one thing makes ours a drum (my guess, not verified: the wall takes no sky)"). MEASURED on Desktop, FRI, the wall's middle round the near side (6 x 6 px at 11 columns): the picture's
+  // goes from (46, 77, 104) on the side away from the low sun to (127, 111, 119) and (212, 190, 178) toward it; the head's was (30, 46, 80) to (48, 51, 79): ONE colour all round. Why: the wall's round was flat to the glass (`lens` 0), so
+  // the glass read it as the slab's own face, which takes the edge's one fill and none of the edge's lines (they stand only on faces the glass reads as round). With a near flat round the glass reads as round (`turnDeg` 30 to 3, `lens`
+  // 0 to 0.1: its radius about the wall's own height) the whole wall lies inside the foot's line (`line.footTilt`), so it takes the sky's line and the sun's side as the lip does: cool on the far side, warm toward the sun.
+  // SEEN: no stripes of the sea at this turn (the 5:27 AM MT fault was at `lens` 1, turn 45). `footRoundShare` 0.12 (a taller wall) was TRIED and not kept: dark dashes on the wall and a pale patch on the top.
+  wallRounds: { count: 1, turnDeg: 3, steps: 2, lens: 0.1 },
   /**
    * The least share of the sky's mirror on the flat top (the small bodies' glass: slabMirror). Fresnel alone gives
    * about a quarter at the row's angle, which leaves the top as dark as the sea; the picture's top is far brighter
@@ -266,7 +272,8 @@ export const PLATE = {
   // The lead's order of Dec 6, 2026, 3:02 AM MT, item 2 (the wall toward the picture's: a dark roll under the rim, a teal band, two warm places), with the glass's four slab options of tree 33 (`slabEdge.fill`, `slabEdge.band`, `slabLine.sunSide`, `slabSparkle`). MEASURED down a 6 px column at SAT's middle on Desktop: the picture's roll 22-31, 21-27, 23-32 and its wall 63-68, 87-93, 103-119; ours with these numbers 8, 20, 41 and 49-63, 69-87, 102-120. The wall's blend up (`edgeLight` 0.7 to 0.9), its own fill on the zenith's light (`edgeFill`), the band just under the rim's line (`edgeBand`), fine points inside (`sparkle`: a tenth of the amounts the world's builder found far too strong).
   // The lead's order of Dec 6, 2026, 4:47 AM MT, A ("the wall is one flat pale blue band where the picture's wall is dark and clear"). The cause, SEEN on Desktop, FRI, one term off at a time: `edgeLight` (at 0.9 the wall
   // was 0.72 to 0.9 the zenith's light laid over what is seen through it; off, the band is gone; `sparkle`, `sheen` and `tintAcross` off leave it). `edgeLight` 0.9 to 0.3: the wall shows the sea through it.
-  edgeLight: 0.3, edgeFootShare: 0.8, edgeTimes: 0.85, rim: 0.6, rimThin: 2.0,
+  // The wall (the lead's ruling of 9:35 AM MT, 2): now the wall is lit by the lines, the edge's fill is its cool ground (`edgeLight` 0.3 to 0.45: MEASURED on FRI's far side, 60 px left of the middle, blue over red 1.30 to 1.42; the picture's 2.26, so the wall is still more mauve than the picture's).
+  edgeLight: 0.45, edgeFootShare: 0.8, edgeTimes: 0.85, rim: 0.6, rimThin: 2.0,
   edgeFill: [8.0, 0.6, 0.0] as [number, number, number], edgeBand: { share: 0.85, tilt: 0.15, width: 0.07 },
   /** The points in the slab's body: `cellShare` of the plate's width a cell, `depthShare` of its thickness the depth they are read at; the rest as the glass's `slabSparkle` names them. */
   // The lead's order of Dec 6, 2026, 4:47 AM MT, C (the top's blue lean down, its level unchanged). MEASURED on Desktop, SAT, the top's middle: the fill's shares do not move the lean (zenith for horizon, [0.9, 1.6, 0] to [0.3, 2.4, 0]: blue over red 28 and 28,
@@ -297,7 +304,12 @@ export const PLATE = {
   // top; `also.share` 0 takes the oval and the rim's glint at that end with it, `backShare` 0.2 leaves it, and with no line on the foot (`footTilt` -2: no face tilts so) the oval is gone and the rim keeps its glints at both ends. Taken: the
   // rim alone carries the lines. What it costs: the foot's pale line and its warm glint are gone too (the picture's foot has both); the glass has one sun for the two lines. With the wide roll the rim's line stands at the roll's
   // upper edge, where the picture's is (`tilt` 0.5 to 0.75: at 0.5 it lay half way down the roll).
-  line: { share: 0.8, tilt: 0.75, width: 0.06, footTilt: -2, inward: 0.2, backShare: 0.45, warm: 0.5, sunSide: { amount: 30, tight: 300, also: { share: 1.0, turnDeg: 180 } } },
+  // The wall (the lead's ruling of 9:35 AM MT, 2; see `wallRounds`): the foot's line is back, set just under the level (`footTilt` -2 to -0.08), so the near flat wall lies on its upper side: faint under the lip, brightest along the
+  // wall's lower edge (the picture's "brighter band along its lower edge"). The sun's side is wide and soft instead of one point (`amount` 30 to 3, `tight` 300 to 6) and stands where the picture's bright place is, right of the middle
+  // (`also.turnDeg` 180 to 168; MEASURED: the picture's wall is brightest 90 px right of FRI's middle, the head's point stood 60 px right). The lines' warm share that follows the eye is less (`warm` 0.5 to 0.15): at 0.5 the lit wall was
+  // cream all round, the picture's far side is cool. What it costs: the rim's pin point glint is a soft warm stretch now, and the lip's line is less warm on the far side. The oval on the top did NOT come back (SEEN on FRI and TODAY).
+  // One share, one width and one sun serve the lip's line and the wall together: the wall cannot be made paler without the lip's line, nor the lip's glint sharper without the wall's (the foot's own share is ordered of the world).
+  line: { share: 0.8, tilt: 0.75, width: 0.06, footTilt: -0.08, inward: 0.2, backShare: 0.45, warm: 0.15, sunSide: { amount: 3, tight: 6, also: { share: 1.0, turnDeg: 168 } } },
   lipWet: 0.6,
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
