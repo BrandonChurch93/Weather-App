@@ -16,8 +16,12 @@ export const MESH_STEP_TEXELS = 8;
  */
 export const LATTICE = { innerTimes: 4, rootTimes: 64, bandTexels: 0 } as const;
 
-/** The outline is softened under a bell this wide before the mesh is made (texels, about 2.6 km each): a cast coast, not every inlet. */
-export const SOFTEN = { coastTexels: 1.2 } as const;
+/**
+ * The outline is softened under a bell this wide before the mesh is made (texels, about 2.6 km each): a cast coast, not every
+ * inlet. At 3 the arm of Cape Cod was lost and Maine's corner fell 4 px short on Desktop; at 1.2 the islands and channels of
+ * Puget Sound and the Cape stood as blades of wall a pixel wide (both MEASURED by a look, Dec 6, 2026).
+ */
+export const SOFTEN = { coastTexels: 2 } as const;
 
 /**
  * The relief's kind (the lead's ruling of 8:36 AM, Dec 6, against Desktop 09): basins flat, ridges narrow and crisp. The top
