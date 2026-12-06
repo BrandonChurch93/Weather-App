@@ -1,6 +1,6 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { breakOf, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+import { breakOf, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
 import { AIR, BREAK_KIND_DEFAULT, CLEAR_DAY, DECK, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT } from './constants';
 import { shadeUniforms } from '../shared/shade';
 import type { WorldShade } from '../../core/frame';
@@ -44,7 +44,7 @@ const PX_PER_CSS_LEAST = 1e-4;
 export function skyUniforms(): SkyUniforms {
   const shade: SkyUniforms = {};
   for (const [name, value] of Object.entries(shadeUniforms(null))) shade[name] = { value };
-  return { uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uNightCloud: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
+  return { uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uNightCloud: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -70,6 +70,8 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uHaze, hazeDepth(visibilityKm));
   // The ozone on a line of sight: the fitted share while the sun is low, none of it once the sun stands high (AIR.ozoneSeen).
   u.uOzoneSeen.value = ozoneSeen(state.sunAltitudeDeg);
+  // The dusk's own ground (DUSK, fault 116): its share at this sun height, 0 by day and from 13.4 degrees under down.
+  u.uDusk.value = duskShare(state.sunAltitudeDeg);
   // The haze's own many-times light (Q38): 0, 0, 0 in a kind that does not enter it, so its sky does not move.
   put(u.uHazeOwn, hazeOwnLight(Math.sin((state.sunAltitudeDeg * Math.PI) / 180), heightM, visibilityKm, ownLight));
   // The break in the cloud for this kind, and with it the share of the sun's direct light that reaches the stage.

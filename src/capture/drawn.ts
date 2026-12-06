@@ -643,6 +643,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: offsetOf(shown.address.place, worldMs) },
       values: options.values ? options.values(shown.address, worldMs) : null,
       config,
+      // Reduced motion (law M10) as the mover holds it: the stage has reduced forms of its own (a close view's row comes as one fade), so it is told with every frame it stages (fault 117).
+      reducedMotion: mover.reducedMotion,
   });
   /**
    * Values that land late (kit/PROGRESS.md O20, D222; src/motion/late.ts), on a live page only: by the address of a state, what
