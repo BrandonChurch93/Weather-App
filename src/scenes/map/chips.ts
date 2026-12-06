@@ -12,7 +12,7 @@ import type { Address } from '../../app/address';
 import type { AppConfig, Layout } from '../../core/config';
 import { cameraConfig } from '../camera';
 import { stagingOf } from '../staging';
-import { ALBERS, ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_DEPTH_SHARE, LAND_ON_STAGE, LAND_TURN_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG, SLAB_THICK_M, STORM_POINTS_DEG, VIEW_WIDTH_DEG } from './settings';
+import { ALBERS, ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_DEPTH_SHARE, LAND_ON_STAGE, LAND_TURN_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEEN_EDGE_STEPS, SLAB_BOX_DEG, SLAB_THICK_M, STORM_POINTS_DEG, VIEW_WIDTH_DEG } from './settings';
 
 /** A named stand-in (`parts/PARTS.json`, `map-points`): the anchors' table stands in for the values' own points. */
 export const STAND_IN_MAP_POINTS = true;
@@ -176,6 +176,45 @@ export function mapCamera(config: AppConfig, format: MapFrame, view: string | nu
   const lookX = middle ? middle[0] - ((format.width * HALF - r.axisX) * sight) / r.focalPx : 0;
   const lookZ = middle ? middle[2] : 0;
   return { position: [lookX, SLAB_THICK_M + sight * Math.sin(pitch), lookZ + sight * Math.cos(pitch)], pitchDeg: r.pitchDeg, focalPx: r.focalPx, axisX: r.axisX, axisY: format.height * HALF };
+}
+
+/**
+ * The box of the earth the frame sees on the slab's top face, degrees: west, south, east, north (`SLAB_BOX_ORDER`), held to the slab's
+ * own box. The frame's edge is walked (`SEEN_EDGE_STEPS` a side) and each point cast along the camera's sight onto the top face; a
+ * point whose sight never meets it (at or over the level) is left out. With no point met it is the slab's own box.
+ */
+export function mapSeenBox(config: AppConfig, format: MapFrame, view: string | null): [number, number, number, number] {
+  const camera = mapCamera(config, format, view);
+  const layout = mapStagingOf(format, config);
+  const pitch = camera.pitchDeg * RAD;
+  const lats: number[] = [];
+  const lons: number[] = [];
+  const cast = (x: number, y: number): void => {
+    // The sight through a point of the frame: one unit along the axis, and its shares to the right and up.
+    const right = (x - camera.axisX) / camera.focalPx;
+    const up = (camera.axisY - y) / camera.focalPx;
+    const fall = -Math.sin(pitch) + up * Math.cos(pitch);
+    if (!(fall < 0)) return;
+    const depth = (SLAB_THICK_M - camera.position[1]) / fall;
+    const at = groundToDeg(config, layout, camera.position[0] + right * depth, camera.position[2] + (-Math.cos(pitch) - up * Math.sin(pitch)) * depth);
+    if (!Number.isFinite(at.latDeg) || !Number.isFinite(at.lonDeg)) return;
+    lats.push(at.latDeg);
+    lons.push(at.lonDeg);
+  };
+  for (let step = 0; step <= SEEN_EDGE_STEPS; step++) {
+    const share = step / SEEN_EDGE_STEPS;
+    cast(format.width * share, 0);
+    cast(format.width * share, format.height);
+    cast(0, format.height * share);
+    cast(format.width, format.height * share);
+  }
+  if (lats.length === 0) return [SLAB_BOX_DEG.west, SLAB_BOX_DEG.south, SLAB_BOX_DEG.east, SLAB_BOX_DEG.north];
+  return [
+    clamp(Math.min(...lons), SLAB_BOX_DEG.west, SLAB_BOX_DEG.east),
+    clamp(Math.min(...lats), SLAB_BOX_DEG.south, SLAB_BOX_DEG.north),
+    clamp(Math.max(...lons), SLAB_BOX_DEG.west, SLAB_BOX_DEG.east),
+    clamp(Math.max(...lats), SLAB_BOX_DEG.south, SLAB_BOX_DEG.north),
+  ];
 }
 
 /** Where a point of the earth is seen on the frame; null when it cannot be projected at all (at or behind the camera's own plane). */

@@ -3,12 +3,15 @@
 // the desk's boxes, the ripple of a touch, the real-data line and the prompt page.
 // It is redrawn whole from a frame's state; it keeps nothing between frames.
 
-import { DESK_ROOM, HOME_MOTION, STAGE, APP_FRAMES, FILM_PAGE, HOME_SCREEN, DESK, PROMPT, REAL_DATA_LINE } from './settings';
+import { BODIES, DESK_ROOM, HOME_LENS_MM, HOME_MOTION, STAGE, APP_FRAMES, FILM_PAGE, HOME_SCREEN, DESK, PROMPT, REAL_DATA_LINE } from './settings';
 import type { PromptState } from './shots/prompt';
 import type { Rect, ShotState } from './shots/common';
 import { DEVICE_LABELS, layerTexts } from './texts';
 import { drawGlass, drawPlate } from './street/draw';
 import { RIPPLE } from './street/settings';
+import { touchPlace } from './shots/bodies';
+import { drawPhoneSolid } from './phone/draw';
+import { paneCorner } from './phone/solid';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
@@ -53,14 +56,15 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       const expected = layerTexts(state, names, Object.keys(panes));
 
       if (layer.street) {
-        // The plate (and the bow over it) under everything; the names of the stand-ins small on the frame, so none passes unnamed.
+        // The plate (and the bow over it) under everything. The names of its stand-ins are in the frame's state
+        // (`layer.street.label`, `layer.street.cue`) and in the record, never on the picture: no words stand on the
+        // film but the real-data line and Part 0's (the lead's ruling on round R4's fault 24, Dec 5, 2026).
         drawPlate(under, layer.street);
-        const note = box(over, { x: 40, y: 1010, width: 1400, height: 40 }, 'display:flex;gap:16px;align-items:center;', 'street-note');
-        words(note, layer.street.label, LABEL);
-        words(note, layer.street.cue, LABEL);
       }
       if (layer.room) box(under, WHOLE, `background:${DESK.room};`, 'room');
       if (layer.stage) box(under, WHOLE, `background:${STAGE.frost};`, 'frosted-stage');
+      // The same frost over the street as the camera goes into the phone's screen, so the stage is there when the pane is the frame.
+      if (layer.frost !== null && layer.frost > 0) box(under, WHOLE, `background:${STAGE.frost};opacity:${layer.frost};`, 'frost-over-street');
       if (layer.glow !== null) {
         // The violet glow behind the monitor: a stand-in, a soft round light whose strength is the state's.
         const { colour, strength, centre, radius } = DESK_ROOM.glow;
@@ -89,12 +93,20 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           words(element, DEVICE_LABELS[device.name], LABEL.replace('22px', `${Math.max(8, Math.min(22, device.rect.width / 14))}px`));
         }
       }
+      if (layer.bodies) {
+        // The film's own bodies, stand-in boxes with no words: the walker, then the hand behind the phone.
+        const { walker, hand } = BODIES;
+        layer.bodies.walker.forEach((rect, i) => box(under, rect, `background:${walker.colour};border:2px solid ${walker.edge};border-radius:${i === 0 ? px(rect.width * 0.18) : '50%'};opacity:${layer.bodies!.opacity};`, i === 0 ? 'walker-body' : 'walker-head'));
+        for (const rect of layer.bodies.hand) box(under, rect, `background:${hand.colour};border:2px solid ${hand.edge};border-radius:${px(Math.min(rect.width, rect.height) * 0.2)};opacity:${layer.bodies.opacity};`, 'hand');
+      }
       if (layer.phone) {
-        const radius = px(layer.phone.body.width * 0.12);
-        box(under, layer.phone.body, `background:#0a0a0c;border-radius:${radius};box-shadow:0 0 0 2px #2a2c31;`, 'phone');
+        // The phone is a solid (Q2, round R4): a body with a band, front glass and buttons, drawn by the film's own
+        // small scene through the shot's lens. The box under it marks the body's place for the record and draws nothing.
+        box(under, layer.phone.body, '', 'phone');
+        drawPhoneSolid(under, layer.phone.pane, state.camera.lensMm ?? HOME_LENS_MM);
         if (layer.phone.screen !== 'app') {
           const awake = layer.phone.screen === 'home';
-          const screen = box(over, layer.phone.pane, `background:${awake ? HOME_SCREEN.wallpaper : HOME_SCREEN.asleep};overflow:hidden;opacity:1;`, 'home-screen');
+          const screen = box(over, layer.phone.pane, `background:${awake ? HOME_SCREEN.wallpaper : HOME_SCREEN.asleep};overflow:hidden;opacity:1;border-radius:${px(paneCorner(layer.phone.pane))};`, 'home-screen');
           if (awake) {
             const k = layer.phone.pane.height / APP_FRAMES.iphone.height;
             // As the app's icon swells the other icons slide away from it and fade; before that a slow sheen crosses them, one a bar.
@@ -133,14 +145,20 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           words(label, names.shortName, "font:500 13px/1.3 'Inter',system-ui,sans-serif;color:#ffffff;");
         }
       }
-      if (layer.street && layer.phone) drawGlass(over, layer.street, layer.phone.pane);
+      if (layer.street && layer.phone) drawGlass(over, layer.street, layer.phone.pane, paneCorner(layer.phone.pane));
       if (layer.touch && layer.phone) {
         // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;
-        const at = layer.icon ? { x: layer.icon.rect.x + layer.icon.rect.width / 2, y: layer.icon.rect.y + layer.icon.rect.height / 2 } : { x: pane.x + pane.width * (0.5 + 0.22 * layer.touch.share), y: pane.y + pane.height * 0.72 };
+        const at = touchPlace(pane, layer.icon ? layer.icon.rect : null, layer.touch.share);
         const size = 2 * pane.width * (RIPPLE.radius[0] + (RIPPLE.radius[1] - RIPPLE.radius[0]) * layer.touch.share);
         const strength = RIPPLE.strength * (1 - layer.touch.share);
         box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;border:3px solid rgba(255,255,255,${strength});box-shadow:0 0 18px rgba(255,255,255,${strength * 0.6}),inset 0 0 18px rgba(255,255,255,${strength * 0.4});`, 'touch');
+      }
+      if (layer.bodies && layer.bodies.thumb) {
+        // The thumb, a point over the glass: at rest on the lower right, carried to each touch by the frame's state.
+        const { x, y, radius } = layer.bodies.thumb;
+        const { thumb } = BODIES.hand;
+        box(over, { x: x - radius, y: y - radius, width: 2 * radius, height: 2 * radius }, `border-radius:50%;background:${thumb.colour};border:2px solid ${thumb.edge};opacity:${0.85 * layer.bodies.opacity};`, 'thumb');
       }
       if (layer.line) {
         const height = REAL_DATA_LINE.sizePx * 1.25;
@@ -164,19 +182,26 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       clear();
       // The named fallback of kit/03-METHOD.md, The prompt opening: a plain dark prompt and build-step page.
       const page = box(over, WHOLE, `background:${PROMPT.background};`, 'prompt');
+      const { field: f, stepPx } = PROMPT;
       const field = box(
         page,
-        { x: 360, y: state.sent ? 150 : 440, width: 1200, height: 140 },
-        `border:2px solid ${state.sent ? 'transparent' : '#2d2f33'};border-radius:28px;background:${state.sent ? 'transparent' : '#17181a'};display:flex;align-items:center;padding:0 44px;`,
+        { x: f.x, y: state.sent ? 130 : 455, width: f.width, height: f.height },
+        `border:2px solid ${state.sent ? 'transparent' : '#2d2f33'};border-radius:${f.height / 2}px;background:${state.sent ? 'transparent' : '#17181a'};display:flex;align-items:center;padding:0 56px;`,
         'prompt-field',
       );
-      const typed = words(field, state.typed, `font:400 40px/1.3 ${PROMPT.family};color:${PROMPT.ink};white-space:pre;`);
+      const typed = words(field, state.typed, `font:400 ${f.typePx}px/1.3 ${PROMPT.family};color:${PROMPT.ink};white-space:pre;`);
       typed.dataset.film = 'prompt-typed';
-      if (state.caret) box(field, { x: 0, y: 0, width: 3, height: 50 }, `position:static;margin-left:4px;background:${PROMPT.ink};`, 'prompt-caret');
+      if (state.caret) box(field, { x: 0, y: 0, width: 4, height: f.typePx * 1.2 }, `position:static;margin-left:4px;background:${PROMPT.ink};`, 'prompt-caret');
+      if (!state.sent) {
+        // The send button at the field's right end: a round mark with an arrow drawn as a shape, lit while it is pressed.
+        const size = f.height - 56;
+        const button = box(field, { x: f.width - size - 28, y: (f.height - size) / 2 - 2, width: size, height: size }, `border-radius:50%;background:${state.pressed ? PROMPT.ink : '#2d2f33'};transform:scale(${state.pressed ? 0.9 : 1});`, 'prompt-send');
+        box(button, { x: size * 0.3, y: size * 0.26, width: size * 0.4, height: size * 0.44 }, `background:${state.pressed ? PROMPT.background : PROMPT.quiet};clip-path:polygon(50% 0,100% 55%,62% 55%,62% 100%,38% 100%,38% 55%,0 55%);`, 'prompt-send-arrow');
+      }
       state.steps.forEach((step, i) => {
-        const row = box(page, { x: 404, y: 340 + i * 84, width: 1100, height: 60 }, 'display:flex;align-items:center;gap:24px;', 'prompt-step');
-        box(row, { x: 0, y: 0, width: 22, height: 22 }, `position:static;border-radius:50%;border:2px solid ${PROMPT.quiet};background:${i < state.stepsDone ? PROMPT.quiet : 'transparent'};`, 'prompt-step-mark');
-        words(row, step, `font:400 32px/1.3 ${PROMPT.family};color:${i < state.stepsDone ? PROMPT.quiet : PROMPT.ink};`);
+        const row = box(page, { x: f.x + 56, y: 350 + i * 110, width: f.width - 112, height: 80 }, 'display:flex;align-items:center;gap:30px;', 'prompt-step');
+        box(row, { x: 0, y: 0, width: 30, height: 30 }, `position:static;border-radius:50%;border:3px solid ${PROMPT.quiet};background:${i < state.stepsDone ? PROMPT.quiet : 'transparent'};`, 'prompt-step-mark');
+        words(row, step, `font:400 ${stepPx}px/1.3 ${PROMPT.family};color:${i < state.stepsDone ? PROMPT.quiet : PROMPT.ink};`);
       });
     },
 

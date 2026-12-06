@@ -29,9 +29,19 @@ export const DOME_PLATE_DRAUGHT_SHARE = 0;
 export const DOME_HEIGHT_SHARE = 1.655;
 
 /**
- * The weather inside each dome (SCREENS section 4), a named stand-in: one box on the plate inside the glass, its width and height as shares
- * of the dome's. Its `kind` is null until the values of every saved place reach a scene (today a scene has the values of the place in view only).
- * Starting numbers, none measured.
+ * The weather inside each dome (SCREENS section 4), a named stand-in: one box inside the glass, its width and height as shares of the
+ * dome's, its middle this share of the dome's height over the plate. Its `kind` is null until the values of every saved place reach a
+ * scene (today a scene has the values of the place in view only). MEASURED on Desktop 16 with a grid, about 10 px either way (the floor
+ * round R4 blockout, fault 18): a dome 330 px high from the plate at row 620, the cloud, the sun and the moon inside it with their middles
+ * near row 400 to 410 and 90 to 135 px high.
  */
 export const DOME_WEATHER_WIDTH_SHARE = 0.5;
-export const DOME_WEATHER_HEIGHT_SHARE = 0.45;
+export const DOME_WEATHER_HEIGHT_SHARE = 0.3;
+export const DOME_WEATHER_MIDDLE_SHARE = 0.64;
+
+/**
+ * The rows a base keeps clear above its cell's label row (fault 61, the lead's ruling of Dec 5, 2026), CSS px of the reference frame:
+ * the lowest row the plate is seen on, its near edge on the water, stands this far above the top of the cell the frame names. A row
+ * of jars whose bases already stand clear is not moved.
+ */
+export const BASE_OVER_CELL_PX = 4;

@@ -54,6 +54,18 @@ export const VAPOUR = {
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
   veil: 0.285, veilTop: 0.95,
   wallSoftM: 0.03, // the vapour fades over this depth toward the hollow's wall: it never shows a hard edge (MOTION 2.4)
+  // THE ARRIVAL (kit/spec/MOTION.md, 9.1: form, "vapour gathers out of the air into the object's outline", then "the
+  // glass clears from its core outward"; unform, "the glass clouds over into vapour", then "the vapour thins away").
+  // The drawer hands the object's arrival to updateVapourUniforms; at rest (none, or all 1) nothing here is read.
+  // formSoftM: with the glass gone the fade toward the wall is this much deeper, metres, so the free mass has no cut
+  // edge. formRimM: and it starts this far inside the wall. formEven: the share by which the gaps, the threads and the
+  // creases even out as the glass goes (the glass clouds over), each to its own mean: formGap the eaten share,
+  // formMilk the fine read's share, formCrease the creases' share. formThinM: as the vapour thins away its fade toward
+  // the wall deepens by this many metres more, and its density falls with what is left of it.
+  // formDim: the share of its light the milk loses with the glass gone, and formLoose the share of its density: free
+  // of its wall the mass stands looser and the sky shows through it, so it is no lamp against the sky (FITTED on the
+  // keeper's measure of tests/motion-world-reads.mjs with a probe of the shell gone: see the report of this piece).
+  formSoftM: 0.07, formRimM: 0.0, formEven: 1.0, formMilk: 0.19, formGap: 0.5, formCrease: 0.25, formThinM: 0.06, formDim: 0.4, formLoose: 0.55,
 
   // THE DENSITY (the Perlin-Worley way: a low body, eaten by finer reads). The body AND what eats it are read at the
   // place the flow brought them from, so the mass's own edge rolls and the reads are wound into curled filaments.
@@ -134,6 +146,11 @@ export const VAPOUR = {
   // the same pixels, the loop closes, and no frame's grain is the last one's.
   // blueTile: the side of the blue-noise tile (./noise.ts) the offset is read from where the drawer has joined the
   // vapour's own uniforms; without them the hash stands in.
+  // jitterShare: the share of a step by which a ray's first step is offset (about its middle). At 1 the offset is the
+  // whole step and shows at 4x as a stipple: MEASURED on the shaded edge's box (lab/vapour/stipple-4x.py, a pixel's
+  // luma against its four neighbours' mean) 0.85 with it, 0.64 with none, the picture's 0.67. The reads are taken
+  // flat along the ray, so a third of a step still hides the steps.
+  jitterShare: 0.35,
   jitterSpread: 0.9, jitterTurns: 297, blueTile: 64,
 
   // THE LIGHT. Only from light(). sunStepM: the first of the six steps toward the sun or moon (they reach 0.38 m, so
@@ -164,7 +181,7 @@ export const VAPOUR = {
   // its lit rim, so the mean grows with the length: by (length / shadeLenM) to the power shadeBow (at shadeLenM the
   // mean is shadeMean itself). So the lit end stays lit, the middle is half shaded and the far end is in full
   // shadow. FITTED on the thirds.
-  shadeMean: 0.02, shadeLenM: 0.39, shadeBow: 4,
+  shadeMean: 0.02, shadeLenM: 0.44, shadeBow: 4,
   // shadeGlow: the share of the sun's light left in the deepest of the long shade (light scattered round the body),
   // so the shaded side of the lit puffs is the same smoke, dark and warm, not blue. shadeSkip: where the long shade's
   // depth is over this (the sun under 3%) the six steps toward the light are not taken; the place counts as shaded
@@ -179,7 +196,7 @@ export const VAPOUR = {
   // skyBody: the body's own share of skyGain. The glass's milk reads skyGain too (glass/shaders.ts), so a sky strong
   // enough to turn the lit side pink washed the whole glass blue: skyGain is now set by the glass on the right, and
   // the body's sky is skyGain * skyBody.
-  skyBody: 1.25,
+  skyBody: 1.5,
   // The creases (ruling D156): dark lines a few px wide between the lit ridges. Where the fine read's fourth part
   // crosses creaseAt, within creaseWide either side, the light (sun and sky) is cut by creaseDepth; only where the
   // body is thick. The lines are the fine read's own contours, so they curl and travel with it. No new read.
@@ -203,6 +220,29 @@ export const VAPOUR = {
   // leaves no cut). With the one body the fill was set again: levelMid 0.15, levelSlope 0.05, rightShare 1.4, veil
   // 0.255 to veilTop 0.95, coreKeep 0.6, creaseWide 0.15; the light: sunGain 10.6, skyBody 1.2, skyShade 0.06.
   shadeOne: 1, shadeBody: 1.15,
+  // ONE BODY ON THE SUN'S SIDE, CURLS IN THE SHADE (order of 4:34 PM, Dec 5). litEven: the share by which the gaps,
+  // the threads and the creases even out to their means (formGap, formMilk, formCrease) where the sun reaches, by
+  // the long shade's own length through the one body (litReach times its depth: over 1 the evening ends sooner).
+  // skyCover: the sky's light left in the shade (skyShade) is cut by the density one read skyUpM above the place,
+  // exp(-skyCover * density), and stands skyOpen times skyShade where it is open above; brought in between the long
+  // shade's depths skyCutFrom and skyCutTo. 0 for litEven or skyCover: the lines are not written at all.
+  // FITTED with them on Desktop 01, frame 240 (lab/vapour/thirds-measure.py): sunGain 7.2 to 4.6 (the evened body is
+  // denser and so paler), shadeLenM 0.39 to 0.44, skyShade back to 0.06, zenithShare 200 to 150, horizonShare 7 to 10:
+  // left 179 151 144, middle 113 101 119, right 65 76 115 against the picture's 174 145 141 / 112 102 114 / 57 76 104.
+  // COST, MEASURED (the big cloud's row at 1408x768, software drawing): 1,913 ms on main, 2,291 ms with the sky's cut,
+  // 1,866 ms with skyCover 0 and the rest as here: the cut's read is the whole of the rise.
+  // THE BROAD BILLOWS (order of 5:18 PM, Dec 5). billowM: the lattice's cell, metres (0: the lines are not written).
+  // billowStray: how far a mound's middle strays in its cell. billowSmall: the smallest mound's size against the
+  // largest. billowR: the largest mound's radius in cells. billowSoft: how sharply the highest dome at a place rules
+  // it (the domes are joined softly). billowDark: the sun's share on a mound's far side; billowWrap, billowFull: the
+  // side (the place from the mound's middle along the light's way, of its radius) from which the light begins and at
+  // which it is whole. billowCrease, billowCreaseW: the crease where mounds meet, its depth and the height below which
+  // it lies. billowSkyDark, billowSkyLit: the sky's share on a mound's under side and on its upper side, in the
+  // shade. billowWarp: how far the carried read's low part bends the rims, cells. billowFarM: by how much a mound's far
+  // side lies deeper in the long shade than its middle (and its near side less deep), metres.
+  billowM: 0.21, billowStray: 0.7, billowSmall: 0.6, billowR: 0.6, billowSoft: 10, billowDark: 0.08, billowWrap: 0.5, billowFull: 0.3,
+  billowCrease: 0.6, billowCreaseW: 0.3, billowSkyDark: 0.05, billowSkyLit: 2.2, billowWarp: 0.6, billowFarM: 0.3,
+  litEven: 0.7, litReach: 1, skyCover: 9, skyOpen: 2.6, skyUpM: 0.015, skyCutFrom: 0.5, skyCutTo: 2,
   // PIECE 14's FIT (ruling D196, on the seventeenth join's glass, `acc4b73`). MEASURED by lab/vapour/direction-measure.py:
   // the picture's grain is locally more of one direction than piece 13's was (local coherence 0.46 against 0.30 to
   // 0.33) and turns over the body: long threads swept round a few large curls, where ours was a mottle with upright
@@ -221,7 +261,14 @@ export const VAPOUR = {
   // (the lit left's green over red 0.889, the picture's 0.863, and 0.863 again at 12.3; the right third's red 68
   // and 60); the sky's gain was second (blue over red 0.783 to 0.798, the picture's 0.798); the rest moved nothing.
   // With the long shade the sun no longer reaches the right, so the shaded sky (skyShade) is set by the middle and right thirds.
-  sunGain: 9.8, sunFloor: 0.02, skyGain: 0.3, zenithShare: 300, horizonShare: 0.05, seaShare: 0.4,
+  // THE THREE REGIONS (order of 4:05 PM, after join 24; lab/vapour/thirds-measure.py, the lobes' mask, Desktop frame 240):
+  // on main 047e0a7b the left third stood 188 159 145 on Desktop 01 against the picture's 174 145 141 (brighter and
+  // yellower, blue over red 0.77 against 0.81) and the right third 58 69 107 against 57 76 104 (luma 69.7 against
+  // 74.7). A lower sun (sunGain 9.8 to 7.2) under more of the sky on the body (skyBody 1.25 to 1.5), the sky's fill
+  // made greyer (zenithShare 300 to 200, horizonShare 0.05 to 7, seaShare 0.4 to 0.8) and more of it left in the
+  // deepest shade (skyShade 0.06 to 0.08): left 178 149 141, middle 107 96 115 (the picture's 112 102 114), right
+  // 60 72 110, luma 72.4. The right's blue stands 6 over and its green 4 under: the fill has no greener light to give.
+  sunGain: 4.6, sunFloor: 0.02, skyGain: 0.3, zenithShare: 150, horizonShare: 10, seaShare: 0.8,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.

@@ -56,5 +56,3 @@ export const LIT_WORD_TURNS_AT = 0.5;
  * handed no panel. Where the stand-in drawer draws the picture (no pipeline), the page fills whatever this says.
  */
 export const PANELS_BY: 'canvas' | 'page' = 'canvas';
-/** In capture, `diag=panels` shows the canvas's glass while the controls are still flagged a stand-in (the same name as the drawer's, src/world/panels/settings.ts; a test holds the two together). */
-export const PANELS_VIEW = 'panels';

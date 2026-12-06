@@ -382,6 +382,16 @@ await withApp(async ({ browser, origin }) => {
     await page.evaluate(() => window.drawn.setAddress('/storm?size=ipad', null, 0));
     const seen = await page.evaluate(readPage);
     if (seen.route !== 'storm' || seen.backPill?.text !== 'Map') failures.push(`setAddress: ${seen.route}, ${seen.backPill?.text}`);
+    // An address with nothing to show falls back whole: a Storm address where the values hold no storm is the
+    // Map's, its controls with it (iPhone: the tab pill lit on Map, no Back pill over the Map's title).
+    {
+      const quiet = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone&kind=fog#/storm`);
+      const fell = await quiet.page.evaluate(readPage);
+      record.noStorm = { route: fell.route, lit: fell.lit, back: fell.backPill?.text ?? null, title: fell.title, hash: await quiet.page.evaluate(() => location.hash) };
+      if (fell.route !== 'map' || fell.backPill || fell.lit !== 'Map' || !fell.tabPill) failures.push(`kind=fog#/storm on iPhone: the frame stands on ${fell.route}, lit ${fell.lit}, Back pill ${fell.backPill?.text ?? 'none'}; wanted the Map whole`);
+      if (!record.noStorm.hash.startsWith('#/storm')) failures.push(`kind=fog#/storm: the address was changed to ${record.noStorm.hash}`);
+      await quiet.context.close();
+    }
     // The film's names: `ui=0` draws no interface at all; `touch` is told back through `info()`; both leave when the address does.
     const faces = () => page.evaluate(() => document.querySelectorAll('[data-interface]').length);
     await page.evaluate(() => window.drawn.setAddress('/?size=ipad&ui=0', null, 0));
@@ -416,7 +426,9 @@ await withApp(async ({ browser, origin }) => {
     await marked('up');
     const looks = { down: await marked('down'), drag: await marked('drag'), up: await marked('up') };
     record.touchLooks = looks;
-    for (const state of ['down', 'drag']) if (looks[state].colour !== 'rgba(255, 255, 255, 0.8)') failures.push(`touch=now,${state}: the marked part is ${looks[state].colour}, not the pressed look`);
+    // Pressed dims: 80% of the white the type has at rest, whatever that is (SCREENS.md 4; src/ui/controls/look.ts).
+    const whiteOf = (colour) => ((parts) => (parts.length > 3 ? parts[3] : 1))(colour.match(/[\d.]+/g).map(Number));
+    for (const state of ['down', 'drag']) if (Math.abs(whiteOf(looks[state].colour) - 0.8 * whiteOf(looks.up.colour)) > 0.004) failures.push(`touch=now,${state}: the marked part is ${looks[state].colour}, not the pressed look (80% of ${looks.up.colour})`);
     if (looks.up.colour !== 'rgb(255, 255, 255)') failures.push(`touch=now,up: the marked part is ${looks.up.colour}`);
     if (!near(looks.down.touch?.x ?? -1, looks.down.centre.x) || !near(looks.down.touch?.y ?? -1, looks.down.centre.y)) failures.push(`touch=now,down: the centre told is ${JSON.stringify(looks.down.touch)}, the mark's is ${looks.down.centre.x}, ${looks.down.centre.y}`);
     await page.evaluate(() => document.querySelector('[data-interface] [data-touch="now"]')?.remove());

@@ -54,6 +54,13 @@ export const FIRST_PLACE_AT = { latDeg: 39.7392, lonDeg: -104.9903, heightM: 160
  * values' builder, Dec 5, 2026.
  */
 export const PLACE_AT_VALUES = { lat: 'place.lat', lon: 'place.lon', height: 'place.elevation_m' } as const;
+/**
+ * The value that names the kind of weather a place has now (`now.kind` of src/data/values.ts: one of the 25 kinds of
+ * `config.kinds`, worked from the place's own condition). An address that names no kind shows this one, so the hero and the
+ * world's weather are the arrived place's after a place change (the floor round R4 blockout, fault 4).
+ */
+export const KIND_VALUE = 'now.kind';
+
 /** The height a place stands at when its values hold none (kit/spec/DATA.md 5.2, D16: "If absent, 0 m"). */
 export const HEIGHT_WHEN_ABSENT_M = 0;
 /** A latitude past this is no latitude: the place handed by the runtime stands. */
@@ -98,3 +105,43 @@ export const SEARCH_STANDS_OVER: Route = 'now';
 export const OPENING_CLOUD_ID = 'opening.cloud';
 export const OPENING_CLOUD_PART = 'glass';
 
+
+/**
+ * The hold of a fall that ended (the lead's order, Dec 5, 2026): a falling part of the world stays staged this many beats of motion time
+ * after its weather ends, so that what is in the air lands (kit/spec/MOTION.md 9.1, 9.2, law M11). The values the held part carries
+ * are the ones the fall's drawer reads (`rainBirths`, src/world/weather/births.ts): `born`, the beats since the births stopped and the
+ * beats since they began.
+ */
+export const FALL_HELD_BEATS = 1.25;
+export const BORN_VALUE = 'born';
+export const BORN_STOPPED_VALUE = 'bornStoppedBeats';
+export const BORN_STARTED_VALUE = 'bornStartedBeats';
+
+/**
+ * Where the kind's weather falls (the lead's rulings of Dec 5, 2026, 4:34 PM and 5:12 PM MT; D47 narrowed, not struck): everything
+ * that falls (`WORLD_FALLING` of `now/world.ts`: `world.rain`, `world.snow`, `world.sleet`, and hail or ice pellets when a kind
+ * stages them under one of those ids) is staged only on a screen whose approved picture shows rain falling, and its hold follows.
+ * Looked at on approved Desktop 01 to 16: it falls on Now (under the cloud), on the Map's Rain layer, and under the cell on Storm
+ * and Warning; Tonight, This week, Wind, Humidity, Pressure, Sun, Moon, the Map's Temperature, Wind and Cloud show none, and on
+ * Places it falls only inside Denver's jar, which is the jar's own. Search and Sources stand over another screen and take that
+ * screen's. The other things of the world (the sky, the water, the cloud decks) are as before on every screen.
+ */
+export const FALLS_ON: Readonly<Record<Route, boolean>> = {
+  now: true,
+  tonight: false,
+  week: false,
+  wind: false,
+  humidity: false,
+  pressure: false,
+  sun: false,
+  moon: false,
+  map: true,
+  storm: true,
+  warning: true,
+  search: true,
+  places: false,
+  sources: true,
+};
+/** On the Map it falls on these layers alone. */
+export const FALLS_ON_MAP_LAYERS: readonly string[] = ['rain'];
+export const MAP_ROUTE: Route = 'map';

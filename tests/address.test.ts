@@ -62,4 +62,21 @@ describe('address', () => {
     expect(parseAddress('/?mode=capture&touch=now,up', config).touch).toEqual({ control: 'now', state: 'up' });
     expect(parseAddress('/?mode=capture&touch=now', config).touch).toBeNull();
   });
+  it('focus names a control in capture only, round-trips, and is null when it is no name', () => {
+    const shown = parseAddress('/?mode=capture&focus=own:ring', config);
+    expect(shown.focus).toBe('own:ring');
+    expect(parseAddress(formatAddress(shown), config)).toEqual(shown);
+    expect(parseAddress('/?focus=own:ring', config).focus).toBeNull();
+    expect(parseAddress('/?mode=capture', config).focus).toBeNull();
+    expect(parseAddress('/?mode=capture&focus=a%20b', config).focus).toBeNull();
+    expect(parseAddress('/?mode=capture&focus=', config).focus).toBeNull();
+  });
+  it('look names a control and its hover or pressed look in capture only, round-trips, and is null otherwise', () => {
+    const shown = parseAddress('/?mode=capture&look=tab:map,hover', config);
+    expect(shown.look).toEqual({ control: 'tab:map', state: 'hover' });
+    expect(parseAddress(formatAddress(shown), config)).toEqual(shown);
+    expect(parseAddress('/?mode=capture&look=back,pressed', config).look).toEqual({ control: 'back', state: 'pressed' });
+    expect(parseAddress('/?look=tab:map,hover', config).look).toBeNull();
+    for (const word of ['tab:map', 'tab:map,rest', 'tab:map,hover,more', 'a%20b,hover', ',hover']) expect(parseAddress(`/?mode=capture&look=${word}`, config).look).toBeNull();
+  });
 });

@@ -7,9 +7,12 @@ import type { WorldFrame, WorldObject } from '../core/frame';
 import type { SceneDefinition, SceneInput } from './contract';
 import type { Address } from '../app/address';
 import { stagingOf } from './staging';
-import { FALLBACK_UNIT, NO_SCENE_KEEPS_WORLD, OPENING_CLOUD_ID, OPENING_CLOUD_PART, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
+import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, FALLBACK_UNIT, KIND_VALUE, NO_SCENE_KEEPS_WORLD, OPENING_CLOUD_ID, OPENING_CLOUD_PART, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
 import { SCULPTURE_ID } from './plates';
 import { placeOnEarth } from './place';
+import { worldWeather } from './now/weather';
+import { closeupOf } from './closeup';
+import { fallsOn } from './shared';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
@@ -70,17 +73,62 @@ export function unitOf(input: Pick<SceneInput, 'address' | 'under'>): string {
 
 export { stagingOf };
 
+/**
+ * The kind an address shows. The kind the address names (`?kind=`) where the config has it; with none named, the kind the
+ * values of the place in view give (`KIND_VALUE`) where it has a scene; with neither, null, and the showcase moment's stands.
+ * So Denver to Nampa leaves Nampa's own weather over Nampa's words, not Denver's.
+ */
+export function kindShown(input: Pick<SceneInput, 'address' | 'values' | 'config'>): string | null {
+  const asked = input.address.kind;
+  if (asked !== null && input.config.kinds[asked]) return asked;
+  const held = input.values?.get(KIND_VALUE)?.raw;
+  return typeof held === 'string' && input.config.kinds[held] && byUnit.has(held) ? held : null;
+}
+
+/** The address with the kind it shows written in, and the same for the screen under Search: every scene reads the kind from the address. */
+function withKindShown(input: SceneInput): SceneInput {
+  const kind = kindShown(input);
+  if (kind === input.address.kind) return input;
+  const under = input.under && input.under.kind === null ? { ...input.under, kind } : input.under;
+  return { ...input, address: { ...input.address, kind }, ...(under ? { under } : {}) };
+}
+
+/** A falling part of the world: one of the world's own that carries `born` (D48). */
+const falls = (object: WorldObject): boolean => object.id.startsWith(WORLD_ID_START) && typeof object.values[BORN_VALUE] === 'number';
+
+/**
+ * The falls of this frame (`weatherEnded`, `weatherStartedBeats` of the input): the frame's own falling parts carry the beats since
+ * their weather began where the input says them, and the falling parts of a weather that ended less than `FALL_HELD_BEATS` ago stay,
+ * staged as that kind stages them, with `born` 0 and the beats since the stop. A part the kind in view holds under the same id is
+ * the view's own and is not held twice (the mover's hand between two kinds that both fall, D48).
+ */
+function withFallsHeld(input: SceneInput, objects: WorldObject[]): WorldObject[] {
+  const started = input.weatherStartedBeats;
+  const own = typeof started === 'number' ? objects.map((object) => (falls(object) ? { ...object, values: { ...object.values, [BORN_STARTED_VALUE]: started } } : object)) : objects;
+  const ended = input.weatherEnded;
+  if (!ended || !(ended.beats >= 0) || ended.beats >= FALL_HELD_BEATS || !input.config.kinds[ended.kind] || !byUnit.has(ended.kind)) return own;
+  const ids = new Set(own.map((object) => object.id));
+  const held = worldWeather({ ...input, address: { ...sceneAddress(input), kind: ended.kind } })
+    .filter((object) => falls(object) && !ids.has(object.id) && fallsOn(sceneAddress(input)))
+    .map((object) => ({ ...object, values: { ...object.values, [BORN_VALUE]: 0, [BORN_STOPPED_VALUE]: ended.beats } }));
+  return held.length ? [...own, ...held] : own;
+}
+
 /** Stages one frame: the unit's scene gives the camera, the air and the objects; the rest is handed through. */
 export function stageFrame(given: SceneInput): WorldFrame {
   // The place stands where its own values say (src/scenes/place.ts); the scene and the world are handed the same one.
-  const input: SceneInput = { ...given, place: placeOnEarth(given.place, given.values) };
+  // The kind is the address's, or the one the values of the place in view give (`kindShown`).
+  const input: SceneInput = withKindShown({ ...given, place: placeOnEarth(given.place, given.values) });
   const unit = unitOf(input);
   const scene = byUnit.get(unit) ?? byUnit.get(FALLBACK_UNIT)!;
   // Search is staged as the screen underneath, at that screen's own address, so nothing moves when it opens.
-  const staged = scene.stage({ ...input, address: sceneAddress(input) });
+  // A screen unit's close-up (`diag=closeup` in capture on Desktop) is the same staging under the shared solver's camera (`./closeup.ts`).
+  const staged = closeupOf(input, unit, scene.stage({ ...input, address: sceneAddress(input) }));
   // No scene: the camera and the air stay the screen's underneath (nothing to move to) and no object of a screen is
   // staged; the world's own stay while `NO_SCENE_KEEPS_WORLD` holds.
-  const objects = hasScene(input) ? staged.objects : NO_SCENE_KEEPS_WORLD ? staged.objects.filter((object) => object.id.startsWith(WORLD_ID_START)) : [];
+  const shown = hasScene(input) ? staged.objects : NO_SCENE_KEEPS_WORLD ? staged.objects.filter((object) => object.id.startsWith(WORLD_ID_START)) : [];
+  // The world's falls are held where the world is staged at all.
+  const objects = hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown) : shown;
   return {
     format: input.format,
     motionBars: input.motionBars,
@@ -94,6 +142,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
     panels: input.panels ?? [],
     icons: input.icons ?? [],
     reducedMotion: input.reducedMotion ?? false,
+    // The leaving sky of a cross-over (O27) is the runtime's word and is handed through untouched; absent, the frame has no such field.
+    ...(input.skyFrom !== undefined ? { skyFrom: input.skyFrom } : {}),
   };
 }
 

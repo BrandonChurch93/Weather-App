@@ -56,19 +56,19 @@ export const CHIP_CLEAR_BARE = 0;
 /** The most chips a layout shows (kit/spec/DATA.md 7.6). */
 export const CHIP_CAP: Record<Group3Layout, number> = { desktop: 12, ipad: 11, iphone: 5 };
 
-const NAME_WHITE = 0.88;
+export const NAME_WHITE = 0.88;
 const NOTE_WHITE = 0.76;
 const VALUE_WEIGHT = 600;
-const LABEL_GLASS = 'rgb(7 10 30 / 0.7)';
-const LABEL_EDGE = 'inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 14px -6px rgb(1 4 20 / 0.75)';
+export const LABEL_GLASS = 'rgb(7 10 30 / 0.7)';
+export const LABEL_EDGE = 'inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 14px -6px rgb(1 4 20 / 0.75)';
 const SELECTED_GLASS = 'rgb(7 10 30 / 0.78)';
 const SELECTED_EDGE = 'inset 0 0 0 1px rgb(255 255 255 / 0.46), 0 6px 14px -6px rgb(1 4 20 / 0.75)';
-const DOT_RING = 'rgb(8 12 34 / 0.55)';
+export const DOT_RING = 'rgb(8 12 34 / 0.55)';
 const DOT_GLOW = '0 0 8px rgb(255 255 255 / 0.9)';
 const SELECTED_HALO = 'rgb(255 255 255 / 0.25)';
 const SELECTED_GLOW = '0 0 14px rgb(255 220 170 / 0.95)';
-const STORM_DOT = '#e3d9ff';
-const STORM_GLOW = '0 0 10px #b79cff';
+export const STORM_DOT = '#e3d9ff';
+export const STORM_GLOW = '0 0 10px #b79cff';
 const LEADER = 'rgb(255 255 255 / 0.72)';
 
 // ------------------------------------------------------------------ the words
@@ -102,7 +102,7 @@ const ZONE_WORD: Record<string, string> = {
 const unique = (words: readonly (string | undefined)[]): string[] => words.filter((word, at): word is string => word !== undefined && word !== '' && words.indexOf(word) === at);
 
 /** A tornado warning, by the event as the service names it. */
-const isTornado = (event: Value | undefined): boolean => typeof event?.raw === 'string' && /tornado/i.test(event.raw);
+export const isTornado = (event: Value | undefined): boolean => typeof event?.raw === 'string' && /tornado/i.test(event.raw);
 
 /**
  * The storm chip's notes on Rain (section 4): "Thunderstorms until 11 PM EDT", then "Thunderstorms", then
@@ -261,6 +261,8 @@ const SIDES = ['right', 'left'] as const;
  * R24: the chips of a frame. A city is taken in its order; its label is tried to the right of its dot with the
  * longest of its notes that keeps clear, then to the left; if neither side is clear even with no note, the
  * notes of chips already placed that stand in its way are shortened, for a note is dropped before a chip is;
+ * then the plain chips already placed that stand in its way are asked to stand on the other side of their own
+ * dots, for a chip changes side before a chip is left out (iPad 12: New York stands because Chicago can turn);
  * if it still collides it is left out, and so is its dot.
  */
 export function placeChips(input: ChipsInput): PlacedChip[] {
@@ -316,6 +318,36 @@ export function placeChips(input: ChipsInput): PlacedChip[] {
         for (const [other, cut] of shorter) placed[placed.indexOf(other)] = cut;
         found = chip;
         break;
+      }
+    }
+    if (!found) {
+      // A chip changes side before a chip is left out: the chip in each of its forms, longest note first, where every
+      // chip already placed that stands in its way can stand on the other side of its own dot, with the longest of
+      // its notes that keeps clear there. The order of R24 is kept: no chip already placed is left out or loses
+      // its place in the order, it only turns.
+      turning: for (const side of SIDES) {
+        for (const note of forms) {
+          const chip = shaped(point, kind, side, words, note);
+          if (!free(chip)) continue;
+          const turned = new Map<PlacedChip, PlacedChip>();
+          const stands = (other: PlacedChip): PlacedChip => turned.get(other) ?? other;
+          const gaveWay = placed.every((other) => {
+            if (apart(chip.body, other.body)) return true;
+            // Only a plain chip turns: the chip of the place in view and a storm's chip keep the side they took.
+            if (other.kind !== 'plain') return false;
+            const across = other.side === 'right' ? 'left' : 'right';
+            const kept: (string | undefined)[] = [...other.words.notes.slice(other.note === undefined ? other.words.notes.length : other.words.notes.indexOf(other.note)), undefined];
+            const turn = kept
+              .map((less) => shaped(points.get(other.id)!, other.kind, across, other.words, less))
+              .find((less) => free(less) && apart(chip.body, less.body) && placed.every((third) => third === other || apart(less.body, stands(third).body)));
+            if (turn) turned.set(other, turn);
+            return turn !== undefined;
+          });
+          if (!gaveWay) continue;
+          for (const [other, turn] of turned) placed[placed.indexOf(other)] = turn;
+          found = chip;
+          break turning;
+        }
       }
     }
     if (found) {

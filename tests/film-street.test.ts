@@ -12,11 +12,13 @@ let street: typeof import('../src/film/street');
 let settings: typeof import('../src/film/street/settings');
 let timeline: typeof import('../src/film/timeline');
 let shots: typeof import('../src/film/shots');
+let texts: typeof import('../src/film/texts');
 beforeAll(async () => {
   street = await import('../src/film/street');
   settings = await import('../src/film/street/settings');
   timeline = await import('../src/film/timeline');
   shots = await import('../src/film/shots');
+  texts = await import('../src/film/texts');
 });
 
 describe('film-street', () => {
@@ -117,9 +119,27 @@ describe('film-street', () => {
     expect(street.streetFrame(rain + 80).standIns).toContain('ground rings');
   });
 
-  it('no hand and no thumb: a touch is a ripple', () => {
+  it('no walker, no hand and no thumb in any frame\'s state (FILM\'s fallback, D256 b): a touch is a ripple', async () => {
     const layer = readFileSync('src/film/layer.ts', 'utf8');
     expect(layer).toContain('RIPPLE');
-    expect(layer).not.toMatch(/thumb/i);
+    const settings = await import('../src/film/settings');
+    expect(settings.BODIES_SHOWN).toBe(false);
+    for (let frame = 0; frame < 6600; frame += 15) {
+      const made = shots.shotState(frame);
+      expect(made.layer.bodies, `frame ${frame}`).toBeNull();
+      expect(made.layer.standIns, `frame ${frame}`).not.toEqual(expect.arrayContaining([expect.stringMatching(/walker|hand box|thumb/i)]));
+    }
+    // The touches of the fallback are ripples: on the icon's press and on the ring.
+    const cue = timeline.cueFrame;
+    expect(shots.shotState(cue('hand:close') + 10).layer.touch).not.toBeNull();
+    // The boxes behind the switch stay pure and wordless: a hand behind the phone, a thumb carried to its place.
+    const bodies = await import('../src/film/shots/bodies');
+    const pane = { x: 800, y: 100, width: 400, height: 860 };
+    const hand = bodies.handFor(pane, pane, { x: 900, y: 500 }, 1, 1, 'ring');
+    expect(hand.hand.length).toBeGreaterThan(0);
+    expect(hand.thumb).toMatchObject({ x: 900, y: 500, on: 'ring', reach: 1 });
+    expect(bodies.walkerBoxes(35, 0.9, 0.42).length).toBe(2);
+    // No words of the film name a body on the frames where one would stand.
+    for (const frame of [0, 300, cue('home:tap'), cue('hand:close'), 6599]) expect(texts.layerTexts(shots.shotState(frame), { shortName: 'Weather' }, [])).not.toEqual(expect.arrayContaining([expect.stringMatching(/walker|hand|thumb/i)]));
   });
 });

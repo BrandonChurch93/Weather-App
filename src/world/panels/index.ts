@@ -4,29 +4,24 @@
 // copies of the scene as it stands when the pass begins: a half, a quarter and an eighth of the frame, the last one
 // blurred), kept under a blue grey lift, bent a little at the rim, with a line of light on its edge that is as bright
 // as light() falls on a face turned as the rim is, and a soft shadow under it. A `dim` panel takes a share of the
-// light behind it and nothing else. Drawn in the pass `over`: after the whole scene, before the small icons, the glow
-// and the last pass, so a panel takes the frame's exposure, grade and grain as the picture does. The page draws the
-// type, the hairlines and the touch areas over it. Nothing is kept between frames but targets and programs.
+// light behind it and nothing else. Drawn in the pass `over`: after the whole scene, the small icons with it (they
+// are drawn in the pass `glass`), before the glow and the last pass, so a panel takes the frame's exposure, grade and
+// grain as the picture does. The page draws the type, the hairlines and the touch areas over it. Nothing is kept between frames but targets and programs.
 import { Camera, CustomBlending, LinearFilter, Mesh, NoBlending, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, WebGLRenderTarget, ZeroFactor, type Texture, type TextureDataType } from 'three';
 import type { FrameRect, WorldFrame, WorldPanel } from '../../core/frame';
 import { mToMiles } from '../../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { FULLSCREEN_VERT } from '../shared/glsl';
 import { exposureOf, setSky, skyUniforms } from '../sky';
-import { LOOKS, LOOK_DEFAULT, PAGE_STILL_FILLS, PANEL_PART, PANEL_PASS, PANELS_VIEW, RIM, SHADOW, SOFT, type PanelLook } from './settings';
+import { LOOKS, LOOKS_BY_PANEL, LOOK_DEFAULT, PANEL_PART, PANEL_PASS, RIM, SHADOW, SOFT, type PanelLook } from './settings';
 import { BELL_FRAG, PANEL_FRAG, PANEL_VERT, SMALLER_FRAG } from './shaders';
 
-// STAND-IN (`interface-panels` in parts/PARTS.json), flagged: the looks are fitted to the approved Desktop 01 Now
-// alone and judged by no look round; the rim's bend reads the soft copy, not the sharp scene; hover and pressed are
-// first numbers. While the page still lays its own flat fill (`controls-flat`), the panels are drawn only in the
-// view `diag=panels` of capture, where the page drops that fill (`canvasDrawsGlass`, src/ui/frame/panels.ts).
-export const STAND_IN_PANELS = true;
-
-/** Whether a frame's panels are drawn: always once the page lays no fill of its own; in the view `panels` alone until then. */
-export function panelsDrawn(diagnostic: string | null, pageFills: boolean = PAGE_STILL_FILLS): boolean {
-  return !pageFills || diagnostic === PANELS_VIEW;
-}
-
+// `interface-panels` in parts/PARTS.json. Every panel the frame carries is drawn, in every view: where the page lays
+// its own fill (the named fallback, `glassByCanvas` in src/ui/frame/panels.ts) the interface hands the canvas none.
+// Listed faults, not placeholders: a small icon that stands on a panel lies under its glass (Search's row icons:
+// the icons' pass comes first); the looks are fitted to the approved Now pictures and Desktop Search; the rim's bend reads the soft
+// copy, not the sharp scene; the looks `hover` and `pressed` are first numbers (the kit
+// gives none), given by the interface's face with the shares of a touch (`lookDrawn`).
 
 /** The sizes of the scene's smaller copies for a frame of this CSS size: a half, a quarter, an eighth. */
 export function copySizes(width: number, height: number): [number, number][] {
@@ -58,9 +53,43 @@ export function quadOf(rect: FrameRect, margin: number, width: number, height: n
   return [(x0 + x1) / width - 1, 1 - (y0 + y1) / height, Math.max(0, x1 - x0) / width, Math.max(0, y1 - y0) / height];
 }
 
-/** The look of a panel's state; a state the table does not name takes the look at rest. */
-export function lookOf(state: string): PanelLook {
-  return LOOKS[state] ?? LOOKS[LOOK_DEFAULT]!;
+/** The look of a panel: its own where the panel has one by its id, else its state's; a state the table does not name takes the look at rest. */
+export function lookOf(state: string, id = ''): PanelLook {
+  return (Object.hasOwn(LOOKS_BY_PANEL, id) ? LOOKS_BY_PANEL[id] : undefined) ?? LOOKS[state] ?? LOOKS[LOOK_DEFAULT]!;
+}
+
+/**
+ * A panel as the interface hands it (src/ui/frame/panels.ts `InterfacePanel.touch`): beside its state, how far its
+ * hover and its press have come this frame (MOTION 9.6). The field rides on the frame's own panel objects.
+ */
+export interface TouchedPanel extends WorldPanel { touch?: { hover: number; press: number } }
+
+const between = (from: number, to: number, share: number): number => from + (to - from) * share;
+const three = (from: readonly [number, number, number], to: readonly [number, number, number], share: number): [number, number, number] =>
+  [between(from[0], to[0], share), between(from[1], to[1], share), between(from[2], to[2], share)];
+
+/** A look a share of the way from one to another, every number of it. */
+export function lookMixed(from: PanelLook, to: PanelLook, share: number): PanelLook {
+  if (share === 0) return from;
+  if (share === 1) return to;
+  return {
+    keep: between(from.keep, to.keep, share), tint: three(from.tint, to.tint, share), sheen: three(from.sheen, to.sheen, share),
+    sheenFallPx: between(from.sheenFallPx, to.sheenFallPx, share), sheenShape: between(from.sheenShape, to.sheenShape, share),
+    inner: between(from.inner, to.inner, share), innerFallPx: between(from.innerFallPx, to.innerFallPx, share),
+    rim: between(from.rim, to.rim, share), rimLeast: between(from.rimLeast, to.rimLeast, share), shadow: between(from.shadow, to.shadow, share),
+    bend: between(from.bend, to.bend, share), reach: between(from.reach, to.reach, share),
+  };
+}
+
+/**
+ * The look a panel is drawn with this frame. A touched panel (its `touch` given, its state `rest` or `pressed`, no
+ * look of its own by id) stands between its states: from `rest` toward `hover` by the hover's share, and from there
+ * toward `pressed` by the press's. Any other panel takes `lookOf`.
+ */
+export function lookDrawn(panel: TouchedPanel): PanelLook {
+  const touch = panel.touch;
+  if (!touch || Object.hasOwn(LOOKS_BY_PANEL, panel.id) || (panel.state !== 'rest' && panel.state !== 'pressed')) return lookOf(panel.state, panel.id);
+  return lookMixed(lookMixed(LOOKS.rest!, LOOKS.hover!, touch.hover), LOOKS.pressed!, touch.press);
 }
 
 /** The panels of a frame that are drawn: those that have arrived at all and have a size. */
@@ -83,7 +112,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
   const panelU = {
     uSoft: { value: null as Texture | null }, uFrame: { value: [1, 1] }, uTarget: { value: [1, 1] }, uRect: { value: [0, 0, 1, 1] },
     uRadius: { value: 0 }, uPhase: { value: 1 }, uExposure: { value: 1 }, uDim: { value: 0 }, uScale: { value: 1 }, uTint: { value: [0, 0, 0] }, uSheen: { value: [0, 0, 0] }, uFaint: { value: [RIM.faint[0], RIM.faint[1], RIM.faint[2]] }, uArc: { value: [RIM.arcFrom, RIM.arcTo, RIM.byLight, 1] },
-    uBody: { value: [1, 0, 1, 0] }, uRim: { value: [0, 0, 0, 1] }, uEdge: { value: [RIM.linePx, RIM.bendPx, RIM.reachPx, RIM.toEye] }, uShadow: { value: [SHADOW.dropPx, SHADOW.softPx, 0] },
+    uBody: { value: [1, 0, 1, 0] }, uRim: { value: [0, 0, 0, 1] }, uEdge: { value: [RIM.linePx, RIM.bendPx, RIM.reachPx, RIM.toEye] as number[] }, uShadow: { value: [SHADOW.dropPx, SHADOW.softPx, 0] },
     uRight: { value: [1, 0, 0] }, uUp: { value: [0, 1, 0] }, uBack: { value: [0, 0, 1] }, uEye: { value: [0, 0, 0] }, uQuad: { value: [0, 0, 1, 1] },
     uSunDir: { value: sunDir }, uGlowAt: { value: [] as number[] }, uGlowCol: { value: [] as number[] }, ...sky,
   };
@@ -105,7 +134,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
   return {
     passes: [PANEL_PASS],
     draw(pass: PartPass) {
-      const frame = pass.frame, format = frame.format, panels = panelsDrawn(format.diagnostic) ? drawnPanels(frame) : [];
+      const frame = pass.frame, format = frame.format, panels = drawnPanels(frame);
       // The target the pipeline bound: the scene as it stands. With none bound there is nothing to read.
       const into = renderer.getRenderTarget();
       if (panels.length === 0 || !into) { last = { panels: [], copies: [], taps: 0, sigmaTexels: 0 }; return; }
@@ -146,7 +175,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
       const margin = (SHADOW.dropPx + SHADOW.softPx) * scale + 2;
       const readout: Readout[] = [];
       for (const one of panels) {
-        const glass = one.kind === 'glass', look = lookOf(one.state);
+        const glass = one.kind === 'glass', look = lookDrawn(one);
         panelU.uRect.value = [one.rect.x, one.rect.y, one.rect.width, one.rect.height];
         panelU.uRadius.value = one.radius; panelU.uPhase.value = Math.min(1, one.phase);
         panelU.uDim.value = glass ? 0 : 1 - Math.max(0, Math.min(1, one.brightness));
@@ -156,6 +185,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
         panelU.uArc.value = [RIM.arcFrom, RIM.arcTo, RIM.byLight, look.innerFallPx];
         panelU.uRim.value = [look.rim, look.rimLeast, RIM.ownColour, RIM.ceiling];
         panelU.uShadow.value = [SHADOW.dropPx, SHADOW.softPx, SHADOW.dark * look.shadow];
+        panelU.uEdge.value = [RIM.linePx, RIM.bendPx * look.bend, RIM.reachPx * look.reach, RIM.toEye];
         panelU.uQuad.value = quadOf(one.rect, glass ? margin : 0, format.width, format.height);
         renderer.render(sPanel, eye);
         readout.push({ id: one.id, kind: one.kind, state: one.state, phase: one.phase, rect: one.rect, radius: one.radius });

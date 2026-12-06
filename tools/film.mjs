@@ -28,7 +28,7 @@
 //   unless --fresh, which records every frame again.
 //
 // It needs ffmpeg and ffprobe on the path. It lays the music only if audio/private/ holds it, and says so if not.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync, appendFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
@@ -125,11 +125,22 @@ function commitNow() {
 }
 const short = (commit) => (commit && commit !== 'unknown' ? `commit ${commit.slice(0, 7)}` : 'a commit that was not kept');
 const framesBefore = () => (existsSync(PROGRESS) ? JSON.parse(readFileSync(PROGRESS, 'utf8')) : null);
+/**
+ * The browser's launch list as the progress record keeps it: the flags in their order and a short name for them.
+ * The flags change what a frame's pixels are (O23: the type's edges differ between two lists), so frames taken on
+ * one list never stand in a cut beside frames taken on another.
+ */
+function launchList() {
+  return { flags: [...LAUNCH_FLAGS], hash: createHash('sha256').update(LAUNCH_FLAGS.join('\n')).digest('hex').slice(0, 12) };
+}
 /** Why the frames on disk are not this run's frames, or null. They are refused unless --fresh. */
 function notThisRun(before, buildHash = null) {
   if (!before || flag('fresh')) return null;
   const here = commitNow();
   const where = relative(ROOT, FRAMES);
+  const list = launchList();
+  const kept = before.launch && typeof before.launch.hash === 'string' ? before.launch.hash : null;
+  if (kept !== list.hash) return `The frames under ${where} were recorded with ${kept ? `another launch list of the browser (${kept}, now ${list.hash})` : 'a launch list of the browser that was not kept'}. Run with --fresh to record them again.`;
   if (before.commit && before.commit !== here.commit) return `The frames under ${where} were recorded from ${short(before.commit)}; the tree is on ${short(here.commit)}. Run with --fresh to record them again.`;
   if (buildHash && before.buildHash !== buildHash) return `The frames under ${where} were recorded from another build of the film page (${String(before.buildHash).slice(0, 12)}, now ${buildHash.slice(0, 12)}). Run with --fresh to record them again.`;
   return null;
@@ -178,8 +189,11 @@ function say(line) {
   }
 }
 
+/** The repo's recorded days, served to the film page under /data/recorded/. */
+const RECORDED = join(ROOT, 'data', 'recorded');
+
 function recordedDays() {
-  const folder = join(ROOT, 'data', 'recorded');
+  const folder = RECORDED;
   return existsSync(folder) ? readdirSync(folder).filter((name) => /^\d{8}T\d{4}Z$/.test(name) && statSync(join(folder, name)).isDirectory()).sort() : [];
 }
 
@@ -240,12 +254,27 @@ const TYPES = {
 
 function serveFilm(from = FILM_BUILD) {
   const FILM_BUILD = from;
+  // Every file of a recorded day the page asked for, and whether it was there.
+  const recordedAsked = [];
   const server = createHttpServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
     let file = join(FILM_BUILD, path);
     // The panes' own passes are fetched by the film page from this same origin, by frame number.
     if (path.startsWith('/panes/')) file = join(PANES, path.slice('/panes/'.length));
-    else if (!file.startsWith(FILM_BUILD) || !existsSync(file) || statSync(file).isDirectory()) file = join(FILM_BUILD, 'film.html');
+    else if (path.startsWith('/data/recorded/')) {
+      // A recorded day is read by the app from this same origin (src/data/source.ts, RECORDED_ROOT) and the build of
+      // the film page never holds it, so it is served from the repo's own data/recorded/. A file that is not there
+      // is a 404 and never the film page: until Dec 5, 2026, 4:38 PM MT the manifest was answered with film.html,
+      // the app refused the day and played the showcase day under the real-data line (kit/spec/DATA.md 1.3).
+      file = join(RECORDED, path.slice('/data/recorded/'.length));
+      const there = file.startsWith(RECORDED) && existsSync(file) && !statSync(file).isDirectory();
+      recordedAsked.push({ path, there });
+      if (!there) {
+        response.writeHead(404);
+        response.end();
+        return;
+      }
+    } else if (!file.startsWith(FILM_BUILD) || !existsSync(file) || statSync(file).isDirectory()) file = join(FILM_BUILD, 'film.html');
     if (!existsSync(file)) {
       response.writeHead(404);
       response.end();
@@ -255,7 +284,7 @@ function serveFilm(from = FILM_BUILD) {
     createReadStream(file).pipe(response);
   });
   return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => resolve({ origin: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((done) => server.close(done)) }));
+    server.listen(0, '127.0.0.1', () => resolve({ origin: `http://127.0.0.1:${server.address().port}`, recordedAsked, close: () => new Promise((done) => server.close(done)) }));
   });
 }
 
@@ -343,14 +372,14 @@ async function cueCheck(page, film) {
     const where = `The cue ${cue.cue} (frame ${cue.frame}, bar ${cue.atBars})`;
     if (at.address === null) throw new Error(`${where} fires ${cue.name}, and the film shows no app on that frame.`);
     if (!Array.isArray(at.events)) throw new Error(`${where}: the app's info() carries no events.`);
-    const held = at.events.map((one) => `${one.name} by ${one.by}`).join(', ') || 'nothing';
+    const held = at.events.map((one) => `${one.name} by ${one.by}${one.waiting ? ' (waiting)' : ''}`).join(', ') || 'nothing';
     const fired = at.events
-      .filter((one) => one.name === cue.name && one.by === 'cue' && (one.on ?? null) === (cue.on ?? null) && one.startBars <= cue.atBars + 1e-9)
+      .filter((one) => one.name === cue.name && one.by === 'cue' && !one.waiting && (one.on ?? null) === (cue.on ?? null) && one.startBars <= cue.atBars + 1e-9)
       .sort((a, b) => b.startBars - a.startBars)[0];
     if (!fired) throw new Error(`${where} did not fire ${cue.name} in the app: info().events holds ${held}.`);
     if (at.events.some((one) => one.by === 'schedule')) throw new Error(`${where}: the natural schedule fired in the film (info().events holds ${held}); with cues set only the cues fire (kit/spec/MOTION.md M6).`);
     if (cue.startsAtBars !== null && Math.abs(fired.startBars - cue.startsAtBars) > 1e-9) throw new Error(`${where}: ${cue.name} starts on bar ${fired.startBars} in the app; the cue sheet says ${cue.startsAtBars}.`);
-    checked.push({ cue: cue.cue, frame: cue.frame, fires: cue.name, on: cue.on, instant: cue.instant, share: fired.share, startBars: fired.startBars, running: at.events.map((one) => ({ name: one.name, by: one.by })) });
+    checked.push({ cue: cue.cue, frame: cue.frame, fires: cue.name, on: cue.on, instant: cue.instant, share: fired.share, startBars: fired.startBars, running: at.events.filter((one) => !one.waiting).map((one) => ({ name: one.name, by: one.by })), waiting: at.events.filter((one) => one.waiting).map((one) => ({ name: one.name, by: one.by })) });
   }
   return { handedToTheApp: true, readFrom: 'info().events on each cue\'s own frame, before the recording', cues: checked };
 }
@@ -367,6 +396,33 @@ function framesOfShot(shot) {
 const shotFolder = (shot) => join(FRAMES, `shot-${String(shot.shot).padStart(2, '0')}`);
 const frameFile = (shot, f) => join(shotFolder(shot), `f${String(f).padStart(6, '0')}.jpg`);
 const run = (command, args, options = {}) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28, ...options });
+
+// The music's level in the file (the lead, Dec 5, 2026): one fixed gain and nothing else, no limiter, so the music
+// is not reshaped. MEASURED on this track (peak -0.6 dBFS in the WAV): the AAC of it at 192k peaked at +1.2 dBFS
+// true peak with no gain; with -3 dB it peaks at -2.2 dBFS. The peak of every file made is read back and a file
+// over the ceiling stops the run.
+const MUSIC_GAIN_DB = -3;
+const MUSIC_PEAK_CEILING_DB = -1;
+const musicFilter = (seconds) => `atrim=0:${seconds},asetpts=PTS-STARTPTS,volume=${MUSIC_GAIN_DB}dB`;
+
+/** The peak of a file's sound, dBFS: the true peak (EBU R 128, oversampled) and the highest sample. */
+function soundPeak(file) {
+  const read = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-map', '0:a:0', '-af', 'ebur128=peak=true,volumedetect', '-f', 'null', '-'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const text = `${read.stderr ?? ''}`;
+  const truePeak = /True peak:\s*Peak:\s*(-?[\d.]+|-inf) dBFS/.exec(text)?.[1];
+  const sample = /max_volume: (-?[\d.]+) dB/.exec(text)?.[1];
+  if (truePeak === undefined || sample === undefined) throw new Error(`The peak of ${relative(ROOT, file)} could not be read (ffmpeg, ebur128 and volumedetect).`);
+  return { truePeakDb: truePeak === '-inf' ? -Infinity : Number(truePeak), samplePeakDb: Number(sample) };
+}
+
+/** Reads the peak of a file with the music on it and stops the run if it is over the ceiling. */
+function checkedPeak(file) {
+  const peak = soundPeak(file);
+  const highest = Math.max(peak.truePeakDb, peak.samplePeakDb);
+  say(`music: the peak of ${relative(ROOT, file)} is ${peak.truePeakDb} dBFS true peak, ${peak.samplePeakDb} dB by sample (gain ${MUSIC_GAIN_DB} dB, ceiling ${MUSIC_PEAK_CEILING_DB} dB)`);
+  if (highest > MUSIC_PEAK_CEILING_DB) throw new Error(`The sound of ${relative(ROOT, file)} peaks at ${highest} dB, over ${MUSIC_PEAK_CEILING_DB} dB. Lower MUSIC_GAIN_DB in tools/film.mjs; no limiter.`);
+  return { ...peak, gainDb: MUSIC_GAIN_DB, ceilingDb: MUSIC_PEAK_CEILING_DB };
+}
 
 function status() {
   const shots = cut.shots.filter((shot) => !shotsWanted || shotsWanted.includes(shot.shot));
@@ -419,7 +475,7 @@ async function record() {
   }
   const here = commitNow();
   say(`recording from: ${short(here.commit)}${here.changed ? ', with changes not committed' : ''}`);
-  const progress = { buildHash, commit: here.commit, changed: here.changed, name: NAME, every, shots: {}, started: now() };
+  const progress = { buildHash, commit: here.commit, changed: here.changed, launch: launchList(), name: NAME, every, shots: {}, started: now() };
   const saveProgress = () => { if (!stillsWanted) writeJson(PROGRESS, progress); };
   saveProgress();
 
@@ -432,6 +488,7 @@ async function record() {
   let film = null;
   let eventCues = { handedToTheApp: false, cues: [] };
   const eventFrames = {};
+  const eventWaits = {};
   const outside = [];
   const errors = [];
   const timings = [];
@@ -598,7 +655,13 @@ async function record() {
         // With the cues handed over, the natural schedule is held off through the whole film (kit/spec/MOTION.md M6).
         const bySchedule = eventCues.handedToTheApp && at.address !== 'null' ? at.events.filter((one) => one.by === 'schedule') : [];
         if (bySchedule.length > 0) throw new Error(`The natural schedule fired in the film on frame ${f}: ${bySchedule.map((one) => one.name).join(', ')}. With cues set only the cues fire.`);
-        for (const one of at.events) if (at.address !== 'null') eventFrames[`${one.name} by ${one.by}`] = (eventFrames[`${one.name} by ${one.by}`] ?? 0) + 1;
+        // A bow that waits (held dark until its cue launches it: `waiting` in info().events) is not running: its frames
+        // are counted apart (the runtime keeper, Dec 5, 2026).
+        for (const one of at.events) {
+          if (at.address === 'null') continue;
+          const into = one.waiting ? eventWaits : eventFrames;
+          into[`${one.name} by ${one.by}`] = (into[`${one.name} by ${one.by}`] ?? 0) + 1;
+        }
         if (at.hoursTurned !== 0) turnedByTheHand += 1;
         const first = at.inMove ? at : instants.get(at.address);
         if (at.inMove) movedByCue += 1;
@@ -622,10 +685,14 @@ async function record() {
         if (!id) continue;
         const manifest = join('data', 'recorded', id, 'manifest.json');
         if (!existsSync(manifest)) throw new Error(`Shot ${shot.shot} asks for the recorded day ${id}, and data/recorded/${id}/manifest.json is not there.`);
+        // The day is played only if the page read it: world time alone does not say so (the app shows a refused
+        // day's instant too). The manifest and every file the manifest's day was asked for must have been there.
+        const asked = server.recordedAsked.filter((one) => one.path.startsWith(`/data/recorded/${id}/`));
+        if (!asked.some((one) => one.there && one.path === `/data/recorded/${id}/manifest.json`)) throw new Error(`Shot ${shot.shot} asks for the recorded day ${id}, and the film page never read data/recorded/${id}/manifest.json: the app would play the showcase day under the real-data line (kit/spec/DATA.md 1.3).`);
         const wanted = new Date(JSON.parse(readFileSync(manifest, 'utf8')).instant).toISOString();
         const passes = one.worldTime === wanted;
         const expected = EXPECTED_FAILS.find((fail) => fail.case === 'recorded day');
-        recordedDays.push({ shot: shot.shot, address: one.address, wanted, got: one.worldTime, passes, expectedFail: expected ? expected.waitsOn : null });
+        recordedDays.push({ shot: shot.shot, address: one.address, wanted, got: one.worldTime, passes, filesRead: asked.filter((one) => one.there).length, filesNotThere: asked.filter((one) => !one.there).map((one) => one.path), expectedFail: expected ? expected.waitsOn : null });
         if (passes && expected) say(`shot ${shot.shot}: the expected fail \`recorded day\` now passes (world time is ${wanted}); take it off EXPECTED_FAILS in tools/film.mjs`);
         else if (!passes && expected) say(`shot ${shot.shot}: EXPECTED FAIL, recorded day: world time is ${one.worldTime}, the manifest's instant is ${wanted}. Waits on: ${expected.waitsOn}`);
         else if (!passes) throw new Error(`World time on the recorded day ${id} in shot ${shot.shot} is ${one.worldTime}; the manifest's instant is ${wanted} (kit/spec/DATA.md 48).`);
@@ -675,10 +742,11 @@ async function record() {
   else say(`music: ${cut.music.file}`);
   const seconds = total / fps;
   const args = ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(sequence, '%06d.jpg')];
-  if (music) args.push('-i', MUSIC, '-af', `atrim=0:${seconds},asetpts=PTS-STARTPTS`, '-c:a', 'aac', '-b:a', '192k');
+  if (music) args.push('-i', MUSIC, '-af', musicFilter(seconds), '-c:a', 'aac', '-b:a', '192k');
   args.push('-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv',
     '-r', String(fps), '-fps_mode', 'cfr', '-frames:v', String(total), '-t', String(seconds), '-movflags', '+faststart', OUT);
   run('ffmpeg', args, { cwd: ROOT });
+  const peak = music ? checkedPeak(OUT) : null;
 
   const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,codec_name,pix_fmt,width,height,r_frame_rate,nb_read_frames,duration:format=duration,size', '-of', 'json', OUT]));
   const video = probe.streams.find((stream) => stream.codec_type === 'video');
@@ -695,13 +763,16 @@ async function record() {
     const promptFrames = promptRecord.previewFrames;
     const promptSeconds = promptFrames / fps;
     const join2 = ['-v', 'error', '-y', '-i', part0, '-i', OUT];
+    // The music comes from the track itself with the same gain: one encode, not the body's AAC encoded a second time.
+    if (music) join2.push('-i', MUSIC);
     const graph = ['[0:v][1:v]concat=n=2:v=1:a=0,format=yuv420p[v]'];
-    if (music) graph.push(`[1:a]adelay=${Math.round(promptSeconds * 1000)}:all=1[a]`);
+    if (music) graph.push(`[2:a]${musicFilter(seconds)},adelay=${Math.round(promptSeconds * 1000)}:all=1[a]`);
     join2.push('-filter_complex', graph.join(';'), '-map', '[v]');
     if (music) join2.push('-map', '[a]', '-c:a', 'aac', '-b:a', '192k');
     join2.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-r', String(fps), '-fps_mode', 'cfr',
       '-frames:v', String(promptFrames + total), '-movflags', '+faststart', OUT_WITH_PROMPT);
     run('ffmpeg', join2, { cwd: ROOT });
+    const joinedPeak = music ? checkedPeak(OUT_WITH_PROMPT) : null;
     const joined = JSON.parse(run('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,codec_name,pix_fmt,width,height,nb_read_frames,start_time:format=duration,size', '-of', 'json', OUT_WITH_PROMPT]));
     const joinedVideo = joined.streams.find((stream) => stream.codec_type === 'video');
     const joinedAudio = joined.streams.find((stream) => stream.codec_type === 'audio') ?? null;
@@ -710,7 +781,7 @@ async function record() {
     withPromptRecord = {
       file: relative(ROOT, OUT_WITH_PROMPT), frames: promptFrames + total, promptFrames, bodyFrames: total, bodyStartsOnFrame: promptFrames,
       seconds: (promptFrames + total) / fps, promptSeconds,
-      music: music ? { file: cut.music.file, startsAtSeconds: promptSeconds, codec: joinedAudio?.codec_name ?? null } : null,
+      music: music ? { file: cut.music.file, startsAtSeconds: promptSeconds, codec: joinedAudio?.codec_name ?? null, peak: joinedPeak } : null,
       musicNote: music ? 'the prompt section is silent; the music starts on the first frame after it' : 'silent: no music was laid on the body in this run',
       bytes: Number(joined.format.size),
     };
@@ -732,7 +803,7 @@ async function record() {
     seconds,
     size: `${video.width}x${video.height}`,
     video: { codec: video.codec_name, pixelFormat: video.pix_fmt, frames: Number(video.nb_read_frames), bytes: Number(probe.format.size) },
-    music: music ? { file: cut.music.file, codec: audio?.codec_name ?? null } : null,
+    music: music ? { file: cut.music.file, codec: audio?.codec_name ?? null, peak } : null,
     musicNote: music ? null : whole ? `${cut.music.file} is not on this machine: silent` : 'a partial file carries no music',
     cutList: { schema: cut.schema, sha256: sha256(readFileSync(join(ROOT, 'cut', 'CUTLIST.json'))), frames: cut.frames, shots: cut.shots.length, cues: cut.cues.length },
     film: { build: buildHash, realData: film.realData, cuts: film.cuts },
@@ -741,7 +812,7 @@ async function record() {
     panes: flag('panes') ? { how: 'each pane is the app\'s own frame at its own size for the film frame, recorded in its own pass and laid in by frame number', folder: relative(ROOT, PANES), sizes: paneSizes, frames: panesLaid, seenOnThePage: paneCheck } : 'not recorded in this run (add --panes): the iPad and the phone on the desk are labelled boxes',
     timings,
     appDrawnBy: APP_DRAWN_BY,
-    events: { ...eventCues, framesRunning: eventFrames },
+    events: { ...eventCues, framesRunning: eventFrames, framesWaiting: eventWaits },
     realStills: realStillsRecord ?? 'not made in this run (add --stills-real)',
     worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it. The hours the app\'s hand turns the sky on (shot 3) are taken off first: what is held is the address\'s own instant', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
     secondsToMake: (Date.now() - started) / 1000,

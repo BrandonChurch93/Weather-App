@@ -1,17 +1,19 @@
 // The `tonight` unit's staging (kit/spec/MOTION.md 7.3 and 12.6): a long
 // glass tube across the sea, cut by both side edges, with an hour sculpture
-// over each hour. Stand-in boxes; the tube's line is a plain sag whose rise
-// fills the box seen on the picture, not the night's temperatures.
+// over each hour. Stand-in boxes; the tube runs where the approved pictures
+// have it and each hour object hovers over it under its label, not yet on the
+// night's temperatures.
 
 import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { HOURS, LOWEST_X, OVERRUN_SHARE, SEGMENTS, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE } from './settings';
+import { HOUR_OVER_TUBE_PX, HOUR_POINTS, HOURS, HOURS_AHEAD, OVERRUN_SHARE, SEGMENTS, SUNRISE_GLOW_SHARE, SUNRISE_NO_VALUE_HOUR_SHARE, TOP_UNDER_LABEL_PX, TUBE_ROWS } from './settings';
 
 const UNIT = 'tonight';
 
 const MS_PER_HOUR = 3600000;
 const HOURS_PER_DAY = 24;
+const DEG_PER_RAD = 180 / Math.PI;
 
 export default defineScene({
   unit: UNIT,
@@ -26,26 +28,47 @@ export default defineScene({
     const hour = heroes.hourSculpture.widthM;
     const hover = heroes.ribbon.hoverM[layout];
     const frameWidthM = config.sizes[layout].width * mPerPx;
-    const lowestX = (LOWEST_X[layout] - rest.axisX) * mPerPx;
-    const reach = frameWidthM / 2 + Math.abs(lowestX);
-    // The tube rises from its lowest point by what the seen box leaves over the tube and a sculpture.
-    // It reaches that rise under the highest hour, not at the frame's far edge, so that hour's top meets the box's top.
+    // A column and a row of the reference frame, in metres at the ribbon's distance: the lowest row of the seen box is the hover.
+    const xOf = (column: number) => (column - rest.axisX) * mPerPx;
+    const yOf = (row: number) => hover + (rest.box.y1 - row) * mPerPx;
+    // The tube's centre line is the approved pictures' (`TUBE_ROWS`): a row at each side edge of the frame and one under each labelled
+    // hour, straight between two neighbours and level past the edges (the tube is cut by both edges, MOTION 12.6). Its lowest point
+    // stands at the hover.
+    const points = HOUR_POINTS[layout];
     const count = HOURS[layout];
-    const pitch = frameWidthM / count;
-    const hourX = (index: number) => (index + 0.5 - count / 2) * pitch;
-    const farthest = Math.max(...Array.from({ length: count }, (_, index) => Math.abs(hourX(index) - lowestX) / reach));
-    const rise = Math.max(0, (rest.box.y1 - rest.box.y0) * mPerPx - tube - hour) / farthest ** 2;
-    const foot = (x: number) => hover + rise * ((x - lowestX) / reach) ** 2;
+    const rows = TUBE_ROWS[layout];
+    const width = config.sizes[layout].width;
+    const knots: (readonly [number, number])[] = [[0, rows.left], ...points.slice(0, count).map(([column], index) => [column, rows.under[index]] as const), [width, rows.right]];
+    const lowestRow = Math.max(...knots.map((knot) => knot[1]));
+    const rowAt = (column: number): number => {
+      const c = Math.min(width, Math.max(0, column));
+      let at = 0;
+      while (at < knots.length - 2 && c > knots[at + 1][0]) at += 1;
+      const [fromColumn, fromRow] = knots[at];
+      const [toColumn, toRow] = knots[at + 1];
+      return fromRow + ((toRow - fromRow) * (c - fromColumn)) / (toColumn - fromColumn);
+    };
+    const columnOf = (x: number) => rest.axisX + x / mPerPx;
+    const tubeY = (x: number) => hover + tube / 2 + (lowestRow - rowAt(columnOf(x))) * mPerPx;
+    // Each hour object stands on its label's column, clear of the tube and of its label: its middle is midway between the line under
+    // its label and the line over the tube.
+    const centres = Array.from({ length: count }, (_, index) => {
+      const [column, labelTop] = points[index];
+      const x = xOf(column);
+      return { x, y: (yOf(labelTop + TOP_UNDER_LABEL_PX[layout]) + tubeY(x) + tube / 2 + HOUR_OVER_TUBE_PX[layout] * mPerPx) / 2 };
+    });
 
     const objects: WorldObject[] = worldOf(input);
     const length = (frameWidthM * OVERRUN_SHARE) / SEGMENTS;
     for (let index = 0; index < SEGMENTS; index += 1) {
-      const x = (index + 0.5 - SEGMENTS / 2) * length;
-      objects.push(box(UNIT, `tonight.ribbon.${index}`, 'ribbon', [x, foot(x) + tube / 2, 0], [length, tube, tube], { index, of: SEGMENTS }));
+      const from = (index - SEGMENTS / 2) * length;
+      const rise = tubeY(from + length) - tubeY(from);
+      // Each straight piece lies along the line: turned about the depth axis by its rise, as long as the slope it covers.
+      objects.push(box(UNIT, `tonight.ribbon.${index}`, 'ribbon', [from + length / 2, (tubeY(from) + tubeY(from + length)) / 2, 0], [Math.hypot(length, rise), tube, tube], { index, of: SEGMENTS }, [0, 0, Math.atan2(rise, length) * DEG_PER_RAD]));
     }
     for (let index = 0; index < count; index += 1) {
-      const x = hourX(index);
-      objects.push(box(UNIT, `tonight.hour.${index}`, 'hour-sculptures', [x, foot(x) + tube + hour / 2, 0], [hour, hour, hour], { index, of: count, phase: index / count, code: null }));
+      const { x, y } = centres[index];
+      objects.push(box(UNIT, `tonight.hour.${index}`, 'hour-sculptures', [x, y, 0], [hour, hour, hour], { index, of: count, phase: index / count, code: null }));
     }
     // The warm glow at the time of sunrise, a named stand-in on the tube. The first hour shown is the whole hour nearest the instant
     // (`hour[1]`, src/data/README.md); the sunrise is the value's (`sun.rise`), moved on by whole days until it is ahead (a stand-in for the
@@ -59,10 +82,19 @@ export default defineScene({
       hours -= Math.floor(hours / HOURS_PER_DAY) * HOURS_PER_DAY;
     }
     const glow = hour * SUNRISE_GLOW_SHARE;
+    // It stands in the tube itself, about the tube's centre line, so it is clear of the hour objects over the tube.
     const end = (frameWidthM * OVERRUN_SHARE) / 2 - glow / 2;
-    const wanted = hourX(hours === null ? (count - 1) * SUNRISE_NO_VALUE_HOUR_SHARE : hours);
+    // The sunrise stands between the two labelled points its time falls between, by the hours each shows.
+    const ahead = HOURS_AHEAD[layout];
+    const columnAt = (hoursAhead: number): number => {
+      let at = 0;
+      while (at < count - 2 && hoursAhead > ahead[at + 1]) at += 1;
+      const share = (hoursAhead - ahead[at]) / (ahead[at + 1] - ahead[at]);
+      return centres[at].x + (centres[at + 1].x - centres[at].x) * share;
+    };
+    const wanted = hours === null ? centres[Math.round((count - 1) * SUNRISE_NO_VALUE_HOUR_SHARE)].x : columnAt(hours);
     const glowX = Math.min(end, Math.max(-end, wanted));
-    objects.push(box(UNIT, 'tonight.sunrise', 'sunrise-glow', [glowX, foot(glowX) + tube + glow / 2, 0], [glow, glow, glow], { hoursAhead: hours, held: glowX !== wanted, phase: 0 }));
+    objects.push(box(UNIT, 'tonight.sunrise', 'sunrise-glow', [glowX, tubeY(glowX), 0], [glow, glow, glow], { hoursAhead: hours, held: glowX !== wanted, phase: 0 }));
     return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
 });

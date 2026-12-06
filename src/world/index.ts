@@ -32,10 +32,11 @@ export interface PartContext {
  * a part's own offscreen targets; the scene flipped about the water; all that
  * lies behind glass; the glass's back faces; the glass, which reads a copy of
  * what lies behind it; what is in front of the glass; the interface's own
- * glass over the whole picture. Until the pipeline
+ * glass over the whole picture; and last `over-glass`, what stands on that
+ * glass (the world's builder's; no picture changes until a drawer uses it). Until the pipeline
  * runs them, the world draws the one pass `behind` into the frame.
  */
-export const PASSES = ['stamp', 'mirror', 'behind', 'glass-back', 'glass', 'front', 'over'] as const;
+export const PASSES = ['stamp', 'mirror', 'behind', 'glass-back', 'glass', 'front', 'over', 'over-glass'] as const;
 export type PassName = (typeof PASSES)[number];
 
 /** The light of one frame, worked out once by the pipeline from the frame's instant, place and heading. */
@@ -192,7 +193,16 @@ export function createWorld(options: WorldOptions): World {
         triangles: renderer.info.render.triangles,
       };
     },
-    info: () => ({ world: 'stage', drawer: drawnBy, registered: builtParts(), last, pipeline: pipeline ? pipeline.info() : null }),
+    // `parts` (O24): each built drawer's own readout of the frame just drawn, by its part's name, where the drawer has an `info()`;
+    // a part with none is absent. A measuring page reads a drawer through here, and needs no name on the page.
+    info: () => ({
+      world: 'stage',
+      drawer: drawnBy,
+      registered: builtParts(),
+      last,
+      pipeline: pipeline ? pipeline.info() : null,
+      parts: Object.fromEntries([...built].filter(([, drawer]) => drawer.info !== undefined).map(([part, drawer]) => [part, drawer.info!()])),
+    }),
     dispose() {
       pipeline?.dispose();
       standIn.dispose();

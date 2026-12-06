@@ -6,13 +6,23 @@ export const RING_DEPTH_SHARE = 0.08;
 /** The arch's legs and its beam, as shares of the arch's width, and its depth. */
 export const ARCH_LEG_SHARE = 0.05;
 export const ARCH_DEPTH_SHARE = 0.05;
+/** The straight pieces the stand-in arch's half ellipse is made of. */
+export const ARCH_PIECES = 24;
 
 // The objects of kit/spec/SCREENS.md section 4 staged as named stand-ins (kit/sheets/stage.md section 11). Starting numbers, none measured,
 // but the three of R20, which are the ruling's own.
 
-/** Sun: the glass sun's width as a share of the arch's width, and the share of the day it stands at when no value says (the arch's top). */
-export const ARCH_SUN_SHARE = 0.1;
+/**
+ * Sun: the glass sun's width as a share of the arch's width, and the share of the day it stands at when no value says (the top of its
+ * path). Its path is a half ellipse inside the arch: `ARCH_SUN_ACROSS_SHARE` of the arch's half width either way and `ARCH_SUN_UP_SHARE`
+ * of the arch's height up from the sun resting on the water. MEASURED on Desktop 07 with a grid, about 10 px either way (the floor round
+ * R4 blockout, fault 15): an arch 717 px wide and 385 px high about column 856, the sun 153 px wide with its rays at (1076, 558), which
+ * is 0.61 of the half width across and 0.25 of the height up at 0.947 of the day.
+ */
+export const ARCH_SUN_SHARE = 0.2;
 export const ARCH_SUN_NO_VALUE_SHARE = 0.5;
+export const ARCH_SUN_ACROSS_SHARE = 0.62;
+export const ARCH_SUN_UP_SHARE = 0.39;
 
 /** Wind: the arrow's length and thickness as shares of the ring's width; it lies in the ring's plane, north up and east to the right. */
 export const ARROW_LENGTH_SHARE = 0.56;
@@ -29,9 +39,16 @@ export const TICK_LENGTH_SHARE = 0.05;
 export const TICK_RADIUS_SHARE = 0.4;
 export const TICK_STEP_INHG = 0.25;
 
-/** Moon: the glass stars beside the ball, each by its middle (across and up from the ball's middle) and its width, as shares of the ball's width. */
+/**
+ * Moon: the glass stars inside the ball, each by its middle (across and up from the ball's middle) and its width, as shares of the ball's
+ * width. MEASURED on Desktop 08 with a grid, about 10 px either way (the floor round R4 blockout, fault 11): a disc 482 px wide about
+ * (853, 445) with three stars at (800, 395), (705, 450) and (770, 530), 55 to 70 px wide. They stand this share of the ball's width nearer
+ * the camera than the ball's middle, so the stand-in ball, which is not clear, does not hide them. The widths are real sizes, one on
+ * every layout (SP35), set so that nearer the camera they are seen at the picture's widths.
+ */
 export const MOON_STARS: readonly { across: number; up: number; width: number }[] = [
-  { across: -0.82, up: 0.34, width: 0.14 },
-  { across: 0.78, up: 0.5, width: 0.11 },
-  { across: 0.94, up: -0.12, width: 0.08 },
+  { across: -0.11, up: 0.1, width: 0.1 },
+  { across: -0.31, up: -0.01, width: 0.11 },
+  { across: -0.17, up: -0.18, width: 0.085 },
 ];
+export const MOON_STARS_NEARER_SHARE = 0.5;
