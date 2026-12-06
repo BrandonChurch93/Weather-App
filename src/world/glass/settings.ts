@@ -222,7 +222,14 @@ export const GLASS = {
   // third: the line stands only where TWO lobes meet. Where a third lobe's face is no further off than the first
   // number (metres, beyond the nearest's) it is gone, whole from the second: three creases meeting drew a Y of
   // strokes at the right join and a light stroke across the dome's left foot (fault 89, Dec 6, 2026).
-  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05] },
+  // own: the fold's own warm light, the sun's carried through the body (the lead's ruling of Dec 6, 2026, 2:02 AM
+  // MT). MEASURED by a debug colour: at the notch where the dome meets the shoulder the fold's mask was whole, and
+  // the line stood dark because its light was the sun's line's by the face's lobe, and that face looks away from the
+  // sun. gain: a share of the sun's line; lineM: its width, as lineM above; toM: metres in from the whole body's
+  // outline, brightest at the first and gone by the second (0.035 m is about 47 px of Desktop 01); up: it stands on
+  // the upper side and the flanks, from and to this much of the outline's upward lean (under the body the front
+  // lobes' creases drew warm ticks along the lower outline). Starting numbers, by eye against the picture's notch.
+  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2], third: [0.015, 0.05], own: { gain: 2.0, lineM: 0.006, toM: [0.0, 0.035], up: [-0.1, 0.3] } },
   // melt: a crease inside the body (the lead's ruling of Dec 5, 2026, 5:15 PM MT: the approved front body is ONE
   // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, was not moved by that ruling; see smoothK).
   // Where two lobes' faces meet and both are turned to the eye, the shading reads the face of a rounder join:
