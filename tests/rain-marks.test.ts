@@ -76,6 +76,12 @@ describe('the rain\'s marks', () => {
     expect(RAIN.lead.foot.lens.brown).toBeGreaterThan(0); expect(RAIN.lead.foot.lens.brown).toBeLessThan(0.2); // the dark half is brown, not black, and never bright
     expect(RAIN.lead.foot.lens.sky).toBeLessThan(1); // the bright half is amber: less of the sky's fill
     expect(RAIN.bead.lens).toBeGreaterThan(0); expect(RAIN.bead.fleck.hide).toBe(0); // a drop alone is the same lens, with no black dot
+    // Dec 6, 1:31 AM MT: a lone drop is a cream teardrop with one dark mark, never a ball with a dark cap; a thread
+    // is warm at its edges; iPad's marks take their own share of the one sun.
+    expect(Math.max(...RAIN.bead.mark.size)).toBeLessThan(0.5); expect(RAIN.bead.round).toBeGreaterThan(1);
+    expect(RAIN.lead.edge.sky).toBeLessThan(1); expect(RAIN.lead.edge.to).toBeGreaterThan(RAIN.lead.edge.from);
+    expect(RAIN.layoutSun.desktop).toBe(1); expect(RAIN.layoutSun.ipad).toBeGreaterThan(1);
+    expect(RAIN_FRAG).toContain('uLeadEdge'); expect(RAIN_FRAG).toContain('uBeadMark');
     expect(RAIN.lead.foot.share).toBeLessThan(0.5); // most threads are bare (the picture: 32 % end in a drop)
     expect(RAIN_FRAG).toContain('uFootLens');
     expect(1.4 * 0.5 * RAIN.lead.foot.wide[1] / RAIN.lead.card).toBeLessThanOrEqual(0.4);

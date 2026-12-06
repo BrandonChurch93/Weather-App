@@ -29,7 +29,7 @@ describe('the rain of the first look', () => {
     expect(RAIN.lead.parts.most).toBeLessThanOrEqual(4);
     expect(RAIN.streak.lenM).toBeGreaterThan(0.015); // longer than the first look's, to the picture's 24 px at p90
     expect(RAIN.lead.fromMm).toBeGreaterThan(RAIN.bead.fromMm); // fewer threads than drops that raise a crown
-    expect(RAIN.lead.wide).toBeLessThan(0.6); // thin: under the floor's width
+    expect(RAIN.lead.wide).toBeLessThan(1); // thin: under the floor's width (Dec 6, 1:31 AM MT: the picture's threads are 3 px at the median, ours were 2)
     expect(RAIN.lead.top[1]).toBeLessThanOrEqual(0.5); // the thread thins upward to nothing (the lead, 10:52 PM MT)
     expect(RAIN.lead.top[0]).toBeLessThanOrEqual(0.5);
   });
