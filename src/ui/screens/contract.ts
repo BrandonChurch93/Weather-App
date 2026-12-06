@@ -402,9 +402,9 @@ export interface PartBlock {
   x?: number;
   y?: number;
   /**
-   * The largest relative luminance the ground may have under the block's ink for 4.5 to 1 (SCREENS 8: 0.183 under
-   * white, 0.141 under 85% white, 0.115 under 76%, 0.109 under 74%, 0.099 under #9ad6ff): the strictest of the
-   * part's inks. Left out: 0.183.
+   * The largest relative luminance the ground may have under the block's ink for 4.5 to 1 (SCREENS 8): the
+   * strictest row of the part's inks, read from the one table by `limitUnder` of src/ui/frame/ink.ts and never
+   * typed here. Left out: white's row, for a block that is white type alone.
    */
   limit?: number;
 }

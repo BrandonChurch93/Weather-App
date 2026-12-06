@@ -44,10 +44,17 @@ export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.0
  * lit streaks beside the row read 120, 99, 115 at their brightest hundredth. What numbers do not give: the vapour's cover is the same on a face and on its outline, so the plate's rim and a body's
  * creases are not read in it (the glass's text, shaders.ts SMALL_ARRIVAL: `arrLit` and `gather` carry no term by the facing but the fronts' own).
  */
-export const ARRIVAL = { cover: 0.28, fill: [12, 0.2, 0] as readonly [number, number, number], sun: 0.5, spread: 2 } as const;
+// The lead's ruling of Dec 6, 2026, 7:54 AM MT (fault 115: SAT's cloud is vapour at 5883 and glass at 5884, "a turn inside one frame is a pop"; the clearing is to take 8 frames
+// or more). MEASURED on the film's frames 5878 to 5888, Desktop, SAT: the stage hands the glass 0.11, 0.27, 0.42, 0.56, 0.70, 0.83, 0.95 on 5879 to 5885 (whole at 5886), seven
+// frames; at spread 2 the body was all vapour to 5883 (glass 0.70) and glass at 5884; at 0.7 all vapour to 5881 and glass at 5883; at 0 it clears from 5879 to 5885, every frame
+// a step. The cause, read in the glass's text (shaders.ts SMALL_ARRIVAL): the front's place on a body is `max(dot(N, V), 0.0)` with V from the eye to the point, which is 0 on
+// every face turned to the eye, so no front runs from the core outward: the spread only holds the whole body back to the last 1 / (1 + spread) of the stage's ramp (a third at 2).
+// So `spread` is 0 until the glass's line reads the facing (the arrival's block is the lead's to license): the clearing then takes the whole of the stage's ramp for the glass.
+export const ARRIVAL = { cover: 0.28, fill: [12, 0.2, 0] as readonly [number, number, number], sun: 0.5, spread: 0 } as const;
 /** The plates' own: the same vapour, gathered by the facing and not from the rim inward (with a radius the plate's middle stood open as a dark hole, the sea showing through,
  *  for four to six frames at spread 2: frames 5875, 5879, 5881, 5883 of the first fitted strip), and a sharper front, so the rim turns to glass while the top is still vapour. */
-export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 1 } as const;
+// Dec 6, 2026, 8:45 AM MT: with the icons at spread 0 a plate at 1 was still vapour two frames after its icon was glass (frames 5881 and 5882 of SAT); at 0 the two clear in step.
+export const ARRIVAL_PLATE = { ...ARRIVAL, spread: 0 } as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
@@ -150,14 +157,21 @@ export const PLATE = {
   // The fine ring that stood on the top (under a pixel high) is left out: the lip's hollow ends where it stood. `ringAtShare` stays as the reach the drops and the icons keep inside.
   // The lead's order of Dec 6, 2026, 4:47 AM MT, C (the dark back lip, by the mesh): the lip rolls further over, to where its inner face stands near upright (`lipTurnDeg` 150 to 170), and the dish
   // is as much deeper as that roll needs to end flat on the floor (`dishDepthShare` 0.03 to 0.036); the icons' stand is unmoved. The far lip's inner face then takes little of the top's light and shows the sea's dark.
-  rimWidthShare: 0.085, dishDepthShare: 0.036, ringAtShare: 0.11,
+  // The lead's notes of Dec 6, 2026, 8:27 and 8:43 AM MT ("ours is a fat round tube with a bright line at each end of it on an upright wall with dashes, where the picture has ONE rolled lip that curves in toward the water"; the rim's
+  // crown 2.0 to 2.75 px over the picture's): the lip's bead is finer (`rimWidthShare` 0.085 to 0.055) and the dish as much shallower as that roll needs to end flat on the floor (`dishDepthShare` 0.036 to 0.026). By eye beside the
+  // approved Desktop 01's FRI at 3.4x and on the three layouts; the icons' stand is unmoved.
+  // The lead's ruling of 9:10 AM MT, 5 ("one rolled lip that curves in toward the water, where ours is a fat round tube standing on the top"). SEEN at 1.7x beside the approved FRI and TODAY, nine lips: what made a tube of it was not
+  // the bead's width but how far it stood over the top (the dish 0.026 to 0.036 of the width deep, its inner face upright). The lip is now one wide roll from the wall over its crown (`rimWidthShare` 0.055 to 0.10: the roll's radius is a
+  // third of the plate's thickness) that comes down to a shallow top (`dishDepthShare` 0.026 to 0.012, the icons' stand's own depth) and turns in less (`lipTurnDeg` 170 to 125: at 130 the hollow between the roll and the top was 0.0013 of the width, near a crease, and SEEN at 8x as a row of dark dots along the far rim's inner edge; at 125 it is 0.016 and the dots are gone). At 0.135 the roll took half the side and the top
+  // face grew small; at 0.16 the wall under it broke into a band.
+  rimWidthShare: 0.10, dishDepthShare: 0.012, ringAtShare: 0.11,
   edgeCoverPx: 0,
   /**
    * The lead's ruling of Dec 6, 2026, 3:39 AM MT, item 3 (the wide rolled lip all round the top; the picture's plate has one, ours a thin line): the rim's bead turns over
    * past its crown by `lipTurnDeg` and then hollows into the dish by a round of its own, with no crease (the crease stood as a dashed dark line round the inside of the rim
    * at 3x); the dish is deeper for it (`dishDepthShare` 0.012 to 0.03). The icons' stand is unmoved: they stand `standDepthShare` of the width under the rim's crown, as before.
    */
-  lipTurnDeg: 170, standDepthShare: 0.012,
+  lipTurnDeg: 125, standDepthShare: 0.012,
   /** The foot's rounding radius as a share of the thickness. */
   // The lead's order of Dec 6, 2026, 4:47 AM MT, A: at the stage's thickness of 0.15 the foot's rounding of 0.45 and the rim's bead left a flat wall of 0.019 of the width; the foot's rounding is smaller (0.45 to 0.3) so the wall has room for its rounds.
   footRoundShare: 0.3,
@@ -167,7 +181,8 @@ export const PLATE = {
   // The rounds are shallower (turn 30) and flat to the glass (`lens` 0): seen straight through, no line of their own; the two lines are the rim's and the foot's.
   /** The wall's shallow rounds, one over the other between the foot's rounding and the rim: how many, how far each turns up and down from the level (degrees), and its steps. `count` 0: a flat wall.
    *  `lens`: the radius the glass reads a round's faces by, in the round's own radii: 1 a true round (it gathers the sea behind it into fine stripes), more a weaker lens, 0 flat faces seen straight through as the slab's. */
-  wallRounds: { count: 2, turnDeg: 30, steps: 6, lens: 0 },
+  // The lead's six points of 8:27 AM MT, (1) "the mid wall line OUT". SEEN: the line was where the two rounds met (drawn in there, the faces turn and take the sky's line); with one round the wall has no meeting and the line is gone.
+  wallRounds: { count: 1, turnDeg: 30, steps: 6, lens: 0 },
   /**
    * The least share of the sky's mirror on the flat top (the small bodies' glass: slabMirror). Fresnel alone gives
    * about a quarter at the row's angle, which leaves the top as dark as the sea; the picture's top is far brighter
@@ -234,7 +249,11 @@ export const PLATE = {
   // The lead's order of Dec 6, 2026, 4:47 AM MT, C (the top's blue lean down, its level unchanged). MEASURED on Desktop, SAT, the top's middle: the fill's shares do not move the lean (zenith for horizon, [0.9, 1.6, 0] to [0.3, 2.4, 0]: blue over red 28 and 28,
   // both lights are blue at this hour) and neither does `tintAcross`; the sun's light on the grain does (amount 0.1, sky 0.04, top times 3.0: 28 to 19, the picture's 14), but the top then read as sanded grey stone: the number toward, the eye away (rule 42). Put back.
   // The lead's line of 5:27 AM MT ("a fine silver grain as points, not as a field"; the top "darker and clearer than the cut's"): fewer cells hold a point (`share` 0.5 to 0.2) and the top's are brighter (`top.times` 0.4 to 3.0), lit by the zenith as before; the top's fill is less (`topFill`, below).
-  sparkle: { amount: 0.06, sky: 0.4, cellShare: 1 / 60, share: 0.2, size: 0.3, depthShare: 0.3, least: 0.2, top: { cells: 0.5, times: 3.0 } },
+  // The lead's six points of 8:27 AM MT, (2) "the wall's points scattered, silver and sparse (not rows of dashes)". SEEN: the dashes were the points themselves, their cells a 60th of the plate across and one in five lit, so they stood
+  // in level rows on the wall. Finer cells and far fewer of them lit (`cellShare` 1/60 to 0.008, `share` 0.2 to 0.04, `size` 0.3 to 0.5 of the finer cell): single points, no rows.
+  // The lead's ruling of 9:10 AM MT, 4 ("none of the three trials reads as the picture's specks; all three still read as rows of lit windows... So the wall's sparkle goes to 0 as a named choice. The picture's specks are fine round
+  // dots through the whole plate, the top face included, 1 to 2 px at full size: a later piece"): `amount` and `sky` 0, no points in the wall or on the top. The cells' numbers stay as the last trial had them, for that later piece.
+  sparkle: { amount: 0, sky: 0, cellShare: 0.008, share: 0.04, size: 0.5, depthShare: 0.3, least: 0.2, top: { cells: 0.5, times: 3.0 } },
   /**
    * The lead's order of Dec 5, 2026, 9:12 PM MT (ours a dark matte disc with a pale ring; the approved's a thick clear disc with a bright rim line and a second line
    * under it): the thick edge shows more of the light the top gathers (`edgeLight` 0.3 to 0.8, `edgeTimes` 0.4 to 1, less at the foot, `edgeFootShare` 0.5 to 0.3), the top
@@ -249,7 +268,14 @@ export const PLATE = {
   // The lead's order of Dec 6, 2026, 4:47 AM MT, B ("the picture's front rim carries one fine bright line and short glints at both ends"; the warm patches on iPhone's tops). The patch's cause, SEEN on iPhone, one term off at a time: the sun's own light
   // on the foot's line (`sunSide` with `footTilt`): off, the patch is gone. The sun's light is less and tighter, the second place as strong as the first (`amount` 80 to 30, `tight` 60 to 300, `also.share` 0.6 to 1.0), and the rim's line is finer, lower on the lip and
   // brighter (`width` 0.1 to 0.06, `tilt` 0.7 to 0.5, `share` 0.5 to 0.8).
-  line: { share: 0.8, tilt: 0.5, width: 0.06, footTilt: -0.75, backShare: 0.45, warm: 0.5, sunSide: { amount: 30, tight: 300, also: { share: 1.0, turnDeg: 180 } } },
+  // The lead's note of 6:33 AM MT (the glass's two options for the rolled lip; "at 0.8 the inner line is a second hoop as loud as the outer one...; 0.2 is nearer. The numbers are yours"): the lip's inner faces carry a fifth of the line
+  // (`inward` 0.2: a faint line at the back lip, no second hoop) and the lip takes less of the top's wet fill (`lipWet` 0.6, the glass's `slabRoll.wet`: a darker, clearer roll; MEASURED on Desktop, FRI's top, blue over red 1.69 to 1.51, the picture's 1.53).
+  // The lead's ruling of 9:10 AM MT, 3 ("the oval comes off the top face... keep the glint on the rim alone and say how"). SEEN on FRI and TODAY, one term at a time: the oval is the foot's line's sun (the second place, `also`) seen through the
+  // top; `also.share` 0 takes the oval and the rim's glint at that end with it, `backShare` 0.2 leaves it, and with no line on the foot (`footTilt` -2: no face tilts so) the oval is gone and the rim keeps its glints at both ends. Taken: the
+  // rim alone carries the lines. What it costs: the foot's pale line and its warm glint are gone too (the picture's foot has both); the glass has one sun for the two lines. With the wide roll the rim's line stands at the roll's
+  // upper edge, where the picture's is (`tilt` 0.5 to 0.75: at 0.5 it lay half way down the roll).
+  line: { share: 0.8, tilt: 0.75, width: 0.06, footTilt: -2, inward: 0.2, backShare: 0.45, warm: 0.5, sunSide: { amount: 30, tight: 300, also: { share: 1.0, turnDeg: 180 } } },
+  lipWet: 0.6,
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
    * by absorption along the path, D80). The pictures' plate is blue to teal and lighter than the sea beside it
