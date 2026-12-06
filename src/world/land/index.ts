@@ -224,7 +224,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place.
           const come = share * share * (3 - 2 * share);
-          model.makeTranslation(one.middle[0], -(1 - come) * (one.land.highest.y + COME.underM), one.middle[1]);
+          model.makeTranslation(one.middle[0], come < 1 ? -(1 - come) * (one.land.highest.y + COME.underM) : 0, one.middle[1]);
           // A line's width is the screen's (device pixels). A live frame may be drawn coarser than the screen (the level's cap):
           // the width is then told in the frame's own pixels. A capture is drawn at the screen's own ratio. While the lines
           // grow in, both of the line's two widths are drawn in by the same length, so a line begins as none and is never a
@@ -244,7 +244,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       settled: () => reading, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed
       info() {
         const one = [...built.values()][0];
-        return { asked, failed, read: baked !== null, ahead: samplers !== null, first: one ? !one.fine : false, share, grow, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0 };
+        return { asked, failed, read: baked !== null, firstRead: small !== null, ahead: samplers !== null, first: one ? !one.fine : false, share, grow, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0 };
       },
       dispose() { for (const one of built.values()) scrap(one); built.clear(); },
     };

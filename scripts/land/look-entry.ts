@@ -55,6 +55,8 @@ const look: Partial<LandGiven> = {
   ...(asked.get('body') === 'whole' ? { whole: true } : {}),
   // `come=0.5`: the land drawn at that share of its coming (the land that comes late), standing still.
   ...(asked.get('come') ? { comeShare: Number(asked.get('come')) } : {}),
+  // `first=only`: the small first body in place of the country's own; `first=none`: no first body.
+  ...(asked.get('first') === 'only' || asked.get('first') === 'none' ? { first: asked.get('first') as 'only' | 'none' } : {}),
   // `night=off`: no edge of night (the land lit alike, as before it); `night={...}`: other numbers of `NIGHT`.
   ...(nightTry === 'off' ? { underSun: undefined } : nightTry ? { night: JSON.parse(nightTry) } : {}),
 };
