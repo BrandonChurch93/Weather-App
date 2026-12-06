@@ -54,6 +54,7 @@ describe('where the bow launches', () => {
 // behind the head the band, plus MARGIN_PX. The glass's and the water's images of the bow are not counted.
 const HEAD_BAND_WIDTHS = 1.5;
 const MARGIN_PX = 2;
+const HEAD_WITHIN = 0.25; // either way, at half the head's peak on the whole drawing
 
 describe('the head of the bow', () => {
   // The bow's radius as seen at the moment, CSS px (MOTION 3.6, Numbers).
@@ -70,21 +71,27 @@ describe('the head of the bow', () => {
 
   it('never reaches past HEAD_BAND_WIDTHS band widths on the circle, and the band behind it never past the band', () => {
     expect(BOW.head.widthBands).toBe(HEAD_BAND_WIDTHS);
-    // The head's light is 0 at its reach and beyond: the glow is the square of (1 - distance squared), the core is cut there.
+    // The head's light is 0 at its reach and beyond: the glow is the square of (1 - distance squared), the core falls to nothing there.
     expect(BOW_FRAG).toContain('float near = max(0.0, 1.0 - away);');
-    expect(BOW_FRAG).toContain('core = exp(-away / (uBowHead.w * uBowHead.w)) * step(away, 1.0);');
+    expect(BOW_FRAG).toContain('core = 1.0 - smoothstep(uBowHead.w, 1.0, sqrt(away));');
     // The band is drawn inside the circle's band only, and no wider than its grown share of it.
     expect(BOW_FRAG).toContain('float band = step(0.0, s) * step(s, 1.0) *');
     expect(MARGIN_PX).toBe(2);
     expect(BOW.head.coreShare).toBeLessThan(1);
     expect(BOW.head.core).toBeGreaterThan(BOW.head.glow); // a light: brightest at its centre
+    // The lead's ruling of 6:22 PM MT: on the whole drawing, glow on, the head at half its peak is HEAD_BAND_WIDTHS band
+    // widths across the circle within HEAD_WITHIN, and no longer along the circle than the band is wide (measured by
+    // lab/glass/bow-head.py on frames 484, 510, 530); so it is drawn shorter along the circle than across.
+    expect(HEAD_WITHIN).toBe(0.25);
+    expect(BOW.head.alongShare).toBeLessThanOrEqual(1 / HEAD_BAND_WIDTHS);
+    expect(readFileSync('lab/glass/bow-head.py', 'utf8')).toMatch(/HEAD_BAND_WIDTHS = 1\.5 .*\nWITHIN = 0\.25 .*\nALONG_AT_MOST = 1\.0 /);
   });
 
   it.todo('on drawn frames of the three layouts: the first lit pixel within 3 px of the launch\'s place, every lit pixel inside the band allowed (heavy, for --full; measured by lab/glass/bow-proof.mjs and lab/glass/bow-launch.py)');
 
   it('stands at the lit end counted from the glass\'s edge, and the band behind it widens with it and ends under it', () => {
     expect(BOW_FRAG).toContain('float u = (ang - uBowEdge) / (uBowArc.y - uBowEdge);');
-    expect(BOW_FRAG).toContain('vec2 fromHead = vec2((ang - mix(uBowEdge, uBowArc.y, lit)) * mid, r - mid);');
+    expect(BOW_FRAG).toContain('vec2 fromHead = vec2((ang - mix(uBowEdge, uBowArc.y, lit)) * mid / uBowHeadLight.z, r - mid);');
     expect(BOW_FRAG).toContain('float grown = mix(uBowHead.y, 1.0, smoothstep(0.0, uBowHead.z, lit));');
     expect(BOW_FRAG).toContain('step(abs(r - mid), 0.5 * uBow.z * uBowArc.z * grown)');
     expect(BOW_FRAG).toContain('float run = lit < 1.0 ? step(0.001, lit) * smoothstep(0.0, uBowHead.x * grown, behind) : 1.0;');

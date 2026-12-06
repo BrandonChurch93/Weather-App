@@ -92,7 +92,7 @@ ${GUARD}
 uniform vec4 uBow; uniform vec4 uBowArc; // a0 (edge of glass), a1 (end), band share, end fade share
 uniform vec4 uBowState; // lit share, strength, head, side
 uniform vec4 uBowHead; // the head: its half width when grown (m), the point's share of it, the lit share by which it is grown, its core's share of its reach
-uniform vec2 uBowHeadLight; // the head's light: of its white core, of its gold glow
+uniform vec3 uBowHeadLight; // the head's light: of its white core, of its gold glow; its length along the circle as a share of its width across
 uniform float uBowEdge; // where the circle passes behind the edge of the glass: the launch's angle
 uniform float uLoop;
 varying vec3 vWp;
@@ -128,14 +128,14 @@ void main(){
   // where the circle passes behind the edge of the glass; it grows to its size over the first lit shares, and it
   // never passes the bow's end.
   float headR = uBowHead.x * grown;
-  vec2 fromHead = vec2((ang - mix(uBowEdge, uBowArc.y, lit)) * mid, r - mid);
+  vec2 fromHead = vec2((ang - mix(uBowEdge, uBowArc.y, lit)) * mid / uBowHeadLight.z, r - mid); // shorter along the circle than across it: it leads the band, it does not sit on it as a disc
   float away = dot(fromHead, fromHead) / (headR * headR); // the square of the distance, in the head's reach
   float near = max(0.0, 1.0 - away);
-  float glow = near * near, core = exp(-away / (uBowHead.w * uBowHead.w)) * step(away, 1.0);
+  float glow = near * near, core = 1.0 - smoothstep(uBowHead.w, 1.0, sqrt(away)); // the core whole to its share of the reach, then down to nothing at the reach
   float head = uBowState.z * step(ang, uBowArc.y);
   float open = lit < 1.0 ? smoothstep(0.0, 0.25, lit - u) : 1.0;
   vec3 col = mix(vec3(1.0, 0.9, 0.6), spectrum(s), open) * band * body * endFade * uBowState.y
-    + head * (vec3(1.0, 0.8, 0.42) * glow * uBowHeadLight.y + vec3(1.0, 0.96, 0.86) * core * uBowHeadLight.x); // gold glow, white core
+    + head * (vec3(1.0, 0.8, 0.42) * glow * uBowHeadLight.y + mix(vec3(1.0, 0.8, 0.42), vec3(1.0, 0.96, 0.86), core) * core * uBowHeadLight.x); // gold glow; the core white, its fall-off gold
   col *= step(0.0, vWp.y);
   gl_FragColor = vec4(col, 0.0);
 }`;

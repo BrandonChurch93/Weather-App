@@ -13,9 +13,13 @@ export const BOW = {
   // edge of the glass", "the head is white-gold and about 1.5 times the band's width", "a light in the rain"): a round
   // light on the band's middle line at the lit end, `widthBands` of the band across when grown. On the launch beat
   // it is `pointShare` of that size (the point), and it is grown by the time `grownByLit` of the arc is lit. It is a
-  // light, not a disc: a white core `coreShare` of its reach wide, of light `core`, inside a gold glow of light `glow`
-  // that falls to nothing at its reach (the scene's linear units). All but widthBands are starting numbers.
-  head: { widthBands: 1.5, pointShare: 0.04, grownByLit: 0.15, coreShare: 0.3, core: 2, glow: 0.45 },
+  // light, not a disc: a white core of light `core`, whole to `coreShare` of its reach and falling through gold to
+  // nothing at the reach, inside a gold glow of light `glow` (the scene's linear units); along the circle it is
+  // `alongShare` of its width across, so it leads the band and does not sit on it. The lead's ruling of Dec 5, 2026,
+  // 6:22 PM MT: on the whole drawing, glow on, the head at half its own peak over the ground is 1.5 band widths
+  // across the circle within 0.25, and no longer along it than the band is wide (lab/glass/bow-head.py).
+  // All but widthBands are starting numbers, pulled to that measure on Desktop.
+  head: { widthBands: 1.5, pointShare: 0.04, grownByLit: 0.15, coreShare: 0.8, core: 3, glow: 0.2, alongShare: 0.5 },
   // Where the launch stands (MOTION 3.6, section 11: the first lit pixel is where the bow's circle passes behind the
   // edge of the glass): found each frame of the run by walking the circle's middle line back from the bow's end in
   // `steps` and asking whether the glass stands before it, then halving `halvings` times. A ray to the circle is
