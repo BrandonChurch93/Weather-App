@@ -246,6 +246,14 @@ export const SUN = {
   // the skin deeper (`skinTimes`), the ball's own line up (`ballRim`, `ballRimThin`), the sky's mirror on it less (`ballMirror`), no inner light in the rays (`root` 0), their lines brighter and wider (`rim`, `rayRimThin`);
   // the icon stands higher off its plate (`ICON.gapShare`), so the downward ray is seen against the sea, not as a peg on the plate.
   raySide: 0.0, rayDark: 0.0, ballMirror: 0.08, glowUnder: 0.3,
+  /**
+   * The first look's fault 67 (the lead's order of Dec 5, 2026, 8:27 PM MT; both critics: "orange balls with thin outlined
+   * spikes", "the rays are hollow dark outlines, dark on dark"; the approved's rays are broad and pale cream): the ball's ONE
+   * inner light is led into the clear glass of the rays again (the glass's `fire.root`, ruling D91: no second lamp):
+   * `rayLight` the share of that light the clear glass outside the body shows, `rayLightReach` the way out from the
+   * ball it falls by e over, in the ball's radii. 0: clear rays, as before. By eye at the pairs' size.
+   */
+  rayLight: 0.2, rayLightReach: 0.5,
 } as const;
 
 /**
@@ -339,7 +347,8 @@ export const CLOUD = {
    */
   // The lead's D233 item 4 (no bands, nearer the picture's pink cream by what light() gives): the mass takes more of light()'s sun (`sun`), the nearby sun's ball from four sides (`near`),
   // is brighter (`bright`) and its lobes are flatter billows (`billow`), so the lobes no longer stand apart as bands.
-  milk: { rimShare: 0.0, softShare: 0.95, leastShare: 0.12, drawIn: 0.95, smokeSoftShare: 0.62, smokeDrawIn: 0.7, depthAcross: 2.2, smokeDepthAcross: 4, cover: 0.9, smokeCover: 0.98, tileShare: 0.35, noise: 0.8, bright: 4.6, smokeBright: 0.118, sun: 0.55, fill: [0.3, 1.6, 0.1], sunBeside: 1.5, sunBesideEven: 0.15, near: 0.55, fillBeside: [0.25, 0.8, 0.07], thinBright: 0.3, rimSoft: 0.36, facet: 0, billow: 0.35, shade: 5.0, smokeBillow: 0, smokeThinBright: 9, smokeSun: 0.15, smokeFill: [1.0, 1.6, 0.1] },
+  // The first look's fault 67 ("beige putty", "a blurred matte cream puff"): with the rim lit the mass need not carry the cloud's light alone, so it is less bright and takes less of the sun (`bright` 4.6 to 3.6, `sun` 0.55 to 0.35): grey lilac, nearer the approved's inside (about 131, 120, 132 to 145, 131, 139 on Desktop 01, TODAY). By eye.
+  milk: { rimShare: 0.0, softShare: 0.95, leastShare: 0.12, drawIn: 0.95, smokeSoftShare: 0.62, smokeDrawIn: 0.7, depthAcross: 2.2, smokeDepthAcross: 4, cover: 0.9, smokeCover: 0.98, tileShare: 0.35, noise: 0.8, bright: 3.6, smokeBright: 0.118, sun: 0.35, fill: [0.3, 1.6, 0.1], sunBeside: 1.5, sunBesideEven: 0.15, near: 0.55, fillBeside: [0.25, 0.8, 0.07], thinBright: 0.3, rimSoft: 0.36, facet: 0, billow: 0.35, shade: 5.0, smokeBillow: 0, smokeThinBright: 9, smokeSun: 0.15, smokeFill: [1.0, 1.6, 0.1] },
   /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
   smoothShare: 0.09,
   /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */
@@ -352,8 +361,8 @@ export const CLOUD = {
   // The lead's D199 (no double line; the mass soft at its edge, a clear margin round it): the tube's inner line nearly out (`amount` 0.35 to 0.05), the mass in over more of the radius (`milk.rimSoft` 0.25 to 0.36).
   // The first look's fault 67 (the lead's order of Dec 5, 2026, 8:27 PM MT; both critics at the pairs' size: "beige putty in a dark outline", MON "a dark smudge"): with the inner line nearly out and the band
   // at 0.03 of it the clear rim showed only the dark sea, a near-black band round the mass. The rim is lit as one band now: the band keeps the whole of the line (`bandShare` 1) and the line is a rim's light,
-  // not a second line (`amount` 0.05 to 0.3), so it falls off inward under the mass with no line of its own. Light() alone: the sun's lines and a third of the sky's, as the glass's tube has them. By eye at the pairs' size on three layouts.
-  tube: { inShare: 0.3, amount: 0.3, wideShare: 0.02, bandShare: 1.0, widthShare: 0.056, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
+  // not a second line (`amount` 0.05 to 0.25), so it falls off inward under the mass with no line of its own. Light() alone: the sun's lines and a third of the sky's, as the glass's tube has them. By eye at the pairs' size on three layouts.
+  tube: { inShare: 0.3, amount: 0.25, wideShare: 0.02, bandShare: 1.0, widthShare: 0.056, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
@@ -369,7 +378,9 @@ export const DROPS = {
    */
   lanes: [{ x: -0.026, start: 0, reach: 1, head: 1 }, { x: -0.24, start: 0.1, reach: 0.66, head: 0.8 }, { x: 0.19, start: 0.2, reach: 0.65, head: 0.84 }],
   /** Shares of the span: the longest drop's height, the round head's radius, the neck's radius, and how far a hanging drop's top stands inside the cloud's foot. */
-  heightShare: 0.38, headShare: 0.0475, neckShare: 0.011, intoCloudShare: 0.05,
+  // The first look's fault 67 ("the drops thin dark spikes", "two thin dark teardrops with long stems"; the approved has short clear glass drops): shorter and rounder (`heightShare` 0.38 to 0.3, `headShare` 0.0475 to 0.065, `neckShare` 0.011 to 0.014).
+  // MEASURED on approved Desktop 01, TODAY: the longest drop about 0.28 of the cloud's width, ours stood at 0.43. By eye at the pairs' size.
+  heightShare: 0.3, headShare: 0.065, neckShare: 0.014, intoCloudShare: 0.05,
   /** A hanging drop's shape: how far over its widest the head's ball runs before it draws up (radians), where the neck is narrowest as a share of the height, the power of the draw, how many times the neck's width the join with the cloud is, and the draw's steps. */
   headLean: 0.35, neckAtShare: 0.72, drawPower: 1.6, joinTimes: 2.6, drawSteps: 5,
   /** At small size a drop is a plain tear: its widest radius as a share of its height. */
@@ -406,7 +417,8 @@ export const BOLT = {
    * `bright` times the light. Starting numbers, by eye against the bolt of approved Desktop 01 and iPhone 01.
    */
   // The lead's D157 (the bolt as glass, not a flat white shape): its own fill (it took the large cloud's, 240 of the zenith), less cover, brighter edges.
-  body: { massShare: 4, depthAcross: 4, cover: 0.4, bright: 1, sun: 0.3, fill: [3.0, 1.8, 0] },
+  // The first look's fault 67 ("MON's bolt a flat pale-grey card"; the approved's is white glass with bright edges): the body covers less and is brighter (`cover` 0.4 to 0.3, `bright` 1 to 2.2). By eye.
+  body: { massShare: 4, depthAcross: 4, cover: 0.3, bright: 2.2, sun: 0.3, fill: [3.0, 1.8, 0] },
 } as const;
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
