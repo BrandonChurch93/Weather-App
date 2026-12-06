@@ -42,6 +42,10 @@ vec4 vKind(){ return uVOwn > 0.5 ? uVKind : vec4(${f(K.dense)}, ${f(K.darkBase)}
 vec4 vNoise(vec3 p){ if(uVOwn > 0.5) return texture(uVapourNoise, p); return texture(uNoise, p).rggr; }
 // The hollow, 12% and the wall inside the lobes. Negative inside.
 float vHollow(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w * uVShrink, uLobeK); } return d; }
+// The same hollow, and beside it the hollow with its lobes joined wallJoin times rounder (y): the wall's fade is
+// measured to the rounder one, so the body does not thin along the cusp where two lobes' walls meet inside it and
+// runs behind them as one cloud. The rounder hollow is nowhere smaller, and the vapour still ends at the true wall.
+vec2 vHollowW(vec3 pl){ float d = 1e3, dw = 1e3; for(int i = 0; i < NL; i++){ float b = length(pl - uLobe[i].xyz) - uLobe[i].w * uVShrink; d = sminf(d, b, uLobeK); dw = sminf(dw, b, uLobeK * ${f(V.wallJoin)}); } return vec2(d, min(d, dw)); }
 // One roll: where it brought this place (metres from the box's middle) from, T seconds ago. It turns about its own
 // middle c, at v metres a second at its radius rc and dying outside it: a flow with no divergence.
 vec2 vTurn(vec2 m, vec2 c, float rc, float v, float T){
@@ -66,7 +70,11 @@ float vBody(vec3 u, float n0, float fill){
   float rs = mix(1.0, ${f(V.rightShare)}, smoothstep(${f(V.rightFrom)}, ${f(V.rightTo)}, u.x));
   float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * rs;
   float veil = ${f(V.veil)} * (1.0 - smoothstep(max(level, ${f(V.veilFoot)}), ${f(V.veilTop)}, u.y)) * mix(1.0, rs, ${f(V.veilRight)});
-  return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill, 0.0, 1.0);
+  // The body is one cloud in depth too: it thins from depthIn to depthOut of the mass's own half depth either side of
+  // its middle (its face follows the still read, depthBump), so its front is its own, not each lobe's bulge, and it
+  // runs behind the lobes' walls as one.
+  ${V.depthOut > 0 ? `float deep = 1.0 - smoothstep(${f(V.depthIn)}, ${f(V.depthOut)}, abs(u.z) + ${f(V.depthBump)} * (n0 - 0.5));` : 'float deep = 1.0;'}
+  return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill * deep, 0.0, 1.0);
 }
 float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).r; }
 // The whole density at a place in the world. The body and the read that eats it are both taken where the flow
@@ -78,10 +86,11 @@ vec3 vRay = vec3(0.0, 0.0, -1.0); // the ray the march is on, the sculpture's ow
 float vBump = 0.0; // the carried read's low part at the last place read
 float vCrease = 0.0; // the creases at the last place read: 1 on a crease's line, 0 off it
 float vLit = 0.0; // the sun's side at the place the march stands on (set by the march before each read): the share by which the threads even out to one body there
+float vWisp = 0.0; // the fine read's thread at the last place read, before it is evened: the mounds' rims are frayed along it
 float vLong = 0.0; // how long the march's step may be at the last place read: 1 outside the hollow and where the carried body is thin in both phases, 0 where it is thick, graded between
 float vapourDensityL(vec3 pl){
-  float d = vHollow(pl);
-  vFold = 0.0; vCrease = 0.0; vBump = 0.0; vLong = 1.0; vCarry = vec3(0.0);
+  ${V.wallJoin > 1 ? 'vec2 hw = vHollowW(pl); float d = hw.x, dWall = hw.y;' : 'float d = vHollow(pl), dWall = d;'}
+  vFold = 0.0; vCrease = 0.0; vBump = 0.0; vLong = 1.0; vCarry = vec3(0.0); vWisp = 0.0;
   if(d > 0.0) return 0.0;
   vec4 s4 = vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)); float n0 = s4.r; float fill = vKind().z;
   // The eddies: standing bends of the place the reads are taken at, at two sizes (the rolls are the third and largest).
@@ -127,20 +136,20 @@ float vapourDensityL(vec3 pl){
     if(even > 0.0){ eat = mix(eat, ${f(V.formGap)}, even); fil = mix(fil, ${f(V.formMilk)}, even); }
     float w = 1.0 - abs(2.0 * fk - 1.0);
     vCarry += w * ${f(V.shadeCarry * V.bodyCarry)} * (q - pl);
-    vCrease += w * (1.0 - smoothstep(0.0, ${f(V.creaseWide)}, abs(f4.a - ${f(V.creaseAt)}))) * (1.0 - thinS); vBump += w * c.r;
+    vCrease += w * (1.0 - smoothstep(0.0, ${f(V.creaseWide)}, abs(f4.a - ${f(V.creaseAt)}))) * (1.0 - thinS); vBump += w * c.r; vWisp += w * mix(f4.b, c.b, ${f(V.billowWispCarry)});
     vFold += w * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
     dn += w * vRamp(body) * (1.0 - ${f(V.gapDepth)} * eat * (1.0 - ${f(V.coreKeep)} * body)) * (${f(V.haze)} + ${f(V.filGain)} * fil);
   }
   if(even > 0.0) vCrease = mix(vCrease, ${f(V.formCrease)}, even);
-  return vWall(d) * dn;
+  return vWall(dWall) * dn;
 }
 float vapourDensity(vec3 p){ return vapourDensityL((uInvModel * vec4(p, 1.0)).xyz); }
 // The same body without its carried reads, for the six steps toward the light.
 float vapourCoarseL(vec3 pl){
-  float d = vHollow(pl);
+  ${V.wallJoin > 1 ? 'vec2 hw = vHollowW(pl); float d = hw.x, dWall = hw.y;' : 'float d = vHollow(pl), dWall = d;'}
   if(d > 0.0) return 0.0;
   vec3 pc = pl + vCarry; float body = vBody((pc - uVMassC) / uVMassR, vStill(pc), vKind().z);
-  return vWall(d) * vRamp(body) * (1.0 - ${f(V.gapDepth * V.coarseErode)} * (1.0 - ${f(V.coreKeep)} * body)) * ${f(V.haze + V.filGain * V.fineMean)};
+  return vWall(dWall) * vRamp(body) * (1.0 - ${f(V.gapDepth * V.coarseErode)} * (1.0 - ${f(V.coreKeep)} * body)) * ${f(V.haze + V.filGain * V.fineMean)};
 }
 float vapourCoarse(vec3 p){ return vapourCoarseL((uInvModel * vec4(p, 1.0)).xyz); }
 float hgPhase(float mu, float g){ return (1.0 - g * g) / (12.566 * safePow(1.0 + g * g - 2.0 * g * mu, 1.5)); }
@@ -213,7 +222,7 @@ ${V.litEven > 0 ? `    // The sun's side is one body (the picture's lit left is 
       float ea0 = max(dot(de0, de0), 1e-6), eb0 = dot(oe0, de0), ec0 = dot(oe0, oe0) - 1.0;
       float far0 = max((sqrt(max(eb0 * eb0 - ea0 * ec0, 0.0)) - eb0) / ea0, 0.0);
       vLit = ${f(V.litEven)} * exp(-far0 * sigma * ${f(V.shadeMean)} * safePow(far0 / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)}) * ${f(V.litReach)}); }
-` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump; float here = len;
+` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump, wisp = vWisp; float here = len;
     held += here; s0 += here; len = max(ds, mix(ds, ${f(V.longStepM)}, vLong));
     if(dn > ${f(V.emptyBelow)}){
       if(held >= ${f(V.lightHoldM)}){
@@ -257,10 +266,13 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
             float z = size * sqrt(max(1.0 - dot(dv, dv), 0.0)), w = exp(${f(V.billowSoft)} * z);
             ws += w; sd += w * clamp(dot(dv, lxy), -1.0, 1.0); su += w * clamp(dv.y, -1.0, 1.0); hi += w * z;
           } }
-          float seam = 1.0 - ${f(V.billowCrease)} * (1.0 - smoothstep(0.0, ${f(V.billowCreaseW)}, hi / ws));
+          // The rims are frayed into wisps: the line between a mound's lit and shaded sides, and the crease between
+          // two mounds, are moved along the fine read's own threads (billowWisp), so no mound has a cut outline.
+          float fray = ${f(V.billowWisp)} * (wisp - 0.5);
+          float seam = 1.0 - ${f(V.billowCrease)} * (1.0 - smoothstep(0.0, ${f(V.billowCreaseW)}, hi / ws + ${f(V.billowWispSeam)} * fray));
           far = max(far - ${f(V.billowFarM)} * (uVMassR.x / ${f(V.massRefM)}) * sd / ws, 0.0); // the long shade's edge runs round the mounds: a mound's far side lies deeper in it
-          mound = mix(${f(V.billowDark)}, 1.0, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, sd / ws)) * seam;
-          moundSky = mix(${f(V.billowSkyDark)}, ${f(V.billowSkyLit)}, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, su / ws)) * seam;
+          mound = mix(${f(V.billowDark)}, 1.0, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, sd / ws + fray)) * seam;
+          moundSky = mix(${f(V.billowSkyDark)}, ${f(V.billowSkyLit)}, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, su / ws + fray)) * seam;
         }
 ` : ''}        tauL = far * sigma * ${f(V.shadeMean)} * safePow(far / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)});
         // Deep in that shadow the six steps would find nothing more: they are not taken, and the place counts as shaded.

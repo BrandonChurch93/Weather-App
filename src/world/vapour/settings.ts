@@ -181,7 +181,7 @@ export const VAPOUR = {
   // its lit rim, so the mean grows with the length: by (length / shadeLenM) to the power shadeBow (at shadeLenM the
   // mean is shadeMean itself). So the lit end stays lit, the middle is half shaded and the far end is in full
   // shadow. FITTED on the thirds.
-  shadeMean: 0.008, shadeLenM: 0.48, shadeBow: 4,
+  shadeMean: 0.007, shadeLenM: 0.48, shadeBow: 4,
   // shadeGlow: the share of the sun's light left in the deepest of the long shade (light scattered round the body),
   // so the shaded side of the lit puffs is the same smoke, dark and warm, not blue. shadeSkip: where the long shade's
   // depth is over this (the sun under 3%) the six steps toward the light are not taken; the place counts as shaded
@@ -240,8 +240,8 @@ export const VAPOUR = {
   // it lies. billowSkyDark, billowSkyLit: the sky's share on a mound's under side and on its upper side, in the
   // shade. billowWarp: how far the carried read's low part bends the rims, cells. billowFarM: by how much a mound's far
   // side lies deeper in the long shade than its middle (and its near side less deep), metres.
-  billowM: 0.13, billowStray: 0.7, billowSmall: 0.6, billowR: 0.6, billowSoft: 24, billowDark: 0.04, billowWrap: 0.45, billowFull: 0.2,
-  billowCrease: 0.5, billowCreaseW: 0.3, billowSkyDark: 0.35, billowSkyLit: 1.5, billowWarp: 0.25, billowFarM: 0.2,
+  billowM: 0.13, billowStray: 0.7, billowSmall: 0.6, billowR: 0.6, billowSoft: 12, billowDark: 0.12, billowWrap: 0.7, billowFull: 0.2,
+  billowCrease: 0.35, billowCreaseW: 0.3, billowSkyDark: 0.2, billowSkyLit: 0.8, billowWarp: 0.25, billowFarM: 0.08,
   // THE BODY FILLS THE GLASS AS ONE CLOUD (order of 8:04 PM, Dec 5; faults 65, 66). massRefM: the mass's half width
   // at which the lengths in metres above were fitted (shadeLenM, shadeRoughM, billowM, billowFarM); they are scaled by
   // the handed half width over this, so a wider body needs no new number. allEven: the share by which the threads
@@ -252,7 +252,25 @@ export const VAPOUR = {
   // shade keeps its depth under the denser body), sunGain 4.6 to 3.1, skyCover 9 to 3 (a dense body under 9 went
   // black in the shade), and the mounds smaller and on every light (billowM 0.21 to 0.13, billowSoft 10 to 24,
   // billowDark 0.08 to 0.04, billowFarM 0.3 to 0.2 at the smaller mound): left 150.1, middle 119.0, right 85.4. The middle and right stand lighter and bluer than the picture's.
-  massRefM: 0.3, allEven: 0.75,
+  // THE MOUNDS AS SMOKE, THE BODY BEHIND THE WALLS (order of 8:47 PM, Dec 5; faults 65, 66). billowWisp: how far the
+  // line between a mound's lit and shaded sides is moved along the fine read's threads, in the dome's own measure
+  // (0: a cut rim). billowWispCarry: the share of that thread taken from the carried read instead of the fine one
+  // (broader curls). billowWispSeam: the same fray on the crease between two mounds, a share. wallJoin: the wall's
+  // fade is measured to the hollow with its lobes joined this many times rounder than handed (1: the handed join),
+  // so the body does not thin along the cusp where two lobes' walls cross it.
+  // FITTED (Desktop 01, frame 240; the picture's thirds 151.3 / 105.7 / 74.7): less evening (allEven 0.75 to 0.55), so
+  // the threads are back as wisps and the inside moves (cloud-loop 70 points against over 20, cloud-travel 5.88 mm a
+  // second); softer domes (billowSoft 24 to 12, billowWrap 0.45 to 0.7, billowCrease 0.5 to 0.35) frayed along the
+  // threads; a mound's far side no longer thrown into the long shade (billowFarM 0.2 to 0.08: that was the blue gap
+  // in the centre) and less sky on the mounds in the shade (billowSkyLit 1.5 to 0.8, billowSkyDark 0.35 to 0.2);
+  // sunGain 3.1 to 4.15, shadeMean 0.008 to 0.007: left 156.6, middle 105.9, right 73.4. A SWITCH (mounds off, all
+  // evened) shows one body behind every wall with no upright cut: the cuts at the lobes' walls are the mounds' own.
+  billowWisp: 1.2, billowWispCarry: 0.0, billowWispSeam: 0.5, wallJoin: 4,
+  // depthIn, depthOut: the body thins from depthIn to depthOut of the mass's half depth either side of its middle
+  // plane (0 for depthOut: it fills the hollow to every wall, and its front is each lobe's own bulge); depthBump: how
+  // far the still read moves that face.
+  depthIn: 0.15, depthOut: 0.4, depthBump: 0.2,
+  massRefM: 0.3, allEven: 0.55,
   litEven: 0.7, litReach: 1, skyCover: 3, skyOpen: 2.6, skyUpM: 0.015, skyCutFrom: 0.5, skyCutTo: 2,
   // PIECE 14's FIT (ruling D196, on the seventeenth join's glass, `acc4b73`). MEASURED by lab/vapour/direction-measure.py:
   // the picture's grain is locally more of one direction than piece 13's was (local coherence 0.46 against 0.30 to
@@ -279,7 +297,7 @@ export const VAPOUR = {
   // made greyer (zenithShare 300 to 200, horizonShare 0.05 to 7, seaShare 0.4 to 0.8) and more of it left in the
   // deepest shade (skyShade 0.06 to 0.08): left 178 149 141, middle 107 96 115 (the picture's 112 102 114), right
   // 60 72 110, luma 72.4. The right's blue stands 6 over and its green 4 under: the fill has no greener light to give.
-  sunGain: 3.1, sunFloor: 0.02, skyGain: 0.4, zenithShare: 150, horizonShare: 10, seaShare: 0.8,
+  sunGain: 4.15, sunFloor: 0.02, skyGain: 0.4, zenithShare: 150, horizonShare: 10, seaShare: 0.8,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
