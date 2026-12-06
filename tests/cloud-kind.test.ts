@@ -4,7 +4,8 @@
 // the model does not see a setting is a failing line).
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { VAPOUR, VAPOUR_FRAG, kindSet, vapourUniforms, updateVapourUniforms } from '../src/world/vapour/index';
+import { readFileSync } from 'node:fs';
+import { VAPOUR, VAPOUR_FRAG, kindSet, vapourUniforms, updateVapourUniforms, setVapourProgram } from '../src/world/vapour/index';
 import type { VapourKind } from '../src/world/vapour/index';
 import { makeVapourModel, type ModelLight } from '../src/world/vapour/model';
 import { GLASS } from '../src/world/glass/settings';
@@ -58,10 +59,65 @@ describe('settings by kind: uniforms, one program', () => {
     expect(VAPOUR_FRAG).toContain('float tau = tau6 * sigma * fk.w +');
     expect(VAPOUR_FRAG).toContain('vec3 ld = safeNormalize(safeNormalize(lb) - lit.x * rd);');
     expect(VAPOUR_FRAG).toContain('vec3 L = Lt.sun * reach * (uVGain.x * phase + uVGain.y) + Lsky;');
-    // The nearby lights are light()'s own, read behind the kind's share: no lamp of the vapour's own.
-    expect(VAPOUR_FRAG).toContain('if(lit.y > 0.0){');
-    expect(VAPOUR_FRAG).toMatch(/L \+= \(light\(pw, sd\)\.nearby \+ light\(pw, -sd\)\.nearby \+ light\(pw, up\)\.nearby \+ light\(pw, -up\)\.nearby\) \* lit\.y;/);
     expect(VAPOUR_FRAG).not.toMatch(/uVInner|uVAmb/);
+  });
+
+  // THE FLASH'S BLOCK IS COMPILED ONLY FOR A FRAME WHOSE `near` IS OVER 0 (the lead's rulings of 3:29 and 3:46 PM MT,
+  // Dec 6): this renderer pays for a branch on a uniform whether it is taken or not, so the read stands behind a define.
+  const START = '#ifdef VAPOUR_NEAR\n';
+  const blockOf = (text: string) => { const a = text.indexOf(START), b = text.indexOf('#endif', a); return { a, b, block: text.slice(a + START.length, b), rest: text.slice(0, a) + text.slice(b + 6) }; };
+  it('the text built for near 0 holds none of the flash\'s reads: they stand once, inside the define', () => {
+    const { a, b, block, rest } = blockOf(VAPOUR_FRAG);
+    expect(a).toBeGreaterThan(0); expect(b).toBeGreaterThan(a);
+    expect(VAPOUR_FRAG.match(/^.*#.*VAPOUR_NEAR.*$/gm)).toEqual(['#ifdef VAPOUR_NEAR']); // one block, and no other line of the compiler's that names the define
+    expect(block).not.toMatch(/#if|#else/); // no nesting: the block ends at its own #endif
+    // What the compiler keeps without the define: no read of light()'s nearby lights, of the share, of the side step.
+    expect(rest).not.toMatch(/light\([^;]*\)\.nearby|lit\.y|\bLn\b|\bnA\b|\bnB\b|\bgw\b|\btn\b/); // (light()'s own text builds its nearby; the vapour's march reads it nowhere else)
+    // And with it, the reads are light()'s own: no lamp of the vapour's own.
+    expect(block).toContain('if(lit.y > 0.0){');
+    expect(block).toContain('vec3 nx = light(pw, ax).nearby - light(pw, -ax).nearby, ny = light(pw, ay).nearby - light(pw, -ay).nearby, nz = light(pw, az).nearby - light(pw, -az).nearby;');
+    expect(block).toContain('vec3 Ln = sqrt(nx * nx + ny * ny + nz * nz);');
+    expect(block).toContain('vec3 nA = light(p2, gw).nearby, nB = light(p2, -gt).nearby;');
+    expect(block).toMatch(/L \+= Ln \* \(lit\.y \* exp\(-tn \* sigma \* [0-9.]+\) \* \(1\.0 \+ [0-9.]+ \* exp\(-fh \* fh\) \+ [0-9.]+ \* exp\(-fw \* fw\)\)\);/);
+    expect(block.split('.nearby').length - 1).toBe(8); // six sides and the two of the side step: all of light()
+    expect(block).not.toMatch(/uniform /); // it brings no uniform of its own
+  });
+
+  it('the define flips only where near crosses 0, and touches nothing else of a material', () => {
+    const mats = [new THREE.ShaderMaterial({ defines: { OTHER: 2 } }), new THREE.ShaderMaterial(), null, undefined];
+    const live = mats.filter((m): m is THREE.ShaderMaterial => !!m);
+    const state = () => live.map((m) => ({ version: m.version, defines: { ...m.defines } }));
+    const rest = (m: THREE.ShaderMaterial) => JSON.stringify({ ...m.toJSON(), defines: undefined, version: undefined, uuid: undefined });
+    const before = live.map(rest);
+    const plain = state();
+    for (const kind of [undefined, 'rainbow', 'no such kind', ...Object.keys(VAPOUR.kinds).filter((k) => kindSet(k).near === 0)]) { setVapourProgram(mats, { kind }); expect(state(), String(kind)).toEqual(plain); }
+    withKind({ ...VAPOUR.kinds.rainbow, near: 3 }, (name) => {
+      setVapourProgram(mats, { kind: name });
+      const on = state();
+      expect(on.map((s) => s.version)).toEqual(plain.map((s) => s.version + 1)); // one mark for a new program each
+      expect(on[0].defines).toEqual({ OTHER: 2, VAPOUR_NEAR: 1 }); expect(on[1].defines).toEqual({ VAPOUR_NEAR: 1 });
+      for (let n = 0; n < 5; n++) setVapourProgram(mats, { kind: name }); // a held kind: nothing flips
+      expect(state()).toEqual(on);
+      VAPOUR.kinds.__other = { ...VAPOUR.kinds.rainbow, near: 9 }; try { setVapourProgram(mats, { kind: '__other' }); } finally { delete VAPOUR.kinds.__other; }
+      expect(state()).toEqual(on); // another kind with a share: the same program
+      setVapourProgram(mats, { kind: 'rainbow', kinds: ['rainbow', name] }); // a frame of two kinds, one over 0: the block stays in
+      expect(state()).toEqual(on);
+      setVapourProgram(mats, { kind: 'rainbow' });
+      const off = state();
+      expect(off.map((s) => s.version)).toEqual(plain.map((s) => s.version + 2));
+      expect(off.map((s) => s.defines)).toEqual(plain.map((s) => s.defines)); // back as it stood
+    });
+    expect(live.map(rest)).toEqual(before); // nothing of a material but the define and the mark
+    // Thunderstorm is the kind that takes the flash today.
+    expect(kindSet('thunderstorm').near).toBeGreaterThan(0);
+    live.forEach((m) => m.dispose());
+  });
+
+  it('the seam is one set line in the pipeline, beside the uniforms\' own, handed the frame', () => {
+    const text = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(text.split('setVapourProgram(').length - 1).toBe(1);
+    expect(text).toContain('    updateVapourUniforms(vapOwn, vapourFrame);\n    setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], vapourFrame);\n');
+    expect(text.split('VAPOUR_NEAR').length - 1).toBe(0); // the pipeline names no define of the vapour's
   });
 
   it('the model reads every number of the row: each one changed alone changes the march', () => {
@@ -83,6 +139,16 @@ describe('settings by kind: uniforms, one program', () => {
     const one = withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash));
     const two = withKind({ ...VAPOUR.kinds.rainbow, near: 2 }, (name) => sumOf(name, flash));
     expect(one).toBeGreaterThan(base); expect(two - base).toBeCloseTo(2 * (one - base), 6);
+    // The body shades the light on its way: with the shade counted twice the same light gives less, and with none, more.
+    const shade = VAPOUR.nearShade; const w = VAPOUR as { nearShade: number };
+    try { w.nearShade = shade * 2; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeLessThan(one);
+      w.nearShade = 0; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeGreaterThan(one); } finally { w.nearShade = shade; }
     expect(withKind({ ...VAPOUR.kinds.rainbow, near: 2 }, (name) => sumOf(name, L))).toBe(base); // and no light in light(): nothing, whatever the share
+    // The heart and the halo (two bells round the light's own place) are seen by the model: each changed alone changes the march.
+    const h = VAPOUR as unknown as { nearHeart: [number, number]; nearHalo: [number, number] }; const heart = VAPOUR.nearHeart, halo = VAPOUR.nearHalo;
+    try { h.nearHeart = [heart[0] * 2, heart[1]]; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeGreaterThan(one);
+      h.nearHeart = [heart[0], heart[1]]; h.nearHalo = [halo[0] * 2, halo[1]]; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeGreaterThan(one);
+      h.nearHalo = [halo[0], halo[1] * 0.5]; expect(withKind({ ...VAPOUR.kinds.rainbow, near: 1 }, (name) => sumOf(name, flash))).toBeLessThan(one);
+    } finally { h.nearHeart = heart as [number, number]; h.nearHalo = halo as [number, number]; }
   });
 });

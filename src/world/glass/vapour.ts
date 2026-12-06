@@ -25,7 +25,10 @@ uniform float uVSunStep, uVShade; uniform vec3 uVMassC, uVMassR;
 uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, uVLoopSec; uniform vec4 uVKind;
 // The kind's own light numbers (settings.ts, VapourKind): uVFill the fill's shares of the zenith, the horizon and the
 // sea, and .w how deep the six steps' shade counts; uVLit .x the light's turn toward the eye, .y the share taken of
-// light()'s nearby lights along the ray (0: none, and nothing is read). With uVGain and uVShade, set by the kind's name.
+// light()'s nearby lights along the ray (0: none). The read is compiled only where the material carries the define
+// VAPOUR_NEAR (setVapourProgram sets it for a kind whose share is over 0): this machine's renderer pays for a branch on
+// a uniform whether it is taken or not (MEASURED: 4.6 to 17.9 % of the cloud's draw in rainbow, where nothing is read).
+// With uVGain and uVShade, set by the kind's name.
 uniform vec4 uVFill; uniform vec2 uVLit;
 // The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
 // stands, z the object's opacity (the drawer's; not read here). All 1 at rest: then every line below is the old one.
@@ -475,11 +478,35 @@ ${V.billowM > 0 ? `      // The mounds shade every light on the body (the sun's,
       // the mass's own colour, darker, and not the sky's navy, and the hollows of the far shade stay dark.
       { float mm = mix(moundSky, mound, exp(-tauL));
         L = L * mm + max(1.0 - mm, 0.0) * ${f(V.billowBounce)} * (Lt.sun * (uVGain.x * phase + uVGain.y) * safePow(min(reach, 1.0), ${f(V.billowBounceBow)}) + Lsky); }
-` : ''}      // The scene's small lights of light() (its nearby: a flash inside the cloud), by the kind's share, read at this
-      // place of the ray from four sides as the milk reads them: vapour is no face. The body before the place hides it
-      // and the creases cross it, so a burst inside reads as light in the body. No lamp of the vapour's own.
-      if(lit.y > 0.0){ vec3 pw = ro + rd * t, sd = vec3(1.0, 0.0, 0.0), up = vec3(0.0, 1.0, 0.0);
-        L += (light(pw, sd).nearby + light(pw, -sd).nearby + light(pw, up).nearby + light(pw, -up).nearby) * lit.y; }
+` : ''}#ifdef VAPOUR_NEAR
+      // The scene's small lights of light() (its nearby: a flash inside the cloud), by the kind's share, read at this
+      // place of the ray. Vapour is no face: light() is read on the six sides of the place, and a side less its opposite
+      // is the light times the way to it, so the three differences give the light whole (their length, by channel) and
+      // the way it comes from. The body shades it on the way from the light to the place: nearSteps steps of the still body. The
+      // body before the place hides it and the creases cross it, so a burst inside reads as light in the body, bright
+      // in the gaps and dark behind the heads. No lamp of the vapour's own: where light() holds none, nothing is lit.
+      if(lit.y > 0.0){ vec3 pw = ro + rd * t, ax = vec3(1.0, 0.0, 0.0), ay = vec3(0.0, 1.0, 0.0), az = vec3(0.0, 0.0, 1.0);
+        vec3 nx = light(pw, ax).nearby - light(pw, -ax).nearby, ny = light(pw, ay).nearby - light(pw, -ay).nearby, nz = light(pw, az).nearby - light(pw, -az).nearby;
+        vec3 Ln = sqrt(nx * nx + ny * ny + nz * nz);
+        if(Ln.r + Ln.g + Ln.b > 1e-7){
+          // How far the light is: light() read again one step to the side stands turned by the step over the way's
+          // length, so the light on the face turned to it, over the light on the face turned back along the step, is
+          // the way's length over the step. It holds inside the light's own ball too: at its heart the way is nothing.
+          vec3 gw = safeNormalize(vec3(nx.r + nx.g + nx.b, ny.r + ny.g + ny.b, nz.r + nz.g + nz.b)); float sn = uVSunStep;
+          vec3 gt = safeNormalize(cross(gw, abs(gw.y) < 0.9 ? ay : ax)), p2 = pw + gt * sn;
+          vec3 nA = light(p2, gw).nearby, nB = light(p2, -gt).nearby;
+          float far = min(sn * (nA.r + nA.g + nA.b) / max(nB.r + nB.g + nB.b, 1e-9), ${f(V.nearReachM)} * (uVMassR.x / ${f(V.massRefM)}));
+          vec3 gl = (uInvModel * vec4(gw, 0.0)).xyz; float tn = 0.0, sf = far / ${f(V.nearSteps)};
+          for(int j = 0; j < ${V.nearSteps}; j++){ tn += vapourCoarseL(pl + gl * sf * (float(j) + 0.5)) * sf; }
+          // The burst's heart (a falloff of the vapour's own from the light's place, the lead's ruling of 3:29 PM MT,
+          // Dec 6): within nearHeart[1] of the mass's half width of the light, the light stands nearHeart[0] times
+          // higher, falling as a bell: the white core at the bolt's root. Read from light()'s place, no place of its own.
+          // Round it the halo, the same bell wider and lower (nearHalo): the violet round the white.
+          float fo = far * length(gl) / uVMassR.x, fh = fo / ${f(V.nearHeart[1])}, fw = fo / ${f(V.nearHalo[1])};
+          L += Ln * (lit.y * exp(-tn * sigma * ${f(V.nearShade)}) * (1.0 + ${f(V.nearHeart[0])} * exp(-fh * fh) + ${f(V.nearHalo[0])} * exp(-fw * fw)));
+        }
+      }
+#endif
       // The creases: dark lines between the ridges, where the carried read crosses its own middle.
       L *= 1.0 - ${f(V.creaseDepth)} * crease;
       // The eye of a curl: shade, not a hole.

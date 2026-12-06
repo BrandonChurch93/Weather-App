@@ -1,7 +1,7 @@
 // The vapour's seam with the glass's drawer: the GLSL (../glass/vapour.ts) and one call that returns the vapour's own
 // uniforms. The drawer spreads them into its material beside its own (the lobes, the model, the light, uLoop, uVSteps).
 import * as THREE from 'three';
-import { VAPOUR, kindOf } from './settings';
+import { VAPOUR, kindOf, kindSet } from './settings';
 import type { VapourKind } from './settings';
 import { buildVapourNoiseData, buildBlueTile } from './noise';
 
@@ -81,6 +81,26 @@ export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; 
   (u.uVArrival.value as THREE.Vector3).set(a ? clamp01(a.glass) : 1, a ? clamp01(a.vapour) : 1, a ? clamp01(a.opacity) : 1);
   // The loop's length in seconds, where the drawer knows it (in the film a loop is 2 bars of the music): the flow keeps its metres a second.
   if (frame.loopSeconds !== undefined) u.uVLoopSec.value = frame.loopSeconds;
+}
+
+/**
+ * The program a frame draws by (the lead's seam of 3:46 PM MT, Dec 6). The read of light()'s nearby lights (a flash
+ * inside the cloud) is compiled only where the frame's own share `near` is over 0: the define VAPOUR_NEAR on each
+ * material that holds the vapour's text. Called once a frame beside updateVapourUniforms with the same frame. It
+ * touches nothing of a material but that one define and the mark for a new program, and only where the share crosses
+ * 0: never inside a held kind. The frame holds one kind today; when it holds two (a weather change), either one over
+ * 0 keeps the block in on both sides of the change. A program once made is kept by the renderer with its material, so
+ * going back to a kind without the share and forward again compiles nothing.
+ */
+export function setVapourProgram(materials: readonly (THREE.ShaderMaterial | null | undefined)[], frame: { kind?: string; kinds?: readonly (string | undefined)[] }): void {
+  const want = kindSet(frame.kind).near > 0 || (frame.kinds ?? []).some((k) => kindSet(k).near > 0);
+  for (const m of materials) {
+    if (!m) continue;
+    const has = m.defines !== undefined && m.defines.VAPOUR_NEAR !== undefined;
+    if (has === want) continue;
+    if (want) m.defines = { ...(m.defines ?? {}), VAPOUR_NEAR: 1 }; else { const d = { ...m.defines }; delete d.VAPOUR_NEAR; m.defines = d; }
+    m.needsUpdate = true;
+  }
 }
 
 /** The march's steps for a layout and a level (METHOD part 2). */
