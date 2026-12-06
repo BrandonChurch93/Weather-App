@@ -1613,4 +1613,4 @@ The looks: `out/looks/stage/` keeps eight JPEGs. Added: the late land's rise in 
 
 THE GATE on `a77aceb3` (reported at the time): green; vitest 280 files passed and 1 skipped, 3331 tests passed, 13 expected fail, 16 skipped, 35 todo; node 86 of 86; `dist: ok, 693 files, 23279 kB`; main `98337af8`, tree 34 `09cf5050`.
 
-THE GATE on this head: written here when it ends.
+THE GATE on `a424ffeb`: green, `ended 0` read at 4:22 PM MT (begun 4:03:50 PM): typecheck clean; vitest 287 files passed and 1 skipped, 3370 tests passed, 13 expected fail, 16 skipped, 35 todo; node 86 of 86; strict 0 fail, 0 warn in 37 fragment shader texts; build `dist: ok, 696 files, 26328 kB`; determinism pass on the three sizes (twice-same, frame 500 after 0 against fresh, frames differ), no-outside pass. It stood on tree 34 `220a5e85` and main `f4e13fef`. Main `2a19b25a` (files under `kit/` and `out/` only, D85) is merged after it without a new gate.
