@@ -60,9 +60,10 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, b
  * that light as the display has it (linear, after the exposure, before the tone curve) and `lineShare` how far a line's
  * middle is taken to it.
  * By the approved Desktop 09 and 10 (MEASURED Dec 6, 2026): a state line 1.9 to 2.6 device px wide at half its light, near
- * white (253, 233, 231 of 255 in the rose west; 238, 229, 244 east).
+ * white (253, 233, 231 of 255 in the rose west; 238, 229, 244 east). Over every point where a line reads on the picture and
+ * on ours (105 on Desktop, 80 on iPad, 38 on iPhone), the picture's middle width is 2.2, 2.5 and 2.2 device px.
  */
-export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, linePx: [0.3, 0.8] } as const;
+export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, linePx: [0.45, 1.0] } as const;
 
 /** How far under the resting water the slab's foot lies, metres, so its wall meets the sea with no gap under a wave's trough. */
 export const FOOT_UNDER_M = 0.02;
@@ -73,8 +74,13 @@ export const FOOT_UNDER_M = 0.02;
  */
 export const BEVEL = { widthM: 0.007, dropM: 0.006 } as const;
 
-/** A state line: a groove `depthM` deep at its middle and `halfWidthM` to each side, with round shoulders. */
-export const GROOVE = { halfWidthM: 0.0042, depthM: 0.0016 } as const;
+/**
+ * A state line: a groove `depthM` deep at its middle and `halfWidthM` to each side, with round shoulders. It is the land's
+ * and so as wide as the land is shown (on iPhone the country stands about 2.3 device px to a texel): narrow and shallow, a
+ * texel and a half to a side, so its lit flank does not thicken the line where the Map is shown large. A groove 4.2 mm to a
+ * side and 1.6 mm deep read as a line 3.1 device px wide on iPhone against the picture's 2.2 (MEASURED Dec 6, 2026).
+ */
+export const GROOVE = { halfWidthM: 0.0022, depthM: 0.0005 } as const;
 
 /** A lake: a flat at its own level (the bake lays it), sunk by `sinkM` with a shore `shoreM` wide, so the shore catches the light. */
 export const LAKE = { sinkM: 0.0008, shoreM: 0.003 } as const;
