@@ -279,7 +279,7 @@ describe('the small things: shapes', () => {
       expect(ring.dress.tube?.widthM, code).not.toBe(list.dress.tube?.widthM);
       expect(ring.dress.milk?.bright, code).not.toBe(LIST_CLOUD.bright);
       // The ring's cloud is the family's mesh in this folder's clear dress (settings: CLEAR_CLOUD): a breath of vapour, never the family's cover; I09's keeps the family's until its moon is seen through it.
-      if (code !== 'I09') { expect(ring.dress.milk?.cover, code).toBe(CLEAR_CLOUD.ring.cover); expect(ring.dress.rim, code).toBe(CLEAR_CLOUD.ring.rim); }
+      if (code !== 'I09') { expect(ring.dress.milk?.cover, code).toBe(CLEAR_CLOUD.ring.cover); expect(ring.dress.rim, code).toBe(CLEAR_CLOUD.ring.rim); expect(ring.seeThrough, code).toBe(CLEAR_CLOUD.ring.stands); expect(ring.dress.arrival, code).toBeDefined(); }
     }
   });
   it('gives the iPad ring\'s moon no gleam, and every moon the lean of its own picture (D164)', () => {
