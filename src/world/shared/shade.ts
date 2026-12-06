@@ -18,8 +18,17 @@
 // under it is that share of the depth, and it shortens a keep-out's fall by that share of the way from `fallPx` to the gap, so a
 // block at share 0 is the same field as no block and nothing of the field starts or ends at one frame.
 //
-// The stage's file (the lead's ruling): no drawer reads it yet, and no pixel moves until one does. The chunk's names all begin
-// `softShade` or `uSoftShade`, so they stand beside a drawer's own (the rain has a `uShade` of its own, another thing).
+// The stage's file (the lead's ruling). The chunk's names all begin `softShade` or `uSoftShade`, so they stand beside a drawer's
+// own (the rain has a `uShade` of its own, another thing).
+//
+// THE SCENE'S FIELD (the lead's rulings of 10:05 AM MT, Dec 6, 2026; kit/03-METHOD.md part 15: "only as far as the limit asks",
+// "so no edge is seen"). The depth is not one number for a frame: each block gives up only what brings its brightest part to its
+// own limit, its need, 0 for a block under its limit. Blocks whose falls meet are one zone, and a zone darkens as one body to the
+// deepest need in it and no deeper, so no block's own form is drawn inside it; a block that stands alone keeps its own need.
+// `softShadeScene` is that field, and `shadeSceneAt` its twin in script, line for line. Every layer behind type reads the one
+// field through it (the kit: "the scene itself darkens that zone"), with the same holders and the same need picture: one texel a
+// block, the zone's need, drawn once a frame by the sky (src/world/sky/panorama.ts), which knows the light behind the type.
+// `setShadeHolders` fills the holders; `shadeLinks` says which blocks are of one zone.
 
 import type { FrameRect, WorldShade } from '../../core/frame';
 
@@ -28,6 +37,8 @@ export const SHADE_BLOCKS_MOST = 16;
 export const SHADE_KEEPS_MOST = 4;
 /** The least fall-off the division is guarded with, CSS px: a fall-off of 0 is a hard edge and nothing is divided by 0. */
 const FALL_LEAST_PX = 1e-6;
+/** The least device px a CSS px the pixel's place is divided by. */
+const PX_PER_CSS_LEAST = 1e-4;
 const HALF = 0.5;
 /** The curve's two numbers: t * t * (3 - 2 t), level at 0 and at 1. */
 const CURVE_A = 3;
@@ -48,6 +59,8 @@ uniform float uSoftShadeKeepFalls[SHADE_KEEPS_MOST];
 uniform int uSoftShadeKeepCount;
 uniform float uSoftShadeFallPx;
 uniform float uSoftShadeDepth;
+uniform sampler2D uSoftShadeNeed;
+uniform vec2 uSoftShadeFrame;
 float softShadeOff(vec2 p, vec4 r){
   vec2 h = r.zw * ${HALF.toFixed(1)};
   vec2 d = max(abs(p - (r.xy + h)) - h, 0.0);
@@ -64,7 +77,22 @@ float softShadeField(vec2 p){
   for (int i = 0; i < SHADE_KEEPS_MOST; i++) { if (i < uSoftShadeKeepCount) keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i])); }
   return uSoftShadeDepth * block * (1.0 - keep);
 }
+float softShadeScene(vec2 p){
+  float block = 0.0;
+  for (int i = 0; i < SHADE_BLOCKS_MOST; i++) { if (i < uSoftShadeBlockCount) block = max(block, texelFetch(uSoftShadeNeed, ivec2(i, 0), 0).r * uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), uSoftShadeFallPx)); }
+  float keep = 0.0;
+  for (int i = 0; i < SHADE_KEEPS_MOST; i++) { if (i < uSoftShadeKeepCount) keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i])); }
+  return block * (1.0 - keep);
+}
 `;
+
+/**
+ * How a layer behind type reads the scene's field, as one line of its fragment shader: its own colour times one less the field
+ * at its own pixel, behind a depth over 0 so a frame with no shade runs none of it. `uSoftShadeFrame` is the height in device px
+ * of the target the layer is drawn into and its device px a CSS px. `colour` is the name of the layer's own colour.
+ */
+export const shadeSceneLine = (colour: string): string =>
+  `if(uSoftShadeDepth > 0.0) ${colour} *= 1.0 - softShadeScene(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, ${PX_PER_CSS_LEAST.toExponential()}));`;
 
 /** How far a pixel stands outside a rectangle, CSS px: 0 inside it. `softShadeOff` of the chunk. */
 function softShadeOff(x: number, y: number, r: FrameRect): number {
@@ -124,6 +152,72 @@ export function fieldBy(shade: WorldShade, keepFalls: readonly number[], x: numb
   let kept = 0;
   for (let i = 0; i < keep.length; i++) kept = Math.max(kept, softShadeNear(softShadeOff(x, y, keep[i]!), keepFalls[i]!));
   return shade.depth * block * (1 - kept);
+}
+
+/**
+ * The scene's field at a pixel (CSS px of the frame from its top left): the share of its own brightness every layer behind type
+ * gives up there. `needs`: the zone's need under each block, in the blocks' order (`shadeZoneNeeds`). `softShadeScene` of the
+ * chunk, line for line. No shade: 0.
+ */
+export function shadeSceneAt(shade: WorldShade | null | undefined, needs: readonly number[], x: number, y: number): number {
+  if (!shade || !(shade.depth > 0)) return 0;
+  const { blocks, shares, keep } = listsOf(shade);
+  const keepFalls = shadeKeepFalls(shade);
+  let block = 0;
+  for (let i = 0; i < blocks.length; i++) block = Math.max(block, (needs[i] ?? 0) * shares[i]! * softShadeNear(softShadeOff(x, y, blocks[i]!), shade.fallPx));
+  let kept = 0;
+  for (let i = 0; i < keep.length; i++) kept = Math.max(kept, softShadeNear(softShadeOff(x, y, keep[i]!), keepFalls[i]!));
+  return block * (1 - kept);
+}
+
+/**
+ * Which blocks are of one zone, as a table: row i, column j is how wholly block j's need counts under block i, 0 to 1. Two
+ * blocks are joined where their falls meet: not at all where their gap is twice `fallPx` or more (the two falls only touch, and
+ * each is 0 there), wholly where it is `fallPx` or less (the one's fall reaches the other's edge), and by the share of the way
+ * between, so two blocks that draw near in a move join with no step. A zone is every block joined to another through any chain
+ * of such pairs. A block counts by its own share, and a chain by the least join and the least share on it, so a block that is
+ * only arriving joins two groups by as much as it stands: at share 0 it joins nothing and counts for nothing, and nothing of
+ * the field starts or ends at one frame. A block always counts wholly under itself.
+ */
+export function shadeLinks(shade: WorldShade | null | undefined): number[][] {
+  if (!shade) return [];
+  const { blocks, shares } = listsOf(shade);
+  const n = blocks.length;
+  const fall = Math.max(shade.fallPx, FALL_LEAST_PX);
+  // The widest way from i to j: a way is as wide as the least join and the least share on it, the far end's own included.
+  const links = blocks.map((a, i) => blocks.map((b, j) => (i === j ? 1 : unit(2 - gapOf(a, b) / fall) * shares[j]!)));
+  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    if (i !== j) links[i]![j] = Math.max(links[i]![j]!, Math.min(links[i]![k]!, links[k]![j]!));
+  }
+  return links;
+}
+
+/**
+ * The zone's need under each block from the blocks' own needs: the deepest need in the block's zone, each by how wholly it
+ * counts there (`shadeLinks`), and no deeper. The need picture's arithmetic (the sky's pass), in script for the tests.
+ */
+export function shadeZoneNeeds(shade: WorldShade | null | undefined, own: readonly number[]): number[] {
+  const links = shadeLinks(shade);
+  return links.map((row) => row.reduce((most, link, j) => Math.max(most, link * (own[j] ?? 0)), 0));
+}
+
+/** The holders of the scene's field as a drawer first makes them: no shade, no need picture, a frame of no height. */
+export function shadeHolders(): Record<string, { value: unknown }> {
+  const holders: Record<string, { value: unknown }> = {};
+  for (const [name, value] of Object.entries(shadeUniforms(null))) holders[name] = { value };
+  holders.uSoftShadeNeed = { value: null };
+  holders.uSoftShadeFrame = { value: [0, 1] };
+  return holders;
+}
+
+/**
+ * The one setter: writes a frame's shade into the holders by the chunk's own names, with the frame's two numbers: the height in
+ * device px of the target the layers are drawn into, and its device px a CSS px. The need picture is the sky's to draw and to
+ * hand in (`uSoftShadeNeed`). No shade: both counts and the depth 0, so the field is 0 everywhere.
+ */
+export function setShadeHolders(u: Record<string, { value: unknown }>, shade: WorldShade | null | undefined, heightPx: number, pxPerCss: number): void {
+  for (const [name, value] of Object.entries(shadeUniforms(shade))) u[name]!.value = value;
+  u.uSoftShadeFrame!.value = [heightPx, Math.max(pxPerCss, PX_PER_CSS_LEAST)];
 }
 
 /** The chunk's uniforms for a frame's shade, by the chunk's own names: each list of boxes as x, y, width, height in a row, the blocks' shares one a block, all padded with 0. */
