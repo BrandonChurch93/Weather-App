@@ -45,7 +45,10 @@ describe('the rain\'s marks', () => {
     expect(RAIN.streak.grow).toBeGreaterThan(0);
     expect(RAIN.streak.most).toBeGreaterThan(1);
     expect(RAIN.hair.share).toBeGreaterThan(0);
-    expect(RAIN.hair.share).toBeLessThan(0.5); // the lead, Dec 5, 10:52 PM MT: the long hairs are born at the belly, so more drops draw one
+    expect(RAIN.hair.share).toBeLessThanOrEqual(1); // the lead, Dec 5, 11:31 PM MT: the curtain under the belly, most drops draw a thread from the glass
+    expect(RAIN.hair.share).toBeGreaterThan(0.5); // the curtain: most drops hang a thread from the belly
+    expect(RAIN.hair.lenShare[1]).toBeLessThan(0.3); // a thread of the picture's length, not the whole fall
+    expect(RAIN.lead.foot.lens.sun).toBeGreaterThan(RAIN.lead.sun); // the foot's lower half is warm with the sun
     expect(RAIN_VERT).toContain('uStreak');
   });
 

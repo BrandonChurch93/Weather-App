@@ -203,15 +203,16 @@ void main(){
   float footRim = smoothstep(0.85 * footR, 1.1 * footR, footD) * smoothstep(1.45 * footR, 1.15 * footR, footD) * smoothstep(0.5, 0.4, abs(px)) * footOn * vLead.y * uCore.z;
   Light sunLight = light(vec3(0.0), vec3(0.0, 1.0, 0.0)); // the one sun and the sky's fills, through light()
   float sunSide = clamp(px / max(rs, 1e-3), -1.0, 1.0) * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0);
-  // The drop at a thread's foot is a small lens (the lead's order of the first look): a dark core where it shows the
-  // dark sea, a bright rim on the sun's side and one glint high on that side. fo is the place in the drop, in its
+  // The drop at a thread's foot is a small lens (the lead's ruling of Dec 5, 11:31 PM MT): it shows what stands
+  // behind it upside down, so its upper half is dark (the sea), its lower half bright and warm (the sky and the sun)
+  // and one glint stands high on the sun's side. fo is the place in the drop, in its
   // own radii: x toward the sun's side, y upward. The core loses a share of its light and hides the same share of
   // the ground; the glint and the rim take their light from the one sun of light(), below.
   vec2 fo = vec2(px * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0), h - 1.25 * footR) / max(footR, 1e-4);
   float footIn = smoothstep(1.4, 0.9, length(fo)) * footOn;
-  float footCore = smoothstep(uFootLens.y, 0.3 * uFootLens.y, length(fo - vec2(-0.35, 0.0))) * footIn;
+  float footCore = smoothstep(-uFootLens.y, uFootLens.y, fo.y) * footIn;
   float footGlint = smoothstep(0.36, 0.1, length(fo - vec2(0.5, 0.35))) * footIn;
-  float footSun = max(smoothstep(-0.1, 0.9, fo.x) * (1.0 - footCore), footGlint) * footIn;
+  float footSun = max(smoothstep(0.6, -0.9, fo.y) * (1.0 - footCore), footGlint) * footIn;
   hair = max(hair * (1.0 - uFootLens.x * footCore), footGlint * uFootLens.z * vHead.z);
   float lit = mix(uShade.w, 1.0, vInfo.w);
   // A bead is a ball of water: it shows the sky and the sea upside down, bright on the sun's side, dark on the other.
