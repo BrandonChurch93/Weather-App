@@ -246,7 +246,36 @@ export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
   'northern-lights-curtains': 0.25,
   'milky-way': 0.25,
   'thunderstorm-bolt': 0.25,
+  // Fault 85 and Q48 (the lead's walk of the deployed bytes, Dec 5, 2026): the far parts and the wide parts of air. Each is a deck, a
+  // bank, a band or the air itself, staged across the whole frame; its solid slab lay behind the white type (the fog's bank under
+  // "Feels like" and the four facts, an overcast deck under the header at night, where the frame's light turns a pale slab white).
+  // Found by a run of `tests/standin-type.mjs` on the 25 kinds, by day and by night, on the three layouts.
+  overcast: 0.25,
+  'windy-high-cloud': 0.25,
+  'partly-cloudy-night-sky-cloud': 0.25,
+  'heavy-rain-dark-sky': 0.25,
+  'sunny-horizon-cloud': 0.25,
+  'smoke-billows': 0.25,
+  'haze-band': 0.25,
+  'northern-lights-shoreline': 0.25,
+  'cold-sea-smoke': 0.25,
+  'hot-haze': 0.25,
+  'fog-bank': 0.25,
+  'dust-air': 0.25,
+  'smoke-embers': 0.25,
+  snow: 0.25,
+  // The blizzard's plume is blown east of the sculpture, across the hours' first column on Desktop ("2 PM" to "5 PM" at 1.09 to 1 by night).
+  'blizzard-plume': 0.25,
+  // The ice's fall is the column under the sculpture, as the snow's is: the ring's NOW label stands before it on iPad and iPhone.
+  'ice-fall': 0.25,
 };
+
+/**
+ * The rule the list above follows, held by `tests/standin-thin.test.ts`: a part a kind stages far away (`farAway`) is thin, and so
+ * is a part it stages in the air (`inAir`) wider than this many widths of the sculpture. A narrower part of air stands at the
+ * sculpture's foot (the ice's plate, the tornado's spray) and stays a body.
+ */
+export const AIR_WIDE_SHARE = 2;
 
 /**
  * A strike as an event on a stand-in (the lead's order of Dec 5, 2026): while the frame carries the event `STRIKE_EVENT`, a part of
