@@ -3,15 +3,35 @@
 /** METHOD 13: the relief is raised this many times over the land's own east to west scale. */
 export const RELIEF_TIMES = 30;
 
-/** The mesh's lattice: one node every this many texels of the country's 2048 x 1206 picture. */
-export const MESH_STEP_TEXELS = 2;
+/**
+ * The mesh's lattice: one node every this many texels of the country's 2048 x 1206 picture. The body is a Large object
+ * (kit/03-METHOD.md line 243: at most 120,000 triangles); what the mesh cannot carry at that size is carried by the picture
+ * on the top (the normal and the lines).
+ */
+export const MESH_STEP_TEXELS = 7;
+
+/** The outline is softened under a bell this wide before the mesh is made (texels, about 2.6 km each): a cast coast, not every inlet. */
+export const SOFTEN = { coastTexels: 3 } as const;
 
 /**
- * The body is cast glass, not the ground's every fold: before the mesh is made the heights are softened under a bell
- * `reliefTexels` wide and the outline under one `coastTexels` wide (texels of the country's picture, about 2.6 km each; the
- * bell's standard deviation). The baked files keep the ground as it is. A start from the first look against Desktop 09.
+ * The relief's kind (the lead's ruling of 8:36 AM, Dec 6, against Desktop 09): basins flat, ridges narrow and crisp. The top
+ * is a broad base (the ground under a bell `baseTexels` wide) kept by `baseShare`, plus the ridges (the ground less itself
+ * under a bell `ridgeOverTexels` wide, above `floorM` metres with a knee `kneeM` wide) kept by `ridgeShare` and softened
+ * under `ridgeTexels`. The mesh carries the top softened under `meshTexels`. Each is a start, tuned by the pictures; the
+ * baked files keep the ground.
  */
-export const SOFTEN = { reliefTexels: 2.5, coastTexels: 3 } as const;
+export const RELIEF_KIND = { baseTexels: 14, baseShare: 0.35, ridgeOverTexels: 8, ridgeShare: 1.5, floorM: 80, kneeM: 150, ridgeTexels: 1, meshTexels: 3 } as const;
+
+/** The whole reading, as the baked land's samplers take it. */
+export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels } as const;
+
+/**
+ * The picture on the top (asked of the glass as `slabTop`): the top's normal and its lines, the country's own size. A state
+ * line is a bell `stateTexels` wide; the shore's line a bell `shoreTexels` wide standing `shoreAtTexels` in from the outline.
+ * `tilt`: below the first upward part of the mesh's normal a face is not a top, above the second it wholly is. `lineColour`
+ * (linear) and `lineGain`: the line's light, times the light the top takes.
+ */
+export const TOP_PICTURE = { stateTexels: 0.7, shoreAtTexels: 1.5, shoreTexels: 0.8, tilt: [0.2, 0.5], lineColour: [1, 1, 1], lineGain: 0.6 } as const;
 
 /** How far under the resting water the slab's foot lies, metres, so its wall meets the sea with no gap under a wave's trough. */
 export const FOOT_UNDER_M = 0.02;

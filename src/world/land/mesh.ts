@@ -9,7 +9,7 @@
 import type { GlassMesh } from '../glass/dress';
 import { landSamplers, type LandBaked } from './baked';
 import { gridOfTexel, type GridRectangle } from './projection';
-import { BEVEL, FLAT_RADIUS_M, FOOT_UNDER_M, GROOVE, LAKE, MESH_STEP_TEXELS, RELIEF_TIMES, SOFTEN } from './settings';
+import { BEVEL, FLAT_RADIUS_M, FOOT_UNDER_M, GROOVE, LAKE, MESH_STEP_TEXELS, RELIEF_TIMES, TOP_PICTURE } from './settings';
 
 /** Lays a point of the grid's plane (cells, x east and y north of the first point) on the stage: metres, x and z. The stage's. */
 export type LandLay = (gridX: number, gridY: number) => readonly [number, number];
@@ -23,12 +23,29 @@ export interface LandMeshOptions {
   stepTexels?: number;
 }
 
+/** The picture on the top, the country's own size: RGBA bytes row by row from the north-west. */
+export interface LandPictures {
+  width: number; height: number;
+  /** The top's unit normal on the stage: x, y, z from -1..1 laid on 0..255 in r, g, b. */
+  normal: Uint8Array;
+  /** The lines (a state line, the shore's line): 0 none to 255 the line's middle, in r, g and b. */
+  lines: Uint8Array;
+  /** Nine numbers, row by row: a body's point (x, z, 1) to the picture's (u, v, 1), u and v from 0 to 1. */
+  uvOfModel: readonly number[];
+}
+
 export interface LandMesh {
   mesh: GlassMesh;
   triangles: number;
   vertices: number;
-  /** The top face's height over level 0 at a grid position, metres (the relief, the bevel, the grooves and the lakes in it). */
+  /** The mesh's top over level 0 at a grid position, metres (the broad shape, the bevel and the lakes). */
   topAt(gridX: number, gridY: number): number;
+  /** The top as the picture on it shows it there (the ridges and the grooves with it), metres over level 0. */
+  shownAt(gridX: number, gridY: number): number;
+  /** The ground's own height over the sea there, metres, as baked. */
+  groundAt(gridX: number, gridY: number): number;
+  /** The picture on the top: made when asked. */
+  pictures(): LandPictures;
   /** True where a grid position is land of the lower 48. */
   isLand(gridX: number, gridY: number): boolean;
   /** Slab metres to a metre of the ground, east to west. */
@@ -57,7 +74,7 @@ export function landExtent(baked: LandBaked, rectangle: GridRectangle): GridRect
 export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: LandLay, options: LandMeshOptions): LandMesh {
   const W = baked.sheet.country.width, H = baked.sheet.country.height;
   const step = options.stepTexels ?? MESH_STEP_TEXELS;
-  const read = landSamplers(baked, { reliefTexels: SOFTEN.reliefTexels, coastTexels: SOFTEN.coastTexels });
+  const read = landSamplers(baked);
 
   // The laying function's parts: where the picture's corner falls and what one texel east and one texel south add (its 2 x 2 part
   // on the picture). It is held to be flat (a turn, a squash, a turn, a shift): a fourth point is checked against the three.
@@ -77,15 +94,19 @@ export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: L
   const scale = texelM / (cellsATexel * options.cellMetres);
   const rise = RELIEF_TIMES * scale;
 
-  /** The top face's height over level 0 at a point of the picture. */
-  const topY = (u: number, v: number): number => {
-    const inM = read.coast(u, v) * texelM;
+  /** What the coast, a lake and a state line take from the top at a point: the bevel, the lake's sink and the groove, metres. */
+  const cut = (coast: number, lake: number, state: number, grooved: boolean): number => {
+    const inM = coast * texelM;
     const bevel = inM < BEVEL.widthM ? BEVEL.dropM * (1 - Math.max(0, inM) / BEVEL.widthM) ** 2 : 0;
-    const lake = smooth((read.lake(u, v) * texelM) / LAKE.shoreM + 0.5);
-    const toLine = read.state(u, v) * texelM;
-    const groove = toLine < GROOVE.halfWidthM ? GROOVE.depthM * (1 - toLine / GROOVE.halfWidthM) ** 2 * (1 - lake) : 0;
-    return options.wallM + read.heightM(u, v) * rise - bevel - groove - LAKE.sinkM * lake;
+    const flat = smooth((lake * texelM) / LAKE.shoreM + 0.5);
+    const toLine = state * texelM;
+    const groove = grooved && toLine < GROOVE.halfWidthM ? GROOVE.depthM * (1 - toLine / GROOVE.halfWidthM) ** 2 * (1 - flat) : 0;
+    return bevel + groove + LAKE.sinkM * flat;
   };
+  /** The mesh's top over level 0 at a point of the picture: the broad shape, the bevel and the lakes (the grooves are the picture's). */
+  const topY = (u: number, v: number): number => options.wallM + read.meshM(u, v) * rise - cut(read.coast(u, v), read.lake(u, v), read.state(u, v), false);
+  /** The top as the picture on it carries it: the ridges and the grooves with it. */
+  const shownY = (u: number, v: number): number => options.wallM + read.topM(u, v) * rise - cut(read.coast(u, v), read.lake(u, v), read.state(u, v), true);
   /** The top face's normal there: the slope on the picture carried to the stage by the inverse transpose of the 2 x 2 part. */
   const d = step / 2;
   const normalAt = (u: number, v: number, out: number[]): void => {
@@ -181,12 +202,38 @@ export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: L
     if (upIsWalk) indices.push(a, a + 1, b + 1, a, b + 1, b); else indices.push(a, b + 1, a + 1, a, b, b + 1);
   }
 
+  // The picture on the top (asked of the glass as `slabTop`): at each texel the top's unit normal on the stage, from the top as
+  // shown, by the same inverse transpose; and the lines, a state line and the shore's line. Made when first asked for.
+  const pictures = (): LandPictures => {
+    const { tops, coasts, states, lakes } = read.at;
+    const shown = new Float32Array(W * H);
+    for (let i = 0; i < shown.length; i++) shown[i] = tops[i]! * rise - cut(coasts[i]!, lakes[i]!, states[i]!, true);
+    const normal = new Uint8Array(W * H * 4), lines = new Uint8Array(W * H * 4);
+    const byte = (x: number): number => Math.round(Math.min(1, Math.max(0, x * 0.5 + 0.5)) * 255);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, e = y * W + Math.min(W - 1, x + 1), w = y * W + Math.max(0, x - 1), s2 = Math.min(H - 1, y + 1) * W + x, n = Math.max(0, y - 1) * W + x;
+      const du = (shown[e]! - shown[w]!) / 2, dv = (shown[s2]! - shown[n]!) / 2;
+      const gx = (m11 * du - m10 * dv) / det, gz = (-m01 * du + m00 * dv) / det, l = Math.hypot(gx, 1, gz);
+      normal[i * 4] = byte(-gx / l); normal[i * 4 + 1] = byte(1 / l); normal[i * 4 + 2] = byte(-gz / l); normal[i * 4 + 3] = 255;
+      const st = states[i]! / TOP_PICTURE.stateTexels, sh = (coasts[i]! - TOP_PICTURE.shoreAtTexels) / TOP_PICTURE.shoreTexels;
+      const line = coasts[i]! > 0 ? Math.max(Math.exp(-st * st) * (1 - smooth(lakes[i]! + 0.5)), Math.exp(-sh * sh)) : 0;
+      const amount = Math.round(line * 255);
+      lines[i * 4] = amount; lines[i * 4 + 1] = amount; lines[i * 4 + 2] = amount; lines[i * 4 + 3] = 255;
+    }
+    // A point of the body (x and z, metres) to the picture's u and v (0 to 1): the laying walked back.
+    const uvOfModel = [m11 / det / W, -m01 / det / W, (-m11 * o[0] + m01 * o[1]) / det / W, -m10 / det / H, m00 / det / H, (m10 * o[0] - m00 * o[1]) / det / H, 0, 0, 1];
+    return { width: W, height: H, normal, lines, uvOfModel };
+  };
+
   const vertices = positions.length / 3;
   const mesh: GlassMesh = { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: FLAT_RADIUS_M };
   const texel = (gridX: number, gridY: number): [number, number] => [((gridX - rectangle.west) / (rectangle.east - rectangle.west)) * W, ((rectangle.north - gridY) / (rectangle.north - rectangle.south)) * H];
   return {
     mesh, triangles: indices.length / 3, vertices, scale, highest,
     topAt: (gridX, gridY) => topY(...texel(gridX, gridY)),
+    shownAt: (gridX, gridY) => shownY(...texel(gridX, gridY)),
+    groundAt: (gridX, gridY) => read.groundM(...texel(gridX, gridY)),
+    pictures,
     isLand: (gridX, gridY) => read.coast(...texel(gridX, gridY)) > 0,
     extent: landExtent(baked, rectangle),
   };

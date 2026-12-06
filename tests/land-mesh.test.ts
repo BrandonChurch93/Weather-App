@@ -2,7 +2,7 @@
 // under a laying that is not an even scale (a turn, a squash north to south, a turn), its heights not squashed.
 import { describe, expect, it } from 'vitest';
 import { buildLandMesh, landGrid } from '../src/world/land/index';
-import { BEVEL, FOOT_UNDER_M } from '../src/world/land/settings';
+import { BEVEL, FOOT_UNDER_M, MESH_STEP_TEXELS } from '../src/world/land/settings';
 import { CITIES, baked, fields, rectangle, testLay } from './land-shared';
 
 const WALL = 0.07, STEP = 8;
@@ -89,5 +89,43 @@ describe('the land: the slab\'s mesh', () => {
     expect(land.isLand(miami.x, miami.y)).toBe(true);
     expect(land.topAt(miami.x, miami.y)).toBeGreaterThan(WALL - BEVEL.dropM - 0.001);
     expect(land.topAt(miami.x, miami.y)).toBeLessThan(WALL + 0.002);
+  });
+
+  it('is a Large object at its own lattice: 120,000 triangles or fewer (METHOD line 243)', async () => {
+    const land = buildLandMesh(await baked(), rectangle, lay, { cellMetres: fields.grid.cellMetres, wallM: WALL });
+    expect(MESH_STEP_TEXELS).toBeGreaterThanOrEqual(7);
+    expect(land.triangles).toBeLessThanOrEqual(120000);
+    expect(land.triangles).toBeGreaterThan(60000);
+  });
+
+  it('the picture on the top: its matrix carries a laid point back to its texel, its normal is a unit that looks up, a state line is drawn and the sea holds none', async () => {
+    const land = await build(), top = land.pictures();
+    expect(top.normal.length).toBe(top.width * top.height * 4);
+    expect(top.lines.length).toBe(top.width * top.height * 4);
+    const m = top.uvOfModel;
+    const texel = (place: { latitude: number; longitude: number }) => {
+      const g = landGrid(fields.grid, place.latitude, place.longitude), [x, z] = lay(g.x, g.y);
+      const u = (m[0]! * x + m[1]! * z + m[2]!) * top.width, v = (m[3]! * x + m[4]! * z + m[5]!) * top.height;
+      // The same place by the pictures' own rectangle on the grid.
+      expect(u).toBeCloseTo(((g.x - rectangle.west) / (rectangle.east - rectangle.west)) * top.width, 3);
+      expect(v).toBeCloseTo(((rectangle.north - g.y) / (rectangle.north - rectangle.south)) * top.height, 3);
+      return (Math.floor(v) * top.width + Math.floor(u)) * 4;
+    };
+    let least = 1, worst = 0;
+    for (let i = 0; i < top.normal.length; i += 4 * 97) {
+      const x = top.normal[i]! / 127.5 - 1, y = top.normal[i + 1]! / 127.5 - 1, z = top.normal[i + 2]! / 127.5 - 1;
+      least = Math.min(least, y); worst = Math.max(worst, Math.abs(Math.hypot(x, y, z) - 1));
+    }
+    expect(least).toBeGreaterThan(0);
+    expect(worst).toBeLessThan(0.02);
+    // The plain of Kansas looks straight up to 3 degrees; no line there, and none in the Gulf.
+    const plain = texel({ latitude: 38.5, longitude: -98.5 });
+    expect(top.normal[plain + 1]! / 127.5 - 1).toBeGreaterThan(Math.cos((3 * Math.PI) / 180));
+    expect(top.lines[plain]).toBeLessThan(8);
+    expect(top.lines[texel({ latitude: 26, longitude: -90 })]).toBe(0);
+    // The line between Colorado and Kansas (102.05 W) is crossed walking east along 38.5 N.
+    let most = 0;
+    for (let longitude = -102.4; longitude <= -101.7; longitude += 0.01) most = Math.max(most, top.lines[texel({ latitude: 38.5, longitude })]!);
+    expect(most).toBeGreaterThan(150);
   });
 });

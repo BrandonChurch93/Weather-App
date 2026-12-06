@@ -56,7 +56,7 @@ describe('the land: the one projection function', () => {
   it('the baked relief stands where the projection says: the height read at each city is the ground\'s there', async () => {
     const land = await baked(), read = landSamplers(land);
     const { width, height } = land.sheet.country;
-    const heightAt = (place: { latitude: number; longitude: number }) => { const g = landGrid(fields.grid, place.latitude, place.longitude), t = texelOf(rectangle, width, height, g.x, g.y); return { m: read.heightM(t.u, t.v), coast: read.coast(t.u, t.v) }; };
+    const heightAt = (place: { latitude: number; longitude: number }) => { const g = landGrid(fields.grid, place.latitude, place.longitude), t = texelOf(rectangle, width, height, g.x, g.y); return { m: read.groundM(t.u, t.v), coast: read.coast(t.u, t.v) }; };
     // The National Weather Service's own height of each city's forecast cell (pipeline/showcase/cells.json), metres.
     const cells = JSON.parse(readFileSync(join(ROOT, 'pipeline/showcase/cells.json'), 'utf8')) as Record<string, { elevation: { value: number } }>;
     const pairs = [['denver', 'denver-co'], ['atlanta', 'atlanta-ga'], ['seattle', 'seattle-wa']] as const;

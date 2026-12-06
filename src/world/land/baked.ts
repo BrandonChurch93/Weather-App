@@ -1,7 +1,7 @@
 // The baked land as the app reads it (public/land/, made by scripts/land/; kit/spec/DATA.md 7.4). Nothing here knows the
 // projection's numbers: the pictures lie on the rectangle of the map's field pictures, and `land.json` says what a byte means.
 import { decodePng, type Picture } from '../../data/fields';
-import { LAND_FILES } from './settings';
+import { LAND_FILES, LAND_READING } from './settings';
 
 export interface LandSheet {
   country: { width: number; height: number; relief: string; lines: string };
@@ -82,20 +82,57 @@ export function softened(values: Float32Array, width: number, height: number, te
   return out;
 }
 
+/** A picture's values softened under a broad bell: made at a quarter of the size (the mean of each 4 x 4), softened there, read back between. */
+function softenedBroad(values: Float32Array, width: number, height: number, texels: number): Float32Array {
+  const Q = 4, w = Math.ceil(width / Q), h = Math.ceil(height / Q);
+  const small = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let sum = 0, count = 0;
+    for (let b = 0; b < Q; b++) for (let a = 0; a < Q; a++) { const u = x * Q + a, v = y * Q + b; if (u < width && v < height) { sum += values[v * width + u]!; count += 1; } }
+    small[y * w + x] = sum / count;
+  }
+  const soft = softened(small, w, h, texels / Q);
+  const out = new Float32Array(values.length);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const fx = Math.min(w - 1, Math.max(0, (x + 0.5) / Q - 0.5)), fy = Math.min(h - 1, Math.max(0, (y + 0.5) / Q - 0.5));
+    const x0 = Math.min(w - 2, Math.floor(fx)), y0 = Math.min(h - 2, Math.floor(fy)), tx = fx - x0, ty = fy - y0, i = y0 * w + x0;
+    out[y * width + x] = (soft[i]! * (1 - tx) + soft[i + 1]! * tx) * (1 - ty) + (soft[i + w]! * (1 - tx) + soft[i + w + 1]! * tx) * ty;
+  }
+  return out;
+}
+
+/** How the ground is read into the slab's top (the settings' `RELIEF_KIND` and `SOFTEN`); the baked files keep the ground as it is. */
+export interface LandReading {
+  /** The outline is softened under a bell this wide, texels. */
+  coastTexels: number;
+  /** The broad base: the ground under a bell this wide, texels, kept by `baseShare`. */
+  baseTexels: number; baseShare: number;
+  /** The ridges: the ground less itself under a bell `ridgeOverTexels` wide, above `floorM` metres (with a knee `kneeM` wide), kept by `ridgeShare`, softened under `ridgeTexels`. */
+  ridgeOverTexels: number; ridgeShare: number; floorM: number; kneeM: number; ridgeTexels: number;
+  /** The mesh carries the top softened under a bell this wide, texels; the picture on the top carries the rest. */
+  meshTexels: number;
+}
+
 /**
  * Reads the baked land's samplers: each takes a point of the country's picture in texels (u east, v south, a texel's middle at
- * its half) and blends the four texels about it. `soften` (texels, each 0 or left out for none) softens the heights and the
- * outline before they are read: the mesh's own, so the body is cast glass and not the ground's every fold.
+ * its half) and blends the four texels about it. The top is not the ground's every fold: a broad base pressed toward flat and
+ * the ridges that stand over it (`reading`), so basins are flat and ridges narrow.
  */
-export function landSamplers(baked: LandBaked, soften: { reliefTexels?: number; coastTexels?: number } = {}) {
+export function landSamplers(baked: LandBaked, reading: LandReading = LAND_READING) {
   const { width, height } = baked.sheet.country;
   const relief = baked.relief.data, lines = baked.lines.data;
   const { offsetMetres, stepMetres } = baked.sheet.height;
   const { coast, state, lake } = baked.sheet.lines;
   const count = width * height;
   const field = (of: (index: number) => number): Float32Array => { const out = new Float32Array(count); for (let i = 0; i < count; i++) out[i] = of(i); return out; };
-  const heights = softened(field((i) => offsetMetres + stepMetres * (relief[i * 2]! * 256 + relief[i * 2 + 1]!)), width, height, soften.reliefTexels ?? 0);
-  const coasts = softened(field((i) => (lines[i * 3 + coast.channel]! - coast.middle) / coast.perTexel), width, height, soften.coastTexels ?? 0);
+  const heights = field((i) => offsetMetres + stepMetres * (relief[i * 2]! * 256 + relief[i * 2 + 1]!));
+  const base = softenedBroad(heights, width, height, reading.baseTexels);
+  const under = softenedBroad(heights, width, height, reading.ridgeOverTexels);
+  const ridge = (i: number): number => { const over = heights[i]! - under[i]! - reading.floorM; return over > 0 ? (over * over) / (over + reading.kneeM) : 0; };
+  const ridges = softened(field(ridge), width, height, reading.ridgeTexels);
+  const tops = field((i) => reading.baseShare * base[i]! + reading.ridgeShare * ridges[i]!);
+  const meshTops = softened(tops, width, height, reading.meshTexels);
+  const coasts = softened(field((i) => (lines[i * 3 + coast.channel]! - coast.middle) / coast.perTexel), width, height, reading.coastTexels);
   const states = field((i) => lines[i * 3 + state.channel]! / state.perTexel);
   const lakes = field((i) => (lines[i * 3 + lake.channel]! - lake.middle) / lake.perTexel);
   const blend = (u: number, v: number, of: Float32Array): number => {
@@ -105,13 +142,19 @@ export function landSamplers(baked: LandBaked, soften: { reliefTexels?: number; 
     return (of[i]! * (1 - fx) + of[i + 1]! * fx) * (1 - fy) + (of[i + width]! * (1 - fx) + of[i + width + 1]! * fx) * fy;
   };
   return {
-    /** The land's height over the sea, metres. */
-    heightM: (u: number, v: number) => blend(u, v, heights),
+    /** The ground's own height over the sea, metres, as baked. */
+    groundM: (u: number, v: number) => blend(u, v, heights),
+    /** The top's height as read (the base and the ridges), in the ground's metres before it is raised. */
+    topM: (u: number, v: number) => blend(u, v, tops),
+    /** The same as the mesh carries it. */
+    meshM: (u: number, v: number) => blend(u, v, meshTops),
     /** Texels to the outline of the lower 48: more than 0 inside the land. */
     coast: (u: number, v: number) => blend(u, v, coasts),
     /** Texels to the nearest state line. */
     state: (u: number, v: number) => blend(u, v, states),
     /** Texels to the nearest lake shore: more than 0 inside a lake. */
     lake: (u: number, v: number) => blend(u, v, lakes),
+    /** The same four at each texel's middle, row by row from the north-west. */
+    at: { tops, coasts, states, lakes },
   };
 }

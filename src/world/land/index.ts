@@ -8,12 +8,12 @@ import type { FieldGrid } from '../../data/fields';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartFactory } from '../index';
 import { loadLand, type LandBaked } from './baked';
-import { buildLandMesh, landExtent, type LandLay, type LandMesh } from './mesh';
+import { buildLandMesh, landExtent, type LandLay, type LandMesh, type LandPictures } from './mesh';
 import type { GridRectangle } from './projection';
 import { FOOT_UNDER_M, LAND_GLASS } from './settings';
 
 export { loadLand, landSamplers, parseLandSheet, type LandBaked, type LandSheet } from './baked';
-export { buildLandMesh, landExtent, type LandLay, type LandMesh, type LandMeshOptions } from './mesh';
+export { buildLandMesh, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 export { gridOfTexel, landGrid, landPlace, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
 
 /** What the land is given by who registers it (the stage). Nothing here is a number of the land's own. */
@@ -29,6 +29,11 @@ export interface LandGiven {
   laying(frame: WorldFrame, object: WorldObject): { key: string; lay: LandLay };
   /** A look's own: glass options laid over the land's (`LAND_GLASS`), to try a dress without a build. Never given by the app. */
   dress?: Partial<GlassDressOptions>;
+  /**
+   * A look's own, until the glass reads the picture on the top itself (asked of the glass as `slabTop`): handed the top's
+   * pictures and the body's middle on the stage when the body is built, so a lab can try them. Never given by the app.
+   */
+  top?: (pictures: LandPictures, middle: readonly [number, number]) => void;
 }
 
 interface Built { land: LandMesh; dress: GlassDress; middle: readonly [number, number] }
@@ -67,6 +72,7 @@ export function landPart(given: LandGiven): PartFactory {
             const about: LandLay = (gridX, gridY) => { const at = lay(gridX, gridY); return [at[0] - middle[0], at[1] - middle[1]]; };
             const land = buildLandMesh(baked, fields.rectangle, about, { cellMetres: fields.grid.cellMetres, wallM });
             const dress: GlassDressOptions = { ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...given.dress };
+            given.top?.(land.pictures(), middle);
             one = { land, dress: dressGlass(context.renderer, land.mesh, dress), middle };
             built.set(key, one);
           }

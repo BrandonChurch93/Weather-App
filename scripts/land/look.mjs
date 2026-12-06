@@ -27,7 +27,7 @@ if (what === 'build') {
   const { readJson } = await import('../../tools/lib/facts.mjs');
   const config = readJson('config/showcase.json');
   await withApp(async ({ browser, origin }) => {
-    const app = await openCapture(browser, origin, formatFor(config, size), dress ? `dress=${encodeURIComponent(dress)}` : '', 'map');
+    const app = await openCapture(browser, origin, formatFor(config, size), [dress ? `dress=${encodeURIComponent(dress)}` : '', process.env.LOOK_QUERY ?? ''].filter(Boolean).join('&'), 'map');
     const n = Number(frame);
     // The land's files are asked on the first draw that holds the slab: draw, wait for them, draw again.
     let build = null;
