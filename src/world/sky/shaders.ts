@@ -79,6 +79,8 @@ export const SKY_DECLARE = /* glsl */ `
 uniform vec3 uSunDir, uSunCol, uSunSeen, uDeep;
 // The sun where it meets the sky's cloud, and the haze's depth overhead by wavelength (from the visibility).
 uniform vec3 uSunBand, uHaze;
+// The haze's own light scattered many times (air.ts hazeOwnLight), before the sun's strength and the ozone.
+uniform vec3 uHazeOwn;
 // The break in the sky's cloud (its centre; the cosines of its open and closed angles and whether there is one), and
 // the share of the sun's direct light that reaches the stage through the cloud.
 uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlowHide;
@@ -181,7 +183,8 @@ vec3 skyAirLit(vec3 d, vec3 lit, vec3 even, out vec3 lowLoss){
   // the sun's side. lowLoss is what the fitted extra low air of light() takes from that glow where it is scattered
   // under AIR.lowSunTopKm; the caller takes the share of it that lies that low on its line of sight.
   lowLoss = skyOzone(mv, ms) * (uHaze * mvH * pm * (1.0 - lowHaze * dark) * slab) * (1.0 - skyLowSun());
-  return skyOzone(mv, ms) * (once + skyMany(mv, mvH, ms));
+  // The haze's own many-times light, seen as far as the line of sight is filled with haze (Q38).
+  return skyOzone(mv, ms) * (once + skyMany(mv, mvH, ms) + uHazeOwn * (1.0 - exp(-uHaze * mvH)));
 }
 vec3 skyAir(vec3 d){
   vec3 loss;
