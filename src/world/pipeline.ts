@@ -16,6 +16,7 @@ import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
 import { GLASS_OVER_PASS, publishGlass } from './glass/dress';
+import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
@@ -591,7 +592,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function drawVapourHalf(r: THREE.WebGLRenderer, c: THREE.Camera) {
     if (!rtVapourHalf || !rtVapourKey || !halfMarchMat || !halfKeyMat) return;
     const into = r.getRenderTarget();
-    halfU.uVHalfRef.value = halfMiddle.set(0, cloudCy, 0).applyMatrix4(model).distanceTo(cam.position) - GLASS.vapourKey.backShare * W;
+    halfU.uVHalfRef.value = halfMiddle.set(0, cloudCy, 0).applyMatrix4(model).distanceTo(c.position) - GLASS.vapourKey.backShare * W;
     cloudMesh.material = halfMarchMat; r.setRenderTarget(rtVapourHalf); r.clear(true, true, false); r.render(sCloud, c);
     cloudMesh.material = halfKeyMat; r.setRenderTarget(rtVapourKey); r.clear(true, true, false); r.render(sCloud, c);
     r.setRenderTarget(into);
@@ -719,10 +720,34 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
     if (part === 'thunderstorm-bolt' && pass.objects.length > 0 && bolt.lit) { bolt.mirrored(pass.name === 'mirror'); r.render(bolt.scene, c); }
     if (part === 'glass' && pass.objects.length > 0) {
-      if (pass.name === 'glass') drawVapourHalf(r, c);
+      const seen = sized.share === 1 ? c : sizedOpen(c); // the cloud at the frame's own size (./glass/size.ts)
+      if (pass.name === 'glass') drawVapourHalf(r, seen);
       cloudMesh.material = pass.name === 'mirror' ? glassMirrorMat : pass.name === 'glass-back' ? backMat : glassMat;
-      r.render(sCloud, c);
+      r.render(sCloud, seen);
+      if (seen !== c) sizedClose();
     }
+  }
+
+  // The frame's glass against the built cloud: its share of the built width and its own low point. While the cloud is
+  // drawn at another size than it was built, what its shaders read in metres of the scene is handed as the built
+  // cloud has it (the camera, the screen's matrix, the small lights of light()), and given back after the draw.
+  const sized = { share: 1, low: [0, 0, 0] as [number, number, number] };
+  const camSized = new THREE.Camera(), camSizedOwn = new THREE.Camera();
+  camSized.matrixAutoUpdate = camSized.matrixWorldAutoUpdate = camSizedOwn.matrixAutoUpdate = camSizedOwn.matrixWorldAutoUpdate = false;
+  const viewProjKept = new THREE.Matrix4(), nearKept: number[] = [];
+  function sizedOpen(c: THREE.Camera): THREE.Camera {
+    viewProjKept.copy(viewProj);
+    sizeCamera(camSizedOwn, cam, sized.low, sized.share);
+    viewProj.multiplyMatrices(camSizedOwn.projectionMatrix, camSizedOwn.matrixWorldInverse);
+    const at = nearU.uGlowAt.value;
+    nearKept.length = at.length; for (let i = 0; i < at.length; i++) nearKept[i] = at[i];
+    sizeNear(at, nearKept, sized.low, sized.share);
+    return sizeCamera(camSized, c, sized.low, sized.share);
+  }
+  function sizedClose() {
+    viewProj.copy(viewProjKept);
+    const at = nearU.uGlowAt.value;
+    for (let i = 0; i < at.length; i++) at[i] = nearKept[i];
   }
 
   let flashes: Flash[] = [], boltsLit = 0; // the last frame's lightning, for info()
@@ -765,6 +790,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const vapourFrame = { kind: frame.air.kind ?? undefined, loopSeconds: loopSec, arrival: arrival === null ? null : { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity } };
     updateVapourUniforms(vapOwn, vapourFrame);
     const offset = sculptureOffset(glass, LOW); // from this frame's sculpture alone (Q39)
+    sized.share = sculptureSize(glass, W); sized.low = [offset[0], LOW + offset[1], offset[2]]; // and its size, about its own low point
     // The bow's run is the runtime's event (frame.events), not motion time. Before the launch there is no bow: a
     // move that brings `rainbow` from another kind, or an opening, with no bow.shoot running yet, is before it.
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
@@ -774,7 +800,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The frame's lightning, from its running events: where the cloud stands, by the exposure of the hour. None where no sculpture stands or no flash gives light.
     flashes = flashesOf(frame, seed, MOTION.beatsPerBar, config.motion.liveBeatSeconds);
     const heartAt = flashAt.set(0, cloudCy, 0).applyMatrix4(model);
-    const flashBody = { middle: [heartAt.x, heartAt.y, heartAt.z] as const, widthM: W, heightM: cloudH, waterY: 0 };
+    // The cloud's middle and its size as the frame has them: the built ones where the frame's glass is the built width.
+    const heartHere = sized.share === 1 ? [heartAt.x, heartAt.y, heartAt.z] as const : toFrame([heartAt.x, heartAt.y, heartAt.z], sized.low, sized.share);
+    const flashBody = { middle: heartHere, widthM: W * sized.share, heightM: cloudH * sized.share, waterY: 0 };
     const bolts = sculptureHere ? lightningLights(flashes, flashBody, lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value)) : [];
     // The strike's channel: from the flash's place inside the cloud to the water under it, lit by the strokes alone.
     const strike = bolts.length > 0 ? flashes.find((flash) => flash.name === LIGHTNING.strike) : undefined;
