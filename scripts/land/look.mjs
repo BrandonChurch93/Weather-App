@@ -18,7 +18,16 @@ if (what === 'build') {
     build: { outDir: resolve(dist), emptyOutDir: true },
     plugins: process.argv.includes('--plain') ? [] : [{
       name: 'land-look',
+      enforce: 'pre',
       transformIndexHtml: { order: 'pre', handler: (html) => html.replace('<script type="module" src="./src/app/main.tsx">', '<script type="module" src="./scripts/land/look-entry.ts"></script>\n    <script type="module" src="./src/app/main.tsx">') },
+      // The land is hung by the world's own line (src/world/index.ts). A look lays its own trials over what the stage gives, and
+      // until the stage hands the place under the sun, takes it from the data's sun module at the frame's own instant.
+      transform(code, id) {
+        if (!id.endsWith('/src/world/index.ts')) return null;
+        const hung = "landPart(mapLandGiven(context.config, { file: appFile, shipped: shippedReader }))";
+        if (code.split(hung).length !== 2) throw new Error('the look: the line that hangs the land is not as it was');
+        return "import { subsolarPoint as lookUnderSun } from '../data/astro';\n" + code.replace(hung, "landPart({ ...mapLandGiven(context.config, { file: appFile, shipped: shippedReader }), underSun: (frame) => lookUnderSun(frame.worldMs), ...(globalThis.__landLook ?? {}) })");
+      },
     }],
   }));
   console.log(`built into ${dist}`);
