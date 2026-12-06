@@ -39,33 +39,10 @@ if (what === 'build') {
         if (!id.endsWith('/src/world/index.ts')) return null;
         const hung = "const drawer = landPart(given)(context);";
         if (code.split(hung).length !== 2) throw new Error('the look: the line that hangs the land is not as it was');
-        // THE STORM'S PIECE, hung for a look alone (the world hangs it and the stage gives it in the app): the Map's own
-        // laying grown about a place until 50,000 ft stand as tall as the rod (0.48 m), the place at the stage's origin.
-        const map = "registerPart('map-slab', (context) => {";
-        if (code.split(map).length !== 2) throw new Error('the look: the line that registers the land is not as it was');
-        const storm = `registerPart('storm-slab', (context) => {
-  const map = mapLandGiven(context.config, { file: appFile, shipped: shippedReader });
-  const look = globalThis.__landStorm ?? {};
-  return __stormSlabPart({ read: map.read, fields: () => map.fields(),
-    laying(frame) {
-      const fields = map.fields();
-      if (!fields) return null;
-      const layout = __mapStagingOf(frame.format, context.config);
-      const base = __mapLandLay(context.config, layout, fields.grid);
-      const at = __landGrid(fields.grid, look.lat ?? 33.749, look.lon ?? -84.388);
-      const times = ((look.rodM ?? 0.48) / 15240) / (__layStretch(base, fields.rectangle) / fields.grid.cellMetres);
-      return { key: layout + ' look', lay: __grownLay(base, at, times, look.to ?? [0, 0]) };
-    }, ...(look.given ?? {}) })(context);
-});
-`;
-        const imports = `
-import { stormSlabPart as __stormSlabPart } from './land/storm';
-import { grownLay as __grownLay, layStretch as __layStretch } from './land/piece';
-import { landGrid as __landGrid } from './land/index';
-import { mapLandLay as __mapLandLay } from '../scenes/map/land';
-import { mapStagingOf as __mapStagingOf } from '../scenes/map/chips';
-`;
-        return code.replace(hung, "const drawer = landPart({ ...given, ...(globalThis.__landLook ?? {}) })(context);").replace(map, storm + map) + imports;
+        // THE STORM'S PIECE: a look lays its own trials over what the Storm stage gives (`storm={"given":{...}}`).
+        const storm = "stormSlabPart(stormSlabGiven(context.config, { file: appFile, shipped: shippedReader }))(context)";
+        if (code.split(storm).length !== 2) throw new Error('the look: the line that hangs the storm\'s piece is not as it was');
+        return code.replace(hung, "const drawer = landPart({ ...given, ...(globalThis.__landLook ?? {}) })(context);").replace(storm, "stormSlabPart({ ...stormSlabGiven(context.config, { file: appFile, shipped: shippedReader }), ...(globalThis.__landStorm?.given ?? {}) })(context)");
       },
     }],
   }));

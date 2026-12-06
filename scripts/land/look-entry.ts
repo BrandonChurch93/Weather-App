@@ -67,7 +67,7 @@ const look: Partial<LandGiven> = {
   ...(asked.get('towns') ? { towns: JSON.parse(asked.get('towns')!) } : {}),
 };
 (globalThis as unknown as { __landLook: Partial<LandGiven> }).__landLook = look;
-// `storm={"lat":..,"lon":..,"rodM":..,"to":[x,z],"given":{...}}`: the storm's piece for a look (hung by look.mjs): another place, another measure, other numbers.
+// `storm={"given":{"set":{...},"dress":{...},"levelAt":[x,z]}}`: a look's trials laid over what the Storm stage gives the storm's piece.
 (globalThis as unknown as { __landStorm: unknown }).__landStorm = asked.get('storm') ? JSON.parse(asked.get('storm')!) : {};
 // `warm=n`: the work ahead does its slice in one frame of `n` (a frame with a slice beside frames without); `frames=1`: every
 // frame's time by the machine's own clock is left on the page with the slices done by then (scripts/land/slices.mjs).
