@@ -81,12 +81,13 @@ float vErfc(float x){ float t = x * x; float e = sqrt(max(1.0 - exp(-t * (1.2732
 // corner (formHeadRound), so the straight lines where two puffs' cells meet lie in a level bed and are not seen.
 float vHead(float pf){ float t = max(pf - ${f(V.formHeadFloor)}, 0.0); return ${f(V.formHeadFloor)} + t * t / max(t + ${f(V.formHeadRound)}, 1e-6) - ${f(V.formHeadAt)}; }
 // How far inside the bodies a place of the mass's own box stands: 0 outside (formVeil), 1 from formSoft inside a rim.
+float vHzS = 0.0; // the share by which the last place read is the right lobe's even haze and not a body (formHaze)
 float vForm(vec3 u, float n0, float pf){
   // The join is a sum over the bodies, so it does not hang on their order: a loop later each stands in the next one's
   // place and the mass is the same.
-  vec3 m = u * uVMassR; float kj = ${f(V.formJoin)} * uVMassR.x; float e = 0.0; float d1 = 1e3; float d2 = 1e3;
+  vec3 m = u * uVMassR; float kj = ${f(V.formJoin)} * uVMassR.x; float e = 0.0; float d1 = 1e3; float d2 = 1e3;${V.formEdge > 0 ? ' float rw = 0.0;' : ''}
   for(int i = 0; i < ${FORM_N}; i++){
-    vec3 q = m - vBlob[i].xyz; q.z *= ${f(V.formFlat)}; float di = length(q) - vBlob[i].w; e += exp(-min(di / kj, 60.0));
+    vec3 q = m - vBlob[i].xyz; q.z *= ${f(V.formFlat)}; float di = length(q) - vBlob[i].w; ${V.formEdge > 0 ? 'float wi = exp(-min(di / kj, 60.0)); e += wi; rw += wi * vBlob[i].w;' : 'e += exp(-min(di / kj, 60.0));'}
     if(di < d1){ d2 = d1; d1 = di; } else if(di < d2){ d2 = di; }
   }
   float d = -kj * log(max(e, 1e-30));
@@ -99,7 +100,10 @@ float vForm(vec3 u, float n0, float pf){
   // of its own for the light and the sun's steps find a way in between them.
   float cleft = 1.0 - ${f(V.formCleft)} * (1.0 - smoothstep(0.0, ${f(V.formCleftW)} * uVMassR.x, d2 - d1 + ${f(V.formCleftBump)} * uVMassR.x * (n0 - 0.5)));
   float dd = d + ${f(V.formBump)} * uVMassR.x * (n0 - 0.5) - ${f(V.formHead)} * uVMassR.x * vHead(pf);
-  float core = 1.0 - smoothstep(-${f(V.formSoft)} * uVMassR.x, 0.0, dd);
+  // formEdge (order of 12:25 PM, Dec 6: a body thins at its own edge): the density rises from nothing at the rim to
+  // full over this share of the body's OWN radius (the joined bodies' radii weighed as the join weighs them), so the
+  // edge is smoke that is seen through and no mass is opaque to its edge. 0: formSoft of the half width, as before.
+  float core = 1.0 - smoothstep(-${V.formEdge > 0 ? `${f(V.formEdge)} * rw / max(e, 1e-30)` : `${f(V.formSoft)} * uVMassR.x`}, 0.0, dd);
   // The same body thinning out (order of 2:00 AM, Dec 6): past its heads the density does not stop, it falls from
   // formThin to nothing over formReach of the half width (further to the right and upward: formReachRight, formReachUp;
   // the heads stand on the thin part by the share formThinHead only, or it is a scatter of pale spots),
@@ -110,7 +114,12 @@ float vForm(vec3 u, float n0, float pf){
   // The big hollow (order of 5:59 AM, Dec 6): a bore in the form, open toward the eye, its floor round.
   ${V.formHollow[3] > 0 ? `{ vec3 qh = (u - vec3(${f(V.formHollow[0])}, ${f(V.formHollow[1])}, ${f(V.formHollow[2])})) * uVMassR; qh.y *= ${f(1 / V.formHollow[4])}; qh.z = min(qh.z, 0.0);
     cleft *= 1.0 - ${f(1 - V.formHollow[6])} * (1.0 - smoothstep(${f(1 - V.formHollow[5])}, 1.0, length(qh) / (${f(V.formHollow[3])} * uVMassR.x))); }` : ''}
-  return max(${f(V.formVeil)}, (core + (1.0 - core) * thin) * cleft);
+  ${V.formHaze[0] > 0 ? `// formHaze (order of 12:25 PM, Dec 6: the right lobe holds no bodies, only a thin even veil): a level share of
+  // density from formHaze[1] to formHaze[2] across the box, of no form of its own; vHzS is the share by which the
+  // place is that haze and not a body (the threads and gaps even out by it: no threads, no whorl in the haze).
+  float val = (core + (1.0 - core) * thin) * cleft; float hz = ${f(V.formHaze[0])} * smoothstep(${f(V.formHaze[1])}, ${f(V.formHaze[2])}, u.x);
+  vHzS = clamp(2.0 - val / max(hz, 1e-4), 0.0, 1.0);
+  return max(${f(V.formVeil)}, max(val, hz));` : `return max(${f(V.formVeil)}, (core + (1.0 - core) * thin) * cleft);`}
 }
 ` : ''}// The heads travel (MOTION 2.4): the place the still read is taken at goes once round a small circle in one loop, each
 // part of the mass at its own point of the round (a slow wave across it), so the heads roll past one another and the
@@ -198,7 +207,7 @@ float vapourDensityL(vec3 pl){
   bend.xy += (vec2(cos(cth) * co.x - sin(cth) * co.y, sin(cth) * co.x + cos(cth) * co.y) - co) * ${f(V.curlM)};
   float turn = uLoop * ${f(V.phaseTurns)};
   float f0 = fract(turn + ${f(V.phaseSpread)} * n0);
-  float dn = 0.0;
+  float dn = 0.0;${V.formHaze[0] > 0 || V.formEdgeWisp[0] > 0 ? ' float hzKeep = 0.0;' : ''}
   // The glass clouds over (MOTION 9.1): as it goes the gaps, the threads and the creases even out to one milk, each to
   // its own mean, so the milk is as dense and as shaded as the threaded mass was.
   float even = ${V.litEven > 0 ? `max(${f(V.formEven)} * vGone(), max(vLit, ${f(V.allEven)}))` : `max(${f(V.formEven)} * vGone(), ${f(V.allEven)})`};
@@ -226,14 +235,17 @@ float vapourDensityL(vec3 pl){
     vec4 f4 = vNoise(qf * vec3(1.0, 1.0, ${f(1 / V.fineStretch)}) / uVTile * ${f(V.fineScale)} + vec3(0.37, 0.11, 0.59));
     float fil = smoothstep(${f(V.filLow)}, ${f(V.filHigh)}, f4.b);
     fil = mix(fil, ${f(V.fineMean)}, ${f(V.veilEven)} * thinS);
-    if(even > 0.0){ eat = mix(eat, ${f(V.formGap)}, even); fil = mix(fil, ${f(V.formMilk)}, even); }
+    ${V.formHaze[0] > 0 || V.formEdgeWisp[0] > 0 ? `// The haze is even (formHaze); a body's thin edge keeps its threads (formEdgeWisp: the evening is lifted by this
+    // share where the body is between the two thin shares named, so the wisps stand at the edges, not in the cores).
+    { float ev = max(even, vHzS) * (1.0 - ${f(V.formEdgeWisp[0])} * smoothstep(${f(V.formEdgeWisp[1])}, ${f(V.formEdgeWisp[2])}, thinS) * (1.0 - vHzS)); hzKeep = max(hzKeep, vHzS);
+      if(ev > 0.0){ eat = mix(eat, ${f(V.formGap)}, ev); fil = mix(fil, ${f(V.formMilk)}, ev); } }` : `if(even > 0.0){ eat = mix(eat, ${f(V.formGap)}, even); fil = mix(fil, ${f(V.formMilk)}, even); }`}
     float w = 1.0 - abs(2.0 * fk - 1.0);
     vCarry += w * ${f(V.shadeCarry * V.bodyCarry)} * (q - pl);
     vCrease += w * (1.0 - smoothstep(0.0, ${f(V.creaseWide)}, abs(f4.a - ${f(V.creaseAt)}))) * (1.0 - thinS); vBump += w * c.r; vWisp += w * mix(f4.b, c.b, ${f(V.billowWispCarry)});
     vFold += w * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
     dn += w * vRamp(body) * (1.0 - ${f(V.gapDepth)} * eat * (1.0 - ${f(V.coreKeep)} * body)) * (${f(V.haze)} + ${f(V.filGain)} * fil);
   }
-  if(even > 0.0) vCrease = mix(vCrease, ${f(V.formCrease)}, even);
+  ${V.formHaze[0] > 0 || V.formEdgeWisp[0] > 0 ? `{ float evc = max(even, hzKeep); if(evc > 0.0) vCrease = mix(vCrease, ${f(V.formCrease)}, evc); }` : `if(even > 0.0) vCrease = mix(vCrease, ${f(V.formCrease)}, even);`}
   return vWall(dWall) * dn;
 }
 float vapourDensity(vec3 p){ return vapourDensityL((uInvModel * vec4(p, 1.0)).xyz); }
