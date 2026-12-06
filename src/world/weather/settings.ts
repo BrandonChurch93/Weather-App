@@ -313,14 +313,18 @@ export const RAIN = {
   // make, a small body of glass. `horizon` and `sea`: how much of the horizon's light stands at the foot of its
   // inside and of the sea's light over its upper part (what is behind it, turned over, dark). `brown`: the share of
   // the one sun of light() the inside keeps, so its dark is red brown and not black. `hide`: the share of
-  // the ground it hides. `turn`: from where to where up the drop (in its radii from its middle) the horizon's
-  // light gives way to the sea's. `rim`: its light from the one sun (`light`), from where to where across the drop's radius
+  // the ground it hides. The second look (the lead's order of Dec 6, 4:54 AM MT): the body is bright, the
+  // horizon's light (`horizon`) and this share of the one sun (`warm`), and its dark is a narrow soft wedge in its
+  // upper middle (`wedge`: its foot `at` in the drop's radii, x toward the sun's side; its half width at its foot
+  // (`wide`) and its height (`tall`) in radii; `soft`, the share of its width and height over which it fades;
+  // `taper`, how much thinner it is at its top; `dark`, how far it goes to the dark). `far`: the share of the
+  // body's light its far side keeps, so the body is brightest on the sun's side and is no flat patch. `rim`: its light from the one sun (`light`), from where to where across the drop's radius
   // it stands (`from`, `to`), the fall round the drop from the far side to the sun's side (`side`, the cosine of
   // the angle from `dir`, the rim's middle, x toward the sun's side and y upward). `swell`: from which share of the
   // thread's swelling to which the body of glass begins. `swellOwn`: the share of the swelling's older make that is
   // kept under it. `on`: 1, the whole drop; 0 leaves the older make, for a look side by side.
-  drop: { horizon: 4.5, sea: 3.4, brown: 0.03, turn: [-1.0, 0.2], hide: 0.85, rim: { light: 0.6, from: -0.2, to: 0.7, side: [-0.5, 0.4], dir: [0.7, -0.7] }, swell: [0.05, 0.6], swellOwn: 0.0, on: 1.0 },
-  bead: { fromMm: 1.0, draw: 2.1, dark: 0.55, cover: 2.0, white: 0.15, round: 1.6, apart: 0.29, light: 1.2, point: 1.5, low: 0.8, sun: 0.2, lens: 0.5, glass: 0.45, glint: { at: [0.5, -0.35], size: 0.36, light: 0.9 }, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
+  drop: { horizon: 5.6, warm: 0.75, far: 0.45, sea: 3.4, brown: 0.03, wedge: { at: [-0.1, -0.2], wide: 0.48, tall: 3.2, soft: 0.35, taper: 0.4, dark: 0.9 }, hide: 0.9, rim: { light: 0.5, from: -0.6, to: 0.9, side: [-0.9, 0.6], dir: [0.7, -0.7] }, swell: [0.05, 0.6], swellOwn: 0.0, on: 1.0 },
+  bead: { fromMm: 1.0, draw: 2.6, dark: 0.55, cover: 2.0, white: 0.15, round: 1.95, apart: 0.29, light: 1.2, point: 1.5, low: 0.8, sun: 0.2, lens: 0.5, glass: 0.45, glint: { at: [0.5, -0.35], size: 0.36, light: 0.9 }, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
     fleck: { hide: 0.0, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.

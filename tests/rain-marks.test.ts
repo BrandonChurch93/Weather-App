@@ -99,8 +99,8 @@ describe('the rain\'s marks', () => {
     // turned over), its rim is lit on the sun's side only, and the lone drop and the foot are of one make.
     expect(RAIN.drop.on).toBe(1); expect(RAIN.drop.hide).toBeGreaterThan(0.5); expect(RAIN.drop.brown).toBeLessThan(0.1);
     expect(RAIN.drop.rim.side[1]).toBeGreaterThan(RAIN.drop.rim.side[0]); expect(RAIN.drop.rim.dir[0]).toBeGreaterThan(0);
-    expect(RAIN.drop.turn[1]).toBeGreaterThan(RAIN.drop.turn[0]); expect(RAIN.lead.top[1]).toBeLessThan(RAIN.lead.top[0]);
-    expect(RAIN_FRAG).toContain('dropRim'); expect(RAIN_FRAG).toContain('uDropTurn');
+    expect(RAIN.drop.wedge.wide).toBeLessThan(0.5); expect(RAIN.drop.far).toBeLessThan(1); expect(RAIN.drop.wedge.soft).toBeGreaterThan(0.2); expect(RAIN.lead.top[1]).toBeLessThan(RAIN.lead.top[0]);
+    expect(RAIN_FRAG).toContain('dropRim'); expect(RAIN_FRAG).toContain('uDropWedge');
     expect(RAIN_FRAG).toContain('uFootLens');
     expect(1.4 * 0.5 * RAIN.lead.foot.wide[1] / RAIN.lead.card).toBeLessThanOrEqual(0.4);
     expect(RAIN.bead.apart).toBeGreaterThan(0);

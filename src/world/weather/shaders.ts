@@ -126,7 +126,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec2 uDropTurn; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
+uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -306,8 +306,7 @@ void main(){
   float hid = max(max(footRim, fleck), coreHid);
   gl_FragColor = vec4(col * a * (1.0 - hid) + sunLight.sun * lit * uLensB.x * coreHid, max(a * uAdd.x, hid));
   // One drop (the lead's order of Dec 6, 4:20 AM MT): the drop at a thread's foot and the drop alone are of one
-  // make, a small body of glass. Its inside shows what stands behind it turned over, dark: the sea's light over its
-  // upper part and the horizon's at its foot, both through light(). Its rim is lit by the one sun on the sun's side
+  // make, a small body of glass, lit only through light(). Its rim is lit by the one sun on the sun's side
   // only and falls to nothing round the far side, with one small glint. It hides this share of the ground. The
   // swelling of the thread over the drop is the same body from where it is wide. dq is the place in the drop in its
   // radii, x toward the sun's side, y upward.
@@ -320,8 +319,14 @@ void main(){
   float rimSide = mix(across * sgn, dot(dq, uDropDir.xy) / dLen, inBall);
   float dropRim = smoothstep(uDropRim.x, uDropRim.y, rimAt) * smoothstep(uDropRim.z, uDropRim.w, rimSide);
   float dropGlint = smoothstep(uBeadGlint.z, 0.3 * uBeadGlint.z, length(dq - uBeadGlint.xy)) * inBall;
-  float dropUp = mix(1.0, smoothstep(uDropTurn.x, uDropTurn.y, dq.y), inBall) * (1.0 - dropRim);
-  vec3 dropCol = mix(sunLight.horizon * uDrop.x, sunLight.seaUp * uDrop.y, dropUp) + sunLight.sun * lit * (uDropDir.z + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
+  // The body is bright (the lead's order of Dec 6, 4:54 AM MT): the horizon's light and a share of the one sun's.
+  // Its dark is a narrow soft wedge in its upper middle, wide at its foot and drawn thin upward, soft at its edge:
+  // the sea's light, with the brown share of the sun.
+  float wy = (dq.y - uDropWedge.y) / max(uDropWedge.w, 1e-3);
+  float wHalf = max(uDropWedge.z * (1.0 - uDropWedgeB.y * clamp(wy, 0.0, 1.0)), 1e-3);
+  float wedge = smoothstep(1.0, 1.0 - uDropWedgeB.x, abs(dq.x - uDropWedge.x) / wHalf) * smoothstep(0.0, uDropWedgeB.x, wy) * smoothstep(1.0, 1.0 - uDropWedgeB.x, wy) * uDropWedgeB.z;
+  float dropLit = mix(uDropWedgeB.w, 1.0, dropRim); // the body's light falls from the sun's side to the far side
+  vec3 dropCol = mix(sunLight.horizon * uDrop.x * dropLit, sunLight.seaUp * uDrop.y, wedge) + sunLight.sun * lit * (mix(uDropDir.w * dropLit, uDropDir.z, wedge) + uDrop.w * dropRim + uBeadGlint.w * dropGlint);
   float dropA = max(inBall, inSwell) * vLead.y * mix(1.0, min(vInfo.y, 1.0), vKind.x) * uDropB.y;
   gl_FragColor = mix(gl_FragColor, vec4(dropCol, uDrop.z), dropA);
 }`;
