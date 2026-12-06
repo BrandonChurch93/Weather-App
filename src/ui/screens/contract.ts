@@ -46,8 +46,15 @@ type SunField = 'next' | 'next_time' | 'until' | 'rise' | 'set' | 'daylight' | '
 type MoonField = 'lit' | 'phase' | 'set' | 'rise' | 'next_full' | 'outlook';
 /** `name` is the city's own name; `gust` is there only when it is 3 mph or more over the speed, and for a city under a warning it is the warning's highest gust (kit/spec/DATA.md 3.8, 7.6). `lat` and `lon` are the city's own point in degrees, read by the Map to stand its chip. */
 type CityField = 'name' | 'temp' | 'wind' | 'gust' | 'cloud' | 'sky' | 'condition' | 'lat' | 'lon';
-/** `until` is the Warning's line ("Until 11:00 PM EDT"); `untilTime` is the bare time ("11:00 PM EDT"), for "Ended {time}". */
-type StormField = 'event' | 'place' | 'state' | 'until' | 'untilTime' | 'dir' | 'speed' | 'toward' | 'gust' | 'hail' | 'hail_name' | 'top' | 'wind';
+/**
+ * `until` is the Warning's line ("Until 11:00 PM EDT"); `untilTime` is the bare time ("11:00 PM EDT"), for "Ended {time}".
+ * `city` is the storm's own city among the Map's (raw: its id as in `ids('city')`; text: its name), the one whose chip
+ * carries the storm's words; `lat` and `lon` are the storm's own point in degrees (raw), as a city's are. The three are
+ * of the same storm the other names speak of, and absent where the values name no city for it.
+ */
+type StormField = 'event' | 'place' | 'state' | 'until' | 'untilTime' | 'dir' | 'speed' | 'toward' | 'gust' | 'hail' | 'hail_name' | 'top' | 'wind' | 'city' | 'lat' | 'lon';
+/** The three a storm has by its own id as well (`storm[<id>].city`, for each id of `ids('storm')`): what the stage reads to stand each storm at its own point. */
+type StormPointField = 'city' | 'lat' | 'lon';
 /** A row of Search (SCREENS.md 4, Screen 15): a place by its place in the list. */
 type ResultField = 'name' | 'state' | 'icon' | 'temp';
 type WarningField = 'text' | 'hazard' | 'source' | 'impact' | 'action' | 'path' | 'office' | 'issued';
@@ -73,6 +80,7 @@ export type ValueName =
   | 'map.headline'
   | 'map.line'
   | `storm.${StormField}`
+  | `storm[${string}].${StormPointField}`
   | `warning.${WarningField}`
   | `result[${number}].${ResultField}`
   | 'places.headline'
@@ -360,6 +368,13 @@ export interface ScreenPart {
    * the first frame, as the place and the temperature must. The frame draws the arrival: a screen does nothing.
    */
   arrives?: Exclude<OpeningPartName, 'tab-pill'>;
+  /**
+   * The control whose look this part wears: the name of a part of the same screen that has `press`. While that
+   * control is under the pointer or pressed, the frame writes on this part the same look it writes on the control,
+   * so the part's type takes the hover and the pressed looks (the rows of Desktop Now's hours list, which lie
+   * beside the one control that covers them). Absent: the part wears no look, as before.
+   */
+  wears?: PartName;
 }
 
 /** The parts of the interface in the order they arrive in the opening (SCREENS R47). */

@@ -385,9 +385,11 @@ describe('The Map\'s chips (section 4, Chips, R24)', () => {
     expect(went).toHaveLength(3);
   });
 
-  it('away from step 0 a chip shows its name alone; Glance and a bared screen show no chip', () => {
-    const later = map.parts(props(FRAMES.desktop, words(day), { step: 5 }));
-    expect(textOf(named(later, 'chip:denver-co'))).toBe('Denver');
+  it('away from step 0 a chip shows the value it is handed for that step, or its name alone where none is handed; Glance and a bared screen show no chip', () => {
+    // The values of a step, as the source hands them (kit/spec/DATA.md 7.6): Denver has a value, Atlanta none.
+    const stepped = withValues(words(day), { 'city[denver-co].temp': value('59°', 59), 'city[denver-co].condition': undefined, 'city[atlanta-ga].temp': undefined, 'city[atlanta-ga].condition': undefined });
+    const later = map.parts(props(FRAMES.desktop, stepped, { step: 5 }));
+    expect(textOf(named(later, 'chip:denver-co'))).toBe('Denver|59°');
     expect(textOf(named(later, 'chip:atlanta-ga'))).toBe('Atlanta');
     expect(chips(map.parts(props(FRAMES.glance, words(day))))).toEqual([]);
     expect(chips(map.parts(props(FRAMES.desktop, words(day), {}, [], { bare: true })))).toEqual([]);
