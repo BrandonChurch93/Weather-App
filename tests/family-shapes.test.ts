@@ -86,8 +86,8 @@ describe('family shapes: closed bodies for the one glass', () => {
   it('the plate\'s wall carries its named shallow rounds one over the other, each widest at its middle and drawn in where two meet, and the plate is no wider for them', () => {
     const w = plates.desktop.widthM, t = w * PLATE_THICK_SHARE, mesh = plateMesh(w, t), rounds = PLATE.wallRounds;
     const h = t / 2, from = -(h - t * PLATE.footRoundShare), to = h - (w * PLATE.rimWidthShare) / 2, each = (to - from) / rounds.count;
-    // The lead's order of Dec 6, 2026, 4:47 AM MT, A: two or three level lines on the wall.
-    expect(rounds.count).toBeGreaterThanOrEqual(2); expect(rounds.count).toBeLessThanOrEqual(3);
+    // The lead's order of Dec 6, 2026, 4:47 AM MT, A (two or three level lines on the wall), then his six points of 8:27 AM MT, (1) "the mid wall line OUT": one round, so no two meet on the wall.
+    expect(rounds.count).toBeGreaterThanOrEqual(1); expect(rounds.count).toBeLessThanOrEqual(3);
     expect(rounds.steps % 2).toBe(0); expect(to).toBeGreaterThan(from);
     const widestAt = (y: number): number => {
       let r = 0;

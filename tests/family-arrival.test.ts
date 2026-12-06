@@ -63,12 +63,13 @@ describe('the family: the forming vapour\'s look (fault 115)', () => {
     expect(ARRIVAL.fill[0]).toBeLessThan(GLASS.milkFill.gain * GLASS.smallArrival.fill * GLASS.milkFill.zenith);
     expect(ARRIVAL.sun).toBeGreaterThan(GLASS.smallArrival.sun);
     expect(ARRIVAL.fill[2]).toBe(0);
-    expect(ARRIVAL.spread).toBeGreaterThan(0);
+    // Fault 115's one-frame turn (the lead, Dec 6, 2026, 7:54 AM MT): no hold on the stage's ramp while the glass's front reads no facing; the clearing takes the whole ramp.
+    expect(ARRIVAL.spread).toBe(0);
   });
   it('gathers a plate by its facing, not from the rim inward (no dark hole in the middle), with the same vapour and a sharper front', () => {
     expect('radiusM' in ARRIVAL_PLATE).toBe(false);
     expect(ARRIVAL_PLATE.cover).toBe(ARRIVAL.cover); expect(ARRIVAL_PLATE.fill).toEqual(ARRIVAL.fill); expect(ARRIVAL_PLATE.sun).toBe(ARRIVAL.sun);
-    expect(ARRIVAL_PLATE.spread).toBeLessThanOrEqual(ARRIVAL.spread);
+    expect(ARRIVAL_PLATE.spread).toBe(ARRIVAL.spread);
     expect(readFileSync('src/world/family/index.ts', 'utf8')).toContain('arrival: { ...ARRIVAL_PLATE }');
   });
 });
