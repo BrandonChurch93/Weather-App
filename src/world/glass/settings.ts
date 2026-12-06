@@ -16,6 +16,10 @@ export const GLASS = {
   // CSS px, about 5 mm. seamBehindM: how much of the body must stand behind a lobe, on the view ray, for its edge to
   // count as a seam and not as the outline (from, to; starting numbers).
   seamM: 0.004, seamBehindM: [0.0, 0.06],
+  // seamBehindCloud: the share of that measure the large cloud takes (0: none). MEASURED by trial on the close-up,
+  // Dec 5, 2026: with the joins round (smoothK 0.045) the measure cut hard pieces at the dome's foot, at the left
+  // join and round the mass's right side; with it off they are gone. The small bodies keep the measure whole.
+  seamBehindCloud: 0,
   // seamOut: a crease between two lobes side by side is a seam too. The test steps outward across the view ray by
   // `past` times the pixel's distance inside its face's own outline plus `moreM`; if the body still stands there, the
   // place is a seam and not the outline. Asked within `walls` walls of that outline (full to the first, none by the second).

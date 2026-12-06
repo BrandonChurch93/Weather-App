@@ -759,6 +759,9 @@ ${own.arrival ? '  vec4 vapourAlone = vec4(0.0); // the vapour of this pixel, pr
   // The large cloud asks its lobes how far the body reaches behind this point (the drawn back faces are flat
   // triangles, and their corners would show as steps in the wall's width beside a seam).
   float bodyBehind = behindLobes(Wp, V);
+  // Since the First look's faults 65 and 66 the large cloud is ONE body with round joins: no lobe's edge is a seam by
+  // what stands behind it (the hard pieces at the joins were this answer's); the crease's own smooth measure below holds.
+  bodyBehind *= ${glslFloat(GLASS.seamBehindCloud)};
 #else
   float bodyBehind = bk.a - length(Wp - cameraPosition) - 2.0 * R * ci;
 #endif
