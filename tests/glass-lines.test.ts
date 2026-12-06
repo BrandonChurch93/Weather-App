@@ -173,10 +173,16 @@ describe('the glass\'s bright lines', () => {
     expect(pipeline).toContain('for (const target of [rtBehind, rtScene, rtBack]) target.setSize(rtW, rtH);');
     expect(pipeline).toContain('uRT: { value: rtSize }');
     // The frame's cameras are the camera handed with the frame, whole: the config's horizon row is read only to fit
-    // the cloud to its seen box at rest and to make the two cameras before the first frame.
+    // the cloud to its seen box at rest, to make the two cameras before the first frame, and (the third reader, the
+    // water's mend of fault 99, ruled by this test's owner Dec 6, 2026, 2:50 AM MT) in the helper `mirrorRestRow()`,
+    // the mirror grid's rest row at the present width. The frame's run calls that helper once and never reads the
+    // row fixed at making (`horizonY`, the first pane's, wrong after a change of size).
     const run = pipeline.slice(pipeline.indexOf('function setCameras'), pipeline.indexOf('function drawPart'));
     expect(run).toContain('cam.projectionMatrix.copy(camera.projectionMatrix)');
     expect(run).not.toMatch(/camCfg\.horizonY|config\.camera\.now/);
+    expect(run.split('mirrorRestRow()').length).toBe(2);
+    expect(run).not.toMatch(/(^|[^.\w])horizonY\b/);
+    expect(pipeline.split('camCfg.horizonY').length).toBe(4);
   });
 
   it('are drawn by the shader only as shares of the body of light() and of the sky\'s own picture', () => {

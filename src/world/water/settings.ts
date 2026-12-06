@@ -346,7 +346,15 @@ export const WATER = {
   // (x 1 to 12% of the width): 0 to 2% of the frame's height 56.9 to 49.1 (the picture 45.7), 2 to 5% 52.4 to 47.1
   // (44.9); left of the middle (x 13 to 20%): 53.0 to 44.4 (40.5) and 46.8 to 40.7 (38.7). iPad's and iPhone's
   // shares stay: not tried.
-  horizonRow: { desktop: [0.05, 0.2], ipad: [0.07, 0.45], iphone: [0.01, 0.2] }, horizonRowUp: 0.004,
+  // THE HORIZON'S JOINT with the sky's builder (the lead, Dec 6, 1:15 and 3:08 AM MT). The low sky now darkens
+  // into the horizon's row by the sky's own two settings (`DECK.seaEdgeShade` over `DECK.seaEdgeUp`, gated by the
+  // kind with the break, `uBreakShape.z`), whole at height 0. So the row and the join are read at height 0
+  // (`horizonRowUp` 0, it was 0.004) and take that fall themselves, `1 - DECK.seaEdgeShade * uBreakShape.z`: the
+  // sky's soft copy does not carry it, and without it a light seam stood on the line (MEASURED on a trial tree,
+  // frame 240, the three sizes). `horizonRowFall`: the share of that fall the row's own colour takes (1: whole).
+  // iPad's share goes from 0.45 to 0.25: the far sea under the line stood at L 137 against the picture's 104 to
+  // 110 (rows 951 to 960 of 1668, x 2 to 12% of the width), and with the join's fall it reads 111 to 112.
+  horizonRow: { desktop: [0.05, 0.2], ipad: [0.07, 0.25], iphone: [0.01, 0.2] }, horizonRowUp: 0, horizonRowFall: 1,
   horizonRowWarm: [0.8, 1.2], horizonRowCool: 0.3,
   // FAULT 79, "the horizon is a ruler-hard line". `horizonSoft`: over this share of the frame's height under the
   // horizon the sea passes into the sky's lowest row (the soft copy, read at `horizonRowUp`), whole at the line
@@ -360,7 +368,16 @@ export const WATER = {
   // row 1492 / 1501 / 1501 / 1496 / 1495 and fall 2.6 / 3.0 / 5.5 / 9.0 / 13.9. A shorter join is a harder line:
   // 0.0038 was tried on one head and RULED a step away (the lead, Dec 6, 1:15 AM MT: its word was the sea's
   // colour, not the join's length; the line was two to three times harder than the picture's). 0.0076 stands.
-  horizonSoft: 0.0076,
+  // THE JOINT (Dec 6, 3:08 AM MT), by layout, with `horizonCurve`: the join's way down is smoothstep of its depth
+  // to that power, so its steepest part stands 0.37 of the way down in place of half (at 1 it is the old join).
+  // MEASURED on the trial tree with the sky's shade at 0.35, frame 240, x 2 to 12% of the width, steepest row /
+  // fall in L a row, the picture | tree 32 | these: Desktop 988 / 3.7 | 991 / 5.9 | 989 / 3.4; iPad 938 / 3.7 |
+  // 949 / 3.3 | 938 / 3.5; iPhone 1492 / 2.6 | 1508 / 6.2 | 1514 / 3.2. iPhone's row is NOT in: its far sea is
+  // darker than the picture's from 12 rows under the line (L 44 against 63), so the sea's own fall is the steepest
+  // thing there; with the row's share raised to [0.03, 0.3] it read 1489 / 3.2 but the sea turned mauve: not kept.
+  // NOT there on any size: the picture's darker band AT the line with a lighter sea under it (it waits on the
+  // sky's level over the line). Desktop's margin is thin: the sky's own fall is 3.0 a row at 980.
+  horizonSoft: { desktop: 0.0088, ipad: 0.011, iphone: 0.011 }, horizonCurve: 0.75,
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
   // plates' row of Desktop about 21 px across), which took the fine ripple's short crests and left broad level
