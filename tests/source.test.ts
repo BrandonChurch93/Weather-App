@@ -547,7 +547,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     const read = repo.slice(atNow);
     expect(read[0]).toBe('forecast/2026061818/meta.json');
     expect(read.slice(1)).toEqual(Array.from({ length: 24 }, (_, i) => `forecast/2026061818/temp-f${String(i + 9).padStart(2, '0')}.png`));
-    expect([1, 3, 12, 24].map((k) => source.values(at(`/map?layer=temperature&step=${k}`), INSTANT).get('city[phoenix-az].temp' as never)?.text)).toEqual(['101°', '96°', '80°', '103°']);
+    expect([1, 3, 12, 24].map((k) => source.values(at(`/map?layer=temperature&step=${k}`), INSTANT).get('city[phoenix-az].temp' as never)?.text)).toEqual(['101°', '95°', '92°', '103°']); // the day's fields of the data keeper's Q34 head (dc0b84f0): Phoenix 95 at step 3 and 92 at step 12 (96 and 80 before it)
     // A city the set does not hold and the fields do: its value at the step; the layer's other steps ask nothing more.
     expect(source.values(stepped, INSTANT).get('city[atlanta-ga].temp' as never)?.text).toMatch(/^\d+°$/);
     const after = repo.length;
@@ -564,7 +564,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     source.onChange(() => void source.values(stepped, INSTANT));
     await source.load(stepped, INSTANT);
     source.values(stepped, INSTANT);
-    await vi.waitFor(() => expect(source.values(stepped, INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe('96°'), { timeout: 8000 });
+    await vi.waitFor(() => expect(source.values(stepped, INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe('95°'), { timeout: 8000 });
     expect(source.values(stepped, INSTANT).get('city[denver-co].temp' as never)?.text).toMatch(/^\d+°$/);
     expect(repo.filter((file) => /temp-f\d+\.png$/.test(file)).length).toBe(24);
     expect(repo.filter((file) => file === 'index.json').length).toBe(1);

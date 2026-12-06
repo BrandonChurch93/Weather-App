@@ -142,8 +142,9 @@ describe('the chip\'s words by the step and the storm\'s own city', () => {
     const unnamed = withValues(day, { 'storm.city': undefined });
     expect(stormCityNamed(unnamed)).toBeNull();
     expect(textOf(chip(map.parts(props(unnamed)), 'atlanta-ga'))).toContain('until');
-    // A day whose storm is not near Atlanta: the values name Seattle.
-    const named = withValues(day, { 'storm.city': value('Seattle', 'seattle-wa') });
+    // A day whose storm is not near Atlanta: the values name Seattle, and the storm's own point is told with it,
+    // for the chip of the storm's city stands on the storm's point (`src/scenes/map/chips.ts`, `mapCityDeg`).
+    const named = withValues(day, { 'storm.city': value('Seattle', 'seattle-wa'), 'storm.lat': value('47.61', 47.61), 'storm.lon': value('-122.33', -122.33) });
     expect(stormCityNamed(named)).toBe('seattle-wa');
     const went: unknown[] = [];
     const parts = map.parts(props(named, {}, went));
