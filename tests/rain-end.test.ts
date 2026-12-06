@@ -14,9 +14,9 @@ describe('the thread where the light shows no body', () => {
   it('is every number a named setting, handed to the shader as it stands', () => {
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
     expect(u.uNight.value.toArray()).toEqual([night.wide, night.taper, night.fade, night.shown]);
-    expect(u.uNightB.value.toArray()).toEqual([night.lightBy[0], night.lightBy[1], night.light]);
-    expect(u.uNightC.value.toArray()).toEqual([night.top, night.end, night.soft, night.long]);
-    expect(night.wide).toBeGreaterThan(1); // thicker than the line by day
+    expect(u.uNightB.value.toArray()).toEqual([night.lightBy[0], night.lightBy[1], night.light, night.long[1]]);
+    expect(u.uNightC.value.toArray()).toEqual([night.top, night.end, night.soft, night.long[0]]);
+    expect(night.wide).toBeGreaterThanOrEqual(1); // no thinner than the line by day
     expect(night.taper).toBeGreaterThan(0);
     expect(night.taper).toBeLessThanOrEqual(1); // the taper is over the thread's own length
     expect(night.fade).toBeGreaterThan(0);
@@ -33,7 +33,7 @@ describe('the thread where the light shows no body', () => {
     // each of its lines is a mix by night or nightGo, or a product with (1.0 - night): at 0 the old value stands
     expect(RAIN_FRAG).toContain('uNight.x * mix(uNightC.x, 1.0, rise), nightGo)');
     expect(RAIN_FRAG).toContain('leadL * (1.0 - uNightC.z * night));');
-    expect(RAIN_VERT).toContain('* mix(1.0, uNightC.w, noBody), shut * uHead.y);');
+    expect(RAIN_VERT).toContain('* mix(1.0, mix(uNightC.w, uNightB.w, safePow(fract(aSlot2.z * 17.3 + 0.29), uNightB.y)), noBody), shut * uHead.y);'); // long by the seed that makes it bright: one seed, one skew
     expect(RAIN_FRAG).toContain('riseL, nightGo)');
     expect(RAIN_FRAG).toContain('smoothstep(0.0, mix(hb, endR, night), h)');
     expect(RAIN_FRAG).toContain('* mix(1.0, uNightB.z * mix(uNightB.x, 1.0, safePow(fract(vInfo.z * 17.3 + 0.29), uNightB.y)), night);');
@@ -67,9 +67,13 @@ describe('the thread where the light shows no body', () => {
     expect(RAIN_VERT).toContain('float bare = noBody * step(uFoot.w, lead) * step(0.35, back);');
   });
 
-  it('is shorter than the same drop\'s streak by day, and only where the light shows no body', () => {
-    expect(night.long).toBeGreaterThan(0);
-    expect(night.long).toBeLessThan(1);
+  it('is for most shorter than the same drop\'s streak by day, long for a few, and only where the light shows no body', () => {
+    expect(night.long[0]).toBeGreaterThan(0);
+    expect(night.long[0]).toBeLessThan(night.long[1]); // many short, a few long
+    // the seed is even over 0 to 1, so the mean of its power is 1 / (1 + skew)
+    const mean = night.long[0] + (night.long[1] - night.long[0]) / (1 + night.lightBy[1]);
+    expect(mean).toBeLessThan(1);
+    expect(mean - night.long[0]).toBeLessThan(0.5 * (night.long[1] - night.long[0])); // most are nearer the short end
     const at = RAIN_VERT.indexOf('float noBody =');
     expect(at).toBeGreaterThan(-1);
     expect(at).toBeLessThan(RAIN_VERT.indexOf('float streak =')); // read before the streak is measured
