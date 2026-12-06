@@ -21,7 +21,7 @@ import type { SceneValues } from '../scenes/contract';
 import type { SavedPlacesAct, Value, ValueName, Values } from '../ui/screens/contract';
 import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
-import { liveManifest, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { stormCitiesOf, liveManifest, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, searchPlaces, type Places } from './places';
 import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
@@ -311,6 +311,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
   };
 
+  /** The headline cities and the storms' own cities (8.1), each once: the fields are read under all of them. */
+  const withStormCities = <C extends { id: string }>(cities: C[], storms: readonly C[]): C[] => [...cities, ...storms.filter((storm) => !cities.some((city) => city.id === storm.id))];
   /** The state lines, read once, when a set first holds a map field. */
   let stateLines: Promise<StateLines | null> | null = null;
   /** FIELDS of a set in a folder at step 0, at the headline cities (7.6), with the regions of 7.5: the map's words on temperature, wind and cloud (3.11). */
@@ -328,7 +330,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       stateLines ??= (options.stateLines ?? shippedStateLines)()
         .then(parseStateLines)
         .catch(() => null);
-      const cities = headlineCities(manifest.places.filter((place) => place.saved !== false), await gazetteer);
+      const places = await gazetteer;
+      const cities = withStormCities(headlineCities(manifest.places.filter((place) => place.saved !== false), places), stormCitiesOf(raw, places, instantMs));
       return await mapReadOf(cities, await stateLines, instantMs, (file) => readJson(`${base}${file}`), (file) => readBytes(`${base}${file}`));
     } catch {
       return null;
@@ -347,7 +350,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       gazetteer ??= (options.places ?? shippedPlaces)()
         .then((list) => (placesRead = list === null ? null : parsePlaces(list)))
         .catch(() => null);
-      const cities = headlineCities(manifest.places.filter((place) => place.saved !== false), (await gazetteer) ?? null);
+      const places = (await gazetteer) ?? null;
+      const cities = withStormCities(headlineCities(manifest.places.filter((place) => place.saved !== false), places), stormCitiesOf(raw, places, instantMs));
       return await mapStepsOf(cities, [layer], instantMs, (file) => readJson(`${base}${file}`), (file) => readBytes(`${base}${file}`));
     } catch {
       return null;
@@ -1129,7 +1133,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // A storm's end line (DATA 6.5 and 12.2, line 1300): it gains the Updated words when the storm's block is over 20
     // and at most 40 minutes old, or the ALERTS reply is over 15 minutes old, or `state=stale` is forced; the older
     // of the two times is given, with the zone letters of the warning's end. A block past 40 minutes is not used
-    // (8.6) and its time is not given. The state is not raised here: `stale` is the readings' own (line 1281).
+    // (8.6) and its time is not given. The state is then `stale` (SCREENS section 5, the row of `stale`: "a storm
+    // whose alerts reply is over 15 minutes old or whose storm block is over 20 minutes old").
     const stormNow = ((): Value | undefined => {
       const one = stormAsked ? (set.storms.find((s) => s.id === address.storm) ?? set.storms[0]) : undefined;
       if (!one || one.endsIso == null) return undefined;
@@ -1166,7 +1171,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // The map's own notes come after the forecast's and the warnings' (D49: the upper row's note shows).
       // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
-      state: address.state ?? (live && offline ? 'offline' : quiet ? 'source-down' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : noStorm ? 'no-storm' : live ? location : null))),
+      state: address.state ?? (live && offline ? 'offline' : quiet ? 'source-down' : (slot.state ?? (mapDown !== null ? 'source-down' : rainStale ? 'stale' : ended !== null ? 'storm-ended' : stormNow !== undefined ? 'stale' : noStorm ? 'no-storm' : live ? location : null))),
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : of === 'rain' ? rainNow : of === 'field' ? fieldNow : ended === null ? stormNow : undefined),
       down: place?.down[0] ?? (quiet ? 'forecast' : slot.state === null ? mapDown : null),
       locationOn: live ? here !== null || locationGiven() : set.currentPlace !== null,

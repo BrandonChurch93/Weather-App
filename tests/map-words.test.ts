@@ -117,7 +117,7 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
   it('cloud: "Cloud over the Great Lakes." / "Overcast in Chicago and Seattle. Storm cloud over Atlanta."', async () => {
     expect(await read('cloud')).toEqual(['Cloud over the Great Lakes.', 'Overcast in Chicago and Seattle. Storm cloud over Atlanta.']);
   });
-  it('rain: a storm far from every saved place is named by the nearest headline city, never by a saved place (3.11)', async () => {
+  it('rain: a storm far from every saved place is named by its own place of 8.1, never by a saved place (3.11)', async () => {
     // The day's one warning, moved 13.7 degrees west to the Red River: Denver is the nearest saved place, 500 miles off.
     const moved = async (file: string): Promise<unknown> => {
       const reply = await fromDisk(join(ROOT, file));
@@ -133,14 +133,34 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
       const source = createSource(config, address, options);
       await source.load(address);
       const v = source.values(address, INSTANT);
-      expect([v.get('map.headline')?.text, v.get('map.line')?.text]).toEqual(['Storms over Oklahoma City.', 'Thunderstorms until 11 PM EDT.']);
+      expect([v.get('map.headline')?.text, v.get('map.line')?.text]).toEqual(['Storms over Waurika.', 'Thunderstorms until 11 PM EDT.']);
       // The storm's city is the headline's, and its place is the moved point.
-      expect([v.get('storm.city' as never)?.raw, v.get('storm.lat' as never)?.raw, v.get('storm.lon' as never)?.raw]).toEqual(['oklahoma-city-ok', 34.17, -98]);
+      expect([v.get('storm.city' as never)?.raw, v.get('storm.lat' as never)?.raw, v.get('storm.lon' as never)?.raw]).toEqual(['waurika-ok', 34.17, -98]);
     }
     // With the fields the named city gets a chip, after the place in view (7.6).
     const source = createSource(config, address, { shipped: moved, shippedBytes: bytes });
     await source.load(address);
-    expect(source.values(address, INSTANT).ids('city').slice(0, 2)).toEqual(['denver-co', 'oklahoma-city-ok']);
+    expect(source.values(address, INSTANT).ids('city').slice(0, 2)).toEqual(['denver-co', 'waurika-ok']);
+  });
+  it('one storm, one city, one point (8.1): on the showcase day the headline\'s city, the storm\'s city and the storm\'s chip are one; a headline of another city fails here', async () => {
+    for (const layer of ['rain', 'wind', 'temperature', 'cloud']) {
+      const address = parseAddress(`/map?mode=capture&layer=${layer}`, config);
+      const source = createSource(config, address, { shipped: (file) => fromDisk(join(ROOT, file)), shippedBytes: bytes });
+      await source.load(address);
+      const v = source.values(address, INSTANT);
+      const city = v.get('storm.city' as never);
+      const chip = v.ids('city')[1];
+      // The chip after the place in view is the first storm's city, with that city's own name.
+      expect(chip, layer).toBe(city?.raw);
+      expect(v.get(`city[${chip}].name` as never)?.text, layer).toBe(city?.text);
+      // Every line of the Map that names a storm's city names this one.
+      const said = [v.get('map.headline')?.text ?? '', v.get('map.line')?.text ?? ''].join(' ');
+      for (const [, named] of said.matchAll(/(?:Storms over|Storm cloud over|mph near) ([^.]+)\./g)) expect(named, `${layer}: ${said}`).toBe(city?.text);
+      if (layer === 'rain') {
+        expect(v.get('map.headline')).toMatchObject({ text: `Storms over ${city?.text}.`, raw: city?.text });
+        expect(v.get(`city[${chip}].condition` as never)?.text).toBe((v.get('map.line')?.text ?? '').replace(/\.$/, ''));
+      }
+    }
   });
   it('rain with no warning in view (3.11): "Rain over the Front Range." / "Moving east at 18 mph. Rain ends in Denver by 10 PM." (10.8)', async () => {
     const address = parseAddress('/map?mode=capture&layer=rain', config);

@@ -152,12 +152,19 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
       const values = at(site, 'temperature', step);
       return [read(values, 'denver-co', 'temp'), read(values, 'atlanta-ga', 'temp'), read(values, 'denver-co', 'cloud'), read(values, 'atlanta-ga', 'cloud')];
     });
-    expect(rows).toEqual([
-      // Q34: Atlanta's chip is Atlanta's own HOURLY at the step (76, 73, 79, 79); before, the field's own curve gave 77, 72, 71.
-      [61, 76, 45, 86],
-      [59, 73, 5, 56],
-      [64, 79, 5, 40],
-      [78, 79, 5, 40],
+    // Q34: Atlanta's chip is Atlanta's own HOURLY at the step. Its numbers are read here from the day's own file,
+    // not typed, so the next head of the fields does not break them: the hour of the step is the hour after the
+    // instant plus the step.
+    const hourly = JSON.parse(readFileSync(join(__dirname, '..', 'data/showcase/day/hourly/atlanta-ga.json'), 'utf8')) as { properties: { periods: { startTime: string; temperature: number }[] } };
+    const HOUR = 60 * 60 * 1000;
+    const atlanta = STEPS.map((step) => hourly.properties.periods.find((period) => Date.parse(period.startTime) === Math.ceil(SHOWN_AT / HOUR) * HOUR + step * HOUR)?.temperature);
+    expect(atlanta.every((value) => typeof value === 'number')).toBe(true);
+    expect(rows.map((row) => row[1])).toEqual(atlanta);
+    expect(rows.map((row) => [row[0], row[2], row[3]])).toEqual([
+      [61, 45, 86],
+      [59, 5, 56],
+      [64, 5, 40],
+      [78, 5, 40],
     ]);
     expect(at(site, 'cloud', 4).get('city[denver-co].sky' as never)?.text).toBe(at(site, 'cloud', 4).get('city[denver-co].sky' as never)?.spoken);
     for (const step of STEPS) for (const id of ['denver-co', 'atlanta-ga', 'omaha-ne']) expect([read(at(site, 'temperature', step), id, 'temp'), read(at(site, 'cloud', step), id, 'cloud')]).toEqual([read(at(whole, 'temperature', step), id, 'temp'), read(at(whole, 'cloud', step), id, 'cloud')]);

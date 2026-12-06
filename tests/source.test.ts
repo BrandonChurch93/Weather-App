@@ -6,6 +6,10 @@ import { shippedKinds } from '../src/data/shipped';
 import { browserOptions, outsideReader, sameOriginReader, waitOn } from '../src/data/browser';
 import { ALLOWED_HOSTS, CEILING_WINDOW_MS, KEPT_PLACES, SAVED_PLACES_MOST, STATION_HOLD_MS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, lawfulMinute, readSavedPlaces, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, writeSavedPlaces } from '../src/data/load';
 import { RECORDED, fromDisk } from './dataSet';
+import { milesBetween, parsePlaces, stormPlace } from '../src/data/places';
+import { parseAlerts } from '../src/data/parse';
+import { sortStorms, stormPosition } from '../src/data/storm';
+import { holdsPlace } from '../src/data/values';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -79,30 +83,61 @@ describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 
     await vi.waitFor(() => expect(source.values(address, DAY_TWO).ids('city').length).toBeGreaterThan(8));
     return source.values(address, DAY_TWO);
   };
-  it('Fort Worth, the storm\'s own city, has a chip on Wind and on Rain, after the place in view and before the anchors', async () => {
+  const gazetteer = parsePlaces(JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')));
+  const warnings = sortStorms(parseAlerts(JSON.parse(readFileSync(join(ROOT, `data/recorded/${id}/alerts.json`), 'utf8'))), DAY_TWO, []);
+  // The tier of 8.1 that answers, worked out here from the place list and the warning: 1 a place inside the
+  // polygon, 2 a place within 30 miles of the storm's position, 3 the first county of the warning's area.
+  const tierOf = (w: (typeof warnings)[number]) => (stormPlace(gazetteer, w, null) !== null ? 1 : stormPlace(gazetteer, w, stormPosition(w)) !== null ? 2 : 3);
+  it('8.1 to the letter for each of the day\'s 8 storms: the tier that answered and the name', async () => {
+    const v = await read('rain');
+    expect(v.ids('storm')).toEqual(['koun-to-0101', 'koun-to-0099', 'koun-to-0100', 'ktsa-to-0065', 'koun-to-0098', 'koun-to-0097', 'kshv-to-0074', 'koun-sv-1054']);
+    expect(warnings.length).toBe(8);
+    const said = v.ids('storm').map((storm, n) => `${tierOf(warnings[n]!)} ${v.get(`storm[${storm}].city`)?.raw ?? 'no city'}`);
+    expect(said).toEqual(['1 waurika-ok', '1 seminole-ok', '1 seymour-tx', '1 henryetta-ok', '2 ardmore-ok', '2 wichita-falls-tx', '1 cotton-valley-la', '1 anadarko-ok']);
+    v.ids('storm').forEach((storm, n) => {
+      const w = warnings[n]!;
+      const place = stormPlace(gazetteer, w, stormPosition(w))!;
+      // The storm's place and its city are one name: the largest place the polygon holds, or with none inside it
+      // the largest within 30 miles of the storm's position.
+      expect(v.get(`storm[${storm}].city`)?.text, storm).toBe(place.name);
+      expect(v.get(`storm[${storm}].place`)?.text, storm).toBe(place.name);
+      const position = stormPosition(w)!;
+      if (tierOf(w) === 1) expect(holdsPlace(w, place), storm).toBe(true);
+      else expect(milesBetween(position.latitude, position.longitude, place.latitude, place.longitude), storm).toBeLessThanOrEqual(30);
+    });
+    // Fort Worth, about 96 miles from the first storm, is no storm's city.
+    expect(v.ids('storm').map((storm) => v.get(`storm[${storm}].city`)?.raw)).not.toContain('fort-worth-tx');
+  });
+  it('one storm, one city, one point: the headline\'s city, the storm\'s city and the chip after the place in view are one, on every layer', async () => {
     for (const layer of ['wind', 'rain', 'temperature', 'cloud']) {
       const v = await read(layer);
-      expect(v.get('storm.city')?.raw).toBe('fort-worth-tx');
+      const city = v.get('storm.city');
+      expect(city?.raw, layer).toBe('waurika-ok');
       const ids = v.ids('city');
-      expect(ids, layer).toContain('fort-worth-tx');
-      expect(ids.indexOf('fort-worth-tx'), layer).toBe(1);
-      expect(v.get('city[fort-worth-tx].name')?.text).toBe('Fort Worth');
+      expect(ids[1], layer).toBe(city?.raw);
+      expect(v.get(`city[${ids[1]}].name`)?.text, layer).toBe(city?.text);
+      // The chip stands on the city's own point, inside the first storm's polygon.
+      const point = { latitude: v.get(`city[${ids[1]}].lat`)?.raw as number, longitude: v.get(`city[${ids[1]}].lon`)?.raw as number };
+      expect(holdsPlace(warnings[0]!, point), layer).toBe(true);
     }
+    const rain = await read('rain');
+    expect(rain.get('map.headline')).toMatchObject({ text: 'Storms over Waurika.', raw: rain.get('storm.city')?.text });
+    expect(rain.get('map.line')?.text).toBe('Tornado until 6:45 PM CST.');
+    expect(rain.get(`city[${rain.get('storm.city')?.raw}].condition`)?.text).toBe('Tornado until 6:45 PM CST');
   });
   it('one city per storm in the storms\' order; a tornado warning gives no gust, so the chip keeps the field\'s (3.8)', async () => {
     const v = await read('wind');
     expect(v.ids('storm').length).toBe(8);
-    expect(v.ids('city').slice(0, 5)).toEqual(['denver-co', 'fort-worth-tx', 'oklahoma-city-ok', 'lubbock-tx', 'garland-tx']);
+    expect(v.ids('city').slice(0, 9)).toEqual(['denver-co', ...v.ids('storm').map((storm) => v.get(`storm[${storm}].city`)?.raw)]);
     expect(v.get('storm.event')?.text).toBe('TORNADO WARNING');
     expect(v.get('storm.gust')).toBeUndefined();
-    expect(v.get('city[fort-worth-tx].wind')?.text).toBe('8 mph');
-    expect(v.get('city[fort-worth-tx].gust')?.text).toBe('19 mph');
+    expect(v.get('city[waurika-ok].wind')?.text).toMatch(/^\d+ mph$/);
+    expect(v.get('city[waurika-ok].condition')?.text).toBe(`Gusts ${(v.get('city[waurika-ok].gust')?.text ?? '').replace(' mph', '')}`);
   });
   it('the note of the storm\'s city on Rain is its own storm\'s kind word and end (3.8, line 244); each city under a warning says its own', async () => {
     const v = await read('rain');
-    expect(v.get('city[fort-worth-tx].condition')).toMatchObject({ text: 'Tornado until 6:45 PM CST', short: 'Tornado' });
-    for (const id of ['oklahoma-city-ok', 'lubbock-tx', 'garland-tx']) expect(v.get(`city[${id}].condition`)?.text, id).toMatch(/^(Tornado|Thunderstorms) until \d{1,2}(:\d\d)? [AP]M C[SD]T$/);
-    expect((await read('wind')).get('city[fort-worth-tx].condition')?.text).toBe('Gusts 19');
+    expect(v.get('city[waurika-ok].condition')).toMatchObject({ text: 'Tornado until 6:45 PM CST', short: 'Tornado' });
+    for (const storm of v.ids('storm')) expect(v.get(`city[${v.get(`storm[${storm}].city`)?.raw}].condition`)?.text, storm).toBe(`${storm.includes('-to-') ? 'Tornado' : 'Thunderstorms'} until ${(v.get(`storm[${storm}].untilTime`)?.text ?? '')}`);
   });
 });
 
@@ -645,7 +680,13 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     source.values(at('/map?layer=temperature'), INSTANT);
     await vi.waitFor(() => expect(source.values(at('/map?layer=temperature'), INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe('103°'), { timeout: 8000 });
     source.values(warm, INSTANT);
-    await vi.waitFor(() => expect(source.values(warm, INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe('96°'), { timeout: 8000 });
+    // What the step holds is asked of a source no ceiling holds back: the number is the field's own, not typed here.
+    const free = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver, places });
+    await free.load(address, INSTANT);
+    free.values(warm, INSTANT);
+    await vi.waitFor(() => expect(free.values(warm, INSTANT).get('city[phoenix-az].temp' as never)?.text).toMatch(/^\d+°$/), { timeout: 8000 });
+    const held = free.values(warm, INSTANT).get('city[phoenix-az].temp' as never)?.text;
+    await vi.waitFor(() => expect(source.values(warm, INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe(held), { timeout: 8000 });
     const windy = at('/map?layer=wind&step=3');
     source.values(windy, INSTANT);
     await settle();
@@ -713,7 +754,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await vi.waitFor(() => expect(second.values(at('/map?layer=temperature'), INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe('103°'), { timeout: 8000 });
     expect(other.repo.filter((file) => file.startsWith('rain/'))).toEqual([]);
   }, 20000);
-  it('`updated(\'storm\')`: a block 20 to 40 minutes old or an ALERTS reply over 15 minutes old gives the older time with zone letters; the state is not raised (6.5, 8.6, 12.2)', async () => {
+  it('`updated(\'storm\')`: a block 20 to 40 minutes old or an ALERTS reply over 15 minutes old gives the older time with zone letters; and the state is `stale` (6.5, 8.6, 12.2; SCREENS section 5, the row of `stale`)', async () => {
     const day = dayWarnings();
     const MIN = 60 * 1000;
     // The block of the showcase day is of 9:36 PM EDT, 6 minutes before its instant. The ALERTS reply says its own
@@ -727,20 +768,20 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     };
     expect(await seen(0)).toMatchObject({ state: null, storm: undefined, event: 'SEVERE THUNDERSTORM WARNING' });
     expect(await seen(14)).toMatchObject({ state: null, storm: undefined });
-    // The block alone: its words are given and the state stays the readings' own (DATA line 1281).
-    expect(await seen(15)).toMatchObject({ state: null, storm: { text: '9:36 PM EDT', raw: Date.parse('2026-06-19T01:36:00Z') } });
-    expect(await seen(15, 'warning')).toMatchObject({ state: null, storm: { text: '9:36 PM EDT' } });
-    expect(await seen(34)).toMatchObject({ state: null, storm: { text: '9:36 PM EDT' } });
+    // The block alone, over 20 minutes old: its words are given and the state is `stale`, on Storm and on Warning.
+    expect(await seen(15)).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT', raw: Date.parse('2026-06-19T01:36:00Z') } });
+    expect(await seen(15, 'warning')).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT' } });
+    expect(await seen(34)).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT' } });
     expect(await seen(35)).toMatchObject({ state: null, storm: undefined });
     // The ALERTS reply alone: 15 minutes old says nothing, 16 gives its time.
     expect(await seen(0, 'storm', 15)).toMatchObject({ state: null, storm: undefined });
-    expect(await seen(0, 'storm', 16)).toMatchObject({ state: null, storm: { text: '9:26 PM EDT', raw: INSTANT - 16 * MIN } });
-    expect(await seen(0, 'warning', 16)).toMatchObject({ storm: { text: '9:26 PM EDT' } });
+    expect(await seen(0, 'storm', 16)).toMatchObject({ state: 'stale', storm: { text: '9:26 PM EDT', raw: INSTANT - 16 * MIN } });
+    expect(await seen(0, 'warning', 16)).toMatchObject({ state: 'stale', storm: { text: '9:26 PM EDT' } });
     // Both old: the older of the two times. The block is of 9:36 PM; the reply of 9:27 PM, then of 9:40 PM.
-    expect(await seen(15, 'storm', 30)).toMatchObject({ storm: { text: '9:27 PM EDT' } });
-    expect(await seen(15, 'storm', 17)).toMatchObject({ storm: { text: '9:36 PM EDT' } });
+    expect(await seen(15, 'storm', 30)).toMatchObject({ state: 'stale', storm: { text: '9:27 PM EDT' } });
+    expect(await seen(15, 'storm', 17)).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT' } });
     // A block past 40 minutes is not used: the reply's time alone.
-    expect(await seen(35, 'storm', 16)).toMatchObject({ state: null, storm: { text: '10:01 PM EDT' } });
+    expect(await seen(35, 'storm', 16)).toMatchObject({ state: 'stale', storm: { text: '10:01 PM EDT' } });
     // Off Storm and Warning nothing is said.
     expect(await seen(15, 'map', 30)).toMatchObject({ state: null, storm: undefined });
   });

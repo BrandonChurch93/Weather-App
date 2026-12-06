@@ -10,10 +10,10 @@ import type { SkyPort } from './skyPort';
 import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
 import { copy } from '../ui/copy';
 import { isRainKind } from './codes';
-import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
+import { ANCHOR_CITIES, COOLER_BY_F, boxOf, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type HeadlineCity, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
 import * as u from './units';
 import type { Warning } from './parse';
-import { milesBetween, parseStormsIndex, type Places } from './places';
+import { parseStormsIndex, placeId, stormPlace, type Places } from './places';
 import { placesSummary, sortStorms, stormPosition, stormValuesWith } from './storm';
 import { GUST_OVER_SPEED_MPH, LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
@@ -219,28 +219,41 @@ export function refuseAuthored(set: RawSet): void {
 
 /** The values of every place of a set. Pure: the same set and options give the same values. */
 /**
- * The map's headline and line on the rain layer while a warning is active (3.11, first rule): "Storms over
- * {city}." and "{Kind word} until {end time, short form}." The city is the headline city (7.6) nearest the first
- * storm of 8.2 (a saved place inside its polygon first). The view is not known here: the cities given stand for it.
+ * The city of a storm: the storm place of 8.1. With the place list: the largest place whose point lies inside the
+ * polygon; if none, the largest within 30 miles of the storm's position; if none, the storm has no city (its
+ * place is then the first county of the warning's area, `storm.place`, and it gets no chip). With no place list
+ * yet, the saved places stand for it: the first of them the polygon holds.
  */
-type StormCity = { id: string; name: string | null; latitude: number; longitude: number };
-/** The city a storm lies over (3.11): a saved place inside its polygon first, else the nearest of the cities given to the storm's own place. */
-export function stormCityOf(w: Warning, cities: readonly StormCity[], places: readonly PlaceValues[]): StormCity | null {
-  const id = w.stormId ?? w.id ?? null;
-  const position = stormPosition(w);
-  const inside = cities.find((city) => id !== null && places.find((p) => p.id === city.id)?.warnings.includes(id));
-  const near = position === null ? null : [...cities].sort((a, b) => milesBetween(position.latitude, position.longitude, a.latitude, a.longitude) - milesBetween(position.latitude, position.longitude, b.latitude, b.longitude))[0];
-  return inside ?? near ?? null;
+type StormCity = { id: string; name: string | null; state: string | null; latitude: number; longitude: number };
+export function stormCityOf(w: Warning, gazetteer: Places | null, saved: readonly StormCity[]): HeadlineCity | null {
+  if (gazetteer === null) {
+    const held = saved.find((place) => place.name !== null && holdsPlace(w, place));
+    return held ? { id: held.id, name: held.name!, state: held.state, latitude: held.latitude, longitude: held.longitude, population: 0 } : null;
+  }
+  const place = stormPlace(gazetteer, w, stormPosition(w));
+  return place === null ? null : { id: placeId(place.name, place.state), name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, population: place.population ?? 0 };
+}
+
+/** The cities of the storms of a set (8.1), in the storms' order of 8.2, each once: the Map reads the fields under them too, so each has a chip with its value. */
+export function stormCitiesOf(set: RawSet, gazetteer: Places | null, instantMs: number): HeadlineCity[] {
+  const manifest = parseManifest(set.manifest, set.files);
+  const saved = manifest.places.filter((place) => place.saved !== false);
+  const out: HeadlineCity[] = [];
+  for (const w of sortStorms(read(set.files, path.alerts, parseAlerts), instantMs, saved)) {
+    const city = stormCityOf(w, gazetteer, saved);
+    if (city !== null && !out.some((one) => one.id === city.id)) out.push(city);
+  }
+  return out;
 }
 
 /**
  * Where a storm is, so that one source says it: `storm.city` (the id of the city it lies over, written as its name)
  * and the storm's own place as `storm.lat` and `storm.lon`, in degrees, north and east positive.
  */
-export function stormPlaceValues(w: Warning, cities: readonly StormCity[], places: readonly PlaceValues[]): Record<string, Written> {
+export function stormPlaceValues(w: Warning, gazetteer: Places | null, saved: readonly StormCity[]): Record<string, Written> {
   const values: Record<string, Written> = {};
-  const over = stormCityOf(w, cities, places);
-  if (over !== null && over.name !== null) values['storm.city'] = { text: over.name, spoken: over.name, raw: over.id };
+  const over = stormCityOf(w, gazetteer, saved);
+  if (over !== null) values['storm.city'] = { text: over.name, spoken: over.name, raw: over.id };
   const position = stormPosition(w);
   if (position !== null) {
     values['storm.lat'] = { text: String(position.latitude), spoken: String(position.latitude), raw: position.latitude };
@@ -251,16 +264,21 @@ export function stormPlaceValues(w: Warning, cities: readonly StormCity[], place
 
 /** The id of the city a rain headline names, by the words it was written into. */
 const STORM_CITY = new WeakMap<Record<string, Written>, string>();
-export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly StormCity[], places: readonly PlaceValues[]): Record<string, Written> | null {
-  const over = stormCityOf(w, cities, places);
-  const city = over?.name ?? null;
-  if (over === null || city === null) return null;
+/**
+ * The map's headline and line on the rain layer while a warning is active (3.11, first rule): "Storms over
+ * {city}." and "{Kind word} until {end time, short form}." The city is the first storm's own (`storm.city`, 8.1),
+ * so the headline, the line and the storm's chip speak of one place. A storm with no city carries its county's
+ * name (`storm.place`) and names no chip. Null with neither.
+ */
+export function mapRainWords(w: Warning, storm: Record<string, Written>): Record<string, Written> | null {
+  const over = storm['storm.city'];
+  const city = over?.text ?? storm['storm.place']?.text ?? null;
+  if (city === null) return null;
   const words: Record<string, Written> = {};
-  // The id of the city rides with the words: it is named, so it gets a chip (7.6).
-  const cityId = over.id;
   const headline = `${copy.thunderstorms.short} over ${city}.`;
   words['map.headline'] = { text: headline, spoken: headline, raw: city };
-  STORM_CITY.set(words, cityId);
+  // The id of the city rides with the words: it is named, so it gets a chip (7.6).
+  if (typeof over?.raw === 'string') STORM_CITY.set(words, over.raw);
   const until = storm['storm.untilTime'];
   if (until?.short) {
     const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
@@ -315,12 +333,9 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
-  // 3.11: the nearest city to the first storm among the headline cities (7.6), so a storm far from every saved
-  // place is not laid over one of them. With no place list the saved places stand for them.
-  const stormCities = options.gazetteer ? headlineCities(savedPlaces, options.gazetteer) : savedPlaces;
   const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => {
     const id = stormIdOf(w, index);
-    return { id, values: { ...stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }), ...stormWindValues(options.stormWinds?.[id] ?? null), ...stormPlaceValues(w, stormCities, places) }, blockMs: read(set.files, path.storms, parseStormsIndex)?.find((entry) => entry.id === w.stormId)?.blockMs ?? null, endsIso: w.endsIso };
+    return { id, values: { ...stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }), ...stormWindValues(options.stormWinds?.[id] ?? null), ...stormPlaceValues(w, options.gazetteer ?? null, savedPlaces) }, blockMs: read(set.files, path.storms, parseStormsIndex)?.find((entry) => entry.id === w.stormId)?.blockMs ?? null, endsIso: w.endsIso };
   });
   // R12: the warning a place lies inside, the first in the storms' order: its event, its "Until" line and the storm's
   // id. A place inside no active warning has none of the three, so a screen can tell the two apart.
@@ -335,7 +350,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   }
   const first = sortStorms(alerts, instantMs, savedPlaces)[0] ?? null;
   const mapWords: SetValues['mapWords'] = {};
-  const rain = first === null ? null : mapRainWords(first, storms[0]!.values, stormCities, places);
+  const rain = first === null ? null : mapRainWords(first, storms[0]!.values);
   if (rain !== null) mapWords.rain = rain;
   const stormCityId = rain === null ? null : (STORM_CITY.get(rain) ?? null);
   const named: Record<string, string[]> = stormCityId === null ? {} : { rain: [stormCityId] };
@@ -348,7 +363,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     const warnings = sortStorms(alerts, instantMs, savedPlaces);
     const rainEnds = here?.values['tonight.rain_ends'] ?? null;
     const hereAt = manifest.places.find((p) => p.id === currentPlace) ?? null;
-    const stormAt = stormCityId === null ? null : (options.mapRead.cities.find((city) => city.id === stormCityId) ?? null);
+    const stormAt = first === null ? null : stormCityOf(first, options.gazetteer ?? null, savedPlaces);
     const context: MapContext = {
       current: here !== null && hereName !== null ? { name: hereName, id: here.id, ...(hereAt ? { latitude: hereAt.latitude, longitude: hereAt.longitude } : {}), coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F, rainEnds: rainEnds ? { text: rainEnds.text, spoken: rainEnds.spoken } : null } : null,
       storm:
@@ -421,6 +436,10 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     finish(meta.id, meta, city);
   }
   for (const read of options.mapRead?.cities ?? []) if (!manifest.places.some((p) => p.id === read.id)) finish(read.id, read, fieldOf(read.id));
+  // A storm's own city (8.1) is a city of the Map whether or not the fields were read under it: with no value it
+  // has its name, as a city outside the grid has.
+  const stormCityList = active.map((w) => stormCityOf(w, options.gazetteer ?? null, savedPlaces));
+  for (const city of stormCityList) if (city !== null && cities[city.id] === undefined) finish(city.id, city, fieldOf(city.id));
   // The steps after NOW (7.6): the field's value under every city, the saved places too. The gust and the sky word
   // follow the rules of now; a warning's gust is of now and is not carried to a later hour.
   let citySteps: SetValues['citySteps'];
@@ -437,6 +456,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     (citySteps ??= {})[Number(step)] = cityAt;
   }
   const known = [...manifest.places.map((p) => ({ ...p, population: options.mapRead?.cities.find((c) => c.id === p.id)?.population ?? 0 })), ...(options.mapRead?.cities ?? []).filter((c) => !manifest.places.some((p) => p.id === c.id))];
+  for (const city of stormCityList) if (city !== null && !known.some((one) => one.id === city.id)) known.push(city);
   const underWarning: string[] = [];
   for (const id of stormPlaces) if (id !== null && cities[id] !== undefined && !underWarning.includes(id)) underWarning.push(id);
   // 3.8, the per city note of a city under a warning on the rain layer: its own storm's kind word and end, the
