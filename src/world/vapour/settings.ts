@@ -421,10 +421,18 @@ export const VAPOUR = {
   //     is a small spiral): fine number 1.14 to 2.16.
   //   THE THIRDS AND THE PIN: the ring of five at -0.21, 0.45 by 0.35, the dome's body 0.28, formEdge 0.45 to 0.4
   //     (tests/cloud-cover: 235 of 960 rays covered whole at 0.45, under its quarter; 249 at 0.4).
+  // THE HEAD ON LOOK i13 (ruling of 1:55 PM, Dec 6: two mends and nothing else), MEASURED by stills on the close-up
+  // (1:57 to 2:14 PM, tree 34):
+  //   MEND 1, THE MIDDLE EYE OUT of windEyes (-0.165, 0.03), as the third went: a turn round a point draws rings.
+  //     One eye stands (-0.18, -0.48), as shade. tests/cloud-curl.test.ts: the count's floor 2 to 1 by that ruling.
+  //   MEND 2, THE NAVY SLIVERS, by cover and not by haze: formCleft 0.4 to 0.15 with formJoin 0.055 to 0.07 (the
+  //     bodies join fuller), the ring of five 0.45 to 0.49 wide (its bodies stand to the left wall). veilSoft 0.3
+  //     closed the wall whole but took the fine number to 1.60 (its fence 2.1): not used.
+  //   TO HOLD THE THIRDS under that cover: the dome's body 0.28 to 0.25, lightFront 0.5 to 0.48.
   formEdge: 0.4, formHaze: [0.15, 0.2, 0.6], formEdgeWisp: [1.0, 0.05, 0.4],
   formRings: [
-    [-0.21, -0.22, 0.45, 0.35, 5, 1, 0.37, 0.3, 0.8, 0.1],
-    [-0.02, 0.36, 0.05, 0.03, 1, 1, 0.28, 0.28, 0, 0.0],
+    [-0.21, -0.22, 0.49, 0.35, 5, 1, 0.37, 0.3, 0.8, 0.1],
+    [-0.02, 0.36, 0.05, 0.03, 1, 1, 0.25, 0.25, 0, 0.0],
   ] as readonly (readonly number[])[],
   // THE CURLS (order of 2:32 AM, Dec 6: smoke that turns, not cotton). The place the still read (the heads, the
   // outline's lumps) and, by the share windForm, the bodies themselves are taken at is turned about the middle of its
@@ -448,7 +456,6 @@ export const VAPOUR = {
   windEye: 0.85, windEyeR: 0.1, windEyeReach: 0.36, windEyeTurns: 0.3,
   windEyes: [
     [-0.18, -0.48, 1.0, 1, 1.3],
-    [-0.165, 0.03, 0.8, -1, 0.7],
   ],
   // formFlat: how many times thinner than wide a body is in depth (1: a ball): flatter bodies standing before and
   // behind one another (the rings' last number) give the mass a front of its own mounds for the light.
@@ -475,7 +482,7 @@ export const VAPOUR = {
   formThinUp: 0.22, formThinUpFrom: 0.15, formThinUpTo: 0.7, formThinUpRight: [0.0, 0.5],
   // lightFront: the share by which the way the shade is counted along is turned toward the eye (0: as it was, in the
   // picture's plane): a dense body's face is lit only from before it, and a head on it then has a lit side.
-  lightFront: 0.5,
+  lightFront: 0.48,
   // depthHead: the same heads on the body's face: the body's own front (depthIn, depthOut) stands this share of the
   // half depth nearer the eye at a puff's middle and farther between two puffs.
   depthHead: 0.5,
@@ -498,7 +505,7 @@ export const VAPOUR = {
   // LOOK i10 (the form, Dec 6): formSoft 0.05 to 0.08: a softer edge between a mass's lit side and its shade.
   // LOOK i10: formBump 0.2 to 0.3 and formCleft 0.5 to 0.7: the low read lumps the outline more and the clefts between
   // the bodies cut deeper, so the body stands as a few masses with shade between them and not as one drift.
-  formSoft: 0.08, formJoin: 0.055, formBump: 0.3, formVeil: 0.03, formCleft: 0.4, formCleftW: 0.16, formCleftBump: 0.1,
+  formSoft: 0.08, formJoin: 0.07, formBump: 0.3, formVeil: 0.03, formCleft: 0.15, formCleftW: 0.16, formCleftBump: 0.1,
   // ONE MASS (order of 10:05 PM, Dec 5). billowBounce: the share of the sun's own light put back on a mound's shaded
   // side, by the share the mound takes away (the mass lights its own hollows: warm grey, not the sky's navy; 0: the
   // hollows are lit by what the mound leaves alone). billowBounceBow: the power of the sun's reach it follows into the
