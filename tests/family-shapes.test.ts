@@ -59,18 +59,28 @@ describe('family shapes: closed bodies for the one glass', () => {
     }
   });
 
-  it('the plate has a rolled rim standing proud of a dished top, and one fine ring inside the rim', () => {
+  it('the plate has a wide rolled lip standing over a sunk flat top, with no crease and nothing standing on the top', () => {
     const w = plates.desktop.widthM, t = w * PLATE_THICK_SHARE, mesh = plateMesh(w, t), top = plateTop(w, t);
-    expect(top.lip - top.dish).toBeCloseTo(w * PLATE.dishDepthShare, 9);
-    // Heights on the top face by distance from the middle: the dish's floor, the ring's crest, the rim's crown.
-    let crown = -Infinity, ring = -Infinity;
+    expect(top.lip - top.floor).toBeCloseTo(w * PLATE.dishDepthShare, 9);
+    // The icons' stand is unmoved by the dish's depth: a named share under the crown, over the floor.
+    expect(top.lip - top.dish).toBeCloseTo(w * PLATE.standDepthShare, 9);
+    expect(top.dish).toBeGreaterThanOrEqual(top.floor);
+    // Heights on the top face by distance from the middle: the rim's crown, and the flat floor everywhere inside the lip (nothing stands on it).
+    let crown = -Infinity, inside = -Infinity, low = Infinity;
     for (let v = 0; v < mesh.positions.length; v += 3) {
       const r = Math.hypot(mesh.positions[v], mesh.positions[v + 2]), y = mesh.positions[v + 1];
       if (r > w / 2 - w * PLATE.rimWidthShare) crown = Math.max(crown, y);
-      if (Math.abs(r - (w / 2 - w * PLATE.ringAtShare)) < 1e-7) ring = Math.max(ring, y);
+      if (y > 0 && r <= w / 2 - w * PLATE.ringAtShare + 1e-9) { inside = Math.max(inside, y); low = Math.min(low, y); }
     }
     expect(crown).toBeCloseTo(t / 2, 6);
-    expect(ring).toBeCloseTo(top.dish + w * PLATE.ringHeightShare, 6);
+    expect(inside).toBeCloseTo(top.floor, 6);
+    expect(low).toBeCloseTo(top.floor, 6);
+    // The rolled lip hollows into the top with no crease: it ends flat on the floor, inside the reach the drops and the icons keep.
+    const rr = (w * PLATE.rimWidthShare) / 2, turn = PLATE.lipTurnDeg * (Math.PI / 180), hollow = (w * PLATE.dishDepthShare) / (1 - Math.sin(turn)) - rr;
+    expect(hollow).toBeGreaterThan(0);
+    expect(rr - (rr + hollow) * Math.cos(turn)).toBeLessThan(w * PLATE.ringAtShare);
+    // The plate takes no cover at its outline: that cover fades the rim's edge-on crown into the sea behind the glass, inside the plate (the dashed dark line of the lead's order of Dec 6, 2026, 4:11 AM MT).
+    expect(PLATE.edgeCoverPx).toBe(0);
   });
 
   it('the sun has the 12 rays counted on approved Desktop 01 Now (FRI and SUN; the lead\'s order of Dec 5, 2026, 9:43 PM MT), of unequal reach, the longest to the sun\'s whole width', () => {
