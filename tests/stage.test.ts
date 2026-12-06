@@ -9,7 +9,7 @@ import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '.
 import { ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
 import { ICON_GAP_SHARE, ICON_SIDE_SHARE, ICON_SIDE_SHARE_IPAD_MEASURED, ICON_SIDE_SHARES, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
 import { PLATE } from '../src/world/family/settings';
-import { SLAB_BOX_DEG } from '../src/scenes/map/settings';
+import { SLAB_BOX_DEG, STORM_POINTS_DEG } from '../src/scenes/map/settings';
 import type { SceneValues } from '../src/scenes/contract';
 import { filesUnder } from './helpers';
 import { existsSync, readdirSync, statSync } from 'node:fs';
@@ -733,8 +733,8 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
     }
   });
 
-  it('Map: one cell for each warned storm of the values, none when the values name none, and one with no values', () => {
-    expect(stand('map', 'desktop', {}, ['a', 'b', 'c']).objects.filter((object) => object.part === 'storm-cells').map((object) => object.values.storm)).toEqual(['a', 'b', 'c']);
+  it('Map: one cell for each warned storm of the values that has a point on the slab (tests/map-cells.test.ts), none when the values name none, and one with no values', () => {
+    expect(stand('map', 'desktop', {}, ['a', 'b', 'c']).objects.filter((object) => object.part === 'storm-cells').map((object) => object.values.storm)).toEqual(['a', 'b', 'c'].slice(0, Object.keys(STORM_POINTS_DEG).length));
     expect(stand('map', 'desktop', {}, []).objects.filter((object) => object.part === 'storm-cells').length).toBe(0);
     expect(stand('map', 'desktop', {}, null).objects.filter((object) => object.part === 'storm-cells').length).toBe(1);
   });
