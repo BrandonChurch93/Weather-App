@@ -80,6 +80,12 @@ describe('the storm\'s piece of the land', () => {
     expect(bend).toBeLessThan(0.01 * (highest - lowest));
     const again = whole(pieceSteps(read, land.sheet.country, rectangle, fields.grid.cellMetres, lay, BOX));
     expect(Buffer.from(again.samplers.at.meshTops.buffer).equals(Buffer.from(piece.samplers.at.meshTops.buffer))).toBe(true);
+    // The fine lines of the face: the ground's own valleys under the box, some of them, each drawn on the face.
+    expect(piece.valleys).toBeGreaterThan(10);
+    let onALine = 0;
+    for (let k = 0; k < piece.samplers.at.states.length; k++) if (piece.samplers.at.states[k]! < 1) onALine++;
+    expect(onALine).toBeGreaterThan(piece.valleys);
+    console.log(`STORM PIECE valleys: ${piece.valleys} pieces of line; ${onALine} texels of ${piece.samplers.at.states.length} within a texel of one`);
     console.log(`STORM PIECE picture ${piece.width} x ${piece.height}; triangles ${mesh.triangles} (top ${mesh.count.top}, foot ${mesh.count.foot}, wall ${mesh.count.wall}); level ${piece.levelM.toFixed(0)} m; ground ${lowest.toFixed(0)} to ${most.toFixed(0)} m over it; top ${(1000 * (high - WALL_M)).toFixed(1)} mm over the slab's; the country's texel ${(1 / (piece.texelM / (layStretch(lay, rectangle) * (rectangle.east - rectangle.west) / land.sheet.country.width))).toFixed(1)} of the piece's; bend ${bend.toFixed(3)} m of ${(highest - lowest).toFixed(0)} m`);
   });
 });

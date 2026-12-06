@@ -79,11 +79,21 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       yield;
       const top = [topPicture(pictures.normal, pictures.width, pictures.height, false), topPicture(pictures.lines, pictures.width, pictures.height, true)];
       // The pictures' matrix takes the body's own point; the body stands at the box's middle, so the stage's point less it.
-      const slabTop: GlassDressOptions['slabTop'] = {
+      const slabTop: NonNullable<GlassDressOptions['slabTop']> = {
         normal: top[0]!, lines: top[1]!, size: [pictures.width, pictures.height],
         uv: new Matrix3().set(m[0]!, m[1]!, m[2]! - m[0]! * box.centre[0] - m[1]! * box.centre[1], m[3]!, m[4]!, m[5]! - m[3]! * box.centre[0] - m[4]! * box.centre[1], 0, 0, 1),
         tilt: TOP_PICTURE.tilt, bellTexels: TOP_PICTURE.bellTexels, linePx, line: [line[0]!, line[1]!, line[2]!, line[3]!],
       };
+      // The sheen: a light of the piece's own over its face and its near edge (settings, STORM_SLAB.light).
+      const lit = set.light, lw = lit.size[0], lh = lit.size[1], light = new Uint8Array(lw * lh * 4);
+      const bell = (u: number, at: number, reach: number): number => Math.exp(-(((u - at) / reach) ** 2));
+      for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
+        const of = y >= lh - lit.edge.rows ? lit.edge : lit, share = bell((x + 0.5) / lw, of.at, of.reach), i = (y * lw + x) * 4;
+        for (let c = 0; c < 3; c++) light[i + c] = Math.round(Math.min(1, (of.least[c]! + of.more[c]! * share) / lit.most) * 255);
+        light[i + 3] = 255;
+      }
+      top.push(topPicture(light, lw, lh, false));
+      slabTop.light = { picture: top[2]!, most: lit.most };
       const dress: GlassDressOptions = { ...LAND_GLASS, ...STORM_GLASS, slabM: wallM + FOOT_UNDER_M, waterCut: WATER_CUT, ...given.dress };
       return { piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top };
     };

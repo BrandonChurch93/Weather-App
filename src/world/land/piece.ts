@@ -25,6 +25,8 @@ export interface Piece {
   scale: number;
   /** The ground's height that lies level with the slab's top, metres over the sea. */
   levelM: number;
+  /** How many pieces of the valleys' lines the piece's face carries. */
+  valleys: number;
 }
 
 /** The laying's flat parts: the stage's point of the grid's (0, 0) and what one cell east and one cell north add. Thrown where the laying is not flat. */
@@ -97,6 +99,54 @@ export function* pieceSteps(read: LandSamplers, country: { width: number; height
     }
     return sum;
   };
+  // THE VALLEYS' LINES: the fine lines over the piece's face are the ground's own valleys, where its water runs, found
+  // from the country's reading under the box. Each texel of the reading sends its water to the lowest of its eight
+  // neighbours; a texel that gathers the water of `valleyCells` texels or more is on a line, drawn from its middle to
+  // the middle of the one it runs to. A line is kept with the reading's cells it may come near, so a texel of the piece
+  // asks only those by it.
+  const corners = [local(0, 0), local(W, 0), local(0, H), local(W, H)].map((at) => texelAt(box.centre[0] + at[0], box.centre[1] + at[1]));
+  const gx0 = Math.max(0, Math.floor(Math.min(...corners.map((at) => at.u)) / per) - 2), gx1 = Math.min(fw, Math.ceil(Math.max(...corners.map((at) => at.u)) / per) + 2);
+  const gy0 = Math.max(0, Math.floor(Math.min(...corners.map((at) => at.v)) / per) - 2), gy1 = Math.min(fh, Math.ceil(Math.max(...corners.map((at) => at.v)) / per) + 2);
+  const gw = Math.max(0, gx1 - gx0), gh = Math.max(0, gy1 - gy0);
+  const near: number[][] = Array.from({ length: gw * gh }, () => []);
+  const lines: number[] = [];
+  if (set.valleyCells > 0 && gw > 2 && gh > 2) {
+    const ground = new Float32Array(gw * gh), to = new Int32Array(gw * gh).fill(-1), gathered = new Float32Array(gw * gh).fill(1);
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) ground[y * gw + x] = read.coast((gx0 + x + 0.5) * per, (gy0 + y + 0.5) * per) > 0 ? read.groundM((gx0 + x + 0.5) * per, (gy0 + y + 0.5) * per) : -Infinity;
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+      const i = y * gw + x;
+      if (ground[i] === -Infinity) continue;
+      let steepest = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if ((dx === 0 && dy === 0) || nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+        const j = ny * gw + nx, fall = (ground[i]! - Math.max(ground[j]!, -1e4)) / Math.hypot(dx, dy);
+        if (fall > steepest) { steepest = fall; to[i] = j; }
+      }
+    }
+    const order = Array.from({ length: gw * gh }, (_, i) => i).filter((i) => ground[i] !== -Infinity).sort((i, j) => ground[j]! - ground[i]! || i - j);
+    for (const i of order) if (to[i]! >= 0) gathered[to[i]!] += gathered[i]!;
+    for (const i of order) {
+      const j = to[i]!;
+      if (j < 0 || gathered[i]! < set.valleyCells) continue;
+      const ax = i % gw, ay = (i - ax) / gw, bx = j % gw, by = (j - bx) / gw, n = lines.length / 4;
+      lines.push((gx0 + ax + 0.5) * per, (gy0 + ay + 0.5) * per, (gx0 + bx + 0.5) * per, (gy0 + by + 0.5) * per);
+      for (let y = Math.max(0, Math.min(ay, by) - 1); y <= Math.min(gh - 1, Math.max(ay, by) + 1); y++) for (let x = Math.max(0, Math.min(ax, bx) - 1); x <= Math.min(gw - 1, Math.max(ax, bx) + 1); x++) near[y * gw + x]!.push(n);
+    }
+    yield;
+  }
+  /** The country's texels from a point of its picture to the nearest valley's line: far where none is by. */
+  const valley = (u: number, v: number): number => {
+    const x = Math.floor(u / per) - gx0, y = Math.floor(v / per) - gy0;
+    let least = Infinity;
+    if (x < 0 || y < 0 || x >= gw || y >= gh) return least;
+    for (const n of near[y * gw + x]!) {
+      const ax = lines[n * 4]!, ay = lines[n * 4 + 1]!, bx = lines[n * 4 + 2]!, by = lines[n * 4 + 3]!, dx = bx - ax, dy = by - ay;
+      const t = Math.min(1, Math.max(0, ((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy)));
+      least = Math.min(least, Math.hypot(u - ax - t * dx, v - ay - t * dy));
+    }
+    return least;
+  };
   const level = texelAt(levelAt[0], levelAt[1]);
   const levelM = soft(read.at.meshTops, level.u, level.v);
   const count = W * H;
@@ -110,7 +160,7 @@ export function* pieceSteps(read: LandSamplers, country: { width: number; height
       meshTops[k] = soft(read.at.meshTops, on.u, on.v) - levelM;
       const edge = Math.min(i + 0.5 - rim, j + 0.5 - rim, W - rim - (i + 0.5), H - rim - (j + 0.5));
       coasts[k] = Math.min(edge, read.coast(on.u, on.v) * times);
-      states[k] = read.state(on.u, on.v) * times;
+      states[k] = Math.min(read.state(on.u, on.v), valley(on.u, on.v)) * times;
       lakes[k] = read.lake(on.u, on.v) * times;
     }
     done += W;
@@ -124,5 +174,6 @@ export function* pieceSteps(read: LandSamplers, country: { width: number; height
     lay: (gridX, gridY) => local(gridX, H - gridY),
     scale: stretch / cellMetres,
     levelM,
+    valleys: lines.length / 4,
   };
 }

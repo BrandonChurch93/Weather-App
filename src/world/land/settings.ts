@@ -232,13 +232,32 @@ export const TOWNS = {
  * ridges at the slab's far side on Desktop, iPad and iPhone (MEASURED by looks beside approved 13, Dec 6, 2026, 4:08 to
  * 4:20 PM MT). `shoreAtTexels`: where the shore's line stands from the outline (TOP_PICTURE has it inside): far
  * outside, so the box's cut edges carry no line.
+ * `valleyCells`: the fine lines over the face (approved 13: fine pale lines) are the ground's own valleys: a texel of
+ * the country's reading that gathers the water of this many texels or more is on a line (./piece.ts); 0: no such line.
+ * No state line lies in the box about Atlanta, and the app ships no line finer than a state's.
  */
-export const STORM_SLAB = { texelM: 0.006, rimTexels: 3, stepTexels: 8, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000 } as const;
+export const STORM_SLAB = {
+  texelM: 0.006, rimTexels: 3, stepTexels: 8, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000, valleyCells: 8,
+  /**
+   * THE SHEEN: a light of the piece's own over its face, handed to the glass as `slabTop.light` (the picture the Map's
+   * edge of night is carried by). Approved 13's face is a lit pale steel blue, brightest left of the middle and a deeper
+   * blue at the right, where the sky's own fill gives one even blue. `size`: the picture, texels (across, then from the
+   * far edge to the near). `most`: the greatest share a byte holds. `least`: the share of its own colour the face keeps
+   * everywhere, red, green and blue. `more`: what is added at the sheen's middle, `at` of the way across from the left,
+   * falling as a bell `reach` of the width wide. `edge`: the same for the last `rows` rows, the near edge's wall and
+   * the line on its top (the picture's clear edge, greenish, with a warm light at its left).
+   */
+  light: {
+    size: [64, 128], most: 8,
+    least: [0.8, 1.3, 1.1], more: [3.2, 1.6, 0.6], at: 0.4, reach: 0.25,
+    edge: { rows: 2, least: [1.6, 3.2, 2.8], more: [6, 3, 0.5], at: 0.3, reach: 0.08 },
+  },
+} as const;
 /**
- * THE STORM PIECE'S GLASS, laid over LAND_GLASS (kit/spec/MOTION.md 8.3: "a wet glass map slab"; approved 13: a slab of
- * dark navy glass with a glossy face). No config key; STARTS of Dec 6, 2026, chosen by looks beside approved 13.
- * `slabMirror`: the least share of the sky's mirror on the top (LAND_GLASS 0.6: the Map's land by day). `slabFill`: the
- * shares of the zenith's and the horizon's light the top scatters (LAND_GLASS 0.6 and 0.7 gave a pale blue-grey plate
- * under the Storm's dusk). `slabDew`: the share of the sky's dome its film scatters (LAND_GLASS 0.3).
+ * THE STORM PIECE'S GLASS, laid over LAND_GLASS (kit/spec/MOTION.md 8.3: "a wet glass map slab"; approved 13: a glossy
+ * pale steel blue face, lit). No config key; STARTS of Dec 6, 2026, chosen by looks beside approved 13. Nothing differs
+ * from the Map's land yet but the sheen (STORM_SLAB.light): a top that mirrors the sky wholly (`slabMirror` 1) with less
+ * of its fill read as dark water under the Storm's dusk (a quarter of the picture's level on the face, MEASURED by the
+ * lead, 4:21 PM MT).
  */
-export const STORM_GLASS = { slabMirror: 1, slabFill: [0.4, 0.45, 0], slabDew: 0.15 } as const;
+export const STORM_GLASS = {} as const;

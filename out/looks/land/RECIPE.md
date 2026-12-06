@@ -39,6 +39,7 @@ All in `src/world/land/settings.ts`. None is a config key.
 | `FIRST`, `LAND_READ` | The steps the small first body and the baked reading are stored by |
 | `TOWNS` | A speck's size, count per people, spread, light, and the twinkle |
 | `STORM_SLAB` | The storm's piece: its texel on the stage, its rim, its lattice step, its relief's times |
+| `STORM_GLASS` | The storm piece's own glass over `LAND_GLASS`: the top mirrors the sky wholly (1), scatters less of the sky's light (0.4 of the zenith's, 0.45 of the horizon's) and less through its film (0.15), so it reads as dark navy glass under the Storm's dusk |
 
 ## What was tried and failed
 
@@ -51,6 +52,8 @@ All MEASURED by looks on Dec 6, 2026, beside approved Desktop 09.
 - The wall's light at a share of 0.7: the east coast's wall read bright blue.
 - A state line's groove 4.2 mm to a side and 1.6 mm deep: a line 3.1 device px wide on iPhone against the picture's 2.2.
 - The first numbers of the night's colours: a mean distance to the picture of 30.4 of 255 a channel over 13 patches; the numbers kept stand at 15.4.
+- The storm's piece at the rod's true measure (relief times 1): the highest ground under Atlanta's box stood 7.3 mm over the slab and the plate read as flat. At 3 and at 8 times the ridges showed only as thin dark marks at the far side. Kept: the Map's own 30 times, by the lead's word of 4:10 PM (the picture wins over the rod's measure).
+- The storm's piece in the Map's own glass (`LAND_GLASS`): a pale blue-grey matte plate under the Storm's dusk, where approved 13 has dark navy glass.
 - A land not cut at the water's level: the sunk body showed through the water as it rose (fault 136, mended by `WATER_CUT`).
 
 What still differs from the picture, by the lead's eye: the wall is a flat slate band where the picture has a tall clear glass wall; the night land is flat navy where the picture has dark glass with its relief lit; the towns are sparser and dimmer than the picture's lit coast.
