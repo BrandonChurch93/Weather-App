@@ -161,7 +161,7 @@ describe('the small things: shapes', () => {
     expect(at(0.1, { ownShare: 0.5 })[0].amount).toBeCloseTo(at(0.1, { ownShare: 1 })[0].amount / 2, 9);
     for (const where of ['title', 'ring'] as const) expect(piecesOf('I06', SPAN, 'small', 30, where)![0].lights!({ loop: 0.3, px: 30, windMph: 0 } as Moment).length).toBeLessThanOrEqual(1);
     // The moon behind the list's cloud has its own share and place; the ring's keeps the moon's.
-    expect(piecesOf('I09', SPAN, 'small', 30)!.map((one) => one.key)).toContain(MOON_SHAPES.box.behindCut ? `moonCut${MOON_SHAPES.box.behindCut.steps}x${MOON_SHAPES.box.behindCut.sides}` : `moon${MOON_SHAPES.box.behind}`);
+    expect(piecesOf('I09', SPAN, 'small', 30)!.map((one) => one.key)).toContain(`moonCut${MOON_SHAPES.box.behindCut.steps}x${MOON_SHAPES.box.behindCut.sides}`);
     expect(piecesOf('I09', SPAN, 'medium', 96, 'ring')!.map((one) => one.key)).toContain(`moon${MOON.behindShare}`);
   });
   it('holds still warm lights low in the list\'s cloud, held to the hour, and none in the ring\'s (the lead\'s ruling of Dec 6, 2026, 10:14 AM MT)', () => {
@@ -210,10 +210,10 @@ describe('the small things: shapes', () => {
     }
     // I03 keeps the family's own cut: with the sun beside it the finer cloud passes 1,200.
     expect(Object.keys(LIST_CLOUD_DETAIL).sort()).toEqual(['I09', 'I12', 'I17', 'I27']);
-    // I09 (a trial, the lead's order of Dec 6, 2026, 12:08 PM MT): the moon behind the list's cloud is this folder's own crescent cut coarser, which frees the triangles the finer cloud takes; the whole icon stays under 1,200, and the ring's moon behind its cloud keeps the moon's own cut.
+    // I09 (the lead's trial of Dec 6, 2026, 12:08 PM MT, ruled in at 12:17 PM MT): the moon behind the list's cloud is this folder's own crescent cut coarser, which frees the triangles the finer cloud takes; the whole icon stays under 1,200, and the ring's moon behind its cloud keeps the moon's own cut.
     const count = (code: string, where: 'box' | 'ring', scale: Scale, px: number, key: (k: string) => boolean) => piecesOf(code, SPAN, scale, px, where)!.filter((one) => key(one.key)).reduce((sum, one) => sum + one.mesh().indices.length / 3, 0);
     const alone = count('I06', 'box', 'small', 30, () => true), behind = count('I09', 'box', 'small', 30, (k) => k.startsWith('moon'));
-    expect(behind).toBe(2 * MOON_SHAPES.box.behindCut!.sides * (MOON_SHAPES.box.behindCut!.steps + 1));
+    expect(behind).toBe(2 * MOON_SHAPES.box.behindCut.sides * (MOON_SHAPES.box.behindCut.steps + 1));
     console.log(`I09 in the list: the moon behind ${behind} (alone ${alone}), the whole icon ${count('I09', 'box', 'small', 30, () => true)}`);
     expect(behind).toBeLessThan(alone);
     expect(count('I09', 'box', 'small', 30, () => true)).toBeLessThanOrEqual(1200);
@@ -224,7 +224,14 @@ describe('the small things: shapes', () => {
     for (const code of ['I12', 'I03', 'I09']) {
       const list = piecesOf(code, SPAN, 'small', 30)!.find((piece) => piece.key === 'cloud')!, ring = piecesOf(code, SPAN, 'medium', 96, 'ring')!.find((piece) => piece.key === 'cloud')!;
       expect(list.dress.milk?.bright, code).toBe(LIST_CLOUD.bright);
-      expect(list.dress.milk?.lobes.length, code).toBe(LIST_CLOUD.at.length);
+      // The masses are the family's own balls the cloud is made of, read from the mesh, and the glass's tube draws its inner line in from them (settings: LIST_CLOUD.forms).
+      const balls = (list.mesh() as FamilyMesh & { lobes: readonly (readonly number[])[] }).lobes;
+      expect(balls.length, code).toBeGreaterThan(2);
+      expect(list.dress.milk?.lobes.length, code).toBe(balls.length);
+      expect(list.dress.milk!.lobes.map((mass) => mass[0]), code).toEqual(balls.map((ball) => ball[0] * LIST_CLOUD.forms.drawIn));
+      expect(list.dress.tube?.lobes?.radiusTimes, code).toBeCloseTo(1 / LIST_CLOUD.forms.soft, 9);
+      expect(list.dress.tube?.widthM, code).toBeGreaterThan(0);
+      expect(ring.dress.tube?.widthM, code).not.toBe(list.dress.tube?.widthM);
       expect(ring.dress.milk?.bright, code).not.toBe(LIST_CLOUD.bright);
     }
   });
