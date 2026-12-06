@@ -20,7 +20,7 @@ describe('water-mirror', () => {
     expect(WATER.plateImageSoft).toBeGreaterThanOrEqual(0); expect(WATER.plateImageSoft).toBeLessThanOrEqual(1);
     // the column keeps its own read by the long waves, the sky its own by the whole slope
     expect(src).toContain('vec2 cuv = vUv + share * vec2(2.0 * slow.x * (-d.y) * uCam.x / uRes.x, 2.0 * slow.y * uCam.x / uRes.y);');
-    expect(src).toContain('texture2D(uMirror, muv)');
+    expect(src).toContain('texture2D(uMirror, muv + mo)');
   });
 
   it('a plate\'s image moves by a small share of the sky\'s; past the sculpture the move is whole', () => {
