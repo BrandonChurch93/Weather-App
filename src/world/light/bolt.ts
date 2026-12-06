@@ -1,0 +1,175 @@
+// The lightning's channel as it is seen (kit/03-METHOD.md part 6, the bolt; kit/spec/MOTION.md 3.8; the lead's ruling
+// D3 of Dec 6, 2026, 7:35 AM MT: one main channel unbroken from the core to the water, and 2 to 4 fine side forks
+// that die out, one or two of them large enough to be seen at a glance).
+//
+// The path is METHOD's: a line split again and again with smaller sideways steps. Its shape is fixed for a flash and
+// new for the next: a formula of the seed and the flash's own start, nothing else. It is drawn as a thin ribbon that
+// faces the camera, a near white core with a soft violet glow round it, in the front pass and in the mirror's, so
+// the water carries its image. It lights nothing itself: the light a strike gives the scene is the flash's sources
+// and its foot in light() (./lightning.ts).
+import * as THREE from 'three';
+import { hashSeed, hashToUnit } from '../../core/random';
+import { LIGHTNING, type Stroke } from './lightning';
+
+/**
+ * The channel's numbers. Starting numbers, by eye on the picture (Showcase Thunderstorm).
+ * - `splits`: how many times the line is split (5: 32 pieces); `sway`: the first sideways step, a share of the
+ *   channel's length; `rough`: each split's step as a share of the one before; `depth`: the step toward the eye as
+ *   a share of the step across.
+ * - `forks`: the least and the most side forks; `large`: how many of them are seen at a glance. `rootAt`: where
+ *   along the channel a fork may leave it (shares from the core to the water). `largeLength`, `fineLength`: a fork's
+ *   length, shares of the channel's; `lean`: how far it runs sideways for each length it falls; `fineShare`: a hair
+ *   fine fork's width and light as shares of the channel's. A fork thins and dims to nothing at its end.
+ * - `corePx`: the white core's width, px (METHOD: 1.5); `glowPx`: the glow's whole width, px at a 1080 px high
+ *   frame, scaled with the frame's height; `glowShare`: the glow's light at the core's edge, a share of the core's.
+ * - `core`, `glow`: their linear colours as shown (after the hour's exposure: the pipeline gives them over it): the
+ *   picture's near white and its violet (LIGHTNING.rgb's hue).
+ * - `growS`: on a strike's first stroke the channel runs to the water over this long (2 frames at 60): half of it on
+ *   the first frame.
+ */
+export const BOLT = {
+  splits: 5,
+  sway: 0.14,
+  rough: 0.52,
+  depth: 0.3,
+  forks: [2, 4] as const,
+  large: [1, 2] as const,
+  rootAt: [0.3, 0.85] as const,
+  largeLength: [0.22, 0.34] as const,
+  fineLength: [0.07, 0.14] as const,
+  lean: [0.45, 0.95] as const,
+  fineShare: 0.6,
+  corePx: 1,
+  glowPx: 26,
+  glowAtPx: 1080,
+  glowShare: 0.04,
+  core: [3.4, 3.3, 3.7] as const,
+  glow: [1.2, 1.0, 1.6] as const,
+  growS: 2 / 60,
+} as const;
+
+type V3 = [number, number, number];
+/** One line of the channel: its points from its root on, each point's share of width and light (1 on the main channel, falling to 0 at a fork's end), and how far along the channel from the core each stands (0 to 1; a fork's points count from its root's share on). */
+export interface BoltLine { points: V3[]; share: number[]; along: number[] }
+
+/** A line from `a` to `b` split `splits` times, each new point stepped sideways (across, and a share toward the eye) by a seeded step that shrinks by `rough` each time. `step`: the first step, metres. */
+function splitLine(a: V3, b: V3, step: number, own: number, key: number, line: number): V3[] {
+  let points: V3[] = [a, b], size = step;
+  for (let level = 0; level < BOLT.splits; level++) {
+    const next: V3[] = [];
+    for (let i = 0; i + 1 < points.length; i++) {
+      const p = points[i], q = points[i + 1], n = line * 4096 + level * 256 + i;
+      const dx = (hashToUnit(own, key, n * 2) * 2 - 1) * size, dz = (hashToUnit(own, key, n * 2 + 1) * 2 - 1) * size * BOLT.depth;
+      next.push(p, [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + dz]);
+    }
+    next.push(points[points.length - 1]);
+    points = next; size *= BOLT.rough;
+  }
+  return points;
+}
+
+/** The channel of the strike that starts at `startBars`, from `top` (the flash's place inside the cloud) to `foot` (on the water): the main line first, then its forks. The same seed and start give the same lines. */
+export function boltLines(seed: number, startBars: number, top: V3, foot: V3): BoltLine[] {
+  const own = hashSeed(seed, 'lightning.bolt'), key = Math.round(startBars * 1024);
+  const length = Math.hypot(top[0] - foot[0], top[1] - foot[1], top[2] - foot[2]);
+  const main = splitLine(top, foot, BOLT.sway * length, own, key, 0), last = main.length - 1;
+  const lines: BoltLine[] = [{ points: main, share: main.map(() => 1), along: main.map((_, i) => i / last) }];
+  const unit = (n: number) => hashToUnit(own, key, 900000 + n), between = (r: readonly [number, number], t: number) => r[0] + (r[1] - r[0]) * t;
+  const forks = BOLT.forks[0] + Math.floor(unit(0) * (BOLT.forks[1] - BOLT.forks[0] + 1));
+  const large = Math.min(forks, BOLT.large[0] + Math.floor(unit(1) * (BOLT.large[1] - BOLT.large[0] + 1)));
+  for (let f = 0; f < forks; f++) {
+    // The roots stand in their own stretches of the channel, in order, so no two forks leave from one point.
+    const at = between(BOLT.rootAt, (f + unit(10 + f * 8)) / forks), root = Math.min(last - 1, Math.round(at * last)), from = main[root];
+    const big = f < large, reach = between(big ? BOLT.largeLength : BOLT.fineLength, unit(11 + f * 8)) * length;
+    const side = unit(12 + f * 8) < 0.5 ? -1 : 1, lean = between(BOLT.lean, unit(13 + f * 8));
+    const fall = Math.min(reach / Math.hypot(1, lean), from[1] - foot[1]); // a fork never goes under the water
+    const to: V3 = [from[0] + side * lean * fall, from[1] - fall, from[2] + (unit(14 + f * 8) * 2 - 1) * fall * BOLT.depth];
+    const points = splitLine(from, to, BOLT.sway * reach, own, key, f + 1), end = points.length - 1, whole = big ? 1 : BOLT.fineShare;
+    lines.push({ points, share: points.map((_, i) => whole * (1 - i / end)), along: points.map((_, i) => root / last + (1 - root / last) * (i / end) * (reach / length)) });
+  }
+  return lines;
+}
+
+/** The channel's light now, a share of its full light: the strokes alone (no afterglow: the channel is lit no longer than a stroke's fade). */
+export function boltShare(strokes: readonly Stroke[], sinceS: number): number {
+  let share = 0;
+  for (const stroke of strokes) { const d = sinceS - stroke.atS; if (d >= 0 && d < LIGHTNING.fadeS) share = Math.max(share, stroke.share * (1 - d / LIGHTNING.fadeS)); }
+  return share;
+}
+/** How much of the channel has run from the core toward the water, 0 to 1: half on the strike's first frame, all of it `growS` on. */
+export const boltGrown = (sinceS: number): number => Math.min(1, Math.max(0, 0.5 + sinceS / BOLT.growS));
+
+const VERT = /* glsl */ `
+attribute vec3 aDir;
+attribute vec3 aLook; // x: the side of the ribbon (-1, 1), y: this point's share of width and light, z: how far along the channel
+uniform vec2 uRT;
+uniform float uHalfPx;
+varying vec3 vLook;
+void main(){
+  vec4 a = projectionMatrix * viewMatrix * vec4(position, 1.0);
+  vec4 b = projectionMatrix * viewMatrix * vec4(position + aDir, 1.0);
+  vec2 d = (b.xy / b.w - a.xy / a.w) * uRT;
+  d = d / max(length(d), 1e-6);
+  a.xy += vec2(-d.y, d.x) * (aLook.x * uHalfPx * mix(0.5, 1.0, aLook.y) * 2.0) / uRT * a.w;
+  gl_Position = a;
+  vLook = aLook;
+}`;
+const FRAG = /* glsl */ `
+precision highp float;
+uniform vec3 uCore;
+uniform vec3 uGlow;
+uniform vec4 uBolt; // x: the channel's light now, y: how much of it has run, z: the core's half width as a share of the ribbon's, w: the glow's share
+varying vec3 vLook;
+void main(){
+  float across = abs(vLook.x);
+  float core = 1.0 - smoothstep(uBolt.z * 0.5, uBolt.z * 1.5, across);
+  float glow = pow(1.0 - across, 3.0) * uBolt.w;
+  float seen = uBolt.x * vLook.y * step(vLook.z, uBolt.y);
+  gl_FragColor = vec4((uCore * core + uGlow * glow) * seen, 0.0);
+}`;
+
+/** The channel's drawer for one pipeline: `set` gives it the strike of the frame (or null: nothing is drawn), `scene` is what the passes render. */
+export function createBolt() {
+  const geometry = new THREE.BufferGeometry();
+  const uniforms = { uRT: { value: new THREE.Vector2(1, 1) }, uHalfPx: { value: 1 }, uCore: { value: new THREE.Vector3() }, uGlow: { value: new THREE.Vector3() }, uBolt: { value: new THREE.Vector4() } };
+  // The light is added, and the target's fourth channel is left as it stands (the mirror's and the scene's are others' marks).
+  const material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+  const scene = new THREE.Scene(); scene.add(mesh);
+  let built = '', lit = false;
+  const build = (lines: readonly BoltLine[]) => {
+    const position: number[] = [], dir: number[] = [], look: number[] = [], index: number[] = [];
+    for (const line of lines) {
+      const base = position.length / 3, n = line.points.length;
+      for (let i = 0; i < n; i++) {
+        const p = line.points[i], before = line.points[Math.max(0, i - 1)], after = line.points[Math.min(n - 1, i + 1)];
+        const d = [after[0] - before[0], after[1] - before[1], after[2] - before[2]], len = Math.hypot(d[0], d[1], d[2]) || 1;
+        for (const side of [-1, 1]) { position.push(p[0], p[1], p[2]); dir.push(d[0] / len * 0.01, d[1] / len * 0.01, d[2] / len * 0.01); look.push(side, line.share[i], line.along[i]); }
+        if (i + 1 < n) { const v = base + i * 2; index.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
+      }
+    }
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    geometry.setAttribute('aDir', new THREE.Float32BufferAttribute(dir, 3));
+    geometry.setAttribute('aLook', new THREE.Float32BufferAttribute(look, 3));
+    geometry.setIndex(index);
+  };
+  return {
+    scene,
+    /** True while a strike's channel gives light this frame. */
+    get lit() { return lit; },
+    /** The frame's strike: the seed, its start, its place and foot, its light now (over the hour's exposure), how much has run, and the drawn size. Null: no channel this frame. */
+    set(strike: { seed: number; startBars: number; top: V3; foot: V3; share: number; grown: number; exposure: number; widthPx: number; heightPx: number } | null) {
+      lit = strike !== null && strike.share > 0;
+      if (!strike || !lit) return;
+      const key = `${strike.seed}:${strike.startBars}:${strike.top.join(',')}:${strike.foot.join(',')}`;
+      if (key !== built) { build(boltLines(strike.seed, strike.startBars, strike.top, strike.foot)); built = key; }
+      const half = (BOLT.glowPx / 2) * (strike.heightPx / BOLT.glowAtPx), over = 1 / Math.max(strike.exposure, 1e-9);
+      uniforms.uRT.value.set(strike.widthPx, strike.heightPx); uniforms.uHalfPx.value = half;
+      uniforms.uCore.value.set(BOLT.core[0] * over, BOLT.core[1] * over, BOLT.core[2] * over);
+      uniforms.uGlow.value.set(BOLT.glow[0] * over, BOLT.glow[1] * over, BOLT.glow[2] * over);
+      uniforms.uBolt.value.set(strike.share, strike.grown, (BOLT.corePx / 2) / half, BOLT.glowShare);
+    },
+    dispose() { geometry.dispose(); material.dispose(); },
+  };
+}
