@@ -8,7 +8,7 @@ import { LAYERS, type Address, type Route } from '../../app/address';
 import { BACK_TREE, READING_PAGES, tabOfRoute, type Store, type Tab } from '../../app/store';
 import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } from '../controls/Controls';
 import { controlPlaces, type Box } from '../controls/places';
-import { LookTime, nearestControl } from '../controls/Press';
+import { FocusShown, LookShown, LookTime, nearestControl } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
 import { controlName, copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
@@ -24,6 +24,7 @@ import { glassByCanvasAt, litNow, underCut } from './panels';
 import { PartView } from './PartView';
 import { arrivedShare, controlsShare } from './opening';
 import { Review, type ReviewProps } from './Review';
+import { lateShares, NEVER_LATE, valuesBefore, type LateRead } from './late';
 import { addressDrawn, routeDrawn } from './states';
 import { GLASS_HOVER_WHITE, PRESSED_WHITE, SEARCH_DIM_BRIGHTNESS } from './settings';
 import { fontWordWidth } from './wordWidth';
@@ -69,6 +70,18 @@ export interface FrameProps {
   /** Hover and pressed, and the panels' scroll, from the runtime; null or left out until the picture exists. */
   touch?: TouchRead | null;
   scroll?: PanelScroll | null;
+  /**
+   * Numbers that land late (O20; src/ui/frame/late.ts): `values` are the state's own, and this says how far the
+   * page's clock has taken them. Null or left out: whole. Not taken: the screen is drawn without them; from their
+   * beat the two pictures cross by the share, the one without them underneath and out of reach.
+   */
+  late?: LateRead | null;
+  /**
+   * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2): its
+   * address and its values. While it is given the frame draws that side's screen too, under the one it stands on and
+   * out of reach; how much of each is there is the screens' own word (`partShown`). Null or left out: one side.
+   */
+  other?: { address: Readonly<Address>; values: Values } | null;
   /** The 25 kinds and the recorded days on hand, for the review menu. */
   kinds?: readonly string[];
   recordedDays?: readonly string[];
@@ -83,8 +96,12 @@ const REVIEW_SCREENS = (Object.keys(SCREENS) as Route[]).flatMap((route): Review
 
 /** The sheets: screens that open over another and give focus back to the control that opened them (SCREENS.md 9). */
 const OVER = OVER_ROUTES;
-/** The page's own fills under the shared controls, set to nothing: the canvas draws their glass (the controls read the three, Controls.tsx). */
-const NO_PAGE_GLASS = { '--page-glass': 'transparent', '--page-glass-lit': 'transparent', '--page-edge': 'transparent' } as const;
+/**
+ * The page's own fills under the shared controls, set to nothing: the canvas draws their glass (the controls read the
+ * three, Controls.tsx), and with it the glass's hover and pressed looks (face.ts `pressedPanels`; the page's white
+ * lift of a glass control under the pointer, controls.module.css, is the named fallback's alone).
+ */
+const NO_PAGE_GLASS = { '--page-glass': 'transparent', '--page-glass-lit': 'transparent', '--page-edge': 'transparent', '--glass-hover': 0 } as const;
 const FIELD = 'search field';
 
 const TABS: readonly { id: Tab; word: string }[] = [
@@ -109,7 +126,8 @@ export function statusClock(worldMinutes: number): string {
   return `${hour}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-function ScreenHost({ definition, props }: { definition: ScreenDefinition; props: ScreenProps }) {
+/** `share`: how much of the screen's parts is drawn, over what the opening has of them (the numbers' cross of late.ts); 1 or left out, whole. */
+function ScreenHost({ definition, props, share = 1 }: { definition: ScreenDefinition; props: ScreenProps; share?: number }) {
   const parts = definition.parts(props);
   // Parts of one group share one Tab stop: the first of the group (SCREENS.md 9, Keyboard).
   const first = new Map<string, string>();
@@ -117,7 +135,7 @@ function ScreenHost({ definition, props }: { definition: ScreenDefinition; props
   return (
     <>
       {parts.map((part) => (
-        <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening)} />
+        <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share} />
       ))}
     </>
   );
@@ -136,8 +154,13 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, kinds = [], recordedDays = [] }: FrameProps) {
-  const held = useSyncExternalStore(store.subscribe, store.address);
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, other = null, kinds = [], recordedDays = [] }: FrameProps) {
+  // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
+  const lateNow = lateShares(late ?? NEVER_LATE);
+  const valuesTaken = valuesGiven;
+  const values = lateNow.numbers > 0 ? valuesGiven : valuesBefore(valuesGiven);
+  // The third argument is the same read for a render with no page under it (a test's static markup).
+  const held = useSyncExternalStore(store.subscribe, store.address, store.address);
   // The address drawn (states.ts): under `no-storm` a Storm or Warning address is the Map's, whole (SCREENS.md 5).
   const address: Readonly<Address> = addressDrawn(shown ?? held, values);
   const before = useRef<LayoutName | null>(null);
@@ -320,6 +343,15 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   // Under `no-storm` a Storm or Warning address draws the Map (SCREENS.md 5).
   const registered = SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, state.name)];
   const definition = registered.not?.includes(frame.layout) ? standInScreen(registered.route, registered.title) : registered;
+  // The numbers' cross (late.ts): under the screen with its values, the same screen as it stood without them.
+  const crossing = lateNow.before > 0 && lateNow.numbers > 0;
+  const beforeProps: ScreenProps | null = crossing ? screenPropsOf({ frame, address, nav: store.nav, values: valuesBefore(valuesTaken), motionBars, worldMinutes, reducedMotion, moving, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
+  const beforeRegistered = beforeProps ? SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, beforeProps.state.name)] : null;
+  const beforeDefinition = beforeRegistered ? (beforeRegistered.not?.includes(frame.layout) ? standInScreen(beforeRegistered.route, beforeRegistered.title) : beforeRegistered) : null;
+  // The numbers' cross of a move (cross.ts): the move's other side, the same screen on the other address and values.
+  const otherProps: ScreenProps | null = other && frame.layout !== 'glance' ? screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes, reducedMotion, moving, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
+  const otherRegistered = otherProps ? SCREENS[routeDrawn(otherProps.address.route, otherProps.state.name)] : null;
+  const otherDefinition = otherRegistered ? (otherRegistered.not?.includes(frame.layout) ? standInScreen(otherRegistered.route, otherRegistered.title) : otherRegistered) : null;
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
   // Behind Search: the screen underneath, not moved, dimmed (Desktop and iPad); a plain dark screen on iPhone.
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
@@ -335,6 +367,8 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
 
   return (
     <LookTime.Provider value={motionBars}>
+    <FocusShown.Provider value={store.address().focus}>
+    <LookShown.Provider value={store.address().look}>
     <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null) }} data-interface="" data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${SEARCH_DIM_BRIGHTNESS})`, ...(listCut ?? {}) } : undefined} data-cut={listCut ? 'search-list' : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
@@ -390,6 +424,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
               field.current?.focus();
             }}
             field={field}
+            caret={store.address().mode === 'capture'}
           />
         </div>
       ) : null}
@@ -403,7 +438,17 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
           <SearchButton s={frame.s} words={copy.searchField} onOpen={store.nav.openSearch} />
         </div>
       ) : null}
-      <ScreenHost key={definition.route} definition={definition} props={screenProps} />
+      {crossing && beforeDefinition && beforeProps ? (
+        <div key="late-before" className={styles.under} style={{ opacity: lateNow.before }} data-late-before="" aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+          <ScreenHost definition={beforeDefinition} props={beforeProps} />
+        </div>
+      ) : null}
+      {otherDefinition && otherProps ? (
+        <div key="move-other" className={styles.under} data-move-other={otherProps.address.place} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+          <ScreenHost definition={otherDefinition} props={otherProps} />
+        </div>
+      ) : null}
+      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={crossing ? lateNow.numbers : 1} />
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={fading(boxStyle(places.bottomRow), through.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />
@@ -434,6 +479,8 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
         </>
       ) : null}
     </div>
+    </LookShown.Provider>
+    </FocusShown.Provider>
     </LookTime.Provider>
   );
 }

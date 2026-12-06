@@ -60,6 +60,17 @@ export interface WorldFormat {
    * The page fills it; the stage does not read it yet.
    */
   week?: WorldWeek | null;
+  /**
+   * Where the Places screen's cells of type stand on this frame (the lead's ruling on fault 61, agreed with the frame's builder, Dec 5,
+   * 2026): one box for each cell the screen draws, in the order shown, `id` the place's id. A cell off the frame has an x outside it.
+   * Null or absent off Places: the stage keeps the config's row. The page fills it; the stage stands each base clear above its cell.
+   */
+  places?: WorldPlaces | null;
+}
+
+/** The Places cells on the frame, CSS px of the frame from its top left. */
+export interface WorldPlaces {
+  cells: { id: string; x: number; y: number; width: number; height: number }[];
 }
 
 /** The week row on the frame, CSS px of the frame: the columns' centres in day order, the platforms' row and one platform's width. */
@@ -218,6 +229,8 @@ export interface WorldIcon {
   state: string;
   /** 0 to 1: how much of the icon has arrived. */
   phase: number;
+  /** The id of the panel (`WorldPanel.id`) the icon stands on; null or absent when it stands on none. */
+  panel?: string | null;
 }
 
 /** Everything the world needs for one frame. */
@@ -244,6 +257,29 @@ export interface WorldFrame {
   reducedMotion: boolean;
   /** The events running in this frame (the runtime's, `src/motion/events.ts`); absent where the runtime gives none. No drawer has to read it. */
   events?: readonly WorldEvent[];
+  /**
+   * The leaving sky of a move in which the sky crosses over (O27, the lead's ruling of Dec 5, 2026; kit/spec/MOTION.md lines 1129 and
+   * 1130): null or absent outside such a move. See `WorldSkyFrom`.
+   */
+  skyFrom?: WorldSkyFrom | null;
+}
+
+/**
+ * Two skies in one frame (O27). In a change of kind or of place the sky crosses over with no travel of the sun and no turn of the
+ * camera drawn: the frame's own `worldMs`, `place`, `camera.headingDeg` and `air` are the ARRIVING end's from the move's first frame,
+ * with no glide, and this is the LEAVING end whole. `share` is the leaving sky's part of the mix: 1 on the move's first frame and 0
+ * at its end. The runtime's keeper fills it; the stage passes it through untouched; the world draws the sky twice and mixes by
+ * `share`. A stand-in need not read it.
+ */
+export interface WorldSkyFrom {
+  place: WorldPlace;
+  /** The leaving end's instant, ms since the Unix epoch, UTC. */
+  worldMs: WorldInstantMs;
+  /** The compass direction the leaving end's rest view looks toward (`WorldCamera.headingDeg`). */
+  headingDeg: number;
+  air: WorldAir;
+  /** The leaving sky's part of the mix, 1 to 0. */
+  share: number;
 }
 
 /** One event running in a frame, as the runtime hands it to the world. */

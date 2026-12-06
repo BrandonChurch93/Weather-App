@@ -24,7 +24,9 @@
  * Hover and pressed (D24, D74; MOTION 9.6): a control of type brightens to full white under the pointer and dims
  * to 80% while pressed. The control writes `--look-white` and `--look` on itself each frame from motion time
  * (Press.tsx, look.ts) and the type inside reads them (src/ui/type/css.ts): no rule here overrides a colour.
- * A control that is a glass panel brightens by the same share; nothing rises or sinks.
+ * A control that is a glass panel brightens by the same share where the page lays the glass itself (the named
+ * fallback); where the canvas draws the glass the frame sets `--glass-hover` to 0 and the canvas draws the look
+ * (src/world/panels/). Nothing rises or sinks.
  */
 .press[data-glass]::before {
   content: '';
@@ -35,7 +37,9 @@
   pointer-events: none;
 }
 /* The focus ring: white, 2 px thick, 2 px clear, the control's own corners; keyboard only. */
+/* `data-focus`: the same ring on the control a capture frame names (`focus=<control>`), where no key is pressed. */
 .press:focus-visible::after,
+.press[data-focus]::after,
 .pill:has(> .field:focus-visible) {
   outline: 2px solid #fff;
   outline-offset: 2px;
@@ -44,7 +48,8 @@
 .field:focus-visible {
   outline: none;
 }
-.press:focus-visible::after {
+.press:focus-visible::after,
+.press[data-focus]::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -75,8 +80,34 @@
   height: 100%;
   border: 0;
   margin: 0;
+  /* The browser's own for a field, said here because the drawn text cursor is placed by it (Controls.tsx). */
+  padding: 1px 2px;
   background: none;
   outline: none;
+}
+/*
+ * The field's text cursor in a capture frame: drawn by the page, steady, after the letters typed, so a frame is a
+ * function of what it was told (the browser's own blinks on the wall clock and is put out under it). `.caretRow`
+ * lies over the field from the field's left; its unseen copy of the letters carries the bar to their end.
+ */
+.field[data-caret] {
+  caret-color: transparent;
+}
+.caretRow {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  white-space: pre;
+}
+.caretRow > span:first-child {
+  visibility: hidden;
+}
+.caret {
+  flex: none;
+  background: #fff;
 }
 .field::placeholder {
   color: rgba(255, 255, 255, 0.74);
@@ -108,6 +139,7 @@
 .pill[data-dimmed] {
   opacity: 0.6;
 }
-.pill[data-dimmed]:has(:focus-visible) {
+.pill[data-dimmed]:has(:focus-visible),
+.pill[data-dimmed]:has([data-focus]) {
   opacity: 1;
 }
