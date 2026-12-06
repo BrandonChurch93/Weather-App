@@ -45,7 +45,7 @@ describe("the rain's hold", () => {
 
   it('the rain stays staged through the hold after its weather ends, on every screen that shows rain and every layout, as the rainy kind staged it', () => {
     for (const size of SIZES) {
-      // A screen whose approved picture shows no rain falling holds none (the lead's ruling narrowing D47, `RAIN_FALLS_ON`).
+      // A screen whose approved picture shows no rain falling holds none (the lead's ruling narrowing D47, `FALLS_ON`).
       for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'places', 'map?layer=temperature']) {
         const sign = route.includes('?') ? '&' : '?';
         expect(rainOf(frameOf(`/${route}${sign}kind=${RAINS}`, {}, size)), `${size} /${route}`).toBeUndefined();

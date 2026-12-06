@@ -132,3 +132,9 @@ export const ANCHOR_POINTS_DEG: Readonly<Record<string, { lat: number; lon: numb
  * from the other. It stands whatever the day, which is the stand-in's shortfall: on a day with no storm Atlanta's chip is 0.3 degrees east.
  */
 export const STORM_POINTS_DEG: Readonly<Record<string, { lat: number; lon: number }>> = { 'atlanta-ga': { lat: 33.74, lon: -84.1 } };
+
+/**
+ * The seen box (`values.seen` on `map.slab`, for the values' builder): the frame's edge is walked in this many steps a side, each
+ * point cast onto the slab's top face, and the box is the least and most longitude and latitude met, held to the slab's own box.
+ */
+export const SEEN_EDGE_STEPS = 8;
