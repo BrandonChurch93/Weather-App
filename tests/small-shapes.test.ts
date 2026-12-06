@@ -144,6 +144,9 @@ describe('the small things: shapes', () => {
       // Every light of the list's cloud, the sliding one too, is held to the hour (./ownlight.ts), in the gleam's own colour.
       for (const [k, light] of at(0.3, { ownShare: 0.5 }).entries()) expect(light.amount, `${code} ${k}`).toBeCloseTo(at(0.3, { ownShare: 1 })[k].amount / 2, 9);
       expect(cloud.dress.inner?.own, code).toEqual([...GLEAM.listMoon.own]);
+      // Silver's green is the glass's own colour: it takes a little of the red and the blue across the cloud and none of the green.
+      const takes = cloud.dress.absorbPerM!;
+      expect(takes[1], code).toBe(0); expect(takes[0], code).toBeGreaterThan(0); expect(takes[2], code).toBeGreaterThan(0);
     }
     // The ring's clouds keep the family's glass and the one sliding light (or none).
     expect(piecesOf('I03', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(1);
