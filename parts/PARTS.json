@@ -386,6 +386,14 @@
       "says": "The map's rigid glass slab in the shape of the lower 48 states, and the piece of it under the Storm page (MOTION 8.1, 12.7, 12.8). Stand-in: one still plain box, not the states' outline."
     },
     {
+      "name": "storm-slab",
+      "unit": "storm",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "The wet piece of the map's slab under the Storm page (MOTION 8.3, 12.8), its own part since the Map's land was hung on `map-slab` (Dec 6, 2026). Stand-in: one still plain box, not a piece of the land."
+    },
+    {
       "name": "map-clouds",
       "unit": "map",
       "state": "stand-in",
@@ -998,7 +1006,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "d53ad3f3934e64ab7ddfc5bdc4ba38d6a546069bb10a2657a7aee6144d16b510",
+      "sha256": "c5f3c7a5d431424feff7df63a2a487b17ec529685e4869a64d2aa8eefc0c732d",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
