@@ -15,7 +15,8 @@ describe('water-close', () => {
     const src = backgroundFrag(WATER.trains);
     expect(src).toContain('uniform vec3 uClose;');
     expect(src).toContain('float close = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));');
-    expect(src).toContain('vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close), r.z)) : r;');
+    expect(src).toContain('vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close) + uSkyLift * (1.0 - close), r.z))');
+    expect(src).toContain(': (uSkyLift > 0.0 ? safeNormalize(vec3(r.x, r.y + uSkyLift, r.z)) : r);'); // no lift: the old read, to the bit
     expect(src).toContain('vec3 sky = skySpan(rSky, uSkySpan)');
   });
 
@@ -23,7 +24,8 @@ describe('water-close', () => {
     const src = backgroundFrag(WATER.trains);
     expect(src).toContain('uniform float uCloseSoft;');
     expect(src).toContain('uniform vec2 uCloseChop;');
-    expect(src).toContain(`float footK = mix(${WATER.footSoft.toFixed(2)}, uCloseSoft, close);`);
+    expect(src).toContain(`float footK = mix(${WATER.footSoft.toFixed(2)} * uFootBy, uCloseSoft, close);`);
+    expect(WATER.footSoftBy.desktop).toBe(1); expect(WATER.footSoftBy.ipad).toBe(1); expect(WATER.skyLift.desktop).toBe(0); expect(WATER.skyLift.ipad).toBe(0);
     expect(src).toContain('vec2 chop = mix(uChop, uCloseChop, close);');
     // one nearness: declared once, before its first use
     expect(src.split('float close = ').length).toBe(2);

@@ -50,6 +50,8 @@ uniform float uPlateSoft;  // the share of the long waves alone in the push of a
 uniform float uCloseSoft;  // the footprint's softening with the camera close (see settings, closeSoft)
 uniform vec3 uClose;       // the camera's stand from the axis on this layout's screen, metres, and the nearness (1 less the camera's distance over it) where the close read begins and is whole
 uniform float uSteepShape; // the shape of that fall: 0 falls from its first cosine at once, 1 holds the sky first and then falls faster (see settings, steepShape)
+uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
+uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
 uniform vec2 uMirrorGrid;  // how much higher the mirror is read than the frame's own place, a share of the frame's height, and the smallest of the mirror's copies whose texels are held on the scene (see settings, mirrorGridShare)
 uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
@@ -77,7 +79,7 @@ void main(){
     float foot = t * uPix / max(-d.y, 1e-4);
     // The camera come close (see settings, closeNear): 0 on every layout's own screen.
     float close = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));
-    float footK = mix(${WATER.footSoft.toFixed(2)}, uCloseSoft, close); // see settings, closeSoft
+    float footK = mix(${WATER.footSoft.toFixed(2)} * uFootBy, uCloseSoft, close); // see settings, closeSoft
     // The wind's waves, from the tiling slope texture at its two scales. A wave leaves the drawn slope as the
     // pixel's footprint nears its length (the texture's smaller copies); what leaves is the mean square slope lost.
     float top = float(NL - 1);
@@ -146,7 +148,8 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // The sky the water gives back is the light's soft read of the sky, the panorama's blurred copy, over a span of
     // height by layout (skySpan in ENV; see settings, skySpan). With a span of 0 it is the one read of skySoft.
     // With the camera close the sea gives back the low sky, a lit plane (see settings, skyLow).
-    vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close), r.z)) : r; // on the screens: the old read, to the bit
+    vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close) + uSkyLift * (1.0 - close), r.z))
+      : (uSkyLift > 0.0 ? safeNormalize(vec3(r.x, r.y + uSkyLift, r.z)) : r); // on the screens with no lift: the old read, to the bit
     vec3 sky = skySpan(rSky, uSkySpan) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
     float share = standShare(tz);
