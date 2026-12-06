@@ -277,6 +277,15 @@ export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
  * share of that edge long. A part wider than the frame has its corners outside it and leaves nothing in the frame; it is still
  * staged, named and flagged in code, and listed in parts/PARTS.json.
  */
+/**
+ * A box of air inside a solid part: an object of the part named here whose `values.piece` is the word named is drawn thin, as a
+ * part of `THIN_SEEN_SHARES` is, at this share. Today the fall's box under the weather in a dome of Places (the lead's ruling b of
+ * Dec 6, 2026, 6:20 AM MT: the room from the body's base down to the plate, for the rain, the bolt or the pooled fog): the picture
+ * has air there under a sun or a moon, so a solid slab from every body down to its plate would be a pillar no picture has.
+ */
+export const THIN_PIECES: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  'dome-weather': { fall: 0.25 },
+};
 export const THIN_CORNER_SHARE = 0.12;
 
 /**
@@ -299,10 +308,10 @@ export const BODY_LIFT = { most: 0.5, night: 0.3, fallDeg: 6 } as const;
 /**
  * A strike as an event on a stand-in (the lead's order of Dec 5, 2026): while the frame carries the event `STRIKE_EVENT`, a part of
  * `STRIKE_PARTS` is lit toward `STRIKE_COLOUR` by the event's strength times what is left of it (whole at its start, none at its
- * end), and a plain bar, the bolt, stands under its box: `STRIKE_BOLT.lengthShare` of the box's height long and
- * `STRIKE_BOLT.widthShare` of its width across. A stand-in of the strike, as the box is of the sculpture.
+ * end). A stand-in of the strike, as the box is of the sculpture. No bolt: the plain bar that stood under the box (0.6 of its
+ * height long, 0.04 of its width across) read as a grey pillar under the Storm page's sculpture and is left out until a sculpture
+ * can hold a bolt (the lead's ruling b of Dec 6, 2026, 6:14 AM MT).
  */
 export const STRIKE_EVENT = 'lightning.strike';
 export const STRIKE_PARTS: ReadonlySet<string> = new Set(['storm-sculpture']);
 export const STRIKE_COLOUR = 0xffffff;
-export const STRIKE_BOLT = { lengthShare: 0.6, widthShare: 0.04 } as const;
