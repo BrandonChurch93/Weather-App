@@ -266,7 +266,7 @@ export interface WorldShade {
   blocks: readonly WorldShadeBlock[];
   /** What is never dimmed: the seen box of the screen's sculpture, CSS px of the frame. The field is 0 inside each. */
   keep: readonly FrameRect[];
-  /** The fall-off's width, CSS px of the frame: the field falls from whole to none over it, outside a block and outside a keep-out. */
+  /** The fall-off's width, CSS px of the frame: the field falls from whole to none over it outside a block; a keep-out's own fall is this or the gap to the nearest block, the less of the two. */
   fallPx: number;
   /** The field inside a block, 0 to 1: 0 by night and in a kind that is not bright behind type. */
   depth: number;

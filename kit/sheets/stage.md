@@ -982,9 +982,11 @@ The seam, `src/core/frame.ts`: `WorldFrame.shade?: WorldShade | null`.
 | `fallPx` | the fall-off's width, CSS px: `look.shade.fallShare` of the frame's short side | the stage |
 | `depth` | the field inside a block, 0 to 1 | the stage: `look.shade.depthMost` by day in a kind of `look.shade.kinds`, 0 by night and in every other kind |
 
-The field, `src/world/shared/shade.ts` (one file: the chunk `SHADE_GLSL` with `softShadeField(vec2 cssPx)`, the script model `shadeFieldAt(shade, x, y)` that mirrors it line for line, and `shadeUniforms(shade)`): the share of its own brightness a drawer gives up at a pixel. With `off` the distance of the pixel outside a rectangle (0 inside, round off a corner) and `near = t * t * (3 - 2 t)`, `t = clamp(1 - off / fallPx, 0, 1)`:
+The field, `src/world/shared/shade.ts` (one file: the chunk `SHADE_GLSL` with `softShadeField(vec2 cssPx)`, the script model `shadeFieldAt(shade, x, y)` that mirrors it line for line (`fieldBy` for a walk over many pixels), and `shadeUniforms(shade)`): the share of its own brightness a drawer gives up at a pixel. With `off` the distance of the pixel outside a rectangle (0 inside, round off a corner) and `near = t * t * (3 - 2 t)`, `t = clamp(1 - off / fallPx, 0, 1)`:
 
 `field = depth * (the largest near over the blocks) * (1 - the largest near over the keep-outs)`
+
+A block's `near` falls over `fallPx`. A keep-out's falls over its own fall (`shadeKeepFalls`, worked out in script once a frame and handed to the chunk as `uSoftShadeKeepFalls`): `fallPx`, or the gap to the nearest block where that is less. So a block that stands nearer the box than `fallPx` is whole to its own edge (type wins outside the box), the box is clear to its own (the sculpture wins on it), and the fall between them is the gap. A block that lies on the box leaves no gap: 0 inside the box, whole in the block beside it, a hard edge between.
 
 So it is `depth` inside a block, 0 inside a keep-out and from `fallPx` away, and level at both ends of the fall. A drawer multiplies its own colour by `1 - field`. The chunk holds 12 blocks and 4 keep-outs at most (`SHADE_BLOCKS_MOST`, `SHADE_KEEPS_MOST`; more is refused by name); its names all begin `softShade` or `uSoftShade` (the rain has a `uShade` of its own, another thing). The pixel a shader hands it is CSS px from the frame's top left: `vec2(gl_FragCoord.x, heightInDevicePx - gl_FragCoord.y) / pixelRatio`.
 
@@ -992,16 +994,17 @@ Who wins (the ruling): type wins over the ring and the plates (neither is a keep
 
 The rows (`config/showcase.json`, `look.shade`): `fallShare` 0.25, `kinds` the seven of SCREENS 8 (`sunny`, `hot`, `snow`, `blizzard`, `fog`, `haze`, `dust`), `depthMost` 0.5. Start numbers. The depth's arithmetic: on the fog's own sky by day the type stood at about 2.6 to 1 (a ground of about 0.354); white type needs 0.183 or less, a multiplier of 0.52. The one named setting beside them, `SHADE_WHOLE_SUN_DEG` 3 (`src/scenes/settings.ts`): the depth is 0 while the sun's centre is not over the day's line (DATA 4.2, -0.833 degrees), whole from 3 degrees over it, and level at both ends between, so the shade comes with the morning (over 18 minutes on a June morning in Denver, 0.083 of the whole a minute at the most) and never at one frame.
 
-MEASURED by the model (`tests/shade.test.ts`), the largest change of the field between two neighbouring pixels, the deepest depth, a block of the test's own at the frame's top left beside the stage's keep-out:
+MEASURED by the model (`tests/shade.test.ts`), the largest change of the field between two neighbouring pixels at the deepest depth. Far from the box it is the curve's own, 1.5 x depth / fallPx; in a gap narrower than `fallPx` it is the two falls' slopes together at the most, 1.5 x depth x (1 / fallPx + 1 / gap). The block here is the test's own (24, 80, 360 wide or the frame's width less 48, 160 tall), so its gap to the box is the test's and not yet the interface's:
 
 | | Desktop | iPad | iPhone |
 |---|---|---|---|
 | `fallPx`, CSS px | 198 | 208.5 | 98.25 |
-| the curve's own, 1.5 x depth / fallPx, a CSS px | 0.00379 | 0.00360 | 0.00763 |
-| the largest change, a CSS px | 0.00379 | 0.00360 | 0.00897 (the block's fall meets the keep-out's) |
-| the largest change, a device px | 0.0019 | 0.0018 | 0.0030 |
+| the curve's own, a CSS px | 0.0038 | 0.0036 | 0.0076 |
 | the sculpture's seen box, x0 y0 x1 y1, CSS px (`/now?kind=fog`) | 423.0 83.6 921.0 403.5 | 444.7 242.7 746.3 428.2 | 94.5 375.2 297.5 497.1 |
+| the keep-out's fall beside the test's block, CSS px | 39.0 | 60.7 | 98.25 |
+| the largest change, a CSS px | 0.0194 | 0.0126 | 0.0090 |
+| the largest change, a device px | 0.0097 | 0.0063 | 0.0030 |
 
-On a ground of 200 levels of 255 the largest change is 0.6 of a level a device px on iPhone and 0.4 on Desktop: no step.
+On a ground of 200 levels of 255 the curve's own is 0.4 of a level a device px on Desktop and 0.5 on iPhone: no step. In a gap of 39 px it is 1.9 levels a device px on Desktop: no step, but a fall that short may be seen as the box's side. That is the price of type that stands near the sculpture, and by the ruling the picture pays it and not the type; the gaps of the interface's own blocks are owed once it gives them.
 
 Left: the drawers' reading of it (the sky's and the water's first, by the lead's order); the interface's blocks; the proof on the seven kinds by day (4.5 to 1 at the 95th percentile of the ground, R45) and the setting of the three rows by it; a keep-out for another screen's subject (none is staged today: `now.sculpture` alone); in a change of kind the depth steps with the kind, which is the mover's to ease.

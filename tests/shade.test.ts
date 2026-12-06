@@ -12,7 +12,7 @@ import { shadeDayShare } from '../src/scenes/shade';
 import { SHADE_WHOLE_SUN_DEG } from '../src/scenes/settings';
 import { sunPosition } from '../src/data/astro';
 import { DAY_SUN_ALTITUDE_DEG } from '../src/data/astro/settings';
-import { SHADE_BLOCKS_MOST, SHADE_GLSL, SHADE_KEEPS_MOST, shadeFieldAt, shadeUniforms } from '../src/world/shared/shade';
+import { fieldBy, SHADE_BLOCKS_MOST, SHADE_GLSL, SHADE_KEEPS_MOST, shadeFieldAt, shadeKeepFalls, shadeUniforms } from '../src/world/shared/shade';
 import { readJson, sources } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -52,12 +52,13 @@ const OWN: WorldShade = { blocks: [{ rect: BLOCK, limit: UNDER_WHITE }], keep: [
 
 /** The largest change of the field between a pixel and its neighbour across or down, over a box of the frame. */
 function largestStep(shade: WorldShade, width: number, height: number): number {
+  const falls = shadeKeepFalls(shade);
   let most = 0;
   for (let y = 0; y < height; y += PX) {
-    let left = shadeFieldAt(shade, 0, y);
+    let left = fieldBy(shade, falls, 0, y);
     for (let x = PX; x < width; x += PX) {
-      const here = shadeFieldAt(shade, x, y);
-      most = Math.max(most, Math.abs(here - left), Math.abs(here - shadeFieldAt(shade, x, y + PX)));
+      const here = fieldBy(shade, falls, x, y);
+      most = Math.max(most, Math.abs(here - left), Math.abs(here - fieldBy(shade, falls, x, y + PX)));
       left = here;
     }
   }
@@ -82,10 +83,25 @@ describe('the soft shade: the field', () => {
   it('is 0 inside a keep-out, though a block lies on it: the sculpture wins over type', () => {
     const on: WorldShade = { ...OWN, blocks: [{ rect: { x: 650, y: 250, width: 300, height: 300 }, limit: UNDER_WHITE }] };
     for (const [x, y] of [[700, 300], [800, 400], [900, 500]]) expect(shadeFieldAt(on, x, y)).toBe(0);
-    // Inside the block and the fall-off away from the keep-out it is whole again: at the block's own corner, 50 px off the keep's in x and y, it is part.
-    const part = shadeFieldAt(on, 650, 250);
-    expect(part).toBeGreaterThan(0);
-    expect(part).toBeLessThan(on.depth);
+    // A block on the box leaves no gap to fall over: the keep-out's fall is 0, and the block is whole beside the box (type wins there).
+    expect(shadeKeepFalls(on)).toEqual([0]);
+    for (const [x, y] of [[650, 250], [699, 400], [800, 299], [901, 400]]) expect(shadeFieldAt(on, x, y)).toBe(on.depth);
+  });
+
+  it('a block nearer the box than the fall-off is whole to its own edge, the box clear to its own, and the fall between is the gap', () => {
+    // The block's right edge 40 px from the box's left: type wins outside the box, the sculpture on it.
+    const near: WorldShade = { ...OWN, keep: [{ x: BLOCK.x + BLOCK.width + 40, y: 60, width: 200, height: 200 }] };
+    expect(shadeKeepFalls(near)).toEqual([40]);
+    for (const [x, y] of [[100, 100], [400, 100], [400, 160], [400, 220]]) expect(shadeFieldAt(near, x, y)).toBe(near.depth);
+    for (const [x, y] of [[440, 160], [540, 160], [640, 260]]) expect(shadeFieldAt(near, x, y)).toBe(0);
+    const between = shadeFieldAt(near, 420, 160);
+    expect(between).toBeGreaterThan(0);
+    expect(between).toBeLessThan(near.depth);
+    // No step in the gap: the two falls' own slopes together at the most. MEASURED 0.0195 a CSS px (the bound 0.0263).
+    const most = largestStep(near, 800, 400);
+    expect(most).toBeLessThanOrEqual(1.5 * near.depth * (1 / near.fallPx + 1 / 40) * PX + CLOSE);
+    // A box farther than the fall-off takes the whole of it.
+    expect(shadeKeepFalls(OWN)).toEqual([OWN.fallPx]);
   });
 
   it('falls with no step: never rising on the way out, and the largest change between two neighbouring pixels is the curve\'s own', () => {
@@ -104,12 +120,10 @@ describe('the soft shade: the field', () => {
     expect(most).toBeGreaterThan(slope * PX * 0.99);
   });
 
-  it('holds its largest change under 1.5 x depth / fallPx a pixel where two blocks meet, and under twice that where a keep-out cuts a block', () => {
+  it('holds its largest change under 1.5 x depth / fallPx a pixel where two blocks meet', () => {
     const slope = (1.5 * OWN.depth) / OWN.fallPx;
     const two: WorldShade = { ...OWN, keep: [], blocks: [OWN.blocks[0]!, { rect: { x: 450, y: 260, width: 200, height: 80 }, limit: UNDER_WHITE }] };
     expect(largestStep(two, 800, 500)).toBeLessThanOrEqual(slope * PX + CLOSE);
-    const cut: WorldShade = { ...OWN, keep: [{ x: 300, y: 150, width: 160, height: 160 }] };
-    expect(largestStep(cut, 700, 450)).toBeLessThanOrEqual(2 * slope * PX + CLOSE);
   });
 
   it('is 0 everywhere with no shade, with no block, and at depth 0', () => {
@@ -136,9 +150,9 @@ describe('the soft shade: the chunk and its model', () => {
     const glsl = SHADE_GLSL.replace(/\s+/g, ' ');
     // The distance outside a rectangle; the curve, level at both ends; the largest of the blocks, the largest of the keep-outs; the product.
     expect(glsl).toContain('vec2 h = r.zw * 0.5; vec2 d = max(abs(p - (r.xy + h)) - h, 0.0); return length(d);');
-    expect(glsl).toContain('float t = clamp(1.0 - off / max(uSoftShadeFallPx, 1e-6), 0.0, 1.0); return t * t * (3.0 - 2.0 * t);');
-    expect(glsl).toContain('block = max(block, softShadeNear(softShadeOff(p, uSoftShadeBlocks[i])));');
-    expect(glsl).toContain('keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i])));');
+    expect(glsl).toContain('float softShadeNear(float off, float fall){ float t = clamp(1.0 - off / max(fall, 1e-6), 0.0, 1.0); return t * t * (3.0 - 2.0 * t);');
+    expect(glsl).toContain('block = max(block, softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), uSoftShadeFallPx));');
+    expect(glsl).toContain('keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i]));');
     expect(glsl).toContain('return uSoftShadeDepth * block * (1.0 - keep);');
     expect(glsl).toContain(`#define SHADE_BLOCKS_MOST ${SHADE_BLOCKS_MOST}`);
     expect(glsl).toContain(`#define SHADE_KEEPS_MOST ${SHADE_KEEPS_MOST}`);
@@ -154,13 +168,14 @@ describe('the soft shade: the chunk and its model', () => {
     expect(u.uSoftShadeKeeps.length).toBe(SHADE_KEEPS_MOST * 4);
     expect(u.uSoftShadeBlocks.slice(0, 8)).toEqual([BLOCK.x, BLOCK.y, BLOCK.width, BLOCK.height, 0, 0, 0, 0]);
     expect(u.uSoftShadeKeeps.slice(0, 4)).toEqual([KEEP.x, KEEP.y, KEEP.width, KEEP.height]);
+    expect(u.uSoftShadeKeepFalls).toEqual([OWN.fallPx, 0, 0, 0]);
     expect([u.uSoftShadeBlockCount, u.uSoftShadeKeepCount, u.uSoftShadeFallPx, u.uSoftShadeDepth]).toEqual([1, 1, OWN.fallPx, OWN.depth]);
     for (const name of Object.keys(u)) expect(SHADE_GLSL).toContain(name);
     expect(shadeUniforms(null)).toMatchObject({ uSoftShadeBlockCount: 0, uSoftShadeKeepCount: 0, uSoftShadeDepth: 0 });
   });
 
   it('no drawer reads the field yet: no file of the world but the chunk\'s own names it', () => {
-    const readers = sources().filter(({ path, text }) => path.startsWith('src/world/') && path !== 'src/world/shared/shade.ts' && /shade(FieldAt|Uniforms)|SHADE_GLSL|[sS]oftShade|shared\/shade|frame\.shade\b/.test(text));
+    const readers = sources().filter(({ path, text }) => path.startsWith('src/world/') && path !== 'src/world/shared/shade.ts' && /shade(FieldAt|Uniforms|KeepFalls)|fieldBy|SHADE_GLSL|[sS]oftShade|shared\/shade|frame\.shade\b/.test(text));
     expect(readers.map(({ path }) => path)).toEqual([]);
   });
 });
@@ -236,17 +251,17 @@ describe('the soft shade: the stage\'s word', () => {
     }
   });
 
-  it('on the three sizes the largest change between two neighbouring pixels is under twice the curve\'s own, a block beside the sculpture\'s box', () => {
-    // A block of the test's own at the frame's top left, the stage's keep-out and fall-off, the deepest depth. MEASURED a CSS px:
-    // Desktop 0.00379, iPad 0.00360, iPhone 0.00897 (the block's fall and the keep-out's meet there); a device px 0.0019, 0.0018, 0.0030.
+  it('on the three sizes the largest change between two neighbouring pixels is the two falls\' own slopes together at the most, a block beside the sculpture\'s box', () => {
+    // A block of the test's own at the frame's top left, the stage's keep-out and fall-off, the deepest depth. The block is the test's, so the gap is:
+    // MEASURED the keep-out's fall 39.0, 60.7 and 98.25 CSS px (Desktop, iPad, iPhone) and the largest change 0.0194, 0.0126 and 0.0090 a CSS
+    // px, 0.0097, 0.0063 and 0.0030 a device px. Far from the box it is the curve's own: 0.0038, 0.0036 and 0.0076 a CSS px.
     for (const layout of LAYOUTS) {
       const size = config.sizes[layout];
       const blocks: WorldShadeBlock[] = [{ rect: { x: 24, y: 80, width: Math.min(360, size.width - 48), height: 160 }, limit: UNDER_WHITE }];
       const shade = frameOf(layout, '/now?kind=fog', DAY_MS, blocks).shade!;
       const most = largestStep(shade, size.width, size.height);
       expect(most, layout).toBeGreaterThan(0);
-      expect(most, layout).toBeLessThanOrEqual((2 * 1.5 * shade.depth * PX) / shade.fallPx + CLOSE);
-      expect(most / size.pixelRatio, `${layout}, a device px`).toBeLessThan(0.004);
+      expect(most, layout).toBeLessThanOrEqual(1.5 * shade.depth * (1 / shade.fallPx + 1 / shadeKeepFalls(shade)[0]!) * PX + CLOSE);
     }
   });
 
