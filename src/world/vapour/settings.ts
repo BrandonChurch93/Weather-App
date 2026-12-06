@@ -240,8 +240,8 @@ export const VAPOUR = {
   // it lies. billowSkyDark, billowSkyLit: the sky's share on a mound's under side and on its upper side, in the
   // shade. billowWarp: how far the carried read's low part bends the rims, cells. billowFarM: by how much a mound's far
   // side lies deeper in the long shade than its middle (and its near side less deep), metres.
-  billowM: 0.13, billowStray: 0.7, billowSmall: 0.6, billowR: 0.6, billowSoft: 12, billowDark: 0.12, billowWrap: 0.7, billowFull: 0.2,
-  billowCrease: 0.35, billowCreaseW: 0.3, billowSkyDark: 0.2, billowSkyLit: 0.8, billowWarp: 0.25, billowFarM: 0.08,
+  billowM: 0.24, billowStray: 0.7, billowSmall: 0.6, billowR: 0.6, billowSoft: 6, billowDark: 0.04, billowWrap: 0.6, billowFull: 0.6,
+  billowCrease: 0, billowCreaseW: 0.3, billowSkyDark: 0.08, billowSkyLit: 1.25, billowWarp: 0.25, billowFarM: 0.08,
   // THE BODY FILLS THE GLASS AS ONE CLOUD (order of 8:04 PM, Dec 5; faults 65, 66). massRefM: the mass's half width
   // at which the lengths in metres above were fitted (shadeLenM, shadeRoughM, billowM, billowFarM); they are scaled by
   // the handed half width over this, so a wider body needs no new number. allEven: the share by which the threads
@@ -265,7 +265,20 @@ export const VAPOUR = {
   // in the centre) and less sky on the mounds in the shade (billowSkyLit 1.5 to 0.8, billowSkyDark 0.35 to 0.2);
   // sunGain 3.1 to 4.15, shadeMean 0.008 to 0.007: left 156.6, middle 105.9, right 73.4. A SWITCH (mounds off, all
   // evened) shows one body behind every wall with no upright cut: the cuts at the lobes' walls are the mounds' own.
-  billowWisp: 1.2, billowWispCarry: 0.0, billowWispSeam: 0.5, wallJoin: 4,
+  billowWisp: 0.1, billowWispCarry: 0.0, billowWispSeam: 0.5, wallJoin: 4,
+  // THE THREADS ALONG THE BODY (order of 9:33 PM, Dec 5; fault 66). billowThread: how far the line between a mound's
+  // lit and shaded sides is moved by bands wound round the mound's own middle (0: none), so the fray runs along the
+  // curl, not out of the rim. billowArms: the bands round one mound (a whole number: the angle's seam does not
+  // show). billowWind: the radians they are turned from the middle to the rim. billowThreadIn: the share of the
+  // radius over which they come in from the middle. billowSpin: the whole turns the bands' phase goes round a loop
+  // (each curl turns by its own hand; whole, so the loop closes; 0: the bands stand still and the light's travel
+  // is the fine reads' alone, which the mounds' strong shading holds under the 5 mm a second cloud-travel asks).
+  // FITTED with them on Desktop 01, frame 240, over tree 29 (53674a2b): no crease where mounds meet (billowCrease 0.35
+  // to 0: the seam at a lobe's wall was it), fewer and larger mounds joined more softly (billowM 0.13 to 0.24,
+  // billowSoft 12 to 6), the light graded over the whole mound (billowWrap 0.7 to 0.6, billowFull 0.2 to 0.6,
+  // billowDark 0.12 to 0.04, billowSkyDark 0.2 to 0.08, billowSkyLit 0.8 to 1.25), the fine read's fray nearly off
+  // (billowWisp 1.2 to 0.1: it was the grain in the flat), sunGain 4.15 to 4.0.
+  billowThread: 0.7, billowArms: 2, billowWind: 9, billowThreadIn: 0.35, billowSpin: 1,
   // depthIn, depthOut: the body thins from depthIn to depthOut of the mass's half depth either side of its middle
   // plane (0 for depthOut: it fills the hollow to every wall, and its front is each lobe's own bulge); depthBump: how
   // far the still read moves that face.
@@ -297,7 +310,7 @@ export const VAPOUR = {
   // made greyer (zenithShare 300 to 200, horizonShare 0.05 to 7, seaShare 0.4 to 0.8) and more of it left in the
   // deepest shade (skyShade 0.06 to 0.08): left 178 149 141, middle 107 96 115 (the picture's 112 102 114), right
   // 60 72 110, luma 72.4. The right's blue stands 6 over and its green 4 under: the fill has no greener light to give.
-  sunGain: 4.15, sunFloor: 0.02, skyGain: 0.4, zenithShare: 150, horizonShare: 10, seaShare: 0.8,
+  sunGain: 4.0, sunFloor: 0.02, skyGain: 0.4, zenithShare: 150, horizonShare: 10, seaShare: 0.8,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.

@@ -255,7 +255,7 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
         // the mounds' rims.
         {
           vec2 bg = (ps.xy + vCarry.xy) / (${f(V.billowM)} * (uVMassR.x / ${f(V.massRefM)})) + ${f(V.billowWarp)} * (bump - 0.5), bi = floor(bg - 0.5), lxy = safeNormalize(vec3(ln.xy, 1e-4)).xy;
-          float ws = 0.0, sd = 0.0, su = 0.0, hi = 0.0;
+          float ws = 0.0, sd = 0.0, su = 0.0, hi = 0.0, sp = 0.0;
           // The four cells whose middles stand nearest: a dome reaches no farther (half billowStray and billowR are
           // under one cell together), so no other cell's dome stands here.
           for(int j = 0; j <= 1; j++){ for(int i = 0; i <= 1; i++){
@@ -265,10 +265,16 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
             vec2 dv = (bg - c) / (size * ${f(V.billowR)});
             float z = size * sqrt(max(1.0 - dot(dv, dv), 0.0)), w = exp(${f(V.billowSoft)} * z);
             ws += w; sd += w * clamp(dot(dv, lxy), -1.0, 1.0); su += w * clamp(dv.y, -1.0, 1.0); hi += w * z;
+            // The threads wound round each curl (order of 9:33 PM, Dec 5): bands that run round the mound's own middle,
+            // billowArms of them, turned billowWind radians from the middle to the rim, each mound its own hand. They
+            // die at the middle (no pinch) and are joined between mounds by the same weights as the domes. Each curl
+            // turns: its bands go round billowSpin whole times a loop (whole, so the loop closes), by its own hand.
+            float rr = sqrt(dot(dv, dv) + 1e-8);
+            sp += w * cos(${f(V.billowArms)} * safeAtan(dv.y, dv.x) + (${f(V.billowWind)} * rr + 6.2832 * (uLoop * ${f(V.billowSpin)})) * (vHash(cell * 4.7 + 2.9) > 0.5 ? 1.0 : -1.0) + 6.2832 * vHash(cell * 5.3 + 0.7)) * smoothstep(0.0, ${f(V.billowThreadIn)}, rr);
           } }
           // The rims are frayed into wisps: the line between a mound's lit and shaded sides, and the crease between
           // two mounds, are moved along the fine read's own threads (billowWisp), so no mound has a cut outline.
-          float fray = ${f(V.billowWisp)} * (wisp - 0.5);
+          float fray = ${f(V.billowWisp)} * (wisp - 0.5) + ${f(V.billowThread)} * sp / ws;
           float seam = 1.0 - ${f(V.billowCrease)} * (1.0 - smoothstep(0.0, ${f(V.billowCreaseW)}, hi / ws + ${f(V.billowWispSeam)} * fray));
           far = max(far - ${f(V.billowFarM)} * (uVMassR.x / ${f(V.massRefM)}) * sd / ws, 0.0); // the long shade's edge runs round the mounds: a mound's far side lies deeper in it
           mound = mix(${f(V.billowDark)}, 1.0, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, sd / ws + fray)) * seam;
