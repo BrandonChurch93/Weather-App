@@ -147,8 +147,6 @@ export interface EdgeLine {
   /** How much of what is behind each strip hides (0 to 1) where the line stands whole, and where it has left the wall's line. */
   readonly covers: readonly number[];
   readonly coversOut: readonly number[];
-  /** The boundary between strips (0: its inner side) the cover falls away from, both ways. */
-  readonly top: number;
   /** How far inside the tube's own edge its inner side stands where it is whole, a share of the tube's radius. */
   readonly inside: number;
   /** How far outside the tube's edge its inner side lies once it has left the wall's own line, a share of the tube's radius: the wall's line is the outline's last pixel, and a ribbon over half of it would take it. */
@@ -157,9 +155,11 @@ export interface EdgeLine {
   readonly whole: number;
   readonly clear: number;
   readonly gone: number;
-  /** The power its cover falls by on the way from `whole` to `gone`, and the least a strip hides before it is gone. */
+  /** The power its cover falls by on the way from `whole` to `gone`, and the least each strip hides before it is gone. */
   readonly fall: number;
-  readonly floor: number;
+  readonly floors: readonly number[];
+  /** The first strip of its haze: from it outward the strips narrow to nothing between `whole` and `clear` (a haze hides so little that a thin strip of it draws no crumbs); the line's own strips keep their widths. */
+  readonly haze: number;
 }
 
 /**
@@ -172,8 +172,11 @@ export interface EdgeLine {
  * Dec 6, 2026, 8:35 AM MT): its covers fall (by the power `fall`) and go over to `coversOut`. Under a ribbon the ring's
  * wall is not seen (the picture behind a glass body lacks the wall), so a ribbon that only faded would take the wall's
  * own line with it: so as it fades it also moves outward off the tube, and from `clear` on it lies wholly outside the
- * wall's line, a glow beside it that is gone at `gone`. Where it is gone it has no faces. The facing is `high` at the
- * boundary `top` and falls away from it both ways, so within a strip the cover falls away from the line too.
+ * wall's line, a glow beside it that is gone at `gone`. Where it is gone it has no faces. The facing is `high` on its
+ * inner side and only falls from there outward: a ridge of the facing inside the ribbon drew as crumbs where the line
+ * was faint (at a ridge the facing's change across a pixel can cancel, and the glass then hides that pixel whole;
+ * MEASURED on iPad's top arc, column 1090: single pixels 13 to 23 over a haze of 3 to 7). Within a strip the cover falls
+ * outward by the same law as the band's (the strip's width over twice `fadeM`), so the last strip is a haze that thins.
  */
 export function edgeRingMesh(radiusM: number, tubeM: number, line: EdgeLine, sunny: { readonly x: number; readonly y: number }, far: boolean, steps: number, fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }): FamilyMesh {
   const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [], n = line.widths.length, none: boolean[] = [];
@@ -183,12 +186,11 @@ export function edgeRingMesh(radiusM: number, tubeM: number, line: EdgeLine, sun
     // Which way is out of the tube here: out of the ring on the arc toward the sun for the near line, into the ring for the far one.
     const out = (toSun >= 0 ? 1 : -1) * (far ? -1 : 1), on = ramp(line.clear, line.whole, across), grade = Math.pow(ramp(line.gone, line.whole, across), line.fall);
     none.push(across <= line.gone);
-    const facing: number[] = new Array<number>(n + 1).fill(high), cover = (k: number) => Math.max((line.coversOut[k] + (line.covers[k] - line.coversOut[k]) * on) * grade, line.floor);
-    for (let k = line.top - 1; k >= 0; k--) facing[k] = Math.max(facing[k + 1] / (1 + (line.widths[k] * tubeM) / (2 * fadeM * cover(k))), low);
-    for (let k = line.top; k < n; k++) facing[k + 1] = Math.max(facing[k] / (1 + (line.widths[k] * tubeM) / (2 * fadeM * cover(k))), low);
+    const facing: number[] = new Array<number>(n + 1).fill(high), cover = (k: number) => Math.max((line.coversOut[k] + (line.covers[k] - line.coversOut[k]) * on) * grade, line.floors[k]), wide = (k: number) => line.widths[k] * tubeM * (k >= line.haze ? on : 1);
+    for (let k = 0; k < n; k++) facing[k + 1] = Math.max(facing[k] / (1 + wide(k) / (2 * fadeM * cover(k))), low);
     // Its inner side: `inside` within the tube's edge where it is whole, `beyond` outside it (the wall's line clear of it) from `clear` on.
     const rs: number[] = [radiusM + out * tubeM * (1 - line.inside * on + line.beyond * (1 - on))];
-    for (let k = 0; k < n; k++) rs.push(rs[k] + out * line.widths[k] * tubeM);
+    for (let k = 0; k < n; k++) rs.push(rs[k] + out * wide(k));
     for (let j = 0; j <= n; j++) {
       // The rows run from the ring's inner side outward, as the band's do, whichever way the line is counted.
       const q = out > 0 ? j : n - j, f = facing[q], lie = Math.sqrt(1 - f * f), r = rs[q], sx = eye.x - ox * r, sy = eye.y - oy * r, sl = Math.hypot(sx, sy);

@@ -263,26 +263,40 @@ export const RING = {
    * ribbons in the core's draw and dress (./geometry.ts `bandRingMesh`; lit through light() as the band is, no light of
    * their own): `edge` on the tube's edge toward the light, on both arcs that run across the light (iPad's left arc outer
    * edge, right arc inner edge); `edgeFar` on the other edge, on the arc toward the light only (iPad's left arc inner
-   * edge: the picture's right arc has no line outside its band). Each is three strips with its middle on the tube's own
-   * edge (`off` 1, `half` of the tube's radius each way): a shoulder, the line, a shoulder (`covers`, counted from the
-   * tube's middle outward). OURS NOW: sky 85 to 88, the outer line 141 122 227 229 149 146, the middle 110 to 115, the
-   * band to 240, then 197 200 and the inner line 234 234 145 148; right arc row 830 the inner line 124 227 227 149 147
-   * (the picture's row 835: 193 241 224 151). `thin`, `grow`: a ribbon has its whole width where the tube runs within about
-   * 45 degrees of across the light and none beyond about 53 (`-thin / (1 - thin)` of across, `grow` times as fast):
-   * tapering slowly it drew as crumbs where it was a pixel wide, and on the top arc, where it mirrors the zenith, as a
-   * blue stepped line over the wall's own pale one. `sharp`: its own, so it keeps to the edge until it ends.
-   * WHAT IS NOT THE PICTURE'S: the picture's lines are soft and its haze a glow; ours are flat strips two pixels wide with
-   * stepped edges at 4 times size (a ribbon's cover is one value per strip, the cause the lead accepted on Dec 6, 2026,
-   * 7:19 AM MT), and no haze (two strips of haze outside the outline read as a second outline: NOT KEPT). Under a ribbon
-   * the wall is not seen (the picture behind a body lacks the ring's wall), so on these arcs the ribbon stands for the
-   * wall's own line; the ruling of 6:29 AM MT (the band never covers the wall's outer line) was for the band, and the lead
-   * ruled on Dec 6, 2026, 8:35 AM MT that the ribbons stand as a named choice. THEY STAND FOR THE GLASS'S OWN LINES AND
-   * COME OUT when the dress can draw the tube's two edges itself (the three asks of the world: the lit line under white
-   * before the cover's mix, a value per vertex into the cover, a dress's own `lineHue.toward`). The wall's steps 96 to 64
-   * pay for them: the ring is 5,752 triangles of 6,000, two draws.
+   * edge: the picture's right arc has no line outside its band). Each is a few strips counted from
+   * the tube's middle outward (./geometry.ts `edgeRingMesh`; `widths` in tube radii, 0.0685 is one pixel on iPad): a
+   * shoulder, the line, a shoulder (`covers`), and on `edge` a haze outside the outer line (`haze`: its first strip).
+   * THE LEAD'S ORDER of Dec 6, 2026, 8:35 AM MT, item 3 (a) and (b): the lines run on round the ring and fade BY COVER,
+   * NOT BY WIDTH, from about 45 degrees (`whole`) toward the top and the bottom; their edges are shoulders of cover; a
+   * haze stands outside the outer line. What the glass allows, MEASURED (iPad 01 Now, frame 600, the front view at `/`,
+   * numpy over the PNG, the mean of the channels; the picture's rows are ours + 5, its columns ours - 1):
+   * 1. Under a ribbon the ring's wall is not seen (the picture behind a body lacks the wall). A ribbon that only faded
+   *    would take the wall's own line with it. So as it fades it moves outward (`inside` within the tube's edge where it
+   *    is whole, `beyond` outside it from `clear` on) and from there it is a glow beside the wall's own line, gone at
+   *    `gone` (the lead's word of 9:10 AM MT: accepted as a trial; a double line at 4 times size is shown and stopped).
+   * 2. Within a strip the cover falls outward by a fixed law (the strip's width over twice the fade: 0.0017 a pixel), and
+   *    a strip cannot hide less than that law leaves: the haze is 4 px that rise toward the line (row 640: sky 86 to 88,
+   *    haze 94 97 110 121, where the picture's is flat, sky 94 to 97 and haze 107 109 108 107). The haze's strips narrow
+   *    to nothing between `whole` and `clear`: left at its width it stood as a lilac band with a hard edge up the arc.
+   * 3. The facing only falls outward (no ridge inside the ribbon), and the line's own strips never fall under 0.3 where
+   *    they are faint (`floors`): on the top arc a face turned further toward the light mirrors the sun, an orange row
+   *    of crumbs (column 1090: 31 to 57 over the sky with the facing at 0.21 to 0.26; none at 0.39, where the line's
+   *    last trace is 3 to 6 over the sky).
+   * OURS NOW (row 640, the left arc): sky 86 to 88, haze 94 97 110 121, the outer line 197 229 228 157 159 (the
+   * picture's 141 212 227 168 126), the middle 103 to 106, the band to 240, then 192 201 and the inner line 235 234
+   * 168 164; right arc row 830 the inner line 196 227 228 156 159 (the picture's row 835: 193 241 224 151).
+   * WHAT IS NOT THE PICTURE'S: the picture's left line is a soft bright roll with a glow; ours is strips with stepped
+   * edges at 4 times size (a ribbon's cover is one law per strip and its edge is not smoothed), a pixel wider than the
+   * picture's on its inner side, and its haze thickens toward the line. Under a ribbon
+   * the wall is not seen, so on these arcs the ribbon stands for the wall's own line; the ruling of 6:29 AM MT (the band
+   * never covers the wall's outer line) was for the band, and the lead ruled on Dec 6, 2026, 8:35 AM MT that the ribbons
+   * stand as a named choice. THEY STAND FOR THE GLASS'S OWN LINES AND COME OUT when the dress can draw the tube's two
+   * edges itself (the three asks of the world: the lit line under white before the cover's mix, a value per vertex into
+   * the cover, a dress's own `lineHue.toward`). The wall's steps 96 to 64 pay for them: the ring is at most 5,994
+   * triangles of 6,000 whatever way the light stands (5,972 in the light the Now scene has), two draws.
    */
-  edge: { widths: [0.103, 0.137, 0.0685, 0.274], covers: [0.03, 0.28, 0.1, 0.003], coversOut: [0.1, 0.05, 0.02, 0.003], top: 2, inside: 0.171, beyond: 0.035, whole: 0.707, clear: 0.5, gone: 0.2, fall: 2, floor: 0.0015 },
-  edgeFar: { widths: [0.0685, 0.137, 0.103], covers: [0.1, 0.4, 0.04], coversOut: [0.1, 0.04, 0.01], top: 2, inside: 0.137, beyond: 0.035, whole: 0.707, clear: 0.6, gone: 0.5, fall: 2, floor: 0.0015 },
+  edge: { widths: [0.1, 0.137, 0.0685, 0.274], covers: [0.03, 0.28, 0.1, 0.001], coversOut: [0.1, 0.05, 0.02, 0.001], floors: [0.008, 0.008, 0.008, 0.001], haze: 3, low: 0.05, inside: 0.24, beyond: 0.035, whole: 0.707, clear: 0.5, gone: 0.2, fall: 2 },
+  edgeFar: { widths: [0.0685, 0.137, 0.103], covers: [0.1, 0.4, 0.04], coversOut: [0.1, 0.04, 0.01], floors: [0.008, 0.008, 0.008], haze: 3, low: 0.05, inside: 0.137, beyond: 0.035, whole: 0.707, clear: 0.6, gone: 0.5, fall: 2 },
   /** The NOW mark's ball as a share of its box (the picture's bright ball, MEASURED by eye about 16 px on iPad). */
   markShare: 0.9,
   /** The ticks inside the ring (METHOD part 11, the hour ring; iPad 01): sixty, every fifth the longer, from and to as shares of the ring's radius, and their thickness. */
@@ -390,7 +404,8 @@ export const RING = {
   /** The same order: `evenTimes`, a second mass about the ring's own middle, its soft radius this many ring radii, so the wall is a pale glass all the way round and not only on the sun's arc (at 0.98 the tube stood a flat pink band, body 105; at 0.72 the body is the picture's share over its sky). Its colour: the picture's body on the top arc is (47, 77, 107) over a sky of (10, 44, 81); ours with the horizon's fill and the sun stood (69, 64, 89) over (9, 29, 66), mauve; with the zenith's fill (`SILVER.tube` 6, 12 to 100, 3) and less sun (2.2 to 1.2) it is (61, 62, 94). The green is not reached: no light of light() has more green than red and blue. What it costs: the arc toward the sun (iPad's left) is less cream than it was, and the picture's is cream there. */
   /** The lead's order of Dec 6, 2026, 2:22 AM MT (a pale lilac veil between the lines, no see-through, the lines blue white): the wall is thinner and takes less of the sun (`cover` 0.5 to 0.3, `sun` 1.2 to 0.55, `bright` 0.15 to 0.22), the lines warmer (`rimTint` 1, 0.88, 0.7 to 1, 0.74, 0.48) and, by the lead's ruling of 3:00 AM MT (the ring read fainter than the tree's at the pairs' size; the lines on the left arcs back to the picture's bright cream), brighter and less by where the face looks (`RING.tube.rim` 5 to 9, `rimFacing` 0.7, 0.3 to 0.35, 0.5), the thread thinner and less warm (`RING.core.radius` 0.2 to 0.13, its `sun` 1.8 to 1.2). MEASURED on iPad 01 Now, frame 600, numpy, a cut down column 1090 through the top arc, the wall over the sky behind it: the picture +37, +33, +26; before +52, +33, +28; at `sun` 0.4 +34, +25, +26; at 0.8 +42, +28, +26. The green is short: no light of light() carries it. Three rounds of stills. */
   /** THE MIDDLE'S TONE (the lead's ruling 2 of Dec 6, 2026, 7:54 AM MT: "the middle goes darker and clearer, toward the sky's own tone behind it, not a paler lilac"). The same tool and cut as under `edge`. With the sun taken evenly (`sunEven` 1) any more of it warmed the top arc as much as the left; so the wall takes the sun by side with its own shade across the sight (the glass's `shade`; `sunEven` 0) and the sun's mass stands inside the ring (`at` 0.5), which keeps the sun off the top and far arcs; the zenith's fill less (`SILVER.tube` 100 to 85) and the cover less (0.3 to 0.25). MEASURED: the left arc's middle (99, 98, 130) to (107, 94, 115), luma 108 to 111 before and 104 to 108 after (the picture (117, 105, 121), 104 to 121); the right arc's middle (107, 91, 107), 100 to 103 over a sky inside it of 98 to 102 (the picture 95 to 107 over 99 to 104); the top arc's body (45, 55, 91) to (40, 49, 85). WHAT IS NOT THE PICTURE'S: the top arc's body (the picture (36, 74, 108): our green and blue are short, no light of light() has more green than red), and our middle is one flat tone where the picture's shows the sky's own marks through it. */
-  tubeBody: { at: 0.5, evenTimes: 0.72, massTimes: 0.5, depthAcross: 1.2, bright: 0.22, cover: 0.25, sun: 2.4, sunEven: 0, fill: SILVER.tube, shade: 6 },
+  /** The lead's order of Dec 6, 2026, 8:35 AM MT, item 3 (c) ("the middle's lift over its own sky from 16 to about 8, so the sky's marks show through"): `sun` 2.4 to 0.7. MEASURED (the same tool and cut as under `edge`, row 640, the left arc): the middle 111 to 115 before and 103 to 106 after, over a sky of 86 to 88 outside the ring and 104 inside it (the mean of the two 95.5: a lift of about 17 before, about 9 after); at `sun` 1.2 it stood 105 to 109. The top arc's body (34, 46, 83) to (31, 46, 85); the picture's (36, 74, 108). */
+  tubeBody: { at: 0.5, evenTimes: 0.72, massTimes: 0.5, depthAcross: 1.2, bright: 0.22, cover: 0.25, sun: 0.7, sunEven: 0, fill: SILVER.tube, shade: 6 },
   /**
    * The NOW mark, a light of the scene (LOOK line 41: the point of light labelled NOW glows and is entered in light();
    * METHOD line 73 lets what the kit says glows name a fire): a clear ball with the glass's own inner light at its

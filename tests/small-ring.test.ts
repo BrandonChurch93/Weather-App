@@ -89,15 +89,18 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     // The glints at the ticks' ends ride in the wall's draw (ruling 4 of 5:59 AM MT: white points): wall, ticks, glints and core together stay under the medium budget, each glint sits at its tick's inner end, and every face of one glint looks one way.
     const glints = ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings, { x: side.x, y: side.y, toEye: RING.glint.toEye });
     // The two edge lines (the lead's order of Dec 6, 2026, 7:54 AM MT: "the two edge lines are the picture's strongest marks") are ribbons of the band's make in the core's draw: one on the tube's edge toward the light on both arcs that run across the light, one on its other edge on the arc toward the light only. They stand for the glass's own lines (the lead's ruling of 8:35 AM MT) and fade by cover, not by width: whatever way the light stands, the ring stays under the medium budget.
-    const fadeM = 2 * tube * RING.core.fade, edges = (to: { readonly x: number; readonly y: number }) => [edgeRingMesh(radius, tube, RING.edge, to, false, RING.core.steps, fadeM, RING.core.facing.low, RING.core.facing.high), edgeRingMesh(radius, tube, RING.edgeFar, to, true, RING.core.steps, fadeM, RING.core.facing.low, RING.core.facing.high)];
+    const fadeM = 2 * tube * RING.core.fade, edges = (to: { readonly x: number; readonly y: number }) => [edgeRingMesh(radius, tube, RING.edge, to, false, RING.core.steps, fadeM, RING.edge.low, RING.core.facing.high), edgeRingMesh(radius, tube, RING.edgeFar, to, true, RING.core.steps, fadeM, RING.edgeFar.low, RING.core.facing.high)];
     for (const set of [RING.edge, RING.edgeFar]) {
       expect(set.covers.length).toBe(set.widths.length);
       expect(set.coversOut.length).toBe(set.widths.length);
-      // The line itself is the strip under the boundary the cover falls away from, and it straddles the tube's own edge where it stands whole.
-      const before = set.widths.slice(0, set.top - 1).reduce((sum: number, w: number) => sum + w, 0);
-      expect(set.covers[set.top - 1]).toBe(Math.max(...set.covers));
+      // The line itself is its strongest strip, and it straddles the tube's own edge where it stands whole.
+      const line = (set.covers as readonly number[]).indexOf(Math.max(...set.covers)), before = set.widths.slice(0, line).reduce((sum: number, w: number) => sum + w, 0);
+      expect(line).toBeGreaterThan(0);
+      expect(line).toBeLessThan(set.covers.length - 1);
       expect(before).toBeLessThan(set.inside);
-      expect(before + set.widths[set.top - 1]).toBeGreaterThan(set.inside);
+      expect(before + set.widths[line] + set.widths[line + 1]).toBeGreaterThan(set.inside);
+      expect(set.floors.length).toBe(set.widths.length);
+      expect(set.haze).toBeGreaterThan(line);
       // A line with a shoulder on each side, not a bar: its first and its last strip hide under half of what its strongest hides.
       expect(Math.max(set.covers[0], set.covers[set.covers.length - 1])).toBeLessThan(Math.max(...set.covers) / 2);
       // It has left the wall's line before it is gone, and it is gone before the tube runs along the light, where the edge toward the light changes sides.
@@ -105,11 +108,10 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
       expect(set.clear).toBeGreaterThanOrEqual(set.gone);
       expect(set.gone).toBeGreaterThan(0);
       expect(set.beyond).toBeGreaterThan(0);
-      // The facing never comes to its floor, where a strip's cover would no longer be the one named: the falls each way from the top, at the least cover, stay over low / high.
-      const fall = (ks: readonly number[]) => ks.reduce((f: number, k: number) => f / (1 + (set.widths[k] * tube) / (2 * fadeM * set.floor)), 1);
-      const ks = set.widths.map((_: number, k: number) => k);
-      expect(fall(ks.filter((k: number) => k < set.top))).toBeGreaterThan(RING.core.facing.low / RING.core.facing.high);
-      expect(fall(ks.filter((k: number) => k >= set.top))).toBeGreaterThan(RING.core.facing.low / RING.core.facing.high);
+      // The facing only falls outward (no ridge inside the ribbon: a ridge drew as crumbs where the line was faint), and it never comes to its floor, where a strip's cover would no longer be the one named: the whole fall at the least cover stays over low / high.
+      expect(set.widths.reduce((f: number, w: number, k: number) => f / (1 + (w * tube) / (2 * fadeM * set.floors[k])), 1)).toBeGreaterThan(set.low / RING.core.facing.high);
+      // Where the line is faint its own strips never turn far from the eye: on the top arc a face turned that far toward the light mirrors the sun (MEASURED on iPad's top arc, column 1090: an orange row of pixels 31 to 57 over the sky where the facing fell to between 0.21 and 0.26).
+      expect(set.widths.reduce((f: number, w: number, k: number) => (k >= set.haze ? f : f / (1 + (w * tube) / (2 * fadeM * set.floors[k]))), RING.core.facing.high)).toBeGreaterThan(0.3);
     }
     let edgeMost = 0;
     for (let k = 0; k < RING.core.turns; k++) {
@@ -123,7 +125,8 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
           // No face where the line is gone (a step past it at most), every face a unit way and toward the eye, and the far line on the arc toward the light only.
           expect(across).toBeGreaterThan(set.gone - (2 * Math.PI) / RING.core.steps);
           expect(Math.hypot(mesh.normals[v * 3], mesh.normals[v * 3 + 1], mesh.normals[v * 3 + 2])).toBeCloseTo(1, 5);
-          expect(mesh.normals[v * 3 + 2]).toBeGreaterThanOrEqual(RING.core.facing.low - 1e-6);
+          expect(mesh.normals[v * 3 + 2]).toBeGreaterThan(set.low);
+          if (v % rows !== (isFar === toSun > 0 ? rows - 1 : 0)) expect(mesh.normals[v * 3 + 2]).toBeLessThanOrEqual(mesh.normals[(isFar === toSun > 0 ? v + 1 : v - 1) * 3 + 2] + 1e-6);
           // Whole: it straddles the tube's edge. Past `clear`: it lies wholly outside the tube, off the wall's own line.
           const off = Math.abs(r - radius) / tube;
           if (across < set.clear) expect(off).toBeGreaterThan(1);
