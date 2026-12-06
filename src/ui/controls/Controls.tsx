@@ -6,6 +6,7 @@ import type { CSSProperties, RefObject } from 'react';
 import { CONTROL } from './places';
 import { arrowKeys, Press } from './Press';
 import { typeClass } from '../type';
+import { TYPE_WHITE_VARIABLE } from '../type/settings';
 import { FLAT } from './standIn';
 import styles from './controls.module.css';
 
@@ -139,21 +140,24 @@ export interface SearchFieldProps {
 /**
  * The field's drawn text cursor, CSS px at scale 1. MEASURED on approved Desktop 15 and iPad 15 (device px, two to a
  * CSS px): 3 columns wide (Desktop x 2261 to 2263), rows 125 to 162 with soft end rows (19 tall, round ends, its
- * middle the field's), 1.17 px after the advance of "Sea". It is a drawn shape, not a box of its own: the browser
+ * middle the field's), 1.7 px after the advance of "Sea" (2.5 px after its ink). It is a drawn shape, not a box of its own: the browser
  * paints a box's edges on whole CSS px, so a 1.5 px box that began at x .33 was painted 2 px wide (4 device columns;
  * MEASURED twice). `pad` is the room round the bar inside the shape's box, which begins on a whole px after "Sea".
  */
-export const CARET = { width: 1.5, height: 19, after: 1.17, pad: 0.5 } as const;
+export const CARET = { width: 1.5, height: 19, after: 1.7, pad: 0.5 } as const;
 /**
- * The field's letters, CSS px at scale 1. MEASURED on approved Desktop 01 and 15 and iPad 01 and 15 against ours:
- * the words begin at x 1102.5 (ours began 1104.5 with a gap of 10); the typed word stands 1 px above the field's
- * middle line and the placeholder half a px above that (ours stood 1 px under the typed word's place for both).
- * The browser stands a field's line on whole px, so `lift` is padding at the foot and the placeholder's half
- * px is a move of the field as painted, which is not held to whole px. The letters weigh what the role `line` weighs (500, white 1),
- * not the lit row word (600): by the ink of "Sea" (467.5 approved, 576.2 at 600, 459.2 at 500). A departure from
- * the row word of SCREENS 3, ruled by the lead on Dec 5, 2026.
+ * The field's letters, CSS px at scale 1. MEASURED on approved Desktop 01 and 15, iPad 01 and 15 and iPhone 15
+ * against ours: the words begin at x 1102.5 (ours began 1104.5 with a gap of 10); the typed word stands 1 px above
+ * the field's middle line and the placeholder half a px above that. The browser stands a field's line on whole px,
+ * so `lift` is padding at the foot and the placeholder's half px is a move of the field as painted, which is not
+ * held to whole px.
+ *
+ * The role is `body`, the typed word at full white (`typedWhite`): a departure from the row word of SCREENS 3, by
+ * the pictures. The approved's letters are 15, 15 and 14 px (iPhone 15: "Sea" 71 device px wide at 3x, the row word's
+ * 13 px gives 66), about weight 400 by their ink and width (placeholder 182 device px wide; 185 at 500, 187 at 600),
+ * the placeholder at 76% white (peak 203 on 37) and the typed word at full white (peak 254).
  */
-export const FIELD_TEXT = { gap: 8, lift: 1, placeholderLift: 0.5 } as const;
+export const FIELD_TEXT = { gap: 8, lift: 1, placeholderLift: 0.5, typedWhite: 1 } as const;
 /** Where the field's letters begin from the pill's left edge, CSS px at scale 1: the pill's padding, the glyph and the gap; then the field's own inline padding, which is not scaled. */
 const FIELD_TEXT_LEFT = 16 + 18 + FIELD_TEXT.gap;
 const FIELD_OWN_PADDING = 2;
@@ -190,9 +194,9 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
         <SearchGlyph size={18 * s} />
         <input
           ref={field}
-          className={`${typeClass('line')} ${styles.field}`}
+          className={`${typeClass('body')} ${styles.field}`}
           // The letters stand above the field's middle: the field's own padding is at its foot; the placeholder half a px more.
-          style={{ paddingTop: 0, paddingBottom: 2 * FIELD_TEXT.lift * s, transform: (inUse ? value : '') === '' ? `translateY(${-FIELD_TEXT.placeholderLift * s}px)` : undefined }}
+          style={{ paddingTop: 0, paddingBottom: 2 * FIELD_TEXT.lift * s, ...((inUse ? value : '') === '' ? { transform: `translateY(${-FIELD_TEXT.placeholderLift * s}px)` } : { [TYPE_WHITE_VARIABLE]: FIELD_TEXT.typedWhite }) }}
           type="search"
           role="searchbox"
           aria-label={words}
@@ -205,7 +209,7 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
           data-caret={drawnCaret ? '' : undefined}
         />
         {drawnCaret ? (
-          <span className={`${typeClass('line')} ${styles.caretRow}`} style={{ left: FIELD_TEXT_LEFT * s + FIELD_OWN_PADDING }} aria-hidden="true" data-caret-drawn="">
+          <span className={`${typeClass('body')} ${styles.caretRow}`} style={{ left: FIELD_TEXT_LEFT * s + FIELD_OWN_PADDING }} aria-hidden="true" data-caret-drawn="">
             <span>{value}</span>
             <svg
               className={styles.caret}

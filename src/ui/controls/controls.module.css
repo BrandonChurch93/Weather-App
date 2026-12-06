@@ -110,8 +110,9 @@
   flex: none;
   overflow: visible;
 }
+/* The placeholder is the field's own role at its own white (body, 76%: approved Desktop 01, peak 203 on 37). */
 .field::placeholder {
-  color: rgba(255, 255, 255, 0.74);
+  color: inherit;
   opacity: 1;
 }
 .field::-webkit-search-cancel-button {
