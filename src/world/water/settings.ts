@@ -589,4 +589,21 @@ export const WATER = {
   // whole comes down by the share Fresnel's law used to take from it there. FITTED on the join 011a70a: the foot's
   // light 1.04 of the picture's, blue over red 3.60 against 4.25.
   deep: [0.0145, 0.0187, 0.0343],
+  // THE SEA AT NIGHT (fault 91; the lead, Dec 6, 2:49 and 3:43 AM MT): "the deep colour takes the light there is".
+  // The deep colour was one number at every hour, and the picture's exposure is a fixed curve of the sun's height
+  // (0.95 at the horizon, 6 at night): under a dark navy sky the sea stood pale grey blue, brighter than the
+  // lowest sky (Clear Night at 11 PM on Desktop, columns 2 to 12 %, row 1250: 78,93,121 against the approved
+  // picture's 4,7,18). Its ONE term is the sky's own `seaUp` (src/world/sky/air.ts, `fills`): the light the sea
+  // throws back, lit by the sky overhead, the horizon's ring and the sun. With the sun under `fullFromDeg` the
+  // deep colour is times the luma of that light now over its luma at `fullFromDeg`, never over 1; at and over that
+  // height it is the fitted colour to the bit (the day's stills do not move: frame 600's hashes equal before and
+  // after on the three sizes, MEASURED). `luma`: the weights of that luma. Way A (the lead): one sea, one colour,
+  // for every reader of `uDeep` (the water, the sky's panorama under the line, the bodies' light from below).
+  // `least`, ON TRIAL: the share it never falls under. It stands in for a night's fill the sky does not yet give:
+  // `seaUp` reads under 0.0001 of its day value from 12 degrees under the line, and by it alone the sea is 0,0,0
+  // from row 1360 down. Fitted to the approved Clear Night, row 1250 and the foot: the picture 4,7,18 and 1,3,12
+  // (Moon Down 0,0,2); with 0 ours is 0,1,4 and 0,0,0; with 0.03: 1,4,12 and 0,2,6; with 0.045: 2,7,17 and
+  // 2,4,13; with 0.06: 4,10,22 and 3,8,19. The sky's builder is asked for a night's `seaUp` (request Q54): when
+  // it gives one, `least` goes to 0.
+  deepLight: { fullFromDeg: 0, least: 0.045, luma: [0.2126, 0.7152, 0.0722] },
 };
