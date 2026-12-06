@@ -175,6 +175,13 @@ void main(){
   // One reading at each corner of the card, carried to its pixels (the reading's cost, the lead's rulings of Dec 6,
   // 12:25 and 1:46 PM MT: one loop over the small lights where six faced readings were six).
   vNear = lightNearRound(dropAt);
+  // Right under the belly the marks hang and start slowly, many to a pixel: lit whole by a channel that leaves the belly
+  // beside them they stood as one white fringe, which the picture does not have (the lead's eye, Dec 6, 3:29 PM MT).
+  // A mark takes the small lights by how far it has fallen: none where it hangs, whole from the second length on.
+  vNear *= smoothstep(${f(RAIN.near.under[0])}, ${f(RAIN.near.under[1])}, drop);
+  // By night, where no body shows, the marks that have only begun to fall crowd the belly as one pale band. There a
+  // mark comes to sight over its first centimetres of fall, so the rain begins loosely under the cloud as the picture's does.
+  vLead.y *= mix(1.0, smoothstep(${f(RAIN.near.seen[0])}, ${f(RAIN.near.seen[1])}, drop), noBody);
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(c + vec3(off, 0.0) + place, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
   // Never over the front of the glass: every mark is drawn at the far end of the depth range, so it shows only where
   // nothing that writes depth stands. What falls behind the glass is in the picture the glass reads and is seen
@@ -185,7 +192,7 @@ void main(){
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
 uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
-varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear;
+varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear; uniform float uLand;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
   Light sunLight = light(vec3(0.0), vec3(0.0, 1.0, 0.0)); // the one sun and the sky's fills, through light()
@@ -444,6 +451,8 @@ void main(){
     float dropK = mix(uDropEdge.x, 1.0, max(dropRim, wedge)) * safePow(dropIn, uDropEdge.y); // its light and its hiding fall together
     gl_FragColor = mix(gl_FragColor, vec4(dropCol * dropK, uDrop.z * dropK), dropA);
   }
+  // A boxed rain over a land that comes late (fault 132): the mark's light and its hiding go by the land's share together.
+  gl_FragColor *= uLand;
 }`;
 
 // The veil (D78, D107): the rain's oval column, from the sea to the belly, drawn after the streaks. The pipeline

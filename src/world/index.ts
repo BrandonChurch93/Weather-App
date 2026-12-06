@@ -22,6 +22,7 @@ import { landPart } from './land';
 import { stormSlabPart } from './land/storm';
 import { createFramePipeline, registerWorldParts } from './pipeline';
 import { registerSmallParts } from './small';
+import { registerWeatherParts } from './weather/parts';
 
 const RAD = Math.PI / 180;
 
@@ -277,6 +278,7 @@ export function createWorld(options: WorldOptions): World {
 
 // The world's built parts (sky, light, rainbow, glass, water, rain): registered once the registry exists.
 registerWorldParts(registerPart);
+registerWeatherParts(registerPart); // src/world/weather/parts.ts: the weather's built parts (the snow), after the world's
 // THE MAP'S LAND (src/world/land/, the land's builder's), hung in place of the stage's box: the part `map-slab`, laid by the
 // stage's one function (src/scenes/map/land.ts says what it is given). Its files are the app's own (public/land/), read by
 // their path under the app's folder the first time a frame holds the slab; its grid is the shipped meta its sheet names.
