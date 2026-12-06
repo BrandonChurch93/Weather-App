@@ -35,10 +35,25 @@ describe('the deep colour takes the light there is', () => {
       }
     }
   });
-  it('at night the sea is near black', () => {
+  it('at night the sea is near black', async () => {
     expect(WATER.deepLight.least).toBeGreaterThanOrEqual(0);
     expect(WATER.deepLight.least).toBeLessThan(NIGHT_SHARE_MOST);
-    for (const kind of KINDS) expect(deepShare(NIGHT_FROM_DEG, kind, null)).toBe(WATER.deepLight.least);
+    // Loosened by the lead's ruling of 5:29 AM MT, Dec 6, Q54, D279: the night's share is the night's own light on
+    // the sea (the sky's to give), no longer the water's floor to the bit. It stands at the floor or over it and
+    // under a tenth.
+    for (const kind of KINDS) {
+      expect(deepShare(NIGHT_FROM_DEG, kind, null)).toBeGreaterThanOrEqual(WATER.deepLight.least);
+      expect(deepShare(NIGHT_FROM_DEG, kind, null)).toBeLessThan(NIGHT_SHARE_MOST);
+    }
+    // Still to the bit: on clear_night at full night the share is the greater of the water's floor and the sky's
+    // night number, the sea's own night light (the sky's export `nightSea`) over the sea's light at `fullFromDeg`.
+    const { DECK } = await import('../src/world/sky/constants');
+    const { SHOWCASE_PLACE } = await import('../src/world/light/settings');
+    const { farVisibilityKm, fills, nightSea, ownLightOf } = await import('../src/world/sky/air');
+    const w = WATER.deepLight.luma;
+    const luma = (c: readonly number[]): number => c[0]! * w[0] + c[1]! * w[1] + c[2]! * w[2];
+    const full = luma(fills(WATER.deepLight.fullFromDeg, SHOWCASE_PLACE.heightM, DECK.cover, farVisibilityKm('clear_night', null), ownLightOf('clear_night')).seaUp);
+    expect(deepShare(NIGHT_FROM_DEG, 'clear_night', null)).toBe(Math.max(WATER.deepLight.least, luma(nightSea) / full));
   });
   it('the same question has the same answer (nothing kept between asks changes it)', () => {
     const first = NIGHT_DEG.map((d) => deepShare(d, 'clear_night', null));

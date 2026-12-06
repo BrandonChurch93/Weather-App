@@ -595,6 +595,144 @@ await withApp(async ({ browser, origin }) => {
     for (const problem of problems) failures.push(`size move: ${problem}`);
     await context.close();
   }
+  // M11 (the lead's word, Dec 6, 2026, 1:16 AM MT): inside a move to or from iPhone the insets are the pane's own way
+  // between the two ends' insets (src/app/insetsInMove.ts), so nothing steps at the move's half; and the ONE call
+  // `setMove` draws what the film's three calls draw (setMove, setAddress at the size of the instant, setMove:
+  // src/film/main.ts), the same pixels at each instant, so the film may ask with one (D58).
+  {
+    const { page, context, problems } = await open('ipad', '/index.html?mode=capture&size=ipad#/', { width: 1440, height: 900 });
+    const ends = { ipad: config.sizes.ipad, iphone: config.sizes.iphone };
+    const read = () => page.evaluate(async () => {
+      const info = window.drawn.info();
+      const face = document.querySelector('[data-interface]');
+      return { hash: await window.drawn.pixelHash(), width: info.format.width, height: info.format.height, world: info.format.layout, interface: face.dataset.layout, insets: face.dataset.insets, faceWidth: face.getBoundingClientRect().width, move: info.move ? info.move.share : null };
+    });
+    const oneCall = async (from, to, bars) => {
+      await page.evaluate(({ from, to, bars }) => window.drawn.setMove({ from: `/?size=${from}`, to: `/?size=${to}`, startedAtBars: 0 }, null, bars), { from, to, bars });
+      return { bars, ...(await read()) };
+    };
+    const threeCalls = async (from, to, bars) => {
+      await page.evaluate(async ({ from, to, bars }) => {
+        const move = { from: `/?size=${from}`, to: `/?size=${to}`, startedAtBars: 0 };
+        await window.drawn.setMove(move, null, bars);
+        const now = window.drawn.info().format;
+        await window.drawn.setAddress(`/?size=${now.width}x${now.height}`, null, bars);
+        await window.drawn.setMove(move, null, bars);
+      }, { from, to, bars });
+      return { bars, ...(await read()) };
+    };
+    const alone = async (size, bars) => {
+      await page.evaluate(({ size, bars }) => window.drawn.setAddress(`/?size=${size}`, null, bars), { size, bars });
+      return read();
+    };
+    // The move lasts about half a bar (MEASURED: 10 instants of a twentieth of a bar inside it). Five instants of it
+    // are read each way, a tenth of a bar apart, the third the move's half; each is drawn by the three calls and then
+    // by the one call (the lead's word, Dec 6, 2026, 4:42 AM MT: 5 instants in place of 10, the two ways of calling
+    // at 5 in place of 13). The two ends are read after them, at 0 bars and at `END`.
+    const SWEEP = [0.05, 0.15, 0.25, 0.35, 0.45];
+    const END = 0.6;
+    const began = Date.now();
+    record.insetsInMove = {};
+    for (const [from, to] of [['ipad', 'iphone'], ['iphone', 'ipad']]) {
+      const a = ends[from];
+      const b = ends[to];
+      const wanted = (one) => {
+        const share = Math.min(1, Math.max(0, (one.width - a.width) / (b.width - a.width)));
+        return ['top', 'right', 'bottom', 'left'].map((side) => Math.round(a.insets[side] + (b.insets[side] - a.insets[side]) * share)).join(' ');
+      };
+      // Each instant by the film's three calls and then by the one call: the same pixels, the same insets.
+      const seen = [];
+      const pairs = [];
+      for (const bars of SWEEP) {
+        const three = await threeCalls(from, to, bars);
+        const one = await oneCall(from, to, bars);
+        seen.push(one);
+        pairs.push({ bars, one: one.hash.slice(0, 12), three: three.hash.slice(0, 12), insets: one.insets, threeInsets: three.insets, width: one.width });
+      }
+      const moving = seen.filter((one) => one.move !== null);
+      const wrong = moving.filter((one) => one.insets !== wanted(one) || Math.abs(one.faceWidth - one.width) > 0.5 || one.interface !== one.world);
+      const tops = moving.map((one) => Number(one.insets.split(' ')[0]));
+      const widths = moving.map((one) => one.width);
+      // The largest step of the top inset between two instants, against what the pane's own step gives it.
+      let step = 0;
+      let owed = 0;
+      for (let i = 1; i < moving.length; i += 1) {
+        const d = Math.abs(tops[i] - tops[i - 1]);
+        if (d > step) { step = d; owed = Math.abs(widths[i] - widths[i - 1]) * Math.abs(b.insets.top - a.insets.top) / Math.abs(b.width - a.width); }
+      }
+      if (moving.length < SWEEP.length) failures.push(`insets in a move ${from} to ${to}: only ${moving.length} instants inside the move`);
+      for (const one of wrong.slice(0, 3)) failures.push(`insets in a move ${from} to ${to}: at ${one.bars} bars the pane is ${one.width} wide, the interface ${one.faceWidth} wide in ${one.interface} (the world ${one.world}), its insets ${one.insets}, wanted ${wanted(one)}`);
+      if (step > owed + 1) failures.push(`insets in a move ${from} to ${to}: the top inset steps by ${step} px where the pane's own step owes ${owed.toFixed(1)} px`);
+      if (new Set(tops).size < SWEEP.length) failures.push(`insets in a move ${from} to ${to}: the top inset stood on only ${new Set(tops).size} values (${[...new Set(tops)].join(', ')})`);
+      const apart = pairs.filter((pair) => pair.one !== pair.three || pair.insets !== pair.threeInsets);
+      for (const pair of apart.slice(0, 3)) failures.push(`one call and three calls, ${from} to ${to}: at ${pair.bars} bars (${pair.width} px wide) the pixels differ (${pair.one} one call, insets ${pair.insets}; ${pair.three} three calls, insets ${pair.threeInsets})`);
+      // The two ends are the addresses alone, each at its own instant.
+      const first = await oneCall(from, to, 0);
+      const firstAlone = await alone(from, 0);
+      const last = await oneCall(from, to, END);
+      const lastAlone = await alone(to, END);
+      if (last.move !== null) failures.push(`insets in a move ${from} to ${to}: the move has not ended at ${END} bars`);
+      if (first.hash !== firstAlone.hash) failures.push(`insets in a move ${from} to ${to}: at its start the picture is not ${from} alone (${first.hash.slice(0, 12)}, alone ${firstAlone.hash.slice(0, 12)}; insets ${first.insets}, alone ${firstAlone.insets})`);
+      if (last.hash !== lastAlone.hash) failures.push(`insets in a move ${from} to ${to}: after its end the picture is not ${to} alone (${last.hash.slice(0, 12)}, alone ${lastAlone.hash.slice(0, 12)}; insets ${last.insets}, alone ${lastAlone.insets})`);
+      record.insetsInMove[`${from} to ${to}`] = { instants: moving.length, tops, widths, step, pairs };
+      console.log(`insets in a move ${from} to ${to}: ${moving.length} instants, the top inset on ${new Set(tops).size} values from ${Math.min(...tops)} to ${Math.max(...tops)} px, its largest step ${step} px (the pane's own step owes ${owed.toFixed(1)}); ${wrong.length} not the pane's own way; one call against three calls at ${pairs.length} instants: ${pairs.length - apart.length} the same pixels; the ends are the addresses alone: ${first.hash === firstAlone.hash} and ${last.hash === lastAlone.hash}`);
+    }
+    console.log(`insets in a move: both ways in ${((Date.now() - began) / 1000).toFixed(0)} s`);
+    // The device bars of `chrome=1` inside the move (src/ui/frame/chrome.ts): each stands in its own band, which is
+    // still short there, so the status bar's clock lies on no part of the screen. Read at rest on iPhone, where the
+    // bands are whole, and at the move's half and four instants after it, where the frame is the iPhone's layout.
+    {
+      const readBars = () => page.evaluate(() => {
+        const face = document.querySelector('[data-interface]');
+        const frame = face.getBoundingClientRect();
+        const box = (el) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top - frame.top, bottom: r.bottom - frame.top, left: r.left - frame.left, right: r.right - frame.left };
+        };
+        const status = face.querySelector('[data-chrome="status-bar"]');
+        const clock = status ? box(status.querySelector('span')) : null;
+        const home = face.querySelector('[data-chrome="home-bar"]');
+        const insets = face.dataset.insets.split(' ').map(Number);
+        // The parts of the screen whose own box crosses the clock's, where the clock is inside the frame.
+        const under = clock === null ? [] : Array.from(face.querySelectorAll('[data-part]')).filter((el) => {
+          const r = box(el);
+          return r.bottom > r.top && r.right > clock.left && r.left < clock.right && r.bottom > Math.max(0, clock.top) && r.top < clock.bottom;
+        }).map((el) => el.dataset.part);
+        return {
+          layout: face.dataset.layout, top: insets[0], bottom: insets[2], height: frame.height,
+          status: status ? box(status) : null, clock, home: home ? box(home) : null, under,
+        };
+      });
+      const judge = (label, seen, wantBars) => {
+        if (seen.layout !== 'iphone') {
+          if (seen.status !== null || seen.home !== null) failures.push(`device bars ${label}: drawn on a ${seen.layout} frame`);
+          return;
+        }
+        if (wantBars && seen.status === null) failures.push(`device bars ${label}: no status bar with a top inset of ${seen.top} px`);
+        if (seen.status !== null && Math.abs(seen.status.bottom - seen.top) > 0.5) failures.push(`device bars ${label}: the status bar ends at ${seen.status.bottom} px, its band at ${seen.top} px`);
+        if (seen.clock !== null && seen.clock.bottom > seen.top + 0.5) failures.push(`device bars ${label}: the clock ends at ${seen.clock.bottom.toFixed(1)} px, under its band of ${seen.top} px`);
+        if (seen.under.length > 0) failures.push(`device bars ${label}: the clock lies on ${seen.under.join(', ')}`);
+        if (seen.home !== null && seen.height - seen.home.top > seen.bottom + 0.5) failures.push(`device bars ${label}: the home bar begins ${(seen.height - seen.home.top).toFixed(1)} px over the bottom, its band is ${seen.bottom} px`);
+      };
+      await page.evaluate(() => window.drawn.setAddress('/?size=iphone&chrome=1', null, 0));
+      const rest = await readBars();
+      judge('at rest on iPhone', rest, true);
+      if (rest.status === null || rest.status.top !== 0 || rest.home === null || rest.height - rest.home.bottom !== 8) failures.push(`device bars at rest on iPhone: ${JSON.stringify({ status: rest.status, home: rest.home })}`);
+      const inMove = [];
+      for (const bars of [0.25, 0.3, 0.35, 0.4, 0.45]) {
+        await page.evaluate((bars) => window.drawn.setMove({ from: '/?size=ipad&chrome=1', to: '/?size=iphone&chrome=1', startedAtBars: 0 }, null, bars), bars);
+        const seen = await readBars();
+        judge(`at ${bars} bars of ipad to iphone`, seen, seen.top > 0);
+        inMove.push({ bars, ...seen });
+      }
+      if (rest.layout !== 'iphone') failures.push(`device bars at rest on iPhone: the frame is ${rest.layout}`);
+      if (inMove.filter((one) => one.layout === 'iphone' && one.top > 0 && one.top < config.sizes.iphone.insets.top && one.status !== null).length < 2) failures.push(`device bars in a move: fewer than two instants read on the iPhone layout with a short band (layouts ${inMove.map((one) => one.layout).join(', ')}; top insets ${inMove.map((one) => one.top).join(', ')})`);
+      record.insetsInMove.deviceBars = { rest, inMove };
+      console.log(`device bars in a move ipad to iphone: at rest the status bar from ${rest.status?.top} to ${rest.status?.bottom} px, the home bar ${rest.home ? rest.height - rest.home.bottom : null} px over the bottom; at ${inMove.map((one) => one.bars).join(', ')} bars the top inset ${inMove.map((one) => one.top).join(', ')} px, the clock ends at ${inMove.map((one) => (one.clock ? one.clock.bottom.toFixed(1) : 'none')).join(', ')} px, parts under the clock ${inMove.map((one) => one.under.length).join(', ')}, layouts ${inMove.map((one) => one.layout).join(', ')}`);
+    }
+    for (const problem of problems) failures.push(`insets in a move: ${problem}`);
+    await context.close();
+  }
   // `interfacePanels` against the page: every panel and icon it gives for the canvas stands where the page draws
   // that control, within 0.5 px, on the three layouts (word widths from the font, `window.drawn.interfacePanels()`).
   {

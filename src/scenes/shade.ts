@@ -11,7 +11,6 @@ import { DAY_SUN_ALTITUDE_DEG } from '../data/astro/settings';
 import type { SceneInput } from './contract';
 import { corners, seenBy } from './closeup';
 import { SCULPTURE_ID } from './plates';
-import { SHADE_WHOLE_SUN_DEG } from './settings';
 
 /** The rows of `look.shade` in the config. */
 interface ShadeRows {
@@ -21,26 +20,29 @@ interface ShadeRows {
   kinds: readonly string[];
   /** The field inside a block at full day in one of those kinds, 0 to 1. */
   depthMost: number;
+  /** How many degrees over the day's line the sun's centre stands where the shade is whole. */
+  wholeSunDeg: number;
 }
 
 /** The rows, read once per frame and refused by name where one is missing or of the wrong sort. */
 function shadeRows(config: SceneInput['config']): ShadeRows {
   const rows = (config.look as { shade?: Partial<ShadeRows> }).shade;
-  const share = rows?.fallShare, kinds = rows?.kinds, most = rows?.depthMost;
+  const share = rows?.fallShare, kinds = rows?.kinds, most = rows?.depthMost, whole = rows?.wholeSunDeg;
   if (typeof share !== 'number' || !(share >= 0)) throw new Error('config: look.shade.fallShare must be a number, 0 or more (a share of the short side of the frame).');
   if (!Array.isArray(kinds) || kinds.some((kind) => typeof kind !== 'string')) throw new Error('config: look.shade.kinds must be a list of kind names.');
   if (typeof most !== 'number' || !(most >= 0 && most <= 1)) throw new Error('config: look.shade.depthMost must be a number from 0 to 1.');
-  return { fallShare: share, kinds, depthMost: most };
+  if (typeof whole !== 'number' || !(whole > 0)) throw new Error('config: look.shade.wholeSunDeg must be a number over 0 (degrees over the day\'s line).');
+  return { fallShare: share, kinds, depthMost: most, wholeSunDeg: whole };
 }
 
 /**
  * How much of the day the hour is, 0 to 1, by the sun's height at the place: 0 by night (the sun's centre not over the day's line,
- * `DAY_SUN_ALTITUDE_DEG` of kit/spec/DATA.md 4.2), 1 from `SHADE_WHOLE_SUN_DEG` over that line, and level at both ends between, so
- * the shade comes with the morning and does not start at one frame.
+ * `DAY_SUN_ALTITUDE_DEG` of kit/spec/DATA.md 4.2), 1 from `wholeSunDeg` degrees over that line (`look.shade.wholeSunDeg`), and level
+ * at both ends between, so the shade comes with the morning and does not start at one frame.
  */
-export function shadeDayShare(worldMs: number, place: SceneInput['place']): number {
+export function shadeDayShare(worldMs: number, place: SceneInput['place'], wholeSunDeg: number): number {
   const over = sunPosition(worldMs, place).altitudeTrueDeg - DAY_SUN_ALTITUDE_DEG;
-  const t = Math.min(Math.max(over / SHADE_WHOLE_SUN_DEG, 0), 1);
+  const t = Math.min(Math.max(over / wholeSunDeg, 0), 1);
   return t * t * (3 - 2 * t);
 }
 
@@ -48,7 +50,7 @@ export function shadeDayShare(worldMs: number, place: SceneInput['place']): numb
 export function shadeDepth(input: Pick<SceneInput, 'config' | 'worldMs' | 'place'>, kind: string | null): number {
   const rows = shadeRows(input.config);
   if (kind === null || !rows.kinds.includes(kind)) return 0;
-  return rows.depthMost * shadeDayShare(input.worldMs, input.place);
+  return rows.depthMost * shadeDayShare(input.worldMs, input.place, rows.wholeSunDeg);
 }
 
 /** The sculpture's seen box on the frame, CSS px, or none where the frame stages none or a corner of it stands behind the camera. */

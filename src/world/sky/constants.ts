@@ -120,6 +120,13 @@ export const NIGHT = {
   // and far, so a few times. fogLit: the fog's, whose eye stands inside it: the mean itself. FITTED by eye inside
   // that range; no measurement is claimed.
   cloudLit: 3, fogLit: 1,
+  // seaLit: how many times the day's share of the night's light the sea sends up (FILL.seaAlbedo of the sky overhead
+  // and of the horizon's ring). By the day's share alone the sea at full night stood at 0.034 of its light at sunset,
+  // and the approved Clear Night's sea reads lighter than that gives: its window reads 10, 26, 44 where that share
+  // gave 3, 7, 18. FITTED to that picture's sea on the three sizes: at 2.5 the window's red stands just under the
+  // picture's and its lowest rows meet it; at 3 the left of the sea stands well over the picture's. A share of the
+  // night's light and no measurement of a sea.
+  seaLit: 2.5,
   // The kinds whose night shows no cloud (their approved pictures have none on the band), and the kinds that show a
   // share of it (partCloud, AUTHORED); every other kind shows the whole of the sky's cloud by night.
   clearKinds: ['sunny', 'hot', 'cold', 'windy', 'clear_night', 'stars', 'full_moon', 'northern_lights'] as readonly string[],
@@ -363,6 +370,11 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 // 1.5 degrees up 181 to 153 against the picture's 177). On Desktop 01 the cloud over the glow now hides 0.45 of it
 // (0, 0.9, 0.5, 0.4 and 0.45 tried against the picture's far left at 5 degrees up); iPad 01's and iPhone 01's gains
 // came down with it, since their strip at the horizon is no longer hidden, and iPad 01's reach to the left to 2.5.
+// Desktop 01 since: the cloud nearer than the glow hides the whole of it (behindCloud 1, it was 0.55), so the far
+// streaks stand dark before the light as in the picture (their darkest fifth, 2.7 to 5.2 degrees up at the left,
+// read 116, 89, 94, now 109, 82, 92, the picture 83, 53, 73), and the tint's green is 1 (it was 1.3): the light read
+// tan where the picture's is rose (9 px over the horizon's row at the left 174, 135, 111, now 175, 127, 111, the
+// picture 175, 124, 120). The strip under 2 degrees keeps its light as before (hideFromKm).
 export const LOW_GLOW = {
   farKm: 30, fall: 3, hideFromKm: 15,
   // endFrom: on the short right side of a light that runs long to the left (iPad 01), the shares of its reach
@@ -385,7 +397,7 @@ export const LOW_GLOW = {
   // wisp[1] and takes wispShare of what a bar takes.
   wispLongDeg: 6.5, wispTallDeg: 6, wisp: [0.45, 0.62] as readonly [number, number], wispShare: 0.5,
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1.3, 3.2], behindCloud: 0.55, streaks: 0, leftReach: 1 },
+    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1, 3.2], behindCloud: 1, streaks: 0, leftReach: 1 },
     ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0, leftReach: 2.5 },
     iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.16, tint: [1, 0.15, 2.8], behindCloud: 0.5, streaks: 0, leftReach: 1 },
   } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; streaks: number; leftReach: number }>,

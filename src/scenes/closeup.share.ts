@@ -65,7 +65,8 @@ export function cameraBetween(from: WorldCamera, to: WorldCamera, travel: number
  *
  * In a row of `count` bodies the body `index` (0 the first) has a window of its own inside those two shares: it starts
  * `CLOSEUP_BODIES.stagger` of the way times `index / (count - 1)` after the first and forms over the rest of the way, so the row
- * arrives one body after another and no two at one frame. The three numbers a body is drawn by are its arrival's `glass`, `vapour`
+ * arrives one body after another and no two at one frame. From the first body's turn the whole row is staged; a body before its
+ * own turn carries an arrival of nothing (vapour 0, glass 0). The three numbers a body is drawn by are its arrival's `glass`, `vapour`
  * and `opacity` (1 throughout: `form` is no fade). A body alone (`count` 1, as where none is named) takes the whole way.
  */
 export function smallBodyAt(share: number, index = 0, count = 1): { staged: boolean; arrival: WorldArrival | null } {
@@ -73,7 +74,9 @@ export function smallBodyAt(share: number, index = 0, count = 1): { staged: bool
   const late = count > 1 ? (CLOSEUP_BODIES.stagger * way * clamp01(index / (count - 1))) : 0;
   const own = count > 1 ? way * (1 - CLOSEUP_BODIES.stagger) : way;
   const done = clamp01((CLOSEUP_BODIES.absentFrom - late - share) / own);
-  if (done <= 0) return { staged: false, arrival: null };
+  // The row is staged as one from its first body's turn: a body whose own turn has not come stands at `form`'s start (vapour 0,
+  // glass 0: nothing of it is drawn), so the row's count, by which the family phases the plates' float, is the same on every frame.
+  if (!(share < CLOSEUP_BODIES.absentFrom)) return { staged: false, arrival: null };
   if (done >= 1) return { staged: true, arrival: null };
   const glass = form(done * FORM_BEATS);
   return { staged: true, arrival: { way: 'form', share: done, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: glass.weatherBorn } };
