@@ -3,7 +3,26 @@
 // Seen there: ONE mass like stirred smoke, low and centre in the body, clear glass above and round it; rolls 100 to
 // 200 px across (0.07 to 0.13 m) with threads down to 3 px (2 mm); warm cream on the sun's side, blue-grey away from it.
 
-export type VapourKind = { dense: number; darkBase: number; fill: number; bright: number };
+// A KIND'S ROW (the lead's order of 6:24 AM and 2:54 PM, Dec 6: settings by kind, uniforms, one program). The four
+// first numbers every kind sets. The rest a kind sets only where its cloud differs: left out, the number is VAPOUR's
+// own (`kindSet` fills it), so `rainbow` draws by the same numbers as before. Each is a uniform of the one program
+// (../glass/vapour.ts: uVKind, uVGain, uVShade, uVFill, uVLit), set once a frame from the kind's name by a table
+// read, and the model (./model.ts) reads the same row.
+export type VapourKind = {
+  dense: number; darkBase: number; fill: number; bright: number;
+  /** The sun on the body, its floor in the shade, and the sky's gain (VAPOUR.sunGain, sunFloor, skyGain). */
+  sunGain?: number; sunFloor?: number; skyGain?: number;
+  /** The share of the sky's light left in the deepest shade (VAPOUR.skyShade). */
+  skyShade?: number;
+  /** The fill's three shares (VAPOUR.zenithShare, horizonShare, seaShare). */
+  zenithShare?: number; horizonShare?: number; seaShare?: number;
+  /** How deep the six steps' shade counts (VAPOUR.shadeDepth), and the light's turn toward the eye (VAPOUR.lightFront). */
+  shadeDepth?: number; lightFront?: number;
+  /** The share the vapour takes of light()'s nearby lights, read along the ray (a flash inside the cloud: the storm's
+   *  burst). 0 or left out: none, and nothing is read. No lamp of the vapour's own: what light() does not hold is not lit. */
+  near?: number;
+};
+export type VapourKindSet = Required<VapourKind>;
 
 export const VAPOUR = {
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
@@ -572,4 +591,14 @@ export const VAPOUR = {
 
 export function kindOf(name: string | undefined): VapourKind {
   return VAPOUR.kinds[name ?? VAPOUR.defaultKind] ?? VAPOUR.kinds[VAPOUR.defaultKind];
+}
+/** A kind's whole row: what the kind sets, and VAPOUR's own number wherever it sets none. What the uniforms and the model read. */
+export function kindSet(name: string | undefined): VapourKindSet {
+  const k = kindOf(name);
+  return {
+    dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
+    sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
+    zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0,
+  };
 }

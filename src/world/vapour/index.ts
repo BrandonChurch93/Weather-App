@@ -2,9 +2,11 @@
 // uniforms. The drawer spreads them into its material beside its own (the lobes, the model, the light, uLoop, uVSteps).
 import * as THREE from 'three';
 import { VAPOUR, kindOf } from './settings';
+import type { VapourKind } from './settings';
 import { buildVapourNoiseData, buildBlueTile } from './noise';
 
-export { VAPOUR, kindOf } from './settings';
+export { VAPOUR, kindOf, kindSet } from './settings';
+export type { VapourKind, VapourKindSet } from './settings';
 export { buildVapourNoiseData, buildBlueTile } from './noise';
 export { VAPOUR as VAPOUR_GLSL, VAPOUR_FRAG } from '../glass/vapour';
 
@@ -39,13 +41,26 @@ export function buildBlueTexture(seed: number): THREE.DataTexture {
   return tex;
 }
 
-const kindVec = (name: string | undefined, into: THREE.Vector4): THREE.Vector4 => { const k = kindOf(name); return into.set(k.dense, k.darkBase, k.fill, k.bright); };
+/**
+ * A kind's row into the uniforms that carry it: uVKind (dense, darkBase, fill, bright), uVGain (sunGain, sunFloor,
+ * skyGain), uVShade (skyShade), uVFill (zenithShare, horizonShare, seaShare, shadeDepth), uVLit (lightFront, near).
+ * A table read and nothing else: where the kind sets no number, VAPOUR's own stands.
+ */
+const setKind = (name: string | undefined, u: VapourUniforms): void => {
+  const k: VapourKind = kindOf(name);
+  (u.uVKind.value as THREE.Vector4).set(k.dense, k.darkBase, k.fill, k.bright);
+  (u.uVGain.value as THREE.Vector3).set(k.sunGain ?? VAPOUR.sunGain, k.sunFloor ?? VAPOUR.sunFloor, k.skyGain ?? VAPOUR.skyGain);
+  u.uVShade.value = k.skyShade ?? VAPOUR.skyShade;
+  (u.uVFill.value as THREE.Vector4).set(k.zenithShare ?? VAPOUR.zenithShare, k.horizonShare ?? VAPOUR.horizonShare, k.seaShare ?? VAPOUR.seaShare, k.shadeDepth ?? VAPOUR.shadeDepth);
+  (u.uVLit.value as THREE.Vector2).set(k.lightFront ?? VAPOUR.lightFront, k.near ?? 0);
+};
 
 /** Every uniform the vapour's GLSL declares for itself. Built once; the noise is made here from the seed. */
 export function vapourUniforms(ctx: VapourContext): VapourUniforms {
   const { widthM: W, lowM, heightM: H } = ctx;
-  return {
-    uVapourNoise: { value: buildVapourNoise(ctx.seed) }, uVBlue: { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVKind: { value: kindVec(ctx.kind, new THREE.Vector4()) },
+  const u: VapourUniforms = {
+    uVapourNoise: { value: buildVapourNoise(ctx.seed) }, uVBlue: { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVKind: { value: new THREE.Vector4() },
+    uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector2() },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },
@@ -54,11 +69,13 @@ export function vapourUniforms(ctx: VapourContext): VapourUniforms {
     uVMassC: { value: new THREE.Vector3(VAPOUR.massMid[0] * W, lowM + VAPOUR.massMid[1] * H, VAPOUR.massMid[2] * W) },
     uVMassR: { value: new THREE.Vector3(VAPOUR.massHalf[0] * W, VAPOUR.massHalf[1] * H, VAPOUR.massHalf[2] * W) },
   };
+  setKind(ctx.kind, u);
+  return u;
 }
 
 /** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uLoop. */
 export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; loopSeconds?: number; arrival?: VapourArrival | null }): void {
-  kindVec(frame.kind, u.uVKind.value as THREE.Vector4);
+  setKind(frame.kind, u);
   // The object's arrival, as the frame carries it (WorldArrival in src/core/frame.ts). None: the object stands whole.
   const a = frame.arrival;
   (u.uVArrival.value as THREE.Vector3).set(a ? clamp01(a.glass) : 1, a ? clamp01(a.vapour) : 1, a ? clamp01(a.opacity) : 1);
