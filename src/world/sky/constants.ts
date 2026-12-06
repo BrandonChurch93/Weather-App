@@ -142,41 +142,103 @@ export const NIGHT = {
 } as const;
 
 /**
+ * The dusk's own ground (fault 116). Between the ends of civil and of astronomical twilight the day's formula has
+ * fallen to nothing at the exposure the curve gives, and the night's share has barely come in: with the sun 9
+ * degrees under the sky drew near black, where a real sky is the deep blue of nautical twilight
+ * (https://en.wikipedia.org/wiki/Twilight) and the approved Storm and Warning screens show it so. So in that span
+ * the ground is seen at the greater of the night's share and this one. riseDeg: the sun's heights between which it
+ * comes in, from the night's own start; fallDeg: the heights between which it goes out again; it is exactly 0 from
+ * fallDeg[1] down, so a night fitted deeper than that (clear night and the storm stand at 13.46 under) does not
+ * move, and exactly 0 over riseDeg[0], so no value of the day moves. most: its share of the night's ground at its
+ * height.
+ * tint: the blue hour. With the sun 4 to 8 degrees under, the light left in the sky has crossed the ozone on a long
+ * way and has lost its red and yellow, so the whole sky is a deep blue (https://en.wikipedia.org/wiki/Blue_hour):
+ * the share by channel that the ground and what hides it keep at the dusk's height, mixed in by the dusk's share.
+ * low, lowUp: the dusk sky is brighter toward the horizon all round; how many times more on the horizon itself and
+ * the sine of the height over which that falls to 1/e.
+ * rose: the twilight arch, the last rose of the sun's light low over the place where the sun went down
+ * (https://en.wikipedia.org/wiki/Belt_of_Venus names the band opposite; this is the bright side's): added last,
+ * toward the sun's own bearing, so it stands where the sun truly is, and before the deck, since that light comes
+ * in under the cloud from beyond its far edge. roseUp: the sine of the height over which it falls to 1/e;
+ * roseTight: how fast it falls with the bearing away from the sun, as exp(-roseTight * (1 - cos)).
+ * most, tint, low, lowUp, rose, roseUp, roseTight: FITTED by measure to the approved Desktop 13 Storm (its sky at
+ * the right 5, 20, 39 sixteen degrees up and 9, 33, 59 five degrees up; at the left 14, 24, 47 and 68, 50, 71 in the
+ * rose band); no measurement of a real sky is behind them.
+ */
+export const DUSK = {
+  riseDeg: [-6, -8] as readonly [number, number],
+  fallDeg: [-10, -13.4] as readonly [number, number],
+  most: 1,
+  tint: [0.5, 0.9, 1] as readonly [number, number, number],
+  low: 0.6, lowUp: 0.2,
+  rose: [0.023, 0.0065, 0.006] as readonly [number, number, number],
+  roseUp: 0.06, roseTight: 5,
+} as const;
+
+/**
  * The deck that is shut all round. Only `rainbow`'s deck was fitted: its shower's field ends toward the sun
  * (DECK.fieldEdgeKm), the west being open at its hour, and its bank keeps gaps. A storm's deck has no open side:
  * in the kinds named here the field has no edge, the sheet is thick everywhere and stands to the horizon (fault 110:
  * with the rainbow's open edge the clear twilight air showed under the deck on the sun's side of `thunderstorm`, a
  * saturated blue band over the line that the approved Showcase Thunderstorm does not have).
  * By night a shut deck is seen by the ground's light on its under side, and that under side is not level: it hangs
- * in billows, and a low sight line meets their sides, not a flat sheet. So the under side's light is read on a chart
- * of bearing by the logarithm of the height over the line (chart.turns tiles of the field round the horizon;
- * chart.floor is added to the height's sine before the logarithm): a billow keeps its width in bearing at every
- * height and flattens toward the line into long layers, and no hair line stands on the horizon. Overhead
- * (overhead[0] to overhead[1] of the height's sine) the base is seen flat on and the field is read on the base itself
- * with tile reliefKm. edge: the field's values between which a billow comes out of the dark. mass: the billows
- * stand in masses, the same chart read mass.times as large; between the masses (under mass.edge[0]) a billow keeps
- * mass.least of its light. core: the storm's own core stands overhead, thickest and darkest: from core.from to
- * core.to of the height's sine the billows' light falls to core.share. veil: toward the line the sight line runs
- * long under the deck through its lit rain and haze, which closes the hollows: at the line veil.most of the way to
- * the billows' light, none from veil.top of the height's sine up. dark, light: the under
- * side's light in the hollows and on the billows that hang lowest, as shares of the even deck's (NIGHT.cloudLit times
- * the ground's mean), colour by colour.
- * FITTED by eye and by measure to the approved Showcase Thunderstorm (its sky's dark fifth about 6, 16, 26, its
- * light fifth about 22, 40, 55 and its middle about 11, 23, 35 at the middle heights, against our even deck's
- * 9, 15, 31); no measurement of a storm's deck is claimed, and the green of its light is the picture's.
- * A STAND-IN for the marched layer's own form (STAND_IN_NOTES, the sky's cloud). The field stands still.
+ * in heaped masses, and a low sight line meets their sides, not a flat sheet. So the under side's light is read on a
+ * chart of bearing by the logarithm of the height over the line (chart.floor is added to the height's sine before the
+ * logarithm): a mass keeps its width in bearing at every height, grows taller with the height and flattens toward
+ * the line into long layers, and no hair line stands on the horizon. Three reads of the one field are summed into
+ * the heap: the masses (mass.turns tiles round the horizon, mass.tall times as dense in height as in bearing), the
+ * round puffs that heap on them (puff, the field's cell noise) and the fine break of their edges (fine); share is
+ * each one's part. edge: the heap's values between which a mass comes out of the dark hollows. under: the under
+ * side is lit, since the light comes from the ground and the line: the heap is read once more under.step higher on
+ * the chart and a mass is brighter by under.gain times the rise, up to under.most times its own light. Overhead
+ * (overhead[0] to overhead[1] of the height's sine) the base is seen flat on and the field is read on the base
+ * itself with tile reliefKm. core: the storm's own core stands overhead, thickest and darkest: from core.from to
+ * core.to of the height's sine the masses' light falls to core.share.
+ * side (the lead's ruling of Dec 6, 2026, 7:09 AM MT: the picture's left and right is the storm's own shape, not the
+ * sun's place): the deck thins toward the frame's left and its core, the thick raining side, stands toward the
+ * right. coreDeg: the core's bearing in the frame, degrees to the right of the camera's heading. across: the cosine
+ * of the bearing from the core between which the deck goes from its thin side to its thick one. thinLow, thinHigh,
+ * coreLow, coreHigh: what the under side's light is multiplied by on each side, at the line and high up, colour by
+ * colour; lowUp: the height's sine over which the line's value falls to the high one. heap: what is added to the
+ * heap on the thin side and on the core's, so the lit masses stand larger where the deck is thin and the hollows
+ * wider where it is thick. The thin side's low light is
+ * the night's own, paler and greyer where less cloud stands before it: no warm colour and no glow, and no sun is
+ * claimed. veil: toward the line the sight line runs long under the deck through its rain and haze, which closes the
+ * hollows: at the line veil.most of the way to the masses' light, none from veil.top of the height's sine up.
+ * swing: MOTION 2.3, the cloud billows by a stream that returns each loop and does not drift: the field's third
+ * coordinate swings by swing.mass (the masses and puffs) and swing.fine (the fine break, a quarter of a loop apart)
+ * of a tile either way, once a loop, so edges and inner shading change and every mass stays where it is.
+ * dark, light: the under side's light in the hollows and on the masses that hang lowest, as shares of the even
+ * deck's (NIGHT.cloudLit times the ground's mean), colour by colour.
+ * FITTED by eye and by measure to the approved Showcase Thunderstorm (kit/sheets/thunderstorm.md 4.6, the keeper's
+ * measure of the picture by side); no measurement of a storm's deck is claimed, and the green of its light is the
+ * picture's. A STAND-IN for the marched layer's own form (STAND_IN_NOTES, the sky's cloud).
  */
 export const DECK_SHUT = {
   kinds: ['thunderstorm'] as readonly string[],
-  chart: { turns: 12, floor: 0.18 },
+  chart: { floor: 0.18 },
+  mass: { turns: 3, tall: 0.55, share: 1 },
+  puff: { turns: 6, tall: 0.55, share: 0.5 },
+  fine: { turns: 24, tall: 0.7, share: 0.3 },
+  edge: [0.4, 0.7] as readonly [number, number],
+  under: { step: 0.06, gain: 2.2, most: 1.5 },
   overhead: [0.5, 0.85] as readonly [number, number],
   reliefKm: 4.5,
-  edge: [0.38, 0.88] as readonly [number, number],
-  mass: { times: 3, edge: [0.35, 0.65] as readonly [number, number], least: 0.45 },
-  core: { from: 0.2, to: 0.45, share: 0.2 },
+  core: { from: 0.2, to: 0.45, share: 0.5 },
+  side: {
+    coreDeg: 90,
+    across: [-0.45, 0.45] as readonly [number, number],
+    thinLow: [2.2, 1.9, 1.7] as readonly [number, number, number],
+    thinHigh: [1, 1, 1] as readonly [number, number, number],
+    coreLow: [0.8, 0.8, 0.8] as readonly [number, number, number],
+    coreHigh: [0.75, 0.75, 0.75] as readonly [number, number, number],
+    lowUp: 0.05,
+    heap: [0.045, -0.07] as readonly [number, number],
+  },
   veil: { top: 0.1, most: 0.7 },
-  dark: [0.9, 1.13, 0.82] as readonly [number, number, number],
-  light: [2.6, 3.8, 2.9] as readonly [number, number, number],
+  swing: { mass: 0.012, fine: 0.03 },
+  dark: [0.68, 0.84, 0.73] as readonly [number, number, number],
+  light: [2.6, 3.6, 2.8] as readonly [number, number, number],
 } as const;
 
 /**
@@ -544,7 +606,7 @@ export const STAND_IN_NOTES = [
   'air: the closed form of one even layer of air (Rayleigh, haze, ozone) with a fixed share for light scattered many times, not the tables of Hillaire 2020',
   'sky cloud: one flat layer met by the ray, not the 24-step march into a 1024x512 panorama',
   'panorama: drawn once a frame for the glass, the rain and the water; the far sky and the sea still work the sky out per ray',
-  'shut deck: the storm\'s under side by night is a steady field on a chart of bearing by height, fitted to the approved Showcase Thunderstorm, not the marched layer\'s own form lit from below',
+  'shut deck: the storm\'s under side by night is a field of heaped masses on a chart of bearing by height that billows in place and returns each loop, with its thin side and its core set by a named bearing, fitted to the approved Showcase Thunderstorm, not the marched layer\'s own form lit from below',
   'stars: a seeded even field with the approved Clear Night\'s count, not the HYG catalogue turned by the hour and the latitude',
 ];
 
