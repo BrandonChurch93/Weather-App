@@ -103,14 +103,30 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
   return outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) });
 }
 
-/** The same mesh seen in a mirror that stands upright through its middle: left and right change places, the faces stay counter-clockwise from outside. */
-/** A mesh moved by (x, y) in its own space, metres. */
-export function shiftMesh(mesh: FamilyMesh, x: number, y: number): FamilyMesh {
-  const positions = new Float32Array(mesh.positions);
-  for (let i = 0; i < positions.length; i += 3) { positions[i] += x; positions[i + 1] += y; }
-  return { ...mesh, positions };
+/**
+ * The lit core of the hour ring's tube: a closed thin ring whose middle line leans off the tube's own by `offM`, to the
+ * tube's inner side where that side is away from the light and to its outer side where the outer is (`away`: the unit
+ * way from the light in the ring's plane), turning over within a short stretch where the tube runs along the light
+ * (`sharp`: how fast; the lean is tanh(sharp x the cosine between `away` and the way out of the ring)).
+ */
+export function leanRingMesh(radiusM: number, tubeM: number, offM: number, away: { readonly x: number; readonly y: number }, sharp: number, steps: number, sides: number): FamilyMesh {
+  const P: number[] = [], N: number[] = [], I: number[] = [];
+  const mid = (i: number): Point => { const t = (TURN * i) / steps, c = Math.cos(t), q = Math.sin(t), r = radiusM + offM * Math.tanh(sharp * (c * away.x + q * away.y)); return [c * r, q * r]; };
+  for (let i = 0; i < steps; i++) {
+    const a = mid(i - 1), b = mid(i + 1), m = mid(i), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l;
+    for (let j = 0; j < sides; j++) {
+      const w = (TURN * j) / sides, c = Math.cos(w), q = Math.sin(w);
+      // The way out of the ring at this place is (ty, -tx) for a line that runs counter-clockwise.
+      N.push(ty * c, -tx * c, q);
+      P.push(m[0] + ty * c * tubeM, m[1] - tx * c * tubeM, q * tubeM);
+    }
+  }
+  const at = (i: number, j: number) => (i % steps) * sides + (j % sides);
+  for (let i = 0; i < steps; i++) for (let j = 0; j < sides; j++) I.push(at(i, j), at(i + 1, j), at(i, j + 1), at(i, j + 1), at(i + 1, j), at(i + 1, j + 1));
+  return outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(tubeM), along: new Float32Array(P.length / 3) });
 }
 
+/** The same mesh seen in a mirror that stands upright through its middle: left and right change places, the faces stay counter-clockwise from outside. */
 export function mirrorMesh(mesh: FamilyMesh): FamilyMesh {
   const positions = new Float32Array(mesh.positions), normals = new Float32Array(mesh.normals), indices = new Uint32Array(mesh.indices);
   for (let v = 0; v < positions.length; v += 3) { positions[v] = -positions[v]; normals[v] = -normals[v]; }

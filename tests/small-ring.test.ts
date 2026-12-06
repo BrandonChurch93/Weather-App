@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { merge, ringMesh, triangleCount } from '../src/world/family/geometry';
-import { ringTicksMesh, shiftMesh } from '../src/world/small/geometry';
+import { leanRingMesh, ringTicksMesh } from '../src/world/small/geometry';
 import { coreSide, heldPx } from '../src/world/small/index';
 import { CLEAR, KEPT_PX_STEP, RING, SILVER, THIN_EDGE_PX } from '../src/world/small/settings';
 
@@ -25,26 +25,39 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect(RING.ticks.hourTo).toBeLessThan(RING.ticks.to);
     expect(RING.ticks.tube).toBeLessThan(RING.tubeShare / 4);
   });
-  it('the tube\'s lit core lies inside the tube, to the side away from the sun of light(), and the ring is two draws under the medium budget', () => {
+  it('the tube\'s lit core lies inside the tube, leaning to the side away from the light all round, and the ring is two draws under the medium budget', () => {
     expect(RING.core.off + RING.core.radius).toBeLessThan(1);
     expect(RING.core.rim).toBe(0);
-    // The picture's sun stands low on the left: the core stands to the right. A sun on the right: to the left. Held to steps of a turn.
-    expect(coreSide([-1, 0.1, 0.3]).x).toBeGreaterThan(0.9);
-    expect(coreSide([1, 0, 0]).x).toBeLessThan(-0.9);
-    expect(coreSide([0, -1, 0]).y).toBeGreaterThan(0.9);
+    // The side: away from the sun of light() in the ring's plane, turned by the named angle, held to steps of a turn.
+    const turned = (sun: readonly [number, number, number]) => Math.atan2(-sun[1], -sun[0]) + (RING.core.turnDeg * Math.PI) / 180;
+    for (const sun of [[-1, 0.1, 0.3], [1, 0, 0], [0, -1, 0]] as const) {
+      const side = coreSide(sun), want = turned(sun);
+      expect(Math.hypot(side.x, side.y)).toBeCloseTo(1, 9);
+      expect(side.x * Math.cos(want) + side.y * Math.sin(want)).toBeGreaterThan(Math.cos((2 * Math.PI) / RING.core.turns));
+    }
+    // The picture's light stands upper left: the side is the lower right.
+    expect(coreSide([-1, 0.1, 0.3]).x).toBeGreaterThan(0);
+    expect(coreSide([-1, 0.1, 0.3]).y).toBeLessThan(0);
     expect(coreSide([-1, 0.001, 0]).step).toBe(coreSide([-1, 0.002, 0]).step);
-    const side = coreSide(RING.core.sunWhenNone);
-    expect(Math.hypot(side.x, side.y)).toBeCloseTo(1, 9);
-    const radius = 1, tube = radius * RING.tubeShare;
-    const wall = ringMesh(radius, tube, RING.steps, RING.sides), ticks = ringTicksMesh(radius, RING.ticks);
-    const core = merge([ringMesh(radius, tube * RING.core.radius, RING.steps, RING.sides), shiftMesh(ticks, -side.x * RING.core.off * tube, -side.y * RING.core.off * tube)]);
-    expect(triangleCount(wall) + triangleCount(core)).toBeLessThanOrEqual(6000);
-    // The ticks keep their places: the shift in the mesh undoes the core's shift at the draw.
-    const moved = shiftMesh(ticks, 0.25, -0.5);
-    expect(moved.positions[0]).toBeCloseTo(ticks.positions[0] + 0.25, 6);
-    expect(moved.positions[1]).toBeCloseTo(ticks.positions[1] - 0.5, 6);
-    expect(moved.positions[2]).toBe(ticks.positions[2]);
-    expect(ticks.positions[0]).not.toBe(moved.positions[0]);
+    const radius = 1, tube = radius * RING.tubeShare, side = coreSide(RING.core.sunWhenNone);
+    const wall = ringMesh(radius, tube, RING.steps, RING.sides), lean = leanRingMesh(radius, tube * RING.core.radius, tube * RING.core.off, side, RING.core.sharp, RING.steps, RING.sides);
+    expect(triangleCount(wall) + triangleCount(merge([lean, ringTicksMesh(radius, RING.ticks)]))).toBeLessThanOrEqual(6000);
+    // Every place of the core is inside the wall; on the side it leans to its middle line is outside the tube's, on the other inside.
+    let least = Infinity, most = 0, out = 0, inn = 0;
+    for (let k = 0; k < lean.positions.length; k += 3) {
+      const x = lean.positions[k], y = lean.positions[k + 1], r = Math.hypot(x, y), toSide = (x * side.x + y * side.y) / r;
+      least = Math.min(least, r); most = Math.max(most, r);
+      if (toSide > 0.7) out = Math.max(out, r); if (toSide < -0.7) inn = Math.max(inn, r);
+    }
+    expect(least).toBeGreaterThan(radius - tube);
+    expect(most).toBeLessThan(radius + tube);
+    expect(out).toBeGreaterThan(radius + tube * RING.core.off * 0.9);
+    expect(inn).toBeLessThan(radius);
+    // The wall is clear: its body takes less of the sun than the core's, and hides less.
+    expect(RING.tubeBody.sun).toBeLessThan(RING.core.body.sun);
+    expect(RING.tubeBody.cover).toBeLessThan(RING.core.body.cover);
+    // The ticks are hairlines: finer than the core.
+    expect(RING.ticks.tube).toBeLessThan(RING.tubeShare * RING.core.radius);
   });
   it('a kept thing is made with a stepped width: frame 0 and frame 500 of iPhone make the same one (MEASURED widths of the 10 PM glyph)', () => {
     expect(heldPx(32.17716755846038)).toBe(heldPx(32.17597908637303));
