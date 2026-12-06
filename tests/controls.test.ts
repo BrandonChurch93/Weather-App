@@ -2,13 +2,14 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BackPill, CARET, clearShown, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
+import { BackPill, CARET, clearShown, FIELD_TEXT, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
 import { controlName, copy } from '../src/ui/copy';
 import { controlPlaces, CONTROL } from '../src/ui/controls/places';
 import { FocusShown, LookShown, nearestControl, Press } from '../src/ui/controls/Press';
 import { statusClock } from '../src/ui/frame/Frame';
 import { frameLayout } from '../src/ui/layout/layout';
 import { placeStyle } from '../src/ui/frame/PartView';
+import { typeClass } from '../src/ui/type';
 
 const desktop = frameLayout(1408, 792);
 const ipad = frameLayout(1194, 834);
@@ -181,6 +182,16 @@ describe('focus and the field\'s text cursor in a capture frame (O-order of Dec 
     expect(drawn).toContain('data-caret=""');
     // With nothing typed it stands where the first letter will: the placeholder is still read.
     expect(field(true, '', true)).toContain('<span></span>');
+  });
+  it('the field\'s letters weigh what a line weighs, begin a gap of 8 after the glyph and stand above the middle line by the approved\'s measure', () => {
+    const drawn = field(true, 'Sea', true);
+    expect(FIELD_TEXT).toEqual({ gap: 8, lift: 1.5 });
+    expect(drawn).toContain(`gap:${FIELD_TEXT.gap * 2}px`);
+    expect(drawn).toContain(`padding-top:0;padding-bottom:${2 * FIELD_TEXT.lift * 2}px`);
+    // The lit row word's heavier weight is the tab's and the bottom row's, not the field's.
+    const input = drawn.slice(drawn.indexOf('<input'), drawn.indexOf('>', drawn.indexOf('<input')));
+    expect(input).toContain(typeClass('line'));
+    expect(input).not.toContain(typeClass('rowWord', { lit: true }));
   });
   it('live, and at rest, nothing is drawn: the cursor is the browser\'s own', () => {
     for (const html of [field(true, 'Sea', false), field(false, 'Sea', true), field(false, '', false)]) {

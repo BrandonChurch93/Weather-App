@@ -107,11 +107,15 @@ export function BackPill({ s, word, onBack, stop = true }: { s: number; word: st
   );
 }
 
+/**
+ * The field's magnifier, a drawn shape in an 18 px box (row `control-glyphs`). MEASURED on approved Desktop 01 with
+ * the field from x 1058, y 50: its ink 14.5 px square, x 1077 to 1091.5, y 65 to 79.5 (3 and 2 px inside the box).
+ */
 function SearchGlyph({ size }: { size: number }) {
   return (
     <svg className={styles.glyph} width={size} height={size} viewBox="0 0 18 18" aria-hidden="true" data-standin="glyph">
-      <circle cx="7.5" cy="7.5" r="5.25" fill="none" stroke="#fff" strokeWidth="1.5" />
-      <path d="M11.6 11.6 L16 16" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="8.75" cy="7.75" r="5" fill="none" stroke="#fff" strokeWidth="1.5" />
+      <path d="M12.7 11.7 L16.75 15.75" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -132,10 +136,20 @@ export interface SearchFieldProps {
   caret?: boolean;
 }
 
-/** The field's drawn text cursor, CSS px at scale 1 (MEASURED on approved Desktop 15: 1.5 wide, 19 tall, on the field's middle, 2 px after the last letter's ink). */
-export const CARET = { width: 1.5, height: 19, after: 1 } as const;
+/**
+ * The field's drawn text cursor, CSS px at scale 1. MEASURED on approved Desktop 15 (device px, two to a CSS px): 3
+ * columns wide (x 2261 to 2263), rows 125 to 162 (19 tall, its middle the field's), 5 columns after the ink of "a"
+ * (which ends at 2255); `after` is from the letter's advance, about half a px past its ink.
+ */
+export const CARET = { width: 1.5, height: 19, after: 2 } as const;
+/**
+ * The field's letters, CSS px at scale 1. MEASURED on approved Desktop 01 and 15 against ours: the words begin at x
+ * 1102.5 (ours began 1104.5 with a gap of 10), stand 1.5 px above the field's middle line on 01 and 1 px on 15 (ours
+ * 0.5 px under it), and weigh what the `line` role weighs (ink of "S" 126 where the lit row word's 600 gave 153).
+ */
+export const FIELD_TEXT = { gap: 8, lift: 1.5 } as const;
 /** Where the field's letters begin from the pill's left edge, CSS px at scale 1: the pill's padding, the glyph and the gap; then the field's own inline padding, which is not scaled. */
-const FIELD_TEXT_LEFT = 16 + 18 + 10;
+const FIELD_TEXT_LEFT = 16 + 18 + FIELD_TEXT.gap;
 const FIELD_OWN_PADDING = 2;
 
 /** The field's right padding in CSS px at scale 1: 16 at rest; in use the text stops 8 px short of the clear button. */
@@ -161,7 +175,7 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
           position: 'relative',
           width: '100%',
           padding: `0 ${fieldPaddingRight(clear) * s}px 0 ${16 * s}px`,
-          gap: 10 * s,
+          gap: FIELD_TEXT.gap * s,
           fontSize: 15 * s,
         }}
         data-control="search-field"
@@ -170,7 +184,9 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
         <SearchGlyph size={18 * s} />
         <input
           ref={field}
-          className={`${typeClass('rowWord', { lit: true })} ${styles.field}`}
+          className={`${typeClass('line')} ${styles.field}`}
+          // The letters stand above the field's middle: the field's own padding is all at its foot.
+          style={{ paddingTop: 0, paddingBottom: 2 * FIELD_TEXT.lift * s }}
           type="search"
           role="searchbox"
           aria-label={words}
@@ -183,7 +199,7 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
           data-caret={drawnCaret ? '' : undefined}
         />
         {drawnCaret ? (
-          <span className={`${typeClass('rowWord', { lit: true })} ${styles.caretRow}`} style={{ left: FIELD_TEXT_LEFT * s + FIELD_OWN_PADDING }} aria-hidden="true" data-caret-drawn="">
+          <span className={`${typeClass('line')} ${styles.caretRow}`} style={{ left: FIELD_TEXT_LEFT * s + FIELD_OWN_PADDING }} aria-hidden="true" data-caret-drawn="">
             <span>{value}</span>
             <span className={styles.caret} style={{ width: CARET.width * s, height: CARET.height * s, marginLeft: CARET.after * s }} />
           </span>
