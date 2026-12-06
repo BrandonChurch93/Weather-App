@@ -113,11 +113,13 @@ export const VIEW_WIDTH_DEG = { least: 3, most: 62 } as const;
 
 /**
  * The width of the opening view of each layout, in degrees of longitude: the width `address.view` would name for the rest camera of
- * MOTION 12.7. Desktop and iPad open on the lower 48 states, R23's widest view; iPhone opens on the region round the place, and its
- * 393 px at Denver's row cross 1.364 m, where the land's 57.78 degrees stand 3.0 m wide (0.985 of 2.17 m before the second reading, `LAND_ON_STAGE`): 26 degrees (worked from
- * `camera.map`, not measured on a picture). A view half as wide stands the camera half as far along the same line of sight.
+ * MOTION 12.7. Desktop and iPad open on the lower 48 states, R23's widest view; iPhone opens on the region round the place:
+ * MEASURED on the stage's own frame (the lead's yes of Dec 6, 2026, 1:59 PM MT, fault 129 c), the frame's middle row meets its
+ * left side over -117.12 and its right side over -93.71 on the slab's top face (`mapSeenBox`, ./chips.ts), 23.41 degrees, in
+ * the hundredths an address holds. It was 26, worked from `camera.map` across Denver's row and never measured.
+ * tests/map-seen.test.ts holds the number to the frame. A view half as wide stands the camera half as far along the same line of sight.
  */
-export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 26 };
+export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 23.41 };
 
 /** The land's two far points east and west, degrees (Cape Alava and West Quoddy Head): the span the land's width on the stage is told by. */
 export const LAND_COASTS_DEG = { west: { lat: 48.16, lon: -124.73 }, east: { lat: 44.81, lon: -66.95 } } as const;

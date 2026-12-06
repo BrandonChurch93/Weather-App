@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
-import { mapPointOf } from '../src/scenes/map/chips';
-import { SLAB_BOX_DEG } from '../src/scenes/map/settings';
+import { mapPointOf, mapRestView } from '../src/scenes/map/chips';
+import { REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
@@ -22,6 +22,8 @@ const ON_LINE_PX = 4;
 const GRID_DEG = 0.25;
 /** The one layout whose opening view is narrower than the slab: its box at the opening view, degrees, MEASURED Dec 6, 2026. */
 const IPHONE_SEEN = { west: -117.12, east: -93.71 };
+/** How far the width a named view shows on the middle row may stand from the width named, as a share of it (MEASURED: 0.4% at 12 degrees, 0.5% at 6). */
+const NAMED_WIDTH_SHARE = 0.02;
 /** Degrees of longitude: a view's box is no wider than R23's widest view. */
 const VIEW_MOST_DEG = 62;
 
@@ -110,6 +112,15 @@ describe('the seen box on the Map\'s slab', () => {
     expect(seen[0]).toBeCloseTo(IPHONE_SEEN.west, 2);
     expect(seen[2]).toBeCloseTo(IPHONE_SEEN.east, 2);
     expect([seen[1], seen[3]]).toEqual([SLAB_BOX_DEG.south, SLAB_BOX_DEG.north]);
+    // The opening view's named width is this width (`REST_VIEW_WIDTH_DEG.iphone`, in the hundredths an address holds), so a view an
+    // address names by a width shows that width on the frame's middle row: at the opening view's own middle, to a fiftieth.
+    expect(seen[2] - seen[0]).toBeCloseTo(REST_VIEW_WIDTH_DEG.iphone, 2);
+    const rest = mapRestView(config, format);
+    for (const widthDeg of [REST_VIEW_WIDTH_DEG.iphone, 12, 6]) {
+      const named = slabOf(`/map?view=${rest.latDeg.toFixed(2)},${rest.lonDeg.toFixed(2)},${widthDeg}`, 'iphone').seen;
+      expect((named[2] - named[0]) / widthDeg, String(widthDeg)).toBeGreaterThan(1 - NAMED_WIDTH_SHARE);
+      expect((named[2] - named[0]) / widthDeg, String(widthDeg)).toBeLessThan(1 + NAMED_WIDTH_SHARE);
+    }
     // The four cities the old box named that the frame does not show, and three it does (degrees north and east).
     const off = { 'los-angeles': [34.05, -118.24], minneapolis: [44.98, -93.27], 'san-diego': [32.72, -117.16], seattle: [47.61, -122.33] } as const;
     const on = { phoenix: [33.45, -112.07], dallas: [32.78, -96.8], 'el-paso': [31.76, -106.49] } as const;
