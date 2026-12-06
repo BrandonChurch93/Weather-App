@@ -8,9 +8,8 @@ import { loadConfig } from '../../src/core/config';
 import { parseFieldsMeta } from '../../src/data/fields';
 import { mapGroundOfPlane, mapStagingOf } from '../../src/scenes/map/chips';
 import { registerPart } from '../../src/world/index';
-import * as THREE from 'three';
-import { landPart, planeOfGrid, rectangleOf, type LandLay } from '../../src/world/land/index';
-import { TOP_PICTURE } from '../../src/world/land/settings';
+import { landPart, planeOfGrid, rectangleOf, type LandLay, type LandReading } from '../../src/world/land/index';
+import { LAND_READING, TOP_PICTURE } from '../../src/world/land/settings';
 
 const fields = parseFieldsMeta(meta);
 const layer = Object.values(fields.layers)[0]!;
@@ -27,62 +26,38 @@ function stageLay(layout: Parameters<typeof mapGroundOfPlane>[1]): LandLay {
   };
 }
 
-const land = { asked: [] as string[], settle: null as Promise<unknown> | null, trial: 0 };
+const land = { asked: [] as string[], settle: null as Promise<unknown> | null };
 (window as unknown as { __land: typeof land }).__land = land;
 
-const tried = new URLSearchParams(location.search).get('dress');
+const asked = new URLSearchParams(location.search);
+const tried = asked.get('dress');
 
-// THE TRIAL OF THE PICTURE ON THE TOP (the lead's ruling of 8:36 AM, Dec 6; asked of the glass as `slabTop`). Until the
-// glass reads the top's normal and lines itself, this look changes the text of the land's own front material as it is
-// compiled, here and nowhere else: nothing in src/world/glass/ is touched and no other body's text changes. The three
-// changes are the three strings below.
-const top = { on: new URLSearchParams(location.search).get('top') === 'trial', drawing: false, normal: null as THREE.DataTexture | null, lines: null as THREE.DataTexture | null, uv: new THREE.Matrix3() };
-const lineTry = new URLSearchParams(location.search).get('line');
-const lineOf = lineTry ? (JSON.parse(lineTry) as number[]) : [...TOP_PICTURE.lineColour, TOP_PICTURE.lineGain];
-const picture = (bytes: Uint8Array, width: number, height: number): THREE.DataTexture => {
-  const made = new THREE.DataTexture(bytes, width, height, THREE.RGBAFormat);
-  made.minFilter = THREE.LinearMipmapLinearFilter; made.magFilter = THREE.LinearFilter; made.generateMipmaps = true; made.anisotropy = 8; made.needsUpdate = true;
-  return made;
-};
-const TRIAL_DECLARE = 'uniform sampler2D uLandNormal, uLandLines; uniform mat3 uLandUv; uniform vec2 uLandTilt; uniform vec4 uLandLine; float landLineAt = 0.0;\n';
-const TRIAL_NORMAL = `  { // the land's top by picture: where the mesh's own normal looks up, the picture's normal stands in its place
-    vec2 landUv = (uLandUv * vec3(Wp.x, Wp.z, 1.0)).xy;
-    float landTop = smoothstep(uLandTilt.x, uLandTilt.y, N.y);
-    N = safeNormalize(mix(N, texture2D(uLandNormal, landUv).xyz * 2.0 - 1.0, landTop));
-    landLineAt = texture2D(uLandLines, landUv).r * landTop;
-  }
-`;
-const TRIAL_LINE = '  gl_FragColor.rgb += landLineAt * uLandLine.a * uLandLine.rgb * (L.zenith + L.horizon + sunNow); // the lines, lit by the light the top takes\n';
-const NORMAL_AFTER = '  vec3 N = safeNormalize(vN);\n#endif\n';
-type Compiled = { fragmentShader: string; uniforms: Record<string, { value: unknown }> };
-const material = THREE.Material.prototype as unknown as { customProgramCacheKey(this: THREE.Material): string; onBeforeCompile(this: THREE.Material, shader: Compiled): void };
-const keyBefore = material.customProgramCacheKey;
-const trialOf = (one: THREE.Material): boolean => top.on && top.drawing && top.normal !== null && one.side === THREE.FrontSide;
-material.customProgramCacheKey = function () { return trialOf(this) ? 'land-top-trial' : keyBefore.call(this); };
-material.onBeforeCompile = function (shader) {
-  if (!trialOf(this)) return;
-  const text = shader.fragmentShader, main = text.lastIndexOf('void main(){'), normal = text.indexOf(NORMAL_AFTER, main), end = text.lastIndexOf('}');
-  if (main < 0 || normal < 0) throw new Error('the trial of the top\'s picture does not find its places in the glass\'s text');
-  shader.fragmentShader = text.slice(0, main) + TRIAL_DECLARE + text.slice(main, normal + NORMAL_AFTER.length) + TRIAL_NORMAL + text.slice(normal + NORMAL_AFTER.length, end) + TRIAL_LINE + text.slice(end);
-  shader.uniforms.uLandNormal = { value: top.normal }; shader.uniforms.uLandLines = { value: top.lines }; shader.uniforms.uLandUv = { value: top.uv };
-  shader.uniforms.uLandTilt = { value: new THREE.Vector2(TOP_PICTURE.tilt[0], TOP_PICTURE.tilt[1]) };
-  shader.uniforms.uLandLine = { value: new THREE.Vector4(lineOf[0], lineOf[1], lineOf[2], lineOf[3]) };
-  land.trial += 1;
-};
+// THE PICTURE ON THE TOP is the glass's own now (its `slabTop`, handed by the land's drawer). `top=plain` draws the top with
+// no picture, to compare; `line=[r,g,b,share,inner,outer]` tries another light and width for the lines.
+const lineTry = asked.get('line');
 
-const topTrial: Pick<Parameters<typeof landPart>[0], 'top'> = {
-  top(pictures, middle) {
-    top.normal?.dispose(); top.lines?.dispose();
-    top.normal = picture(pictures.normal, pictures.width, pictures.height);
-    top.lines = picture(pictures.lines, pictures.width, pictures.height);
-    const m = pictures.uvOfModel;
-    // The pictures' matrix takes the body's own point; the body stands at its middle, so the stage's point less the middle.
-    top.uv.set(m[0]!, m[1]!, m[2]! - m[0]! * middle[0] - m[1]! * middle[1], m[3]!, m[4]!, m[5]! - m[3]! * middle[0] - m[4]! * middle[1], 0, 0, 1);
-  },
+// THE TRIALS OF THE RELIEF'S KIND (the lead's ruling of 8:53 AM, Dec 6: looks, no gate). `relief=A`, `B` or `C`, or a reading as
+// json. A: a wider band (the ground softened a little less the ground under a far wider bell). B: A with the crests' own lines
+// found and drawn as a narrow lip on a soft flank. C: B with every piece of a crest shorter than `shorterTexels` (28 texels, about 74 km), or nowhere strong, left out.
+// With no `relief` the land is the settings' own (C with each crest judged against the ground near it).
+const BAND = { narrowTexels: 4, wideTexels: 24, share: 1, floorM: 60, kneeM: 150 };
+const CREST = { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 0, strong: 0, lipM: 100, lipTexels: 0.7, flankM: 40, flankTexels: 2 };
+const RELIEFS: Record<string, Partial<LandReading>> = {
+  A: { band: BAND },
+  B: { band: { ...BAND, crest: CREST } },
+  C: { band: { ...BAND, crest: { ...CREST, shorterTexels: 28, strong: 0.6 } } },
+  first: { band: undefined },                                // the first kind: ridges over a broad base
+  flat: { baseShare: 0, band: { ...BAND, share: 0 } },       // no relief at all: the lines alone
 };
-
+const reliefTry = asked.get('relief'), linesTry = asked.get('lines');
+const trial = {
+  ...(reliefTry ? { reading: { ...LAND_READING, ...(RELIEFS[reliefTry] ?? (JSON.parse(reliefTry) as Partial<LandReading>)) } } : {}),
+  ...(linesTry ? { lines: { ...TOP_PICTURE, ...(JSON.parse(linesTry) as object) } } : {}),
+};
 const drawer = landPart({
-  ...(top.on ? topTrial : {}),
+  ...(reliefTry || linesTry ? { trial } : {}),
+  ...(asked.get('top') === 'plain' ? { plain: true } : {}),
+  ...(lineTry ? { line: JSON.parse(lineTry) as number[] } : {}),
   ...(tried ? { dress: JSON.parse(tried) } : {}),
   ...(new URLSearchParams(location.search).get('body') === 'whole' ? { whole: true } : {}),
   read(path) {
@@ -105,5 +80,5 @@ const drawer = landPart({
 registerPart('map-slab', (context) => {
   const part = drawer(context);
   // The Map's own slab alone: the piece under the Storm page is not built, and this look does not draw it.
-  return { ...part, draw(pass) { top.drawing = true; try { part.draw({ ...pass, objects: pass.objects.filter((object) => object.id === 'map.slab') }); } finally { top.drawing = false; } } };
+  return { ...part, draw(pass) { part.draw({ ...pass, objects: pass.objects.filter((object) => object.id === 'map.slab') }); } };
 });

@@ -94,8 +94,8 @@ describe('the Map\'s storm cells', () => {
       const picture = CELL_ON_PICTURE[layout]!;
       expect(Math.hypot(middle.x - picture.x, middle.y - picture.y), `${layout} middle ${middle.x.toFixed(1)}, ${middle.y.toFixed(1)}`).toBeLessThan(CELL_WITHIN_PX);
       expect(Math.abs(cell.box![0] * perM - picture.wide), `${layout} width ${(cell.box![0] * perM).toFixed(1)}`).toBeLessThan(CELL_WITHIN_PX);
-      // A round body that fills the box: how tall it is seen under the camera's pitch. The stand-in itself draws flat on the box's
-      // upright plane and is seen about half as tall (52 and 49 px, MEASURED on the stills): this row holds the box, not the drawing.
+      // A round body that fills the box: how tall it is seen under the camera's pitch. This row holds the box, not the drawing: the
+      // stand-in drew flat on the box's upright plane (seen 52 and 49 px) until `storm-cells` kept its depth there (Dec 6, 2026).
       const tall = Math.hypot(cell.box![1] * Math.cos(pitch), cell.box![2] * Math.sin(pitch)) * perM;
       expect(Math.abs(tall - picture.tall), `${layout} height ${tall.toFixed(1)}`).toBeLessThan(CELL_WITHIN_PX);
       expect(cell.box![1] / cell.box![0]).toBeCloseTo(CLOUD_HEIGHT_SHARE, 9);

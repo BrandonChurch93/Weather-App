@@ -638,6 +638,34 @@ export const WATER = {
   // head (NIGHT.seaLit), and on tree 33 faf567c7 the three Clear Night stills at 11 PM and `thunderstorm`'s
   // Desktop still are the same bytes with 0 as with 0.045 (MEASURED, sha256 of the four files).
   deepLight: { fullFromDeg: 0, least: 0, luma: [0.2126, 0.7152, 0.0722] },
+  // The sea under a steep camera (fault 118; the lead, Dec 6, 9:06 and 9:38 AM MT). Under the Map's camera, 60
+  // degrees down, the sky's share has fallen to nothing (`steepFall` is fitted to Now's level camera) and the sea
+  // was `deep` alone, flat and near black. Approved Desktop 09 has a lit dusk sea: a fine soft chop, rose from the
+  // sun's side that is gone by the frame's middle, the sky's blue on the far rows, navy on the right. The term is
+  // added to the sea's colour by the camera's own pitch: nothing from `fromDeg` down (every level camera, and the
+  // 8 degrees a hand may turn one: the shader skips it whole there, so no pixel of a level camera moves; pinned
+  // by tests/water-steep-camera.test.ts), whole by `byDeg`. Its light is the one light()'s, in two parts.
+  // The sun's (`Light.sun`, by `light[layout][0]`): where the level sea's mirrored ray leans to the sun (their
+  // cosine to the power `sidePow[0]`: 10 has the rose gone by the frame's middle, 6 had it reach there), on the
+  // faces turned to the sun: the face's cosine to the sun over the level sea's own (never under `sunLow`), to the
+  // power `sharp`.
+  // The sky's (`Light.zenith`, by `light[layout][1]`): `sky[0]` everywhere and `sky[1]` more toward the sun's side
+  // (the same cosine to the power `sidePow[1]`), by how far the eye's ray is from straight down (one less its
+  // fall, over `skyAt`, to the power `skyPow`, never over `skyMost`: the far rows take more), on the faces turned to
+  // the bright low sky on the sun's side, `skyDeg` up from the sea, to the power `sharp`.
+  // `relief[layout]` is the gain of the slope both read, in three parts: the long set's, the fine set's, and the
+  // crossed read's. The long set alone stood as bold regular rows of crests with hard navy troughs (its few
+  // trains run one way), and the fine set alone reads as sand, or on iPhone as brushed parallel strokes. The
+  // crossed read is the long set once more with its waves `crossBy[layout]` times shorter, turned `crossDeg`
+  // degrees and read `crossSoft` levels softer (so its thinnest lines are gone and its lumps stay): it breaks the
+  // rows into a chop. One texture read, made under the steep camera alone.
+  // iPhone's Map stands 1.75 times closer by the pixel, so its crossed read is shorter still; its pictures
+  // (iPhone 09 to 12) have no rose and the headline's type stands on this sea, so its light is low.
+  // FITTED to approved Desktop 09 on the Map's judged still (frame 120), box means, the picture's then ours:
+  // upper left (92,72,95) and (110,91,105); left middle (42,43,66) and (52,49,71); top middle (57,66,97) and
+  // (38,50,85); upper right (11,33,59) and (11,26,53); right middle (5,18,36) and (10,23,46). Before: (7,14,28)
+  // in all five. The texture was picked by eye at full size beside approved Desktop 09, iPad 10 and iPhone 11.
+  steepCam: { fromDeg: 20, byDeg: 45, relief: { desktop: [3, 0.5, 10], ipad: [3, 0.5, 10], iphone: [3, 0.4, 7] } as Record<'desktop' | 'ipad' | 'iphone', [number, number, number]>, crossBy: { desktop: 2.6, ipad: 2.6, iphone: 4 }, crossDeg: 63, light: { desktop: [0.9, 1], ipad: [0.9, 1], iphone: [0.15, 0.6] } as Record<'desktop' | 'ipad' | 'iphone', [number, number]>, crossSoft: 1.5, sidePow: [10, 1.5] as [number, number], sharp: 1.5, sunLow: 0.05, sky: [0.5, 4] as [number, number], skyAt: 0.25, skyPow: 2, skyMost: 1, skyDeg: 25 },
   // The night's dark band under the line (the lead, Dec 6, 4:47 and 5:11 AM MT: the band is the water's, under the
   // line only). The approved Clear Night has under its line a dark band about 30 rows deep, of 1584, and under it
   // a lighter band; ours had one flat field from the line down. Far water there reads the sky higher than its

@@ -85,10 +85,11 @@ export const CLOUD_DEPTH_SHARE = 0.5;
  *     left on iPad, 1 to 3 px in height. ONE storm is all the pictures show, so whether every storm's cloud stands so is not known;
  *   - `CELL_HEIGHT_SHARE` is the cloud's own (`CLOUD_HEIGHT_SHARE`: the cell is its relative), and `CELL_DEPTH_SHARE` is what then
  *     gives a round body that fills the box the height seen under the camera's pitch (0.39 of its width, the two pictures' mean).
- *     One view cannot tell height from depth: the split is STATED. The STAND-IN does not show that height: it draws a round part
- *     flat on its box's upright plane (`SLAB_SHARE` of src/world/standin), so under the Map's 60 degrees it is seen about 52 px
- *     tall on Desktop and 49 on iPad where the pictures' cloud is 92 and 100 (MEASURED on the stills, Dec 6, 2026). The box is
- *     the body's; the stand-in's drawing is not changed for it.
+ *     One view cannot tell height from depth: the split is STATED. Until Dec 6, 2026, 9:24 AM MT the STAND-IN did not show that
+ *     height: it drew a round part flat on its box's upright plane (`SLAB_SHARE` of src/world/standin), seen about 52 px tall on
+ *     Desktop and 49 on iPad under the Map's 60 degrees where the pictures' cloud is 92 and 100 (MEASURED on the stills). By the
+ *     lead's word of that hour the part `storm-cells` keeps its depth in the stand-in's drawer (`FLAT_PARTS` there), and no other
+ *     part's drawing changed; the heights it is drawn at since are in kit/sheets/stage.md, section 37.
  */
 export const CELL_LAYERS: readonly string[] = ['rain'];
 
@@ -211,3 +212,9 @@ export const STORM_PLACE_VALUES = { city: 'city', lat: 'lat', lon: 'lon' } as co
  * point cast onto the slab's top face, and the box is the least and most longitude and latitude met, held to the slab's own box.
  */
 export const SEEN_EDGE_STEPS = 8;
+
+/**
+ * The layer whose pictures' rectangle the land's pictures cover (public/land/land.json, `rectangle`: "the rectangle of the map's
+ * field pictures", half a cell beyond the grid's first and last points): one of the Map's three field layers, which share it.
+ */
+export const LAND_PICTURES_LAYER = 'temp';

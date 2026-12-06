@@ -181,7 +181,7 @@ describe('the small things: motion', () => {
     }
     // The ribbons' light makes 1 pass a loop whatever the wind; the moon's gleam is kept, half as bright; the rays do not turn.
     expect(JSON.stringify(poses('wind', 30, 0.3, 30, true))).toBe(JSON.stringify(poses('wind', 30, 0.3, 2, true)));
-    const gleam = (reduced: boolean) => lightOf('I06', piecesOf('I06', SPAN, 'small', 30)![0].key, 0.5, reduced)[0].amount;
+    const gleam = (reduced: boolean) => lightOf('I06', piecesOf('I06', SPAN, 'small', 30)![0].key, 0.5, reduced).at(-1)!.amount; // the gleam is the last of the moon's lights, after its still glows
     expect(gleam(true)).toBeCloseTo(gleam(false) * REDUCED.gleamShare);
     const sun = piecesOf('I01', SPAN, 'small', 30)!.find((piece) => piece.pose({ loop: 0.3, px: 30, windMph: 9 })!.turn !== 0);
     if (sun) expect(sun.pose({ loop: 0.3, px: 30, windMph: 9, reduced: true })!.turn).toBe(0);

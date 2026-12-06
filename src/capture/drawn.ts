@@ -1022,6 +1022,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       still.fade(renderer.readPixels(), 1 - blue);
     }
   };
+  // What a drawer asked for and draws nothing without (the Map's land, `World.settled` of src/world/index.ts): wait and draw again, so no frame handed out depends on when a file came.
+  const settledDraw = async (): Promise<void> => { while (world?.unsettled()) { await world.settled(); draw(); } };
   const draw = () => {
     if (built === INTERFACE_VIEW) {
       renderer.three.setRenderTarget(null);
@@ -1193,6 +1195,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       eventMoves = [];
       barSeconds = liveSecondsOfBars(1);
       draw();
+      await settledDraw();
       pixelsExist();
       await shown();
     },
@@ -1219,6 +1222,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       nowMs = worldStartNow();
       worldMs = worldTime === null ? captureWorldMs() : parseInstant(worldTime);
       draw();
+      await settledDraw();
       pixelsExist();
       await shown();
     },

@@ -22,6 +22,7 @@ export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
   domes: 'still',
   'dome-plates': 'still',
   'map-slab': 'still',
+  'storm-slab': 'still',
   'wind-arrow': 'still',
   'pressure-needle': 'still',
   'pressure-ticks': 'still',
@@ -77,6 +78,7 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'storm-sculpture': 0x9a8fc0,
   rod: 0xe6e6e6,
   'map-slab': 0x6f9f8f,
+  'storm-slab': 0x6f9f8f,
   'map-clouds': 0xeeeeee,
   // The objects of SCREENS section 4 staged as named stand-ins (kit/sheets/stage.md section 11).
   'sunrise-glow': 0xf6a04a,
@@ -197,8 +199,12 @@ export const SEA_REACH = 0.95;
  */
 export const SLAB_SHARE = 0.02;
 
-/** The parts that lie on the water: their depth is their shape, and they keep it. */
-export const FLAT_PARTS: ReadonlySet<string> = new Set(['map-slab', 'dome-plates', 'platforms', 'ice-plate']);
+/**
+ * The parts that keep their depth. Those that lie on the water: their depth is their shape. And the Map's storm cell (the lead's
+ * word of Dec 6, 2026, 9:24 AM MT): a round body over the slab, seen from the Map's camera 60 degrees up, where an upright slab
+ * shows half the height its box is seen at (51.5 px on Desktop and 49 on iPad where the pictures' cloud is 92 and 100).
+ */
+export const FLAT_PARTS: ReadonlySet<string> = new Set(['map-slab', 'storm-slab', 'dome-plates', 'platforms', 'ice-plate', 'storm-cells']);
 
 /** The stand-in's shape by part; a part not named here is a box. Each shape fills the object's own box (D40). */
 export const SHAPES: Readonly<Record<string, 'cone' | 'sphere' | 'ring'>> = {
