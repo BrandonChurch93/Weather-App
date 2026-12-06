@@ -18,6 +18,7 @@ import { screenPanels } from '../screens/icons';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
+import { deviceBars } from './chrome';
 import { SearchDim } from './dim';
 import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from './face';
 import { glassByCanvasAt, litNow, underCut } from './panels';
@@ -83,6 +84,11 @@ export interface FrameProps {
    * out of reach; how much of each is there is the screens' own word (`partShown`). Null or left out: one side.
    */
   other?: { address: Readonly<Address>; values: Values } | null;
+  /**
+   * The bands the device bars of `chrome=1` stand in at their full height: the named iPhone size's own insets, from
+   * the page's config (src/ui/frame/chrome.ts). Null or left out: no device bar is drawn.
+   */
+  bars?: Readonly<Insets> | null;
   /** The 25 kinds and the recorded days on hand, for the review menu. */
   kinds?: readonly string[];
   recordedDays?: readonly string[];
@@ -155,7 +161,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, other = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   const valuesTaken = valuesGiven;
@@ -175,6 +181,8 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
     [W, H, top, right, bottom, left, layoutFrom],
   );
   before.current = frame.layout;
+  // The device bars of `chrome=1`: in the insets' own bands, under a size given by its name (chrome.ts).
+  const deviceBarsNow = deviceBars(address, frame.layout, insets, bars);
 
   const route: Route = address.route;
   // Read off the address drawn, as the store reads them off its own.
@@ -490,18 +498,18 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           onChange={store.review}
         />
       ) : null}
-      {address.chrome && frame.layout === 'iphone' ? (
-        <>
-          <div className={styles.statusBar} data-chrome="status-bar" aria-hidden="true">
-            <span className={styles.statusClock}>{statusClock(worldMinutes)}</span>
-            <span className={styles.statusSigns}>
-              <span className={styles.statusSign} style={{ width: 17 }} />
-              <span className={styles.statusSign} style={{ width: 15 }} />
-              <span className={styles.statusSign} style={{ width: 25 }} />
-            </span>
-          </div>
-          <div className={styles.homeBar} data-chrome="home-bar" aria-hidden="true" />
-        </>
+      {deviceBarsNow && deviceBarsNow.statusTop !== null ? (
+        <div className={styles.statusBar} style={{ top: deviceBarsNow.statusTop }} data-chrome="status-bar" aria-hidden="true">
+          <span className={styles.statusClock}>{statusClock(worldMinutes)}</span>
+          <span className={styles.statusSigns}>
+            <span className={styles.statusSign} style={{ width: 17 }} />
+            <span className={styles.statusSign} style={{ width: 15 }} />
+            <span className={styles.statusSign} style={{ width: 25 }} />
+          </span>
+        </div>
+      ) : null}
+      {deviceBarsNow && deviceBarsNow.homeBottom !== null ? (
+        <div className={styles.homeBar} style={{ bottom: deviceBarsNow.homeBottom }} data-chrome="home-bar" aria-hidden="true" />
       ) : null}
     </div>
     </LooksWorn.Provider>

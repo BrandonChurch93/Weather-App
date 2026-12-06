@@ -468,6 +468,7 @@ function start(): void {
             scroll={panelScroll}
             late={lateNow()}
             other={pageOther(runtime ? runtime.moveNow() : null, shownAddress(), worldMs())}
+            bars={config.sizes.iphone.insets}
             kinds={Object.keys(config.kinds)}
             recordedDays={[]}
           />
