@@ -175,22 +175,24 @@ export const RAIN = {
   // drop in nine draws a thread), `wide` and `sun` down, `top` keeps the width and the light to the upper end, `parts`
   // gives a thread of 12 floors and over one swelling part way down (`most` 2, `shape.tip`; the gap and every part at
   // full light, so the thread never breaks), `foot.share` is 0.7 with a wider drop the thread widens into over its
-  // last eighth (`foot.swell`), `card` holds that drop, `bead.apart` lets a few fat drops fall alone as teardrops
+  // last fifth (`foot.swell`), `card` holds that drop, `bead.apart` lets a few fat drops fall alone as teardrops
   // (`bead.draw`, `bead.round`), a speck is a small round drop with a short tail, `streak.lenM` is 0.025 and the
   // layouts' lengths are refitted to it, `sunFill` is 0.42. MEASURED on the close-up's air (marks 22 over a 31 px
   // median, x 1000..1800, y 1000..1380, frame 240), the picture and then this: marks 397 and 359, heights at the
   // tenth, the median and the ninetieth 3 / 5 / 24 and 4 / 6 / 32 px, round marks 245 and 227, lit share 3.87 and
   // 3.89 %, red over blue 1.03 and 1.05.
-  lead: { fromMm: 1.2, fullMm: 1.35, wide: 0.45, sun: 0.4, sky: 3.6, cover: 3.2, top: [0.85, 0.9], core: { soft: 0.3, narrow: 7.0 }, foot: { share: 0.7, wide: [5.0, 8.0], rim: 0.25, swell: 0.12 },
+  lead: { fromMm: 1.2, fullMm: 1.35, wide: 0.45, sun: 0.35, sky: 3.6, cover: 3.2, top: [0.85, 0.9], core: { soft: 0.3, narrow: 7.0 }, foot: { share: 0.7, wide: [5.0, 8.0], rim: 0.25, swell: 0.22 },
     // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
     // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
     lightBy: 0.2,
     // The long streak's width on each layout, as a multiple of `wide` (D117, item 4). MEASURED with
     // tests/rain-measure.mjs: the approved iPhone's long streaks are 4.2 to 5.5 px wide and soft, the iPad's 3.2 to
     // 3.5, where one width in floors drew 2.6 to 2.8 and 3.0 to 3.1: each picture was painted at its own screen's
-    // size. The floor's law holds: a wider line is dimmer by the same ratio. `card`: the card of a long streak is at
+    // size. The second ruling of the first look (thin threads): the iPhone's is 0.9 from 1.4, where the wide thread
+    // drew its foot drop as a white ball at the pairs' size.
+    // The floor's law holds: a wider line is dimmer by the same ratio. `card`: the card of a long streak is at
     // least this many of its line's widths wide, so the line's soft edge is not cut.
-    layoutWide: { desktop: 1.0, ipad: 0.85, iphone: 1.4 }, card: 14.0,
+    layoutWide: { desktop: 1.0, ipad: 0.85, iphone: 0.9 }, card: 14.0,
     parts: { cellFloors: 6.0, most: 2, share: [0.52, 0.9], wide: [0.9, 1.7], gapLight: 1.0, softFloors: 0.8,
       // `shape` (D198): a part is a drop of the thread: `round` is the share of its length over which its low end
       // rounds, `tip` the share of its width left at its top, `light` the least share of its light by its seed.
