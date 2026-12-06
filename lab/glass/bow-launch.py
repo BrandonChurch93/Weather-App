@@ -6,7 +6,7 @@
 # pixel from where the middle line passes behind the edge of the glass (the place the pipeline found, info().bow);
 # and how many lit pixels lie outside the band the test allows. By the lead's ruling of Dec 5, 2026, 5:51 PM MT the
 # count leaves out the glass's own image of the bow (pixels inside the glass's silhouette, when glass= is given) and
-# the water's (rows under the bow's end), the head's pixels may stand HEAD_BAND_WIDTHS band widths wide on the circle
+# the water's (rows under the bow's end), the head's pixels may stand HEAD_REACH_BAND_WIDTHS band widths wide on the circle (the reach of its bell, the ruling of 7:33 PM MT)
 # plus MARGIN_PX, and the band behind the head the band plus MARGIN_PX.
 import json, sys
 from pathlib import Path
@@ -15,7 +15,7 @@ from PIL import Image
 
 LIT_OVER = 8          # of 255, in any channel
 MARGIN_PX = 2         # section 11: every lit pixel within 2 px of the band (CSS px; a still's own px times its ratio)
-HEAD_BAND_WIDTHS = 1.5  # 3.6: the head is about 1.5 times the band's width
+HEAD_REACH_BAND_WIDTHS = 2.2  # the head's own bell may reach this far across the circle (3.6's 1.5 is its width at a tenth of its peak)
 GLASS_OVER = 6        # of 255: a pixel of the layer-glass still brighter than this is glass
 GLASS_GROW_PX = 1     # the silhouette is taken this much wider: the outline's own pixels are part glass, and darker than GLASS_OVER
 
@@ -62,9 +62,9 @@ for frame in frames:
             ab = b - a; t = np.clip(((px - a) @ ab) / (ab @ ab), 0, 1)
             d = np.minimum(d, np.hypot(*(px - (a + t[:, None] * ab)).T))
         to_front = np.hypot(*(px - front).T)
-        head_reach = bow['headReachPx'] * k * (HEAD_BAND_WIDTHS / 1.5)
+        head_reach = bow['headReachPx'] * k   # the head's own bell: half of HEAD_REACH_BAND_WIDTHS band widths
         is_head = to_front <= head_reach + MARGIN_PX * css
-        allowed = np.where(is_head, HEAD_BAND_WIDTHS * bow['bandHalfPx'] * k, bow['bandHalfPx'] * k) + MARGIN_PX * css
+        allowed = np.where(is_head, HEAD_REACH_BAND_WIDTHS * bow['bandHalfPx'] * k, bow['bandHalfPx'] * k) + MARGIN_PX * css
         out = d > allowed
         line += f', outside the band allowed {int(out.sum())} px (worst {float((d - allowed).max()):+.1f} px)'
         if bow['lit'] == 0:

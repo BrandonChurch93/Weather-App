@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 # python3 lab/glass/bow-head.py <folder of lab/glass/bow-proof.mjs with cases cue2,wait, the whole drawing, glow on>
-# The size of the bow's head on the whole drawing (the lead's ruling of Dec 5, 2026, 7:03 PM MT on MOTION 3.6: "the
+# The size of the bow's head on the whole drawing (the lead's ruling of Dec 5, 2026, 7:33 PM MT on MOTION 3.6: "the
 # head is white-gold and about 1.5 times the band's width", "a light in the rain, never a flash of the frame"). The
 # head's rise is the frame's luminance over the same frame with the bow waiting (the ground beside it). Its peak is
-# taken within the head's reach of the lit end. Its width ACROSS the circle (along the radius) is read at one TENTH
-# of that peak and at HALF of it: the reach of the pixels at or over the level that hang together with the peak,
-# within the head's own length along the circle (so the band behind it is not counted as head). The ruling: at a
-# tenth of the peak it is HEAD_BAND_WIDTHS band widths within WITHIN either way; the half-peak width is the
-# builder's (about HALF_FROM to HALF_TO reads as a light and not a disc); the fall-off is soft: the step from half
-# the peak to a tenth is at least SOFT_AT_LEAST of the tenth-peak width on a side (a disc has none). ALONG the
-# circle the head at half its peak is not longer than the band is wide. The colours at the peak and at the half
-# peak are printed, for "white-gold".
+# taken near the lit end. Its width ACROSS the circle (along the radius) is read at one TENTH of that peak and at
+# HALF of it: the reach of the pixels at or over the level that hang together with the peak, within the head's own
+# length along the circle (so the band behind it is not counted as head). The ruling: at a tenth of the peak it is
+# HEAD_BAND_WIDTHS band widths within WITHIN either way; at half the peak HALF_FROM to HALF_TO; no rim: at the end of
+# its reach across the circle (info's headReachPx, to either side of the lit end) the rise is under END_AT_MOST of the
+# peak. ALONG the circle the head at half its peak is not longer than the band is wide. Where the water's line cuts
+# the head (the last frames before the landing) the tenth-peak width is also given with the water's side left out:
+# twice the reach on the side away from the bow's end. The colours at the peak and at the half peak are printed.
 import json, sys
 from pathlib import Path
 import numpy as np
@@ -19,8 +19,8 @@ from scipy import ndimage as ni
 
 HEAD_BAND_WIDTHS = 1.5  # across the circle at a tenth of the peak, in band widths
 WITHIN = 0.15           # either way
-HALF_FROM, HALF_TO = 0.9, 1.1  # across the circle at half the peak, in band widths (the builder's)
-SOFT_AT_LEAST = 0.1     # (tenth-peak width minus half-peak width) / 2, as a share of the tenth-peak width
+HALF_FROM, HALF_TO = 0.7, 1.0  # across the circle at half the peak, in band widths
+END_AT_MOST = 0.02      # the rise at the end of the reach, as a share of the peak
 ALONG_AT_MOST = 1.0     # along the circle at half the peak, in band widths
 
 folder = Path(sys.argv[1])
@@ -54,10 +54,16 @@ for frame in sorted(int(k.split('-')[1]) for k in record if k.startswith('cue2-'
     ta, tl, _, _ = region(peak / 10)
     own = (tl >= l0) & (tl <= l1)         # the head's own length along the circle: the band behind it is not head
     wt = ta[own].max() - ta[own].min() + 1
-    soft = (wt - wa) / 2 / wt
-    ok = abs(wt / band - HEAD_BAND_WIDTHS) <= WITHIN and soft >= SOFT_AT_LEAST and wl / band <= ALONG_AT_MOST
+    end = np.array(bow['endPx']) * k
+    away_side = -1.0 if (end - front) @ across > 0 else 1.0   # the side of the head away from the bow's end (the water)
+    dry = 2 * (away_side * ta[own]).max() + 1
+    head_reach = bow['headReachPx'] * k
+    at_end = max(rise[int(round(p[1])), int(round(p[0]))] for p in (front + across * head_reach, front - across * head_reach)
+                 if 0 <= int(round(p[1])) < rise.shape[0] and 0 <= int(round(p[0])) < rise.shape[1])
+    ok = abs(wt / band - HEAD_BAND_WIDTHS) <= WITHIN and HALF_FROM <= wa / band <= HALF_TO and at_end / peak < END_AT_MOST and wl / band <= ALONG_AT_MOST
     print(f'frame {frame}: band {band:.1f} px; the head\'s peak {peak:.0f} of 255 over the ground, {np.hypot(*(peak_at - front)):.1f} px from the lit end; '
-          f'ACROSS the circle at a tenth of its peak {wt:.1f} px = {wt / band:.2f} band widths (asked {HEAD_BAND_WIDTHS} within {WITHIN}), at half its peak {wa:.1f} px = {wa / band:.2f} '
-          f'({HALF_FROM} to {HALF_TO} reads as a light), the fall-off {100 * soft:.0f} % of the width on a side; ALONG it at half peak {wl:.1f} px = {wl / band:.2f} '
+          f'ACROSS the circle at a tenth of its peak {wt:.1f} px = {wt / band:.2f} band widths (asked {HEAD_BAND_WIDTHS} within {WITHIN}; with the water\'s side left out {dry / band:.2f}), '
+          f'at half its peak {wa:.1f} px = {wa / band:.2f} (asked {HALF_FROM} to {HALF_TO}), at the end of its reach ({2 * head_reach / band:.2f} band widths) {100 * at_end / peak:.1f} % of the peak '
+          f'(asked under {100 * END_AT_MOST:.0f} %); ALONG it at half peak {wl:.1f} px = {wl / band:.2f} '
           f'(at most {ALONG_AT_MOST}, {l0:+.0f} behind to {l1:+.0f} ahead); colour at the peak {cue[int(peak_at[1]), int(peak_at[0])].astype(int).tolist()}, '
           f'at half peak {np.mean(ring, axis=0).round().astype(int).tolist()}: {"as ruled" if ok else "NOT as ruled"}')
