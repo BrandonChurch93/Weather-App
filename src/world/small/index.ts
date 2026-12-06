@@ -76,13 +76,14 @@ const cloudLight = (spanM: number, px: number) => (moment: Moment): GlassInnerLi
 };
 
 /** The list's cloud holds still lights low in its glass (settings: GLEAM.listCloudGlow), lights of the gleam's own path in a colour of their own, held to the hour; `slide`: the cloud's sliding light with them, in the same colour. */
-function listCloudLit(piece: Piece, mesh: FamilyMesh, spanM: number, px: number, slide = false): Piece {
+type StillLight = { at: readonly [number, number]; amount: number; radius: number; half?: number; up?: boolean };
+function listCloudLit(piece: Piece, mesh: FamilyMesh, spanM: number, px: number, slide = false, table: readonly StillLight[] = GLEAM.listCloudGlow.lights): Piece {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
   const wide = (x1 - x0) / spanM, cx = (x0 + x1) / 2 / spanM, cy = (y0 + y1) / 2 / spanM, sliding = cloudLight(spanM, px);
   return lit(piece, (moment) => {
     const share = moment.ownShare ?? 1;
-    return [...GLEAM.listCloudGlow.lights.map((light) => glint(spanM, px, { amount: light.amount, radius: light.radius * wide, ...('half' in light ? { half: light.half * wide } : {}) }, cx + light.at[0] * wide, cy + light.at[1] * wide, share, 'up' in light ? [0, 1] : [1, 0])),
+    return [...table.map((light) => glint(spanM, px, { amount: light.amount, radius: light.radius * wide, ...(light.half !== undefined ? { half: light.half * wide } : {}) }, cx + light.at[0] * wide, cy + light.at[1] * wide, share, light.up ? [0, 1] : [1, 0])),
       ...(slide ? sliding(moment).map((light) => ({ ...light, amount: light.amount * share })) : [])];
   }, GLEAM.listMoon.own);
 }
@@ -122,7 +123,7 @@ export function listCloudDress(mesh: FamilyMesh, scale: Scale): GlassDressOption
 /** The ring's cloud as clear glass (settings: CLEAR_CLOUD; the lead's ruling of Dec 6, 2026, 3:00 PM MT, 2): the family's mesh and the family's dress for it, with this folder's own body over it: a breath of vapour, the outline's line and the line at each fold. */
 export function clearCloudDress(family: GlassDressOptions, spanM: number): GlassDressOptions {
   const look = CLEAR_CLOUD.ring;
-  return { ...family, reachM: look.reachM, blur: look.blur, rim: look.rim, rimThin: look.rimThin, rimTint: look.tint, rimFar: look.far, absorbPerM: [look.absorb[0] / spanM, look.absorb[1] / spanM, look.absorb[2] / spanM], ...(family.milk ? { milk: { ...family.milk, cover: look.cover, bright: look.bright, fill: look.fill } } : {}), ...(family.tube ? { tube: { ...family.tube, amount: look.line, bandShare: look.band, wideShare: look.soft, ...(family.tube.widthM ? { widthM: family.tube.widthM * look.wide } : {}), ...(family.tube.lobes ? { lobes: { ...family.tube.lobes, joinM: family.tube.lobes.joinM * look.join } } : {}) } } : {}) };
+  return { ...family, reachM: look.reachM, blur: look.blur, rim: look.rim, rimThin: look.rimThin, rimTint: look.tint, rimFar: look.far, absorbPerM: (family.grade === 'light' ? look.absorbLight : look.absorb).map((part) => part / spanM) as unknown as readonly [number, number, number], ...(family.milk ? { milk: { ...family.milk, lobes: family.milk.lobes.map((m) => [m[0], m[1], m[2], m[3] * look.shrink] as const), cover: family.grade === 'light' ? look.coverLight : look.cover, bright: look.bright, fill: family.grade === 'light' ? look.fillLight : look.fill, sun: family.grade === 'light' ? look.sunLight : look.sun, billow: look.billow, shade: look.shade, thinBright: look.thinBright } } : {}), ...(family.tube ? { tube: { ...family.tube, amount: look.line, bandShare: look.band, wideShare: look.soft, ...(family.tube.widthM ? { widthM: family.tube.widthM * look.wide } : {}), ...(family.tube.lobes ? { lobes: { ...family.tube.lobes, radiusTimes: family.tube.lobes.radiusTimes / look.shrink, joinM: family.tube.lobes.joinM * look.join } } : {}) } } : {}) };
 }
 type ListCloudForms = { drawIn: number; soft: number; least: number; rim: number; rimSoft: number; billow: number; amount: number; wideShare: number; band: number; foot: number; lean: number; join: number };
 /** The frosted glass of thin pieces that move inside one draw (drops, bars): one even mass as wide as the icon, as dense as the mass each piece `acrossM` wide would carry alone, so a piece is the same wherever it stands. */
@@ -162,9 +163,11 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
     }
     const p = places[piece.place];
     const listMesh = pale && piece.name === 'cloud' ? listCloudOf(piece.mesh) : piece.mesh;
-    const one: Piece = { ...(piece.name === 'cloud' && (where === 'ring' || pale) ? { seeThrough: where === 'ring' ? CLEAR_CLOUD.ring.stands : CLEAR_CLOUD.list.stands } : {}), key: piece.name, mesh: () => listMesh, dress: pale && piece.name === 'cloud' ? listCloudDress(listMesh, scale) : where === 'ring' && piece.name === 'cloud' ? clearCloudDress(dressOf(piece, scale), spanM) : dressOf(piece, scale), pose: (moment) => ({ x: p[0], y: p[1], z: p[2], turn: piece.place === 'sun' && !moment.reduced ? raysTurn(moment.loop) : 0, size: 1 }) };
+    const one: Piece = { ...(pale && piece.name === 'cloud' ? { seeThrough: CLEAR_CLOUD.list.stands } : {}), key: piece.name, mesh: () => listMesh, dress: pale && piece.name === 'cloud' ? listCloudDress(listMesh, scale) : where === 'ring' && piece.name === 'cloud' ? clearCloudDress(dressOf(piece, scale), spanM) : dressOf(piece, scale), pose: (moment) => ({ x: p[0], y: p[1], z: p[2], turn: piece.place === 'sun' && !moment.reduced ? raysTurn(moment.loop) : 0, size: 1 }) };
     // The cloud's sliding light (I03) and the bolt's swelling glow (I17; the kit says the bolt glows, so the light is its own colour): lights inside the bodies.
     if (pale && piece.name === 'cloud') return listCloudLit(one, listMesh, spanM, px, code === 'I03');
+    // The ring's cloud holds the list's still lights (settings: CLEAR_CLOUD.ring.glints; the lead's ruling of Dec 6, 2026, 4:14 PM MT, 3c: glints as the list's); I03's keeps its sliding light with them.
+    if (where === 'ring' && piece.name === 'cloud' && CLEAR_CLOUD.ring.glints.length) return listCloudLit(one, listMesh, spanM, px, code === 'I03', CLEAR_CLOUD.ring.glints);
     if (code === 'I03' && piece.name === 'cloud') return lit(one, cloudLight(spanM, px));
     if (code === 'I17' && piece.name === 'bolt') return lit(one, (moment) => [glint(spanM, px, GLEAM.bolt, 0, 0, boltGlow(moment.loop, moment.reduced))], GLEAM.bolt.own);
     return one;
@@ -228,7 +231,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     const cloudPiece = iconPieces('I03', spanM * FOG.cloudSpan, scale, 'each').find((piece) => piece.name === 'cloud')!;
     return [
       scale === 'small' && where === 'box' ? listCloudLit({ seeThrough: CLEAR_CLOUD.list.stands, key: 'cloud', mesh: () => listCloudOf(cloudPiece.mesh), dress: listCloudDress(listCloudOf(cloudPiece.mesh), scale), pose: still(...FOG.cloudAt) }, listCloudOf(cloudPiece.mesh), spanM, px)
-        : { ...(where === 'ring' ? { seeThrough: CLEAR_CLOUD.ring.stands } : {}), key: 'cloud', mesh: () => cloudPiece.mesh, dress: where === 'ring' ? clearCloudDress(dressOf(cloudPiece, scale), spanM) : dressOf(cloudPiece, scale), pose: still(...FOG.cloudAt) },
+        : { key: 'cloud', mesh: () => cloudPiece.mesh, dress: where === 'ring' ? clearCloudDress(dressOf(cloudPiece, scale), spanM) : dressOf(cloudPiece, scale), pose: still(...FOG.cloudAt) },
       // The three bars are one mesh and one draw: a piece a bar, each at its own place.
       { key: 'bars', mesh: () => pieced(FOG.bars.map((bar) => fogBarMesh(spanM, bar.half))), dress: frostWide(scale, spanM, spanM * FOG.tube * 2), pose: still(), lanes: (moment) => FOG.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: 0, turn: 0, size: 1 })) },
     ];

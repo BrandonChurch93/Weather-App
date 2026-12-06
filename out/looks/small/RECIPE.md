@@ -1,6 +1,6 @@
 # The small icons' craft: the recipe
 
-Kept by the builder of the small icons (`src/world/small/`). Dec 6, 2026, 4:10 PM MT. Every number here is MEASURED, STATED or UNKNOWN and says which.
+Kept by the builder of the small icons (`src/world/small/`). Dec 6, 2026, 4:35 PM MT. Every number here is MEASURED, STATED or UNKNOWN and says which.
 
 ## What makes the look
 
@@ -16,7 +16,10 @@ The settings that matter (`CLEAR_CLOUD`):
 
 | key | what it does |
 | --- | --- |
-| `stands` | how much of the body stands before what is behind (ring 0.8: the tube behind is faintly seen, as the picture hides it; at 0.5 it is plainly seen through; list 0.92: the list's body is light in the picture, MEASURED median 96,104,121) |
+| `stands` | the list only: how much of the body stands before what is behind (0.92: the list's body is light in the picture, MEASURED median 96,104,121). The ring has none: RULED Dec 6, 4:14 PM MT, the ring's cloud is not seen through (both pictures hide the tube behind it) |
+| `shrink`, `billow`, `shade` | the ring: the masses' radii times `shrink` so each stands apart as a pale mass with a darker crease between; each mass's near face lit by its own slope; the body's own shade away from the sun |
+| `coverLight`, `absorbLight` | the ring on the `light` grade (iPhone): the vapour's cover and the body's colour there, where what is seen through is the sky's soft copy, pink at dusk |
+| `glints` | the ring: still lights low in the body, as the list's |
 | `cover` | the most the vapour hides (ring 0.25, a breath; list 0.42) |
 | `wide` | the clear rim's width (ring: times the family's; list: a share of the cloud's width) |
 | `join` | how roundly the forms are joined where the inner line is drawn in from them. Tighter: the line goes into each fold. Too tight with a wide rim: the forms part into rings (a fault, trial k11) |
@@ -36,18 +39,21 @@ The settings that matter (`CLEAR_CLOUD`):
 - The family's solid dress at any `cover`, `blur`, `reachM`, `absorb` or `rimThin` without `seeThrough` (trials k1 to k5, k7, k8): a flat even body, mauve on iPad, pink on iPhone. Only the outline's line changes.
 - A shell (`body: 'shell'`, wall 0.12 to 0.25; trial k6): shows the mesh's real forms, but mirrors the sky pink, has a dark outline that steps, and has no forming, no inner light, no vapour, no edge cover.
 - A wide soft inner line with a full band (k15, k17): a pale plate with a dark spot in each form.
+- The ring's cloud seen through (`stands` 0.5 and 0.8, trials k9 to k22): a wide pale band round a hollow mauve field with the tube seen through it. At 1x it read as an outline, the picture as a body. Ruled against Dec 6, 4:14 PM MT.
+- A smaller mass low in the middle for the picture's dark middle (k28): the tube's inner line is drawn in from the same masses and bulged up at the foot.
+- `fillLight`, `sunLight` for iPhone's pink body (k31, k32): under 4 levels.
 - `stands` 0.55 on the list (m1): the body's middle 52,57,80 where the picture has 96,104,121. Too dark.
 
 ## What it does not reach
 
 - The lines between the forms INSIDE the body (the picture's folds across the middle) and the picture's light and dark places: the solid dress has no term by the face's normal inside the outline. The inner line is one outline of the joined forms.
-- The ring's body is more mauve than the picture's warm grey (numbers in the report of the look).
+- The ring's masses read as soft round puffs with blue-violet creases, where the picture has blown lobes with neutral dark folds and a dark middle low at the centre.
 - The list's outline still steps (the edge's own fault, held).
 
 ## The cost
 
 - Inner lights of the drops, frame time of 01 Now, alternated pairs, median of 15 a side, software GL: iPad off 8,648 ms, on 8,611 ms (-0.4%); iPhone off 7,244 ms, on 7,267 ms (+0.3%). MEASURED: nothing.
-- The clear cloud's mixed draw (`seeThrough`): UNKNOWN until its pairs are run on iPad 01 Now.
+- The list's cloud's mixed draw (`seeThrough`): one alternated pair on iPad 01 Now before the ruling (off 8,698 ms, on 8,680 ms, medians of 5: nothing), then stopped: iPad 01 Now draws no list. UNKNOWN on Desktop (no Desktop frame-time runs, by the lead's order). The ring's filled body adds no draw and no blended read.
 - Triangles and draws, MEASURED by the tests: ring I12 4,028 triangles in 2 draws; box I12 1,068 in 2 draws.
 
 ## How another unit takes it
