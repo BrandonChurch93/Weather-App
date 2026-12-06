@@ -16,6 +16,13 @@ export const AIR = {
   // How haze falls with wavelength (Angstrom exponent). STATED: about 1.3 for continental haze,
   // https://en.wikipedia.org/wiki/Angstrom_exponent . A starting number.
   hazeAngstrom: 1.3,
+  // Q38: fog is not fine haze. Its drops are many times the wavelength across, so they put out every colour alike
+  // (Angstrom exponent 0) and throw the light more nearly straight on. STATED: fog is a visibility under 1 km,
+  // https://en.wikipedia.org/wiki/Fog ; the large-drop end of Mie scattering has no colour,
+  // https://en.wikipedia.org/wiki/Mie_scattering ; water drops throw forward with g about 0.85 (Bohren 1987, as in
+  // air.ts hazeOwnLight). The haze is all drops at fogKm[0] and under, all fine haze at fogKm[1] and over; the
+  // second end is a starting number (mist stands between fog and haze).
+  fogKm: [1, 2] as readonly [number, number], dropForward: 0.85,
   // The visibility where the set hands none, km. FITTED to Desktop 01 (clean cells within 15 of the approved picture:
   // 30 of 77 at 14.5 km, 29 at 40, 37 at 55, 43 at 70, 41 at 100). It is not the Showcase hour's own reading
   // (kit/spec/DATA.md 10.4: 14,484 m): that one is taken in light rain at the eye and says little of the open air the
@@ -327,6 +334,13 @@ export const FAR_AIR = {
   thickEnd: 0.5, thinEnd: 1.25,
   // The kinds whose weather is the air itself.
   airKinds: ['haze', 'smoke', 'dust', 'fog'] as readonly string[],
+  // Q38: the kinds whose haze carries its own many-times light (air.ts hazeOwnLight): fog and haze, where the
+  // visibility is the set's own reading and the haze is water and scatters without swallowing. Smoke and dust swallow
+  // light, the blue most, and the law entered here is for a layer that does not: with it their sky went grey where the
+  // pictures have it brown (MEASURED, Showcase Smoke at 100,50: 91,80,65 to 96,92,89 against the picture's 45,40,34),
+  // so they wait for the law with the swallowing in it. The other kinds' clear-air numbers were FITTED to the pictures
+  // without this light, so it is not entered there until they are fitted again with it.
+  ownLightKinds: ['fog', 'haze'] as readonly string[],
 } as const;
 
 // The far water (the far mirror's read in the sea's pass). The wave trains that are drawn carry only the long waves;
