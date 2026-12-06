@@ -4,16 +4,40 @@
 
 import type { Layout } from '../../core/config';
 
-/** The slab's depth, north to south, as a share of its width coast to coast (MOTION 12.7: a top face about 415 px deep under a camera looking down 45 degrees). */
-export const SLAB_DEPTH_SHARE = 0.47;
+/**
+ * The land's rim: the far points of the lower 48 the stand-in slab's box is sized and placed by, degrees, east and north positive, to
+ * a hundredth of a degree (STATED from the map, not measured on the pictures): Cape Alava, Cape Mendocino, the Northwest Angle, Maine's north tip, West
+ * Quoddy Head, Ballast Key, Texas' south tip and the border's west end at the Pacific. The box is as wide as `camera.map.slabWidthM`
+ * and as deep as the rim is in the slab's own turned frame at that width (it was 0.47 of the width, MOTION 12.7's 415 px under a camera
+ * at 45 degrees; the pitch has been 60 since D150 and the box stood 512 px deep where the land is 436). One rigid size on the three
+ * layouts (SP35); a layout places it: its far edge on the rim's northmost point as that layout's land has it (`mapGround`), its middle
+ * west to east on the land's. The config's width is coast to coast, Cape Alava to West Quoddy Head; Cape Mendocino stands west of Cape
+ * Alava in the turned frame, so the rim is wider than coast to coast and stands past the box west and east alike (MEASURED by `tests/map-slab.test.ts`: 0.03 m a
+ * side on Desktop, 0.06 on iPad, about 10 and 18 px; on iPhone the box is the wider).
+ */
+export const LAND_RIM_DEG: readonly { lat: number; lon: number }[] = [
+  { lat: 48.16, lon: -124.73 },
+  { lat: 40.44, lon: -124.41 },
+  { lat: 49.38, lon: -95.15 },
+  { lat: 47.46, lon: -69.22 },
+  { lat: 44.81, lon: -66.95 },
+  { lat: 24.52, lon: -81.96 },
+  { lat: 25.84, lon: -97.39 },
+  { lat: 32.53, lon: -117.12 },
+];
 /** The slab's thickness in metres: a near wall of 15 to 20 px on desktop (MOTION 12.7). It stands on the resting water's level. */
 export const SLAB_THICK_M = 0.07;
-/** The slab's far edge falls to the right by about 25 px in 400 (MOTION 12.7): the map's own turn, not a roll of the camera. */
-export const SLAB_TURN_DEG = -4;
+/**
+ * The stand-in box's turn about the vertical, degrees: FITTED, the turn at which the rectangle that holds the land's rim (`LAND_RIM_DEG`)
+ * is smallest, to a tenth of a degree (`tests/map-slab.test.ts` holds it to that). It was -4, MOTION 12.7's "far edge falls to the right
+ * by about 25 px in 400"; since the fit of D150 that fall is the land's own (the 49th parallel's curve under Albers, 32.5 px in 400 on
+ * Desktop), and a box turned -4 about a land turned `LAND_TURN_DEG` the other way stood out past it at two corners.
+ */
+export const SLAB_TURN_DEG = -1.2;
 
 /**
  * Where Denver stands on the slab: its share of the way from the west coast
- * to the east, and from the north edge to the south. With the depth above,
+ * to the east, and from the north edge to the south. With a depth of 0.47 of the width,
  * fitted to the rows of the slab's box on the desktop and iPad pictures
  * together; the two pictures do not agree on one slab closer than about 20 px.
  */

@@ -642,3 +642,44 @@ A box's edges. Every stand-in box is drawn with the lines of its twelve edges in
 
 The floor round's faults read as the stage's stand-ins. 10 and 11, the rain's block: `rain` is a built part now (the world's), and nothing that falls is staged on Tonight or This Week (section 16). 13 and 14, the green band and the purple slab: the aurora's curtains and the Milky Way, thin stand-ins since section 15. 18, the pale boxes of the kinds: the edges above; that six kinds look alike is the kinds' own parts not being built.
 
+
+## 18. The lead's order of Dec 5, 2026, 6:20 PM MT
+
+The Map's stand-in slab on the land. The slab's box is one rigid size on the three layouts (SP35): `camera.map.slabWidthM` wide, 1.308 m deep, turned `SLAB_TURN_DEG` -1.2 degrees. Its depth is the land's rim's own shape at that width, and its turn is the one at which the rectangle that holds the rim is smallest (`LAND_RIM_DEG` in `src/scenes/map/settings.ts`: eight far points of the lower 48, STATED from the map). A layout places it by its own land (`mapSlabBox`, `src/scenes/map/chips.ts`): the far edge on the rim's northmost point, the middle west to east on the land's. It was 0.47 of the width deep, turned -4 about `DENVER_ON_SLAB`; that -4 was MOTION 12.7's fall of the far edge, which since the fit of D150 is the land's own curve, so the box stood out past the land at two corners and, on iPhone, 73 to 89 px over the land's far edge. `SLAB_DEPTH_SHARE` is gone; `DENVER_ON_SLAB` stays for the camera's column.
+
+| CSS px, frame 240, `ui=0` | approved 09 (MOTION 12.7's reading) | main `871525e0` | this head |
+|---|---|---|---|
+| Desktop, west to east | 176 to 1188 | 109 to 1293 | 138 to 1308 |
+| Desktop, far edge to near | 241 to 676 | 213 to 720 | 244 to 674 |
+| iPad, west to east | 97 to 1102 | 48 to 1162 | 77 to 1187 |
+| iPad, far edge to near | 272 to 711 | 232 to 723 | 272 to 695 |
+| iPhone, far edge at the frame's left and right | 301 and 337 | 228 and 248 | 298 and 303 |
+| iPhone, near edge at the left and right | the land ends at about 535 and 691 | 745 and 774 | 817 and 827 |
+
+MEASURED on drawn stills (the box's green by machine). What a rectangle cannot do: the near right corner stands 120 px east of Florida on Desktop and 85 on iPad, the far edge is straight where the land's falls about 30 px, and on iPhone the box runs under the layer tabs and the time bar where the picture has open water south of Texas. The rim is 3.06 m wide on Desktop and 3.11 on iPad in the box's frame (Cape Mendocino stands west of Cape Alava), so it stands 0.03 and 0.06 m past the box a side; the config's width is kept. The iPhone's second reading (the camera at `sightM` over the land's share, the cloud raised on the sight line) is still not staged. `tests/map-slab.test.ts`.
+
+Rigid glass on Storm and the storm warning. `storm.slab` is one box on the three layouts, the widest of their frames at the sculpture times `SLAB_OVERRUN` (4.281 m; it was 4.281, 4.099 and 1.934 m, each layout's own frame). The sculpture and its curtain keep the config's two makes (0.6 m, and 0.44 m on iPhone: MOTION 12.8, SP33). On Tonight the glass that changed with the layout was the ribbon alone: its 48 pieces were 0.044 to 0.050 m long on Desktop and iPad and 0.022 to 0.029 m on iPhone. A piece is now one length on the three layouts (`PIECE_M` 0.045 m, `src/scenes/tonight/settings.ts`), laid end to end along the layout's own line from the run's west end, as many as fit in the run: 48 on Desktop and iPad, 25 on iPhone (`values.of` says how many). The line itself stays each layout's own (`TUBE_ROWS`, the approved pictures'; the layouts label different hours), so the ribbon is rigid piece by piece and not as one body: its one shape is the ribbon's builder's. The hour sculptures are 0.16 m on all three. `tests/camera-rigid-glass.test.ts` (the camera's): its `OPEN` list of `/tonight`, `/storm` and `/warning` is empty, three expected failures fewer.
+
+Wind's arrow (item 5). `wind.arrow` is now as long as approved Desktop 04 has it and carries a head, `wind.arrow.head`, a second box of the same part (`wind-arrow`) at the end the wind is going to, inside the arrow's own length and turned with it (`values.towardDeg`). The four shares of the ring's width are named in `src/scenes/instruments.settings.ts` (`ARROW_LENGTH_SHARE` 0.685, `ARROW_THICK_SHARE` 0.012, `ARROW_HEAD_LENGTH_SHARE` 0.13, `ARROW_HEAD_WIDTH_SHARE` 0.098); `tests/wind-arrow.test.ts` holds them to the picture within 4 px.
+
+| CSS px, Desktop, frame 240, `ui=0` | approved 04 | main `871525e0` | this head |
+|---|---|---|---|
+| The ring's outer edges | 610 to 1089 | the same ring, not redrawn | 602 to 1090 |
+| The arrow, tail to the head's tip | 657 to 985 (328) | 274 long by its share, not drawn | 680 to 1013 (334) |
+| The shaft's thickness | about 5 | 24 by its share, not drawn | 5 |
+| The head, long by wide | 62 by 47 | none | 62 by 48 |
+
+The approved column is read on a grid of 50 px, about 4 px either way; this head's is by machine on a drawn still. Left as it is: the picture's arrow sits about 26 px west of the middle of the ring's outline (the ring is seen turned, its hub left of the outline's middle); the staged arrow is on the ring's middle. The head is a box, not a point: the real arrow is the instrument's builder's.
+
+The two rows left open, measured (item 5). Neither is changed by this head: the staging of Humidity and of Sun is main's, so the main column is this head's code, not redrawn.
+
+| CSS px, frame 240, `ui=0` | approved | main `871525e0` | this head |
+|---|---|---|---|
+| Humidity, iPhone 05: the drop, west to east | 113 to 275 | the same code, not redrawn | 114 to 273 |
+| Humidity, iPhone 05: the drop, top to bottom | 321 to 620 (the bead under it to 628) | the same code, not redrawn | 327 to 620 |
+| Sun, iPad 07: the arc's outer edges | 419 to 1147 | the same code, not redrawn | 421 to 1144 |
+| Sun, iPad 07: the arc's top and its feet at the water | 272 and 674 to 681 | the same code, not redrawn | 270 and 679 |
+| Sun, iPad 07: the arc's legs at the water, left and right | 41 and 50 wide | the same code, not redrawn | 34 and 34 |
+| Sun, iPad 07: the sun's body, west to east and top to bottom | 966 to 1052 and 529 to 616 (with its rays 926 to 1085 and 485 to 655) | the same code, not redrawn | 933 to 1075 and 509 to 650 |
+
+The approved column is read on a grid of 10 px, about 2 px either way; this head's is by machine on drawn stills. What stands out: the staged sun's disc (142 px) is between the picture's body (86 px) and its rays (159 px), its middle 5 px west and 8 px low of the picture's (1004, 580 against 1009, 572); the picture's right leg is wider than its left, the staged legs are one width.

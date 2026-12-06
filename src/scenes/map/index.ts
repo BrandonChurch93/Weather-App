@@ -7,13 +7,12 @@
 
 import { defineScene, type WorldCamera, type WorldObject } from '../contract';
 import { cameraConfig, frameScale } from '../camera';
-import { mapCamera, mapGround, mapSeenBox, mapStagingOf } from './chips';
+import { mapCamera, mapGround, mapSeenBox, mapSlabBox, mapStagingOf } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { CELL_HEIGHT_SHARE, CELL_LAYERS, CLOUD_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_WIDTH_SHARE, CELLS_WITH_NO_VALUES, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, DENVER_ON_SLAB, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_DEPTH_SHARE, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, STORM_POINTS_DEG } from './settings';
+import { CELL_HEIGHT_SHARE, CELL_LAYERS, CLOUD_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_WIDTH_SHARE, CELLS_WITH_NO_VALUES, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, STORM_POINTS_DEG } from './settings';
 
 const UNIT = 'map';
-const HALF = 0.5;
 
 export default defineScene({
   unit: UNIT,
@@ -23,13 +22,12 @@ export default defineScene({
     const layout = format.layout;
     const camera = cameraConfig(config);
     const k = frameScale(config, format);
-    const width = camera.map.slabWidthM;
-    const depth = width * SLAB_DEPTH_SHARE;
+    const slab = mapSlabBox(config, mapStagingOf(format, config));
     const cloudWidth = config.world.sculptureWidthM;
     const cloudY = SLAB_THICK_M + CLOUD_OVER_SLAB_M + (cloudWidth * CLOUD_HEIGHT_SHARE) / 2;
 
     const objects: WorldObject[] = worldOf(input);
-    objects.push(box(UNIT, 'map.slab', 'map-slab', [(HALF - DENVER_ON_SLAB.east) * width, SLAB_THICK_M / 2, (HALF - DENVER_ON_SLAB.south) * depth], [width, SLAB_THICK_M, depth], { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, address.view) }, [0, SLAB_TURN_DEG, 0]));
+    objects.push(box(UNIT, 'map.slab', 'map-slab', [slab.x, SLAB_THICK_M / 2, slab.z], [slab.widthM, SLAB_THICK_M, slab.depthM], { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, address.view) }, [0, SLAB_TURN_DEG, 0]));
     // Denver's glass cloud is the Rain layer's (`CLOUD_LAYERS`).
     if (CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', [0, cloudY, 0], [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
 
