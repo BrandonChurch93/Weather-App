@@ -307,6 +307,12 @@ export const WATER = {
   // one of the long and three of the fine: the same four reads a pixel.
   footTaps: { desktop: [2, 2], ipad: [2, 2], iphone: [4, 4] },
   mirrorScale: { desktop: 0.5, ipad: 0.5, iphone: 1 / 3 }, // METHOD 16
+  // kit/FAULTS.md 74, the stepped image under the plates. By two trials on Desktop 01 (Dec 5, 10:08 PM MT): the
+  // mirror at full size looks the same as at half; with the push off the disc and its lines repeat clean. So the
+  // steps are the fine waves' push shredding a thin bright line row by row. `plateImageSoft` is the share of the
+  // long waves alone (the slope the column is moved by, `columnLevel`) in the push of a plate's tight image; the
+  // rest is the whole slope. 0: the old read, to the bit. The sky's and the column's reads are not touched.
+  plateImageSoft: 0.8,
   // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
   // the picture moves by that angle only for a thing far behind the water point: for a thing that stands L behind a
   // point t from the eye it moves by L / (t + L) of it. The things in the mirror stand at two depths, the plates'
@@ -447,7 +453,25 @@ export const WATER = {
   // band stays smoother than the picture's: its footprint is longer than the longest wave the tiles carry.
   // Trials: closeSoft 2 with the screen's chop, a fine comb at the foot; 1.5 with [2.6, 0.5], many thin lines;
   // 3 with [3.6, 0.8] and 2 with [3.0, 0.5], the swell right but under the picture's depth.
-  closeSoft: 2, closeChop: [4.2, 0.6] as [number, number],
+  closeSoft: 3, closeChop: [2.4, 0.6] as [number, number],
+  // The lead's order of Dec 5, 9:53 PM MT: "the far waves stand as even parallel stripes, combed, where the
+  // picture's are broken and uneven", and the far band is under the picture's. The tiles' longest wave (0.4 m) is
+  // shorter than a pixel's footprint in the far band, and one set alone at one scale reads as a comb. `closeSwell`:
+  // with the camera close the long set is read once more, `timesLonger` times longer, turned by `turnDeg` and
+  // moved by `offsetM` so its crests cross the long set's, with the gain `gain` times the nearness; it is not
+  // read on a screen. `closeCrest`: `crestAcross` with the camera close (a face turned across the view shows as
+  // one turned along it: the crests end). The numbers before and after, by `tools/sea_bands.py`, are in the head's
+  // report. Trials: gain 2.0 with closeChop [4.2, 0.6] and closeCrest 0.6 put the far left over the picture (3.19
+  // against 2.32) and smeared the foot on the right.
+  // The picture's waves are coarser and longer than the long set's, not finer (middle band left, by the tool: its
+  // strongest spacing 32 rows holding 0.64 of the change, stripes running 84 px across; with closeChop [3.4, 0.6]
+  // and the swell 4 times longer at gain 1.7, 12 rows, 0.35, 30 px: many fine short lines, a comb). So weight goes
+  // from the long set to the swell: 4 times longer at 3.0 with [2.2, 0.6] gave 48 rows and 6.88 against 8.90;
+  // 3 times longer at 3.2 with [2.4, 0.6] gives 32 rows, 0.42, 44 px and 9.58 (the far left 3.27 against 2.32).
+  // The far left then stood over the picture and fine (3.27 at 10 rows against 2.32 at 44): closeSoft 2 to 3 and
+  // closeCrest 0.25 to 0.1 give the far left 2.28 at 15 rows, stripes running 46 px (38 before, the picture 94),
+  // the middle 8.34 (the picture 8.90) with runs of 52 px (44 before, the picture 84).
+  closeSwell: { timesLonger: 3, gain: 3.2, turnDeg: 17, offsetM: [1.3, 0.7] as [number, number] }, closeCrest: 0.1,
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
   // D116: the frame's foot is this colour alone (with the sky's share and the whole mirror off the foot stood
