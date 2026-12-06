@@ -10,7 +10,8 @@ import { boxInView, boxesOf, enterNear, markDress, piecesOf, type Moment } from 
 import { nearUniforms, setNear } from '../src/world/light/bodies';
 import { NEAR } from '../src/world/light/settings';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, needleDeg, needleSwingDeg, onceALoop, ribbonPasses, runnerTurn, starSwell, startOf, swellsALoop, tearAt } from '../src/world/small/motion';
-import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, GLEAM, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, REDUCED, RING, RING_PART_NAME, STARS, SUNSET } from '../src/world/small/settings';
+import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, GLEAM, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, REDUCED, RING, RING_PART_NAME, STARS, SUNSET, TEAR } from '../src/world/small/settings';
+import { DROPS } from '../src/world/family/settings';
 import { staged } from './camera-shared';
 
 const SPAN = 0.02;
@@ -144,15 +145,25 @@ describe('the small things: motion', () => {
   });
 
   it('the list rain cloud is never bare: of its three drops no more than one is coming in or fading at any moment, and the three stand at three heights (MOTION 4.4 `drops` at the small size)', () => {
-    for (let k = 0; k < 400; k++) {
-      const loop = k / 400, drops = [0, 1, 2].map((lane) => tearAt(lane, loop));
-      expect(drops.filter((drop) => drop.size * fadeAtFoot(drop.fall) >= 0.999).length).toBeGreaterThanOrEqual(2);
-      for (const drop of drops) { expect(drop.fall).toBeGreaterThanOrEqual(0); expect(drop.fall).toBeLessThanOrEqual(1); }
+    // The list's own spacing and phase (TEAR.list), and the small drops' elsewhere (the hour ring on iPhone).
+    for (const lanes of [TEAR.list, TEAR]) {
+      for (let k = 0; k < 400; k++) {
+        const loop = k / 400, drops = [0, 1, 2].map((lane) => tearAt(lane, loop, false, lanes));
+        expect(drops.filter((drop) => drop.size * fadeAtFoot(drop.fall) >= 0.999).length).toBeGreaterThanOrEqual(2);
+        for (const drop of drops) { expect(drop.fall).toBeGreaterThanOrEqual(0); expect(drop.fall).toBeLessThanOrEqual(1); }
+      }
+      for (const lane of [0, 1, 2]) { expect(tearAt(lane, 1, false, lanes).fall).toBeCloseTo(tearAt(lane, 0, false, lanes).fall, 9); expect(tearAt(lane, 1, false, lanes).size).toBeCloseTo(tearAt(lane, 0, false, lanes).size, 9); }
+      // A drop only falls: within one cycle its fall never turns back. The centre lane's cycle begins `phase` of a cycle before the loop does, so it is followed from its own beginning.
+      const phase = 'phase' in lanes ? lanes.phase : 0, begins = (1 - phase) / lanePeriods(false);
+      let last = -1;
+      for (let k = 0; k < 100; k++) { const fall = tearAt(0, begins + k / (100 * lanePeriods(false)), false, lanes).fall; expect(fall).toBeGreaterThanOrEqual(last); last = fall; }
+      expect(last).toBeGreaterThan(0.95);
+      // The lanes let go in the family's order, the centre first, and the last still before the centre's next.
+      expect(lanes.apart * (DROPS.lanes.length - 1)).toBeLessThan(1 - lanes.apart);
     }
-    for (const lane of [0, 1, 2]) { expect(tearAt(lane, 1).fall).toBeCloseTo(tearAt(lane, 0).fall, 9); expect(tearAt(lane, 1).size).toBeCloseTo(tearAt(lane, 0).size, 9); }
-    // A drop only falls: within one cycle its fall never turns back.
-    let last = -1;
-    for (let k = 0; k < 100; k++) { const fall = tearAt(0, k / 200).fall; expect(fall).toBeGreaterThanOrEqual(last); last = fall; }
+    expect(TEAR.list.reach.length).toBe(DROPS.lanes.length);
+    // Elsewhere the small drops keep their spacing: the list's is its own.
+    expect(tearAt(1, 0.2)).toEqual(tearAt(1, 0.2, false, TEAR));
   });
   it('with the reduced-motion word the NOW point swells once per loop, and once per bar without it (MOTION 7.1, Reduced motion)', () => {
     expect(swellsALoop(true)).toBe(1);
