@@ -211,4 +211,5 @@ export function lastCue(frame: number, ids: readonly string[]): string {
   return found;
 }
 
-export const APP_STAND_IN = 'the app\'s screens (flat, as in main)';
+/** What of the app inside the film is a stand-in: no longer its screens (they are the app's own, from join 19 on), only what its own info names. */
+export const APP_STAND_IN = 'the app\'s own stand-ins (named in its info)';

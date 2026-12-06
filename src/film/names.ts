@@ -7,7 +7,8 @@
 import { cueFrame } from './timeline';
 import { motionBars } from './moves';
 import { shotState } from './shots';
-import { HAND_SCRIPT_IN_THE_APP } from './settings';
+import { CLOSE_VIEW_WORDS, HAND_SCRIPT_IN_THE_APP, INTERFACE_RETURNS } from './settings';
+import { closeViewAt } from './shots/closeups';
 
 const BEATS_PER_BAR = 4;
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -15,6 +16,8 @@ const round = (value: number) => Math.round(value * 1000) / 1000;
 export interface CaptureNames {
   /** Beats since the first frame of the first-launch opening (`opens:arrive`), while it plays; else null. */
   opening: number | null;
+  /** True where the world's own close view draws the frame (`diag=closeup`): the close shots of one kind. */
+  closeView: boolean;
   /** True where the cut list asks for no interface (the close-ups). */
   noInterface: boolean;
   /** Hours the hour ring stands ahead of now; null when it stands on now. */
@@ -30,6 +33,7 @@ export function captureNames(frame: number): CaptureNames {
   const touch = state.part === 'hand' ? state.layer.touch : null;
   return {
     opening: inOpening ? round((motionBars(frame) - motionBars(arrive)) * BEATS_PER_BAR) : null,
+    closeView: closeViewAt(frame),
     noInterface: state.address !== null && !state.interface,
     ahead: state.hoursAhead > 0 ? round(state.hoursAhead) : null,
     touch: touch ? { control: touch.kind === 'drag' ? 'ring' : 'now', state: touch.kind === 'drag' ? (frame === cueFrame('hand:close') ? 'down' : 'drag') : 'down' } : null,
@@ -41,9 +45,23 @@ export function withCaptureNames(address: string, frame: number): string {
   const names = captureNames(frame);
   const added: string[] = [];
   if (names.opening !== null) added.push(`opening=${names.opening}`);
+  if (names.closeView) added.push(CLOSE_VIEW_WORDS);
   if (names.noInterface) added.push('ui=0');
   // With the hours handed to the runtime's scripted hand, `ahead=` is left out: the two would add.
   if (names.ahead !== null && !HAND_SCRIPT_IN_THE_APP) added.push(`ahead=${names.ahead}`);
   if (names.touch) added.push(`touch=${names.touch.control},${names.touch.state}`);
   return added.length === 0 ? address : `${address}${address.includes('?') ? '&' : '?'}${added.join('&')}`;
+}
+
+/**
+ * How much of the app's interface the film lets through on a frame, 0 to 1: none where the cut list asks for none,
+ * all elsewhere, and on the way back (INTERFACE_RETURNS) a swell from the cue over its beats. Pure.
+ */
+export function interfaceShown(frame: number): number {
+  const state = shotState(frame);
+  if (state.address === null || !state.interface) return 0;
+  const back = cueFrame(INTERFACE_RETURNS.cue);
+  if (frame < back) return 1;
+  const t = Math.min(((motionBars(frame) - motionBars(back)) * BEATS_PER_BAR) / INTERFACE_RETURNS.beats, 1);
+  return round(t * t * (3 - 2 * t));
 }

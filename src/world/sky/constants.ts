@@ -174,16 +174,25 @@ export const DECK = {
   // (1 - cos) / 2 of the bearing between the sun and the sight line (the phase of a lit ball), and where the body is
   // thin (bodyRimKm of height) the light comes through. The other sides get bodyEven of it, falling with the depth
   // under the body's own top (bodyShutPerKm), and the light under the layer (bodyUnder) and the open horizon's
-  // (bodyGlow). bodyRing: the bodies' cover from bodyRingKm out; none stand nearer than bodyNearKm (the shower's
-  // own sheet is overhead there) and they thin out over bodyFarKm into the far bands. bodySunCos: the cosine of the
+  // (bodyGlow), and the open sky's light from over them (bodySky x the zenith's: it keeps the shaded sides plum, not
+  // brown). bodyRing: the bodies' cover from bodyRingKm out; none stand nearer than bodyNearKm (the shower's
+  // own sheet is overhead there) and they thin out over bodyFarKm into the far bands; both are measured on the sight
+  // line's own way to the layer's base, the same for every step of height, so no step is cut alone and shows as a
+  // level sheet. Under about 3 degrees the steps of height stand further apart along the ground than a body is wide,
+  // so the bodies end there and the far bands carry on. bodySunCos: the cosine of the
   // bearing from the sun between which the bodies' cover falls to none (the pictures' right side is deep blue with
   // thin streaks alone). The bodies stand only in a kind whose break in the cloud is authored (BREAK); every other
   // kind keeps the flat masses, so its sky does not move.
-  // All FITTED by eye to the three approved pictures in eleven trials; starting numbers, not a finished fit.
-  bodyTallKm: 2.0, bodySteps: 6, bodyDome: 0.2, bodySoftKm: 0.5, bodyAcrossKm: 14, bodyAlongKm: 14, bodyCover: 0.25, bodyRagged: 0.35, bodyPerKm: 5,
-  bodyLit: 0.2, bodyShutPerKm: 1.0, bodyUnder: 2.2, bodyGlow: 0.04, bodyEven: 0.1, bodyProbeKm: 1.5, bodyRimKm: 0.5,
-  bodyRing: 0.4, bodyRingKm: [22, 40] as readonly [number, number], bodyNearKm: [10, 22] as readonly [number, number], bodyFarKm: [45, 70] as readonly [number, number],
-  bodySunCos: [0.35, 0.8] as readonly [number, number],
+  // bodyGap: where the bodies stand the layer's cloud is gathered into them, so the bands between are thinner by this
+  // share and the sky shows in the gaps. bodyShadeAir: toward the low sun the air between the eye and a body stands
+  // in that body's shade (the sun's ray and the sight line run nearly the same way), so it sends this share less of
+  // its light where a body is behind it. What stands toward the sun (bodyProbeKm) and the fine tearing are read once,
+  // at the middle of the bodies' height, not at every step: one read of the noise a step.
+  // All FITTED by eye to the three approved pictures in nineteen trials; starting numbers, not a finished fit.
+  bodyTallKm: 2.0, bodySteps: 6, bodyDome: 0.14, bodySoftKm: 1.0, bodyAcrossKm: 30, bodyAlongKm: 30, bodyCover: 0.35, bodyRagged: 0.35, bodyPerKm: 8,
+  bodyLit: 0.2, bodyShutPerKm: 1.0, bodyUnder: 0.3, bodySky: 2.6, bodyGlow: 0.01, bodyEven: 0.1, bodyProbeKm: 1.5, bodyRimKm: 0.1,
+  bodyRing: 0.6, bodyRingKm: [15, 25] as readonly [number, number], bodyNearKm: [12, 20] as readonly [number, number], bodyFarKm: [16, 28] as readonly [number, number],
+  bodySunCos: [0.65, 0.95] as readonly [number, number], bodyGap: 0.85, bodyShadeAir: 0.9,
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
   // band 20 to 30 short at every column, 1 lays a pale wash at the frame's sunward edge). A starting number.
