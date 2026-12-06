@@ -11,7 +11,7 @@ import { MOTION } from './shared/motion';
 import { buildNoise } from './shared/noise';
 import { STAND_INS, NOT_BUILT } from './shared/standins';
 import { GLASS, CLOUD_LOBES } from './glass/settings';
-import { VAPOUR, vapourUniforms, updateVapourUniforms } from './vapour';
+import { VAPOUR, vapourUniforms, updateVapourUniforms, setVapourProgram } from './vapour';
 import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
@@ -790,6 +790,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     for (const m of [glassMat, glassMirrorMat]) { m.blending = arrivalWhole ? THREE.NormalBlending : THREE.CustomBlending; m.transparent = !arrivalWhole; }
     const vapourFrame = { kind: frame.air.kind ?? undefined, loopSeconds: loopSec, arrival: arrival === null ? null : { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity } };
     updateVapourUniforms(vapOwn, vapourFrame);
+    setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], vapourFrame);
     const offset = sculptureOffset(glass, LOW); // from this frame's sculpture alone (Q39)
     sized.share = sculptureSize(glass, W); sized.low = [offset[0], LOW + offset[1], offset[2]]; // and its size, about its own low point
     // The bow's run is the runtime's event (frame.events), not motion time. Before the launch there is no bow: a
