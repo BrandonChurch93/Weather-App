@@ -420,6 +420,33 @@ describe('sky-shade', () => {
         expect(shadeOvalAt(null, 0.2, 0.2, 300, 300, 1e9, 1e9, 200, 1, 10, 10)).toBe(0);
       });
 
+      it('inside the showcase\'s box the field stays small: none at its middle, most at a corner, under a third of a place\'s light on Desktop at fog\'s own need and under a hundredth on iPad', () => {
+        // The lead's pin of 1:27 PM MT is in levels of the drawn frame: inside the showcase's box nothing moves by more than
+        // 20 of 255. MEASURED in capture with the field on (Dec 6, 2026, fog at noon, the ground with the letters hidden,
+        // field on against off): 20 on Desktop, at the box's upper left corner, and 1 on iPad; snow 11, hot 1. A level is
+        // the drawn frame's, past the grade, so this file cannot hold it; it holds the field's share of a place's light,
+        // by which the levels came, at fog's need: a sky of 0.38 seen (166 162 158 of 255) under limits of 0.115 and 0.109.
+        const SKY = 0.38;
+        const most: Record<string, number> = { desktop: 0.31, ipad: 0.01 };
+        for (const name of ['desktop', 'ipad']) {
+          const { form, shade } = sidesOf(name);
+          const needs = shade.blocks.map((block) => Math.max(0, 1 - (block.limit * SHADE_NEED.ovalUnder) / SKY));
+          const fit = shadeFitSides(shade, form, needs, even(shade, SKY));
+          const box = shade.keep[0]!;
+          let top = 0, at: [number, number] = [0, 0];
+          for (let y = box.y; y <= box.y + box.height; y += 1) for (let x = box.x; x <= box.x + box.width; x += 1) {
+            const field = fitted(form, fit, SKY, x, y);
+            if (field > top) { top = field; at = [x, y]; }
+          }
+          expect(top, name).toBeGreaterThan(0);
+          expect(top, name).toBeLessThanOrEqual(most[name]!);
+          // The most is at a corner of the box, and the box's middle column and row's middle have none.
+          expect([box.x, box.x + box.width], name).toContain(at[0]); expect([box.y, box.y + box.height], name).toContain(at[1]);
+          expect(fitted(form, fit, SKY, box.x + box.width / 2, box.y + box.height / 2)).toBe(0);
+          for (let y = box.y; y <= box.y + box.height; y += 1) expect(fitted(form, fit, SKY, form.x, y)).toBe(0);
+        }
+      });
+
       it('one way along every line out from the middle: never lighter on the way out, whole from the fall\'s end to the frame\'s edges; on the showcase\'s row each side whole one fall from the rim', () => {
         for (const name of ['desktop', 'ipad']) {
           const { form, width } = sidesOf(name);
