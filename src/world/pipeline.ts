@@ -35,6 +35,7 @@ import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, standsBefore, type B
 import { POST_FRAG, RAW_FRAG, RAW_VIEW } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
 import { moonInStage, nearUniforms, sunInStage, type StageMoon } from './light/bodies';
+import { nearBook, ringLightsAsked } from './light/near';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
@@ -254,6 +255,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const sunDir = new THREE.Vector3();
   const skyU = skyUniforms();
   const nearU = nearUniforms(); // the sky's: the small lights of the scene that light() reads, one object for every material, dark until written
+  const nearDesks = nearBook(nearU); // the stated order of entry of those lights (./light/near.ts, Q45): each drawer writes its own group's share
   // The sky's panorama: drawn once a frame, read by the glass, the vapour, the rain and the crowns as one texture read.
   // The far sky and the sea's own mirror keep the sky by formula, per ray.
   const pano = createPanorama({ halfFloat: floatOk });
@@ -720,8 +722,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const call = (name: PassName, target: THREE.WebGLRenderTarget, clear: boolean, list = inPass(name)) => {
       r.setRenderTarget(target); if (clear) r.clear(true, true, false);
       const mirrored = name === 'mirror';
-      for (const d of list) { r.setRenderTarget(target); d.drawer.draw({ name, mirrored, shared, frame, objects: d.objects, camera: mirrored ? camMirror : cam }); }
+      for (const d of list) { r.setRenderTarget(target); d.drawer.draw({ name, mirrored, shared: { ...shared, near: nearDesks.deskOf(d.part) }, frame, objects: d.objects, camera: mirrored ? camMirror : cam }); }
     };
+    nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []) }); // the small lights' places, in the stated order
     ringsNow(); call('stamp', rtRings, true);
     call('mirror', rtMirror, true);
     mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
@@ -785,6 +788,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
       cloudLowTopM: [cloud.yMin, cloud.yMax], boxLowTopM: [LOW, LOW + heightM], cloudSeenRows: seenRows(cloud.geometry), boxRows: [seen.y0, seen.y1],
       bow: bowSeen(),
+      near: nearDesks.count(), // the small lights of the last frame drawn: each group's places and what it dropped
       cloudTriangles: cloud.triangles, floatTargets: floatOk, programs: renderer.info.programs ? renderer.info.programs.length : null,
     };
   }
