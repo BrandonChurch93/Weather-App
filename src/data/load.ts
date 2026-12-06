@@ -218,18 +218,41 @@ export function refuseAuthored(set: RawSet): void {
  * {city}." and "{Kind word} until {end time, short form}." The city is the headline city (7.6) nearest the first
  * storm of 8.2 (a saved place inside its polygon first). The view is not known here: the cities given stand for it.
  */
-/** The id of the city a rain headline names, by the words it was written into. */
-const STORM_CITY = new WeakMap<Record<string, Written>, string>();
-export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly { id: string; name: string | null; latitude: number; longitude: number }[], places: readonly PlaceValues[]): Record<string, Written> | null {
+type StormCity = { id: string; name: string | null; latitude: number; longitude: number };
+/** The city a storm lies over (3.11): a saved place inside its polygon first, else the nearest of the cities given to the storm's own place. */
+export function stormCityOf(w: Warning, cities: readonly StormCity[], places: readonly PlaceValues[]): StormCity | null {
   const id = w.stormId ?? w.id ?? null;
   const position = stormPosition(w);
   const inside = cities.find((city) => id !== null && places.find((p) => p.id === city.id)?.warnings.includes(id));
   const near = position === null ? null : [...cities].sort((a, b) => milesBetween(position.latitude, position.longitude, a.latitude, a.longitude) - milesBetween(position.latitude, position.longitude, b.latitude, b.longitude))[0];
-  const city = (inside ?? near ?? null)?.name ?? null;
-  if (city === null) return null;
+  return inside ?? near ?? null;
+}
+
+/**
+ * Where a storm is, so that one source says it: `storm.city` (the id of the city it lies over, written as its name)
+ * and the storm's own place as `storm.lat` and `storm.lon`, in degrees, north and east positive.
+ */
+export function stormPlaceValues(w: Warning, cities: readonly StormCity[], places: readonly PlaceValues[]): Record<string, Written> {
+  const values: Record<string, Written> = {};
+  const over = stormCityOf(w, cities, places);
+  if (over !== null && over.name !== null) values['storm.city'] = { text: over.name, spoken: over.name, raw: over.id };
+  const position = stormPosition(w);
+  if (position !== null) {
+    values['storm.lat'] = { text: String(position.latitude), spoken: String(position.latitude), raw: position.latitude };
+    values['storm.lon'] = { text: String(position.longitude), spoken: String(position.longitude), raw: position.longitude };
+  }
+  return values;
+}
+
+/** The id of the city a rain headline names, by the words it was written into. */
+const STORM_CITY = new WeakMap<Record<string, Written>, string>();
+export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly StormCity[], places: readonly PlaceValues[]): Record<string, Written> | null {
+  const over = stormCityOf(w, cities, places);
+  const city = over?.name ?? null;
+  if (over === null || city === null) return null;
   const words: Record<string, Written> = {};
   // The id of the city rides with the words: it is named, so it gets a chip (7.6).
-  const cityId = (inside ?? near)!.id;
+  const cityId = over.id;
   const headline = `${copy.thunderstorms.short} over ${city}.`;
   words['map.headline'] = { text: headline, spoken: headline, raw: city };
   STORM_CITY.set(words, cityId);
@@ -284,9 +307,12 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
+  // 3.11: the nearest city to the first storm among the headline cities (7.6), so a storm far from every saved
+  // place is not laid over one of them. With no place list the saved places stand for them.
+  const stormCities = options.gazetteer ? headlineCities(savedPlaces, options.gazetteer) : savedPlaces;
   const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => {
     const id = stormIdOf(w, index);
-    return { id, values: { ...stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }), ...stormWindValues(options.stormWinds?.[id] ?? null) } };
+    return { id, values: { ...stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }), ...stormWindValues(options.stormWinds?.[id] ?? null), ...stormPlaceValues(w, stormCities, places) } };
   });
   // R12: the warning a place lies inside, the first in the storms' order: its event, its "Until" line and the storm's
   // id. A place inside no active warning has none of the three, so a screen can tell the two apart.
@@ -301,9 +327,6 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   }
   const first = sortStorms(alerts, instantMs, savedPlaces)[0] ?? null;
   const mapWords: SetValues['mapWords'] = {};
-  // 3.11: the nearest city to the first storm among the headline cities (7.6), so a storm far from every saved
-  // place is not laid over one of them. With no place list the saved places stand for them.
-  const stormCities = options.gazetteer ? headlineCities(savedPlaces, options.gazetteer) : savedPlaces;
   const rain = first === null ? null : mapRainWords(first, storms[0]!.values, stormCities, places);
   if (rain !== null) mapWords.rain = rain;
   const stormCityId = rain === null ? null : (STORM_CITY.get(rain) ?? null);
@@ -761,6 +784,7 @@ export interface ScreenValues {
   /** The values of another place the set holds (a cell of Places): the same storm and layer. Undefined for a place it does not hold. */
   of(placeId: string): ScreenValues | undefined;
 }
+const STORM_NAME = /^storm\[([^\]]+)\]\.(.+)$/;
 const CITY_NAME = /^city\[([^\]]+)\]\.(.+)$/;
 
 const SHORT_NAME = /^(.+)_short$/;
@@ -835,6 +859,9 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
       // At a step other than 0 every chip shows the field's value for that step, or no value (7.6).
       if (city && step !== 0 && !CITY_STANDING.includes(city[2]!)) return pick(set.cities[city[1]!] === undefined ? undefined : set.citySteps?.[step]?.[city[1]!]?.[city[2]!]);
       if (city) return pick(set.cities[city[1]!]?.[city[2]!]);
+      // A storm by its id: `storm[kffc-sv-0142].lat` is that storm's `storm.lat`.
+      const one = STORM_NAME.exec(name);
+      if (one) return pick(set.storms.find((each) => each.id === one[1])?.values[`storm.${one[2]}`]);
       if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
       if (name.startsWith('places.')) return pick(set.summary[name]);
       if (name.startsWith('map.')) return pick(wordsOf[layer ?? '']?.[name]);

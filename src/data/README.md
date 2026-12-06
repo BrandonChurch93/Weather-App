@@ -69,6 +69,8 @@ A file that carries `"authored": true` is refused with `AuthoredError` on a reco
 
 The saved places are the app's to write: `withSavedPlace(list, place)` holds the list at 12 (`SAVED_PLACES_MOST`, DATA 9.4), `writeSavedPlaces(kept, list)` stores it, and `source.savedChanged()` makes Live ask for the new list. Not built: `storm.wind` (the wind field at the storm's centre); it reads undefined and the storm's rain falls with no lean (DATA 3.9).
 | `storm.wind`, `storm.wind_deg`, `storm.wind_gust` | the wind field at the centre of area of the warning's polygon (3.9): "18 mph", raw 241 (the way the wind comes from), "70 mph". For the lean of the storm's rain, not for type. Absent with no wind field, or outside the grid. Showcase only so far: Live does not read the wind field |
+| `storm.city`, `storm.lat`, `storm.lon` | where the storm is, from one source: the city the Map's headline names (a saved place inside the polygon first, else the nearest headline city; `raw` is its id as in `ids('city')`, the text its name) and the storm's own place in degrees, north and east positive (`raw` numbers: the point its motion line gives, DATA 8.1). Each storm by its id too: `storm[<id>].city`, `storm[<id>].lat`, `storm[<id>].lon` for every id of `ids('storm')`, as every other `storm.` value. In Live the wind above is read from the data repo the first time Storm is in view (three calls: the list, the hour's facts, the wind picture). |
+| `bar[k].label` | the Map's time bar (7.3), k from 0 to 24: "NOW", then the whole hour nearest the instant plus k hours in the place's own zone with no zone letters ("11 PM"); `raw` is the step's instant. |
 
 ## The map's fields, regions and headline cities
 

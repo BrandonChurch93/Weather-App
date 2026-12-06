@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { parseAddress } from '../src/app/address';
 import { createSource } from '../src/data/source';
@@ -6,7 +6,7 @@ import { shippedKinds } from '../src/data/shipped';
 import { browserOptions, outsideReader, sameOriginReader, waitOn } from '../src/data/browser';
 import { ALLOWED_HOSTS, CEILING_WINDOW_MS, KEPT_PLACES, SAVED_PLACES_MOST, STATION_HOLD_MS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, lawfulMinute, readSavedPlaces, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, writeSavedPlaces } from '../src/data/load';
 import { RECORDED, fromDisk } from './dataSet';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const config = loadConfig();
@@ -329,6 +329,46 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await slow.to(3000);
     await slow.whole;
     expect(slow.look().get('now.temp')?.text).toBe('36°');
+  });
+  it('Live on Storm: the wind at the storm\'s centre is read from the data repo when Storm is first in view, once, and not before (3.9, 6.6)', async () => {
+    const { authored: _mark, ...day } = JSON.parse(readFileSync(join(RECORDED, '..', '..', 'showcase', 'day', 'alerts.json'), 'utf8')) as { authored: unknown; features: unknown[] };
+    // The data repo, answered with the fields of the showcase day, read as plain replies.
+    const FIELDS = join(RECORDED, '..', '..', 'showcase', 'day', 'fields');
+    const repo: string[] = [];
+    const plain = (file: string): unknown | null => {
+      if (!existsSync(join(FIELDS, file))) return null;
+      const { authored: _hand, ...rest } = JSON.parse(readFileSync(join(FIELDS, file), 'utf8')) as Record<string, unknown>;
+      return rest;
+    };
+    const outside = async (a: string) => (a.startsWith(DATA_REPO) ? (repo.push(a.slice(DATA_REPO.length)), plain(a.slice(DATA_REPO.length))) : a.includes('/alerts/') ? day : answer(a));
+    const outsideBytes = async (a: string) => {
+      const file = a.slice(DATA_REPO.length);
+      repo.push(file);
+      return a.startsWith(DATA_REPO) && existsSync(join(FIELDS, file)) ? new Uint8Array(readFileSync(join(FIELDS, file))) : null;
+    };
+    const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver });
+    await source.load(address, INSTANT);
+    const id = source.values(address, INSTANT).ids('storm')[0]!;
+    const storm = { ...address, route: 'storm' as const, storm: id };
+    await settle();
+    // On Now no wind picture is asked for, and the storm has no wind yet.
+    expect(repo.filter((file) => /wind/.test(file))).toEqual([]);
+    expect(source.values(address, INSTANT).get('storm.wind')).toBeUndefined();
+    let told = 0;
+    source.onChange(() => (told += 1));
+    source.values(storm, INSTANT);
+    // The picture is unpacked off the page's own turn: wait for the source to tell.
+    await vi.waitFor(() => expect(told).toBeGreaterThan(0), { timeout: 5000 });
+    const seen = source.values(storm, INSTANT);
+    expect([seen.get('storm.wind')?.text, seen.get('storm.wind_deg' as never)?.raw, seen.get('storm.wind_gust' as never)?.text]).toEqual(['18 mph', 241, '70 mph']);
+    // Three calls to the data repo: its list, the hour's facts and the wind picture.
+    expect(repo.filter((file) => /wind/.test(file))).toEqual(['now/2026061902/wind.png']);
+    expect(repo.slice(-3)).toEqual(['index.json', 'now/2026061902/meta.json', 'now/2026061902/wind.png']);
+    // Read once: looking again asks for nothing more.
+    const asked = repo.length;
+    source.values(storm, INSTANT);
+    await settle();
+    expect(repo.length).toBe(asked);
   });
   it('`storm-ended`: a storm on screen that leaves the warnings keeps its last facts and is called ended', async () => {
     // The warnings of the showcase day, read as a plain reply: Live refuses a file marked as written by hand (10.1).
