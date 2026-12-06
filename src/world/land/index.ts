@@ -4,16 +4,19 @@
 // laying of the stage, and hands it to the world's glass with a `solid` dress, as the family's bodies are handed.
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Matrix4, RGBAFormat, Vector2 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
+import type { SubsolarPoint } from '../../data/astro';
 import type { FieldGrid } from '../../data/fields';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartFactory } from '../index';
 import { loadLand, type LandBaked } from './baked';
 import { buildLandMesh, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
+import { nightPicture, type NightPicture } from './night';
 import type { GridRectangle } from './projection';
-import { FOOT_UNDER_M, LAND_GLASS, TOP_PICTURE } from './settings';
+import { FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE } from './settings';
 
 export { loadLand, landSamplers, parseLandSheet, type LandBaked, type LandReading, type LandSheet } from './baked';
 export { buildLandMesh, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
+export { nightLight, nightPicture, type NightPicture } from './night';
 export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
 
 /** What the land is given by who registers it (the stage). Nothing here is a number of the land's own. */
@@ -27,6 +30,14 @@ export interface LandGiven {
    * names it, a new name wherever the laying differs (a layout). The body is built once for a key.
    */
   laying(frame: WorldFrame, object: WorldObject): { key: string; lay: LandLay };
+  /**
+   * THE EDGE OF NIGHT (./night.ts): the place on Earth directly under the sun at the instant the frame shows, from the data's
+   * sun module (`subsolarPoint`). Given, each place of the land takes the light of its own sun's height; null for a frame:
+   * the whole land in the day's light. Not given: no such light at all, and the land is lit alike as before.
+   */
+  underSun?(frame: WorldFrame, object: WorldObject): SubsolarPoint | null;
+  /** A look's own: other numbers for the edge of night (`NIGHT`), to try them without a build. Never given by the app. */
+  night?: Partial<typeof NIGHT>;
   /** A look's own: glass options laid over the land's (`LAND_GLASS`), to try a dress without a build. Never given by the app. */
   dress?: Partial<GlassDressOptions>;
   /** A look's own: the top with no picture on it (the mesh's own normal, no lines), to compare. Never given by the app. */
@@ -43,7 +54,7 @@ export interface LandGiven {
 const FRONT_PASS = GLASS_PASSES[GLASS_PASSES.length - 1];
 
 /** A body as built: its two sides dressed apart (the mesh's `front` and `under`), and where its middle stands. */
-interface Built { land: LandMesh; front: GlassDress; under: GlassDress; middle: readonly [number, number]; top: DataTexture[] }
+interface Built { land: LandMesh; front: GlassDress; under: GlassDress; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture } | null }
 
 /**
  * A picture of the top for the glass (its `slabTop`). The normal is read the soft way, with smaller copies; the lines are
@@ -65,6 +76,7 @@ export function landPart(given: LandGiven): PartFactory {
     const model = new Matrix4();
     const line = given.line ?? [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
     const linePx = new Vector2(line[4], line[5]);
+    const nightSet: typeof NIGHT = { ...NIGHT, ...given.night };
     const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); for (const picture of one.top) picture.dispose(); };
     let draws = 0;
     return {
@@ -97,6 +109,14 @@ export function landPart(given: LandGiven): PartFactory {
             // body's own point; the body stands at its middle, so the stage's point less the middle.
             const top: DataTexture[] = [];
             let slabTop: GlassDressOptions['slabTop'];
+            let night: Built['night'] = null;
+            if (!given.plain && given.underSun) {
+              // The light of each place: a small picture, laid again wherever the place under the sun is another.
+              const picture = nightPicture(fields.grid, fields.rectangle, nightSet);
+              const shown = new DataTexture(picture.bytes, picture.width, picture.height, RGBAFormat);
+              shown.minFilter = LinearFilter; shown.magFilter = LinearFilter; shown.generateMipmaps = false;
+              night = { picture, shown };
+            }
             if (!given.plain) {
               const pictures: LandPictures = land.pictures(), m = pictures.uvOfModel;
               top.push(topPicture(pictures.normal, pictures.width, pictures.height, false), topPicture(pictures.lines, pictures.width, pictures.height, true));
@@ -104,11 +124,14 @@ export function landPart(given: LandGiven): PartFactory {
                 normal: top[0]!, lines: top[1]!, size: [pictures.width, pictures.height],
                 uv: new Matrix3().set(m[0]!, m[1]!, m[2]! - m[0]! * middle[0] - m[1]! * middle[1], m[3]!, m[4]!, m[5]! - m[3]! * middle[0] - m[4]! * middle[1], 0, 0, 1),
                 tilt: TOP_PICTURE.tilt, bellTexels: given.trial?.lines?.bellTexels ?? TOP_PICTURE.bellTexels, linePx, line: [line[0]!, line[1]!, line[2]!, line[3]!],
+                ...(night ? { light: { picture: night.shown, most: night.picture.most } } : {}),
               };
+              if (night) top.push(night.shown);
             }
-            one = { land, front: dressGlass(context.renderer, given.whole ? land.mesh : land.front, slabTop ? { ...dress, slabTop } : dress), under: dressGlass(context.renderer, given.whole ? land.mesh : land.under, dress), middle, top };
+            one = { land, front: dressGlass(context.renderer, given.whole ? land.mesh : land.front, slabTop ? { ...dress, slabTop } : dress), under: dressGlass(context.renderer, given.whole ? land.mesh : land.under, dress), middle, top, night };
             built.set(key, one);
           }
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object))) one.night.shown.needsUpdate = true;
           model.makeTranslation(one.middle[0], 0, one.middle[1]);
           // A line's width is the screen's (device pixels). A live frame may be drawn coarser than the screen (the level's cap):
           // the width is then told in the frame's own pixels. A capture is drawn at the screen's own ratio.
