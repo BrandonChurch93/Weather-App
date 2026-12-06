@@ -1,7 +1,7 @@
 // The Map's fingers: what the frame tells the runtime's hand for the Map's view (the shape agreed with the keeper).
 import { describe, expect, it } from 'vitest';
 import { createMapFingers, type MapHand } from '../src/app/mapFingers';
-import { createPointerHand, type PointerLike } from '../src/app/pointer';
+import { createPointerHand, TAP_SLOP_PX, type PointerLike } from '../src/app/pointer';
 import { createStore, type StoreHost } from '../src/app/store';
 import type { AppConfig } from '../src/core/config';
 import { readJson } from './helpers';
@@ -162,6 +162,116 @@ describe('a press on the Map\'s scene', () => {
     hand.down(at(300, 240, { target: {} }));
     hand.move(at(330, 250, { target: {} }));
     expect(map).toEqual([]);
+  });
+});
+
+// A press that goes down on a place chip of the Map (the lead's ruling D264, where the kit is silent): a tap within the
+// slop, the map's drag past it, a pinch with a second finger. A chip never makes the map dead under a finger.
+describe('a press on a place chip of the Map', () => {
+  const SCENE = { scene: true };
+  const CHIP = { chip: true };
+  const setUp = (on = true) => {
+    const calls: string[] = [];
+    const told = made();
+    const hand = createPointerHand({
+      view: () => ({ drag: (across, down) => void calls.push(`view.drag ${across} ${down}`), release: () => void calls.push('view.release') }),
+      onScene: (target) => target === SCENE,
+      onMapChip: (target) => target === CHIP,
+      frame: () => ({ left: 100, top: 40 }),
+      opening: () => false,
+      endOpening: () => undefined,
+      touch: () => ({ under: () => null, hover: () => undefined, press: (id) => void calls.push(`touch.press ${id}`), release: () => void calls.push('touch.release') }),
+      partOf: (target) => (target === CHIP ? 'chip:seattle-wa' : null),
+      map: { on: () => on, fingers: told.fingers },
+    });
+    return { hand, calls, map: told.calls };
+  };
+  const at = (x: number, y: number, more: Partial<PointerLike> = {}): PointerLike => ({ pointerId: 1, pointerType: 'touch', clientX: x, clientY: y, target: CHIP, button: 0, ...more });
+
+  it('the slop is one number, 8 CSS px', () => {
+    expect(TAP_SLOP_PX).toBe(8);
+  });
+  it('let go within the slop it is a tap on the chip: the map is told nothing and the click is the chip\'s', () => {
+    const { hand, calls, map } = setUp();
+    hand.down(at(300, 240));
+    expect(hand.pressed()).toBe(true);
+    hand.move(at(305, 246)); // 7.8 px
+    hand.move(at(308, 240)); // 8 px: not past it
+    hand.up({ pointerId: 1 });
+    expect(map).toEqual([]);
+    expect(hand.clickTaken()).toBe(false);
+    expect(hand.pressed()).toBe(false);
+    expect(calls).toEqual(['touch.press chip:seattle-wa', 'touch.release']);
+  });
+  it('past the slop it is the map\'s drag, from where it went down, and the click is not the chip\'s', () => {
+    const { hand, calls, map } = setUp();
+    hand.down(at(300, 240));
+    hand.move(at(309, 240)); // 9 px
+    expect(map).toEqual([['drag', 0, 0, 1, { x: 200, y: 200 }], ['drag', 9, 0, 1, { x: 209, y: 200 }]]);
+    // The runtime's pressed look of the chip is let go as the map takes the press.
+    expect(calls).toEqual(['touch.press chip:seattle-wa', 'touch.release']);
+    hand.move(at(340, 260));
+    expect(last(map)).toEqual(['drag', 40, 20, 1, { x: 240, y: 220 }]);
+    hand.up({ pointerId: 1 });
+    expect(last(map)).toEqual(['letGo']);
+    expect(hand.clickTaken()).toBe(true);
+    // Once: the next click is its own.
+    expect(hand.clickTaken()).toBe(false);
+    expect(calls).toEqual(['touch.press chip:seattle-wa', 'touch.release']);
+  });
+  it('a drag that came back over the chip is still the map\'s', () => {
+    const { hand, map } = setUp();
+    hand.down(at(300, 240));
+    hand.move(at(320, 240));
+    hand.move(at(300, 240));
+    hand.up({ pointerId: 1 });
+    expect(last(map)).toEqual(['letGo']);
+    expect(hand.clickTaken()).toBe(true);
+  });
+  it('a second finger on the scene while the first is on a chip makes a pinch about their middle', () => {
+    const { hand, map } = setUp();
+    hand.down(at(250, 240));
+    hand.down(at(350, 240, { pointerId: 2, target: SCENE }));
+    expect(map).toEqual([['drag', 0, 0, 1, { x: 150, y: 200 }], ['drag', 0, 0, 1, { x: 200, y: 200 }]]);
+    hand.move(at(200, 240));
+    hand.move(at(400, 240, { pointerId: 2, target: SCENE }));
+    expect(last(map)).toEqual(['drag', 0, 0, 2, { x: 200, y: 200 }]);
+    hand.up({ pointerId: 2 });
+    hand.up({ pointerId: 1 });
+    expect(last(map)).toEqual(['letGo']);
+    expect(hand.clickTaken()).toBe(true);
+  });
+  it('two fingers on two chips, and a finger on a chip while the map is held, pinch as well', () => {
+    const two = setUp();
+    two.hand.down(at(250, 240));
+    two.hand.down(at(350, 240, { pointerId: 2 }));
+    two.hand.move(at(200, 240));
+    two.hand.move(at(400, 240, { pointerId: 2 }));
+    expect(last(two.map)).toEqual(['drag', 0, 0, 2, { x: 200, y: 200 }]);
+    const held = setUp();
+    held.hand.down(at(250, 240, { target: SCENE }));
+    held.hand.down(at(350, 240, { pointerId: 2 }));
+    held.hand.move(at(200, 240, { target: SCENE }));
+    held.hand.move(at(400, 240, { pointerId: 2 }));
+    expect(last(held.map)).toEqual(['drag', 0, 0, 2, { x: 200, y: 200 }]);
+  });
+  it('a click that never came is forgotten at the next press', () => {
+    const { hand } = setUp();
+    hand.down(at(300, 240));
+    hand.move(at(340, 240));
+    hand.up({ pointerId: 1 });
+    hand.down(at(300, 240));
+    hand.up({ pointerId: 1 });
+    expect(hand.clickTaken()).toBe(false);
+  });
+  it('off the Map a chip is a control only: no drag, no click taken', () => {
+    const { hand, calls, map } = setUp(false);
+    hand.down(at(300, 240));
+    hand.move(at(340, 240));
+    hand.up({ pointerId: 1 });
+    expect(map).toEqual([]);
+    expect(hand.clickTaken()).toBe(false);
+    expect(calls.filter((one) => one.startsWith('view.'))).toEqual([]);
   });
 });
 
