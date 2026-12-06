@@ -15,7 +15,7 @@ import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, moonMesh, pieced, plate
 import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, NIGHT_CLOUD, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, type PlateCode } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, NIGHT_CLOUD, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, type PlateCode } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -33,6 +33,9 @@ export interface IconPiece {
   inner?: { own: readonly [number, number, number]; lights: (share: number, gleam?: { at: number; share: number }) => GlassInnerLight[]; most: number };
   /** A solid: how far behind it the leaving ray is landed, metres. */
   reachM?: number;
+  /** A mesh of pieces under one dress (geometry.ts, `pieced`; the glass's `pieceLook`): for each piece of the mesh, in its order, the place it stands at (a name of the icon's `PLACES`) and its look,
+   * [share of the dress's body (`milk`), share of its absorb colour]. One draw. The piece's own light (`inner`), where it has one, is the first part's. */
+  parts?: readonly { place: 'moon' | 'bolt'; look: readonly [number, number] }[];
   /** A solid that lets what is drawn before it show through: the whole body's opacity, under 1 (told to the glass with the body's forming, `GlassDress.arrival`'s third number); left out, whole. */
   opacity?: number;
   /** A solid: the sky's mirror image on its front face, as a share of Fresnel's own (the glass's `sheen`); left out, the glass's. */
@@ -75,8 +78,15 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     return [cloud(CLOUD.aloneShare), ...DROPS.lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', null, drop(lane), { lane: n, ...worn }))];
   }
   // The bolt: a thick solid with bright edges and a pale body of its own, even through its whole depth (one soft mass far wider than the bolt), lit by light() as the cloud's vapour is.
+  const paleBody = (boltM: number, at: readonly [number, number, number] = [0, 0, 0]): NonNullable<IconPiece['milk']> => ({ masses: [[at[0], at[1], at[2], boltM * BOLT.body.massShare]], depthAcross: BOLT.body.depthAcross, tileM: boltM, noise: 0, bright: BOLT.body.bright, cover: BOLT.body.cover, sun: BOLT.body.sun, fill: BOLT.body.fill });
+  // I19: the crescent and the bolt as one mesh of two pieces under the crescent's dress with the bolt's pale body (`THUNDER_NIGHT`), one draw, first; then the dark cloud. The pale body's mass stands
+  // where the bolt does, in the icon's own space (the glass reads a body's masses in the model's space, not a piece's).
+  if (code === 'I19') {
+    const moon = moonPiece(spanM * THUNDER_NIGHT.moonShare, scale, NIGHT_CLOUD.moon[scale], NIGHT_CLOUD.glass), boltM = spanM * THUNDER_NIGHT.boltShare, at = PLACES.I19.bolt;
+    return [{ ...moon, name: 'moon-bolt', mesh: pieced([moon.mesh, boltMesh(boltM)]), parts: [{ place: 'moon', look: THUNDER_NIGHT.looks.moon }, { place: 'bolt', look: THUNDER_NIGHT.looks.bolt }], milk: paleBody(boltM, [at[0] * spanM, at[1] * spanM, at[2] * spanM]) }, cloud(THUNDER_NIGHT.cloudShare, true)];
+  }
   const boltM = spanM * BOLT.heightShare;
-  return [cloud(CLOUD.aloneShare, true), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, milk: { masses: [[0, 0, 0, boltM * BOLT.body.massShare]], depthAcross: BOLT.body.depthAcross, tileM: boltM, noise: 0, bright: BOLT.body.bright, cover: BOLT.body.cover, sun: BOLT.body.sun, fill: BOLT.body.fill } })];
+  return [cloud(CLOUD.aloneShare, true), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, milk: paleBody(boltM) })];
 }
 
 /** What the glass is told of a piece: its body, its grade by size (ruling D77), a shell's wall, and for a solid the small bodies' glass (D80): its true radius, its reach, its slab and its tint along the chord. */
@@ -123,6 +133,7 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1): GlassDressOpt
   if (piece.sheen !== undefined) solid.sheen = piece.sheen;
   if (piece.tube !== undefined) solid.tube = piece.tube;
   if (piece.inner !== undefined) solid.inner = { own: piece.inner.own };
+  if (piece.parts !== undefined) solid.pieceLook = true;
   if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow * fire, SUN.glow * fire, SUN.glow * fire], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.rayLight, rootReach: SUN.rayLightReach, rootPale: SUN.rayPale, rootEdge: SUN.rayEdge, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, raySide: SUN.raySide, rayDark: SUN.rayDark, mirror: SUN.ballMirror, under: SUN.glowUnder, coreReach: SUN.coreReach, coreLeast: SUN.coreLeast, coreAt: SUN.coreAt, arms: SUN.arms };
   // The ball's seed bubbles: cast in the glass at shares of the ball's radius, drawn by the glass's own `bubbles`.
   if (piece.fire && piece.acrossM) { const r = piece.acrossM / 2; solid.bubbles = { at: SUN.bubbles.at.map((b) => [b[0] * r, b[1] * r, b[2] * r, b[3] * r] as const), gain: SUN.bubbles.gain, fill: SUN.bubbles.fill, rim: SUN.bubbles.rim, tight: SUN.bubbles.tight }; }
@@ -332,7 +343,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
 
 export function createIconsDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
-  const model = new Matrix4(), turn = new Matrix4(), lanePlaces = DROPS.lanes.map(() => new Matrix4());
+  const model = new Matrix4(), turn = new Matrix4(), lanePlaces = DROPS.lanes.map(() => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()];
   const moons = new Map<string, NightMoon>();
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
   return {
@@ -397,6 +408,15 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
             if (out === 0) continue;
             model.makeTranslation(x, 0, z);
             if (one.dress.draw(pass, model, lanePlaces)) draws += 1;
+            continue;
+          }
+          if (piece.parts) {
+            // A mesh of pieces under one dress (I19's crescent and bolt): the model is the icon's middle, each piece stands at its own place in the icon's space, and each is told its look; one draw.
+            // The piece's own light is the first part's: its lights go where that part stands.
+            const stood = piece.parts.map((part, n) => { const at = places[part.place]; return partPlaces[n].makeTranslation(at[0] * span + leanAcross(icon, at[2] * span), at[1] * span, at[2] * span); });
+            if (piece.inner) { const e = stood[0].elements; one.dress.inner(piece.inner.lights(moonShare(pass.shared.light?.sunAltitudeDeg, piece.inner.most), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }).map((light) => ({ ...light, at: [light.at[0] + e[12], light.at[1] + e[13], light.at[2] + e[14]] as [number, number, number] }))); }
+            model.makeTranslation(x, y, z);
+            if (one.dress.draw(pass, model, stood, piece.parts.map((part) => part.look))) draws += 1;
             continue;
           }
           const p = places[piece.place];
