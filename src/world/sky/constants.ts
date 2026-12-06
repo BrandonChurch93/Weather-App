@@ -113,6 +113,17 @@ export const NIGHT = {
   bandUp: 0.3,
   glow: [0.0011, 0.0083, 0.0211] as readonly [number, number, number],
   glowUp: 0.125, glowLine: 0.65, glowLineUp: 0.018, glowBearingDeg: 18, glowTight: 9,
+  // What stands before the ground by night hides it and sends the ground's own light in its place: the mean of the
+  // ground over the whole dome. cloudLit: how many times that mean the sky's cloud sends. A cloud layer over lit
+  // land is lit from below and stands brighter than the clear night sky, up to ten times at a town (Kyba et al.,
+  // PLoS ONE 6(3): e17307, 2011, https://doi.org/10.1371/journal.pone.0017307); the stage's town is off its right
+  // and far, so a few times. fogLit: the fog's, whose eye stands inside it: the mean itself. FITTED by eye inside
+  // that range; no measurement is claimed.
+  cloudLit: 3, fogLit: 1,
+  // The kinds whose night shows no cloud (their approved pictures have none on the band), and the kinds that show a
+  // share of it (partCloud, AUTHORED); every other kind shows the whole of the sky's cloud by night.
+  clearKinds: ['sunny', 'hot', 'cold', 'windy', 'clear_night', 'stars', 'full_moon', 'northern_lights'] as readonly string[],
+  partKinds: ['partly_cloudy', 'partly_cloudy_night'] as readonly string[], partCloud: 0.5,
 } as const;
 
 /**
@@ -254,14 +265,26 @@ export const DECK = {
   // of a low sight line takes them away (low in the sky a level sheet's streaks lie level; they fade there);
   // streakUp: the sine of the height over which they end.
   // All FITTED by eye to the three pictures; no measurement is behind them.
+  // The streaks with their own height (METHOD part 4, the bodies' method): each streak is a low body streakTallKm
+  // over the layer's base, read at streakSteps heights along the sight line (one read of the noise a step), its edge
+  // soft over streakSoftKm of height; streakBodyEdge: the field's range from no streak to a full one (over the mean,
+  // so the streaks are thin with light between). streakPerKm: its depth for the eye per km of the way inside.
+  // They stand from streakNearKm of the eye (where the step stands); over streakFarKm they close into one even
+  // shade of streakFarShare of their depth (too thin there for the eye to part), which runs on to the sea's edge. streakUnder, streakSky: the
+  // shares of the light under the layer and of the zenith's that a streak in its own shade sends, streakGlow the
+  // open horizon's, streakBodyWarm the level red light's on its under side; streakRagged: the fine field's share
+  // in its edge; streakBodyAcrossKm by streakBodyAlongKm: the cells of its own field. All FITTED by eye
+  // to the approved Now pictures' dark mauve streaks 4 to 7 degrees up at the left; no measurement is claimed.
+  streakTallKm: 0.15, streakSteps: 4, streakSoftKm: 0.1, streakBodyEdge: [0.47, 0.57] as readonly [number, number], streakPerKm: 10,
+  streakBodyAcrossKm: 8, streakBodyAlongKm: 32, streakBodyWarm: 0.16, streakRagged: 0.25,
+  streakNearKm: [7, 11] as readonly [number, number], streakFarKm: [30, 44] as readonly [number, number], streakUnder: 0.15, streakSky: 4.4, streakGlow: 0.03, streakFarShare: 0.7,
   streakTurnDeg: 47, streakAcrossKm: 20, streakAlongKm: 56, streakEdge: [0.485, 0.565] as readonly [number, number], streakDensity: 0.6, streakShade: 0.7, streakWarm: 0.15, streakFarShut: 0.8, streakUp: [0.14, 0.22] as readonly [number, number],
   // The bank's far feet on the sea's edge, in the kind with the break: the lowest sky darkens into the sea.
   // seaEdgeUp: the sine of 0.22 degrees, MEASURED on the three approved Now pictures (the fall of luma begins 8 px
   // over the horizon's row at 2816 wide, where 2092 px is the focal length: atan(8 / 2092)). seaEdgeShade: FITTED
-  // (the pictures stand at about 0.8 of the sky's level on the row itself, in display values): 0.35 in the trial.
-  // It stands at 0 here: the sea's join reads the sky a little over this height, so with the fall on and the join
-  // unmoved the sea's first rows come up to the sky's undarkened level and a light seam stands on the horizon.
-  seaEdgeUp: 0.0038, seaEdgeShade: 0,
+  // (the pictures stand at about 0.8 of the sky's level on the row itself, in display values). The sea's join
+  // reads this share (water/, read only), so the two fall together.
+  seaEdgeUp: 0.0038, seaEdgeShade: 0.35,
   bodySunCos: [0.65, 0.95] as readonly [number, number], bodyGap: 0.85, bodyShadeAir: 0.9, bodyMassShade: 0.75,
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
