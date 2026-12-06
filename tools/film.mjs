@@ -621,24 +621,37 @@ async function record() {
       const { wholeContext, wholePage } = await openWhole();
       const paneStarted = Date.now();
       let fresh = 0;
+      // Which frames hold which pane, first; then one pane at a time through all its frames in their order. A pane's
+      // own pass is its frames in a row: taking the panes turn about on each frame made the app change its size and
+      // its address on every call (MEASURED Dec 5, 2026: 8 s a film frame for the two turn about, 4 to 5 s apart).
+      const passes = {};
       for (const shot of shots) {
         for (const f of framesOfShot(shot)) {
           const names = await page.evaluate((n) => window.drawn.filmState(n).layer.devices.map((device) => device.name), f);
           for (const name of names) {
-            const file = join(PANES, name, `f${String(f).padStart(6, '0')}.jpg`);
             (panesLaid[name] ??= []).push(f);
-            if (existsSync(file)) continue;
-            mkdirSync(join(PANES, name), { recursive: true });
-            const drawn = await wholePage.evaluate(([pane, n]) => window.drawn.paneFrame(pane, n), [name, f]);
-            if (!drawn) throw new Error(`Frame ${f} names the pane ${name}, and the page has none there.`);
-            await wholePage.screenshot({ path: `${file}.part.jpg`, type: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: drawn.width, height: drawn.height } });
-            execFileSync('mv', [`${file}.part.jpg`, file]);
-            paneSizes[name] = `${drawn.width}x${drawn.height}`;
-            // A body frame recorded before its panes were is recorded again, with them laid in.
-            rmSync(frameFile(shot, f), { force: true });
-            fresh += 1;
+            (passes[name] ??= []).push({ shot, f });
           }
         }
+      }
+      for (const [name, frames] of Object.entries(passes)) {
+        const passStarted = Date.now();
+        let made = 0;
+        for (const { shot, f } of frames) {
+          const file = join(PANES, name, `f${String(f).padStart(6, '0')}.jpg`);
+          if (existsSync(file)) continue;
+          mkdirSync(join(PANES, name), { recursive: true });
+          const drawn = await wholePage.evaluate(([pane, n]) => window.drawn.paneFrame(pane, n), [name, f]);
+          if (!drawn) throw new Error(`Frame ${f} names the pane ${name}, and the page has none there.`);
+          await wholePage.screenshot({ path: `${file}.part.jpg`, type: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: drawn.width, height: drawn.height } });
+          execFileSync('mv', [`${file}.part.jpg`, file]);
+          paneSizes[name] = `${drawn.width}x${drawn.height}`;
+          // A body frame recorded before its panes were is recorded again, with them laid in.
+          rmSync(frameFile(shot, f), { force: true });
+          fresh += 1;
+          made += 1;
+        }
+        if (made > 0) say(`pane ${name}: ${made} frames in its own pass, ${((Date.now() - passStarted) / 1000 / made).toFixed(2)} s a frame`);
       }
       await wholeContext.close();
       await page.evaluate(([base, frames]) => window.drawn.usePanes(base, frames), ['/panes', panesLaid]);
