@@ -16,6 +16,9 @@ const deg = Math.PI / 180;
 const sunAt = (bearingDeg: number, upDeg: number) => [Math.sin(bearingDeg * deg) * Math.cos(upDeg * deg), Math.sin(upDeg * deg), -Math.cos(bearingDeg * deg) * Math.cos(upDeg * deg)] as const;
 const SUN = [1, 0.6, 0.35] as const;
 
+// How far in from the outline the sun's heart may reach, in walls: the picture's white core (every channel over 200) is
+// 36 px wide on approved iPad and 42 px on approved iPhone against a wall of 17 px, 2.1 and 2.5 walls (Dec 6, 2026).
+const HEART_REACH_MOST = 2.5;
 describe('the glass\'s bright lines', () => {
   const EDGE = 0, BAND = (GLASS.lineWall[1] + GLASS.linePeak.to) / 2, SECOND = GLASS.lineSecond.at;
   const DARK = (GLASS.lineWall[3] + GLASS.lineSecond.at - GLASS.lineSecond.width * 2) / 2; // between the band and the second line
@@ -50,6 +53,7 @@ describe('the glass\'s bright lines', () => {
     expect(sunCore(SUN, V, turned(-c.halfDeg * 1.01), S, c.at)[0]).toBe(0);
     expect(sunCore(SUN, V, at, S, c.at + c.reach * 1.01)[0]).toBe(0);
     expect(c.at + c.reach).toBeGreaterThan(GLASS.lineSecond.at); // its tail passes the second line into the hollow (the rim on iPad and iPhone, Dec 6, 2026: the picture's glare is wider than the wall)
+    expect(c.at + c.reach).toBeLessThanOrEqual(HEART_REACH_MOST); // and it does not flood the hollow
     expect(c.at).toBeLessThanOrEqual(c.reach); // and it reaches the outline
     // one spot: nothing on the far side, nothing under the body, nothing from a sun behind the eye
     expect(sunCore(SUN, V, RIGHT, S, EDGE)[0]).toBe(0);
