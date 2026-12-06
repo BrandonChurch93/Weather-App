@@ -11,6 +11,7 @@ import {
 } from '../pipeline/showcase/lib.mjs';
 import { gridMetres, halfCell, cellCentre, latLonOf, RAIN_META, NOW_META, FORECAST, FORECAST_META, DENVER_HPA_CHANGE } from '../pipeline/showcase/fields.mjs';
 import { REGIONS, stateAt, regionAt } from '../pipeline/showcase/regions.mjs';
+import { fieldHourlyFaults, cloudStepHashes } from '../pipeline/showcase/field-check.mjs';
 import { AUTHORED as STORM_AUTHORED, HEIGHTS, KINDS as STORM_KINDS, SCALE as STORM_SCALE, TOP_DBZ, boxFor, profileOf, insidePolygon, cellLon, cellLat } from '../pipeline/showcase/storms.mjs';
 
 const config = readJson(join(ROOT, 'config', 'showcase.json'));
@@ -713,6 +714,14 @@ if (!existsSync(SHOWCASE)) {
   console.log('FAIL data/showcase/ is not there');
   process.exit(1);
 }
+// Q34, the data keeper's two rows for a set that is the showcase day: a Map chip reads the field at a saved place and the
+// place's own screen reads its HOURLY, so the two say one number; and the cloud moves through the steps.
+function fieldsAndPlaces(set, dir) {
+  const faults = fieldHourlyFaults(dir);
+  check(set, 'Q34: the temperature field at each saved place is within 1 degree of its HOURLY at each of the 25 steps', faults.length === 0, faults.slice(0, 4).join('; '));
+  const pictures = new Set(cloudStepHashes(dir)).size;
+  check(set, 'Q34: the 25 cloud steps are 25 different pictures', pictures === 25, `${pictures} different`);
+}
 // A file too broken to read through fails its set by name and the other sets are still checked.
 function guarded(set, work) {
   try { return work(); } catch (error) { check(set, 'the set can be read through', false, error.message); return undefined; }
@@ -720,6 +729,7 @@ function guarded(set, work) {
 guarded('day', () => {
   const day = checkSet('day', join(SHOWCASE, 'day'), { instant: config.showcase.moment, saved: DAY_PLACES, search: SEARCH_PLACES });
   if (day) dayFigures('day', day, { warning: true });
+  fieldsAndPlaces('day', join(SHOWCASE, 'day'));
 });
 for (const key of Object.keys(config.kinds)) {
   const dir = join(SHOWCASE, 'kinds', key);
@@ -728,7 +738,7 @@ for (const key of Object.keys(config.kinds)) {
   guarded(set, () => {
     const s = checkSet(set, dir, { instant: config.kinds[key].testTime, saved: [CARRIES[key].place ?? 'denver-co'] });
     if (!s) return;
-    if (CARRIES[key].day) dayFigures(set, s, { warning: false });
+    if (CARRIES[key].day) { dayFigures(set, s, { warning: false }); fieldsAndPlaces(set, dir); }
     else kindFigures(set, key, s);
   });
 }

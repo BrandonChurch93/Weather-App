@@ -6,8 +6,8 @@ import type { ScreenDefinition } from './contract';
 import { readingParts } from './reading/parts';
 import { moved } from './shared/move';
 
-/** The crescent is drawn narrower than the glyph's box by this much; the word closes up to it as the approved pictures set it. */
-const GLYPH_TRIM = 3;
+/** The crescent is drawn narrower than the glyph's box by this share of its side (3 px of 20); the word closes up to it as the approved pictures set it. */
+const GLYPH_TRIM = 0.15;
 
 const moon: ScreenDefinition = {
   route: 'moon',

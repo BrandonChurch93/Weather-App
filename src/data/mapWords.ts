@@ -141,8 +141,8 @@ const clearCell = (cell: (part: number) => number | null): boolean => {
 
 /** The three layers at step 0, read at each headline city, and the regions judged on their cells. Null with no layer to read. */
 export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLines | null, instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes): Promise<MapRead | null> {
-  const [[temp, wind, cloud], rain] = await Promise.all([Promise.all((['temp', 'wind', 'cloud'] as const).map((layer) => readLayerNow(layer, instantMs, readJson, readBytes))), readRain(instantMs, readJson, readBytes)]);
-  if (temp === null && wind === null && cloud === null && rain === null) return null;
+  const [temp, wind, cloud] = await Promise.all((['temp', 'wind', 'cloud'] as const).map((layer) => readLayerNow(layer, instantMs, readJson, readBytes)));
+  if (temp === null && wind === null && cloud === null) return null;
   const whole = (read: LayerRead | null | undefined, layer: string, city: HeadlineCity): number | null => {
     const value = read ? valueAt(read.meta, layer, read.picture, city.latitude, city.longitude) : null;
     return value === null ? null : Math.round(value);
@@ -153,8 +153,24 @@ export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLin
   const all = (): boolean => true;
   const windRegion = lines !== null && cells.windy && !reaches ? regionOfCells(cells.windy, all) : null;
   const cloudRegion = lines !== null && cells.overcast ? regionOfCells(cells.overcast, all) : null;
-  const rainCells = rain === null || lines === null ? null : { cells: cellsMeeting(lines, rain.meta, 'rain', rain.newest, rainyCell), older: rain.older ? cellsMeeting(null, rain.meta, 'rain', rain.older, rainyCell) : null, betweenMs: rain.betweenMs };
-  return { cities: read, windRegion, cloudRegion, cells, ...(rainCells ? { rain: rainCells } : {}) };
+  return { cities: read, windRegion, cloudRegion, cells };
+}
+
+/**
+ * The rain layer's cells (3.11, the headline with no warning in view), from the newest `rain` picture and the one
+ * about 60 minutes older. Read when the Map's rain layer is in view (6.6), not with the set. The state lines are
+ * asked for only when there is a picture. Null with no picture or no lines.
+ */
+export async function rainCellsOf(lines: () => Promise<StateLines | null>, instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes): Promise<NonNullable<MapRead['rain']> | null> {
+  const rain = await readRain(instantMs, readJson, readBytes);
+  const states = rain === null ? null : await lines();
+  if (rain === null || states === null) return null;
+  return { cells: cellsMeeting(states, rain.meta, 'rain', rain.newest, rainyCell), older: rain.older ? cellsMeeting(null, rain.meta, 'rain', rain.older, rainyCell) : null, betweenMs: rain.betweenMs };
+}
+
+/** A map read that holds the rain's cells: the one given with them added, or one of the rain alone. */
+export function withRain(read: MapRead | null | undefined, rain: NonNullable<MapRead['rain']>): MapRead {
+  return { ...(read ?? { cities: [], windRegion: null, cloudRegion: null }), rain };
 }
 
 /** What the fields hold at a city at one step after NOW: a layer with no picture for the step is left out. */
@@ -270,12 +286,15 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
   const rainRegion = !stormInView && whole.rain ? regionOfCells(whole.rain.cells, holds) : null;
   if (rainRegion && whole.rain) {
     // The motion: how far the middle of the rain within 150 miles of the current place moved between the two pictures.
-    const here = context.current && typeof context.current.latitude === 'number' && typeof context.current.longitude === 'number' ? { latitude: context.current.latitude, longitude: context.current.longitude } : null;
+    // With the current place out of view both sentences are left out: they speak of the rain about that place, and
+    // said over another region they are untrue. "Rain over {region}." stands alone then.
+    const at = context.current && typeof context.current.latitude === 'number' && typeof context.current.longitude === 'number' ? { latitude: context.current.latitude, longitude: context.current.longitude } : null;
+    const here = at !== null && holds(at.latitude, at.longitude) ? at : null;
     const near = (latitude: number, longitude: number): boolean => here !== null && milesBetween(here.latitude, here.longitude, latitude, longitude) <= RAIN_MOTION_WITHIN_MILES;
     const [from, to] = [here && whole.rain.older ? middleOfCells(whole.rain.older, near) : null, here ? middleOfCells(whole.rain.cells, near) : null];
     const mph = from && to && whole.rain.betweenMs > 0 ? Math.round(milesBetween(from.latitude, from.longitude, to.latitude, to.longitude) / (whole.rain.betweenMs / MS_PER_HOUR)) : 0;
     const toward = from && to && mph >= 1 ? u.pointWord(u.pointOf(bearingDeg(from.latitude, from.longitude, to.latitude, to.longitude))) : null;
-    const ends = context.current?.rainEnds ?? null;
+    const ends = here !== null ? (context.current?.rainEnds ?? null) : null;
     put(
       'rain',
       `Rain over ${regionWords(rainRegion)}.`,

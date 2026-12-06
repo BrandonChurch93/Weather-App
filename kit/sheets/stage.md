@@ -627,3 +627,102 @@ An arriving stand-in shows its `form` share: with the vapour state of section 15
 The Map's storm cells (the lead's find on recorded day two, 5:26 PM MT). A cell stands over its storm's point on the slab (`STORM_POINTS_DEG`, in the table's order) and a storm with no point has no cell. Before, such a storm stood in a row east of Denver's cloud, a step of the slab's width apart, and on a day of many storms the row ran past the slab's east edge: that was the row of ovals, not a field cell and not the chips' projection (the placed cells are laid by `mapGround`, the chips' own). `CELL_STEP_SHARE` is gone; `values.placed` is always true. `tests/map-cells.test.ts`. Until the values give a storm's place, a day with more storms than the table has points shows fewer cells than storms.
 
 The registry of passes ends with `over-glass` (the world's; `src/world/index.ts`), and `WorldIcon.panel` is declared (`src/core/frame.ts`); nothing of the stage fills it yet. In a frame that carries `skyFrom` every drawer is called twice in `mirror`, `behind`, `glass-back`, `glass` and `front`: the stand-in drawer draws from the frame alone and advances nothing per call.
+
+## 17. The lead's order of Dec 5, 2026, 5:58 PM MT
+
+The iPad Map's view. RULED 6:02 PM MT: approved iPad 09 (Rain) rules the view; the four approved iPad pictures put the same city up to 11.5 px apart in x and 16.5 px in y, and MOTION 12.7 holds every dot at one spot on all four layers. Nothing in the view changed. The table is `out/looks/stage/Weather App - Stage iPad Map dots on the four approved pictures.md`.
+
+Ruling A, the panel under an icon. The interface names it: `faceOf` (`src/ui/frame/face.ts`, the frame's) sets `WorldIcon.panel` on every icon whose centre stands inside a glass panel of the same face. The stage hands `input.icons` on whole (`src/scenes/index.ts`), so nothing is copied here; `tests/sky-from.test.ts` holds it.
+
+Ruling B, the storm's place. `STORM_PLACE_VALUES` (`src/scenes/map/settings.ts`): `storm[<id>].lat` and `storm[<id>].lon` (degrees) and `storm[<id>].city`, the names given to the values' builder. A storm whose lat and lon are finite numbers has its cell there (`values.told` true); until the values give them the table `STORM_POINTS_DEG` stands in by its order (`values.told` false), and it goes when they do. A storm with neither has no cell. `tests/map-cells.test.ts`.
+
+The Places clip (Places to Now at Seattle, `screen-to-screen`, frames 480 to 720). What the mover hands and what the stand-ins show, by the move's share: 0.125 and 0.25, the fifteen objects of Places by `unform`, shown as vapour at `VAPOUR_SEEN_SHARE`; 0.5, nothing of either screen is handed (the old rest's `unform` ends at beat 2 where the new rest's `form` begins: the mover's table); 0.75 and 0.875, Now's sixteen objects by `form`, the stand-ins shown. Before the vapour state of section 15 the stand-in drew nothing for vapour, which emptied the frames either side of the middle. `tests/standin-vapour.test.ts`.
+
+A box's edges. Every stand-in box is drawn with the lines of its twelve edges in its own colour times `EDGE_SHARE` (`src/world/standin/settings.ts`), as far here as the box is, so a pale box is told from a pale ground (fault 18). Not on a round shape, a thin part or a flagged one.
+
+The floor round's faults read as the stage's stand-ins. 10 and 11, the rain's block: `rain` is a built part now (the world's), and nothing that falls is staged on Tonight or This Week (section 16). 13 and 14, the green band and the purple slab: the aurora's curtains and the Milky Way, thin stand-ins since section 15. 18, the pale boxes of the kinds: the edges above; that six kinds look alike is the kinds' own parts not being built.
+
+
+## 18. The lead's order of Dec 5, 2026, 6:20 PM MT
+
+The Map's stand-in slab on the land. The slab's box is one rigid size on the three layouts (SP35): `camera.map.slabWidthM` wide, 1.308 m deep, turned `SLAB_TURN_DEG` -1.2 degrees. Its depth is the land's rim's own shape at that width, and its turn is the one at which the rectangle that holds the rim is smallest (`LAND_RIM_DEG` in `src/scenes/map/settings.ts`: eight far points of the lower 48, STATED from the map). A layout places it by its own land (`mapSlabBox`, `src/scenes/map/chips.ts`): the far edge on the rim's northmost point, the middle west to east on the land's. It was 0.47 of the width deep, turned -4 about `DENVER_ON_SLAB`; that -4 was MOTION 12.7's fall of the far edge, which since the fit of D150 is the land's own curve, so the box stood out past the land at two corners and, on iPhone, 73 to 89 px over the land's far edge. `SLAB_DEPTH_SHARE` is gone; `DENVER_ON_SLAB` stays for the camera's column.
+
+| CSS px, frame 240, `ui=0` | approved 09 (MOTION 12.7's reading) | main `871525e0` | this head |
+|---|---|---|---|
+| Desktop, west to east | 176 to 1188 | 109 to 1293 | 138 to 1308 |
+| Desktop, far edge to near | 241 to 676 | 213 to 720 | 244 to 674 |
+| iPad, west to east | 97 to 1102 | 48 to 1162 | 77 to 1187 |
+| iPad, far edge to near | 272 to 711 | 232 to 723 | 272 to 695 |
+| iPhone, far edge at the frame's left and right | 301 and 337 | 228 and 248 | 298 and 303 |
+| iPhone, near edge at the left and right | the land ends at about 535 and 691 | 745 and 774 | 817 and 827 |
+
+MEASURED on drawn stills (the box's green by machine). What a rectangle cannot do: the near right corner stands 120 px east of Florida on Desktop and 85 on iPad, the far edge is straight where the land's falls about 30 px, and on iPhone the box runs under the layer tabs and the time bar where the picture has open water south of Texas. The rim is 3.06 m wide on Desktop and 3.11 on iPad in the box's frame (Cape Mendocino stands west of Cape Alava), so it stands 0.03 and 0.06 m past the box a side; the config's width is kept. The iPhone's second reading (the camera at `sightM` over the land's share, the cloud raised on the sight line) is still not staged. `tests/map-slab.test.ts`.
+
+Rigid glass on Storm and the storm warning. `storm.slab` is one box on the three layouts, the widest of their frames at the sculpture times `SLAB_OVERRUN` (4.281 m; it was 4.281, 4.099 and 1.934 m, each layout's own frame). The sculpture and its curtain keep the config's two makes (0.6 m, and 0.44 m on iPhone: MOTION 12.8, SP33). On Tonight the glass that changed with the layout was the ribbon alone: its 48 pieces were 0.044 to 0.050 m long on Desktop and iPad and 0.022 to 0.029 m on iPhone. A piece is now one length on the three layouts (`PIECE_M` 0.045 m, `src/scenes/tonight/settings.ts`), laid end to end along the layout's own line from the run's west end, as many as fit in the run: 48 on Desktop and iPad, 25 on iPhone (`values.of` says how many). The line itself stays each layout's own (`TUBE_ROWS`, the approved pictures'; the layouts label different hours), so the ribbon is rigid piece by piece and not as one body: its one shape is the ribbon's builder's. The hour sculptures are 0.16 m on all three. `tests/camera-rigid-glass.test.ts` (the camera's): its `OPEN` list of `/tonight`, `/storm` and `/warning` is empty, three expected failures fewer.
+
+Wind's arrow (item 5). `wind.arrow` is now as long as approved Desktop 04 has it and carries a head, `wind.arrow.head`, a second box of the same part (`wind-arrow`) at the end the wind is going to, inside the arrow's own length and turned with it (`values.towardDeg`). The four shares of the ring's width are named in `src/scenes/instruments.settings.ts` (`ARROW_LENGTH_SHARE` 0.685, `ARROW_THICK_SHARE` 0.012, `ARROW_HEAD_LENGTH_SHARE` 0.13, `ARROW_HEAD_WIDTH_SHARE` 0.098); `tests/wind-arrow.test.ts` holds them to the picture within 4 px.
+
+| CSS px, Desktop, frame 240, `ui=0` | approved 04 | main `871525e0` | this head |
+|---|---|---|---|
+| The ring's outer edges | 610 to 1089 | the same ring, not redrawn | 602 to 1090 |
+| The arrow, tail to the head's tip | 657 to 985 (328) | 274 long by its share, not drawn | 680 to 1013 (334) |
+| The shaft's thickness | about 5 | 24 by its share, not drawn | 5 |
+| The head, long by wide | 62 by 47 | none | 62 by 48 |
+
+The approved column is read on a grid of 50 px, about 4 px either way; this head's is by machine on a drawn still. Left as it is: the picture's arrow sits about 26 px west of the middle of the ring's outline (the ring is seen turned, its hub left of the outline's middle); the staged arrow is on the ring's middle. The head is a box, not a point: the real arrow is the instrument's builder's.
+
+The two rows left open, measured (item 5). Neither is changed by this head: the staging of Humidity and of Sun is main's, so the main column is this head's code, not redrawn.
+
+| CSS px, frame 240, `ui=0` | approved | main `871525e0` | this head |
+|---|---|---|---|
+| Humidity, iPhone 05: the drop, west to east | 113 to 275 | the same code, not redrawn | 114 to 273 |
+| Humidity, iPhone 05: the drop, top to bottom | 321 to 620 (the bead under it to 628) | the same code, not redrawn | 327 to 620 |
+| Sun, iPad 07: the arc's outer edges | 419 to 1147 | the same code, not redrawn | 421 to 1144 |
+| Sun, iPad 07: the arc's top and its feet at the water | 272 and 674 to 681 | the same code, not redrawn | 270 and 679 |
+| Sun, iPad 07: the arc's legs at the water, left and right | 41 and 50 wide | the same code, not redrawn | 34 and 34 |
+| Sun, iPad 07: the sun's body, west to east and top to bottom | 966 to 1052 and 529 to 616 (with its rays 926 to 1085 and 485 to 655) | the same code, not redrawn | 933 to 1075 and 509 to 650 |
+
+The approved column is read on a grid of 10 px, about 2 px either way; this head's is by machine on drawn stills. What stands out: the staged sun's disc (142 px) is between the picture's body (86 px) and its rays (159 px), its middle 5 px west and 8 px low of the picture's (1004, 580 against 1009, 572); the picture's right leg is wider than its left, the staged legs are one width.
+
+## 19. The lead's order of Dec 5, 2026, 7:03 PM MT
+
+Three things, each with three columns: approved / main `6f684392` (join 27; its stage is this branch's `ce89cf9c`) / this head. CSS px, frame 240, `ui=0`; main and this head by machine on drawn stills, the approved column read on grids (the Map's is MOTION 12.7's reading).
+
+The Map's second reading, staged on the three layouts by one rule (`LAND_ON_STAGE`, `mapRaised`). The land is whole and rigid, `camera.map.slabWidthM` coast to coast on every layout; the rest camera stands `sightM` over the layout's share from Denver's spot on it (3.214, 4.396 and 3.089 m on Desktop, iPad and iPhone; `sightM` is 3.06, 4.26 and 2.23); Denver's cloud and the storm cells are raised on the rest camera's line of sight, so each keeps its own distance from the camera and its drawn size (the cloud's foot 0.134, 0.118 and 0.744 m over the land and 0.077, 0.068 and 0.429 m toward the camera). Every point of the land is seen where the first reading had it (`tests/map-cities.test.ts` passes unchanged), and the cloud is drawn in the same px as on main (409 to 630, 333 to 544 and 61 to 330). The stand-in slab's box is the rectangle that holds the rim, 3.213 by 1.401 m on the three layouts. It was 3.0 by 1.308 m; at the land's whole size that box leaves San Francisco's dot 20 px west of it on Desktop and iPad (computed), so the box holds the whole rim instead.
+
+| The Map's slab | approved 09 | main | this head |
+|---|---|---|---|
+| Desktop, west to east | 176 to 1188 | 110 to 1291 | 125 to 1322 |
+| Desktop, far edge to near | 241 to 676 | 214 to 719 | 244 to 683 |
+| iPad, west to east | 97 to 1102 | 49 to 1160 | 55 to the frame's edge (1193) |
+| iPad, far edge to near | 272 to 711 | 234 to 722 | 273 to 709 |
+| iPhone, far edge at the frame's left and right | 301 and 337 | 230 and 250 | 298 and 304 |
+| iPhone, near edge at the left and right | the land ends at 537 at the left; Texas' tip at 691 | 744 and 773 | 671 and 677 |
+
+Against the head before (`3a8b0fec`: Desktop 138 to 1308 by 244 to 674, iPad 77 to 1187 by 272 to 695, iPhone's near edge 817 and 827): iPhone's near edge rises 146 px to within 20 px of Texas' tip, iPad's near edge comes within 2 px, and the box is 13 to 22 px wider a side on Desktop and iPad, which is the rim's own rectangle. What a rectangle cannot do stays: the east side past Florida (the lead's ruling c), the straight far edge, and on iPhone the land's west part ending at 537 where the box runs to 671.
+
+Wind's arrow about the hub (`ARROW_HUB_EAST_SHARE`): the pictures see the ring turned on Desktop and iPad, so its hub stands west of its outline's middle; the stand-in ring faces the camera, so the arrow is moved and the ring is not.
+
+| Wind's arrow, tail to tip | approved 04 | main | this head |
+|---|---|---|---|
+| Desktop (ring 610 to 1089; staged 603 to 1090) | 657 to 985 | 710 to 983 | 652 to 985 |
+| iPad (ring 585 to 1080; staged 588 to 1074) | 635 to 972 | 695 to 968 | 636 to 970 |
+| iPhone (ring 87 to 303; staged 89 to 299) | its tip at 265, its tail under the vapour, not read | 136 to 253 | 124 to 266 |
+
+Left: the picture's arrow lies about 4 degrees off level on Desktop (tail at row 458, tip at 436, the turned ring again); the staged arrow is level at row 440.
+
+Sun's disc and legs (`ARCH_SUN_SHARE` 0.2 to 0.215, `ARCH_LEG_SHARE` 0.05 to 0.06). The staged disc stands for the sun with its rays.
+
+| Sun | approved 07 | main | this head |
+|---|---|---|---|
+| Desktop, the arch's outer edges | 498 to 1212 | 497 to 1212 | 498 to 1212 |
+| Desktop, legs at the water, left and right | 40 and 47 | 35 and 35 | 42 and 42 |
+| Desktop, the sun with its rays | 997 to 1152 by 478 to 640 | 1004 to 1144 by 497 to 637 | 998 to 1150 by 487 to 637 |
+| iPad, the arch's outer edges | 419 to 1147 | 422 to 1143 | 421 to 1144 |
+| iPad, legs at the water, left and right | 41 and 50 | 34 and 34 | 43 and 43 |
+| iPad, the sun with its rays (its body alone 966 to 1052) | 926 to 1085 by 485 to 655 | 933 to 1075 by 509 to 651 | 928 to 1081 by 498 to 651 |
+| iPhone, legs and the sun | not read | 15 and 13; 254 to 309 | 16 and 16; 252 to 310 |
+
+Left: the picture's right leg is wider than its left (the arch seen turned); the staged legs are one width between the two. The rays reach 9 to 13 px higher than the staged disc's top.
+
+Tests: `tests/map-slab.test.ts` (the land one size, the camera's two distances, the cloud on the line, every raised point seen where its ground point is), `tests/wind-arrow.test.ts` (the hub's place on the three layouts).

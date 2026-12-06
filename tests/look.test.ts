@@ -94,7 +94,7 @@ describe('Press and the look', () => {
   it('the names are the type\'s, and no rule of the controls or the frame overrides a colour', () => {
     expect([LOOK_WHITE_VARIABLE, LOOK_VARIABLE]).toEqual(['--look-white', '--look']);
     for (const file of ['src/ui/controls/controls.module.css', 'src/ui/frame/Frame.module.css']) expect(readText(file)).not.toContain('!important');
-    expect(readText('src/ui/controls/controls.module.css')).toContain('var(--look, 0)');
+    expect(readText('src/ui/controls/controls.module.css')).toContain('var(--look-glass-hover, 0)');
     expect(readText('src/ui/frame/Frame.module.css')).toContain('--look: calc(1 - var(--pressed-white, 0.8))');
   });
 });

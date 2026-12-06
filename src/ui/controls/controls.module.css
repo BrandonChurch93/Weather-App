@@ -24,16 +24,17 @@
  * Hover and pressed (D24, D74; MOTION 9.6): a control of type brightens to full white under the pointer and dims
  * to 80% while pressed. The control writes `--look-white` and `--look` on itself each frame from motion time
  * (Press.tsx, look.ts) and the type inside reads them (src/ui/type/css.ts): no rule here overrides a colour.
- * A control that is a glass panel brightens by the same share where the page lays the glass itself (the named
- * fallback); where the canvas draws the glass the frame sets `--glass-hover` to 0 and the canvas draws the look
- * (src/world/panels/). Nothing rises or sinks.
+ * A control that is a glass panel brightens where the page lays the glass itself (the named fallback): by
+ * `--glass-hover` under the pointer and by `--glass-pressed` while pressed, the two shares of white read off the
+ * canvas's own looks (src/ui/frame/settings.ts). Where the canvas draws the glass the frame sets both to 0 and the
+ * canvas draws the look (src/world/panels/). Nothing rises or sinks.
  */
 .press[data-glass]::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: rgb(255 255 255 / calc(var(--glass-hover, 0.08) * var(--look, 0)));
+  background: rgb(255 255 255 / calc(var(--glass-hover, 0.03) * var(--look-glass-hover, 0) + var(--glass-pressed, 0.06) * var(--look-glass-press, 0)));
   pointer-events: none;
 }
 /* The focus ring: white, 2 px thick, 2 px clear, the control's own corners; keyboard only. */
@@ -106,11 +107,13 @@
   visibility: hidden;
 }
 .caret {
+  display: block;
   flex: none;
-  background: #fff;
+  overflow: visible;
 }
+/* The placeholder is the field's own role at its own white (body, 76%: approved Desktop 01, peak 203 on 37). */
 .field::placeholder {
-  color: rgba(255, 255, 255, 0.74);
+  color: inherit;
   opacity: 1;
 }
 .field::-webkit-search-cancel-button {

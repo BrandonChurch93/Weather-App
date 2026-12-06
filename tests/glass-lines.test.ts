@@ -166,9 +166,9 @@ describe('the glass\'s bright lines', () => {
 
   it('are drawn by a pipeline that is kept through a size move: a new width or height resizes the targets in place', () => {
     const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
-    expect(pipeline).toContain("const made = [f.layout, f.pixelRatio, f.tier, f.capture, glassHeightM].join('|');");
-    // a screen with no sculpture keeps the pipeline in hand: the height is only ever taken from a frame that has one
-    expect(pipeline).toContain('if (glass) glassHeightM = glass.box[1];');
+    expect(pipeline).toContain("return [format.layout, format.pixelRatio, format.tier, format.capture].join('|');");
+    // Q39: no height of a sculpture is kept from one frame to the next or made for (tests/world-height.test.ts)
+    expect(pipeline).not.toContain('glassHeightM');
     expect(pipeline).toContain('inner.resize(f.width, f.height);');
     expect(pipeline).toContain('for (const target of [rtBehind, rtScene, rtBack]) target.setSize(rtW, rtH);');
     expect(pipeline).toContain('uRT: { value: rtSize }');

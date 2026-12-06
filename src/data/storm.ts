@@ -232,3 +232,20 @@ export function stormValuesWith(w: Warning, context: StormContext): Record<strin
   }
   return values;
 }
+
+/** 6.5: a block this old or older, and not past `BLOCK_MAX_AGE_MIN`, is shown with its own time in the Updated words. */
+export const BLOCK_STALE_MIN = 20;
+/** Two digits of a number under 100. */
+const two = (n: number): string => String(100 + n).slice(1);
+/**
+ * The time of a storm's block as the Updated words of a storm's end line write it (SCREENS R49, row 50):
+ * "9:20 PM EDT", in the zone of the warning's own end (`endsIso`). Null when that end carries no offset.
+ */
+export function blockTimeWritten(blockMs: number, endsIso: string): Written | null {
+  const offset = u.isoOffsetMinutes(endsIso);
+  if (offset === null) return null;
+  const away = Math.abs(offset);
+  const iso = `${new Date(blockMs + offset * 60000).toISOString().slice(0, 19)}${offset < 0 ? '-' : '+'}${two(Math.floor(away / 60))}:${two(away % 60)}`;
+  const text = u.writeZonedClock(iso, 'long');
+  return text === null ? null : { text, spoken: u.speakZonedClock(iso) ?? text, raw: blockMs };
+}

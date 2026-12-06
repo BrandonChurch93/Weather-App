@@ -640,18 +640,24 @@ vec3 lensNormal(vec3 p){
 // (within uMelt.y of the nearest face; beyond the roundness itself the round face is the lobe's own anyway).
 // uMelt: the roundness, the reach, the turn from and to which the round face comes in. uMeltShare: how much of the
 // round face is taken, how much of the fold's line is dropped. Returns the face for the shading and the measure.
-uniform vec4 uMelt; uniform vec2 uMeltShare;
+// uMeltRow: how far apart in depth (a share of the nearest lobe's radius) two lobes are of one row and of two, and
+// the turn from and to which the round face comes in between lobes of one row.
+uniform vec4 uMelt; uniform vec2 uMeltShare; uniform vec4 uMeltRow;
 vec4 meltNormal(vec3 p, vec3 V, vec3 N){
   vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
-  vec2 e = vec2(uNormalStep, -uNormalStep); vec4 f = vec4(1e3); float d1 = 1e3;
-  for(int i = 0; i < NL; i++){ d1 = min(d1, length(pl - uLobe[i].xyz) - uLobe[i].w); }
-  float open = 1.0;
+  vec2 e = vec2(uNormalStep, -uNormalStep); vec4 f = vec4(1e3); float d1 = 1e3; vec4 nearest = uLobe[0];
+  for(int i = 0; i < NL; i++){ float di = length(pl - uLobe[i].xyz) - uLobe[i].w; if(di < d1){ d1 = di; nearest = uLobe[i]; } }
+  float open = 1.0; float otherRow = 0.0;
   for(int i = 0; i < NL; i++){
     vec3 c = uLobe[i].xyz; float r = uLobe[i].w; vec3 o = pl - c; float ol = length(o);
     f = vec4(sminf(f.x, length(pl + e.xyy - c) - r, uMelt.x), sminf(f.y, length(pl + e.yyx - c) - r, uMelt.x), sminf(f.z, length(pl + e.yxy - c) - r, uMelt.x), sminf(f.w, length(pl + e.xxx - c) - r, uMelt.x));
-    open = min(open, mix(1.0, max(dot(-vl, o) / max(ol, 1e-6), 0.0), 1.0 - smoothstep(uMelt.x, uMelt.y, ol - r - d1)));
+    float stands = 1.0 - smoothstep(uMelt.x, uMelt.y, ol - r - d1);
+    open = min(open, mix(1.0, max(dot(-vl, o) / max(ol, 1e-6), 0.0), stands));
+    otherRow = max(otherRow, stands * smoothstep(uMeltRow.x, uMeltRow.y, abs(c.z - nearest.z) / nearest.w));
   }
-  float melt = smoothstep(uMelt.z, uMelt.w, open);
+  // Lobes of one row (the front body's three) are one body: their crease melts from a lower turn than a crease
+  // where a lobe of another row stands, which is a front lobe's edge before the back and keeps its own face.
+  float melt = smoothstep(mix(uMeltRow.z, uMelt.z, otherRow), mix(uMeltRow.w, uMelt.w, otherRow), open);
   vec3 Nr = safeNormalize(mat3(uModel) * (e.xyy * f.x + e.yyx * f.y + e.yxy * f.z + e.xxx * f.w));
   return vec4(safeNormalize(mix(N, Nr, melt * uMeltShare.x)), melt);
 }

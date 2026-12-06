@@ -12,7 +12,7 @@ import type { WorldCamera, WorldFrame } from '../src/core/frame';
 import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
-import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, FALL_HELD_BEATS, FIRST_PLACE_AT } from '../src/scenes/settings';
 import { WORLD_FALLING } from '../src/scenes/now/world';
 import { ROOT } from './helpers';
 
@@ -20,16 +20,24 @@ const config = loadConfig();
 const KINDS = Object.keys(config.kinds);
 const FRAMES_PER_BAR = 60 * config.motion.liveBeatSeconds * 4;
 const FRAME_BARS = 1 / FRAMES_PER_BAR;
+/** One frame of the walk in beats. */
+const FRAME_BEATS = motion.beatsOfBars(FRAME_BARS);
 /** No word leaves faster than `spring`, under 4.2 times its mean speed (tests/motion.test.ts, M11). */
 const FASTEST = 4.2;
+/** How long past a move's end its fall's two words are still said (src/motion/settings.ts). */
+const { FALL_AFTER_BEATS } = motion.motionSettings;
+/** A sliver of a bar past an instant, so a sum of bars that should reach it has reached it. */
+const SOON_BARS = 1e-9;
 /** The bar a move starts on here: off zero, off a beat, so the weather's phase is mid-loop as the move begins. */
 const START_BARS = 3.37;
 
 const address = (path: string): Address => parseAddress(`${path}${path.includes('?') ? '&' : '?'}mode=capture`, config);
 const shown = (path: string, layout: Layout): motion.Shown => ({ address: address(path), layout });
-const frameOf = (state: motion.Shown, motionBars: number): WorldFrame => {
+const frameOf = (state: motion.Shown, motionBars: number, falls?: motion.FallWords): WorldFrame => {
   const size = config.sizes[state.layout];
   return stageFrame({
+    // The stage's two words of a fall that stops and starts in a move, as the mover says them (src/motion/mover.ts).
+    ...(falls ? { weatherEnded: falls.weatherEnded, weatherStartedBeats: falls.weatherStartedBeats } : {}),
     address: state.address,
     format: { layout: state.layout, width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
     motionBars,
@@ -39,8 +47,8 @@ const frameOf = (state: motion.Shown, motionBars: number): WorldFrame => {
     config,
   });
 };
-const real = (state: motion.Shown, motionBars: number): Staged => {
-  const frame = frameOf(state, motionBars);
+const real = (state: motion.Shown, motionBars: number, falls?: motion.FallWords): Staged => {
+  const frame = frameOf(state, motionBars, falls);
   return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
 };
 const cameraNumbers = (camera: WorldCamera): number[] => [...camera.position, camera.yawDeg, camera.pitchDeg, camera.headingDeg, camera.focalPx, camera.axisX, camera.near, camera.far, camera.farSoftPx];
@@ -54,9 +62,31 @@ const cameraApart = (now: number, was: number, i: number): number => {
   return Math.min(turn, motion.motionSettings.WHOLE_TURN_DEG - turn);
 };
 const arrivalOf = (object: unknown) => (object as motion.MovedObject).arrival;
+/**
+ * What travels (MOTION 9.4; src/motion/travellers.ts) comes and goes with no arrival and still never whole in one frame: a
+ * thing of the sea is under the water in the frame it is first or last there, and a thing carried bears its other name in
+ * the frame beside (`beside`: the ids of that frame).
+ */
+function travelsIn(object: WorldFrame['objects'][number], beside: ReadonlySet<string>): boolean {
+  for (const thing of motion.OF_THE_SEA) {
+    if (motion.numberIn(thing.id, object.id) === null) continue;
+    return object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2 <= UNDER_THE_SEA_MOST_M;
+  }
+  for (const pair of motion.CARRIED) {
+    for (const [here, there] of [[pair.one, pair.other], [pair.other, pair.one]]) {
+      const number = motion.numberIn(here, object.id);
+      if (number !== null && beside.has(motion.idOf(there, number))) return true;
+    }
+  }
+  return false;
+}
+/** A thing of the sea in its first or last frame stands with its top no higher than this over the sea: a millimetre, under the plates' own thickness. */
+const UNDER_THE_SEA_MOST_M = 0.001;
 
 /** The place's world and weather: ids that begin `world.` and carry nothing of a screen's name (the lead's ruling D47). */
 const isWorld = (id: string) => id.startsWith('world.');
+/** A fall of the world (D48): it carries `born`. */
+const fallOf = (one: { id: string; values: Record<string, unknown> }) => isWorld(one.id) && typeof one.values.born === 'number';
 const ALWAYS = ['world.sky', 'world.water'];
 const kindOf = (state: motion.Shown) => state.address.kind ?? frameOf(state, 0).air.kind;
 const said = (state: motion.Shown) => `/${state.address.route}${state.address.kind ? `?kind=${state.address.kind}` : ''}`;
@@ -68,6 +98,8 @@ const said = (state: motion.Shown) => `/${state.address.route}${state.address.ki
  * - the phase of anything `world.*` that loops is the motion time's (the one its own staging gives at that motion time);
  * - between two screens of one kind both give the same `world.*` objects (but for the rain, the screen's to show), and each holds the same way;
  * - between two kinds a `world.*` thing both hold never gets an `arrival`, and one that a single end holds leaves by `unform` or arrives by `form`;
+ * - but a fall (`born`) in a move that stops the fall: it has no arrival; the old one is held with nothing born and the beats since its
+ *   births stopped until its hold has run out (the stage's `FALL_HELD_BEATS`), the new one is there from the beat its weather begins, empty;
  * - no id twice; nothing appears or vanishes whole in one frame; the loop phase and S never jump; the camera never steps (M11);
  * - the move ends on the arrived screen's own staging, object for object.
  */
@@ -83,6 +115,7 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
   const inA = new Set(a.objects.map((one) => one.id).filter(isWorld));
   const inB = new Set(b.objects.map((one) => one.id).filter(isWorld));
   const wrong: string[] = [];
+  const stops = motion.fallStops(a, b);
   if (kindOf(from) === kindOf(to)) {
     // The rain alone falls only on a screen whose approved picture shows it (the lead's ruling of Dec 5, 2026, narrowing D47;
     // `FALLS_ON`, src/scenes/settings.ts): between two such screens it is held by one end only and leaves or arrives as below.
@@ -100,7 +133,7 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
     mover = motion.moverSettle(mover, bars);
     const fromNow = real(from, bars);
     const toNow = real(to, bars);
-    const staged = motion.moverStaged(mover, bars, (state) => (state === to ? toNow : state === from ? fromNow : real(state, bars)));
+    const staged = motion.moverStaged(mover, bars, (state, falls) => (falls ? real(state, bars, falls) : state === to ? toNow : state === from ? fromNow : real(state, bars)));
     const moving = motion.moveNow(mover, bars);
     const under = moving !== null && moving.state.share > 0;
     const ids = staged.objects.map((one) => one.id);
@@ -116,6 +149,13 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
       if (inA.has(one.id) && inB.has(one.id)) {
         // Both ends hold it: it is one thing through the move and never arrives or leaves.
         if (arrival) wrong.push(`${label}, frame ${f}: ${one.id}, which both ends hold, has an arrival (${arrival.way})`);
+      } else if (stops && fallOf(one)) {
+        // A fall one end holds, in a move that stops the fall: its stop and its start are in its births, never in vapour.
+        if (arrival) wrong.push(`${label}, frame ${f}: the fall ${one.id} has an arrival (${arrival.way})`);
+        if (inA.has(one.id) && moving && !moving.state.oldWeatherBorn && !(one.values.born === 0 && typeof one.values[BORN_STOPPED_VALUE] === 'number')) wrong.push(`${label}, frame ${f}: ${one.id} is held after its weather ended without the beats since its births stopped`);
+        if (inB.has(one.id) && under && !(moving!.state.newWeatherBorn && typeof one.values[BORN_STARTED_VALUE] === 'number')) wrong.push(`${label}, frame ${f}: ${one.id} is there before its weather began, or without the beats since it began`);
+        if (inA.has(one.id) && !moving && f > 0) wrong.push(`${label}, frame ${f}: ${one.id} is still there after the move`);
+        if (inB.has(one.id) && f === 0) wrong.push(`${label}, frame 0: ${one.id} is there before the move`);
       } else if (inA.has(one.id)) {
         if (under && arrival?.way !== 'unform') wrong.push(`${label}, frame ${f}: ${one.id}, which only the first end holds, does not leave by unform (${arrival?.way ?? 'no arrival'})`);
         if (!moving && f > 0) wrong.push(`${label}, frame ${f}: ${one.id} is still there after the move`);
@@ -135,8 +175,11 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
     if (f > 0) {
       const was = new Set(before.objects.map((one) => one.id));
       const now = new Set(ids);
-      for (const one of staged.objects) if (!was.has(one.id) && !arrivalOf(one)) wrong.push(`${label}, frame ${f}: ${one.id} appears whole`);
-      for (const one of before.objects) if (!now.has(one.id) && !arrivalOf(one)) wrong.push(`${label}, frame ${f}: ${one.id} vanishes whole`);
+      // A fall in a move that stops it begins empty (its first frame says its births began within that frame) and is gone only when its hold has run out.
+      const begins = (one: motion.StagedMove['objects'][number]) => stops && fallOf(one) && (one.values[BORN_STARTED_VALUE] as number) <= FRAME_BEATS + 1e-9;
+      const landed = (one: motion.StagedMove['objects'][number]) => stops && fallOf(one) && one.values.born === 0 && (one.values[BORN_STOPPED_VALUE] as number) >= FALL_HELD_BEATS - FRAME_BEATS - 1e-9;
+      for (const one of staged.objects) if (!was.has(one.id) && !arrivalOf(one) && !travelsIn(one, was) && !begins(one)) wrong.push(`${label}, frame ${f}: ${one.id} appears whole`);
+      for (const one of before.objects) if (!now.has(one.id) && !arrivalOf(one) && !travelsIn(one, now) && !landed(one)) wrong.push(`${label}, frame ${f}: ${one.id} vanishes whole`);
     }
     // The loop phase never jumps: it goes on by one frame's share of the loop, and the weather's speed S eases across.
     const here = motion.loopPhase(bars);
@@ -156,10 +199,32 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
     last = staged;
   }
   const end = START_BARS + frames * FRAME_BARS;
+  if (!stops) {
+    try {
+      expect(last).toEqual(real(to, end));
+    } catch {
+      wrong.push(`${label}: the move does not end on the arrived screen's own staging`);
+    }
+    return wrong;
+  }
+  // A move that stops the fall (9.2 law 2; the lead's ruling of 5:21 PM MT, December 5): past its end the frame is the arrived
+  // screen staged with the fall's two words, for `FALL_AFTER_BEATS`; from then on it is the arrived screen's own staging alone.
+  const ended = motion.legState(leg, end);
+  const words = motion.fallWords(a.air.kind, ended);
   try {
-    expect(last).toEqual(real(to, end));
+    expect(words).not.toBeNull();
+    expect(last).toEqual(real(to, end, words ?? undefined));
   } catch {
-    wrong.push(`${label}: the move does not end on the arrived screen's own staging`);
+    wrong.push(`${label}: past its end the move is not the arrived screen staged with the fall's two words`);
+  }
+  const gone = ended.endBars + motion.barsOfBeats(FALL_AFTER_BEATS) + SOON_BARS;
+  const rested = motion.moverSettle(mover, gone);
+  try {
+    expect(motion.moverStages(rested, gone)).toBe(false);
+    expect(rested.landed).toBeUndefined();
+    expect(motion.moverStaged(rested, gone, (state, falls) => real(state, gone, falls))).toEqual(real(to, gone));
+  } catch {
+    wrong.push(`${label}: ${FALL_AFTER_BEATS} beats after its end the frame is not the arrived screen's own staging alone`);
   }
   return wrong;
 }
