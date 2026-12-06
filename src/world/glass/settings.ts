@@ -135,6 +135,8 @@ export const GLASS = {
   // The wall as a lens: bend is how far (as a share of the view ray) it looks aside at its two edges, own the share of
   // the looked-at sky's own colour in the lines (the rest is the dome's colour at that brightness).
   wallLens: { bend: 0.8, own: 0.3 },
+  // rimTint: the lit rim's tint where a dress names none (GlassDressOptions.rimTint): none.
+  rimTint: [1, 1, 1],
   // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
   // and its two waves (turns per metre along three axes, and the second wave's phase); leanPerM: how much thicker it
   // is per metre across the body (the picture's wall is about a fifth thicker on its far side than on the sun's).
@@ -202,7 +204,9 @@ export const GLASS = {
   // comes in from and to this many walls inside the whole body's outline (at the outline the wall's own lines stand).
   // behindFront: the share of a back lobe's line left where the front row stands before it. Starting numbers, by
   // eye against the approved close-up.
-  innerRim: { front: [4, 5, 6], back: [0], widthM: 0.007, peak: 0.25, sky: 2.2, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4] },
+  // backBeside: the lobes of the back row beside those: inside their discs a back lobe's rim is not drawn (the row is
+  // one body, as the front row is; the dome's right foot lies inside the shoulder).
+  innerRim: { front: [4, 5, 6], back: [0], backBeside: [1], widthM: 0.007, peak: 0.25, sky: 2.2, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4] },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's
