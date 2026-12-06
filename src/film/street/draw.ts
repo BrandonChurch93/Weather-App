@@ -6,7 +6,7 @@
 import { FILM_PAGE } from '../settings';
 import { plateMeans, type PlateMeans } from '../phone/solid';
 import type { StreetFrame, StreetRect } from './index';
-import { BOW, GROUND_RINGS, SCREEN_LIGHT, SHEEN, STREET } from './settings';
+import { BOW, DROPS, GROUND_RINGS, SCREEN_LIGHT, SHEEN, STREET } from './settings';
 
 const found = import.meta.glob('../../../assets-src/street/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -46,7 +46,48 @@ export async function loadStreet(): Promise<{ file: string; standsInForThePlate:
 
 export const streetPlate = () => (plateFile === null ? null : { file: plateFile, standsInForThePlate: plateFile !== STREET.plate });
 
-/** The plate, covering the frame, pushed in by `scale`; then the bow's arcs over it. */
+/** How far round the half circle the bow's solid part and its fading head reach, as shares: the head runs `BOW.headShare` ahead. */
+export function bowReach(drawn: number): { solid: number; head: number } {
+  const head = Math.min(drawn * (1 + BOW.headShare), 1);
+  return { solid: Math.min(Math.max(drawn * (1 + BOW.headShare) - BOW.headShare, 0), 1), head };
+}
+
+/** The bow's arcs on a canvas of their own, `BOW.soft` times smaller than the frame: solid to `solid`, then fading to nothing at `head`. */
+function bowPicture(drawn: number): HTMLCanvasElement {
+  const picture = document.createElement('canvas');
+  // Drawn small and laid at the frame's size: the bow's own softness, with no filter (a filter is a whole-frame blur).
+  picture.width = Math.ceil(FILM_PAGE.width / BOW.soft);
+  picture.height = Math.ceil(FILM_PAGE.height / BOW.soft);
+  const ctx = picture.getContext('2d')!;
+  ctx.scale(picture.width / FILM_PAGE.width, picture.height / FILM_PAGE.height);
+  const cx = BOW.centre.x * FILM_PAGE.width;
+  const cy = BOW.centre.y * FILM_PAGE.height;
+  const { solid, head } = bowReach(drawn);
+  ctx.lineWidth = BOW.bandPx;
+  BOW.colours.forEach((colour, i) => {
+    const r = BOW.radius * FILM_PAGE.width - i * BOW.bandPx;
+    ctx.strokeStyle = colour;
+    if (solid > 0) {
+      ctx.globalAlpha = BOW.strength;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, Math.PI, Math.PI * (1 + solid));
+      ctx.stroke();
+    }
+    for (let k = 0; k < BOW.headSteps && head > solid; k += 1) {
+      const from = solid + ((head - solid) * k) / BOW.headSteps;
+      const to = solid + ((head - solid) * (k + 1)) / BOW.headSteps;
+      // The head's own place along its whole length, so a head cut short by the bow's end keeps its slope.
+      const along = (from + to) / 2 - solid;
+      ctx.globalAlpha = BOW.strength * Math.max(1 - along / BOW.headShare, 0);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, Math.PI * (1 + from), Math.PI * (1 + to));
+      ctx.stroke();
+    }
+  });
+  return picture;
+}
+
+/** The plate, covering the frame, pushed in by `scale`; then the bow over it, as light. */
 export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
   if (!plate) throw new Error('The street was asked for before its plate was loaded.');
   const canvas = document.createElement('canvas');
@@ -93,30 +134,66 @@ export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
       ctx.fill();
     }
   }
+  // The bow is light in the plate's sky: it lies in the plate's own softness while the plate is soft, so it is never
+  // sharper than the street behind it (Preview 03, frame 6180: its first piece stood sharp on the blurred street and
+  // read as a sticker), and its leading end fades instead of ending in a cut.
+  let bow: HTMLCanvasElement | null = null;
+  if (street.bow && street.bow.drawn > 0) {
+    bow = bowPicture(street.bow.drawn);
+    if (sharp) {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.drawImage(bow, margin, margin, FILM_PAGE.width, FILM_PAGE.height);
+      ctx.globalCompositeOperation = 'source-over';
+      bow = null;
+    }
+  }
   if (sharp) {
     frameCtx.filter = `blur(${STREET.softBlurPx}px) brightness(${STREET.softBrightness})`;
     frameCtx.drawImage(sharp, -margin, -margin);
     frameCtx.filter = 'none';
   }
   ctx = frameCtx;
-  if (street.bow && street.bow.drawn > 0) {
-    const cx = BOW.centre.x * FILM_PAGE.width;
-    const cy = BOW.centre.y * FILM_PAGE.height;
-    ctx.globalAlpha = BOW.strength;
-    ctx.lineWidth = BOW.bandPx;
-    BOW.colours.forEach((colour, i) => {
-      ctx.strokeStyle = colour;
-      ctx.beginPath();
-      ctx.arc(cx, cy, BOW.radius * FILM_PAGE.width - i * BOW.bandPx, Math.PI, Math.PI * (1 + street.bow!.drawn));
-      ctx.stroke();
-    });
-    ctx.globalAlpha = 1;
+  if (bow) {
+    // On a sharp plate the bow keeps a softness of its own: light in the sky, with no drawn edge.
+    frameCtx.globalCompositeOperation = 'screen';
+    frameCtx.imageSmoothingEnabled = true;
+    frameCtx.drawImage(bow, 0, 0, FILM_PAGE.width, FILM_PAGE.height);
+    frameCtx.globalCompositeOperation = 'source-over';
   }
   parent.appendChild(canvas);
 }
 
 /** What lies on the phone's glass: the screen's light through bar 5, the drops, the plate's light on the wet glass. */
-export function drawGlass(parent: HTMLElement, street: StreetFrame, pane: StreetRect, corner = 0): void {
+/** A hue of the plate (greatest channel 1, linear) as the three numbers of a CSS colour. */
+function cssHue(mean: { r: number; g: number; b: number }): string {
+  const top = Math.max(mean.r, mean.g, mean.b) || 1;
+  const out = (v: number) => { const c = v / top; return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)); };
+  return `${out(mean.r)},${out(mean.g)},${out(mean.b)}`;
+}
+
+/**
+ * The paint of one bead and of its ring, from the plate's means: no colour of its own. The glint sits on the side
+ * the plate is brighter, in that side's hue; the crescent on the far rim and the ring are in the hue round the phone.
+ */
+export function dropPaint(plate: PlateMeans, r: number): { bead: string; ring: string } {
+  const sum = (m: { r: number; g: number; b: number }) => m.r + m.g + m.b;
+  const fromRight = sum(plate.right) >= sum(plate.left);
+  const lamp = cssHue(fromRight ? plate.right : plate.left);
+  const around = cssHue(plate.around);
+  const look = DROPS.look;
+  const gx = (fromRight ? 1 - look.glintAcross : look.glintAcross) * 100;
+  const gy = look.glintDown * 100;
+  const reach = r * (1 + Math.hypot(2 * look.glintAcross - 1, 2 * look.glintDown - 1));
+  return {
+    bead:
+      `radial-gradient(circle ${2 * r * look.glintSize}px at ${gx}% ${gy}%,rgba(${lamp},${look.glint}) 45%,rgba(${lamp},0) 100%),` +
+      `radial-gradient(circle ${reach}px at ${gx}% ${gy}%,rgba(${around},0) ${look.crescentFrom * 100}%,rgba(${around},${look.crescent}) 100%),` +
+      `rgba(${around},${look.body})`,
+    ring: around,
+  };
+}
+
+export function drawGlass(parent: HTMLElement, street: StreetFrame, pane: StreetRect, corner = 0, plate: PlateMeans | null = null): void {
   const lit = street.screenLight > 0 && street.screenLight < 1;
   if (!lit && street.drops.length === 0 && street.sheen === null) return;
   const glass = document.createElement('div');
@@ -139,13 +216,14 @@ export function drawGlass(parent: HTMLElement, street: StreetFrame, pane: Street
     const r = drop.r * pane.width;
     const bead = document.createElement('div');
     bead.dataset.film = 'drop';
-    bead.style.cssText = `position:absolute;left:${drop.x * pane.width - r}px;top:${drop.y * pane.height - r}px;width:${2 * r}px;height:${2 * r}px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,0.75),rgba(190,205,225,0.28) 55%,rgba(255,255,255,0.1));box-shadow:0 0 0 1px rgba(255,255,255,0.25);`;
+    const paint = dropPaint(plate ?? plateLight(street, pane.x + pane.width / 2), r);
+    bead.style.cssText = `position:absolute;left:${drop.x * pane.width - r}px;top:${drop.y * pane.height - r}px;width:${2 * r}px;height:${2 * r}px;border-radius:50%;background:${paint.bead};`;
     glass.appendChild(bead);
     if (drop.ring < 1) {
       const ringR = r * (1 + 2.5 * drop.ring);
       const ring = document.createElement('div');
       ring.dataset.film = 'drop-ring';
-      ring.style.cssText = `position:absolute;left:${drop.x * pane.width - ringR}px;top:${drop.y * pane.height - ringR}px;width:${2 * ringR}px;height:${2 * ringR}px;border-radius:50%;border:1.5px solid rgba(255,255,255,${0.7 * (1 - drop.ring)});box-sizing:border-box;`;
+      ring.style.cssText = `position:absolute;left:${drop.x * pane.width - ringR}px;top:${drop.y * pane.height - ringR}px;width:${2 * ringR}px;height:${2 * ringR}px;border-radius:50%;border:1.5px solid rgba(${paint.ring},${DROPS.look.ring * (1 - drop.ring)});box-sizing:border-box;`;
       glass.appendChild(ring);
     }
   }

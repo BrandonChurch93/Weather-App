@@ -40,6 +40,12 @@ export const DROPS = {
   radius: [0.012, 0.03],
   /** From `street:rain` a bead slides down the glass this share of the pane's height each beat. */
   slidePerBeat: 0.004,
+  /**
+   * How a bead is painted: clear water on dark glass, so the glass shows through it. Its light is the plate's own
+   * (the mean round the phone, as a hue): a glint on the side the plate is brighter, and a crescent on the far rim
+   * where the water bends that light. Strengths are shares of full; places and sizes are shares of the bead's width.
+   */
+  look: { body: 0.06, glint: 0.95, glintAcross: 0.3, glintDown: 0.3, glintSize: 0.2, crescent: 0.7, crescentFrom: 0.62, ring: 0.7 },
 } as const;
 
 /**
@@ -86,6 +92,11 @@ export const BOW = {
   bandPx: 7,
   colours: ['#e0584f', '#eb9a4a', '#efd866', '#73c479', '#5a9be0', '#7b6fd0'],
   strength: 0.8,
+  /** The fading head that runs ahead of the solid bow, as a share of the half circle, and the steps it is drawn in. Start numbers. */
+  headShare: 0.3,
+  headSteps: 24,
+  /** The bow's own softness: it is drawn this many times smaller than the frame and laid at the frame's size. A start number. */
+  soft: 4,
 } as const;
 
 /** A touch with no hand: a ripple of light on the glass. Radius as a share of the pane's width, from and to. */

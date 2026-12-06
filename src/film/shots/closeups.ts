@@ -96,7 +96,7 @@ export function shotState(frame: number): ShotState {
   layer.phone = { body: phoneBody(pane), pane, screen: 'app', wake: 1 };
   layer.bodies = handFor(phoneBody(pane), pane, null, 0, out);
   layer.frost = 1 - out;
-  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone box'), 'phone box', 'hand box', 'thumb point', APP_STAND_IN];
+  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone solid'), 'phone solid', 'hand box', 'thumb point', APP_STAND_IN];
   return state(frame, 'closeups', shot.shot, {
     address: addressOf('now', { kind: shot.kind, size: 'iphone' }),
     appFrame: sizeOf('iphone'),
