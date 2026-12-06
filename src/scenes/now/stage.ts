@@ -182,7 +182,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   const framing = ringFraming(config, format);
   const rowMPerPx = metresPerPx(config, layout, plates.distanceM * nearer);
   for (let index = 0; index < count; index += 1) {
-    // Each body of the row arrives in its own turn (`smallBodyAt`): not staged before it, whole after it.
+    // Each body of the row arrives in its own turn (`smallBodyAt`): at nothing before it (staged with the row, so the row's count holds), whole after it.
     const body = smallBodyAt(share, index, count);
     if (!body.staged) continue;
     const x = columns ? ((columns[index] - framing.shiftX) / framing.scale - rest.axisX) * rowMPerPx : middle + (index - (count - 1) / 2) * plates.pitchM * nearer;
