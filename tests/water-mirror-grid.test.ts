@@ -60,8 +60,8 @@ describe('the mirror grid', () => {
   // the wrong one, and the sea differed from the horizon down.
   it('the pipeline hands the rest row at the present width, never the row fixed at its making', () => {
     const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
-    expect(pipeline).toContain('const restRow = camCfg.horizonY * (width / size.width);');
-    expect(pipeline).toContain('const grid = mirrorGrid(row, restRow, height, rtMirror.width, rtMirror.height);');
+    expect(pipeline).toContain('const mirrorRestRow = (): number => camCfg.horizonY * (width / size.width);');
+    expect(pipeline).toContain('const grid = mirrorGrid(row, mirrorRestRow(), height, rtMirror.width, rtMirror.height);');
     expect(pipeline).not.toContain('mirrorGrid(row, horizonY,');
     expect(pipeline).toContain('let width = opts.width, height = opts.height;'); // resize changes it in place
   });
