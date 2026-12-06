@@ -25,8 +25,12 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect(SILVER.tube[1]).toBeGreaterThan(0);
     expect(RING.tubeBody.evenTimes).toBeGreaterThan(RING.tubeBody.massTimes);
     expect(RING.tubeBody.evenTimes).toBeLessThan(1);
-    expect(RING.core.body.evenTimes).toBeGreaterThan(0);
-    expect(RING.core.body.evenTimes).toBeLessThan(1);
+    // The split of the core's one light (the lead's ruling 2 of Dec 6, 2026, 5:59 AM MT): the glass gives a milk the sun on its masses' sunward side. The mass of the arc toward the sun stands inside the ring and the far arc's past it, each a mass's radius or more from its arc on the side away from the sun, so both arcs take the sun; the masses of the arcs along the light stand toward the sun from the ring's middle, so those arcs keep the sky's fill; and the core takes no share of the sun evenly.
+    expect(1 - RING.core.body.at).toBeGreaterThanOrEqual(RING.core.body.massTimes - 1e-9);
+    expect(RING.core.body.back - 1).toBeGreaterThanOrEqual(RING.core.body.massTimes - 1e-9);
+    expect(RING.core.body.along.at).toBeGreaterThan(0.5);
+    expect(RING.core.body.along.up).toBeGreaterThan(0.5);
+    expect((RING.core.body as { sunEven?: number }).sunEven ?? 0).toBe(0);
     expect(RING.tube.rimFacing.share).toBeGreaterThan(0);
     expect(RING.tube.rimFacing.floor).toBeGreaterThan(0);
     expect(RING.tubeBody.sunEven).toBe(1);
@@ -60,8 +64,11 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect(RING.ticks.hourTo).toBeLessThan(RING.ticks.to);
     expect(RING.ticks.tube).toBeLessThan(RING.tubeShare / 4);
   });
-  it('the tube\'s lit core lies inside the tube, leaning to the side away from the light all round, and the ring is two draws under the medium budget', () => {
-    expect(RING.core.off + RING.core.radius).toBeLessThan(1);
+  it('the tube\'s lit core lies on the tube, leaning to the side away from the light all round with its edge on the wall\'s bright line, and the ring is two draws under the medium budget', () => {
+    // The lead's ruling 3 of Dec 6, 2026, 5:59 AM MT: the band runs to the tube's edge, with no gap before the wall's line. The wall's bright line is drawn on the tube's outline, so the core's far edge stands on that outline and passes it by no more than a tenth of the tube's radius (the measure is in src/world/small/settings.ts, RING.core).
+    expect(RING.core.off + RING.core.radius).toBeGreaterThanOrEqual(1);
+    expect(RING.core.off + RING.core.radius).toBeLessThanOrEqual(1.1);
+    expect(RING.core.ramp).toBeGreaterThan(0); expect(RING.core.ramp).toBeLessThanOrEqual(1);
     expect(RING.core.rim).toBe(0);
     // The side: away from the sun of light() in the ring's plane, turned by the named angle, held to steps of a turn.
     const turned = (sun: readonly [number, number, number]) => Math.atan2(-sun[1], -sun[0]) + (RING.core.turnDeg * Math.PI) / 180;
@@ -76,9 +83,11 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect(coreSide([-1, 0.001, 0]).step).toBe(coreSide([-1, 0.002, 0]).step);
     const radius = 1, tube = radius * RING.tubeShare, side = coreSide(RING.core.sunWhenNone);
     const wall = ringMesh(radius, tube, RING.steps, RING.sides), lean = leanRingMesh(radius, tube * RING.core.radius, tube * RING.core.off, side, RING.core.sharp, RING.steps, RING.sides, RING.core.thin, side);
-    // The glints at the ticks' ends ride in the core's draw: wall, ticks, core and glints together stay under the medium budget, and each glint sits at its tick's inner end.
-    const glints = ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings);
-    expect(triangleCount(wall) + triangleCount(merge([lean, ringTicksMesh(radius, RING.ticks), glints]))).toBeLessThanOrEqual(6000);
+    // The glints at the ticks' ends ride in the wall's draw (ruling 4 of 5:59 AM MT: white points): wall, ticks, glints and core together stay under the medium budget, each glint sits at its tick's inner end, and every face of one glint looks one way.
+    const glints = ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings, { x: side.x, y: side.y, toEye: RING.glint.toEye });
+    expect(triangleCount(merge([wall, ringTicksMesh(radius, RING.ticks), glints])) + triangleCount(lean)).toBeLessThanOrEqual(6000);
+    const perGlint = glints.normals.length / RING.ticks.count;
+    for (let k = 3; k < perGlint; k += 3) for (let c = 0; c < 3; c++) expect(glints.normals[k + c]).toBeCloseTo(glints.normals[c], 6);
     for (let k = 0; k < glints.positions.length; k += 3) { const r = Math.hypot(glints.positions[k], glints.positions[k + 1]); expect(r).toBeGreaterThan(radius * RING.ticks.hourTo - radius * RING.glint.size * 1.01); expect(r).toBeLessThan(radius * RING.ticks.to + radius * RING.glint.size * 1.01); }
     expect(RING.core.thin).toBeGreaterThan(0); expect(RING.core.thin).toBeLessThanOrEqual(1);
     // Every place of the core is inside the wall; on the side it leans to its middle line is outside the tube's, on the other inside.
@@ -88,8 +97,8 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
       least = Math.min(least, r); most = Math.max(most, r);
       if (toSide > 0.7) out = Math.max(out, r); if (toSide < -0.7) inn = Math.max(inn, r);
     }
-    expect(least).toBeGreaterThan(radius - tube);
-    expect(most).toBeLessThan(radius + tube);
+    expect(least).toBeGreaterThanOrEqual(radius - tube * 1.1 - 1e-9);
+    expect(most).toBeLessThanOrEqual(radius + tube * 1.1 + 1e-9);
     expect(out).toBeGreaterThan(radius + tube * RING.core.off * 0.9);
     expect(inn).toBeLessThan(radius);
     // The wall is clear: its body is thinner than the core's, and hides less. (The head `c3c665dc` of Dec 6, 2026, 3:47 AM MT pinned only that the wall is paler than the core, for a wide shallow core that was not taken; with the core back the first pin is back, by the lead's ruling of 4:06 AM MT.)

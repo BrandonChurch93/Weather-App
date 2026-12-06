@@ -109,17 +109,21 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
  * way from the light in the ring's plane), turning over within a short stretch where the tube runs along the light
  * (`sharp`: how fast; the lean is tanh(sharp x the cosine between `away` and the way out of the ring)).
  */
-export function leanRingMesh(radiusM: number, tubeM: number, offM: number, away: { readonly x: number; readonly y: number }, sharp: number, steps: number, sides: number, thin = 1, sunny: { readonly x: number; readonly y: number } = away): FamilyMesh {
+export function leanRingMesh(radiusM: number, tubeM: number, offM: number, away: { readonly x: number; readonly y: number }, sharp: number, steps: number, sides: number, thin = 1, sunny: { readonly x: number; readonly y: number } = away, ramp = 0): FamilyMesh {
   const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [];
   const mid = (i: number): Point => { const t = (TURN * i) / steps, c = Math.cos(t), q = Math.sin(t), r = radiusM + offM * Math.tanh(sharp * (c * away.x + q * away.y)); return [c * r, q * r]; };
   for (let i = 0; i < steps; i++) {
     const a = mid(i - 1), b = mid(i + 1), m = mid(i), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l;
     // The core's width falls with the angle between the tube's wall and the sun's place (`sunny`, the way to the sun in the ring's plane): full on the arcs that face the sun or look away from it, `thin` of it where the tube runs along the light (`thin` 1: one width all round).
-    const t = (TURN * i) / steps, wide = tubeM * (thin + (1 - thin) * Math.abs(Math.cos(t) * sunny.x + Math.sin(t) * sunny.y));
+    const t = (TURN * i) / steps, lean = Math.tanh(sharp * (Math.cos(t) * away.x + Math.sin(t) * away.y)), across = Math.abs(Math.cos(t) * sunny.x + Math.sin(t) * sunny.y), wide = tubeM * (thin + (1 - thin) * across);
     for (let j = 0; j < sides; j++) {
       const w = (TURN * j) / sides, c = Math.cos(w), q = Math.sin(w);
       // The way out of the ring at this place is (ty, -tx) for a line that runs counter-clockwise.
-      N.push(ty * c, -tx * c, q); R.push(wide);
+      // `ramp` (0: a round thread, as before): the glass fades a body's cover by the square of how its face looks to the eye, against that square's change over a pixel. So the faces of a core are turned by their place across it: the facing rises straight from nothing at the side toward the tube's middle to whole at the side toward the tube's own edge, and the cover then rises straight too, whole at the edge when the fade's width is half the band's. The band is graded and brightest at that edge. Where the tube runs along the light (`across` small) the core is a few pixels wide and faces the eye whole: a plain thread.
+      // A turned face leans along the tube, not across it: the sight from a ring that stands about the frame's middle leans across the tube, and would add to a lean across it.
+      const facing = Math.min(1, Math.max(0, 1 - ramp * across + ramp * across * 0.5 * (1 + c * (lean < 0 ? -1 : 1)))), lie = Math.sqrt(1 - facing * facing);
+      if (ramp > 0) N.push(tx * lie, ty * lie, (q >= -1e-9 ? 1 : -1) * facing); else N.push(ty * c, -tx * c, q);
+      R.push(wide);
       P.push(m[0] + ty * c * wide, m[1] - tx * c * wide, q * wide);
     }
   }
@@ -298,13 +302,17 @@ export function roofTick(a: Point, b: Point, halfM: number, leanDeg: number): Fa
   }
   return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(halfM), along: new Float32Array(P.length / 3) };
 }
-/** The glints at the ticks' inner ends (the picture's ticks each end in a small bright point where the tube takes the sun): one small ball at each tick's end, drawn with the tube's lit core, so they are lit as it is and fall with it where the tube runs along the light. `sizeM`: a ball's radius. */
-export function ringGlintsMesh(radiusM: number, ticks: { readonly count: number; readonly every: number; readonly to: number; readonly hourTo: number }, sizeM: number, steps: number, rings: number): FamilyMesh {
+/** The glints at the ticks' inner ends (the picture's ticks each end in a small bright point where the tube takes the sun): one small ball at each tick's end, drawn with the tube's wall (settings: RING.glint). `sizeM`: a ball's radius. */
+export function ringGlintsMesh(radiusM: number, ticks: { readonly count: number; readonly every: number; readonly to: number; readonly hourTo: number }, sizeM: number, steps: number, rings: number, face?: { readonly x: number; readonly y: number; readonly toEye: number }): FamilyMesh {
   const parts: FamilyMesh[] = [];
   for (let k = 0; k < ticks.count; k++) {
     const t = (TURN * k) / ticks.count, to = radiusM * (k % ticks.every === 0 ? ticks.hourTo : ticks.to), bead = ball(sizeM, steps, rings), positions = new Float32Array(bead.positions);
     for (let n = 0; n < positions.length; n += 3) { positions[n] += Math.cos(t) * to; positions[n + 1] += Math.sin(t) * to; }
-    parts.push({ ...bead, positions });
+    // `face` (none: a ball's own faces, as before): every face of a point is turned one way, toward the sun in the ring's plane and by `toEye` toward the eye, so the glass's bright line, which stands where a face turns from the eye and looks to the sun, covers the whole point and its edge fade (the change of that facing over a pixel) finds none.
+    const normals = new Float32Array(bead.normals);
+    // And it turns from the sun where the tube runs along the light (half a turn there, none on the arcs across the light), so a point falls with the tube's lit band and is no light of its own.
+    if (face) { const w = Math.PI * (1 - Math.abs(Math.cos(t) * face.x + Math.sin(t) * face.y)), fx = face.x * Math.cos(w) - face.y * Math.sin(w), fy = face.x * Math.sin(w) + face.y * Math.cos(w), l = Math.hypot(fx, fy, face.toEye) || 1; for (let n = 0; n < normals.length; n += 3) { normals[n] = fx / l; normals[n + 1] = fy / l; normals[n + 2] = face.toEye / l; } }
+    parts.push({ ...bead, positions, normals });
   }
   return merge(parts);
 }
