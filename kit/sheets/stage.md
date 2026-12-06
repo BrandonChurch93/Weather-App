@@ -1336,3 +1336,35 @@ The drawn numbers are MEASURED on the stills (the lilac body's bounds, Desktop a
 7. THE SPREAD, my part, the Map's next still: iPad (`layer=temperature`, frame 360) beside approved iPad 10, whole and at full size (sent with the report; not kept in `out/looks/stage/`, eight are held). What my eye finds wrong, all three named and none new: the country is a green box where the picture has lit glass in the temperature's colours (the stand-in `map-slab`, till the land hangs), and the box's near right corner runs out of the frame where the picture's land ends at about x 1092; the sea round it is flat near black where the picture's is lit dusk water (fault 118, the water's); every dot stands 8 to 11 px right of and about 15 px below the picture's (Denver 448.5, 439 against 440.5, 423.5), which is the pictures' own difference (09 rules the iPad Map, the lead's ruling of Dec 5, 6:02 PM MT). No cloud and no cell stand on Temperature, as the picture. Nothing changed for it.
 
 LEFT, in the lead's order: the trial of the week row's window at 24 and 32 film frames (the lead's order of 9:06 AM MT; trial only, no head; running at this stamp); the land's rim and MOTION 12.7's ends under C when the land hangs; `tests/standin-type.mjs` on every kind and size (NOT RUN yet); the spread's next still after this one. Owed besides: the land in place of `map-slab` when the lead takes its first head; the layer's clouds (offer c) with the Map's layers; D9 of `kit/sheets/thunderstorm.md` (the Storm sculpture's lightning) when the bolt has a builder.
+
+## 37. The storm's cell keeps its depth; the week row's window, trial and ruling (Dec 6, 2026, 10:15 AM MT; the lead's orders of 9:06, 9:24 and 10:05 AM MT)
+
+What my own eye finds wrong first, on the look `out/looks/stage/Weather App - Stage Map storm cell keeps its depth approved main mine - 1906.jpg`: the cell is still a plain lilac ellipsoid, with no bulbs, no bolt and faint shading where the pictures have a lit glass thunderhead; on Desktop it stands 6 px taller than the picture's and on iPad 7.5 px shorter; its middle is 9 px right of the picture's on Desktop and 7 px left on iPad; and the country under it is still the flat green box in this head (the land hangs in the head after).
+
+1. THE CELL'S DEPTH (accepted 9:24 AM MT). One name: `'storm-cells'` joins `FLAT_PARTS` in `src/world/standin/settings.ts` (the parts that keep their depth), so the stand-in draws it as a round body in its box and not flat on the box's upright plane. A stand-in still, named as one. MEASURED on the judged stills (the lilac body's bounds, 2 px per CSS px, rows and columns holding more than 30 body pixels):
+
+| The storm's cell, CSS px | approved 09 | main (tree 34 `91ba33c6`, flat) | mine (`c8da9933`) |
+|---|---|---|---|
+| Desktop, size | 245 by 92 | 243.5 by 52.0 | 252.5 by 98.0 |
+| Desktop, middle | 925, 446 | 933.8, 445.0 | 933.8, 446.0 |
+| iPad, size | 245 by 100 | 228.0 by 49.5 | 236.5 by 92.5 |
+| iPad, middle | 842, 482 | 835.5, 480.8 | 835.2, 481.2 |
+
+No other stand-in moves, by hash, `81be4ef9` against `c8da9933` on the judged stills (MEASURED, the first eight of each sha256): Storm Desktop `c1448717` and `c1448717`; Places Desktop `458740ef` and `458740ef`; Now `kind=rainbow` Desktop frame 240 `11a8421d` and `11a8421d`. The Map moves, as it should: Desktop `1fc6b275` to `7c7e475a`, iPad on the rain layer `f625e25e` to `b9a26c12`.
+
+2. THE WEEK ROW'S WINDOW, a trial only (ordered 9:06 and 9:24 AM MT; ruled 10:05 AM MT: the window stays, the 5:27 ruling and cue 5897 stand, nothing of the trial is in any head). Drawn in scratch builds of `77d67b1c`, never committed. SET 1: the glass shader's sign as the tree has it, spread 0, today's window only. SET 2: the sign turned to `dot(N, -V)` in its two places, spread 0, today's window beside 24 and 32 film frames, frames 5854 to 5892. The four sheets are kept: `out/looks/stage/Weather App - Stage trial week row window SET 1 FRI SAT nine frames about the turn - 800.jpg`, `... SET 1 nine frames today alone - 1100.jpg`, `... SET 2 FRI SAT nine frames about the turn - 1426.jpg` and `... SET 2 nine frames today 24 32 - 1936.jpg`.
+
+| FRI, set 2 | today | 24 frames | 32 frames |
+|---|---|---|---|
+| The plate's largest one-frame step in contrast | 0.20 (set 1: 0.24) | 0.11 | 0.09 |
+| The icon's largest one-frame step in contrast | 0.19 | 0.12 | 0.08 |
+| Frames for the plate to pass from 0.43 to 0.90 | 3 | 5 | 6 |
+| Frames drawn while the lower edge cuts the row (the seven days, STATED from the staging) | 0 | 5, 10, 8, 6, 4, 2, 8 | 13, 18, 16, 14, 12, 10, 16 |
+
+MEASURED: the sign changes the plates alone (no icon pixel differs by more than 8 levels on frames 5874, 5877, 5879, 5881 and 5885). With 24 and 32 the row is drawn as vapour ghosts while the frame's lower edge cuts it, which breaks the 5:27 ruling and `tests/closeup-share.test.ts`. The lead's reading (10:05 AM MT): FRI's plate turns from a flat disc at 5879 (share 0.53) to glass with its rim line at 5880 (0.66) at the same share in every window, so the window is not the cause; it is entered as fault 115's second cause and the world mends it. Nothing more of the stage on it.
+
+3. THE GATE. Whole, on `d7261137` (this head without this sheet and the looks; it holds tree 34's `91ba33c6` and main `b9a795f9`): ended 10:12 AM MT, 0: typecheck 0; vitest 255 files passed and 1 skipped, 3167 tests passed, 13 expected fail, 15 skipped, 35 todo; node 82 of 82; build ok, 692 files, 23,265 kB (tree 34 brought `public/land/`, 9.3 MB); determinism pass on Desktop, iPad and iPhone. After it only this sheet and files under `out/looks/stage/` changed.
+
+4. THE LOOKS: eight JPEGs are held. In: the cell's sheet and the trial's four. Out (in the history at `81be4ef9`): Places' two boxes, Storm's slab one box, iPhone's Storm and Warning, and the two sheets of the thunderstorm row forming, which the trial's sheets of today's window stand in for.
+
+LEFT, in the lead's order: the merge of tree 34's `a1adbbda` with its own whole gate (running at this stamp); `tests/standin-type.mjs` on every kind and size, after that gate on its build; the land hung on `map-slab` with `storm-slab` beside it (the lead's rulings of 9:44 AM MT, by 11:45 AM MT), and with it the land's rim and MOTION 12.7's ends under C; the lead's two questions of 10:08 AM MT (the close-up's camera on `thunderstorm`, the Map's light); offer (c); D9 when the bolt has a builder; the spread's next still (`storm`).
