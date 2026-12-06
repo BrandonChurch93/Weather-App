@@ -60,6 +60,13 @@ describe('a crease inside the body is shaded as a soft valley', () => {
     // The fold's line stands where TWO lobes meet: it fades where a third lobe's face is nearly as near (fault 89: three creases drew a Y of strokes).
     expect(large).toContain('d3 = min(d3, max(d, d2)); d2 = min(d2, max(d, d1)); d1 = min(d1, d);');
     expect(GLASS.fold.third[0]).toBeLessThan(GLASS.fold.third[1]);
+    // The fold's own light: the one sun's (it multiplies sunNow, so it is dark when light() is dark), near the whole
+    // body's outline alone and not under the body.
+    expect(large).toContain('lines += sunNow * (uSunLine.x * uFoldOwn.x * foldOwn);');
+    expect(large).toContain('if(foldOwn > 0.0) foldOwn *= 1.0 - smoothstep(uFoldOwn.z, uFoldOwn.w, insideLobes(Wp, V));');
+    expect(large).toContain('foldOwn *= smoothstep(uFoldUp.x, uFoldUp.y, Ns.y);');
+    expect(GLASS.fold.own.toM[0]).toBeLessThan(GLASS.fold.own.toM[1]);
+    expect(GLASS.fold.own.up[0]).toBeLessThan(GLASS.fold.own.up[1]);
     // Fault 89 (c), the navy band inside the outline: the clear band lies on no vapour (it is taken off by the mass's
     // cover, the large cloud's alone) and the clear wall is never darker than its share of the picture straight behind.
     expect(large).toContain('col += faceClearBand * (faceLow * (1.0 - massCover));');
@@ -89,7 +96,7 @@ describe('a crease inside the body is shaded as a soft valley', () => {
       else if (word.startsWith('#endif')) open.pop();
       else if (/meltNormal\(Wp|ciW = max|melted\.w/.test(line)) { calls++; expect(open).toContain('#if OWN_SHAPE == 1'); }
     }
-    expect(calls).toBe(3);
+    expect(calls).toBe(4); // the normal, the turn, the fold's line and the fold's own light
   });
 
   it('seen from the front, the creases between the three front lobes melt; the front lobe\'s edge before the back row keeps its own face', () => {
