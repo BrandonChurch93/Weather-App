@@ -38,9 +38,9 @@ describe('the glass\'s bright lines', () => {
     // full at its heart: the gain times the sun, times how far ahead of the eye the sun stands
     const FALL = (q: number) => 1 / ((1 + c.tight * q) * (1 + c.tight * q)); // the long tail, of the squared distance
     expect(sunCore(SUN, V, at, S, c.at)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
-    expect(c.gain * SUN[0]).toBeGreaterThan(10); // many times white, so it clips and the glow stands round it
+    expect(c.gain * SUN[0]).toBeGreaterThan(10); // over white at its very middle, so the glow stands round it
     // a soft spot: a long-tailed fall of the distance from its middle, along the outline and into the wall, with no step in it
-    expect(sunCore(SUN, V, turned(c.halfDeg * 0.5), S, c.at)[0] / (c.gain * t * SUN[0] * FALL(0.25))).toBeCloseTo(1, 3); // the chord for the angle
+    expect(sunCore(SUN, V, turned(c.halfDeg * 0.5), S, c.at)[0] / (c.gain * t * SUN[0] * FALL(0.25))).toBeCloseTo(1, 2); // the chord for the angle (a wide spot since the First look's fault 75: the chord departs from the angle by more)
     expect(sunCore(SUN, V, at, S, c.at + c.reach * 0.5)[0]).toBeCloseTo(c.gain * t * SUN[0] * FALL(0.25), 6);
     expect(sunCore(SUN, V, at, S, c.at - c.reach * 0.5)[0]).toBeCloseTo(c.gain * t * SUN[0] * FALL(0.25), 6);
     let last = sunCore(SUN, V, at, S, c.at)[0];

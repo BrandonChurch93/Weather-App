@@ -122,10 +122,12 @@ export function sunRaysMesh(widthM: number, scale: Scale): FamilyMesh {
   const parts: FamilyMesh[] = [];
   for (let r = 0; r < SUN.rays; r++) {
     const len = widthM * SUN.rayToShare * SUN.reach[r] - from, bend = SUN.bend[r] * len;
-    const profile: [number, number, number][] = [[0, 0, foot], [foot * 0.8, 0, foot], [foot, len * 0.2, foot], [foot * 0.82, len * 0.5, foot]];
-    if (scale === 'medium') profile.push([tip * 1.25, len * 0.82, tip], [tip, len - tip, tip], [tip * 0.87, len - tip * 0.5, tip], [tip * 0.5, len - tip * 0.13, tip]);
-    else profile.push([tip, len * 0.85, tip]);
-    profile.push([0, len, tip]);
+    // The lead's order of Dec 5, 2026, 9:43 PM MT (ours leaf-shaped, standing off the disc; the approved's widest at the foot, a point at the tip): the ray is widest where it
+    // leaves the ball and narrows all the way by a named power (`SUN.rayTaper`; 1: straight sides) to a small round point (`rayTipShare` of the foot).
+    const wide = (u: number) => tip + (foot - tip) * Math.pow(1 - u, SUN.rayTaper);
+    const profile: [number, number, number][] = [[0, 0, foot], [foot, 0, foot]];
+    for (const u of scale === 'medium' ? [0.2, 0.4, 0.6, 0.8] : [0.45]) profile.push([wide(u), len * u, u < 0.5 ? foot : tip]);
+    profile.push([tip, len - tip, tip], [tip * 0.7, len - tip * 0.3, tip], [0, len, tip]);
     const ray = lathe(profile, SUN.raySteps[scale]);
     // Clockwise from the top; the lathe's axis lies along the ray, its x goes toward the camera and its z across the ray, which keeps the faces' turn.
     const t = Math.PI / 2 - (TURN * r) / SUN.rays, c = Math.cos(t), s = Math.sin(t);
