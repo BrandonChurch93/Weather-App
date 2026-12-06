@@ -132,23 +132,27 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
   return pieces.map((piece): Piece => {
     if (piece.place === 'drop') {
       // Drops fall and fade: no bead, no ring, no plate (MOTION 4.1, 4.2). At the small scale a drop falls and fades with no hanging bead (MOTION 4.4), by this folder's own formula; at the ring's larger size it is the family's.
-      const tall = (n: number): number => (pale ? TEAR.list.height * TEAR.list.reach[n] : tear ? TEAR.height : DROPS.heightShare * DROPS.lanes[n].reach);
+      const own = pale || where === 'ring', kind = pale ? TEAR.list : TEAR.ring, frost = pale ? TEAR.frost : TEAR.ring.frost, light = pale ? TEAR.light : TEAR.ring.light;
+      const tall = (n: number): number => (pale ? TEAR.list.height * TEAR.list.reach[n] : where === 'ring' ? TEAR.ring.height[tear ? 'small' : 'medium'] * TEAR.ring.reach[n] : tear ? TEAR.height : DROPS.heightShare * DROPS.lanes[n].reach);
       const lanes = (moment: Moment): (Pose | null)[] => DROPS.lanes.map((lane, n) => {
         const slow = moment.reduced === true, state = tear ? tearAt(n, moment.loop, slow, pale ? TEAR.list : TEAR) : dropAt(n, moment.loop * (lanePeriods(slow) / DROPS.cycles)), size = state.size * fadeAtFoot(state.fall);
         if (size <= 0 || !cloud) return null;
         const under = places.cloud[1] + (pale ? lowest(listCloudOf(cloud)) / spanM : -cloud.heightM / spanM / 2); // the list's cloud is this folder's own: the drops hang from its own foot
         const h = tall(n), foot = tear ? under - (pale ? TEAR.list.gap : TEAR.gap) : under + DROPS.intoCloudShare;
-        return { x: lane.x, y: foot - (h * size) / 2 - FALL_SHARE * state.fall, z: places.cloud[2], turn: 0, size };
+        return { x: lane.x, y: foot - (h * size) / 2 - FALL_SHARE * state.fall, z: places.cloud[2], turn: where === 'ring' ? TEAR.ring.lean : 0, size };
       });
+      // The list's drops and the ring's are this folder's own tears in one clear glass (settings: TEAR.list.shape, TEAR.frost), each at its own size; the family's drop is left for any other place.
+      const tallestM = spanM * Math.max(...DROPS.lanes.map((_, n) => tall(n)));
+      const glass: GlassDressOptions = { ...frostWide(scale, spanM, tallestM / 2, frost), edgeCoverPx: frost.edgePx, ...(frost.ringPx > 0 ? { edgeRingPx: frost.ringPx } : {}), rim: frost.rim, rimThin: frost.rimThin, rimTint: frost.tint, rimFar: frost.far, absorbPerM: [frost.absorb[0] / tallestM, frost.absorb[1] / tallestM, frost.absorb[2] / tallestM] };
       const drops: Piece = {
-        key: 'drops', mesh: () => (tear ? pieced(DROPS.lanes.map((_, n) => (pale ? tearMesh(spanM * tall(n), TEAR.list.shape) : dropMesh(spanM * tall(n), 'small')))) : piece.mesh), dress: pale ? { ...frostWide(scale, spanM, (spanM * TEAR.list.height) / 2, TEAR.frost), edgeCoverPx: TEAR.frost.edgePx, edgeRingPx: TEAR.frost.ringPx, rim: TEAR.frost.rim, rimThin: TEAR.frost.rimThin, rimTint: TEAR.frost.tint, rimFar: TEAR.frost.far, absorbPerM: [TEAR.frost.absorb[0] / (spanM * TEAR.list.height), TEAR.frost.absorb[1] / (spanM * TEAR.list.height), TEAR.frost.absorb[2] / (spanM * TEAR.list.height)] } : tear ? frostWide(scale, spanM, (spanM * TEAR.height) / 2, FROST) : where === 'ring' ? frostWide(scale, spanM, spanM * TEAR.ringAcross) : dressOf(piece, scale), pose: still(), lanes,
+        key: 'drops', mesh: () => (own ? pieced(DROPS.lanes.map((_, n) => tearMesh(spanM * tall(n), kind.shape))) : tear ? pieced(DROPS.lanes.map((_, n) => dropMesh(spanM * tall(n), 'small'))) : piece.mesh), dress: own ? glass : tear ? frostWide(scale, spanM, (spanM * TEAR.height) / 2, FROST) : dressOf(piece, scale), pose: still(), lanes,
       };
       // The list's drops each hold a white point low on the right with a soft foot (settings: TEAR.light): still lights that go with the drop, in the list's own colour, held to the hour.
-      return !pale ? drops : lit(drops, (moment) => lanes(moment).flatMap((pose, n) => {
+      return !own ? drops : lit(drops, (moment) => lanes(moment).flatMap((pose, n) => {
         if (!pose) return [];
-        const h = tall(n) * pose.size, x = pose.x + TEAR.light.at[0] * h, y = pose.y + TEAR.light.at[1] * h, share = (moment.ownShare ?? 1) * pose.size;
-        return [glint(spanM, px, { amount: TEAR.light.point.amount, radius: TEAR.light.point.radius * h }, x, y, share), glint(spanM, px, { amount: TEAR.light.foot.amount, radius: TEAR.light.foot.radius * h }, x, y, share)];
-      }), TEAR.light.own);
+        const h = tall(n) * pose.size, x = pose.x + light.at[0] * h, y = pose.y + light.at[1] * h, share = (moment.ownShare ?? 1) * pose.size;
+        return [glint(spanM, px, { amount: light.point.amount, radius: light.point.radius * h }, x, y, share), glint(spanM, px, { amount: light.foot.amount, radius: light.foot.radius * h }, x, y, share)];
+      }), light.own);
     }
     const p = places[piece.place];
     const listMesh = pale && piece.name === 'cloud' ? listCloudOf(piece.mesh) : piece.mesh;
