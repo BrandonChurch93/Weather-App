@@ -163,8 +163,9 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     const box = { layout: 'iphone' as const, west: -110, south: 31, east: -99, north: 45 };
     expect(wordsOf('temperature', box)).toBe('Heat in the Southwest. / 96° in El Paso. Cooler behind the rain in Denver.');
     expect(wordsOf('wind', box)).toBe('Wind across the Plains. / Strongest east of Denver. 12 mph in Albuquerque.');
-    // The storm over Atlanta is out of view: its words are not said, and its city is no candidate.
-    expect(wordsOf('rain', box)).toBe(' / ');
+    // The storm over Atlanta is out of view: its words are not said, and its city is no candidate. With no warning in
+    // view the rain's own words stand (3.11), which are the approved iPhone lines of Rain (SCREENS line 453).
+    expect(wordsOf('rain', box)).toBe('Rain over the Front Range. / Moving east at 18 mph. Rain ends in Denver by 10 PM.');
     expect(under('rain', box).ids('city')).toEqual(['denver-co', 'el-paso-tx', 'albuquerque-nm', 'colorado-springs-co', 'aurora-co', 'lubbock-tx']);
     // The cities the line names stand before the others; the others by population (7.6: 15 to under 40 degrees, 250,000 or more).
     expect(under('wind', box).ids('city')).toEqual(['denver-co', 'albuquerque-nm', 'el-paso-tx', 'colorado-springs-co', 'aurora-co', 'lubbock-tx']);
@@ -176,7 +177,7 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     const view = phoneView();
     expect(view.east - view.west).toBe(26);
     // Phoenix, Dallas and Omaha are in the stage's view; the pictures' lines name El Paso and Albuquerque.
-    expect(wordsOf('rain', view)).toBe(' / ');
+    expect(wordsOf('rain', view)).toBe('Rain over the Front Range. / Moving east at 18 mph. Rain ends in Denver by 10 PM.');
     expect(wordsOf('temperature', view)).toBe('Heat in the Southwest. / 103° in Phoenix. Cooler behind the rain in Denver.');
     expect(wordsOf('wind', view)).toBe('Wind across the Plains. / Strongest east of Denver. 21 mph in Omaha.');
     expect(wordsOf('cloud', view)).toBe('Cloud over the Northwest. / Overcast north of Nampa. Clear southwest of Albuquerque.');

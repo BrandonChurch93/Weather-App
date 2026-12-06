@@ -165,6 +165,8 @@ export interface SetValues {
   cityOrder: { underWarning: string[]; named: Record<string, string[]> };
   /** What the Map's words were worked from, kept so that a view (D71) can have its own: the fields read and the set's part in them. Absent with no field read. */
   mapParts?: { read: MapRead; context: MapContext };
+  /** The first storm's words on the rain layer and the city they name, while a warning is active (3.11). */
+  stormRain?: { words: Record<string, Written>; cityId: string | null };
   /** Where each city of `cities` stands and how many people it holds (7.6), for the cities a view holds. */
   cityPoints?: Record<string, { latitude: number; longitude: number; population: number }>;
 }
@@ -313,18 +315,20 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     const temp = here?.values['now.temp']?.raw;
     const high = here?.values['day[0].high']?.raw;
     const warnings = sortStorms(alerts, instantMs, savedPlaces);
+    const rainEnds = here?.values['tonight.rain_ends'] ?? null;
     const hereAt = manifest.places.find((p) => p.id === currentPlace) ?? null;
     const stormAt = stormCityId === null ? null : (options.mapRead.cities.find((city) => city.id === stormCityId) ?? null);
     const context: MapContext = {
-      current: here !== null && hereName !== null ? { name: hereName, id: here.id, ...(hereAt ? { latitude: hereAt.latitude, longitude: hereAt.longitude } : {}), coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F } : null,
+      current: here !== null && hereName !== null ? { name: hereName, id: here.id, ...(hereAt ? { latitude: hereAt.latitude, longitude: hereAt.longitude } : {}), coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F, rainEnds: rainEnds ? { text: rainEnds.text, spoken: rainEnds.spoken } : null } : null,
       storm:
         first === null
           ? null
           : { city: typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
       underWarning: new Set(options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id)),
     };
-    Object.assign(mapWords, mapFieldWords(options.mapRead, context));
-    Object.assign(named, mapFieldNamed(options.mapRead, context));
+    // The first storm's words hold on the rain layer while a warning is active (3.11): the field's words fill the rest.
+    Object.assign(mapWords, mapFieldWords(options.mapRead, context), rain !== null ? { rain } : {});
+    Object.assign(named, mapFieldNamed(options.mapRead, context), stormCityId !== null ? { rain: [stormCityId] } : {});
     mapParts = { read: options.mapRead, context };
   }
   // The cities of the Map (3.8, D8): point values for the current place and the saved places, the field for the rest.
@@ -408,7 +412,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   }
   const cityPoints: NonNullable<SetValues['cityPoints']> = {};
   for (const city of known) if (cities[city.id] !== undefined) cityPoints[city.id] = { latitude: city.latitude, longitude: city.longitude, population: city.population };
-  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), mapWords, cityOrder: { underWarning, named }, ...(mapParts ? { mapParts } : {}), cityPoints };
+  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), mapWords, cityOrder: { underWarning, named }, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -776,16 +780,18 @@ function wordsUnder(set: SetValues, view: MapSeen): { words: Record<string, Reco
   const words: Record<string, Record<string, Written>> = {};
   const named: Record<string, string[]> = {};
   // The rain layer's words are the first storm's (3.11): they hold while its city is in view.
-  const stormCity = set.cityOrder.named.rain?.[0];
-  const stormAt = stormCity === undefined ? undefined : set.cityPoints?.[stormCity];
-  if (set.mapWords.rain && (box === null || !stormAt || inBox(box, stormAt.latitude, stormAt.longitude))) {
-    words.rain = set.mapWords.rain;
-    if (set.cityOrder.named.rain) named.rain = set.cityOrder.named.rain;
-  }
+  const stormCity = set.stormRain?.cityId ?? null;
+  const stormAt = stormCity === null ? undefined : set.cityPoints?.[stormCity];
   if (set.mapParts) {
+    // With no warning in view the rain layer's words are the field's own ("Rain over {region}.").
     const under = mapFieldUnder(set.mapParts.read, set.mapParts.context, view);
     Object.assign(words, under.words);
     Object.assign(named, under.named);
+  }
+  if (set.stormRain && (box === null || !stormAt || inBox(box, stormAt.latitude, stormAt.longitude))) {
+    words.rain = set.stormRain.words;
+    if (set.stormRain.cityId !== null) named.rain = [set.stormRain.cityId];
+    else delete named.rain;
   }
   if (kept.size >= VIEWS_KEPT) kept.delete(kept.keys().next().value as string);
   const made = { words, named };

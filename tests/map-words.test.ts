@@ -140,6 +140,25 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
     await source.load(address);
     expect(source.values(address, INSTANT).ids('city').slice(0, 2)).toEqual(['denver-co', 'oklahoma-city-ok']);
   });
+  it('rain with no warning in view (3.11): "Rain over the Front Range." / "Moving east at 18 mph. Rain ends in Denver by 10 PM." (10.8)', async () => {
+    const address = parseAddress('/map?mode=capture&layer=rain', config);
+    const words = (v: { get(name: 'map.headline' | 'map.line'): { text: string; spoken: string } | undefined }) => [v.get('map.headline')?.text, v.get('map.line')?.text, v.get('map.line')?.spoken];
+    // The day as it is, with a view that holds Denver and not Atlanta's storm: the field's words.
+    const whole = createSource(config, address, { shipped: (file) => fromDisk(join(ROOT, file)), shippedBytes: bytes });
+    await whole.load(address);
+    expect(words(whole.values(address, INSTANT, { layout: 'iphone', west: -110, south: 31, east: -99, north: 45 }))).toEqual(['Rain over the Front Range.', 'Moving east at 18 mph. Rain ends in Denver by 10 PM.', 'Moving east at 18 miles per hour. Rain ends in Denver by 10 PM.']);
+    // The storm in view keeps the first rule, and a view with no rain in it has no words.
+    expect(words(whole.values(address, INSTANT)).slice(0, 2)).toEqual(['Storms over Atlanta.', 'Thunderstorms until 11 PM EDT.']);
+    expect(words(whole.values(address, INSTANT, { layout: 'desktop', west: -125, south: 40, east: -115, north: 49 }))).toEqual([undefined, undefined, undefined]);
+    // The day with no warning at all: the field's words at the whole view too, and Denver, which the line names, keeps its chip.
+    const quiet = createSource(config, address, { shipped: async (file) => (file.endsWith('/alerts.json') ? { ...((await fromDisk(join(ROOT, file))) as object), features: [] } : fromDisk(join(ROOT, file))), shippedBytes: bytes });
+    await quiet.load(address);
+    expect(words(quiet.values(address, INSTANT)).slice(0, 2)).toEqual(['Rain over the Front Range.', 'Moving east at 18 mph. Rain ends in Denver by 10 PM.']);
+    // The site as it ships has no `rain` picture: the sentence cannot be judged and is left out.
+    const site = createSource(config, address, { shipped: async (file) => (file.endsWith('/alerts.json') ? { ...((await fromDisk(join(ROOT, file))) as object), features: [] } : fromDisk(join(ROOT, file))), shippedBytes: async (file) => (/\/fields\/rain\//.test(file) ? null : bytes(file)) });
+    await site.load(address);
+    expect(words(site.values(address, INSTANT))).toEqual([undefined, undefined, undefined]);
+  });
   it('rain keeps the first rule; with no pictures, or no state lines, a sentence that cannot be judged is left out', async () => {
     expect(await read('rain')).toEqual(['Storms over Atlanta.', 'Thunderstorms until 11 PM EDT.']);
     expect(await read('temperature', { shippedBytes: null })).toEqual([undefined, undefined]);

@@ -83,6 +83,11 @@ export function parseFieldsIndex(raw: unknown): FieldsIndex {
   return { now: family('now'), forecast: family('forecast') };
 }
 
+/** The rain's motion is read between the newest `rain` file and the one this much older (3.11). */
+export const RAIN_SHIFT_MS = 60 * 60 * 1000;
+/** With no file exactly that much older, the one nearest it stands in when it is at least this much older than the newest. */
+export const RAIN_SHIFT_LEAST_MS = 30 * 60 * 1000;
+
 /** `rain` older than this is not drawn: the NOW step falls to the `forecast` rain for the hour (6.5). */
 export const RAIN_OLD_MS = 60 * 60 * 1000;
 
@@ -541,4 +546,52 @@ export function gridLatLon(grid: FieldGrid, x: number, y: number): { latitude: n
 /** How many cells a layer has each way, and the centre of a cell as a latitude and longitude. */
 export function cellCentre(meta: FieldsMeta, layer: FieldLayer, column: number, rowNorth: number): { latitude: number; longitude: number } {
   return gridLatLon(meta.grid, layer.centreOfFirstCell + layer.stride * column, layer.centreOfFirstCell + layer.stride * rowNorth);
+}
+
+/** The newest `rain` picture and the one about 60 minutes older (3.11, the rain headline with no warning). */
+export interface RainRead {
+  meta: FieldsMeta;
+  newest: Picture;
+  /** Null with no file old enough to read a motion from. */
+  older: Picture | null;
+  /** The time between the two pictures; 0 with one picture. */
+  betweenMs: number;
+}
+
+/**
+ * The `rain` family at an instant: its newest file, not over 60 minutes old (6.5), and the file nearest 60 minutes
+ * older than it. Null with no file to read.
+ */
+export async function readRain(instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes): Promise<RainRead | null> {
+  try {
+    const raw = await readJson('index.json');
+    const families = isObject(raw) && isObject(raw.families) ? raw.families : null;
+    const family = families === null ? null : families.rain;
+    if (!isObject(family) || typeof family.meta !== 'string' || !Array.isArray(family.files)) return null;
+    const files: FieldFile[] = [];
+    for (const entry of family.files) {
+      if (!isObject(entry) || typeof entry.path !== 'string') continue;
+      const validMs = timeOf(entry.valid);
+      if (validMs !== null && validMs <= instantMs + HOUR_MS && instantMs - validMs <= RAIN_OLD_MS) files.push({ path: entry.path, validMs });
+    }
+    // The older file may itself be over 60 minutes old: it is not drawn, it is measured against.
+    const all: FieldFile[] = [];
+    for (const entry of family.files) {
+      if (!isObject(entry) || typeof entry.path !== 'string') continue;
+      const validMs = timeOf(entry.valid);
+      if (validMs !== null) all.push({ path: entry.path, validMs });
+    }
+    const newest = files.sort((a, b) => b.validMs - a.validMs)[0];
+    if (!newest) return null;
+    const wanted = newest.validMs - RAIN_SHIFT_MS;
+    const before = all.filter((file) => newest.validMs - file.validMs >= RAIN_SHIFT_LEAST_MS).sort((a, b) => Math.abs(a.validMs - wanted) - Math.abs(b.validMs - wanted) || b.validMs - a.validMs)[0];
+    const [rawMeta, bytes, olderBytes] = await Promise.all([readJson(family.meta), readBytes(newest.path), before ? readBytes(before.path) : null]);
+    if (rawMeta === null || rawMeta === undefined || bytes === null) return null;
+    const meta = parseFieldsMeta(rawMeta);
+    if (!meta.layers.rain) return null;
+    const older = before && olderBytes ? await decodePng(olderBytes) : null;
+    return { meta, newest: await decodePng(bytes), older, betweenMs: before && older ? newest.validMs - before.validMs : 0 };
+  } catch {
+    return null;
+  }
 }
