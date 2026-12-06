@@ -8,6 +8,7 @@
 
 import type { SceneInput, Staged, Vec3, WorldAir, WorldObject, ObjectValue, Layout } from '../contract';
 import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
+import type { WorldFormat } from '../../core/frame';
 import { metresPerPx, restCamera, ringFraming } from '../camera';
 import { iconCodeOf } from '../contract';
 import { clockDegOfHour, hourOfLocalDay, ringHourAt } from '../ring';
@@ -169,8 +170,14 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   // The row's middle stands on the mean of the seven middles measured on the approved picture.
   const seenX = PLATES_SEEN_X[layout];
   const middle = (seenX.reduce((sum, x) => sum + x, 0) / seenX.length - rest.axisX) * metresPerPx(config, layout, plates.distanceM * nearer);
+  // Where the frame says its week row's columns stand (`format.week`, O26), each plate's middle is seen on its day's column at every
+  // width: a px of the frame is taken back through the ring's framing to the reference frame's, and from there to metres at the row's
+  // depth. With no such word the row is even, at the config's pitch about the picture's middle, as before.
+  const columns = weekColumns(format, count);
+  const framing = ringFraming(config, format);
+  const rowMPerPx = metresPerPx(config, layout, plates.distanceM * nearer);
   for (let index = 0; index < count; index += 1) {
-    const x = middle + (index - (count - 1) / 2) * plates.pitchM * nearer;
+    const x = columns ? ((columns[index] - framing.shiftX) / framing.scale - rest.axisX) * rowMPerPx : middle + (index - (count - 1) / 2) * plates.pitchM * nearer;
     const phase = index / count;
     // The lens's lean taken back (settings.ts, `PLATE_SHEAR_SHARE`): the group's middle across the camera's axis over its depth along it.
     const shear = (PLATE_SHEAR_SHARE * x) / (rest.distanceM - z);
@@ -179,5 +186,16 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   }
 
   // The ring's own framing (O13): where the frame names the interface's ring, the camera lays the picture so the world's ring is that circle.
-  return { camera: restCamera(config, format, rest, kind.headingDeg, ringFraming(config, format)), air, objects };
+  return { camera: restCamera(config, format, rest, kind.headingDeg, framing), air, objects };
+}
+
+/**
+ * The week row's columns the frame names (`format.week.xs`, CSS px of the frame, day order), or null where it names none, names
+ * another count than the row has, or a figure that is no number. Its `y` and `widthPx` are not read: the row's depth and the plate's
+ * width stay the config's, since the icon over each plate is rigid glass (SP35) and stands on its plate.
+ */
+export function weekColumns(format: WorldFormat, count: number): readonly number[] | null {
+  const xs = format.week?.xs;
+  if (!Array.isArray(xs) || xs.length !== count || !xs.every((x) => Number.isFinite(x))) return null;
+  return xs;
 }

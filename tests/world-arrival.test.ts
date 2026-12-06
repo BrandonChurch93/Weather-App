@@ -23,15 +23,16 @@ describe('the shell reads the sculpture\'s arrival', () => {
     expect(asked).toContain('float cover = 1.0;\n  if(uArrival.x < 1.0 || uArrival.y < 1.0){');
     expect(asked).toContain('gl_FragColor = vec4(col, cover);');
     expect(asked).not.toContain('gl_FragColor = vec4(col, 1.0);');
-    // The wall's vapour on the straight ray: only while the glass is clouded.
-    expect(asked).toContain('if(dot(dc, dc) < 0.5){\n    if(uArrival.x < 1.0){');
+    // The wall's vapour on the straight ray: while the glass is clouded, and at a seam (tests/world-seam-mass.test.ts).
+    expect(asked).toContain('if(dot(dc, dc) < 0.5){\n#if OWN_SHAPE == 1\n    vec4 wallVap = vec4(0.0);\n    if(seamAt > 0.0 || uArrival.x < 1.0){');
+    expect(asked).toContain('if(uArrival.x < 1.0) vapourAlone = wallVap;');
   });
 
   it('the text that asks differs from the plain one by its own lines alone', () => {
     // What the plain text holds and the asking one does not: its last line (the cover) and the lines that start the
     // vapour's ray on the inner wall, which the asking text starts from its own eased ray.
     const gone = plain.split('\n').filter((line) => !asked.split('\n').includes(line));
-    for (const line of gone) expect(line === '  gl_FragColor = vec4(col, 1.0);' || line.includes('marchVapour(P2, dc,') || line.includes('length(P2 - cameraPosition) - uVHalfRef')).toBe(true);
+    for (const line of gone) expect(line === '  gl_FragColor = vec4(col, 1.0);' || line === '    if(seamAt > 0.0){' || line.includes('marchVapour(P2, dc,') || line.includes('length(P2 - cameraPosition) - uVHalfRef')).toBe(true);
     // What the asking text adds names its own values.
     const added = asked.split('\n').filter((line) => !plain.split('\n').includes(line));
     const own = ['uArrival', 'vapourAlone', 'vapourFrom', 'cover', 'marchVapour(Wp, V,', 'length(Wp - cameraPosition)', 'float turn', 'float shell', '#if VAPOUR_AT', '#elif VAPOUR_AT', '#else', '#endif', '}'];

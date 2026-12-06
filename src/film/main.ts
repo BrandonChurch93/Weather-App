@@ -213,8 +213,10 @@ async function start(): Promise<void> {
       appBox.style.transform = `translate(${pane.x}px,${pane.y}px) scale(${pane.height / size.height})`;
       // The pane's corner keeps its device's roundness on the frosted stage, with a line of light round its edge.
       const frost = state.layer.stage;
-      appBox.style.borderRadius = frost ? `${frost.corner / (pane.height / size.height)}px` : '0';
-      appBox.style.overflow = frost ? 'hidden' : 'visible';
+      // On the phone's glass the pane has the phone's own corner (the solid's corner is drawn about the same centre).
+      const onPhone = state.layer.phone !== null && state.layer.phone.screen === 'app';
+      appBox.style.borderRadius = frost ? `${frost.corner / (pane.height / size.height)}px` : onPhone ? `${STAGE.corner.iphone}px` : '0';
+      appBox.style.overflow = frost || onPhone ? 'hidden' : 'visible';
       appBox.style.boxShadow = frost ? `0 0 0 ${1 / (pane.height / size.height)}px ${STAGE.edge}` : 'none';
       appBox.dataset.interface = state.interface ? 'on' : 'off';
       appBox.style.visibility = 'visible';
@@ -276,6 +278,21 @@ async function start(): Promise<void> {
           ripple.style.left = `${state.camera.pane.x + touched.x - ripple.offsetWidth / 2}px`;
           ripple.style.top = `${state.camera.pane.y + touched.y - ripple.offsetHeight / 2}px`;
           ripple.dataset.at = 'the app';
+        }
+        // The thumb rides the app's own mark (`data-touch="ring"`, the ring's point of light; `data-touch="now"`):
+        // from its rest to the mark's place on the page by the share the frame's state gives. With no mark on the
+        // page it stays where the film put it.
+        const thumb = state.layer.bodies?.thumb ?? null;
+        const thumbBox = over.querySelector<HTMLElement>('[data-film="thumb"]');
+        if (thumb && thumb.on && thumbBox && appBox.style.visibility === 'visible') {
+          const mark = appBox.querySelector<HTMLElement>(`[data-touch="${thumb.on}"]`);
+          if (mark) {
+            const [m, s] = [mark.getBoundingClientRect(), stage.getBoundingClientRect()];
+            const to = { x: m.left + m.width / 2 - s.left, y: m.top + m.height / 2 - s.top };
+            thumbBox.style.left = `${thumb.rest.x + (to.x - thumb.rest.x) * thumb.reach - thumb.radius}px`;
+            thumbBox.style.top = `${thumb.rest.y + (to.y - thumb.rest.y) * thumb.reach - thumb.radius}px`;
+            thumbBox.dataset.at = 'the app';
+          }
         }
         filmFrame = n;
         promptFrameNow = null;

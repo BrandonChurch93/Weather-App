@@ -83,6 +83,11 @@ export function parseFieldsIndex(raw: unknown): FieldsIndex {
   return { now: family('now'), forecast: family('forecast') };
 }
 
+/** The rain's motion is read between the newest `rain` file and the one this much older (3.11). */
+export const RAIN_SHIFT_MS = 60 * 60 * 1000;
+/** With no file exactly that much older, the one nearest it stands in when it is at least this much older than the newest. */
+export const RAIN_SHIFT_LEAST_MS = 30 * 60 * 1000;
+
 /** `rain` older than this is not drawn: the NOW step falls to the `forecast` rain for the hour (6.5). */
 export const RAIN_OLD_MS = 60 * 60 * 1000;
 
@@ -451,6 +456,50 @@ export async function readLayerNow(layer: MapLayer, instantMs: number, readJson:
   return null;
 }
 
+/** The steps of the Map's time bar after NOW (SCREENS.md section 4, R27: the knob runs from step 0 to step 24). */
+export const MAP_STEPS = 24;
+/** Step 0 stands in for the whole hour nearest the instant; step k is that hour and k more (SCREENS.md section 4). */
+export const stepHourMs = (instantMs: number, step: number): number => (Math.round(instantMs / HOUR_MS) + step) * HOUR_MS;
+
+/**
+ * The map layers at the steps after NOW (7.6: at a step other than 0 every chip shows the field's value): for each
+ * step from 1 on and each layer, the `forecast` picture valid at that step's hour, from a run under 30 hours old
+ * (6.5), handed to `each` and then let go. A step with no file, or a file that cannot be read, is passed over: its
+ * cities show no value there.
+ */
+export async function readLayersAtSteps(layers: readonly MapLayer[], instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes, each: (step: number, layer: MapLayer, read: LayerRead) => void): Promise<void> {
+  let index: FieldsIndex;
+  let meta: FieldsMeta;
+  try {
+    const raw = await readJson('index.json');
+    if (raw === null || raw === undefined) return;
+    index = parseFieldsIndex(raw);
+    if (!index.forecast) return;
+    const run = index.forecast.runMs ?? index.forecast.generatedMs ?? null;
+    if (run !== null && instantMs - run > FORECAST_RUN_MAX_AGE_H * HOUR_MS) return;
+    const rawMeta = await readJson(index.forecast.meta);
+    if (rawMeta === null || rawMeta === undefined) return;
+    meta = parseFieldsMeta(rawMeta);
+  } catch {
+    return;
+  }
+  for (let step = 1; step <= MAP_STEPS; step += 1) {
+    const validMs = stepHourMs(instantMs, step);
+    await Promise.all(
+      layers.map(async (layer) => {
+        const file = meta.layers[layer] ? index.forecast?.[layer].find((f) => f.validMs === validMs) : undefined;
+        if (!file) return;
+        try {
+          const bytes = await readBytes(file.path);
+          if (bytes !== null) each(step, layer, { meta, picture: await decodePng(bytes) });
+        } catch {
+          // A picture that cannot be read: no value at this step.
+        }
+      }),
+    );
+  }
+}
+
 /** The wind of a read `wind` layer at a point; null outside the grid. */
 export function windOfLayer(read: LayerRead, latitude: number, longitude: number): WindAt | null {
   const east = valueAt(read.meta, 'wind', read.picture, latitude, longitude, WIND_EAST);
@@ -497,4 +546,52 @@ export function gridLatLon(grid: FieldGrid, x: number, y: number): { latitude: n
 /** How many cells a layer has each way, and the centre of a cell as a latitude and longitude. */
 export function cellCentre(meta: FieldsMeta, layer: FieldLayer, column: number, rowNorth: number): { latitude: number; longitude: number } {
   return gridLatLon(meta.grid, layer.centreOfFirstCell + layer.stride * column, layer.centreOfFirstCell + layer.stride * rowNorth);
+}
+
+/** The newest `rain` picture and the one about 60 minutes older (3.11, the rain headline with no warning). */
+export interface RainRead {
+  meta: FieldsMeta;
+  newest: Picture;
+  /** Null with no file old enough to read a motion from. */
+  older: Picture | null;
+  /** The time between the two pictures; 0 with one picture. */
+  betweenMs: number;
+}
+
+/**
+ * The `rain` family at an instant: its newest file, not over 60 minutes old (6.5), and the file nearest 60 minutes
+ * older than it. Null with no file to read.
+ */
+export async function readRain(instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes): Promise<RainRead | null> {
+  try {
+    const raw = await readJson('index.json');
+    const families = isObject(raw) && isObject(raw.families) ? raw.families : null;
+    const family = families === null ? null : families.rain;
+    if (!isObject(family) || typeof family.meta !== 'string' || !Array.isArray(family.files)) return null;
+    const files: FieldFile[] = [];
+    for (const entry of family.files) {
+      if (!isObject(entry) || typeof entry.path !== 'string') continue;
+      const validMs = timeOf(entry.valid);
+      if (validMs !== null && validMs <= instantMs + HOUR_MS && instantMs - validMs <= RAIN_OLD_MS) files.push({ path: entry.path, validMs });
+    }
+    // The older file may itself be over 60 minutes old: it is not drawn, it is measured against.
+    const all: FieldFile[] = [];
+    for (const entry of family.files) {
+      if (!isObject(entry) || typeof entry.path !== 'string') continue;
+      const validMs = timeOf(entry.valid);
+      if (validMs !== null) all.push({ path: entry.path, validMs });
+    }
+    const newest = files.sort((a, b) => b.validMs - a.validMs)[0];
+    if (!newest) return null;
+    const wanted = newest.validMs - RAIN_SHIFT_MS;
+    const before = all.filter((file) => newest.validMs - file.validMs >= RAIN_SHIFT_LEAST_MS).sort((a, b) => Math.abs(a.validMs - wanted) - Math.abs(b.validMs - wanted) || b.validMs - a.validMs)[0];
+    const [rawMeta, bytes, olderBytes] = await Promise.all([readJson(family.meta), readBytes(newest.path), before ? readBytes(before.path) : null]);
+    if (rawMeta === null || rawMeta === undefined || bytes === null) return null;
+    const meta = parseFieldsMeta(rawMeta);
+    if (!meta.layers.rain) return null;
+    const older = before && olderBytes ? await decodePng(olderBytes) : null;
+    return { meta, newest: await decodePng(bytes), older, betweenMs: before && older ? newest.validMs - before.validMs : 0 };
+  } catch {
+    return null;
+  }
 }

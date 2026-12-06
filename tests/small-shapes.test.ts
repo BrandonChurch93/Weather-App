@@ -82,7 +82,7 @@ describe('the small things: shapes', () => {
     expect(STAND_IN_ICON_BOX_DRAWS).toBe(true);
     const draws = (code: string): number => piecesOf(code, SPAN, 'small', 30)!.length;
     for (const code of ['I01', 'I06', 'I07', 'clear-night', 'wind', 'I25', 'drop']) expect(draws(code), code).toBe(1);
-    for (const code of ['I03', 'I09', 'I12', 'I17', 'I27', 'gauge', 'sunset']) expect(draws(code), code).toBe(2);
+    for (const code of ['I03', 'I09', 'I12', 'I17', 'I27', 'gauge', 'sunset', 'sunrise']) expect(draws(code), code).toBe(2);
   });
   it('no light is a bead of glass: every gleam, sliding light and swelling core is a light the body holds for the draw', () => {
     const moment = { loop: 0.3, px: 30, windMph: 9 } as Moment;

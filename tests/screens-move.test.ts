@@ -26,17 +26,21 @@ describe('props.move: how much of a part is there', () => {
     expect(partShown(undefined, on('#/'))).toBe(1);
   });
 
-  it('screen to screen: the screen left goes as its glass clouds over (beat 1), the new one comes up as its glass clears (beat 4)', () => {
+  it('screen to screen (9.3): the type of the screen left goes over beats 1 and 2, the type of the new one comes over beats 3 and 4', () => {
     for (const [from, to] of [['#/', '#/tonight'], ['#/', '#/week'], ['#/', '#/wind'], ['#/', '#/map'], ['#/places', '#/'], ['#/tonight', '#/'], ['#/wind', '#/']]) {
-      // The side left.
-      near(partShown(moveAt(from, to, 0.25), on(from)), 0.75);
-      near(partShown(moveAt(from, to, 0.5), on(from)), 0.5);
-      expect(partShown(moveAt(from, to, 1.5), on(from))).toBe(0);
-      // The side arrived at; with no address told, that is the side.
+      // The side left: steadily over its two beats, so it is still half there at the end of beat 1 and not gone until the end of beat 2.
+      near(partShown(moveAt(from, to, 0.25), on(from)), 0.875);
+      near(partShown(moveAt(from, to, 0.5), on(from)), 0.75);
+      near(partShown(moveAt(from, to, 1), on(from)), 0.5);
+      near(partShown(moveAt(from, to, 1.5), on(from)), 0.25);
+      expect(partShown(moveAt(from, to, 2), on(from))).toBe(0);
+      // The side arrived at; with no address told, that is the side. Nothing of it before beat 3, half at the end of beat 3.
       expect(partShown(moveAt(from, to, 0.5), on(to))).toBe(0);
-      expect(partShown(moveAt(from, to, 2.9), on(to))).toBe(0);
-      near(partShown(moveAt(from, to, 3.5), on(to)), 0.5);
-      near(partShown(moveAt(from, to, 3.9)), 0.9);
+      expect(partShown(moveAt(from, to, 2), on(to))).toBe(0);
+      near(partShown(moveAt(from, to, 2.5), on(to)), 0.25);
+      near(partShown(moveAt(from, to, 3), on(to)), 0.5);
+      near(partShown(moveAt(from, to, 3.5), on(to)), 0.75);
+      near(partShown(moveAt(from, to, 3.9)), 0.95);
     }
   });
 
@@ -45,17 +49,41 @@ describe('props.move: how much of a part is there', () => {
     expect(partShown(moveAt('#/', '#/tonight', 4), on('#/tonight'))).toBe(1);
   });
 
-  it('place to place: the old numbers go through beat 2, the new come up through beat 3, on the screens that are the place\'s', () => {
+  it('place to place (9.3): the numbers cross-fade in beat 2, the old going as the new come, on the screens that are the place\'s', () => {
     const [a, b] = ['#/?place=denver-co', '#/?place=nampa-id'];
     const swipe = (beats: number) => moveAt(a, b, beats);
     expect(partShown(swipe(0.5), on(a))).toBe(1);
-    near(partShown(swipe(1.5), on(a)), 0.5);
-    near(partShown(swipe(1.75), on(a)), 0.25);
-    expect(partShown(swipe(1.5), on(b))).toBe(0);
-    near(partShown(swipe(2.5), on(b)), 0.5);
+    expect(partShown(swipe(0.5), on(b))).toBe(0);
+    for (const beats of [1.25, 1.5, 1.75]) {
+      near(partShown(swipe(beats), on(a)), 2 - beats);
+      near(partShown(swipe(beats), on(b)), beats - 1);
+      // The two at once: what one side has lost the other has gained.
+      near(partShown(swipe(beats), on(a)) + partShown(swipe(beats), on(b)), 1);
+    }
+    // From beat 3 the new numbers stand whole; they do not wait for the glass.
+    expect(partShown(swipe(2.25), on(a))).toBe(0);
+    expect(partShown(swipe(2.25), on(b))).toBe(1);
     expect(partShown(swipe(3.5), on(b))).toBe(1);
     // On the Map the chips and the headline stay.
     expect(partShown(moveAt('#/map?place=denver-co', '#/map?place=nampa-id', 1.5), on('#/map?place=denver-co'))).toBe(1);
+  });
+
+  it('kind to kind: the words cross through the beat the vapour moves, so none steps', () => {
+    const [a, b] = ['#/?kind=rain', '#/?kind=snow'];
+    const turn = (beats: number) => moveAt(a, b, beats);
+    expect(partShown(turn(0.5), on(a))).toBe(1);
+    expect(partShown(turn(0.5), on(b))).toBe(0);
+    for (const beats of [1.25, 1.5, 1.75]) {
+      near(partShown(turn(beats), on(a)), 2 - beats);
+      near(partShown(turn(beats), on(b)), beats - 1);
+    }
+    expect(partShown(turn(2.5), on(a))).toBe(0);
+    expect(partShown(turn(2.5), on(b))).toBe(1);
+    // With no address told, the side is the one arrived at.
+    near(partShown(turn(1.5)), 0.5);
+    // On the reading pages too; on the Map the parts stay.
+    near(partShown(moveAt('#/wind?kind=rain', '#/wind?kind=snow', 1.5), on('#/wind?kind=rain')), 0.5);
+    expect(partShown(moveAt('#/map?kind=rain', '#/map?kind=snow', 1.5), on('#/map?kind=rain'))).toBe(1);
   });
 
   it('instrument to instrument, 2 beats: the old page goes through beat 1 and the new comes through beat 2', () => {
@@ -77,25 +105,27 @@ describe('props.move: how much of a part is there', () => {
     expect(partShown(moveAt('#/storm', '#/warning', 0.5), on('#/storm'))).toBe(1);
   });
 
-  it('a change of kind, of hour or of the Map\'s layer hides nothing', () => {
-    expect(partShown(moveAt('#/?kind=rain', '#/?kind=snow', 1), on('#/?kind=snow'))).toBe(1);
+  it('a change of hour or of the Map\'s layer hides nothing', () => {
     expect(partShown(moveAt('#/?time=19:42', '#/?time=23:00', 1), on('#/?time=23:00'))).toBe(1);
     expect(partShown(moveAt('#/map?layer=rain', '#/map?layer=wind', 1), on('#/map?layer=wind'))).toBe(1);
   });
 
-  it('reduced motion: a 1-beat fade with no order, out over the first half and in over the second; a kind fades nothing', () => {
+  it('reduced motion: a 1-beat fade with no order, out over the first half and in over the second; a kind fades the same way', () => {
     near(partShown(moveAt('#/', '#/tonight', 0.25, true), on('#/')), 0.5);
     expect(partShown(moveAt('#/', '#/tonight', 0.25, true), on('#/tonight'))).toBe(0);
     near(partShown(moveAt('#/', '#/tonight', 0.75, true), on('#/tonight')), 0.5);
     near(partShown(moveAt('#/?place=denver-co', '#/?place=nampa-id', 0.875, true), on('#/?place=nampa-id')), 0.75);
-    expect(partShown(moveAt('#/?kind=rain', '#/?kind=snow', 0.5, true), on('#/?kind=snow'))).toBe(1);
+    near(partShown(moveAt('#/?kind=rain', '#/?kind=snow', 0.25, true), on('#/?kind=rain')), 0.5);
+    expect(partShown(moveAt('#/?kind=rain', '#/?kind=snow', 0.5, true), on('#/?kind=snow'))).toBe(0);
+    near(partShown(moveAt('#/?kind=rain', '#/?kind=snow', 0.75, true), on('#/?kind=snow')), 0.5);
+    expect(partShown(moveAt('#/map?kind=rain', '#/map?kind=snow', 0.5, true), on('#/map?kind=snow'))).toBe(1);
   });
 
   it('every part keeps one box, so nothing in it is made again when a move starts or ends', () => {
     const part: ScreenPart = { name: 'title', at: { x: 0, y: 0 }, content: createElement('b', null, 'Tonight') };
     const draw = (move: MoveNow | null) => renderToStaticMarkup(createElement(Fragment, null, inMove({ move, address: on('#/tonight') } as unknown as ScreenProps, [part])[0]!.content));
     expect(draw(null)).toBe('<div style="display:block;width:100%;height:100%"><b>Tonight</b></div>');
-    expect(draw(moveAt('#/', '#/tonight', 3.5))).toBe('<div data-shown="0.5" style="display:block;width:100%;height:100%;opacity:0.5"><b>Tonight</b></div>');
+    expect(draw(moveAt('#/', '#/tonight', 3))).toBe('<div data-shown="0.5" style="display:block;width:100%;height:100%;opacity:0.5"><b>Tonight</b></div>');
     const pressed = inMove({ move: null, address: on('#/') } as unknown as ScreenProps, [{ ...part, press: () => undefined, spoken: 'Tonight' }])[0]!;
     expect(renderToStaticMarkup(createElement(Fragment, null, pressed.content))).toMatch(/^<span /);
     const screen = moved({ route: 'tonight', parts: (_: ScreenProps) => [part] });

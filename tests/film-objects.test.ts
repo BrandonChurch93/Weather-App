@@ -65,6 +65,11 @@ describe('film-objects', () => {
     expect(shots.shotState(timeline.cueFrame('sizes:desktop')).layer.stage).toBeNull();
     expect(shots.shotState(timeline.cueFrame('closeups:desktop')).layer.stage).toBeNull();
     expect(shots.shotState(timeline.cueFrame('closeups:ipad')).layer.stage).not.toBeNull();
+    // The frost comes over the street through the push, so the stage does not jump in on `sizes:phone`, and leaves through the pull out.
+    expect(shots.shotState(timeline.cueFrame('hand:push') - 1).layer.frost).toBeNull();
+    expect(shots.shotState(timeline.cueFrame('sizes:phone') - 1).layer.frost).toBeGreaterThan(0.99);
+    expect(shots.shotState(timeline.cueFrame('closeups:iphone')).layer.frost).toBe(1);
+    expect(shots.shotState(timeline.cueFrame('return:hand') - 1).layer.frost).toBeLessThan(0.01);
   });
 
   it('lightning lights the room on the frame of desk:strike and less on each glow, gone in half a beat', async () => {
