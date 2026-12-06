@@ -2,7 +2,7 @@
 // projection's numbers: the pictures lie on the rectangle of the map's field pictures, and `land.json` says what a byte means.
 import { decodePng, type Picture } from '../../data/fields';
 import { crestLinesSteps, withoutShortSteps } from './crests';
-import { LAND_FILES, LAND_READING, WARM } from './settings';
+import { LAND_FILES, LAND_READ, LAND_READING, WARM } from './settings';
 
 export interface LandSheet {
   country: { width: number; height: number; relief: string; lines: string };
@@ -15,6 +15,20 @@ export interface LandSheet {
   fine: { texelsPerCell: number; width: number; height: number; across: number; down: number; sliceWidth: number; sliceHeight: number; slices: { file: string; column: number; row: number }[] };
   /** The small first body's file (./first.ts; made by scripts/land/first.mjs after the bake), where the land has one. */
   first?: LandFirstSheet;
+  /** The ground's reading as files (THE READING BAKED below; made by scripts/land/read.mjs after the bake), where the land has them. */
+  read?: LandReadSheet;
+}
+
+/**
+ * What the reading's files hold: the top, the top as the mesh carries it and the softened coast, each the country's own size,
+ * a value in two bytes (the high byte first) on the steps the reading itself ends on (`LAND_READ`). `reading`: the reading's
+ * numbers the files were made by, as text: files made by other numbers are not read.
+ */
+export interface LandReadSheet {
+  tops: string; mesh: string; coasts: string;
+  top: { offsetMetres: number; stepMetres: number };
+  coast: { offsetTexels: number; stepTexels: number };
+  reading: string;
 }
 
 /** What the first body's file holds: one picture `per` texels of the country's to a texel, the top's height in two bytes and the distances to the coast and to a lake's shore in one each. */
@@ -27,7 +41,7 @@ export interface LandFirstSheet {
   lake: { channel: number; middle: number; perTexel: number };
 }
 
-export interface LandBaked { sheet: LandSheet; relief: Picture; lines: Picture }
+export interface LandBaked { sheet: LandSheet; relief: Picture; lines: Picture; /** The reading's files, where the sheet names them and they are this reading's (THE READING BAKED). */ read?: { tops: Picture; mesh: Picture; coasts: Picture } }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 function need(value: unknown, what: string): number {
@@ -45,7 +59,7 @@ export function parseLandSheet(raw: unknown): LandSheet {
   const { country, height, lines, fine } = raw;
   if (!isObject(lines.coast) || !isObject(lines.state) || !isObject(lines.lake)) throw new Error('land.json: no lines');
   const slices = Array.isArray(fine.slices) ? fine.slices : [];
-  const first = raw.first;
+  const first = raw.first, read = raw.read;
   const line = (of: unknown, what: string) => { if (!isObject(of)) throw new Error(`land.json: no ${what}`); return { channel: need(of.channel, `${what} channel`), middle: need(of.middle, `${what} middle`), perTexel: need(of.perTexel, `${what} scale`) }; };
   return {
     ...(isObject(first) && isObject(first.top) ? { first: {
@@ -53,6 +67,12 @@ export function parseLandSheet(raw: unknown): LandSheet {
       box: [0, 1, 2, 3].map((k) => need(Array.isArray(first.box) ? first.box[k] : undefined, 'first box')) as [number, number, number, number],
       top: { offsetMetres: need(first.top.offsetMetres, 'first top offset'), stepMetres: need(first.top.stepMetres, 'first top step') },
       coast: line(first.coast, 'first coast'), lake: line(first.lake, 'first lake'),
+    } } : {}),
+    ...(isObject(read) && isObject(read.top) && isObject(read.coast) ? { read: {
+      tops: text(read.tops, 'read tops'), mesh: text(read.mesh, 'read mesh'), coasts: text(read.coasts, 'read coasts'),
+      top: { offsetMetres: need(read.top.offsetMetres, 'read top offset'), stepMetres: need(read.top.stepMetres, 'read top step') },
+      coast: { offsetTexels: need(read.coast.offsetTexels, 'read coast offset'), stepTexels: need(read.coast.stepTexels, 'read coast step') },
+      reading: text(read.reading, 'read reading'),
     } } : {}),
     country: { width: need(country.width, 'width'), height: need(country.height, 'height'), relief: text(country.relief, 'relief'), lines: text(country.lines, 'lines') },
     height: { offsetMetres: need(height.offsetMetres, 'height offset'), stepMetres: need(height.stepMetres, 'height step') },
@@ -80,6 +100,23 @@ export async function loadLand(read: (path: string) => Promise<Uint8Array>, shee
   if (lines.width !== sheet.country.width || lines.height !== sheet.country.height || lines.channels !== 3) throw new Error('the land\'s lines are not the picture its sheet names');
   return { sheet, relief, lines };
 }
+
+/**
+ * The land with the reading's files (THE READING BAKED below): the three more files are read where the sheet names them for
+ * the reading the settings hold now. Files that do not come, or are not the pictures named, are no failure: the reading is
+ * then made from the two pictures. `loadLand` itself asks for the land's three files and no more, as it did.
+ */
+export async function loadLandWhole(read: (path: string) => Promise<Uint8Array>, sheetRead: Promise<LandSheet> = loadLandSheet(read)): Promise<LandBaked> {
+  const named = (await sheetRead).read;
+  const ours = named && named.reading === readingText(LAND_READING) ? named : null;
+  const [land, files] = await Promise.all([
+    loadLand(read, sheetRead),
+    ours ? Promise.all([ours.tops, ours.mesh, ours.coasts].map((file) => read(LAND_FILES.folder + file).then(decodePng))).catch(() => null) : null,
+  ]);
+  const { width, height } = land.sheet.country;
+  if (files && files.every((picture) => picture.width === width && picture.height === height && picture.channels === 2)) return { ...land, read: { tops: files[0]!, mesh: files[1]!, coasts: files[2]! } };
+  return land;
+}
 /** The sheet alone: one read, which the country's pictures and the first body's file both follow. */
 export async function loadLandSheet(read: (path: string) => Promise<Uint8Array>): Promise<LandSheet> {
   return parseLandSheet(JSON.parse(new TextDecoder().decode(await read(LAND_FILES.sheet))));
@@ -100,6 +137,11 @@ function* fieldSteps(count: number, of: (index: number) => number): Steps<Float3
   const out = new Float32Array(count), slice = WARM.plainTexels;
   for (let i = 0; i < count; i++) { out[i] = of(i); if ((i + 1) % slice === 0) yield; }
   return out;
+}
+
+/** A visit to each texel, `count` of them, in slices. */
+function* eachSteps(count: number, visit: (index: number) => void): Steps<void> {
+  for (let i = 0; i < count; i++) { visit(i); if ((i + 1) % WARM.plainTexels === 0) yield; }
 }
 
 /** A picture's values, softened: each the mean of those about it under a bell `texels` wide (its standard deviation); 0 leaves them. */
@@ -220,12 +262,13 @@ export function* landSamplersSteps(baked: LandBaked, reading: LandReading = LAND
       const share = near && spread ? yield* field((i) => Math.min(1, Math.max(near.leastShare, spread[i]! / near.wholeM))) : undefined;
       const plainRows = Math.max(1, Math.floor(WARM.plainTexels / width));
       const found = yield* crestLinesSteps(over, width, height, c.least, c.full, share, plainRows);
-      for (let i = 0; i < count; i++) if (!(over[i]! > c.floorM * (share ? share[i]! : 1))) found[i] = 0;
+      yield* eachSteps(count, (i) => { if (!(over[i]! > c.floorM * (share ? share[i]! : 1))) found[i] = 0; });
       const kept = c.shorterTexels > 0 || (c.strong ?? 0) > 0 ? yield* withoutShortSteps(found, width, height, c.shorterTexels, c.strong ?? 0, plainRows) : found;
       // A line a texel wide keeps its own height under a bell.
       const under = function* (texels: number, metres: number): Steps<Float32Array> { const soft = yield* softenedSteps(kept, width, height, texels), all = metres * Math.max(1, texels * Math.sqrt(2 * Math.PI)); return yield* field((i) => soft[i]! * all); };
       const lips = yield* under(c.lipTexels, c.lipM), flanks = yield* under(c.flankTexels, c.flankM);
-      for (let i = 0; i < count; i++) rises[i] = rises[i]! + lips[i]! + flanks[i]!;
+      const risen = rises;
+      yield* eachSteps(count, (i) => { risen[i] = risen[i]! + lips[i]! + flanks[i]!; });
     }
   } else {
     const under = yield* softenedBroadSteps(heights, width, height, reading.ridgeOverTexels);
@@ -233,9 +276,48 @@ export function* landSamplersSteps(baked: LandBaked, reading: LandReading = LAND
     const ridges = yield* softenedSteps(yield* field(ridge), width, height, reading.ridgeTexels);
     rises = yield* field((i) => reading.ridgeShare * ridges[i]!);
   }
-  const tops = yield* field((i) => reading.baseShare * base[i]! + rises[i]!);
-  const meshTops = yield* softenedSteps(tops, width, height, reading.meshTexels);
-  const coasts = yield* softenedSteps(yield* field((i) => (lines[i * 3 + coast.channel]! - coast.middle) / coast.perTexel), width, height, reading.coastTexels);
+  const soft = yield* field((i) => reading.baseShare * base[i]! + rises[i]!);
+  // The reading ends on steps (THE READING BAKED): the three fields that are sums are laid on the steps their files keep.
+  const tops = yield* field((i) => stepped(soft[i]!, LAND_READ.topOffsetM, LAND_READ.topStepM));
+  const softMesh = yield* softenedSteps(soft, width, height, reading.meshTexels);
+  const meshTops = yield* field((i) => stepped(softMesh[i]!, LAND_READ.topOffsetM, LAND_READ.topStepM));
+  const softCoasts = yield* softenedSteps(yield* field((i) => (lines[i * 3 + coast.channel]! - coast.middle) / coast.perTexel), width, height, reading.coastTexels);
+  const coasts = yield* field((i) => stepped(softCoasts[i]!, LAND_READ.coastOffsetTexels, LAND_READ.coastStepTexels));
+  const states = yield* field((i) => lines[i * 3 + state.channel]! / state.perTexel);
+  const lakes = yield* field((i) => (lines[i * 3 + lake.channel]! - lake.middle) / lake.perTexel);
+  return samplersOf(width, height, { heights, tops, meshTops, coasts, states, lakes });
+}
+
+/**
+ * THE READING BAKED (the lead's ruling of Dec 6, 2026, 2:20 PM MT, item 3). The reading above is some seconds of sums on a
+ * phone, and the same sums every time. Its three fields that are sums (the top, the top as the mesh carries it, the softened
+ * coast) are kept as files beside the land's two pictures: scripts/land/read.mjs runs the reading above, this code and no
+ * other, and writes what it gives. So that a file holds the reading to the byte, the reading itself ends on steps: each of
+ * the three is laid on the steps of `LAND_READ` (a sixteenth of a metre of ground; a 1,024th of a texel), which two bytes
+ * a texel hold whole. The three fields that are no sums (the ground, the state lines, the lakes) are read from the land's
+ * two pictures as before. With the files in, what is left of the reading is six plain passes.
+ */
+const stepped = (value: number, offset: number, step: number): number => offset + step * Math.min(65535, Math.max(0, Math.round((value - offset) / step)));
+/** A stepped field's number at a texel, 0 to 65,535: what its file keeps in two bytes. */
+export const readStep = (value: number, offset: number, step: number): number => Math.round((value - offset) / step);
+/** The reading's numbers as the files' sheet keeps them: files made by other numbers are not this reading's. */
+export function readingText(reading: LandReading): string { return JSON.stringify({ reading, steps: LAND_READ }); }
+
+/** The same samplers as `landSamplersSteps` gives, from the reading's files (`baked.read`), in slices. */
+export function* landReadSteps(baked: LandBaked): Steps<LandSamplers> {
+  const files = baked.read, named = baked.sheet.read;
+  if (!files || !named) throw new Error('the land has no reading in files');
+  const { width, height } = baked.sheet.country;
+  const relief = baked.relief.data, lines = baked.lines.data;
+  const { offsetMetres, stepMetres } = baked.sheet.height;
+  const { state, lake } = baked.sheet.lines;
+  const count = width * height;
+  const field = (of: (index: number) => number): Steps<Float32Array> => fieldSteps(count, of);
+  const two = (picture: Picture, offset: number, step: number): Steps<Float32Array> => { const data = picture.data; return field((i) => offset + step * (data[i * 2]! * 256 + data[i * 2 + 1]!)); };
+  const heights = yield* field((i) => offsetMetres + stepMetres * (relief[i * 2]! * 256 + relief[i * 2 + 1]!));
+  const tops = yield* two(files.tops, named.top.offsetMetres, named.top.stepMetres);
+  const meshTops = yield* two(files.mesh, named.top.offsetMetres, named.top.stepMetres);
+  const coasts = yield* two(files.coasts, named.coast.offsetTexels, named.coast.stepTexels);
   const states = yield* field((i) => lines[i * 3 + state.channel]! / state.perTexel);
   const lakes = yield* field((i) => (lines[i * 3 + lake.channel]! - lake.middle) / lake.perTexel);
   return samplersOf(width, height, { heights, tops, meshTops, coasts, states, lakes });

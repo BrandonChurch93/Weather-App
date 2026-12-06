@@ -18,8 +18,11 @@ vi.mock('../src/world/glass/dress', () => ({
 }));
 
 import { landPart, type LandGiven } from '../src/world/land/index';
-import { FIRST, TOP_PICTURE, WARM } from '../src/world/land/settings';
+import { FIRST, LAND_READ, TOP_PICTURE } from '../src/world/land/settings';
 import { fields, rectangle, ROOT, testLay } from './land-shared';
+
+/** The country's own files: its two pictures and the reading's three (THE READING BAKED, src/world/land/baked.ts). */
+const THE_COUNTRYS = ['land/relief.png', 'land/lines.png', ...[LAND_READ.tops, LAND_READ.mesh, LAND_READ.coasts].map((file) => 'land/' + LAND_READ.folder + file)];
 
 const COME_BARS = 0.5, BARS_A_FRAME = 0.05;
 const lay = testLay(3 / 1540.7, -8, 0.73, 5, [-1.4, 0.9]);
@@ -62,11 +65,15 @@ describe('how the land comes', () => {
     // No file yet: nothing is drawn, and what stands on the land is told there is none of it.
     expect(s.frame()).toEqual([]);
     expect(s.shares).toEqual([0]);
-    await s.let(['land/land.json'], () => s.asked() === 4);
+    await s.let(['land/land.json'], () => s.asked() === 2 + THE_COUNTRYS.length);
     expect(s.frame()).toEqual([]);
     // The first file in: the first body, and it is not whole in the frame it first draws in.
     await s.let(['land/' + FIRST.file], () => s.info().firstRead);
-    let seen = s.frame();
+    // Its build is a slice a frame: a few frames more with nothing, never one frame that does the whole of it.
+    let seen = s.frame(), building = 0;
+    while (seen.length === 0 && building < 500) { seen = s.frame(); building += 1; }
+    expect(building).toBeGreaterThan(5);
+    expect(building).toBeLessThan(200);
     expect(seen.length).toBe(3);
     expect(s.info().first).toBe(true);
     expect(s.info().share).toBe(0);
@@ -84,11 +91,11 @@ describe('how the land comes', () => {
     expect(last).toBe(0);
     expect(s.info().share).toBe(1);
     // The country's files in: each frame walks `shownSlices` of the reading and still shows the first body.
-    await s.let(['land/relief.png', 'land/lines.png'], () => s.info().read);
+    await s.let(THE_COUNTRYS, () => s.info().read);
     let walked = 0;
     while (s.info().first && walked < 5000) { seen = s.frame(); walked += 1; }
-    expect(walked).toBeGreaterThan(100);   // 670 slices at two a frame on Dec 6, 2026: 335 frames
-    expect(walked).toBeLessThan(2000 / WARM.shownSlices);
+    expect(walked).toBeGreaterThan(100);   // the reading from its files, the mesh and the pictures: 169 frames (Dec 6, 2026)
+    expect(walked).toBeLessThan(400);
     // The frame that first shows the country's own body: in place (no second rise), more triangles, and no line yet.
     expect(s.info().ahead).toBe(true);
     expect(s.info().triangles).toBeGreaterThan(small * 2);
@@ -100,13 +107,13 @@ describe('how the land comes', () => {
     for (let i = 0; i < COME_BARS / BARS_A_FRAME + 1; i++) { seen = s.frame(); expect(seen[2]!.linePx![1]).toBeGreaterThanOrEqual(width); width = seen[2]!.linePx![1]; }
     expect(seen[2]!.linePx).toEqual([TOP_PICTURE.linePx[0], TOP_PICTURE.linePx[1]]);
     expect(s.shares.every((share) => share >= 0 && share <= 1)).toBe(true);
-    console.log(`COMES frames with the first body while the reading was walked: ${walked}; first body ${small} triangles, the country's own ${s.info().triangles}`);
+    console.log(`COMES frames with nothing while the first body was built: ${building}; frames with the first body while the reading was walked and the country's own built: ${walked}; first body ${small} triangles, the country's own ${s.info().triangles}`);
   });
 
   it('live with no first body: nothing while the reading is walked, never a stopped frame, then the country\'s own rising', async () => {
     const s = stage(false, false);
     expect(s.frame()).toEqual([]);
-    await s.let(['land/land.json', 'land/relief.png', 'land/lines.png'], () => s.info().read);
+    await s.let(['land/land.json', ...THE_COUNTRYS], () => s.info().read);
     let walked = 0;
     while (s.frame().length === 0 && walked < 5000) walked += 1;
     expect(walked).toBeGreaterThan(100);
@@ -122,7 +129,7 @@ describe('how the land comes', () => {
     expect(s.frame()).toEqual([]);
     await s.let(['land/land.json', 'land/' + FIRST.file], () => s.info().firstRead);
     expect(s.frame()).toEqual([]);
-    await s.let(['land/relief.png', 'land/lines.png'], () => s.info().read);
+    await s.let(THE_COUNTRYS, () => s.info().read);
     const seen = s.frame();
     expect(seen.length).toBe(3);
     expect(s.info().first).toBe(false);

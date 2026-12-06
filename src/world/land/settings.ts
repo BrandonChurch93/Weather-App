@@ -135,10 +135,18 @@ export const LAND_GLASS = {
 /**
  * THE LAND'S WORK AHEAD (kit/05-ARCHITECTURE.md, Load order: after the first frame, in slices between frames; ./baked.ts,
  * WORK IN SLICES). One slice of the reading gives way to the frame after about `sliceSums` sums of a texel under a bell,
- * or `plainTexels` texels of a plain pass (one value a texel). `shownSlices`: slices walked in a frame that shows the Map
- * before the reading is whole (the small first body standing, ./first.ts). No config key; STARTS of Dec 6, 2026.
+ * or `plainTexels` texels of a plain pass (one value a texel). `shownSlices`: slices done in a live frame that shows the
+ * Map before the land is whole, of the body's build in hand (BUILD) or else of the reading. No config key; STARTS of Dec 6, 2026.
  */
 export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2 } as const;
+
+/**
+ * THE BODY'S BUILD IN SLICES (./mesh.ts, `buildLandMeshSteps`, `picturesSteps`; ./index.ts): a live frame does one slice of
+ * the build and is drawn. A slice gives way after about `sliceNodes` nodes of the lattice read, or `sliceVertices` vertices
+ * made, or `sliceTexels` texels of the top's pictures (each about the time of a slice of the reading, MEASURED in node).
+ * No config key; STARTS of Dec 6, 2026.
+ */
+export const BUILD = { sliceNodes: 150_000, sliceVertices: 4_000, sliceTexels: 30_000 } as const;
 
 /**
  * THE LAND THAT COMES LATE (./index.ts, `comeBars`): it rises out of the water as one rigid body. `underM`: how far under
@@ -146,6 +154,15 @@ export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2
  * a START of Dec 6, 2026).
  */
 export const COME = { underM: 0.02 } as const;
+
+/**
+ * THE WATERLINE (the glass's `waterCut`, ./index.ts): the sea is a picture and hides nothing, so the land is cut at the
+ * resting water: what stands under `levelM` (the stage's metres; the resting water is the stage's level 0) is not drawn,
+ * in the eye's pass and in the sea's image. So the land that comes late is seen to rise out of the sea, its ranges first,
+ * and the land at rest ends at the waterline (its foot lies `FOOT_UNDER_M` under it). `softPx`: the waterline's soft edge,
+ * pixels of the frame. No config key; STARTS of Dec 6, 2026.
+ */
+export const WATER_CUT = { levelM: 0, softPx: 1 } as const;
 
 /**
  * THE SMALL FIRST BODY (./first.ts; scripts/land/first.mjs writes its file). `per`: texels of the country's picture to one
@@ -156,6 +173,16 @@ export const COME = { underM: 0.02 } as const;
  * Dec 6, 2026.
  */
 export const FIRST = { file: 'first.png', per: 4, topOffsetM: -100, topStepM: 0.1, stepTexels: 16, noLineTexels: 255 } as const;
+
+/**
+ * THE READING BAKED (./baked.ts; scripts/land/read.mjs writes its files): the steps the reading's three summed fields end
+ * on, which are the steps their files keep in two bytes a texel. `topOffsetM` and `topStepM`: the top's height, in the
+ * ground's metres (a sixteenth of a metre a step, from 100 m under the sea to 3,995 m over it; the tallest top read is
+ * 2,239 m, MEASURED Dec 6, 2026). `coastOffsetTexels` and `coastStepTexels`: the softened distance to the outline (a
+ * 1,024th of a texel a step, 32 texels to each side; the picture's own reach is 16). `folder` and the three names: where
+ * the files lie under the land's folder. No config key; STARTS of Dec 6, 2026.
+ */
+export const LAND_READ = { topOffsetM: -100, topStepM: 0.0625, coastOffsetTexels: -32, coastStepTexels: 1 / 1024, folder: 'read/', tops: 'tops.png', mesh: 'mesh.png', coasts: 'coasts.png' } as const;
 
 /** The addresses of the baked files, from the app's own address (public/land/ in the repo). */
 export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;

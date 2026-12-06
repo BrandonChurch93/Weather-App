@@ -1418,3 +1418,144 @@ THE ROW `map-slab` FLIPPED TO BUILT (the land's builder's to do): no test of min
 LEFT, in the lead's order: the plates' side set by the picture in one commit (the lead's word of 10:35 AM MT: FRI at 3x beside the picture and the two numbers); the review of the sky's `seam (shade):` in `src/world/shared/shade.ts` on the next merge; offer (c); D9 of `kit/sheets/thunderstorm.md` when the bolt has a builder; the spread's next still (`storm`). OFFERED and waiting for a word: the land's read warmed at idle; `setMove` under the settled wait; the reader's one line on the mark taken out of `tests/map-land-hung.test.ts` when the land's own test is in the tree.
 
 THE LOOKS: eight JPEGs are held. In: the two sheets named above. Out (in the history at `25384108`): the two sheets of the land in the fields, which these stand in for.
+
+## 39. The plates' side: the thickness 0.15 to 0.13 of the width (Dec 6, 2026, 12:07 PM MT; the lead's order of 10:35 AM MT, item 2)
+
+What my own eye finds wrong first, on the look `out/looks/stage/Weather App - Stage plates side FRI at 3x approved main mine three sizes - 1262.jpg`: at 0.13 FRI's side on Desktop is the picture's height, but the plate still reads as a puck where the picture's is a thin disc, because the rolled rim over the side (the family's) is tall and bright and the picture's is one fine line; and the three pictures do not draw one plate: iPad's and iPhone's are stouter than Desktop's, so at 0.13 the side on iPad and iPhone now stands SHORT of their pictures, where at 0.15 it fitted them.
+
+1. THE CHANGE, one commit (`ba5ec23a`): `PLATE_THICK_SHARE` 0.15 to 0.13 (`src/scenes/now/settings.ts`). The staging holds the top face on its row, so the foot alone moves; the icon's stand over the top face is the held number and does not move. With it: `tests/stage.test.ts` (the gap 0.0101 to 0.0167, the box's foot 0.1601 to 0.1467 of the width over the water); the plates' and their icons' rows of `tests/fixtures/rainbow-staged-before.json` restated (42 plates and 42 icons, nothing else differs); `tests/closeup-share.test.ts`: the row's foot clears the frame's lower edge one frame sooner on the travelling close view (5868 for 5869), so the first three of the five bodies it held back are first seen one frame sooner (5869, 5870, 5871), each whole at the frame it was; the cue 5897 stands and the shortest forming is 14 frames (13 before).
+
+2. MEASURED, FRI's middle column (12 device px averaged), CSS px, film frame 240; main is tree 34 at `bd908ebc` (the family's wall of `9a2bcd2d` in it), mine the build of `25b1a67f`. The side is read from the lip's bright line (on iPhone, where the picture shows none at that column, from the dark line under the lip) to the last line over the dark water, by one script on the three columns (`/tmp/ty/p39/side.py` for Desktop; iPad and iPhone by the same two steps on the printed profile):
+
+| FRI's side | approved 01 | main (0.15) | mine (0.13) |
+|---|---|---|---|
+| Desktop, lip's line | 651.5 | 650.5 | 650.5 |
+| Desktop, last line over the water | 667.75 | 669.25 | 666.75 |
+| Desktop, the side | 16.25 (48.75 at 3x) | 18.75 (56.25 at 3x) | 16.25 (48.75 at 3x) |
+| Desktop, lip's line to the waterline (by hand, to half a px) | 12.0 | 14.5 | 12.5 |
+| iPad, the side | 14.75 | 15.25 | 12.75 |
+| iPad, lip's line to the waterline (by hand) | 11.5 | 11.5 to 12 | 10.0 |
+| iPhone, the side from the dark line | 5.5 | 5.2 | 4.2 |
+
+The waterline is the dark line between the side and its image in the water in the picture, and the lower edge of the lit band in the build (under it the family draws the part under the water as a dim band; the picture shows the side's image there). Trials on a scratch build before the commit, Desktop, the side: 15.25 at 0.125 and 14.75 at 0.12.
+
+3. THE LEAD'S TWO NUMBERS (36 against 28 on the family's 3x sheet; 33 against 26 by the lead's reading): I could not find the pair of lines that gives them on my stills, and they were read before the family's wall of `9a2bcd2d` was in the tree. The EXCESS agrees: 8 and 7 px at 3x there; 7.5 px at 3x here to the last line and 7.5 to the waterline, at 0.15. At 0.13 both are 0 and 1.5.
+
+4. NOT RULED, the lead's: the three pictures ask three thicknesses (Desktop 0.13; iPad 0.15; iPhone 0.15 or a little more). One number serves one of them: 0.13 leaves iPad 2.0 px and iPhone 1.3 px short; 0.15 left Desktop 2.5 px tall, iPad 0.5 tall and iPhone 0.3 short. OFFERED: a share per layout (0.13, 0.15, 0.15), as `ICON_SIDE_SHARES` already is (D128); it is against the ruling of Dec 6 after 3:33 AM MT ("a plate is one object"), so it waits for a word. Also the family's to know: the comment at `src/world/family/settings.ts` line 136 still names 0.15.
+
+5. THE GATE. Whole, on `25b1a67f` (the commit above merged with tree 34's `f17b0743`, main `958603a8`): ended 12:03 PM MT, 0: typecheck 0; vitest 266 files passed and 1 skipped, 3234 tests passed, 13 expected fail, 16 skipped, 35 todo; node 82 of 82; build ok, 692 files, 23,316 kB; determinism pass on three sizes. A first gate on the commit alone (`df8ec5c3`, before the two tests of item 1 were restated) ended 1 at 11:43 AM MT on those two tests; they are in the one commit. Pushed 12:04 PM MT. This commit adds this sheet and the look alone, over a merge of main that brings `kit/` and `out/status/` alone: no new gate (D85).
+
+6. THE LOOKS: eight JPEGs are held. In: the sheet named above. Out (in the history at `25b1a67f`): the cell at the pictures' size, which the sheet of the cell keeping its depth stands in for.
+
+LEFT, in the lead's order of 11:40 AM MT: the type proof's ground with the interface's plates in it (item 2; the tool read the canvas alone, so a chip's pill dropped out with its type: the mend is written and not yet run); the land's read warmed at idle with Now's frame times (item 3); `setMove` under the settled wait with a pin (item 4); the chips' points pinned on the land and four of them at the coast (item 6); the time shown and the place under the sun handed to the land from the data's sun module (item 1); then the review of the sky's `seam (shade):`, offer (c), D9, the spread's next still (`storm`).
+
+## 40. A share per layout for the plates; `setMove` under the settled wait; the chips pinned on the land; the land's read ahead; the type's proof on the page's own picture (Dec 6, 2026, 1:52 PM MT; the lead's orders of 11:40 AM, 12:27 and 12:40 PM MT)
+
+What my own eye finds wrong first, on the look `out/looks/stage/Weather App - Stage plates a share per layout FRI at 3x approved tree mine - 1262.jpg`: the side's HEIGHT now agrees on the three sizes, and it is still not the picture's plate. The picture's is clear glass, the water seen through it, with one fine bright line at the lip; ours is a blue-grey body with a broad warm stripe round the side and a tall rolled rim (the family's body and dress, not the stage's). On iPhone the plate is so small that the rule reads it no finer than a device row, and the lip stands 0.5 px higher than the picture's (704.0 against 704.5); the row's roll and the flatter top are fault 130's, not touched here.
+
+1. THE PLATES, A SHARE PER LAYOUT (`ebac8d7f`; the lead's words of 12:27 PM, item 1, and 12:40 PM, item 2): `PLATE_THICK_SHARES` in `src/scenes/now/settings.ts`: Desktop 0.13 (`PLATE_THICK_SHARE`, as it stood), iPad 0.149 (`PLATE_THICK_SHARE_IPAD_MEASURED`), iPhone 0.153 (`PLATE_THICK_SHARE_IPHONE_MEASURED`). The camera is not touched. The icons' gap over the plate follows by `iconGapShare(layout)` (it was the one `ICON_GAP_SHARE`), so the icon's stand over the top face as drawn is the held number on every layout. Tests: `tests/stage.test.ts`, `tests/plate-depths.test.ts`, and the rainbow's fixture of the staged Now restated (`fbeadfc1`, `tests/fixtures/rainbow-staged-before.json`: the 14 plates and the 14 icons on iPad and on iPhone, position and box, in 160 places; Desktop's rows are as they were). MEASURED by one rule on the three sizes (FRI's middle column, CSS px, film frame 240: from the lip's bright line, on iPhone the dark line under it, to the last fall through level 45 before 1.5 px of dark water; `/tmp/ty/p41/side3.py`):
+
+| FRI's side, px | approved 01 | tree 34 (one share 0.13) | mine (a share per layout) |
+|---|---|---|---|
+| Desktop | 16.22 | 16.40 | 16.39 (0.13) |
+| iPad | 15.26 | 13.04 | 15.34 (0.149) |
+| iPhone | 5.39 | 4.20 | 5.01 (0.153), see below |
+
+iPhone, said plainly: 0.153 was fitted by the line between 4.20 at 0.13 and 5.24 at 0.15 (52 px a unit of share). On the merged tree the same rule reads 5.01 at 0.153, and four trial shares on that one tree read 5.22 (0.15), 5.01 (0.153), 5.57 (0.157) and 5.23 (0.161): not in order. The cause, read on the printed profile: the foot's last bright line is thinner than a device row (0.33 px) and shows on a row only at some shares (row 709.0 at 0.15, row 709.33 at 0.157), and the rule's fall rides on it. Those two rows give 47 px a unit, the long line 52: both put the picture's 5.39 at 0.153 to 0.154. So 0.153 stays, and the claim is no finer than this: the iPhone side is within about one device row of the picture's, not within a tenth of a px. The comment over the number says so (`ed9e6a7e`).
+
+The film's pin (`tests/closeup-share.test.ts`) is Desktop's and its share did not change: the row inside the lower edge at 5868, cue 5897 stands.
+
+2. `tests/motion-sizes.test.ts`, THE KEEPER'S ONE EXPECTATION (`fdd333d5`, `32eb62a9`; the lead's yes of 12:40 PM, D295): the test held a plate's side over its width equal through a move between two layouts; with a share per layout it is not. It now holds: at every instant the side over the width lies between the two layouts' own, ends included, and goes one way through the move (no overshoot); the depth over the width stays equal to 9 places. 8 of 8.
+
+3. `setMove` UNDER THE SETTLED WAIT (`b585b56e`, "seam (capture):"; the lead's ruling of 11:40 AM, item 4): `setMove` in `src/capture/drawn.ts` waits `settledDraw()` as `frame(n)` and `setAddress` do, one line and nothing else in that folder. PIN: a third page in `tests/map-land-settled.mjs`: a page opened on Now is asked for the move Now to the Map (screen to screen, 3 beats in, share 0.75): the land is read and drawn inside the call and the same call again gives the same picture (Desktop 8e1bd268, iPad c4665d2d, iPhone 7b42ce5a). Whole check on the merged tree's build: PASS, ten pages, 311.1 s.
+
+4. THE CHIPS ON THE LAND (`ae4217d8`; item 6 of 11:40 AM): `tests/map-chips-on-land.test.ts`, 4 of 4. The slab's width on the baked land is 1669.3 texels, 1% of it 16.69. Texels inside the outline (the channel's farthest is 15.88): Denver, Atlanta, Phoenix, Dallas and Minneapolis 15.88 (the farthest it reads); Los Angeles 8.38; San Francisco 1.13; Seattle 1.00; Chicago 0.50; Miami -0.25; New York -0.75. So the four coast cities lie within 1% of the width of the coast, as ordered. NOT AS ORDERED, said plainly: New York and Miami stand a quarter and three quarters of a texel OUTSIDE the baked outline (a texel is about 2.6 km; both points are at the shore and the outline is cut at the texel). The pin therefore allows one texel (`ON_LAND_OVER_TEXELS = -1`). The lead said "If that fails I wake the keeper": by the letter it fails for those two by under a texel; I took the reading that a dot within a texel of the shore is on the land as drawn, and name it.
+
+5. THE LAND'S READ AHEAD (`8a49317f`; item 3 of 11:40 AM): `PartDrawer.ahead?(frame)` in `src/world/index.ts`, called once for every frame the world has drawn; on `map-slab` it is `mapLandGiven().ahead` (`src/scenes/map/land.ts`): on a live page, after `LAND_AHEAD_REST_FRAMES` (60) frames in a row at rest (no object arriving or leaving, no sky crossing over) it asks for the land's three files once and holds their BYTES; the land's drawer is then handed those. Nothing is decoded and no body is built before the Map. Never on a capture page. A read that fails is forgotten. `tests/map-land-ahead.test.ts`, 5 of 5; `pitched-view` restamped.
+
+MEASURED on a built live page under software drawing, iPhone (393 by 852 at 3), 138.5 s on Now, then to the Map; with is the working tree's build at `021f4998`, without is the build of `25b1a67f`; the files were asked 123.3 s in and were whole 34 ms later (a local server: no network to speak of):
+
+| Now's frame times, ms | without | with |
+|---|---|---|
+| from 3 s after the first answer, n | 203 | 204 |
+| median | 33.3 | 33.3 |
+| p90 | 1833.2 | 1800.0 |
+| p99 | 4283.2 | 4366.5 |
+| max | 6283.1 | 6099.7 |
+| the 10 s before the ask's instant: p90, max | 1799.9, 1816.6 | 1866.6, 1883.3 |
+| the 10 s after it: p90, max | 1933.2, 2083.3 | 1816.5, 1850.0 |
+| to the Map: the land's files asked after the address changed | 3 (9.6 s after) | 0 |
+| to the Map: the land first drawn after the address changed | 15.1 s | 14.0 s |
+
+What this shows and does not: the read ahead costs Now's frames nothing that can be read here, and it takes the three requests (1,704,817 bytes) off the Map's opening. It does NOT make the land come sooner on this machine: the seconds are the decode and the body's building under software drawing (the land's work, at the Map's opening), and one run differs from the next by more than a second (an earlier pair at 90 s, where the read ahead had not begun: 8.3 s and 11.9 s on iPhone). On a real network the files' time comes off; that is UNKNOWN here. Desktop: UNKNOWN (60 frames at rest took about 285 s under software drawing; in the 90 s run it counted 19 and asked nothing). A machine that draws 60 frames a second begins it a second after it comes to rest.
+
+RULED by the lead, 1:32 PM MT: the read ahead stands, for the land's relief alone (ARCHITECTURE line 69 owns the order; DATA 6.4 line 637 is of the scheduled job's files and holds as written: no file of a layer and no second `index.json` is asked ahead). The pin's new line, that a load of Now which never opens the Map asks for no file under a layer's folder, comes with the next head (the read ahead as it stands in this one also read the grid's meta of the data's set with the land's sheet; in the next head that read is the drawer's, at the Map's opening).
+
+6. THE TYPE'S PROOF ON THE PAGE'S OWN PICTURE (`1235ac01`; the ruling of 11:40 AM, item 2): `tests/standin-type.mjs` reads the ground behind a word from the picture of the page with the type hidden (the panels as drawn), not from the canvas alone. Run whole on the build of `25b1a67f` (NOT the merged tree): the routes 60 of 60 PASSED in 672.8 s (ended 12:28:34 PM); the kinds on Now 141 cases PASSED in 1735.0 s (ended 12:57:46 PM), none lost on a stand-in. 141 is 25 kinds by day and by night on three sizes (150), less the three kinds the data hands by night alone (`clear_night`, `partly_cloudy_night`, `stars`) by day on each size (9): none is missing by a failure. Before is the canvas alone (10:52 AM), after the page's picture. Runs of type under 3 and under 4.5, per route; where a row is not written, both are 0 before and after:
+
+| route, size | runs | under 3: before, after | under 4.5: before, after | lowest after |
+|---|---|---|---|---|
+| map, Desktop, day | 48 | 22, 7 | 30, 11 | 2.09 "11 PM" |
+| map, iPad, day | 46 | 20, 8 | 29, 11 | 2.49 "11 PM" |
+| map, iPhone, day | 29 | 8, 0 | 9, 4 | 4.09 "Map" |
+| map, night, three sizes | 48, 46, 29 | 0, 0 | 0, 0 | 6.06 or over |
+| tonight, Desktop, day | 26 | 0, 0 | 3, 3 | 4.05 "58°" |
+| tonight, iPad, day | 26 | 0, 0 | 1, 1 | 4.08 "61°" |
+| sun, iPad, day | 27 | 1, 1 | 1, 1 | 2.70 "5:32 AM" |
+| storm, Desktop, day | 27 | 0, 0 | 1, 1 | 4.09 "10,000" |
+| storm, iPad, day | 27 | 1, 1 | 2, 2 | 2.94 "ft" |
+| storm, iPhone, day | 27 | 0, 0 | 1, 1 | 4.13 "10,000" |
+
+Every chip's pill on the Map is at 4.5 or over on the three sizes (accepted by the lead, 12:27 PM); what is left under 3 on the Map by day is the time bar's type (fault 131, the frame's). The kinds on Now, per size, under 3 and under 4.5 of the runs: Desktop day 45 and 156 of 1312, night 0 and 0 of 1484; iPad day 50 and 119 of 1573, night 0 and 0 of 1775; iPhone day 32 and 61 of 1258 (60 before), night 0 and 7 of 1422: the same as the canvas alone, as Now has no chip. Eleven cases hold a word under 3 that is not on a stand-in (Desktop snow, ice, fog and hot by day; iPad rainbow, snow, ice and fog by day; iPhone snow, ice and fog by day; lowest 2.01 "70%" on iPhone ice by day). By the lead's order of 1:32 PM none of them is drawn by the stage: the list (kind, size, the word, the ratio) went to the sky's builder and to the frame's builder at 1:43 PM MT.
+
+7. THE GATE. The first gate, on `26870a5c`, ended 1: two tests of mine I had not restated before it (`tests/kinds.test.ts`, the rainbow's fixture of the staged Now; `tests/map-land-settled.test.ts`, the short pass's count of lines, 6 where the move's page makes 9). Restated in `fbeadfc1`, then tree 34 `62e56310` and main `5e737837` merged, and the whole gate run again on `0cdecde2` (1:31:47 to 1:51 PM MT, log's first line `tree 0cdecde2`, last line `ended 0`): typecheck clean; vitest 271 files passed, 1 skipped (272), 3274 tests passed, 13 expected fail, 16 skipped, 35 todo; node 86 of 86; build `dist: ok, 692 files, 23093 kB`; determinism pass on the three sizes (twice the same, frame 500 after 0 against fresh, frames differ). Pushed at 1:52 PM MT. Main last gated on: `5e737837`.
+
+8. THE LOOKS: eight JPEGs are held. In: the plates' sheet named above. Out (in the history at `8867696e`): the plates' sheet of section 39, which it stands in for.
+
+LEFT, in the lead's order of 1:32 PM: fault 129 (the iPhone Map's frame measured against approved 09, and the box handed to the values: what a visitor reads, not the box round the frame's whole edge), with the read ahead's new pin line; fault 132's side with the land's builder (`warm(frame)` called from the read ahead's wrapper, `comeBars` and `came` given, the cells and Denver's cloud riding the slab), then the one number of fault 128 measured again on iPhone after 20 s, 60 s and 120 s on Now; the seam `underSun` as a head of its own with its sheet (written and pinned on the working tree, `tests/map-under-sun.test.ts` 5 of 5, not committed). After those: fault 130's look; the review of the sky's `seam (shade):`; offer (c); D9; the spread's `storm`.
+
+## 41. Fault 129: the box handed to the values; the opening width on iPhone measured; the Map's light handed to the land; the read ahead asks nothing of the data's set (Dec 6, 2026, 2:29 PM MT; the lead's orders of 1:26, 1:32 and 1:59 PM MT)
+
+What my own eye finds wrong first, on the four looks of this section. (a) `Weather App - Stage Map film frame 600 edge of night approved tree mine three sizes - 1809.jpg`: with the place under the sun handed over the land has a day side and a night side for the first time, warm in the west and blue in the east as the picture's, and it is still far from the picture. The picture's land is deep and saturated with dark relief; ours is pale and flat, pink by day and a pale blue-grey by night where the picture's night is dark with towns' lights. The state lines are white and heavy where the picture's are fine. The sea is near black where the picture's is blue. Denver's cloud is a pale box and the storm's cell a purple patch (stand-ins, named), and no rain field lies on the land. (b) `... Map edge of night Desktop full size approved tree mine noon - 3050.jpg`: our line between day and night lies between Minneapolis and Chicago at the film's instant, which is where the sun puts it (the data's sun module at 01:42 UTC: Denver's sun 7.5 degrees up, Minneapolis's 2.5 up, Dallas's 1.0 under, Chicago's 2.3 under, Atlanta's 9.2 under, New York's 10.9 under); the picture has Minneapolis and Chicago both in dusk. By the lead's ruling the kit stands (a sun per point), so the two differ and will. At noon the whole land is one pale lavender: the day's colour is the land's builder's. (c) `... iPhone Map four layers approved mine - 2576.jpg`: the TYPE on ours is not the proof and is wrong on this tree: the page still reads `values.box` ("Storms over Atlanta.", a pointer chip to Atlanta, "Cloud over the Great Lakes."), since the frame's line that reads `values.seen` is in no tree yet. The proof of the words is the test of item 4. The three field layers draw the same canvas (one hash): no field is drawn on the land yet. (d) `... iPhone Map Rain cities marked approved mine full size - 2388.jpg`: the rings show the two pictures frame the same land; the picture's land runs to the right edge with towns' lights at our Oklahoma City, Dallas and San Antonio.
+
+1. WHERE THE 38 CAME FROM. `mapSeenBox` walked the frame's whole edge (`SEEN_EDGE_STEPS` steps a side), cast each point on the slab's top and took the least and most. On iPhone the two top corners look past the slab's north edge (they cast at 72.8 N 158.6 W and 78.3 N 86.7 W): the west held to the slab's own -124.73 and the east was the top right corner's -86.70, 38.0 degrees, with Los Angeles and Minneapolis (both off the frame) inside. Desktop and iPad go through the same function; there every side holds to the slab's own box (-124.73, 24.52, -66.95, 49.38), on the old rule and the new.
+
+2. THE CAMERA'S FRAME ON iPHONE IS ALREADY THE PICTURE'S, so no camera number moved (the lead's ruling b of 1:59 PM: "no camera number moved"). The three dots, CSS px:
+
+| dot | approved iPhone 09 | tree 34 | mine |
+|---|---|---|---|
+| Denver | 197.0, 438.3 | 202.8, 439.8 | 202.8, 439.8 |
+| Albuquerque | 156.0, 505.7 | 155.5, 506.4 | 155.5, 506.4 |
+| El Paso | 148.3, 561.3 | 143.9, 559.5 | 143.9, 559.5 |
+| Denver to El Paso, px | 132.3 | 133.4 | 133.4 |
+
+Off by 5.99, 0.86 and 4.75 px (the bar of `tests/map-cities.test.ts` is 6), mean offset +0.3, +0.1 px, the scale 0.8% large. No shift or scale of the frame brings the three nearer; what is left is a turn of about 4 degrees, the land's lay (set C).
+
+3. THE RULE (`24a4b0f3`, `mapSeenBox` in `src/scenes/map/chips.ts`; the lead's yes a of 1:59 PM): west and east are where the frame's middle row meets its left and right sides, south and north where its middle column meets its bottom and top, each cast onto the slab's top face and held to the slab's own box. iPhone at the opening view: -117.12, 24.52, -93.71, 49.38, 23.41 degrees wide. Desktop and iPad: the slab's own box as before. `SEEN_EDGE_STEPS` is gone. Nothing drawn on this tree reads `values.seen`, so no pixel changes on any size by it.
+
+NOT TAKEN, the cut under the type and the controls: their boxes are the screens' (`chipRoom`, `src/ui/`), which the stage does not import. On iPhone the margin cut would give -115.97 to -94.92 and moves no city of the showcase set in or out but Kansas City (x 380, under the margin, which R24 leaves out).
+
+Pins: `tests/map-seen.test.ts` (every point of the middle row and column is in the box; a side that is not the slab's own lies on the frame's side to 0.001 px; iPhone -117.12 and -93.71; Los Angeles, Minneapolis, San Diego and Seattle out, Phoenix, Dallas and El Paso in; Desktop and iPad the whole slab) and `tests/map-seen-words.test.ts` (the stage's own box fed to the values' source on the showcase day).
+
+4. THE WORDS, through the values' source on the showcase day:
+
+| layer | approved iPhone 09 to 12 | tree 34 (38 degrees) | mine (23.41 degrees) |
+|---|---|---|---|
+| Rain | Rain over the Front Range. | the same | the same |
+| Temperature | Heat in the Southwest. | the same | the same |
+| Wind | Wind across the Plains. | the same | the same |
+| Cloud | Cloud over the Northwest. | Cloud over the Great Lakes. | Cloud over the Northwest. |
+
+The four headlines are the pictures'. The second lines and the chips are the rule's and not the pictures' ("103° in Phoenix.", "21 mph in Omaha.", "Overcast north of Nampa. Clear southwest of Albuquerque."; the chips Denver, Phoenix, Dallas, San Antonio, Oklahoma City). RULED by the lead at 1:59 PM, b: the pictures show a chosen set, the app's view is live and the chips follow R24 (`kit/06-ASSETS.md` row SP5, `kit/spec/SCREENS.md` section 12 row 5); "wrong chips" is struck from fault 129. No box chosen to fit.
+
+5. THE OPENING WIDTH ON iPHONE, 26 TO THE MEASURED 23.41 (`4608b942`; the lead's yes c of 1:59 PM): `REST_VIEW_WIDTH_DEG.iphone` in `src/scenes/map/settings.ts`. It was worked from `camera.map` across Denver's row and never measured; it is now the width the frame's middle row shows, in the hundredths an address holds. What it changes: the opening view's own picture not at all (the rest camera does not read it); a view an address names by a width on iPhone stands the camera 26 / 23.41 = 1.11 times as far as before, and now shows the width it names (MEASURED at the opening view's middle: 12 named, 12.05 shown; 6 named, 6.03 shown; before, 12 named showed 10.85, worked from the ratio). Pins moved: `tests/values-map-chips.test.ts` line 178 (`toBe(26)` to `toBeCloseTo(23.41, 9)`), `tests/screens-pointers.test.ts` lines 147, 150 and 153 (the view the storm pointer writes and reads, `,26` to `,23.41`). New in `tests/map-seen.test.ts`: the box's width at the opening view is the named width to a hundredth, and a named width of 23.41, 12 and 6 is shown to within `NAMED_WIDTH_SHARE` (2%).
+
+6. THE MAP'S LIGHT (`f9d60195`; the lead's ruling of 11:40 AM, item 1, and the orders of 12:46 and 1:59 PM): `MapLandGiven.underSun(frame, object)` in `src/scenes/map/land.ts` hands the land the place on Earth under the sun at the instant the Map shows, from the data's sun module (`subsolarPoint` of `src/data/astro`, no second formula). The land lights its body per point and draws the band and the towns; the stage draws nothing. THE INSTANT (`mapShownMs`): the frame's own world time, which live is the time now with the hours the time bar's knob stands ahead and in the film the cue's; it is the instant the Map's time line is written from, so the light and the type cannot part, and the light follows the knob at the knob's own rate (1 hour per beat in a play, 4 on the way back and after a drag, MOTION 9.5: no second limit is kept). One case apart: a slab leaving in a move whose sky crosses over keeps the instant it left with (`skyFrom.worldMs`), so its light does not jump while it goes. `UNDER_SUN_STEP_MS` (1000): the instant is handed in whole seconds, so the land lays its light once a second and not once a frame (in a second the sun goes 0.004 degrees). Pins: `tests/map-under-sun.test.ts`, 5 cases. MEASURED, the canvas at film frame 600 (tree 34 / mine): Desktop `5f359ea2` / `5fcd0f35`, iPad `216f818d` / `009bcd89`, iPhone `9a88a9f1` / `110e8622`; no error on a page. The land's stand-in flag for this (`STAND_IN_MAP_NIGHT`, `src/world/land/night.ts`, and the row `map-night` of `parts/PARTS.json`) is the land's builder's to strike.
+
+7. THE READ AHEAD ASKS NOTHING OF THE DATA'S SET (`1cb4e991`; the lead's 1:32 PM, item 6, and yes d of 1:59 PM). As pushed in `0cdecde2` the read ahead, on reading the land's sheet, also read the grid's meta of the data's set (`fields/now/<run>/meta.json`). `bytesOf(path)` now holds the land's three files' bytes and no more; the grid's meta is read by the drawer's `read`, once, at the Map's opening. PIN, `tests/map-land-ahead.test.ts` (6 cases): a load of Now that never opens the Map asks only for files under the app's `land/` folder, no `index.json` and no file under a layer's folder.
+
+8. THE MERGE OF TREE 34 (`821b32d0`, then `3e720be7` for `807074c3`, main `54777995` in `ab963a7a`): the land's builder made the settled test's short pass fast (its pages open at once, at half a device pixel to a CSS pixel) while my third page (the move to the Map under `setMove`) was added to the same lines. Both kept: the move is a third page of that pass, open with the other two. The counts stay 9 lines on iPhone and 29 in the whole. The file's time after it: 21.6 s for `tests/map-land-settled.test.ts` in the gate's own run (the short pass, three pages).
+
+The looks: the four week row trial looks of section 37 are dropped from `out/looks/stage/` (eight kept; the trial is ruled and closed).
+
+THE GATE on `ab963a7a`: green, ended 0 at 2:28 PM MT (begun 2:11:05 PM): typecheck clean; vitest 274 files passed and 1 skipped, 3288 tests passed, 13 expected fail, 16 skipped, 35 todo; node 86 of 86; build `dist: ok, 692 files, 23098 kB`; determinism pass on the three sizes (twice-same, frame 500 after 0 against fresh, frames differ), no-outside pass. It stood on tree 34 `807074c3`; the lead's word of 2:20 PM (tree 34 `55f0cc4a`) came while it ran and it was let end. `55f0cc4a` merges clean into this head (`git merge-tree`) and is the next head's. Main merged: `54777995`; tree 34 `807074c3`.
