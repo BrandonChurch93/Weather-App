@@ -353,6 +353,9 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
       bodyClear *= 1.0 - ai;
     }
   }
+  // Where a flat mass stood the layer is deep: with the bodies it sends no light of its own, and the bands under it
+  // stand in its shade by bodyMassShade.
+  float bandShade = 1.0 - ${f(DECK.bodyMassShade)} * bodies * hideMass;
   hideMass = mix(hideMass, 1.0 - bodyClear, bodies);
   colMass = mix(colMass, bodyCol / max(1.0 - bodyClear, 1e-4), bodies);
   float all = 1.0 - (1.0 - hideMass) * (1.0 - hideBand);
@@ -373,7 +376,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // shallow and lets it through; the shower's sheet is deep and stays shut. What the cloud itself sends is unchanged.
   float seen = mix(all, 1.0 - exp(-deep), w * (1.0 - thick));
   seen = max(seen, hideMass * bodies); // a body hides by its own depth (D261)
-  vec3 col = (colMass * hideMass + colBand * hideBand * (1.0 - hideMass) + through) / max(seen, 1e-4);
+  vec3 col = (colMass * hideMass + colBand * hideBand * (1.0 - hideMass) * bandShade + through * bandShade) / max(seen, 1e-4);
   float hide = seen * smoothstep(0.0, ${f(DECK.horizonFade)}, d.y);
   // The air between the eye and the cloud. Its haze lies low (hazeLayerKm), so a far cloud is veiled sooner than the
   // whole air's depth would say. The near part of the way lies under the shower's cloud: in its shade and in its
@@ -464,7 +467,11 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   vec4 low = skyLow(up);
   vec3 far = exp(-skyLowExt() * ${f(LOW_VEIL.rangeKm)});
   pass = (1.0 - cloud.a) * (1.0 - far * low.a);
-  return vec4(sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a), cloud.a);
+  // The glow stands LOW_GLOW.farKm off: only the cloud nearer than that lies before it. The layer's base is that
+  // near on a sight line from about 2 degrees up (hideFromKm to farKm), so the cloud hides the glow over it and not
+  // the strip at the horizon.
+  float nearer = 1.0 - smoothstep(${f(LOW_GLOW.hideFromKm)}, ${f(LOW_GLOW.farKm)}, ${f(DECK.baseKm)} / (up.y + ${f(DECK.curve)}));
+  return vec4(sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer), cloud.a);
 }
 vec3 skyBlend(vec3 d, float soft){
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);

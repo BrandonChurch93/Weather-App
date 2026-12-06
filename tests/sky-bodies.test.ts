@@ -108,6 +108,13 @@ describe('the bank as bodies with height (D261)', () => {
     expect(DECK.bodySky).toBeGreaterThan(0); // the open sky lights the shaded sides, so they stand plum and not brown
   });
 
+  it('dims what lies under and behind the deep mass, in the kind with the bodies only', () => {
+    expect(DECK.bodyMassShade).toBeGreaterThan(0);
+    expect(DECK.bodyMassShade).toBeLessThan(1);
+    expect(SKY).toContain(' * bodies * hideMass;');
+    expect(SKY).toContain('colBand * hideBand * (1.0 - hideMass) * bandShade + through * bandShade)');
+  });
+
   it('stands the bodies only in a kind whose break is authored and leaves every other kind its flat masses', () => {
     expect(SKY).toContain('float bodies = uBreakShape.z;');
     expect(SKY).toContain('if (bodies > 0.0) {');
