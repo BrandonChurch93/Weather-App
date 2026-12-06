@@ -20,7 +20,13 @@ describe('one-light', () => {
       expect(count(glsl, 'struct Light')).toBe(1);
       // No colour of its own: every vec3 uniform it declares belongs to the one light or to the sea's depth.
       const declared = [...glsl.matchAll(/uniform\s+vec3\s+([^;]+);/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
-      expect(declared.sort()).toEqual(['uBreakDir', 'uBreakShape', 'uDeep', 'uGlowCol[4]', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
+      expect(declared.sort()).toEqual(['uBreakDir', 'uBreakShape', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
+      // The small lights' places are counted by the setting, in both lists and in the loop that sums them, and no
+      // place is dropped: six, the ring's two named lights and the week's four suns (Q45).
+      expect(NEAR.count).toBeGreaterThanOrEqual(6);
+      expect(count(glsl, `uniform vec4 uGlowAt[${NEAR.count}];`)).toBe(1);
+      expect(count(glsl, `uniform vec3 uGlowCol[${NEAR.count}];`)).toBe(1);
+      expect(count(glsl, `for(int i = 0; i < ${NEAR.count}; i++){`)).toBe(1);
       // uSunBand is the same sun where it meets the sky's own cloud; no reader but that cloud may use it.
       expect(count(glsl, 'uSunBand')).toBe(name === 'ENV' ? 2 : 1);
     });
