@@ -58,6 +58,16 @@ export const RINGS = {
 // eye, as a share of its radius (the rain's builder's eye on Desktop 01 Now: the dark sits a little toward the
 // viewer of the splash). STATED shape, not yet measured against the picture.
 export const HOLLOW = { baseTimes: 1.5, softShare: 1 / 3, depth: 0.6, towardEye: 0.5 };
+/**
+ * The landing's glint (the lead's order of Dec 5, 9:53 PM MT: "no warm glints at the landings"; the approved close-up
+ * shows under each splash a broken warm streak on the water toward the eye). It is the crown's light on the water,
+ * read from the hollow of the ring's own stamp, so it lives and dies with the crown (D88: the rain's landings, no
+ * second mechanism). `reachShare`: how far toward the frame's foot it is drawn out, a share of the frame's height;
+ * `taps`: the reads along it; `gain`: its share of the crown's own colour; `broken`: how much the waves' faces along the
+ * view break it (0: an even streak); `narrow`: the power the hollow's stamp is raised to, so the streak is
+ * narrower than the hollow (1: as wide).
+ */
+export const GLINT = { reachShare: 0.04, taps: 12, gain: 16, broken: 6, narrow: 2 };
 export const CROWN = {
   lifeS: 0.11, // real: MOTION 2.2 (20 to 110 ms)
   // The crown is a small burst from the hit (the lead's rulings D107 and D117): a few tall uneven blobs of broken
@@ -447,7 +457,22 @@ export const WATER = {
   // band stays smoother than the picture's: its footprint is longer than the longest wave the tiles carry.
   // Trials: closeSoft 2 with the screen's chop, a fine comb at the foot; 1.5 with [2.6, 0.5], many thin lines;
   // 3 with [3.6, 0.8] and 2 with [3.0, 0.5], the swell right but under the picture's depth.
-  closeSoft: 2, closeChop: [4.2, 0.6] as [number, number],
+  closeSoft: 2, closeChop: [2.4, 0.6] as [number, number],
+  // The lead's order of Dec 5, 9:53 PM MT: "the far waves stand as even parallel stripes, combed, where the
+  // picture's are broken and uneven", and the far band is under the picture's. The tiles' longest wave (0.4 m) is
+  // shorter than a pixel's footprint in the far band, and one set alone at one scale reads as a comb. `closeSwell`:
+  // with the camera close the long set is read once more, `timesLonger` times longer, turned by `turnDeg` and
+  // moved by `offsetM` so its crests cross the long set's, with the gain `gain` times the nearness; it is not
+  // read on a screen. `closeCrest`: `crestAcross` with the camera close (a face turned across the view shows as
+  // one turned along it: the crests end). The numbers before and after, by `tools/sea_bands.py`, are in the head's
+  // report. Trials: gain 2.0 with closeChop [4.2, 0.6] and closeCrest 0.6 put the far left over the picture (3.19
+  // against 2.32) and smeared the foot on the right.
+  // The picture's waves are coarser and longer than the long set's, not finer (middle band left, by the tool: its
+  // strongest spacing 32 rows holding 0.64 of the change, stripes running 84 px across; with closeChop [3.4, 0.6]
+  // and the swell 4 times longer at gain 1.7, 12 rows, 0.35, 30 px: many fine short lines, a comb). So weight goes
+  // from the long set to the swell: 4 times longer at 3.0 with [2.2, 0.6] gave 48 rows and 6.88 against 8.90;
+  // 3 times longer at 3.2 with [2.4, 0.6] gives 32 rows, 0.42, 44 px and 9.58 (the far left 3.27 against 2.32).
+  closeSwell: { timesLonger: 3, gain: 3.2, turnDeg: 17, offsetM: [1.3, 0.7] as [number, number] }, closeCrest: 0.25,
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
   // D116: the frame's foot is this colour alone (with the sky's share and the whole mirror off the foot stood

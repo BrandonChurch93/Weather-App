@@ -3,7 +3,7 @@ import { GUARD } from '../shared/glsl';
 import { ENV } from '../light/env';
 import { FAR_GLSL } from './far';
 import { SLOT } from '../weather/shaders';
-import { CROWN, RINGS, WATER } from './settings';
+import { CROWN, RINGS, WATER, GLINT } from './settings';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
 export function seaTileFrag(per: number): string { return /* glsl */ `
@@ -44,6 +44,9 @@ uniform vec2 uSteep;       // the cosine from which the sky's share falls toward
 uniform float uSkyLow;     // the share of the mirrored ray's height the sky is read at with the camera come close (see settings, skyLow)
 uniform vec2 uCloseChop;   // the two sets' gains with the camera close (see settings, closeChop)
 uniform float uHorizonSoft; // the join's depth under the horizon, a share of the frame's height (see settings, horizonSoft)
+uniform vec4 uSwell; uniform vec2 uSwellAt; // the swell with the camera close: times longer, gain, its turn's cosine and sine; its offset, m (see settings, closeSwell)
+uniform float uCloseCrest; // crestAcross with the camera close (see settings, closeCrest)
+uniform vec3 uGlint;       // the landing's glint: its reach up the frame (a share of its height), its gain, the waves' part (see settings, GLINT)
 uniform float uCloseSoft;  // the footprint's softening with the camera close (see settings, closeSoft)
 uniform vec3 uClose;       // the camera's stand from the axis on this layout's screen, metres, and the nearness (1 less the camera's distance over it) where the close read begins and is whole
 uniform float uSteepShape; // the shape of that fall: 0 falls from its first cosine at once, 1 holds the sky first and then falls faster (see settings, steepShape)
@@ -94,7 +97,17 @@ void main(){
     // D227, the short crests (see settings, crestAcross): a face turned across the view, toward the sun's side, shows
     // as one turned away from the eye by uCrest of that turn. The wind's waves alone: the rings stay round.
     vec2 acrossV = vec2(-along.y, along.x); acrossV *= (dot(uSunDir.xz, acrossV) < 0.0 ? -1.0 : 1.0);
-    sl += along * (uCrest * dot(sl, acrossV));
+    // The swell with the camera close (see settings, closeSwell): the long set read once more, uSwell.x times
+    // longer, turned by its own angle and moved by its own offset so its crests are not the long set's, by the same
+    // nearness. On a screen it is not read.
+    if(close > 0.0){
+      mat2 turn = mat2(uSwell.z, uSwell.w, -uSwell.w, uSwell.z);
+      float lodS = clamp(log2(max(reach / float(FOOTA) / max(uTile.z * uSwell.x, 1e-6), 1.0)), 0.0, top);
+      vec2 slS = vec2(0.0);
+      for(int j = 0; j < FOOTA; j++) slS += textureLod(uSea, (turn * (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) + uSwellAt) * (uTile.x / max(uSwell.x, 1e-4)), lodS).rg - 0.5;
+      sl += (slS * turn) * (close * uSwell.y / float(FOOTA) / ${WATER.tileGain.toFixed(2)});
+    }
+    sl += along * (mix(uCrest, uCloseCrest, close) * dot(sl, acrossV));
     float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
     vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) * chop.x / ${WATER.tileGain.toFixed(2)};
@@ -195,6 +208,21 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float Fs = F * steep;
     col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
+    // The landing's glint (see settings, GLINT): the crown's warm light on the water, drawn out toward the eye from
+    // the hollow of the ring's own stamp (the rain's landings, no second mechanism), broken by the waves' faces.
+    float glintAt = 0.0;
+    float tau = -d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4);
+    for(int k = 1; k <= ${GLINT.taps}; k++){
+      float tk = tau - float(k) * (uGlint.x * 2.0 * uInvProj[1][1] / ${GLINT.taps.toFixed(1)});
+      vec2 q = (uCamPos.xz + (p.xz - uCamPos.xz) * (tau / max(tk, 1e-5)) - uRingRect.xy) / uRingRect.z + 0.5;
+      if(tk > 1e-5 && q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) glintAt += pow(max(textureLod(uRings, q, 0.0).z, 0.0), ${GLINT.narrow.toFixed(1)}) * (1.0 - float(k - 1) / ${GLINT.taps.toFixed(1)});
+    }
+    if(glintAt > 0.0){
+      // the crown's own colour (see settings, CROWN: sky, sun, sunAll), so the streak is the splash's image
+      Light gl = light(p, vec3(0.0, 1.0, 0.0));
+      vec3 crownCol = 0.5 * (gl.zenith + gl.horizon) * ${CROWN.sky.toFixed(3)} + gl.sun * ${(CROWN.sun * (CROWN.sunAll + 1) / 2).toFixed(3)};
+      col += crownCol * (uGlint.y * glintAt / ${GLINT.taps.toFixed(1)} * clamp(0.5 + uGlint.z * dot(sl, along), 0.0, 1.0));
+    }
     // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
     float rowShare = smoothstep(-uHorizonRow.x, 0.0, d.y) * uHorizonRow.y; // see settings, horizonRow
     // It is read from the sky's soft copy (D210): from the sharp one, a single row of the panorama was drawn out
