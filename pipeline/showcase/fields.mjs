@@ -181,12 +181,18 @@ export const CLOUD_ONLY = [
 // circles meet. Two more were tried and left out: a town between Steamboat Springs and Gunnison (its circle touched
 // Gunnison's and made a 3.75 °F edge) and Alamosa (so near Albuquerque that the grade between them was 2.25 °F a cell at steps 0 to 3).
 const LAPSE_F_A_KM = 11.7;
+// A town of the high ground speaks for the land near it only. Its share of a cell falls smoothly to nothing 300 km past its
+// circle, so the field far off is what it was without it: with no such reach the three cold towns took 3 °F off San Antonio
+// and Oklahoma City at step 0, 1,000 km away (tests/values-map-chips.test.ts holds them at 89 and 88).
+const HIGH_GROUND_REACH_KM = 300;
+/** How much of its plain share an anchor with a reach keeps at `d` km past its circle: 1 at the circle, 0 at the reach. */
+const kept = (d, reach) => { if (reach === undefined) return 1; const t = d / reach; return t >= 1 ? 0 : (1 - t * t) ** 2; };
 const DENVER_M = 1609;
 export const HIGH_GROUND = [
   { name: 'Steamboat Springs', at: [40.485, -106.8317], metres: 2052 },
   { name: 'Laramie', at: [41.3114, -105.5911], metres: 2184 },
   { name: 'Gunnison', at: [38.5458, -106.9253], metres: 2348 },
-].map((a) => ({ ...a, under: (LAPSE_F_A_KM * (a.metres - DENVER_M)) / 1000 }));
+].map((a) => ({ ...a, under: (LAPSE_F_A_KM * (a.metres - DENVER_M)) / 1000, reach: HIGH_GROUND_REACH_KM }));
 const FLAT_KM = 60; // about each city the field holds the city's own value this far out
 // Q34: a saved place's field holds that place's own numbers, so a Map chip and the place's own screen say one number for one hour.
 // At step 0 the table of 10.8 stands (it is each place's temperature now, the HOURLY hour in progress); at a later step the
@@ -221,7 +227,7 @@ const STORM_CENTRE = { east: 16, north: 9, gust: 70 }; // 10.7, the wind inside 
 
 function nowLayers(set) {
   const denverNow = CITIES.find((a) => a.name === 'Denver').temp;
-  const anchors = [...CITIES, ...PLAINS, ...CLOUD_ONLY, ...HIGH_GROUND.map((a) => ({ name: a.name, at: a.at, temp: denverNow - a.under }))].map((a) => ({ ...a, m: gridMetres(a.at[0], a.at[1]) }));
+  const anchors = [...CITIES, ...PLAINS, ...CLOUD_ONLY, ...HIGH_GROUND.map((a) => ({ name: a.name, at: a.at, temp: denverNow - a.under, reach: a.reach }))].map((a) => ({ ...a, m: gridMetres(a.at[0], a.at[1]) }));
   const warning = readJson(join(set, 'alerts.json')).features[0];
   const ring = warning ? warning.geometry.coordinates[0].map(([lon, lat]) => gridMetres(lat, lon)) : null;
   const rider = riderOf(set);
@@ -233,8 +239,9 @@ function nowLayers(set) {
       if (a[key] === undefined) continue;
       const d = Math.max(0, Math.hypot(p.x - a.m.x, p.y - a.m.y) / KM - FLAT_KM);
       if (d === 0) return held(a, key, p);
-      sum += held(a, key, p) / (d * d);
-      weight += 1 / (d * d);
+      const w = kept(d, a.reach) / (d * d);
+      sum += held(a, key, p) * w;
+      weight += w;
     }
     return sum / weight;
   };
@@ -330,7 +337,7 @@ function shares(layer, anchors) {
       for (let a = 0; a < anchors.length; a += 1) {
         const d = Math.max(0, Math.hypot(p.x - anchors[a].m.x, p.y - anchors[a].m.y) / KM - FLAT_KM);
         if (d === 0) { own = a; break; }
-        out[at + a] = 1 / (d * d);
+        out[at + a] = kept(d, anchors[a].reach) / (d * d);
         total += out[at + a];
       }
       for (let a = 0; a < anchors.length; a += 1) out[at + a] = own >= 0 ? (a === own ? 1 : 0) : out[at + a] / total;
@@ -408,7 +415,7 @@ function forecastFamily(set, instant, generated) {
   const anchors = [...CITIES, ...PLAINS].map((a) => ({ m: gridMetres(a.at[0], a.at[1]) }));
   const A = anchors.length;
   const wide = shares(L.temp, anchors);
-  const tempAnchors = [...anchors, ...HIGH_GROUND.map((a) => ({ m: gridMetres(a.at[0], a.at[1]) }))]; // temperature alone has the high ground
+  const tempAnchors = [...anchors, ...HIGH_GROUND.map((a) => ({ m: gridMetres(a.at[0], a.at[1]), reach: a.reach }))]; // temperature alone has the high ground
   const T = tempAnchors.length;
   const warm = shares(L.temp, tempAnchors);
   const denverAnchor = [...CITIES, ...PLAINS].findIndex((a) => a.name === 'Denver');
