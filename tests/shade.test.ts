@@ -25,6 +25,12 @@ const NIGHT_MS = Date.parse('2026-06-19T07:00:00Z');
 const UNDER_WHITE = 0.183;
 /** The seven kinds SCREENS 8 names as bright behind type. */
 const SEVEN = ['sunny', 'hot', 'snow', 'blizzard', 'fog', 'haze', 'dust'];
+/**
+ * The sheets of cloud lit from above (the lead's leave of 3:29 PM MT, Dec 6, 2026): since the sky's deck takes the sun
+ * through it (DECK_SHEET of src/world/sky), `cloudy` and `rain` are a pale grey behind type by day.
+ */
+const SHEETS = ['cloudy', 'rain'];
+const BRIGHT = [...SEVEN, ...SHEETS];
 /** How near two ways to the same number agree. */
 const CLOSE = 1e-12;
 /** The step the field is walked at, CSS px: one pixel and its neighbour. */
@@ -207,16 +213,16 @@ describe('the soft shade: the chunk and its model', () => {
 });
 
 describe('the soft shade: the stage\'s word', () => {
-  it('the rows: the seven kinds of SCREENS 8, a fall-off that is a share of the short side, a depth from 0 to 1', () => {
-    expect([...rows.kinds].sort()).toEqual([...SEVEN].sort());
+  it('the rows: the seven kinds of SCREENS 8 and the two lit sheets, a fall-off that is a share of the short side, a depth from 0 to 1', () => {
+    expect([...rows.kinds].sort()).toEqual([...BRIGHT].sort());
     for (const kind of rows.kinds) expect(config.kinds[kind], kind).toBeTruthy();
     expect(rows.fallShare).toBeGreaterThan(0);
     expect(rows.depthMost).toBeGreaterThan(0);
     expect(rows.depthMost).toBeLessThanOrEqual(1);
   });
 
-  it('by day the seven kinds are the deepest depth, on every size', () => {
-    for (const layout of LAYOUTS) for (const kind of SEVEN) {
+  it('by day the kinds that are bright behind type are the deepest depth, on every size', () => {
+    for (const layout of LAYOUTS) for (const kind of BRIGHT) {
       const shade = frameOf(layout, `/now?kind=${kind}`).shade!;
       expect(shade.depth, `${layout} ${kind}`).toBe(rows.depthMost);
       expect(shade.fallPx).toBe(rows.fallShare * Math.min(config.sizes[layout].width, config.sizes[layout].height));
@@ -224,8 +230,8 @@ describe('the soft shade: the stage\'s word', () => {
   });
 
   it('every other kind is depth 0 by day, and all of them by night', () => {
-    const others = Object.keys(config.kinds).filter((kind) => !SEVEN.includes(kind));
-    expect(others.length).toBe(Object.keys(config.kinds).length - SEVEN.length);
+    const others = Object.keys(config.kinds).filter((kind) => !BRIGHT.includes(kind));
+    expect(others.length).toBe(Object.keys(config.kinds).length - BRIGHT.length);
     for (const kind of others) expect(frameOf('desktop', `/now?kind=${kind}`).shade!.depth, kind).toBe(0);
     for (const kind of Object.keys(config.kinds)) expect(frameOf('desktop', `/now?kind=${kind}`, NIGHT_MS).shade!.depth, `${kind} by night`).toBe(0);
   });
