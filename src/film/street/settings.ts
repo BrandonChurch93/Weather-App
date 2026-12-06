@@ -117,15 +117,25 @@ export const POOLS = {
   lightReachPx: 14,
   lightShare: 0.6,
   /**
-   * The standing water the finder cannot find, traced on the plate by hand, as shares of its width and height, and
-   * joined to what the finder finds. MEASURED Dec 6, 2026: the finder (smooth and cool) takes the sky's mirror only,
-   * 9,609 plate px; the lamp mirrored in the near puddle and the warm walls mirrored beside it are water too and are
-   * not in it, and no number of the plate parted warm mirror from wet stone (fine roughness: warm mirror 2.0, lit
-   * stone 2.25, the lamp's mirror 7.95). One outline: the near puddle, 16 points. A start, by eye, named as such.
+   * The standing water the finder cannot find, traced by hand on the one plate named here and joined to what the
+   * finder finds: a matte on a fixed plate (the lead's ruling of Dec 6, 2026, 4:20 AM MT). MEASURED Dec 6, 2026:
+   * the finder (smooth and cool) takes the sky's mirror only, 9,609 plate px; the lamp mirrored in the near puddle
+   * and the warm walls mirrored beside it are water too and are not in it, and no number of the plate parted warm
+   * mirror from wet stone (fine roughness: warm mirror 2.0, lit stone 2.25, the lamp's mirror 7.95).
+   * The points are in the plate's own pixels (x from its left edge, y from its top; the plate is `platePx` wide and
+   * high). They were read by eye off the plate enlarged four times under a grid of lines 20 plate px apart, along
+   * the line where the water's mirror meets the wet stone. One outline: the near puddle, 16 points.
+   * `plateSha256` is that plate's file. tests/film-street.test.ts holds the same hash against the file itself, so
+   * another plate fails there until the trace is done again; on any other plate no trace is laid (loadStreet).
    */
-  traced: [
-    [[0.6836, 0.7875], [0.7177, 0.7906], [0.7656, 0.7938], [0.8074, 0.7970], [0.8373, 0.8055], [0.8612, 0.8130], [0.8941, 0.8204], [0.8852, 0.8268], [0.8612, 0.8417], [0.8373, 0.8395], [0.8044, 0.8363], [0.7715, 0.8289], [0.7416, 0.8236], [0.7147, 0.8193], [0.6938, 0.8183], [0.6836, 0.8130]],
-  ],
+  traced: {
+    plate: 'assets-src/street/Weather App - Street Plate Empty - 1672x941.png',
+    plateSha256: '7939d27fb6790b2456a238851ef7d6211ca7ce4771b8a07f94c817ea322cdcfa',
+    platePx: [1672, 941],
+    outlines: [
+      [[1143, 741], [1200, 744], [1280, 747], [1350, 750], [1400, 758], [1440, 765], [1495, 772], [1480, 778], [1440, 792], [1400, 790], [1345, 787], [1290, 780], [1240, 775], [1195, 771], [1160, 770], [1143, 765]],
+    ],
+  },
   /** A pool's gaps narrower than this many plate px are water too: a lamp mirrored in it is warm, and it is still the pool. */
   fillPx: 15,
   /** A ring fades out over this many plate px at a pool's edge. */

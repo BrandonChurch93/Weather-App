@@ -1,6 +1,7 @@
 // The street's named fallback (kit/spec/FILM.md, The street: fallback and
 // proof shot): the phone alone against the still plate, each event on its cue
 // to the frame.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -368,8 +369,8 @@ describe('film-street', () => {
 
   it('the traced water is joined to the found: whole inside its outline, nothing outside, fading inside its edge', async () => {
     const { tracedPools } = await import('../src/film/street/draw');
-    const square = [[[0.25, 0.25], [0.75, 0.25], [0.75, 0.75], [0.25, 0.75]]] as const;
-    const pools = tracedPools(200, 100, square, 7);
+    const square = [[[50, 25], [150, 25], [150, 75], [50, 75]]] as const;
+    const pools = tracedPools(200, 100, square, 7, [200, 100]);
     expect(pools[50 * 200 + 100]).toBe(255); // its middle
     expect(pools[10 * 200 + 100]).toBe(0); // above it
     expect(pools[50 * 200 + 20]).toBe(0); // left of it
@@ -378,15 +379,24 @@ describe('film-street', () => {
     expect(edge).toBeLessThan(128);
     expect(pools[50 * 200 + 49]).toBe(0);
     expect(pools[50 * 200 + 55]!).toBeGreaterThan(edge);
-    expect(tracedPools(200, 100, [], 7).every((v) => v === 0)).toBe(true);
-    // The film's own tracing: one outline, the near puddle, inside the wet ground, right of the frame's middle.
-    expect(settings.POOLS.traced.length).toBe(1);
+    expect(tracedPools(200, 100, [], 7, [200, 100]).every((v) => v === 0)).toBe(true);
+    // Points are in the plate's own pixels: on a picture half the plate's size the same outline lies at half.
+    const half = tracedPools(100, 50, square, 3, [200, 100]);
+    expect(half[25 * 100 + 50]).toBe(255);
+    expect(half[25 * 100 + 10]).toBe(0);
+    // The film's own tracing: one outline, the near puddle, in the plate's own pixels, inside the wet ground, right
+    // of the frame's middle.
+    const traced = settings.POOLS.traced;
+    expect(traced.outlines.length).toBe(1);
+    expect(traced.plate).toBe(settings.STREET.plate);
+    expect(traced.platePx).toEqual([1672, 941]);
     const g = settings.GROUND_RINGS.ground;
-    for (const [x, y] of settings.POOLS.traced[0]!) {
-      expect(x).toBeGreaterThan(0.5);
-      expect(x).toBeLessThan(g.right);
-      expect(y).toBeGreaterThan(g.top);
-      expect(y).toBeLessThan(g.bottom);
+    for (const [x, y] of traced.outlines[0]!) {
+      expect(Number.isInteger(x) && Number.isInteger(y)).toBe(true);
+      expect(x / traced.platePx[0]).toBeGreaterThan(0.5);
+      expect(x / traced.platePx[0]).toBeLessThan(g.right);
+      expect(y / traced.platePx[1]).toBeGreaterThan(g.top);
+      expect(y / traced.platePx[1]).toBeLessThan(g.bottom);
     }
     const own = tracedPools(1672, 941);
     let water = 0;
@@ -395,6 +405,20 @@ describe('film-street', () => {
     expect(water).toBeLessThan(15000);
     const source = readFileSync('src/film/street/draw.ts', 'utf8');
     expect(source).toMatch(/const traced = tracedPools\(whole\.width, whole\.height\);/);
+    // On a plate that stands in for it, no trace is laid.
+    expect(source).toMatch(/if \(file === POOLS\.traced\.plate\) \{\n    const traced = tracedPools/);
+  });
+
+  it('the trace is a matte on one fixed plate: the plate file is this very file, or the trace is done again', () => {
+    // THE PIN (the lead's ruling of Dec 6, 2026, 4:20 AM MT). The near puddle's outline in POOLS.traced was read
+    // by eye off this plate. If the plate's file changes, this fails: read the outline again off the new plate,
+    // then set the new hash here and in POOLS.traced.plateSha256 together.
+    const TRACED_ON_SHA256 = '7939d27fb6790b2456a238851ef7d6211ca7ce4771b8a07f94c817ea322cdcfa';
+    const plate = readFileSync(settings.POOLS.traced.plate);
+    expect(createHash('sha256').update(plate).digest('hex')).toBe(TRACED_ON_SHA256);
+    expect(settings.POOLS.traced.plateSha256).toBe(TRACED_ON_SHA256);
+    // And its size is the one the points are written in (a PNG's width and height, bytes 16 to 23).
+    expect([plate.readUInt32BE(16), plate.readUInt32BE(20)]).toEqual([...settings.POOLS.traced.platePx]);
   });
 
   it('a ring in the water is not drawn: it moves pixels outward, in crests behind a front, each weaker, none outside the train', async () => {

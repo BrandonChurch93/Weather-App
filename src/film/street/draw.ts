@@ -320,8 +320,11 @@ export async function loadStreet(): Promise<{ file: string; standsInForThePlate:
   // The plate's standing water, once: where the rings are.
   const soft = poolsOf(seen.data, whole.width, whole.height);
   // The traced water joined to the found: the mirrored lamp is in the pool.
-  const traced = tracedPools(whole.width, whole.height);
-  for (let i = 0; i < soft.length; i += 1) if (traced[i]! > soft[i]!) soft[i] = traced[i]!;
+  // The traced water is a matte on one plate: on a plate that stands in for it, none is laid.
+  if (file === POOLS.traced.plate) {
+    const traced = tracedPools(whole.width, whole.height);
+    for (let i = 0; i < soft.length; i += 1) if (traced[i]! > soft[i]!) soft[i] = traced[i]!;
+  }
   platePools = { soft, list: poolPlaces(seen.data, whole.width, whole.height, soft) };
   const sky = skyOf(seen.data, whole.width, whole.height);
   for (let i = 0; i < sky.length; i += 1) {
@@ -373,22 +376,23 @@ function bowPicture(light: number): HTMLCanvasElement {
   return picture;
 }
 
-/** Whether a place on the plate (shares of its width and height) is standing water. */
 /**
- * The traced water (POOLS.traced): 0 to 255 for every pixel of a picture, whole inside an outline and fading to
- * nothing over `edgePx` at its edge, inside it, as the found pools do.
+ * The traced water (POOLS.traced): 0 to 255 for every pixel of a picture `width` by `height`, whole inside an
+ * outline and fading to nothing over `edgePx` at its edge, inside it, as the found pools do. The outlines' points
+ * are in the pixels of a plate `platePx` wide and high, and are laid on the picture by its own size.
  */
 export function tracedPools(
   width: number,
   height: number,
-  outlines: readonly (readonly (readonly [number, number])[])[] = POOLS.traced,
+  outlines: readonly (readonly (readonly [number, number])[])[] = POOLS.traced.outlines,
   edgePx: number = POOLS.edgePx,
+  platePx: readonly [number, number] = POOLS.traced.platePx,
 ): Uint8Array {
   const count = width * height;
   const hard = new Float32Array(count);
   for (const outline of outlines) {
-    const xs = outline.map((point) => point[0] * width);
-    const ys = outline.map((point) => point[1] * height);
+    const xs = outline.map((point) => (point[0] / platePx[0]) * width);
+    const ys = outline.map((point) => (point[1] / platePx[1]) * height);
     const y0 = Math.max(0, Math.floor(Math.min(...ys)));
     const y1 = Math.min(height, Math.ceil(Math.max(...ys)));
     const x0 = Math.max(0, Math.floor(Math.min(...xs)));
@@ -461,6 +465,7 @@ function onBrightStone(x: number, y: number): boolean {
   return splashSeen(plateWetness[py * plate.naturalWidth + px]!);
 }
 
+/** Whether a place on the plate (shares of its width and height) is standing water. */
 function inPool(x: number, y: number): boolean {
   if (!plate || !platePools) return false;
   const px = Math.min(plate.naturalWidth - 1, Math.max(0, Math.floor(x * plate.naturalWidth)));
