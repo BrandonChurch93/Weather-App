@@ -226,6 +226,8 @@ export const nightAround = nightMean(0, 90);
 /** Over the heights the day's fills read: the sky overhead (30 to 90 degrees) and the ring of the horizon (0 to 15). */
 export const nightOverhead = nightMean(30, 90);
 export const nightRing = nightMean(0, 15);
+/** What the sea throws up of the night's own: its albedo of the sky overhead and of the ring by the day's shares, NIGHT.seaLit times over. No sea light stands under it. */
+export const nightSea = [0, 1, 2].map((i) => FILL.seaAlbedo * NIGHT.seaLit * (nightOverhead[i]! * 0.75 + nightRing[i]! * 0.25)) as [number, number, number];
 
 /** The night's share at a sun height: 0 to the end of civil twilight, 1 from the end of astronomical twilight (as the sky's shader reads it). */
 export function nightShare(sunAltitudeDeg: number): number {
@@ -250,14 +252,22 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   const clear = mean(30, 90), under = skyAir([0, 1, 0], sun, heightM, 0, visibilityKm, ownLight);
   const top = skyAir([0, 1, 0], sun, heightM, 1, visibilityKm, ownLight);
   // By night the day's air above gives next to nothing, and the night's own ground (NIGHT) is the light there is:
-  // its mean over the same heights, by the night's share, joins the sky overhead and the horizon's ring, and through
-  // them what the sea throws up. It is exactly 0 by day.
-  const night = nightShare(sunAltitudeDeg);
-  const zenith = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * DECK.throughShare) * cover + night * nightOverhead[i]!) as Rgb;
-  const horizon = mean(0, 15).map((v, i) => v + night * nightRing[i]!) as Rgb;
+  // its mean over the same heights is the sky overhead and the horizon's ring then, and through them what the sea
+  // throws up.
+  // The night's ground is there at every hour and only drowned by day, so no fill stands under the night's own: each
+  // is the greater of the day's and the night's. This closed air loses the dusk's light sooner than the night's share
+  // came in (the sea's light stood at 0.004 of its light at sunset with the sun 7.5 degrees under, against 0.034 at
+  // full night), and the fills fell through a dip there. While the day's light is over the night's the fill is the
+  // day's, to the bit.
+  const zenithDay = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * DECK.throughShare) * cover) as Rgb;
+  const horizonDay = mean(0, 15);
+  const zenith = zenithDay.map((v, i) => Math.max(v, nightOverhead[i]!)) as Rgb;
+  const horizon = horizonDay.map((v, i) => Math.max(v, nightRing[i]!)) as Rgb;
   const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
-  // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly.
-  const seaUp = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenith[i] * 0.75 + horizon[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI)) as Rgb;
+  // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly; of the
+  // night's own it sends NIGHT.seaLit times as much (see there), and it never stands under that either.
+  const seaDay = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenithDay[i] * 0.75 + horizonDay[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI));
+  const seaUp = seaDay.map((v, i) => Math.max(v, nightSea[i]!)) as Rgb;
   return { zenith, horizon, seaUp };
 }
 

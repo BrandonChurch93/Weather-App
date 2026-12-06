@@ -80,9 +80,19 @@ export function plateMesh(widthM: number, thickM: number): FamilyMesh {
   const dish = Math.min(widthM * PLATE.dishDepthShare, rr), floor = h - dish;
   const profile: [number, number, number][] = [[0, -h, flat], [(R - a) / 2, -h, flat], [R - a, -h, flat]];
   for (let s = 1; s <= PLATE.arcSteps; s++) { const t = (Math.PI / 2) * (s / PLATE.arcSteps - 1); profile.push([R - a + a * Math.cos(t), -(h - a) + a * Math.sin(t), a]); }
-  // The side wall: flat glass between the foot's rounding and the rolled rim, so it is seen through as a slab and only the two roundings carry lines.
-  const lip = Math.min(a, rr) * PLATE.wallLipShare;
-  if (h - rr - lip > -(h - a) + lip) profile.push([R, -(h - a) + lip, flat], [R, h - rr - lip, flat]);
+  // The side wall between the foot's rounding and the rolled rim: a named count of shallow rounds, one over the other (the lead's order of Dec 6, 2026, 4:47 AM MT, A: the picture's wall carries
+  // two or three level lines). Each is an arc that turns a named angle up and down from the level, widest at its middle, so the plate's width is unmoved; where two meet the face turns back: a level line.
+  // With no rounds the wall is flat glass, seen through as a slab, as before.
+  const lip = Math.min(a, rr) * PLATE.wallLipShare, wallFrom = -(h - a), wallTo = h - rr, rounds = PLATE.wallRounds;
+  if (rounds.count > 0 && wallTo > wallFrom) {
+    const each = (wallTo - wallFrom) / rounds.count, turn = rounds.turnDeg * (Math.PI / 180), r = each / (2 * Math.sin(turn));
+    // The first round begins where the foot's rounding ends and the last ends where the rim begins (both at the full width); two rounds share the ring where they meet, so no face is without area.
+    for (let k = 0; k < rounds.count; k++) for (let s = 1; s <= rounds.steps; s++) {
+      if (k === rounds.count - 1 && s === rounds.steps) break;
+      const t = turn * ((2 * s) / rounds.steps - 1);
+      profile.push([R - r + r * Math.cos(t), wallFrom + each * (k + 0.5) + r * Math.sin(t), rounds.lens > 0 ? r * rounds.lens : flat]);
+    }
+  } else if (h - rr - lip > -(h - a) + lip) profile.push([R, -(h - a) + lip, flat], [R, h - rr - lip, flat]);
   // The rolled rim: a round bead from the side wall over its crown and down to the dish.
   // It turns over past its crown by a named angle and hollows into the dish by a round of its own that ends flat on the floor (no crease); where the dish is too shallow for that round the bead ends on the floor as before.
   const turn = PLATE.lipTurnDeg * (Math.PI / 180), hollow = dish / (1 - Math.sin(turn)) - rr;

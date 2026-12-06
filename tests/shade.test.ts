@@ -9,14 +9,13 @@ import type { FrameRect, WorldFrame, WorldShade, WorldShadeBlock } from '../src/
 import { stageFrame } from '../src/scenes';
 import { SCULPTURE_ID } from '../src/scenes/plates';
 import { shadeDayShare } from '../src/scenes/shade';
-import { SHADE_WHOLE_SUN_DEG } from '../src/scenes/settings';
 import { sunPosition } from '../src/data/astro';
 import { DAY_SUN_ALTITUDE_DEG } from '../src/data/astro/settings';
 import { fieldBy, SHADE_BLOCKS_MOST, SHADE_GLSL, SHADE_KEEPS_MOST, shadeFieldAt, shadeKeepFalls, shadeUniforms } from '../src/world/shared/shade';
 import { readJson, sources } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
-const rows = (config.look as unknown as { shade: { fallShare: number; kinds: string[]; depthMost: number } }).shade;
+const rows = (config.look as unknown as { shade: { fallShare: number; kinds: string[]; depthMost: number; wholeSunDeg: number } }).shade;
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 const DENVER = { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 };
 /** The showcase's own instant (the sun up over Denver) and that place's midnight, six hours on. */
@@ -138,6 +137,29 @@ describe('the soft shade: the field', () => {
     expect(shadeFieldAt(hard, BLOCK.x - PX, 160)).toBe(0);
   });
 
+  it('a block that stands in part: its share of the depth under it, the same field as no block at share 0, and no step on the way in', () => {
+    const near: FrameRect = { x: KEEP.x - 340, y: KEEP.y + 40, width: 300, height: 120 };
+    const at = (share: number): WorldShade => ({ ...OWN, blocks: [OWN.blocks[0]!, { rect: near, limit: UNDER_WHITE, share }] });
+    // Inside the arriving block, clear of the first block's fall: the share of the depth.
+    for (const share of [0, 0.25, 0.5, 1]) expect(shadeFieldAt(at(share), near.x + 150, near.y + 60)).toBeCloseTo(share * OWN.depth, 12);
+    // Share 0 is no block: the keep-out's fall and the field at every pixel walked are the ones without it. Left out is 1.
+    expect(shadeKeepFalls(at(0))).toEqual(shadeKeepFalls(OWN));
+    for (let x = 0; x < 1000; x += 37) for (let y = 0; y < 600; y += 29) expect(shadeFieldAt(at(0), x, y)).toBe(shadeFieldAt(OWN, x, y));
+    expect(shadeKeepFalls(at(1))).toEqual(shadeKeepFalls({ ...OWN, blocks: [OWN.blocks[0]!, { rect: near, limit: UNDER_WHITE }] }));
+    expect(shadeKeepFalls(at(1))[0]).toBeCloseTo(40, 12);
+    // Over a hundred equal steps of the share no pixel walked changes by more than two and a half hundredths of the depth a step
+    // (MEASURED 0.0096 at depth 0.5, 1.92 hundredths: beside the box the block's own share and the box's shorter fall rise together).
+    let most = 0;
+    for (let n = 1; n <= 100; n++) {
+      const before = at((n - 1) / 100), after = at(n / 100);
+      for (let x = 0; x < 1000; x += 37) for (let y = 0; y < 600; y += 29) most = Math.max(most, Math.abs(shadeFieldAt(after, x, y) - shadeFieldAt(before, x, y)));
+    }
+    expect(most).toBeLessThan((OWN.depth / 100) * 2.5);
+    // Outside 0 to 1 a share is held to the range.
+    expect(shadeFieldAt(at(2), near.x + 150, near.y + 60)).toBe(OWN.depth);
+    expect(shadeFieldAt(at(-1), near.x + 150, near.y + 60)).toBe(shadeFieldAt(OWN, near.x + 150, near.y + 60));
+  });
+
   it('refuses by name a frame with more blocks or keep-outs than the chunk holds', () => {
     const block = OWN.blocks[0]!;
     expect(() => shadeFieldAt({ ...OWN, blocks: Array.from({ length: SHADE_BLOCKS_MOST + 1 }, () => block) }, 0, 0)).toThrow(/SHADE_BLOCKS_MOST/);
@@ -151,7 +173,7 @@ describe('the soft shade: the chunk and its model', () => {
     // The distance outside a rectangle; the curve, level at both ends; the largest of the blocks, the largest of the keep-outs; the product.
     expect(glsl).toContain('vec2 h = r.zw * 0.5; vec2 d = max(abs(p - (r.xy + h)) - h, 0.0); return length(d);');
     expect(glsl).toContain('float softShadeNear(float off, float fall){ float t = clamp(1.0 - off / max(fall, 1e-6), 0.0, 1.0); return t * t * (3.0 - 2.0 * t);');
-    expect(glsl).toContain('block = max(block, softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), uSoftShadeFallPx));');
+    expect(glsl).toContain('block = max(block, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), uSoftShadeFallPx));');
     expect(glsl).toContain('keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i]));');
     expect(glsl).toContain('return uSoftShadeDepth * block * (1.0 - keep);');
     expect(glsl).toContain(`#define SHADE_BLOCKS_MOST ${SHADE_BLOCKS_MOST}`);
@@ -168,6 +190,7 @@ describe('the soft shade: the chunk and its model', () => {
     expect(u.uSoftShadeKeeps.length).toBe(SHADE_KEEPS_MOST * 4);
     expect(u.uSoftShadeBlocks.slice(0, 8)).toEqual([BLOCK.x, BLOCK.y, BLOCK.width, BLOCK.height, 0, 0, 0, 0]);
     expect(u.uSoftShadeKeeps.slice(0, 4)).toEqual([KEEP.x, KEEP.y, KEEP.width, KEEP.height]);
+    expect(u.uSoftShadeBlockShares).toEqual([1, ...Array.from({ length: SHADE_BLOCKS_MOST - 1 }, () => 0)]);
     expect(u.uSoftShadeKeepFalls).toEqual([OWN.fallPx, 0, 0, 0]);
     expect([u.uSoftShadeBlockCount, u.uSoftShadeKeepCount, u.uSoftShadeFallPx, u.uSoftShadeDepth]).toEqual([1, 1, OWN.fallPx, OWN.depth]);
     for (const name of Object.keys(u)) expect(SHADE_GLSL).toContain(name);
@@ -211,9 +234,9 @@ describe('the soft shade: the stage\'s word', () => {
     for (let minute = 0; minute <= 240; minute++) {
       const ms = start + minute * 60000;
       const over = sunPosition(ms, DENVER).altitudeTrueDeg - DAY_SUN_ALTITUDE_DEG;
-      const share = shadeDayShare(ms, DENVER);
+      const share = shadeDayShare(ms, DENVER, rows.wholeSunDeg);
       if (over <= 0) expect(share).toBe(0);
-      if (over >= SHADE_WHOLE_SUN_DEG) expect(share).toBe(1);
+      if (over >= rows.wholeSunDeg) expect(share).toBe(1);
       expect(share).toBeGreaterThanOrEqual(last);
       // No step from one minute to the next: MEASURED 0.083 at the most (the shade comes over 18 minutes).
       expect(share - last).toBeLessThan(0.1);
