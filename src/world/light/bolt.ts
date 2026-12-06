@@ -9,6 +9,7 @@
 // and its foot in light() (./lightning.ts).
 import * as THREE from 'three';
 import { hashSeed, hashToUnit } from '../../core/random';
+import { GUARD } from '../shared/glsl';
 import { LIGHTNING, type Stroke } from './lightning';
 
 /**
@@ -116,14 +117,14 @@ void main(){
 }`;
 const FRAG = /* glsl */ `
 precision highp float;
-uniform vec3 uCore;
+${GUARD}uniform vec3 uCore;
 uniform vec3 uGlow;
 uniform vec4 uBolt; // x: the channel's light now, y: how much of it has run, z: the core's half width as a share of the ribbon's, w: the glow's share
 varying vec3 vLook;
 void main(){
   float across = abs(vLook.x);
   float core = 1.0 - smoothstep(uBolt.z * 0.5, uBolt.z * 1.5, across);
-  float glow = pow(1.0 - across, 3.0) * uBolt.w;
+  float glow = safePow(1.0 - across, 3.0) * uBolt.w;
   float seen = uBolt.x * vLook.y * step(vLook.z, uBolt.y);
   gl_FragColor = vec4((uCore * core + uGlow * glow) * seen, 0.0);
 }`;
