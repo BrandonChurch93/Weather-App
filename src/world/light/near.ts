@@ -42,7 +42,7 @@ export interface NearCount {
 }
 
 export interface NearBook {
-  /** At a frame's start: the places each named group asks for. Clears every place when the shares change. */
+  /** At a frame's start: the places each named group asks for. Clears every place when the shares change, and a named group's places always. */
   open(asked: Partial<Record<NearGroup, number>>): void;
   /** The uniforms a part's drawer is handed: its group's desk, or the real ones (to read) for a part of no group. */
   deskOf(part: string | null): NearUniforms;
@@ -91,6 +91,14 @@ export function nearBook(real: NearUniforms): NearBook {
         shares[g].from = from; shares[g].places = places; left -= places;
       });
       if (changed) dark(); // another split of the places: nothing of the old one stays lit
+      // A named group's lights are the frame's own (the runner moves, the mark swells): its places are dark at every
+      // frame's start, so what is drawn before its drawer enters them never reads the lights of the frame drawn
+      // before (a frame's pixels are a formula of the frame alone: tests/twice-same.test.ts).
+      NEAR_ORDER.forEach((group, g) => {
+        if (!group.named) return;
+        real.uGlowAt.value.fill(0, shares[g].from * AT, (shares[g].from + shares[g].places) * AT);
+        real.uGlowCol.value.fill(0, shares[g].from * COL, (shares[g].from + shares[g].places) * COL);
+      });
       for (const a of aside) { a.at.fill(0); a.col.fill(0); } // what was held aside is this frame's alone
       opened = true;
     },

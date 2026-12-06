@@ -75,6 +75,17 @@ describe('the small lights enter in a stated order', () => {
     expect(places(real)).toEqual(filled(SUNS));
   });
 
+  it('a frame starts with the ring\'s places dark and the suns\' as they stood: nothing drawn before the ring\'s drawer reads the last frame\'s runner', () => {
+    const real = nearUniforms(), book = nearBook(real), held = new Map<number, string>();
+    book.open({ ring: RING_ASKS }); setNear(book.deskOf('platforms'), SUNS); enterNear(book.deskOf('hour-ring'), [MARK, RUNNER], held);
+    book.open({ ring: RING_ASKS }); // the next frame, before any drawer
+    expect(places(real)).toEqual(filled([{ ...MARK, centreM: [0, 0, 0], radiusM: 0 }, { ...MARK, centreM: [0, 0, 0], radiusM: 0 }, ...SUNS.slice(0, SUNS_PLACED)]));
+    expect(real.uGlowCol.value.slice(0, RING_ASKS * 3)).toEqual(new Array(RING_ASKS * 3).fill(0));
+    const moved = { ...RUNNER, centreM: [0.3, 0.5, 0.1] as [number, number, number] };
+    enterNear(book.deskOf('hour-ring'), [MARK, moved], held);
+    expect(places(real)).toEqual(filled([MARK, moved, ...SUNS.slice(0, SUNS_PLACED)]));
+  });
+
   it('a part of no group is handed the real lights to read; the ring asks for a place a mark and one for its runner while it stands', () => {
     const real = nearUniforms(), book = nearBook(real);
     expect(book.deskOf('panels')).toBe(real);
