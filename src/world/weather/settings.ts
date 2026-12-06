@@ -293,14 +293,27 @@ export const RAIN = {
     // hold that line with its soft edge on both. On the tablet and the phone the whole card is under 6 floors and
     // is not cut at all.
     layoutWide: { desktop: 1.0, ipad: 0.36, iphone: 0.27 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
-    // `end` (the lead's order of Dec 6, 9:10 AM MT, item b; the picture by night: a thread is head down, and a
-    // share of them end in a small bright point): where the light shows no body, this `share` of the full streaks
-    // end in a round head of the thread's own water and colour. `wide`: its radius in half widths of the line as
-    // drawn; `light`: its light against the thread's at its brightest; `long`: above its middle it is drawn out up
-    // the thread by this many radii, so it is a head and not a ball on a pin. Read by eye on the close-up beside
-    // the picture (the first make, 2.4 wide and round at 2.0 of the light, read as pins with round heads); its
-    // light is to be judged again at the flash's frame once the flash is in the tree.
-    end: { share: 0.5, wide: 1.5, light: 1.6, long: 2.5 },
+    // `night` (the lead's order of Dec 6, 10:35 AM MT; the picture's thread by night at three times its size is one
+    // unbroken stroke, its lower two thirds wide and bright with a blunt end, thinning and fading to nothing upward,
+    // the threads differing much in light, and fewer and thicker than ours were): where the light shows no body a
+    // full streak is drawn so. `wide`: its width at its low end against the line's; `taper`: the share of its length,
+    // from its top, over which it comes to that width; `fade`: the share over which it comes to its full light;
+    // `shown`: the share of the streaks drawn, by the drop's seed. It stands at 1, every drop of the list: the 328
+    // streaks counted on the close-up against the picture's 237 were the dashes of fewer threads, and unbroken the
+    // same drops count 239, with 8.06 % of the window lit to the picture's 8.21 %; `lightBy`: a thread's own light, the least share and the
+    // skew of the seed toward it; `light`: the thread's light against the line's by day. No lamp and no tint: it is
+    // the thread's own light. The first make of the thread's end was a head set on a thin even line (a round one
+    // read as a pin's head, a drawn out one as a comet's): the end is now the stroke's own wide end.
+    // By eye and by the streak measure on the close-up beside the picture: 2.0 wide with 0.72 shown read as darts,
+    // too few (173) and too wide.
+    // The second look (the lead's order of Dec 6, 11:05 AM MT: the first read as darts, wide at the low end and a
+    // needle above, all near one light, and too long): `top`: the stroke's width at its top, as a share of its width
+    // below, so it holds one width over most of its length; `end`: its low end falls over this many of its half
+    // widths, a soft end and not a blunt one; `soft`: the share of the line's narrow bright core taken off, so its
+    // edge is soft; `long`: a streak's length against the same drop's by day (the picture's p50 and p90 are 27 and
+    // 59 px on the close-up to our 36 and 78). Measured so on the close-up: 244 streaks, 28 and 57 px, 7.14 % of
+    // the window lit; by eye thinner and more unlike in light than at 1.8 wide from 0.12 (235, 30 and 62, 8.67 %).
+    night: { wide: 1.5, taper: 0.33, fade: 0.35, shown: 1.0, lightBy: [0.1, 2.0], light: 1.25, top: 0.6, end: 2.0, soft: 1.0, long: 0.57 },
     parts: { cellFloors: 1.6, most: 4, share: [0.52, 0.9], wide: [0.9, 1.7], gapLight: 0.33, softFloors: 0.8,
       // `shape` (D198): a part is a drop of the thread: `round` is the share of its length over which its low end
       // rounds, `tip` the share of its width left at its top, `light` the least share of its light by its seed.

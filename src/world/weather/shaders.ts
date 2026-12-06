@@ -49,7 +49,7 @@ uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn, uSpe
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 uniform vec2 uPlace;
 uniform vec2 uDropPx; varying float vBody;
-uniform vec4 uDrop, uFoot; uniform vec2 uDropSeen; uniform vec2 uCardBare;
+uniform vec4 uDrop, uFoot; uniform vec2 uDropSeen; uniform vec2 uCardBare; uniform vec4 uNight, uNightC;
 uniform vec4 uBox; uniform vec4 uBoxFoot;
 void main(){
   float age = slotAge(); float fallAge = age - uHang;
@@ -110,7 +110,11 @@ void main(){
   // The streaks are of many lengths (the first look, fault 70): each drop's streak is this share of its size's
   // length by its own seed, most of them short and a few long.
   float lenBy = mix(uLenBy.x, uLenBy.y, safePow(fract(aSlot2.z * 29.7 + 0.43), uLenBy.z));
-  float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (aSlot.w - uStreak.y)), uStreak.z), shut * uHead.y);
+  // Where the light shows no body (the same rule the drop is drawn by, read from light() here as there) a streak is
+  // this share of its length (the lead's order of Dec 6, 11:05 AM MT: the picture's strokes by night are shorter).
+  vec3 bodyBright = light(vec3(0.0), vec3(0.0, 1.0, 0.0)).horizon * uDrop.x;
+  float noBody = 1.0 - step(1e-6, smoothstep(uDropSeen.x, uDropSeen.y, max(max(bodyBright.r, bodyBright.g), bodyBright.b)));
+  float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (aSlot.w - uStreak.y)), uStreak.z) * mix(1.0, uNightC.w, noBody), shut * uHead.y);
   float taper = max(shut * uHead.y, uHead.x * seen) * (1.0 - hang);
   float headLen = seen * (1.0 + 0.5 * hang) + taper;
   // The hair: the thread of water the drop draws out of its place on the belly. It hangs from the belly to the drop
@@ -134,8 +138,7 @@ void main(){
   // than a pixel is drawn a share of a pixel wide, and its soft edge is then a pixel's, not the line's), and never
   // wider than the whole card: a mark on its way to a full streak has a narrower card already and keeps it. Not cut: a mark that can still show a head (not yet a
   // streak with its full light), and a thread that still hangs from the belly, where it is thick.
-  vec3 bodyBright = light(vec3(0.0), vec3(0.0, 1.0, 0.0)).horizon * uDrop.x;
-  float bare = (1.0 - step(1e-6, smoothstep(uDropSeen.x, uDropSeen.y, max(max(bodyBright.r, bodyBright.g), bodyBright.b)))) * step(uFoot.w, lead) * step(0.35, back);
+  float bare = noBody * step(uFoot.w, lead) * step(0.35, back);
   float cut = mix(1.0, min(max(seen / uEdge, max(uCardBare.x * lineW, uCardBare.y * minW)) / wdt, 1.0), bare);
   vec2 off = side * (position.x * wdt * cut) + axis * ((position.y - 0.5) * len + 0.5 * seen);
   // The cloud's shadow on the drop, from the one sun: the sun's ray to the drop passes under the cloud's edge only
@@ -156,6 +159,10 @@ void main(){
   vLead = vec3(lead, mix(1.0, smoothstep(uSeen, 1.0, age / uHang), hang), wdt / minW);
   float live = slotLive() * step(drop, y0);
   if (boxed) live *= step(abs(c.x), uBox.w); // kept in its box: a drop the wind carries past the box's side is not drawn
+  // Where the light shows no body the water falls in fewer, wider threads (the lead's order of Dec 6, 10:35 AM MT:
+  // the count down by what the width adds): of the marks that draw a streak this share is drawn, by the drop's own
+  // seed, from its birth to its landing. The specks and every mark by day are drawn as they were.
+  live *= 1.0 - noBody * step(1e-4, lead) * (1.0 - bead) * step(uNight.w, fract(aSlot2.z * 13.7 + 0.61));
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(c + vec3(off, 0.0) + place, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
   // Never over the front of the glass: every mark is drawn at the far end of the depth range, so it shows only where
   // nothing that writes depth stands. What falls behind the glass is in the picture the glass reads and is seen
@@ -165,7 +172,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB; uniform vec4 uEnd;
+uniform vec4 uNight, uNightC; uniform vec3 uNightB; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -228,12 +235,18 @@ void main(){
   float n1 = fract(n0 * 61.7 + 0.37); float n2 = fract(n0 * 113.3 + 0.71);
   float soft = uBreak.w * nParts / lenFloors; float share = mix(uPart.x, uPart.y, n1);
   float whole = smoothstep(share + soft, share - soft, fr) * mix(1.0, smoothstep(0.0, 2.0 * soft, fr), step(0.5, cellId));
-  float partWide = mix(1.0, mix(uPart.z, uPart.w, n2), vLead.x);
+  // The thread by night (the lead's order of Dec 6, 10:35 AM MT; the picture at three times its size): where the
+  // light shows no body at all a full streak is one unbroken stroke, wide and bright over its lower part with a
+  // blunt end, thinning and fading to nothing upward, and the threads differ much in light. night: such a thread;
+  // nightGo: once it has let go of the belly; rise, riseL: its width and its light along it, 0 at its top.
+  float night = step(0.999, leadL) * (1.0 - vKind.x) * (1.0 - step(1e-6, dropLight)); float nightGo = night * letGo;
+  float rise = smoothstep(0.0, uNight.y, down), riseL = smoothstep(0.0, uNight.z, down);
+  float partWide = mix(1.0, mix(uPart.z, uPart.w, n2), vLead.x * (1.0 - night));
   // A part is a drop of the thread, not a dash with square ends (the lead's eye, D198): round at its low end,
   // thinning upward to this share of its width at its top, where the thread runs on thin to the next part, and each
   // part of its own light by its seed.
   float partUp = clamp(fr / max(share, 1e-3), 0.0, 1.0);
-  partWide *= mix(1.0, mix(uPartShape.y, 1.0, smoothstep(0.0, uPartShape.x, partUp) * (1.0 - smoothstep(0.45, 1.0, partUp))), vLead.x);
+  partWide *= mix(1.0, mix(uPartShape.y, 1.0, smoothstep(0.0, uPartShape.x, partUp) * (1.0 - smoothstep(0.45, 1.0, partUp))), vLead.x * (1.0 - night));
   float partLight = mix(uPartShape.z, 1.0, fract(n0 * 29.3 + 0.13));
   // A leading streak is widest at its bead and thins upward to a point of this share of its width.
   // The foot (D217): where a streak ends in a drop, the thread widens into it over its last share, so the drop is
@@ -248,32 +261,25 @@ void main(){
   // a thread of syrup with its bead): its thread grows wider toward it too, up to this share of the drop's radius.
   if (fat) swellB = safePow(smoothstep(1.0 - uSwell.y, 1.0, down), uSwell.x) * vKind.x;
   partWide = mix(partWide, 1.0, swell); // one body of water where it swells: no steps of width from part to part
-  float den = max(vHead.y * partWide * mix(1.0, mix(uLeadLight.y, 1.0, mix(1.0 - down, down, letGo)), vLead.x) * mix(1.0, footK, swell) * mix(1.0, uLeadEdge.w, (1.0 - letGo) * (1.0 - down)), 1e-3); // a thread that still hangs is thick where it leaves the belly
+  float den = max(vHead.y * partWide * mix(mix(1.0, mix(uLeadLight.y, 1.0, mix(1.0 - down, down, letGo)), vLead.x), uNight.x * mix(uNightC.x, 1.0, rise), nightGo) * mix(1.0, footK, swell) * mix(1.0, uLeadEdge.w, (1.0 - letGo) * (1.0 - down)), 1e-3); // a thread that still hangs is thick where it leaves the belly
   den = mix(den, max(den, uSwell.z * rs * pointK), swellB);
   // A line narrower than a pixel is drawn a share of a pixel wide and dimmed by the same ratio (the floor's law,
   // per pixel). Drawn thinner, a leaning thread met the pixels' middles only here and there and read as dashes.
   float pxW = max(fwidth(px), 1e-5) * uLensB.z; float denF = max(den, pxW); float across = px / denF;
   float denC = max(den * inversesqrt(uCore.y), pxW); float acrossC = px / denC;
-  // The bead at a thread's end (the lead's order of Dec 6, 9:10 AM MT, item b: the picture's threads by night are
-  // head down and a share of them end in a small bright point). Where the light shows no body at all, a share of
-  // the full streaks, by the streak's seed, end in a round point of the thread's own water and colour, brighter
-  // than the thread. Its radius is so many half widths of the line as drawn, it stands on the thread's low end, and
-  // the thread runs into it at its full light, with no soft fall there. Where a body shows, the drop at the foot
-  // stands there instead.
-  float endOn = step(fract(vInfo.z * 3.3 + 0.71), uEnd.x) * step(0.999, leadL) * (1.0 - vKind.x) * (1.0 - step(1e-6, dropLight));
-  float endR = uEnd.y * max(vHead.y, pxW);
+  // The thread's low end by night is its own wide end, blunt (no bead apart): its light falls over the line's own
+  // half width as drawn there, not over the card's soft edge. Where a body shows, the drop at the foot stands there.
+  float endR = uNightC.y * uNight.x * max(vHead.y, pxW);
   // The line's soft edge dies before the card's own edge, so a wide part is never cut square.
   // A streak is a hair-thin line with a brighter core (the lead's order, D193): a narrow bright core of water inside
   // a soft pale line, not one blunt bar of even light. The core is this share of the line's light at its axis.
-  float line = exp(-across * across) * den / denF; line = mix(line, uCore.x * line + (1.0 - uCore.x) * exp(-acrossC * acrossC) * den * inversesqrt(uCore.y) / denC, leadL);
-  float hair = line * smoothstep(0.5, 0.36, abs(px)) * mix(step(hb, h), smoothstep(0.0, mix(hb, endR, endOn), h), vLead.x) * vHead.z * mix(1.0, mix(uHair.z, uLeadLight.z, vLead.x), safePow(fromBright, uHair.w));
+  float line = exp(-across * across) * den / denF; line = mix(line, uCore.x * line + (1.0 - uCore.x) * exp(-acrossC * acrossC) * den * inversesqrt(uCore.y) / denC, leadL * (1.0 - uNightC.z * night)); // by night the stroke is soft: so much less of the narrow core
+  float hair = line * smoothstep(0.5, 0.36, abs(px)) * mix(step(hb, h), smoothstep(0.0, mix(hb, endR, night), h), vLead.x) * vHead.z * mix(mix(1.0, mix(uHair.z, uLeadLight.z, vLead.x), safePow(fromBright, uHair.w)), riseL, nightGo)
+    * mix(1.0, uNightB.z * mix(uNightB.x, 1.0, safePow(fract(vInfo.z * 17.3 + 0.29), uNightB.y)), night);
   // Where a thread swells into its drop it is one body of water: it does not break into parts there. It is glass,
   // not a lamp (the lead's order of Dec 6, 3:37 AM MT): seen through, it keeps this share of its light inside and
   // its light whole only along its edge on the sun's side, one bright rim and no glow.
-  hair *= mix(1.0, mix(uBreak.z, partLight, whole), smoothstep(0.0, 0.3, vLead.x) * (1.0 - swell));
-  // It is a head, not a ball on a pin: round below, and above its middle drawn out up the thread by so many radii.
-  float endUp = h - endR;
-  hair = max(hair, smoothstep(1.3 * endR, 0.7 * endR, length(vec2(px, endUp / mix(1.0, uEnd.w, step(0.0, endUp))))) * endOn * uEnd.z * vHead.z);
+  hair *= mix(1.0, mix(uBreak.z, partLight, whole), smoothstep(0.0, 0.3, vLead.x) * (1.0 - swell) * (1.0 - night)); // by night one unbroken stroke
   float swellIn = 0.0;
   if (seen || fat) {
     swellIn = smoothstep(1.15, 0.95, abs(across)); // the swelling has a drop's clean outline, not a line's soft fall

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GLASS_VERT, glassFrag } from '../src/world/glass/shaders';
-import { GLASS_PASSES, pieceCount } from '../src/world/glass/dress';
+import { GLASS_PASSES, pieceCount, plainShare } from '../src/world/glass/dress';
 import { GLASS } from '../src/world/glass/settings';
 
 describe('glass dressed on any closed mesh', () => {
@@ -199,6 +199,73 @@ describe('glass dressed on any closed mesh', () => {
     // Where the dress names only one of the two, the other stands at what the glass had before: the whole fill, no inward line.
     expect(dress).toContain('if (slabRoll) own.uSlabRoll = { value: new THREE.Vector2(opts.slabRoll?.wet ?? 1, opts.slabLine?.inward ?? 0) };');
     expect(dress).toContain('if (slabMore || slabRoll) {');
+  });
+
+  // The foot's line's own numbers (the lead's orders of Dec 6, 2026, 10:05 and 10:35 AM MT; asked by the family's builder).
+  it('compiles the foot\'s own sun share, sky share and width only for a dress that names one of them, and leaves every other small text to the letter', () => {
+    const small = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true });
+    const more = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true });
+    const roll = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabRoll: true });
+    const takeBack = (text: string): string => text.replace('uniform vec3 uSlabFoot;\n', '')
+      .replace('    if((uSlabLine.x > 0.0 || uSlabFoot.y > 0.0 || ', '    if((uSlabLine.x > 0.0 || ')
+      .replace('float sl2 = (N.y - uSlabLine.w) / uSlabFoot.z;', 'float sl2 = (N.y - uSlabLine.w) / uSlabLine.z;')
+      .replace('      float slBoth = max(exp(-sl1 * sl1) + exp(-sl2 * sl2), 1e-6); float slFoot = (exp(-sl1 * sl1) + uSlabFoot.x * exp(-sl2 * sl2)) / slBoth;\n      skyShare += slBell * (uSlabLine.x * exp(-sl1 * sl1) + uSlabFoot.y * exp(-sl2 * sl2)) / slBoth;\n', '      skyShare += uSlabLine.x * slBell;\n')
+      .replace('(uSlabLineMore.y * slBell * slFoot);', '(uSlabLineMore.y * slBell);').replace('uSlabFoot.x * exp(-sl2 * sl2)) * (safePow(', 'exp(-sl2 * sl2)) * (safePow(');
+    // Unnamed, no text knows the foot's numbers; named, the text is the other options' with them in it, and taking them back gives that text to the letter.
+    for (const text of [small, more, roll, glassFrag(0, true)]) { expect(text).not.toContain('uSlabFoot'); expect(text).not.toContain('slFoot'); expect(text).not.toContain('slBoth'); }
+    for (const [own, under] of [[{ slabFoot: true }, small], [{ slabMore: true, slabFoot: true }, more], [{ slabRoll: true, slabFoot: true }, roll]] as const) {
+      const foot = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, ...own });
+      expect(foot).not.toBe(under);
+      expect(foot.split('uniform vec3 uSlabFoot;\n').length).toBe(2);
+      expect(takeBack(foot)).toBe(under);
+      // The foot's bell (the second: the tilt of uSlabLine.w) has its own width; the sky's line takes the rim's bell by the rim's share and the foot's by its own; the warm takes the foot's bell by the sun's share.
+      expect(foot).toContain('float sl1 = (N.y - uSlabLine.y) / uSlabLine.z; float sl2 = (N.y - uSlabLine.w) / uSlabFoot.z;');
+      expect(foot).toContain('      skyShare += slBell * (uSlabLine.x * exp(-sl1 * sl1) + uSlabFoot.y * exp(-sl2 * sl2)) / slBoth;\n      trans += (L.horizon + sunNow) * (uSlabLineMore.y * slBell * slFoot);');
+    }
+    // The sun's side is in the further options' text only: there the foot's bell takes the sun's share too, the rim's bell whole.
+    expect(glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabFoot: true })).not.toContain('uSlabFoot.x * exp(-sl2 * sl2)) * (safePow(');
+    expect(glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true, slabFoot: true })).toContain('trans += sunNow * (uSlabSun.x * (exp(-sl1 * sl1) + uSlabFoot.x * exp(-sl2 * sl2)) * (safePow(');
+    expect(glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabRoll: true, slabFoot: true })).toContain('trans += sunNow * (slIn * uSlabSun.x * (exp(-sl1 * sl1) + uSlabFoot.x * exp(-sl2 * sl2)) * (safePow(');
+    // Three numbers of the dress, nothing of the frame and no clock; a number left out is the rim's, so naming one moves only that one.
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('const slabFoot = small && (opts.slabLine?.footSun !== undefined || opts.slabLine?.footShare !== undefined || opts.slabLine?.footWidth !== undefined);');
+    expect(dress).toContain('if (slabFoot) own.uSlabFoot = { value: new THREE.Vector3(opts.slabLine?.footSun ?? 1, opts.slabLine?.footShare ?? opts.slabLine?.share ?? 0, opts.slabLine?.footWidth ?? opts.slabLine?.width ?? 1) };');
+    expect(dress).toContain('...(slabFoot ? { slabFoot: true } : {})');
+  });
+
+  // The arrival's front reads the facing (the lead's order of Dec 6, 2026, 6:33 AM MT, item 6; accepted 10:05 AM MT).
+  it('reads the arrival\'s front by the face\'s turn to the eye whichever way the view\'s line is signed', () => {
+    const forms = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, smallArrival: true });
+    // V runs from the eye to the point, so on a face turned to the eye dot(N, V) is under 0: clamped at 0 the front stood
+    // at one place on the whole body and the spread only held the body back to the last 1 / (1 + spread) of the ramp.
+    expect(forms).toContain(': abs(dot(N, V));\n    arrGlass = smoothstep(0.0, 1.0, uSmallArrival.x * (1.0 + uSmallArrival.w) - (1.0 - core) * uSmallArrival.w);');
+    const cloud = glassFrag(0, true, 'shell', false, { arrival: true });
+    expect(cloud).toContain('float turn = abs(dot(N, V));\n    float shell = smoothstep(0.0, 1.0, uArrival.x * (1.0 + uArrival.z) - (1.0 - turn) * uArrival.z);');
+    for (const text of [forms, cloud]) { expect(text).not.toContain('max(dot(N, V), 0.0);\n    arrGlass'); expect(text).not.toContain('float turn = max(dot(N, V), 0.0);'); }
+  });
+
+  // A plain arrival (the lead's order of Dec 6, 2026, 10:05 AM MT: a plate's top has one turn to the eye all over).
+  it('hands a plain arrival the share whose ease is the stage\'s own number, with no front and the ends whole', () => {
+    const ease = (x: number) => x * x * (3 - 2 * x);
+    expect(plainShare(0)).toBe(0); expect(plainShare(1)).toBe(1); expect(plainShare(-0.2)).toBe(0); expect(plainShare(1.3)).toBe(1); expect(plainShare(Number.NaN)).toBe(0);
+    expect(plainShare(0.5)).toBeCloseTo(0.5, 12);
+    let last = 0;
+    for (let i = 1; i < 200; i++) {
+      const x = i / 200, handed = plainShare(x);
+      expect(ease(handed)).toBeCloseTo(x, 10);
+      expect(handed).toBeGreaterThan(last); expect(handed).toBeLessThan(1); last = handed;
+    }
+    // Over seven even steps of a ramp the eased mix's largest step is 0.21 of the whole; the plain one's is a seventh.
+    const steps = (f: (x: number) => number) => Math.max(...[0, 1, 2, 3, 4, 5, 6].map((i) => f((i + 1) / 7) - f(i / 7)));
+    expect(steps(ease)).toBeGreaterThan(0.2); expect(steps((x) => ease(plainShare(x)))).toBeCloseTo(1 / 7, 10);
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    // No front: the spread and the radius are not read, so the text's share is one number on every pixel of the body.
+    expect(dress).toContain('own.uSmallArrival = { value: new THREE.Vector4(1, 0, 1, opts.arrival?.plain ? 0 : opts.arrival?.spread ?? GLASS.smallArrival.spread) };');
+    expect(dress).toContain('GLASS.smallArrival.sunFloor, opts.arrival?.plain ? 0 : opts.arrival?.radiusM ?? 0) };');
+    expect(dress).toContain('const share = opts.arrival?.plain ? plainShare : (x: number) => x;');
+    expect(dress).toContain('set.x = share(forming.glass); set.y = share(unit(vapour)); set.z = forming.opacity;');
+    // Whole and not whole are still told by the stage's own numbers, not by the handed share.
+    expect(dress).toContain('const whole = forming.glass >= 1 && forming.opacity >= 1;');
   });
 
   it('compiles a small body\'s forming only for a dress that names `arrival`: a cover of light()\'s colours, cover out, nothing of the frame', () => {
