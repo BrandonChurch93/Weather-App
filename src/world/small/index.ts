@@ -16,7 +16,7 @@ import { BUILT_CODES, DROPS, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '..
 import { ownLightLevel, ownShareOf } from './ownlight';
 import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
-import { arrowMesh, ball, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { arrowMesh, ball, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
 import { BOX_DISTANCE_M, EDGE_RING_PX, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
@@ -108,15 +108,17 @@ export function listCloudDress(mesh: FamilyMesh, scale: Scale): GlassDressOption
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
   const wide = x1 - x0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  const dress: GlassDressOptions = { ...pearlDress(scale, wide, LIST_CLOUD, LIST_CLOUD.at.map((p): Point => [cx + p[0] * wide, cy + p[1] * wide])), rimTint: LIST_CLOUD.tint, rimFar: LIST_CLOUD.far, absorbPerM: [LIST_CLOUD.absorb[0] / wide, LIST_CLOUD.absorb[1] / wide, LIST_CLOUD.absorb[2] / wide], ...(EDGE_RING_PX.listCloud > 0 ? { edgeRingPx: EDGE_RING_PX.listCloud } : {}) };
-  // The cloud's forms (settings: LIST_CLOUD.forms): the round forms the mesh is made of, read from the mesh (`lobes`); the body's masses stand in them and the glass's tube draws its inner line in from them, a pale line round each form.
-  const forms = LIST_CLOUD.forms as ListCloudForms | null, balls = (mesh as FamilyMesh & { lobes?: readonly (readonly [number, number, number, number])[] }).lobes;
-  if (!forms || !balls || !dress.milk) return dress;
+  // The cloud's forms (settings: LIST_CLOUD.forms): the round forms the mesh is made of, read from the mesh (`lobes`); the body's masses stand in them and the glass's tube draws its inner line in from them, a pale line round each form. A mesh that names no forms is one mass as wide as itself.
+  const forms: ListCloudForms = LIST_CLOUD.forms, balls = (mesh as FamilyMesh & { lobes?: readonly (readonly [number, number, number, number])[] }).lobes ?? [[cx, cy, 0, wide / 2]];
   const masses = balls.map((b) => [b[0] * forms.drawIn, b[1] * forms.drawIn, b[2] * forms.drawIn, Math.max(b[3], wide * forms.least) * forms.soft] as const);
-  return { ...dress, milk: { ...dress.milk, lobes: masses, sigmaPerM: LIST_CLOUD.depthAcross / (Math.sqrt(Math.PI) * Math.max(...masses.map((m) => m[3]))), ...(forms.rimSoft ? { rimSoft: forms.rimSoft } : {}), ...(forms.billow ? { billow: forms.billow } : {}) },
-    tube: { inShare: forms.inShare, amount: forms.amount, wideShare: forms.wideShare, bandShare: forms.band, widthM: wide * forms.rim, footShare: forms.foot, sideLean: forms.lean, lobes: { centreTimes: 1 / forms.drawIn, radiusTimes: 1 / forms.soft, joinM: wide * forms.join } } };
+  return {
+    ...clearDress(scale), blur: LIST_CLOUD.blur, rim: LIST_CLOUD.rim, rimThin: LIST_CLOUD.rimThin, rimTint: LIST_CLOUD.tint, rimFar: LIST_CLOUD.far, absorbPerM: [LIST_CLOUD.absorb[0] / wide, LIST_CLOUD.absorb[1] / wide, LIST_CLOUD.absorb[2] / wide], ...(EDGE_RING_PX.listCloud > 0 ? { edgeRingPx: EDGE_RING_PX.listCloud } : {}),
+    milk: { ...milky(Math.max(...masses.map((m) => m[3])), LIST_CLOUD), lobes: masses, ...(forms.rimSoft ? { rimSoft: forms.rimSoft } : {}), ...(forms.billow ? { billow: forms.billow } : {}) },
+    // `inShare` 0: the glass does not read it while a width is named.
+    tube: { inShare: 0, amount: forms.amount, wideShare: forms.wideShare, bandShare: forms.band, widthM: wide * forms.rim, footShare: forms.foot, sideLean: forms.lean, lobes: { centreTimes: 1 / forms.drawIn, radiusTimes: 1 / forms.soft, joinM: wide * forms.join } },
+  };
 }
-type ListCloudForms = { drawIn: number; soft: number; least: number; rim: number; rimSoft: number; billow: number; inShare: number; amount: number; wideShare: number; band: number; foot: number; lean: number; join: number };
+type ListCloudForms = { drawIn: number; soft: number; least: number; rim: number; rimSoft: number; billow: number; amount: number; wideShare: number; band: number; foot: number; lean: number; join: number };
 /** The frosted glass of thin pieces that move inside one draw (drops, bars): one even mass as wide as the icon, as dense as the mass each piece `acrossM` wide would carry alone, so a piece is the same wherever it stands. */
 const frostWide = (scale: Scale, spanM: number, acrossM: number, look: Omit<PearlLook, 'blur' | 'rim' | 'rimThin'> = FROST): GlassDressOptions => ({ ...clearDress(scale), milk: milky(spanM * look.massTimes, { ...look, depthAcross: (look.depthAcross * spanM) / acrossM }) });
 
@@ -135,11 +137,11 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
         const slow = moment.reduced === true, state = tear ? tearAt(n, moment.loop, slow, pale ? TEAR.list : TEAR) : dropAt(n, moment.loop * (lanePeriods(slow) / DROPS.cycles)), size = state.size * fadeAtFoot(state.fall);
         if (size <= 0 || !cloud) return null;
         const under = places.cloud[1] + (pale ? lowest(listCloudOf(cloud)) / spanM : -cloud.heightM / spanM / 2); // the list's cloud is this folder's own: the drops hang from its own foot
-        const h = tall(n), foot = tear ? under - TEAR.gap : under + DROPS.intoCloudShare;
+        const h = tall(n), foot = tear ? under - (pale ? TEAR.list.gap : TEAR.gap) : under + DROPS.intoCloudShare;
         return { x: lane.x, y: foot - (h * size) / 2 - FALL_SHARE * state.fall, z: places.cloud[2], turn: 0, size };
       });
       const drops: Piece = {
-        key: 'drops', mesh: () => (tear ? pieced(DROPS.lanes.map((_, n) => dropMesh(spanM * tall(n), 'small'))) : piece.mesh), dress: pale ? { ...frostWide(scale, spanM, (spanM * TEAR.list.height) / 2, TEAR.frost), rim: TEAR.frost.rim, rimThin: TEAR.frost.rimThin, rimTint: TEAR.frost.tint, rimFar: TEAR.frost.far } : tear ? frostWide(scale, spanM, (spanM * TEAR.height) / 2, FROST) : where === 'ring' ? frostWide(scale, spanM, spanM * TEAR.ringAcross) : dressOf(piece, scale), pose: still(), lanes,
+        key: 'drops', mesh: () => (tear ? pieced(DROPS.lanes.map((_, n) => (pale ? tearMesh(spanM * tall(n), TEAR.list.shape) : dropMesh(spanM * tall(n), 'small')))) : piece.mesh), dress: pale ? { ...frostWide(scale, spanM, (spanM * TEAR.list.height) / 2, TEAR.frost), edgeCoverPx: TEAR.frost.edgePx, edgeRingPx: TEAR.frost.ringPx, rim: TEAR.frost.rim, rimThin: TEAR.frost.rimThin, rimTint: TEAR.frost.tint, rimFar: TEAR.frost.far, absorbPerM: [TEAR.frost.absorb[0] / (spanM * TEAR.list.height), TEAR.frost.absorb[1] / (spanM * TEAR.list.height), TEAR.frost.absorb[2] / (spanM * TEAR.list.height)] } : tear ? frostWide(scale, spanM, (spanM * TEAR.height) / 2, FROST) : where === 'ring' ? frostWide(scale, spanM, spanM * TEAR.ringAcross) : dressOf(piece, scale), pose: still(), lanes,
       };
       // The list's drops each hold a white point low on the right with a soft foot (settings: TEAR.light): still lights that go with the drop, in the list's own colour, held to the hour.
       return !pale ? drops : lit(drops, (moment) => lanes(moment).flatMap((pose, n) => {

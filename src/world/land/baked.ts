@@ -102,6 +102,11 @@ function* fieldSteps(count: number, of: (index: number) => number): Steps<Float3
   return out;
 }
 
+/** A visit to each texel, `count` of them, in slices. */
+function* eachSteps(count: number, visit: (index: number) => void): Steps<void> {
+  for (let i = 0; i < count; i++) { visit(i); if ((i + 1) % WARM.plainTexels === 0) yield; }
+}
+
 /** A picture's values, softened: each the mean of those about it under a bell `texels` wide (its standard deviation); 0 leaves them. */
 export function* softenedSteps(values: Float32Array, width: number, height: number, texels: number): Steps<Float32Array> {
   if (!(texels > 0)) return values;
@@ -220,12 +225,13 @@ export function* landSamplersSteps(baked: LandBaked, reading: LandReading = LAND
       const share = near && spread ? yield* field((i) => Math.min(1, Math.max(near.leastShare, spread[i]! / near.wholeM))) : undefined;
       const plainRows = Math.max(1, Math.floor(WARM.plainTexels / width));
       const found = yield* crestLinesSteps(over, width, height, c.least, c.full, share, plainRows);
-      for (let i = 0; i < count; i++) if (!(over[i]! > c.floorM * (share ? share[i]! : 1))) found[i] = 0;
+      yield* eachSteps(count, (i) => { if (!(over[i]! > c.floorM * (share ? share[i]! : 1))) found[i] = 0; });
       const kept = c.shorterTexels > 0 || (c.strong ?? 0) > 0 ? yield* withoutShortSteps(found, width, height, c.shorterTexels, c.strong ?? 0, plainRows) : found;
       // A line a texel wide keeps its own height under a bell.
       const under = function* (texels: number, metres: number): Steps<Float32Array> { const soft = yield* softenedSteps(kept, width, height, texels), all = metres * Math.max(1, texels * Math.sqrt(2 * Math.PI)); return yield* field((i) => soft[i]! * all); };
       const lips = yield* under(c.lipTexels, c.lipM), flanks = yield* under(c.flankTexels, c.flankM);
-      for (let i = 0; i < count; i++) rises[i] = rises[i]! + lips[i]! + flanks[i]!;
+      const risen = rises;
+      yield* eachSteps(count, (i) => { risen[i] = risen[i]! + lips[i]! + flanks[i]!; });
     }
   } else {
     const under = yield* softenedBroadSteps(heights, width, height, reading.ridgeOverTexels);

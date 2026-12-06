@@ -2,7 +2,7 @@
 // its faces turn outward, and every code this piece draws has its pieces at both scales.
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
-import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, windMesh } from '../src/world/small/geometry';
+import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, tearMesh, windMesh } from '../src/world/small/geometry';
 import { clearDress, piecesOf, type Moment } from '../src/world/small';
 import { iconPieces } from '../src/world/family';
 import { crescentMake } from '../src/world/small/moon';
@@ -142,6 +142,32 @@ describe('the small things: shapes', () => {
     expect(ring.lights).toBeUndefined();
     // The ring's larger drops hold none: the lights are the list's.
     expect(piecesOf('I12', SPAN, 'medium', 96, 'ring')!.find((piece) => piece.key === 'drops')!.lights).toBeUndefined();
+  });
+  it('makes the list\'s drops this folder\'s own tears: round below, drawn to a point, soft at the outline, clear of the cloud\'s foot; the ring\'s stay the family\'s (settings: TEAR.list.shape, TEAR.frost)', () => {
+    const shape = TEAR.list.shape, one = tearMesh(SPAN * TEAR.list.height, shape);
+    expect(openEdges(one)).toBe(0);
+    const xs = [...one.positions].filter((_, i) => i % 3 === 0), ys = [...one.positions].filter((_, i) => i % 3 === 1);
+    // As tall as it is told, `widest` of that across, and fattest under its middle (a point above, round below).
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(SPAN * TEAR.list.height, 9);
+    expect((Math.max(...xs) - Math.min(...xs)) / (SPAN * TEAR.list.height)).toBeCloseTo(shape.widest, 2);
+    expect(ys[xs.indexOf(Math.max(...xs))]).toBeLessThan(0);
+    // The list's three are these tears in one mesh; the ring's drops at both its sizes are not.
+    const drops = (where: 'box' | 'ring', scale: Scale, px: number) => piecesOf('I12', SPAN, scale, px, where)!.find((piece) => piece.key === 'drops')!;
+    const list = drops('box', 'small', 30);
+    expect(list.mesh().indices.length).toBe(DROPS.lanes.length * one.indices.length);
+    for (const ring of [drops('ring', 'small', 30), drops('ring', 'medium', 96)]) {
+      expect(ring.mesh().indices.length).not.toBe(list.mesh().indices.length);
+      expect(ring.dress.edgeRingPx ?? 0).toBe(0);
+    }
+    // The outline: a thinner fade than the folder's other bodies (the line of a body 7 px wide stands in it) and the glass's grown ring.
+    expect(list.dress.edgeCoverPx).toBe(TEAR.frost.edgePx);
+    expect(TEAR.frost.edgePx).toBeLessThan(EDGE_PX);
+    expect(list.dress.edgeRingPx).toBe(TEAR.frost.ringPx);
+    expect(TEAR.frost.ringPx).toBeGreaterThan(0);
+    // Clear of the cloud's foot: a drop that has just come stands `gap` of the span under where the ring's small drop does.
+    const come = { loop: 0, px: 30, windMph: 0 } as Moment;
+    expect(TEAR.list.gap).toBeGreaterThan(TEAR.gap);
+    expect(list.lanes!(come).length).toBe(DROPS.lanes.length);
   });
   it('stands the list\'s moon in the middle of its box, with three still glows inside its glass that never move and are held to the hour (Desktop 01 Now, by a cut)', () => {
     const piece = piecesOf('I06', SPAN, 'small', 30)![0], mesh = piece.mesh(), pose = piece.pose({ loop: 0, px: 30, windMph: 0 } as Moment)!;
