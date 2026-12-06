@@ -11,7 +11,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
 import { placeStyle } from '../src/ui/frame/PartView';
 import { interfacePanels, type InterfacePanel, type WordWidth } from '../src/ui/frame/panels';
-import { SHADE_LIMIT_WHITE, TILES_WITHIN, partBlockRect, shadeBlocksOf, unboxed, type BlockPart, type ShadeSide } from '../src/ui/frame/shade';
+import { EMPTY_OF_SMALLER, SHADE_LIMIT_WHITE, TILES_WITHIN, partBlockRect, shadeBlocksOf, unboxed, type BlockPart, type ShadeSide } from '../src/ui/frame/shade';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { OpeningView, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import { screenPanels } from '../src/ui/screens/icons';
@@ -100,6 +100,14 @@ describe('the type blocks of a frame', () => {
     expect(TILES_WITHIN).toBeGreaterThan(1);
   });
 
+  it('a large block does not take in a small one that stands off it: the hero beside a label of the ring', () => {
+    // MEASURED on iPad Now before the second bound (EMPTY_OF_SMALLER): the hero took the ring's labels one by one
+    // until the whole frame was one block.
+    const got = shadeBlocksOf(made([part('hero', 32.5, 103, 266, 308), part('hour:2', 336.8, 350, 32.5, 41), part('hour:3', 362.1, 226.6, 41, 41)]), null, [], SHADE_BLOCKS_MOST);
+    expect(got.map((block) => block.rect.width)).toEqual([266, 32.5, 41]);
+    expect(EMPTY_OF_SMALLER).toBeLessThanOrEqual(1);
+  });
+
   it('a merged block keeps the strictest of its limits', () => {
     const got = shadeBlocksOf(made([part('a', 0, 0, 100, 20, { block: { limit: 0.115 } }), part('b', 0, 20, 100, 20), part('c', 0, 40, 100, 20, { block: { limit: 0.141 } })]), null, [], SHADE_BLOCKS_MOST);
     expect(got).toEqual([{ rect: { x: 0, y: 0, width: 100, height: 60 }, limit: 0.115 }]);
@@ -184,18 +192,56 @@ describe('the type blocks of the real screens', () => {
     showcase = screenValues(setValues(await diskSet(SHOWCASE), 'showcase'), 'denver-co') as unknown as Values;
   });
 
-  it('Desktop Now: the right column (the hours list and the four readings under it, which tile one box) and the week row', () => {
+  const round = (rect: { x: number; y: number; width: number; height: number }) => [rect.x, rect.y, rect.width, rect.height].map((n) => Math.round(n * 10) / 10);
+
+  it('Desktop Now: the place over the hero, the right column (the hours list and the four readings under it, which tile one box) and the week row', () => {
     const got = blocksOf(propsOf('#/', 'desktop', showcase));
-    const round = (rect: { x: number; y: number; width: number; height: number }) => [rect.x, rect.y, rect.width, rect.height].map((n) => Math.round(n * 10) / 10);
     expect(got.map((block) => round(block.rect))).toEqual([
+      // The place (50, 44, its name's line and its date's) and the hero (37, 112.3, to the foot of the note): MEASURED
+      // on the build, the type as drawn is 50, 44, 205.3 by 51 and 37, 113, 289.7 by 329.
+      [37, 44, 301.2, 401.5],
       // The hours list 1058, 150, 300 by 216 and the readings 1058, 394, 290 by 122.
       [1058, 150, 300, 366],
       // The seven days, 120 wide, from 152 to 1255.4.
       [152, 696, 1103.4, 48],
     ]);
     for (const block of got) expect(block).toEqual({ rect: block.rect, limit: SHADE_LIMIT_WHITE });
-    // The place and the hero state no box yet: they are not handed, and the count below holds them.
-    expect(unboxed(partsOf(propsOf('#/', 'desktop', showcase)), desktop)).toEqual(['place', 'hero', 'own:swipe']);
+  });
+
+  it('iPad Now: the place over the hero, each of the ring\'s twelve labels and the word NOW apart, the readings, the week row; 16, none made one for the most', () => {
+    const props = propsOf('#/', 'ipad', showcase);
+    const got = blocksOf(props);
+    expect(got.map((block) => round(block.rect))).toEqual([
+      [32.5, 40, 265.8, 371],
+      // The twelve from 8 PM: the first carries its chance of rain, a third line. MEASURED on the build, each box
+      // holds the label as drawn within 0.2 px at its sides and stands 3.5 px under its foot.
+      [363.3, 466.6, 32.5, 60], [336.8, 350, 32.5, 41], [362.1, 226.6, 41, 41], [450, 131.9, 41, 41], [576, 103, 42, 41], [707.3, 130.9, 33.5, 41],
+      [796.7, 225.6, 33.5, 41], [823.3, 350, 33.5, 41], [795.7, 475.1, 33.5, 41], [706.3, 568.8, 33.5, 41], [580.3, 589, 33.5, 41], [459.3, 559.8, 33.5, 41],
+      // The word NOW by the lit mark.
+      [477.8, 462.2, 32.7, 16],
+      [914, 139, 236, 99],
+      [137.2, 752, 930, 48],
+    ]);
+    expect(got.length).toBeLessThanOrEqual(SHADE_BLOCKS_MOST);
+    // The same list with no most: nothing was made one to fit.
+    expect(shadeBlocksOf({ props, parts: partsOf(props) }, null, interfacePanels(props.address, props.frame, null, wide).panels, 99)).toEqual(got);
+  });
+
+  it('iPhone Now: the place over the hero, the readings beside it, the ring\'s six labels and the word NOW, the week row', () => {
+    expect(blocksOf(propsOf('#/', 'iphone', showcase)).map((block) => round(block.rect))).toEqual([
+      [12, 58, 245.4, 216],
+      [233, 120, 140, 94],
+      [34.1, 519.9, 29.8, 60], [29.7, 357.6, 37.5, 41], [177.3, 284, 38.5, 41], [325.2, 360.1, 30.7, 41], [324.2, 525.9, 30.7, 41], [181.2, 601.5, 30.7, 41],
+      [118.7, 509, 30, 16],
+      [17.5, 717, 366.6, 52],
+    ]);
+  });
+
+  it('Now states the box of every part of type on the three layouts: none is left with no box (the lead\'s order of 5:59 AM MT, Dec 6, 2026)', () => {
+    for (const layout of LAYOUTS) {
+      const props = propsOf('#/', layout, showcase);
+      expect(unboxed(partsOf(props), props.frame), layout).toEqual([]);
+    }
   });
 
   it('every screen on every layout: no more than the most, every block inside the frame, the same list twice', () => {
@@ -218,9 +264,10 @@ describe('the type blocks of the real screens', () => {
   });
 
   it('the parts that state no box, counted: the number may only fall', () => {
-    // MEASURED Dec 6, 2026 on the showcase day at Denver, 14 routes: 378 parts, 285 with no box. A screen states a
+    // MEASURED Dec 6, 2026 on the showcase day at Denver, 14 routes: 378 parts, 285 with no box (90, 104, 91); with
+    // Now's three layouts stated, 254 (87, 87, 80). A screen states a
     // part's type with `block` (src/ui/screens/contract.ts) and the number falls; it is never raised.
-    const NO_BOX_AT_MOST = { desktop: 90, ipad: 104, iphone: 91 } as const;
+    const NO_BOX_AT_MOST = { desktop: 87, ipad: 87, iphone: 80 } as const;
     const found = { desktop: 0, ipad: 0, iphone: 0 };
     let all = 0;
     for (const route of ROUTES) {

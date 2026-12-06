@@ -4,6 +4,7 @@ import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps } from '../contract';
 import { Box, Put, T, WithUnit } from '../shared/Type';
 import { desktopParts, heroPart, placePart, readings, warningPart, weekRow } from './desktop';
+import { hoursShown } from './hoursFrom';
 import { ringType } from './ring';
 import { ringSeen } from './ringSeen';
 
@@ -69,7 +70,7 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
     // R12: one label line under the feels line.
     ...warningPart(props, { x: frame.margin, y: bands.heroTop + (102 * fit + 28 + WARNING_UNDER_FEELS) * s, space: 'frame' }, 'label'),
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),
-    ...ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: [1, 3, 5, 7, 9, 11] }),
+    ...ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: hoursShown(props.values, 6, 2) }),
     // On a frame narrower than the reference the columns close up: each day's box narrows so that 8 px stay between two of them; the 44 px target is the frame's, centred on it.
     ...weekRow(props, { first: frame.margin + 20 * s, step: weekStep, y: bands.weekTop + bands.weekHeight - 59 * s, width: Math.min(45 * s, weekStep - 8), height: 52 * s, form: 'stack', rows: [1.5, 18.5, 38], inFrame: true }),
   ];

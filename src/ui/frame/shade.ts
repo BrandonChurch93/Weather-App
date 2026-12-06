@@ -42,6 +42,14 @@ export const SHADE_LIMIT_WHITE = 0.183;
  */
 export const TILES_WITHIN = 1.5;
 
+/**
+ * And the empty ground the box around both adds is at most this many times the smaller of the two. Without it a
+ * large block takes in a small one that stands well off it, and then the next: MEASURED on iPad Now, the hero took
+ * the ring's labels one by one until the whole frame was one block. A label 33 by 41 px beside the hero adds 15
+ * times its own ground; a day's column adds 0.37 of it, the readings under the hours list 0.27.
+ */
+export const EMPTY_OF_SMALLER = 1;
+
 /** Two shares are one share within this: a float's breadth, so parts of one arrival merge and no others. */
 const SAME_SHARE = 1e-9;
 
@@ -95,7 +103,11 @@ const shared = (a: BlockRect, b: BlockRect): number =>
 /** How far two rectangles stand apart, CSS px: 0 where they touch or overlap. */
 const gap = (a: BlockRect, b: BlockRect): number =>
   Math.hypot(Math.max(0, Math.max(a.x, b.x) - Math.min(a.x + a.width, b.x + b.width)), Math.max(0, Math.max(a.y, b.y) - Math.min(a.y + a.height, b.y + b.height)));
-const tiles = (a: BlockRect, b: BlockRect): boolean => area(around(a, b)) <= TILES_WITHIN * (area(a) + area(b) - shared(a, b));
+const tiles = (a: BlockRect, b: BlockRect): boolean => {
+  const covered = area(a) + area(b) - shared(a, b);
+  const empty = area(around(a, b)) - covered;
+  return empty <= (TILES_WITHIN - 1) * covered && empty <= EMPTY_OF_SMALLER * Math.min(area(a), area(b));
+};
 const inside = (x: number, y: number, rect: BlockRect): boolean => x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
 
 /**

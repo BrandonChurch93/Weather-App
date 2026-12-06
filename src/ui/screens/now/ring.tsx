@@ -8,6 +8,8 @@ import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
 import { T } from '../shared/Type';
 import { onTheHour } from '../shared/words';
+import { lineWide, roleSize } from '../../frame/typeBox';
+import { TYPE_ROLES } from '../../type/roles';
 
 export interface Ring {
   /** Centre and the reach of the type's centres, px of the frame. */
@@ -245,6 +247,12 @@ function onFace(text: string): number | null {
   return found ? (Number(found[1]) % 12) + (found[2] ? Number(found[2]) / 60 : 0) : null;
 }
 
+/** The most a line of the label role takes, CSS px: small capitals, its letters spread by the role's tracking. */
+function labelWide(text: string, frame: ScreenProps['frame']): number {
+  const size = roleSize('label', frame.layout);
+  return frame.px(lineWide(text.toUpperCase(), size) + (TYPE_ROLES.label.tracking ?? 0) * size * text.length);
+}
+
 export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
   const { frame, values } = props;
   const out: ScreenPart[] = [];
@@ -257,9 +265,13 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     if (!label || !temp || face === null) continue;
     const pop = values.get(`hour[${k}].pop`);
     const [nudgeX, nudgeY] = ring.nudge?.[face] ?? [0, 0];
+    // The box of the label's type, for the scene's shade (`block`, contract.ts): as wide as its widest line, hung as
+    // the part is (centred on its point), from 2 px over its top (the label's line box) down its two or three lines.
+    const wide = Math.max(labelWide(label.text, frame), frame.px(lineWide(temp.text, roleSize('value', frame.layout))), pop ? frame.px(lineWide(pop.text, roleSize('chanceOfRain', frame.layout))) : 0);
     out.push({
       name: `hour:${k}`,
       group: 'hours',
+      block: { y: -frame.px(2), width: wide, height: frame.px(pop ? 60 : 41) },
       at: {
         x: ring.cx + Math.sin(face * TURN) * ring.rx + shiftX + nudgeX,
         y: ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17) + shiftY + (ring.drop ?? 0) * Math.sin(face * TURN) ** 2 + nudgeY,
@@ -281,9 +293,11 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const hours = props.hours;
     const turned = hourShown(props) !== null;
     // Under the type and under the word NOW, so that inside the word's target a tap returns to now (R50).
-    out.unshift({ name: 'own:ring', arrives: 'hours', at: { x: ring.centre[0], y: ring.centre[1], space: 'frame' }, content: <RingControl props={props} ring={ring} /> });
+    out.unshift({ name: 'own:ring', arrives: 'hours', block: false, at: { x: ring.centre[0], y: ring.centre[1], space: 'frame' }, content: <RingControl props={props} ring={ring} /> });
     out.push({
       name: 'own:now-mark',
+      // The word's box, hung as the part is (its middle on the point): the label's line and 2 px over and under it.
+      block: { width: labelWide(copy.nowLabel, frame), height: frame.px(16) },
       at: { x: ring.cx + Math.sin(face * TURN) * ring.radius + ring.mark[0], y: ring.cy - Math.cos(face * TURN) * ring.radius + ring.mark[1], space: 'frame', hang: ['left', 'middle'] },
       content: (
         <span data-touch="now">
