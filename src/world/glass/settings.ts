@@ -151,6 +151,16 @@ export const GLASS = {
   // the looked-at sky's own colour in the lines (the rest is the dome's colour at that brightness).
   wallLens: { bend: 0.8, own: 0.3 },
   // rimTint: the lit rim's tint where a dress names none (GlassDressOptions.rimTint): none.
+  // lineHue: the colour of the sky's line on the cloud's wall (the First look, the lead's eye Dec 5, 2026, 11:53 PM MT:
+  // "the lines white going pink toward the sun, by light(), where they are lavender blue"). share: how far the line
+  // leaves the sky's own colour for white; sun: how far that white goes to the hue of light()'s sun where the face
+  // turns toward it; toward: the facing (the face's normal on the sun's direction) from which and by which; dark:
+  // under that much of light() the line keeps the sky's colour (no white line stands when light() is dark). The
+  // line's brightness is not moved. MEASURED Dec 6, 2026 on Desktop 01 at frame 600, the brightest 2 % of two boxes of
+  // the wall (lab/glass: x 1180 to 1360, y 225 to 290 over the dome's top; x 1420 to 1560, y 300 to 380 over the
+  // shoulder), blue over red: the picture 1.12 and 0.94, without it 1.48 and 1.34, share 0.6 gave 1.19 and 1.16, 0.7
+  // gives 1.13 and 1.12 (0.85 with sun 0.8 gave 1.04 and 1.04: past the picture on the dome's top).
+  lineHue: { share: 0.7, sun: 0.5, toward: [-0.2, 0.9], dark: 0.05 },
   rimTint: [1, 1, 1],
   // rimFacing: how far the lit rim dims where the face turns from light()'s sun, where a dress names none
   // (GlassDressOptions.rimFacing): share 0 (not at all); the floor is the least it keeps on the far side.

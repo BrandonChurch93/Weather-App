@@ -512,6 +512,15 @@ vec3 wallLook(vec3 V, vec3 Ns, float s){ return safeNormalize(V - Ns * (uWallLen
 // skyLine's light: the sky where the wall looks (look), its own colour by a named share and for the rest the dome's
 // colour on the side the face looks to at that brightness. A share of the sky's own value: the sky rises, the line rises with it.
 vec3 skyLight(vec3 N, vec3 look){ vec3 d = skyDome(N); vec3 t = skyThere(look); return mix(d * (dot(t, LUMA) / max(dot(d, LUMA), 1e-6)), t, uWallLens.y); }
+// The colour of the sky's line on the cloud's wall: white where light() is lit, going to the sun's own hue where the
+// face turns toward it (uLineHue: share, the hue's share, the facing from and to; uLineHueDark: under that much of
+// light() the line keeps the sky's own colour). Its brightness stays the sky's line's: nothing is lit that was dark.
+uniform vec4 uLineHue; uniform float uLineHueDark;
+vec3 lineSky(vec3 N, vec3 look, vec3 sunNow, vec3 S){
+  vec3 c = skyLight(N, look); float sn = dot(sunNow, LUMA);
+  float toward = smoothstep(uLineHue.z, uLineHue.w, dot(N, S));
+  return mix(c, dot(c, LUMA) * mix(vec3(1.0), sunNow / max(sn, 1e-6), toward * uLineHue.y), uLineHue.x * smoothstep(0.0, uLineHueDark, sn));
+}
 // faceSky: the sky's light over the whole face of a lobe, not only in its wall. A blown bulb turns the low sky
 // through itself: each face shows the panorama's soft copy on the side it is turned to across the view ray (Ns times
 // the sine, so the middle of a face looks straight on), leaned forward by a named share and held toward the low sky
@@ -617,7 +626,7 @@ vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S){
   float line = smoothstep(0.0, ${glslFloat(GLASS.innerRim.peak)}, s) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.peak)}, 1.0, s));
   if(line <= 0.0) return vec3(0.0);
   vec3 nW = safeNormalize(mat3(uModel) * n);
-  return line * (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + skyLight(nW, wallLook(V, nW, 0.0)) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));
+  return line * (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + lineSky(nW, wallLook(V, nW, 0.0), sunNow, S) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));
 }
 vec3 innerRimLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
   vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
@@ -1027,7 +1036,12 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
   // So does the wall's own floor of sky light (a pale band along the seam, over the mass).
   skyShare -= skyFloor * seamAt * massCover * uSeamMass.y;
 #endif
-  vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);
+#if OWN_SHAPE == 1 && ROUTE == 0
+  vec3 skyCol = lineSky(N, look, sunNow, L.sunDir);
+#else
+  vec3 skyCol = skyLight(N, look);
+#endif
+  vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyCol * (uSkyLine.x * skyShare);
   lines *= uRimTint; // a dress may tint its lit rim (GLASS.rimTint where it names none: 1, 1, 1, nothing changed)
   lines *= mix(1.0, max(uRimFacing.y, dot(N, L.sunDir)), uRimFacing.x); // a dress may dim its lit rim where the face turns from light()'s sun (GLASS.rimFacing where it names none: share 0, nothing changed)
 #if OWN_SHAPE == 1 && ROUTE == 0

@@ -67,6 +67,12 @@ describe('a crease inside the body is shaded as a soft valley', () => {
     expect(large).toContain('seen = max(seen, behindHere * uWallBehind);');
     expect(GLASS.faceClear.gain).toBeGreaterThan(0);
     expect(GLASS.wallBehind).toBeGreaterThanOrEqual(1);
+    // The lines' hue (the lead's item 3): the sky's line on the large cloud goes white by a named share, toward the
+    // sun's own hue where the face turns to it; its brightness is the sky's line's, and under GLASS.lineHue.dark of
+    // light() it keeps the sky's colour, so nothing is lit that was dark (D63).
+    expect(large).toContain('return mix(c, dot(c, LUMA) * mix(vec3(1.0), sunNow / max(sn, 1e-6), toward * uLineHue.y), uLineHue.x * smoothstep(0.0, uLineHueDark, sn));');
+    expect(large).toContain('vec3 skyCol = lineSky(N, look, sunNow, L.sunDir);');
+    expect(GLASS.lineHue.share).toBeGreaterThan(0); expect(GLASS.lineHue.share).toBeLessThanOrEqual(1);
     expect(large).toContain('  fold *= 1.0 - smoothstep(uFoldLine.y, uFoldLine.z, place);'); // the fold's line stands only near the outline
     // The shape itself is still joined by the outline's roundness: the point is moved onto it and its face read from it.
     expect(large).toContain('float lobeSdf(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w, uLobeK); } return d; }');
