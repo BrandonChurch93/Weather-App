@@ -59,7 +59,11 @@ export const PLATE = {
    */
   // The lead's D157 (tops pale and clear with the sky's light lying on them): refitted with `topDew`, which carries the sky's dome on the top; mean of seven over the sea MEASURED in the report.
   // The lead's D165 (flat pale blue discs; the picture's are clear dark glass with light lying across them): less of the dome's blue (`topDew` 0.3 to 0.12), more of the mirror (`topMirror` 0.5 to 0.85), so the top carries the horizon's light unevenly and the sea's dark shows through.
-  topMirror: 0.85,
+  // The lead's order of Dec 5, 2026, 9:43 PM MT, (a) (the top toward pale clear glass with the sea showing through, no dashes): the top mirrors less (`topMirror` 0.85 to 0.55) and is filled by more of light()'s
+  // horizon (`topFill`, below), and the eight formula beads of D199 are off (`drops.slope` 0: they were the dashes; the picture's top has none). MEASURED going down the 30 px band on Desktop, FRI: see the report. By eye at the pairs' size.
+  // The lead's order of Dec 5, 2026, 10:18 PM MT, item 3 (the top as clear glass with the sea through it): the mirror's floor down again (0.55 to 0.12: the glass's own Fresnel does the rest, more of the sea near, more of the sky far) and the fill by more of light()'s horizon (`topFill` [3, 0.6, 0] to [5.6, 1.1, 0]).
+  // The two lines no brighter than the picture's wall and foot: `line.share` 0.15 to 0.02, `line.warm` 0.8 to 0.25, the sky's rim line `rim` 5 to 1.5, `edgeLight` 0.8 to 0.5. MEASURED down the same 30 px band: see the report. iPhone's top (grade `light`) is not mended here.
+  topMirror: 0.12,
   /** The share of the sky's dome the beaded, wet top scatters to the eye (the small bodies' glass: slabDew). A starting number, with `topMirror`, against the same picture's top. */
   topDew: 0.0,
   /**
@@ -71,7 +75,7 @@ export const PLATE = {
   /** The shares of the zenith's, the horizon's and the sea's light of light() the wet top scatters (the small bodies' glass: slabFill). The lead's D211 (ours a dark saturated blue lid; the picture's top a pale grey lilac sheen lighter than its sea): the dome's blue down (`topDew`), the horizon's light in its place. Starting numbers against the approved Desktop 01's seven tops. */
   // The lead's D233 item 3 (clear wet glass with a thick rim, the top over the sea in L within 20% of the picture's): the top takes less of the horizon's light (`topFill`),
   // the wall is thinner to the eye (`edgeTimes`), the rim's line is wider (`rimThin`) and the wall's foot carries a second line (`edgeLight`, `edgeFootShare`); the tint is lighter (`tintAcross`).
-  topFill: [0.0, 0.3, 0.0],
+  topFill: [5.6, 1.1, 0.0],
   /**
    * The plate reads as a slab by its side (the lead's piece 5, item 3). MEASURED on icons/platform I01 and I12, the
    * same plate in both, down a column just right of its middle: 1280 px wide, its top face 183 px deep and its seen
@@ -97,7 +101,16 @@ export const PLATE = {
   // wall from 1.09 to 1.24 times the sea; `edgeTimes` 2.8 to 6 had moved it 1.06 to 1.17), the dew back up for the face.
   // The lead's D211 (a dark blue lid; the picture's is pale wet glass): with `topFill` the edge shows the horizon's light too, so `edgeTimes` and `rim` came down, and the tint with them (`tintAcross`).
   // The first look (critic B: "at small size the rims are the brightest things in the row"): the rim's line down, 6 to 4. By eye.
-  edgeLight: 0.3, edgeFootShare: 0.5, edgeTimes: 0.4, rim: 4.0, rimThin: 1.5,
+  edgeLight: 0.5, edgeFootShare: 0.3, edgeTimes: 1.0, rim: 1.5, rimThin: 2.0,
+  /**
+   * The lead's order of Dec 5, 2026, 9:12 PM MT (ours a dark matte disc with a pale ring; the approved's a thick clear disc with a bright rim line and a second line
+   * under it): the thick edge shows more of the light the top gathers (`edgeLight` 0.3 to 0.8, `edgeTimes` 0.4 to 1, less at the foot, `edgeFootShare` 0.5 to 0.3), the top
+   * scatters more of the horizon's light (`topFill` 0.3 to 0.5), and the edge carries two bright lines of the sky's own line (the glass's `slabLine`): `share` of it, one on
+   * the rim's shoulder where the face's upward tilt is `tilt`, one on the foot's rounding where it is `footTilt`, each `width` wide in that tilt. By eye at the pairs' size.
+   */
+  // The 9:43 PM order, (a) (the two lines warm and brightest at the front, fading round the back): `backShare` is the share of the line left where the edge looks away from the eye, `warm` the share of light()'s
+  // horizon and sun the line adds of its own colour (the glass's `slabLine.backShare`, `slabLine.warm`; both default to the even, uncoloured line). By eye at the pairs' size.
+  line: { share: 0.02, tilt: 0.7, width: 0.1, footTilt: -0.12, backShare: 0.15, warm: 0.25 },
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
    * by absorption along the path, D80). The pictures' plate is blue to teal and lighter than the sea beside it
@@ -113,7 +126,7 @@ export const PLATE = {
    * Their places are the glass's formula (a sunflower's), not the picture's own places. Starting numbers, by eye.
    */
   // The first look's fault 74 ("the disc tops are speckled with dots", "brown specks that read as dirt"): a drop's dome is half as steep in the top's mirror (`slope` 0.6 to 0.3), so it is a soft bead and not a dark dot. By eye.
-  drops: { ringShare: 0.38, radiusShare: 0.022, slope: 0.3, clear: 0.5 },
+  drops: { ringShare: 0.38, radiusShare: 0.022, slope: 0, clear: 0.5 },
   /** How far behind the rolled rim and the foot's rounding their leaving rays are landed, metres: near, so a rounding 2 mm across does not read the picture 2.5 m off and off the frame. */
   roundReachM: 0.06,
   /**
@@ -151,30 +164,40 @@ export const ICON = {
   /** The icon's width as a share of its plate's width (agreed with the stager of Now: sized from the plate, not from the icon's box). */
   spanShare: 0.68,
   /** How far the icon's foot stands over the middle of its plate's top face at rest, as a share of the plate's width. The icon is placed from its plate, which the drawer has lowered into the water. */
-  gapShare: 0.085,
+  // The lead's order of Dec 5, 2026, 10:18 PM MT, item 5 (the bodies nearly touch their plates, as the picture): 0.085 to 0.035, on every layout (approved Desktop 01 and iPhone 01: the sun's lowest ray and the drops reach the plate's top). By eye on the three layouts.
+  gapShare: 0.035,
   /** MOTION 2.4: `hover` at rest is plus or minus 1% of the icon's height, 1 cycle a loop; 7.2: each plate's starts this share of a loop after the one on its left. 7.2's 3% is the pointer's state alone, owed with the keeper's touch (the lead's D127 item 5). */
   hoverShare: 0.01, hoverCycles: 1, hoverLagShare: 1 / 7,
   /** A shell's wall as a share of the lobe's radius. METHOD part 1 says 4%; the pictures of the icons show a wall near a tenth of the lobe, and the large cloud's is set from its picture the same way. */
   wallShare: 0.1,
 } as const;
 
-// The sun. MEASURED by eye on icons/platform I01 at full size (the sun is 640 px from ray tip to ray tip): 14 rays
+// The sun. MEASURED by eye on icons/platform I01 at full size (the sun is 640 px from ray tip to ray tip): 14 rays read there (12 now, counted on approved Desktop 01, see `rays`)
 // (the kit's 12 are the large Sunny showcase's, MOTION 4.5; this picture is the small sculpture's own); the ball's
 // radius 150 px (0.235 of the whole), a thin ring round it to 165 px; a ray's foot about 55 px wide and its tip
 // about 20 px, round; the tips stand 292 to 330 px from the centre, read clockwise from the top one.
 export const SUN = {
-  rays: 14,
+  // The lead's order of Dec 5, 2026, 9:43 PM MT: counted again on approved Desktop 01 Now, FRI's and SUN's suns at 3 times: 12 rays each, one every 30 degrees, one straight up,
+  // all near one length (the top one a little the longest), straight. The row's picture is the one followed (icons/platform I01, the single sculpture, was read as 14).
+  // The 9:43 PM order, (c): COUNTED at three times the size on approved Desktop 01, FRI and SUN: 12 rays each, every 30 degrees, one straight up, near equal in length (the top a little the longest), straight,
+  // widest at the foot where they meet the ball's ring, a point at the tip. Ours stood at 14 leaf-shaped rays with a gap (the icon picture I01 was read as 14 earlier and was not recounted this round).
+  // So: 12, the foot at the ball's rim (`rayFromShare` 0.286 to 0.268, the ball 0.27), widest at the foot and narrowing by `rayTaper` to a small round point (`rayTipShare` 0.4 to 0.15; see `sunRaysMesh`).
+  // The lead's order of Dec 5, 2026, 10:18 PM MT, item 2 (a glass ball with the glow inside, a rim line, no dark cap; the rays thin and clear): the light's bell taller and under the middle too (`glowReach` 0.26 to 0.5, `glowUnder` 0.3 to 0.5), a tighter core
+  // in a less bright body (`coreReach` 0.5 to 0.22, `coreLeast` 0.15 to 0.08, `glow` 9 to 6.5), the ball's own line stronger (`ballRim` 2 to 5). The rays' taper MEASURED in px on approved Desktop 01, FRI, the top ray, width at half of its
+  // light every 4 rows from the tip: 4 6 8 10 12 14 14 16 over 32 px, straight sides. Ours stood 3 to 15 with a hollow side; now straight (`rayTaper` 1), tip a quarter of the foot (`rayTipShare` 0.25), foot `rayFootShare` 0.05:
+  // 5 7 8 9 12 13 14 15 over 32 px. The foot is NOT narrower than before: the measure says the picture's foot is as wide as ours was. Their edge line lower (`rim` 7 to 2.0, `rayEdge` 0.55 to 0.15, `rayLight` 0.33 to 0.24) for the picture's edge over middle 1.39.
+  rays: 12,
   /** Each ray's reach as a share of the longest, clockwise from the top (I01). */
-  reach: [1, 0.89, 0.95, 0.94, 0.91, 0.93, 0.93, 0.97, 0.88, 0.94, 0.9, 0.95, 0.92, 0.91],
+  reach: [1, 0.93, 0.96, 0.94, 0.92, 0.95, 0.97, 0.93, 0.95, 0.92, 0.96, 0.94],
   /** Each ray's bend, to its left (+) or right (-), as a share of its length (by eye off I01: slight, never the same way round). */
-  bend: [0, 0.07, -0.05, 0.06, 0.07, -0.06, 0.05, 0, -0.07, 0.06, -0.05, 0.07, -0.06, 0.05],
+  bend: [0, 0.02, -0.02, 0.02, 0.01, -0.02, 0.02, 0, -0.02, 0.02, -0.01, 0.02],
   /**
    * Shares of the sun's whole width (twice the longest ray's reach): the ball's radius, the ring's centre line and its
    * tube's radius, where a ray starts and the longest ends, a ray's radius at its widest, and its round tip's radius
    * as a share of that. MEASURED on approved Desktop 01 Now (the row's picture is the one followed): the ball is 54 CSS
    * px across where the sun is 91 px across its side rays, so its radius is 0.27 of the whole width below.
    */
-  ballShare: 0.27, rayFromShare: 0.286, rayToShare: 0.5, rayFootShare: { medium: 0.04, small: 0.05 }, rayTipShare: 0.4,
+  ballShare: 0.27, rayFromShare: 0.268, rayToShare: 0.5, rayFootShare: { medium: 0.05, small: 0.055 }, rayTipShare: 0.25, rayTaper: 1.0,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
   /**
@@ -224,9 +247,9 @@ export const SUN = {
   // The lead's D189 (amber, not red; the top up; a dark red edge line, not a white one): green kept more by the amber
   // (`amberAcross`), the light's bell taller (`glowReach`), the ball's own white line lower and thinner (`ballRim`, `ballRimThin`).
   // The first look's fault 67 ("thin outlined spikes", "hollow dark outlines, dark on dark"): the rays' bright lines up (`rim` 3 to 7). By eye; the rays are still lines round clear glass, which is left open.
-  bodyShare: 0.63, skinShare: 0.12, skinTimes: 8, glow: 9.0, glowLow: 0.05, glowReach: 0.26, coreReach: 0.5, coreLeast: 0.15, climb: 2.6, blur: 1, glint: 40, glintPower: 2500, dome: 0.05, rim: 7.0, rayRimThin: 1.0,
+  bodyShare: 0.63, skinShare: 0.12, skinTimes: 8, glow: 6.5, glowLow: 0.05, glowReach: 0.5, coreReach: 0.22, coreLeast: 0.08, climb: 2.6, blur: 1, glint: 40, glintPower: 2500, dome: 0.05, rim: 2.0, rayRimThin: 1.0,
   /** How far behind a ray its bent sight is landed, metres: short, so the sea just behind is seen through it, bent, and not the glitter far off (the lead's D127 item 1: clear glass, no fill). */
-  rayReachM: 0.012, ballRim: 2.0, ballRimThin: 4,
+  rayReachM: 0.012, ballRim: 5.0, ballRimThin: 4,
   /**
    * The lead's D199 (the rays as clear glass, lit along one edge, a thin dark line on the other, no cream fill; the
    * ball's blue): `raySide`: the share by which a ray's bright lines fall on the edge away from the sun of light();
@@ -245,7 +268,7 @@ export const SUN = {
   // the light's level at the ball's middle (`glowLow`), falling above it (`glowReach`) and under it too (`glowUnder`: a band across the ball, a deeper orange below), a wide soft core (`coreReach`, `coreLeast`),
   // the skin deeper (`skinTimes`), the ball's own line up (`ballRim`, `ballRimThin`), the sky's mirror on it less (`ballMirror`), no inner light in the rays (`root` 0), their lines brighter and wider (`rim`, `rayRimThin`);
   // the icon stands higher off its plate (`ICON.gapShare`), so the downward ray is seen against the sea, not as a peg on the plate.
-  raySide: 0.0, rayDark: 0.0, ballMirror: 0.08, glowUnder: 0.3,
+  raySide: 0.0, rayDark: 0.0, ballMirror: 0.08, glowUnder: 0.5,
   /**
    * The first look's fault 67 (the lead's order of Dec 5, 2026, 8:27 PM MT; both critics: "orange balls with thin outlined
    * spikes", "the rays are hollow dark outlines, dark on dark"; the approved's rays are broad and pale cream): the ball's ONE
@@ -254,7 +277,11 @@ export const SUN = {
    * ball it falls by e over, in the ball's radii. 0: clear rays, as before. MEASURED on Desktop, FRI, the left ray's body in L:
    * the approved 49 to 55 over a sea of 24; ours 54 to 56 over a sea of 10 (at 0.2 it stood at 63 to 67, over).
    */
-  rayLight: 0.11, rayLightReach: 0.5,
+  // The lead's order of Dec 5, 2026, 9:12 PM MT (the approved's rays are pale rose glass, not gold; a bright line on both edges and at the tip, the sea seen through
+  // the middle): `rayPale` the share of the led light left uncoloured by the amber (the glass's `fire.rootPale`; 0: the amber's own gold, as before), `rayEdge` the share
+  // of it gathered at a ray's edges and tip (`fire.rootEdge`; 0: even across the ray). MEASURED on Desktop, FRI's top ray, 8-bit, the ray's middle: the approved
+  // (169, 140, 140), red over blue 1.20, edge over middle 1.39; main (53, 49, 68), 0.79, 3.45; ours (127, 111, 104), 1.22, 1.92.
+  rayLight: 0.24, rayLightReach: 0.5, rayPale: 0.36, rayEdge: 0.15,
 } as const;
 
 /**
@@ -285,7 +312,7 @@ export const CLOUD = {
   /** Vertices nearer than this, in built metres, are one vertex (the builder gives every triangle its own three). */
   weldM: 2e-5,
   /** The cloud's width as a share of the icon's span, alone and in front of a sun. */
-  aloneShare: 1, beforeSunShare: 0.8,
+  aloneShare: 1, beforeSunShare: 0.84,
   /** MOTION 4.5, I03: the cloud slides this far each way across the sun, as a share of the span (0.02 m on the 0.6 m sculpture). */
   slideShare: 0.02 / 0.6, slideCycles: 1,
   /** The thunder cloud (I17) at medium size: smoke-dark glass, by what its wall takes of the light that crosses it twice (a starting number; never paint). A solid body was tried and read as black balls (the still of the first shapes); the picture's dark inside is vapour, which is the vapour builder's. */
@@ -349,11 +376,19 @@ export const CLOUD = {
   // The lead's D233 item 4 (no bands, nearer the picture's pink cream by what light() gives): the mass takes more of light()'s sun (`sun`), the nearby sun's ball from four sides (`near`),
   // is brighter (`bright`) and its lobes are flatter billows (`billow`), so the lobes no longer stand apart as bands.
   // The first look's fault 67 ("beige putty", "a blurred matte cream puff"): with the rim lit the mass need not carry the cloud's light alone, so it is less bright and takes less of the sun (`bright` 4.6 to 4.1, `sun` 0.55 to 0.35; MEASURED on Desktop, TODAY, the mass's middle in L: the approved 54.0, ours 50.6): grey lilac, nearer the approved's inside (about 131, 120, 132 to 145, 131, 139 on Desktop 01, TODAY). By eye.
-  milk: { rimShare: 0.0, softShare: 0.95, leastShare: 0.12, drawIn: 0.95, smokeSoftShare: 0.62, smokeDrawIn: 0.7, depthAcross: 2.2, smokeDepthAcross: 4, cover: 0.9, smokeCover: 0.98, tileShare: 0.35, noise: 0.8, bright: 4.1, smokeBright: 0.118, sun: 0.35, fill: [0.3, 1.6, 0.1], sunBeside: 1.5, sunBesideEven: 0.15, near: 0.55, fillBeside: [0.25, 0.8, 0.07], thinBright: 0.3, rimSoft: 0.36, facet: 0, billow: 0.35, shade: 5.0, smokeBillow: 0, smokeThinBright: 9, smokeSun: 0.15, smokeFill: [1.0, 1.6, 0.1] },
+  milk: { rimShare: 0.0, softShare: 0.82, leastShare: 0.12, drawIn: 0.95, smokeSoftShare: 0.62, smokeDrawIn: 0.7, depthAcross: 1.3, smokeDepthAcross: 4, cover: 0.55, smokeCover: 0.9, tileShare: 0.35, noise: 0.8, bright: 7.0, smokeBright: 0.118, sun: 0.35, fill: [0.3, 1.6, 0.1], sunBeside: 1.5, sunBesideEven: 0.15, near: 0.06, fillBeside: [0.25, 0.8, 0.07], thinBright: 0.3, rimSoft: 0.12, facet: 0, billow: 0.35, shade: 5.0, smokeBillow: 0, smokeThinBright: 9, smokeSun: 0.15, smokeFill: [1.0, 1.6, 0.1] },
   /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
   smoothShare: 0.09,
   /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */
-  rim: 35, rimThin: 10,
+  // The lead's order of Dec 5, 2026, 9:12 PM MT (the rim from an even lavender band to glass: a thin bright line on the outer edge, clearer inside it): the outline's line up (`rim` 35 to 90) and the band
+  // between the two lines down (`tube.bandShare` 1 to 0.3; back to 1 in the 9:43 PM order, see below), never to the dark gap (at 0 the band was the dark sea again). MEASURED on Desktop, TODAY, in L: see the report.
+  // The 9:43 PM order, (b) (one glass body: no band of a second colour between the mass and the outer line, the rim brighter than the middle): the band is back to the whole of the line (`tube.bandShare` 0.3 to 1),
+  // the line is narrower and stronger (`tube.widthShare` 0.056 to 0.03, `tube.amount` 0.25 to 0.4) and the mass's edge is soft into the wall (`milk.rimSoft` 0.36 to 0.12: this closed the dip, not the band).
+  // MEASURED across the left rim on Desktop, TODAY, in L: see the report. The glints upper left are not made.
+  // The lead's order of Dec 5, 2026, 10:18 PM MT, item 1 (the cloud as clear glass: the sea and sky through its thin parts, the outline one thin bright line, no halo outside it): the mass covers less and is thinner and smaller in its lobes (`milk.cover` 0.9 to 0.55,
+  // `milk.depthAcross` 2.2 to 1.3, `milk.softShare` 0.95 to 0.82, `milk.smokeCover` 0.98 to 0.9) and brighter for what is left (`milk.bright` 4.1 to 7.0); the band under the line down and the line thinner (`tube.bandShare` 1 to 0.45,
+  // `tube.widthShare` 0.03 to 0.022); `rimThin` 9 back to 10 (at 9 a faint halo stood outside the outline upper left). The glints are NOT made: the small solid glass has no setting for one and a glass line is agreed before a push.
+  rim: 90, rimThin: 10,
   /** The clear rim as a tube (icons/platform I12: an outer bright line, a dark gap, an inner line about 40 px of 818 in): the inner line's place and width as shares of a lobe's radius, and its amount in the rim's own measure; `bandShare`: the share of that line the band between the two lines keeps, so the tube reads as one bright rim at the row's size (the lead's D145). Starting numbers, by eye.
    * The lead's D178 (the rim as pale glass at the picture's widths, no empty ring lobe): `widthShare` is the rim's one
    * width as a share of the cloud's width (I12: 0.054 left, 0.068 right, 0.059 top, 0.024 foot), so the hollow is every
@@ -363,7 +398,7 @@ export const CLOUD = {
   // The first look's fault 67 (the lead's order of Dec 5, 2026, 8:27 PM MT; both critics at the pairs' size: "beige putty in a dark outline", MON "a dark smudge"): with the inner line nearly out and the band
   // at 0.03 of it the clear rim showed only the dark sea, a near-black band round the mass. The rim is lit as one band now: the band keeps the whole of the line (`bandShare` 1) and the line is a rim's light,
   // not a second line (`amount` 0.05 to 0.25), so it falls off inward under the mass with no line of its own. Light() alone: the sun's lines and a third of the sky's, as the glass's tube has them. By eye at the pairs' size on three layouts.
-  tube: { inShare: 0.3, amount: 0.25, wideShare: 0.02, bandShare: 1.0, widthShare: 0.056, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
+  tube: { inShare: 0.3, amount: 0.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.022, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
@@ -425,7 +460,9 @@ export const BOLT = {
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
 export const PLACES = {
   I01: { sun: [0, 0, 0] },
-  I03: { sun: [0.17, 0.14, -0.12], cloud: [-0.09, -0.1, 0.1] },
+  // The 9:43 PM order, (d): the sun behind the cloud as the approved has it (upper right, about a third of the cloud's width right and up of its middle, the cloud across its lower left): the sun lower
+  // (0.14 to 0.1), the cloud a little higher (-0.1 to -0.07) and larger (`CLOUD.beforeSunShare` 0.8 to 0.84), and the cloud takes less of the ball's light (`milk.near` 0.55 to 0.06 by the 10:18 PM order: with the brighter mass the ball's light made it a muddy beige). By eye on Desktop, SAT.
+  I03: { sun: [0.17, 0.1, -0.12], cloud: [-0.09, -0.07, 0.1] },
   I12: { cloud: [0, 0.16, 0] },
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
 } as const;

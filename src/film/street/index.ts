@@ -48,8 +48,8 @@ export interface StreetFrame {
   fallback: true;
   /** The street cue or the part this frame stands in. */
   cue: string;
-  /** The kept still, how far its slow push has gone (1: as made), and whether it is soft behind the phone. */
-  plate: { file: string; scale: number; soft: boolean };
+  /** The kept still, how far its slow push has gone (1: as made), and how soft it is behind the phone: `softness` 0 (sharp) to 1, `soft` where it is over 0. */
+  plate: { file: string; scale: number; soft: boolean; softness: number };
   /** The phone of Part 1, dark: its body and glass in film px. Null where a later shot places the phone itself, or it is down. */
   phone: { body: StreetRect; pane: StreetRect } | null;
   /** The walk's movement on this frame, film px (up is negative). Later shots add it to their own phone. */
@@ -191,7 +191,8 @@ function streetPhone(frame: number): { body: StreetRect; pane: StreetRect } {
  * What the street shows on a film frame. It is seen in the part `street`, soft behind the phone from
  * `home:phone` to `sizes:phone`, and again from `closeups:iphone` to the last frame.
  */
-export function streetFrame(frame: number, soft = false): StreetFrame {
+export function streetFrame(frame: number, soft: boolean | number = false): StreetFrame {
+  const softness = typeof soft === 'number' ? Math.min(Math.max(soft, 0), 1) : soft ? 1 : 0;
   const inStreet = frame < cueFrame('home:phone');
   const early = frame < cueFrame('sizes:phone');
   const from = early ? 0 : cueFrame('closeups:iphone');
@@ -209,7 +210,7 @@ export function streetFrame(frame: number, soft = false): StreetFrame {
   const drops = inStreet ? dropsAt(frame) : [];
   const rings = ringsAt(frame);
 
-  const standIns = ['phone box'];
+  const standIns = ['phone solid'];
   if (drops.length > 0) standIns.push('drops');
   if (rings.length > 0) standIns.push('ground rings');
   if (raining) standIns.push('light on the wet glass');
@@ -221,7 +222,7 @@ export function streetFrame(frame: number, soft = false): StreetFrame {
     name: 'street',
     fallback: true,
     cue,
-    plate: { file: STREET.plate, scale: 1 + STREET.platePushPerBar * pushedBars, soft },
+    plate: { file: STREET.plate, scale: 1 + STREET.platePushPerBar * pushedBars, soft: softness > 0, softness },
     phone: inStreet ? streetPhone(frame) : null,
     walk: walkAt(frame),
     drops,

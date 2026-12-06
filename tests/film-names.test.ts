@@ -25,6 +25,23 @@ describe('film-names', () => {
     expect(names.captureNames(close).opening).toBeNull();
   });
 
+  it('on the way back the interface is let through by degrees from closeups:desktop, never at once', () => {
+    const back = timeline.cueFrame('closeups:desktop');
+    expect(names.interfaceShown(back - 1)).toBe(0);
+    expect(names.interfaceShown(back)).toBe(0);
+    // No frame lets through more than a tenth more than the frame before it.
+    for (let frame = back; frame < timeline.cueFrame('closeups:iphone'); frame += 1) {
+      expect(names.interfaceShown(frame + 1) - names.interfaceShown(frame), `frame ${frame}`).toBeLessThan(0.1);
+      expect(names.interfaceShown(frame + 1)).toBeGreaterThanOrEqual(names.interfaceShown(frame));
+    }
+    // Whole 2 beats on, which is the cue `closeups:ipad`, and from then on.
+    expect(names.interfaceShown(timeline.cueFrame('closeups:ipad') + 1)).toBe(1);
+    expect(names.interfaceShown(timeline.cueFrame('return:hand'))).toBe(1);
+    // Everywhere before the close views the app's interface is whole; in them there is none.
+    expect(names.interfaceShown(timeline.cueFrame('hand:close'))).toBe(1);
+    expect(names.interfaceShown(timeline.cueFrame('closeups:first'))).toBe(0);
+  });
+
   it('the ring is carried 3 hours on by the drag and stands on now again after the tap', () => {
     const close = timeline.cueFrame('hand:close');
     const turn = timeline.cueFrame('hand:turn');
@@ -42,6 +59,40 @@ describe('film-names', () => {
     expect(names.captureNames(timeline.cueFrame('closeups:back') - 1).noInterface).toBe(true);
     expect(names.captureNames(timeline.cueFrame('desk:dive')).noInterface).toBe(false);
     expect(names.captureNames(0).noInterface).toBe(false);
+  });
+
+  it('the close shots of one kind are asked from the world\'s own close view, and the two that join the Desktop frame are not', async () => {
+    // Shots 8 to 19: cut to cut on one kind, so the app's camera needs no travel between two views.
+    expect(names.captureNames(4526).closeView).toBe(true);
+    expect(names.captureNames(5142).closeView).toBe(true);
+    expect(names.captureNames(timeline.cueFrame('closeups:back') - 1).closeView).toBe(true);
+    // The end of the dive and the pull back join the Desktop frame with no cut: they stay on the enlarged frame.
+    expect(names.captureNames(timeline.cueFrame('closeups:first')).closeView).toBe(false);
+    expect(names.captureNames(4525).closeView).toBe(false);
+    expect(names.captureNames(timeline.cueFrame('closeups:back')).closeView).toBe(false);
+    expect(names.captureNames(0).closeView).toBe(false);
+    // The enlarged frame is named a stand-in where it stands, and nowhere else.
+    const named = async (frame: number) => (await import('../src/film/shots')).shotState(frame).layer.standIns;
+    expect(await named(4525)).toContain('close view by the Desktop frame enlarged');
+    expect(await named(5860)).toContain('close view by the Desktop frame enlarged');
+    expect(await named(5142)).not.toContain('close view by the Desktop frame enlarged');
+    expect(await named(timeline.cueFrame('closeups:desktop'))).not.toContain('close view by the Desktop frame enlarged');
+    expect(names.withCaptureNames('/now?kind=showers&size=desktop', 5142)).toBe('/now?kind=showers&size=desktop&diag=closeup&ui=0');
+    expect(names.withCaptureNames('/now?kind=thunderstorm&size=desktop', 4525)).toBe('/now?kind=thunderstorm&size=desktop&ui=0');
+  });
+
+  it('the world\'s own close view lies whole on the film frame, larger only by the shot\'s push about the centre', async () => {
+    const shots = await import('../src/film/shots');
+    const first = shots.shotState(4526).camera.pane!;
+    const later = shots.shotState(4662).camera.pane!;
+    expect(first.width).toBeCloseTo(1920, 6);
+    expect(first.height).toBeCloseTo(1080, 6);
+    expect(later.width).toBeGreaterThan(first.width);
+    expect(later.width).toBeLessThan(1920 * 1.1);
+    expect(later.x + later.width / 2).toBeCloseTo(960, 6);
+    expect(later.y + later.height / 2).toBeCloseTo(540, 6);
+    // The enlarged Desktop frame where the close view is not asked.
+    expect(shots.shotState(4525).camera.pane!.width).toBeGreaterThan(1920 * 1.9);
   });
 
   it('the names are added to the address in one order, and an address with none is left as it is', () => {

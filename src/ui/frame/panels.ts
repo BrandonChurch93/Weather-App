@@ -242,9 +242,18 @@ export function glassByCanvas(drawer: 'pipeline' | 'standins', by: 'canvas' | 'p
   return by === 'canvas' && drawer === 'pipeline';
 }
 
+/**
+ * The stand-in `search-pill-on-phone` (parts/PARTS.json, unit interface; the lead's order of Dec 5, 2026, 9:34 PM MT):
+ * on iPhone, Search is a plain dark screen over the whole canvas, so the canvas draws no glass there and the page lays
+ * the search field's pill as one flat grey fill, where the approved picture of iPhone Search has dark glass. While it is
+ * true `glassByCanvasAt` hands that screen to the page's flat fill. Struck when the pill's glass is drawn on that
+ * screen (by the canvas over its dark screen, or by a fill fitted to the picture and named as the fallback).
+ */
+export const STAND_IN_SEARCH_PILL_ON_PHONE = true;
+
 /** The same for one screen as drawn: never under Search's plain dark screen, where the canvas is covered and the page fills. */
 export function glassByCanvasAt(canvasGlass: boolean, route: Route, layout: FrameLayout['layout']): boolean {
-  return canvasGlass && !searchCoversCanvas(route, layout);
+  return canvasGlass && !(STAND_IN_SEARCH_PILL_ON_PHONE && searchCoversCanvas(route, layout));
 }
 
 /**
