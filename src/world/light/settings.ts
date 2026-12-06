@@ -29,6 +29,12 @@ export const BOW = {
   // followed through the glass's own shape in at most `traceSteps`, and stands in the glass within `hitM` of it.
   // Where no glass covers the circle the launch stands at `edgeAngleRad`. Starting numbers.
   edge: { steps: 48, halvings: 10, traceSteps: 96, hitM: 0.00005 },
+  // The bow's mark for the sea (fault 69, agreed with the water's builder, Dec 5, 11:56 PM MT): after the mirror's
+  // last draw the bow's quad is drawn into it once more, depth only, so the mirror's depth says where the bow
+  // stands and the water can give its foot a tight image. A fragment whose light (the largest of its three
+  // colours) is under `floor` writes no mark, so the band's soft edge leaves no hard-edged depth. Starting number:
+  // about a twentieth of the band's strength.
+  mark: { floor: 0.02 },
 };
 
 export const GRADE = { contrast: 1.06, saturation: 1.08 }; // starting numbers, until the look lock

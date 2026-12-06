@@ -140,6 +140,9 @@ export const GLASS = {
   wallLens: { bend: 0.8, own: 0.3 },
   // rimTint: the lit rim's tint where a dress names none (GlassDressOptions.rimTint): none.
   rimTint: [1, 1, 1],
+  // rimFacing: how far the lit rim dims where the face turns from light()'s sun, where a dress names none
+  // (GlassDressOptions.rimFacing): share 0 (not at all); the floor is the least it keeps on the far side.
+  rimFacing: [0, 0],
   // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
   // and its two waves (turns per metre along three axes, and the second wave's phase); leanPerM: how much thicker it
   // is per metre across the body (the picture's wall is about a fifth thicker on its far side than on the sun's).
