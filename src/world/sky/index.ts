@@ -138,7 +138,7 @@ export function shadeRayOf(camera: ShadeCamera, x: number, y: number): [number, 
  * frame's own: the blocks' rays are worked by it. The shade's `depth` is its word alone here: over 0 the shade
  * stands, and its amount is the limit's. No shade, a depth of 0, no camera or a view with no horizon: the scene is
  * drawn as it was, to the bit. No mirror, no blurred copy and no light reads it. `on` is the field's switch
- * (SHADE_FIELD_ON, off in the app for now): off, this is the call with no shade.
+ * (SHADE_FIELD_ON, the app's own word): off, this is the call with no shade.
  */
 export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined, heightPx: number, pxPerCss: number, camera?: ShadeCamera | null, widthCss: number = 0, on: boolean = SHADE_FIELD_ON): void {
   const seen = on && shade && camera && camera.horizonY != null ? shade : null;

@@ -627,12 +627,12 @@ export const SHADE_NEED = { across: 7, down: 4, steps: 14, under: 0.96, ovalUnde
 export const SHADE_FORM = { poolLeast: 0.6, poolMost: 3, countFrom: 0.5, needSoft: 0.05, sideFallShare: 1 / 3, sideOpenShare: 1 / 4, sideCountAt: 0.5, sideFrom: 0.4, sideWhole: 0.55, ovalUp: 0.8 } as const;
 
 /**
- * The scene's field is off in the app (the lead's word of 12:46 PM MT, Dec 6, 2026: it stays off until the water's
- * one line stands beside the sky's and the lead turns it on, so that the sky is never dimmed over a sea that is not).
- * Off, the holders are filled as for no shade and the scene is drawn as it was, to the bit. A test or a look asks for
- * the field by `setSkyShade`'s last argument.
+ * The scene's field is on in the app (the lead's word of 1:27 PM MT, Dec 6, 2026: the switch is its own change, laid
+ * on the head that held the field off; the water's one line stands beside the sky's so that the sky is never dimmed
+ * over a sea that is not). Off, the holders are filled as for no shade and the scene is drawn as it was, to the bit.
+ * A test or a look asks for either by `setSkyShade`'s last argument.
  */
-export const SHADE_FIELD_ON: boolean = false;
+export const SHADE_FIELD_ON: boolean = true;
 
 
 export const PANORAMA = { width: 1024, height: 512, strips: 8, softWidth: 256, softHeight: 128, softLods: 5 } as const;
