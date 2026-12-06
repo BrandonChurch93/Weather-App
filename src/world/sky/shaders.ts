@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, CLEAR_DAY, DECK, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, STARS } from './constants';
+import { AIR, BANK, CLEAR_DAY, DECK, DECK_SHEET, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, STARS } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
@@ -91,6 +91,8 @@ uniform vec3 uHazeOwn;
 // the share of the sun's direct light that reaches the stage through the cloud.
 uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlowHide;
 uniform vec3 uNightCloud;
+// The sun through the deck's sheet, a share of the sun where it meets the sky's cloud (air.ts deckThrough).
+uniform float uDeckThrough;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
 uniform float uDusk;
@@ -344,7 +346,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // and the sea, air.ts): the sky's cloud does not take it here, since by night it is drawn by the night's ground and
   // what hides it (below), and a clear night's picture shows no cloud.
   vec3 ringDay = max(uHorizonLight - skyNightShare() * vec3(${nightRing.map(f).join(', ')}), vec3(0.0));
-  under = skyOzone(1.0, ms) * skyMany(1.0, 1.0, ms) * ${f(DECK.underGain)} + zen * ${f(DECK.throughShare)} + ringDay * ${f(DECK.underShare)};
+  under = skyOzone(1.0, ms) * skyMany(1.0, 1.0, ms) * ${f(DECK.underGain)} + zen * ${f(DECK.throughShare)} + ringDay * ${f(DECK.underShare)} + skyBandSun() * uDeckThrough;
   // The sun enters the field from its open edge: cloud at the edge stands in the sun, cloud overhead only in what
   // the layer between lets through.
   float inField = 1.0 - smoothstep(0.0, ${f(DECK.fieldEdgeKm)}, dist);
@@ -610,7 +612,11 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   vec3 sky = mix(air, cloud.rgb, cloud.a);
   // A clear kind (uNightCloud.z 0) has no deck at any hour: its sky is the clear air alone, with none of the shower's
   // cloud, shade or rain on the sight line. Every other kind is the sky as it was, to the bit.
-  if(uNightCloud.z < 1.0){ sky = mix(skyAir(up) * mix(uClearDay, uClearDayLow, exp(-max(up.y, 0.0) / ${f(CLEAR_DAY.lowUp)})), sky, uNightCloud.z); cloud.a *= uNightCloud.z; }
+  // A kind of broken cloud (a share between) is seen through its gaps, which close toward the horizon (DECK_SHEET).
+  if(uNightCloud.z < 1.0){
+    float part = uNightCloud.z > 0.0 ? 1.0 - safePow(1.0 - uNightCloud.z, 1.0 / max(up.y, ${f(DECK_SHEET.slantLeast)})) : 0.0;
+    sky = mix(skyAir(up) * mix(uClearDay, uClearDayLow, exp(-max(up.y, 0.0) / ${f(CLEAR_DAY.lowUp)})), sky, part); cloud.a *= part;
+  }
   // The low veil is thin: it adds the light it throws forward and lets the rest of what lay behind it through. Of
   // the sky on this line of sight, the share that comes from behind the veil is what the low air before it passes;
   // the air's own light on the way to it stays as it was.

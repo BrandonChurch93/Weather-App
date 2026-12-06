@@ -3,7 +3,26 @@
 // Seen there: ONE mass like stirred smoke, low and centre in the body, clear glass above and round it; rolls 100 to
 // 200 px across (0.07 to 0.13 m) with threads down to 3 px (2 mm); warm cream on the sun's side, blue-grey away from it.
 
-export type VapourKind = { dense: number; darkBase: number; fill: number; bright: number };
+// A KIND'S ROW (the lead's order of 6:24 AM and 2:54 PM, Dec 6: settings by kind, uniforms, one program). The four
+// first numbers every kind sets. The rest a kind sets only where its cloud differs: left out, the number is VAPOUR's
+// own (`kindSet` fills it), so `rainbow` draws by the same numbers as before. Each is a uniform of the one program
+// (../glass/vapour.ts: uVKind, uVGain, uVShade, uVFill, uVLit), set once a frame from the kind's name by a table
+// read, and the model (./model.ts) reads the same row.
+export type VapourKind = {
+  dense: number; darkBase: number; fill: number; bright: number;
+  /** The sun on the body, its floor in the shade, and the sky's gain (VAPOUR.sunGain, sunFloor, skyGain). */
+  sunGain?: number; sunFloor?: number; skyGain?: number;
+  /** The share of the sky's light left in the deepest shade (VAPOUR.skyShade). */
+  skyShade?: number;
+  /** The fill's three shares (VAPOUR.zenithShare, horizonShare, seaShare). */
+  zenithShare?: number; horizonShare?: number; seaShare?: number;
+  /** How deep the six steps' shade counts (VAPOUR.shadeDepth), and the light's turn toward the eye (VAPOUR.lightFront). */
+  shadeDepth?: number; lightFront?: number;
+  /** The share the vapour takes of light()'s nearby lights, read along the ray (a flash inside the cloud: the storm's
+   *  burst). 0 or left out: none, and nothing is read. No lamp of the vapour's own: what light() does not hold is not lit. */
+  near?: number;
+};
+export type VapourKindSet = Required<VapourKind>;
 
 export const VAPOUR = {
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
@@ -552,6 +571,21 @@ export const VAPOUR = {
   // 60 72 110, luma 72.4. The right's blue stands 6 over and its green 4 under: the fill has no greener light to give.
   sunGain: 3.1, sunFloor: 0.02, skyGain: 0.4, zenithShare: 150, horizonShare: 4, seaShare: 0.8,
 
+  // THE NEARBY LIGHT'S SHADE (k2, the storm's burst; the lead's orders of 9:10 AM and 2:54 PM MT, Dec 6). A kind that
+  // takes a share of light()'s nearby lights (its `near`) has that light shaded by the body on its way from the light
+  // to the place: nearSteps even steps of the still body over the way to the light (no farther than nearReachM at the
+  // mass's reference size; the way's length is found from light() itself, read once more a step to the side), counted
+  // nearShade times. At the light's own ball there is no way and no shade: the burst's heart is the brightest place.
+  // FOUND (close-up, frame 1321, MEASURED by eye on two stills): with no shade the flash lay on the whole body as one
+  // flat violet sheet (the source's ball is 0.09 of the width and its light falls by the square of the distance alone),
+  // with a dark spot before the source where four sides were read; six sides and the body's shade make it a burst.
+  // nearHeart: the burst's heart, a falloff of the vapour's own from the light's place (the lead's ruling of 3:29 PM MT):
+  // [how many times higher the light stands at the light's own place, the bell's width as a share of the mass's half
+  // width]. The picture's core is white inside 15 to 40 px of a body 1,250 px wide (0.03 of the width, 0.06 of the half).
+  // nearHalo: the same bell wider and lower, the violet halo round the core (the picture's: out to about 130 px, lit
+  // smoke to 300 px: 0.2 to 0.5 of the half width).
+  nearSteps: 4, nearShade: 0.15, nearReachM: 0.6, nearHeart: [1000, 0.05] as readonly [number, number], nearHalo: [32, 0.25] as readonly [number, number],
+
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
   // bright: times the light. Only `rainbow` is set against a picture; the others are starting numbers.
@@ -561,7 +595,7 @@ export const VAPOUR = {
     cloudy: { dense: 1.4, darkBase: 0.35, fill: 1.15, bright: 0.9 },
     rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
     heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
-    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6 },
+    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.27 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
 
@@ -572,4 +606,14 @@ export const VAPOUR = {
 
 export function kindOf(name: string | undefined): VapourKind {
   return VAPOUR.kinds[name ?? VAPOUR.defaultKind] ?? VAPOUR.kinds[VAPOUR.defaultKind];
+}
+/** A kind's whole row: what the kind sets, and VAPOUR's own number wherever it sets none. What the uniforms and the model read. */
+export function kindSet(name: string | undefined): VapourKindSet {
+  const k = kindOf(name);
+  return {
+    dense: k.dense, darkBase: k.darkBase, fill: k.fill, bright: k.bright,
+    sunGain: k.sunGain ?? VAPOUR.sunGain, sunFloor: k.sunFloor ?? VAPOUR.sunFloor, skyGain: k.skyGain ?? VAPOUR.skyGain, skyShade: k.skyShade ?? VAPOUR.skyShade,
+    zenithShare: k.zenithShare ?? VAPOUR.zenithShare, horizonShare: k.horizonShare ?? VAPOUR.horizonShare, seaShare: k.seaShare ?? VAPOUR.seaShare,
+    shadeDepth: k.shadeDepth ?? VAPOUR.shadeDepth, lightFront: k.lightFront ?? VAPOUR.lightFront, near: k.near ?? 0,
+  };
 }

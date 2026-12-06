@@ -12,7 +12,7 @@ import { BEATS_PER_BAR } from '../src/core/settings';
 import { LATE_OBJECTS_BEATS } from '../src/motion/settings';
 import { stageFrame } from '../src/scenes';
 import { mapLandGiven, ridingAt } from '../src/scenes/map/land';
-import { DENVER_DEG, LAND_AHEAD_REST_FRAMES, LAND_COME_BARS_REDUCED, RIDES_THE_SLAB } from '../src/scenes/map/settings';
+import { DENVER_DEG, LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, RIDES_THE_SLAB } from '../src/scenes/map/settings';
 import { standInHere } from '../src/world/standin';
 import { readJson } from './helpers';
 
@@ -121,7 +121,9 @@ describe('the land that comes late, the stage\'s side', () => {
     const moving: WorldFrame = { ...now, objects: now.objects.map((object, k) => (k === 0 ? { ...object, arrival: { way: 'form' as const, share: 0.5, vapour: 0.5, glass: 0.5, opacity: 1, weatherBorn: false } } : object)) };
     const given = mapLandGiven(config, { ...never, file: async () => new Uint8Array() });
     expect(given.mayWarm(now)).toBe(false);
-    for (let frame = 0; frame < LAND_AHEAD_REST_FRAMES; frame++) given.ahead(now);
+    // Two frames at rest, the named rest apart by the motion's time: the read ahead has begun.
+    given.ahead(now);
+    given.ahead({ ...now, motionBars: now.motionBars + LAND_AHEAD_REST_BEATS / BEATS_PER_BAR });
     expect(given.aheadInfo().begun).toBe(true);
     expect(given.mayWarm(now)).toBe(true);
     expect(given.mayWarm(moving)).toBe(false);

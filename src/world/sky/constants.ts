@@ -219,6 +219,46 @@ export const DUSK = {
  * measure of the picture by side); no measurement of a storm's deck is claimed, and the green of its light is the
  * picture's. A STAND-IN for the marched layer's own form (STAND_IN_NOTES, the sky's cloud).
  */
+/**
+ * The sun through the deck's sheet, by kind (the lead's order of 2:20 PM MT, Dec 6, 2026: every deck kind stood far
+ * darker than its picture at noon). The deck was fitted for `rainbow` at a low sun, where its under side has the
+ * sky's light alone; with the sun high that left the under side at a share of the clear zenith's blue (0.043 in the
+ * scene's measure with the sun 73.5 degrees up, MEASURED by air.ts) while the sun on a level face stood at 1.63, so
+ * cloudy, rain, showers, partly cloudy and heavy rain were one navy night at midday.
+ * The term: of the sun where it meets the layer (uSunBand) a sheet of optical depth d passes
+ * 1 / (1 + (1 - g) d / (2 mu0)) in all, mu0 the sine of the sun's height and g DECK.dropAsymmetry (the two-stream law
+ * of a layer that scatters and does not absorb, STATED: Bohren, Am. J. Phys. 55, 524 (1987),
+ * https://doi.org/10.1119/1.15109 ; the slant form as in air.ts hazeOwnLight); it falls on a level face as mu0 and
+ * the under side throws it evenly (1 / pi). It dies with the low sun (mu0 times a pass that falls with the slant).
+ * depthByKind: the sheet's optical depth. The classes are STATED (the ISCCP classes as given in
+ * https://onlinelibrary.wiley.com/doi/full/10.1029/2006GL026004 : cumulus under 3.6, stratocumulus and altostratus
+ * 3.6 to 23, stratus, nimbostratus and deep convection over 23, the scale ending at 379); inside its class each
+ * number is FITTED to the upper sky of the kind's approved picture at the kind's own hour (seen light, the median of
+ * the picture's outer eighths over the horizon: see the report of the head).
+ * A kind not named has no term and is as it was to the bit: `rainbow` keeps its fit (its look is taken only for a
+ * named fault); thunderstorm, tornado and hurricane stand at or over their pictures' upper sky already; snow and ice
+ * have the sun under the horizon at their own hour, where the term is nothing, and wait for a picture of their day;
+ * the kinds whose weather is the air (fog, haze, smoke, dust) have their own many-times light.
+ * shareByKind: how much of the deck a kind has, 0 to 1 (1 where not named): a kind of broken cloud shows the clear
+ * air between, and its approved picture is a clear blue day with fair-weather cloud (the cumulus class, so the
+ * class's top depth). The share is the layer's seen straight up; on a line of sight at the sine s over the horizon
+ * the gaps are crossed 1 / s times, so the share seen is 1 - (1 - share) to the power 1 / s (independent gaps on
+ * the way, the law of a random broken layer), which is why the cloud of a fair day stands as a bank at the horizon
+ * under an open blue. slantLeast: the sine under which the way is taken no longer.
+ * Both numbers are AUTHORED for the plain form, not the true ones: the form is an even wash of the one deck over the
+ * clear sky, and a wash cannot be a white bank at the line and a clean blue over it with the true numbers (a base at
+ * DECK.baseKm over a round earth of 6371 km gives a least sine near 0.022 and with it a share near 0.02, which greyed
+ * the top of the frame by 60 levels of red of 255 against approved Partly Cloudy, MEASURED on a trial). They are
+ * fitted so the wash is under one hundredth at the top of the frame and over a half at the line (at twice the share
+ * the sea under the line stood at 2.2 times the picture's and the blue was greyer, MEASURED on a trial). Until the cloud
+ * stands as separate bodies (the cover is worked into the program as a number today).
+ */
+export const DECK_SHEET = {
+  depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
+  shareByKind: { partly_cloudy: 0.004, showers: 0.004 } as Readonly<Record<string, number>>,
+  slantLeast: 0.004,
+} as const;
+
 export const DECK_SHUT = {
   kinds: ['thunderstorm'] as readonly string[],
   chart: { floor: 0.18 },
@@ -627,12 +667,23 @@ export const SHADE_NEED = { across: 7, down: 4, steps: 14, under: 0.96, ovalUnde
 export const SHADE_FORM = { poolLeast: 0.6, poolMost: 3, countFrom: 0.5, needSoft: 0.05, sideFallShare: 1 / 3, sideOpenShare: 1 / 4, sideCountAt: 0.5, sideFrom: 0.4, sideWhole: 0.55, ovalUp: 0.8 } as const;
 
 /**
- * The scene's field is off in the app (the lead's word of 12:46 PM MT, Dec 6, 2026: it stays off until the water's
- * one line stands beside the sky's and the lead turns it on, so that the sky is never dimmed over a sea that is not).
- * Off, the holders are filled as for no shade and the scene is drawn as it was, to the bit. A test or a look asks for
- * the field by `setSkyShade`'s last argument.
+ * The scene's field is on in the app (the lead's word of 1:27 PM MT, Dec 6, 2026: the switch is its own change, laid
+ * on the head that held the field off; the water's one line stands beside the sky's so that the sky is never dimmed
+ * over a sea that is not). Off, the holders are filled as for no shade and the scene is drawn as it was, to the bit.
+ * A test or a look asks for either by `setSkyShade`'s `on`.
  */
-export const SHADE_FIELD_ON: boolean = false;
+export const SHADE_FIELD_ON: boolean = true;
+
+/**
+ * The field's share by kind (the lead's ruling of 2:55 PM MT, Dec 6, 2026, by eye on the sheets of every asking kind
+ * with the field off beside on): 0 to 1, what a kind's blocks get of what they ask. 1: the field as the blocks ask
+ * (on sunny, hot, haze, dust and snow it can hardly be seen). 0 for fog: its whole frame is pale and even in the
+ * picture, so a darker side is seen at once (a vignette on Desktop, a pillar on iPad, curtains on iPhone); its type
+ * waits for fog's own sky to stand at the picture's level. A kind not named has other: as its blocks ask. In a move
+ * between two kinds the share goes from the one's to the other's with the move's own share, so nothing starts at one
+ * frame. AUTHORED.
+ */
+export const SHADE_KIND_SHARE = { byKind: { sunny: 1, hot: 1, haze: 1, dust: 1, snow: 1, fog: 0 } as Readonly<Record<string, number>>, other: 1 } as const;
 
 
 export const PANORAMA = { width: 1024, height: 512, strips: 8, softWidth: 256, softHeight: 128, softLods: 5 } as const;

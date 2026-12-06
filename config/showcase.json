@@ -9355,7 +9355,9 @@
         "blizzard",
         "fog",
         "haze",
-        "dust"
+        "dust",
+        "cloudy",
+        "rain"
       ],
       "depthMost": 0.5,
       "wholeSunDeg": 3
