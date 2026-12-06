@@ -1,0 +1,80 @@
+# The land's recipe
+
+What makes the look of the Map's land (`map-slab`, `map-night`) and of the storm's piece of it (`storm-slab`), kept by the land's seat for the lead's "Look lock". Times are Mountain Time, Dec 6, 2026. A claim is MEASURED (run here, with how), STATED (said by a named source) or UNKNOWN.
+
+## What makes the look
+
+One closed glass body in the shape of the lower 48 states, with the ground's real relief on its top, lying in the water. The mesh carries the broad shape; a picture on the top carries the fine relief and the state lines; the glass's own dress draws both.
+
+| Step | File and function | What it does |
+| --- | --- | --- |
+| Bake, ahead of time | `scripts/land/fetch.mjs`, `scripts/land/bake.py` | Cuts height, outline, state lines and lakes onto the fields' own grid (the fields' Lambert), into `public/land/relief.png`, `lines.png`, `land.json` |
+| Bake the reading | `scripts/land/read.mjs` | Writes the ground's reading (tops, mesh tops, coasts) into `public/land/read/` so the app need not make it |
+| Bake the first body | `scripts/land/first.mjs` | Writes `public/land/first.png`, a small picture a quarter as fine, for the body that stands while the country's own is made |
+| Bake the towns | `scripts/land/towns.mjs` | Writes 679 towns into `land.json` |
+| Read | `src/world/land/baked.ts`: `loadLandWhole`, `landReadSteps`, `landSamplers` | The ground as samplers: `topM`, `meshM`, `coast`, `state`, `lake` |
+| Mesh | `src/world/land/mesh.ts`: `buildLandMeshSteps` | A lattice inland, finer along the coast; top, wall and foot; a bevel at the coast; grooves at state lines |
+| Top's pictures | `mesh.picturesSteps()` | The top's normal and its lines as two pictures, handed to the glass as `slabTop` |
+| Night | `src/world/land/night.ts`: `nightPicture` | The light of each place by its own sun's height, a small picture handed to the glass as `slabTop.light` |
+| Towns | `src/world/land/towns.ts`: `townSpecks`, `drawTowns` | Warm specks of light on the night side, lit by the same picture of the light |
+| Dress and draw | `src/world/land/index.ts`: `landPart` | Hands the mesh to `dressGlass` (`src/world/glass/dress.ts`), draws in the glass's passes, cuts the body at the water's level |
+| The storm's piece | `src/world/land/piece.ts`: `pieceSteps`, `grownLay`; `src/world/land/storm.ts`: `stormSlabPart` | The ground under a box of the stage, by the same machine |
+
+## The settings that matter
+
+All in `src/world/land/settings.ts`. None is a config key.
+
+| Setting | What it does |
+| --- | --- |
+| `RELIEF_TIMES` 30 | How many times the relief is raised over the land's own scale on the Map |
+| `MESH_STEP_TEXELS` 8, `LATTICE` | The lattice's step inland and how much finer it is at the coast; they set the triangles |
+| `SOFTEN.coastTexels` 2 | How far the outline is softened before the mesh: a cast coast, not every inlet |
+| `RELIEF_KIND`, `RELIEF_BAND` | The relief's kind: a broad base kept by a share, ranges between two widths, and the crests' own lines drawn as a narrow lip on a soft flank |
+| `TOP_PICTURE` | The lines' bell, their width on the screen in px, their own pale light |
+| `NIGHT` | The colours of the day side, the warm band, the line and the night side; the band's end in degrees |
+| `LAND_GLASS` | The glass's options: `slabMirror`, `slabFill`, `slabDew`, `glint`, `slabEdge`, `slabLine` |
+| `BEVEL`, `GROOVE`, `LAKE` | The round-over at the coast, the state line's groove, the lake's sunk flat |
+| `WATER_CUT`, `COME` | The cut at the water's level; how far under the water a late land starts |
+| `WARM`, `BUILD` | The size of one slice of the work on a live page |
+| `FIRST`, `LAND_READ` | The steps the small first body and the baked reading are stored by |
+| `TOWNS` | A speck's size, count per people, spread, light, and the twinkle |
+| `STORM_SLAB` | The storm's piece: its texel on the stage, its rim, its lattice step, its relief's times |
+
+## What was tried and failed
+
+All MEASURED by looks on Dec 6, 2026, beside approved Desktop 09.
+
+- Softening the coast under 3 texels: Cape Cod's arm was lost and Maine's corner fell 4 px short on Desktop.
+- Softening under 1.2 texels: the islands and channels of Puget Sound and the Cape stood as blades of wall a pixel wide.
+- A crest's lip twice as high and wider: the crests drew as worms with broad dark sides.
+- A glint at a gain of 3 and a tightness of 5: the land read as tan clay; wider still, as plaster.
+- The wall's light at a share of 0.7: the east coast's wall read bright blue.
+- A state line's groove 4.2 mm to a side and 1.6 mm deep: a line 3.1 device px wide on iPhone against the picture's 2.2.
+- The first numbers of the night's colours: a mean distance to the picture of 30.4 of 255 a channel over 13 patches; the numbers kept stand at 15.4.
+- A land not cut at the water's level: the sunk body showed through the water as it rose (fault 136, mended by `WATER_CUT`).
+
+What still differs from the picture, by the lead's eye: the wall is a flat slate band where the picture has a tall clear glass wall; the night land is flat navy where the picture has dark glass with its relief lit; the towns are sparser and dimmer than the picture's lit coast.
+
+## The cost
+
+| What | Number | How |
+| --- | --- | --- |
+| The Map's body | 113,348 triangles, 66,812 vertices (limit 120,000) | MEASURED, the app's readout at frame 600 on Desktop |
+| The towns | 2,943 specks, 5,886 triangles | MEASURED, the same readout |
+| The Map's frame | Desktop 264,020, iPhone 275,480, iPad 292,774 triangles (limit 300,000) | MEASURED, the app at frame 600 |
+| The storm's piece | 69,898 triangles on Desktop | MEASURED, a look's build at frame 240 |
+| The reading from the baked files | 121 slices, 227 ms in all | MEASURED in node, `landReadSteps` |
+| The first body | 29 slices (18 of the mesh, 11 of the pictures) | MEASURED in node and on a live page |
+| The country's own body | 215 slices (50 of the mesh, 165 of the pictures), about 1.2 s in all | MEASURED in node |
+| A slice on a live page | read: median 1.9 ms; build: median 2.4 ms, most 10.7 ms | MEASURED, headless Chromium with a software renderer, Desktop |
+| The files | `public/land/`: 50 files, 12,856,790 bytes | MEASURED, `du -sb` |
+| A frame's time on a real device | UNKNOWN | No device was run |
+
+## How another unit takes it by import
+
+- A piece of the same ground under any box of a stage: `pieceSteps(read, country, rectangle, cellMetres, lay, box)` from `src/world/land/piece.ts`, then `buildLandMeshSteps` and `dressGlass`. `stormSlabPart` in `src/world/land/storm.ts` is the whole of it as a drawer; a stage gives it a `StormSlabGiven` (a reader, the fields' grid, a laying).
+- A laying at another scale about a place: `grownLay(lay, about, times, to)`; the scale of a laying: `layStretch(lay, rectangle)`.
+- Where a place lies on the fields' grid: `landGrid(grid, latitude, longitude)` from `src/world/land/index.ts`.
+- The towns' lights on another body: `townSpecks` then `drawTowns` from `src/world/land/towns.ts`, with the body's `topAt` and the light's picture.
+- The light of each place by the sun: `nightPicture` from `src/world/land/night.ts`.
+- The body is never copied: a seat that needs it claims it through this folder's own drawer, by a seam the lead grants by name.
