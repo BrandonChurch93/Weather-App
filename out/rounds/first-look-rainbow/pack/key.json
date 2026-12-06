@@ -1,0 +1,1082 @@
+{
+  "tool": "pack.py",
+  "toolSha256": "610be46c81ea1bc944267a622bd5020b7a7b2faf1b7d9ea5756b7750a11975ac",
+  "machine": {
+    "host": null,
+    "platform": "linux",
+    "arch": "x86_64",
+    "python": "3.14.8",
+    "pillow": "13.0.0"
+  },
+  "unit": "rainbow",
+  "says": "Which of A and B is ours. Keep this file from every reviewer until the reviews are in.",
+  "stills": {
+    "desktop": {
+      "A": "ours",
+      "B": "approved",
+      "compare": "camera",
+      "key": "desktop-01"
+    },
+    "ipad": {
+      "A": "ours",
+      "B": "approved",
+      "compare": "camera",
+      "key": "ipad-01"
+    },
+    "iphone": {
+      "A": "approved",
+      "B": "ours",
+      "compare": "camera",
+      "key": "iphone-01"
+    },
+    "closeup": {
+      "A": "approved",
+      "B": "ours",
+      "compare": "look",
+      "key": "showcase-rainbow"
+    }
+  },
+  "pack": "out/work/packs/rainbow",
+  "files": 50,
+  "bytes": 46238715,
+  "rows": {
+    "file": "config/showcase.json, units[rainbow]",
+    "sha256": "281faecc61457d5de9d8023c5a499dba59ca82939277b320ff5dd83f862e42b9",
+    "provisional": false,
+    "says": null
+  },
+  "distHash": "f5091334518a9f8b08254af0585f85658e4927c25489ed984e967e0ba83bce8e",
+  "standInsInUnit": 0,
+  "standInsFramesReport": [
+    99
+  ],
+  "faultLines": 4,
+  "linesLeftOut": {
+    "notes/unit-rows.md": 0,
+    "notes/unit-sheet.md": 1,
+    "notes/faults.md": 0,
+    "notes/standins.md": 0
+  },
+  "pairSheets": [
+    "out/work/packs/rainbow/judge/pairs/pairs-01.jpg",
+    "out/work/packs/rainbow/judge/pairs/pairs-02.jpg"
+  ],
+  "motionSheets": [
+    "out/work/packs/rainbow/judge/motion/motion-01.jpg",
+    "out/work/packs/rainbow/judge/motion/motion-02.jpg"
+  ],
+  "made": [
+    {
+      "still": "desktop",
+      "shows": "Desktop Now at the moment",
+      "compare": "camera",
+      "ours": {
+        "file": "out/work/unit/rainbow/stills/desktop.png",
+        "sha256": "8ee313f192c2e5c9171b4904ef7a4b64b2b6f2c2d0f62be885e36b9c0b31276c",
+        "frame": {
+          "codeHash": "da33b4f792bc59603a6fbd84bf201efd6e51c9788982816f950ebe0e6e8356c9",
+          "configHash": "2a08dc6ad9d3141cde9938248591b8f7f9adbd89aa5e33cf40802fdca9e1a427",
+          "distHash": "f5091334518a9f8b08254af0585f85658e4927c25489ed984e967e0ba83bce8e",
+          "format": {
+            "name": "desktop",
+            "layout": "desktop",
+            "width": 1408,
+            "height": 792,
+            "pixelRatio": 2,
+            "pixelWidth": 2816,
+            "pixelHeight": 1584
+          },
+          "tier": "final",
+          "machine": {
+            "host": null,
+            "platform": "linux",
+            "arch": "x64",
+            "node": "v20.20.2"
+          },
+          "frame": 240,
+          "kind": null,
+          "worldTime": "2026-06-19T01:42:00.000Z",
+          "standIns": 99,
+          "standInNames": [
+            "test-world",
+            "place-clock",
+            "controls-flat",
+            "search-dim",
+            "icons-on-panels",
+            "icon-boxes",
+            "map-points",
+            "ribbon",
+            "hour-sculptures",
+            "pillars",
+            "instrument-ring",
+            "drop",
+            "arch",
+            "moon-ball",
+            "map-slab",
+            "map-clouds",
+            "storm-sculpture",
+            "rod",
+            "domes",
+            "dome-plates",
+            "sunny-rays",
+            "sunny-orb",
+            "sunny-core",
+            "sunny-horizon-cloud",
+            "partly-cloudy-cloud",
+            "partly-cloudy-sun",
+            "cloudy-front-cloud",
+            "cloudy-back-cloud",
+            "rain-cloud",
+            "showers-cloud",
+            "showers-sun",
+            "heavy-rain-cloud",
+            "heavy-rain-dark-sky",
+            "thunderstorm-cloud",
+            "thunderstorm-lightning",
+            "thunderstorm-bolt",
+            "snow-cloud",
+            "snow-cap",
+            "blizzard-cloud",
+            "blizzard-plume",
+            "ice-cloud",
+            "ice-icicles",
+            "ice-fall",
+            "ice-plate",
+            "fog-cloud",
+            "fog-bank",
+            "haze-rays",
+            "haze-orb",
+            "haze-band",
+            "smoke-rays",
+            "smoke-orb",
+            "smoke-billows",
+            "smoke-embers",
+            "dust-streams",
+            "dust-heap",
+            "dust-air",
+            "windy-streams",
+            "windy-vapour",
+            "windy-high-cloud",
+            "hot-rays",
+            "hot-orb",
+            "hot-thermometer",
+            "hot-haze",
+            "cold-crystal",
+            "cold-halo",
+            "cold-thermometer",
+            "cold-sea-smoke",
+            "tornado-cloud",
+            "tornado-spiral",
+            "tornado-funnel",
+            "tornado-spray",
+            "hurricane-spiral",
+            "hurricane-eye",
+            "clear-night-crescent",
+            "clear-night-mist",
+            "clear-night-small-stars",
+            "stars-star",
+            "stars-small-stars",
+            "partly-cloudy-night-crescent",
+            "partly-cloudy-night-cloud",
+            "partly-cloudy-night-small-stars",
+            "partly-cloudy-night-sky-cloud",
+            "full-moon-sphere",
+            "full-moon-small-stars",
+            "northern-lights-crescent",
+            "northern-lights-ice-crystals",
+            "northern-lights-curtains",
+            "northern-lights-shoreline",
+            "overcast",
+            "snow",
+            "milky-way",
+            "sunrise-glow",
+            "arch-sun",
+            "wind-arrow",
+            "pressure-needle",
+            "pressure-ticks",
+            "moon-stars",
+            "storm-cells",
+            "dome-weather"
+          ],
+          "pixelSha256": "0008098322368d41282a803086bb881623c18746ec182b4ba6a1dc2b25e0dcd1",
+          "asked": {
+            "size": "desktop",
+            "scale": 2,
+            "route": "",
+            "query": "",
+            "before": [
+              {
+                "call": "setCues",
+                "args": [
+                  [
+                    {
+                      "name": "bow.shoot",
+                      "atBars": 0,
+                      "instant": "launch",
+                      "on": "rainbow"
+                    }
+                  ]
+                ]
+              }
+            ],
+            "frame": 240
+          }
+        }
+      },
+      "approved": {
+        "file": "references/approved/screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png",
+        "sha256": "b450d4c7ef15916163b3fb469840047a200d9f56be254b82e1615a4f7048ed8e",
+        "frame": null
+      },
+      "files": [
+        {
+          "file": "out/work/packs/rainbow/judge/stills/1-desktop/whole-A.png",
+          "of": "ours"
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/1-desktop/full-tile-r1c1-A.png",
+          "of": "ours",
+          "share": [
+            0.0,
+            0.0,
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/1-desktop/full-tile-r1c2-A.png",
+          "of": "ours",
+          "share": [
+            0.5,
+            0.0,
+            1.0,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/1-desktop/full-tile-r2c1-A.png",
+          "of": "ours",
+          "share": [
+            0.0,
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/1-desktop/full-tile-r2c2-A.png",
+          "of": "ours",
+          "share": [
+            0.5,
+            0.5,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/1-desktop/whole-B.png",
+          "of": "approved"
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/1-desktop/full-tile-r1c1-B.png",
+          "of": "approved",
+          "share": [
+            0.0,
+            0.0,
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/1-desktop/full-tile-r1c2-B.png",
+          "of": "approved",
+          "share": [
+            0.5,
+            0.0,
+            1.0,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/1-desktop/full-tile-r2c1-B.png",
+          "of": "approved",
+          "share": [
+            0.0,
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/1-desktop/full-tile-r2c2-B.png",
+          "of": "approved",
+          "share": [
+            0.5,
+            0.5,
+            1.0,
+            1.0
+          ]
+        }
+      ]
+    },
+    {
+      "still": "ipad",
+      "shows": "iPad Now at the moment",
+      "compare": "camera",
+      "ours": {
+        "file": "out/work/unit/rainbow/stills/ipad.png",
+        "sha256": "3b175f7e27fbf7a5e0d1690be6b6a071c436d250cd433e965f4de0cd44f3f450",
+        "frame": {
+          "codeHash": "da33b4f792bc59603a6fbd84bf201efd6e51c9788982816f950ebe0e6e8356c9",
+          "configHash": "2a08dc6ad9d3141cde9938248591b8f7f9adbd89aa5e33cf40802fdca9e1a427",
+          "distHash": "f5091334518a9f8b08254af0585f85658e4927c25489ed984e967e0ba83bce8e",
+          "format": {
+            "name": "ipad",
+            "layout": "ipad",
+            "width": 1194,
+            "height": 834,
+            "pixelRatio": 2,
+            "pixelWidth": 2388,
+            "pixelHeight": 1668
+          },
+          "tier": "final",
+          "machine": {
+            "host": null,
+            "platform": "linux",
+            "arch": "x64",
+            "node": "v20.20.2"
+          },
+          "frame": 240,
+          "kind": null,
+          "worldTime": "2026-06-19T01:42:00.000Z",
+          "standIns": 99,
+          "standInNames": [
+            "test-world",
+            "place-clock",
+            "controls-flat",
+            "search-dim",
+            "icons-on-panels",
+            "icon-boxes",
+            "map-points",
+            "ribbon",
+            "hour-sculptures",
+            "pillars",
+            "instrument-ring",
+            "drop",
+            "arch",
+            "moon-ball",
+            "map-slab",
+            "map-clouds",
+            "storm-sculpture",
+            "rod",
+            "domes",
+            "dome-plates",
+            "sunny-rays",
+            "sunny-orb",
+            "sunny-core",
+            "sunny-horizon-cloud",
+            "partly-cloudy-cloud",
+            "partly-cloudy-sun",
+            "cloudy-front-cloud",
+            "cloudy-back-cloud",
+            "rain-cloud",
+            "showers-cloud",
+            "showers-sun",
+            "heavy-rain-cloud",
+            "heavy-rain-dark-sky",
+            "thunderstorm-cloud",
+            "thunderstorm-lightning",
+            "thunderstorm-bolt",
+            "snow-cloud",
+            "snow-cap",
+            "blizzard-cloud",
+            "blizzard-plume",
+            "ice-cloud",
+            "ice-icicles",
+            "ice-fall",
+            "ice-plate",
+            "fog-cloud",
+            "fog-bank",
+            "haze-rays",
+            "haze-orb",
+            "haze-band",
+            "smoke-rays",
+            "smoke-orb",
+            "smoke-billows",
+            "smoke-embers",
+            "dust-streams",
+            "dust-heap",
+            "dust-air",
+            "windy-streams",
+            "windy-vapour",
+            "windy-high-cloud",
+            "hot-rays",
+            "hot-orb",
+            "hot-thermometer",
+            "hot-haze",
+            "cold-crystal",
+            "cold-halo",
+            "cold-thermometer",
+            "cold-sea-smoke",
+            "tornado-cloud",
+            "tornado-spiral",
+            "tornado-funnel",
+            "tornado-spray",
+            "hurricane-spiral",
+            "hurricane-eye",
+            "clear-night-crescent",
+            "clear-night-mist",
+            "clear-night-small-stars",
+            "stars-star",
+            "stars-small-stars",
+            "partly-cloudy-night-crescent",
+            "partly-cloudy-night-cloud",
+            "partly-cloudy-night-small-stars",
+            "partly-cloudy-night-sky-cloud",
+            "full-moon-sphere",
+            "full-moon-small-stars",
+            "northern-lights-crescent",
+            "northern-lights-ice-crystals",
+            "northern-lights-curtains",
+            "northern-lights-shoreline",
+            "overcast",
+            "snow",
+            "milky-way",
+            "sunrise-glow",
+            "arch-sun",
+            "wind-arrow",
+            "pressure-needle",
+            "pressure-ticks",
+            "moon-stars",
+            "storm-cells",
+            "dome-weather"
+          ],
+          "pixelSha256": "5cc7c77c8b477c0d23c27684d5aa234aa3690a05feab4d7bbe2471b49fda53cd",
+          "asked": {
+            "size": "ipad",
+            "scale": 2,
+            "route": "",
+            "query": "",
+            "before": [
+              {
+                "call": "setCues",
+                "args": [
+                  [
+                    {
+                      "name": "bow.shoot",
+                      "atBars": 0,
+                      "instant": "launch",
+                      "on": "rainbow"
+                    }
+                  ]
+                ]
+              }
+            ],
+            "frame": 240
+          }
+        }
+      },
+      "approved": {
+        "file": "references/approved/screens/ipad/Weather App - iPad 01 Now - 2388x1668.png",
+        "sha256": "fdc60287cb93640235512db514a09e44df65a0f8a41b47bf32b42bbc0e67dcca",
+        "frame": null
+      },
+      "files": [
+        {
+          "file": "out/work/packs/rainbow/judge/stills/2-ipad/whole-A.png",
+          "of": "ours"
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/2-ipad/full-tile-r1c1-A.png",
+          "of": "ours",
+          "share": [
+            0.0,
+            0.0,
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/2-ipad/full-tile-r1c2-A.png",
+          "of": "ours",
+          "share": [
+            0.5,
+            0.0,
+            1.0,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/2-ipad/full-tile-r2c1-A.png",
+          "of": "ours",
+          "share": [
+            0.0,
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/2-ipad/full-tile-r2c2-A.png",
+          "of": "ours",
+          "share": [
+            0.5,
+            0.5,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/2-ipad/whole-B.png",
+          "of": "approved"
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/2-ipad/full-tile-r1c1-B.png",
+          "of": "approved",
+          "share": [
+            0.0,
+            0.0,
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/2-ipad/full-tile-r1c2-B.png",
+          "of": "approved",
+          "share": [
+            0.5,
+            0.0,
+            1.0,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/2-ipad/full-tile-r2c1-B.png",
+          "of": "approved",
+          "share": [
+            0.0,
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/2-ipad/full-tile-r2c2-B.png",
+          "of": "approved",
+          "share": [
+            0.5,
+            0.5,
+            1.0,
+            1.0
+          ]
+        }
+      ]
+    },
+    {
+      "still": "iphone",
+      "shows": "iPhone Now at the moment",
+      "compare": "camera",
+      "ours": {
+        "file": "out/work/unit/rainbow/stills/iphone.png",
+        "sha256": "efb2fe8df2df5a06f88d069f1c9eb6e504ae9dab3b1421a8af7cfea070aaeb25",
+        "frame": {
+          "codeHash": "da33b4f792bc59603a6fbd84bf201efd6e51c9788982816f950ebe0e6e8356c9",
+          "configHash": "2a08dc6ad9d3141cde9938248591b8f7f9adbd89aa5e33cf40802fdca9e1a427",
+          "distHash": "f5091334518a9f8b08254af0585f85658e4927c25489ed984e967e0ba83bce8e",
+          "format": {
+            "name": "iphone",
+            "layout": "iphone",
+            "width": 393,
+            "height": 852,
+            "pixelRatio": 3,
+            "pixelWidth": 1179,
+            "pixelHeight": 2556
+          },
+          "tier": "final",
+          "machine": {
+            "host": null,
+            "platform": "linux",
+            "arch": "x64",
+            "node": "v20.20.2"
+          },
+          "frame": 240,
+          "kind": null,
+          "worldTime": "2026-06-19T01:42:00.000Z",
+          "standIns": 99,
+          "standInNames": [
+            "test-world",
+            "place-clock",
+            "controls-flat",
+            "search-dim",
+            "icons-on-panels",
+            "icon-boxes",
+            "map-points",
+            "ribbon",
+            "hour-sculptures",
+            "pillars",
+            "instrument-ring",
+            "drop",
+            "arch",
+            "moon-ball",
+            "map-slab",
+            "map-clouds",
+            "storm-sculpture",
+            "rod",
+            "domes",
+            "dome-plates",
+            "sunny-rays",
+            "sunny-orb",
+            "sunny-core",
+            "sunny-horizon-cloud",
+            "partly-cloudy-cloud",
+            "partly-cloudy-sun",
+            "cloudy-front-cloud",
+            "cloudy-back-cloud",
+            "rain-cloud",
+            "showers-cloud",
+            "showers-sun",
+            "heavy-rain-cloud",
+            "heavy-rain-dark-sky",
+            "thunderstorm-cloud",
+            "thunderstorm-lightning",
+            "thunderstorm-bolt",
+            "snow-cloud",
+            "snow-cap",
+            "blizzard-cloud",
+            "blizzard-plume",
+            "ice-cloud",
+            "ice-icicles",
+            "ice-fall",
+            "ice-plate",
+            "fog-cloud",
+            "fog-bank",
+            "haze-rays",
+            "haze-orb",
+            "haze-band",
+            "smoke-rays",
+            "smoke-orb",
+            "smoke-billows",
+            "smoke-embers",
+            "dust-streams",
+            "dust-heap",
+            "dust-air",
+            "windy-streams",
+            "windy-vapour",
+            "windy-high-cloud",
+            "hot-rays",
+            "hot-orb",
+            "hot-thermometer",
+            "hot-haze",
+            "cold-crystal",
+            "cold-halo",
+            "cold-thermometer",
+            "cold-sea-smoke",
+            "tornado-cloud",
+            "tornado-spiral",
+            "tornado-funnel",
+            "tornado-spray",
+            "hurricane-spiral",
+            "hurricane-eye",
+            "clear-night-crescent",
+            "clear-night-mist",
+            "clear-night-small-stars",
+            "stars-star",
+            "stars-small-stars",
+            "partly-cloudy-night-crescent",
+            "partly-cloudy-night-cloud",
+            "partly-cloudy-night-small-stars",
+            "partly-cloudy-night-sky-cloud",
+            "full-moon-sphere",
+            "full-moon-small-stars",
+            "northern-lights-crescent",
+            "northern-lights-ice-crystals",
+            "northern-lights-curtains",
+            "northern-lights-shoreline",
+            "overcast",
+            "snow",
+            "milky-way",
+            "sunrise-glow",
+            "arch-sun",
+            "wind-arrow",
+            "pressure-needle",
+            "pressure-ticks",
+            "moon-stars",
+            "storm-cells",
+            "dome-weather"
+          ],
+          "pixelSha256": "587d60835ac1a6d69712a391becdf554471c182ce807abadfdfa6a7752326150",
+          "asked": {
+            "size": "iphone",
+            "scale": 3,
+            "route": "",
+            "query": "",
+            "before": [
+              {
+                "call": "setCues",
+                "args": [
+                  [
+                    {
+                      "name": "bow.shoot",
+                      "atBars": 0,
+                      "instant": "launch",
+                      "on": "rainbow"
+                    }
+                  ]
+                ]
+              }
+            ],
+            "frame": 240
+          }
+        }
+      },
+      "approved": {
+        "file": "references/approved/screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
+        "sha256": "3e5aaef4141486403349b9eda6b3641aece4109c17ccd845672ac68dbbef6f68",
+        "frame": null
+      },
+      "files": [
+        {
+          "file": "out/work/packs/rainbow/judge/stills/3-iphone/whole-B.png",
+          "of": "ours"
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/3-iphone/full-tile-r1c1-B.png",
+          "of": "ours",
+          "share": [
+            0.0,
+            0.0,
+            1.0,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/3-iphone/full-tile-r2c1-B.png",
+          "of": "ours",
+          "share": [
+            0.0,
+            0.5,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/3-iphone/whole-A.png",
+          "of": "approved"
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/3-iphone/full-tile-r1c1-A.png",
+          "of": "approved",
+          "share": [
+            0.0,
+            0.0,
+            1.0,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/3-iphone/full-tile-r2c1-A.png",
+          "of": "approved",
+          "share": [
+            0.0,
+            0.5,
+            1.0,
+            1.0
+          ]
+        }
+      ]
+    },
+    {
+      "still": "closeup",
+      "shows": "A close-up a hand's width from the glass",
+      "compare": "look",
+      "ours": {
+        "file": "out/work/unit/rainbow/stills/closeup.png",
+        "sha256": "248f86b699c41c7e1c63ba3f36a9ebfbae06461d617500eb6b85fff0c7f0ca32",
+        "frame": {
+          "codeHash": "da33b4f792bc59603a6fbd84bf201efd6e51c9788982816f950ebe0e6e8356c9",
+          "configHash": "2a08dc6ad9d3141cde9938248591b8f7f9adbd89aa5e33cf40802fdca9e1a427",
+          "distHash": "f5091334518a9f8b08254af0585f85658e4927c25489ed984e967e0ba83bce8e",
+          "format": {
+            "name": "desktop",
+            "layout": "desktop",
+            "width": 1408,
+            "height": 792,
+            "pixelRatio": 2,
+            "pixelWidth": 2816,
+            "pixelHeight": 1584
+          },
+          "tier": "final",
+          "machine": {
+            "host": null,
+            "platform": "linux",
+            "arch": "x64",
+            "node": "v20.20.2"
+          },
+          "frame": 240,
+          "kind": null,
+          "worldTime": "2026-06-19T01:42:00.000Z",
+          "standIns": 99,
+          "standInNames": [
+            "test-world",
+            "place-clock",
+            "controls-flat",
+            "search-dim",
+            "icons-on-panels",
+            "icon-boxes",
+            "map-points",
+            "ribbon",
+            "hour-sculptures",
+            "pillars",
+            "instrument-ring",
+            "drop",
+            "arch",
+            "moon-ball",
+            "map-slab",
+            "map-clouds",
+            "storm-sculpture",
+            "rod",
+            "domes",
+            "dome-plates",
+            "sunny-rays",
+            "sunny-orb",
+            "sunny-core",
+            "sunny-horizon-cloud",
+            "partly-cloudy-cloud",
+            "partly-cloudy-sun",
+            "cloudy-front-cloud",
+            "cloudy-back-cloud",
+            "rain-cloud",
+            "showers-cloud",
+            "showers-sun",
+            "heavy-rain-cloud",
+            "heavy-rain-dark-sky",
+            "thunderstorm-cloud",
+            "thunderstorm-lightning",
+            "thunderstorm-bolt",
+            "snow-cloud",
+            "snow-cap",
+            "blizzard-cloud",
+            "blizzard-plume",
+            "ice-cloud",
+            "ice-icicles",
+            "ice-fall",
+            "ice-plate",
+            "fog-cloud",
+            "fog-bank",
+            "haze-rays",
+            "haze-orb",
+            "haze-band",
+            "smoke-rays",
+            "smoke-orb",
+            "smoke-billows",
+            "smoke-embers",
+            "dust-streams",
+            "dust-heap",
+            "dust-air",
+            "windy-streams",
+            "windy-vapour",
+            "windy-high-cloud",
+            "hot-rays",
+            "hot-orb",
+            "hot-thermometer",
+            "hot-haze",
+            "cold-crystal",
+            "cold-halo",
+            "cold-thermometer",
+            "cold-sea-smoke",
+            "tornado-cloud",
+            "tornado-spiral",
+            "tornado-funnel",
+            "tornado-spray",
+            "hurricane-spiral",
+            "hurricane-eye",
+            "clear-night-crescent",
+            "clear-night-mist",
+            "clear-night-small-stars",
+            "stars-star",
+            "stars-small-stars",
+            "partly-cloudy-night-crescent",
+            "partly-cloudy-night-cloud",
+            "partly-cloudy-night-small-stars",
+            "partly-cloudy-night-sky-cloud",
+            "full-moon-sphere",
+            "full-moon-small-stars",
+            "northern-lights-crescent",
+            "northern-lights-ice-crystals",
+            "northern-lights-curtains",
+            "northern-lights-shoreline",
+            "overcast",
+            "snow",
+            "milky-way",
+            "sunrise-glow",
+            "arch-sun",
+            "wind-arrow",
+            "pressure-needle",
+            "pressure-ticks",
+            "moon-stars",
+            "storm-cells",
+            "dome-weather"
+          ],
+          "pixelSha256": "2db97aade9552eff07dfa7f1c808544996ef4af8d994709ca31b92da0980fcfa",
+          "asked": {
+            "size": "desktop",
+            "scale": 2,
+            "route": "",
+            "query": "diag=closeup&ui=0",
+            "before": [
+              {
+                "call": "setCues",
+                "args": [
+                  [
+                    {
+                      "name": "bow.shoot",
+                      "atBars": 0,
+                      "instant": "launch",
+                      "on": "rainbow"
+                    }
+                  ]
+                ]
+              }
+            ],
+            "frame": 240
+          }
+        }
+      },
+      "approved": {
+        "file": "references/approved/showcases/Weather App - Showcase Rain With a Rainbow - 2816x1584.jpg",
+        "sha256": "2b81e8e8800df23646afcde80ba3b096e38615a2c6fefaa5c63c4ff349097d66",
+        "frame": null
+      },
+      "files": [
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/whole-B.png",
+          "of": "ours"
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/full-tile-r1c1-B.png",
+          "of": "ours",
+          "share": [
+            0.0,
+            0.0,
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/full-tile-r1c2-B.png",
+          "of": "ours",
+          "share": [
+            0.5,
+            0.0,
+            1.0,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/full-tile-r2c1-B.png",
+          "of": "ours",
+          "share": [
+            0.0,
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/full-tile-r2c2-B.png",
+          "of": "ours",
+          "share": [
+            0.5,
+            0.5,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/full-glass-B.png",
+          "of": "ours",
+          "share": [
+            0.3,
+            0.1,
+            0.7,
+            0.55
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/full-water-B.png",
+          "of": "ours",
+          "share": [
+            0.25,
+            0.6,
+            0.75,
+            0.95
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/whole-A.png",
+          "of": "approved"
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/full-tile-r1c1-A.png",
+          "of": "approved",
+          "share": [
+            0.0,
+            0.0,
+            0.5,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/full-tile-r1c2-A.png",
+          "of": "approved",
+          "share": [
+            0.5,
+            0.0,
+            1.0,
+            0.5
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/full-tile-r2c1-A.png",
+          "of": "approved",
+          "share": [
+            0.0,
+            0.5,
+            0.5,
+            1.0
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/full-tile-r2c2-A.png",
+          "of": "approved",
+          "share": [
+            0.5,
+            0.5,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/full-glass-A.png",
+          "of": "approved",
+          "share": [
+            0.3,
+            0.1,
+            0.7,
+            0.55
+          ]
+        },
+        {
+          "file": "out/work/packs/rainbow/judge/stills/4-closeup/full-water-A.png",
+          "of": "approved",
+          "share": [
+            0.25,
+            0.6,
+            0.75,
+            0.95
+          ]
+        }
+      ]
+    }
+  ]
+}
