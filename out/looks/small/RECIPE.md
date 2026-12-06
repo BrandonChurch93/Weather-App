@@ -1,0 +1,57 @@
+# The small icons' craft: the recipe
+
+Kept by the builder of the small icons (`src/world/small/`). Dec 6, 2026, 4:10 PM MT. Every number here is MEASURED, STATED or UNKNOWN and says which.
+
+## What makes the look
+
+Two drawers (`src/world/small/index.ts`: `createIconBoxDrawer` for the list's and the panel's icon boxes, `createHourRingDrawer` for the hour ring) draw every small body from one table of pieces (`piecesOf`) through the world's glass (`src/world/glass/`, read only) and lights it only through `light()`. A body is a `Piece`: a mesh, a glass dress (`GlassDressOptions`), a pose by the frame's motion time, and at most a few inner lights of the glass's own (`GlassInnerLight`, never over `GLASS.innerMost`). Every number is a named setting in `src/world/small/settings.ts`.
+
+### The clear cloud (the lead's ruling of Dec 6, 2026, 3:00 PM MT, item 2)
+
+- `clearCloudDress(family, spanM)` (index.ts): the ring's cloud. The mesh and the dress are the family's by import (`cloudMesh`, its masses, its forming, its glint); the table `CLEAR_CLOUD.ring` stands over it.
+- `listCloudDress(mesh, scale)` (index.ts): the list's cloud on this folder's own plate (`plateMesh`), body by `LIST_CLOUD`, clear dress by `CLEAR_CLOUD.list`.
+- `Piece.seeThrough`: the drawers call the glass's `GlassDress.arrival(1, 1, seeThrough)`. The dress must name `arrival`. Under 1 the body is mixed over what is drawn before it. This is the one path of the solid dress that shows what is behind a body at this size (the `light` grade reads the sky's soft copy, not the picture behind).
+
+The settings that matter (`CLEAR_CLOUD`):
+
+| key | what it does |
+| --- | --- |
+| `stands` | how much of the body stands before what is behind (ring 0.8: the tube behind is faintly seen, as the picture hides it; at 0.5 it is plainly seen through; list 0.92: the list's body is light in the picture, MEASURED median 96,104,121) |
+| `cover` | the most the vapour hides (ring 0.25, a breath; list 0.42) |
+| `wide` | the clear rim's width (ring: times the family's; list: a share of the cloud's width) |
+| `join` | how roundly the forms are joined where the inner line is drawn in from them. Tighter: the line goes into each fold. Too tight with a wide rim: the forms part into rings (a fault, trial k11) |
+| `line`, `soft`, `band` | the inner line's amount, its softness, and the share of it the band between outline and inner line keeps (the pale thick wall) |
+| `rim`, `rimThin`, `tint`, `far` | the outline's bright line: amount, thinning, colour, colour on the side turned from the sun (ring only) |
+| `absorb`, `fill`, `bright` | the colour the body takes from what is seen through it, and the vapour's own light (ring only) |
+
+### The drops, the tears, the moon, the ring's tube
+
+- The list's and the ring's drops are this folder's own `tearMesh` in a frosted dress (`TEAR`), three lanes, with an inner light at the point and the foot (`TEAR.*.light`).
+- The crescents are this folder's own meshes by `MOON_SHAPES` (one shape a size, each with the lean of its own picture).
+- The hour ring's tube and NOW mark are the part `hour-ring` (`RING`).
+
+## What was tried and failed
+
+- Settings of the milk alone (a thinner body, more of it covered, each form shaded by itself): greyer middle and a blue patch the head lacked. MEASURED in `LIST_CLOUD`'s note. Ruled against Dec 6, 3:00 PM MT.
+- The family's solid dress at any `cover`, `blur`, `reachM`, `absorb` or `rimThin` without `seeThrough` (trials k1 to k5, k7, k8): a flat even body, mauve on iPad, pink on iPhone. Only the outline's line changes.
+- A shell (`body: 'shell'`, wall 0.12 to 0.25; trial k6): shows the mesh's real forms, but mirrors the sky pink, has a dark outline that steps, and has no forming, no inner light, no vapour, no edge cover.
+- A wide soft inner line with a full band (k15, k17): a pale plate with a dark spot in each form.
+- `stands` 0.55 on the list (m1): the body's middle 52,57,80 where the picture has 96,104,121. Too dark.
+
+## What it does not reach
+
+- The lines between the forms INSIDE the body (the picture's folds across the middle) and the picture's light and dark places: the solid dress has no term by the face's normal inside the outline. The inner line is one outline of the joined forms.
+- The ring's body is more mauve than the picture's warm grey (numbers in the report of the look).
+- The list's outline still steps (the edge's own fault, held).
+
+## The cost
+
+- Inner lights of the drops, frame time of 01 Now, alternated pairs, median of 15 a side, software GL: iPad off 8,648 ms, on 8,611 ms (-0.4%); iPhone off 7,244 ms, on 7,267 ms (+0.3%). MEASURED: nothing.
+- The clear cloud's mixed draw (`seeThrough`): UNKNOWN until its pairs are run on iPad 01 Now.
+- Triangles and draws, MEASURED by the tests: ring I12 4,028 triangles in 2 draws; box I12 1,068 in 2 draws.
+
+## How another unit takes it
+
+- Import from `src/world/small/index.ts`: `clearCloudDress` for a family cloud mesh, `listCloudDress` for a plate with `lobes`. Set `seeThrough` on the piece and name `arrival` in the dress.
+- Read `CLEAR_CLOUD` in a test; never type its numbers.
+- A unit with its own drawer calls `dress.arrival(1, 1, opacity)` on a solid dress that names `arrival`, and draws the body after what must be seen through it.

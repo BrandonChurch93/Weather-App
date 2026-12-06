@@ -276,6 +276,8 @@ describe('the small things: shapes', () => {
       expect(list.dress.milk!.lobes.map((mass) => mass[0]), code).toEqual(balls.map((ball) => ball[0] * LIST_CLOUD.forms.drawIn));
       expect(list.dress.tube?.lobes?.radiusTimes, code).toBeCloseTo(1 / LIST_CLOUD.forms.soft, 9);
       expect(list.dress.tube?.widthM, code).toBeGreaterThan(0);
+      // The list's cloud in the clear dress (settings: CLEAR_CLOUD.list): a part of what is behind seen through it, the rim's width and the vapour's cover from that table.
+      expect(list.seeThrough, code).toBe(CLEAR_CLOUD.list.stands); expect(list.dress.arrival?.plain, code).toBe(true); expect(list.dress.milk?.cover, code).toBe(CLEAR_CLOUD.list.cover); expect(list.dress.tube?.bandShare, code).toBe(CLEAR_CLOUD.list.band);
       expect(ring.dress.tube?.widthM, code).not.toBe(list.dress.tube?.widthM);
       expect(ring.dress.milk?.bright, code).not.toBe(LIST_CLOUD.bright);
       // The ring's cloud is the family's mesh in this folder's clear dress (settings: CLEAR_CLOUD): a breath of vapour, never the family's cover; I09's keeps the family's until its moon is seen through it.
