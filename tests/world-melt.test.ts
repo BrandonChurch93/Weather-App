@@ -4,7 +4,7 @@ import { CLOUD_LOBES, GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
 
 // A crease inside the body (the lead's ruling, Dec 5, 2026, 5:15 PM MT): the approved front body is ONE body with a
-// scalloped outline and no upright line inside it. The outline's roundness (GLASS.smoothK) is not moved; where two
+// scalloped outline and no upright line inside it. The outline's roundness (GLASS.smoothK) was not moved by that ruling; where two
 // lobes' faces meet and both are turned to the eye the shading reads the face of a rounder join (GLASS.melt), and
 // the fold's own line of light is dropped there. A front lobe's edge before a back lobe and the outline keep their
 // own face, and no line of the wall is moved: the lines stand by the face's own turn to the eye. The pictures are
@@ -44,9 +44,9 @@ describe('a crease inside the body is shaded as a soft valley', () => {
   const other = glassFrag(0, true, 'shell', false);
   const eye: V3 = [0, 0, 1];
 
-  it('its numbers are named settings, handed as two values; the outline\'s roundness is not moved', () => {
+  it('its numbers are named settings, handed as two values; the round face is rounder than the outline\'s join', () => {
     expect(GLASS.melt).toEqual({ roundM: 0.05, reach: 1.5, open: [0.3, 0.6], openOneRow: [0, 0.3], row: [0.27, 0.34], share: 1, lines: 1 });
-    expect(GLASS.smoothK).toBe(0.012);
+    expect(GLASS.smoothK).toBe(0.045); // moved once, by the lead's order of Dec 5, 2026, 8:04 PM MT (the First look's fault 65)
     expect(GLASS.melt.roundM).toBeGreaterThan(GLASS.smoothK);
     expect(pipeline).toContain('uMelt: { value: new THREE.Vector4(GLASS.melt.roundM, GLASS.melt.reach * GLASS.melt.roundM, GLASS.melt.open[0], GLASS.melt.open[1]) }, uMeltShare: { value: new THREE.Vector2(GLASS.melt.share, GLASS.melt.lines) }, uMeltRow: { value: new THREE.Vector4(GLASS.melt.row[0], GLASS.melt.row[1], GLASS.melt.openOneRow[0], GLASS.melt.openOneRow[1]) }');
   });

@@ -93,7 +93,10 @@ export const GLASS = {
   // distance q, 1 at the bound, is 1 / (1 + tight * q)^2 of the middle's: a long tail), end the last share of its radius over which what is left goes to nothing, lift
   // how far it is raised toward the top of the outline from the sun's own side (a share of the up direction; FITTED
   // to where the picture's two flares stand).
-  sunCore: { gain: 25000, halfDeg: 3.5, at: 0.45, reach: 0.5, tight: 410, end: 0.3, lift: 0.45 },
+  // The First look's fault 75 (Dec 5, 2026: two small orange points with white cores read as lamps; the approved
+  // rim carries a broad soft flare): before, gain 25000, halfDeg 3.5, tight 410, end 0.3, a point that clipped white.
+  // Now a low wide spot that does not clip: a warm length of rim, the glow round it. Starting numbers, by eye.
+  sunCore: { gain: 22, halfDeg: 14, at: 0.45, reach: 0.5, tight: 5, end: 0.5, lift: 0.45 },
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
@@ -147,7 +150,13 @@ export const GLASS = {
   // two equal), written here so the pipeline is made the same whatever a frame hands (Q39): a frame's own box
   // reaches the cloud's place each frame, never what the pipeline is made for.
   fitStartShare: 0.618,
-  smoothK: 0.012, // starting number: how round a seam between lobes is
+  // smoothK: how round a join between lobes is, metres before fitting. The First look's fault 65 (the lead's order
+  // of Dec 5, 2026, 8:04 PM MT: the approved outline is ONE broad cloud of four or five soft lobes, ours read as five
+  // or six separate round lobes): 0.012 before, a crease at every join; at 0.045 the three front lobes and the back
+  // row are one body, the outline has four bumps (left, dome, shoulder, right) and a level underside. The lobes'
+  // places and radii are not moved: laid on the approved picture they already stand on its outline. By eye and by
+  // lab/glass/outline-overlap.py against the approved close-up.
+  smoothK: 0.045,
   crease: [0.004, 0.03], // starting numbers, metres: the large cloud is at a seam from and to this much further in from the whole body's outline than from its own lobe's (see insideLobes)
   // lens: the world far behind the large cloud is bent by the whole body as one lens, so the bow does not jump at a
   // seam: roundM the wide roundness the lobes are joined over for it, share how much of this reading is taken (1 all),
@@ -164,7 +173,7 @@ export const GLASS = {
   // fold's middle, as shares of the sky's and the sun's line. Starting numbers, by eye against the approved picture.
   fold: { reach: 2.5, sky: 0.6, sun: 0.3 },
   // melt: a crease inside the body (the lead's ruling of Dec 5, 2026, 5:15 PM MT: the approved front body is ONE
-  // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, is not moved).
+  // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, was not moved by that ruling; see smoothK).
   // Where two lobes' faces meet and both are turned to the eye, the shading reads the face of a rounder join:
   // roundM that join's roundness; reach how many of it away a lobe's face still counts as standing at the point;
   // open the turn to the eye (0 across the sight, 1 toward it) of the least turned of those faces from and to which
