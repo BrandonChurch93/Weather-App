@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { merge, ringMesh, triangleCount } from '../src/world/family/geometry';
-import { leanRingMesh, ringGlintsMesh, ringTicksMesh } from '../src/world/small/geometry';
+import { bandRingMesh, ringGlintsMesh, ringTicksMesh } from '../src/world/small/geometry';
 import { coreSide, heldPx, nightOut, sunWay } from '../src/world/small/index';
 import { CLEAR, KEPT_PX_STEP, RING, SILVER, THIN_EDGE_PX } from '../src/world/small/settings';
 
@@ -65,10 +65,10 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect(RING.ticks.tube).toBeLessThan(RING.tubeShare / 4);
   });
   it('the tube\'s lit core lies on the tube, leaning to the side away from the light all round with its edge on the wall\'s bright line, and the ring is two draws under the medium budget', () => {
-    // The lead's ruling 3 of Dec 6, 2026, 5:59 AM MT: the band runs to the tube's edge, with no gap before the wall's line. The wall's bright line is drawn on the tube's outline, so the core's far edge stands on that outline and passes it by no more than a tenth of the tube's radius (the measure is in src/world/small/settings.ts, RING.core).
-    expect(RING.core.off + RING.core.radius).toBeGreaterThanOrEqual(1);
-    expect(RING.core.off + RING.core.radius).toBeLessThanOrEqual(1.1);
-    expect(RING.core.ramp).toBeGreaterThan(0); expect(RING.core.ramp).toBeLessThanOrEqual(1);
+    // The lead's ruling 3 of Dec 6, 2026, 6:29 AM MT: on the arc away from the sun the wall's outer line stays, the band never covers it. That ruling is later than the pin accepted the same hour ("passes the outline by at most a tenth of the tube's radius") and takes its place: the band ends inside the tube's outline, and within a fifth of the tube's radius of it (the measure is in src/world/small/settings.ts, RING.core).
+    expect(RING.core.off + RING.core.radius).toBeLessThan(1);
+    expect(RING.core.off + RING.core.radius).toBeGreaterThanOrEqual(0.8);
+    for (const cover of RING.core.covers) { expect(cover).toBeGreaterThan(0); expect(cover).toBeLessThanOrEqual(1); }
     expect(RING.core.rim).toBe(0);
     // The side: away from the sun of light() in the ring's plane, turned by the named angle, held to steps of a turn.
     const turned = (sun: readonly [number, number, number]) => Math.atan2(-sun[1], -sun[0]) + (RING.core.turnDeg * Math.PI) / 180;
@@ -82,7 +82,7 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     expect(coreSide([-1, 0.1, 0.3]).y).toBeLessThan(0);
     expect(coreSide([-1, 0.001, 0]).step).toBe(coreSide([-1, 0.002, 0]).step);
     const radius = 1, tube = radius * RING.tubeShare, side = coreSide(RING.core.sunWhenNone);
-    const wall = ringMesh(radius, tube, RING.steps, RING.sides), lean = leanRingMesh(radius, tube * RING.core.radius, tube * RING.core.off, side, RING.core.sharp, RING.steps, RING.sides, RING.core.thin, side);
+    const wall = ringMesh(radius, tube, RING.steps, RING.sides), lean = bandRingMesh(radius, tube * RING.core.radius, tube * RING.core.off, side, RING.core.sharp, RING.steps, RING.core.thin, side, RING.core.covers, 2 * tube * RING.core.fade, RING.core.facing.low, RING.core.facing.high);
     // The glints at the ticks' ends ride in the wall's draw (ruling 4 of 5:59 AM MT: white points): wall, ticks, glints and core together stay under the medium budget, each glint sits at its tick's inner end, and every face of one glint looks one way.
     const glints = ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings, { x: side.x, y: side.y, toEye: RING.glint.toEye });
     expect(triangleCount(merge([wall, ringTicksMesh(radius, RING.ticks), glints])) + triangleCount(lean)).toBeLessThanOrEqual(6000);
@@ -97,10 +97,12 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
       least = Math.min(least, r); most = Math.max(most, r);
       if (toSide > 0.7) out = Math.max(out, r); if (toSide < -0.7) inn = Math.max(inn, r);
     }
-    expect(least).toBeGreaterThanOrEqual(radius - tube * 1.1 - 1e-9);
-    expect(most).toBeLessThanOrEqual(radius + tube * 1.1 + 1e-9);
+    expect(least).toBeGreaterThan(radius - tube);
+    expect(most).toBeLessThan(radius + tube);
+    // Every face of the band is turned from the sight by no more than its named facings allow, and none is square to it or edge on.
+    for (let k = 2; k < lean.normals.length; k += 3) { expect(lean.normals[k]).toBeGreaterThanOrEqual(RING.core.facing.low - 1e-9); expect(lean.normals[k]).toBeLessThanOrEqual(RING.core.facing.high + 1e-9); }
     expect(out).toBeGreaterThan(radius + tube * RING.core.off * 0.9);
-    expect(inn).toBeLessThan(radius);
+    expect(inn).toBeLessThan(radius + tube * (RING.core.radius - RING.core.off * 0.9));
     // The wall is clear: its body is thinner than the core's, and hides less. (The head `c3c665dc` of Dec 6, 2026, 3:47 AM MT pinned only that the wall is paler than the core, for a wide shallow core that was not taken; with the core back the first pin is back, by the lead's ruling of 4:06 AM MT.)
     expect(RING.tubeBody.depthAcross).toBeLessThan(RING.core.body.depthAcross);
     expect(RING.tubeBody.cover).toBeLessThan(RING.core.body.cover);

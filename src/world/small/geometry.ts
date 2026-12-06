@@ -104,6 +104,37 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
 }
 
 /**
+ * The lit band of the hour ring's tube as a flat ribbon that faces the eye (the lead's ruling 1 of Dec 6, 2026, 6:29 AM
+ * MT: the band's rise is shaped before the tone curve). It leans as `leanRingMesh` does and is `covers.length` strips
+ * wide, the first at the side toward the tube's middle and the last at the tube's own edge; `covers` names how much of
+ * what is behind each strip hides (0 to 1). The glass fades a body's cover by the square of how its face looks to the
+ * eye against that square's change over a pixel, times its fade's width (`fadeM`, in metres here). A strip whose
+ * facing changes across it by the share `width / (2 x fadeM x cover)` therefore has just that cover, whichever way the
+ * facing changes. So the facing rises to `high` at the last strip, strip by strip, and is never under `low`: never
+ * square to the sight (a face square to it has no lean left to carry the change). The faces lean across the sight
+ * (square to the way from each place to the eye, `eye`), so the sight's own lean adds nothing. Where the tube runs along the
+ * light the lean turns over and the strips' change falls with it, so the band is a plain thread there.
+ */
+export function bandRingMesh(radiusM: number, halfM: number, offM: number, away: { readonly x: number; readonly y: number }, sharp: number, steps: number, thin: number, sunny: { readonly x: number; readonly y: number }, covers: readonly number[], fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }): FamilyMesh {
+  const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [], n = covers.length;
+  for (let i = 0; i < steps; i++) {
+    const t = (TURN * i) / steps, ox = Math.cos(t), oy = Math.sin(t), lean = Math.tanh(sharp * (ox * away.x + oy * away.y)), across = Math.abs(ox * sunny.x + oy * sunny.y);
+    const wide = halfM * (thin + (1 - thin) * across), mid = radiusM + offM * lean, strip = (2 * wide) / n, facing: number[] = new Array<number>(n + 1).fill(high);
+    for (let k = n - 1; k >= 0; k--) facing[k] = Math.max(facing[k + 1] / (1 + (Math.abs(lean) * strip) / (2 * fadeM * Math.max(covers[k], 1e-4))), low);
+    for (let j = 0; j <= n; j++) {
+      // The strips are counted from the side toward the tube's middle: that is the ring's inner side where the band leans outward, and its outer side where it leans inward.
+      const f = facing[lean < 0 ? n - j : j], lie = Math.sqrt(1 - f * f), r = mid + wide * ((2 * j) / n - 1), sx = eye.x - ox * r, sy = eye.y - oy * r, sl = Math.hypot(sx, sy);
+      // A face leans across the sight: square, in the ring's plane, to the way from its place to the eye (`eye`, from the ring's middle; along the tube where the eye stands before the ring's middle).
+      const lx = sl > 1e-9 ? -sy / sl : -oy, ly = sl > 1e-9 ? sx / sl : ox, turn = lx * -oy + ly * ox < 0 ? -1 : 1;
+      P.push(ox * r, oy * r, 0); N.push(lx * turn * lie, ly * turn * lie, f); R.push(wide);
+    }
+  }
+  const at = (i: number, j: number) => (i % steps) * (n + 1) + j;
+  for (let i = 0; i < steps; i++) for (let j = 0; j < n; j++) I.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
+  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) };
+}
+
+/**
  * The lit core of the hour ring's tube: a closed thin ring whose middle line leans off the tube's own by `offM`, to the
  * tube's inner side where that side is away from the light and to its outer side where the outer is (`away`: the unit
  * way from the light in the ring's plane), turning over within a short stretch where the tube runs along the light
