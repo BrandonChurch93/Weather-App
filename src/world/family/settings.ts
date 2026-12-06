@@ -487,6 +487,7 @@ export const BOLT = {
   /** The pulse of light runs down the bolt this many times a loop (METHOD part 11). */
   pulsesPerLoop: 2,
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
+  // The lead's order eight, item 3 ("the drops and the bolt: ours flat, the picture's glass with a lit edge"): the bolt keeps more of the picture behind it (`blur` 0.8 to 0.3). By eye on Desktop, MON; the drops are not moved here.
   blur: 0.3, rim: 16,
   /**
    * The bolt's own colour (the lead's piece 5, item 4: a body colour, no pulse yet): a pale body all through the
