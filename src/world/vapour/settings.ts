@@ -39,7 +39,7 @@ export const VAPOUR = {
   thinRampHalf: 0.03, thickRampHalf: 0.031,
   levelSteps: { high: 1, medium: 0.75, low: 0.5 }, // starting numbers
   hgForward: 0.8, hgBack: -0.3, hgForwardShare: 0.75, // METHOD part 2; the share is a starting number
-  marchLenM: 0.34, sigmaPerM: 260, // starting numbers: the march's length from the inner wall, and how much light a metre of full vapour takes
+  marchLenM: 0.34, sigmaPerM: 800, // starting numbers: the march's length from the inner wall, and how much light a metre of full vapour takes
   tileM: 0.12, // one tile of the fine read; 64 cells of 1.9 mm, the picture's finest thread
 
   // THE MASS (static: it holds its place and shape through the loop; only its inside turns, MOTION 2.4).
@@ -48,12 +48,12 @@ export const VAPOUR = {
   // unit of x), with a billowed top (levelBump, from one still low read) fading over levelBand either side; it is
   // thinner on the right (rightShare from rightFrom to rightTo), and thin veils (veil) climb above it to veilTop.
   massMid: [0.0, 0.5, 0.0], massHalf: [0.5, 0.5, 0.5],
-  levelMid: 0.15, levelSlope: 0.05, levelBump: 0.4, levelBand: 0.25,
+  levelMid: 0.55, levelSlope: 0.05, levelBump: 0.4, levelBand: 0.25,
   rightShare: 1.4, rightFrom: -0.6, rightTo: 0.3,
   floorMore: 0.2, // the body is this much fuller at the floor than at its level: densest low
-  bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
+  bodyMax: 0.6, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
   veil: 0.285, veilTop: 0.95,
-  wallSoftM: 0.03, // the vapour fades over this depth toward the hollow's wall: it never shows a hard edge (MOTION 2.4)
+  wallSoftM: 0.05, // the vapour fades over this depth toward the hollow's wall: it never shows a hard edge (MOTION 2.4)
   // THE ARRIVAL (kit/spec/MOTION.md, 9.1: form, "vapour gathers out of the air into the object's outline", then "the
   // glass clears from its core outward"; unform, "the glass clouds over into vapour", then "the vapour thins away").
   // The drawer hands the object's arrival to updateVapourUniforms; at rest (none, or all 1) nothing here is read.
@@ -168,7 +168,7 @@ export const VAPOUR = {
   // lightLevel 0.8 stands for: four fifths of the sun's climb left out of the way the shade is counted, a NAMED
   // DEPARTURE from the physics (ruling D130), so the body is cream at the sun's end and grey-lavender at the far end.
   lightBend: 0.85, lightLevel: 0.8,
-  sunStepM: 0.02, deepLight: 0.04, deepReach: 0.25, skyShade: 0.06, shadeDepth: 0.3, foldShade: 2.2, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
+  sunStepM: 0.02, deepLight: 0.04, deepReach: 0.25, skyShade: 0.045, shadeDepth: 0.3, foldShade: 2.2, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 5 on the thin body, so the side away from the light is in shade though the body is seen through
  
@@ -181,7 +181,7 @@ export const VAPOUR = {
   // its lit rim, so the mean grows with the length: by (length / shadeLenM) to the power shadeBow (at shadeLenM the
   // mean is shadeMean itself). So the lit end stays lit, the middle is half shaded and the far end is in full
   // shadow. FITTED on the thirds.
-  shadeMean: 0.02, shadeLenM: 0.44, shadeBow: 4,
+  shadeMean: 0.008, shadeLenM: 0.48, shadeBow: 4,
   // shadeGlow: the share of the sun's light left in the deepest of the long shade (light scattered round the body),
   // so the shaded side of the lit puffs is the same smoke, dark and warm, not blue. shadeSkip: where the long shade's
   // depth is over this (the sun under 3%) the six steps toward the light are not taken; the place counts as shaded
@@ -240,9 +240,20 @@ export const VAPOUR = {
   // it lies. billowSkyDark, billowSkyLit: the sky's share on a mound's under side and on its upper side, in the
   // shade. billowWarp: how far the carried read's low part bends the rims, cells. billowFarM: by how much a mound's far
   // side lies deeper in the long shade than its middle (and its near side less deep), metres.
-  billowM: 0.21, billowStray: 0.7, billowSmall: 0.6, billowR: 0.6, billowSoft: 10, billowDark: 0.08, billowWrap: 0.5, billowFull: 0.3,
-  billowCrease: 0.6, billowCreaseW: 0.3, billowSkyDark: 0.05, billowSkyLit: 2.2, billowWarp: 0.6, billowFarM: 0.3,
-  litEven: 0.7, litReach: 1, skyCover: 9, skyOpen: 2.6, skyUpM: 0.015, skyCutFrom: 0.5, skyCutTo: 2,
+  billowM: 0.13, billowStray: 0.7, billowSmall: 0.6, billowR: 0.6, billowSoft: 24, billowDark: 0.04, billowWrap: 0.45, billowFull: 0.2,
+  billowCrease: 0.5, billowCreaseW: 0.3, billowSkyDark: 0.35, billowSkyLit: 1.5, billowWarp: 0.25, billowFarM: 0.2,
+  // THE BODY FILLS THE GLASS AS ONE CLOUD (order of 8:04 PM, Dec 5; faults 65, 66). massRefM: the mass's half width
+  // at which the lengths in metres above were fitted (shadeLenM, shadeRoughM, billowM, billowFarM); they are scaled by
+  // the handed half width over this, so a wider body needs no new number. allEven: the share by which the threads
+  // even out to one body everywhere, the shaded side too (the threads that are left are wisps on the body, and the
+  // loop still moves them).
+  // FITTED with it on Desktop 01, frame 240 (the picture's thirds 151.3 / 105.7 / 74.7): levelMid 0.15 to 0.55 (the
+  // body stands to the dome), sigmaPerM 260 to 800 (dense, not seen through), shadeMean 0.02 to 0.008 (so the long
+  // shade keeps its depth under the denser body), sunGain 4.6 to 3.1, skyCover 9 to 3 (a dense body under 9 went
+  // black in the shade), and the mounds smaller and on every light (billowM 0.21 to 0.13, billowSoft 10 to 24,
+  // billowDark 0.08 to 0.04, billowFarM 0.3 to 0.2 at the smaller mound): left 150.1, middle 119.0, right 85.4. The middle and right stand lighter and bluer than the picture's.
+  massRefM: 0.3, allEven: 0.75,
+  litEven: 0.7, litReach: 1, skyCover: 3, skyOpen: 2.6, skyUpM: 0.015, skyCutFrom: 0.5, skyCutTo: 2,
   // PIECE 14's FIT (ruling D196, on the seventeenth join's glass, `acc4b73`). MEASURED by lab/vapour/direction-measure.py:
   // the picture's grain is locally more of one direction than piece 13's was (local coherence 0.46 against 0.30 to
   // 0.33) and turns over the body: long threads swept round a few large curls, where ours was a mottle with upright
@@ -268,7 +279,7 @@ export const VAPOUR = {
   // made greyer (zenithShare 300 to 200, horizonShare 0.05 to 7, seaShare 0.4 to 0.8) and more of it left in the
   // deepest shade (skyShade 0.06 to 0.08): left 178 149 141, middle 107 96 115 (the picture's 112 102 114), right
   // 60 72 110, luma 72.4. The right's blue stands 6 over and its green 4 under: the fill has no greener light to give.
-  sunGain: 4.6, sunFloor: 0.02, skyGain: 0.3, zenithShare: 150, horizonShare: 10, seaShare: 0.8,
+  sunGain: 3.1, sunFloor: 0.02, skyGain: 0.4, zenithShare: 150, horizonShare: 10, seaShare: 0.8,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.

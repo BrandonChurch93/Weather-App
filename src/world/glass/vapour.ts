@@ -99,7 +99,7 @@ float vapourDensityL(vec3 pl){
   float dn = 0.0;
   // The glass clouds over (MOTION 9.1): as it goes the gaps, the threads and the creases even out to one milk, each to
   // its own mean, so the milk is as dense and as shaded as the threaded mass was.
-  float even = ${V.litEven > 0 ? `max(${f(V.formEven)} * vGone(), vLit)` : `${f(V.formEven)} * vGone()`};
+  float even = ${V.litEven > 0 ? `max(${f(V.formEven)} * vGone(), max(vLit, ${f(V.allEven)}))` : `max(${f(V.formEven)} * vGone(), ${f(V.allEven)})`};
   for(int k = 0; k < 2; k++){
     float fk = fract(f0 + 0.5 * float(k));
     vec3 q = vBack(pl, ${f(V.windSeconds)} + (fk - 0.5) * vLoopSec()) + bend;
@@ -212,7 +212,7 @@ ${V.litEven > 0 ? `    // The sun's side is one body (the picture's lit left is 
       vec3 er0 = uVMassR * ${f(V.shadeBody)}, oe0 = (p0 - uVMassC) / er0, de0 = ln / er0;
       float ea0 = max(dot(de0, de0), 1e-6), eb0 = dot(oe0, de0), ec0 = dot(oe0, oe0) - 1.0;
       float far0 = max((sqrt(max(eb0 * eb0 - ea0 * ec0, 0.0)) - eb0) / ea0, 0.0);
-      vLit = ${f(V.litEven)} * exp(-far0 * sigma * ${f(V.shadeMean)} * safePow(far0 / ${f(V.shadeLenM)}, ${f(V.shadeBow)}) * ${f(V.litReach)}); }
+      vLit = ${f(V.litEven)} * exp(-far0 * sigma * ${f(V.shadeMean)} * safePow(far0 / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)}) * ${f(V.litReach)}); }
 ` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump; float here = len;
     held += here; s0 += here; len = max(ds, mix(ds, ${f(V.longStepM)}, vLong));
     if(dn > ${f(V.emptyBelow)}){
@@ -236,7 +236,7 @@ ${V.shadeOne >= 0.5 ? `        // Through the one body (ruling D182): the way's 
           // A way that only grazes a ball counts by how deep it cuts it (shadeGraze), so no ball's rim rules a line.
           if(hh > 0.0) far = max(far, (sqrt(hh) - b) * min(hh / (R * R * ${f(V.shadeGraze)} + 1e-6), 1.0));
         }`}
-        far = max(far + ${f(V.shadeRoughM)} * (bump - 0.5), 0.0); // the shadow's edge follows the billows, not a ruled line
+        far = max(far + ${f(V.shadeRoughM)} * (uVMassR.x / ${f(V.massRefM)}) * (bump - 0.5), 0.0); // the shadow's edge follows the billows, not a ruled line
 ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the body is lit as a field of round mounds, each a dome of its
         // own size about a strayed middle of a lattice's cell, standing toward the eye. A mound's side toward the light
         // is lit and its far side shaded; where two meet there is a crease; from above the sky lights each one's upper
@@ -245,7 +245,7 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
         // next to miss. The place is the long shade's own, carried with the body; the carried read's low part bends
         // the mounds' rims.
         {
-          vec2 bg = (ps.xy + vCarry.xy) / ${f(V.billowM)} + ${f(V.billowWarp)} * (bump - 0.5), bi = floor(bg - 0.5), lxy = safeNormalize(vec3(ln.xy, 1e-4)).xy;
+          vec2 bg = (ps.xy + vCarry.xy) / (${f(V.billowM)} * (uVMassR.x / ${f(V.massRefM)})) + ${f(V.billowWarp)} * (bump - 0.5), bi = floor(bg - 0.5), lxy = safeNormalize(vec3(ln.xy, 1e-4)).xy;
           float ws = 0.0, sd = 0.0, su = 0.0, hi = 0.0;
           // The four cells whose middles stand nearest: a dome reaches no farther (half billowStray and billowR are
           // under one cell together), so no other cell's dome stands here.
@@ -258,11 +258,11 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
             ws += w; sd += w * clamp(dot(dv, lxy), -1.0, 1.0); su += w * clamp(dv.y, -1.0, 1.0); hi += w * z;
           } }
           float seam = 1.0 - ${f(V.billowCrease)} * (1.0 - smoothstep(0.0, ${f(V.billowCreaseW)}, hi / ws));
-          far = max(far - ${f(V.billowFarM)} * sd / ws, 0.0); // the long shade's edge runs round the mounds: a mound's far side lies deeper in it
+          far = max(far - ${f(V.billowFarM)} * (uVMassR.x / ${f(V.massRefM)}) * sd / ws, 0.0); // the long shade's edge runs round the mounds: a mound's far side lies deeper in it
           mound = mix(${f(V.billowDark)}, 1.0, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, sd / ws)) * seam;
           moundSky = mix(${f(V.billowSkyDark)}, ${f(V.billowSkyLit)}, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, su / ws)) * seam;
         }
-` : ''}        tauL = far * sigma * ${f(V.shadeMean)} * safePow(far / ${f(V.shadeLenM)}, ${f(V.shadeBow)});
+` : ''}        tauL = far * sigma * ${f(V.shadeMean)} * safePow(far / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)});
         // Deep in that shadow the six steps would find nothing more: they are not taken, and the place counts as shaded.
         if(tauL < ${f(V.shadeSkip)}){
           tau6 = 0.0; float sl = uVSunStep;
@@ -287,10 +287,13 @@ ${V.skyCover > 0 ? `        // The sky's light in the shade is cut by the cover 
       // The sun's reach: the six steps' and the long shade's, with a glow left in the deepest shade (light scattered
       // round the body). The sky's light comes the same way, or from above: more the higher the place stands.
       float top = smoothstep(${f(V.skyFromH)}, ${f(V.skyToH)}, h);
-      float reach = max(Tl${V.billowM > 0 ? ' * mound' : ''} * mix(exp(-tauL), 1.0, ${V.skyCover > 0 ? `min(${f(V.shadeGlow)} * cutUp, 1.0)` : f(V.shadeGlow)}), ${f(V.sunTop)} * top);
+      float reach = max(Tl * mix(exp(-tauL), 1.0, ${V.skyCover > 0 ? `min(${f(V.shadeGlow)} * cutUp, 1.0)` : f(V.shadeGlow)}), ${f(V.sunTop)} * top);
       float sky = max(safePow(min(reach, 1.0), ${f(V.skyBow)}), ${f(V.skyTop)} * top);
-      vec3 L = Lt.sun * reach * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * ${f(V.skyBody)} * mix(uVShade${V.skyCover > 0 ? ' * cutUp' : ''}${V.billowM > 0 ? ' * moundSky' : ''}, 1.0, sky) * (1.0 - kind.y * (1.0 - h));
-      // The creases: dark lines between the ridges, where the carried read crosses its own middle.
+      vec3 L = Lt.sun * reach * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * ${f(V.skyBody)} * mix(uVShade${V.skyCover > 0 ? ' * cutUp' : ''}, 1.0, sky) * (1.0 - kind.y * (1.0 - h));
+${V.billowM > 0 ? `      // The mounds shade every light on the body (the sun's, the sky's and the floors the top keeps): by the sun's side
+      // where the long shade has not reached, by the upper side where it has. So the body has form at its top too.
+      L *= mix(moundSky, mound, exp(-tauL));
+` : ''}      // The creases: dark lines between the ridges, where the carried read crosses its own middle.
       L *= 1.0 - ${f(V.creaseDepth)} * crease;
       if(dim < 1.0) L *= dim;
       float a = 1.0 - exp(-(dn - ${f(V.emptyBelow)}) * sigma * here);

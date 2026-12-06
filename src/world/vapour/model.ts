@@ -155,8 +155,8 @@ export function makeVapourModel(scene: ModelScene) {
           const b = oc[0] * ld[0] + oc[1] * ld[1] + oc[2] * ld[2], hh = b * b - (oc[0] * oc[0] + oc[1] * oc[1] + oc[2] * oc[2]) + Rk * Rk;
           if (hh > 0) far = Math.max(far, (Math.sqrt(hh) - b) * Math.min(hh / (Rk * Rk * VAPOUR.shadeGraze + 1e-6), 1));
         }
-        far = Math.max(far + VAPOUR.shadeRoughM * (bumpHere - 0.5), 0);
-        const tauL = far * sigma * VAPOUR.shadeMean * Math.pow(far / VAPOUR.shadeLenM, VAPOUR.shadeBow);
+        far = Math.max(far + VAPOUR.shadeRoughM * (R[0] / VAPOUR.massRefM) * (bumpHere - 0.5), 0);
+        const tauL = far * sigma * VAPOUR.shadeMean * Math.pow(far / (VAPOUR.shadeLenM * (R[0] / VAPOUR.massRefM)), VAPOUR.shadeBow);
         let tau = 0; const sl = VAPOUR.sunStepM;
         if (tauL < VAPOUR.shadeSkip) {
           for (let j = 0; j < VAPOUR.lightSteps; j++) {
