@@ -42,7 +42,7 @@ import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from
 import { moonInStage, nearUniforms, setNear, sunInStage, type StageMoon } from './light/bodies';
 import { nearBook, ringLightsAsked } from './light/near';
 import { flashesOf, lightningLights, lightningShare, LIGHTNING, type Flash } from './light/lightning';
-import { boltGrown, boltShare, createBolt } from './light/bolt';
+import { boltGrown, boltShare, channelLights, createBolt } from './light/bolt';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
@@ -717,7 +717,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     }
     if (part === 'rain' && rainHere) r.render(mirrored ? sRainMirror : sRain, c);
     if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
-    if (part === 'thunderstorm-bolt' && pass.objects.length > 0 && bolt.lit) r.render(bolt.scene, c);
+    if (part === 'thunderstorm-bolt' && pass.objects.length > 0 && bolt.lit) { bolt.mirrored(pass.name === 'mirror'); r.render(bolt.scene, c); }
     if (part === 'glass' && pass.objects.length > 0) {
       if (pass.name === 'glass') drawVapourHalf(r, c);
       cloudMesh.material = pass.name === 'mirror' ? glassMirrorMat : pass.name === 'glass-back' ? backMat : glassMat;
@@ -775,11 +775,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const heartAt = flashAt.set(0, cloudCy, 0).applyMatrix4(model);
     const flashBody = { middle: [heartAt.x, heartAt.y, heartAt.z] as const, widthM: W, heightM: cloudH, waterY: 0 };
     const bolts = sculptureHere ? lightningLights(flashes, flashBody, lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value)) : [];
-    boltsLit = bolts.length;
     // The strike's channel: from the flash's place inside the cloud to the water under it, lit by the strokes alone.
     const strike = bolts.length > 0 ? flashes.find((flash) => flash.name === LIGHTNING.strike) : undefined;
     const from = strike ? lightningLights([{ ...strike, share: 1, sources: 1 }], flashBody)[0]?.centreM : undefined; // the strike's own place, whatever else flashes
     bolt.set(strike && from ? { seed, startBars: strike.startBars, top: [from[0], from[1], from[2]], foot: [from[0], 0, from[2]], share: boltShare(strike.strokes, strike.sinceS) * lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value), grown: boltGrown(strike.sinceS), exposure: exposureOf(LIGHTNING.fitSunDeg), widthPx: rtW, heightPx: rtH } : null);
+    // The channel's own light in light(), on its own line: with the heart's and the foot's, in the lightning's places.
+    if (strike && from) bolts.push(...channelLights(seed, strike.startBars, [from[0], from[1], from[2]], [from[0], 0, from[2]], boltShare(strike.strokes, strike.sinceS) * lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value), boltGrown(strike.sinceS)));
+    boltsLit = bolts.length;
     cloudWallU.uNearLine.value.set(bolts.length > 0 ? GLASS.nearLine.lines : 0, bolts.length > 0 ? GLASS.nearLine.hoop : 0);
     // The sky's line by night: all of itself with the sun up (times exactly 1), the night's share with the sun well under.
     const night = GLASS.nearLine.night, dayShare = THREE.MathUtils.smoothstep(sunAt.altitudeDeg, night.sunDeg[0], night.sunDeg[1]);
