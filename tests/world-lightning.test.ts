@@ -4,7 +4,7 @@ import type { WorldEvent } from '../src/core/frame';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
 import * as THREE from 'three';
-import { BOLT, boltGrown, boltLines, boltShare, channelLights, createBolt } from '../src/world/light/bolt';
+import { BOLT, boltGrown, boltLines, boltShare, channelLights, createBolt, strikeFoot } from '../src/world/light/bolt';
 import { eventsOfFrame } from '../src/motion/events';
 import { LIGHTNING, flashGapBeats, flashTimetable, flashesKept, flashesOf, flashShare, lightningLights, lightningShare, strokesOf, type FlashBody } from '../src/world/light/lightning';
 
@@ -90,6 +90,11 @@ describe('the frame\'s flashes become light()\'s nearby lights, and nothing else
     expect(strike.length).toBeLessThanOrEqual(LIGHTNING.path.most + 1); // light() carries them all: METHOD's four at the most
     expect(foot.centreM[1]).toBeCloseTo(BODY.waterY + LIGHTNING.foot.upM, 12);
     expect(foot.colour[2]).toBeCloseTo(LIGHTNING.rgb[2] * LIGHTNING.foot.share, 12);
+    // The foot's place has its own name (the water reads the bolt's image round it): under the foot's light, on the water.
+    const strikes = flashesOf({ motionBars: 5.5, events: [event(LIGHTNING.strike, 5.5)] }, SEED, BEATS_PER_BAR, BEAT_S);
+    expect(strikeFoot(strikes, BODY)).toEqual([foot.centreM[0], BODY.waterY, foot.centreM[2]]);
+    expect(strikeFoot(glow, BODY)).toBeNull();
+    expect(strikeFoot([], BODY)).toBeNull();
     // 0.05 s on: half the light. Between the strokes' end and the afterglow's: a little. After the event's light: none entered.
     const half = lightningLights(flashesOf({ motionBars: 4.25 + 0.05 / (BEATS_PER_BAR * BEAT_S), events: [event(LIGHTNING.glow, 4.25)] }, SEED, BEATS_PER_BAR, BEAT_S), BODY);
     expect(half.reduce((sum, light) => sum + light.colour[0], 0)).toBeCloseTo(LIGHTNING.rgb[0] / 2, 6);
@@ -209,6 +214,37 @@ describe('the channel (METHOD part 6, the bolt; D3)', () => {
     expect(pipeline).toContain('if (strike && from) bolts.push(...channelLights(');
   });
 
+  // The lead's order of Dec 6, 2026, 10:05 AM MT, b: a white core in a violet sheath, where ours was a thin pale even
+  // line that began in the open inside the dark body.
+  it('a white core in a violet sheath, both by the frame\'s height, and the light rises from nothing at the heart', () => {
+    const bolt = createBolt();
+    const line = bolt.scene.children[0] as THREE.Mesh, material = line.material as THREE.ShaderMaterial, u = material.uniforms;
+    const strike = { seed: SEED, startBars: 5.5, top: TOP, foot: FOOT, share: 1, grown: 1, exposure: 1, widthPx: 2816, heightPx: 1584 };
+    bolt.set(strike);
+    // The sheath is many times the core's width, and both grow with the frame (a hairline on the close-up otherwise).
+    expect(u.uHalfPx.value).toBeCloseTo((BOLT.glowPx / 2) * (1584 / BOLT.glowAtPx), 12);
+    expect(u.uBolt.value.z).toBeCloseTo(BOLT.corePx / BOLT.glowPx, 12);
+    expect(BOLT.glowPx / BOLT.corePx).toBeGreaterThan(10);
+    bolt.set({ ...strike, widthPx: 1920, heightPx: 1080 });
+    expect(u.uHalfPx.value).toBeCloseTo(BOLT.glowPx / 2, 12);
+    // The core is near white and the sheath violet (blue over green, and red over green), and dimmer than the core.
+    expect(Math.min(...BOLT.core) / Math.max(...BOLT.core)).toBeGreaterThan(0.85);
+    expect(BOLT.glow[2]).toBeGreaterThan(BOLT.glow[0]);
+    expect(BOLT.glow[0]).toBeGreaterThan(BOLT.glow[1]);
+    expect(Math.max(...BOLT.glow) * BOLT.glowShare).toBeLessThan(Math.min(...BOLT.core));
+    // The sheath falls slowly across (a power, by the guard), and the whole rises from nothing over the first share of the way.
+    expect(material.fragmentShader).toContain('safePow(1.0 - across, ' + BOLT.glowBow.toFixed(2) + ') * uBolt.w');
+    expect(material.fragmentShader).toContain('smoothstep(0.0, ' + BOLT.root.toFixed(3) + ', vLook.z)');
+    expect(BOLT.root).toBeGreaterThan(0);
+    expect(BOLT.root).toBeLessThan(BOLT.rootAt[0]); // every fork leaves the channel where it is at its full light
+    // The ribbon's heading is taken over several pieces each way, so the wide sheath does not fold over itself at a kink.
+    expect(BOLT.across).toBeGreaterThan(1);
+    const dir = line.geometry.getAttribute('aDir'), main = boltLines(SEED, 5.5, TOP, FOOT)[0].points, at = 20;
+    const before = main[at - BOLT.across], after = main[at + BOLT.across], len = Math.hypot(after[0] - before[0], after[1] - before[1], after[2] - before[2]);
+    expect(dir.getX(at * 2) / Math.hypot(dir.getX(at * 2), dir.getY(at * 2), dir.getZ(at * 2))).toBeCloseTo((after[0] - before[0]) / len, 5);
+    bolt.dispose();
+  });
+
   // The lead's order of Dec 6, 2026, 10:05 AM MT, c: a bright splash at the foot and a long image down the water.
   it('the glare at the foot is lit only once the channel has reached the water, and the mirror\'s pass alone takes the wider, brighter image', () => {
     const bolt = createBolt();
@@ -222,10 +258,14 @@ describe('the channel (METHOD part 6, the bolt; D3)', () => {
     expect([glareU.uFootAt.value.x, glareU.uFootAt.value.y, glareU.uFootAt.value.z]).toEqual(FOOT);
     const seen = { half: lineU.uHalfPx.value, light: lineU.uBolt.value.x, glow: lineU.uBolt.value.w, glare: glareU.uFootLook.value.x, size: glareU.uFootSize.value.clone() };
     bolt.mirrored(true);
-    expect(lineU.uHalfPx.value).toBeCloseTo(seen.half * BOLT.image.wide, 12);
+    expect(lineU.uHalfPx.value).toBeCloseTo((BOLT.image.glowPx / 2) * (1584 / BOLT.glowAtPx), 12);
+    expect(lineU.uBolt.value.z).toBe(BOLT.image.core);
     expect(lineU.uBolt.value.x).toBeCloseTo(seen.light * BOLT.image.gain, 12);
     expect(glareU.uFootLook.value.x).toBeCloseTo(seen.glare * BOLT.image.footGain, 12);
     expect(glareU.uFootSize.value.y).toBeCloseTo(seen.size.y * BOLT.image.footTall, 12);
+    // The water's ask of Dec 6, 2026, 2:20 PM MT: the glare at its own width in the mirror's pass, at five times its light.
+    expect(glareU.uFootSize.value.x).toBeCloseTo(seen.size.x * BOLT.image.footWide, 12);
+    expect([BOLT.image.footWide, BOLT.image.footGain, BOLT.image.footTall]).toEqual([1, 5, 8]);
     bolt.mirrored(false);
     expect([lineU.uHalfPx.value, lineU.uBolt.value.x, lineU.uBolt.value.w, glareU.uFootLook.value.x]).toEqual([seen.half, seen.light, seen.glow, seen.glare]);
     expect(glareU.uFootSize.value.equals(seen.size)).toBe(true);

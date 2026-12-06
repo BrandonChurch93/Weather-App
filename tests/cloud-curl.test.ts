@@ -1,5 +1,7 @@
-// cloud-curl (orders of 3:13 and 4:26 AM, Dec 6): the eye of a curl is shade, not a hole, and there are two or three
-// on the mass, not one in every curl. Asked of the model in plain numbers (the shader's lines are held to the model's
+// cloud-curl (orders of 3:13 and 4:26 AM, Dec 6): the eye of a curl is shade, not a hole, and there are a few on the
+// mass, not one in every curl. THE COUNT (ruling of 1:55 PM, Dec 6: a turn round a point draws rings and the picture
+// has none; the middle eye goes out as the third went): the floor of the count is 1 where it was 2, by that ruling
+// alone. Every other line of this file stands as it was. Asked of the model in plain numbers (the shader's lines are held to the model's
 // by their text), at the look sample's moment, on rays from the eye of the look sample's desktop frame as cloud-lit
 // takes them.
 import { describe, expect, it } from 'vitest';
@@ -20,9 +22,9 @@ describe('cloud-curl', () => {
     for (const e of VAPOUR.windEyes) expect(GLSL).toContain(`vec2(${f(e[0])}, ${f(e[1])}) * uVMassR.xy) / cm;`); // each eye stands by the mass's own bounds
   });
 
-  it('the model: two or three eyes, each at its own place on the mass, and no eye on most of the mass', () => {
+  it('the model: one to three eyes (ruling of 1:55 PM, Dec 6), each at its own place on the mass, and no eye on most of the mass', () => {
     const m = model();
-    expect(VAPOUR.windEyes.length).toBeGreaterThanOrEqual(2);
+    expect(VAPOUR.windEyes.length).toBeGreaterThanOrEqual(1);
     expect(VAPOUR.windEyes.length).toBeLessThanOrEqual(3);
     for (const e of VAPOUR.windEyes) {
       expect(Math.abs(e[0])).toBeLessThan(1); expect(Math.abs(e[1])).toBeLessThan(1); // on the mass

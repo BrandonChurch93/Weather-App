@@ -11,12 +11,8 @@ import type { FieldGrid } from '../../data/fields';
 import { gridOfTexel, landPlace, type GridRectangle } from './projection';
 import { NIGHT } from './settings';
 
-/**
- * STAND-IN (parts/PARTS.json, `map-night`): the app does not show the edge of night yet. This file makes the light of each
- * place and the glass can carry it, but the stage does not hand the place under the sun (`LandGiven.underSun`), so the Map's
- * land is lit alike; the lit towns of the night side are not made. Struck when the stage hands it and MOTION 8.2's test stands in the app.
- */
-export const STAND_IN_MAP_NIGHT = true;
+// The night side's towns are the land's own (`./towns.ts`): warm specks lit by this file's picture, by the share of its
+// lines' light a place keeps. What the row still lacks is said in parts/PARTS.json (`map-night`).
 
 const smooth = (t: number): number => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 

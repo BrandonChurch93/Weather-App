@@ -13,7 +13,7 @@ import type { Address } from '../../app/address';
 import type { AppConfig, Layout } from '../../core/config';
 import { cameraConfig } from '../camera';
 import { stagingOf } from '../staging';
-import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEEN_EDGE_STEPS, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG } from './settings';
+import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG } from './settings';
 
 /** A named stand-in (`parts/PARTS.json`, `map-points`): the anchors' table stands in for the values' own points. */
 export const STAND_IN_MAP_POINTS = true;
@@ -274,41 +274,37 @@ export function mapCamera(config: AppConfig, format: MapFrame, view: string | nu
 }
 
 /**
- * The box of the earth the frame sees on the slab's top face, degrees: west, south, east, north (`SLAB_BOX_ORDER`), held to the slab's
- * own box. The frame's edge is walked (`SEEN_EDGE_STEPS` a side) and each point cast along the camera's sight onto the top face; a
- * point whose sight never meets it (at or over the level) is left out. With no point met it is the slab's own box.
+ * The box of the earth a visitor reads on the slab's top face, degrees: west, south, east, north (`SLAB_BOX_ORDER`), held to the slab's
+ * own box (fault 129; the lead's order of Dec 6, 2026, 1:32 PM MT). The rule: west and east are where the frame's middle row meets its
+ * left and right sides, south and north where its middle column meets its bottom and top, each cast along the camera's sight onto the
+ * top face. A side whose sight never meets the face (at or over the level), or meets it off the slab, is the slab's own.
+ *
+ * Why not the box of the whole edge, as it was: the camera is pitched, so the frame's shape on the slab is wide at its far side and
+ * narrow at its near side, and the box round it holds land no visitor sees. On iPhone the two top corners look past the slab's north
+ * edge (72.8 and 78.3 degrees north, at 158.6 and 86.7 degrees west): held to the slab that was 38 degrees wide, where the middle row
+ * shows 23.4, and it named cities off the frame (Los Angeles, Minneapolis). On Desktop and iPad every side lies off the slab on both
+ * rules, so the box there is the slab's own, as it was.
  */
 export function mapSeenBox(config: AppConfig, format: MapFrame, view: string | null): [number, number, number, number] {
   const camera = mapCamera(config, format, view);
   const layout = mapStagingOf(format, config);
   const pitch = camera.pitchDeg * RAD;
-  const lats: number[] = [];
-  const lons: number[] = [];
-  const cast = (x: number, y: number): void => {
+  const cast = (x: number, y: number): { latDeg: number; lonDeg: number } | null => {
     // The sight through a point of the frame: one unit along the axis, and its shares to the right and up.
     const right = (x - camera.axisX) / camera.focalPx;
     const up = (camera.axisY - y) / camera.focalPx;
     const fall = -Math.sin(pitch) + up * Math.cos(pitch);
-    if (!(fall < 0)) return;
+    if (!(fall < 0)) return null;
     const depth = (SLAB_THICK_M - camera.position[1]) / fall;
     const at = groundToDeg(config, layout, camera.position[0] + right * depth, camera.position[2] + (-Math.cos(pitch) - up * Math.sin(pitch)) * depth);
-    if (!Number.isFinite(at.latDeg) || !Number.isFinite(at.lonDeg)) return;
-    lats.push(at.latDeg);
-    lons.push(at.lonDeg);
+    return Number.isFinite(at.latDeg) && Number.isFinite(at.lonDeg) ? at : null;
   };
-  for (let step = 0; step <= SEEN_EDGE_STEPS; step++) {
-    const share = step / SEEN_EDGE_STEPS;
-    cast(format.width * share, 0);
-    cast(format.width * share, format.height);
-    cast(0, format.height * share);
-    cast(format.width, format.height * share);
-  }
-  if (lats.length === 0) return [SLAB_BOX_DEG.west, SLAB_BOX_DEG.south, SLAB_BOX_DEG.east, SLAB_BOX_DEG.north];
+  const [middleX, middleY] = [format.width * HALF, format.height * HALF];
   return [
-    clamp(Math.min(...lons), SLAB_BOX_DEG.west, SLAB_BOX_DEG.east),
-    clamp(Math.min(...lats), SLAB_BOX_DEG.south, SLAB_BOX_DEG.north),
-    clamp(Math.max(...lons), SLAB_BOX_DEG.west, SLAB_BOX_DEG.east),
-    clamp(Math.max(...lats), SLAB_BOX_DEG.south, SLAB_BOX_DEG.north),
+    clamp(cast(0, middleY)?.lonDeg ?? SLAB_BOX_DEG.west, SLAB_BOX_DEG.west, SLAB_BOX_DEG.east),
+    clamp(cast(middleX, format.height)?.latDeg ?? SLAB_BOX_DEG.south, SLAB_BOX_DEG.south, SLAB_BOX_DEG.north),
+    clamp(cast(format.width, middleY)?.lonDeg ?? SLAB_BOX_DEG.east, SLAB_BOX_DEG.west, SLAB_BOX_DEG.east),
+    clamp(cast(middleX, 0)?.latDeg ?? SLAB_BOX_DEG.north, SLAB_BOX_DEG.south, SLAB_BOX_DEG.north),
   ];
 }
 

@@ -18,7 +18,7 @@ import { cameraBetween, closeupShare, grownOf, smallBodyAt, travelOf, wholeInsid
 import { corners, seenBox } from '../closeup';
 import { AIR_FROM_VALUES } from './settings';
 import { WORLD_SKY, WORLD_WATER } from './world';
-import { ICON_GAP_SHARE, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATES_SEEN_X, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
+import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
 
 /** The parts every kind's Now places or may place; each keeps the name `rainbow` gave it. */
 export const SHARED_PARTS = ['sky', 'light', 'water', 'hour-ring', 'platforms', 'small-icons'] as const;
@@ -167,10 +167,11 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   // The config's width, pitch and distance are solved as if the plate's seen row lay in the water's plane; the row is the top face's
   // (settings.ts, `PLATE_DRAUGHT_SHARE`). Carried up the line of sight to the top face, each of the three is this share of itself, and
   // the plate is seen as wide, as far apart and on the same row as the config's numbers say.
-  const topShare = PLATE_THICK_SHARE * (1 - PLATE_DRAUGHT_SHARE);
+  const thickShare = PLATE_THICK_SHARES[layout];
+  const topShare = thickShare * (1 - PLATE_DRAUGHT_SHARE);
   const nearer = rest.heightM / (rest.heightM + topShare * plates.widthM);
   const plateWidth = plates.widthM * nearer;
-  const thick = plateWidth * PLATE_THICK_SHARE;
+  const thick = plateWidth * thickShare;
   const side = plateWidth * ICON_SIDE_SHARES[layout];
   const z = rest.distanceM - plates.distanceM * nearer;
   // The row's middle stands on the mean of the seven middles measured on the approved picture.
@@ -191,7 +192,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     // The lens's lean taken back (settings.ts, `PLATE_SHEAR_SHARE`): the group's middle across the camera's axis over its depth along it.
     const shear = (PLATE_SHEAR_SHARE * x) / (rest.distanceM - z);
     const plate = place(`now.plate.${index}`, 'platforms', [x, thick / 2, z], [plateWidth, thick, plateWidth], { index, phase, shear });
-    const icon = place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plateWidth * ICON_GAP_SHARE + side / 2, z], [side, side, side], { index, phase, shear, code: iconCodeOf(input.values, `day[${index}].icon`) });
+    const icon = place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plateWidth * iconGapShare(layout) + side / 2, z], [side, side, side], { index, phase, shear, code: iconCodeOf(input.values, `day[${index}].icon`) });
     bodies.push({ plate, icon });
   }
   // On the way of the close view each body of the row arrives in its own turn (`smallBodyAt`): at nothing before it (staged with the

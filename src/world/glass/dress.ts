@@ -125,7 +125,7 @@ export interface GlassDressOptions {
   /** A small solid body's own glint: the sun of light() mirrored on its outer face, with a gain and a tightness of its own (none: no glint, as before). */
   glint?: { gain: number; tight: number };
   /** Fine bright points fixed in a slab's body (shaders.ts, uSlabSpark): `amount` of the sun's light of light() and `sky` of the zenith's each carries; cells `cellM` across, `share` of them holding a point of radius `size` cells (under 0.5); read `depthM` inside the glass along the sight (0 or none: at the face); the dimmest point `least` of the brightest (1 or none: all alike). None: no points, and the text is as before. */
-  slabSparkle?: { amount: number; sky?: number; cellM: number; share: number; size: number; depthM?: number; least?: number; /** On the slab's flat faces: the cells `cells` of `cellM` across and the points `times` as bright (none: as in the wall). */ top?: { cells: number; times: number } };
+  slabSparkle?: { amount: number; sky?: number; cellM: number; share: number; size: number; depthM?: number; least?: number; /** A cell's height along the body's own up axis, in times of its width: the points stand as upright ticks this many times as tall as wide (1 or none: the round cell, as before). */ tall?: number; /** On the slab's flat faces: the cells `cells` of `cellM` across and the points `times` as bright (none: as in the wall). */ top?: { cells: number; times: number } };
   /** A slab's rolled rim: `wet` is the share of the top's fill and mirror its rolled faces take where they look up (1 or none: the whole, as before; less: a darker, clearer lip). The flat faces are not touched. */
   slabRoll?: { wet: number };
   /**
@@ -138,7 +138,16 @@ export interface GlassDressOptions {
    * draw. `line`: the line's colour as shares of the frame's white after the exposure, and how far a line's middle is
    * taken to it. None: no picture, and the text and the uniforms are as before.
    */
-  slabTop?: { normal: THREE.Texture; lines: THREE.Texture; size: readonly [number, number]; uv: THREE.Matrix3; tilt: readonly [number, number]; bellTexels: number; linePx: THREE.Vector2; line: readonly [number, number, number, number]; /** The light of each place of the top (shaders.ts, SLAB_TOP_LIGHT; the Map's edge of night): a picture over the same rectangle, the caller's to make, to change and to dispose. In red, green and blue the share of its own colour the body keeps there (255 is `most` times), in alpha the share of their own light the lines keep there. None: no such light, and the text is as with the two pictures alone. */ light?: { picture: THREE.Texture; most: number } };
+  slabTop?: { normal: THREE.Texture; lines: THREE.Texture; size: readonly [number, number]; uv: THREE.Matrix3; tilt: readonly [number, number]; bellTexels: number; linePx: THREE.Vector2; line: readonly [number, number, number, number]; /** The light of each place of the top (shaders.ts, SLAB_TOP_LIGHT; the Map's edge of night): a picture over the same rectangle, the caller's to make, to change and to dispose. In red, green and blue the share of its own colour the body keeps there (255 is `most` times), in alpha the share of their own light the lines keep there and, the same number, the sun's share of the place (the sun of light() on the body falls by it: no glint on the night's side). None: no such light, and the text is as with the two pictures alone. */ light?: { picture: THREE.Texture; most: number; lineLeast?: number } };
+  /**
+   * The body is cut at the water's level (shaders.ts, WATER_CUT; the Map's land as it rises out of the sea): what stands
+   * under `levelM` (the stage's metres; the resting water is the stage's level 0) is not drawn in the eye's pass nor in the
+   * mirror's, and the waterline is soft over `softPx` pixels of the frame. The pass of what faces away is left whole: it
+   * draws no picture, it holds the far face the eye's pass reads through the glass, and what stands out of the water still
+   * has its far face under it. A grown ring (`edgeRingPx`) is not cut. None: no cut, and the text, the uniforms and the
+   * materials are as before.
+   */
+  waterCut?: { levelM: number; softPx: number };
   slabLine?: { share: number; tilt: number; width: number; footTilt: number; /** The share of the two lines on the rolled faces that look in toward the slab's middle (the lip's inner line; 0 or none: no line there, as before). */ inward?: number; /** The lines' share on the edge that looks away from the eye (1 or none: even all round). */ backShare?: number; /** Besides the sky's line, the amount of the horizon's and the sun's own light of light() the lines carry (0 or none). */ warm?: number; /** The sun's own light of light() on the two lines, brightest where the edge looks toward the sun's azimuth and falling round from there by `tight` (a power of the cosine); `amount` of the sun's light. None: no such light. It does not need `share` or `warm`, but it stands on the same two lines (`tilt`, `footTilt`, `width`). */ sunSide?: { amount: number; tight: number; /** A second such place: `share` of the first, turned from the sun's azimuth by `turnDeg` about the up axis. None: one place. */ also?: { share: number; turnDeg: number } }; /** The foot's line's own numbers (the lead's orders of Dec 6, 2026, 10:05 and 10:35 AM MT: the foot's line's sun showed through a plate's top as a warm oval, and a plate's wall could not be paler than its lip's line). `footSun`: its share of `warm` and of `sunSide`; left out: 1, as the rim's line. `footShare`: its own share of the sky's line; left out: `share`. `footWidth`: its own bell's width in N.y; left out: `width`. Named none of the three, the text is as before, to the letter. */ footSun?: number; footShare?: number; footWidth?: number };
   /** A solid slab only: a soft ring of ripples in the flat top's mirror about the slab's middle: the most slope, the wavelength and the reach it falls by e over, metres. Flat where not given. */
   slabRipple?: { slope: number; waveM: number; reachM: number };
@@ -299,6 +308,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uSlabSpark = { value: new THREE.Vector4(opts.slabSparkle?.amount ?? 0, opts.slabSparkle?.cellM ?? 1, opts.slabSparkle?.share ?? 0, opts.slabSparkle?.size ?? 0) };
       own.uSlabSparkMore = { value: new THREE.Vector3(opts.slabSparkle?.depthM ?? 0, opts.slabSparkle?.sky ?? 0, opts.slabSparkle?.least ?? 1) };
       own.uSlabSparkTop = { value: new THREE.Vector2(opts.slabSparkle?.top?.cells ?? 1, opts.slabSparkle?.top?.times ?? 1) };
+      own.uSlabSparkTall = { value: opts.slabSparkle?.tall ?? 1 };
     }
     own.uSmallGlint = { value: new THREE.Vector2(opts.glint?.gain ?? 0, opts.glint?.tight ?? 1) };
     if (opts.bubbles) {
@@ -360,8 +370,10 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     uSlabTopTilt: { value: new THREE.Vector2(...opts.slabTop.tilt) }, uSlabTopPx: { value: opts.slabTop.linePx },
     uSlabTopBell: { value: new THREE.Vector3(opts.slabTop.bellTexels, ...opts.slabTop.size) }, uSlabTopLine: { value: new THREE.Vector4(...opts.slabTop.line) },
     uSlabTopWhite: { value: new THREE.Vector2(1, 0) },
-    ...(opts.slabTop.light ? { uSlabTopLight: { value: opts.slabTop.light.picture }, uSlabTopLightMost: { value: opts.slabTop.light.most } } : {}),
+    ...(opts.slabTop.light ? { uSlabTopLight: { value: opts.slabTop.light.picture }, uSlabTopLightMost: { value: new THREE.Vector2(opts.slabTop.light.most, opts.slabTop.light.lineLeast ?? 0) } } : {}),
   } : null;
+  // A body cut at the water's level: one uniform, for the eye's pass and the mirror's, only where the dress names it.
+  const cut: Uniforms | null = opts.waterCut ? { uWaterCut: { value: new THREE.Vector2(opts.waterCut.levelM, opts.waterCut.softPx) } } : null;
   const made = new WeakMap<Uniforms, Record<GlassPass, THREE.ShaderMaterial>>();
   const all: THREE.ShaderMaterial[] = [];
   const mk = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; all.push(m); return m; };
@@ -369,15 +381,20 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     let m = made.get(u);
     if (!m) {
       const uniforms = { ...u, ...own };
+      const topOwn: GlassOwn = top ? { ...glassOwn, slabTop: true, ...(opts.slabTop?.light ? { slabLight: true } : {}) } : glassOwn;
+      const eyeOwn: GlassOwn = cut ? { ...topOwn, waterCut: 'eye' } : topOwn;
+      const eyeUniforms = top ? { ...uniforms, ...top, uSlabTopWhite: u.uRing ?? top.uSlabTopWhite } : uniforms;
+      // A cut body's mirror hands out its waterline as alpha (shaders.ts, WATER_CUT_MIRROR): it is drawn with the blend and holds the cut's uniform beside its own.
+      const cutMirror = (material: THREE.ShaderMaterial): THREE.ShaderMaterial => { if (cut) { material.transparent = true; material.uniforms = { ...material.uniforms, ...cut }; } return material; };
       m = {
         'glass-back': mk({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide, ...pieced, ...(pieces > 0 ? { uniforms: { uPiece: pieceU, ...(opts.pieceLook ? { uPieceLook: lookU } : {}) } } : {}) }),
-        glass: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false, top ? { ...glassOwn, slabTop: true, ...(opts.slabTop?.light ? { slabLight: true } : {}) } : glassOwn), uniforms: top ? { ...uniforms, ...top, uSlabTopWhite: u.uRing ?? top.uSlabTopWhite } : uniforms, ...pieced, ...(arrives ? FORMING_BLEND : {}) }),
+        glass: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false, eyeOwn), uniforms: cut ? { ...eyeUniforms, ...cut } : eyeUniforms, ...pieced, ...(arrives ? FORMING_BLEND : {}) }),
         // The mirror is drawn before the picture behind the glass is: a small body's own cover at its outline reads that
         // picture, which in this pass still holds the frame before (a frame after another was not the frame drawn fresh:
         // twice-same caught it). So the mirror's small body takes no cover of that kind; every other body's uniforms are the same object as before.
         // Its outline in the sea is softened by the blend instead: with an edge cover asked, the mirror's material is drawn
         // with alpha and hands out the share of the pixel it covers (uEdgeCover with a minus before it: the same width in pixels; MIRROR_COVER).
-        mirror: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, glassOwn), side: THREE.BackSide, transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: mirrorCover } : uniforms, ...pieced }),
+        mirror: cutMirror(mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, cut ? { ...glassOwn, waterCut: 'mirror' } : glassOwn), side: THREE.BackSide, transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: mirrorCover } : uniforms, ...pieced })),
       };
       made.set(u, m);
     }
@@ -417,7 +434,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (arrives) {
       const whole = forming.glass >= 1 && forming.opacity >= 1;
       if (as === 'glass') { object.material.blending = whole ? THREE.NormalBlending : THREE.CustomBlending; object.material.transparent = !whole; }
-      if (as === 'mirror') { mirrorCover.value = -(whole ? mirrorCoverPx : Math.max(mirrorCoverPx, GLASS.smallArrival.mirrorPx)); object.material.transparent = mirrorCoverPx > 0 || !whole; }
+      if (as === 'mirror') { mirrorCover.value = -(whole ? mirrorCoverPx : Math.max(mirrorCoverPx, GLASS.smallArrival.mirrorPx)); object.material.transparent = mirrorCoverPx > 0 || !whole || cut !== null; }
     }
     if (model instanceof THREE.Matrix4) object.matrix.copy(model); else object.matrix.fromArray(model);
     object.matrixWorld.copy(object.matrix);

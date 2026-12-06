@@ -132,8 +132,17 @@ export const CROWN = {
   // The share of light()'s nearby lights the broken water shows while a flash runs (the pipeline sets `uCrownNear`
   // to this then and to 0 otherwise, as it does the glass's `nearLine`: so no trace of the week's suns, which stand
   // in `nearby` too, is in a crown). The flash's own level is low on purpose (LIGHTNING.rgb, D11) and each seat that
-  // is to brighten shows it by its own share, large for it. By eye on thunderstorm's close-up.
-  near: 60.0,
+  // is to brighten shows it by its own share, large for it. By eye on thunderstorm's close-up. It was 60: MEASURED
+  // Dec 6 at frame 1320 of the close-up, the brightest 0.5 % of the crowns' line away from the foot stood at 207,
+  // 204, 219 against the picture's 149, 153, 165 (white dots along the whole line before the bolt reaches the
+  // water), and it was this term's (67, 81, 105 with no flash). The lead's ruling of 2:24 PM MT: 20.
+  near: 20.0,
+  // Where that light comes from (the lead's rulings of Dec 6, 2:24 and 2:33 PM MT): the bolt's foot on the water
+  // (`uBoltFoot`, the pipeline's seam), not the heart in the cloud, which stands about as far from every crown and
+  // so lit the whole line alike. The flash's share is whole within the first count of the glare's reaches of the
+  // foot and down to `far` of itself by the second; with a flash and no strike, `far` alone. In the picture the
+  // crowns far from the foot are nearly unlit.
+  nearFoot: { reach: [2.0, 8.0] as [number, number], far: 0.4 },
   // The smallest drop that raises a crown, in mm. FITTED to Desktop 01 with the rain off as the base
   // (tests/rain-measure.mjs --crowns --base): the picture holds eight bursts over 0.3 of white in the two windows
   // of sea under the cloud; at 1.6 mm and over (one drop in twenty-eight) ours held three, at 1.4 mm and over (one
@@ -336,6 +345,26 @@ export const WATER = {
   // it, m, and only for the bow this far over the water. Without it the close-up showed dashes of the arc's
   // part under the water on the sea behind the foot (the mirror holds the whole quad; the scene cuts it at the
   // water).
+  // The bolt's image (the lead's rulings of Dec 6, 1:26 and 2:20 PM MT; D88: no copy, one more read of the mirror).
+  // Where a strike stands in the water its image is read tight, in a box round the foot along the eye's ray, so the
+  // channel stands in the sea as broken bright bars and not as the column's soft block. The pipeline sets
+  // `uBoltFoot` from the world's strikeFoot; with no lit strike the read is skipped whole.
+  // `boxReach`: the box's half width, in the glare's reaches (BOLT.foot.reach times the channel's length);
+  // `wideReach`: the image is whole to the first and none by the second, in the same; `widen`: how many times
+  // wider the box and the image's edge are at the eye than at the foot (1: the same all the way; the picture's
+  // bars widen toward the frame's foot); `soft`: the share of the long waves alone
+  // in the read's push; `pushGain`: the push, times the mirror's own (3 is A FIT BY EYE beside the approved
+  // Thunderstorm: 1 gave a thin waving line, 6 sparse slivers); `key`: only the mirror's light from the first to
+  // the second (its brightest channel) is read tight, so the rain and the cloud stay the column's; `share`: how
+  // much of the read the image takes; `blockDim`: the share of the column's own light put out where the tight
+  // image stands, whole to the image's edge and none by the box's (the column's read of the glare is a soft block
+  // with straight sides, which the picture does not have).
+  // MEASURED Dec 6 on thunderstorm's close-up, frames 1321 and 1328, by the world's four rows (1400, 1440, 1480,
+  // 1520; px at or over half the row's peak over its median): the picture 177, 65, 80, 88; with these numbers 50,
+  // 70, 58, 47 and 49, 83, 46, 38. With no dimming and key [0.5, 2] the rows were wider (52, 80, 80, 60) only by
+  // the block's own light behind the bars; blockDim 0.8 with the push widened too left thin slivers (50, 61, 38,
+  // 32). The bars are still narrower than the picture's toward the frame's foot.
+  boltFoot: { boxReach: 2.5, wideReach: [0.8, 1.6] as [number, number], widen: 1.8, soft: 0.0, key: [0.3, 1.5] as [number, number], share: 1, pushGain: 3.0, blockDim: 0.6 },
   bowFoot: { boxBands: 3, planeM: [0.01, 0.03] as [number, number], wideBands: [0.6, 0.9] as [number, number], highBands: [1, 3.5] as [number, number], soft: 0.2, frontM: 0.004, share: 1 },
   skyLift: { desktop: 0, ipad: 0, iphone: 0.08 }, footSoftBy: { desktop: 1, ipad: 1, iphone: 0.5 },
   // D187, the far half. The sky's own colour at the horizon is laid over the sea from the horizon down to
@@ -512,6 +541,18 @@ export const WATER = {
   // image, which on iPad falls on the plates' row, was read tight between and beside the plates: a bright wobbling
   // shape right of SUN's plate.)
   tightEdge: 0.15,
+  // The near sea's calm and the column's own width (the lead's rulings of Dec 6, 12:29 and 1:09 PM MT, 2a and 2b).
+  // `nearCalm`: from the eye to behind the plates (whole to `behind[0]` of the plates' depth, none by `behind[1]`)
+  // the share of the sky the water gives back swings with the wave's slope by 1 - `share` of the whole swing; 0
+  // with the camera close and under a steep camera. With the whole swing each wave's far face stood as a long
+  // light streak across the lower third. MEASURED on Desktop Now, frame 240 (the streak relief: the sd of the level
+  // less its mean over 21 rows, x 561..600, y 1335..1435): the picture 1.80, before 3.96, with share 0.7 1.37, 0.6
+  // 1.61, 0.55 1.70.
+  // `columnOwn`: before the plates the soft column stands under its plate's own width, taken along the eye's ray
+  // (whole within `wide[0]` of the plate's radius from its middle, down to `strip` of itself by `wide[1]`), so the
+  // warm stands under its own body and does not wash into the strip between two plates. 0 with the camera close.
+  nearCalm: { share: 0.55, behind: [1.1, 1.7] as [number, number] },
+  columnOwn: { wide: [0.45, 0.95] as [number, number], strip: 0.25 },
   // METHOD 3: the softness comes from a blurred level of the mirror, read four times (D95). Each read takes the
   // level of the mirror whose texel is the step between two reads times `columnSoft`, so the reads join into one
   // soft column with no streak and no dot. FITTED by eye to approved Desktop 01 Now and iPhone 01 Now.

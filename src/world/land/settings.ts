@@ -76,12 +76,19 @@ export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.
  * their own light the state lines keep there (approved Desktop 09: a line is near white in the west and dim in the east,
  * 100 to 215 of 255, MEASURED Dec 6, 2026). `picture`: the picture's size, texels (the country's shape, 2048 to 1206, a
  * thirteenth as fine: the sun's height turns by a degree in about 16 of the country's texels).
- * Each colour is a START from the first look (Dec 6, 2026), to be set beside approved Desktop 09 with the body's glass.
+ * `lineLeast`: the least share of their own light the lines keep, where the sun's share (the fourth number) is 0.
+ * The fourth number is also the sun's share of the place: the glass lets the sun's glint on the relief fall by it, so a crest
+ * on the night side catches none (the glass's seam of Dec 6, 2026, 1:09 PM MT).
+ * The colours are set with the body's glass (LAND_GLASS) beside approved Desktop 09, Map at 7:42 PM (the look of Dec 6, 2026,
+ * 1:04 PM MT, taken by the lead at 1:09 PM): the day and the band keep more red than blue and less green, which is the rose
+ * and mauve of the picture's west; the night is navy. Over 13 patches of the land the mean distance to the picture is 15.4 of
+ * 255 a channel, where the first numbers stood at 30.4 (MEASURED on the look's build, the place under the sun given).
  */
 export const NIGHT = {
-  bandEndDeg: -6, pinkDeg: 3, dayDeg: 9,
-  night: [0.42, 0.75, 0.95, 0.07], line: [0.62, 0.62, 0.82, 0.2], pink: [0.95, 0.78, 0.9, 0.6], day: [1, 1, 1, 1],
+  bandEndDeg: -9, pinkDeg: 3, dayDeg: 9,
+  night: [0.34, 0.68, 0.76, 0.08], line: [0.85, 1.2, 1.3, 0.25], pink: [3.0, 1.4, 1.9, 0.6], day: [2.8, 1.4, 1.9, 1],
   picture: [160, 94],
+  lineLeast: 0.3,
 } as const;
 
 /** How far under the resting water the slab's foot lies, metres, so its wall meets the sea with no gap under a wave's trough. */
@@ -109,19 +116,106 @@ export const FLAT_RADIUS_M = 100;
 
 /**
  * How the slab is dressed: one solid of cast glass at the full grade, a slab between its top and its foot, with the glass's own
- * slab options. Each number is a start from the first look (Dec 6, 2026), to be tuned against Desktop 09:
- * `slabMirror` the least share of the sky's mirror on a face that looks up; `slabFill` the shares of the zenith's and the
- * horizon's light the top scatters; `slabDew` the share of the dome it scatters; `glint` the sun mirrored on the relief, wide
- * and low so a slope turned to a low sun is lit as a face and not as a point; `slabEdge` the light the wall leads out;
- * `slabLine` the two bright lines of the rim.
+ * slab options. Set beside approved Desktop 09 with the edge of night (NIGHT), by the look of Dec 6, 2026, 1:04 PM MT:
+ * `slabMirror` the least share of the sky's mirror on a face that looks up (under 1: at 1 what stands over the land is not
+ * seen through its top); `slabFill` the shares of the zenith's and the horizon's light the top scatters, the body's own
+ * colour under the glint; `slabDew` the share of the dome it scatters; `glint` the sun mirrored on the relief: tight enough
+ * that a crest is a bright edge on a glossy body (at a gain of 3 and a tightness of 5 the land read as tan clay, and wider
+ * still as plaster; MEASURED by looks); `slabEdge` the light the wall leads out (at a share of 0.7 the east coast's wall
+ * read bright blue; at 0.1 it is dark under the top's line); `slabLine` the two bright lines of the rim.
  */
 export const LAND_GLASS = {
   body: 'solid', grade: 'full',
-  slabMirror: 0.6, slabFill: [0.2, 0.35, 0], slabDew: 0.1,
-  glint: { gain: 3, tight: 5 },
-  slabEdge: { share: 0.7, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
+  slabMirror: 0.6, slabFill: [0.6, 0.7, 0], slabDew: 0.3,
+  glint: { gain: 6, tight: 10 },
+  slabEdge: { share: 0.1, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
   slabLine: { share: 2.5, tilt: 0.5, width: 0.1, footTilt: -0.75, warm: 0.5 },
 } as const;
 
+/**
+ * THE LAND'S WORK AHEAD (kit/05-ARCHITECTURE.md, Load order: after the first frame, in slices between frames; ./baked.ts,
+ * WORK IN SLICES). One slice of the reading gives way to the frame after about `sliceSums` sums of a texel under a bell,
+ * or `plainTexels` texels of a plain pass (one value a texel). `shownSlices`: slices done in a live frame that shows the
+ * Map before the land is whole, of the body's build in hand (BUILD) or else of the reading. No config key; STARTS of Dec 6, 2026.
+ */
+export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2 } as const;
+
+/**
+ * THE BODY'S BUILD IN SLICES (./mesh.ts, `buildLandMeshSteps`, `picturesSteps`; ./index.ts): a live frame does one slice of
+ * the build and is drawn. A slice gives way after about `sliceNodes` nodes of the lattice read, or `sliceVertices` vertices
+ * made, or `sliceTexels` texels of the top's pictures (each about the time of a slice of the reading, MEASURED in node).
+ * No config key; STARTS of Dec 6, 2026.
+ */
+export const BUILD = { sliceNodes: 150_000, sliceVertices: 4_000, sliceTexels: 30_000 } as const;
+
+/**
+ * THE LAND THAT COMES LATE (./index.ts, `comeBars`): it rises out of the water as one rigid body. `underM`: how far under
+ * the resting water its highest point starts, metres, so no crest shows in a wave's trough before it comes (no config key;
+ * a START of Dec 6, 2026).
+ */
+export const COME = { underM: 0.02 } as const;
+
+/**
+ * THE WATERLINE (the glass's `waterCut`, ./index.ts): the sea is a picture and hides nothing, so the land is cut at the
+ * resting water: what stands under `levelM` (the stage's metres; the resting water is the stage's level 0) is not drawn,
+ * in the eye's pass and in the sea's image. So the land that comes late is seen to rise out of the sea, its ranges first,
+ * and the land at rest ends at the waterline (its foot lies `FOOT_UNDER_M` under it). `softPx`: the waterline's soft edge,
+ * pixels of the frame. No config key; STARTS of Dec 6, 2026.
+ */
+export const WATER_CUT = { levelM: 0, softPx: 1 } as const;
+
+/**
+ * THE SMALL FIRST BODY (./first.ts; scripts/land/first.mjs writes its file). `per`: texels of the country's picture to one
+ * of the file's. `topOffsetM` and `topStepM`: the top's height in the file's two bytes, in the ground's metres (a tenth of a
+ * metre a step; the country's own ground is in whole metres, its soft top is between them). `stepTexels`: the first body's
+ * lattice, one node every this many of the country's texels inland (the country's own body: MESH_STEP_TEXELS).
+ * `noLineTexels`: how far the nearest state line is held to be, everywhere: beyond any groove. No config key; STARTS of
+ * Dec 6, 2026.
+ */
+export const FIRST = { file: 'first.png', per: 4, topOffsetM: -100, topStepM: 0.1, stepTexels: 16, noLineTexels: 255 } as const;
+
+/**
+ * THE READING BAKED (./baked.ts; scripts/land/read.mjs writes its files): the steps the reading's three summed fields end
+ * on, which are the steps their files keep in two bytes a texel. `topOffsetM` and `topStepM`: the top's height, in the
+ * ground's metres (a sixteenth of a metre a step, from 100 m under the sea to 3,995 m over it; the tallest top read is
+ * 2,239 m, MEASURED Dec 6, 2026). `coastOffsetTexels` and `coastStepTexels`: the softened distance to the outline (a
+ * 1,024th of a texel a step, 32 texels to each side; the picture's own reach is 16). `folder` and the three names: where
+ * the files lie under the land's folder. No config key; STARTS of Dec 6, 2026.
+ */
+export const LAND_READ = { topOffsetM: -100, topStepM: 0.0625, coastOffsetTexels: -32, coastStepTexels: 1 / 1024, folder: 'read/', tops: 'tops.png', mesh: 'mesh.png', coasts: 'coasts.png' } as const;
+
 /** The addresses of the baked files, from the app's own address (public/land/ in the repo). */
 export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
+
+/**
+ * THE TOWNS' LIGHTS (kit/spec/MOTION.md 8.2, the edge of night: "dark with city lights beyond"; ./towns.ts). The night side's
+ * towns as small warm specks of light on the top. No config key holds any of these: the kit names the specks, their
+ * turns to brighten and their fade as the edge passes, and no number of their look.
+ * A town of `perSpeckThousands` people is one speck and the count grows as the root of the people, `most` at most. The
+ * specks lie within `spreadKm[0]` km plus `spreadKm[1]` km times the root of the people in hundred thousands, thicker at
+ * the middle. A town of the shore that stands off the slab's softened outline is moved to the nearest land within
+ * `shoreTexels` texels of the country's picture. A speck is a square `sizeM[0]` to `sizeM[1]` metres of the stage from
+ * its middle to its side, never under `leastPx` pixels of the frame, round and soft inside, `liftM` over the top. A
+ * town of `glowThousands` people or more has one wide soft speck more at its middle, `glowReach` of the town's reach
+ * from middle to side and `glowShare` of its brightest: the glow of a city. A small town is dimmer: a town's specks
+ * keep `smallShare` of their light and gain the rest with the root of its people, whole at `wholeThousands`.
+ * `light`: a speck's colour as the scene's light (before the exposure), `gain` times at a town's brightest speck.
+ * `soft`: the share of a speck's half side inside which it is whole (it falls to nothing at its side); `core`: inside this
+ * share of its half side a speck is brighter, by this many times at its very middle.
+ * `lit`: the sun's share of a place (the fourth number of NIGHT, as the light's picture holds it) at which a speck is
+ * out and at which it is whole: the specks fade up between the line of day and night and the band's end. `twinkle`:
+ * how many times brighter the town whose turn it is stands at its peak (an event `twinkle` of the frame's, MOTION 8.2),
+ * `turns` at once at most; `among`: the turn goes to one of this many largest towns that stand on the land. `swell`:
+ * under reduced motion there is no turn; every speck swells by this share once a loop of `loopBars` bars (law M5).
+ */
+export const TOWNS = {
+  perSpeckThousands: 8, most: 40,
+  spreadKm: [4, 7],
+  sizeM: [0.0014, 0.0026], leastPx: 1.1, liftM: 0.0015, shoreTexels: 4,
+  glowThousands: 300, glowReach: 0.4, glowShare: 0.08,
+  smallShare: 0.6, wholeThousands: 1000,
+  light: [1, 0.6, 0.28], gain: 7, soft: 0.3, core: [0.5, 1.6],
+  lit: [0.22, 0.1],
+  twinkle: 1.5, among: 120, turns: 8,
+  swell: 0.2, loopBars: 2,
+} as const;

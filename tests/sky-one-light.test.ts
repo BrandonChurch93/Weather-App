@@ -22,12 +22,13 @@ describe('one-light', () => {
       const declared = [...glsl.matchAll(/uniform\s+vec3\s+([^;]+);/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
       // (and the clear day's authored blue, two shares by channel of what is seen of a clear kind's air: tests/sky-clear-day.test.ts).
       expect(declared.sort()).toEqual(['uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
-      // The small lights' places are counted by the setting, in both lists and in the loop that sums them, and no
-      // place is dropped: six, the ring's two named lights and the week's four suns (Q45).
+      // The small lights' places are counted by the setting, in both lists and in each loop that sums them (two: the
+      // faced reading and the round one, tests/rain-near-round.test.ts), and no place is dropped: six, the ring's two
+      // named lights and the week's four suns (Q45).
       expect(NEAR.count).toBeGreaterThanOrEqual(6);
       expect(count(glsl, `uniform vec4 uGlowAt[${NEAR.count}];`)).toBe(1);
       expect(count(glsl, `uniform vec3 uGlowCol[${NEAR.count}];`)).toBe(1);
-      expect(count(glsl, `for(int i = 0; i < ${NEAR.count}; i++){`)).toBe(1);
+      expect(count(glsl, `for(int i = 0; i < ${NEAR.count}; i++){`)).toBe(2);
       // uSunBand is the same sun where it meets the sky's own cloud; no reader but that cloud may use it.
       expect(count(glsl, 'uSunBand')).toBe(name === 'ENV' ? 2 : 1);
     });

@@ -9,6 +9,14 @@
 // `final` (`info().tier`, 48 against 96 steps of vapour on this machine), so those two are never one picture
 // (MEASURED Dec 5, 2026: they differ before any move). The browser's time is stepped by hand on both pages
 // (Playwright's clock), so both stand on one world time and one motion time.
+// Before a page's pixels are read for that comparison the check waits for what the page's world asked (fault 132,
+// the lead's order of Dec 6, 2026, 1:09 PM MT): a part that asks for a file and draws nothing without it (the Map's
+// land) says so in its readout (`info().world.parts[name]`: `asked`, `read`, `failed`, `draws`), the wait ends when
+// every part asked has its answer, then both pages are stepped once more by one same step, which draws, and the
+// pixels are read. The capture has this wait in the runtime (`settledDraw` of src/capture/drawn.ts over the world's
+// `settled()`); a live page hands the check no such promise, so the check reads the parts' readouts, in real time
+// (the page's own time stands still while it waits). For each page it prints the wait in ms and how many of its
+// frames were drawn with a part in the frame and not drawn; a wait over SETTLE_LIMIT_MS fails by a line of its own.
 // A record goes to out/work/live-move/live-move.json with a still of each arrival.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -29,6 +37,9 @@ const H = 792;
 /** The first frames of a hand-stepped live page (see openLive): how many, and one frame of a browser in ms. */
 const FIRST_FRAMES = 2;
 const FIRST_FRAME_MS = 20;
+/** The longest a page's world may wait for what it asked, ms of real time, and how often the check looks. */
+const SETTLE_LIMIT_MS = 20000;
+const SETTLE_LOOK_MS = 50;
 /** The kind every address of this run carries: fixed data, so the page asks no host for the weather. */
 const KIND = 'rainbow';
 const failures = [];
@@ -71,7 +82,10 @@ await withApp(async ({ browser, origin }) => {
         const hash = await window.drawn.pixelHash();
         const info = window.drawn.info();
         const face = document.querySelector('[data-interface]');
-        return { hash, move: info.move, opening: info.opening !== null, bars: info.motionTime, world: info.worldTime, address: info.address, tier: info.tier, route: face?.dataset.route ?? null, told: face?.dataset.move ?? null, toldShare: face?.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare), toldBars: face?.dataset.bars === undefined ? null : Number(face.dataset.bars) };
+        // The parts that ask for a file, were in this frame and were not drawn in it: their own count of the frame's draws is 0.
+        const inFrame = info.world?.last?.builtParts ?? [];
+        const without = Object.entries(info.world?.parts ?? {}).filter(([name, part]) => part !== null && typeof part === 'object' && 'asked' in part && inFrame.includes(name) && part.draws === 0).map(([name]) => name);
+        return { without, hash, move: info.move, opening: info.opening !== null, bars: info.motionTime, world: info.worldTime, address: info.address, tier: info.tier, route: face?.dataset.route ?? null, told: face?.dataset.move ?? null, toldShare: face?.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare), toldBars: face?.dataset.bars === undefined ? null : Number(face.dataset.bars) };
       });
     };
     // The live opening counts from the second frame a live page draws (src/capture/settings.ts,
@@ -82,8 +96,38 @@ await withApp(async ({ browser, origin }) => {
     // are in a browser. MEASURED on the eighteenth join's tree, Dec 5, 2026: with no short step, and with one, the
     // second frame was the long step's, the opening counted from it, and a twin drew the opening's first picture
     // (the same hash at /map and at /tonight).
-    for (let i = 0; i < FIRST_FRAMES; i += 1) await step(FIRST_FRAME_MS);
-    return { page, context, problems, step, passed: () => passed };
+    const first = [];
+    for (let i = 0; i < FIRST_FRAMES; i += 1) first.push(await step(FIRST_FRAME_MS));
+    /**
+     * Waits, in real time, until every part of the page's world that asked for a file has its answer (come or failed).
+     * Gives the wait in ms, the parts still waiting where the limit ran out, and the parts whose read failed.
+     */
+    const settle = async () => {
+      const began = Date.now();
+      for (;;) {
+        const { waiting, failed } = await page.evaluate(() => {
+          const parts = Object.entries(window.drawn.info().world?.parts ?? {}).filter(([, part]) => part !== null && typeof part === 'object' && part.asked === true);
+          return { waiting: parts.filter(([, part]) => part.read !== true && !part.failed).map(([name]) => name), failed: parts.filter(([, part]) => Boolean(part.failed)).map(([name, part]) => `${name}: ${part.failed}`) };
+        });
+        const ms = Date.now() - began;
+        if (waiting.length === 0 || ms > SETTLE_LIMIT_MS) return { ms, waiting, failed };
+        await new Promise((done) => setTimeout(done, SETTLE_LOOK_MS));
+      }
+    };
+    return { page, context, problems, step, settle, first, passed: () => passed };
+  };
+  /** How a page's frames were drawn, in words: how many of them had a part in the frame that was not drawn, and which. */
+  const withoutWords = (frames) => {
+    const bare = frames.filter((frame) => frame.without.length > 0);
+    return `${bare.length} of ${frames.length} frames drawn without${bare.length > 0 ? ` ${[...new Set(bare.flatMap((frame) => frame.without))].join(', ')}` : ' a part it asked for'}`;
+  };
+  /** The wait before a page's pixels are read (fault 132): printed, and failed by its own line where it ran over the limit or a read failed. */
+  const settled = async (name, who, one, frames) => {
+    const wait = await one.settle();
+    console.log(`     ${name}: ${who} waited ${wait.ms} ms for what its world asked; ${withoutWords(frames)}`);
+    check(wait.waiting.length === 0, `${name}: ${who} has what its world asked within ${SETTLE_LIMIT_MS / 1000} s (${wait.waiting.length === 0 ? `${wait.ms} ms` : `still waiting for ${wait.waiting.join(', ')} after ${wait.ms} ms`})`);
+    check(wait.failed.length === 0, `${name}: nothing ${who}'s world asked for failed to come${wait.failed.length > 0 ? ` (${wait.failed.join('; ')})` : ''}`);
+    return { ms: wait.ms, without: frames.filter((frame) => frame.without.length > 0).length, frames: frames.length };
   };
 
   const live = await openLive(`/now?kind=${KIND}`);
@@ -120,14 +164,22 @@ await withApp(async ({ browser, origin }) => {
     at = arrived;
     check(arrived.told === null && arrived.move === null, `${name}: the interface is told no move once it has ended`);
     check(arrived.route === route, `${name}: the interface stands on ${route}`);
-    await live.page.screenshot({ path: join(OUT, `${name}-arrived.png`), type: 'png' });
     // The same address alone: a live page opened at it, stepped to the same instant.
     const twin = await openLive(arrived.address);
-    const alone = await twin.step(live.passed() - twin.passed());
+    const twinFrames = [...twin.first, await twin.step(live.passed() - twin.passed())];
+    // Each page waits for what its world asked; then one same step draws both once more, and those pixels are read.
+    const liveWait = await settled(name, 'the live page', live, frames);
+    const twinWait = await settled(name, 'the twin', twin, twinFrames);
+    const read = await live.step(beatMs / 2);
+    const alone = await twin.step(beatMs / 2);
+    at = read;
+    check(read.told === null && read.move === null && read.route === route, `${name}: the live page still stands on ${route} with no move where its pixels are read`);
+    check(read.without.length === 0 && alone.without.length === 0, `${name}: the frames read are drawn with every part in them (live without ${read.without.join(', ') || 'none'}, alone without ${alone.without.join(', ') || 'none'})`);
+    await live.page.screenshot({ path: join(OUT, `${name}-arrived.png`), type: 'png' });
     await twin.page.screenshot({ path: join(OUT, `${name}-alone.png`), type: 'png' });
-    check(alone.bars === arrived.bars && alone.world === arrived.world && alone.tier === arrived.tier, `${name}: the twin stands on the same instant (bar ${alone.bars} and ${arrived.bars}, ${alone.world} and ${arrived.world}, ${alone.tier})`);
-    check(alone.hash === arrived.hash, `${name}: after the move the pixels are the address alone (${arrived.hash.slice(0, 12)} live, ${alone.hash.slice(0, 12)} alone)`);
-    record.moves.push({ name, move: moving[0]?.move.name ?? null, framesInMove: moving.length, firstShare: shares[0] ?? null, lastShare: shares[shares.length - 1] ?? null, address: arrived.address, bars: arrived.bars, tier: arrived.tier, live: arrived.hash, alone: alone.hash });
+    check(alone.bars === read.bars && alone.world === read.world && alone.tier === read.tier, `${name}: the twin stands on the same instant (bar ${alone.bars} and ${read.bars}, ${alone.world} and ${read.world}, ${alone.tier})`);
+    check(alone.hash === read.hash, `${name}: after the move the pixels are the address alone (${read.hash.slice(0, 12)} live, ${alone.hash.slice(0, 12)} alone)`);
+    record.moves.push({ name, move: moving[0]?.move.name ?? null, framesInMove: moving.length, firstShare: shares[0] ?? null, lastShare: shares[shares.length - 1] ?? null, address: read.address, bars: read.bars, tier: read.tier, live: read.hash, alone: alone.hash, waited: { live: liveWait, twin: twinWait } });
     for (const problem of twin.problems) check(false, problem);
     await twin.context.close();
   };

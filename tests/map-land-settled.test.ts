@@ -4,9 +4,10 @@ import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from './helpers';
 
-// The whole proof opens seven pages over the world and takes about four minutes of browser time (MEASURED Dec 6, 2026,
-// 10:18 AM MT), and one headless browser runs at a time on a builder's machine. So the default runs the short pass (iPhone,
-// two pages); the three sizes and the refused read run under `npm run test -- --full`, or alone:
+// The whole proof opens ten pages over the world (three a size: the Map's address, a fresh page's first frame, a move from
+// Now to the Map; and one with the read refused) and takes about five minutes of browser time (311.1 s, MEASURED Dec 6, 2026,
+// 1:05 PM MT), and one headless browser runs at a time on a builder's machine. So the default runs the short pass (iPhone,
+// three pages open at once, at half a device pixel to a CSS pixel); the three sizes and the refused read run under `npm run test -- --full`, or alone:
 //   node tests/map-land-settled.mjs --build
 const FULL = process.env.TEST_FULL === '1';
 
@@ -21,11 +22,11 @@ describe("the Map's land and the frame: nothing drawn depends on when the land's
     const said = run(['--short']);
     expect(said).toMatch(/^PASS/m);
     expect(said).not.toMatch(/^FAIL/m);
-    expect(said.match(/^ok {3}iphone: /gm)).toHaveLength(6);
+    expect(said.match(/^ok {3}iphone: /gm)).toHaveLength(9);
   }, 300_000);
   it.skipIf(!FULL)('on desktop, ipad and iphone, and with the files refused', () => {
     const said = run([]);
     expect(said).toMatch(/^PASS/m);
-    expect(said.match(/^ok {3}/gm)).toHaveLength(20);
+    expect(said.match(/^ok {3}/gm)).toHaveLength(29);
   }, 900_000);
 });

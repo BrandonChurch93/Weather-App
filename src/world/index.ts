@@ -76,6 +76,17 @@ export interface PartDrawer {
    * asked. A drawer holds nothing that depends on WHEN it came: the frame drawn after it settled is the frame.
    */
   settled?(): Promise<void> | null;
+  /**
+   * Handed every frame the pipeline has drawn, after it: a drawer may here begin a read it will want on a later screen (the
+   * Map's land, src/scenes/map/land.ts). It draws nothing and changes nothing a frame shows; on a capture page it does nothing.
+   */
+  ahead?(frame: WorldFrame): void;
+  /**
+   * WHAT STANDS ON THIS PART GOES BY IT (the stage's, for the Map's land that comes late): an object of another part as it is to
+   * be drawn in the frame being drawn, by what this drawer learned in its own first pass. Asked of every object a stand-in draws,
+   * in `behind`, which comes after the glass's first pass (`mirror`). An object it does not carry comes back as it is.
+   */
+  riding?(object: WorldObject): WorldObject;
   dispose(): void;
 }
 
@@ -171,6 +182,15 @@ export function createWorld(options: WorldOptions): World {
     }
   };
 
+  // The stand-ins, each object as the part it stands on says it is in this frame (`PartDrawer.riding`).
+  const ridden: PartDrawer = {
+    ...standIn,
+    draw(pass) {
+      const carriers = [...built.values()].filter((drawer) => drawer.riding !== undefined);
+      standIn.draw(carriers.length === 0 ? pass : { ...pass, objects: pass.objects.map((object) => carriers.reduce((one, drawer) => drawer.riding!(one), object)) });
+    },
+  };
+
   const drawerOf = (part: string): PartDrawer | null => {
     const factory = registry.get(part);
     if (!factory) return null;
@@ -216,9 +236,10 @@ export function createWorld(options: WorldOptions): World {
       // It takes any camera: a view with no horizon row (the Map, pitched down) goes the same way.
       // Every registered drawer is handed over, also with no object: the bow and the light draw from the air and the instant.
       pipeline.run(frame, camera, [
-        { standIn: true, part: null, drawer: standIn, objects: unbuilt },
+        { standIn: true, part: null, drawer: ridden, objects: unbuilt },
         ...[...registry.keys()].map((part) => ({ standIn: false, part, drawer: drawerOf(part)!, objects: byPart.get(part) ?? [] })),
       ]);
+      for (const drawer of built.values()) drawer.ahead?.(frame);
       meetReads();
       last = {
         unit: frame.unit,
@@ -258,7 +279,18 @@ registerWorldParts(registerPart);
 // stage's one function (src/scenes/map/land.ts says what it is given). Its files are the app's own (public/land/), read by
 // their path under the app's folder the first time a frame holds the slab; its grid is the shipped meta its sheet names.
 // With the world's parts and before the panels, so the interface's glass is drawn over it.
-registerPart('map-slab', (context) => landPart(mapLandGiven(context.config, { file: appFile, shipped: shippedReader }))(context));
+// THE READ AHEAD: the stage's, laid over the land's drawer (`ahead`); the drawer's readout carries what it has done (`ahead`).
+registerPart('map-slab', (context) => {
+  const given = mapLandGiven(context.config, { file: appFile, shipped: shippedReader });
+  const drawer = landPart(given)(context);
+  return {
+    ...drawer,
+    // After every frame: the read ahead, and once it has begun one slice of the land's work ahead in each frame at rest.
+    ahead: (frame) => { given.ahead(frame); if (given.mayWarm(frame)) drawer.warm(frame); },
+    riding: (object) => given.riding(object),
+    info: () => ({ ...drawer.info?.(), readAhead: given.aheadInfo() }),
+  };
+});
 registerPanelParts(registerPart);   // src/world/panels/: the interface's glass panels, over the scene and under the small icons
 // The small things (the interface's icon boxes and the hour ring's sculptures, src/world/small/): after the world's, so they are drawn over it.
 registerSmallParts(registerPart);
