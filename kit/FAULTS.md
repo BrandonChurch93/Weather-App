@@ -1,6 +1,6 @@
 # Fault lists
 
-One list for each scene, carried from round to round and never started again from nothing (`kit/shared/quality-bar.md`, rules 38 to 45). Kept by the lead. Written 5:48 PM MT, Dec 5, 2026, from the floor round "R4 blockout" (`kit/PROGRESS.md`, Rounds).
+One list for each scene, carried from round to round and never started again from nothing (`kit/shared/quality-bar.md`, rules 38 to 45). Kept by the lead. Written 6:19 PM MT, Dec 5, 2026, from the floor round "R4 blockout" (`kit/PROGRESS.md`, Rounds).
 
 ## How to read it
 
