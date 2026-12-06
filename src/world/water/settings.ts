@@ -411,7 +411,7 @@ export const WATER = {
   // kit/FAULTS.md 107, the toothed fringe under a plate's image (the lead, Dec 6, 4:54 AM MT). By trial on Desktop
   // frame 240 at 3x: the fifth of the fine waves that 0.8 left in the push broke the image of the plate's far lit
   // rim, a line one texel of the mirror thick, into teeth; with the long waves alone (1) the rim's image is one
-  // thin line. Tried beside it and not taken: the plate's mark softer (plateMark from 0), which lets a body's edge
+  // thin line. Tried beside it and not taken: the plate's mark softer (the old mark of four texels, from 0), which lets a body's edge
   // bleed; the image's rows spread up and down by a texel, which turns the line into beads.
   plateImageSoft: 1,
   // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
@@ -427,35 +427,32 @@ export const WATER = {
   // copy in the water). The same share says how high over the water the mirrored thing stands: a plate's rim lies
   // at the water and keeps its tight image; a thing that stands over the water is read `columnTaps` times along the
   // up-and-down line with fixed offsets, spread over the share times `columnTallRad`, and across by `columnWide` of
-  // that, each read from a blurred level of the mirror (`columnSoft`), and dimmed to `columnDim`. `columnFromM` is
-  // the height over the water, m, up to which a thing keeps its tight image and from which its column is whole. A
-  // plate's top lies about 8 mm over the water (its thickness less its draught), so the plate keeps its image and
-  // what stands on it does not; to be read from the stage's `plateDepths(frame).plates[].topM` once that is on
-  // main. FITTED to approved Desktop 01 Now, iPad 01 and iPhone 01, which show no copy of any body.
-  // Dec 6, 4:21 AM MT: the stage's plates are thicker (`PLATE_THICK_SHARE` 0.12 to 0.15, `agent/stage` 035b4567).
-  // STATED by the stage's builder, the top face over the resting water on SAT's plate: Desktop 0.00646 to 0.00794
-  // m, iPad 0.00481 to 0.00596 m, iPhone 0.00441 to 0.00549 m. Desktop's top stood 0.06 mm under the first of
-  // these numbers; they rise from [0.008, 0.010] to [0.0095, 0.0115], the same 1.5 mm clear of the tallest top.
+  // that, each read from a blurred level of the mirror (`columnSoft`), and dimmed to `columnDim`. What keeps its
+  // tight image is the plate's own glass, by the plate's own top (see `plateTopShare` below; before fault 107's
+  // way one a fixed height, `columnFromM`, 9.5 to 11.5 mm, stood for every plate's top on every size).
+  // FITTED to approved Desktop 01 Now, iPad 01 and iPhone 01, which show no copy of any body.
   // `columnLevel` is the level of the slope texture the column is moved by: the long waves alone, so the fine
   // ripple does not comb it row by row.
   // `columnShareLeast` (D200): the least share the column is spread by. Close before a plate the share falls to
   // nothing, and a column spread by nothing is a sharp copy: the feet of the suns stood as small hard ticks under
   // their plates. With a least spread the light of a body on a plate is a short soft streak under the plate's
   // image, as under FRI in approved Desktop 01 Now. FITTED to that picture (tests/water-measure.mjs, mirror FRI).
-  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnFromM: [0.0095, 0.0115], columnLevel: 3, columnShareLeast: 0.08,
-  // D200: the tight image is a plate's own glass alone. From the mirror's depth (`uMirrorDepth`, the world's
-  // builder's) and the ray through the read's place the water knows where the mirrored thing stands: it is a
-  // plate's glass when it lies no higher than `columnFromM` over the water and inside one of the plates' discs,
-  // the disc's edge soft over `plateEdge` of its radius. All else is read as the column. (Before, the height was
-  // guessed from the water's own depth before the plates; on iPad the suns over FRI, SAT and SUN kept a sharp
-  // upside-down copy. This takes the place of D162's `tightPast`, which told only before from behind.)
-  // `plateMark` (the stair-steps under the plates; the lead, Dec 6, 3:33 AM MT): the mark was the LEAST of the
-  // four texels of the mirror's depth round the read's place, so the edge of a plate's image moved in whole texels
-  // of the mirror (2 frame pixels on Desktop and iPad, 3 on iPhone). Now the four marks are weighted by the
-  // read's place between the texels (as the colour is read; the same four reads) and the sum is tightened from
-  // `plateMark[0]` to `plateMark[1]`: a read with half or more of its weight on a body marks none of the plate's
-  // image, a read wholly on the plate marks all of it, as before (src/world/water/plateMark.ts, the same sum).
-  plateMark: [0.5, 1] as [number, number],
+  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnLevel: 3, columnShareLeast: 0.08,
+  // D200: the tight image is a plate's own glass alone; all else is read as the column.
+  // FAULT 107, WAY ONE (the lead, Dec 6, 5:32 and 6:19 AM MT: "the plate's mark worked from the plate's own disc
+  // and height in place of the mirror's depth, no new read"; on all three sizes, one mechanism). Before, the mark
+  // was read from four texels of the mirror's depth (`uMirrorDepth`): the edge of a plate's image moved in the
+  // mirror's texels (3 frame pixels on iPhone) and stood as stairs, and the fixed height let through only a thin
+  // sliver of the wall's image on iPhone, whose plate's top is about 5.6 mm over the water. Now the ray through
+  // the read's place is met with each plate's own disc (`plateEdge`: the disc's edge soft over this share of its
+  // radius) and the height at which the mirrored ray enters it is held against that plate's own top: the image
+  // is whole to `plateTopShare[0]` of the top's height and none from `plateTopShare[1]` of it. The top is the
+  // family's own (src/world/water/plateTop.ts reads its `plateAt`: the plate's lift with the loop is in it; a
+  // test holds the two equal on the three sizes). A plate that has not arrived has a top of 0 and no image.
+  // MEASURED on trials over 043efd7f at frame 240: with the old fixed height the analytic mark let bits of bodies
+  // into the image; with 0.85 to 1.05 of the plate's own top none on the three sizes, the stairs gone on iPhone
+  // and iPad, and the image as tall as the plate's wall, as the picture's is. Four reads of the depth fewer.
+  plateTopShare: [0.85, 1.05] as [number, number],
   plateEdge: 0.05,
   // `columnUnderPlate` (D200): the least share of its light the column keeps under a plate's width. The fall of
   // the sky's share toward the frame's foot (`steepFall`) also dims the column, to under a hundredth at the
@@ -623,7 +620,10 @@ export const WATER = {
   // (Moon Down 0,0,2); with 0 ours is 0,1,4 and 0,0,0; with 0.03: 1,4,12 and 0,2,6; with 0.045: 2,7,17 and
   // 2,4,13; with 0.06: 4,10,22 and 3,8,19. The sky's builder is asked for a night's `seaUp` (request Q54): when
   // it gives one, `least` goes to 0.
-  deepLight: { fullFromDeg: 0, least: 0.045, luma: [0.2126, 0.7152, 0.0722] },
+  // `least` IS 0 (the lead, Dec 6, 5:59 and 6:19 AM MT, by a proof): the sky gives a night's fill since its Q54
+  // head (NIGHT.seaLit), and on tree 33 faf567c7 the three Clear Night stills at 11 PM and `thunderstorm`'s
+  // Desktop still are the same bytes with 0 as with 0.045 (MEASURED, sha256 of the four files).
+  deepLight: { fullFromDeg: 0, least: 0, luma: [0.2126, 0.7152, 0.0722] },
   // The night's dark band under the line (the lead, Dec 6, 4:47 and 5:11 AM MT: the band is the water's, under the
   // line only). The approved Clear Night has under its line a dark band about 30 rows deep, of 1584, and under it
   // a lighter band; ours had one flat field from the line down. Far water there reads the sky higher than its
@@ -636,4 +636,19 @@ export const WATER = {
   // FITTED on Desktop at 11 PM, x 88 to 98 %, L at 12/20/30/40/50 rows under the line: the picture 12 13 16 22 24,
   // before 23 23 23 23 23, with it 12 12 14 22 24 (MEASURED Dec 6, as a trial on tree 33 d78d75b8).
   farLift: { rise: 0.25, wholeTo: 0.012, noneBy: 0.029 },
+  // THE FAR SEA'S BROAD PATCHES (the lead, Dec 6, 6:01 AM MT: "one gain for the three sizes, not a table by
+  // layout: the patches are the world's, one sea"; "a drift that closes over the loop"). The approved Clear Night
+  // has, from under its dark band to the plates, broad soft patches of lighter and darker water, the far swell
+  // seen at a low angle; ours was one even field there (Desktop at 11 PM, the left: the picture's rows differ by
+  // 0.99 and its columns by 1.20, ours by 0.62 and 0.77). The sky the water gives back is scaled by
+  // 1 + `gain` * (2 * patch - 1): `patch` is the world's noise read on the water's plane, one tile `tileM` metres
+  // along the wind and across it (the noise holds about four patches to a tile, so a patch is about a metre),
+  // made soft about `centre` over `soft` on each side. It stands from the foot of the night's band (farLift's
+  // `wholeTo` and `noneBy`, so the line's own band is not broken) and from `fromM` metres before the eye (none at
+  // the first, whole from the second), so the plates' water is the old one. It drifts along the wind by `turns`
+  // whole tiles in a loop: a whole number, so the loop's last frame meets its first (with 1 and a tile of 4 m in
+  // a loop of 8 s it is 0.5 m/s, among the wave trains' own speeds). `slice`: the layer of the noise read.
+  // MEASURED on trials over 043efd7f at 11 PM (rows, columns): Desktop with 0.15: 0.87, 1.17 on the left and
+  // 1.75, 1.72 on the right (the picture 1.40, 1.49).
+  farPatch: { gain: 0.12, tileM: [4, 4], centre: 0.5, soft: 0.25, fromM: [0.9, 1.3], turns: 1, slice: 0.19 },
 };

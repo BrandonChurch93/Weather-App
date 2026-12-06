@@ -34,7 +34,7 @@ uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
 uniform sampler2D uMirrorDepth; uniform vec2 uMirrorNearFar; // the mirror's depth, 0 near to 1 far and 1 where nothing is drawn; the mirrored camera's near and far, m
 uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
-uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
+uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius, and its top's height over the water, m (0: no plate there now)
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
 uniform vec3 uHorizonWarm; // the row's red over blue (as an angle) where its share begins and is whole, and its share's part where it is cool
 uniform float uHollowMost;  // the most the hollows under landings may darken the water (see settings, HOLLOW)
@@ -46,6 +46,7 @@ uniform float uSkyLow;     // the share of the mirrored ray's height the sky is 
 uniform vec2 uCloseChop;   // the two sets' gains with the camera close (see settings, closeChop)
 uniform float uHorizonSoft; // the join's depth under the horizon, a share of the frame's height (see settings, horizonSoft)
 uniform vec3 uFarLift; // the night's dark band under the line: the rise now, whole to and none by, shares of the frame's height under the line (see settings, farLift)
+uniform vec4 uFarPatch; // the far sea's broad patches: their axes on the water, along the wind (x, z) and across it (x, z), each over its tile's length (see settings, farPatch)
 uniform float uHorizonCurve; // the power of the join's depth before its smoothstep, this layout's (see settings, horizonCurve)
 uniform vec4 uSwell; uniform vec2 uSwellAt; // the swell with the camera close: times longer, gain, its turn's cosine and sine; its offset, m (see settings, closeSwell)
 uniform float uCloseCrest; // crestAcross with the camera close (see settings, closeCrest)
@@ -163,6 +164,15 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     }
     vec3 sky = skySpan(rSky, uSkySpan) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
+    // The far sea's broad patches (see settings, farPatch): the sky given back is scaled by the world's noise read
+    // on the water's plane, from the foot of the night's band and from before the eye; it drifts along the wind
+    // by a whole number of tiles in a loop.
+    float patchWin = smoothstep(uFarLift.y, uFarLift.z, (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1], 1e-9))
+      * smoothstep(${WATER.farPatch.fromM[0].toFixed(4)}, ${WATER.farPatch.fromM[1].toFixed(4)}, tz);
+    if(patchWin > 0.0){
+      float pn = textureLod(uNoise, vec3(dot(p.xz, uFarPatch.xy) - ${WATER.farPatch.turns.toFixed(1)} * uLoop, dot(p.xz, uFarPatch.zw), ${WATER.farPatch.slice.toFixed(4)}), 0.0).r;
+      sky *= 1.0 + ${WATER.farPatch.gain.toFixed(4)} * (2.0 * smoothstep(${(WATER.farPatch.centre - WATER.farPatch.soft).toFixed(4)}, ${(WATER.farPatch.centre + WATER.farPatch.soft).toFixed(4)}, pn) - 1.0) * patchWin;
+    }
     float share = standShare(tz);
     // A plate's tight image is moved by less of the fine waves than the sky is (see settings, plateImageSoft): by
     // the whole of them a thin bright line of a plate's edge was shredded row by row (kit/FAULTS.md 74).
@@ -187,35 +197,28 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
       soft += wj * keep * textureLod(uMirror, tuv + mo, blur);
       sum += wj;
     }
-    // The tight image is a plate's alone (D88, D200). The mirror's depth at the read's place and the ray through
-    // that place give where the mirrored thing stands in the world (the mirrored eye's ray, turned back over the
-    // water). It is a plate's own glass when it lies no higher than a plate's top (columnFromM) and inside one of
-    // the plates' discs (soft over plateEdge of the radius). All else, a body on a plate with it, is read as the
-    // column: soft, drawn out and dimmed, never a copy. Where nothing was drawn the depth is the far plane.
-    // The colour is read between four texels of the mirror and the depth from one, so the mark is the four texels'
-    // marks round the read's place, weighted as the colour is and tightened (plateMark): a body's edge does not
-    // bleed into the plate's image and the image's edge does not move in whole texels. Only under a plate's width.
+    // The tight image is a plate's alone (D88, D200). Fault 107, way one (the lead, Dec 6, 5:32 and 6:19 AM MT):
+    // the mark is worked from the plate's own disc and height, with no read of the mirror's depth. The ray through
+    // the read's place meets the water and rises as the mirrored ray; it shows a plate's own glass where it enters
+    // one of the plates' discs (soft over plateEdge of the radius) no higher over the water than that plate's top
+    // (uPlates.w, by plateTopShare). All else, a body on a plate with it, is read as the column: soft, drawn out
+    // and dimmed, never a copy. The mark has no texels, so the image's edge has no stairs. Only under a plate's
+    // width.
     float plate = 0.0;
     if(own > 0.0){
       vec4 meye = uInvProj * vec4(muv * 2.0 - 1.0, 0.0, 1.0);
       vec3 mdir = safeNormalize(mat3(uCamWorld) * (meye.xyz / meye.w));
-      float along = max(dot(mdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4);
-      vec2 msize = vec2(textureSize(uMirrorDepth, 0));
-      vec2 texel = 0.5 / msize;
-      vec2 mf = fract((muv + mo) * msize - 0.5);
-      plate = 0.0;
-      for(int k = 0; k < 4; k++){
-        float md = texture2D(uMirrorDepth, muv + mo + texel * vec2(float(k & 1) * 2.0 - 1.0, float(k >> 1) * 2.0 - 1.0)).r;
-        float mz = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - md * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6);
-        vec3 q = uCamPos + mdir * (mz / along);
-        float inDisc = 0.0;
-        for(int i = 0; i < ${WATER.platesMost}; i++){
-          inDisc = max(inDisc, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${(1 + WATER.plateEdge).toFixed(4)}, length(q.xz - uPlates[i].xy))));
-        }
-        vec2 mw = mix(1.0 - mf, mf, vec2(float(k & 1), float(k >> 1)));
-        plate += mw.x * mw.y * inDisc * (1.0 - smoothstep(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}, -q.y));
+      float lev = max(length(mdir.xz), 1e-6); vec2 level = mdir.xz / lev; float down = max(-mdir.y, 1e-6);
+      float toWater = uCamPos.y / down * lev; // the level distance at which the ray meets the water
+      for(int i = 0; i < ${WATER.platesMost}; i++){
+        vec2 to = uPlates[i].xy - uCamPos.xz; float rad = uPlates[i].z; float top = max(uPlates[i].w, 1e-6);
+        float mid = dot(to, level); float miss = length(to - level * mid);
+        float halfChord = sqrt(max(rad * rad - miss * miss, 0.0));
+        float first = max(mid - halfChord, toWater);
+        float high = (first - toWater) * down / lev; // how high over the water the mirrored ray enters the disc
+        plate = max(plate, step(1e-5, rad) * step(1e-5, uPlates[i].w) * (1.0 - smoothstep(rad, rad * ${(1 + WATER.plateEdge).toFixed(4)}, miss)) * step(first, mid + halfChord + 1e-6)
+          * (1.0 - smoothstep(${WATER.plateTopShare[0].toFixed(4)} * top, ${WATER.plateTopShare[1].toFixed(4)} * top, high)));
       }
-      plate = smoothstep(${WATER.plateMark[0].toFixed(4)}, ${WATER.plateMark[1].toFixed(4)}, plate);
     }
     // The bow's foot (D88; see settings, bowFoot): one read of the mirror's depth, only in a box round the foot and
     // only when the band has a foot. The world's depth-only mark stands at the bow's plane where the band has light.
