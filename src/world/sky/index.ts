@@ -1,9 +1,9 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { breakOf, exposureOf, farVisibilityKm, fills, hazeDepth, sunAfterAir, sunDirect, sunShare } from './air';
+import { breakOf, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, sunAfterAir, sunDirect, sunShare } from './air';
 import { DECK, LOW_GLOW, NEAR_SUN } from './constants';
 
-export { exposureOf, fills, sunAfterAir, sunDirect, lowSun, skyAir, airMass, hazeDepth, visibilityKmOf, farVisibilityKm } from './air';
+export { exposureOf, fills, sunAfterAir, sunDirect, lowSun, skyAir, airMass, hazeDepth, hazeOwnLight, visibilityKmOf, farVisibilityKm } from './air';
 export { SKY } from './shaders';
 export { createPanorama, panoramaUv, panoramaDirection, panoramaStrip } from './panorama';
 export type { SkyPanorama } from './panorama';
@@ -36,7 +36,7 @@ const writable = (): number[] => [0, 0, 0];
  * The pipeline spreads them beside its own `uSunDir`, `uLoop`, `uNoise` and `uDeep`.
  */
 export function skyUniforms(): SkyUniforms {
-  return { uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() } };
+  return { uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -48,13 +48,16 @@ const put = (holder: { value: unknown }, rgb: readonly number[]) => {
 export function setSky(u: SkyUniforms, state: SkyState): void {
   const heightM = state.heightM ?? SHOWCASE_PLACE.heightM;
   const visibilityKm = farVisibilityKm(state.kind, state.visibilityMiles);
-  const fill = fills(state.sunAltitudeDeg, heightM, DECK.cover, visibilityKm);
+  const ownLight = ownLightOf(state.kind);
+  const fill = fills(state.sunAltitudeDeg, heightM, DECK.cover, visibilityKm, ownLight);
   put(u.uSunCol, (NEAR_SUN.afterAir ? sunAfterAir : sunDirect)(state.sunAltitudeDeg, heightM, visibilityKm));
   // The sun as it is seen, for what shows or mirrors it (D218): the same sun after the fitted low air, whatever the key takes.
   put(u.uSunSeen, sunDirect(state.sunAltitudeDeg, heightM, visibilityKm));
   // The same sun where it meets the sky's cloud: less air and less haze lie above the cloud's base than above the eye.
   put(u.uSunBand, sunDirect(state.sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm));
   put(u.uHaze, hazeDepth(visibilityKm));
+  // The haze's own many-times light (Q38): 0, 0, 0 in a kind that does not enter it, so its sky does not move.
+  put(u.uHazeOwn, hazeOwnLight(Math.sin((state.sunAltitudeDeg * Math.PI) / 180), heightM, visibilityKm, ownLight));
   // The break in the cloud for this kind, and with it the share of the sun's direct light that reaches the stage.
   const brk = breakOf(state.kind, state.sunDirection);
   put(u.uBreakDir, brk.dir); put(u.uBreakShape, brk.shape);

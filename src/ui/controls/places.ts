@@ -9,7 +9,15 @@ import { LAYOUT_RULES, type FrameLayout } from '../layout/layout';
 export const CONTROL = {
   pillHeight: 44,
   innerPillHeight: 36,
+  /** The tab pill's three cells (the lead's ruling 5 of Dec 5, 2026: the pictures win). MEASURED on approved Desktop
+   *  01, 09 and 16 on the cells' middle line (rows 142 to 146 at 2x), by the lit lines of the rims: the pill x 1165
+   *  to 1651; the lit cell 1172 to 1317 under "Now", 1321 to 1464 under "Map", 1468 to 1643 under "Places". So the
+   *  cells are 73, 72 and 88 px (the words' advances at 15 px are 32.7, 31.6 and 47.6: 20 px either side of a word),
+   *  they do not touch (3 device px between two rims: a gap of 2), and they stand 4 px in from the pill, which is
+   *  244 px. It was 18 and 6, read on row 128, 8 px above the middle line, where a cell's round end stands 1.9 px
+   *  in: that reading was the frame's own slip. Before that it was 20 and no gap. */
   innerPillPadding: 20,
+  tabGap: 2,
   pillInset: 4,
   /** The field on Desktop and iPad (D73, Dec 5, 2026): one width a layout on every screen, at rest and in use; it never
    *  changes width. MEASURED on the approved pictures, the border's peaks on the field's mid row: all 16 Desktop
@@ -120,3 +128,23 @@ export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean
     bottomRow: reading ? { x: margin, y: H - margin - CONTROL.rowTypePhone * 1.4, width: null, height: CONTROL.rowTypePhone * 1.4, centred: false } : null,
   };
 }
+
+/**
+ * Where the field's glyph and letters stand, CSS px at scale 1: the pill's padding before the glyph, the gap after
+ * it, the typed word's lift above the field's middle line and the space after the last letter before the drawn text
+ * cursor. `wide` is Desktop's and iPad's (`FIELD_TEXT` of Controls.tsx says how they were found). `phone`, MEASURED
+ * on approved iPhone 15 against ours at 3x with `wide`'s numbers: the magnifier's ink began 9 device px to the right
+ * (117 against 108) and the word 12 (194 against 182), and the word stood 2 device px high (rows 227 to 258 against
+ * 229 to 260): so 3 px less padding, 1 px less gap and a third of a px of lift. The cursor stood 1 device px left
+ * with 1.7 (259 to 263 against 260 to 264): a third of a px more.
+ */
+export const FIELD_PLACES = {
+  wide: { pad: 16, gap: 8, lift: 1, after: 1.7 },
+  phone: { pad: 13, gap: 7, lift: 1 / 3, after: 1.7 + 1 / 3 },
+} as const;
+/**
+ * A lift as the page lays it: the browser stands a field's line on whole px, so the whole px above the lift are
+ * padding at the field's foot (`foot`, twice the px, for the line stands in the middle of what is left) and the rest
+ * is a move down of the field as painted (`down`), which is not held to whole px.
+ */
+export const fieldLift = (lift: number): { foot: number; down: number } => ({ foot: 2 * Math.ceil(lift), down: Math.ceil(lift) - lift });

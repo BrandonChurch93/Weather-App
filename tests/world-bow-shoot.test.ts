@@ -102,7 +102,7 @@ describe('the bow reads the runtime\'s event bow.shoot', () => {
   it('is read in the pipeline from frame.events, not from motion time', () => {
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
     expect(pipeline).toContain('bowRun(frame.events, arriving)');
-    expect(pipeline).toContain('bowU.uBowState.value.set(run.lit, alt <= 0 ? 0 : BOW.strength * run.bright * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), run.head, sunDir.x < 0 ? 1 : -1);');
+    expect(pipeline).toContain('bowU.uBowState.value.set(run.lit, alt <= 0 ? 0 : BOW.strength * run.bright * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), alt <= 0 ? 0 : run.head, sunDir.x < 0 ? 1 : -1);');
     expect(pipeline).not.toContain('bow.shoot fires at bar 0, beat 0 of the test clip');
   });
 });

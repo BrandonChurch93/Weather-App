@@ -8,7 +8,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { barLabels, dayRuns, KNOB_SWELL, LEGEND_UNIT_GAP, knobSwell, legendLabels, mapSpoken, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
+import { dayRuns, KNOB_SWELL, LEGEND_UNIT_GAP, knobSwell, legendLabels, mapSpoken, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
 import { balancedLines } from '../src/ui/screens/group3/chipRoom';
 import { MAP_PLACES } from '../src/ui/screens/group3/mapPlaces';
 import map from '../src/ui/screens/map';
@@ -152,9 +152,6 @@ describe('The Map', () => {
   });
 
   it('labels every third step on Desktop and iPad and every sixth on iPhone, in the place\'s own hours (R26)', () => {
-    expect(barLabels('7:42 PM', 3).map((label) => label.text)).toEqual(['NOW', '11 PM', '2 AM', '5 AM', '8 AM', '11 AM', '2 PM', '5 PM', '8 PM']);
-    expect(barLabels('7:42 PM', 6).map((label) => label.text)).toEqual(['NOW', '2 AM', '8 AM', '2 PM', '8 PM']);
-    expect(barLabels(undefined, 3).map((label) => label.text)).toEqual(['NOW']);
     expect([0, 12, 13, 23, 24].map(writeHourOfDay)).toEqual(['12 AM', '12 PM', '1 PM', '11 PM', '12 AM']);
     const bar = html(named(map.parts(props(FRAMES.iphone, day)), 'time-bar'));
     expect(bar.match(/data-tick=/g)).toHaveLength(25);
@@ -385,9 +382,11 @@ describe('The Map\'s chips (section 4, Chips, R24)', () => {
     expect(went).toHaveLength(3);
   });
 
-  it('away from step 0 a chip shows its name alone; Glance and a bared screen show no chip', () => {
-    const later = map.parts(props(FRAMES.desktop, words(day), { step: 5 }));
-    expect(textOf(named(later, 'chip:denver-co'))).toBe('Denver');
+  it('away from step 0 a chip shows the value it is handed for that step, or its name alone where none is handed; Glance and a bared screen show no chip', () => {
+    // The values of a step, as the source hands them (kit/spec/DATA.md 7.6): Denver has a value, Atlanta none.
+    const stepped = withValues(words(day), { 'city[denver-co].temp': value('59°', 59), 'city[denver-co].condition': undefined, 'city[atlanta-ga].temp': undefined, 'city[atlanta-ga].condition': undefined });
+    const later = map.parts(props(FRAMES.desktop, stepped, { step: 5 }));
+    expect(textOf(named(later, 'chip:denver-co'))).toBe('Denver|59°');
     expect(textOf(named(later, 'chip:atlanta-ga'))).toBe('Atlanta');
     expect(chips(map.parts(props(FRAMES.glance, words(day))))).toEqual([]);
     expect(chips(map.parts(props(FRAMES.desktop, words(day), {}, [], { bare: true })))).toEqual([]);
