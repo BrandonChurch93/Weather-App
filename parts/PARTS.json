@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "49494b2c110392fcdb6240269932744f05e99b7fffa31279d87f131f8fff8cea",
+      "sha256": "126f88d31976d89ffe4b2c4a50868240dd1c1d1e8ce2d87bbb29c2956d55be63",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -238,7 +238,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/weather/shaders.ts",
-      "sha256": "474e1bc9603d963efe317e11f02e7b590bd8accbb10d157a2450a9dd8d4ca330",
+      "sha256": "8c23385e2b831c18f476b7b21ddd613e1d64a29dce6943a14256a4e9f2a8257b",
       "says": "The rain model (method part 5). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). Every drop is a slot of one seeded list and a formula of the share of the loop (this file, slots.ts, flight.ts), leaned by the wind (lean.ts); its landings (hits.ts) are the ones the water's rings and crowns start from; a veil of fine rain hangs under the cloud. Not built: beads that gather on the underside before a drop lets go. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -380,10 +380,10 @@
     {
       "name": "map-slab",
       "unit": "map",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The map's rigid glass slab in the shape of the lower 48 states, and the piece of it under the Storm page (MOTION 8.1, 12.7, 12.8). Stand-in: one still plain box, not the states' outline."
+      "state": "built",
+      "file": "src/world/land/index.ts",
+      "sha256": "f2e735492daa6a9781534b35163b0bd215b3f2a87a127fa4284371c7014f4bde",
+      "says": "The Map's land: the lower 48 states as one glass body with the ground's real relief, raised 30 times on a slab 3.0 m wide (METHOD part 13; D2). Built: baked by scripts/land/ into public/land/, read when the Map opens, meshed and drawn by this drawer through the glass's own dress, the relief's fine part and the state lines as a picture on the top (the glass's slabTop); hung on the part by the stage (src/scenes/map/land.ts) on Dec 6, 2026. It was a stand-in (one still plain box in src/world/standin/index.ts) until then; the piece under the Storm page is its own part, storm-slab. Open differences, first-version work for the look rounds: tan and matte where the approved Map is a dark glass lit rose in the west; the lines one white where the picture's take the light of their place; no rivers and no city specks; on iPhone the relief reads coarse."
     },
     {
       "name": "storm-slab",
