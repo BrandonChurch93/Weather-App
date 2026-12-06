@@ -69,7 +69,7 @@ export interface PipelineOptions {
   pixelRatio: number;
   layout?: Layout;
   level?: Level;
-  /** The sculpture's height in metres; from the layout's seen box where none is given. */
+  /** The height the cloud's fit to the seen box starts from, metres; the layout's seen box's where none is given. Never a frame's. */
   heightM?: number;
   /** The place whose sky this is; the Showcase place where none is given. */
   place?: Place;
@@ -694,7 +694,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     for (const m of [glassMat, glassMirrorMat]) { m.blending = arrivalWhole ? THREE.NormalBlending : THREE.CustomBlending; m.transparent = !arrivalWhole; }
     const vapourFrame = { kind: frame.air.kind ?? undefined, loopSeconds: loopSec, arrival: arrival === null ? null : { glass: arrival.glass, vapour: arrival.vapour, opacity: arrival.opacity } };
     updateVapourUniforms(vapOwn, vapourFrame);
-    const offset: [number, number, number] = glass ? [glass.at.position[0], glass.at.position[1] - (LOW + heightM / 2), glass.at.position[2]] : [0, 0, 0];
+    const offset = sculptureOffset(glass, LOW); // from this frame's sculpture alone (Q39)
     // The bow's run is the runtime's event (frame.events), not motion time. Before the launch there is no bow: a
     // move that brings `rainbow` from another kind, or an opening, with no bow.shoot running yet, is before it.
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
@@ -812,31 +812,52 @@ const touchAt = new THREE.Vector3();
 interface ObjectTouch { rise: number; rimBrightness: number; ringOfLight: number | null; atPx: readonly [number, number] | null }
 
 /**
+ * What a pipeline is made for (Q39, the lead's ruling of Dec 5, 2026, 6:33 PM MT): the layout, the pixel ratio, the
+ * tier and whether it is capture. The frame's width and height are not in it (a size move keeps the pipeline and
+ * resizes its targets), and the sculpture's height is not in it either: a move that changes a sculpture's box, or a
+ * change of route, makes nothing anew.
+ */
+export function madeFor(format: { layout: string; pixelRatio: number; tier: string; capture: boolean }): string {
+  return [format.layout, format.pixelRatio, format.tier, format.capture].join('|');
+}
+
+/**
+ * The height the large cloud's fit to the seen box starts from, metres: a named share of the sculpture's width
+ * (GLASS.fitStartShare), the same for every frame. It is never read off a frame, so no frame's picture depends on
+ * which sculpture was drawn before it.
+ */
+export function fitStartHeightM(config: { world: { sculptureWidthM: number } }): number {
+  return config.world.sculptureWidthM * GLASS.fitStartShare;
+}
+
+/**
+ * Where the large cloud stands off its built place, from this frame's own sculpture alone: its staged centre against
+ * the centre of its own box over the built low line. None where the frame hands no sculpture.
+ */
+export function sculptureOffset(glass: { at: { position: readonly [number, number, number] }; box: readonly [number, number, number] } | undefined, lowM: number): [number, number, number] {
+  return glass ? [glass.at.position[0], glass.at.position[1] - (lowM + glass.box[1] / 2), glass.at.position[2]] : [0, 0, 0];
+}
+
+/**
  * The world's pipeline at the seam (the lead's ruling D16): it owns the targets and the pass order
  * (stamp, mirror, behind, glass-back, glass, front, then the last pass) and calls each drawer in the passes it lists.
  * Targets are made for the frame's format; a new width or height resizes them in place and only a new layout, pixel
- * ratio, tier or sculpture height makes the pipeline again; nothing that reaches a pixel
- * is carried from one frame to the next.
+ * ratio, tier or capture makes the pipeline again (madeFor); nothing that reaches a pixel is carried from one frame
+ * to the next. `make` is the maker of the pipeline itself, handed by a test alone.
  */
-export function createFramePipeline(context: PartContext): FramePipeline {
+export function createFramePipeline(context: PartContext, make: (opts: PipelineOptions) => Pipeline = createPipeline): FramePipeline {
   let inner: Pipeline | null = null;
   let key = '';
-  let madeCount = 0; // how many pipelines this seam has made: 1 through a size move within one layout
-  let glassHeightM = 0; // the sculpture's height the pipeline in hand was made for; 0 until a frame brings one
+  let madeCount = 0; // how many pipelines this seam has made: 1 through a size move, a move of the sculpture's box and a change of route
   return {
     run(frame, camera, drawers) {
       const f = frame.format;
-      const glass = frame.objects.find((object) => object.part === 'glass');
-      // What a pipeline is made for: the layout, the pixel ratio, the tier and the sculpture's height. The frame's
-      // width and height are not in it: a size move keeps the pipeline and resizes its targets. A screen with no
-      // sculpture keeps the pipeline it has (the height it was last made for), so a change of route makes nothing anew.
-      if (glass) glassHeightM = glass.box[1];
-      const made = [f.layout, f.pixelRatio, f.tier, f.capture, glassHeightM].join('|');
+      const made = madeFor(f);
       if (!inner || made !== key) {
         inner?.dispose();
-        inner = createPipeline({
+        inner = make({
           renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
-          layout: f.layout, level: f.tier === 'final' ? 'high' : f.tier, capture: f.capture, heightM: glassHeightM > 0 ? glassHeightM : undefined,
+          layout: f.layout, level: f.tier === 'final' ? 'high' : f.tier, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
         });
         key = made; madeCount += 1;
       }
