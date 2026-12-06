@@ -78,11 +78,15 @@ export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I2
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
-  height: 0.31,
+  height: 0.33,
   /** MOTION 4.4 `drops` at the small size: `Drops fall and fade. No bead, no ring.` So a lane's drop does not hang as the family's does at platform size: it comes in over the first `appear` of its cycle just under the cloud (`gap` of the span under its foot) and falls for the rest. The three lanes let go `apart` of a cycle after one another, so the three stand at three heights as the picture's do and no more than one is ever fading or coming in. */
-  appear: 0.1, apart: 1 / 3, gap: 0,
+  appear: 0.1, apart: 0.2, gap: 0,
+  /** Dec 6, 2026, 12:10 PM MT (the lead's order of 10:45 AM MT, 4, and his eye of 11:46: "flat lilac teardrops, larger and lower than the picture's clear ones"). MEASURED on Desktop 01 Now (numpy over the PNG, absolute px): the picture's side drops are 7 by 12 px with their tops level at y 343, the centre one 9 by 16 px with its top 2 px lower; ours were 7 to 8 by 15 px at three heights 8 px apart. So `height` 0.31 to 0.33 for the centre drop and `reach` for each lane's share of it, in the order of the family's lanes (centre, left, right); `apart` 1/3 to 0.2, the least at which no two lanes come in or fade together, so the three stand within a few px of one another as the picture's do; and `phase`, where in its cycle the centre lane stands at the loop's start: chosen so that the frame the picture is set against (600) shows the picture's moment, the side drops just let go and the centre one a little under them. */
+  reach: [1, 0.75, 0.75], phase: 0.44,
   /** The list's drops' own pale glass (Dec 6, 2026, 12:20 AM MT order: flat pink where the picture's are glass): a thin grey mass, so the glass's own line draws the drop's outline round a darker inside (`rim`, `rimThin`, and `tint` for the line's blue, the glass's `rimTint`), and `height` 0.27 to 0.31 (the picture's drop stands about 7 by 10.5 device px, ours stood 5 by 9). MEASURED as `LIST_CLOUD` is (box 2245, 343 to 2290, 362), mean, count, spread, 95th percentile: the picture (96, 101, 117), 201, 37.4, 180; tree 31 (175, 163, 175), 149, 44.3, 206; this (94, 93, 115), 195, 30.5, 172. The outline is stepped at this size and there is no bright point inside. */
-  frost: { massTimes: 3, depthAcross: 1.2, bright: 0.4, cover: 0.2, sun: 0.8, fill: [10, 7, 0], rim: 17, rimThin: 1, tint: [0.88, 0.95, 0.7] },
+  frost: { massTimes: 3, depthAcross: 1.2, bright: 0.4, cover: 0.12, sun: 0.8, fill: [10, 7, 0], rim: 22, rimThin: 1, tint: [0.8, 1.1, 1.7], far: { rgb: [1.44, 0.8, 0.69], share: 1 } },
+  /** The white point low on the right of each of the list's drops (the picture's: 2 px, most 223, with a pale foot under the bulb): a still light inside the drop that goes with it, on the list's moons' terms (it lights only its own body, held to the hour). Where (shares of the drop's height from its middle), and the point and its foot. */
+  light: { at: [0.12, -0.3], own: [1.3, 1.25, 1.35], point: { amount: 1.7, radius: 0.02 }, foot: { amount: 0.03, radius: 0.13 } },
   /** Second look (Dec 5, 2026, 10:40 PM MT): on iPad 01 the 8 PM cloud's drops are filled pale bodies; at the ring's larger size the family's drop came a clear outline. There the drops take this folder's frost, as a body this share of the icon across. A starting number. */
   ringAcross: 0.07,
 } as const;

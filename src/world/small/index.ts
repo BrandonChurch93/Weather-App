@@ -107,17 +107,26 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
   // At the small scale a drop is the family's plain tear, fat enough to read at 30 px (the picture's three drops under the 8 PM cloud).
   const tear = scale === 'small', pale = tear && where === 'box';
   return pieces.map((piece): Piece => {
-    if (piece.place === 'drop') return {
-      key: 'drops', mesh: () => (tear ? pieced(DROPS.lanes.map(() => dropMesh(spanM * TEAR.height, 'small'))) : piece.mesh), dress: pale ? { ...frostWide(scale, spanM, (spanM * TEAR.height) / 2, TEAR.frost), rim: TEAR.frost.rim, rimThin: TEAR.frost.rimThin, rimTint: TEAR.frost.tint } : tear ? frostWide(scale, spanM, (spanM * TEAR.height) / 2, FROST) : where === 'ring' ? frostWide(scale, spanM, spanM * TEAR.ringAcross) : dressOf(piece, scale), pose: still(),
+    if (piece.place === 'drop') {
       // Drops fall and fade: no bead, no ring, no plate (MOTION 4.1, 4.2). At the small scale a drop falls and fades with no hanging bead (MOTION 4.4), by this folder's own formula; at the ring's larger size it is the family's.
-      lanes: (moment) => DROPS.lanes.map((lane, n) => {
+      const tall = (n: number): number => (tear ? TEAR.height * TEAR.reach[n] : DROPS.heightShare * DROPS.lanes[n].reach);
+      const lanes = (moment: Moment): (Pose | null)[] => DROPS.lanes.map((lane, n) => {
         const slow = moment.reduced === true, state = tear ? tearAt(n, moment.loop, slow) : dropAt(n, moment.loop * (lanePeriods(slow) / DROPS.cycles)), size = state.size * fadeAtFoot(state.fall);
         if (size <= 0 || !cloud) return null;
         const under = places.cloud[1] - cloud.heightM / spanM / 2;
-        const h = tear ? TEAR.height : DROPS.heightShare * lane.reach, foot = tear ? under - TEAR.gap : under + DROPS.intoCloudShare;
+        const h = tall(n), foot = tear ? under - TEAR.gap : under + DROPS.intoCloudShare;
         return { x: lane.x, y: foot - (h * size) / 2 - FALL_SHARE * state.fall, z: places.cloud[2], turn: 0, size };
-      }),
-    };
+      });
+      const drops: Piece = {
+        key: 'drops', mesh: () => (tear ? pieced(DROPS.lanes.map((_, n) => dropMesh(spanM * tall(n), 'small'))) : piece.mesh), dress: pale ? { ...frostWide(scale, spanM, (spanM * TEAR.height) / 2, TEAR.frost), rim: TEAR.frost.rim, rimThin: TEAR.frost.rimThin, rimTint: TEAR.frost.tint, rimFar: TEAR.frost.far } : tear ? frostWide(scale, spanM, (spanM * TEAR.height) / 2, FROST) : where === 'ring' ? frostWide(scale, spanM, spanM * TEAR.ringAcross) : dressOf(piece, scale), pose: still(), lanes,
+      };
+      // The list's drops each hold a white point low on the right with a soft foot (settings: TEAR.light): still lights that go with the drop, in the list's own colour, held to the hour.
+      return !pale ? drops : lit(drops, (moment) => lanes(moment).flatMap((pose, n) => {
+        if (!pose) return [];
+        const h = tall(n) * pose.size, x = pose.x + TEAR.light.at[0] * h, y = pose.y + TEAR.light.at[1] * h, share = (moment.ownShare ?? 1) * pose.size;
+        return [glint(spanM, px, { amount: TEAR.light.point.amount, radius: TEAR.light.point.radius * h }, x, y, share), glint(spanM, px, { amount: TEAR.light.foot.amount, radius: TEAR.light.foot.radius * h }, x, y, share)];
+      }), TEAR.light.own);
+    }
     const p = places[piece.place];
     const one: Piece = { key: piece.name, mesh: () => piece.mesh, dress: pale && piece.name === 'cloud' ? listCloudDress(piece.mesh, scale) : dressOf(piece, scale), pose: (moment) => ({ x: p[0], y: p[1], z: p[2], turn: piece.place === 'sun' && !moment.reduced ? raysTurn(moment.loop) : 0, size: 1 }) };
     // The cloud's sliding light (I03) and the bolt's swelling glow (I17; the kit says the bolt glows, so the light is its own colour): lights inside the bodies.

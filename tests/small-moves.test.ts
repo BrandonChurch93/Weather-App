@@ -10,7 +10,8 @@ import { boxInView, boxesOf, enterNear, markDress, piecesOf, type Moment } from 
 import { nearUniforms, setNear } from '../src/world/light/bodies';
 import { NEAR } from '../src/world/light/settings';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, needleDeg, needleSwingDeg, onceALoop, ribbonPasses, runnerTurn, starSwell, startOf, swellsALoop, tearAt } from '../src/world/small/motion';
-import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, GLEAM, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, REDUCED, RING, RING_PART_NAME, STARS, SUNSET } from '../src/world/small/settings';
+import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, GLEAM, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, REDUCED, RING, RING_PART_NAME, STARS, SUNSET, TEAR } from '../src/world/small/settings';
+import { DROPS } from '../src/world/family/settings';
 import { staged } from './camera-shared';
 
 const SPAN = 0.02;
@@ -152,7 +153,13 @@ describe('the small things: motion', () => {
     for (const lane of [0, 1, 2]) { expect(tearAt(lane, 1).fall).toBeCloseTo(tearAt(lane, 0).fall, 9); expect(tearAt(lane, 1).size).toBeCloseTo(tearAt(lane, 0).size, 9); }
     // A drop only falls: within one cycle its fall never turns back.
     let last = -1;
-    for (let k = 0; k < 100; k++) { const fall = tearAt(0, k / 200).fall; expect(fall).toBeGreaterThanOrEqual(last); last = fall; }
+    // The cycle of the centre lane begins `TEAR.phase` of a cycle before the loop does, so it is followed from its own beginning.
+    const begins = (1 - TEAR.phase) / lanePeriods(false);
+    for (let k = 0; k < 100; k++) { const fall = tearAt(0, begins + k / (100 * lanePeriods(false))).fall; expect(fall).toBeGreaterThanOrEqual(last); last = fall; }
+    expect(last).toBeGreaterThan(0.95);
+    // The lanes let go in the family's order, the centre first, and no two nearer than a drop takes to come in and to fade (so never two at once).
+    expect(TEAR.apart * (DROPS.lanes.length - 1)).toBeLessThan(1 - TEAR.apart);
+    expect(TEAR.reach.length).toBe(DROPS.lanes.length);
   });
   it('with the reduced-motion word the NOW point swells once per loop, and once per bar without it (MOTION 7.1, Reduced motion)', () => {
     expect(swellsALoop(true)).toBe(1);
