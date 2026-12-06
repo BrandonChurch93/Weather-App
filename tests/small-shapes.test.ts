@@ -135,15 +135,23 @@ describe('the small things: shapes', () => {
       const half = drops.lights!({ ...moment, ownShare: 0.5 } as Moment);
       half.forEach((light, i) => expect(light.amount).toBeCloseTo(lights[i].amount / 2, 9));
     }
-    // The small drops outside the list (the hour ring on iPhone) keep one size and hold no light: the sizes and the lights are the list's.
-    const ring = piecesOf('I12', SPAN, 'small', 30, 'ring')!.find((piece) => piece.key === 'drops')!, ringMesh = ring.mesh();
-    const ringTall = DROPS.lanes.map((_, n) => { const ys = [...ringMesh.positions].filter((__, i) => i % 3 === 1 && ringMesh.piece![Math.floor(i / 3)] === n); return (Math.max(...ys) - Math.min(...ys)) / SPAN; });
-    ringTall.forEach((h) => expect(h).toBeCloseTo(TEAR.height, 6));
-    expect(ring.lights).toBeUndefined();
-    // The ring's larger drops hold none: the lights are the list's.
-    expect(piecesOf('I12', SPAN, 'medium', 96, 'ring')!.find((piece) => piece.key === 'drops')!.lights).toBeUndefined();
+    // The hour ring's drops at both its sizes are the same tears at the ring's own sizes, leaning, each with its warm light held to the hour (settings: TEAR.ring).
+    for (const [scale, px] of [['small', 30], ['medium', 96]] as const) {
+      const ring = piecesOf('I12', SPAN, scale, px, 'ring')!.find((piece) => piece.key === 'drops')!, ringMesh = ring.mesh();
+      const ringTall = DROPS.lanes.map((_, n) => { const ys = [...ringMesh.positions].filter((__, i) => i % 3 === 1 && ringMesh.piece![Math.floor(i / 3)] === n); return (Math.max(...ys) - Math.min(...ys)) / SPAN; });
+      ringTall.forEach((h, n) => expect(h).toBeCloseTo(TEAR.ring.height[scale] * TEAR.ring.reach[n], 6));
+      expect(ring.dress.inner?.own).toEqual(TEAR.ring.light.own);
+      for (let k = 0; k < 40; k++) {
+        const moment = { loop: k / 40, px, windMph: 0 } as Moment, poses = ring.lanes!(moment), out = poses.filter((pose) => pose !== null), lights = ring.lights!(moment);
+        expect(lights.length).toBe(2 * out.length);
+        expect(lights.length).toBeLessThanOrEqual(GLASS.innerMost);
+        out.forEach((pose) => expect(pose!.turn).toBe(TEAR.ring.lean));
+        const half = ring.lights!({ ...moment, ownShare: 0.5 } as Moment);
+        half.forEach((light, i) => expect(light.amount).toBeCloseTo(lights[i].amount / 2, 9));
+      }
+    }
   });
-  it('makes the list\'s drops this folder\'s own tears: round below, drawn to a point, soft at the outline, clear of the cloud\'s foot; the ring\'s stay the family\'s (settings: TEAR.list.shape, TEAR.frost)', () => {
+  it('makes the list\'s drops this folder\'s own tears: round below, drawn to a point, soft at the outline, clear of the cloud\'s foot; the ring\'s are the same make in their own shape with no grown ring (settings: TEAR.list.shape, TEAR.frost, TEAR.ring)', () => {
     const shape = TEAR.list.shape, one = tearMesh(SPAN * TEAR.list.height, shape);
     expect(openEdges(one)).toBe(0);
     const xs = [...one.positions].filter((_, i) => i % 3 === 0), ys = [...one.positions].filter((_, i) => i % 3 === 1);
@@ -151,12 +159,12 @@ describe('the small things: shapes', () => {
     expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(SPAN * TEAR.list.height, 9);
     expect((Math.max(...xs) - Math.min(...xs)) / (SPAN * TEAR.list.height)).toBeCloseTo(shape.widest, 2);
     expect(ys[xs.indexOf(Math.max(...xs))]).toBeLessThan(0);
-    // The list's three are these tears in one mesh; the ring's drops at both its sizes are not.
+    // The list's three are these tears in one mesh; the ring's drops at both its sizes are tears in the ring's own shape, with no grown ring.
     const drops = (where: 'box' | 'ring', scale: Scale, px: number) => piecesOf('I12', SPAN, scale, px, where)!.find((piece) => piece.key === 'drops')!;
     const list = drops('box', 'small', 30);
     expect(list.mesh().indices.length).toBe(DROPS.lanes.length * one.indices.length);
     for (const ring of [drops('ring', 'small', 30), drops('ring', 'medium', 96)]) {
-      expect(ring.mesh().indices.length).not.toBe(list.mesh().indices.length);
+      expect(ring.mesh().indices.length).toBe(DROPS.lanes.length * tearMesh(SPAN * TEAR.ring.height.small, TEAR.ring.shape).indices.length);
       expect(ring.dress.edgeRingPx ?? 0).toBe(0);
     }
     // The outline: a thinner fade than the folder's other bodies (the line of a body 7 px wide stands in it) and the glass's grown ring.
