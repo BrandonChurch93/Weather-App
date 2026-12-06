@@ -72,27 +72,32 @@ export const RING_FACE_HOURS = FACE_MINUTES / MINUTES_PER_HOUR;
 
 /**
  * Which hour stands at a clock position of the ring (0 is twelve o'clock, 8 is eight o'clock): of the twelve hours the ring holds,
- * the one that reads so on the clock. The ring holds the whole hour nearest `worldMs` and the eleven after it, `hour[1]` to
- * `hour[12]` as src/data/README.md counts them: the same twelve the frame's labels read (`ringType` of the interface, k 1 to 12),
- * so a sculpture and the label beside it are always one hour (fault 108; the lead's ruling of Dec 6, 2026, 5:27 AM MT: the picture
- * rules, and in approved iPad 01 and iPhone 01 the place of the hour now holds the hour now). On the exact hour and through the half
- * hour after it the place NOW stands at holds that hour; from the half hour on it holds the hour twelve later, and the first
- * sculpture after the NOW point, clockwise, is the next whole hour at every minute (kit/spec/MOTION.md 7.1, Tests).
+ * the one that reads so on the clock. On Now the ring holds the first whole hour AFTER `worldMs` and the eleven after it
+ * (kit/spec/SCREENS.md, Now's rules: "The hours start at the next whole hour after now"; Equal 28: "the first hour label on Now is
+ * the first whole hour after `place.time`"; the lead's ruling of Dec 6, 2026, 5:59 AM MT, fault 108): the data's `listFrom`, where
+ * the hours list starts (src/data/README.md), so `hour[listFrom]` to `hour[listFrom + 11]`. The whole hour NEAREST the instant is
+ * the count of Tonight, the hour charts and the time bar, not the ring's. So the place NOW stands at holds the hour twelve hours
+ * later at every minute, the first sculpture after the NOW point, clockwise, is the next whole hour, and when NOW passes an hour
+ * that hour leaves (kit/spec/MOTION.md 7.1). On the exact hour that hour is not after the instant: it has left.
  *
- * `k` is the hour's place among the values, `hour[k]`, 1 to 12. `hoursAhead` is the whole hours from the hour running now: 0 to 11
- * in the first half of an hour, 1 to 12 in the second.
+ * `k` is the hour's place among the values, `hour[k]`: `hour[1]` is the whole hour nearest the instant, so `listFrom` is 2 from
+ * the exact hour until the half hour and 1 from the half hour on, and `k` runs `listFrom` to `listFrom + 11`. `hoursAhead` is the
+ * whole hours from the hour running now, 1 to 12.
  */
 export function ringHourAt(worldMs: WorldInstantMs, utcOffsetMinutes: number, clockPosition: number): { hoursAhead: number; k: number } {
   const running = Math.floor(worldMs / MS_PER_HOUR);
   const nearest = Math.floor((worldMs + MS_PER_HOUR / 2) / MS_PER_HOUR);
+  // The first whole hour after the instant: the hour after the running one, also on the exact hour (src/data/values.ts, `listFrom`).
+  const first = running + 1;
+  const listFrom = first - nearest + 1;
   const position = ((clockPosition % RING_FACE_HOURS) + RING_FACE_HOURS) % RING_FACE_HOURS;
-  for (let k = 1; k <= RING_FACE_HOURS; k += 1) {
-    const hour = nearest + k - 1;
+  for (let step = 0; step < RING_FACE_HOURS; step += 1) {
+    const hour = first + step;
     const reads = Math.floor(minutesOfLocalDay(hour * MS_PER_HOUR, utcOffsetMinutes) / MINUTES_PER_HOUR) % RING_FACE_HOURS;
-    if (reads === position) return { hoursAhead: hour - running, k };
+    if (reads === position) return { hoursAhead: hour - running, k: listFrom + step };
   }
   // Twelve whole hours in a row read twelve different positions, so one of them is met above; this line is never reached.
-  return { hoursAhead: nearest + RING_FACE_HOURS - 1 - running, k: RING_FACE_HOURS };
+  return { hoursAhead: RING_FACE_HOURS, k: listFrom + RING_FACE_HOURS - 1 };
 }
 
 /** The part the ring's objects are staged under. */
