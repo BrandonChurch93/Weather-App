@@ -5,7 +5,7 @@
 // `promptFrame(n)` for a frame of Part 0. The app does not know the film exists.
 
 import { loadStreet } from './street/draw';
-import { moveAt, motionBars, type FilmMove } from './moves';
+import { moveAt, moveEndBars, motionBars, type FilmMove } from './moves';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays } from './config';
@@ -152,12 +152,29 @@ async function start(): Promise<void> {
       if (typeof setHand !== 'function') throw new Error('HAND_SCRIPT_IN_THE_APP is true and the app\'s `drawn` carries no `setHand`.');
       setHand(filmHand());
     }
+    /**
+     * The earliest instant each of the table's moves was seen ended, in motion bars. A move that has ended stays
+     * ended, so what is drawn for a frame does not turn on which frames came before it: before the instant is known
+     * the frame is drawn through the move and then, the app saying the move is over, by its address alone; after, by
+     * its address alone at once.
+     */
+    const endSeen = new Map<string, number>();
+    const moveKey = (move: FilmMove) => `${move.cue}|${move.from}|${move.to}`;
+    const moveOver = (move: FilmMove, bars: number) => moveEndBars(move) !== null ? bars >= moveEndBars(move)! : bars >= (endSeen.get(moveKey(move)) ?? Infinity);
     /** Draws the app for film frame n at an address: the film's own, or the same at a pane's own size. */
     const drawApp = async (n: number, address: string) => {
       const named = (one: string) => (ADDRESS_NAMES_IN_THE_APP ? withCaptureNames(one, n) : one);
       const move = moveAt(n);
       const bars = motionBars(n);
       if (!move) {
+        await app.setAddress(named(address), null, bars);
+        return;
+      }
+      // A move that is over holds nothing (Q26 of Dec 5, 2026: `setMove` puts the interface on `move.to`, so after
+      // the move into the Map every later step of the hours read the hour the move arrived at). From its end on the
+      // film gives the instant's address by `setAddress` alone. The end is `startedAtBars + lengthBeats / 4` where the
+      // film wrote the length; where the motion table writes it, the app says so itself (`info().move` is null).
+      if (moveOver(move, bars)) {
         await app.setAddress(named(address), null, bars);
         return;
       }
@@ -183,6 +200,11 @@ async function start(): Promise<void> {
       }
       await app.setAddress(named(given), null, bars);
       await setMove(asked, null, bars);
+      if (move.lengthBeats === null && app.info().move === null) {
+        // The table's move has ended by this instant: the frame is the address's own, and so is every later one.
+        endSeen.set(moveKey(move), Math.min(bars, endSeen.get(moveKey(move)) ?? Infinity));
+        await app.setAddress(named(address), null, bars);
+      }
     };
 
     const showApp = async (state: ShotState, n: number) => {

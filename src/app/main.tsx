@@ -32,6 +32,7 @@ import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
 import { crossOther } from '../ui/frame/cross';
+import { fadeOther } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
@@ -366,6 +367,17 @@ function start(): void {
     return address ? { address, values: source.values(address, atMs) } : null;
   };
   /**
+   * The other side the page draws beside the address it stands on: the numbers' cross's, or in a reduced fade the
+   * fade's other end (src/ui/frame/fade.ts, Q41). The canvas is not handed the fade's: there the runtime blends
+   * two pictures, each one side's.
+   */
+  const pageOther = (moving: MoveNow | null, at: Readonly<Address>, atMs: number): OtherSide | null => {
+    const crossed = otherSide(moving, at, atMs);
+    if (crossed) return crossed;
+    const address = fadeOther(moving, at);
+    return address ? { address, values: source.values(address, atMs) } : null;
+  };
+  /**
    * Numbers that land late (O20, D222): how the page's clock has taken the values of the state in view, on the frame
    * drawn last (the runtime's `late(address)`).
    */
@@ -431,7 +443,7 @@ function start(): void {
             touch={runtime ? runtime.drawn.touch : null}
             scroll={panelScroll}
             late={lateNow()}
-            other={otherSide(runtime ? runtime.moveNow() : null, shownAddress(), worldMs())}
+            other={pageOther(runtime ? runtime.moveNow() : null, shownAddress(), worldMs())}
             kinds={Object.keys(config.kinds)}
             recordedDays={[]}
           />

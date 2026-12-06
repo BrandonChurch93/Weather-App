@@ -51,6 +51,7 @@ describe('film-tool', () => {
     expect(status.status).toBe(0);
     expect(status.stdout).toMatch(/the tree is on: commit [0-9a-f]{7}/);
     expect(status.stdout).toMatch(/recording now: (no|process \d+)/);
+    expect(status.stdout).toMatch(/launch list of (the frames: \S+; of )?this tool: [0-9a-f]{12} \(\d+ flags\)/);
     expect(pidFiles()).toEqual(before);
   });
 

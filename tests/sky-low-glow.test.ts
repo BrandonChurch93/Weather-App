@@ -120,7 +120,7 @@ describe('the authored low glow', () => {
       setSky(u, stateOf(layout));
       expect(three(u.uLowGlowHide.value).slice(1)).toEqual([g.streaks, g.leftReach]);
     }
-    expect(LOW_GLOW.byLayout.ipad.streaks).toBeGreaterThan(0.3);
+    expect(LOW_GLOW.byLayout.ipad.streaks).toBe(0); // D261: the authored bars read as straight lines; the bodies cross the glow
     expect(LOW_GLOW.byLayout.ipad.leftReach).toBeGreaterThan(1);
     const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
     expect(body).toContain('body *= 1.0 - uLowGlowHide.y * bars;');

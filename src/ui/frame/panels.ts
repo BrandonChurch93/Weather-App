@@ -11,7 +11,7 @@
 
 import type { Address, Route } from '../../app/address';
 import { BACK_TREE, type Tab } from '../../app/store';
-import { CONTROL, controlPlaces } from '../controls/places';
+import { CONTROL, controlPlaces, FIELD_PLACES } from '../controls/places';
 import { copy } from '../copy';
 import type { FrameLayout } from '../layout/layout';
 import { PANELS_BY, SEARCH_DIM_BRIGHTNESS } from './settings';
@@ -54,6 +54,8 @@ export interface InterfaceIcon {
   code: string;
   state: string;
   phase: number;
+  /** The id of the glass panel the icon stands on (`WorldIcon.panel`, named in `faceOf`); absent where it stands on none. */
+  panel?: string | null;
 }
 
 /**
@@ -104,14 +106,15 @@ export interface TabPillBoxes {
 /** `place` is the pill's place among the controls (`controlPlaces(...).tabPill`). */
 export function tabPillBoxes(place: { x: number; y: number; height: number; centred?: boolean }, s: number, lit: Tab | null, wordWidth: WordWidth): TabPillBoxes {
   const widths = TABS.map((tab) => wordWidth(copy.tab[tab], tab === lit) * s + 2 * CONTROL.innerPillPadding * s);
-  const width = widths.reduce((sum, one) => sum + one, 0) + 2 * CONTROL.pillInset * s;
+  const gap = CONTROL.tabGap * s;
+  const width = widths.reduce((sum, one) => sum + one, 0) + (TABS.length - 1) * gap + 2 * CONTROL.pillInset * s;
   const left = place.centred ? place.x - width / 2 : place.x;
   const height = CONTROL.innerPillHeight * s;
   const inner = {} as Record<Tab, PanelRect>;
   let x = left + CONTROL.pillInset * s;
   TABS.forEach((tab, i) => {
     inner[tab] = { x, y: place.y + (place.height - height) / 2, width: widths[i]!, height };
-    x += widths[i]!;
+    x += widths[i]! + gap;
   });
   return { pill: { x: left, y: place.y, width, height: place.height }, inner };
 }
@@ -152,7 +155,6 @@ export function litNow(place: { x: number; y: number; height: number; centred?: 
 
 /** The search glyph's box, CSS px at scale 1 (Controls.tsx). */
 const GLYPH = 18;
-const FIELD_PADDING = 16;
 
 /**
  * `under` is the route of the screen that lies behind Search (the screen Search was opened from), or null.
@@ -193,7 +195,7 @@ export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: F
       if (!box || box.width === null) continue;
       glass(`${prefix}${id}`, { x: box.x, y: box.y, width: box.width, height: box.height });
       const size = GLYPH * s;
-      const x = id === 'search-field' ? box.x + FIELD_PADDING * s : box.x + (box.width - size) / 2;
+      const x = id === 'search-field' ? box.x + FIELD_PLACES[isWide(frame.layout) ? 'wide' : 'phone'].pad * s : box.x + (box.width - size) / 2;
       out.icons.push({ id: `${prefix}${id}:glyph`, rect: { x, y: box.y + (box.height - size) / 2, width: size, height: size }, code: 'search', state: 'rest', phase: 1 });
     }
   };

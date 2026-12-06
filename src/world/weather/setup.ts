@@ -33,6 +33,8 @@ export function rainUniforms(o: RainSetup) {
     uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
     uBreak: { value: new THREE.Vector4(RAIN.lead.parts.cellFloors, RAIN.lead.parts.most, RAIN.lead.parts.gapLight, RAIN.lead.parts.softFloors) },
     uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
+    uSunFill: { value: RAIN.sunFill },
+    uLenBy: { value: new THREE.Vector3(RAIN.streak.lenBy.share[0], RAIN.streak.lenBy.share[1], RAIN.streak.lenBy.skew) },
     uFoot: { value: new THREE.Vector4(RAIN.lead.foot.share, RAIN.lead.foot.wide[0], RAIN.lead.foot.wide[1], RAIN.lead.lightBy) }, uSpeckShut: { value: RAIN.streak.speckShutter }, uSpeckRound: { value: new THREE.Vector2(RAIN.streak.speckRound, RAIN.streak.speckTail) },
     uSpeck: { value: new THREE.Vector4(RAIN.streak.speckSize[0], RAIN.streak.speckSize[1], RAIN.streak.speckLight[0], RAIN.streak.speckLight[1]) }, uSpeckSkew: { value: new THREE.Vector3(RAIN.streak.speckSkew, RAIN.streak.speckDark.share, RAIN.streak.speckDark.keep) }, uCore: { value: new THREE.Vector3(RAIN.lead.core.soft, RAIN.lead.core.narrow, RAIN.lead.foot.rim) },
     uFleck: { value: new THREE.Vector4(RAIN.bead.fleck.hide, RAIN.bead.fleck.at, RAIN.bead.fleck.up, RAIN.bead.fleck.wide) }, uFleckB: { value: new THREE.Vector3(RAIN.bead.fleck.tall, RAIN.bead.fleck.rag, RAIN.lead.foot.swell) }, uBeadB: { value: new THREE.Vector4(RAIN.bead.light, RAIN.bead.point, RAIN.bead.low, RAIN.bead.sun) },

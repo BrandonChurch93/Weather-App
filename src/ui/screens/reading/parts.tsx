@@ -175,7 +175,7 @@ export interface ReadingSpec {
   page: ReadingPage;
   /** The small capitals label beside the glyph. */
   label: string;
-  /** How much narrower than its box this page's glyph is drawn, so the word sits as near it as the pictures set it. Left out, 0. */
+  /** How much narrower than its box this page's glyph is drawn, as a share of the box's side, so the word sits as near it as the pictures set it. Left out, 0. */
   glyphTrim?: number;
   /** The large value. */
   reading: Value | undefined;
@@ -251,7 +251,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     title: true,
     at: at(left, places.top),
     content: (
-      <h1 className={`${styles.label} ${typeClass('label')}`} style={{ ...inkStyle({ white: PAGE_LABEL_WHITE }), paddingLeft: px(places.glyph + places.glyphGap - (spec.glyphTrim ?? 0)), height: px(places.glyph), lineHeight: `${px(places.glyph)}px` }} data-reading-label={spec.page}>
+      <h1 className={`${styles.label} ${typeClass('label')}`} style={{ ...inkStyle({ white: PAGE_LABEL_WHITE }), paddingLeft: px(places.glyph + places.glyphGap - places.glyph * (spec.glyphTrim ?? 0)), height: px(places.glyph), lineHeight: `${px(places.glyph)}px` }} data-reading-label={spec.page}>
         {spec.label}
       </h1>
     ),

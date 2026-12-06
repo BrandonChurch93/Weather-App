@@ -7,7 +7,7 @@ import { loopBars, loopPhase } from '../../../motion/clock';
 import { copy } from '../../copy';
 import { Press } from '../../controls/Press';
 import { typeClass, whiteAt } from '../../type';
-import type { Value } from '../contract';
+import type { Value, ValueName } from '../contract';
 import styles from './group3.module.css';
 import {
   BAR_EDGE, BAR_GLASS, BEATS_PER_BAR, KNOB_HALO, LEGEND_BAR, MAP_TITLE_TRACKING_EM, PLAY, PLAY_EDGE, PLAY_FACE, REGION_LINES, STEPS, TICK, TICK_DIM, TICK_TALL,
@@ -188,12 +188,17 @@ export function firstHour(clock: string | undefined): number | null {
   return minutes === null ? null : Math.round(minutes / 60);
 }
 
-/** The labels of the bar: NOW at step 0, then the hour at every `every`-th step (R26: the place's own hours, no zone letters). */
-export function barLabels(clock: string | undefined, every: number): { step: number; text: string }[] {
-  const h0 = firstHour(clock);
-  const labels: { step: number; text: string }[] = [{ step: 0, text: copy.nowLabel }];
-  if (h0 === null) return labels;
-  for (let step = every; step <= STEPS; step += every) labels.push({ step, text: writeHourOfDay(h0 + step) });
+/**
+ * The labels of the bar: the values' `bar[k].label` at step 0 and at every `every`-th step after it (R26: the
+ * place's own hours, no zone letters). The values are the one maker of these words, from the same first hour as
+ * the hours list; the screen reads no clock for them. A step whose label the values do not give carries none.
+ */
+export function stepLabels(get: (name: ValueName) => Value | undefined, every: number): { step: number; text: string }[] {
+  const labels: { step: number; text: string }[] = [{ step: 0, text: get('bar[0].label')?.text ?? copy.nowLabel }];
+  for (let step = every; step <= STEPS; step += every) {
+    const label = get(`bar[${step}].label`);
+    if (label) labels.push({ step, text: label.text });
+  }
   return labels;
 }
 

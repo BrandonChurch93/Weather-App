@@ -11,10 +11,11 @@ export const WARNING_DOT_ENDED = 'rgb(255 255 255 / 0.6)';
 
 /**
  * The place line is set a little tighter than the `condition` role's own
- * tracking: "Atlanta, Georgia" is 197 px wide on Desktop 13 and 158 px on
- * iPhone 13, against 204.5 and 163.7 at the role's tracking.
+ * tracking: the drawings behind the pictures set it at -0.018 em, where
+ * "Atlanta, Georgia" runs 198.6 px on Desktop 13 and 159.2 px on iPhone 13
+ * (204.5 and 163.7 at the role's tracking).
  */
-export const PLACE_TRACKING_EM = -0.016;
+export const PLACE_TRACKING_EM = -0.018;
 
 export interface HeadingPlaces {
   /** The dot's width and the space before the warning's name. */
@@ -33,8 +34,8 @@ export interface HeadingPlaces {
  * starts 14 px from the block's left on Desktop, iPad and iPhone 13 and 14: the dot's 6 and a gap of 8, by the ink.
  */
 export const HEADING: Record<Group3Layout, HeadingPlaces> = {
-  desktop: { dot: 6, dotGap: 8, event: 2.4, place: 25.7, until: 63.9, height: 80 },
-  ipad: { dot: 6, dotGap: 8, event: 2.4, place: 25.7, until: 63.9, height: 80 },
+  desktop: { dot: 6, dotGap: 8, event: 2.4, place: 25.7, until: 63.4, height: 80 },
+  ipad: { dot: 6, dotGap: 8, event: 2.4, place: 25.7, until: 63.4, height: 80 },
   iphone: { dot: 6, dotGap: 8, event: 1.5, place: 21.7, until: 51.9, height: 65 },
 };
 
@@ -49,8 +50,8 @@ export interface StormPlaces {
 }
 
 export const STORM_PLACES: Record<Group3Layout, StormPlaces> = {
-  desktop: { left: 50, top: 124, facts: [[50, 235.4], [183, 235.4], [290, 235.4], [425, 235.4]], value: 17.8, third: 39.2 },
-  ipad: { left: 44, top: 118, facts: [[44, 229.4], [178.5, 229.4], [44, 301.2], [178.5, 301.2]], value: 17.8, third: 40.4 },
+  desktop: { left: 50, top: 124, facts: [[50, 235.4], [183.2, 235.4], [290.2, 235.4], [425.1, 235.4]], value: 17.8, third: 40.4 },
+  ipad: { left: 44, top: 118, facts: [[44, 229.4], [178.9, 229.4], [44, 301.2], [178.9, 301.2]], value: 17.8, third: 40.4 },
   iphone: { left: 20, top: 120, facts: [[20, 715.5], [134, 715.5], [206, 715.5], [304, 715.5]], value: 14, third: 36.6 },
 };
 
@@ -121,8 +122,8 @@ export interface SheetPlaces {
 }
 
 export const SHEET: Record<Group3Layout, SheetPlaces> = {
-  desktop: { box: { left: 50, top: 108, width: 430, height: 634 }, pad: 28, heading: 28, rows: [133.4, 201.9], second: 214.5, rule: 279.5, text: 302.4, labelColumn: 75.5, textIn: 36, afterText: 22, between: 10.5, beforeStacked: 24, underLabel: 7, textSize: 15, pitch: 22, close: 32, closeIn: 20, corner: 28 },
-  ipad: { box: { left: 44, top: 108, width: 430, height: 682 }, pad: 28, heading: 28, rows: [139.4, 210.9], second: 214.5, rule: 294.5, text: 323.4, labelColumn: 75.5, textIn: 36, afterText: 28, between: 13.5, beforeStacked: 30, underLabel: 9, textSize: 15, pitch: 22, close: 32, closeIn: 20, corner: 28 },
+  desktop: { box: { left: 50, top: 108, width: 430, height: 634 }, pad: 28, heading: 28, rows: [133.4, 201.9], second: 215, rule: 279.5, text: 302.4, labelColumn: 76, textIn: 36, afterText: 22, between: 10.5, beforeStacked: 24, underLabel: 7, textSize: 15, pitch: 22, close: 32, closeIn: 20, corner: 28 },
+  ipad: { box: { left: 44, top: 108, width: 430, height: 682 }, pad: 28, heading: 28, rows: [139.4, 210.9], second: 215, rule: 294.5, text: 323.4, labelColumn: 76, textIn: 36, afterText: 28, between: 13.5, beforeStacked: 30, underLabel: 9, textSize: 15, pitch: 22, close: 32, closeIn: 20, corner: 28 },
   iphone: { box: { left: 0, top: 371, width: 393, height: 481 }, pad: 20, heading: 30.5, rows: [124.7, 188.5], second: 196.6, rule: 264.3, text: 292.2, labelColumn: 62, textIn: 20, opening: 272, afterText: 25, between: 13, beforeStacked: 25, underLabel: 7, textSize: 15, pitch: 22, close: 32, closeIn: 20, corner: 28, grab: { width: 36, height: 5, top: 7 } },
 };
 

@@ -60,6 +60,26 @@ export const HOUR_MOVE_MIN_BEATS = 4;
 export const ARRIVAL_GAP_BEATS = 0.25;
 /** A live move is lengthened by up to 1 beat so that it ends on a beat. kit/spec/MOTION.md, 9.2. */
 export const LIVE_LENGTHEN_BEATS = 1;
+/**
+ * How long after a move's end the two words of its fall (`weatherEnded`, `weatherStartedBeats`) stay on the frame: as long as a
+ * drop born before the end can still be in the air or the new fall is not yet full. kit/spec/MOTION.md, 9.2 law 2 ("Nothing in
+ * the air is removed... the last ones land") and line 1129; ruled by the lead, 5:21 PM MT of December 5. The number is the
+ * rain's builder's (its longest fall, in beats); until it answers, 4 beats.
+ */
+export const FALL_AFTER_BEATS = 4;
+/**
+ * The moves in which the sky, the light and the water cross over with no travel of the sun or moon and no turn of the camera
+ * drawn (kit/spec/MOTION.md, lines 1129 and 1130; O27, ruled by the lead at 5:21 PM MT of December 5): the frame's own instant,
+ * place, heading and air are the arriving end's from the move's first frame, and `WorldFrame.skyFrom` holds the leaving end
+ * whole with its share of the mix. Hour to hour (line 1133) is not one: it keeps its glide.
+ */
+export const SKY_CROSS_MOVES: readonly string[] = ['kind-to-kind', 'place-to-place'];
+/**
+ * Whether the cross-over is handed. Off, the glide of the instant and the short arc of the heading stand in (O27's stand-in):
+ * with the pair handed and one sky drawn, the first frame of such a move would step to the arriving sky. It goes on when the
+ * world draws the two skies of `skyFrom` and mixes them (the world's half of O27).
+ */
+export const SKY_CROSSES_OVER = false;
 /** Reduced motion: every move is a 1-beat fade. kit/spec/MOTION.md, 9.2. */
 export const REDUCED_FADE_BEATS = 1;
 /** In a move of 4 beats or more the bow launches 2 beats before the end. kit/spec/MOTION.md, the ruling after 9.7. */
@@ -203,3 +223,24 @@ export const WHOLE_TURN_DEG = 360;
  * not asked for; 9.3: no turn the two ends do not ask is drawn). A needle between stops (`deg`) is not one: it never wraps.
  */
 export const BEARING_KEYS: readonly string[] = ['windFromDeg', 'towardDeg', 'headingDeg'];
+/**
+ * How far under the sea the top of a thing stands when it has sunk or has not yet risen, in metres of the stage
+ * (kit/spec/MOTION.md, 9.4: "their pillars rise out of the sea", "The plates sink under the water"; the kit gives no depth).
+ * The sea is the stage's level 0.
+ */
+export const UNDER_SEA_M = 0.02;
+
+/**
+ * How far glass that lifts off what it stands on has risen when it has cleared away, as a share of its own height
+ * (kit/spec/MOTION.md, 9.4, Places to Now: "The chosen dome's glass lifts off its plate and clears away"; the kit gives
+ * no height). Its own height: the jar's foot ends where its top stood.
+ */
+export const LIFT_HEIGHT_SHARE = 1;
+
+/**
+ * A number of an object that is nothing where the object does not have it, so that between a thing that has it and its
+ * other name that does not it eases to nothing and never steps. `shear` is the lean the stage gives Now's plates and
+ * their icons (src/scenes/now/settings.ts, `PLATE_SHEAR_SHARE`); "no `shear` on an object is no lean"
+ * (src/world/family/index.ts, the group's shear). kit/spec/MOTION.md, 9.2, M11.
+ */
+export const NOTHING_WHEN_ABSENT_KEYS: readonly string[] = ['shear'];
