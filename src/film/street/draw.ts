@@ -6,7 +6,7 @@
 import { FILM_PAGE } from '../settings';
 import { plateMeans, type PlateMeans } from '../phone/solid';
 import type { StreetFrame, StreetRect } from './index';
-import { BOW, DROPS, GROUND_RINGS, SCREEN_LIGHT, SHEEN, STREET } from './settings';
+import { BOW, DROPS, GROUND_RINGS, SCREEN_LIGHT, SHEEN, SKY, STREET } from './settings';
 
 const found = import.meta.glob('../../../assets-src/street/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -15,6 +15,44 @@ let plateFile: string | null = null;
 /** The size the plate is read at for its light: the frame's shape, 96 by 54. */
 const PLATE_READ = { width: 96, height: 54 } as const;
 let platePixels: Uint8ClampedArray | null = null;
+
+/** The plate's sky as a picture of its own size: white where the sky is, clear elsewhere. The bow is laid through it. */
+let plateSky: HTMLCanvasElement | null = null;
+
+/**
+ * Where a picture is sky (SKY): 255 where a pixel is blue enough and joined to the top edge through such pixels, 0
+ * elsewhere, then softened over `edgePx`. From the picture's own numbers alone; `pixels` is RGBA, row by row.
+ */
+export function skyOf(pixels: ArrayLike<number>, width: number, height: number, blueOverRed: number = SKY.blueOverRed, edgePx: number = SKY.edgePx): Uint8Array {
+  const blue = (i: number) => pixels[4 * i + 2]! > pixels[4 * i]! * blueOverRed && pixels[4 * i + 2]! >= pixels[4 * i + 1]!;
+  const sky = new Uint8Array(width * height);
+  const queue = new Int32Array(width * height);
+  let head = 0;
+  let tail = 0;
+  for (let x = 0; x < width; x += 1) if (blue(x)) { sky[x] = 255; queue[tail++] = x; }
+  while (head < tail) {
+    const i = queue[head++]!;
+    const x = i % width;
+    for (const j of [i - width, i + width, x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1]) {
+      if (j >= 0 && j < sky.length && sky[j] === 0 && blue(j)) { sky[j] = 255; queue[tail++] = j; }
+    }
+  }
+  // The edge softened: the mean over `edgePx` to each side, along the rows and then down the columns.
+  const r = Math.max(Math.round(edgePx), 0);
+  if (r === 0) return sky;
+  const pass = (from: Uint8Array, step: number, count: number, lines: number, lineStep: number): Uint8Array => {
+    const to = new Uint8Array(from.length);
+    for (let line = 0; line < lines; line += 1) {
+      for (let k = 0; k < count; k += 1) {
+        let sum = 0;
+        for (let d = -r; d <= r; d += 1) sum += from[line * lineStep + Math.min(Math.max(k + d, 0), count - 1) * step]!;
+        to[line * lineStep + k * step] = Math.round(sum / (2 * r + 1));
+      }
+    }
+    return to;
+  };
+  return pass(pass(sky, 1, width, height, width), width, height, width, 1);
+}
 
 /** The plate's light on this frame round a phone whose middle is `phoneX` film px across: its own pixels' means. */
 export function plateLight(street: StreetFrame, phoneX: number): PlateMeans {
@@ -41,6 +79,22 @@ export async function loadStreet(): Promise<{ file: string; standsInForThePlate:
   const read = small.getContext('2d', { willReadFrequently: true })!;
   read.drawImage(image, (small.width - image.naturalWidth * k) / 2, (small.height - image.naturalHeight * k) / 2, image.naturalWidth * k, image.naturalHeight * k);
   platePixels = read.getImageData(0, 0, small.width, small.height).data;
+  // The plate's sky, once, at the plate's own size: the bow is light in it and nowhere else.
+  const whole = document.createElement('canvas');
+  whole.width = image.naturalWidth;
+  whole.height = image.naturalHeight;
+  const wholeCtx = whole.getContext('2d', { willReadFrequently: true })!;
+  wholeCtx.drawImage(image, 0, 0);
+  const seen = wholeCtx.getImageData(0, 0, whole.width, whole.height);
+  const sky = skyOf(seen.data, whole.width, whole.height);
+  for (let i = 0; i < sky.length; i += 1) {
+    seen.data[4 * i] = 255;
+    seen.data[4 * i + 1] = 255;
+    seen.data[4 * i + 2] = 255;
+    seen.data[4 * i + 3] = sky[i]!;
+  }
+  wholeCtx.putImageData(seen, 0, 0);
+  plateSky = whole;
   return { file, standsInForThePlate: file !== STREET.plate };
 }
 
@@ -52,38 +106,52 @@ export function bowReach(drawn: number): { solid: number; head: number } {
   return { solid: Math.min(Math.max(drawn * (1 + BOW.headShare) - BOW.headShare, 0), 1), head };
 }
 
-/** The bow's arcs on a canvas of their own, `BOW.soft` times smaller than the frame: solid to `solid`, then fading to nothing at `head`. */
+/** A colour written `#rrggbb` as `rgba(r,g,b,alpha)`. */
+function withAlpha(hex: string, alpha: number): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
+/**
+ * The bow as light, on a canvas of the frame's own size: its colours run into each other across its width and its two
+ * edges fade over `BOW.soft` px, so it has no drawn line in it at any size; it is whole to `solid`, then fades to
+ * nothing at the head's own slope.
+ */
 function bowPicture(drawn: number): HTMLCanvasElement {
   const picture = document.createElement('canvas');
-  // Drawn small and laid at the frame's size: the bow's own softness, with no filter (a filter is a whole-frame blur).
-  picture.width = Math.ceil(FILM_PAGE.width / BOW.soft);
-  picture.height = Math.ceil(FILM_PAGE.height / BOW.soft);
+  picture.width = FILM_PAGE.width;
+  picture.height = FILM_PAGE.height;
   const ctx = picture.getContext('2d')!;
-  ctx.scale(picture.width / FILM_PAGE.width, picture.height / FILM_PAGE.height);
   const cx = BOW.centre.x * FILM_PAGE.width;
   const cy = BOW.centre.y * FILM_PAGE.height;
   const { solid, head } = bowReach(drawn);
-  ctx.lineWidth = BOW.bandPx;
-  BOW.colours.forEach((colour, i) => {
-    const r = BOW.radius * FILM_PAGE.width - i * BOW.bandPx;
-    ctx.strokeStyle = colour;
-    if (solid > 0) {
-      ctx.globalAlpha = BOW.strength;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, Math.PI, Math.PI * (1 + solid));
-      ctx.stroke();
-    }
-    for (let k = 0; k < BOW.headSteps && head > solid; k += 1) {
-      const from = solid + ((head - solid) * k) / BOW.headSteps;
-      const to = solid + ((head - solid) * (k + 1)) / BOW.headSteps;
-      // The head's own place along its whole length, so a head cut short by the bow's end keeps its slope.
-      const along = (from + to) / 2 - solid;
-      ctx.globalAlpha = BOW.strength * Math.max(1 - along / BOW.headShare, 0);
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, Math.PI * (1 + from), Math.PI * (1 + to));
-      ctx.stroke();
-    }
-  });
+  const bands = BOW.colours.length;
+  // The first colour's band is centred on the radius, as it was drawn before; the others lie inside it.
+  const outer = BOW.radius * FILM_PAGE.width + BOW.bandPx / 2 + BOW.soft;
+  const inner = outer - bands * BOW.bandPx - 2 * BOW.soft;
+  const across = ctx.createRadialGradient(cx, cy, inner, cx, cy, outer);
+  const at = (r: number) => (r - inner) / (outer - inner);
+  across.addColorStop(0, withAlpha(BOW.colours[bands - 1]!, 0));
+  BOW.colours.forEach((colour, i) => across.addColorStop(at(BOW.radius * FILM_PAGE.width - i * BOW.bandPx), withAlpha(colour, BOW.strength)));
+  across.addColorStop(1, withAlpha(BOW.colours[0]!, 0));
+  ctx.strokeStyle = across;
+  ctx.lineWidth = outer - inner;
+  ctx.beginPath();
+  ctx.arc(cx, cy, (outer + inner) / 2, Math.PI, Math.PI * (1 + head));
+  ctx.stroke();
+  if (head > solid) {
+    // The fading head: whole at `solid`, nothing `BOW.headShare` of the half circle on, so a head cut short by the
+    // bow's end keeps its slope. One sweep about the bow's centre, with no steps in it.
+    const along = ctx.createConicGradient(Math.PI, cx, cy);
+    along.addColorStop(0, 'rgba(255,255,255,1)');
+    along.addColorStop(solid / 2, 'rgba(255,255,255,1)');
+    along.addColorStop((solid + BOW.headShare) / 2, 'rgba(255,255,255,0)');
+    along.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = along;
+    ctx.fillRect(0, 0, picture.width, picture.height);
+    ctx.globalCompositeOperation = 'source-over';
+  }
   return picture;
 }
 
@@ -136,31 +204,28 @@ export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
       ctx.fill();
     }
   }
-  // The bow is light in the plate's sky: it lies in the plate's own softness while the plate is soft, so it is never
-  // sharper than the street behind it (Preview 03, frame 6180: its first piece stood sharp on the blurred street and
-  // read as a sticker), and its leading end fades instead of ending in a cut.
-  let bow: HTMLCanvasElement | null = null;
+  // The bow is light in the plate's sky, and only there (SKY): roofs, walls, trees and the lamp stand in front of it.
+  // It lies in the plate's own softness while the plate is soft, so it is never sharper than the street behind it
+  // (Preview 03, frame 6180: its first piece stood sharp on the blurred street and read as a sticker), and its
+  // leading end fades instead of ending in a cut. The bow keeps its place on the frame (it is at the sky's distance,
+  // so the slow push does not enlarge it); the sky it shows through rides the plate.
   if (street.bow && street.bow.drawn > 0) {
-    bow = bowPicture(street.bow.drawn);
-    if (sharp) {
-      ctx.globalCompositeOperation = 'screen';
-      ctx.drawImage(bow, margin, margin, FILM_PAGE.width, FILM_PAGE.height);
-      ctx.globalCompositeOperation = 'source-over';
-      bow = null;
-    }
+    const light = document.createElement('canvas');
+    light.width = ctx.canvas.width;
+    light.height = ctx.canvas.height;
+    const lightCtx = light.getContext('2d')!;
+    lightCtx.imageSmoothingEnabled = true;
+    lightCtx.drawImage(bowPicture(street.bow.drawn), margin, margin, FILM_PAGE.width, FILM_PAGE.height);
+    lightCtx.globalCompositeOperation = 'destination-in';
+    lightCtx.drawImage(plateSky!, left, top, width, height);
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(light, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
   }
   if (sharp) {
     frameCtx.filter = `blur(${blurPx}px) brightness(${1 - (1 - STREET.softBrightness) * street.plate.softness})`;
     frameCtx.drawImage(sharp, -margin, -margin);
     frameCtx.filter = 'none';
-  }
-  ctx = frameCtx;
-  if (bow) {
-    // On a sharp plate the bow keeps a softness of its own: light in the sky, with no drawn edge.
-    frameCtx.globalCompositeOperation = 'screen';
-    frameCtx.imageSmoothingEnabled = true;
-    frameCtx.drawImage(bow, 0, 0, FILM_PAGE.width, FILM_PAGE.height);
-    frameCtx.globalCompositeOperation = 'source-over';
   }
   parent.appendChild(canvas);
 }

@@ -100,6 +100,40 @@ describe('film-street', () => {
     expect(bowReach(1)).toEqual({ solid: 1, head: 1 });
   });
 
+  it('the bow is light in the plate\'s sky alone: sky is blue joined to the top edge, read from the picture\'s own numbers', async () => {
+    const { skyOf } = await import('../src/film/street/draw');
+    // 8 by 6: a blue sky across the top three rows, a warm wall on the left, a dark lamp in the sky, wet ground below
+    // with one blue puddle that is not joined to the top.
+    const width = 8;
+    const height = 6;
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    const put = (x: number, y: number, r: number, g: number, b: number) => pixels.set([r, g, b, 255], 4 * (y * width + x));
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        if (y < 3) put(x, y, 20, 35, 70);
+        else put(x, y, 120, 90, 50);
+      }
+    }
+    for (let y = 0; y < 3; y += 1) { put(0, y, 150, 130, 100); put(1, y, 150, 130, 100); }
+    put(5, 0, 8, 8, 8); put(5, 1, 8, 8, 8); put(5, 2, 8, 8, 8);
+    put(3, 5, 20, 35, 70);
+    const sky = skyOf(pixels, width, height, 1.5, 0);
+    const at = (x: number, y: number) => sky[y * width + x];
+    expect(at(3, 1)).toBe(255);
+    expect(at(7, 2)).toBe(255);
+    expect(at(0, 1)).toBe(0); // the wall
+    expect(at(5, 1)).toBe(0); // the lamp stands in front
+    expect(at(3, 4)).toBe(0); // the ground
+    expect(at(3, 5)).toBe(0); // blue, but not joined to the top edge
+    // The edge softened: between 0 and 255 beside the wall, whole far from any edge.
+    const soft = skyOf(pixels, width, height, 1.5, 1);
+    expect(soft[1 * width + 2]).toBeGreaterThan(0);
+    expect(soft[1 * width + 2]).toBeLessThan(255);
+    expect(soft[1 * width + 0]).toBeLessThan(soft[1 * width + 2]!);
+    // The kept plate's start numbers are named.
+    expect(settings.SKY).toEqual({ blueOverRed: 1.5, edgePx: 2 });
+  });
+
   it('on bar 46 the phone sinks out of the frame and the bow is whole on return:bow, then stands', () => {
     const hand = timeline.cueFrame('return:hand');
     const bow = timeline.cueFrame('return:bow');

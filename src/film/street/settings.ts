@@ -88,22 +88,33 @@ export const SHEEN = { everyBars: 1, width: 0.5, strength: 0.22 } as const;
 /** The screen lighting through bar 5: a glow on the dark glass from `home:phone`, whole on `home:wake`. Stand-in. */
 export const SCREEN_LIGHT = { fromCue: 'home:phone', toCue: 'home:wake', colour: '#1d2a44' } as const;
 
-/** The bow over the plate, a stand-in of flat arcs: drawn from `return:hand`, whole on `return:bow`. */
+/** The bow over the plate, a stand-in of flat light in the plate's sky (SKY): drawn from `return:hand`, whole on `return:bow`. */
 export const BOW = {
   fromCue: 'return:hand',
   toCue: 'return:bow',
-  /** Centre and radius as shares of the frame's width and height: the far end of the street, in the sky ahead. */
-  centre: { x: 0.62, y: 0.62 },
+  /**
+   * Centre and radius as shares of the frame's width and height: the far end of the street, in the sky ahead. The
+   * centre's x is the middle of the plate's sky; its y leaves the bow's top about 45 px under the frame's top edge.
+   */
+  centre: { x: 0.62, y: 0.65 },
   radius: 0.34,
   bandPx: 7,
   colours: ['#e0584f', '#eb9a4a', '#efd866', '#73c479', '#5a9be0', '#7b6fd0'],
   strength: 0.8,
-  /** The fading head that runs ahead of the solid bow, as a share of the half circle, and the steps it is drawn in. Start numbers. */
+  /** The fading head that runs ahead of the solid bow, as a share of the half circle. A start number. */
   headShare: 0.3,
-  headSteps: 24,
-  /** The bow's own softness: it is drawn this many times smaller than the frame and laid at the frame's size. A start number. */
-  soft: 4,
+  /** The bow's own softness: each of its two edges fades over this many film px. A start number. */
+  soft: 6,
 } as const;
+
+/**
+ * Where the plate is sky, read from its own pixels (kit/spec/FILM.md, The street: fallback: "the bow is drawn in the
+ * sky over the same plate"; "a real rainbow in a real sky"): a pixel is sky where its blue is over `blueOverRed` times
+ * its red and not under its green, and it is joined to the frame's top edge through such pixels. The bow is light in
+ * the sky only, so roofs, walls, trees and the lamp stand in front of it. `edgePx` softens the mask's edge, in the
+ * plate's own px. Start numbers; measured on the kept plate Dec 5, 2026: 1.3 lets a corner of a wall through, 1.5 does not.
+ */
+export const SKY = { blueOverRed: 1.5, edgePx: 2 } as const;
 
 /** A touch with no hand: a ripple of light on the glass. Radius as a share of the pane's width, from and to. */
 export const RIPPLE = { radius: [0.06, 0.34], strength: 0.75 } as const;
