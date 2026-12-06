@@ -324,7 +324,7 @@ export const RAIN = {
   // `taper`, how much thinner it is at its top; `dark`, how far it goes to the dark). `edge`: the outline, soft and broken (the lead's order
   // of Dec 6, 5:14 AM MT): `far`, the share of its hiding the far side keeps, so the outline is lost there; `soft`,
   // the power its edge falls by; `slim`, the lone drop's width against its ball's, so it is narrower for its height.
-  // `seen`: the bright body's light (the greatest of its three, as light() gives it) from under which the body is not
+  // `seen`: the bright body's light (the horizon's of light() times `horizon`, the greatest of its three) from under which the body is not
   // drawn at all, the drop being its thread's end only, to over which it is whole: by night no dark body stands.
   // `far`: the share of the
   // body's light its far side keeps, so the body is brightest on the sun's side and is no flat patch. `rim`: its light from the one sun (`light`), from where to where across the drop's radius

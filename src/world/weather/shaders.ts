@@ -312,7 +312,7 @@ void main(){
   // picture shows no dark body, only fine pale threads). Where the bright body's light is under uDropSeen.x the
   // body and its dark marks are not drawn and the drop is its thread's end only; over uDropSeen.y they are whole.
   // One rule for every scene: it reads light() and nothing of the kind or the layout.
-  vec3 dropBright = sunLight.horizon * uDrop.x + sunLight.sun * lit * uDropDir.w;
+  vec3 dropBright = sunLight.horizon * uDrop.x; // the horizon's light alone: the sun's share is no part of the rule
   float dropSeen = smoothstep(uDropSeen.x, uDropSeen.y, max(max(dropBright.r, dropBright.g), dropBright.b));
   float coreHid = uFootLens.x * max(footCore, beadCore) * vLead.y * dropSeen;
   float hid = max(max(footRim, fleck) * dropSeen, coreHid);

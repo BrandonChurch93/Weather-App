@@ -112,7 +112,7 @@ describe('the rain\'s marks', () => {
     // The spread, thunderstorm (the lead's order of Dec 6, 5:59 AM MT): a drop's body is seen by the light it carries,
     // so by night no dark body stands; the rule reads light() only, nothing of the kind or the layout.
     expect(RAIN.drop.seen[1]).toBeGreaterThan(RAIN.drop.seen[0]); expect(RAIN.drop.seen[0]).toBeGreaterThan(0);
-    expect(RAIN_FRAG).toContain('uDropSeen'); expect(RAIN_FRAG).toMatch(/dropBright = sunLight\.horizon \* uDrop\.x \+ sunLight\.sun \* lit \* uDropDir\.w;/);
+    expect(RAIN_FRAG).toContain('uDropSeen'); expect(RAIN_FRAG).toMatch(/dropBright = sunLight\.horizon \* uDrop\.x;/);
     expect(RAIN_FRAG).toContain('uFootLens');
     expect(1.4 * 0.5 * RAIN.lead.foot.wide[1] / RAIN.lead.card).toBeLessThanOrEqual(0.4);
     expect(RAIN.bead.apart).toBeGreaterThan(0);
