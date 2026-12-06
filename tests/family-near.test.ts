@@ -8,7 +8,7 @@ import { exposureOf } from '../src/world/sky/air';
 import { glassFrag } from '../src/world/glass/shaders';
 import { nearUniforms, setNear } from '../src/world/light/bodies';
 import { NEAR } from '../src/world/light/settings';
-import { CLOUD, ICON, PLACES, STAND_IN_CLOUD_BESIDE_SUN, SUN } from '../src/world/family/settings';
+import { CLOUD, ICON, PLACES, STAND_IN_CLOUD_BESIDE_SUN, SUN, SUN_MIRROR } from '../src/world/family/settings';
 
 const W = 0.12, T = 0.012;
 const object = (id: string, part: string, x: number, values: Record<string, unknown>, box: [number, number, number]) => ({ id, part, at: { position: [x, 0.02, -1], scale: [1, 1, 1] }, box, values });
@@ -53,6 +53,16 @@ describe('the family: the suns as the small lights of light()', () => {
     const ball = iconPieces('I01', W * ICON.spanShare, 'medium').find((piece) => piece.place === 'sun')!;
     const dusk = dressOf(ball, 'medium').fire!, dark = dressOf(ball, 'medium', fireShare(-18)).fire!;
     for (let c = 0; c < 3; c++) expect(dark.rgb[c]).toBeCloseTo(dusk.rgb[c] * fireShare(-18), 9);
+  });
+  // The lead's ruling of Dec 6, 2026, 1:59 PM MT (the sun's image in the water: a second dress, the led light's numbers lowered, in the mirror pass alone).
+  it('the sun\'s piece wears a second dress for the mirror with the led light lowered and nothing else changed; no other piece has one', () => {
+    const pieces = iconPieces('I03', W * ICON.spanShare, 'medium'), ball = pieces.find((piece) => piece.fire)!;
+    const one = dressOf(ball, 'medium'), image = dressOf(ball, 'medium', 1, true);
+    expect(image.fire!.rgb[0]).toBeCloseTo(one.fire!.rgb[0] * SUN_MIRROR.glow, 9); expect(image.fire!.reach).toBeCloseTo(one.fire!.reach! * SUN_MIRROR.glowReach, 9);
+    expect(image.fire!.root).toBeCloseTo(one.fire!.root! * SUN_MIRROR.rayLight, 9); expect(image.fire!.rootReach).toBeCloseTo(one.fire!.rootReach! * SUN_MIRROR.rayLightReach, 9);
+    expect({ ...image, fire: { ...image.fire!, rgb: one.fire!.rgb, reach: one.fire!.reach, root: one.fire!.root, rootReach: one.fire!.rootReach } }).toEqual(one);
+    for (const share of Object.values(SUN_MIRROR)) { expect(share).toBeGreaterThanOrEqual(0); expect(share).toBeLessThanOrEqual(1); }
+    for (const piece of pieces) if (!piece.fire) expect(dressOf(piece, 'medium', 1, true)).toEqual(dressOf(piece, 'medium'));
   });
   it('the same frame gives the same lights, and they fit what light() holds', () => {
     const week = frame(['I01', 'I03', 'I01', 'I12', 'I17', 'I12', 'I03']);

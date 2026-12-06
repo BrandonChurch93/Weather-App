@@ -548,6 +548,14 @@ export const SUN = {
 } as const;
 
 /**
+ * The sun's image in the water (the lead's ruling of Dec 6, 2026, 1:59 PM MT: "the second dress of the sun's piece with the led light's numbers lowered, drawn in the mirror
+ * pass alone"; the picture's images are short, narrow and broken, ours were wide soft columns of orange under FRI, SAT and SUN). Shares of SUN's own numbers, for the dress
+ * the sun's piece wears in the mirror pass and nowhere else: the inner light's amount (`glow`), how far it falls off above the ball's middle (`glowReach`), the light led
+ * into the rays (`rayLight`) and how far along them (`rayLightReach`). All 1: the one dress's numbers. The glass and glass-back passes are not touched.
+ */
+export const SUN_MIRROR = { glow: 0.2, glowReach: 0.2, rayLight: 0, rayLightReach: 0.5 };
+
+/**
  * The cloud before the sun was lit warm by a share of light()'s sun of its own (`CLOUD.milk.sunBeside`, `fillBeside`,
  * `sunBesideEven`) until light() carried the sun's ball as a nearby light. It does now (`L.nearby`, the lead's D127 item 6,
  * D199 item 5): the suns are written where light() reads them (`sunLights` in index.ts) and the mass takes them by
