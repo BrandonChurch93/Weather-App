@@ -37,8 +37,9 @@ import { BOW, GRADE } from './light/settings';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
 import { POST_FRAG, RAW_FRAG, RAW_VIEW } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
-import { moonInStage, nearUniforms, sunInStage, type StageMoon } from './light/bodies';
+import { moonInStage, nearUniforms, setNear, sunInStage, type StageMoon } from './light/bodies';
 import { nearBook, ringLightsAsked } from './light/near';
+import { flashesOf, lightningLights, lightningShare, LIGHTNING, type Flash } from './light/lightning';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
@@ -46,7 +47,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '.
 import type { WorldFrame, WorldObject } from '../core/frame';
 import { exposureOf, setSky, skyUniforms } from './sky';
 import { createPanorama } from './sky/panorama';
-import { registerFamilyParts } from './family';
+import { fireShare, registerFamilyParts, sunLights } from './family';
 
 export type Layout = 'desktop' | 'ipad' | 'iphone';
 export type Level = 'high' | 'medium' | 'low';
@@ -338,6 +339,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // small bodies keep the shared numbers.
   const wallBy = GLASS.wallBy[layout]; const wallPeak = wallBy.linePeak ?? GLASS.linePeak; const wallSky = wallBy.sky ?? GLASS.skyLine;
   const cloudWallU = {
+    uNearLine: { value: new THREE.Vector2() }, // lightning on the wall's lines: set by the frame, 0 while no flash gives light
     uLineWall: { value: new THREE.Vector4(...(wallBy.lineWall ?? GLASS.lineWall)) },
     uLineShares: { value: new THREE.Vector3(GLASS.lineFirst.floor, GLASS.lineFirst.shoulder, wallPeak.plateau) }, uLinePeak: { value: new THREE.Vector3(wallPeak.to, wallPeak.soft, GLASS.sunLine.band) },
     uSkyLine: { value: new THREE.Vector4(GLASS.skyLine.gain, wallSky.wall, wallSky.second, GLASS.skyLine.inside) }, uRimFacing: { value: new THREE.Vector2(...(wallBy.facing ?? GLASS.rimFacing)) }, uWallLens: { value: new THREE.Vector2(wallBy.lookBend ?? GLASS.wallLens.bend, GLASS.wallLens.own) },
@@ -714,6 +716,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     }
   }
 
+  let flashes: Flash[] = [], boltsLit = 0; // the last frame's lightning, for info()
+  const flashAt = new THREE.Vector3();
   function runFrame(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]) {
     const r = renderer;
     const keep = { target: r.getRenderTarget(), autoClear: r.autoClear, infoReset: r.info.autoReset };
@@ -756,6 +760,15 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
     state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving));
+    // The frame's lightning, from its running events: where the cloud stands, by the exposure of the hour. None where no sculpture stands or no flash gives light.
+    flashes = flashesOf(frame, seed, MOTION.beatsPerBar, config.motion.liveBeatSeconds);
+    const heartAt = flashAt.set(0, cloudCy, 0).applyMatrix4(model);
+    const bolts = sculptureHere ? lightningLights(flashes, { middle: [heartAt.x, heartAt.y, heartAt.z], widthM: W, heightM: cloudH, waterY: 0 }, lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value)) : [];
+    boltsLit = bolts.length;
+    cloudWallU.uNearLine.value.set(bolts.length > 0 ? GLASS.nearLine.lines : 0, bolts.length > 0 ? GLASS.nearLine.hoop : 0);
+    // The sky's line by night: all of itself with the sun up (times exactly 1), the night's share with the sun well under.
+    const night = GLASS.nearLine.night, dayShare = THREE.MathUtils.smoothstep(sunAt.altitudeDeg, night.sunDeg[0], night.sunDeg[1]);
+    cloudWallU.uSkyLine.value.x = GLASS.skyLine.gain * (1 - (1 - night.share) * (1 - dayShare));
     updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg });
     // The frame's rain object, as the frame gives it, to the rain's own reader: when its drops are born and how many.
     const rain = frame.objects.find((object) => object.part === 'rain');
@@ -778,7 +791,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       const mirrored = name === 'mirror';
       for (const d of list) { r.setRenderTarget(target); d.drawer.draw({ name, mirrored, shared: { ...shared, near: nearDesks.deskOf(d.part) }, frame, objects: d.objects, camera: mirrored ? camMirror : cam }); }
     };
-    nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []) }); // the small lights' places, in the stated order
+    nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []), lightning: bolts.length }); // the small lights' places, in the stated order
+    // Lightning (light/lightning.ts): the frame's flashes enter light() here, before any draw, so every pass of the frame
+    // reads them. While one gives light the week's suns are entered here too, by the family's own formula of the frame
+    // (what its drawers write again as they draw): the glass reads light()'s nearby lights in the mirror pass, before
+    // those drawers, and must not read the suns of the frame drawn before.
+    if (bolts.length > 0) { setNear(nearDesks.deskOf('light'), bolts); setNear(nearDesks.deskOf('platforms'), sunLights(frame, fireShare(sunAt.altitudeDeg))); }
     ringsNow(); call('stamp', rtRings, true);
     bowMirrored = false;
     call('mirror', rtMirror, true);
@@ -845,6 +863,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       cloudLowTopM: [cloud.yMin, cloud.yMax], boxLowTopM: [LOW, LOW + heightM], cloudSeenRows: seenRows(cloud.geometry), boxRows: [seen.y0, seen.y1],
       bow: bowSeen(),
       near: nearDesks.count(), // the small lights of the last frame drawn: each group's places and what it dropped
+      lightning: { lights: boltsLit, flashes: flashes.map((flash) => ({ name: flash.name, share: flash.share, sinceS: flash.sinceS, strokes: flash.strokes.map((stroke) => [stroke.atS, stroke.share]) })) }, // the last frame's flashes and how many lights they entered
       bowFoot: { ...bowFoot }, // where the bow's band met the water in the last frame set, and its strength there
       cloudTriangles: cloud.triangles, floatTargets: floatOk, programs: renderer.info.programs ? renderer.info.programs.length : null,
     };

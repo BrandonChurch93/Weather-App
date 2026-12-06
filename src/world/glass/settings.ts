@@ -216,6 +216,14 @@ export const GLASS = {
   // gain 3 to 2 (the clear dome: Desktop the picture 42,72,111, before 56,81,134, this 46,71,122) and wallBehind 1.6
   // to 1.3 (the wall's darkest: Desktop the picture 6,23,49, before 16,33,68, this 11,29,61).
   rimFar: { rgb: [0.7, 1.04, 1.45], share: 1 },
+  // Lightning on the large cloud's glass (the lead's order of Dec 6, 2026, 6:33 AM MT; MOTION 3.8: the rims flash and
+  // are dark between). The light is light()'s nearby lights, entered by the pipeline while a flash runs
+  // (../light/lightning.ts); `lines` is the share of it the wall's bright lines show, where the wall's inner
+  // face is turned to it; `hoop` the share the rims seen through the body show (innerRim), from either side. Read only while a flash gives light. A starting number, by eye on `thunderstorm`.
+  // `night`: "Long dark, then the cloud lights from within" (MOTION 3.8): the sky's line on the wall and on the hoops
+  // keeps this share of itself once the sun stands `sunDeg[0]` under the horizon, and all of itself from `sunDeg[1]`
+  // up (every frame with the sun over the horizon is as it was).
+  nearLine: { lines: 1, hoop: 0.5, night: { share: 0.3, sunDeg: [-6, -1] } },
   // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
   // and its two waves (turns per metre along three axes, and the second wave's phase); leanPerM: how much thicker it
   // is per metre across the body (the picture's wall is about a fifth thicker on its far side than on the sun's).
