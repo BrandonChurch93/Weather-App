@@ -285,14 +285,15 @@ export const RING = {
   /**
    * How far outside the tube's line a clear night's body stands (the moon alone, the stars), in tube radii, by its
    * hour of the clock face (0 the top): a table FITTED TO THE PICTURES, no rule of the kit's (the lead's order of
-   * 10:57 PM MT). MEASURED Dec 5, 2026, 11:00 PM MT on iPad 01 and iPhone 01 (`moon.py`: the middle of the pale pixels
-   * round each hour's place against the tube's line, device px, iPad and iPhone; a soft measure: the tube's own lines
-   * are in it): 11 PM the moon +24.6 and +14.8, 12 AM the stars +26.4 and +20.5, 1 AM the stars +20.3 and +17.0,
-   * where ours stood -3.6 and -2.2, -0.5 and +7.2, -1.1 and -1.1; the two pictures agree on those three hours and on
-   * 10 PM (the moon +9.5 and +7.2, ours +7.2 and +5.1: no entry); on the other eight they differ or stand within 9 px
-   * of the line. The stage's sheet says the same ("the star clusters and the moons sit 4 to 14 px outside"). `medium`
-   * the iPad's ring, `small` the iPhone's (a tube radius is 12.75 and 12.5 device px there). Only the codes named here
-   * are moved: a cloud at 11 PM stays on the line.
+   * 10:57 PM MT). MEASURED Dec 5, 2026, 11:17 PM MT on iPad 01 and iPhone 01, each body against ITS OWN tube: the
+   * picture's ring is no true circle (by `cut.py` its tube's middle stands 10 to 16 px outside the fitted circle from
+   * 323 to 9 degrees on iPad and 13 to 15 on iPhone, 8 and 4 at 21 to 39), so a body's place is its pale pixels'
+   * reach along the radius (`moon.py`, the 2nd and 98th hundredth) less the tube's middle beside it. The middle of
+   * that reach, device px, iPad and iPhone: 11 PM the moon +18 and +5, 12 AM the stars +12 and +9, 1 AM the stars +16
+   * and +18, where ours stood on the line (-5 to +7). A soft measure still: the tube's lines and the ticks are pale
+   * too. The stage's sheet says the same of them ("the star clusters and the moons sit 4 to 14 px outside").
+   * `medium` the iPad's ring, `small` the iPhone's (a tube radius is 12.75 and 12.5 device px there). Only the codes
+   * named here are moved: a cloud at 11 PM stays on the line.
    */
-  nightOut: { codes: ['I06', 'clear-night', 'I07'], medium: { 11: 2.15, 0: 1.85, 1: 1.25 }, small: { 11: 1.36, 0: 0.9, 1: 1.05 } } as { readonly codes: readonly string[]; readonly medium: Readonly<Record<number, number>>; readonly small: Readonly<Record<number, number>> },
+  nightOut: { codes: ['I06', 'clear-night', 'I07'], medium: { 11: 1.4, 0: 0.9, 1: 0.45 }, small: { 11: 0.3, 0: 0.1, 1: 0.4 } } as { readonly codes: readonly string[]; readonly medium: Readonly<Record<number, number>>; readonly small: Readonly<Record<number, number>> },
 } as const;

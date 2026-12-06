@@ -31,7 +31,7 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
   it('a clear night\'s body stands outside the tube\'s line at 11, 12 and 1 of the clock face and on it elsewhere (a table fitted to the pictures)', () => {
     const at = (hour: number): [number, number] => [Math.sin((hour / 12) * 2 * Math.PI), Math.cos((hour / 12) * 2 * Math.PI)];
     for (const table of [RING.nightOut.medium, RING.nightOut.small]) {
-      for (const hour of [11, 0, 1]) { expect(nightOut(...at(hour), table), String(hour)).toBeGreaterThan(0.5); expect(nightOut(...at(hour), table)).toBeLessThan(2.5); }
+      for (const hour of [11, 0, 1]) { expect(nightOut(...at(hour), table), String(hour)).toBeGreaterThan(0); expect(nightOut(...at(hour), table)).toBeLessThan(2.5); }
       for (const hour of [2, 3, 4, 5, 6, 7, 8, 9, 10]) expect(nightOut(...at(hour), table), String(hour)).toBe(0);
     }
     expect(nightOut(...at(12), RING.nightOut.medium)).toBe(RING.nightOut.medium[0]);
