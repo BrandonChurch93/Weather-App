@@ -12,7 +12,7 @@ import type { Address } from '../../app/address';
 import type { AppConfig, Layout } from '../../core/config';
 import { cameraConfig } from '../camera';
 import { stagingOf } from '../staging';
-import { ALBERS, ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_DEPTH_SHARE, LAND_ON_STAGE, LAND_TURN_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEEN_EDGE_STEPS, SLAB_BOX_DEG, SLAB_THICK_M, STORM_PLACE_VALUES, STORM_POINTS_DEG, VIEW_WIDTH_DEG } from './settings';
+import { ALBERS, ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_DEPTH_SHARE, LAND_ON_STAGE, LAND_RIM_DEG, LAND_TURN_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEEN_EDGE_STEPS, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, STORM_POINTS_DEG, VIEW_WIDTH_DEG } from './settings';
 
 /** A named stand-in (`parts/PARTS.json`, `map-points`): the anchors' table stands in for the values' own points. */
 export const STAND_IN_MAP_POINTS = true;
@@ -118,6 +118,41 @@ export function mapGround(config: AppConfig, layout: Layout, latDeg: number, lon
   const turn = LAND_TURN_DEG * RAD;
   const place = LAND_ON_STAGE[layout];
   return [east * Math.cos(turn) + south * Math.sin(turn) + place.denverX, SLAB_THICK_M, south * Math.cos(turn) - east * Math.sin(turn) + place.denverZ];
+}
+
+/** The stand-in slab's box on a layout's stage: its middle on the ground (x, z), its width and its depth, metres; turned `SLAB_TURN_DEG` about y. */
+export interface MapSlabBox {
+  x: number;
+  z: number;
+  widthM: number;
+  depthM: number;
+}
+
+/** A ground point in the slab's own turned frame: along its width (east) and across its depth (toward the camera). */
+function inSlabFrame(x: number, z: number): { along: number; across: number } {
+  const turn = SLAB_TURN_DEG * RAD;
+  return { along: x * Math.cos(turn) - z * Math.sin(turn), across: x * Math.sin(turn) + z * Math.cos(turn) };
+}
+
+/**
+ * The stand-in slab's box (`LAND_RIM_DEG` says the rule): `camera.map.slabWidthM` wide and as deep as the land's rim at that width,
+ * one size on the three layouts; on a layout its far edge lies on the northmost point of that layout's land and its middle, west to
+ * east, on the land's middle.
+ */
+export function mapSlabBox(config: AppConfig, layout: Layout): MapSlabBox {
+  const rim = LAND_RIM_DEG.map((point) => {
+    const [x, , z] = mapGround(config, layout, point.lat, point.lon);
+    return inSlabFrame(x, z);
+  });
+  const alongs = rim.map((point) => point.along);
+  const acrosses = rim.map((point) => point.across);
+  const [west, east, north, south] = [Math.min(...alongs), Math.max(...alongs), Math.min(...acrosses), Math.max(...acrosses)];
+  const widthM = cameraConfig(config).map.slabWidthM;
+  // The land's own shape is the same on every layout (one share scales both ways), so the depth is one number.
+  const depthM = (widthM * (south - north)) / (east - west);
+  const [along, across] = [(west + east) / 2, north + depthM / 2];
+  const turn = SLAB_TURN_DEG * RAD;
+  return { x: along * Math.cos(turn) + across * Math.sin(turn), z: across * Math.cos(turn) - along * Math.sin(turn), widthM, depthM };
 }
 
 /** The other way: the point of the earth under a point of the slab's top face. */

@@ -642,3 +642,20 @@ A box's edges. Every stand-in box is drawn with the lines of its twelve edges in
 
 The floor round's faults read as the stage's stand-ins. 10 and 11, the rain's block: `rain` is a built part now (the world's), and nothing that falls is staged on Tonight or This Week (section 16). 13 and 14, the green band and the purple slab: the aurora's curtains and the Milky Way, thin stand-ins since section 15. 18, the pale boxes of the kinds: the edges above; that six kinds look alike is the kinds' own parts not being built.
 
+
+## 18. The lead's order of Dec 5, 2026, 6:20 PM MT
+
+The Map's stand-in slab on the land. The slab's box is one rigid size on the three layouts (SP35): `camera.map.slabWidthM` wide, 1.308 m deep, turned `SLAB_TURN_DEG` -1.2 degrees. Its depth is the land's rim's own shape at that width, and its turn is the one at which the rectangle that holds the rim is smallest (`LAND_RIM_DEG` in `src/scenes/map/settings.ts`: eight far points of the lower 48, STATED from the map). A layout places it by its own land (`mapSlabBox`, `src/scenes/map/chips.ts`): the far edge on the rim's northmost point, the middle west to east on the land's. It was 0.47 of the width deep, turned -4 about `DENVER_ON_SLAB`; that -4 was MOTION 12.7's fall of the far edge, which since the fit of D150 is the land's own curve, so the box stood out past the land at two corners and, on iPhone, 73 to 89 px over the land's far edge. `SLAB_DEPTH_SHARE` is gone; `DENVER_ON_SLAB` stays for the camera's column.
+
+| CSS px, frame 240, `ui=0` | approved 09 (MOTION 12.7's reading) | main `871525e0` | this head |
+|---|---|---|---|
+| Desktop, west to east | 176 to 1188 | 109 to 1293 | 138 to 1308 |
+| Desktop, far edge to near | 241 to 676 | 213 to 720 | 244 to 674 |
+| iPad, west to east | 97 to 1102 | 48 to 1162 | 77 to 1187 |
+| iPad, far edge to near | 272 to 711 | 232 to 723 | 272 to 695 |
+| iPhone, far edge at the frame's left and right | 301 and 337 | 228 and 248 | 298 and 303 |
+| iPhone, near edge at the left and right | the land ends at about 535 and 691 | 745 and 774 | 817 and 827 |
+
+MEASURED on drawn stills (the box's green by machine). What a rectangle cannot do: the near right corner stands 120 px east of Florida on Desktop and 85 on iPad, the far edge is straight where the land's falls about 30 px, and on iPhone the box runs under the layer tabs and the time bar where the picture has open water south of Texas. The rim is 3.06 m wide on Desktop and 3.11 on iPad in the box's frame (Cape Mendocino stands west of Cape Alava), so it stands 0.03 and 0.06 m past the box a side; the config's width is kept. The iPhone's second reading (the camera at `sightM` over the land's share, the cloud raised on the sight line) is still not staged. `tests/map-slab.test.ts`.
+
+Rigid glass on Storm and the storm warning. `storm.slab` is one box on the three layouts, the widest of their frames at the sculpture times `SLAB_OVERRUN` (4.281 m; it was 4.281, 4.099 and 1.934 m, each layout's own frame). The sculpture and its curtain keep the config's two makes (0.6 m, and 0.44 m on iPhone: MOTION 12.8, SP33). On Tonight the glass that changes with the layout is the ribbon alone: its 48 pieces are 0.044 to 0.050 m long on Desktop and iPad and 0.022 to 0.029 m on iPhone, since the same 48 pieces span the hours a layout shows at one pitch of the hours (the hour sculptures are 0.16 m on all three, nine on Desktop and iPad, five on iPhone). Not mended: a rigid ribbon is the same pieces cut short on iPhone, which changes how many pieces iPhone has.
