@@ -58,6 +58,7 @@ uniform vec3 uPlateDim;    // the share of its light a plate's tight image keeps
 uniform float uCloseSoft;  // the footprint's softening with the camera close (see settings, closeSoft)
 uniform vec3 uClose;       // the camera's stand from the axis on this layout's screen, metres, and the nearness (1 less the camera's distance over it) where the close read begins and is whole
 uniform float uSteepShape; // the shape of that fall: 0 falls from its first cosine at once, 1 holds the sky first and then falls faster (see settings, steepShape)
+uniform vec4 uBoltFoot;   // the bolt's foot on the water: its x and z, the glare's reach, m, and 1 while the channel is lit (0: none; see settings, boltFoot)
 uniform vec4 uBowFoot;    // the bow's foot on the water: its x, the bow's plane z, the band's width, m, and its strength there (0: none; see settings, bowFoot)
 uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
@@ -253,6 +254,23 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
         * smoothstep(0.0, ${WATER.bowFoot.frontM.toFixed(4)}, (p.z - uBowFoot.y) * sign(uCamPos.z - uBowFoot.y)) * smoothstep(0.0, ${WATER.bowFoot.frontM.toFixed(4)}, -bq.y);
       bowM = texture2D(uMirror, buv + mo);
     }
+    // The bolt's image (see settings, boltFoot): one tight read of the mirror, only while a strike is lit, only in
+    // a box round the foot along the eye's ray and only of the mirror's brightest light. With no strike nothing is
+    // read and m is what it was, to the bit.
+    float boltImg = 0.0; float boltBlock = 0.0; vec4 boltM = vec4(0.0);
+    if(uBoltFoot.w > 0.0){
+      vec2 bfTo = uBoltFoot.xy - uCamPos.xz; float bfFar = max(length(bfTo), 1e-4); vec2 bfDir = bfTo / bfFar;
+      vec2 bfRel = p.xz - uCamPos.xz; float bfAlong = dot(bfRel, bfDir);
+      float bfOff = abs(bfRel.x * bfDir.y - bfRel.y * bfDir.x) * bfFar / max(bfAlong, 1e-4);
+      float bfWiden = mix(${WATER.boltFoot.widen.toFixed(4)}, 1.0, clamp(bfAlong / bfFar, 0.0, 1.0)); float bfReach = uBoltFoot.z * bfWiden;
+      if(bfOff < bfReach * ${WATER.boltFoot.boxReach.toFixed(4)} && bfAlong < bfFar){
+        vec2 bfPush = mix(sl, slow, ${WATER.boltFoot.soft.toFixed(4)}) * ${WATER.boltFoot.pushGain.toFixed(4)};
+        boltM = texture2D(uMirror, vUv + share * vec2(2.0 * bfPush.x * (-d.y) * uCam.x / uRes.x, 2.0 * bfPush.y * uCam.x / uRes.y) + mo);
+        boltBlock = 1.0 - smoothstep(${WATER.boltFoot.wideReach[1].toFixed(4)} * bfReach, ${WATER.boltFoot.boxReach.toFixed(4)} * bfReach, bfOff);
+        boltImg = smoothstep(${WATER.boltFoot.key[0].toFixed(4)}, ${WATER.boltFoot.key[1].toFixed(4)}, max(boltM.r, max(boltM.g, boltM.b)))
+          * (1.0 - smoothstep(${WATER.boltFoot.wideReach[0].toFixed(4)} * bfReach, ${WATER.boltFoot.wideReach[1].toFixed(4)} * bfReach, bfOff)) * ${WATER.boltFoot.share.toFixed(4)};
+      }
+    }
     // Close before a plate, under its middle, the column keeps no less than columnUnderPlate of its light: the soft
     // light of the body on the plate, which the fall toward the frame's foot (steep) would put out. It is widest
     // under the plate's middle and gone at its edge (ownSoft), and gone by columnUnderReach of the way to the eye.
@@ -263,6 +281,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // kept, and a glint keeps the whole of its light.
     m.rgb *= mix(uPlateDim.x, 1.0, smoothstep(uPlateDim.y, uPlateDim.z, max(m.r, max(m.g, m.b))));
     m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep * mix(1.0, mix(${WATER.columnOwn.strip.toFixed(4)}, 1.0, colOwn), (1.0 - behind) * (1.0 - close)), ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
+    if(uBoltFoot.w > 0.0) m = mix(m * (1.0 - ${WATER.boltFoot.blockDim.toFixed(4)} * boltBlock), boltM, boltImg); // the bolt's image, and the column's block put out behind it
     m = mix(m, bowM, bowImg); // the bow's foot: its own tight read (bowImg is 0 outside its box: m to the bit)
     // Water beyond the farthest mirrored thing mirrors none of them.
     m *= 1.0 - (1.0 - bowImg) * smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
@@ -410,6 +429,7 @@ export const CROWN_FRAG = /* glsl */ `
 ${GUARD}${ENV}
 varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall; varying vec3 vSpread; // how far the parts stand spread with the camera close (see settings, CROWN.close): 1 on a screen
 uniform float uCrownNear; // the share of light()'s nearby lights the broken water shows: CROWN.near while a flash runs, 0 otherwise
+uniform vec4 uBoltFoot; // the bolt's foot on the water: its x and z, the glare's reach, m, and 1 while the channel is lit (0: none)
 void main(){
   if(vBurst.w < -1e-3) discard; // the back half of the ring of faces lies behind the card
   vec2 q = vBurst.xy; float t = vBurst.z; float g = vFall.x;
@@ -468,7 +488,11 @@ void main(){
   // spray is a ball of water: it throws a glint of the sun from wherever it stands, some more than others.
   vec3 col = 0.5 * (crownLight.zenith + crownLight.horizon) * ${CROWN.sky.toFixed(3)};
   col += crownLight.sun * ${CROWN.sun.toFixed(3)} * mix(${CROWN.sunAll.toFixed(3)}, 1.0, glint);
-  col += crownLight.nearby * uCrownNear; // a flash whitens the broken water (see settings, CROWN.near)
+  // A flash whitens the broken water (see settings, CROWN.near), by the bolt's foot: whole near it, a named share far
+  // along the line and with no strike (CROWN.nearFoot).
+  float nearFall = ${CROWN.nearFoot.far.toFixed(4)};
+  if(uBoltFoot.w > 0.0) nearFall = mix(1.0, nearFall, smoothstep(${CROWN.nearFoot.reach[0].toFixed(4)}, ${CROWN.nearFoot.reach[1].toFixed(4)}, length(vWp.xz - uBoltFoot.xy) / max(uBoltFoot.z, 1e-4)));
+  col += crownLight.nearby * uCrownNear * nearFall;
   float a = vFall.y * clamp(beads, 0.0, 0.95);
   gl_FragColor = vec4(col * a, a);
 }`;
