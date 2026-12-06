@@ -91,8 +91,8 @@ export const BOW_FRAG = /* glsl */ `
 ${GUARD}
 uniform vec4 uBow; uniform vec4 uBowArc; // a0 (edge of glass), a1 (end), band share, end fade share
 uniform vec4 uBowState; // lit share, strength, head, side
-uniform vec4 uBowHead; // the head: its half width when grown (m), the point's share of it, the lit share by which it is grown, its core's share of its reach
-uniform vec3 uBowHeadLight; // the head's light: of its white core, of its gold glow; its length along the circle as a share of its width across
+uniform vec4 uBowHead; // the head: its half width when grown (m), the point's share of it, the lit share by which it is grown, how fast its light falls over its reach (the bell's exponent at the reach)
+uniform vec4 uBowHeadLight; // the head's light: of its white core, of its gold glow; its length along the circle as a share of its width across; the share of its reach (in 1 - distance squared) over which it is brought to nothing
 uniform float uBowEdge; // where the circle passes behind the edge of the glass: the launch's angle
 uniform float uLoop;
 varying vec3 vWp;
@@ -131,7 +131,7 @@ void main(){
   vec2 fromHead = vec2((ang - mix(uBowEdge, uBowArc.y, lit)) * mid / uBowHeadLight.z, r - mid); // shorter along the circle than across it: it leads the band, it does not sit on it as a disc
   float away = dot(fromHead, fromHead) / (headR * headR); // the square of the distance, in the head's reach
   float near = max(0.0, 1.0 - away);
-  float glow = near * near, core = 1.0 - smoothstep(uBowHead.w, 1.0, sqrt(away)); // the core whole to its share of the reach, then down to nothing at the reach
+  float glow = exp(-uBowHead.w * away) * smoothstep(0.0, uBowHeadLight.w, near), core = glow * glow; // a soft light: a bell over the reach, brought to nothing over the reach's last share; the white core is the bell's square
   float head = uBowState.z * step(ang, uBowArc.y);
   float open = lit < 1.0 ? smoothstep(0.0, 0.25, lit - u) : 1.0;
   vec3 col = mix(vec3(1.0, 0.9, 0.6), spectrum(s), open) * band * body * endFade * uBowState.y

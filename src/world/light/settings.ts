@@ -13,13 +13,14 @@ export const BOW = {
   // edge of the glass", "the head is white-gold and about 1.5 times the band's width", "a light in the rain"): a round
   // light on the band's middle line at the lit end, `widthBands` of the band across when grown. On the launch beat
   // it is `pointShare` of that size (the point), and it is grown by the time `grownByLit` of the arc is lit. It is a
-  // light, not a disc: a white core of light `core`, whole to `coreShare` of its reach and falling through gold to
-  // nothing at the reach, inside a gold glow of light `glow` (the scene's linear units); along the circle it is
-  // `alongShare` of its width across, so it leads the band and does not sit on it. The lead's ruling of Dec 5, 2026,
-  // 6:22 PM MT: on the whole drawing, glow on, the head at half its own peak over the ground is 1.5 band widths
-  // across the circle within 0.25, and no longer along it than the band is wide (lab/glass/bow-head.py).
-  // All but widthBands are starting numbers, pulled to that measure on Desktop.
-  head: { widthBands: 1.5, pointShare: 0.04, grownByLit: 0.15, coreShare: 0.92, core: 4, glow: 0.2, alongShare: 0.5 },
+  // light, not a disc: a bell over its reach, exp(-`fall` * distance squared) with the distance in shares of the reach,
+  // brought to nothing over the last `rimShare` of (1 - distance squared), so nothing of it is drawn past the reach;
+  // the bell itself is gold of light `glow`, its square the white core of light `core` (the scene's linear units);
+  // along the circle it is `alongShare` of its width across, so it leads the band and does not sit on it. The lead's
+  // ruling of Dec 5, 2026, 7:03 PM MT: on the whole drawing, glow on, the head across the circle at a tenth of its own
+  // peak over the ground is 1.5 band widths within 0.15, at half its peak about 0.9 to 1.1, the fall-off soft
+  // (lab/glass/bow-head.py). All but widthBands are starting numbers, pulled to that measure on Desktop.
+  head: { widthBands: 1.5, pointShare: 0.04, grownByLit: 0.15, fall: 1.9, rimShare: 0.08, core: 1.6, glow: 0.6, alongShare: 0.6 },
   // Where the launch stands (MOTION 3.6, section 11: the first lit pixel is where the bow's circle passes behind the
   // edge of the glass): found each frame of the run by walking the circle's middle line back from the bow's end in
   // `steps` and asking whether the glass stands before it, then halving `halvings` times. A ray to the circle is
