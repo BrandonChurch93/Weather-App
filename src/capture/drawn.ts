@@ -312,6 +312,14 @@ export interface Runtime {
   /** The Map's hand: the same object as on `drawn`. */
   map: MapHand;
   resize(width: number, height: number, devicePixelRatio: number): void;
+  /**
+   * The level a live page draws at (kit/03-METHOD.md, part 16; fault 147, the seam granted to the frame's builder by
+   * the lead, Dec 6, 2026, 7:22 PM MT): `setLevel` is its one writer, and the renderer is fitted to the level's cap
+   * on pixel ratio at once. Capture is forced as ever: there `info().tier` is `final` and no cap applies, whatever
+   * is set. `level()` reads what was set last (`high` as made).
+   */
+  setLevel(next: Level): void;
+  level(): Level;
   renderer: CoreRenderer;
 }
 
@@ -1423,6 +1431,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       devicePixelRatio = ratio;
       fit();
     },
+    setLevel(next) {
+      if (next === level) return;
+      level = next;
+      fit();
+    },
+    level: () => level,
   };
 }
 
