@@ -43,6 +43,7 @@ uniform vec2 uChop;        // the drawn slope's gain for this layout: the long s
 uniform vec4 uSteepCam;    // the relief the light under a steep camera reads, for this layout: the long set's gain, the fine set's, the crossed read's, and how many times shorter the crossed read's waves are
 uniform vec4 uSteepLight;  // that light for this layout: the sun's gain, the sky's, then the cosine and sine of the crossed read's turn
 uniform vec3 uHorizonWarm; // the row's red over blue (as an angle) where its share begins and is whole, and its share's part where it is cool
+uniform float uStreak;      // how much of its light a crown's image keeps: 0 where the frame has no rain (see settings, streak)
 uniform float uHollowMost;  // the most the hollows under landings may darken the water (see settings, HOLLOW)
 uniform float uCrest;      // the share of a face's turn across the view that shows as a turn along it (see settings, crestAcross)
 uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, its share there, and the height it is read at, this layout's
@@ -133,11 +134,12 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
     vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) * chop.x / ${WATER.tileGain.toFixed(2)};
     float hollowAt = 0.0; // the dark under a fresh landing (see settings, HOLLOW)
+    float ringIn = 0.0; // inside the rain's square, soft at its edge (the crowns' images, see settings, streak)
     vec2 ruv = (p.xz - uRingRect.xy) / uRingRect.z + 0.5;
     if(ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0){
       vec2 e = smoothstep(vec2(0.0), vec2(0.06), ruv) * smoothstep(vec2(1.0), vec2(0.94), ruv);
       vec3 stamp = texture2D(uRings, ruv).xyz * e.x * e.y; vec2 ring = stamp.xy;
-      sl += ring; slow += ring; hollowAt = stamp.z;
+      sl += ring; slow += ring; hollowAt = stamp.z; ringIn = e.x * e.y;
     }
     // The pans of ice (./pans.ts): where the water lies under one the waves' slope is held; nothing read with no pans.${PANS_SLOPE_GLSL}    // The plate of ice (./ice.ts): where the water lies under it the waves' slope is held; nothing read with no plate.${ICE_PLATE_SLOPE_GLSL}    vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
     vec3 r = reflect(d, n); r.y = abs(r.y) + 1e-3; r = safeNormalize(r);
@@ -289,6 +291,20 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
     // kept, and a glint keeps the whole of its light.
     m.rgb *= mix(uPlateDim.x, 1.0, smoothstep(uPlateDim.y, uPlateDim.z, max(m.r, max(m.g, m.b))));
     m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep * mix(1.0, mix(${WATER.columnOwn.strip.toFixed(4)}, 1.0, colOwn), (1.0 - behind) * (1.0 - close)), ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
+    // The crowns' images with the camera close (see settings, streak): a small bright thing at the water is given
+    // back whole by each wave's face between it and the eye, so its image is a column cut into flecks by the swell
+    // and not a soft column. The mirror is read a few times more above the place, each moved up by the wave's own
+    // slope, and what is bright there is kept. Only in a rain, with the camera close, inside the rain's
+    // square: on Now no read is made (a body's light would be copied into the water there, D88).
+    float streak = uStreak * close * ringIn * (1.0 - behind);
+    if(streak > 0.0){
+      vec3 st = vec3(0.0);
+      for(int j = 0; j < ${WATER.streak.taps}; j++){
+        vec3 t = texture2D(uMirror, vUv + vec2(share * 2.0 * sl.x * (-d.y) * uCam.x / uRes.x, abs(sl.y) * ${WATER.streak.reach.toFixed(4)} * (float(j) + 0.5) / float(${WATER.streak.taps}) * uCam.x / uRes.y) + mo).rgb;
+        st = max(st, t * smoothstep(${WATER.streak.from[0].toFixed(4)}, ${WATER.streak.from[1].toFixed(4)}, max(t.r, max(t.g, t.b))));
+      }
+      m.rgb += st * streak;
+    }
     if(uBoltFoot.w > 0.0) m = mix(m * (1.0 - ${WATER.boltFoot.blockDim.toFixed(4)} * boltBlock), boltM, boltImg); // the bolt's image, and the column's block put out behind it
     m = mix(m, bowM, bowImg); // the bow's foot: its own tight read (bowImg is 0 outside its box: m to the bit)
     // Water beyond the farthest mirrored thing mirrors none of them.
