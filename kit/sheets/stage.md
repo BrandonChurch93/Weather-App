@@ -1831,7 +1831,7 @@ FAULT 144 on that head, iPhone Storm, the level forced on a look-only build (bud
 
    | The tower's door | one mesh a call (`1c06a7cb`) | a slice a call (this head) |
    | --- | --- | --- |
-   | Longest call, in the browser (Chromium, the look build, `/storm` after its first frame) | 60.6 ms on iPhone's page, 68.3 ms on Desktop's: OVER line 303's 50 ms | not measured in the browser yet |
+   | Longest call, in the browser (Chromium, the look build, `/storm` after its first frame) | 60.6 ms on iPhone's page, 68.3 ms on Desktop's: OVER line 303's 50 ms | COLD, before any frame, the layout in hand: iPhone 22.7 ms (sum 155 ms), iPad 28.1 ms (sum 208 ms), Desktop 34.5 ms (sum 178 ms); the rod at most 1.0 ms; the door makes 0 GL objects |
    | Longest call, in node, four rounds, a browser job running beside | 60 to 74 ms | 21 to 48 ms (the call that writes a piece's balls; the others 0 to 13 ms when quiet); the first call of a process, cold, 76 and 112 ms |
    | Calls, every layout (no layout handed) | 18 | 57 |
    | Calls with the layout in hand | not there | Desktop 20, iPad 30, iPhone 27 |
