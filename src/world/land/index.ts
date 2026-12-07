@@ -226,7 +226,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         // The light of each place: a small picture, laid again wherever the place under the sun is another.
         const picture = nightPicture(fields.grid, fields.rectangle, nightSet);
         const shown = new DataTexture(picture.bytes, picture.width, picture.height, RGBAFormat);
-        shown.minFilter = LinearFilter; shown.magFilter = LinearFilter; shown.generateMipmaps = false;
+        // Marked at its making, so the door has the renderer store it at its size (a picture never marked is stored by
+        // the first frame that reads it); the frames then lay its numbers into that storage.
+        shown.minFilter = LinearFilter; shown.magFilter = LinearFilter; shown.generateMipmaps = false; shown.needsUpdate = true;
         night = { picture, shown, uvOfStage: [] };
       }
       if (!given.plain) {
