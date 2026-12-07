@@ -10,6 +10,7 @@
 
 import { Camera, type Texture, type WebGLRenderer } from 'three';
 import type { AppConfig } from '../core/config';
+import type { Layout } from '../core/config';
 import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
 import { shippedReader } from '../data/shipped';
 import { mapLandGiven } from '../scenes/map/land';
@@ -20,7 +21,7 @@ import { ALONE_GROUND_COLOUR } from './standin/settings';
 import { registerPanelParts } from './panels';
 import { landPart } from './land';
 import { stormSlabPart } from './land/storm';
-import { createFramePipeline, registerWorldParts } from './pipeline';
+import { createFramePipeline, layoutByShape, registerWorldParts } from './pipeline';
 import { registerSmallParts } from './small';
 import { registerWeatherParts } from './weather/parts';
 import { registerVapourParts } from './vapour/parts';
@@ -94,12 +95,16 @@ export interface PartDrawer {
   riding?(object: WorldObject): WorldObject;
   /**
    * THE DOOR BEHIND THE PRELOADER (kit/03-METHOD.md, part 16: every buffer the card will need is made behind the preloader;
-   * three.js makes a geometry's buffers at its first draw). Called once for every registered part through the world's
+   * three.js makes a geometry's buffers at its first draw). Called for every registered part through the world's
    * `warmBuffers()`, before a frame is shown: a drawer makes here what its first draw would otherwise make in a frame the
-   * visitor sees. It changes nothing a frame shows: what it draws it draws into a target of its own, and the target that
-   * was bound is put back after it by the world. Not the land's `warm(frame)`, which is its work ahead in slices.
+   * visitor sees, for `layout`, the size in hand (part 16's warm-up list is the list of the size in hand). It changes
+   * nothing a frame shows: what it draws it draws into a target of its own, and the target that was bound is put back
+   * after it by the world. A slice is 50 ms at most (part 16): a door with more to make than one slice holds does a
+   * slice's worth and answers `true`, "more", and the world meets the same part again on its next call; any other
+   * answer, or none, says the part is done for this layout. After a change of layout every part is met again. Not the
+   * land's `warm(frame)`, which is its work ahead in slices.
    */
-  warmBuffers?(renderer: WebGLRenderer): void;
+  warmBuffers?(renderer: WebGLRenderer, layout: Layout): boolean | void;
   dispose(): void;
 }
 
@@ -132,10 +137,14 @@ export interface World {
   settled(): Promise<void>;
   /**
    * Behind the preloader, ONE part a call (part 16: the warm-up goes in slices, its bar from a list written ahead, which
-   * is `builtParts()`): the next registered part's drawer is made and its `warmBuffers` (`PartDrawer`) called. Gives how
-   * many parts are left; with none left a call does nothing and gives 0. The stand-in drawer alone has no built part: 0.
+   * is `builtParts()`): the next registered part's drawer is made and its `warmBuffers` (`PartDrawer`) called with the
+   * layout in hand. Gives how many parts are left, a part whose door answered "more" among them; with none left a call
+   * does nothing and gives 0. The stand-in drawer alone has no built part: 0. The layout in hand is `layout` where the
+   * caller names one, else the layout of the frame last drawn, else the layout nearest the canvas's own shape
+   * (`layoutByShape`, the pipeline's pick for a frame with no layout named). When it is not the layout the parts were
+   * met for, every part is left again.
    */
-  warmBuffers(): number;
+  warmBuffers(layout?: Layout): number;
   dispose(): void;
 }
 
@@ -149,24 +158,26 @@ async function appFile(path: string): Promise<Uint8Array> {
 const registry = new Map<string, PartFactory>();
 
 /**
- * The door behind the preloader, the world's half, one part a call: the first part of `parts` that is not in `done` goes
- * into it, its drawer is made (a drawer is made by being asked for) and its `warmBuffers` called where it has one.
- * `part`: the part met now (null: none was left, nothing done); `called`: whether its drawer had the door; `left`: how
- * many parts of the list are still to be met.
+ * The door behind the preloader, the world's half, one part a call: the first part of `parts` that is not in `done` is
+ * met, its drawer is made (a drawer is made by being asked for) and its `warmBuffers` called with `layout` where it has
+ * one. `part`: the part met now (null: none was left, nothing done); `called`: whether its drawer had the door; `more`:
+ * whether the door answered `true`, so the part is NOT put in `done` and is met again by the next call; `left`: how
+ * many parts of the list are still to be met, that one among them.
  */
-export function warmNext(renderer: WebGLRenderer, parts: Iterable<string>, drawerOf: (part: string) => PartDrawer | null, done: Set<string>): { part: string | null; called: boolean; left: number } {
+export function warmNext(renderer: WebGLRenderer, parts: Iterable<string>, drawerOf: (part: string) => PartDrawer | null, done: Set<string>, layout: Layout): { part: string | null; called: boolean; more: boolean; left: number } {
   let part: string | null = null;
   let left = 0;
   for (const name of parts) {
     if (done.has(name)) continue;
     if (part === null) part = name; else left += 1;
   }
-  if (part === null) return { part, called: false, left };
-  done.add(part);
+  if (part === null) return { part, called: false, more: false, left };
+  done.add(part); // before the door: a door that throws is not met again for ever
   const drawer = drawerOf(part);
-  if (!drawer?.warmBuffers) return { part, called: false, left };
-  drawer.warmBuffers(renderer);
-  return { part, called: true, left };
+  if (!drawer?.warmBuffers) return { part, called: false, more: false, left };
+  const more = drawer.warmBuffers(renderer, layout) === true;
+  if (more) done.delete(part);
+  return { part, called: true, more, left: left + (more ? 1 : 0) };
 }
 
 /** Gives a part its built drawer. The name is a part name of parts/PARTS.json. Parts are drawn in the order they were registered. */
@@ -208,6 +219,15 @@ export function createWorld(options: WorldOptions): World {
   // The door behind the preloader: the parts met by `warmBuffers()`, and those of them whose drawer had the door.
   const warmMet = new Set<string>();
   const warmed: string[] = [];
+  // The layout those parts were met for, and the layout of the frame last drawn (null: none yet).
+  let warmLayout: Layout | null = null;
+  let drawnLayout: Layout | null = null;
+  const layoutInHand = (named?: Layout): Layout => {
+    if (named) return named;
+    if (drawnLayout) return drawnLayout;
+    const canvas = renderer.domElement as { width: number; height: number } | undefined;
+    return canvas && canvas.width > 0 && canvas.height > 0 ? layoutByShape(options.config as unknown as Parameters<typeof layoutByShape>[0], canvas.width, canvas.height) : 'desktop';
+  };
   // `reducedMotion` is the frame's own word as the world received it (law M10), so a check can read what the drawers were handed.
   let last: { unit: string; stagedBy: string; objects: number; reducedMotion: boolean; builtParts: string[]; standInParts: string[]; calls: number; triangles: number } | null = null;
 
@@ -247,6 +267,7 @@ export function createWorld(options: WorldOptions): World {
 
   return {
     draw(frame) {
+      drawnLayout = frame.format.layout;
       const camera = cameraOf(frame);
       const byPart = new Map<string, WorldObject[]>();
       const unbuilt: WorldObject[] = [];
@@ -302,19 +323,22 @@ export function createWorld(options: WorldOptions): World {
       drawer: drawnBy,
       registered: builtParts(),
       warmed: [...warmed],
-      warmLeft: pipeline ? builtParts().length - warmMet.size : 0,
+      warmLayout,
+      warmLeft: pipeline ? builtParts().length - (layoutInHand() === warmLayout ? warmMet.size : 0) : 0,
       last,
       pipeline: pipeline ? pipeline.info() : null,
       parts: Object.fromEntries([...built].filter(([, drawer]) => drawer.info !== undefined).map(([part, drawer]) => [part, drawer.info!()])),
     }),
     unsettled: () => waiting.size > 0,
     settled: () => Promise.allSettled([...waiting]).then(() => undefined),
-    warmBuffers() {
+    warmBuffers(layout) {
       if (!pipeline) return 0;
+      const hand = layoutInHand(layout);
+      if (hand !== warmLayout) { warmMet.clear(); warmed.length = 0; warmLayout = hand; }
       const target = renderer.getRenderTarget();
       try {
-        const now = warmNext(renderer, registry.keys(), drawerOf, warmMet);
-        if (now.part !== null && now.called) warmed.push(now.part);
+        const now = warmNext(renderer, registry.keys(), drawerOf, warmMet, hand);
+        if (now.part !== null && now.called && !warmed.includes(now.part)) warmed.push(now.part);
         return now.left;
       } finally { renderer.setRenderTarget(target); }
     },
