@@ -37,6 +37,13 @@
 //   node tests/warm-door.mjs --ready       the four counts when a visitor's page says ready and 9 s later, on the
 //                                          three sizes (rainbow, level=high): ready is said with the cover's list met
 //                                          whole, and nothing is made after it.
+//   node tests/warm-door.mjs --first [kind]  fault 154 (the lead's word of Dec 7, 2026, 7:16 AM MT): what the FIRST DRAWN
+//                                          FRAME makes on iPhone under one kind (thunderstorm where none is named), on a
+//                                          capture page and on a visitor's page: programs, textures, buffers and targets
+//                                          made by that frame's draw, and the geometries alive before it and after it
+//                                          (the renderer's own count). The aim is none. Exit 0 only when the frame asked
+//                                          the card for no program on both pages. It runs on a build with no caller too
+//                                          (WEATHER_DIST): the capture page's counts are read the same way there.
 // Every address here names its view, and each page is fresh. `data=showcase` keeps a page on fixed data.
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -61,7 +68,10 @@ const WALK = ['now', 'map', 'storm', 'places'];
 /** `rest`: two recorded days, the first and the last the repository holds (data/recorded). */
 const RECORDED = readdirSync(join(ROOT, 'data', 'recorded')).filter((name) => /^\d{8}T\d{4}Z$/.test(name)).sort();
 const DAYS = [RECORDED[0], RECORDED[RECORDED.length - 1]];
-const run = process.argv.includes('--made-early') ? 'made-early' : process.argv.includes('--rest') ? 'rest' : process.argv.includes('--ready') ? 'ready' : 'slice-short';
+const run = process.argv.includes('--made-early') ? 'made-early' : process.argv.includes('--rest') ? 'rest' : process.argv.includes('--ready') ? 'ready' : process.argv.includes('--first') ? 'first' : 'slice-short';
+/** `first`: the kind the first drawn frame is counted under; the word after `--first`, thunderstorm where none is given. */
+const FIRST_WORD = process.argv.includes('--first') ? process.argv[process.argv.indexOf('--first') + 1] : undefined;
+const FIRST_KIND = FIRST_WORD && !FIRST_WORD.startsWith('--') ? FIRST_WORD : 'thunderstorm';
 /** `ready`: how long after the page says ready its counts are read again, ms of the machine's own time (the lead's word of Dec 7, 2026, 4:22 AM MT). */
 const READY_AGAIN_MS = 9000;
 const failures = [];
@@ -102,6 +112,8 @@ function countMade() {
         part[key] += 1;
       } else if (warm && warm.ended && warm.listed.length > 0) {
         if (window.__madeAtEnd === null) window.__madeAtEnd = { ...made };
+        // What stood alive when the first thing was asked for outside a slice (`first`: the geometries before the first draw made any).
+        if (window.__aliveAtEnd === undefined) window.__aliveAtEnd = window.drawn.level ? window.drawn.level().counts ?? null : null;
         window.__madeLoose[key] += 1;
       }
       made[key] += 1;
@@ -141,6 +153,7 @@ const readPage = () => {
     madeBySlice: JSON.parse(JSON.stringify(window.__madeBySlice)),
     madeAfter: JSON.parse(JSON.stringify(window.__madeAfter)),
     madeLoose: { ...window.__madeLoose },
+    aliveAtEnd: window.__aliveAtEnd ?? null,
   };
 };
 
@@ -326,6 +339,52 @@ await withApp(async ({ browser, origin }) => {
         await app.close();
       }
     }
+  }
+
+  if (run === 'first') {
+    // Fault 154: the first drawn frame on iPhone under one kind. A frame's draw that makes a program holds the page
+    // while the card links it; with every name of `partsOf()` asked behind the cover it makes none.
+    const less = (a, b) => Object.fromEntries(KINDS.map((key) => [key, a[key] - b[key]]));
+    const geometries = (alive) => (alive && typeof alive.geometries === 'number' ? alive.geometries : null);
+    const size = 'iphone';
+    const rows = {};
+    {
+      // In capture: read at `ready` (no frame drawn), one frame drawn, read again. The counts are exact.
+      const app = await openCapture(browser, origin, formatFor(config, size), `kind=${FIRST_KIND}`, 'now', countMade);
+      const before = await app.page.evaluate(readPage);
+      await app.page.evaluate(() => window.drawn.frame(0));
+      const after = await app.page.evaluate(readPage);
+      const made = less(after.made, before.made);
+      const where = `capture ${size} kind=${FIRST_KIND} #/now`;
+      console.log(`     ${where}: the list ${before.warm ? `${before.warm.done} of ${before.warm.listed.length} parts met in ${before.warm.slices.length} slices (${before.warm.listed.join(', ')})` : 'none: this build has no caller'}; MADE before the first frame ${told(before.made)}`);
+      console.log(`     ${where}: THE FIRST DRAWN FRAME MADE ${told(made)}; geometries alive ${geometries(before.alive) ?? '?'} before it, ${geometries(after.alive) ?? '?'} after it; ${(after.drew ?? []).length} parts drawn`);
+      check(before.frames === 0 && after.frames === 1, `${where}: read with no frame drawn, then with one (${before.frames}, ${after.frames})`);
+      check(made.programs === 0, `${where}: the first drawn frame asked the card for no program (${made.programs})`);
+      check(app.outside.length === 0 && app.errors.length === 0, `${where}: no error and no call outside (${app.errors[0] ?? app.outside[0] ?? 'none'})`);
+      rows.capture = { where, listed: before.warm ? before.warm.listed : null, madeBefore: before.made, made, geometriesBefore: geometries(before.alive), geometriesAfter: geometries(after.alive), drew: after.drew };
+      await app.close();
+    }
+    if (process.env.FIRST_CAPTURE_ONLY !== '1') {
+      // On a visitor's page: read every ASK_MS; the first read that finds a frame says how many it found.
+      const app = await openLive(size, `size=${size}&kind=${FIRST_KIND}`, 'now');
+      const { last, held, reads } = await app.until((one) => one.warm !== null && one.warm.ended && one.warm.listed.length > 0 && one.frames >= 1 && one.shown === true);
+      const where = `live ${size} ${app.address}`;
+      const firstRead = reads.find((one) => one.frames >= 1) ?? last;
+      const beforeRead = [...reads].reverse().find((one) => one.frames === 0 && one.warm !== null && one.warm.ended) ?? null;
+      const whole = [...new Set(last.warm.slices.filter((slice) => slice.step === null).map((slice) => slice.part))];
+      const empty = [...new Set(last.warm.slices.filter((slice) => slice.step === 'empty').map((slice) => slice.part))];
+      const before = geometries(firstRead.aliveAtEnd) ?? geometries(beforeRead ? beforeRead.alive : null);
+      check(held, `${where}: the first list ended and a frame was drawn and shown (${last.frames} frames, shown ${last.shown})`);
+      console.log(`     ${where}: the cover's list ${last.warm.done} of ${last.warm.listed.length} parts met in ${last.warm.slices.length} slices; WHOLE ${whole.length} (${whole.join(', ')}); empty ${empty.length}; MADE under the cover ${told(firstRead.madeAtEnd ?? firstRead.made)}`);
+      console.log(`     ${where}: THE FIRST DRAWN FRAME MADE ${told(firstRead.madeLoose)} (read at frame ${firstRead.frames}, ${firstRead.at} ms after the page was asked for); geometries alive ${before ?? (KINDS.every((key) => firstRead.madeLoose[key] === 0) ? 'as after (nothing was made)' : '?')} before it, ${geometries(firstRead.alive) ?? '?'} at that read; ${(firstRead.drew ?? []).length} parts drawn`);
+      check(firstRead.frames === 1, `${where}: the first read with a frame found one frame, so the count is the first frame's alone (${firstRead.frames})`);
+      check(firstRead.madeLoose.programs === 0, `${where}: the first drawn frame asked the card for no program (${firstRead.madeLoose.programs})`);
+      check(app.problems.length === 0, `${where}: no error and no call outside (${app.problems[0] ?? 'none'})`);
+      rows.live = { where, listed: last.warm.listed, whole, empty, madeUnderCover: firstRead.madeAtEnd ?? firstRead.made, made: firstRead.madeLoose, readAtFrame: firstRead.frames, geometriesBefore: before, geometriesAtRead: geometries(firstRead.alive), drew: firstRead.drew };
+      await app.close();
+    }
+    record.first = rows;
+    record.kind = FIRST_KIND;
   }
 
   if (run === 'ready') {
