@@ -81,6 +81,11 @@ export interface OpeningHoldRead {
   ticks: number;
   /** True where the longest hold ran out and the page went on without what it waited for. */
   ranOut: boolean;
+  /**
+   * How the hold ended: `land`, what it waited for could draw; `limit`, the longest hold ran out; `ended`, it was ended
+   * at once (the visitor acted, or the picture before the frame lacked the part too). Null while it runs or never ran.
+   */
+  endedBy: 'land' | 'limit' | 'ended' | null;
   /** The parts it waits or waited for, by name. */
   lacking: readonly string[];
   /** The frames it looked at, the one it held at among them. */
@@ -112,12 +117,14 @@ export function createOpeningHold(limitSeconds: number, seconds: () => number, o
   let ticks = 0;
   let frames = 0;
   let ranOut = false;
+  let endedBy: OpeningHoldRead['endedBy'] = null;
   let lacks: readonly string[] = [];
   let done = off || !(limitSeconds > 0);
   const held = () => began !== null && ended === null;
-  const end = () => {
+  const end = (by: OpeningHoldRead['endedBy'] = 'ended') => {
     if (!held()) return;
     ended = seconds();
+    endedBy = by;
     done = true;
   };
   return {
@@ -138,14 +145,14 @@ export function createOpeningHold(limitSeconds: number, seconds: () => number, o
       if (!held()) return false;
       if (inHand || seconds() - began! >= limitSeconds) {
         ranOut = !inHand;
-        end();
+        end(inHand ? 'land' : 'limit');
         return false;
       }
       ticks += 1;
       return true;
     },
-    end,
-    read: () => ({ held: held(), heldSeconds: began === null ? 0 : (ended ?? seconds()) - began, ticks, ranOut, lacking: lacks, frames }),
+    end: () => end(),
+    read: () => ({ held: held(), heldSeconds: began === null ? 0 : (ended ?? seconds()) - began, ticks, ranOut, endedBy, lacking: lacks, frames }),
   };
 }
 
