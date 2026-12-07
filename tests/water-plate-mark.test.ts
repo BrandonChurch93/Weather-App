@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WATER } from '../src/world/water/settings';
+import { BOW } from '../src/world/light/settings';
 import { plateMark, type PlateDisc } from '../src/world/water/plateMark';
 
 // A trial eye and plate, m: the eye's height over the water, the plate's middle before it, its radius and its top.
@@ -74,9 +75,11 @@ describe('the mark of a plate\'s tight image', () => {
     expect(src.split('texture2D(uMirrorDepth').length - 1).toBe(2);
     expect(src).toContain('texture2D(uMirrorDepth, buv + mo)');
     expect(src).toContain('float hitD = texture2D(uMirrorDepth, muv + mo).r;');
-    expect(src).toContain('float thing = step(hitD, ${WATER.plateBehind.drawn.toFixed(7)});');
+    expect(src).toContain('float thing = step(${WATER.plateBehind.beforeBowM.toFixed(4)}, (uCamPos.z + level.y * hit - uBowFoot.y) * sign(uCamPos.z - uBowFoot.y));');
     expect(src).toContain('* (1.0 - thing * smoothstep(${WATER.plateBehind.pastRadii[0].toFixed(4)} * rad, ${WATER.plateBehind.pastRadii[1].toFixed(4)} * rad, hit - mid - halfChord)));');
-    expect(WATER.plateBehind.drawn).toBeLessThan(1);
+    // A thing stands on the eye's side of the bow's plane: the bow's own depth-only mark and the cleared depth do not count.
+    expect(WATER.plateBehind.beforeBowM).toBeGreaterThan(0);
+    expect(WATER.plateBehind.beforeBowM).toBeLessThan(BOW.planeBehindM);
     expect(WATER.plateBehind.pastRadii[0]).toBeGreaterThan(0); // a plate's own far wall is never past itself
     expect(WATER.plateBehind.pastRadii[1]).toBeGreaterThan(WATER.plateBehind.pastRadii[0]);
     expect(src).not.toContain('plate = min(plate,');

@@ -282,8 +282,12 @@ texels held still on the scene).
   the rounded shoulder under the top), and there the mirror holds whatever stands BEHIND the plate. At night a
   piece of the hour ring behind a plate stood in the water as a light tick beside the plate's image.
 - What holds (`WATER.plateBehind`): one read of the mirror's depth under a plate's width. Where a thing is DRAWN
-  there (the depth is not the cleared 1) farther than the plate's far side, the place is read as the column, as
-  every standing thing is. Where nothing is drawn behind, the mark is untouched, so the worked edge stays.
+  there farther than the plate's far side, the place is read as the column, as every standing thing is. Where
+  nothing is drawn behind, the mark is untouched, so the worked edge stays.
+- A thing is what stands on the eye's side of the bow's plane. Do NOT test the depth against the cleared 1 alone:
+  the world draws the bow's depth-only mark into the mirror (no colour), and with it counted every plate's edge
+  in `rainbow` was cut to the mirror's texels (243 to 2,504 pixels a still, MEASURED). Check `rainbow` by hash
+  after any change here.
 - Tried first and failed: taking only a glint's light out (the tick is not a glint: it is a dimmed piece of glass,
   about 90 of 255 on a sea of 25); a test of every light behind the plate (the sky behind would cut the image's
   edge to the mirror's texels in every kind).
