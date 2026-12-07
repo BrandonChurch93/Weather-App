@@ -558,7 +558,7 @@
       "unit": "thunderstorm",
       "state": "built",
       "file": "src/world/light/bolt.ts",
-      "sha256": "4ef5c4f5b24a39b2522e18fbefd74ab06ef91694e5d04b1e95bd87fb12d85d05",
+      "sha256": "963dfef2c73319d8be3b2d166c16cf2ce5a84fd0b58d04e2579d67f524008a38",
       "says": "The one bolt to the water, with spray at its foot (MOTION 3.8). Built, in tree 34 since Dec 6, 2026 (D291), drawn by `src/world/light/bolt.ts`: one channel from the flash's place in the cloud to the water with a fine white core, a violet sheath and five to eight forks that lean 30 to 50 degrees, keep clear of the channel and cross no other fork; a glare at the foot; a wider image in the sea. Lacks, plain first: the spray at the foot (a burst of fine short strokes, not built); the crown at the root (off by a named switch until the vapour's burst stands); the sheath's far glow is narrower than the picture's (31 px against 43 at 0.45 of the peak, MEASURED). A first version for the look rounds, not a pass."
     },
     {
