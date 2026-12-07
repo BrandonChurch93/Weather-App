@@ -401,26 +401,34 @@ export const SUNSET = {
  * with every body at every level: 45 calls on iPhone, half of iPhone `low`'s 90. Here, by layout and level: `own`, the
  * passes the tube, its core and the mark are drawn in; `hours`, the passes the hours' bodies are drawn in; `small`,
  * the hours are drawn by their small recipes (light glass, METHOD part 11's cheaper grade) whatever their width.
- * `final` is capture: every pass, the full meshes, as before. A level changes which passes a body is in and which of
+ * `final` is capture: the full meshes, as before. A level changes which passes a body is in and which of
  * two recipes it wears; it makes no program (./door.ts makes them all) and, after the door, no buffer (the door walks
  * the frame at rest at every level).
- * WHY THESE: METHOD part 16's table gives iPhone's mirror the large sculpture and its weather alone, so the ring is
- * out of `mirror` there; light glass does not read the back faces' target (the glass's text reads it on the full
- * route alone), so a body of light glass is out of `glass-back`.
+ * WHY THESE, each MEASURED Dec 7, 2026 on Now, frame 600, in capture, against the frame with all three passes:
+ * - NO IMAGE IN THE WATER, either layout, every level and capture. Neither approved picture (iPhone 01, iPad 01) has
+ *   the ring in its water; ours had it as amber smears under the week's plates (iPad: 43,437 px of 3,983,184 off by
+ *   more than 8 of 255, all in the water; iPhone: 9,143 of 3,013,524). METHOD part 16's table gives iPhone's mirror
+ *   the large sculpture and its weather alone; for iPad it says the whole scene, and part 11 names the ring with no
+ *   image in the water as its fallback: the picture wins on look.
+ * - iPhone, out of `glass-back` too: its ring is light glass, and the glass reads the back faces' target on the full
+ *   route alone. Not one pixel of the frame differs with the ring out of it.
+ * - iPad at `low`: the hours by their small recipes (METHOD part 11's cheaper grade; their width there is 49 px, a
+ *   pixel over the small things' line), so they are light glass and out of `glass-back`. The tube, its core and the
+ *   mark keep the full glass and the back pass.
  */
-const ALL_PASSES = ['mirror', 'glass-back', 'glass'] as const;
+const IN_SCENE = ['glass-back', 'glass'] as const, EYE_ALONE = ['glass'] as const;
 export const RING_SHARE: Readonly<Record<'ipad' | 'iphone', Readonly<Record<'final' | 'high' | 'medium' | 'low', { readonly own: readonly string[]; readonly hours: readonly string[]; readonly small: boolean }>>>> = {
   ipad: {
-    final: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
-    high: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
-    medium: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
-    low: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    final: { own: IN_SCENE, hours: IN_SCENE, small: false },
+    high: { own: IN_SCENE, hours: IN_SCENE, small: false },
+    medium: { own: IN_SCENE, hours: IN_SCENE, small: false },
+    low: { own: IN_SCENE, hours: EYE_ALONE, small: true },
   },
   iphone: {
-    final: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
-    high: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
-    medium: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
-    low: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    final: { own: EYE_ALONE, hours: EYE_ALONE, small: false },
+    high: { own: EYE_ALONE, hours: EYE_ALONE, small: false },
+    medium: { own: EYE_ALONE, hours: EYE_ALONE, small: false },
+    low: { own: EYE_ALONE, hours: EYE_ALONE, small: false },
   },
 };
 
