@@ -3,7 +3,10 @@
 // import). The cloud inside is the dress's own body of vapour by formula; the lightning is the world's bolt, by import; its
 // light in the cloud is the dress's own inner light. A first version: what it lacks is said in its row (parts/PARTS.json).
 import { Matrix4, Vector2 } from 'three';
+import type { AppConfig, Layout, Level } from '../../core/config';
+import { LAYOUTS, LEVELS } from '../../core/config/validate';
 import type { WorldObject } from '../../core/frame';
+import { stormSculpture } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight, type GlassMesh } from '../glass/dress';
 import { buildCloudGeometry, fitLobes, stretchLobes, type Lobe } from '../glass/shape';
 import type { PartContext, PartDrawer, PartPass } from '../index';
@@ -256,6 +259,28 @@ export function towerDress(piece: TowerPiece, pieces: readonly TowerPiece[] = [p
 /** The key one made piece is kept under: its name and its box. */
 export const towerKey = (pieces: readonly TowerPiece[]): string => pieces.map((piece) => `${piece.name}|${piece.wideM}|${piece.tallM}|${piece.deepM}|${piece.lowM}`).join(';');
 
+/** The tower's key at a level's divisions: what its kept meshes are named by. */
+export const towerAll = (pieces: readonly TowerPiece[], less: TowerLess): string => `${towerKey(pieces)}/${less.top}${less.tower}`;
+
+/**
+ * Every tower the door makes: each layout's pieces (the scene's own boxes) at each level's divisions, one entry a key.
+ * Desktop and iPad share a make and every layout's `high` is the whole shape, so the list is shorter than layouts times levels.
+ */
+export function towerWarmed(config: AppConfig): { layout: Layout; tier: Level; pieces: readonly TowerPiece[]; less: TowerLess; all: string }[] {
+  const list: { layout: Layout; tier: Level; pieces: readonly TowerPiece[]; less: TowerLess; all: string }[] = [];
+  const seen = new Set<string>();
+  for (const layout of LAYOUTS) {
+    const pieces = towerPieces(stormSculpture(config, layout));
+    for (const tier of LEVELS) {
+      const less = towerLess({ layout, tier }), all = towerAll(pieces, less);
+      if (seen.has(all)) continue;
+      seen.add(all);
+      list.push({ layout, tier, pieces, less, all });
+    }
+  }
+  return list;
+}
+
 export function createTowerDrawer(context: PartContext): PartDrawer {
   const kept = new Map<string, { dress: GlassDress; triangles: number; lit: boolean }>();
   const model = new Matrix4();
@@ -263,15 +288,33 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
   // The lightning inside the tower (MOTION 8.3): the world's own channel, by import, from under the anvil to the dish's floor.
   const bolt = createBolt(), size = new Vector2();
   let last = { pieces: 0, triangles: 0, draws: 0, bolt: 0 };
+  /** One piece's dressed mesh at a level's divisions, made once and kept under its key. */
+  const made = (piece: TowerPiece, pieces: readonly TowerPiece[], less: TowerLess, all: string) => {
+    const key = `${piece.name}@${all}`;
+    let one = kept.get(key);
+    if (!one) {
+      const mesh = towerMesh(piece, pieces, less);
+      one = { dress: dressGlass(context.renderer, mesh, towerDress(piece, pieces)), triangles: mesh.indices.length / 3, lit: piece.name !== 'base' };
+      kept.set(key, one);
+    }
+    return one;
+  };
   return {
     passes: GLASS_PASSES,
+    // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312): every layout's tower at every level is made here, from the
+    // config alone (the scene's own boxes, src/scenes/storm/sculpture.ts), so a change of level makes no mesh in its frame.
+    // What is made is the mesh and its dress; the glass's dress draws only in a pipeline's frame, so the GPU's own buffers
+    // of a dress are still made at its first draw until the dress has a door of its own (asked of the glass).
+    warmBuffers() {
+      for (const pieces of towerWarmed(context.config)) for (const piece of pieces.pieces) made(piece, pieces.pieces, pieces.less, pieces.all);
+    },
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) last = { pieces: 0, triangles: 0, draws: 0, bolt: 0 };
       const at = pass.objects[0]?.at.position;
       if (!at) return;
       // The sculpture's axis is its objects' own; the pieces' heights are over the water already.
       model.makeTranslation(at[0], 0, at[2]);
-      const pieces = towerPieces(pass.objects), less = towerLess(pass.frame.format), all = `${towerKey(pieces)}/${less.top}${less.tower}`;
+      const pieces = towerPieces(pass.objects), less = towerLess(pass.frame.format), all = towerAll(pieces, less);
       // The strike of the frame, if one runs: set once a frame (in the first pass), drawn over the glass and in the sea's image.
       const over = pieces.find((piece) => piece.name === 'top'), under = pieces.find((piece) => piece.name === 'base');
       if (pass.name === GLASS_PASSES[0]) {
@@ -289,13 +332,7 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
         } else bolt.set(null);
       }
       for (const piece of pieces) {
-        const key = `${piece.name}@${all}`;
-        let one = kept.get(key);
-        if (!one) {
-          const mesh = towerMesh(piece, pieces, less);
-          one = { dress: dressGlass(context.renderer, mesh, towerDress(piece, pieces)), triangles: mesh.indices.length / 3, lit: piece.name !== 'base' };
-          kept.set(key, one);
-        }
+        const one = made(piece, pieces, less, all);
         if (one.lit) one.dress.inner(glow);
         // The piece's forming in a move, told anew for each draw: its own arrival, or whole.
         one.dress.arrival(piece.arrival ? piece.arrival.glass : 1, piece.arrival ? piece.arrival.vapour : 1, piece.arrival ? piece.arrival.opacity : 1);
