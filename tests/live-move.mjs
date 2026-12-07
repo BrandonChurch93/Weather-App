@@ -70,6 +70,9 @@ const OPENED_WATCH_MS = 2500;
  */
 const OPENED_MOST_BEATS = 24;
 const OPENED_LATE_MS = [0, 1500, 20000];
+/** The window of the two pages whose land is late, px: half Desktop's each way. */
+const LATE_W = 704;
+const LATE_H = 396;
 /** How long a hold that has begun is given to end, and the file to be let through, ms of the wall: both are the wall's own (the longest hold is 4 beats of real time; the file is made late by the wall). */
 const OPENED_HOLD_BY_MS = 300000;
 /** The kind every address of this run carries: fixed data, so the page asks no host for the weather. */
@@ -267,7 +270,9 @@ await withApp(async ({ browser, origin }) => {
   // Each frame the browser shows is read before the page's own tick: what stands then is what the last tick left.
   const openedAlone = async (lateMs) => {
     const name = `opened-map${lateMs > 0 ? `-land-${lateMs}-ms-late` : ''}`;
-    const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    // The two pages whose land is late judge the hold and the frames' order, not a picture: they are drawn at a quarter of
+    // the pixels (LATE_W by LATE_H), so that a frame of this rig takes a quarter of the time. The first page stays Desktop's.
+    const context = await browser.newContext({ viewport: lateMs > 0 ? { width: LATE_W, height: LATE_H } : { width: W, height: H }, deviceScaleFactor: 1 });
     const page = await context.newPage();
     await ownHostOnly(page, origin);
     const problems = [];
