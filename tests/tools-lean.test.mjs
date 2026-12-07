@@ -8,7 +8,7 @@ import { relative } from 'node:path';
 import { ROOT } from '../tools/lib/facts.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
 import { parseAst } from 'rolldown/parseAst';
-import { PARTS_SHIPPED, holdsShaderText, leanPartsText, leanPieces, leanSource, searchedIn, searchedOf, shaderKind } from '../tools/lib/lean.mjs';
+import { PARTS_ROWS_STATE, PARTS_SHIPPED, holdsShaderText, leanPartsText, leanPieces, leanSource, searchedIn, searchedOf, shaderKind } from '../tools/lib/lean.mjs';
 
 const lean = (text, searched = []) => leanPieces([text], searched)[0];
 
@@ -134,16 +134,21 @@ test('lean: in this repo every search of shader text is read, and the lean text 
   assert.ok(changed >= 10 && saved > 100000, `${changed} files, ${saved} characters`);
 });
 
-test('lean: the rows of parts/PARTS.json are shipped with the fields the product reads, every row, in order', () => {
+test('lean: the stand-in rows of parts/PARTS.json are shipped with the fields the product reads, each of them and no other row, in order', () => {
   const text = readFileSync(`${ROOT}/parts/PARTS.json`, 'utf8');
   const whole = JSON.parse(text).parts;
+  const standIns = whole.filter((row) => row.state === PARTS_ROWS_STATE);
   const shipped = JSON.parse(leanPartsText(text));
   assert.deepEqual(Object.keys(shipped), ['parts']);
-  assert.equal(shipped.parts.length, whole.length);
+  assert.ok(standIns.length > 0 && standIns.length < whole.length, `${standIns.length} of ${whole.length} rows are stand-ins`);
+  assert.equal(shipped.parts.length, standIns.length);
   shipped.parts.forEach((row, at) => {
     assert.deepEqual(Object.keys(row), PARTS_SHIPPED);
-    for (const key of PARTS_SHIPPED) assert.equal(row[key], whole[at][key]);
+    for (const key of PARTS_SHIPPED) assert.equal(row[key], standIns[at][key]);
   });
+  // What the reader makes of the rows is the same from the file whole and from what is shipped.
+  assert.deepEqual(shipped.parts.filter((row) => row.state === PARTS_ROWS_STATE).map((row) => row.name), standIns.map((row) => row.name));
+  assert.deepEqual(JSON.parse(leanPartsText('{"parts":[{"name":"a","state":"built","says":"x"},{"name":"b","state":"stand-in","says":"y"},{"name":"c","state":"fallback"}]}')), { parts: [{ name: 'b', state: 'stand-in' }] });
   // The words stay in the repo: none of them is in what is shipped.
   const lean = leanPartsText(text);
   for (const row of whole) assert.ok(!lean.includes(row.sha256), `${row.name}: its stamp is shipped`);
@@ -177,6 +182,9 @@ test('lean: the product reads parts/PARTS.json in one place, for the fields that
   const fields = row[1].split(';').map((one) => one.trim().split(':')[0].trim()).filter((one) => one !== '');
   assert.ok(fields.length > 0);
   for (const field of fields) assert.ok(PARTS_SHIPPED.includes(field), `the product reads \`${field}\` of a row, which is not shipped`);
+  // The rows shipped are those of one state: the one read keeps the rows of that state and no other, there and then.
+  const line = source.split('\n').find((one) => one.includes(`(${name} as `));
+  assert.ok(line.includes(`.parts.filter((part) => part.state === '${PARTS_ROWS_STATE}');`), `the one read keeps the rows whose state is ${PARTS_ROWS_STATE} and no other (${line.trim()})`);
 });
 
 // THE SPACES BESIDE MARKS (the lead's ruling of Dec 6, 2026, 10:37 PM MT): the second step of the product's build,

@@ -338,12 +338,18 @@ export function leanShaders(root, files, options = { marks: true }) {
  * row's words (`says`), its unit, its file and its stamp are the repo's and the tests', and rode in the program as
  * 124 kB of text. tests/tools-lean.test.mjs holds the product to those two fields: a new reader of another field
  * fails there, and its field is added to `PARTS_SHIPPED`.
+ *
+ * THE ROWS SHIPPED (the lead's ruling of Dec 7, 2026, 10:43 AM MT): the stand-in rows alone, in the file's order.
+ * The one reader keeps the rows whose state is `PARTS_ROWS_STATE` and drops the rest, so a row of any other state
+ * was text the product never read (601 B of the program, compressed, at 139 rows of which 47 were stand-ins).
+ * tests/tools-lean.test.mjs holds the reader to that one state: a reader that keeps another fails there.
  */
 export const PARTS_SHIPPED = ['name', 'state'];
+export const PARTS_ROWS_STATE = 'stand-in';
 export function leanPartsText(text) {
   const all = JSON.parse(text);
   if (!Array.isArray(all.parts)) throw new Error('parts/PARTS.json holds no list `parts`');
-  return JSON.stringify({ parts: all.parts.map((row) => Object.fromEntries(PARTS_SHIPPED.map((key) => [key, row[key]]))) });
+  return JSON.stringify({ parts: all.parts.filter((row) => row.state === PARTS_ROWS_STATE).map((row) => Object.fromEntries(PARTS_SHIPPED.map((key) => [key, row[key]]))) });
 }
 
 /** The step for Vite's build: parts/PARTS.json before anything else reads it. */
