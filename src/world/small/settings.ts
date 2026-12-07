@@ -114,6 +114,12 @@ export const GLYPH = {
   /** The standing amber light of a glyph's amber body (a needle, the hands, the liquid, the mark): the body is amber glass (`amberAcross`, as the gauge's needle) and holds a light of its own, amber (the first looks, 7:15 to 7:22 PM MT on the lab grid: amber glass with no light was black, clear glass with the light white; amber glass at 1 a dark brown, at 6 cream). */
   ember: { amount: 3, radius: 0.3 }, amberAcross: [0.1, 0.95, 4.0] as const,
   /** The body inside a rim (./glyphs.ts: plateOf): the plate's thickness (a share of the span), how its caps' edges lean, how far behind the rim's middle it stands (so a line on its face, a vein or a hole's rim, stands before it), and its look in the glyph's one draw, a share of the line's pale mass and none of a colour. */
+  /**
+   * `hourHeld` (Dec 6, 2026, 9:20 PM MT): the glyphs whose body glows amber. MEASURED on the lab grid at northern lights, 10 PM, Desktop: each of these six stood in an
+   * orange glow as wide as its box, where at dusk (cloudy, 7:42 PM) its light stays in its body. The exposure rises as the sun sinks (./ownlight.ts), so their lights
+   * are held to the hour as the suns' fire is: each light times the hour's share (`Moment.ownShare`).
+   */
+  hourHeld: ['compass', 'gauge', 'thermometer', 'warning', 'clock', 'star'],
   plate: { depth: 0.04, bevel: 0.3, back: 0.03, look: [0.2, 0] as const },
   star: { points: 5, reach: 0.48, waist: 0.21, tube: 0.04, at: [0, -0.03] as const, core: { amount: 2, radius: 0.09 } },
   bolt: { height: 0.88, tube: 0.035, from: [0.1, 0.42] as const, mid: [-0.02, 0.02] as const, to: [-0.08, -0.44] as const, beats: 2, light: { amount: 0.5, radius: 0.08, half: 0.08 }, glow: { amount: 0.5, radius: 0.2 } },
@@ -686,8 +692,8 @@ export const NIGHT_BODIES: Readonly<Record<string, NightBody>> = {
  */
 export const ICE = {
   part: 'northern-lights-ice-crystals', on: 'northern-lights-crescent',
-  count: 150, sweep: [0.36, 0.9] as const, peak: 0.52, thin: 2.2, across: [0.2, 0.92] as const,
-  size: [0.008, 0.026] as const, least: 0.6,
+  count: 600, sweep: [0.36, 0.9] as const, peak: 0.52, thin: 2.2, across: [0.2, 0.92] as const,
+  size: [0.003, 0.012] as const, least: 0.6,
   shape: { points: 3, long: 0.5, short: 0.5, waist: 0.26, depth: 0.3 },
   proud: 1.03,
   dress: { blur: 0, rim: 60, rimThin: 6, tint: [1.5, 1.5, 1.6] as const, edgePx: 0.75, glint: { gain: 1, tight: 600 }, own: [1.6, 1.7, 1.9] as const },

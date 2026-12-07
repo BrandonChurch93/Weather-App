@@ -19,9 +19,9 @@ import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook
 import { against, joinMeshes, lightIn } from './join';
 import { createNightDrawer, NIGHT_PARTS } from './night';
 import { createIceDrawer } from './ice';
-import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
+import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, boltPlateMesh, shieldPlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
-import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { arrowMesh, ball, moonBarMesh, pinMesh, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
 import { BOX_DISTANCE_M, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
@@ -188,6 +188,12 @@ export type Where = 'box' | 'ring' | 'title';
 
 /** The pieces of one small thing, by its code or its glyph's name; null where this piece draws none. `px`: its span in CSS px. */
 export function piecesOf(code: string, spanM: number, scale: Scale, px: number, where: Where = 'box', ownLight = 1): Piece[] | null {
+  const pieces = piecesMade(code, spanM, scale, px, where, ownLight);
+  // A glyph whose body glows amber keeps its lights to the hour (./ownlight.ts; settings: GLYPH.hourHeld): each light times the hour's share, given with the moment.
+  if (!pieces || !(GLYPH.hourHeld as readonly string[]).includes(code)) return pieces;
+  return pieces.map((piece): Piece => { const lights = piece.lights; return lights ? { ...piece, lights: (moment) => lights(moment).map((light) => ({ ...light, amount: light.amount * (moment.ownShare ?? 1) })) } : piece; });
+}
+function piecesMade(code: string, spanM: number, scale: Scale, px: number, where: Where, ownLight: number): Piece[] | null {
   // The glyphs' own bodies are clear glass with the lit rim (piece 2: the pale body made them flat shapes).
   const pale: GlassDressOptions = { ...clearDress(scale, spanM), edgeCoverPx: THIN_EDGE_PX };
   /** Pieces as ONE draw (./join.ts; settings: ONE_DRAW): the one dress they wear (given, or made from the pieces: a piece's own dress with the pale mass of a line added), each piece's look, and the piece the dress was made for, whose middle is the joined body's. */
@@ -301,10 +307,11 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   const at = (x: number, y: number, z: number, turnDeg = 0): Pose => ({ x, y, z, turn: turnDeg * RAD, size: 1 });
   /** The body inside a rim: a clear plate that stands a little behind the rim and goes with it (./glyphs.ts: plateOf; settings: GLYPH.plate). `pose`: the rim's own. */
   const plate = (key: string, mesh: () => FamilyMesh, pose: Piece['pose'] = still()): Piece => ({ key, mesh, dress: pale, pose: (moment) => { const p = pose(moment); return p && { ...p, z: p.z - G.plate.back }; } });
-  if (code === 'search') return joined({ ...pale, inner: {} }, [lit({ key: 'search', mesh: () => searchMesh(spanM), dress: pale, pose: still() }, circling(SEARCH.gleam, SEARCH.at, SEARCH.ring)), plate('search-plate', () => lensPlateMesh(spanM, SEARCH.at, SEARCH.ring, SEARCH.steps))], [J.line, G.plate.look]);
+  // `search` and `pin` have no plate (Dec 6, 2026, 9:20 PM MT): they stand on panels of the interface, and a clear plate shows a small picture of the scene round it (the glass lands a leaving ray far behind a body), MEASURED on Desktop and iPhone Now as a dark and green scrap inside the lens on a lilac panel. Hollow, the panel shows through.
+  if (code === 'search') return joined({ ...pale, inner: {} }, [lit({ key: 'search', mesh: () => searchMesh(spanM), dress: pale, pose: still() }, circling(SEARCH.gleam, SEARCH.at, SEARCH.ring))], [J.line]);
   if (code === 'pin') {
     // The light at the pin's hole rises and falls by a tenth, once per 4 beats; once a loop with the reduced-motion word (MOTION 5).
-    return joined({ ...pale, inner: {} }, [lit({ key: 'pin', mesh: () => pinMesh(spanM), dress: pale, pose: still() }, (moment) => [glint(spanM, px, PIN.light, PIN.headAt[0], PIN.headAt[1], swell(moment, PIN.beatsPerSwell))]), plate('pin-plate', () => plateOf(spanM, pinOutline()))], [J.line, G.plate.look]);
+    return joined({ ...pale, inner: {} }, [lit({ key: 'pin', mesh: () => pinMesh(spanM), dress: pale, pose: still() }, (moment) => [glint(spanM, px, PIN.light, PIN.headAt[0], PIN.headAt[1], swell(moment, PIN.beatsPerSwell))])], [J.line]);
   }
   if (code === 'moonrise' || code === 'moonset') {
     // The moon's own crescent on a bar, and the sunset's arrow beside it: up and lifting for `moonrise`, down and sinking for `moonset` (MOTION 5).
