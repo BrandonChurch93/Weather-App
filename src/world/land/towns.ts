@@ -10,6 +10,7 @@ import type { WorldEvent } from '../../core/frame';
 import type { FieldGrid } from '../../data/fields';
 import type { LandSamplers } from './baked';
 import type { LandLay } from './mesh';
+import { warmScene } from './door';
 import { landGrid, texelOf, type GridPoint, type GridRectangle } from './projection';
 import { TOWNS } from './settings';
 
@@ -142,6 +143,8 @@ export interface TownsDrawn {
   specks: number; towns: number; triangles: number;
   /** Draws the specks into the pass's frame. `share`: 0 to 1, how far they have come (the lines' own share); `cutM`: the level under which nothing shows. */
   draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
+  /** The door behind the preloader (./door.ts): the body's buffers and its program made now, where nothing is seen; true where they were made by this call. */
+  warm(): boolean;
   dispose(): void;
 }
 
@@ -174,6 +177,7 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
   const scene = new Scene();
   scene.matrixAutoUpdate = false;
   scene.add(body);
+  let warmed = false;
   return {
     specks: count, towns: of.towns.length, triangles: count * 2,
     draw(camera, model, at) {
@@ -187,7 +191,14 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
       const now = at.reducedMotion ? [] : townsTurns(at.events, of.towns.length, set);
       turns.forEach((turn, i) => { const one = now[i]; if (one) turn.set(one[0], one[1]); else turn.set(-1, 0); });
       body.matrix.copy(model); body.matrixWorld.copy(model);
+      warmed = true;
       renderer.render(scene, camera);
+    },
+    warm() {
+      if (!renderer || count === 0 || warmed) return false;
+      warmed = true;
+      warmScene(renderer, scene);
+      return true;
     },
     dispose() { geometry.dispose(); material.dispose(); },
   };
