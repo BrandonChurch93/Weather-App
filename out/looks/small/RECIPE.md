@@ -37,7 +37,7 @@ The settings that matter (`CLEAR_CLOUD`):
 
 - File `src/world/small/night.ts`: `createNightDrawer(part)` draws every object the frame stages of a part in `NIGHT_BODIES` (`src/world/small/settings.ts`): this folder's own two discs' crescent (`crescentMesh`) or four-pointed star (`starMesh`) in the one glass, lit by `light()` alone. It adds no shader text.
 - The shape is cut from the approved picture: `lune` `outer`, `inner`, `offset` are shares of the body's height, `tiltDeg` the opening's angle; `trim` is how much of each horn's sweep is kept, `cap` the share of the way over which an end is rounded, `horn` the least half thickness (so a horn stays thick to a blunt round tip).
-- The dress: `rim` 60 with `rimThin` 10 and `tint` gives the pale line at the outline, `tube` the inner line of a thick rim, `frost` (masses along the lower left, the glass's noise on) the white wisp. `rim` and the frost's `bright` are fitted to a new moon's fill and are fitted again when a sky stands behind the body.
+- The dress: `rim` 60 with `rimThin` 10 and `tint` gives the pale line at the outline, `tube` the inner line of a thick rim, `frost` (masses along the lower left, the glass's noise on) the white wisp. The gains follow the light of the unit's own sky: the clear night's (`rim` 60, frost `bright` 80) are fitted to a new moon's fill; the northern lights' (`rim` 2.5, the inner line's amount 0.6, frost `bright` 50) to the curtains' light, where 60 drew the whole body white.
 
 ## What was tried and failed
 
@@ -60,7 +60,7 @@ The settings that matter (`CLEAR_CLOUD`):
 - The ring's masses read as soft round puffs with blue-violet creases, where the picture has blown lobes with neutral dark folds and a dark middle low at the centre.
 - The list's outline still steps (the edge's own fault, held).
 
-- The night crescents: one even pale line where the pictures have broken white light beside dark bands of thick glass; no colour from what stands behind (no curtains in the tree yet); the frost is vapour, not fine bright grains; the northern lights' upper horn does not curl in (two discs cannot); no swirl, drift, twinkle or glint motion.
+- The night crescents: one even pale line where the pictures have broken white light beside dark bands of thick glass; the northern lights' colour is only what is seen through the glass (no swirl inside); the frost is vapour, not fine bright grains; the northern lights' upper horn does not curl in (two discs cannot); no swirl, drift, twinkle or glint motion.
 
 ## The cost
 

@@ -481,9 +481,13 @@ export type NightBody = {
  * its thinning; `tube` the inner line of a thick clear rim; `glint` the sun of light() mirrored on the face;
  * `edgePx` the pixels its outline fades over. No body here has a light of its own.
  * THE AMOUNTS ARE FITTED TO A NEW MOON'S FILL (the lead's terms of Dec 6, 2026, 5:20 PM MT): the showcase nights of
- * these kinds have light() at the sky's fill alone, so `rim` 60 and the frost's `bright` (55, 45 and 30) are multipliers of
- * that fill, no light of this folder's. When the sky's curtains stand in the tree the body takes its colour from
- * what stands behind it, and both are fitted again against the picture.
+ * the clear night have light() at the sky's fill alone, so its crescent's and stars' `rim` 60 and the frost's `bright`
+ * (80 and 30) are multipliers of that fill, no light of this folder's. FITTED AGAIN for the northern lights' crescent
+ * Dec 6, 2026, 5:34 PM MT, the sky's curtains standing in the tree (lead/tree34 91909e10, the sky's head 610f1144):
+ * with them light() is many times the new moon's fill, and `rim` 60 with the inner line's amount 3 drew the whole
+ * body white with a glow round it (still nl11, looked at). At `rim` 2.5, the inner line's amount 0.6, no tint and
+ * the frost's `bright` 50 the body is clear and takes the curtains' green and purple from what stands behind it.
+ * The clear night's are fitted again when a light of its own sky changes.
  *
  * `northern-lights-crescent`. MEASURED Dec 6, 2026, 4:40 PM MT on the approved picture Showcase Northern Lights at
  * full size (2816 px wide), points read off a 100 px grid laid over a crop, a circle fitted by least squares
@@ -524,13 +528,13 @@ export type NightBody = {
  *
  * The frost (the pictures' white wisp and dust): the fill's shares lean on the horizon's light of light() (0.6,
  * 2.2, 0.6) because the zenith's at night is the bluest of the three and the pictures' wisp is white; `bright` 80
- * is fitted, as `rim` 60 is, to a new moon's fill. Masses under 0.05 of the span in a row read as a string of
+ * is the clear night's, fitted as its `rim` 60 is to a new moon's fill (the northern lights': above). Masses under 0.05 of the span in a row read as a string of
  * beads (looked at Dec 6, 2026, 5:28 PM MT): fewer and larger, broken by the glass's noise.
  */
 export const NIGHT_BODIES: Readonly<Record<string, NightBody>> = {
   'northern-lights-crescent': { form: 'crescent', span: 1, middle: [-0.006, -0.003], shape: { tiltDeg: 49.3, thick: 0.16, flat: 0.7, lune: { outer: 0.497, inner: 0.392, offset: 0.217, trim: [1, 0.974], cap: 0.03, horn: 0.035 } }, cut: { steps: 192, sides: 32 },
-    dress: { blur: 0, rim: 60, rimThin: 10, tint: [1.5, 1.5, 1.6], edgePx: 1.5, tube: { inShare: 0.22, amount: 3, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
-      frost: { at: [[-0.305, -0.047], [-0.274, -0.104], [-0.238, -0.156], [-0.194, -0.203], [-0.139, -0.237], [-0.084, -0.27], [-0.028, -0.302], [0.029, -0.329], [0.093, -0.342], [0.156, -0.354]], mass: 0.05, noise: 1, tile: 0.45, depthAcross: 1.2, bright: 80, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
+    dress: { blur: 0, rim: 2.5, rimThin: 10, tint: [1, 1, 1], edgePx: 1.5, tube: { inShare: 0.22, amount: 0.6, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
+      frost: { at: [[-0.305, -0.047], [-0.274, -0.104], [-0.238, -0.156], [-0.194, -0.203], [-0.139, -0.237], [-0.084, -0.27], [-0.028, -0.302], [0.029, -0.329], [0.093, -0.342], [0.156, -0.354]], mass: 0.05, noise: 1, tile: 0.45, depthAcross: 1.2, bright: 50, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
   'clear-night-crescent': { form: 'crescent', span: 1, middle: [0.034, 0], shape: { tiltDeg: 27.7, thick: 0.15, flat: 0.7, lune: { outer: 0.497, inner: 0.398, offset: 0.216, trim: [0.989, 0.961], cap: 0.03, horn: 0.028 } }, cut: { steps: 192, sides: 32 },
     dress: { blur: 0, rim: 60, rimThin: 10, tint: [1.5, 1.5, 1.6], edgePx: 1.5, tube: { inShare: 0.22, amount: 3, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
       frost: { at: [[-0.34, 0.08], [-0.335, -0.05], [-0.3, -0.15], [-0.25, -0.25], [-0.19, -0.33], [-0.1, -0.39], [0, -0.42], [0.1, -0.42]], mass: 0.075, noise: 1, tile: 0.55, depthAcross: 0.9, bright: 80, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
