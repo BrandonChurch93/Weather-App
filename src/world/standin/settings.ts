@@ -29,7 +29,6 @@ export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
   'arch-sun': 'still',
   'sunrise-glow': 'still',
   // The kinds' own parts on Now (from stager_kinds).
-  'sunny-horizon-cloud': 'still',
   overcast: 'still',
   'heavy-rain-dark-sky': 'still',
   'thunderstorm-bolt': 'still',
@@ -93,7 +92,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'sunny-rays': 0xf7dc8a,
   'sunny-orb': 0xf2c14e,
   'sunny-core': 0xf08a2a,
-  'sunny-horizon-cloud': 0xf0f0f0,
   'partly-cloudy-cloud': 0xd9e4ee,
   'partly-cloudy-sun': 0xf2c14e,
   'cloudy-front-cloud': 0xd9e4ee,
@@ -260,7 +258,6 @@ export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
   'windy-high-cloud': 0.25,
   'partly-cloudy-night-sky-cloud': 0.25,
   'heavy-rain-dark-sky': 0.25,
-  'sunny-horizon-cloud': 0.25,
   'smoke-billows': 0.25,
   'haze-band': 0.25,
   'northern-lights-shoreline': 0.25,
