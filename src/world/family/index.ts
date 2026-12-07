@@ -480,8 +480,6 @@ export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire 
   if (K.look.rimTint) dress.rimTint = K.look.rimTint;
   // The sun of light() mirrored down a ray's ridge and on the ball's face, the kind's own amount (the glass's `glint`): a ray with a bright ridge reads as a body of glass, not as an outline.
   if (K.look.glint) dress.glint = K.look.glint;
-  // The kind's own seed bubbles (`KindSun.bubbles`), at shares of the ball's radius as the icon's are.
-  if (K.bubbles && dress.bubbles) { const r = piece.acrossM! / 2; dress.bubbles = { ...K.bubbles, at: K.bubbles.at.map((b) => [b[0] * r, b[1] * r, b[2] * r, b[3] * r] as const) }; }
   dress.absorbPerM = SUN.amberAcross.map((across, c) => (across * tint[c]) / (piece.acrossM! * K.bodyShare)) as [number, number, number];
   dress.fire = { ...dress.fire!, rgb: dress.fire!.rgb.map((v) => v * K.glow) as [number, number, number], bodyShare: K.bodyShare, skinTimes: K.look.skinTimes, ballRim: K.look.ballRim, root: mirror ? 0 : K.look.rayLight, ...own };
   return { piece, dress };

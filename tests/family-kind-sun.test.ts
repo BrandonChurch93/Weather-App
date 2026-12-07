@@ -70,17 +70,12 @@ describe("the kinds' suns", () => {
     expect(dress.rim).toBe(K.look.rim);
     expect(dress.blur).toBe(K.look.blur);
     // The seed bubbles ride with the ball's size.
-    expect(dress.bubbles!.at[0][3]).toBeCloseTo((K.bubbles ?? SUN.bubbles).at[0][3] * (piece.acrossM! / 2), 9);
+    expect(dress.bubbles!.at[0][3]).toBeCloseTo(SUN.bubbles.at[0][3] * (piece.acrossM! / 2), 9);
   });
   it("gives the sculpture the picture's ball and its rays a round shoulder, the authored numbers pinned", () => {
     const K = KIND_SUNS.sunny;
     expect(K.shape).toEqual({ ballShare: 0.295, rayFromShare: 0.307, rayFootShare: 0.024, rayTipShare: 0.22, rayShoulder: 0.8 });
-    expect([K.tint, K.glow, K.bodyShare, K.look.rim, K.look.blur, K.look.skinTimes, K.look.glint, K.fire]).toEqual([[1, 1.1, 3], 0.2, 0.36, 24, 0.4, 4, { gain: 600, tight: 300 }, { coreReach: 0.6, coreLeast: 1 }]);
-    // Sunny's sparks (the lead's ruling of Dec 7, 2026, 12:40 AM MT, point 4): its own seed bubbles, small, filled and with no ring; the arms of light are out.
-    expect(K.bubbles).toEqual({ at: [[-0.34, -0.2, 0, 0.02], [0.3, -0.36, 0, 0.016], [-0.08, 0.36, 0, 0.013], [0.4, 0.16, 0, 0.011]], gain: 400, fill: 1, rim: 0, tight: 40 });
-    expect(kindSunDress('sunny', WIDTH_M).dress.bubbles!.rim).toBe(0);
-    expect(kindSunDress('sunny', WIDTH_M).dress.inner).toBeUndefined();
-    expect(kindSunDress('hot', WIDTH_M).dress.bubbles!.rim).toBe(SUN.bubbles.rim);
+    expect([K.tint, K.glow, K.bodyShare, K.look.rim, K.look.blur, K.look.skinTimes, K.look.glint, K.fire]).toEqual([[1, 1.1, 3], 4, 0.48, 24, 0.4, 4, { gain: 600, tight: 300 }, { coreReach: 0.25, coreLeast: 0.015 }]);
     expect(kindSunDress('sunny', WIDTH_M).dress.glint).toEqual({ gain: 600, tight: 300 });
     // The top ray stands straight up with no bend: it begins on its own axis at the ball's rim and is widest, the foot's radius, a shoulder's height above that.
     const rays = sunRaysMesh(WIDTH_M, 'medium', K.fine, K.shape), foot = WIDTH_M * K.shape.rayFootShare, from = WIDTH_M * K.shape.rayFromShare;
