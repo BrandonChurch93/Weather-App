@@ -206,7 +206,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "da8f125ce9494fa323eb34657cf0fb48e99ccfa3ab58d1a07d0c2c69ee0b7f81",
+      "sha256": "d035cdd071aaaf4df25d775d44dffdc3a8f4ed140c09682dd330fa7b01abb95f",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -816,6 +816,14 @@
       "file": "src/world/standin/index.ts",
       "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
       "says": "The smoke rising off the sea at the horizon (MOTION 3.18). Stand-in: one low far box on the horizon."
+    },
+    {
+      "name": "cold-ice-pans",
+      "unit": "cold",
+      "state": "built",
+      "file": "src/world/water/pans.ts",
+      "sha256": "f0d5911037aa9eff9d23d83d35a00b095006dd6617fc540acc7f0c1a0065feb4",
+      "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1° and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1° and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
     },
     {
       "name": "tornado-cloud",
