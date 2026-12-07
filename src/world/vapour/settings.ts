@@ -24,6 +24,12 @@ export type VapourKind = {
 };
 export type VapourKindSet = Required<VapourKind>;
 
+/**
+ * A bank's masses, reckoned: eight in a row across, `s` apart about `x`, at the height `y`, of the radius `r` at the
+ * middle and smaller toward both ends by the share `e` at the last one, as the square (shares, as `masses` below).
+ */
+const bank = (s: number, y: number, r: number, x = 0, e = 0) => Array.from({ length: 8 }, (_, i) => [x + (i - 3.5) * s, y, 0, r * (1 - e * ((i - 3.5) / 3.5) ** 2)] as const);
+
 export const VAPOUR = {
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
   // of 0.2 of the radius; the glass's wall is 0.010 m, a tenth of a lobe, so at 0.76 each ball's vapour stood alone in
@@ -577,6 +583,9 @@ export const VAPOUR = {
     thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
+    // The fog's bank (approved Fog: a streak of grey DARKER than the pale air round it, about 0.6 of the air's level).
+    // The air's light is the frame's own; the bank takes a small share of it (bright), evenly from foot to top.
+    'fog-bank': { dense: 2.5, darkBase: 0.1, fill: 0.9, bright: 0.14 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
     // its share of the small lights with them (`near`, the lead's order of 12:20 AM MT, Dec 7): the tower's strike is
     // among light()'s nearby lights now (the world's, ../pipeline.ts, strikeLights; ruling C of 7:08 PM MT). No lamp
@@ -591,6 +600,13 @@ export const VAPOUR = {
   // glass: it falls to nothing well inside its outline). `join`: how round its masses join, times the largest one's
   // radius. `grain`: how many times finer its read than a body of the cloud's width (1 where left out).
   // `steps`: the share of the layout's steps its march takes (1 where left out; a thin body needs fewer).
+  // `flat`: the body is drawn this share of its height (1 where left out): its masses are round in the march's frame
+  // and flat in the world. `tile`: its read's tile, times VAPOUR.tileM (1 where left out). `travel`: how many whole
+  // lengths of its read pass through it a loop at 3 mph, left to right (MOTION 2, a Stream; none where left out).
+  // `section`: a body far longer than it is high and deep (a bank) is crossed through its section, not along its
+  // length: its march's length is at most this many times its section's diagonal (left out: the hull's own diagonal,
+  // as the mist and the tower march). MEASURED on the fog's bank, Desktop Now, frame 240 (Dec 7): by the hull's
+  // diagonal 8 of a capture's 48 steps fell inside the bank and it stood in terraces.
   // mirrorSteps: the share of the march's steps a body takes in the mirror (the cloud's own takes half there).
   // leastSteps: no pass of a body marches with fewer.
   // THE HALF-SIZE MARCH OF A BODY (the lead's ruling of 8:27 PM MT, Dec 6: a free body costs no more than 3 % of a
@@ -623,7 +639,18 @@ export const VAPOUR = {
     // The Storm tower's body: its masses are the stage's (towerBody, src/world/stage/tower.ts), handed with the call. It
     // stands inside glass, so the wall is its edge (free 0). Starting numbers: no picture of it is drawn yet.
     'storm-tower': { free: 0, join: 0.2 },
-  } as Record<string, { free?: number; join?: number; grain?: number; steps?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+    // THE FOG'S BANK (MOTION 3.12; approved Fog: one long grey streak across, through and behind the cloud at its
+    // lower middle, soft at every edge). FIRST MAKING, Dec 7, each number read by stills on Desktop Now, frame 240:
+    // eight masses in a row (bank()), 0.1 of the box's half width apart, a fifth smaller at the ends (even ones end
+    // the streak round as a cigar; at half the size the end masses fade to nothing and the streak is a stub), so the
+    // streak stands out either side of the sculpture; drawn at half its height (flat), or eight round masses make a row of heads and not a streak;
+    // grain 6 keeps a mass's radius near the depth its edge fades over (formSoftM), so no edge is cut (at 12 the bank
+    // was a hard block); tile 0.4 and travel 1: the read 2.5 times finer, one length of it a loop at 3 mph, which is
+    // MOTION's "far bank 2% of the frame's width per beat" on Desktop. Its masses stand INSIDE the box the stage hands,
+    // at its top (y 0.4 with the radius 0.6 of the height at half height: the lead's ruling of 10:40 AM MT, Dec 7). That
+    // box ends under the sculpture; the picture's streak crosses its lower middle: the box's top is the stage's number.
+    'fog-bank': { free: 1, join: 0.1, steps: 0.5, grain: 6, flat: 0.5, section: 1.25, tile: 0.4, travel: 1, masses: bank(0.1, 0.4, 0.6, 0.04, 0.2) },
+  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; section?: number; tile?: number; travel?: number; steps?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },

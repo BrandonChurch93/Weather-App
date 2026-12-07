@@ -37,12 +37,12 @@ export function bodyScale(shape: BodyShape, grain = 1): number {
 }
 
 /** The body's masses in the march's frame, filled to the text's count with masses of no size at the first one's place (they bound nothing and join nothing). */
-export function bodyLobes(shape: BodyShape, scale: number): THREE.Vector4[] {
+export function bodyLobes(shape: BodyShape, scale: number, flat = 1): THREE.Vector4[] {
   if (shape.lobes.length === 0 || shape.lobes.length > BODY_LOBES) throw new Error(`vapour body: ${shape.lobes.length} masses, the text holds 1 to ${BODY_LOBES}`);
   const far = shape.lobes[0];
   return Array.from({ length: BODY_LOBES }, (_, i) => {
     const [x, y, z, r] = shape.lobes[i] ?? [far[0], far[1], far[2], 0];
-    return new THREE.Vector4(x / scale, y / scale, z / scale, r / scale);
+    return new THREE.Vector4(x / scale, y / scale / flat, z / scale, r / scale);
   });
 }
 
@@ -55,14 +55,14 @@ export function bodyLobes(shape: BodyShape, scale: number): THREE.Vector4[] {
  * `hull`: the box the body is drawn on, the same bounds, in the march's frame.
  */
 export interface BodyScene {
-  scale: number; at: readonly [number, number, number];
+  scale: number; flat: number; at: readonly [number, number, number];
   lobes: THREE.Vector4[]; lobeK: number;
   widthM: number; lowM: number; heightM: number;
   hull: { middle: THREE.Vector3; size: THREE.Vector3 };
 }
-export function bodyScene(shape: BodyShape, row: { join?: number; grain?: number } = {}): BodyScene {
-  const scale = bodyScale(shape, row.grain ?? 1);
-  const raw = bodyLobes(shape, scale);
+export function bodyScene(shape: BodyShape, row: { join?: number; grain?: number; flat?: number } = {}): BodyScene {
+  const scale = bodyScale(shape, row.grain ?? 1), flat = row.flat ?? 1;
+  const raw = bodyLobes(shape, scale, flat);
   const lobeK = (row.join ?? 1) * Math.max(...raw.map((l) => l.w));
   // Every mass's own bound of the march: its ball, shrunk and padded as the text does it.
   const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
@@ -73,7 +73,18 @@ export function bodyScene(shape: BodyShape, row: { join?: number; grain?: number
   }
   const mid = lo.clone().add(hi).multiplyScalar(0.5), size = hi.clone().sub(lo);
   const lobes = raw.map((l) => new THREE.Vector4(l.x - mid.x, l.y, l.z - mid.z, l.w));
-  return { scale, at: [mid.x * scale, 0, mid.z * scale], lobes, lobeK, widthM: size.x, lowM: lo.y, heightM: size.y, hull: { middle: new THREE.Vector3(0, mid.y, 0), size } };
+  return { scale, flat, at: [mid.x * scale, 0, mid.z * scale], lobes, lobeK, widthM: size.x, lowM: lo.y, heightM: size.y, hull: { middle: new THREE.Vector3(0, mid.y, 0), size } };
+}
+
+/** The march's length, the stage's metres: the hull's own diagonal; for a row with a `section`, that many times its section's diagonal (its height as drawn, and its depth) where that is shorter: a long bank is crossed, not run along. */
+export function bodyLen(scene: BodyScene, section = Infinity): number {
+  const s = scene.hull.size;
+  return Math.min(s.length(), section * Math.hypot(s.y * scene.flat, s.z)) * scene.scale;
+}
+
+/** How far the march's frame has travelled against the body, its own metres: `travel` whole tiles of the still read (the longest; the others divide it) a loop. */
+export function bodyTravel(travel: number, loop: number, tileM: number): number {
+  return Math.round(travel) * loop * tileM / VAPOUR.baseScale;
 }
 
 /** The steps of a body's march in one pass: the layout's, times the row's share and the pass's, whole, never under the least. */
@@ -105,6 +116,8 @@ export interface BodyGiven {
   masses: readonly BodyLobe[];
   /** The object's arrival, or none: the body stands whole. */
   arrival?: VapourArrival | null;
+  /** How many whole lengths of its pattern the body's read travels a loop, toward +x of its own frame (MOTION 2: a Stream). None or 0: it stands. */
+  travel?: number;
 }
 
 export interface VapourBody {
@@ -215,7 +228,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
   box.setAttribute('aRadius', new THREE.BufferAttribute(new Float32Array(box.getAttribute('position').count), 1)); // the glass's vertex text names it; a hull has none
   const mesh = new THREE.Mesh(box); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; scene.add(mesh);
-  let made: { frame: unknown; own: VapourUniforms; march: THREE.ShaderMaterial; of: number[]; hull: THREE.Matrix4; frameOf: THREE.Matrix4; scale: number } | null = null;
+  let made: { frame: unknown; own: VapourUniforms; march: THREE.ShaderMaterial; of: number[]; hull: THREE.Matrix4; frameOf: THREE.Matrix4; scale: number; xs: number[] } | null = null;
   let last = { triangles: 0, draws: 0, steps: 0, scale: 0 };
   let countedFor: unknown = null;
   const inv = new THREE.Matrix4(), whole = new THREE.Matrix4();
@@ -243,16 +256,16 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     const scene = bodyScene(shape, row);
     const own = vapourUniforms({ seed, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: name }, frame.uVapourNoise && frame.uVBlue ? { noise: frame.uVapourNoise, blue: frame.uVBlue } : undefined);
     // The march's frame in the body's own: moved to the bounds' middle and scaled; and the hull in the march's frame.
-    const frameOf = new THREE.Matrix4().compose(new THREE.Vector3(...scene.at), new THREE.Quaternion(), new THREE.Vector3(scene.scale, scene.scale, scene.scale));
+    const frameOf = new THREE.Matrix4().compose(new THREE.Vector3(...scene.at), new THREE.Quaternion(), new THREE.Vector3(scene.scale, scene.scale * scene.flat, scene.scale));
     const hull = new THREE.Matrix4().compose(scene.hull.middle, new THREE.Quaternion(), scene.hull.size);
     // The march's length is the hull's own diagonal, in the stage's metres, and a metre of it takes the light a body
     // of the cloud's own width would take over the same share of itself: the same picture at any size.
-    own.uVLen.value = scene.hull.size.length() * scene.scale; own.uVSigma.value = VAPOUR.sigmaPerM / scene.scale;
+    own.uVLen.value = bodyLen(scene, row.section); own.uVSigma.value = VAPOUR.sigmaPerM / scene.scale; own.uVTile.value = VAPOUR.tileM * (row.tile ?? 1);
     const near = kindSet(name).near > 0;
     // ONE material for both passes, so the march's long text is ONE program a body's kind (a material a side was two).
     // The pass's own words (its steps, its model) are set at each draw.
     const march = marchOf(bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: stepsOf(steps, 1) }), near);
-    return { frame, own, march, of: shape.lobes.flatMap((l) => [...l]).concat(shape.widthM, shape.heightM), hull, frameOf, scale: scene.scale };
+    return { frame, own, march, of: shape.lobes.flatMap((l) => [...l]).concat(shape.widthM, shape.heightM), hull, frameOf, scale: scene.scale, xs: scene.lobes.map((l) => l.x) };
   };
 
   return {
@@ -276,6 +289,13 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
       const m = made.march;
+      // THE TRAVEL (MOTION 2, a Stream: "travel per loop = a whole number of pattern lengths"). The march's frame is
+      // moved against the body by `travel` lengths of the still read's tile a loop, and the masses and the mass's box
+      // are moved with it: the body holds its place and its shape in the world and its read passes through it. Every
+      // read's tile divides the still read's, so at the loop's end the picture is the one it began with.
+      const t = bodyTravel(given.travel ?? 0, Number(frame.uLoop?.value) || 0, made.own.uVTile.value as number);
+      inv.elements[12] += t; (made.own.uVMassC.value as THREE.Vector3).x = t;
+      (m.uniforms.uLobe.value as THREE.Vector4[]).forEach((l, i) => { l.x = made!.xs[i] + t; });
       (m.uniforms.uInvModel.value as THREE.Matrix4).copy(inv);
       m.uniforms.uVSteps.value = stepsOf(steps, pass.name === 'mirror' ? VAPOUR.body.mirrorSteps : 1); // half the steps in the mirror, as the cloud's own
       m.uniformsNeedUpdate = true;
