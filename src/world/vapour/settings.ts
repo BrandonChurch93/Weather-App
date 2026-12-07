@@ -123,7 +123,7 @@ export const VAPOUR = {
   // band was that much wider at each end, so the veil was cut softly (a hard cut left islands thinner than one step:
   // the stipple). veilEven: where the body is thin the fine read was drawn toward its mean by that share (ruling
   // D130: dots on a wisp's edge). threadLift over threadLow to threadHigh: the share of a fold's shade lifted along
-  // the carried read's thin threads. billowWispCarry: the share of the mounds' fray taken from the carried read.
+  // the carried read's thin threads.
   // emptyBelow: a place thinner than this is empty air and costs no light steps. The cover counts only what stands
   // above it, so it begins at nothing and not at a jump: near the sun a step's jump of half a hundredth showed as a
   // dot on a wisp's edge (ruling D130).
@@ -326,17 +326,13 @@ export const VAPOUR = {
   // left 179 151 144, middle 113 101 119, right 65 76 115 against the picture's 174 145 141 / 112 102 114 / 57 76 104.
   // COST, MEASURED (the big cloud's row at 1408x768, software drawing): 1,913 ms on main, 2,291 ms with the sky's cut,
   // 1,866 ms with skyCover 0 and the rest as here: the cut's read is the whole of the rise.
-  // THE BROAD BILLOWS (order of 5:18 PM, Dec 5). billowM: the lattice's cell, metres (0: the lines are not written).
-  // billowStray: how far a mound's middle strays in its cell. billowSmall: the smallest mound's size against the
-  // largest. billowR: the largest mound's radius in cells. billowSoft: how sharply the highest dome at a place rules
-  // it (the domes are joined softly). billowDark: the sun's share on a mound's far side; billowWrap, billowFull: the
-  // side (the place from the mound's middle along the light's way, of its radius) from which the light begins and at
-  // which it is whole. billowCrease, billowCreaseW: the crease where mounds meet, its depth and the height below which
-  // it lies. billowSkyDark, billowSkyLit: the sky's share on a mound's under side and on its upper side, in the
-  // shade. billowWarp: how far the carried read's low part bends the rims, cells. billowFarM: by how much a mound's far
-  // side lies deeper in the long shade than its middle (and its near side less deep), metres.
-  billowM: 0, billowStray: 0.7, billowSmall: 0.6, billowR: 0.6, billowSoft: 6, billowDark: 0.04, billowWrap: 0.6, billowFull: 0.6,
-  billowCrease: 0, billowCreaseW: 0.3, billowSkyDark: 0.08, billowSkyLit: 1.25, billowWarp: 0.25, billowFarM: 0.08,
+  // THE BROAD BILLOWS (order of 5:18 PM, Dec 5) ARE OUT, by the lead's ruling of 9:14 AM MT, Dec 7: the mounds were
+  // refused on thunderstorm (8:34 AM MT) and stood at billowM 0 on every kind, so their lines were never written and
+  // only cost room (779 B back, MEASURED on tree 34: 609,799 to 609,020 B). The text, the model's lines and the numbers (billowM,
+  // billowStray, billowSmall, billowR, billowSoft, billowDark, billowWrap, billowFull, billowCrease, billowCreaseW,
+  // billowSkyDark, billowSkyLit, billowWarp, billowFarM, billowWisp, billowWispSeam, billowThread, billowArms,
+  // billowWind, billowThreadIn, billowSpin, billowRise, billowWinFrom, billowBounce, billowBounceBow, billowSeamSoft)
+  // stand in git at 325940bd. Where a note below names one of them it tells how the numbers that remain were fitted.
   // THE BODY FILLS THE GLASS AS ONE CLOUD (order of 8:04 PM, Dec 5; faults 65, 66). massRefM: the mass's half width
   // at which the lengths in metres above were fitted (shadeLenM, shadeRoughM, billowM, billowFarM); they are scaled by
   // the handed half width over this, so a wider body needs no new number. allEven: the share by which the threads
@@ -347,12 +343,9 @@ export const VAPOUR = {
   // shade keeps its depth under the denser body), sunGain 4.6 to 3.1, skyCover 9 to 3 (a dense body under 9 went
   // black in the shade), and the mounds smaller and on every light (billowM 0.21 to 0.13, billowSoft 10 to 24,
   // billowDark 0.08 to 0.04, billowFarM 0.3 to 0.2 at the smaller mound): left 150.1, middle 119.0, right 85.4. The middle and right stand lighter and bluer than the picture's.
-  // THE MOUNDS AS SMOKE, THE BODY BEHIND THE WALLS (order of 8:47 PM, Dec 5; faults 65, 66). billowWisp: how far the
-  // line between a mound's lit and shaded sides is moved along the fine read's threads, in the dome's own measure
-  // (0: a cut rim). billowWispCarry: the share of that thread taken from the carried read instead of the fine one
-  // (broader curls). billowWispSeam: the same fray on the crease between two mounds, a share. wallJoin: the wall's
-  // fade is measured to the hollow with its lobes joined this many times rounder than handed (1: the handed join),
-  // so the body does not thin along the cusp where two lobes' walls cross it.
+  // THE BODY BEHIND THE WALLS (order of 8:47 PM, Dec 5; faults 65, 66). wallJoin: the wall's fade is measured to the
+  // hollow with its lobes joined this many times rounder than handed (1: the handed join), so the body does not thin
+  // along the cusp where two lobes' walls cross it.
   // FITTED (Desktop 01, frame 240; the picture's thirds 151.3 / 105.7 / 74.7): less evening (allEven 0.75 to 0.55), so
   // the threads are back as wisps and the inside moves (cloud-loop 70 points against over 20, cloud-travel 5.88 mm a
   // second); softer domes (billowSoft 24 to 12, billowWrap 0.45 to 0.7, billowCrease 0.5 to 0.35) frayed along the
@@ -360,34 +353,13 @@ export const VAPOUR = {
   // in the centre) and less sky on the mounds in the shade (billowSkyLit 1.5 to 0.8, billowSkyDark 0.35 to 0.2);
   // sunGain 3.1 to 4.15, shadeMean 0.008 to 0.007: left 156.6, middle 105.9, right 73.4. A SWITCH (mounds off, all
   // evened) shows one body behind every wall with no upright cut: the cuts at the lobes' walls are the mounds' own.
-  billowWisp: 0.1, billowWispSeam: 0.5, wallJoin: 4,
+  wallJoin: 4,
   // hollowJoin (ruling of 10:20 PM, Dec 5, the cut edges): the hollow's lobes are joined this many times rounder than
   // the glass's own roundness as handed (lobeK). The hollow's balls are smaller than the glass's (shrink), so at the
   // same roundness its joins lay deeper than the glass's: the body ended short of the glass there, in a dark patch
   // with a hard edge at the dome's right foot and a wedge at the left lobe's top. 2.5 fills them (measured over the
   // world's 7d525818, roundness 0.045 m); it stays under wallJoin, so the wall's rounder hollow is still nowhere smaller.
   hollowJoin: 2.5,
-  // THE THREADS ALONG THE BODY (order of 9:33 PM, Dec 5; fault 66). billowThread: how far the line between a mound's
-  // lit and shaded sides is moved by bands wound round the mound's own middle (0: none), so the fray runs along the
-  // curl, not out of the rim. billowArms: the bands round one mound (a whole number: the angle's seam does not
-  // show). billowWind: the radians they are turned from the middle to the rim. billowThreadIn: the share of the
-  // radius over which they come in from the middle. billowSpin: the whole turns the bands' phase goes round a loop
-  // (each curl turns by its own hand; whole, so the loop closes; 0: the bands stand still and the light's travel
-  // is the fine reads' alone, which the mounds' strong shading holds under the 5 mm a second cloud-travel asks).
-  // FITTED with them on Desktop 01, frame 240, over tree 29 (53674a2b): no crease where mounds meet (billowCrease 0.35
-  // to 0: the seam at a lobe's wall was it), fewer and larger mounds joined more softly (billowM 0.13 to 0.24,
-  // billowSoft 12 to 6), the light graded over the whole mound (billowWrap 0.7 to 0.6, billowFull 0.2 to 0.6,
-  // billowDark 0.12 to 0.04, billowSkyDark 0.2 to 0.08, billowSkyLit 0.8 to 1.25), the fine read's fray nearly off
-  // (billowWisp 1.2 to 0.1: it was the grain in the flat), sunGain 4.15 to 4.0.
-  // billowRise (order of 10:57 PM, Dec 5; fault 84, the pinwheels): the bands no longer turn about their mounds' own
-  // middles (billowSpin 0: a fixed centre each, read as wheels). The field of mounds itself travels along MOTION 2.4's
-  // stream, "rising in the middle and sinking along the walls": up at the body's middle and down at its sides, this
-  // many metres a second at most (the kit's 10 to 20 mm/s), in two phases joined so the loop closes.
-  billowThread: 0.7, billowArms: 2, billowWind: 9, billowThreadIn: 0.35, billowSpin: 0, billowRise: 0.02,
-  // billowWinFrom (order of 10:57 PM, Dec 5, the stepped edge): a cell of the mounds' lattice counts in full up to
-  // this far from its middle (cells) and nothing at 1, where it leaves the four nearest. It counted in full there
-  // before, so the light jumped along the line where the four nearest change.
-  billowWinFrom: 0.7,
   // THE MASS'S OWN FORM (order of 12:03 AM, Dec 6; the flat mass, cause by runs with the layers apart: the density was
   // one slab that filled the vessel, the dome as full as the body, so the sun's six steps reached nothing past the
   // mass's sun end and no light could give it form). The body now stands only inside a few large soft round bodies,
@@ -537,18 +509,6 @@ export const VAPOUR = {
   // LOOK i10: formBump 0.2 to 0.3 and formCleft 0.5 to 0.7: the low read lumps the outline more and the clefts between
   // the bodies cut deeper, so the body stands as a few masses with shade between them and not as one drift.
   formSoft: 0.08, formJoin: 0.07, formBump: 0.3, formVeil: 0.03, formCleft: 0.15, formCleftW: 0.16, formCleftBump: 0.1,
-  // ONE MASS (order of 10:05 PM, Dec 5). billowBounce: the share of the sun's own light put back on a mound's shaded
-  // side, by the share the mound takes away (the mass lights its own hollows: warm grey, not the sky's navy; 0: the
-  // hollows are lit by what the mound leaves alone). billowBounceBow: the power of the sun's reach it follows into the
-  // long shade (under 1: further than the sun itself, so the far shade's hollows stay dark slate).
-  // FITTED with them on Desktop 01, frame 240, over tree 29's glass (53674a2b): billowBounce 0.08 (0.45 gave one flat
-  // orange mass, 0 the navy holes of 4a2ce3b9), sunGain 4.0 to 3.5, shadeLenM 0.48 to 0.53 (the middle third toward
-  // the picture's 105.7).
-  billowBounce: 0.11, billowBounceBow: 0.5,
-  // billowSeamSoft: the mean height of the mounds at a place below which a mound's upper and under sides (the sky's
-  // light in the shade) come to the middle tone: at a rim the upper side of one mound no longer meets the under side
-  // of the next in a level line (the shelf low in the right lobes, order of 10:05 PM item 2).
-  billowSeamSoft: 0.5,
   // depthIn, depthOut: the body thins from depthIn to depthOut of the mass's half depth either side of its middle
   // plane (0 for depthOut: it fills the hollow to every wall, and its front is each lobe's own bulge); depthBump: how
   // far the still read moves that face.
