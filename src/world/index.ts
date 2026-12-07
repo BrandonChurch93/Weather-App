@@ -27,6 +27,7 @@ import { registerSmallParts } from './small';
 import { registerWeatherParts } from './weather/parts';
 import { registerVapourParts } from './vapour/parts';
 import { registerStageParts } from './stage';
+import { domesPart } from './land/domes';
 
 const RAD = Math.PI / 180;
 
@@ -382,6 +383,8 @@ export function createWorld(options: WorldOptions): World {
       registered: builtParts(),
       warmed: [...warmed],
       warmLayout,
+      // `warmReady` is NOT "the list is met": it says the pipeline stands for the layout (a frame was drawn, or the
+      // pipeline's own door answered "done"). The list is met where `warmReady && warmLeft === 0`.
       warmReady: pipeline !== null && (drawnLayout !== null || stood),
       warmLeft: pipeline ? builtParts().length - (layoutInHand() === warmLayout ? warmMet.size : 0) : 0,
       last,
@@ -460,6 +463,8 @@ registerPart('map-slab', (context) => {
 // THE MAP'S GLASS CLOUDS (src/world/land/clouds.ts), hung in place of the stage's boxes after the land they stand over: Denver's rain cloud and the warned storms' cells, the world's own cloud by import.
 registerPart('map-clouds', mapCloudPart('cloud'));
 registerPart('storm-cells', mapCloudPart('cell'));
+// THE BELL JARS OF PLACES (src/world/land/domes.ts), hung in place of the stage's boxes: the family's lathe and the glass's dress by import.
+registerPart('domes', domesPart);
 // THE STAGE'S BUILT BODIES (src/world/stage/, the lead's grant of Dec 6, 2026, 3:08 PM MT): the Storm page's rod, in the glass's passes.
 registerStageParts(registerPart);
 registerPanelParts(registerPart);   // src/world/panels/: the interface's glass panels, over the scene and under the small icons

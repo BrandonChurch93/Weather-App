@@ -550,7 +550,12 @@ export const WATER = {
   // the place is not the plate's image and is read as the column. Where nothing is drawn behind, the mark is as it
   // was: its edge is still worked, not read from texels (fault 107). MEASURED on iPad, `clear_night`, frame 240:
   // 363 pixels moved by more than 4 of 255, all beside the two plates under the ring's foot.
-  plateBehind: { beforeBowM: 0.03, pastRadii: [0.1, 0.3] as [number, number] },
+  // THE PALE ROW (the lead's fault of Dec 7, 2026, 11:08 AM MT, iPhone `rainbow`, under the first plate): the depth
+  // is read at its nearest texel and the mirror's colour smooth, so a thing's colour reaches half a texel of the
+  // mirror past its depth on each side, and the top row of a bright thing behind a plate stayed in the image. The
+  // depth is read twice, `half` of a texel above and below the place, and the thing is taken where either
+  // sees it. One read moved a whole texel only traded the row at the thing's top for one at its foot (MEASURED).
+  plateBehind: { beforeBowM: 0.03, pastRadii: [0.1, 0.3] as [number, number], half: 0.5 },
   // `columnUnderPlate` (D200): the least share of its light the column keeps under a plate's width. The fall of
   // the sky's share toward the frame's foot (`steepFall`) also dims the column, to under a hundredth at the
   // plates' row on Desktop, so nothing of the sun on FRI's plate was left in the water once its sharp copy was
@@ -773,7 +778,14 @@ export const WATER = {
   // upper left (92,72,95) and (110,91,105); left middle (42,43,66) and (52,49,71); top middle (57,66,97) and
   // (38,50,85); upper right (11,33,59) and (11,26,53); right middle (5,18,36) and (10,23,46). Before: (7,14,28)
   // in all five. The texture was picked by eye at full size beside approved Desktop 09, iPad 10 and iPhone 11.
-  steepCam: { fromDeg: 20, byDeg: 45, relief: { desktop: [3, 0.5, 10], ipad: [3, 0.5, 10], iphone: [3, 0.4, 7] } as Record<'desktop' | 'ipad' | 'iphone', [number, number, number]>, crossBy: { desktop: 2.6, ipad: 2.6, iphone: 4 }, crossDeg: 63, light: { desktop: [0.9, 1], ipad: [0.9, 1], iphone: [0.15, 0.6] } as Record<'desktop' | 'ipad' | 'iphone', [number, number]>, crossSoft: 1.5, sidePow: [10, 1.5] as [number, number], sharp: 1.5, sunLow: 0.05, sky: [0.5, 4] as [number, number], skyAt: 0.25, skyPow: 2, skyMost: 1, skyDeg: 25 },
+  // `knee` (the lead, Dec 7, 12:20 PM MT: the Map's words stood under 3 to 1 on a day's sea, the gains above
+  // being fitted at dusk): the sum is multiplied by 1 / (1 + (l * l / knee / knee) ^ 2) ^ (1 / 4), `l` the length
+  // of the light a LEVEL sea would take there (no face of a wave is in `l`, so every facet of one place is scaled
+  // alike and the waves keep their relief; bent each by its own light they stood as a flat grey card). A dusk's
+  // light is well under the knee and passes nearly whole, a noon's is bent to about the knee. No hour, no kind.
+  // MEASURED on Desktop's Map, the upper left box before and with it: cloudy 0.301 and 0.172, rain 0.284 and
+  // 0.172, hot 0.214 and 0.150, rainbow's dusk 0.1001 and 0.0964; no run of words under 3 to 1 in the four.
+  steepCam: { fromDeg: 20, byDeg: 45, relief: { desktop: [3, 0.5, 10], ipad: [3, 0.5, 10], iphone: [3, 0.4, 7] } as Record<'desktop' | 'ipad' | 'iphone', [number, number, number]>, crossBy: { desktop: 2.6, ipad: 2.6, iphone: 4 }, crossDeg: 63, light: { desktop: [0.9, 1], ipad: [0.9, 1], iphone: [0.15, 0.6] } as Record<'desktop' | 'ipad' | 'iphone', [number, number]>, crossSoft: 1.5, sidePow: [10, 1.5] as [number, number], sharp: 1.5, sunLow: 0.05, sky: [0.5, 4] as [number, number], skyAt: 0.25, skyPow: 2, skyMost: 1, skyDeg: 25, knee: 0.55 },
   // The night's dark band under the line (the lead, Dec 6, 4:47 and 5:11 AM MT: the band is the water's, under the
   // line only). The approved Clear Night has under its line a dark band about 30 rows deep, of 1584, and under it
   // a lighter band; ours had one flat field from the line down. Far water there reads the sky higher than its

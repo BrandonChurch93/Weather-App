@@ -14,12 +14,12 @@ import { stageFrame } from '../src/scenes';
 import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
 import { dressGlass, GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
 import { SMALL_GLASS } from '../src/world/family/settings';
-import { clearDress, createHourRingDrawer, createIconBoxDrawer, registerSmallParts } from '../src/world/small';
+import { boxPasses, clearDress, createHourRingDrawer, createIconBoxDrawer, registerSmallParts } from '../src/world/small';
 import { holderMesh, programName } from '../src/world/small/door';
 import { createIceDrawer } from '../src/world/small/ice';
 import { createNightDrawer, NIGHT_PARTS } from '../src/world/small/night';
 import { lightOf } from '../src/world/light/frame';
-import { DOOR, DRAWN_CODES, ICE, ICON_BOX_PART, MIRRORED, OFF_VIEW, RING, RING_PART_NAME, SMALL_PX } from '../src/world/small/settings';
+import { DOOR, DRAWN_CODES, ICE, ICON_BOX_PART, MIRRORED, OFF_VIEW, RING, RING_PART_NAME, RING_PASSES, RING_SHARE, SMALL_PX } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -125,6 +125,12 @@ describe('the hour ring behind the preloader (kit/FAULTS.md 162)', () => {
     }
   });
 
+  it('the door asks the glass for every pass a row of RING_SHARE names on either layout and for no other: no program of the water\'s image, which no page draws the ring in (settings: RING_PASSES; the lead\'s ruling of Dec 7, 2026, 11:23 AM MT)', () => {
+    const named = new Set(Object.values(RING_SHARE).flatMap((levels) => Object.values(levels).flatMap((row) => [...row.own, ...row.hours])));
+    expect([...named].sort()).toEqual([...RING_PASSES].sort());
+    expect(RING_PASSES).not.toContain('mirror');
+  });
+
   it('with no frame of hours handed before the door, a step of the level still makes no program on either layout, whatever the day (kit/03-METHOD.md line 304)', () => {
     for (const layout of ['ipad', 'iphone'] as const) for (const codes of [DAY, OTHER]) {
       const { renderer, count } = card(), ring = createHourRingDrawer({ renderer, config, seed: 1 });
@@ -190,6 +196,7 @@ describe('the icon boxes behind the preloader (kit/FAULTS.md 162)', () => {
     const through = door(boxes, renderer, 'desktop', count);
     expect(through.mostDraws).toBe(1);
     const total = count();
+    if (process.env.SMALL_DOOR_SAYS) console.log(`BOXDOOR programs ${total.programs}`);
     // AT REST, and through a bar of it: nothing.
     expect(made(count, () => { for (let n = 0; n <= 16; n += 1) drawFrame(boxes, { ...framed(30, 1), motionBars: n / 16 }, []); })).toEqual({ programs: 0, buffers: 0 });
     // Arriving, another size, the two sizes' line crossed, mirrored, a low sun, reduced motion, a code this folder does not make: no program.
@@ -207,6 +214,9 @@ describe('the icon boxes behind the preloader (kit/FAULTS.md 162)', () => {
     for (const [name, step] of Object.entries(steps)) expect(made(count, step).programs, name).toBe(0);
     expect(count().programs).toBe(total.programs);
     boxes.dispose();
+  });
+  it('the boxes\' door asks the glass for `glass` alone: a box is drawn in `glass` or in the pass after the panels, which the glass draws by the same program, and in no other (the lead\'s ruling of Dec 7, 2026, 12:47 PM MT, 8)', () => {
+    for (const boxes of [[], [{ over: false }], [{ over: true }], [{ over: false }, { over: true }]]) expect(boxPasses(boxes).filter((name) => name !== 'glass' && name !== GLASS_OVER_PASS)).toEqual([]);
   });
 });
 

@@ -36,11 +36,12 @@ const readers = {
   file: async (path: string): Promise<Uint8Array> => new Uint8Array(readFileSync(join(ROOT, 'public', path))),
   shipped: async (path: string): Promise<unknown> => JSON.parse(readFileSync(join(ROOT, path), 'utf8')),
 };
-type Door = { warmBuffers(renderer: unknown, layout: Layout): boolean | void; settled?(): Promise<unknown> | null };
+type Door = { warmBuffers(renderer: unknown, layout: Layout): boolean | 'wait' | void; settled?(): Promise<unknown> | null };
 /** The door called until it says no more; the caller gives way after the first call, which asks for the files. */
 async function through(drawer: Door, layout: Layout): Promise<number> {
   for (let calls = 1; ; calls += 1) {
-    const more = drawer.warmBuffers(null, layout) === true;
+    const answer = drawer.warmBuffers(null, layout);
+    const more = answer === true || answer === 'wait';
     if (!more) return calls;
     if (calls > 20_000) throw new Error('The door never ended.');
     if (calls === 1) await drawer.settled?.();

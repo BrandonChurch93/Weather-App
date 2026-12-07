@@ -20,6 +20,13 @@ const staged = readdirSync(SCENES, { withFileTypes: true })
     });
   });
 
+/**
+ * The parts the stand-in drawer still draws: the rows of parts/PARTS.json whose state is `stand-in`. A built part has no
+ * entry in the stand-in's tables any more (the give-back of Dec 7, 2026, by the lead's word of 10:45 AM MT: the built rows'
+ * entries are out), so the rule is held for the rows that are left.
+ */
+const standIn = new Set((JSON.parse(readFileSync('parts/PARTS.json', 'utf8')) as { parts: { name: string; state: string }[] }).parts.filter((row) => row.state === 'stand-in').map((row) => row.name));
+
 describe('the thin stand-ins', () => {
   it('finds the kinds\' far parts and parts of air', () => {
     expect(staged.filter((one) => one.how === 'farAway').length).toBeGreaterThanOrEqual(10);
@@ -27,14 +34,16 @@ describe('the thin stand-ins', () => {
     expect(staged.filter((one) => one.how === 'inAir' && one.widths === null)).toEqual([]);
   });
 
-  it('every far part is thin', () => {
-    const solid = staged.filter((one) => one.how === 'farAway' && !(one.part in THIN_SEEN_SHARES));
-    expect(solid).toEqual([]);
+  it('every far part that is still a stand-in is thin', () => {
+    const far = staged.filter((one) => one.how === 'farAway' && standIn.has(one.part));
+    expect(far.length).toBeGreaterThanOrEqual(1);
+    expect(far.filter((one) => !(one.part in THIN_SEEN_SHARES))).toEqual([]);
   });
 
-  it('every part of air wider than the rule\'s share of the sculpture is thin, and a narrower one is a body', () => {
+  it('every part of air that is still a stand-in and wider than the rule\'s share of the sculpture is thin, and a narrower one is a body', () => {
     const air = staged.filter((one) => one.how === 'inAir');
-    expect(air.filter((one) => one.widths! > AIR_WIDE_SHARE && !(one.part in THIN_SEEN_SHARES))).toEqual([]);
+    expect(air.filter((one) => standIn.has(one.part) && one.widths! > AIR_WIDE_SHARE).length).toBeGreaterThanOrEqual(1);
+    expect(air.filter((one) => standIn.has(one.part) && one.widths! > AIR_WIDE_SHARE && !(one.part in THIN_SEEN_SHARES))).toEqual([]);
     expect(air.filter((one) => one.widths! <= AIR_WIDE_SHARE && one.part in THIN_SEEN_SHARES)).toEqual([]);
   });
 

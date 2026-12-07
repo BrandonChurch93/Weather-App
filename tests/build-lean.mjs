@@ -8,7 +8,8 @@
 //   2. the built text of both: every address (`http://`, `https://`) of the plain build stands in the lean build
 //      and no other; every string of the plain build that is not in the lean build is shader text (so no string
 //      that is not a shader is touched); the lines of the preprocessor are as many in both, and in the lean build
-//      each begins its line;
+//      each begins its line; the shader texts of three that the third step's list names (tools/lib/three-chunks.mjs)
+//      are left out whole, those and no other, and the lines of the preprocessor they hold are counted off;
 //   3. the stills: frame 600 on Desktop of five kinds on Now and of the Map, each on a fresh page whose address
 //      names the view, the same bytes from both builds; and every shader text the page hands the graphics card on
 //      the way (read at `shaderSource`), made lean the same way, is the same set from both builds, so a shader put
@@ -32,6 +33,7 @@ import { parseAst } from 'rolldown/parseAst';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 import { ASTRO_NOTICE_FILE, PARTS_ROWS_STATE, PARTS_SHIPPED, astroNoticeProblems, leanPieces, leanSource, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
+import { DROPPED_CHUNKS, LEFT_OUT, chunkRows, chunkText } from '../tools/lib/three-chunks.mjs';
 
 const OUT = join(ROOT, 'out', 'work', 'build-lean');
 const FRAME = 600;
@@ -142,7 +144,20 @@ const left = new Map();
 for (const row of partsWhole.parts) for (const [key, value] of Object.entries(row)) if ((!PARTS_SHIPPED.includes(key) || row.state !== PARTS_ROWS_STATE) && typeof value === 'string') left.set(value, (left.get(value) ?? 0) + 1);
 if (typeof partsWhole.note === 'string') left.set(partsWhole.note, (left.get(partsWhole.note) ?? 0) + 1);
 const ofRows = touched.filter((text) => left.has(text) && strings.plain.get(text) - (strings.lean.get(text) ?? 0) <= left.get(text));
-const notShader = touched.filter((text) => shaderKind(text) === null && !named.includes(text) && !ofRows.includes(text));
+// The third step leaves out the shader texts of three that no material of the app reaches (tools/lib/three-chunks.mjs,
+// the lead's ruling of Dec 7, 2026, 11:03 AM MT): each text its list names may be missing, whole, and no other; the
+// lines of the preprocessor they hold go with them and are counted off below.
+const threeText = readFileSync(join(ROOT, 'node_modules', 'three', 'build', 'three.module.js'), 'utf8');
+const threeRows = chunkRows(threeText).rows.filter((row) => DROPPED_CHUNKS.includes(row.name));
+const threeOut = new Set(threeRows.map((row) => chunkText(threeText, row.holder)));
+// In place of a material's own shader that is left out the step leaves one line that three cannot resolve, so a page
+// that asked for it would stop by its name: those lines stand in the lean build alone, one for each such shader.
+const threeStops = threeRows.filter((row) => row.own).map((row) => `#include <${row.name}${LEFT_OUT}>`);
+const stopsWrong = threeStops.filter((text) => strings.lean.get(text) !== 1 || strings.plain.has(text));
+if (stopsWrong.length > 0) failures.push(`${stopsWrong.length} of the ${threeStops.length} lines that stop a page by the name of a shader of three left out do not stand once in the lean build alone, the first: ${stopsWrong[0]}`);
+const ofThree = touched.filter((text) => threeOut.has(text) && !strings.lean.has(text));
+if (ofThree.length !== threeOut.size) failures.push(`${threeOut.size} different shader texts of three are named to be left out and ${ofThree.length} are left out of the lean build`);
+const notShader = touched.filter((text) => shaderKind(text) === null && !named.includes(text) && !ofRows.includes(text) && !ofThree.includes(text));
 if (notShader.length > 0) failures.push(`${notShader.length} string(s) of the build that are not shader text were touched, the first: ${JSON.stringify(notShader[0].slice(0, 160))}`);
 if (touched.length === 0) failures.push('no string of the build was touched: the step did nothing');
 const DIRECTIVE = /#(?:define|undef|ifdef|ifndef|if|elif|else|endif|include|extension|version|pragma|error|line)\b/g;
@@ -158,11 +173,11 @@ const directivesOf = (found) => {
   }
   return { all, joined };
 };
-const directives = { plain: directivesOf(strings.plain), lean: directivesOf(strings.lean) };
-if (directives.plain.all !== directives.lean.all) failures.push(`the lines of the preprocessor are ${directives.plain.all} in the text as written and ${directives.lean.all} in the lean text`);
+const directives = { plain: directivesOf(strings.plain), lean: directivesOf(strings.lean), ofThree: directivesOf(new Map(ofThree.map((text) => [text, strings.plain.get(text)]))) };
+if (directives.plain.all - directives.ofThree.all !== directives.lean.all - threeStops.length) failures.push(`the lines of the preprocessor are ${directives.plain.all} in the text as written, ${directives.ofThree.all} of them in three's texts left out, and ${directives.lean.all} in the lean text, ${threeStops.length} of them the lines that stop a page by a left out shader's name`);
 if (directives.lean.joined > directives.plain.joined) failures.push(`${directives.lean.joined} line(s) of the preprocessor do not begin their line in the lean text, ${directives.plain.joined} in the text as written`);
 const bytes = (texts) => texts.reduce((sum, text) => sum + Buffer.byteLength(text), 0);
-lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both; ${touched.length - named.length - ofRows.length} strings touched, each shader text, and ${ofRows.length} strings left out that the rows of parts/PARTS.json hold beside their name and state (and ${named.length} names of the build's own files, named by their text's hash); ${directives.lean.all} lines of the preprocessor in both, ${directives.lean.joined} not at their line's start lean and ${directives.plain.joined} as written; the scripts ${(bytes(built.plain) / 1024).toFixed(0)} kB as written, ${(bytes(built.lean) / 1024).toFixed(0)} kB lean`);
+lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both; ${touched.length - named.length - ofRows.length - ofThree.length} strings touched, each shader text, ${ofThree.length} different shader texts of three left out whole (the ${DROPPED_CHUNKS.length} rows the step's list names), and ${ofRows.length} strings left out that the rows of parts/PARTS.json hold beside their name and state (and ${named.length} names of the build's own files, named by their text's hash); ${directives.lean.all - threeStops.length} lines of the preprocessor in both beside the ${directives.ofThree.all} in three's texts left out and the ${threeStops.length} lines that stop a page by a left out shader's name, ${directives.lean.joined} not at their line's start lean and ${directives.plain.joined} as written; the scripts ${(bytes(built.plain) / 1024).toFixed(0)} kB as written, ${(bytes(built.lean) / 1024).toFixed(0)} kB lean`);
 
 // 3. The stills and the shader texts handed to the graphics card, from both builds.
 const shoot = (folder, dist) => {
@@ -250,7 +265,7 @@ lines.push(`4. strict: ${strict.fails[1]} fail, ${strict.warns[1]} warn in ${str
   lines.push(`6. notice: ${ASTRO_NOTICE_FILE} in both builds, the library's head comment letter for letter, ${held} B in the lean build, in no script; its first line there: "${heads[1]}"`);
 }
 
-writeFileSync(join(OUT, 'record.json'), JSON.stringify({ leanLine, rowsLine, program, sizes: { plain: programOf(plainHost), shaders: programOf(shadersHost), both: program }, hostExit: host.status, addresses: addresses.lean, touched: touched.length, directives, stills, strict, searched, failures }, null, 1));
+writeFileSync(join(OUT, 'record.json'), JSON.stringify({ leanLine, rowsLine, program, sizes: { plain: programOf(plainHost), shaders: programOf(shadersHost), both: program }, hostExit: host.status, addresses: addresses.lean, touched: touched.length, ofThree: ofThree.length, threeStops: threeStops.length, directives, stills, strict, searched, failures }, null, 1));
 if (leanLine) console.log(leanLine);
 for (const line of lines) console.log(line);
 if (failures.length > 0) {

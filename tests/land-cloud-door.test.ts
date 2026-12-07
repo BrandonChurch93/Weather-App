@@ -33,7 +33,7 @@ import { mapCloudPart } from '../src/world/land/clouds';
 import { landPart, type LandGiven } from '../src/world/land/index';
 import { fields, rectangle, ROOT, testLay } from './land-shared';
 
-type Door = { warmBuffers(renderer: unknown, layout: string, frame?: { objects: readonly WorldObject[] }): boolean | void };
+type Door = { warmBuffers(renderer: unknown, layout: string, frame?: { objects: readonly WorldObject[] }): boolean | 'wait' | void };
 const body = (part: string, x: number, widthM: number, heightM: number): WorldObject => ({ id: `${part}.${x}`, part, unit: 'map', at: { position: [x, 0.6, 0.1], rotation: [0, 0, 0], scale: [1, 1, 1] }, box: [widthM, heightM, widthM / 2], values: {} }) as WorldObject;
 /** The door called with a frame until it says no more: the calls it took. */
 const through = (drawer: object, frame?: { objects: readonly WorldObject[] }): number => {
@@ -83,7 +83,7 @@ describe('the door of a cell\'s burst', () => {
     };
     const drawer = landPart(given)({ renderer: null } as never);
     // The files, then the door with no frame named: the land and its towns, and no burst.
-    expect((drawer as unknown as Door).warmBuffers(null, 'none')).toBe(true);
+    expect((drawer as unknown as Door).warmBuffers(null, 'none')).toBe('wait');
     await drawer.settled!();
     const before = made.towns, warmedBefore = made.townsWarmed;
     through(drawer);
