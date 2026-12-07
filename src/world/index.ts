@@ -415,6 +415,10 @@ export function createWorld(options: WorldOptions): World {
         if (part === WARM_PIPELINE) { if (step !== 'fill') stood = !pipeline.warm(frame); return stood || step === 'fill' ? 'done' : 'more'; }
         // One name in the list: the same meeting as `warmBuffers(layout)`'s, so a part met here is met there.
         const one = new Set(warmMet); one.delete(part);
+        // The door is met with a target of the pipeline's own bound, as a frame draws the part: a program linked with the
+        // canvas bound differs from the frame's in the output's colour space, and the first frame linked it again (MEASURED
+        // by the small icons, Dec 7, 2026: ten of the 22 programs of iPhone thunderstorm's first frame).
+        const into = pipeline.doorTarget?.(frame); if (into) renderer.setRenderTarget(into);
         const now = warmNext(renderer, [part], drawerOf, one, hand, frame, step);
         if (now.more) { warmMet.delete(part); return now.wait ? 'wait' : 'more'; }
         if (registry.has(part)) warmMet.add(part); // an unknown name is done at once and is no part met

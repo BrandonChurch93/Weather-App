@@ -15,6 +15,7 @@ import { Camera, type WebGLRenderer } from 'three';
 import type { WorldFrame } from '../../core/frame';
 import { dressGlass, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { FamilyMesh } from '../family/geometry';
+import { lightOf } from '../light/frame';
 import type { PartPass } from '../index';
 
 /** The door's fourth word after the cover (the world's `WarmStep`): a door of this folder makes everything at `empty` or with no step, so at this one it makes nothing and is done. */
@@ -26,7 +27,7 @@ export const FILL = 'fill';
  * draws nothing) and none of what the pipeline shares, which it has not made yet. So a door makes what THAT frame
  * needs, not what the frame last handed needed; before the first frame there is none.
  */
-export const doorPass = (frame: WorldFrame, part: string): PartPass => ({ name: 'glass', mirrored: false, shared: { behind: null, mirror: null, light: null }, frame, objects: frame.objects.filter((object) => object.part === part), camera: new Camera() });
+export const doorPass = (frame: WorldFrame, part: string): PartPass => ({ name: 'glass', mirrored: false, shared: { behind: null, mirror: null, light: lightOf(frame) }, frame, objects: frame.objects.filter((object) => object.part === part), camera: new Camera() });
 
 /** What a dress is made of for the door: its options, and whether its mesh names pieces (the glass compiles the pieces' text only for such a mesh). */
 export interface Wear { opts: GlassDressOptions; pieced: boolean }
@@ -37,12 +38,16 @@ export interface Wear { opts: GlassDressOptions; pieced: boolean }
  * two the glass writes into its text (`floorM`, and a list's length for the pale masses) and whether a width in px is
  * over 0 (an edge cover makes the sea's image blend; a grown ring has a program of its own). Two dresses of one name
  * are drawn by the same programs; the test holds that against the glass's real materials for every code, size and grade.
+ * `UNREAD`: the one option whose naming changes no text (the lit rim's tint is a number of the glass's, with or without
+ * a dress's word): left out, so a tinted dress asks the door for no holder of its own (the lead's ruling of Dec 7, 2026,
+ * 7:50 AM MT: the ring's whole sun made four).
  */
+const UNREAD = 'rimTint';
 export function programName(wear: Wear): string {
   const shape = (value: unknown, key: string): unknown => {
     if (typeof value === 'number') return key === 'floorM' ? value : key === 'edgeCoverPx' || key === 'edgeRingPx' ? value > 0 : 0;
     if (Array.isArray(value)) return value.every((one) => typeof one === 'number') ? value.length : value.map((one) => shape(one, key));
-    if (value && typeof value === 'object') { const out: Record<string, unknown> = {}; for (const name of Object.keys(value).sort()) { const one = (value as Record<string, unknown>)[name]; if (one !== undefined) out[name] = shape(one, name); } return out; }
+    if (value && typeof value === 'object') { const out: Record<string, unknown> = {}; for (const name of Object.keys(value).sort()) { const one = (value as Record<string, unknown>)[name]; if (one !== undefined && name !== UNREAD) out[name] = shape(one, name); } return out; }
     return value;
   };
   return `${wear.pieced ? 'pieces' : 'whole'}|${JSON.stringify(shape(wear.opts, ''))}`;

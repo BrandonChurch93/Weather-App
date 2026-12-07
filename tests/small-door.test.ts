@@ -12,12 +12,13 @@ import type { WorldFrame, WorldObject } from '../src/core/frame';
 import { openingObjects } from '../src/motion/opening';
 import { stageFrame } from '../src/scenes';
 import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
-import { GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
+import { dressGlass, GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
 import { SMALL_GLASS } from '../src/world/family/settings';
-import { createHourRingDrawer, createIconBoxDrawer, registerSmallParts } from '../src/world/small';
-import { programName } from '../src/world/small/door';
+import { clearDress, createHourRingDrawer, createIconBoxDrawer, registerSmallParts } from '../src/world/small';
+import { holderMesh, programName } from '../src/world/small/door';
 import { createIceDrawer } from '../src/world/small/ice';
 import { createNightDrawer, NIGHT_PARTS } from '../src/world/small/night';
+import { lightOf } from '../src/world/light/frame';
 import { DOOR, DRAWN_CODES, ICE, ICON_BOX_PART, MIRRORED, OFF_VIEW, RING, RING_PART_NAME, SMALL_PX } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
@@ -143,9 +144,9 @@ describe('the hour ring behind the preloader (kit/FAULTS.md 162)', () => {
       // Nothing has been drawn: the door's third word is the frame that will be, its fourth the step behind the cover.
       let calls = 0;
       while (ring.warmBuffers!(renderer, layout, at('high'), 'empty') === true) { calls += 1; if (calls > 5000) throw new Error('the door never says no more'); }
-      // A door before the first frame has no light of the frame (the pipeline has run none): with none, the first frame and a step of the level make nothing.
-      for (const tier of ['high', 'medium', 'low', 'high'] as const) expect(made(count, () => drawFrame(ring, at(tier), hours, null)), `${layout} ${tier}`).toEqual({ programs: 0, buffers: 0 });
-      // With the frame's own light no program is made; the bodies keyed by the light (the tube and its core by the sun's step, the half sun by the hour) are buffers the door could not make.
+      // A door before the first frame reckons the frame's light as the pipeline will (the world's `lightOf`, src/world/light/frame.ts; the lead's word of Dec 7, 2026, 7:42 AM MT): with that light, the first frame and a step of the level make nothing.
+      for (const tier of ['high', 'medium', 'low', 'high'] as const) expect(made(count, () => drawFrame(ring, at(tier), hours, lightOf(at(tier)))), `${layout} ${tier}`).toEqual({ programs: 0, buffers: 0 });
+      // With another light no program is made; the bodies keyed by the light (the tube and its core by the sun's step, the half sun by the hour) are buffers of that light.
       expect(made(count, () => drawFrame(ring, at('high'), hours)).programs, layout).toBe(0);
       // After the cover, and after a frame: `fill` answers done at once, and the card is handed nothing.
       const before = count();
@@ -248,6 +249,11 @@ describe('a program\'s name (src/world/small/door.ts)', () => {
     expect(programName({ pieced: false, opts: { grade: 'light', floorM: 0.0004, blur: 1, milk: { lobes: [[0, 0, 0, 1]], amount: 2 } } as never })).not.toBe(one);
     expect(programName({ pieced: false, opts: { grade: 'light', floorM: 0.0002, blur: 1, milk: { lobes: [[0, 0, 0, 1], [0, 0, 0, 1]], amount: 2 } } as never })).not.toBe(one);
     expect(programName({ pieced: false, opts: { grade: 'light', floorM: 0.0002, blur: 1 } as never })).not.toBe(one);
+  });
+  it('leaves the lit rim\'s tint out: on the card the glass\'s real materials are the same texts with a tint and without (the lead\'s ruling of Dec 7, 2026, 7:50 AM MT)', () => {
+    const { renderer, count } = card(), plain = clearDress('small'), tinted = { ...plain, rimTint: [1, 0.5, 0.1] as const };
+    const texts = (opts: typeof plain) => made(count, () => { const dress = dressGlass(renderer, holderMesh(false), opts); while (dress.warmBuffers()) { /* one program a call */ } dress.dispose(); }).programs;
+    expect([texts(plain) > 0, texts(tinted), programName({ pieced: false, opts: tinted }) === programName({ pieced: false, opts: plain })]).toEqual([true, 0, true]);
   });
 });
 
