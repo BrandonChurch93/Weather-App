@@ -125,8 +125,8 @@ function landScale(config: AppConfig): number {
 
 /**
  * How far the rest camera stands from Denver's spot on the land along its line of sight, metres: `camera.map.<layout>.sightM` over the
- * layout's share (`LAND_ON_STAGE`). `sightM` itself is the camera's distance from Denver's cloud (MOTION 12.7 takes it from the cloud's
- * drawn width), so the cloud stands on the same line, nearer (`mapRaised`).
+ * layout's share (`LAND_ON_STAGE`). `sightM` itself is the distance at which a sculpture of its own size is drawn as wide as the
+ * pictures draw Denver's cloud (MOTION 12.7); the cloud's box is sized by it where it hangs (`mapSculptureAt`).
  */
 function landSight(config: AppConfig, layout: Layout): number {
   return cameraConfig(config).map[layout].sightM / LAND_ON_STAGE[layout].widthShare;
@@ -139,16 +139,16 @@ function denverOnStage(layout: Layout): { x: number; z: number } {
 }
 
 /**
- * A point of the top face raised on the rest camera's line of sight to where a sculpture stands: the sculptures keep their own size
- * and their own distance from the camera (`sightM` for Denver's cloud), so each stands over its point of the land on the line the rest
- * camera sees that point by, the layout's share of the way from the camera. At a share of 1 it is the point itself.
+ * How many times its own size a sculpture is made at a point of a layout's stage, so that it is drawn as wide there as one of its
+ * own size `sightM` from the camera: the point's depth along the rest camera's line of sight, over `sightM`. MOTION 12.7 reads the
+ * cloud's drawn width off the pictures (205, 202 and 239 px) and the camera's numbers follow from it; where the cloud hangs is the
+ * pictures' too (`CLOUD_MID_OVER_LAND_M`, ./settings.ts), so its box is the size that keeps that width there.
  */
-export function mapRaised(config: AppConfig, layout: Layout, ground: readonly [number, number, number]): [number, number, number] {
-  const share = LAND_ON_STAGE[layout].widthShare;
+export function mapSculptureAt(config: AppConfig, layout: Layout, point: readonly [number, number, number]): number {
   const pitch = cameraConfig(config).map.pitchDeg * RAD;
   const sight = landSight(config, layout);
-  const camera: [number, number, number] = [0, SLAB_THICK_M + sight * Math.sin(pitch), sight * Math.cos(pitch)];
-  return [camera[0] + (ground[0] - camera[0]) * share, camera[1] + (ground[1] - camera[1]) * share, camera[2] + (ground[2] - camera[2]) * share];
+  const depth = (SLAB_THICK_M + sight * Math.sin(pitch) - point[1]) * Math.sin(pitch) + (sight * Math.cos(pitch) - point[2]) * Math.cos(pitch);
+  return depth / cameraConfig(config).map[layout].sightM;
 }
 
 /**
