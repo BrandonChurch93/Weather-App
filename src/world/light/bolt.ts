@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { hashSeed, hashToUnit } from '../../core/random';
 import { GUARD } from '../shared/glsl';
 import type { NearLight } from './bodies';
-import { LIGHTNING, type Flash, type FlashBody, type Stroke } from './lightning';
+import { LIGHTNING, lightningLights, type Flash, type FlashBody, type Stroke } from './lightning';
 
 /**
  * The channel's numbers. Starting numbers, by eye on the picture (Showcase Thunderstorm).
@@ -285,6 +285,24 @@ export function channelLights(seed: number, startBars: number, top: V3, foot: V3
     const p = main.points[Math.round(along * last)];
     lights.push({ centreM: [p[0], p[1], p[2]], radiusM: c.radius * length, colour: [LIGHTNING.rgb[0] * k, LIGHTNING.rgb[1] * k, LIGHTNING.rgb[2] * k] });
   }
+  return lights;
+}
+/**
+ * A strike's lights in light() for a body that is not the Now cloud (the Storm tower, MOTION 8.3; the lead's order of
+ * Dec 6, 2026, 7:08 PM MT, so that vapour marched in such a body has a heart): the heart's, the foot's and the
+ * channel's own between them, by the same formulas and the same settings as the Now cloud's (lightningLights and
+ * channelLights), on the body's own axis: the flash's seeded place is left out, because such a body draws its channel
+ * down its axis. `body`: where the heart's body stands and the level its channel ends on (`waterY`). Empty where no
+ * strike gives light.
+ */
+export function strikeLights(seed: number, flashes: readonly Flash[], body: FlashBody, exposureShare: number): NearLight[] {
+  const strike = flashes.find((flash) => flash.name === LIGHTNING.strike);
+  if (!strike) return [];
+  const onAxis: Flash = { ...strike, spot: [0, 0, 0], sources: 1 };
+  const lights = lightningLights([onAxis], body, exposureShare);
+  if (lights.length === 0) return [];
+  const from = lights[0].centreM;
+  lights.push(...channelLights(seed, strike.startBars, [from[0], from[1], from[2]], [from[0], body.waterY, from[2]], boltShare(strike.strokes, strike.sinceS) * exposureShare, boltGrown(strike.sinceS)));
   return lights;
 }
 /** How much of the channel has run from the core toward the water, 0 to 1: half on the strike's first frame, all of it `growS` on. */
