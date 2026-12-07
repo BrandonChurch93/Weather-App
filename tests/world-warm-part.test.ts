@@ -9,7 +9,7 @@ import type { AppConfig } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { readJson } from './helpers';
 
-const seen = vi.hoisted(() => ({ made: 0, warm: [] as string[], runs: 0, left: 2, doors: [] as { part: string; layout: string; frame: unknown }[], factories: [] as string[], targets: [] as unknown[] }));
+const seen = vi.hoisted(() => ({ made: 0, warm: [] as string[], runs: 0, left: 2, doors: [] as { part: string; layout: string; frame: unknown; step?: string }[], factories: [] as string[], targets: [] as unknown[] }));
 
 vi.mock('../src/world/pipeline', async (original) => ({
   ...(await original<typeof import('../src/world/pipeline')>()),
@@ -39,7 +39,7 @@ describe('the door by name', () => {
     world = await import('../src/world/index');
     for (const part of ['zz-door', 'zz-sliced']) world.registerPart(part, () => {
       seen.factories.push(part);
-      return { draw() {}, dispose() {}, warmBuffers(_renderer, layout, frame) { seen.doors.push({ part, layout, frame }); return answers[part].shift(); } };
+      return { draw() {}, dispose() {}, warmBuffers(_renderer, layout, frame, step) { seen.doors.push({ part, layout, frame, step }); return answers[part].shift(); } };
     });
     world.registerPart('zz-plain', () => { seen.factories.push('zz-plain'); return { draw() {}, dispose() {} }; });
     // A part that draws with no object of its own says by the frame alone whether it draws.
@@ -76,7 +76,7 @@ describe('the door by name', () => {
     expect(seen.factories).toEqual([]); // and no part was met
     expect(one.warmPart('zz-door', frame)).toBe('done');
     expect(seen.factories).toEqual(['zz-door']);
-    expect(seen.doors).toEqual([{ part: 'zz-door', layout: 'ipad', frame }]);
+    expect(seen.doors).toEqual([{ part: 'zz-door', layout: 'ipad', frame, step: undefined }]);
     expect(seen.doors[0].frame).toBe(frame);
     // "more" and "wait" are the door's own answers; a call that waits did no work and a later call goes on.
     expect(['a', 'b', 'c', 'd'].map(() => one.warmPart('zz-sliced', frame))).toEqual(['more', 'wait', 'wait', 'done']);
@@ -86,10 +86,17 @@ describe('the door by name', () => {
     expect(one.warmPart('zz-plain', frame)).toBe('done');
     expect(one.warmPart('nobody', frame)).toBe('done');
     expect(info(one).warmed).toEqual(['zz-door', 'zz-sliced']);
-    // After the first frame nothing is left to fill: no door splits its work yet, so 'fill' is done with nothing done.
+    // The step is handed on to the door as its fourth word: 'empty' behind the cover, 'fill' after it. A door that does not split its work finds nothing left at 'fill'.
     const calls = seen.doors.length;
     expect(one.warmPart('zz-door', frame, 'fill')).toBe('done');
-    expect(seen.doors.length).toBe(calls);
+    expect(seen.doors.slice(calls)).toEqual([{ part: 'zz-door', layout: 'ipad', frame, step: 'fill' }]);
+    expect(one.warmPart('zz-door', frame, 'empty')).toBe('done');
+    expect(seen.doors[calls + 1].step).toBe('empty');
+    // The pipeline's own door makes all it has at 'empty': 'fill' is done at once and nothing of it is asked.
+    const asked = seen.warm.length;
+    expect(one.warmPart('pipeline', frame, 'fill')).toBe('done');
+    expect(seen.warm.length).toBe(asked);
+    expect(info(one).warmed).toEqual(['zz-door', 'zz-sliced']);
     // Every call put back what was bound when it came.
     expect(seen.targets.length).toBeGreaterThan(0);
     for (const target of seen.targets) expect(target).toBe(bound);

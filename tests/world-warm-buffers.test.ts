@@ -136,7 +136,7 @@ describe('the door behind the preloader', () => {
     expect(body).toContain('return now.left;');
     expect(body).toContain('finally { renderer.setRenderTarget(target); }');
     // The land's drawer keeps its own `warm(frame)` (one slice of its work ahead a call): the door is another name on a part's drawer.
-    expect(src).toContain('  warmBuffers?(renderer: WebGLRenderer, layout: Layout, frame?: WorldFrame): boolean | \'wait\' | void;');
+    expect(src).toContain('  warmBuffers?(renderer: WebGLRenderer, layout: Layout, frame?: WorldFrame, step?: WarmStep): boolean | \'wait\' | void;');
     expect(src).toContain('  warmBuffers(layout?: Layout): number;');
     expect(src).not.toMatch(/\n  warm\?\(/);
   });

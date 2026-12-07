@@ -335,7 +335,7 @@ const FIRE_SWIRL_TEXT = /* glsl */ `      if(uFireSwirl.x > 0.0){
           float v = slr * ${glslFloat(SW.along)} + id * 7.31; float vi = id * 12.9898 + floor(v) * 78.233 + c * 1.85;
           float s = mix(fireHash(vi), fireHash(vi + 78.233), smoothstep(0.0, 1.0, fract(v)));
           float s2 = 0.25 * uFireSwirlTint.w * uFireSwirlTint.w * safePow(s, uFireSwirlTint.w);
-          float w0 = min(${glslFloat(SW.width)} * am * (0.6 + 1.4 * min(s2, 1.0)) * n / (6.2831853 * sr), ${glslFloat(SW.cell)}); float w = max(w0, n * spx / sr * (${glslFloat(SW.pixel)} + tw));
+          float w0 = min(${glslFloat(SW.width)} * am * (0.6 + 1.4 * min(s2, 1.0)) * n / (6.2831853 * sr), ${glslFloat(SW.cell)}); float w = max(w0, n * spx / sr * tw);
           float q = slr * n * ${glslFloat(SW.sparks.along)} + id * 3.7; float dl = (fract(q) - 0.5) * ${glslFloat(0.3 / SW.sparks.along)}; float dot0 = max(${glslFloat(SW.sparks.size)}, n * spx / sr * ${glslFloat(SW.sparks.pixel)});
           thr += (am * s2 * exp(-f * f / (w * w)) * (w0 / w) * (${glslFloat(SW.arms[1])} + e) + (k == 0 ? ${glslFloat(SW.broad)} * e : 0.0) + (fireHash(floor(q) * 37.7 + id * 91.3 + c) > ${glslFloat(SW.sparks.none)} ? ${glslFloat(SW.sparks.light * SW.sparks.size)} / dot0 * exp(-(f * f + dl * dl) / (dot0 * dot0)) : 0.0)) * exp(-sr * sr / ${glslFloat(SW.fade * SW.fade)});
         }
