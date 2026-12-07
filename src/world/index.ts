@@ -21,13 +21,13 @@ import { ALONE_GROUND_COLOUR } from './standin/settings';
 import { registerPanelParts } from './panels';
 import { landPart } from './land';
 import { mapCloudPart } from './land/clouds';
-import { domesPart } from './land/domes';
 import { stormSlabPart } from './land/storm';
 import { createFramePipeline, layoutByShape, registerWorldParts } from './pipeline';
 import { registerSmallParts } from './small';
 import { registerWeatherParts } from './weather/parts';
 import { registerVapourParts } from './vapour/parts';
 import { registerStageParts } from './stage';
+import { domesPart } from './land/domes';
 
 const RAD = Math.PI / 180;
 
