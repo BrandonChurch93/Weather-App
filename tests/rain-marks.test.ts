@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { RAIN } from '../src/world/weather/settings';
 import { RAIN_FRAG, RAIN_VERT } from '../src/world/weather/shaders';
-import { rainUniforms, updateRainUniforms, veilPerM } from '../src/world/weather/setup';
+import { rainUniforms, updateRainUniforms, veilByLevel, veilPerM } from '../src/world/weather/setup';
 import { VEIL_FRAG, VEIL_VERT } from '../src/world/weather/shaders';
 import { CROWN } from '../src/world/water/settings';
 import { CROWN_FRAG } from '../src/world/water/shaders';
@@ -137,6 +137,30 @@ describe('the rain\'s marks', () => {
     expect(RAIN.layoutCount.iphone).toBeLessThanOrEqual(2); // its cost is measured by lab/glass/pass-times.mjs
     expect(RAIN.layoutCount.desktop).toBe(1); // Desktop's is the table's
     expect(RAIN.layoutCount.ipad).toBeLessThanOrEqual(2);
+  });
+
+  it('thickens the veil where a level keeps a share of the drops, by the one rule, and leaves every other number alone (fault 144 b; MOTION 2.1)', () => {
+    expect(veilByLevel()).toBe(1);
+    expect(veilByLevel('high')).toBe(1);
+    expect(veilByLevel('medium')).toBe(1);
+    expect(veilByLevel('low')).toBeCloseTo(1 + RAIN.veil.lost * (1 / RAIN.levelCount.low - 1), 12);
+    expect(veilByLevel('low')).toBeGreaterThan(1);
+    expect(RAIN.veil.lost).toBeGreaterThan(0);
+    const air = { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 };
+    const read = (level?: 'high' | 'medium' | 'low') => {
+      const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone', level });
+      const made = JSON.stringify(u); updateRainUniforms(u, air);
+      return { made, drawn: JSON.stringify(u), veil: u.uVeil.value.toArray() };
+    };
+    const none = read(), low = read('low');
+    expect(read('high')).toEqual(none); // with every drop kept: today's uniforms to the byte
+    expect(read('medium')).toEqual(none);
+    expect(low.veil[0]).toBeCloseTo(veilPerM(4000) * veilByLevel('low'), 9);
+    expect(low.veil.slice(1)).toEqual(none.veil.slice(1)); // its top, its light and its most are not moved
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone', level: 'low' });
+    for (const [name, holder] of Object.entries(rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone' }))) {
+      if (name !== 'uVeil') expect(JSON.stringify((u as Record<string, unknown>)[name])).toBe(JSON.stringify(holder));
+    }
   });
 
   it('dims what stands behind the rain by the frame\'s visibility (D78): the veil, by Koschmieder\'s law', () => {

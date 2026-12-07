@@ -12,12 +12,20 @@ import { RAIN } from './settings';
  * holder of the lean that the slots of the rain, the rings and the crowns all read (`uLeanK`). `pixelRatio` is the
  * device px in one CSS px of the drawing: the floor is never more than `RAIN.floorDevicePx` device px of the layout (D96).
  */
-export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: number; pixelRatio?: number; layout?: keyof typeof RAIN.floorDevicePx; lean?: { value: THREE.Vector2 } }
+export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: number; pixelRatio?: number; layout?: keyof typeof RAIN.floorDevicePx; level?: keyof typeof RAIN.levelCount; lean?: { value: THREE.Vector2 } }
+
+/**
+ * The veil by level (RAIN.veil.lost; kit/spec/MOTION.md 2.1): how many times the veil's thickness a metre is taken
+ * where a level keeps only a share of the drops. 1 at a level that keeps them all, and with no level named.
+ */
+export const veilByLevel = (level?: keyof typeof RAIN.levelCount): number => (level ? 1 + RAIN.veil.lost * (1 / RAIN.levelCount[level] - 1) : 1);
+// The level a set of uniforms was made for, as the veil's multiple: set once where they are made, read each frame.
+const VEIL_BY_LEVEL = new WeakMap<object, number>();
 
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
   const sunK = o.layout ? RAIN.layoutSun[o.layout] : 1, lightK = o.layout ? RAIN.layoutLight[o.layout] : 1, zenith = RAIN.streak.zenith + (o.layout ? RAIN.layoutZenith[o.layout] : 0);
-  return {
+  const u = {
     uShutter: { value: o.shutterS }, uMinPx: { value: o.pixelRatio && o.layout ? Math.min(o.minDrawPx, RAIN.floorDevicePx[o.layout] / o.pixelRatio) : o.minDrawPx }, uFocal: { value: o.focalPx },
     uEdge: { value: RAIN.edgeShare },
     uHair: { value: new THREE.Vector4(RAIN.hair.widthShare, RAIN.hair.backS, RAIN.hair.low, RAIN.hair.fade) },
@@ -73,6 +81,8 @@ export function rainUniforms(o: RainSetup) {
     // is a rain with no box: it draws as it always did.
     uBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uBoxFoot: { value: new THREE.Vector4(1, 1, 0, 0) },
   };
+  VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
+  return u;
 }
 
 /** The frame's air, as the rain reads it each frame. No clock: the same frame gives the same numbers. */
@@ -108,7 +118,7 @@ export function rainLandCame(objects: readonly WorldObject[], share: number): bo
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
   const lean = rainLean(air);
   u.uLeanK.value.set(lean[0], lean[1]);
-  u.uVeil.value.x = veilPerM(air.visibilityM);
+  u.uVeil.value.x = veilPerM(air.visibilityM) * (VEIL_BY_LEVEL.get(u) ?? 1);
   // The boxed rain (RAIN.box), from the frame's objects where the caller hands them: its box and what it hangs from.
   const held = air.objects ? rainHeld(air.objects) : null;
   HELD.set(u, held);
