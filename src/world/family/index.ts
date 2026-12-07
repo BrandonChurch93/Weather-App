@@ -70,9 +70,11 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   // (`NIGHT_CLOUD.clear`), so the moon shows through it (the lead's ruling of Dec 6, 2026, 10:14 AM MT).
   if (code === 'I09') return [moonPiece(spanM * NIGHT_CLOUD.moonShare, scale, NIGHT_CLOUD.moon[scale], NIGHT_CLOUD.glass), cloud(NIGHT_CLOUD.cloudShare, false, false, NIGHT_CLOUD.clear)];
   if (MOON_BALL.codes.includes(code)) return moonBallPieces(code, spanM, scale);
-  // Group 1 (`PAIRS`): the body behind, by the row's place name (the sun; I06's crescent in I09's lighter mesh; or I17's dark cloud, cut less fine), drawn first; then the cloud before it, which takes a sun behind it as light()'s nearby light, as I03's does.
+  // Group 1 (`PAIRS`): the body behind, by the row's place name (the sun; I06's crescent in I09's lighter mesh; or for I05 the white cloud cut less fine and greyer, `back`), drawn first; then the cloud before it, which takes a sun behind it as light()'s nearby light, as I03's does.
   const pair = PAIRS[code], at = PLACES[code];
-  if (pair) return ['sun' in at ? sun(pair[0])[0] : 'moon' in at ? moonPiece(spanM * pair[0], scale, NIGHT_CLOUD.moon[scale]) : { ...iconPieces('I17', spanM * pair[0], scale, drops, CLOUD.backDetail[scale])[0], name: 'back', place: 'back' }, cloud(pair[1], false, 'sun' in at)];
+  // I05's back cloud: the white cloud cut less fine, its vapour returning a share of the light (`CLOUD.backBright`: grey by day, and by night dark as the row's other clouds are, not a hole).
+  const back = (white: IconPiece): IconPiece => ({ ...white, name: 'back', place: 'back', milk: { ...white.milk!, bright: white.milk!.bright * CLOUD.backBright } });
+  if (pair) return ['sun' in at ? sun(pair[0])[0] : 'moon' in at ? moonPiece(spanM * pair[0], scale, NIGHT_CLOUD.moon[scale]) : back(iconPieces('I12', spanM * pair[0], scale, 'one', CLOUD.backDetail[scale])[0]), cloud(pair[1], false, 'sun' in at)];
   if (code === 'I12') {
     const drop = (lane: (typeof DROPS.lanes)[number]): FamilyMesh => scale === 'small'
       ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
