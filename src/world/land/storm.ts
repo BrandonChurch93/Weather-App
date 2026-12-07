@@ -6,6 +6,7 @@
 // capture's frame is drawn again once they are in (`settled`); a live frame makes the body a few slices a frame and the
 // body then rises out of the water as a rigid whole over the stage's length (`comeBars`), as the Map's late land does.
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Matrix4, RGBAFormat, Vector2 } from 'three';
+import type { Layout } from '../../core/config';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { InjectedClock } from '../../core/time';
 import type { FieldGrid } from '../../data/fields';
@@ -14,6 +15,7 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } fro
 import type { PartDrawer, PartFactory } from '../index';
 import { landReadSteps, landSamplersSteps, loadLandWhole, whole, type LandBaked, type Steps } from './baked';
 import { sliceBudget } from './budget';
+import { warmPicture } from './door';
 import { cameShare, comeDropM } from './index';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
@@ -33,6 +35,13 @@ export interface StormSlabGiven {
    * this laying is the piece; null: no storm's place is known and nothing is drawn.
    */
   laying(frame: WorldFrame, object: WorldObject): { key: string; lay: LandLay } | null;
+  /**
+   * THE LAYING BY THE LAYOUT ALONE, with no frame (the door behind the preloader, `warmBuffers`): the same key and laying
+   * `laying` gives a frame of that layout, the fields, the stage's box as the piece reads it (`pieceBoxOf` of the stage's
+   * own slab) and how high over the stage's level 0 its top stands, metres. Null: not known yet (the data is not in, or
+   * no storm's place is told). Not given: the door asks the files and makes no body.
+   */
+  layingOf?(layout: Layout): { key: string; lay: LandLay; fields: { grid: FieldGrid; rectangle: GridRectangle }; box: PieceBox; wallM: number } | null;
   /** The stage's point (x, z) whose ground lies level with the slab's top; the stage's origin where none is given. */
   levelAt?: readonly [number, number];
   /** How long a body that came after a frame without it takes to rise, in the frame's bars; 0 or not given: whole at once. */
@@ -216,6 +225,36 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
           one.edgeLine.draw(pass.camera, model, come);
           if (shedNow.glints) one.sparks.draw(pass.camera, model, come);
         }
+      },
+      // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16; the world's seam,
+      // `PartDrawer.warmBuffers`). One call does one counted piece and answers true, "more", while a piece is left: the
+      // files asked (more until they are in); where the stage tells the layout's laying (`layingOf`), the one body of
+      // every level, `WARM.doorSlices` slices a call; each of its pictures stored, one a call; then each body of lines
+      // (every level's own, the edge's, the sparks'), its buffers and its program, one a call. So a step of level makes
+      // nothing. The glass's dresses' GPU buffers are made at their first draw until the dress has a door of its own.
+      warmBuffers(renderer, layout) {
+        ask();
+        if (failed !== null) return false;
+        if (!baked) return true;
+        const of = given.layingOf?.(layout) ?? null;
+        if (!of) return false;
+        const key = [of.key, layout, of.box.centre[0], of.box.centre[1], of.box.widthM, of.box.depthM, of.box.turnDeg].join(' ');
+        if (built?.key !== key) {
+          if (making?.key !== key) making = { key, steps: make(baked, of.fields, of.lay, of.box, of.wallM, layout) };
+          for (let slice = 0; slice < WARM.doorSlices; slice++) {
+            const step = making.steps.next();
+            if (!step.done) continue;
+            if (built) scrap(built.body);
+            built = { key, body: step.value };
+            making = null;
+            break;
+          }
+          return true;
+        }
+        const one = built.body;
+        for (const picture of one.top) if (warmPicture(renderer ?? null, picture)) return true;
+        for (const lines of one.byCuts.values()) if (lines.valleys.warm() || lines.glints.warm()) return true;
+        return one.edgeLine.warm() || one.sparks.warm();
       },
       settled: () => reading,
       info() {

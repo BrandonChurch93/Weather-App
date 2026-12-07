@@ -14,14 +14,15 @@ export const MESH_STEP_TEXELS = 8;
  * THE SLAB BY THE LEVEL (kit/03-METHOD.md, the table of levels; `config/showcase.json` `tiers.budgets.maxTriangles`): the
  * lattice inland of the body a layout's frame draws at a level the device runs at, texels a node. The body is drawn in
  * three passes (its top and wall once, its foot and wall twice): at 8 that is about 167,000 triangles a frame, over
- * iPhone `low`'s 150,000 by itself; at 12 about 94,000, at 16 about 65,000 (MEASURED, Dec 6, 2026). `MESH_STEP_TEXELS`
- * where the table has room; a capture is drawn as `high`. Each layout's other bodies are made ahead, after the first, in
+ * iPhone `low`'s 150,000 by itself; at 12 about 100,000, at 16 about 71,000, at 24 about 44,000 (MEASURED in a page on
+ * iPhone, Dec 6, 2026; at 24 the frame differs from `high`'s in 1.3% of its pixels by more than 24 of 255, the coast
+ * being cut fine at every step). `MESH_STEP_TEXELS` where the table has room; a capture is drawn as `high`. Each layout's other bodies are made ahead, after the first, in
  * slices, so a step of level makes nothing (./index.ts). No config key; STARTS of Dec 6, 2026.
  */
 export const SLAB_STEP = {
   desktop: { high: MESH_STEP_TEXELS, medium: MESH_STEP_TEXELS, low: MESH_STEP_TEXELS },
   ipad: { high: MESH_STEP_TEXELS, medium: MESH_STEP_TEXELS, low: 12 },
-  iphone: { high: MESH_STEP_TEXELS, medium: 12, low: 16 },
+  iphone: { high: MESH_STEP_TEXELS, medium: 12, low: 24 },
 } as const;
 
 /**
@@ -101,6 +102,7 @@ export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.
 export const NIGHT = {
   bandEndDeg: -9, pinkDeg: 3, dayDeg: 9,
   night: [0.34, 0.68, 0.76, 0.08], line: [0.85, 1.2, 1.3, 0.25], pink: [3.0, 1.4, 1.9, 0.6], day: [2.8, 1.4, 1.9, 1],
+  held: [[12, 1, 1, 1], [30, 0.45, 0.4, 0.32], [60, 0.36, 0.31, 0.235]] as readonly (readonly [number, number, number, number])[],
   picture: [160, 94],
   lineLeast: 0.3,
 } as const;
@@ -156,8 +158,10 @@ export const LAND_GLASS = {
  * `budgetShare` of the last frame's time and never under `budgetFloorMs` (the two slices of a fast frame, MEASURED about
  * 4 ms); at the floor the counts above still rule. `frameMostMs`: the most of a frame's time that is counted where the
  * frame before it was not as long (a page that slept).
+ * `doorSlices`: the slices one call of the door behind the preloader does (./index.ts, ./storm.ts, `warmBuffers`;
+ * part 16: a slice of the warm-up is 50 ms at most).
  */
-export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250 } as const;
+export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250, doorSlices: 4 } as const;
 
 /**
  * THE BODY'S BUILD IN SLICES (./mesh.ts, `buildLandMeshSteps`, `picturesSteps`; ./index.ts): a live frame does one slice of
@@ -359,7 +363,7 @@ export const STORM_GLASS = {
  * `cloud`, `cell`: the body and the dress of each. `height`: 'own', the lobes as the glass heaps them (0.60 as high as
  * wide as built; approved 09's cloud is about 0.6), the box's height not read; 'box', the lobes drawn together to the box's
  * height; a number, drawn together to that share of the width (approved 09's cell is a flatter body, 0.37 as high as wide:
- * 0.38 here, which stands 0.42 as built). `seamShare`: how round a join between two lobes is, a share of the body's
+ * 0.44 here, by the look beside the picture). `seamShare`: how round a join between two lobes is, a share of the body's
  * width (the glass's own is 0.05 at this size: under it the lobes stand apart with deep seams, as the picture's).
  * `leanDeg`: how far the body leans back from upright about its foot, so the pitched view (60 degrees down) meets its side
  * as the picture's does. `rim`, `rimThin`: the bright lines at the outline and the power that thins them.

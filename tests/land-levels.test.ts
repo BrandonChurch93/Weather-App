@@ -58,7 +58,7 @@ describe('the slab by the level', () => {
   it('the table: the first lattice where the levels have room, a wider one on iPad low and iPhone medium and low', () => {
     expect(SLAB_STEP.desktop).toEqual({ high: MESH_STEP_TEXELS, medium: MESH_STEP_TEXELS, low: MESH_STEP_TEXELS });
     expect(SLAB_STEP.ipad).toEqual({ high: MESH_STEP_TEXELS, medium: MESH_STEP_TEXELS, low: 12 });
-    expect(SLAB_STEP.iphone).toEqual({ high: MESH_STEP_TEXELS, medium: 12, low: 16 });
+    expect(SLAB_STEP.iphone).toEqual({ high: MESH_STEP_TEXELS, medium: 12, low: 24 });
   });
 
   it('live on iPhone: the lighter bodies are made ahead in slices after the first; a step of level then makes nothing and draws the lighter body', async () => {
@@ -78,7 +78,7 @@ describe('the slab by the level', () => {
     // The lighter bodies come ahead, each over more frames than one, the frame drawing the first body all the while.
     let ahead = 0;
     while (s.info().lighter.length < 2 && ahead < 8000) { expect(sum(s.frame('iphone', 'high'))).toBe(high); ahead += 1; }
-    expect(s.info().lighter).toEqual([12, 16]);
+    expect(s.info().lighter).toEqual([12, 24]);
     expect(ahead).toBeGreaterThan(10);
     // Now every level's body stands: a step makes nothing, and each level draws its own.
     const all = made.dresses;
@@ -87,14 +87,14 @@ describe('the slab by the level', () => {
     expect(made.dresses).toBe(all);
     expect(s.info().drawn).toBe(high);
     expect(medium).toBeLessThan(high * 0.62);
-    expect(low).toBeLessThan(high * 0.43);
-    // The slab's share of iPhone's table: under half of `low`'s 150,000 and of `medium`'s 250,000.
-    expect(low).toBeLessThan(75_000);
+    expect(low).toBeLessThan(high * 0.27);
+    // The slab's share of iPhone's table: under a third of `low`'s 150,000 and under half of `medium`'s 250,000.
+    expect(low).toBeLessThan(50_000);
     expect(medium).toBeLessThan(125_000);
     // And nothing more is made in the frames after.
     for (let i = 0; i < 20; i++) s.frame('iphone', 'low');
     expect(made.dresses).toBe(all);
-    expect(s.info().step).toBe(16);
+    expect(s.info().step).toBe(24);
   }, 120_000);
 
   it('Desktop makes no lighter body: every level draws the first', async () => {
