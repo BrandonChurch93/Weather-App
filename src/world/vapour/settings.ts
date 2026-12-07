@@ -229,7 +229,13 @@ export const VAPOUR = {
   // lightLevel 0.8 to 0 (trial of 3:03 AM, Dec 6, the lead rules on the picture): the body now stands as heads with
   // gaps, not a slab, so the path may climb as the sun does: each head is shaded brown on its under side.
   lightBend: 0.85, lightLevel: 0.0,
-  sunStepM: 0.02, deepLight: 0.2, deepReach: 0.25, skyShade: 0.02, shadeDepth: 0.9, foldShade: 1.2,
+  // THE BODY'S LIGHT BY THREE BOXES (look R4, the lead's ruling of 6:29 AM MT, Dec 7, for every kind): deepLight 0.2
+  // to 0.12 and foldShade 1.2 to 1.8 (the lit left down to a dense cream), zenithShare 150 to 170 (the blue those two
+  // take away), shadeLenM 1.6 to 0.8 with shadeBow 3 to 8 (the long shade begins sooner and steeper: the slate
+  // right), skyBow 0.45 to 0.55 (blue and green out of the middle). The close-up's three boxes on the body (left,
+  // middle, right; mean R G B): the picture 175 142 140, 109 93 102, 40 66 97; before 197 166 152, 110 96 113,
+  // 50 59 94; now 178 147 136, 110 94 109, 47 58 93. The boxes and what each number moves: out/looks/vapour/RECIPE.md.
+  sunStepM: 0.02, deepLight: 0.12, deepReach: 0.25, skyShade: 0.02, shadeDepth: 0.9, foldShade: 1.8,
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 5 on the thin body, so the side away from the light is in shade though the body is seen through
  
@@ -243,7 +249,7 @@ export const VAPOUR = {
   // mean is shadeMean itself). So the lit end stays lit, the middle is half shaded and the far end is in full
   // shadow. FITTED on the thirds.
   // LOOK i10 (the form, Dec 6): shadeMean 0.12 to 0.16: the long shade deeper, so the middle third stays inside its fence with the softer body.
-  shadeMean: 0.16, shadeLenM: 1.6, shadeBow: 3,
+  shadeMean: 0.16, shadeLenM: 0.8, shadeBow: 8,
   // shadeGlow: the share of the sun's light left in the deepest of the long shade (light scattered round the body),
   // so the shaded side of the lit puffs is the same smoke, dark and warm, not blue. shadeSkip: where the long shade's
   // depth is over this (the sun under 3%) the six steps toward the light are not taken; the place counts as shaded
@@ -266,7 +272,7 @@ export const VAPOUR = {
   // so a pocket of the lit mass was left with the sun's own scattered tail alone (deepLight, deepReach: 170/125/79,
   // orange brown, by the sun-only still) and read brown; at 0.45 the sky reaches further into the shade than the sun
   // and the pockets read mauve.
-  skyTop: 0.08, skyFromH: 0.45, skyToH: 0.8, sunTop: 0.11, skyBow: 0.45,
+  skyTop: 0.08, skyFromH: 0.45, skyToH: 0.8, sunTop: 0.11, skyBow: 0.55,
   // skyFar (order of 3:13 AM, Dec 6: the blue goes with the shade, not with thinness): the share of the sky's light
   // that reaches a place the sun does not, in the mass's own long shadow. The heads' own shade and thin vapour on
   // the sun's side stay warm.
@@ -575,7 +581,7 @@ export const VAPOUR = {
   // made greyer (zenithShare 300 to 200, horizonShare 0.05 to 7, seaShare 0.4 to 0.8) and more of it left in the
   // deepest shade (skyShade 0.06 to 0.08): left 178 149 141, middle 107 96 115 (the picture's 112 102 114), right
   // 60 72 110, luma 72.4. The right's blue stands 6 over and its green 4 under: the fill has no greener light to give.
-  sunGain: 3.1, sunFloor: 0.02, skyGain: 0.4, zenithShare: 150, horizonShare: 4, seaShare: 0.8,
+  sunGain: 3.1, sunFloor: 0.02, skyGain: 0.4, zenithShare: 170, horizonShare: 4, seaShare: 0.8,
 
   // THE NEARBY LIGHT'S SHADE (k2, the storm's burst; the lead's orders of 9:10 AM and 2:54 PM MT, Dec 6). A kind that
   // takes a share of light()'s nearby lights (its `near`) has that light shaded by the body on its way from the light
