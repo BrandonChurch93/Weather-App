@@ -70,11 +70,15 @@ export function createRodDrawer(context: PartContext): PartDrawer {
   };
   return {
     passes: GLASS_PASSES,
-    // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312): the rod with no marks (no value has come yet) at every
-    // shape a layout and a level can ask, from the config alone. As the tower's: the mesh and its dress are made here; the
-    // GPU's own buffers of a dress are made at its first draw until the glass's dress has a door of its own.
-    warmBuffers() {
-      for (const shape of rodWarmed()) made({ box: stormRodBox(context.config), values: {} }, shape);
+    // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16, line 303: slices of at most 50 ms).
+    // ONE call makes ONE mesh: the rod with no marks (no value has come yet) at the next shape a layout and a level can ask
+    // that is not made yet, from the config alone; it says whether more are left. As the tower's: the mesh and its dress
+    // are made here; the GPU's own buffers of a dress are made at its first draw until the glass's dress has a door of its own.
+    warmBuffers(): boolean {
+      const rod = { box: stormRodBox(context.config), values: {} };
+      const left = rodWarmed().filter((shape) => !kept.has(rodKept(rod, shape)));
+      if (left.length) made(rod, left[0]);
+      return left.length > 1;
     },
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) last = { rods: pass.objects.length, triangles: 0, draws: 0 };

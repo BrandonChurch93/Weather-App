@@ -87,7 +87,7 @@ describe('the boxed rain', () => {
 
   it('a rain with no box draws as it did: nothing of the box is read', () => {
     // The Map is not in this list since Dec 6, 2026, 8:10 PM MT (the lead's ruling): its rain states a box of its own under Denver's cloud (tests/stage-boxes-seen.test.ts).
-    for (const [address, layout] of [['/', 'desktop'], ['/', 'iphone'], ['/sources', 'desktop'], ['/?kind=thunderstorm', 'desktop']] as [string, Layout][]) {
+    for (const [address, layout] of [['/', 'desktop'], ['/', 'iphone'], ['/week', 'desktop'], ['/?kind=thunderstorm', 'desktop']] as [string, Layout][]) {
       const frame = frameOf(address, layout);
       expect(rainHeld(frame.objects), address).toBeNull();
       const a = own(), b = own(); updateRainUniforms(a, { ...air, objects: frame.objects }); updateRainUniforms(b, air);

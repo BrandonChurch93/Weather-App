@@ -301,12 +301,18 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
   };
   return {
     passes: GLASS_PASSES,
-    // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312): every layout's tower at every level is made here, from the
-    // config alone (the scene's own boxes, src/scenes/storm/sculpture.ts), so a change of level makes no mesh in its frame.
-    // What is made is the mesh and its dress; the glass's dress draws only in a pipeline's frame, so the GPU's own buffers
-    // of a dress are still made at its first draw until the dress has a door of its own (asked of the glass).
-    warmBuffers() {
-      for (const pieces of towerWarmed(context.config)) for (const piece of pieces.pieces) made(piece, pieces.pieces, pieces.less, pieces.all);
+    // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16, line 303: slices of at most 50 ms).
+    // ONE call makes ONE mesh, the next of `towerWarmed` that is not made yet, from the config alone (the scene's own boxes,
+    // src/scenes/storm/sculpture.ts), and says whether more are left: true while one is. So a change of level makes no mesh
+    // in its frame. What is made is the mesh and its dress; the glass's dress draws only in a pipeline's frame, so the GPU's
+    // own buffers of a dress are still made at its first draw until the dress has a door of its own (asked of the glass).
+    warmBuffers(): boolean {
+      let left = 0, done = false;
+      for (const one of towerWarmed(context.config)) for (const piece of one.pieces) {
+        if (kept.has(`${piece.name}@${one.all}`)) continue;
+        if (done) left += 1; else { made(piece, one.pieces, one.less, one.all); done = true; }
+      }
+      return left > 0;
     },
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) last = { pieces: 0, triangles: 0, draws: 0, bolt: 0 };
