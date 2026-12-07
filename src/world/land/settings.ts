@@ -192,6 +192,13 @@ export const BUILD = { sliceNodes: 150_000, sliceVertices: 4_000, sliceTexels: 3
 export const COME = { underM: 0.02 } as const;
 
 /**
+ * THE LAND'S HIGHEST POINT over the slab's top, as a share of the land's width coast to coast (`camera.map.slabWidthM`, the
+ * same on every layout): the stage starts the slab this much deeper, so the first peak touches the water as the rise begins
+ * (no config key; MEASURED on the body built on the stage's own laying, tests/map-relief.test.ts).
+ */
+export const LAND_HIGH_SHARE = 0.013512;
+
+/**
  * THE WATERLINE (the glass's `waterCut`, ./index.ts): the sea is a picture and hides nothing, so the land is cut at the
  * resting water: what stands under `levelM` (the stage's metres; the resting water is the stage's level 0) is not drawn,
  * in the eye's pass and in the sea's image. So the land that comes late is seen to rise out of the sea, its ranges first,
@@ -452,3 +459,14 @@ export const MAP_CLOUDS = {
     },
   },
 } as const;
+
+/**
+ * THE BELL JARS OF PLACES (./domes.ts; approved 16), first making. `steps`: the turns of the lathe about the vertical;
+ * `arc`: the rings of the half ball over the wall (triangles a jar: twice `steps` times `arc` and two more rings).
+ * `footShare`: how far the face under the foot lies under the jar's box and how far its edge is cut, as a share of the
+ * jar's radius: it lies in the plate, so the wall stands straight in its light down to the plate's top.
+ * `wall`: the glass's wall as a share of the jar's radius (thin blown glass: 8 mm on a jar 0.84 m wide); `grade`: the
+ * glass's grade (`full`: the jar bends the picture behind it, so what stands inside is seen; at `light` the glass reads
+ * no picture and the weather inside was gone, SEEN Dec 7, 2026).
+ */
+export const DOMES = { steps: 48, arc: 12, footShare: 0.02, wall: 0.02, grade: 'full' } as const;

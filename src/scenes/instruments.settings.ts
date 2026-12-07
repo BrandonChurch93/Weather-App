@@ -41,6 +41,8 @@ export const ARROW_LENGTH_SHARE = 0.685;
 export const ARROW_THICK_SHARE = 0.012;
 export const ARROW_HEAD_LENGTH_SHARE = 0.13;
 export const ARROW_HEAD_WIDTH_SHARE = 0.098;
+/** The head's far end as a share of its width: 0, a point (approved 04). The stage's drawer of rods narrows a body by the value `tip` (src/world/stage/settings.ts, ROD.tipValue). */
+export const ARROW_HEAD_TIP_SHARE = 0;
 /**
  * Wind: where the arrow's middle (the ring's hub, which it turns about) stands east of the middle of the ring's outline, as a share of
  * the ring's width. The pictures see the ring turned on Desktop and iPad, its near side at the right, so its hub is drawn west of its
@@ -57,6 +59,8 @@ export const NEEDLE_STOP_DEG = 75;
 /** Pressure: the needle's length and thickness, the ticks' length and the radius of their middles, as shares of the ring's width; a tick each this many inches. */
 export const NEEDLE_LENGTH_SHARE = 0.36;
 export const NEEDLE_THICK_SHARE = 0.025;
+/** The needle's far end as a share of its thickness at the hub (approved 06: it narrows to its end); the value `tip`, as the arrow's head. A starting number, by eye. */
+export const NEEDLE_TIP_SHARE = 0.2;
 export const TICK_LENGTH_SHARE = 0.05;
 export const TICK_RADIUS_SHARE = 0.4;
 export const TICK_STEP_INHG = 0.25;
