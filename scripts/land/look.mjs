@@ -96,6 +96,47 @@ const MAP_CLOUDS = __laid(__MAP_CLOUDS, globalThis.__cloudLook);`);
           }
           return code;
         }
+        // A DRESS MADE EMPTY, THEN FILLED (`empty=1`), for a look alone: each dress of the glass is made on its mesh with every
+        // number at 0 (the arrays at their final length; a mesh's pieces kept, the dress counts them at its making), its
+        // door is walked to its end, then the numbers are put back and the buffers marked to be sent again. Left on the
+        // page: what the making and the door made of the renderer's (programs, buffers, textures, targets), and what the
+        // dress's first draws made after the filling. The dress's own text is not changed.
+        if (id.endsWith('/src/world/glass/dress.ts')) {
+          const head = 'export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts: GlassDressOptions): GlassDress {';
+          const made = '  const geometry = new THREE.BufferGeometry();\n  geometry.setAttribute(\'position\'';
+          if (code.split(head).length !== 2 || code.split(made).length !== 2) throw new Error('the look: the dress\'s making is not as it was');
+          return code.replace(head, 'function __dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts: GlassDressOptions, __hold?: { geometry?: THREE.BufferGeometry }): GlassDress {')
+            .replace(made, '  const geometry = new THREE.BufferGeometry(); if (__hold) __hold.geometry = geometry;\n  geometry.setAttribute(\'position\'') + `
+const __GL = ['createProgram', 'createBuffer', 'createTexture', 'createFramebuffer', 'createRenderbuffer', 'createVertexArray'];
+export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts: GlassDressOptions): GlassDress {
+  const g = globalThis as any;
+  if (!g.__lookEmpty) return __dressGlass(renderer, mesh, opts);
+  const gl = renderer.getContext() as any;
+  if (!g.__glMade) { const counts: Record<string, number> = {}; for (const name of __GL) { const own = gl[name].bind(gl); counts[name] = 0; gl[name] = (...given: unknown[]) => { counts[name] += 1; return own(...given); }; } g.__glMade = counts; }
+  const now = (): Record<string, number> => ({ ...g.__glMade, programs: renderer.info.programs?.length ?? 0 });
+  const less = (a: Record<string, number>, b: Record<string, number>) => Object.fromEntries(Object.keys(a).map((k) => [k, a[k]! - b[k]!]));
+  const arrays = [mesh.positions, mesh.normals, mesh.indices, ...(typeof mesh.radius === 'number' ? [] : [mesh.radius])];
+  const kept = arrays.map((one) => one.slice());
+  for (const one of arrays) one.fill(0);
+  const hold: { geometry?: THREE.BufferGeometry } = {}, before = now();
+  const dress = __dressGlass(renderer, mesh, opts, hold);
+  let calls = 1, more = dress.warmBuffers();
+  while (more && calls < 16) { more = dress.warmBuffers(); calls += 1; }
+  const afterEmpty = now();
+  arrays.forEach((one, i) => (one as Float32Array).set(kept[i] as Float32Array));
+  const geometry = hold.geometry!;
+  for (const name of Object.keys(geometry.attributes)) geometry.attributes[name]!.needsUpdate = true;
+  geometry.index!.needsUpdate = true;
+  const row = { vertices: mesh.positions.length / 3, indices: mesh.indices.length, body: opts.body ?? null, doorCalls: calls, doorEnded: !more, madeEmpty: less(afterEmpty, before), draws: 0, madeAtDrawsAfterFill: less(before, before) };
+  (g.__emptyDress ??= []).push(row);
+  return { ...dress, draw(...given: Parameters<GlassDress['draw']>) {
+    const from = now(), out = dress.draw(...given), made = less(now(), from);
+    row.draws += 1; for (const k of Object.keys(made)) row.madeAtDrawsAfterFill[k] = (row.madeAtDrawsAfterFill[k] ?? 0) + made[k]!;
+    return out;
+  } };
+}
+`;
+        }
         if (!id.endsWith('/src/world/index.ts')) return null;
         // THE FRAME'S TRIANGLES PART BY PART, for a count alone: what the renderer has drawn more after each drawer's draw.
         for (const [what, by] of [
@@ -166,6 +207,8 @@ function __counted(renderer, part, drawer) {
     const info = await app.page.evaluate(() => window.drawn.info());
     const last = info.world.last;
     const parts = await app.page.evaluate(() => window.__partTriangles ?? null);
+    const emptied = await app.page.evaluate(() => window.__emptyDress ?? null);
+    if (emptied) { writeFileSync(out.replace(/\.png$/, '.empty.json'), JSON.stringify(emptied, null, 1)); console.log(JSON.stringify({ emptyDresses: emptied })); }
     const record = { triangles: last.triangles, parts, land: Object.fromEntries(['map-slab', 'storm-slab'].map((part) => [part, info.world.parts?.[part] ?? null]).filter(([, of]) => of && of.triangles).map(([part, of]) => [part, { triangles: of.triangles, vertices: of.vertices, draws: of.draws }])), calls: last.calls, size, frame: n, out, drawThatBuiltTheBodyMs: build, drawAfterMs: first, frameMs: times, asked: await app.page.evaluate(() => window.__land?.asked ?? null), outside: app.outside, errors: app.errors, info };
     writeFileSync(out.replace(/\.png$/, '.json'), JSON.stringify(record, null, 1));
     const sorted = [...times].sort((a, b) => a - b);

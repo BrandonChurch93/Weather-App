@@ -576,6 +576,14 @@ export const SUN = {
   rayLight: 0.03, rayLightReach: 0.4, rayPale: 0.3, rayEdge: 0.5,
   /** The fire off the ball's middle, as a soft star (the lead's seventh order, item 7; the glass's `fire.coreAt`, `fire.arms`, agreed with the world's builder): where the core stands, in shares of the ball's radius, and its arms: the count, the share by which its width rises and falls round it, the first arm's turn in radians. By eye on the approved Sunny icon: the fire right of the middle and a little under it, drawn out down to the right. */
   coreAt: [0.16, -0.1, 0], arms: { count: 2, share: 0.6, turn: 0.9 },
+  /**
+   * The icon's own swirl (the lead's order of Dec 7, 2026, 4:41 AM MT: the row's sun, "numbers through the seam"): the glass's `fire.swirl`, the world's seam, as the swirling suns of
+   * `KIND_SUNS` take it, about their knot (`SWIRL_AT`, no star). An icon is small: a thread finer than about two drawn pixels fades to its mean there (the world's limit), so what reads is
+   * the broad arms and the pale knot, the picture's gold middle. `amount` is in the fire's own light, and the icon's light is high (`glow` 20 where Sunny's is 0.14 with `amount` 16), so
+   * it is small. By eye on rainbow's Now, FRI, at 4x on Desktop and iPhone, frame 600: 0.12 a pale gold middle with broad arms in an amber body; 0.5 a white middle with painted streaks.
+   * A kind's sun that names no swirl of its own (Haze, the suns at a cloud's shoulder) keeps `coreAt` and `arms` above and takes none (`kindSunDress`).
+   */
+  swirl: { amount: 0.12, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] },
 } as const;
 
 /**
@@ -649,7 +657,7 @@ export const KIND_THERMOMETERS: Record<'hot' | 'cold', KindThermometer> = {
 /** The sun behind a cloud's shoulder (`partly_cloudy`, `showers`): a larger ball, short rays, the gold body nearly filling it (their approved pictures). */
 const SHOULDER_SHAPE = { ballShare: 0.3, rayFromShare: 0.325, rayFootShare: 0.035, rayTipShare: 0.15 } as const;
 /** The swirling suns' knot (`sunny`, `hot`, `smoke`): where the core stands, in shares of the ball's radius; no star about it; and the seed bubbles as small plain dots (0.4 of the icon's size, filled, no rim). */
-const SWIRL_AT = [0.007, 0.027, 0] as const, NO_ARMS = { count: 0, share: 0, turn: 0 } as const, SWIRL_BUBBLES = { size: 0.4, fill: 1, rim: 0 } as const;
+export const SWIRL_AT = [0.007, 0.027, 0] as const, NO_ARMS = { count: 0, share: 0, turn: 0 } as const, SWIRL_BUBBLES = { size: 0.4, fill: 1, rim: 0 } as const;
 export const KIND_SUNS = {
   // Sunny (the lead's order of Dec 6, 2026, 7:56 PM MT: a flat matte disc): at `glow` 2.5 with the icon's core the whole body stood at one pale gold. Now a deeper orange body (the amber takes more blue, `tint`), smaller in a clearer shell
   // (`bodyShare` 0.42 to 0.48 of a larger ball), a darker skin (`skinTimes` 2 to 4), and a hot core that falls to little at the body's edge (`coreReach` 0.25, `coreLeast` 0.015, `glow` 4): a ball with a hot middle, not a disc.

@@ -89,13 +89,15 @@ describe("the kinds' suns", () => {
     // Haze has no swirl (kit/spec/MOTION.md 3.13), nor have the suns at a cloud's shoulder: they keep the icon's core and its bubbles.
     for (const kind of ['haze', 'partly_cloudy', 'showers'] as const) {
       const { piece, dress } = kindSunDress(kind, WIDTH_M);
-      expect(dress.fire!.swirl).toBeUndefined(); expect(dress.fire!.coreAt).toEqual(SUN.coreAt); expect(dress.bubbles).toEqual(dressOf(piece, 'medium').bubbles);
+      expect(dress.fire!.swirl).toBeUndefined(); expect(dress.fire!.coreAt).toEqual(SUN.coreAt); expect(dress.fire!.arms).toEqual(SUN.arms); expect(dress.bubbles).toEqual(dressOf(piece, 'medium').bubbles);
     }
     // Sunny's rays and shell (the lead's "solid rays and thick clear shell", yes at 4:06 AM MT as a step): the kind's own names over the icon's, and the icon's own dress untouched by them.
     const K = KIND_SUNS.sunny, { piece, dress } = kindSunDress('sunny', WIDTH_M), icon = dressOf(iconPieces('I01', 0.05, 'medium', 'one').find((p) => p.fire)!, 'medium');
     expect([K.look.rayRimThin, K.look.raySide, K.look.ballRimThin, K.look.rim, K.look.ballRim, K.look.blur]).toEqual([0.6, 0.3, 2, 16, 5, 0.9]);
     expect([piece.rimThin, dress.fire!.raySide, dress.fire!.ballRimThin]).toEqual([0.6, 0.3, 2]);
-    expect([icon.fire!.raySide, icon.fire!.ballRimThin, icon.fire!.swirl, icon.fire!.coreAt]).toEqual([SUN.raySide, SUN.ballRimThin, undefined, SUN.coreAt]);
+    // The icon's own swirl (the row's sun; the lead's order of 4:41 AM MT, Dec 7, 2026): the same seam about the same knot, its amount small in the icon's high light; the numbers authored are pinned here.
+    expect([icon.fire!.raySide, icon.fire!.ballRimThin, icon.fire!.swirl, icon.fire!.coreAt, icon.fire!.arms]).toEqual([SUN.raySide, SUN.ballRimThin, SUN.swirl, K.fire.coreAt, K.fire.arms]);
+    expect(SUN.swirl).toEqual({ amount: 0.12, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] }); expect(icon.fire!.arms!.count).toBe(0);
     expect(kindSunDress('hot', WIDTH_M).dress.fire!.raySide).toBe(SUN.raySide); expect(kindSunDress('hot', WIDTH_M).piece.rimThin).toBe(SUN.rayRimThin);
   });
   it("gives the sculpture the picture's ball and its rays a round shoulder, the authored numbers pinned", () => {

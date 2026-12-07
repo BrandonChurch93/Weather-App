@@ -108,8 +108,10 @@ export async function loadLand(read: (path: string) => Promise<Uint8Array>, shee
 
 /**
  * The land with the reading's files (THE READING BAKED below): the three more files are read where the sheet names them for
- * the reading the settings hold now. Files that do not come, or are not the pictures named, are no failure: the reading is
- * then made from the two pictures. `loadLand` itself asks for the land's three files and no more, as it did.
+ * the reading the settings hold now. The app makes no reading of its own (the lead's ruling of Dec 7, 2026, 5:13 AM MT:
+ * the files are baked for the settings' numbers, scripts/land/read.mjs, and tests/land-read.test.ts fails a stale bake):
+ * files that do not come, are not the pictures named, or were made by other numbers fail the land as its two pictures
+ * do. `loadLand` itself asks for the land's three files and no more, as it did.
  */
 export async function loadLandWhole(read: (path: string) => Promise<Uint8Array>, sheetRead: Promise<LandSheet> = loadLandSheet(read)): Promise<LandBaked> {
   const named = (await sheetRead).read;
@@ -120,7 +122,7 @@ export async function loadLandWhole(read: (path: string) => Promise<Uint8Array>,
   ]);
   const { width, height } = land.sheet.country;
   if (files && files.every((picture) => picture.width === width && picture.height === height && picture.channels === 2)) return { ...land, read: { tops: files[0]!, mesh: files[1]!, coasts: files[2]! } };
-  return land;
+  throw new Error('the land has no reading in files');
 }
 /** The sheet alone: one read, which the country's pictures and the first body's file both follow. */
 export async function loadLandSheet(read: (path: string) => Promise<Uint8Array>): Promise<LandSheet> {

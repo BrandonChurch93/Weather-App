@@ -766,6 +766,8 @@ vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
 // A day sheet in the sharp sky (DECK_RELIEF lit; the lead's ruling of 8:55 PM MT, Dec 6, 2026): its masses are lit
 // where no type stands and keep the sheet's own level where it does, and the field ends over the band's height
 // where no type stands. stands: the blocks' own nearness at this pixel, from the shade's chunk; 0 with no blocks.
+// It is the blocks alone, with no keep-out in it (fault 174): a block that lies on the sculpture's box still counts
+// as standing type, so the lit masses and the open band end by the blocks' own soft falls and not on the box's sides.
 // A kind with no band works none of it and is the sky as it was, to the bit.
 vec3 skySharp(vec3 d){
   vec3 col = skyBlendWith(d, 0.0, 1.0);
@@ -777,7 +779,7 @@ vec3 skySharp(vec3 d){
     // with no block in the frame the walk is not entered at all.
     float stands = 0.0;
     if(uSoftShadeDepth > 0.0 && ((uDeckLit > 1.0 && skyDeckSeen > 0.0) || d.y < uDeckRelief.z)){
-      if(uSoftShadeBlockCount > 0) stands = softShadeField(p) / max(uSoftShadeDepth, 1e-4);
+      if(uSoftShadeBlockCount > 0) stands = softShadeStands(p);
       // A stand-in for the switch's own block, named as one: its words are no shade block, so the column from the
       // showcase's box up to the frame's top is taken as standing type in a frame with a shade.
       if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, softShadeNear(softShadeOff(p, vec4(uSoftShadePool.x - uSoftShadePool.z, 0.0, 2.0 * uSoftShadePool.z, uSoftShadePool.y - uSoftShadePool.w)), uSoftShadeFallPx));
