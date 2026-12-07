@@ -40,6 +40,14 @@ describe('the 22 glyphs', () => {
     const frame: WorldFrame = { ...staged('/', 'desktop'), icons: [icon('a', 'search', 'search-field'), icon('b', 'wind'), icon('c', 'pin', null), icon('d', 'I07', 'row')] };
     expect(boxesOf(frame).map((box) => [box.id, box.over])).toEqual([['a', true], ['b', false], ['c', false], ['d', true]]);
   });
+  it('`search` and `pin` are a line with no plate (they stand on panels); a glyph with an amber body keeps its lights to the hour: each light times the hour\'s share', () => {
+    for (const name of ['search', 'pin']) expect(piecesOf(name, SPAN, 'small', PX)!.map((one) => one.key), name).toEqual([name]);
+    const sum = (code: string, ownShare?: number) => piecesOf(code, SPAN, 'small', PX)!.flatMap((one) => one.lights ? one.lights({ ...at(0.3), ...(ownShare === undefined ? {} : { ownShare }) }) : []).reduce((all, light) => all + light.amount, 0);
+    expect([...GLYPH.hourHeld].sort()).toEqual(['clock', 'compass', 'gauge', 'star', 'thermometer', 'warning']);
+    for (const code of GLYPH.hourHeld) { expect(sum(code), code).toBeGreaterThan(0); expect(sum(code, 0.25), code).toBeCloseTo(sum(code) * 0.25, 9); expect(sum(code, 1), code).toBeCloseTo(sum(code), 9); }
+    // A pale gleam is not held: the wind's and the eye's lights are the same at every hour.
+    for (const code of ['wind', 'eye']) expect(sum(code, 0.25), code).toBeCloseTo(sum(code), 9);
+  });
   it('a swing is the kit\'s degrees held to MOTION 5: its tip travels 1.5 CSS px or more and 8% of the glyph or less', () => {
     for (const [name, kitDeg, reach] of [['compass', GLYPH.compass.swingDeg, GLYPH.compass.needle], ['umbrella', GLYPH.umbrella.swingDeg, GLYPH.umbrella.canopyY], ['leaf', GLYPH.leaf.swingDeg, GLYPH.leaf.long]] as const) for (const px of [18, 30, 48]) {
       const travel = 2 * reach * px * Math.sin((swingDeg(kitDeg, reach, px) * Math.PI) / 180);
