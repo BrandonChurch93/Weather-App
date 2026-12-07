@@ -1,0 +1,134 @@
+// The shaders' text as the product ships it (tools/lib/lean.mjs; fault 122, the lead's order of Dec 6, 2026,
+// 4:56 PM MT): what is taken out of shader text, what is never touched, and that the words a shader is searched
+// for at run time are read from the code and kept whole. The pictures' side of the proof is tests/build-lean.mjs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { relative } from 'node:path';
+import { ROOT } from '../tools/lib/facts.mjs';
+import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
+import { holdsShaderText, leanPieces, leanSource, searchedIn, searchedOf, shaderKind } from '../tools/lib/lean.mjs';
+
+const lean = (text, searched = []) => leanPieces([text], searched)[0];
+
+test('lean: notes, the spaces at a line\'s two ends and empty lines go; the code stays', () => {
+  const text = '\n  precision highp float; // the first note\n\n  // a line that is only a note\n  uniform float uTime;   \n\n\n  void main(){\n    gl_FragColor = vec4(1.0); /* a note in a line */ gl_FragColor.a = 1.0;\n  }\n';
+  assert.equal(lean(text), '\nprecision highp float;\nuniform float uTime;\nvoid main(){\ngl_FragColor = vec4(1.0);   gl_FragColor.a = 1.0;\n}\n');
+});
+
+test('lean: no line of the preprocessor is joined to another line, and a piece keeps its first and last line end', () => {
+  const text = '\n\n  #define A 1\n\n  /* a note\n     over two lines */\n  #define B 2\n  // note\n  #ifdef A\n    float a = 1.0;\n  #endif\n\n';
+  const out = lean(text);
+  assert.equal(out, '\n#define A 1\n#define B 2\n#ifdef A\nfloat a = 1.0;\n#endif\n');
+  for (const line of out.split('\n')) assert.ok(!line.includes('#') || line.startsWith('#'), line);
+  // A part joined to another at run time: `a + b`, where b opens with a line end and a `#` line.
+  assert.ok(lean('\n#define C 3\n').startsWith('\n#'));
+  assert.ok(lean('float x = 1.0;\n').endsWith('\n'));
+  // A block note between two words leaves a space, and one that held a line end leaves a line end.
+  assert.equal(lean('float/* a */x = 1.0;\n#define D 4 /* over\n two */\n#define E 5\n'), 'float x = 1.0;\n#define D 4\n#define E 5\n');
+});
+
+test('lean: a note that runs into a ${...} or to the literal\'s end is left, and the lines it stands on are left wholly', () => {
+  assert.deepEqual(leanPieces(['\n  float a = 1.0; // taps: ', ' of them, never code\n  float b = 2.0; // gone\n']), ['\n  float a = 1.0; // taps: ', ' of them, never code\nfloat b = 2.0;\n']);
+  assert.deepEqual(leanPieces(['\n  float a = 1.0; /* open ', ' still open ', ' closed */ float b = 2.0; // gone\n  float c;\n']), ['\n  float a = 1.0; /* open ', ' still open ', ' closed */ float b = 2.0; // gone\nfloat c;\n']);
+  assert.equal(lean('\n  float a = 1.0; // to the end, no line end'), '\n  float a = 1.0; // to the end, no line end');
+  // The spaces beside a ${...} stay: they may part two words.
+  assert.deepEqual(leanPieces(['\n  float ', ' = 1.0;\n  vec3 ', ';\n']), ['\nfloat ', ' = 1.0;\nvec3 ', ';\n']);
+});
+
+test('lean: an address is never a note, and a line with a backslash and the one after it are left', () => {
+  assert.equal(lean('\n  float a = 1.0;\n  see https://api.weather.gov/points/39.7,-105.0   \n  float b = 2.0;\n'), '\nfloat a = 1.0;\n  see https://api.weather.gov/points/39.7,-105.0   \nfloat b = 2.0;\n');
+  assert.equal(lean('\n  #define LONG(a) \\\\\n     (a + 1.0) // kept\n  float c; // gone\n'), '\n  #define LONG(a) \\\\\n     (a + 1.0) // kept\nfloat c;\n');
+});
+
+test('lean: at rest after one pass', () => {
+  const text = '\n  // a\n  float a = 1.0; // b\n\n  /* c\n d */\n  #define E 1\n\n';
+  assert.equal(lean(lean(text)), lean(text));
+});
+
+test('lean: only a template literal that reads as shader text is touched', () => {
+  assert.equal(shaderKind('\n  void main(){ gl_FragColor = vec4(1.0); }\n'), 'whole');
+  assert.equal(shaderKind('\n  float a = uTime * 2.0;\n'), 'part');
+  assert.equal(shaderKind('\n  one line of words // and a note\n   and another\n'), null);
+  const source = [
+    'const QUOTED = \'  float q = 1.0; // a note in quotes stays\\n\';',
+    'const WORDS = `',
+    '   The forecast comes from https://api.weather.gov/ // and this stays',
+    '',
+    '   as written`;',
+    'const PART = `',
+    '    float a = 1.0; // gone',
+    '',
+    '    ${QUOTED}',
+    '`;',
+    'export const ALL = [QUOTED, WORDS, PART];',
+  ].join('\n');
+  const out = leanSource(source, 'ts');
+  assert.ok(out !== null);
+  assert.equal(out.literals, 1);
+  assert.ok(out.code.includes('const QUOTED = \'  float q = 1.0; // a note in quotes stays\\n\';'));
+  assert.ok(out.code.includes('const WORDS = `\n   The forecast comes from https://api.weather.gov/ // and this stays\n\n   as written`;'));
+  assert.ok(out.code.includes('const PART = `\nfloat a = 1.0;\n${QUOTED}\n`;'));
+  assert.equal(leanSource('export const a = `no shader here // at all`;', 'ts'), null);
+  assert.equal(holdsShaderText(source, 'ts'), true);
+  assert.equal(holdsShaderText('export const a = `words`;', 'ts'), false);
+});
+
+test('lean: the words a shader is searched for are read from the code', () => {
+  const source = [
+    'const MARK = \'  // MARK\\n\';',
+    'const HEAD = \'    if(a > 0.0 || \';',
+    'const TAIL = \'b > 0.0){\';',
+    'const BODY = `',
+    '  // MARK',
+    '    if(a > 0.0 || b > 0.0){ float c = 1.0; }',
+    '`;',
+    'export function made(text: string, other: string): string {',
+    '  for (const words of [HEAD, TAIL]) if (text.split(words).length !== 2) throw new Error(\'not there\');',
+    '  return BODY.replace(MARK, \'\').replace(HEAD + TAIL, \'{\').replace(`uniform float uLoop;\\n`, \'\').replace(/float\\s+c/, \'float d\').replace(other, \'\');',
+    '}',
+  ].join('\n');
+  const found = searchedOf(source, 'ts');
+  assert.deepEqual([...found.words].sort(), ['  // MARK\n', '    if(a > 0.0 || ', '    if(a > 0.0 || b > 0.0){', 'b > 0.0){', 'uniform float uLoop;\n'].sort());
+  assert.deepEqual(found.patterns, ['/float\\s+c/']);
+  assert.equal(found.unread.length, 1);
+  assert.equal(found.unread[0].line, 10);
+  // Only files that hold shader text are read for their searches.
+  assert.deepEqual(searchedIn([{ path: 'a.ts', source }, { path: 'b.ts', source: 'export const x = \'a-b\'.replace(\'-\', \'_\');' }]).words.sort(), found.words.sort());
+});
+
+test('lean: a line a searched word stands on over anything taken out is left wholly as it is', () => {
+  const text = '\n  float a = 1.0; // gone\n  // MARK\n    // DEEPER\n  float b = 2.0;\n    if(a > 0.0){\n      b = 3.0; // gone too\n    }\n';
+  // The mark's own leading spaces and its note stay; every other line is made lean.
+  assert.equal(lean(text, ['  // MARK\n']), '\nfloat a = 1.0;\n  // MARK\nfloat b = 2.0;\nif(a > 0.0){\nb = 3.0;\n}\n');
+  // Words over two lines keep both lines; words inside a line's code hold nothing.
+  assert.equal(lean(text, ['    if(a > 0.0){\n      b = 3.0;', 'float b']), '\nfloat a = 1.0;\nfloat b = 2.0;\n    if(a > 0.0){\n      b = 3.0; // gone too\n}\n');
+  // Words that stand inside a note keep that note (a `replace` takes the first place the words stand).
+  assert.equal(lean('\n  float a = 1.0; // was: b = 3.0;\n  b = 3.0;\n', ['b = 3.0;']), '\n  float a = 1.0; // was: b = 3.0;\nb = 3.0;\n');
+  // A word of spaces or line ends alone holds nothing.
+  assert.equal(lean('\n  float a = 1.0;\n\n  float b;\n', ['\n', '  ']), '\nfloat a = 1.0;\nfloat b;\n');
+});
+
+test('lean: in this repo every search of shader text is read, and the lean text passes the strict check as the source does', () => {
+  const files = sourceFiles().map((file) => ({ path: relative(ROOT, file), source: readFileSync(file, 'utf8') }));
+  const searched = searchedIn(files);
+  assert.deepEqual(searched.unread, []);
+  // A pattern searched for cannot be held whole: none today. One that comes is read by its owner against the rule above.
+  assert.deepEqual(searched.patterns, []);
+  assert.ok(searched.words.includes('  // LOBE_RIM\n') && searched.words.includes('    // MILK_SOFT\n'));
+  let changed = 0;
+  let saved = 0;
+  for (const file of files) {
+    const lang = file.path.endsWith('.tsx') ? 'tsx' : 'ts';
+    const out = leanSource(file.source, lang, searched.words);
+    if (!out) continue;
+    changed += 1;
+    saved += out.saved;
+    const key = (found) => JSON.stringify([found.fails, found.warns, found.shaders.map((shader) => [shader.textures, shader.interpolations])].map((one) => JSON.stringify(one).replace(/:\d+/g, ':L')));
+    assert.equal(key(scanSource(file.path, out.code)), key(scanSource(file.path, file.source)), file.path);
+    assert.equal(leanSource(out.code, lang, searched.words), null, `${file.path} is at rest after one pass`);
+    // The two marks the glass's hollow is put together by stand as written.
+    if (file.path === 'src/world/glass/shaders.ts') assert.ok(out.code.includes('\n  // LOBE_RIM\n') && out.code.includes('\n    // MILK_SOFT\n'));
+  }
+  assert.ok(changed >= 10 && saved > 100000, `${changed} files, ${saved} characters`);
+});

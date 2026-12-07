@@ -48,7 +48,25 @@ const STRICT_FAILS_THE_BUILD = false;
 // was made (tools/lib/built.mjs) fails the build on any mark of it.
 process.env.NODE_ENV = 'production';
 const { build } = await import('vite');
-await build({ root: ROOT, logLevel: 'warn', mode: 'production' });
+// The shaders' text is shipped lean (fault 122 again, the lead's order of Dec 6, 2026, 4:56 PM MT): their notes,
+// the spaces at each line's two ends and their empty lines are taken out here, in the product's build alone
+// (tools/lib/lean.mjs says what is shader text and what is never touched). For one run, BUILD_LEAN=0 in the
+// environment leaves the text as written: the proof that both builds draw the same is tests/build-lean.mjs.
+const lean = process.env.BUILD_LEAN === '0' ? null : await (async () => {
+  const { leanShaders } = await import('./lib/lean.mjs');
+  const { sourceFiles } = await import('./lib/strict.mjs');
+  return leanShaders(ROOT, sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') })));
+})();
+if (lean && lean.searched.unread.length > 0) {
+  // A search of shader text whose words cannot be read from the code could be for words the step takes out.
+  console.error(`the shaders' text cannot be made lean: ${lean.searched.unread.length} search(es) in files of shader text whose words are not read:`);
+  for (const line of lean.searched.unread) console.error(`- ${line}`);
+  process.exit(1);
+}
+await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [lean] } : {}) });
+console.log(lean
+  ? `lean: ${lean.totals.literals} pieces of shader text in ${lean.totals.files} files, ${(lean.totals.saved / 1024).toFixed(1)} kB of notes, spaces and empty lines taken out as written; ${lean.searched.words.length} searched words kept whole, ${lean.searched.patterns.length} searched patterns`
+  : 'lean: OFF (BUILD_LEAN=0), the shader text is shipped as written');
 
 // What was made.
 const dist = join(ROOT, 'dist');
