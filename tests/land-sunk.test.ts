@@ -28,7 +28,7 @@ const SUNK = { at: { position: [0, -0.4, 0], scale: [1, 1, 1] }, box: [3, 0.04, 
 const REST_TOP_M = REST.at.position[1]! + REST.box[1]! / 2;
 const SUNK_TOP_M = SUNK.at.position[1]! + SUNK.box[1]! / 2;
 const read = (path: string) => Promise.resolve(new Uint8Array(readFileSync(join(ROOT, 'public', path))));
-type Door = { warmBuffers(renderer: unknown, layout: string): boolean | void };
+type Door = { warmBuffers(renderer: unknown, layout: string): boolean | 'wait' | void };
 
 /**
  * A drawer whose ground is read ahead (the door, told no laying yet, makes no body), then live frames that hold `slab`
@@ -41,7 +41,7 @@ async function builtOn(slab: object, told: LandGiven['layingOf'] | null): Promis
     ...(told ? { layingOf: (layout) => (ready ? told(layout) : null) } : {}),
   };
   const drawer = landPart(given)({ renderer: null } as never);
-  for (let calls = 0; (drawer as unknown as Door).warmBuffers(null, 'desktop') === true; calls += 1) {
+  for (let calls = 0; (drawer as unknown as Door).warmBuffers(null, 'desktop') !== false; calls += 1) {
     if (calls === 0) await drawer.settled!();
     if (calls > 20_000) throw new Error('the door never ended');
   }
