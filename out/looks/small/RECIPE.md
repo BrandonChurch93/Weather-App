@@ -76,3 +76,11 @@ The settings that matter (`CLEAR_CLOUD`):
 - Read `CLEAR_CLOUD` in a test; never type its numbers.
 - A unit with its own drawer calls `dress.arrival(1, 1, opacity)` on a solid dress that names `arrival`, and draws the body after what must be seen through it.
 - A night body: add a row to `NIGHT_BODIES` and name the part in the unit's stage; `registerSmallParts` registers every row. For a mesh alone, `nightMesh(NIGHT_BODIES[part], spanM)`.
+
+## Night bodies, Dec 6, 2026, 6:15 PM MT: what bends, what thins, what failed
+
+- A sky behind a clear body is read by direction, so the solid's landing distance does not bend it: `reachM` 0.03, 20 and 150, `floorM` 0.004 and `blur` 0.45 each left the northern lights' stripes straight through the crescent (looked at, Desktop Now, frame 600). What bends a sky is the lean of the body's own faces: a section deeper than round (`shape.flat` 1.3 in `NIGHT_BODIES`) draws the curtains' colours in at the limbs. At 1.6 the body read as a chrome tube. The middle of the body still shows the stripes straight.
+- A white thin rim at night: a high `rim` with `rimThin` 8 and a `tint` warm of white against the fill's blue. `rimThin` 14 and over breaks the line into dots where the face turns edge on; `rim` 400 and over shows the outline's facets as dashes at 4 times.
+- A horn's tip: with `cap` wider than `horn` the tip is a knob; keep `cap` under `horn`.
+- The hour ring's small drops on iPhone begin at the ring cloud's drawn foot only with `TEAR.gap` -0.05: the foot is taken from the family's cloud's height and the ring's clear cloud is drawn shorter.
+- Cost, MEASURED on Desktop Now at frame 600 (15 reads each way, in turn, the stand-in boxes drawn in the off tree): northern_lights 4,699 ms off and 4,837 ms on by medians; clear_night 4,534 ms off and 4,668 ms on.

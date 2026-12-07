@@ -190,7 +190,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "bae2cb54a6be67e408fde6c994b258febe7b267afc0c62b43d788512ee630b28",
+      "sha256": "71f751cbfc3ad1d2097c1b6d60fd18ee26fda611c4bc2c39bc5d02c54f6731dd",
       "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -254,7 +254,7 @@
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "f02aa61b55d8ff6f7e4a1680e25568a7924d2f863dc02d6720043acac3919cb4",
+      "sha256": "2b320bd62fcbf7d9887d76ca387f46ef649775d06d88310b3dbab399adf95c20",
       "says": "The interface's icon boxes (WorldFrame.icons; kit/sheets/interface.md 8): the hours list's icons and the readings' glyphs of Desktop Now, drawn by the canvas as light glass at the place the interface gives. Drawn: I01, I03, I06, I07, I09, I12, I17, I25, I27 and the glyphs wind, drop, gauge, sunset, sunrise, clear-night; any other code is left undrawn and named in the readout. A gleam, a sliding light and a swelling core are lights inside the glass (no bead of glass). The hours list's moon holds three still glows (one under the upper horn, one in the lower horn's tip, one weak band along its body) the list's cloud a few small still lights low in it, on its right rim, on its dome's upper left and one faint upright one in its middle, and each of the list's drops (this folder's own tear shape, its outline softened by the glass's grown ring of 1 px, six moved copies) a white point low on its right that goes with the drop, and each of the hour ring's drops (the same make at the ring's sizes, leaning, with no grown ring) a warm place low in its bulb that goes with the drop: these are drawn lights standing for the light the picture's glass gathers, not lamps; they light nothing but their own body, do not move, and are held to the hour and the kind with the gleam, in the gleam's own warm colour (src/world/small/settings.ts, GLEAM.listMoonGlow and GLEAM.listCloudGlow). In a move a box keeps its size and thins toward what is behind it by the share it is handed (src/world/small/arrival.ts). The half sun of sunset and sunrise is no brighter on the screen at night than at the dusk it was fit at (src/world/small/ownlight.ts, tests/small-ownlight.test.ts). Stand-in, flagged in src/world/small/settings.ts (STAND_IN_ICON_BOX_DRAWS): METHOD's table gives a small thing 1 draw; I01, I06, I07, clear-night, wind, I25 and drop are at 1 draw, and I03, I09, I12, I17, I27, gauge, sunset and sunrise are at 2 (two bodies of different glass; their shared body look is Phase 4's). Fault 82 (Dec 5, 2026, 11:10 PM MT, MEASURED on Desktop 01's hours column, the pale pixels' mean): the list's moon is a full crescent of dark glass with a lit rim, (105, 96, 110) against the picture's (101, 100, 113), and the list's cloud a greyer glass, (120, 125, 154) against (116, 124, 141), still milkier and bluer than the picture's clear grey glass; the stars are not yet the picture's crisp silver. In capture, diag=small-lab gives the ten boxes of Desktop Now at their measured places while the interface gives none. The crescent's one make is src/world/small/moon.ts: `crescentMake(spanM, scale, mirrored)` gives a drawer outside this folder the Moon page title's crescent as it is (mesh, dress options, place), with no look of its own (the lead's order, Dec 6, 2026, 12:20 AM MT, for TODAY's plate at night). The hours list's cloud (Dec 6, 2026, 1:10 PM MT; the lead's order of 12:17 PM MT) is this folder's own mesh, not the family's: a plate with a rolled rim over the picture's forms fitted by a cut (src/world/small/settings.ts, LIST_CLOUD.outline; geometry.ts, plateMesh), standing on the family's cloud's width and top, the glass's own line drawn in from its round forms; the ring's clouds stay the family's. The moon behind the list's cloud is this folder's crescent cut 12 by 8 (MOON_SHAPES.box.behindCut). Not the picture's yet: the body is flat where the picture's glass has shades and a second inner line on the dome, and the line is duller and sits a pixel inside the edge. Dec 6, 2026, 4:40 PM MT (the lead's ruling of 4:14 PM MT, 2): the list's cloud wears the clear dress (CLEAR_CLOUD.list): a thick pale wall whose inner line follows the forms, the body standing 0.92 before what is behind it (its middle 92,95,120 against the picture's 96,104,121). Still unlike the picture: the outline steps."
     },
     {
@@ -262,7 +262,7 @@
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "f02aa61b55d8ff6f7e4a1680e25568a7924d2f863dc02d6720043acac3919cb4",
+      "sha256": "2b320bd62fcbf7d9887d76ca387f46ef649775d06d88310b3dbab399adf95c20",
       "says": "An icon code this folder does not make yet (I01 to I39 of src/data/codes.ts less the nine made: I01, I03, I06, I07, I09, I12, I17, I25, I27), in the hours' list and on the hour ring of iPad and iPhone. Stand-in, flagged STAND_IN_CODES_NOT_MADE in src/world/small/settings.ts (the lead's order, Dec 6, 2026, 12:44 AM MT): one plain bead of pale glass for all of them, still, one draw, no light of its own; it says nothing of the weather. Each drawer's info() lists the codes it stood for (standIns); tests/small-standin.test.ts holds that every code draws. Struck code by code as each is made."
     },
     {
@@ -404,17 +404,17 @@
     {
       "name": "storm-sculpture",
       "unit": "storm",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The Storm page's glass thundercloud (MOTION 8.3). Stand-in: three bobbing boxes of the one part (top, tower, base) by the approved footprint, one make on Desktop and iPad and iPhone's own."
+      "state": "built",
+      "file": "src/world/stage/tower.ts",
+      "sha256": "f9b8451a6105c4548c2d98b19b649f53d7e926cf56bda3013a20411bce2178f4",
+      "says": "The Storm page's glass thundercloud (MOTION 8.3). Built, a first version, by the stage's builder in src/world/stage/ on Dec 6, 2026 (the drawer createTowerDrawer in tower.ts, the numbers in settings.ts under TOWER): three pieces at their staged boxes, the anvil a ring of uneven balls round a level oval with a spine inside, the column ten rings of thirteen small balls swelling at the foot and under the anvil, the dish a dark turned bowl a quarter taller than its box; every ball its own closed body by the world's own shape (fitLobes, buildCloudGeometry, by import), dressed by the glass's own dress as solid glass at the full grade; the cloud inside is the dress's own body of vapour by formula (five soft masses in the anvil, four in the column); the lightning is the world's bolt by import, from under the anvil to just over the dish, on the frame's lightning.strike, drawn in the glass pass and in the sea's image, its light in the cloud one band of the dress's own inner light in the lightning's colour; it forms in a move by the dress's own arrival; at medium and low its balls are divided once less where they stand under about 40 px (the column on iPad, both on iPhone). It was a stand-in of three bobbing boxes until then. WHAT IT STILL LACKS, most first: the cloud is not seen THROUGH clear glass (a solid ball is a lens: it shows the dark sky upside down, and the vapour by formula fills each ball as one flat milky tone, so it reads as a heap of frosted marbles; a cloud seen through clear bubbles needs the vapour's own body inside the tower by its drawer, with the bubbles as shells); a net of rings (every ball inside the silhouette shows its whole outline; the dress has no way to hold the bright line to the outer outline); the column is a heap of marbles, not a bubbled skin; the anvil's balls are still too tall and its middle has no dome; the dish is a near black bowl with one glare where the picture's is a clear dish with a dark foot, one bright lip and water running off its rim; the bolt is a line laid on the front, not inside the vapour; no lightning.glow (the violet light crawling up the tower) and no gust; no warm glint on the anvil's left end; the forming reads as frosted balls, not as clear glass arriving; no rain under the dish (the rain's builder's)."
     },
     {
       "name": "rod",
       "unit": "storm",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "c07426f7f683c6b3b468bc63921ab4d9144c4f52e8d4c79db9f12ebde279a1e6",
+      "sha256": "423e1110d6b07d4906d07efc1e2a13246473ab6673ec90703e52f8e81fe85246",
       "says": "The Storm page's glass measuring rod (MOTION 8.3, 12.8). Built, plain first, by the stage's builder in src/world/stage/ on Dec 6, 2026 (the drawer createRodDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): one closed round mesh as wide and as tall as its staged box (0.027 m by 0.48 m), a flat top and a foot with rounded edges, a thin collar at each mark the stage hands (the round heights under the storm's top and the top itself, the rule the page's type is placed by), dressed by the glass's own dress as clear solid glass at the full grade bent by its own radius, drawn in the glass's three passes, forming in a move by its own arrival. It was a stand-in (one still box in src/world/standin/index.ts) until then. What it lacks, by the lead's eye on approved 13 (Dec 6, 2026, 3:29 PM MT): it is darker and heavier than the picture's clear rod; its cap is plain; it has no climbing point of light (MOTION 8.3, Ambient: the point that climbs its marks once a loop); it has no lit mark level with the storm's top."
     },
     {
@@ -870,8 +870,8 @@
       "unit": "clear_night",
       "state": "built",
       "file": "src/world/small/night.ts",
-      "sha256": "a7c5409dfb90c6be66a9f570e0f86e94ea5714a6747d2b0fbf0bbd241a659f56",
-      "says": "The glass crescent holding silver dust (MOTION 3.21). Built Dec 6, 2026 by the small things' builder (src/world/small/night.ts, createNightDrawer; settings NIGHT_BODIES): this folder's two discs' crescent fitted to the approved picture Showcase Clear Night (its horns thick to a blunt round tip), clear glass at the full grade with a bright line at its outline, the inner line of a thick rim and a white mass of frost in its lower left, lit by light() alone. Plain first. What it still lacks (sheet out/looks/small/night-clear-night-crescent-stars.jpg): the silver dust is a soft even mass of vapour where the picture's is fine bright grains thinning upward, and it does not drift (its motion is not made); the outline is one even pale line with a soft band where the picture's is broken white light beside dark bands of thick glass; no warm light on its left wall as the picture has; the glint event on the rim is not made; the gains of the rim and the frost are fitted to a new moon's fill."
+      "sha256": "438e565979d58a41ee1f66b809e92d8ebcb18536d925b467c55d7532faff8e0b",
+      "says": "The glass crescent holding silver dust (MOTION 3.21). Built Dec 6, 2026 by the small things' builder (src/world/small/night.ts, createNightDrawer; settings NIGHT_BODIES): this folder's two discs' crescent fitted to the approved picture Showcase Clear Night (its horns thick to a blunt round tip), clear glass at the full grade with a bright line at its outline, the inner line of a thick rim and a white mass of frost in its lower left, lit by light() alone. Plain first. What it still lacks (sheet out/looks/small/night-clear-night-crescent-stars.jpg): the silver dust is a soft even mass of vapour where the picture's is fine bright grains thinning upward, and it does not drift (its motion is not made); the outline is one even thin white line (since 6:15 PM MT) where the picture's is broken white light beside dark bands of thick glass, and the body inside it is dark where the picture's is clear and bright; at 4 times the outline's facets stand as short dashes along the upper limb; no warm light on its left wall as the picture has; the glint event on the rim is not made; the gains of the rim and the frost are fitted to a new moon's fill."
     },
     {
       "name": "clear-night-mist",
@@ -886,32 +886,32 @@
       "unit": "clear_night",
       "state": "built",
       "file": "src/world/small/night.ts",
-      "sha256": "a7c5409dfb90c6be66a9f570e0f86e94ea5714a6747d2b0fbf0bbd241a659f56",
+      "sha256": "438e565979d58a41ee1f66b809e92d8ebcb18536d925b467c55d7532faff8e0b",
       "says": "The four small four-pointed glass stars beside the crescent (MOTION 3.21). Built Dec 6, 2026 by the small things' builder (src/world/small/night.ts, createNightDrawer; settings NIGHT_BODIES): a cut gem of four points a star at the sizes measured on the approved picture Showcase Clear Night, clear glass, lit by light() alone. Plain first. What it still lacks (sheet out/looks/small/night-clear-night-crescent-stars.jpg): a star is a flat blue-grey gem with a thin pale line where the picture's is clear glass with a bright warm white outline and bright grains inside; the twinkle event is not made; all four are one shape at four sizes."
     },
     {
       "name": "stars-star",
       "unit": "stars",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The large eight-pointed glass star with a bright core (MOTION 3.22). Stand-in: the sculpture's box."
+      "state": "built",
+      "file": "src/world/small/night.ts",
+      "sha256": "438e565979d58a41ee1f66b809e92d8ebcb18536d925b467c55d7532faff8e0b",
+      "says": "The large eight-pointed glass star with a bright core (MOTION 3.22). Built Dec 6, 2026 by the small things' builder (src/world/small/night.ts, createNightDrawer; settings NIGHT_BODIES): this folder's round star of eight points (four spindles, a bead at the heart) at the reaches measured on the approved picture Showcase Clear Night Moon Down, clear glass with a mass of frost at the heart, lit by light() alone. Plain first. What it still lacks (sheet out/looks/small/night-stars.jpg): the points are thin dark needles with a bright edge line where the picture's are thick round arms of clear glass; the core is a soft pale ball where the picture's is a point of white light; the core has no light of its own (the bead's light is held), so it neither swells nor sends a wave out along the points, and the `pulse` event is not made; a pair of facing points is one spindle, so the upright pair is one length where the picture's upper point is a little longer than its lower; the points are plain spindles where the picture's have a ridge of bright light along each."
     },
     {
       "name": "stars-small-stars",
       "unit": "stars",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The four small eight-pointed stars (MOTION 3.22). Stand-in: one box a star."
+      "state": "built",
+      "file": "src/world/small/night.ts",
+      "sha256": "438e565979d58a41ee1f66b809e92d8ebcb18536d925b467c55d7532faff8e0b",
+      "says": "The four small eight-pointed stars (MOTION 3.22). Built Dec 6, 2026 by the small things' builder (src/world/small/night.ts, createNightDrawer; settings NIGHT_BODIES): this folder's round star of eight points at the four sizes measured on the approved picture Showcase Clear Night Moon Down, clear glass with a mass of frost at the heart, lit by light() alone. Plain first. What it still lacks (sheet out/looks/small/night-stars.jpg): the points' edge lines break into dots at this size; the cores have no light of their own, so they do not answer the large star's wave half a beat apart; the `twinkle` and `pulse` events are not made; all four are one shape at four sizes."
     },
     {
       "name": "partly-cloudy-night-crescent",
       "unit": "partly_cloudy_night",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The glass crescent (MOTION 3.23). Stand-in: the sculpture's box."
+      "state": "built",
+      "file": "src/world/small/night.ts",
+      "sha256": "438e565979d58a41ee1f66b809e92d8ebcb18536d925b467c55d7532faff8e0b",
+      "says": "The glass crescent (MOTION 3.23). Built Dec 6, 2026 by the small things' builder (src/world/small/night.ts, createNightDrawer; settings NIGHT_BODIES): this folder's two discs' crescent fitted to the approved picture Showcase Partly Cloudy Night (its horns thick to a blunt round tip), clear glass at the full grade with a thin white line at its outline, the inner line of a thick rim and frost low in it, lit by light() alone. Plain first. What it still lacks (sheet out/looks/small/night-partly-cloudy-night.jpg): the outline is one even thin line where the picture's is broken white light beside dark bands of thick glass; the frost is soft vapour where the picture's is fine bright grains; it does not light the small cloud before it silver from behind (no light of its own; the cloud is another part); its `hover` a quarter loop from the cloud's and the `pulse` event are not made."
     },
     {
       "name": "partly-cloudy-night-cloud",
@@ -924,10 +924,10 @@
     {
       "name": "partly-cloudy-night-small-stars",
       "unit": "partly_cloudy_night",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The three small stars (MOTION 3.23). Stand-in: one box a star."
+      "state": "built",
+      "file": "src/world/small/night.ts",
+      "sha256": "438e565979d58a41ee1f66b809e92d8ebcb18536d925b467c55d7532faff8e0b",
+      "says": "The three small stars (MOTION 3.23). Built Dec 6, 2026 by the small things' builder (src/world/small/night.ts, createNightDrawer; settings NIGHT_BODIES): a cut gem of four points a star at the sizes measured on the approved picture Showcase Partly Cloudy Night, clear glass, lit by light() alone. Plain first. What it still lacks: a star is a flat blue-grey gem with a thin pale line where the picture's is clear glass with a bright white outline; the stars do not take turns to twinkle (the `twinkle` event is not made); all three are one shape."
     },
     {
       "name": "partly-cloudy-night-sky-cloud",
@@ -940,26 +940,26 @@
     {
       "name": "full-moon-sphere",
       "unit": "full_moon",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The glass sphere with the moon's surface inside it (MOTION 3.24). Stand-in: the sculpture's box; a sphere is the drawer's to give."
+      "state": "built",
+      "file": "src/world/small/night.ts",
+      "sha256": "438e565979d58a41ee1f66b809e92d8ebcb18536d925b467c55d7532faff8e0b",
+      "says": "The glass sphere with the moon's surface inside it (MOTION 3.24). Built Dec 6, 2026 by the small things' builder (src/world/small/night.ts, createNightDrawer; settings NIGHT_BODIES): a ball that fills the lesser side of its box, clear glass at the full grade with a pale line at its outline and one mass of frost inside broken by the glass's noise, lit by light() alone. Plain first. What it still lacks: the surface inside is mottled frost, not the Moon's own face (no seas, no craters; nothing slides or stretches as the sphere turns; sheet out/looks/small/night-full-moon.jpg); the line at its outline is an even white ring with the bloom's glow all round it where the picture's sphere is clear glass with small lights on its rim and a glow at its top only, and that glow does not breathe; the `glint` and `pulse` events are not made."
     },
     {
       "name": "full-moon-small-stars",
       "unit": "full_moon",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The two small stars (MOTION 3.24). Stand-in: one box a star."
+      "state": "built",
+      "file": "src/world/small/night.ts",
+      "sha256": "438e565979d58a41ee1f66b809e92d8ebcb18536d925b467c55d7532faff8e0b",
+      "says": "The two small stars (MOTION 3.24). Built Dec 6, 2026 by the small things' builder (src/world/small/night.ts, createNightDrawer; settings NIGHT_BODIES): a cut gem of four points a star at the sizes measured on the approved picture Showcase Full Moon, clear glass, lit by light() alone. Plain first. What it still lacks: a star is a flat blue-grey gem with a thin pale line where the picture's is clear glass with a bright white outline; `hover` is the stage's, the `twinkle` event is not made; the picture's third star has no box on the stage (the kit says two)."
     },
     {
       "name": "northern-lights-crescent",
       "unit": "northern_lights",
       "state": "built",
       "file": "src/world/small/night.ts",
-      "sha256": "a7c5409dfb90c6be66a9f570e0f86e94ea5714a6747d2b0fbf0bbd241a659f56",
-      "says": "The glass crescent with a swirl of shifting colour inside (MOTION 3.25). Built Dec 6, 2026 by the small things' builder (src/world/small/night.ts, createNightDrawer; settings NIGHT_BODIES): this folder's two discs' crescent fitted to the approved picture Showcase Northern Lights (its horns thick to a blunt round tip), clear glass at the full grade that takes the curtains' green and purple from what stands behind it, with a pale line at its outline, the inner line of a thick rim and a wisp of frost along its lower left, lit by light() alone (its gains fitted again with the curtains standing). Plain first. What it still lacks (sheet out/looks/small/night-northern-lights-crescent.jpg): the swirl of colour inside that turns one arm spacing a loop is not made (the colour is only what is seen through the glass); the outline is a soft pale band where the picture's is thin broken white light beside dark bands of thick glass; the frost is a soft grey-lilac wisp where the picture's is white with fine bright grains gathered at the foot; the upper horn does not curl in as the picture's does (two discs cannot); the body is about 4 in 100 narrower than the picture's; no glint event on the rim."
+      "sha256": "438e565979d58a41ee1f66b809e92d8ebcb18536d925b467c55d7532faff8e0b",
+      "says": "The glass crescent with a swirl of shifting colour inside (MOTION 3.25). Built Dec 6, 2026 by the small things' builder (src/world/small/night.ts, createNightDrawer; settings NIGHT_BODIES): this folder's two discs' crescent fitted to the approved picture Showcase Northern Lights (its horns thick to a blunt round tip), clear glass at the full grade that takes the curtains' green and purple from what stands behind it, with a pale line at its outline, the inner line of a thick rim and a wisp of frost along its lower left, lit by light() alone (its gains fitted again with the curtains standing). Plain first. What it still lacks (sheet out/looks/small/night-northern-lights-crescent.jpg): the swirl of colour inside that turns one arm spacing a loop is not made (the colour is only what is seen through the glass); the section is deeper than round since 6:15 PM MT so its limbs bend the curtains' colours in, but the stripes in the body's middle still pass straight where the picture's body bends and smears all that is behind it; the outline is an even pale line with a broad pale band inside it where the picture's is thin broken white light beside dark bands of thick glass; the two lines do not close to one at the upper horn's tip; the frost is a soft grey-lilac wisp where the picture's is white with fine bright grains gathered at the foot; the upper horn does not curl in as the picture's does (two discs cannot); the body is about 4 in 100 narrower than the picture's; no glint event on the rim."
     },
     {
       "name": "northern-lights-ice-crystals",
