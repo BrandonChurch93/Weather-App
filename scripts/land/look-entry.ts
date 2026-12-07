@@ -75,6 +75,8 @@ if (asked.get('level')) (globalThis as unknown as { __lookLevel: string }).__loo
 (globalThis as unknown as { __landStorm: unknown }).__landStorm = asked.get('storm') ? JSON.parse(asked.get('storm')!) : {};
 // THE CLOUDS' TRIALS (`clouds={...}`): numbers laid over the settings' (MAP_CLOUDS) by the look's build of src/world/land/clouds.ts.
 (globalThis as unknown as { __cloudLook: unknown }).__cloudLook = asked.get('clouds') ? JSON.parse(asked.get('clouds')!) : undefined;
+// `empty=1`: every dress of the glass is made on its mesh with every number at 0, its door walked, then filled (scripts/land/look.mjs, A DRESS MADE EMPTY).
+if (asked.get('empty')) (globalThis as unknown as { __lookEmpty: boolean }).__lookEmpty = true;
 // AN ARRIVAL SET BY HAND (`arrive={"*":{...}}` or by a body's id): what the Map's clouds hear in a look.
 (globalThis as unknown as { __lookArrival: unknown }).__lookArrival = asked.get('arrive') ? JSON.parse(asked.get('arrive')!) : undefined;
 // `warm=n`: the work ahead does its slice in one frame of `n` (a frame with a slice beside frames without); `frames=1`: every

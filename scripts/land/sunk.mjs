@@ -35,6 +35,9 @@ const READY_MOST = 400, READY_STEP_MS = 1000;
 const KIND = process.env.SUNK_KIND ?? 'rain';
 /** SUNK_BACK=1: after the rest's still Now's button is pressed and the way back is read the same way (stills `bNNN.png`, the rest `backNNN.png`). */
 const BACK = process.env.SUNK_BACK === '1';
+/** SUNK_AFTER_S=n: after the rest's still the page is stepped n more seconds of its time in steps of `NOW_STEP_MS`, and
+ * one more still is kept (`afterNNN.png`) with the land's row: whether anything of the land comes later than the rest. */
+const AFTER_S = Number(process.env.SUNK_AFTER_S ?? 0);
 /** The longest a still is waited for, ms. */
 const STILL_MOST_MS = 240000;
 /** The page's first instant: fixed, so two runs stand on one time. */
@@ -128,7 +131,7 @@ await withApp(async ({ browser, origin }) => {
       await window.drawn.pixelHash();
       const info = window.drawn.info();
       const part = info.world?.parts?.['map-slab'] ?? null;
-      return { move: info.move ? Number((info.move.share ?? 0).toFixed(4)) : null, programs: info.world?.pipeline?.programs ?? null, built: (info.world?.last?.builtParts ?? []).join(' '), inFrame: (info.world?.last?.builtParts ?? []).includes('map-slab'), part: part ? { read: part.read, ahead: part.ahead, first: part.first, topM: part.topM ?? null, share: part.share, grow: part.grow, draws: part.draws, triangles: part.triangles, failed: part.failed } : null };
+      return { move: info.move ? Number((info.move.share ?? 0).toFixed(4)) : null, programs: info.world?.pipeline?.programs ?? null, built: (info.world?.last?.builtParts ?? []).join(' '), inFrame: (info.world?.last?.builtParts ?? []).includes('map-slab'), part: part ? { read: part.read, ahead: part.ahead, first: part.first, topM: part.topM ?? null, share: part.share, grow: part.grow, draws: part.draws, triangles: part.triangles, failed: part.failed } : null, tier: info.tier ?? null, pixels: info.format ? [info.format.pixelWidth, info.format.pixelHeight, info.format.pixelRatio] : null, seen: (() => { const frame = window.drawn.readout('frame', 0); const of = (id) => { const one = window.drawn.readout('objects', 0).find((object) => object.id === id); return one ? one.at.position.map((v) => Number(v.toFixed(5))) : null; }; return frame ? { camera: [...frame.camera.position.map((v) => Number(v.toFixed(5))), frame.camera.yawDeg, frame.camera.pitchDeg, Number(frame.camera.focalPx.toFixed(3)), frame.camera.axisX], worldMs: frame.worldMs, slab: of('map.slab'), cloud: of('map.cloud.denver') } : null; })() };
     });
   };
   for (let i = 0; i < 2; i += 1) await step(FIRST_FRAME_MS);
@@ -178,6 +181,13 @@ await withApp(async ({ browser, origin }) => {
   const rows = there.read, ended = there.over;
   writeFileSync(`${out}/made.json`, JSON.stringify({ before: madeBefore, atRest: await madeNow() }, null, 1));
   const record = { size, door: door === 'door', doorCalls, stepMs: MOVE_STEP_MS, kind: KIND, framesOnNow: onNow, before, moveEndedAtFrame: ended, firstFrameWithTheSlab: rows.find((row) => row.inFrame)?.frame ?? null, firstFrameTheLandDrew: rows.find((row) => row.part && row.inFrame && row.part.draws > 0)?.frame ?? null, last: rows[rows.length - 1], outsideAskedAndStopped: outside.asked, outsideHosts: outside.hosts(), errors, rows };
+  if (AFTER_S > 0) {
+    const steps = Math.round((AFTER_S * 1000) / NOW_STEP_MS);
+    let later = null;
+    for (let n = 0; n < steps; n += 1) later = await step(NOW_STEP_MS);
+    await page.screenshot({ path: `${out}/after${String(steps).padStart(3, '0')}.png`, type: 'png', timeout: STILL_MOST_MS });
+    record.after = { seconds: AFTER_S, steps, stepMs: NOW_STEP_MS, ...later };
+  }
   if (BACK) {
     const back = await leg('Now', 'b', 'back');
     record.back = { moveEndedAtFrame: back.over, rows: back.read };
