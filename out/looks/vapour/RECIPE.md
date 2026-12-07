@@ -69,7 +69,7 @@ than Now's cloud (a column, an anvil) keeps the cloud's heads unless a form of i
 
 ## A body free of glass (the mist round the crescent, first version, Dec 6)
 
-One drawer for every body that has no glass of its own, or stands inside another seat's glass: `createVapourBody(renderer, seed, name)` in `src/world/vapour/body.ts`, by import. It marches the cloud's own text (no new shader text) on a plain box hull (12 triangles, one draw a pass) in `behind` and `mirror`.
+One drawer for every body that has no glass of its own, or stands inside another seat's glass: `createVapourBody({ renderer, seed }, name)` in `src/world/vapour/body.ts`, by import. It marches the cloud's own text on a plain box hull in `behind` and `mirror`: in a capture straight into the pass (12 triangles, one draw a pass); on a live page at the cloud's own half size (`VAPOUR.halfSize`) into a small target of its own, then the hull once more in the pass, reading it smoothly (24 triangles, two draws a pass; the lay-up is two lines of text, no march and no light).
 
 - Its light is the frame's own: the uniforms the pipeline published for the frame, read through `glassOfFrame(renderer)` (`src/world/glass/dress.ts`), the very objects, never written. No lamp, no tint.
 - A body is a row in `VAPOUR.bodies` and a kind's row in `VAPOUR.kinds` by the same name. `masses` are shares of the box the stage hands the object (at most 8, the text's `NL`), so the body follows the box. A row with no masses is handed them by the seat that stands it.
@@ -84,3 +84,26 @@ SEEN on the mist (close view, frame 240):
 - What it does not have yet: the picture's fine rising curls. The body is the cloud's form laid in a small box, so it reads as a soft puff with the form's cleft down its middle, thicker and bluer than the picture's pale wisp.
 
 The cost (MEASURED 7:44 to 7:46 PM MT, Dec 6, software drawing, Desktop 2816x1584 capture at 96 steps, Now of `clear_night`, frame 240, two alternated pairs, medians of three draws): the body's two draws (`behind` and `mirror`) 272 and 270 ms together; the whole frame 5,052 and 5,207 ms with the body against 4,819 and 5,002 ms without its line of registration (233 and 205 ms over, 4.8 and 4.1 %). 12 triangles and one draw call a pass, two passes.
+
+The half-size march (Dec 6, 9:15 PM MT; the lead's line: a free body within 3 % of a frame). MEASURED on the live page (`gate=wait`, the live steps 48, 32, 20, software drawing), Now of `clear_night`, blocks alternated on one page with the body's draws made and left out, four pairs a size:
+
+- Before (the march whole in its pass): Desktop 5.5 % of a frame (267 of 4,879 ms; pairs 5.9 4.8 6.2 4.9), iPad 4.3 % (pairs -5.4 6.0 5.2 11.2, noisy), iPhone 2.3 % (pairs 3.6 -2.5 4.4 3.9, noisy).
+- What did not work: half the steps took only 22 % off the body's draw (189 to 147 ms with every draw waited for): the cost is by the pixel, not by the step. A hull at 0.7 of the masses' bounds cut the body: a box edge showed.
+- After (half size, and the mist at half the steps, `steps: 0.5` in its row): Desktop 1.8 % (85 of 4,693 ms; pairs 0.2 1.2 4.3 1.4), iPad 2.0 % (53 of 2,632 ms; pairs 1.1 2.2 2.8 1.9), iPhone 0.0 % (pairs -1.1 -0.4 -0.1 1.5). With every draw waited for, Desktop: the body's draws 203 ms before, 45 ms after, of 4,430 ms of draws.
+- The look at half size against whole (the close view, frame 240, the route forced on in a capture for one still): the same body; 5,191 pixels differ by more than 1 of 255, the most 24, along the fine threads.
+
+## The storm's burst: the one refit of `near` (Dec 6, 8:26 PM MT)
+
+Numbers only (`VAPOUR.nearShade`, `nearHeart`, `nearHalo` and the thunderstorm kind's `near`). The body over the bolt's heart is thick and the body under it thin, so the shade on the way from the light is what tells down from up: a wider halo (0.25 to 0.45 of the half width) carries the light out, a heavier shade (0.15 to 0.2) holds it from the dense body above, and the kind's share fell (0.27 to 0.2) so the vapour's rise at the strike stays 5 % of the Desktop picture's mean.
+
+- Tried: shade 0.07 lit the body above as much as below (up 153 140 123 104 against the picture's 157 128 89 65). Shade 0.3 with a halo of 0.6 washed the whole left lobe grey and lost the core's white (222).
+- What it still lacks beside the picture: the lit smoke is a milky grey-violet, not the picture's clear violet with dark smoke before it; the right of the heart falls off too soon; the core is a round ball, the picture's is torn.
+
+
+## The mist's light by night (Dec 6, 9:18 PM MT)
+
+READ from the card at the body's own draw (Now of `clear_night`, frame 240, Desktop): the sun's key is nothing (`uSunCol` 0 0 0), so the mist stands in the night sky's own light alone: zenith 0.00067 0.00076 0.0016, horizon 0.0012 0.0014 0.0027, the sea's return 0.00012 0.00014 0.00028, times the kind's `bright` 3. No `near`, no lamp, and the crescent hands it no light.
+
+MEASURED sRGB, Desktop still: the mist over its own footprint (9,814 pixels where it changes the frame by more than 40 of 255) 58 69 100; the frame there without it 7 14 28; the picture at the same pixels 13 27 42 (its sky: the picture's wisp is not at that place). The picture's wisp at its own place (x 1400 to 1560, y 780 to 920) 78 96 113, its brightest part 83 104 122. So the mist is darker than the picture's wisp and bluer (blue over red 1.7 against 1.45), a body in sky light where the picture's is lit pale by the crescent.
+
+Looks kept (eight): 03 is the mist beside the picture on this tree; 08 is the storm's strike (frame 1321, the world's box 650,150 to 2150,1100), the picture left and mine right.
