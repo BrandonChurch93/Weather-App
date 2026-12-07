@@ -28,7 +28,7 @@
 import type { WorldObject } from '../../core/frame';
 import { BEATS_PER_BAR } from '../../core/settings';
 import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, WORLD_ID_START } from '../settings';
-import { CLOUD_DEPTH_SHARE, FALL_FOOT_M, FALL_GAP_VALUE, FALL_PART, FALL_WIDTH_SHARE } from './settings';
+import { CLOUD_DEPTH_SHARE, FALL_BOXED, FALL_BOXED_VALUE, FALL_FOOT_M, FALL_GAP_VALUE, FALL_OPEN, FALL_PART, FALL_WIDTH_SHARE } from './settings';
 
 /**
  * What the hearer holds of the Map's fall.
@@ -76,8 +76,18 @@ export function fallUnderCloud(object: WorldObject, under: readonly [number, num
     ...object,
     at: { ...object.at, position: [under[0], FALL_FOOT_M + high / 2, under[2]] },
     box: [cloudWidthM * FALL_WIDTH_SHARE, high, cloudWidthM * CLOUD_DEPTH_SHARE],
-    values: { ...object.values, [FALL_GAP_VALUE]: high },
+    values: { ...object.values, [FALL_GAP_VALUE]: high, [FALL_BOXED_VALUE]: FALL_BOXED },
   };
+}
+
+/**
+ * The world's rain as every screen but the Map stages it: open, and saying so by the carry's word (`FALL_BOXED_VALUE` of
+ * ./settings.ts), so a fold with the Map's boxed rain has the number on both sides and eases it. A rain that says the word
+ * already (the Map's) and any other object are handed back as they are.
+ */
+export function fallOpen(object: WorldObject): WorldObject {
+  if (!fallsOfWorld(object) || object.part !== FALL_PART || typeof object.values[FALL_BOXED_VALUE] === 'number') return object;
+  return { ...object, values: { ...object.values, [FALL_BOXED_VALUE]: FALL_OPEN } };
 }
 
 /** What the hearer holds after a frame with the slab in which the land said `word`. */
