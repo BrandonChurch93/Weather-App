@@ -638,6 +638,17 @@ export const LOW_GLOW = {
   // The wisps: a steady field of tile wispLongDeg along the horizon and wispTallDeg up; a wisp stands where it is over
   // wisp[1] and takes wispShare of what a bar takes.
   wispLongDeg: 6.5, wispTallDeg: 6, wisp: [0.45, 0.62] as readonly [number, number], wispShare: 0.5,
+  // ownByKind: a glow with a light of its own, by kind (the lead's order of 7:00 PM MT, Dec 6, 2026: snow's glow). A
+  // STAND-IN, named as one. Showcase Snow has a warm strip on the horizon at the far left, ten minutes before sunrise:
+  // the dawn under the far edge of the deck. The model's deck is shut all round and its sun is under the horizon, so no
+  // light of the model's own reaches that strip, and the picture wins on look. Its place is not authored: it stands at
+  // the sun's own bearing (38 degrees left of the heading at the kind's test time, past the frame's left edge on
+  // Desktop, so the frame holds its right side). AUTHORED and FITTED to the picture: reachDeg and heightDeg, the two
+  // measures of the same fall as above (the picture's strip is 200, 165, 150 from the left edge to 0.13 of the width
+  // and gone by 0.3; half as bright 25 px of 1584 over the line); light, its light by channel in the sky's own
+  // measure. sunDeg: the sun's heights between which it comes in and between which it goes again, so the strip is a
+  // thing of the dawn and the dusk and no other hour has it.
+  ownByKind: { snow: { reachDeg: 12, heightDeg: 0.5, light: [1.15, 0.55, 0.2], sunDeg: [-8, -4, 0, 3] } } as Readonly<Record<string, { reachDeg: number; heightDeg: number; light: readonly [number, number, number]; sunDeg: readonly [number, number, number, number] }>>,
   byLayout: {
     desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1, 3.2], behindCloud: 1, streaks: 0, leftReach: 1 },
     ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0, leftReach: 2.5 },
