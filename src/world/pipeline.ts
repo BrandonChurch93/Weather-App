@@ -177,6 +177,33 @@ export function towerLights(objects: readonly WorldObject[], flashes: readonly F
 }
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 
+/** The least side of a pass's picture, in pixels: a target is never made with nothing in it. */
+export const PASS_LEAST_PX = 2;
+
+/** What `passSizePx` needs of a frame: its layout, level and whether it is a capture, its size in CSS pixels and the page's pixel ratio. */
+export interface PassSizeOf { layout: Layout; level: Level; capture: boolean; width: number; height: number; pixelRatio: number }
+
+/** The pixel ratio in force: the page's own in a capture, else no more than the level's cap for the layout (config tiers.budgets). */
+export function passRatio(of: Pick<PassSizeOf, 'layout' | 'level' | 'capture' | 'pixelRatio'>, config: PipelineConfig): number {
+  return of.capture ? of.pixelRatio : Math.min(of.pixelRatio, config.tiers.budgets[of.layout][of.level].pixelRatioCap);
+}
+
+/**
+ * THE SIZE OF A PASS'S PICTURE, in pixels: the pipeline's ONE rule, a pure function (the vapour's ask by the lead's
+ * word of Dec 6, 2026, 10:48 PM MT, so a drawer's door sizes what it holds as the pipeline sizes its passes and
+ * nothing is re-sized at a first draw). `behind` is the size of the picture behind, the scene and the back target:
+ * the frame's size times the pixel ratio in force, rounded, no side under `PASS_LEAST_PX`. `mirror` is that size
+ * times the layout's `WATER.mirrorScale`, rounded. The pipeline itself sizes its targets by this, when it is made and
+ * in `resize`. A frame's tier `final` is the level `high` here, as where the pipeline is made.
+ */
+export function passSizePx(pass: 'mirror' | 'behind', of: PassSizeOf, config: PipelineConfig): [number, number] {
+  const ratio = passRatio(of, config);
+  const w = Math.max(PASS_LEAST_PX, Math.round(of.width * ratio)), h = Math.max(PASS_LEAST_PX, Math.round(of.height * ratio));
+  if (pass === 'behind') return [w, h];
+  const scale = WATER.mirrorScale[of.layout];
+  return [Math.round(w * scale), Math.round(h * scale)];
+}
+
 /**
  * The layout whose reference frame is nearest in shape to a frame of this width and height: what a pipeline made with no
  * layout named takes, and what the world's door behind the preloader takes while no frame was drawn and none is named.
@@ -205,9 +232,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const route = opts.glassRoute || GLASS.chosen;
   const size = config.sizes[layout];
   const kFrame = width / size.width; // the reference frame scaled to this frame
-  const cap = capture ? pixelRatio : config.tiers.budgets[layout][level].pixelRatioCap;
-  const pr = Math.min(pixelRatio, cap);
-  let rtW = Math.max(2, Math.round(width * pr)), rtH = Math.max(2, Math.round(height * pr));
+  const pr = passRatio({ layout, level, capture, pixelRatio }, config);
+  // The frame's size in hand, as `passSizePx` takes it: read anew at each ask, since resize changes it in place.
+  const sizeInHand = () => ({ layout, level, capture, width, height, pixelRatio });
+  let [rtW, rtH] = passSizePx('behind', sizeInHand(), config);
   const rtSize = new THREE.Vector2(rtW, rtH); // the one size every glass material reads (uRT), kept in step by resize
   const kind = config.kinds.rainbow;
   const camCfg = config.camera.now[layout];
@@ -239,9 +267,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
 
   // Targets.
   const mkRT = (w: number, h: number, depth: boolean, filter: THREE.MagnificationTextureFilter = THREE.LinearFilter) => new THREE.WebGLRenderTarget(w, h, { type: floatOk ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: depth, minFilter: filter, magFilter: filter, colorSpace: THREE.NoColorSpace });
-  const ms = WATER.mirrorScale[layout];
   const rtBehind = mkRT(rtW, rtH, false), rtScene = mkRT(rtW, rtH, true), rtBack = mkRT(rtW, rtH, true, THREE.NearestFilter);
-  const rtMirror = mkRT(Math.round(rtW * ms), Math.round(rtH * ms), true);
+  const rtMirror = mkRT(...passSizePx('mirror', sizeInHand(), config), true);
   // The sea reads the mirror's smaller copies for the soft columns (METHOD 3: a blurred level, read four times).
   // They are built once a frame, after the mirror's last draw (`mirrorCopies`), never after each draw into it: the
   // target is made with its levels, then three.js is told not to rebuild them on its own.
@@ -723,11 +750,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function resize(toWidth: number, toHeight: number) {
     if (toWidth === width && toHeight === height) return;
     width = toWidth; height = toHeight;
-    rtW = Math.max(2, Math.round(width * pr)); rtH = Math.max(2, Math.round(height * pr));
+    [rtW, rtH] = passSizePx('behind', sizeInHand(), config);
     rtSize.set(rtW, rtH);
     for (const target of [rtBehind, rtScene, rtBack]) target.setSize(rtW, rtH);
     if (rtVapourHalf && rtVapourKey) { const [w, h] = halfPx(); rtVapourHalf.setSize(w, h); rtVapourKey.setSize(w, h); halfU.uVHalfSize.value.set(w, h); renderer.initRenderTarget(rtVapourHalf); renderer.initRenderTarget(rtVapourKey); }
-    rtMirror.setSize(Math.round(rtW * ms), Math.round(rtH * ms));
+    rtMirror.setSize(...passSizePx('mirror', sizeInHand(), config));
     // The water's: a target that changed size is made again by the renderer, so its smaller copies are asked for
     // once more here (as where it was first made), then left to `mirrorCopies` alone. Its depth texture comes with it.
     rtMirror.texture.generateMipmaps = true; renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;
