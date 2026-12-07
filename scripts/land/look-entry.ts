@@ -52,6 +52,13 @@ if (asked.get('level')) (globalThis as unknown as { __lookLevel: string }).__loo
 (globalThis as unknown as { __cloudLook: unknown }).__cloudLook = asked.get('clouds') ? JSON.parse(asked.get('clouds')!) : undefined;
 // `empty=1`: every dress of the glass is made on its mesh with every number at 0, its door walked, then filled (scripts/land/look.mjs, A DRESS MADE EMPTY).
 if (asked.get('empty')) (globalThis as unknown as { __lookEmpty: boolean }).__lookEmpty = true;
+// `noback=1`, `backclear=[r,g,b,a]`, `behindclear=[r,g,b,a]`: what a cloud's front reads behind it (scripts/land/look.mjs).
+{
+  const g = globalThis as unknown as { __lookNoBack?: boolean; __lookBackClear?: number[]; __lookBehindClear?: number[] };
+  if (asked.get('noback')) g.__lookNoBack = true;
+  if (asked.get('backclear')) g.__lookBackClear = JSON.parse(asked.get('backclear')!) as number[];
+  if (asked.get('behindclear')) g.__lookBehindClear = JSON.parse(asked.get('behindclear')!) as number[];
+}
 // AN ARRIVAL SET BY HAND (`arrive={"*":{...}}` or by a body's id): what the Map's clouds hear in a look.
 (globalThis as unknown as { __lookArrival: unknown }).__lookArrival = asked.get('arrive') ? JSON.parse(asked.get('arrive')!) : undefined;
 // `warm=n`: the work ahead does its slice in one frame of `n` (a frame with a slice beside frames without); `frames=1`: every
