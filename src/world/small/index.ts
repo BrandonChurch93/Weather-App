@@ -20,7 +20,7 @@ import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook
 import { against, joinMeshes, lightIn } from './join';
 import { createNightDrawer, NIGHT_PARTS } from './night';
 import { createIceDrawer } from './ice';
-import { holderMesh, programName, type Wear } from './door';
+import { doorPass, holderMesh, programName, type Wear } from './door';
 import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
@@ -503,6 +503,8 @@ export const CLOUDED: Grade = { glass: 0, here: ARRIVAL.levels };
 const WARM = { own: 0, glass: 1, mirror: 2, done: 3 } as const;
 /** The door's draws at a size of nothing: a place that is no place, and a camera none of whose numbers reaches a pixel. */
 const nothing = new Matrix4().makeScale(0, 0, 0), nowhere = new Camera();
+/** The door's fourth word after the cover (the world's `WarmStep`): a door of this folder makes everything at `empty` or with no step, so at this one it makes nothing and is done. */
+const FILL = 'fill';
 
 function workshop(context: PartContext) {
   // `held`: the door made it or found it for the frame at rest, and it is kept whatever else is made, until the door is met anew. `warm`: the door has had all its programs made.
@@ -720,9 +722,10 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
       undrawn = pass.frame.icons.filter((icon) => !draws(icon.code)).map((icon) => icon.code);
     },
     info: () => ({ small: ICON_BOX_PART, passes: [...passes], icons: last, notDrawn: undrawn, standIns: last.filter((one) => isStandIn(one.code)).map((one) => one.code), door: shop.doorInfo() }),
-    // The door behind the preloader (./door.ts): every box of the frame last handed, as it stands at rest; then every program a box can ever be drawn by. One piece a call.
-    warmBuffers(_renderer, layout: Layout) {
-      const pass = handed && handed.frame.format.layout === layout && handed.frame.format.diagnostic !== OFF_VIEW ? handed : null;
+    // The door behind the preloader (./door.ts): every box of the frame that will be drawn (the door by name) or of the frame last handed, as it stands at rest; then every program a box can ever be drawn by. One piece a call.
+    warmBuffers(_renderer, layout: Layout, frame, step) {
+      if (step === FILL) return false;
+      const given = frame ? doorPass(frame, ICON_BOX_PART) : handed, pass = given && given.frame.format.layout === layout && given.frame.format.diagnostic !== OFF_VIEW ? given : null;
       return shop.door(pass && (() => { for (const box of boxesOf(pass.frame, true)) { const seen = boxInView(pass.frame, box.rect, box.code); shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, WHOLE); } }), all);
     },
     dispose: () => shop.dispose(),
@@ -878,9 +881,10 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
       walk(pass, false);
     },
     info: () => ({ small: RING_PART_NAME, hours: last, notDrawn: last.filter((one) => !one.drawn).map((one) => one.code), standIns: last.filter((one) => isStandIn(one.code)).map((one) => one.code), door: shop.doorInfo() }),
-    // The door behind the preloader (./door.ts): the ring of the frame last handed with its hours, as it stands at rest, the mark at every level; then every program the ring can ever be drawn by. One piece a call.
-    warmBuffers(_renderer, layout: Layout) {
-      const pass = handed && handed.frame.format.layout === layout ? handed : null;
+    // The door behind the preloader (./door.ts): the ring of the frame that will be drawn (the door by name), or of the frame last handed with its hours, as it stands at rest, the mark at every level; then every program the ring can ever be drawn by. One piece a call.
+    warmBuffers(_renderer, layout: Layout, frame, step) {
+      if (step === FILL) return false;
+      const given = frame ? doorPass(frame, RING_PART_NAME) : handed, pass = given && given.frame.format.layout === layout ? given : null;
       // At rest at every level (in capture, at its own alone), so a step of the level makes nothing either.
       const tiers = pass ? (pass.frame.format.tier === 'final' ? (['final'] as const) : LEVELS) : [];
       return shop.door(pass && (() => { for (const tier of tiers) walk({ ...pass, frame: { ...pass.frame, format: { ...pass.frame.format, tier } } }, true); }), all);
@@ -890,8 +894,9 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
 }
 
 /** Gives the registry this folder's drawers. */
-export function registerSmallParts(register: (name: string, factory: PartFactory) => void): void {
-  register(ICON_BOX_PART, createIconBoxDrawer);
+export function registerSmallParts(register: (name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean) => void): void {
+  // The icons' boxes are no object of a frame: the third word says whether this frame has one to draw, so the door by name (the world's `partsOf`) meets the part before the frame is drawn. A frame that carries no list of icons has none.
+  register(ICON_BOX_PART, createIconBoxDrawer, (frame) => frame.format.diagnostic !== OFF_VIEW && Array.isArray(frame.icons) && boxesOf(frame, true).length > 0);
   register(RING_PART_NAME, createHourRingDrawer);
   // The night bodies at the sculpture's size (./night.ts; the lead's plan of the seats, D300): a drawer a part, in place of the stage's box.
   for (const part of NIGHT_PARTS) register(part, createNightDrawer(part));
