@@ -419,8 +419,11 @@ export const RAIN = {
   // The drops in flight (./flight.ts): the slot list is cut by birth into `parts` runs, and a draw takes only the
   // runs that hold a drop the frame can show (about one slot in eight; the picture is the same to the pixel).
   // `marginShare`: the share of the loop a run is taken early and kept late, against the rounding of the shader's
-  // own clock.
-  flight: { parts: 64, marginShare: 0.0005 },
+  // own clock. `partsThinned`: the runs of a list that keeps only a share of its slots (the level `low`, by
+  // `levelCount`; the lead's ruling of Dec 6, 2026, 10:39 PM MT, fault 144): half the runs, so about half the draws,
+  // each a run twice as long. A layout's own count is never under 1 (`layoutCount`), so a list is thinned by its
+  // level alone.
+  flight: { parts: 64, partsThinned: 32, marginShare: 0.0005 },
   // The veil (the lead's rulings D78, D107): the air under the cloud is full of drops too small to draw, and it dims
   // what stands behind it by the frame's visibility. Through `path` metres of the rain's oval the share that comes
   // through is exp(-3.912 * path * scale / visibility) (Koschmieder: 2 percent of contrast is left at the

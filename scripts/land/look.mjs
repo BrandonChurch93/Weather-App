@@ -64,12 +64,29 @@ if (what === 'build') {
 const __laid = (own, over) => (over === undefined ? own : own && typeof own === 'object' && !Array.isArray(own) && over && typeof over === 'object' && !Array.isArray(over) ? Object.fromEntries([...new Set([...Object.keys(own), ...Object.keys(over)])].map((key) => [key, __laid(own[key], over[key])])) : over);
 const MAP_CLOUDS = __laid(__MAP_CLOUDS, globalThis.__cloudLook);`);
         }
+        // THE STORM'S DOOR, for `door` alone: which piece of its work each call was, left on the page.
+        if (id.endsWith('/src/world/land/storm.ts')) {
+          for (const [what, by] of [
+            ['          const steps = making.steps;', "          const steps = making.steps; globalThis.__doorStage = 'body';"],
+            ['if (warmPicture(renderer ?? null, picture)) return true;', "if (warmPicture(renderer ?? null, picture)) { globalThis.__doorStage = 'picture'; return true; }"],
+            ['if (lines.valleys.warm() || lines.glints.warm()) return true;', "if (lines.valleys.warm() || lines.glints.warm()) { globalThis.__doorStage = 'lines'; return true; }"],
+            ['if (one.edgeLine.warm() || one.sparks.warm()) return true;', "if (one.edgeLine.warm() || one.sparks.warm()) { globalThis.__doorStage = 'edge and sparks'; return true; }"],
+            ['return one.front.warmBuffers() || one.under.warmBuffers();', "globalThis.__doorStage = 'dress'; return one.front.warmBuffers() || one.under.warmBuffers();"],
+          ]) {
+            if (code.split(what).length !== 2) throw new Error(`the look: the storm's line is not as it was: ${what}`);
+            code = code.replace(what, by);
+          }
+          return code;
+        }
         if (!id.endsWith('/src/world/index.ts')) return null;
         // THE FRAME'S TRIANGLES PART BY PART, for a count alone: what the renderer has drawn more after each drawer's draw.
         for (const [what, by] of [
           ['renderer.info.reset();', 'renderer.info.reset(); globalThis.__partTriangles = {};'],
           ['drawer: riderOf(drawerOf(part)!)', 'drawer: __counted(renderer, part, riderOf(drawerOf(part)!))'],
           ['drawer: ridden,', "drawer: __counted(renderer, 'stand-ins', ridden),"],
+          // THE DOOR, for `door` alone: the world's door left on the page, and the part each call met.
+          ['    warmBuffers(layout) {\n      if (!pipeline) return 0;', '    warmBuffers: globalThis.__worldDoor = function (layout) {\n      if (!pipeline) return 0;'],
+          ['const now = warmNext(renderer, registry.keys(), drawerOf, warmMet, hand);', 'const now = warmNext(renderer, registry.keys(), drawerOf, warmMet, hand); globalThis.__doorPart = now.part;'],
           // THE BOXES, to time the clouds against (`build --boxes`): the two lines that hang the Map's clouds left out, so the
           // stage's boxes are drawn in their place by the stand-ins' drawer.
           ...(process.argv.includes('--boxes') ? [["registerPart('map-clouds', mapCloudPart('cloud'));", ''], ["registerPart('storm-cells', mapCloudPart('cell'));", '']] : []),
@@ -195,4 +212,43 @@ function __counted(renderer, part, drawer) {
     console.log(JSON.stringify({ size, route: route || 'now', files: got.length, bytes: got.reduce((sum, one) => sum + one.bytes, 0), landFiles: land.length, landBytes: land.reduce((sum, one) => sum + one.bytes, 0) }));
     await context.close();
   });
-} else throw new Error('build, draw, strip or load');
+} else if (what === 'door') {
+  // THE DOOR'S CALLS, each timed by the page's own clock: `door <size> <route or ''> <out.json>`. The page is opened on
+  // `route` (Now where none), one frame of it is drawn so the world has its pipeline and its layout, then the world's
+  // door is called until nothing is left, one call an ask of the page, so the page gives way between calls (the files).
+  // Then the Map's frame 600 is drawn twice and timed: what the door left to the first frame.
+  const { formatFor, openCapture, withApp } = await import('../../tools/lib/browser.mjs');
+  const { readJson } = await import('../../tools/lib/facts.mjs');
+  const config = readJson('config/showcase.json');
+  const route = frame === '120' ? '' : frame, MOST = 20000;
+  await withApp(async ({ browser, origin }) => {
+    const app = await openCapture(browser, origin, formatFor(config, size), process.env.LOOK_QUERY ?? '', route);
+    await app.page.evaluate(() => window.drawn.frame(120));
+    const calls = [];
+    for (let n = 0; n < MOST; n++) {
+      const call = await app.page.evaluate(() => { globalThis.__doorStage = null; const from = performance.now(); const left = globalThis.__worldDoor(); return { ms: performance.now() - from, left, part: globalThis.__doorPart ?? null, stage: globalThis.__doorStage ?? null }; });
+      calls.push(call);
+      if (call.left === 0) break;
+    }
+    const parts = {};
+    calls.forEach((call, n) => { const of = (parts[call.part] ??= { calls: 0, ms: 0, longestMs: 0, longestAt: -1 }); of.calls += 1; of.ms += call.ms; if (call.ms > of.longestMs) { of.longestMs = call.ms; of.longestAt = n; } });
+    for (const of of Object.values(parts)) { of.ms = Number(of.ms.toFixed(1)); of.longestMs = Number(of.longestMs.toFixed(1)); }
+    // The storm's own pieces (the look's hook in storm.ts): calls, time and the longest call of each.
+    const stages = {};
+    for (const call of calls) if (call.stage) { const of = (stages[call.stage] ??= { calls: 0, ms: 0, longestMs: 0 }); of.calls += 1; of.ms = Number((of.ms + call.ms).toFixed(1)); of.longestMs = Math.max(of.longestMs, Number(call.ms.toFixed(1))); }
+    const longest = calls.reduce((most, call, n) => (call.ms > most.ms ? { ms: call.ms, part: call.part, at: n } : most), { ms: 0, part: null, at: -1 });
+    const over = calls.filter((call) => call.ms > 50).length;
+    // What the door left to the frames: the move onto the Map's last frame (the land whole in view), drawn twice.
+    const frames = [];
+    for (let i = 0; i < 2; i++) {
+      const from = process.hrtime.bigint();
+      await app.page.evaluate(() => window.drawn.setMove({ from: '/', to: '/map', startedAtBars: 0 }, null, 1));
+      frames.push(Number((Number(process.hrtime.bigint() - from) / 1e6).toFixed(1)));
+    }
+    const land = await app.page.evaluate(() => window.drawn.info().world.parts['map-slab'] ?? null);
+    const record = { size, route: route || 'now', calls: calls.length, ended: calls[calls.length - 1].left === 0, totalMs: Number(calls.reduce((sum, call) => sum + call.ms, 0).toFixed(1)), longest: { ...longest, ms: Number(longest.ms.toFixed(1)) }, over50: over, top: calls.map((call, n) => ({ at: n, part: call.part, ...(call.stage ? { stage: call.stage } : {}), ms: Number(call.ms.toFixed(1)) })).sort((a, b) => b.ms - a.ms).slice(0, 8), parts, stages, frames, land: land && { triangles: land.triangles, first: land.first, slices: land.slices }, errors: app.errors };
+    if (out.endsWith('.json')) writeFileSync(out, JSON.stringify(record, null, 1));
+    console.log(JSON.stringify(record));
+    await app.close();
+  });
+} else throw new Error('build, draw, strip, load or door');

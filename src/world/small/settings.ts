@@ -280,7 +280,7 @@ export const GLEAM = {
   ringMoon: { amount: 5, radius: 0.03, half: 0.2, rim: 0.7, along: 0.5, step: 0.02 },
   /** The bead at the heart of a ring star (the same order): smaller and stronger than the list's. */
   /** Dec 6, 12:20 AM MT order (the bead orange and wide): a light inside a body is the sun's colour, orange at dusk, so the bead is small and faint (10 to 1.2, 0.015 to 0.008) and the white point is the heart's own bright line (`STARS.ring.heart`). */
-  ringStar: { amount: 1.2, radius: 0.008 },
+  ringStar: { amount: 1.2, radius: 0.008, own: [1.3, 1.3, 1.4] as const },
   star: { amount: 0.2, radius: 0.02 },
   cloud: { amount: 0.5, radius: 0.1, half: 0.05 },
   bolt: { amount: 1, radius: 0.12, own: [1.6, 1.6, 2.0] as const },
@@ -328,7 +328,9 @@ export const STARS = {
  * the steps along a spindle (its taper is all but straight, power 0.9), the section's six sides kept: the edge's line
  * hangs on the section. Twelve hours of stars were 34,996 triangles on iPhone, over the ring's share at `low` (30,000).
  */
-export const RING_STAR_SMALL = { ...STARS.ring, taper: { ...STARS.ring.taper, steps: 4 } } as const;
+export const RING_STAR_SMALL = { ...STARS.ring, reach: [0.24, 0.13, 0.185, 0.13, 0.24, 0.13, 0.185, 0.13] as const, taper: { ...STARS.ring.taper, steps: 4, tip: 0.35 } } as const;
+/** How the ring's sparkle is dressed at the small size: the pixels its outline fades over, its body and line (RING.sparkle's, with what differs), and the light at its heart. */
+export const RING_STAR_SMALL_LOOK = { edgePx: 3, sparkle: { rim: 5, bright: 0.62 }, tint: [0.85, 1, 1.2] as const, gleam: { amount: 3, radius: 0.014 } } as const;
 /** The cloud with the moon behind (I09): the cloud low and left in front, the crescent high and right behind. */
 export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.31, 0.16, 0.12] as const, cloudSpan: 1.09, slide: 0.3, passes: 1 } as const;
 
@@ -403,6 +405,23 @@ export const SUNSET = {
 
 /** The ring's share of a frame's limits (`config.tiers.budgets.<layout>.<level>`): a fifth of its triangles, 22% of its draw calls (the lead's budget table by owner, Dec 7, 2026). Read by the ring's own test alone. */
 export const RING_BUDGET = { triangles: 0.2, calls: 0.22 } as const;
+/**
+ * The ring's cloud and its weather as ONE draw (kit/FAULTS.md 163; the lead's order of Dec 7, 2026, 2:05 AM MT, 3c, and rulings of 3:19 AM MT; ./join.ts): the weather wears the cloud's glass.
+ * `upTo`: the highest level a code is joined at, in `order` (`final` is capture's own, over them all); a code not named is two draws at every level. Fog is joined everywhere; THE SUN WITH ITS CLOUD AND RAIN AT `low` ALONE (the lead's rulings of 3:19 and 3:39 AM MT): joined, the cloud's base is white where the tree's is clear glass, and the tree's drop, dark glass with a bright line and two lights, is nearer the pictures than the joined pale tear, so it stands
+ * wherever the frame can pay for it. The moon with its cloud (I09) is NOT joined: joined, the moon was a flat ghost. Nor the storm (I17): a joined body's lights light every piece in one colour, so the bolt's light smeared the cloud's foot and the bolt stood peach. Joined, a drop holds one light (with its pale foot a rain cloud's
+ * body would hold nine, one over the glass's most).
+ * `looks`: each weather piece's share of the cloud's pale mass and of its colour (the glass's `pieceLook`). `mass`: a pale piece's own mass at its place, its radius as a share of the span.
+ */
+export const RING_JOIN: {
+  readonly order: readonly ('low' | 'medium' | 'high' | 'final')[]; readonly upTo: Readonly<Record<string, 'low' | 'medium' | 'high' | 'final'>>;
+  readonly looks: Readonly<Record<string, readonly [number, number]>>; readonly mass: Readonly<Record<string, number>>;
+  readonly sun: Readonly<Record<'small' | 'medium', { readonly rim: number; readonly rimThin: number; readonly reach: boolean; readonly foot: readonly (readonly [number, number, number])[] }>> & { readonly sunLook: readonly [number, number]; readonly cloudLook: readonly [number, number] };
+} = {
+  order: ['low', 'medium', 'high', 'final'], upTo: { I27: 'final', I03: 'low', I12: 'low' },
+  looks: { drops: [0, 0], bars: [1, 0] }, mass: { bars: 0.2 },
+  /** The sun with its cloud (I03): the joined body is the sun's; by size, `rim`, `rimThin`: its bright lines (at the small size the cloud's own, at the larger between the sun's and the cloud's) and `reach`: what is behind is read as far off as the cloud reads it (the cloud's `reachM`), so the small cloud's foot line stands white; `foot`: pale masses low in the small cloud (x, y, radius in its own space, shares of the span), where the cloud's clear base stood grey (the glass draws a body with a fire without a hollow); the sun's share of the pale masses and of the amber, and the cloud's. */
+  sun: { small: { rim: 30, rimThin: 4, reach: true, foot: [[-0.2, -0.21, 0.075], [-0.07, -0.21, 0.075], [0.06, -0.21, 0.075], [0.19, -0.21, 0.075]] }, medium: { rim: 12, rimThin: 2, reach: false, foot: [] }, sunLook: [0, 1], cloudLook: [1, 0] },
+};
 /**
  * THE RING'S SHARE OF THE FRAME (the lead's budget table by owner, Dec 7, 2026, 12:20 AM MT: 20% of a cell's triangles
  * and 22% of its calls; kit/03-METHOD.md, The live picture, the table by size and level). The ring was in three passes
