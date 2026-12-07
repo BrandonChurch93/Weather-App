@@ -70,3 +70,5 @@ export function worldObjectsOf(objects: readonly WorldObject[]): WorldObject[] {
 
 /** The falling things: each carries `born` in its values in every kind that holds it (D48). */
 export const WORLD_FALLING: readonly string[] = ['world.rain', 'world.snow', 'world.sleet'];
+/** What floats on the sea (the ice's plate): staged on every screen that stands on the sea and never on the land, so not on the Map (the lead's ruling of Dec 7, 9:52 AM MT, by the rule of Cold's pans, fault 178's second face). */
+export const WORLD_AFLOAT: readonly string[] = ['world.ice-plate'];
