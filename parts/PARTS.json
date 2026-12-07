@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "8fc6248988c666dc06993b46d60b92cb84993485d735d7a75c48898844d8db33",
+      "sha256": "08263353fbdc3525993a9c3f21ac0a530f89f23a54d0c69154206459b768f7d4",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -646,7 +646,7 @@
       "unit": "ice",
       "state": "built",
       "file": "src/world/water/ice.ts",
-      "sha256": "ab4c3f99d5a3c3d59a35a2d0e0efcbcf22b2a43e62729f593e639495613bdd89",
+      "sha256": "464b8f948706a1b0b8ec4c03d817eefa7bb469f5dcd07fe0d0b8e4069518362f",
       "says": "The round plate of ice on the water (MOTION 3.11). Built, at the plain level, by the water's builder (the lead's D300 and his word of Dec 6, 2026, 3:29 PM MT): the plate is drawn by the sea's own pass (`backgroundFrag` in src/world/water/shaders.ts, with this file's three pieces), with no pass, no target and no body of its own; the pipeline hands its place by one uniform (`uIcePlate`: the stage's x, z, radius and how far it is here) and the part's own drawer takes no pass. What is drawn: one irregular round sheet; the waves' slope held on it, so the face is a flat wet mirror of the sky and the cloud; frost in patches on the face; a frosted rim; a near wall with height, a dark foot and a bright lip; round points of light on the lip with their images drawn out in the water under them; a darker water line; rings of ripple that leave the edge. As judged by the lead on the one look (Dec 6, 2026, 3:58 PM MT) and after one trial each of the lip's points and the wall: the colour rides the sky's `ice` row (the whole frame is a deep blue where the picture is a grey blue dusk, and the plate takes the frame's light: it turns steel when the sky does; no grey is fitted into the water); the lip's points are round and reach the picture's brightest level but are cold, not the picture's warm ones, and their images are plain drawn-out strokes of the same formula mirrored, not broken by the waves; the wall reads as a dark band under a bright lip, not yet the picture's frosted wall with grain all the way down. Not built: the plate seen through the water under its edge, cracks and trapped air, its ride on the swell as one piece (it lies still), a tighter image of the icicles in its wet face, and the beads, pellets and stars on it (the rain's `ice-fall`). The plate's size and place are the stage's (`PLATE` in src/scenes/ice/settings.ts): about 970 px of radius on Desktop's close-up against the picture's 1,235, the near edge off the frame's foot. The stand-in box is no longer drawn. A first version for the look rounds, not a pass."
     },
     {
@@ -654,7 +654,7 @@
       "unit": "snow",
       "state": "built",
       "file": "src/world/water/slush.ts",
-      "sha256": "e46396ad87d71014d930cd27dca06e84cec2d650a7d2163a0cf585962294122c",
+      "sha256": "9c7a11258248cfe4791db4bd3e3648d373ea0212bc811712d182914453ac42bc",
       "says": "The pads of slush afloat on the water under the snow (MOTION 3.9: \"pads of slush on blue twilight water\", which \"ride the swell and nudge each other\"). Built, at the plain level, by the water's builder (the lead's word of Dec 6, 2026, 4:52 PM MT: drawn in the sea's pass like the plate, a row of their own, by the picture Snow). It was never a stand-in: nothing stood for it before. The pads are drawn by the sea's own pass (`backgroundFrag` in src/world/water/shaders.ts, with this file's two pieces), with no pass, no target and no body of their own; the pipeline hands the field's place by one uniform (`uSlush`: the x and z of the fall of snow the scene already stages, its width and how far it is here), set in the kind `snow` alone, so a blizzard's sea and every other kind's hold none and their bytes do not move. What is drawn: 24 pads from a whole-number hash (no clock, no random number), most under the cloud and a few far out to the sides; each a low mound met by the eye's own ray, its outline broken by the world's noise at two sizes (a crust of grains), a lit top over a shaded foot, grain and glints, a darker water line, its image drawn out in the water under it, and a ride of its own in whole turns of the loop. What it lacks: a flake that lands and sinks into a pad (the rain's landings are not read); the pads' push against each other (they pass through one another); their ride on the sea's own height (each rides a cycle of its own); the pads seen through the water at their edge; their images broken by the waves; the picture's warm white (the snow takes the frame's light, a share of it taken to its own luma, and the `snow` frame is a deep blue where the picture is a blue dusk: the colour rides the sky's `snow` row and the level `fill` wants one refit when that sky moves); the nearest pads out of focus as in the picture. Pinned by tests/water-slush.test.ts."
     },
     {
@@ -846,7 +846,7 @@
       "unit": "cold",
       "state": "built",
       "file": "src/world/water/pans.ts",
-      "sha256": "9f21c753b7184a23d403e4b33cc98049ed4d4975f92cef0afd96c1778007bba7",
+      "sha256": "d94cade5a6e580a3dc90e159c43635b6e95e9f8453ad80f20842d221ff14b8ac",
       "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1° and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1° and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
     },
     {
