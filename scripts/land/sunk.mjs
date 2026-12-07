@@ -18,13 +18,13 @@ const config = readJson('config/showcase.json');
 const format = formatFor(config, size);
 /** One frame of the page's own time, ms; the first two frames' step (a live page's opening counts from its second frame). */
 const FRAME_MS = 1000 / 60, FIRST_FRAME_MS = 20;
-/** One step of the move, ms of the page's time: four frames (a frame of this machine's drawing costs seconds; a page that
+/** One step of the move, ms of the page's time: eight frames (a frame of this machine's drawing costs seconds; a page that
  * skips ticks is a visitor's on a slow machine). SUNK_STEP_MS names another. */
-const MOVE_STEP_MS = Number(process.env.SUNK_STEP_MS ?? 4000 / 60);
+const MOVE_STEP_MS = Number(process.env.SUNK_STEP_MS ?? 8000 / 60);
 /** A step on Now while the opening plays and the ground is read ahead, ms of the page's time: a slow machine's frame. */
 const NOW_STEP_MS = 250;
 /** A still of every this many frames of the move; the rest's still this many frames after the move ended. */
-const EVERY = 12, REST_FRAMES = 40;
+const EVERY = 6, REST_FRAMES = 40;
 /** The rest's still in steps of the move after it ended: `REST_FRAMES` frames of the page's time. */
 const REST_STEPS = Math.round((REST_FRAMES * FRAME_MS) / MOVE_STEP_MS);
 /** The most frames on Now while the ground is read ahead, and the most frames watched after the button. */
