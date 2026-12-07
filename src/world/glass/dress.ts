@@ -227,6 +227,8 @@ const live = new WeakMap<THREE.WebGLRenderer, Uniforms>();
 export function publishGlass(renderer: THREE.WebGLRenderer, uniforms: Uniforms | null): void {
   if (uniforms) live.set(renderer, uniforms); else live.delete(renderer);
 }
+/** A drawer's side, to read only: the same uniforms (the frame's light, its sky, its panorama, its small lights), the very objects; null where no frame is being drawn. */
+export function glassOfFrame(renderer: THREE.WebGLRenderer): Readonly<Record<string, THREE.IUniform>> | null { return live.get(renderer) ?? null; }
 
 const GRADE = { full: 0, light: 1, single: 2 } as const;
 

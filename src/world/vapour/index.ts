@@ -55,11 +55,15 @@ const setKind = (name: string | undefined, u: VapourUniforms): void => {
   (u.uVLit.value as THREE.Vector2).set(k.lightFront ?? VAPOUR.lightFront, k.near ?? 0);
 };
 
-/** Every uniform the vapour's GLSL declares for itself. Built once; the noise is made here from the seed. */
-export function vapourUniforms(ctx: VapourContext): VapourUniforms {
+/**
+ * Every uniform the vapour's GLSL declares for itself. Built once; the noise is made here from the seed, or it is the
+ * one handed (`made`: the two uniforms of a set built before from the same seed, the very objects), so a second body
+ * of one frame builds no second noise.
+ */
+export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUniform; blue: THREE.IUniform }): VapourUniforms {
   const { widthM: W, lowM, heightM: H } = ctx;
   const u: VapourUniforms = {
-    uVapourNoise: { value: buildVapourNoise(ctx.seed) }, uVBlue: { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVKind: { value: new THREE.Vector4() },
+    uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVKind: { value: new THREE.Vector4() },
     uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector2() },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
