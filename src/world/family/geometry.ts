@@ -312,10 +312,10 @@ export function starMesh(spanM: number, scale: Scale): FamilyMesh {
   return { positions: new Float32Array(P), normals: meanNormals(P, I), indices: new Uint32Array(I), radius: new Float32Array(Rad), along: new Float32Array(Rad.length) };
 }
 
-/** The five stars of I07 as one mesh (one draw), each at its place of `STARS.at` from the group's middle. */
-export function starsMesh(spanM: number, scale: Scale): FamilyMesh {
+/** The five stars of I07 as one mesh (one draw), each at its place of `STARS.at` from the group's middle (`at`: other places, in shares of the span). */
+export function starsMesh(spanM: number, scale: Scale, at: readonly (readonly [number, number, number])[] = STARS.at): FamilyMesh {
   const one = starMesh(spanM, scale);
-  return merge(STARS.at.map((at) => ({ ...one, positions: one.positions.map((p, i) => p + at[i % 3] * spanM) })));
+  return merge(at.map((at) => ({ ...one, positions: one.positions.map((p, i) => p + at[i % 3] * spanM) })));
 }
 
 /** The corners' normals of a closed mesh with shared corners: the mean of the faces about each, by their size (round, D113). */

@@ -152,9 +152,10 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
 export const moonLit = (code: string): number => parseFloat(code);
 /**
  * The code an icon object shows: its own, or the showcase moment's while the stage passes none (a flagged stand-in). The Moon screen's ball (the stage's row `moon-ball`) has no code of
- * the icons': its code is the moon's lit share of the stage's values as a number (0 dark to 1 full; under 0, a moon that wanes; 0 with no value), which `moonBallPieces` reads.
+ * the icons': its code is the moon's lit share of the stage's values as a number (0 dark to 1 full; under 0, a moon that wanes; 0 with no value), which `moonBallPieces` reads. A star of the Moon screen (the stage's row `moon-stars`) has the row's name for its code.
  */
 export function codeOf(object: WorldObject): string {
+  if (object.part === STARS.row) return STARS.row;
   if (object.part === MOON_BALL.screen.row) return `${(object.values.waxing === false ? -1 : 1) * (typeof object.values.lit === 'number' ? object.values.lit : 0)}`;
   const index = typeof object.values.index === 'number' ? object.values.index : 0;
   return typeof object.values.code === 'string' ? object.values.code : STAND_IN_SHOWCASE_CODES[index % STAND_IN_SHOWCASE_CODES.length];
@@ -215,11 +216,12 @@ const size = (metres: number) => Math.round(metres * MICRO);
 const KEPT_STAND_INS = 8;
 
 /** What draws for a code on its plate: the family's own make, a named stand-in, or nothing (never, for I01 to I39: a plate is not left empty). */
-export type IconMake = 'built' | 'moon' | 'stars' | 'unbuilt-code-bead';
+export type IconMake = 'built' | 'moon' | 'stars' | 'star' | 'unbuilt-code-bead';
 export function makeOf(code: string): IconMake | null {
   if ((BUILT_CODES as readonly string[]).includes(code) || (PLATE_CODES as readonly string[]).includes(code) || !isNaN(moonLit(code))) return 'built';
   if (MOON.codes.includes(code)) return 'moon';
   if (STARS.codes.includes(code)) return 'stars';
+  if (code === STARS.row) return 'star';
   return STAND_IN_UNBUILT_CODE_BEAD && ALL_CODES.includes(code) ? 'unbuilt-code-bead' : null;
 }
 /**
@@ -277,12 +279,12 @@ export function moonBallPieces(code: string, spanM: number, scale: Scale): IconP
     inner: { own: look.rgb, most: look.most, lights: (share, gleam) => [{ ...whole, amount: whole.amount * share }, ...(gleam ? [{ at: [left + gleam.at * (core - left), 0, 0] as [number, number, number], radiusM: MOON.gleam.width * core, amount: whole.amount * share * MOON.gleam.gain * gleam.share, along: [0, core * MOON_BALL.light.gleamHalf, 0] as [number, number, number] }] : [])] } };
   return [ball, pearl];
 }
-/** I07, the family's own make (not a stand-in): the five stars as one body of the family's clear small solid, one draw, lit by light() and by the point of light in each star's middle. */
-export function starsBody(spanM: number, scale: Scale): NightMoon {
-  const mesh = starsMesh(spanM, scale);
+/** I07, the family's own make (not a stand-in): the five stars as one body of the family's clear small solid, one draw, lit by light() and by the point of light in each star's middle. `at`: where each star stands (none: I07's five; one place: one star, the Moon screen's). */
+export function starsBody(spanM: number, scale: Scale, at: readonly (readonly [number, number, number])[] = STARS.at): NightMoon {
+  const mesh = starsMesh(spanM, scale, at);
   const piece: IconPiece = { name: 'stars', place: 'cloud', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: STARS.blur, rim: STARS.rim, rimThin: STARS.rimThin };
   // The point of light in each star's middle: the glass's own light within (`inner`), one bell a star, five of the eight a dress may carry.
-  const points = STARS.at.map((at) => ({ at: [at[0] * spanM, at[1] * spanM, at[2] * spanM] as [number, number, number], radiusM: STARS.point.radius * spanM, amount: STARS.point.amount }));
+  const points = at.map((at) => ({ at: [at[0] * spanM, at[1] * spanM, at[2] * spanM] as [number, number, number], radiusM: STARS.point.radius * spanM, amount: STARS.point.amount }));
   return { mesh, dress: { ...dressOf(piece, scale), edgeCoverPx: STARS.edgeCoverPx, sheen: STARS.sheen, inner: { own: STARS.point.rgb } }, at: [0, 0, 0], lights: (share) => points.map((light) => ({ ...light, amount: light.amount * share })), most: STARS.point.most };
 }
 /** The stand-in bead (bead.ts): the sun's ball mesh with no body in it, dressed as the family's clear small solid. */
@@ -449,10 +451,10 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
         const y = rest + hoverLift(index, loop, span, scale === 'small', frame.reducedMotion);
         if (make !== 'built') {
-          // One body, one draw, kept by its scale and size: the stars (I07, built), or the stand-in (`unbuilt-code-bead`, bead.ts).
+          // One body, one draw, kept by its scale and size: the stars (I07, built), one star as tall as its box (the Moon screen's), or the stand-in (`unbuilt-code-bead`, bead.ts).
           const key = `${make}|${scale}|${size(span)}`;
           let made = moons.get(key);
-          if (!made) { if (moons.size >= KEPT_STAND_INS) moons.clear(); made = make === 'moon' ? moonBody(span, scale) : make === 'stars' ? starsBody(span, scale) : beadBody(span, scale); moons.set(key, made); }
+          if (!made) { if (moons.size >= KEPT_STAND_INS) moons.clear(); made = make === 'moon' ? moonBody(span, scale) : make === 'stars' ? starsBody(span, scale) : make === 'star' ? starsBody(span / (STARS.up + STARS.down), scale, [STARS.one]) : beadBody(span, scale); moons.set(key, made); }
           const body = made, one = clothes.get(`stand-in|${key}`, () => body.mesh, body.dress);
           if (one.arrives) one.dress.arrival(...arrivalOf(icon)); else if (!door && glassHere(icon) <= 0) { readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: 0 }); continue; }
           // The moon's own light (crescent.ts), given anew for each draw at the share the hour's exposure leaves it.
@@ -689,6 +691,8 @@ export function registerFamilyParts(register: (name: string, factory: PartFactor
   register('small-icons', createIconsDrawer);
   // The Moon screen's ball (the stage's row; a seam the lead granted Dec 7, 2026, 11:22 AM MT): the icons' own drawer and door, asked by the row's name.
   register(MOON_BALL.screen.row, (context) => createIconsDrawer(context, MOON_BALL.screen.row));
+  // The Moon screen's stars (the stage's row, one object a star; the same grant): I07's star, one to a box.
+  register(STARS.row, (context) => createIconsDrawer(context, STARS.row));
   // The kinds' suns at the sculpture's size (the lead's D300): each kind's rows, the first drawing the one body.
   for (const kind of Object.keys(KIND_SUNS) as (keyof typeof KIND_SUNS)[]) KIND_SUNS[kind].rows.forEach((row, n) => register(row, createKindSunDrawer(kind, n === 0)));
   // The kinds' thermometers (the lead's D300, item 3).

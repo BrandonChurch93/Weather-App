@@ -83,6 +83,11 @@ export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
  */
 export const STARS = {
   codes: ['I07'] as readonly string[],
+  /**
+   * THE MOON SCREEN'S STARS (the stage's row `moon-stars`, one object a star; a seam the lead granted Dec 7, 2026, 11:22 AM MT; approved Desktop 8: three single stars with long upright
+   * points inside the ball): I07's star, one to a box, as tall as its box (`up` and `down` are of the group's span), at the box's middle (`one`), with its point of light. First making.
+   */
+  row: 'moon-stars', one: [0, 0, 0] as readonly [number, number, number],
   point: { rgb: [0.3, 0.32, 0.36] as readonly [number, number, number], radius: 0.011, amount: 6, most: 64 },
   at: [[0.146, 0.285, -0.06], [-0.135, 0.118, 0.02], [0.334, -0.076, -0.02], [-0.346, -0.163, 0.05], [0.031, -0.266, 0.08]] as readonly (readonly [number, number, number])[],
   up: 0.209, down: 0.222, side: 0.177, diagonal: 0.133, wide: 0.05, wideDiagonal: 0.03, deep: 0.7,
