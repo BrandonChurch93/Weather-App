@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { ROOT } from './facts.mjs';
+import { LINK_HOOK, readLinks } from './links.mjs';
 
 /** The built app. WEATHER_DIST names another build's folder, so a check can be run against a build that is not this tree's. */
 export const DIST = process.env.WEATHER_DIST ? resolve(process.env.WEATHER_DIST) : join(ROOT, 'dist');
@@ -105,9 +106,12 @@ export function formatFor(config, name) {
 /**
  * A fresh page on the built app in capture, at one format. Fails on any call outside the page's own files.
  * `init` is a script run in the page before any of its own (a check's own probe; the app's files are not changed).
+ * Every capture carries the compile read (tools/lib/links.mjs), before `init`: a program that did not compile or
+ * link is in `errors` with the driver's own words and which program it was, and `links()` gives the whole list.
  */
 export async function openCapture(browser, origin, format, extraQuery = '', route = '', init = null) {
   const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
+  await context.addInitScript(LINK_HOOK);
   if (init) await context.addInitScript(init);
   const page = await context.newPage();
   const outside = [];
@@ -121,7 +125,7 @@ export async function openCapture(browser, origin, format, extraQuery = '', rout
   await page.goto(`${origin}/?${query}${route ? `#/${route}` : ''}`, { waitUntil: 'load' });
   await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 60000 });
   await page.evaluate(() => window.drawn.ready);
-  return { page, context, outside, errors, close: () => context.close() };
+  return { page, context, outside, errors, links: () => readLinks(page), close: () => context.close() };
 }
 
 /** Runs `work` with a browser and a server, and closes both whatever happens. */

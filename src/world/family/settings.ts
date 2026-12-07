@@ -545,14 +545,14 @@ export const SUN = {
   /**
    * The lead's D199 (the rays as clear glass, lit along one edge, a thin dark line on the other, no cream fill; the
    * ball's blue): `raySide`: the share by which a ray's bright lines fall on the edge away from the sun of light();
-   * `rayDark`: the share by which what is seen through that far edge is darkened; `ballMirror`: the sky's mirror on
+   * (the dark line on the far edge, `rayDark`, stood at 0 and is given back: the lead's yes of Dec 7, 2026, 11:44 AM MT); `ballMirror`: the sky's mirror on
    * the ball's face, times the glass's own (the ball's blue was the sky on its face, not the inner light's: MEASURED,
    * the amber's blue from 12 to 30 changed no third). With them `root` is 0 (no inner light led into the rays: it was
    * the cream fill) and `rayRimThin` over 1 (lines, not a flood).
    */
   // The lead's D211 (the picture wins over D199's words: a ray reads bright, a line on both edges and at the tip, its body
   // lighter than the sea behind; the ball a gold band with a darker red ring, not a deep red ball dark at the top): the
-  // lines on both edges (`raySide`, `rayDark` 0), stronger and wider (`rim`, `rayRimThin`), a little of the inner light led
+  // lines on both edges (`raySide`, no dark line), stronger and wider (`rim`, `rayRimThin`), a little of the inner light led
   // into the rays (`root`), the amber keeps more green (`amberAcross`), the light's bell taller and stronger (`glowReach`,
   // `glow`), coloured less on its climb (`climb`), less of the sky on the ball's face (`ballMirror`). Starting numbers by
   // eye at 4 times and by the disc's mean (the sky's measure of FRI: the picture's 216, 128, 47).
@@ -560,7 +560,7 @@ export const SUN = {
   // the light's level at the ball's middle (`glowLow`), falling above it (`glowReach`) and under it too (`glowUnder`: a band across the ball, a deeper orange below), a wide soft core (`coreReach`, `coreLeast`),
   // the skin deeper (`skinTimes`), the ball's own line up (`ballRim`, `ballRimThin`), the sky's mirror on it less (`ballMirror`), no inner light in the rays (`root` 0), their lines brighter and wider (`rim`, `rayRimThin`);
   // the icon stands higher off its plate (`ICON.gapShare`), so the downward ray is seen against the sea, not as a peg on the plate.
-  raySide: 0.8, rayDark: 0.0, ballMirror: 0.08, glowUnder: 0.5,
+  raySide: 0.8, ballMirror: 0.08, glowUnder: 0.5,
   /**
    * The first look's fault 67 (the lead's order of Dec 5, 2026, 8:27 PM MT; both critics: "orange balls with thin outlined
    * spikes", "the rays are hollow dark outlines, dark on dark"; the approved's rays are broad and pale cream): the ball's ONE
@@ -724,6 +724,11 @@ export const CLOUD = {
   backDetail: { medium: 8, small: 4 },
   /** MOTION 4.5, I05: the back cloud slides 0.015 m each way against the front one, once a loop: this share of I03's slide (0.02 m). */
   backSlide: 0.75,
+  /**
+   * I05's back cloud (the lead's fault of Dec 7, 2026, 11:44 AM MT: I17's dark cloud as the back body was a dark blot by day and a black hole by night, for it covers 0.97 of what is behind it and
+   * returns light()'s light times 0.03): the white cloud's own vapour, returning this share of what the front cloud returns. A starting number, by eye.
+   */
+  backBright: 0.4,
   /** Vertices nearer than this, in built metres, are one vertex (the builder gives every triangle its own three). */
   weldM: 2e-5,
   /** The cloud's width as a share of the icon's span, alone and in front of a sun. */
