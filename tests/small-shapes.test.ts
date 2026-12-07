@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
 import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, tearMesh, windMesh } from '../src/world/small/geometry';
-import { clearDress, piecesOf, type Moment } from '../src/world/small';
+import { clearDress, drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { iconPieces } from '../src/world/family';
 import { crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
@@ -76,9 +76,9 @@ describe('the small things: shapes', () => {
     expect(volume(turned)).toBeGreaterThan(0);
     for (let v = 0; v < moon.positions.length; v += 3) { expect(turned.positions[v]).toBe(-moon.positions[v]); expect(turned.positions[v + 1]).toBe(moon.positions[v + 1]); }
   });
-  it('every hour sculpture is 2 draws or fewer at both scales (METHOD part 15, Medium), and a piece is a draw', () => {
+  it('every hour sculpture is 2 draws or fewer at both scales (METHOD part 15, Medium): a piece is a draw, pieces joined are one together', () => {
     for (const [scale, px] of [['medium', 96], ['small', 40]] as const) for (const code of DRAWN_CODES) {
-      expect(piecesOf(code, SPAN, scale, px, 'ring')!.length, `ring ${scale} ${code}`).toBeLessThanOrEqual(2);
+      expect(drawsOf(piecesOf(code, SPAN, scale, px, 'ring')!), `ring ${scale} ${code}`).toBeLessThanOrEqual(2);
     }
   });
   it('the icon boxes over 1 draw flag themselves, and the flag names the truth: the one-look icons are 1 draw, the two-look ones 2', () => {

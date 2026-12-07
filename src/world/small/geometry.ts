@@ -392,6 +392,11 @@ export function pinMesh(spanM: number): FamilyMesh {
   const reach = PIN.headAt[1] - PIN.tipY, open = Math.asin(Math.min(1, PIN.head / reach)) / RAD, tip: Point = [PIN.headAt[0], PIN.tipY];
   return merge([tube(scaled([tip, ...circlePath(PIN.headAt, PIN.head, PIN.steps, -open, 180 + open), tip], spanM), spanM * PIN.tube, PIN.sides), tube(scaled(circlePath(PIN.headAt, PIN.hole, PIN.holeSteps), spanM), spanM * PIN.holeTube, PIN.sides)]);
 }
+/** The pin's own outline, counter-clockwise from its point (shares of the span): what a plate inside its rim fills (./glyphs.ts: plateOf). */
+export function pinOutline(): Point[] {
+  const reach = PIN.headAt[1] - PIN.tipY, open = Math.asin(Math.min(1, PIN.head / reach)) / RAD;
+  return [[PIN.headAt[0], PIN.tipY], ...circlePath(PIN.headAt, PIN.head, PIN.steps, -open, 180 + open)];
+}
 /** The bar a rising or setting moon stands on (settings: MOONRISE.bar). */
 export const moonBarMesh = (spanM: number): FamilyMesh => tube(scaled([MOONRISE.bar.from, [(MOONRISE.bar.from[0] + MOONRISE.bar.to[0]) / 2, MOONRISE.bar.from[1]], MOONRISE.bar.to], spanM), spanM * MOONRISE.bar.tube, MOONRISE.bar.sides);
 

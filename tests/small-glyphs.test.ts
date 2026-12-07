@@ -89,11 +89,12 @@ describe('the 22 glyphs', () => {
     for (const [code, key] of [['star', 'star5'], ['pin', 'pin'], ['warning', 'mark']] as const) for (const reduced of [false, true]) {
       const [low, high] = span((loop) => piece(code, key).lights!(at(loop, reduced))[0].amount);
       expect(low, code).toBeGreaterThan(0);
-      expect((high - low) / (high + low), code).toBeCloseTo(GLYPH.swell, 3);
-      expect(high / low - 1, code).toBeLessThanOrEqual(0.15 * 2);
+      expect((high - low) / high, code).toBeCloseTo(GLYPH.change, 3);
+      expect((high - low) / high, code).toBeLessThanOrEqual(0.15);
     }
     const sun = piecesOf('uv', SPAN, 'small', PX)!.find((one) => one.key !== 'shield')!, [low, high] = span((loop) => sun.lights!(at(loop))[0].amount);
-    expect((high - low) / (high + low)).toBeCloseTo(GLYPH.swell, 3);
+    expect((high - low) / high).toBeCloseTo(GLYPH.change, 3);
+    expect((high - low) / high).toBeLessThanOrEqual(0.15);
     // The sun of `uv` is still: one motion a glyph.
     expect(sun.pose(at(0.3))).toEqual(sun.pose(at(0.7)));
     // The mark's light is at its fullest twice a bar (beats 1 and 3), the others once per 4 beats.

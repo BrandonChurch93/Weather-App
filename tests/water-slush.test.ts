@@ -14,8 +14,8 @@ describe('the pads of slush in the sea', () => {
 
   it('are read only where the fall of snow is: the whole piece stands behind the fall\'s own share', () => {
     expect(src).toContain('uniform vec4 uSlush;');
-    expect(src.split('if(uSlush.w > 0.0){').length - 1).toBe(1);
-    const from = src.indexOf('if(uSlush.w > 0.0){');
+    expect(src.split('for(int sOnce = 0; sOnce < 1 && uSlush.w > 0.0; sOnce++){').length - 1).toBe(1);
+    const from = src.indexOf('for(int sOnce = 0; sOnce < 1 && uSlush.w > 0.0; sOnce++){');
     const piece = src.slice(from, src.indexOf('// The plate of ice (./ice.ts): its own pale colour'));
     expect(piece.length).toBeGreaterThan(0);
     expect(piece).not.toContain('uMirror'); expect(piece).not.toContain('uRings');
@@ -25,8 +25,8 @@ describe('the pads of slush in the sea', () => {
 
   it('are laid after the sea\'s colour is whole and before the plate of ice, the horizon\'s row and the far join', () => {
     const hollow = src.indexOf('col *= 1.0 - min(hollowAt, uHollowMost);');
-    const pads = src.indexOf('if(uSlush.w > 0.0){');
-    const ice = src.indexOf('if(uIcePlate.w > 0.0 && ice + iceWall + iceSea > 0.0){');
+    const pads = src.indexOf('for(int sOnce = 0; sOnce < 1 && uSlush.w > 0.0; sOnce++){');
+    const ice = src.indexOf('for(int iOnce = 0; iOnce < 1 && uIcePlate.w > 0.0 && ice + iceWall + iceSea > 0.0; iOnce++){');
     expect(hollow).toBeGreaterThan(0); expect(pads).toBeGreaterThan(hollow); expect(ice).toBeGreaterThan(pads);
     expect(src.indexOf('// The horizon\'s own row:')).toBeGreaterThan(ice);
   });
