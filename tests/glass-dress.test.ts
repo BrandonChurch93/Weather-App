@@ -386,6 +386,27 @@ describe('glass dressed on any closed mesh', () => {
     } finally { publishGlass(card, null); plain.dispose(); ringed.dispose(); }
   });
 
+  it('hands the floor as a value, no word of the text: two dresses that differ by their floor alone are drawn by the same texts, each with its own floor', () => {
+    // The lead's ruling of Dec 7, 2026, 1:54 PM MT: a floor written into the text made two programs for every radius.
+    const drawn: ShaderMaterial[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial }[] }) { drawn.push(scene.children[0]!.material); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const dresses = [dressGlass(card, tetra, { body: 'solid', grade: 'light', floorM: 0.001 }), dressGlass(card, tetra, { body: 'solid', grade: 'light', floorM: 0.004 }), dressGlass(card, tetra, { body: 'solid', grade: 'light' })];
+    publishGlass(card, {});
+    try {
+      for (const dress of dresses) { while (dress.warmBuffers()) { /* one program a call */ } }
+      const count = GLASS_PASSES.length, of = (at: number) => drawn.slice(at * count, (at + 1) * count);
+      expect(drawn.length).toBe(3 * count);
+      expect(of(0).map((material) => material.fragmentShader)).toEqual(of(1).map((material) => material.fragmentShader));
+      const bent = (at: number) => of(at).filter((material) => material.fragmentShader.includes('max(vR'));
+      for (const [at, floorM] of [[0, 0.001], [1, 0.004], [2, GLASS.floorM]] as const) {
+        expect(bent(at).length).toBe(2); // the glass's and the mirror's
+        for (const material of bent(at)) { expect(material.fragmentShader).toContain('float R = max(vR, uFloorM);'); expect(material.uniforms.uFloorM!.value).toBe(floorM); }
+      }
+    } finally { publishGlass(card, null); for (const dress of dresses) dress.dispose(); }
+  });
+
   it('meets a forming dress at its door once: the forming draw takes the door\'s own material at the door\'s own version, so the forming state has no program of its own to make', () => {
     // three asks the card for a program when a material is first drawn and again only when its version moves
     // (WebGLRenderer `setProgram`); a dress sets its forming state (the blend, `transparent`) on the material in hand
