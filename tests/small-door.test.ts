@@ -18,6 +18,7 @@ import { clearDress, createHourRingDrawer, createIconBoxDrawer, registerSmallPar
 import { holderMesh, programName } from '../src/world/small/door';
 import { createIceDrawer } from '../src/world/small/ice';
 import { createNightDrawer, NIGHT_PARTS } from '../src/world/small/night';
+import { lightOf } from '../src/world/light/frame';
 import { DOOR, DRAWN_CODES, ICE, ICON_BOX_PART, MIRRORED, OFF_VIEW, RING, RING_PART_NAME, SMALL_PX } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
@@ -143,9 +144,9 @@ describe('the hour ring behind the preloader (kit/FAULTS.md 162)', () => {
       // Nothing has been drawn: the door's third word is the frame that will be, its fourth the step behind the cover.
       let calls = 0;
       while (ring.warmBuffers!(renderer, layout, at('high'), 'empty') === true) { calls += 1; if (calls > 5000) throw new Error('the door never says no more'); }
-      // A door before the first frame has no light of the frame (the pipeline has run none): with none, the first frame and a step of the level make nothing.
-      for (const tier of ['high', 'medium', 'low', 'high'] as const) expect(made(count, () => drawFrame(ring, at(tier), hours, null)), `${layout} ${tier}`).toEqual({ programs: 0, buffers: 0 });
-      // With the frame's own light no program is made; the bodies keyed by the light (the tube and its core by the sun's step, the half sun by the hour) are buffers the door could not make.
+      // A door before the first frame reckons the frame's light as the pipeline will (the world's `lightOf`, src/world/light/frame.ts; the lead's word of Dec 7, 2026, 7:42 AM MT): with that light, the first frame and a step of the level make nothing.
+      for (const tier of ['high', 'medium', 'low', 'high'] as const) expect(made(count, () => drawFrame(ring, at(tier), hours, lightOf(at(tier)))), `${layout} ${tier}`).toEqual({ programs: 0, buffers: 0 });
+      // With another light no program is made; the bodies keyed by the light (the tube and its core by the sun's step, the half sun by the hour) are buffers of that light.
       expect(made(count, () => drawFrame(ring, at('high'), hours)).programs, layout).toBe(0);
       // After the cover, and after a frame: `fill` answers done at once, and the card is handed nothing.
       const before = count();

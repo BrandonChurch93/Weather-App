@@ -15,6 +15,7 @@ import { Camera, type WebGLRenderer } from 'three';
 import type { WorldFrame } from '../../core/frame';
 import { dressGlass, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { FamilyMesh } from '../family/geometry';
+import { lightOf } from '../light/frame';
 import type { PartPass } from '../index';
 
 /** The door's fourth word after the cover (the world's `WarmStep`): a door of this folder makes everything at `empty` or with no step, so at this one it makes nothing and is done. */
@@ -26,7 +27,7 @@ export const FILL = 'fill';
  * draws nothing) and none of what the pipeline shares, which it has not made yet. So a door makes what THAT frame
  * needs, not what the frame last handed needed; before the first frame there is none.
  */
-export const doorPass = (frame: WorldFrame, part: string): PartPass => ({ name: 'glass', mirrored: false, shared: { behind: null, mirror: null, light: null }, frame, objects: frame.objects.filter((object) => object.part === part), camera: new Camera() });
+export const doorPass = (frame: WorldFrame, part: string): PartPass => ({ name: 'glass', mirrored: false, shared: { behind: null, mirror: null, light: lightOf(frame) }, frame, objects: frame.objects.filter((object) => object.part === part), camera: new Camera() });
 
 /** What a dress is made of for the door: its options, and whether its mesh names pieces (the glass compiles the pieces' text only for such a mesh). */
 export interface Wear { opts: GlassDressOptions; pieced: boolean }
