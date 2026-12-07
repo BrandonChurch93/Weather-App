@@ -587,6 +587,9 @@ float skyDeckHeap(float az, float h, float swing){
 // The billow of a heaped deck on a sight line: near 0 in a hollow, 1 and over on a lit mass. thick: how far the line
 // stands toward the thick side. form: 0, the storm's one core to one side; 1, the day sheets' two thick sides with
 // an open middle (DECK_RELIEF.form).
+// The day sheet's billow as the sheet last read it on this pixel's sight line (0 where a kind has no relief): the sharp
+// sky's lit side reads it here, so the heap is worked once a pixel.
+float skyDeckSeen = 0.0;
 float skyDeckBillow(vec3 up, float soft, float form, out float thick){
   float y = max(up.y, 0.0);
   // The day sheets' masses are smaller: their chart is read finer (DECK_RELIEF.form.finer, a whole number so the
@@ -641,7 +644,8 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // pale band low over the line: a gain by channel, less toward the frame's right; 0 in a kind with none.
   if(uDeckRelief.y > 0.0){
     float thick;
-    sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckBillow(up, soft, 1.0, thick));
+    skyDeckSeen = skyDeckBillow(up, soft, 1.0, thick);
+    sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckSeen);
   }
   sky *= 1.0 + uDeckBand * exp(-max(up.y, 0.0) / max(uDeckRelief.z, 0.001)) * mix(1.0, ${f(DECK_RELIEF.lean)}, smoothstep(${f(DECK_RELIEF.leanAcross[0])}, ${f(DECK_RELIEF.leanAcross[1])}, up.x));
   // A clear kind (uNightCloud.z 0) has no deck at any hour: its sky is the clear air alone, with none of the shower's
@@ -766,8 +770,7 @@ vec3 skySharp(vec3 d){
     // A stand-in for the switch's own block, named as one: its words are no shade block, so the column from the
     // showcase's box up to the frame's top is taken as standing type in a frame with a shade.
     if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, softShadeNear(softShadeOff(p, vec4(uSoftShadePool.x - uSoftShadePool.z, 0.0, 2.0 * uSoftShadePool.z, uSoftShadePool.y - uSoftShadePool.w)), uSoftShadeFallPx));
-    float thick;
-    if(uDeckLit > 1.0) col *= 1.0 + (uDeckLit - 1.0) * skyDeckBillow(vec3(d.x, max(d.y, 0.0), d.z), 0.0, 1.0, thick) * (1.0 - stands);
+    if(uDeckLit > 1.0) col *= 1.0 + (uDeckLit - 1.0) * skyDeckSeen * (1.0 - stands);
     open = (1.0 - smoothstep(0.0, uDeckRelief.z, d.y)) * (1.0 - stands);
   }
   vec3 bare = col;
