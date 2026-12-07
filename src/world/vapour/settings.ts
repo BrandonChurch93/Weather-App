@@ -470,17 +470,17 @@ export const VAPOUR = {
   // THE EYES (order of 4:26 AM, Dec 6: the eye as shade; two or three hollows on the lit side, not one in every
   // curl; the picture has a large one under the big curl at the lower middle and a smaller one above it). windEyes:
   // one row an eye: its place as shares of the mass's own half width and half height from the mass's middle (right
-  // and up), its depth (1 the deepest), its hand with its share of windEyeTurns (1 or -1, or less) and its size
-  // (1: windEyeReach and windEyeR as they stand; the smaller eye is under 1). Round each
-  // the place is turned as in a cell of the lattice (windEyeTurns turns at its middle, to nothing at windEyeReach
-  // cells), and at its middle every light on the vapour dips by windEye times its depth, over windEyeR of a cell.
-  // The body is not thinned there: the hollow is the body's own colour, darker, and nothing shows through it.
+  // and up), its depth (1 the deepest; asked by nothing since the dip went), its hand with its share of windEyeTurns
+  // (1 or -1, or less) and its size (1: windEyeReach as it stands; the smaller eye is under 1). Round each the place
+  // is turned as in a cell of the lattice (windEyeTurns turns at its middle, to nothing at windEyeReach cells). The
+  // body is not thinned there. THE DIP OUT (ruling of 5:37 AM, Dec 7; windEye 0.85 and windEyeR 0.1 as they last
+  // stood): no light dips at an eye; the turn stays until the curl's look is tried.
   // windCalm (order of 5:14 AM, Dec 6: the ring lines low left go with the lattice curls there, fewer or none): a
   // place on the mass (shares of its half width and half height from its middle) round which the lattice's curls
   // die: none inside the inner reach, whole past the outer one (shares of the box's half sizes). The eyes are not calmed.
   windCalm: [-0.7, -0.6, 0.45, 0.8],
   windM: 0.5, windTurns: 0.35, windSmall: 0.15, windReach: 0.4, windStray: 0.2, windForm: 0.5,
-  windEye: 0.85, windEyeR: 0.1, windEyeReach: 0.36, windEyeTurns: 0.3,
+  windEyeReach: 0.36, windEyeTurns: 0.3,
   windEyes: [] as readonly (readonly number[])[],
   // formFlat: how many times thinner than wide a body is in depth (1: a ball): flatter bodies standing before and
   // behind one another (the rings' last number) give the mass a front of its own mounds for the light.
