@@ -1,0 +1,169 @@
+// The vapour's own drawer of a body (src/world/vapour/body.ts, parts.ts): a body free of glass, or inside another
+// seat's glass, marched by the cloud's own text on a plain hull. Pinned here: its light is the frame's own, the very
+// uniforms the glass's dress holds (the lead's seam of 7:08 PM MT, Dec 6: read only, no copies); the body is built
+// against the box and the masses it is handed, with no size of its own; the model sees the body the march sees.
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import type { WorldObject } from '../src/core/frame';
+import { publishGlass } from '../src/world/glass/dress';
+import type { PartPass } from '../src/world/index';
+import { VAPOUR as VAPOUR_TEXT, VAPOUR_FRAG } from '../src/world/glass/vapour';
+import { ENV_PANO } from '../src/world/light/env';
+import { BODY_LOBES, BODY_PASSES, bodyOwnNames, bodyScale, bodyScene, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
+import { VAPOUR, kindSet, vapourUniforms } from '../src/world/vapour';
+import { makeVapourModel } from '../src/world/vapour/model';
+import { bodyModel, bodyShapeOf, registerVapourParts } from '../src/world/vapour/parts';
+
+/** The names a text declares as uniforms. */
+const declared = (glsl: string): string[] => {
+  const names: string[] = [];
+  for (const line of glsl.matchAll(/^\s*uniform\s+\w+\s+([^;]+);/gm)) for (const one of line[1].split(',')) names.push(one.trim().replace(/\[.*$/, ''));
+  return [...new Set(names)];
+};
+const object = (box: [number, number, number], at: [number, number, number] = [0, 0, 0], scale: [number, number, number] = [1, 1, 1]): WorldObject =>
+  ({ id: 'now.mist', part: 'clear-night-mist', unit: 'clear_night', at: { position: at, rotation: [0, 0, 0], scale }, box, values: {} }) as WorldObject;
+const MIST = VAPOUR.bodies['clear-night-mist'];
+const shape = (w: number, h: number, d: number): BodyShape => bodyShapeOf(object([w, h, d]), MIST.masses!);
+
+describe("the vapour's body: its light is the frame's own", () => {
+  it("the drawer itself, in a frame: what it hands the renderer holds the frame's uniforms, the very objects, in both passes; with no frame it draws nothing; it writes none of them", () => {
+    // tests/cloud-frame-light.test.ts pins the reader; this pins the drawer that reads through it.
+    const light = declared(ENV_PANO);
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(light.map((name) => [name, { value: name }]));
+    frame.uVapourNoise = { value: 'noise' }; frame.uVBlue = { value: 'blue' };
+    const drawn: THREE.ShaderMaterial[] = [];
+    const renderer = { render: (scene: THREE.Scene) => { drawn.push((scene.children[0] as THREE.Mesh).material as THREE.ShaderMaterial); } } as unknown as THREE.WebGLRenderer;
+    const body = createVapourBody(renderer, 7, 'clear-night-mist');
+    const pass = (name: string) => ({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame: { format: { layout: 'desktop', tier: 'high', capture: false } }, objects: [], camera: new THREE.PerspectiveCamera() }) as unknown as PartPass;
+    const given = { model: new THREE.Matrix4(), shape: shape(0.4, 0.1, 0.04) };
+    expect(body.draw(pass('behind'), given)).toBe(false); // no frame is being drawn: nothing
+    expect(drawn.length).toBe(0);
+    publishGlass(renderer, frame);
+    expect(body.draw(pass('behind'), given)).toBe(true);
+    expect(body.draw(pass('mirror'), given)).toBe(true);
+    for (const name of ['glass', 'glass-back', 'front', 'over', 'stamp', 'copy']) expect(body.draw(pass(name), given), name).toBe(false);
+    expect(drawn.length).toBe(2);
+    expect(drawn[0]).not.toBe(drawn[1]);
+    for (const material of drawn) {
+      for (const name of light) expect(material.uniforms[name], name).toBe(frame[name]);
+      expect(material.uniforms.uVapourNoise).toBe(frame.uVapourNoise); expect(material.uniforms.uVBlue).toBe(frame.uVBlue);
+      expect(material.depthTest).toBe(false); expect(material.depthWrite).toBe(false);
+    }
+    // Read only: the frame's set holds the same names, the same objects and the same values after the draws.
+    expect(Object.keys(frame).sort()).toEqual([...light, 'uVapourNoise', 'uVBlue'].sort());
+    for (const name of light) expect(frame[name].value).toBe(name);
+    expect(frame.uVapourNoise.value).toBe('noise'); expect(frame.uVBlue.value).toBe('blue');
+    // Another frame's set (a second pipeline's) is taken up, not the first one kept.
+    const second: Record<string, THREE.IUniform> = Object.fromEntries(Object.keys(frame).map((name) => [name, { value: name }]));
+    publishGlass(renderer, second);
+    expect(body.draw(pass('behind'), given)).toBe(true);
+    for (const name of light) expect(drawn[2].uniforms[name], name).toBe(second[name]);
+    publishGlass(renderer, null);
+    body.dispose();
+  });
+  it("every uniform of the light's text is, in the body's material, the very object the frame holds: no copy, and the body's own names are none of the light's", () => {
+    const light = declared(ENV_PANO);
+    expect(light.length).toBeGreaterThan(10);
+    expect(light).toEqual(expect.arrayContaining(['uSunDir', 'uPano', 'uPanoSoft', 'uGlowAt', 'uGlowCol', 'uLoop', 'uNoise']));
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(light.map((name) => [name, { value: name }]));
+    frame.uBehind = { value: null }; // what else the set carries passes through untouched
+    const own = vapourUniforms({ seed: 7, widthM: 0.6, lowM: -0.1, heightM: 0.2, kind: 'clear-night-mist' }, { noise: { value: null }, blue: { value: null } });
+    const scene = bodyScene(shape(0.4, 0.1, 0.04), MIST);
+    const u = bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: 48 });
+    for (const name of light) expect(u[name], name).toBe(frame[name]);
+    expect(u.uBehind).toBe(frame.uBehind);
+    const mine = bodyOwnNames(own);
+    for (const name of mine) expect(light, name).not.toContain(name);
+    // And the body's own names are every uniform the vapour's text and the hull's main declare for themselves: none is left to chance.
+    const text = [...declared(VAPOUR_TEXT), ...declared(VAPOUR_FRAG.slice(VAPOUR_FRAG.lastIndexOf('varying vec3 vWp')))];
+    for (const name of text) expect(mine, name).toContain(name);
+    // The frame's set is not written: the same keys, the same objects, the same values after.
+    expect(Object.keys(frame).sort()).toEqual([...light, 'uBehind'].sort());
+    for (const name of light) expect(frame[name].value).toBe(name);
+  });
+  it('the noise is the frame\'s own where the frame carries one: no second one is built', () => {
+    const noise = { value: 'noise' }, blue = { value: 'blue' };
+    const own = vapourUniforms({ seed: 7, widthM: 0.6, lowM: 0, heightM: 0.3 }, { noise, blue });
+    expect(own.uVapourNoise).toBe(noise); expect(own.uVBlue).toBe(blue);
+  });
+  it('draws behind the glass and in the mirror, and nowhere else', () => {
+    expect([...BODY_PASSES].sort()).toEqual(['behind', 'mirror']);
+  });
+});
+
+describe("the vapour's body: built against what it is handed", () => {
+  it('the masses follow the box: a box twice as large in every way is the same body twice as large, and the march sees the same scene', () => {
+    const a = shape(0.4, 0.1, 0.04), b = shape(0.8, 0.2, 0.08);
+    a.lobes.forEach((l, i) => l.forEach((v, k) => expect(b.lobes[i][k]).toBeCloseTo(2 * v, 12)));
+    const sa = bodyScene(a, MIST), sb = bodyScene(b, MIST);
+    expect(sb.scale).toBeCloseTo(2 * sa.scale, 12);
+    sa.lobes.forEach((l, i) => l.toArray().forEach((v, k) => expect(sb.lobes[i].toArray()[k]).toBeCloseTo(v, 9)));
+    for (const key of ['lobeK', 'widthM', 'lowM', 'heightM'] as const) expect(sb[key]).toBeCloseTo(sa[key], 9);
+    expect(sb.at[0]).toBeCloseTo(2 * sa.at[0], 12);
+  });
+  it('the scale is the body\'s own width over the cloud\'s reference width, and a finer grain divides it', () => {
+    expect(bodyScale({ widthM: 2 * VAPOUR.massRefM, heightM: 1, lobes: [] })).toBeCloseTo(1, 12);
+    expect(bodyScale({ widthM: VAPOUR.massRefM, heightM: 1, lobes: [] })).toBeCloseTo(0.5, 12);
+    expect(bodyScale({ widthM: VAPOUR.massRefM, heightM: 1, lobes: [] }, 2)).toBeCloseTo(0.25, 12);
+  });
+  it('the object\'s scale is in the shape and its place in the model: nothing of either is held by the drawer', () => {
+    const plain = bodyShapeOf(object([0.4, 0.1, 0.04]), MIST.masses!), scaled = bodyShapeOf(object([0.2, 0.05, 0.02], [0, 0, 0], [2, 2, 2]), MIST.masses!);
+    expect(scaled.widthM).toBeCloseTo(plain.widthM, 12); expect(scaled.heightM).toBeCloseTo(plain.heightM, 12);
+    plain.lobes.forEach((l, i) => l.forEach((v, k) => expect(scaled.lobes[i][k]).toBeCloseTo(v, 12)));
+    expect(new THREE.Vector3().setFromMatrixPosition(bodyModel(object([1, 1, 1], [0.3, 0.2, -0.1]))).toArray()).toEqual([0.3, 0.2, -0.1]);
+  });
+  it('the text\'s count of masses is never raised: a shape of fewer is filled with masses of no size, one of more is refused', () => {
+    expect(VAPOUR_TEXT).toContain(`#define NL ${BODY_LOBES}`);
+    const three: BodyShape = { widthM: 0.6, heightM: 0.2, lobes: [[0, 0, 0, 0.05], [0.1, 0, 0, 0.05], [0.2, 0, 0, 0.05]] };
+    const scene = bodyScene(three);
+    expect(scene.lobes.length).toBe(BODY_LOBES);
+    expect(scene.lobes.filter((l) => l.w > 0).length).toBe(3);
+    expect(() => bodyScene({ ...three, lobes: Array.from({ length: BODY_LOBES + 1 }, () => [0, 0, 0, 0.05] as const) })).toThrow(/masses/);
+    expect(() => bodyScene({ ...three, lobes: [] })).toThrow(/masses/);
+  });
+  it('the hull holds every mass\'s own bound of the march, and the mass\'s box is that hull', () => {
+    const scene = bodyScene(shape(0.4, 0.1, 0.04), MIST);
+    const lo = scene.hull.middle.clone().addScaledVector(scene.hull.size, -0.5), hi = scene.hull.middle.clone().addScaledVector(scene.hull.size, 0.5);
+    for (const l of scene.lobes) {
+      if (!(l.w > 0)) continue;
+      const r = l.w * VAPOUR.shrink + VAPOUR.boundPad * scene.lobeK;
+      for (const [k, v] of [l.x, l.y, l.z].entries()) { expect(v - r).toBeGreaterThanOrEqual(lo.getComponent(k) - 1e-9); expect(v + r).toBeLessThanOrEqual(hi.getComponent(k) + 1e-9); }
+    }
+    expect(scene.widthM).toBeCloseTo(scene.hull.size.x, 12); expect(scene.heightM).toBeCloseTo(scene.hull.size.y, 12);
+    expect(scene.lowM).toBeCloseTo(lo.y, 12); expect(scene.hull.middle.x).toBe(0); expect(scene.hull.middle.z).toBe(0);
+  });
+});
+
+describe("the vapour's body: the model sees the body the march sees", () => {
+  // The model (src/world/vapour/model.ts) is handed the scene the drawer hands the text: the same masses, the same join, the same mass's box, the same kind.
+  const scene = bodyScene(shape(0.4, 0.1, 0.04), MIST);
+  const model = makeVapourModel({ seed: 20261206, lobes: scene.lobes.map((l) => l.toArray()), lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'clear-night-mist' });
+  it('vapour stands inside the masses and none outside the hull', () => {
+    let inside = 0;
+    for (const l of scene.lobes) { if (l.w > 0 && model.density([l.x, l.y, l.z], 0) > 0) inside += 1; }
+    expect(inside).toBeGreaterThanOrEqual(4);
+    const out = scene.hull.size.clone().multiplyScalar(0.51);
+    for (const way of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) expect(model.density([scene.hull.middle.x + way[0] * out.x, scene.hull.middle.y + way[1] * out.y, scene.hull.middle.z + way[2] * out.z], 0)).toBe(0);
+  });
+});
+
+describe("the vapour's bodies: the rows", () => {
+  it('every body has a kind\'s row by its own name, at most the text\'s count of masses, and a share for each of its words', () => {
+    for (const [name, row] of Object.entries(VAPOUR.bodies)) {
+      expect(VAPOUR.kinds[name], name).toBeDefined();
+      expect(kindSet(name).dense, name).toBeGreaterThan(0);
+      if (row.masses) { expect(row.masses.length, name).toBeGreaterThan(0); expect(row.masses.length, name).toBeLessThanOrEqual(BODY_LOBES); for (const m of row.masses) { expect(m[3], name).toBeGreaterThan(0); for (const share of m.slice(0, 3)) expect(Math.abs(share), name).toBeLessThanOrEqual(1); /* each mass's middle stands inside the box handed */ } }
+      if (row.free !== undefined) { expect(row.free).toBeGreaterThanOrEqual(0); expect(row.free).toBeLessThanOrEqual(1); }
+    }
+    expect(VAPOUR.body.mirrorSteps).toBeGreaterThan(0); expect(VAPOUR.body.mirrorSteps).toBeLessThanOrEqual(1);
+  });
+  it('no body is a lamp: none takes the small lights but by a share of its kind, and the mist takes none', () => {
+    expect(kindSet('clear-night-mist').near).toBe(0);
+  });
+  it('each body with masses of its own is registered as a part by its own name, once', () => {
+    const names: string[] = [];
+    registerVapourParts((name) => { names.push(name); });
+    expect(names).toEqual(Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses));
+    expect(names).toContain('clear-night-mist');
+  });
+});

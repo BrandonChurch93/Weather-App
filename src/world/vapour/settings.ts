@@ -596,8 +596,29 @@ export const VAPOUR = {
     rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
     heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
     thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.27 },
+    // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
+    'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
+
+  // THE BODIES THAT STAND BY THE VAPOUR'S OWN DRAWER (./body.ts; the lead's orders of 4:52 and 7:00 PM MT, Dec 6): the
+  // mist round the crescent first. A body's row here and its kind's row above go by the one name. `free`: how far the
+  // body stands as a mass with no glass round it (the text's own forming, 0 a wall's cut edge, 1 the mass free of its
+  // glass: it falls to nothing well inside its outline). `join`: how round its masses join, times the largest one's
+  // radius. `grain`: how many times finer its read than a body of the cloud's width (1 where left out).
+  // mirrorSteps: the share of the march's steps a body takes in the mirror (the cloud's own takes half there).
+  body: { mirrorSteps: 0.5 },
+  // `masses`: a free body's soft masses in shares of the box its object is handed with (x, y, z of the half width, half
+  // height and half depth from the box's middle; the radius of the box's height). A row with none is a body another
+  // seat hands its masses to (the Storm tower's).
+  bodies: {
+    // The curl of mist round the crescent (MOTION 3.21; approved Clear Night: a faint plume in the crescent's bite,
+    // low, thickest by the inner rim and thinning away up and to the right). SEEN (close view, frame 240, Dec 6):
+    // `join` stays small. The march runs inside each mass's ball padded by boundPad joins; where three or more masses
+    // meet, the wall's rounder hollow (wallJoin) swells past that pad and the body is cut along a ball: a hard arc
+    // with a bright line on it at join 0.6 and 0.25, none at 0.1. Thin `fill` (0.45) shows the rolls as hairlines.
+    'clear-night-mist': { free: 0.75, join: 0.1, masses: [[0.08, -0.4, 0, 0.42], [0.3, -0.45, 0, 0.5], [0.52, -0.4, 0, 0.46], [0.72, -0.3, 0, 0.36], [0.4, 0, 0, 0.36], [0.52, 0.35, 0, 0.3], [0.38, 0.6, 0, 0.22], [0.64, 0.1, 0, 0.28]] },
+  } as Record<string, { free?: number; join?: number; grain?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
