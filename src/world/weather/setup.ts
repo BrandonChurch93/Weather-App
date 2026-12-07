@@ -4,7 +4,8 @@ import type { WorldObject } from '../../core/frame';
 import { rainBirths, veilShare, type RainBirths } from './births';
 import { sayListsFalling } from './flight';
 import * as THREE from 'three';
-import { rainLean, type LeanAir } from './lean';
+import { leanTan, rainLean, type LeanAir } from './lean';
+import { MOTION } from '../shared/motion';
 import { RAIN } from './settings';
 
 /**
@@ -80,6 +81,13 @@ export function rainUniforms(o: RainSetup) {
     // width; and the share of the slots' oval the drops are born across (x, z) with the box's place (x, z). All 0
     // is a rain with no box: it draws as it always did.
     uBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uBoxFoot: { value: new THREE.Vector4(1, 1, 0, 0) },
+    // The boxed rain's light on its floor (RAIN.patch): its middle (x, z) and its half width and half depth, metres;
+    // its lift, its light (0: no patch), the most it covers, the share it hides; and its grain.
+    uPatch: { value: new THREE.Vector4(0, 0, 1, 1) }, uPatchLight: { value: new THREE.Vector4(RAIN.patch.liftM, 0, RAIN.patch.most, RAIN.patch.hide) },
+    uPatchGrain: { value: new THREE.Vector4(RAIN.patch.puffs, RAIN.patch.wisps, RAIN.patch.speck.tileM, RAIN.patch.drift) },
+    uPatchBody: { value: new THREE.Vector4(RAIN.patch.soft, RAIN.patch.rag, RAIN.patch.wisp, RAIN.patch.thick) },
+    uPatchSpeck: { value: new THREE.Vector4(RAIN.patch.speck.from, RAIN.patch.speck.wide, RAIN.patch.speck.light, RAIN.patch.speck.turns) },
+    uPatchWisp: { value: new THREE.Vector4(RAIN.patch.stretch, RAIN.patch.body, RAIN.patch.zenith, RAIN.patch.speck.second) },
   };
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
   return u;
@@ -130,7 +138,19 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     u.uBox.value.set(h, y - h / 2, 1, w / 2);
     u.uBoxFoot.value.set((RAIN.box.under * over[0]) / RAIN.areaM[0], (RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
     u.uVeil.value.x = 0; // no column of haze stands in a box a few centimetres high
-  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); }
+    // Its light on the floor (RAIN.patch): past the box's foot by `reach`, its middle downwind by the lean's way.
+    const d = held.rain.box[2];
+    u.uPatch.value.set(x + leanTan(RAIN.patch.sizeMm, h, lean, MOTION.g) * h, z, (RAIN.patch.reach[0] * w) / 2, (RAIN.patch.reach[1] * d) / 2);
+    u.uPatchLight.value.y = patchLight(held.rain);
+  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uPatchLight.value.y = 0; }
+}
+
+/** The light of a boxed rain's patch on its floor, by the rain's class (RAIN.patch.byRate; MOTION 8.2). A rain that states no rate is the light class. */
+export function patchLight(rain: WorldObject): number {
+  const rate = Number(rain.values.rateMmH), [light, moderate] = RAIN.patch.rateMmH;
+  // Spray is the work of a drop that lands at speed: a fall of a few centimetres (the Storm's curtain) makes none.
+  const [none, whole] = RAIN.patch.fallM, t = Math.min(Math.max((rain.box[1] - none) / (whole - none), 0), 1);
+  return RAIN.patch.light * RAIN.patch.byRate[!(rate > light) ? 0 : rate > moderate ? 2 : 1] * t * t * (3 - 2 * t);
 }
 
 /**
@@ -147,6 +167,7 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
     const boxed = rainBirths(held.rain, at);
     u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), 1 - boxed.countK, boxed.rateK);
     sayListsFalling(boxed.countK);
+    u.uPatchLight.value.y *= veilShare(boxed); // the patch comes and goes with the drops in the air, as the veil does
     return { ...boxed, atSea: false };
   }
   const births = rainBirths(rain, at);

@@ -406,6 +406,31 @@ export const RAIN = {
   // over a sea with no land. The land says the share of it that has come (0 to 1); under `from` the rain draws
   // nothing, and from there it comes with the land by a smooth step, whole when the land is whole: no step in a frame.
   land: { from: 0.8 },
+  // The boxed rain's light on its floor (kit/spec/MOTION.md 8.2, the Map's rain layer: "fine rain falls to the slab
+  // and makes a moving patch of blue-white light on the glass"; the lead's order of Dec 6, 9:38 PM MT). Where the
+  // drops land they break into spray, and the spray throws the sky's light toward the eye: the same light the veil
+  // takes, through light(), and no lamp. It is the veil's own draw laid flat on the box's floor, so it costs no draw.
+  // `reach`: the patch's width and depth as multiples of the fall's box (MEASURED on approved Desktop 09: the light
+  // with its dust of sparks is about 520 by 140 px of 2816, past the fall's foot on every side). `body`: the share
+  // of the reach where the body ends; past it only sparks stand. `sizeMm`: the drop whose lean sets the patch's
+  // middle downwind of the box's. `liftM`: how far it lies over the floor (over the low ridges of the land's
+  // relief). `light`: its light as a multiple of the sky's fill; `zenith`: the share of that fill taken from the
+  // zenith, the rest from the horizon (the bluest the sky gives: no tint). `most`: the most it covers; `hide`: the
+  // share of what lies under it that it hides. `soft`: the power by which the body thins from its middle to its
+  // end. `rag`: how far the slow noise moves that end in and out; `puffs`: that noise's tiles across the patch.
+  // `wisp`: the share of the body the wisps take away, `wisps` their tiles across the patch and `stretch` how far
+  // they are drawn out along the wind (a share of a tile). `thick`: the body's density at the middle. `speck`: the
+  // fine sparks that stand through the body and past it (MEASURED by eye on the same picture: the rim breaks into
+  // single points): `tileM` the tile of their noise and `second` the second layer's tile as a multiple of it, `from`
+  // the noise's value where a spark begins at the middle (at the rim none begins), `wide` the step over which it
+  // is whole, `light` how much more light a spark throws than the body, `turns` how many times their pattern turns
+  // in a loop (a whole number: the loop closes). `drift`: the tiles the slow noise travels downwind in a loop (a
+  // whole number). `byRate`: the light by the rain's class (MOTION 8.2: "the brightness of the rain light follow
+  // the rain rate": light to 0.10 in an hour, moderate to 0.30, heavy above), `rateMmH` the two bounds in mm an
+  // hour. `fallM`: the fall's height from which the patch begins and is whole: a box too short for a drop to
+  // gather speed (the Storm's and the Warning's 0.036 m) throws none.
+  patch: { reach: [2.3, 1.7], body: 0.7, sizeMm: 1.0, liftM: 0.008, light: 250, zenith: 1.0, most: 0.95, hide: 0.9, soft: 2.5, rag: 0.7, puffs: 0.9, wisp: 0.9, wisps: 2.2, stretch: 0.4, thick: 1.5,
+    speck: { tileM: 0.028, second: 1.618, from: 0.6, wide: 0.1, light: 2.5, turns: 2 }, drift: 1, byRate: [0.85, 1.0, 1.15], rateMmH: [2.54, 7.62], fallM: [0.05, 0.15] },
   drop: { horizon: 6.0, warm: 0.75, far: 0.45, sea: 1.6, brown: 0.02, wedge: { at: [-0.1, -0.6], wide: 0.48, tall: 3.0, soft: 0.45, ends: 0.2, taper: 0.75, dark: 1.0 }, edge: { far: 0.35, soft: 2.0, slim: 0.85 }, seen: [0.05, 0.25], bodyPx: [0.95, 1.25], hide: 0.9, rim: { light: 0.5, from: -0.6, to: 0.9, side: [-0.9, 0.6], dir: [0.7, -0.7] }, swell: [0.05, 0.6], swellOwn: 0.0, on: 1.0 },
   bead: { fromMm: 1.0, draw: 3.2, drawSmall: 1.5, drawMm: [1.0, 1.9], dark: 0.55, cover: 2.0, white: 0.15, round: 1.95, apart: 0.29, light: 1.2, point: 1.5, low: 0.8, sun: 0.2, lens: 0.5, glass: 0.45, glint: { at: [0.5, -0.35], size: 0.36, light: 0.9 }, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
     fleck: { hide: 0.0, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },

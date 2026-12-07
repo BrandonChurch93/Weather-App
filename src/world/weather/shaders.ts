@@ -461,19 +461,24 @@ export const VEIL_VERT = /* glsl */ `
 ${GUARD}
 uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform float uBehindAll;
 varying vec3 vWp;
-uniform vec2 uPlace;
+uniform vec2 uPlace; uniform vec4 uBox; uniform vec4 uPatch; uniform vec4 uPatchLight;
 void main(){
   vec3 wp = vec3(uAreaMid.x + position.x * uVeilOval.x, (position.y + 0.5) * uVeil.y, uAreaMid.y + position.z * uVeilOval.y);
+  // The boxed rain's light on its floor (RAIN.patch): the column's rings are laid flat on the floor, the upper ring
+  // at the patch's middle and the lower at its rim, a little over the floor and at its own depth.
+  bool flat_ = uPatchLight.y > 0.0; float ring = 0.5 - position.y;
+  if (flat_) wp = vec3(uPatch.x + position.x * ring * uPatch.z - uPlace.x, uBox.y + uPatchLight.x, uPatch.y + position.z * ring * uPatch.w - uPlace.y);
   // vWp stays about the sculpture's axis; the column is set down at its place (uPlace) as it is drawn.
   vWp = wp; gl_Position = projectionMatrix * viewMatrix * vec4(wp + vec3(uPlace.x, 0.0, uPlace.y), 1.0);
-  gl_Position.z = gl_Position.w * (1.0 - uBehindAll);
+  if (!flat_) gl_Position.z = gl_Position.w * (1.0 - uBehindAll);
 }`;
 
 export const VEIL_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
 uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform vec4 uVeilSoft;
 varying vec3 vWp;
-uniform vec2 uPlace;
+uniform vec2 uPlace; uniform vec4 uPatch; uniform vec4 uPatchLight; uniform vec4 uPatchGrain; uniform vec4 uPatchBody; uniform vec4 uPatchSpeck; uniform vec4 uPatchWisp;
+uniform float uLand; // the loop's phase and the noise are the sky's own names, declared with the light
 void main(){
   // The eye, about the sculpture's axis: the column stands uPlace from it, so the eye is moved back by the same way.
   vec3 place = vec3(uPlace.x, 0.0, uPlace.y); vec3 eye = cameraPosition - place;
@@ -494,12 +499,32 @@ void main(){
   float across = clamp(disc / qa, 0.0, 1.0);
   float high = clamp((eye.y + d.y * 0.5 * (t0 + t1)) / uVeil.y, 0.0, 1.0);
   float thin = safePow(across, uVeilSoft.x) * smoothstep(0.0, uVeilSoft.y, high) * (1.0 - smoothstep(uVeilSoft.z, 1.0, high));
-  float cover = min(1.0 - exp(-uVeil.x * path * thin), uVeil.w);
+  float cover = min(1.0 - exp(-uVeil.x * path * thin), uVeil.w); float gain = uVeil.z; float hide = uVeilSoft.w; float zen = uVeilOval.z;
+  if (uPatchLight.y > 0.0) {
+    // The boxed rain's light on its floor (RAIN.patch): the spray of the landing drops, showing the sky. A body,
+    // densest at the patch's middle and ended inside its rim: a slow noise moves its edge in and out, wisps drawn
+    // out along the wind open it, and both travel downwind. Round it and through it stand single sparks, fewer
+    // toward the rim, each a drop's flash. Every pattern turns a whole number of times in a loop, so the loop
+    // closes; the land's word (uLand) brings it with the land, as it brings the strokes.
+    vec2 q = (vWp.xz + uPlace - uPatch.xy) / uPatch.zw; float r2 = dot(q, q);
+    vec2 flow = vec2(uPatchGrain.w * uLoop, 0.0);
+    float puff = texture(uNoise, vec3(q * uPatchGrain.x - flow, uLoop)).r;
+    float wisp = texture(uNoise, vec3(q * vec2(uPatchGrain.y * uPatchWisp.x, uPatchGrain.y) - flow, uLoop + 0.5)).r;
+    float dense = safePow(max(1.0 - r2 / (uPatchWisp.y * uPatchWisp.y) * (1.0 + uPatchBody.y * (1.0 - 2.0 * puff)), 0.0), uPatchBody.x);
+    float mist = 1.0 - exp(-uPatchBody.w * dense * max(1.0 - uPatchBody.z * wisp, 0.0));
+    float least = 1.0 - (1.0 - uPatchSpeck.x) * max(1.0 - r2, 0.0);
+    // Two layers of sparks, the second turned and at another size, so the eye finds no lattice of the noise's tile.
+    vec2 at = (vWp.xz + uPlace) / uPatchGrain.z;
+    float flash = max(texture(uNoise, vec3(at, uLoop * uPatchSpeck.w)).g, texture(uNoise, vec3(vec2(0.8 * at.x - 0.6 * at.y, 0.6 * at.x + 0.8 * at.y) / uPatchWisp.w, 0.5 - uLoop * uPatchSpeck.w)).g);
+    float spark = smoothstep(least, least + uPatchSpeck.y, flash) * step(r2, 1.0);
+    cover = min(max(mist, spark), uPatchLight.z) * uLand;
+    gain = uPatchLight.y * (1.0 + uPatchSpeck.z * spark); hide = uPatchLight.w; zen = uPatchWisp.z;
+  }
   Light veilLight = light(vWp + place, vec3(0.0, 1.0, 0.0)); // the sky's fills, through light(): no lamp of its own
   // The veil is small drops under the open sky: it shows more of the zenith's fill than of the horizon's.
-  vec3 col = mix(veilLight.horizon, veilLight.zenith, uVeilOval.z) * uVeil.z;
+  vec3 col = mix(veilLight.horizon, veilLight.zenith, zen) * gain;
   // The veil is drops that throw the sky's light toward the eye: it adds its light to what stands behind it and
   // hides this share of it. Hiding none, it adds the same light before the sky and before the sea, so it lays no
   // step of its own along the horizon or at its foot.
-  gl_FragColor = vec4(col * cover, cover * uVeilSoft.w);
+  gl_FragColor = vec4(col * cover, cover * hide);
 }`;
