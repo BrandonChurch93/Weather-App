@@ -335,22 +335,15 @@ export const STORM_SLAB = {
    * `least`: the share of its own colour the face keeps everywhere, red, green and blue. `lobes`: what is added, each a
    * bell `reach` of the piece's width wide about `at` of the way across from the left. `from`: left of this share of
    * the way across the light is as it is there. `edge`: the same for the last `rows` rows, the near edge's wall and the
-   * top beside it (the picture's clear edge: dark clear glass, with warm lights in it left of the middle, bright and
-   * broken: one narrow bell a light).
+   * top beside it (the picture's clear edge: dark clear glass). It holds no bell: the picture's warm lights in the wall
+   * are thin, broken and seen through glass, and twelve narrow bells read as flat cream bars (the look of Dec 7, 2026,
+   * 9:56 AM MT, beside approved 13 at 1:1), further from the picture than the dark wall alone.
    */
   light: {
     size: [1024, 256], most: 36, from: 0.42,
     least: [0.41, 0.62, 0.54],
     lobes: [{ at: 0.49, reach: 0.07, more: [2.0, 2.96, 2.66] }, { at: 0.42, reach: 0.06, more: [2.78, 0.56, 0] }],
-    edge: {
-      rows: 2, least: [0.2, 0.42, 0.4],
-      lobes: [
-        { at: 0.4708, reach: 0.0011, more: [30, 19, 4] }, { at: 0.4739, reach: 0.0004, more: [36, 24, 6] }, { at: 0.4752, reach: 0.0004, more: [12, 7, 1.4] },
-        { at: 0.4801, reach: 0.0009, more: [20, 12.5, 2.6] }, { at: 0.4822, reach: 0.0004, more: [36, 23, 5] }, { at: 0.4876, reach: 0.0013, more: [26, 16.5, 3.6] },
-        { at: 0.4899, reach: 0.0004, more: [9, 5.4, 1] }, { at: 0.4941, reach: 0.0005, more: [36, 24, 6.5] }, { at: 0.4962, reach: 0.0008, more: [14, 8.6, 1.7] },
-        { at: 0.5017, reach: 0.0005, more: [24, 14.6, 2.8] }, { at: 0.5031, reach: 0.0004, more: [8, 4.8, 0.9] }, { at: 0.5083, reach: 0.0006, more: [11, 6.6, 1.2] },
-      ],
-    },
+    edge: { rows: 2, least: [0.2, 0.42, 0.4], lobes: [] },
   },
 } as const;
 /**
