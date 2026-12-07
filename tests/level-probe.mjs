@@ -120,7 +120,7 @@ await withApp(async ({ browser, origin }) => {
       return {
         level: window.drawn.level(), frames: info.framesDrawn, tier: info.tier, pixelRatio: info.format.pixelRatio, layout: info.format.layout,
         triangles: info.world?.last?.triangles ?? null, calls: info.world?.last?.calls ?? null,
-        pipelines: pipeline ? pipeline.made : null, standIns: info.standIns, hold: window.drawn.openingHold ? window.drawn.openingHold() : null,
+        pipelines: pipeline ? pipeline.made : null, targetsResized: pipeline ? pipeline.targetsResized ?? null : null, standIns: info.standIns, hold: window.drawn.openingHold ? window.drawn.openingHold() : null,
         shown: document.getElementById('root').style.visibility !== 'hidden',
         made: { ...window.__made }, opening: (info.opening ?? null) !== null,
       };
@@ -273,16 +273,21 @@ await withApp(async ({ browser, origin }) => {
       check(made.programs === 0, `a step of level makes no program (${made.programs} made)`);
       check(made.textures === 0, `a step of level makes no texture (${made.textures} made)`);
       check(made.targets === 0, `a step of level makes no target (${made.targets} made)`);
+      // The storage re-made: the sized targets handed a new size (the world's own count, `info().world.pipeline.targetsResized`;
+      // the card makes each one's storage again and nothing else). Counted here, across the step and across the step back.
+      const resized = Number.isFinite(a.targetsResized) && Number.isFinite(b.targetsResized) ? b.targetsResized - a.targetsResized : null;
+      check(resized !== null && resized >= 0, `the storage re-made across the step is counted: ${resized === null ? 'the world gives no count' : `${resized} targets handed a new size (${a.targetsResized} before, ${b.targetsResized} after)`}`);
       // The step back: the level the page came from is drawn again, and what that makes is told beside it.
       await app.page.evaluate(() => window.drawn.stepLevel('high'));
       const back = await app.until((one) => one.tier === 'high' && one.frames >= b.frames + 2);
       const madeBack = less(madeAt(back.last), madeAt(b));
-      console.log(`     MADE across the step back to high: ${told(madeBack)}`);
+      const resizedBack = Number.isFinite(back.last.targetsResized) && Number.isFinite(b.targetsResized) ? back.last.targetsResized - b.targetsResized : null;
+      console.log(`     MADE across the step back to high: ${told(madeBack)}; storage re-made: ${resizedBack ?? 'no count'} targets handed a new size`);
       const programNamesBack = (await namesOf()).slice(namedBefore + programNames.length);
       console.log(`     the programs made across the step back (${programNamesBack.length}): ${programNamesBack.join(', ') || 'none'}`);
       check(back.held && KINDS.every((kind) => madeBack[kind] === 0), `a step back to a level already drawn makes nothing (${told(madeBack)})`);
       check(app.problems.length === 0, `${app.address}: no error and no call outside (${app.problems[0] ?? 'none'})`);
-      record.step = { before: a, after: b, made, programNames, back: back.last, madeBack, programNamesBack, trail };
+      record.step = { before: a, after: b, made, resized, programNames, back: back.last, madeBack, resizedBack, programNamesBack, trail };
       await app.close();
     }
   }
