@@ -1,6 +1,8 @@
 // The title block of a screen under the Back pill: the screen's title, the
 // place, and a sentence on two lines at most.
 import { copy, SEPARATOR } from '../../copy';
+import { limitUnder } from '../../frame/ink';
+import { roleHigh, roleWide } from '../../frame/typeBox';
 import type { Place, ScreenPart, ScreenProps } from '../contract';
 import { Box, Noted, Put, T } from './Type';
 import { twoLines } from './words';
@@ -27,11 +29,17 @@ export function titleBlock(props: ScreenProps, at: Place, rows: TitleRows, title
   const state = values.get('place.state');
   const place = name ? (state ? copy.place.canonical(name.text, state.text) : copy.place.short(name.text)) : '';
   const written = sentence && !view.bare ? values.get(sentence) : undefined;
+  const layout = frame.layout;
+  const scale = at.space === 'frame' ? frame.s : 1;
+  const placeLine = `${place}${view.note !== null ? `${place !== '' ? SEPARATOR : ''}${view.note}` : ''}`;
+  const lines = written ? twoLines(written.text) : [];
   const out: ScreenPart[] = [
     {
       name: 'title',
       at,
       title: true,
+      // The box of its type, for the scene's shade (`block`, contract.ts): the title over the place line, from 1 px over the block.
+      block: { y: -1 * scale, width: Math.max(roleWide(title, 'headline', layout), roleWide(placeLine, 'body', layout)) * scale, height: (1 + (placeLine !== '' ? rows.place + roleHigh('body', layout) : rows.title + roleHigh('headline', layout))) * scale, limit: limitUnder('headline', placeLine !== '' ? PLACE_LINE_INK.white : null) },
       content: (
         <Box>
           <Put frame={frame} y={rows.title}><T role="headline" heading>{title}</T></Put>
@@ -41,13 +49,14 @@ export function titleBlock(props: ScreenProps, at: Place, rows: TitleRows, title
     },
   ];
   if (written) {
-    const scale = at.space === 'frame' ? frame.s : 1;
     out.push({
       name: 'headline',
       at: { ...at, y: at.y + rows.sentence * scale },
+      // The sentence's one or two lines, from 2 px over the first.
+      block: { y: -2 * scale, width: Math.max(...lines.map((line) => roleWide(line, 'sentence', layout))) * scale, height: (2 + (lines.length - 1) * rows.step + roleHigh('sentence', layout)) * scale },
       content: (
         <Box>
-          {twoLines(written.text).map((line, i) => (
+          {lines.map((line, i) => (
             <Put key={line} frame={frame} y={i * rows.step}><T role="sentence">{line}</T></Put>
           ))}
         </Box>

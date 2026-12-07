@@ -8,7 +8,8 @@
 
 import type { WebGLRenderer } from 'three';
 import { minutesOfLocalDay, parseInstant } from '../../core/time';
-import { PLACE_UTC_OFFSET_MINUTES } from '../../app/settings';
+import { FIRST_PLACE } from '../../app/address';
+import { utcOffsetMinutes } from '../../data/zones';
 import { createPipeline, type PipelineConfig } from '../pipeline';
 
 /** The flag every stand-in carries in code. */
@@ -44,12 +45,16 @@ export function createTestWorld(options: TestWorldOptions): TestWorld {
   const heavy = createPipeline({ ...options, config: options.config as PipelineConfig });
   // The heavy scene counts world time in minutes from the Unix epoch and stands
   // at the moment of `kinds.rainbow.testTime`. The app gives minutes of the
-  // place's day (the stand-in `place-clock`), so the sun is moved by the
+  // place's day by the place list's own clock (src/data/zones.ts), and the
+  // moment's minute of the day is taken by the same clock, the first place's
+  // at the moment itself, so the sun is moved by the
   // difference from the moment's own minute of the day, taken the short way
   // round the day. No state is kept between frames.
   const momentMs = parseInstant((options.config as KindsConfig).kinds.rainbow.testTime);
   const momentMinutes = momentMs / 60000;
-  const momentOfDay = minutesOfLocalDay(momentMs, PLACE_UTC_OFFSET_MINUTES);
+  const momentOffset = utcOffsetMinutes(FIRST_PLACE, momentMs);
+  if (momentOffset === null) throw new Error(`The first place (${FIRST_PLACE}) has no clock in the place list.`);
+  const momentOfDay = minutesOfLocalDay(momentMs, momentOffset);
   return {
     render(motionTimeBars, worldTimeMinutes) {
       let moved = worldTimeMinutes - momentOfDay;

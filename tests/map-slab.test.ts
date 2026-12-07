@@ -6,14 +6,24 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
 import { cameraConfig } from '../src/scenes/camera';
-import { mapCamera, mapGround, mapRaised, mapSlabBox } from '../src/scenes/map/chips';
-import { CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, LAND_COASTS_DEG, LAND_ON_STAGE, LAND_RIM_DEG, SLAB_THICK_M, SLAB_TURN_DEG } from '../src/scenes/map/settings';
+import { mapCamera, mapGround, mapSlabBox } from '../src/scenes/map/chips';
+import { CLOUD_HEIGHT_SHARE, CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, SLAB_THICK_M, SLAB_TURN_DEG } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { slabLie, slabOf as stormSlab } from '../src/scenes/storm';
+import { CURTAIN_RATE_KIND, SCULPTURE_BOXES, SCULPTURE_MAKE_IPHONE, SCULPTURE_MAKE_WIDE, SLAB_DEPTH_FITTED_ON, SLAB_DEPTH_M, SLAB_DEPTH_STEP_M, SLAB_ROWS } from '../src/scenes/storm/settings';
 import { readJson } from './helpers';
 
 const config = readJson('config/showcase.json') as AppConfig;
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 const RAD = Math.PI / 180;
+/** Denver's cloud's drawn width on the three pictures, CSS px (kit/spec/MOTION.md 12.7, line 1450). */
+const CLOUD_DRAWN_PX: Record<Layout, number> = { desktop: 205, ipad: 202, iphone: 239 };
+/**
+ * The ruled box's width, CSS px (the lead's ruling of Dec 7, 2026, 2:34 AM MT, the FIRST reading: the showcase's own 0.60 m at the one
+ * seat; 12.15 `framing`: "the test uses the ruled box"), and the most it stands off the pictures' width, as a share (+17.8% on Desktop).
+ */
+const CLOUD_RULED_PX: Record<Layout, number> = { desktop: 241, ipad: 228, iphone: 213 };
+const WIDTH_OFF_MOST = 0.18;
 /** The far edge's row where MOTION 12.7 reads it on approved 09, CSS px: the north edge on Desktop and iPad, the frame's left and right on iPhone. */
 const FAR_EDGE_APPROVED: Record<Layout, readonly number[]> = { desktop: [241], ipad: [272], iphone: [301, 337] };
 /** How far the box's far edge may stand from that reading, px: the land's own far edge (the 49th parallel) falls about 30 px across the frame and the box's is straight. */
@@ -123,16 +133,20 @@ describe('the Map\'s second reading (the lead\'s order of Dec 5, 2026, 7:03 PM M
       expect(size.width).toBeCloseTo(sizes[0]!.width, 9);
       expect(size.depth).toBeCloseTo(sizes[0]!.depth, 9);
     }
-    // Coast to coast along the land's own east (the stage's, turned back by the land's turn): the two capes' points.
+    // Coast to coast along the grid's own east (the lead's ruling of Dec 6, 2026, 8:02 AM MT): the two capes' points on the stage,
+    // with the turn on the stage, the squash and the turn in the grid's plane undone.
+    const [turn, gridTurn] = [LAND_LAY.stageTurnDeg * RAD, LAND_LAY.gridTurnDeg * RAD];
     for (const layout of LAYOUTS) {
       const west = mapGround(config, layout, LAND_COASTS_DEG.west.lat, LAND_COASTS_DEG.west.lon);
       const east = mapGround(config, layout, LAND_COASTS_DEG.east.lat, LAND_COASTS_DEG.east.lon);
-      expect(Math.hypot(east[0] - west[0], east[2] - west[2]), layout).toBeGreaterThan(cameraConfig(config).map.slabWidthM);
-      expect(Math.hypot(east[0] - west[0], east[2] - west[2]), layout).toBeLessThan(cameraConfig(config).map.slabWidthM * (1 + RIM_OVERRUN_SHARE));
+      const [dx, dz] = [east[0] - west[0], east[2] - west[2]];
+      const across = dx * Math.cos(turn) - dz * Math.sin(turn);
+      const down = (dz * Math.cos(turn) + dx * Math.sin(turn)) / LAND_LAY.depthShare;
+      expect(across * Math.cos(gridTurn) - down * Math.sin(gridTurn), layout).toBeCloseTo(cameraConfig(config).map.slabWidthM, 9);
     }
   });
 
-  it('stands the camera `sightM` over the layout\'s share from Denver\'s spot on the land, and `sightM` from the cloud\'s foot on the same line', () => {
+  it('stands the camera `sightM` over the layout\'s share from Denver\'s spot on the land, and hangs Denver\'s cloud at its one seat, the showcase\'s own 0.60 m on the three layouts (the lead\'s ruling of Dec 7, 2026, 2:34 AM MT: drawn 241, 228 and 213 px where MOTION 12.7 reads 205, 202 and 239)', () => {
     for (const layout of LAYOUTS) {
       const frame = frameOf(layout);
       const sight = cameraConfig(config).map[layout].sightM;
@@ -140,45 +154,198 @@ describe('the Map\'s second reading (the lead\'s order of Dec 5, 2026, 7:03 PM M
       const [cx, cy, cz] = frame.camera.position;
       expect(Math.hypot(cx, cy - SLAB_THICK_M, cz), layout).toBeCloseTo(sight / share, 9);
       const cloud = frame.objects.find((object) => object.id === 'map.cloud.denver')!;
-      const foot = [cloud.at.position[0], cloud.at.position[1] - CLOUD_OVER_SLAB_M - cloud.box![1] / 2, cloud.at.position[2]] as const;
-      expect(cloud.box![1]).toBeCloseTo(config.world.sculptureWidthM * CLOUD_HEIGHT_SHARE, 12);
-      expect(Math.hypot(foot[0] - cx, foot[1] - cy, foot[2] - cz), layout).toBeCloseTo(sight, 9);
-      // On the line from the camera to Denver's spot: seen at the same point of the frame.
-      const [a, b] = [seen(layout, foot[0], foot[1], foot[2]), seen(layout, 0, SLAB_THICK_M, 0)];
-      expect(a.x, layout).toBeCloseTo(b.x, 6);
-      expect(a.y, layout).toBeCloseTo(b.y, 6);
-      console.log(`second reading ${layout}: camera ${(sight / share).toFixed(3)} m from the land, ${sight} from the cloud; the cloud's foot ${(foot[1] - SLAB_THICK_M).toFixed(3)} m over the land, ${foot[2].toFixed(3)} m toward the camera`);
-    }
-  });
-
-  it('raises every sculpture on the line the rest camera sees its point of the land by', () => {
-    for (const layout of LAYOUTS) {
-      for (const point of LAND_RIM_DEG) {
-        const ground = mapGround(config, layout, point.lat, point.lon);
-        const raised = mapRaised(config, layout, ground);
-        const [a, b] = [seen(layout, raised[0], raised[1], raised[2]), seen(layout, ground[0], ground[1], ground[2])];
-        expect(a.x, layout).toBeCloseTo(b.x, 6);
-        expect(a.y, layout).toBeCloseTo(b.y, 6);
-        expect(raised[1], layout).toBeGreaterThan(ground[1]);
-      }
+      expect(cloud.box![1]).toBeCloseTo(cloud.box![0] * CLOUD_HEIGHT_SHARE, 12);
+      // The seat (the lead's ruling of Dec 7, 2026, 1:33 AM MT, reading B): the same two numbers on the three layouts.
+      expect(cloud.at.position).toEqual([0, SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M]);
+      // ONE REAL SIZE (MOTION line 1410, 12.15 `rigid-glass`): the showcase's own width on every layout, so it is drawn the ruled box's
+      // width and not the pictures' (`CLOUD_DRAWN_PX`; `CLOUD_RULED_PX` says by how much).
+      expect(cloud.box![0], layout).toBe(config.world.sculptureWidthM);
+      const pitch = frame.camera.pitchDeg * RAD;
+      const [dx, dy, dz] = [cloud.at.position[0] - cx, cloud.at.position[1] - cy, cloud.at.position[2] - cz];
+      const depth = -(dy * Math.sin(pitch) + dz * Math.cos(pitch));
+      const drawn = (cloud.box![0] * frame.camera.focalPx) / depth;
+      expect(Math.round(drawn), layout).toBe(CLOUD_RULED_PX[layout]);
+      expect(Math.abs(drawn / CLOUD_DRAWN_PX[layout] - 1), layout).toBeLessThan(WIDTH_OFF_MOST);
+      expect(dx).toBe(0);
+      console.log(`reading B ${layout}: camera ${(sight / share).toFixed(3)} m from the land, ${depth.toFixed(3)} from the cloud's middle; the cloud ${cloud.box![0].toFixed(3)} m wide, drawn ${drawn.toFixed(1)} px`);
     }
   });
 });
 
 describe('the slab of Storm and of the storm warning', () => {
-  it('is rigid glass: one box on the three layouts, wider than every frame at the sculpture', () => {
+  const stormFrame = (route: string, layout: Layout) => {
+    const address = parseAddress(`/${route}`, config);
+    return stageFrame({ address, format: formatOf(layout), motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
+  };
+  /** A point of the stage on a level camera's frame. */
+  const level = (frame: ReturnType<typeof stormFrame>, x: number, y: number, z: number): { x: number; y: number } => {
+    const camera = frame.camera;
+    const away = camera.position[2] - z;
+    return { x: camera.axisX + (camera.focalPx * (x - camera.position[0])) / away, y: camera.horizonY! + (camera.focalPx * (camera.position[1] - y)) / away };
+  };
+  /** The four corners of the slab's top face on the frame: far left, far right, near left, near right. */
+  const topFace = (frame: ReturnType<typeof stormFrame>) => {
+    const slab = frame.objects.find((object) => object.id === 'storm.slab')!;
+    const turn = slab.at.rotation[1] * RAD;
+    const [w, h, d] = slab.box!;
+    return [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => {
+      const [lx, lz] = [(sx! * w) / 2, (sz! * d) / 2];
+      return level(frame, slab.at.position[0] + lx * Math.cos(turn) + lz * Math.sin(turn), slab.at.position[1] + h / 2, slab.at.position[2] - lx * Math.sin(turn) + lz * Math.cos(turn));
+    });
+  };
+  /** The row an edge of the top face crosses a column on: the edge is straight on a level camera's frame. */
+  const rowAt = (a: { x: number; y: number }, b: { x: number; y: number }, x: number): number => a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+
+  /** The rows the top face's two long edges cross the frame's two side columns on. */
+  const edgeRows = (route: string, layout: Layout) => {
+    const frame = stormFrame(route, layout);
+    const width = config.sizes[layout].width;
+    const [farLeft, farRight, nearLeft, nearRight] = topFace(frame);
+    return {
+      near: { left: rowAt(nearLeft!, nearRight!, 0), axis: rowAt(nearLeft!, nearRight!, frame.camera.axisX), right: rowAt(nearLeft!, nearRight!, width) },
+      far: { left: rowAt(farLeft!, farRight!, 0), axis: rowAt(farLeft!, farRight!, frame.camera.axisX), right: rowAt(farLeft!, farRight!, width) },
+    };
+  };
+  /** How far the one box's far edge may stand from each picture's, px (the lead's ruling 1 of 7:35 AM MT: the near edge is fitted, the far edge is what a rigid box gives). MEASURED: Desktop 8.0 and 25.9 high, iPad 27.1 and 11.0 low, iPhone 33.6 and 41.5 low. */
+  const FAR_RESIDUE_WITHIN_PX: Record<Layout, number> = { desktop: 27, ipad: 28, iphone: 43 };
+
+  it('is rigid glass: one box on the three layouts, its lie the layout\'s own, and both side edges cut it at its far edge and at its near edge', () => {
     for (const route of ['storm', 'warning']) {
       const slabs = LAYOUTS.map((layout) => {
-        const address = parseAddress(`/${route}`, config);
-        const frame = stageFrame({ address, format: formatOf(layout), motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config });
+        const frame = stormFrame(route, layout);
         return { layout, frame, slab: frame.objects.find((object) => object.id === 'storm.slab')! };
       });
       for (const { layout, frame, slab } of slabs) {
+        // One box: the width, the height and the depth are the same glass on every layout (SP35).
         expect(slab.box, `${route} ${layout}`).toEqual(slabs[0]!.slab.box);
-        expect(slab.at, `${route} ${layout}`).toEqual(slabs[0]!.slab.at);
-        // The frame's width in metres at the slab's own depth from the camera.
-        const across = (config.sizes[layout].width * (frame.camera.position[2] - slab.at.position[2])) / frame.camera.focalPx;
-        expect(slab.box![0], `${route} ${layout}`).toBeGreaterThan(across);
+        expect(slab.box![2]).toBe(SLAB_DEPTH_M);
+        // Its lie is the layout's own, as a camera is, and Storm and the warning over it share it.
+        expect(slab.at, `${route} ${layout}`).toEqual(stormFrame('storm', layout).objects.find((object) => object.id === 'storm.slab')!.at);
+        expect(slab.at.rotation[0]).toBe(0);
+        expect(slab.at.rotation[2]).toBe(0);
+        expect(slab.at.position[0]).toBe(0);
+        // Where each long edge leaves the frame by its left and its right column, the slab is still under it: the point of the edge
+        // seen on that column lies inside the slab's own width, in front of the camera. (A corner may stand beside or behind the
+        // camera, so the corners are not asked.)
+        const turn = slab.at.rotation[1] * RAD;
+        const camera = frame.camera;
+        for (const lz of [-slab.box![2] / 2, slab.box![2] / 2]) {
+          for (const column of [0, config.sizes[layout].width]) {
+            const k = column - camera.axisX;
+            const lx = (k * (camera.position[2] - slab.at.position[2] - lz * Math.cos(turn)) - camera.focalPx * (slab.at.position[0] + lz * Math.sin(turn))) / (camera.focalPx * Math.cos(turn) - k * Math.sin(turn));
+            expect(Math.abs(lx), `${route} ${layout} column ${column}`).toBeLessThan(slab.box![0] / 2);
+            const z = slab.at.position[2] - lx * Math.sin(turn) + lz * Math.cos(turn);
+            expect(camera.position[2] - z, `${route} ${layout} column ${column}`).toBeGreaterThan(camera.near);
+            expect(level(frame, slab.at.position[0] + lx * Math.cos(turn) + lz * Math.sin(turn), 0, z).x, `${route} ${layout}`).toBeCloseTo(column, 6);
+          }
+        }
+      }
+      // The lie does differ: a layout's near edge is its own picture's.
+      expect(slabs[1]!.slab.at.rotation[1]).not.toBeCloseTo(slabs[0]!.slab.at.rotation[1], 1);
+    }
+  });
+
+  it('lies on each layout with its near edge on that layout\'s picture (MOTION 12.8), and its far edge where the one box gives it', () => {
+    const lines: string[] = [];
+    for (const layout of LAYOUTS) {
+      const { near, far } = edgeRows('storm', layout);
+      const picture = SLAB_ROWS[layout];
+      // The near edge: the picture's own two rows, by turn and place alone.
+      expect(near.left, layout).toBeCloseTo(picture.near[0], 6);
+      expect(near.right, layout).toBeCloseTo(picture.near[1], 6);
+      // Inside the frame from side to side, and falling to the right.
+      expect(near.right, layout).toBeLessThan(config.sizes[layout].height);
+      expect(near.right, layout).toBeGreaterThan(near.left);
+      // The far edge: higher than the near edge, under the horizon, and the residue against the picture inside the pin.
+      expect(far.right, layout).toBeGreaterThan(far.left);
+      expect(far.axis, layout).toBeLessThan(near.axis);
+      expect(Math.min(far.left, far.right), layout).toBeGreaterThan(stormFrame('storm', layout).camera.horizonY!);
+      expect(Math.abs(far.left - picture.far[0]), layout).toBeLessThan(FAR_RESIDUE_WITHIN_PX[layout]);
+      expect(Math.abs(far.right - picture.far[1]), layout).toBeLessThan(FAR_RESIDUE_WITHIN_PX[layout]);
+      const slab = stormSlab(config, layout);
+      expect(slab.turnDeg, layout).toBeLessThan(0);
+      lines.push(`${layout}: near edge rows ${near.left.toFixed(1)} to ${near.right.toFixed(1)} (${near.axis.toFixed(1)} at the axis; the picture ${picture.near.join(' to ')}), far edge ${far.left.toFixed(1)} to ${far.right.toFixed(1)} (${far.axis.toFixed(1)}; the picture ${picture.far.join(' to ')}; residue ${(far.left - picture.far[0]).toFixed(1)} and ${(far.right - picture.far[1]).toFixed(1)} px, below zero is higher on the frame); turned ${slab.turnDeg.toFixed(2)} degrees, from ${slab.nearM.toFixed(3)} m in front of the axis to ${(-slab.farM).toFixed(3)} m behind it; the frame is ${config.sizes[layout].height} tall`);
+    }
+    const slab = stormSlab(config, 'desktop');
+    if (process.env.STAGE_OFFSETS) console.log(`storm slab: ${slab.widthM.toFixed(3)} m wide by ${slab.depthM.toFixed(3)} m deep\n${lines.join('\n')}`);
+    expect(slab.depthM).toBeGreaterThan(2);
+  });
+
+  it('the one depth is the fit of the far edge on the layouts that share the make, to a centimetre', () => {
+    /** The far edge's rows at the frame's two side columns with the box `depthM` deep. */
+    const farAt = (layout: Layout, depthM: number): [number, number] => {
+      const frame = stormFrame('storm', layout);
+      const camera = frame.camera;
+      const lie = slabLie(config, layout, depthM);
+      // The camera's height over the slab's top face.
+      const over = camera.position[1] - frame.objects.find((object) => object.id === 'storm.slab')!.box![1];
+      const axisRow = camera.horizonY! + (camera.focalPx * over) / (camera.position[2] - lie.farM);
+      const perPx = ((axisRow - camera.horizonY!) * Math.tan(lie.turn)) / camera.focalPx;
+      return [axisRow - perPx * camera.axisX, axisRow + perPx * (config.sizes[layout].width - camera.axisX)];
+    };
+    const missOf = (depthM: number): number => SLAB_DEPTH_FITTED_ON.reduce((sum, layout) => {
+      const [left, right] = farAt(layout, depthM);
+      return sum + (left - SLAB_ROWS[layout].far[0]) ** 2 + (right - SLAB_ROWS[layout].far[1]) ** 2;
+    }, 0);
+    // The helper is the stage's own far edge.
+    for (const layout of LAYOUTS) {
+      const { far } = edgeRows('storm', layout);
+      const [left, right] = farAt(layout, SLAB_DEPTH_M);
+      expect(left, layout).toBeCloseTo(far.left, 6);
+      expect(right, layout).toBeCloseTo(far.right, 6);
+    }
+    expect(SLAB_DEPTH_FITTED_ON).toEqual(['desktop', 'ipad']);
+    expect(missOf(SLAB_DEPTH_M)).toBeLessThan(missOf(SLAB_DEPTH_M - SLAB_DEPTH_STEP_M));
+    expect(missOf(SLAB_DEPTH_M)).toBeLessThan(missOf(SLAB_DEPTH_M + SLAB_DEPTH_STEP_M));
+  });
+
+  it('the sculpture is three boxes of the one part, top over tower over base, in the hero\'s own box, with air beside the tower; Desktop and iPad share the make and iPhone has its own', () => {
+    for (const route of ['storm', 'warning']) {
+      for (const layout of LAYOUTS) {
+        const frame = stormFrame(route, layout);
+        const pieces = frame.objects.filter((object) => object.part === 'storm-sculpture');
+        expect(pieces.map((object) => object.id), `${route} ${layout}`).toEqual(SCULPTURE_BOXES[layout].map((one) => `storm.sculpture.${one.name}`));
+        const heroes = cameraConfig(config).heroes as unknown as { storm: { widthM: number | Record<Layout, number>; heightM: number; hoverM: number } };
+        const wide = typeof heroes.storm.widthM === 'number' ? heroes.storm.widthM : heroes.storm.widthM[layout];
+        pieces.forEach((piece, at) => {
+          expect(piece.box![0] / wide, piece.id).toBeCloseTo(SCULPTURE_BOXES[layout][at]!.widthShare, 9);
+          expect(piece.box![1] / heroes.storm.heightM, piece.id).toBeCloseTo(SCULPTURE_BOXES[layout][at]!.heightShare, 9);
+        });
+        const slabTop = frame.objects.find((object) => object.id === 'storm.slab')!.box![1];
+        // Stacked with no gap and no overlap, from the hero's top to its foot, the hover over the slab.
+        let top = slabTop + heroes.storm.hoverM + heroes.storm.heightM;
+        for (const piece of pieces) {
+          expect(piece.at.position[1] + piece.box![1] / 2, piece.id).toBeCloseTo(top, 9);
+          expect(piece.at.position[0], piece.id).toBe(0);
+          top -= piece.box![1];
+        }
+        expect(top).toBeCloseTo(slabTop + heroes.storm.hoverM, 9);
+        expect(pieces[0]!.box![0]).toBeCloseTo(wide, 9);
+        expect(pieces[1]!.box![0]).toBeLessThan(wide / 2);
+        expect(pieces[2]!.box![0]).toBeGreaterThan(pieces[1]!.box![0]);
+        expect(pieces[2]!.box![0]).toBeLessThan(wide / 2);
+      }
+    }
+    // Rigid glass (SP35): one make on Desktop and iPad; iPhone's own (the lead's ruling 4 of 7:35 AM MT), top a taller share, tower a shorter one.
+    expect(SCULPTURE_BOXES.desktop).toBe(SCULPTURE_MAKE_WIDE);
+    expect(SCULPTURE_BOXES.ipad).toBe(SCULPTURE_MAKE_WIDE);
+    expect(SCULPTURE_BOXES.iphone).toBe(SCULPTURE_MAKE_IPHONE);
+    expect(SCULPTURE_MAKE_IPHONE[0]!.heightShare).toBeGreaterThan(SCULPTURE_MAKE_WIDE[0]!.heightShare);
+    expect(SCULPTURE_MAKE_IPHONE[1]!.heightShare).toBeLessThan(SCULPTURE_MAKE_WIDE[1]!.heightShare);
+    for (const make of [SCULPTURE_MAKE_WIDE, SCULPTURE_MAKE_IPHONE]) expect(make.reduce((sum, one) => sum + one.heightShare, 0)).toBeCloseTo(1, 9);
+  });
+
+  it('the curtain carries the storm\'s own rate, not the kind in view\'s: the config\'s rate of the sculpture\'s relative, a named stand-in (the lead\'s ruling 1 of Dec 6, 2026, 8:43 AM MT)', () => {
+    expect(CURTAIN_RATE_KIND).toBe('thunderstorm');
+    const rate = config.kinds[CURTAIN_RATE_KIND]!.rateMmH;
+    expect(rate).toBeGreaterThan(0);
+    for (const route of ['storm', 'warning']) {
+      for (const layout of LAYOUTS) {
+        const frame = stormFrame(route, layout);
+        const curtain = frame.objects.find((object) => object.id === 'storm.curtain')!;
+        expect(curtain.values.rateMmH, `${route} ${layout}`).toBe(rate);
+        // The kind in view is the showcase's (Denver's air), a lighter rain: the curtain does not take it.
+        expect(frame.air.rateMmH, `${route} ${layout}`).not.toBe(rate);
       }
     }
   });

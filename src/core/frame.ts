@@ -240,6 +240,44 @@ export interface WorldIcon {
   panel?: string | null;
 }
 
+/**
+ * One text block of the interface, for the soft shade (kit/spec/SCREENS.md 8, the second of the three means): a block of type that
+ * stands on the open scene, not on a glass panel. The frame's builder gives them (kit/03-METHOD.md, 15), as it gives the panels.
+ */
+export interface WorldShadeBlock {
+  /** CSS px of the frame, from its top left. */
+  rect: FrameRect;
+  /**
+   * The largest relative luminance the ground may have under the block's ink for 4.5 to 1 (SCREENS 8: 0.183 under white type, 0.141
+   * under 85% white, 0.115 under 76%, 0.109 under 74%, 0.099 under #9ad6ff). Carried for the drawers and for the proof; the field
+   * (`src/world/shared/shade.ts`) does not read it.
+   */
+  limit: number;
+  /**
+   * How much of the block stands, 0 to 1: the share its type is seen at while it arrives, leaves or crosses with another side in a
+   * move. The field under it is this share of the depth, so the shade comes and goes with the type and never at one frame. Left
+   * out: 1, the block whole.
+   */
+  share?: number;
+}
+
+/**
+ * The soft shade of one frame (SCREENS 8; the lead's ruling of 4:20 AM MT, Dec 6, 2026): where a bright kind stands behind type, the
+ * scene itself darkens that zone in its own colour, with a fall-off so wide that no edge is seen. This is the word alone: the one
+ * field every drawer reads it through is `softShadeField` of `src/world/shared/shade.ts` (in script, `shadeFieldAt`) (the share of its own brightness a drawer gives
+ * up at a pixel, 0 to `depth`). Type wins over the ring and the plates; the sculpture wins over type.
+ */
+export interface WorldShade {
+  /** The text blocks. Empty until the interface gives them: the field is then 0 everywhere. */
+  blocks: readonly WorldShadeBlock[];
+  /** What is never dimmed: the seen box of the screen's sculpture, CSS px of the frame. The field is 0 inside each. */
+  keep: readonly FrameRect[];
+  /** The fall-off's width, CSS px of the frame: the field falls from whole to none over it outside a block; a keep-out's own fall is this or the gap to the nearest block, the less of the two. */
+  fallPx: number;
+  /** The field inside a block, 0 to 1: 0 by night and in a kind that is not bright behind type. */
+  depth: number;
+}
+
 /** Everything the world needs for one frame. */
 export interface WorldFrame {
   format: WorldFormat;
@@ -269,6 +307,8 @@ export interface WorldFrame {
    * 1130): null or absent outside such a move. See `WorldSkyFrom`.
    */
   skyFrom?: WorldSkyFrom | null;
+  /** The soft shade behind the type (`WorldShade`). Null or absent: no shade. No drawer reads it yet. */
+  shade?: WorldShade | null;
 }
 
 /**
@@ -304,4 +344,6 @@ export interface WorldEvent {
   fade: boolean;
   /** True for an event of arrival that a cue holds off: it has not begun. */
   waiting?: boolean;
+  /** True where `bow.shoot` is the bow leaving: its share is how far the bow has thinned from its end back to the cloud. */
+  leaving?: boolean;
 }

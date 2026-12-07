@@ -1,0 +1,205 @@
+// THE TOWNS' LIGHTS (kit/spec/MOTION.md 8.2, the edge of night: "dark with city lights beyond"; kit/sheets/map.md 4.6):
+// the night side's towns as small warm specks of light lying on the land's top. The towns are the land's sheet's own
+// (scripts/land/towns.mjs, Natural Earth's populated places); where each stands is the fields' projection and the
+// stage's laying, as for every point of the land. Whether a speck is lit is the light's picture's word (./night.ts): the
+// sun's share of its place, so the specks fade up where the edge of night has passed and nowhere else, and no clock is
+// read here. A town takes its turn to brighten by an event `twinkle` of the frame's; which town is the event's own start,
+// so the same frame is the same picture.
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix3, Mesh, Scene, ShaderMaterial, Vector2, Vector3, type Camera, type Matrix4, type Texture, type WebGLRenderer } from 'three';
+import type { WorldEvent } from '../../core/frame';
+import type { FieldGrid } from '../../data/fields';
+import type { LandSamplers } from './baked';
+import type { LandLay } from './mesh';
+import { warmScene } from './door';
+import { landGrid, texelOf, type GridPoint, type GridRectangle } from './projection';
+import { TOWNS } from './settings';
+
+/** A share from two whole numbers, 0 to under 1: the same numbers, the same share. */
+export function shareOf(a: number, b: number): number {
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x7f4a7c15, 0xc2b2ae35);
+  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+export interface TownSpecks {
+  /** The towns that stand on the land, the largest first: the sheet's index of each. */
+  towns: number[];
+  /** Five numbers a speck: x, y, z of its middle in the body's own metres, its half side (metres), its share of the town's brightest. */
+  specks: Float32Array;
+  /** The town (its place in `towns`) of each speck. */
+  townOf: Uint16Array;
+}
+
+/** How many specks a town of so many thousand people is. */
+export function specksOfTown(thousands: number, set: typeof TOWNS = TOWNS): number {
+  return Math.min(set.most, Math.max(1, Math.round(Math.sqrt(thousands / set.perSpeckThousands))));
+}
+
+/**
+ * The specks of the sheet's towns on a body: `lay` is the body's own laying (about its middle), `topAt` its top at a grid
+ * position, `read` the ground's reading (a speck off the land, or in a lake, is left out; a town whose middle is off the
+ * land is no town of the slab).
+ */
+export function townSpecks(places: readonly number[], grid: FieldGrid, rectangle: GridRectangle, country: { width: number; height: number }, lay: LandLay, topAt: (gridX: number, gridY: number) => number, read: LandSamplers, set: typeof TOWNS = TOWNS): TownSpecks {
+  const onLand = (x: number, y: number): boolean => { const { u, v } = texelOf(rectangle, country.width, country.height, x, y); return u >= 0 && v >= 0 && u < country.width && v < country.height && read.coast(u, v) > 1 && read.lake(u, v) < 0; };
+  // A town of the shore may stand a little off the slab's softened outline (New York does): it is moved to the nearest
+  // point of the land within `shoreTexels` texels of the country's picture, and is no town of the slab beyond that.
+  const perTexel = (rectangle.east - rectangle.west) / country.width;
+  const nearestLand = (at: GridPoint): GridPoint | null => {
+    if (onLand(at.x, at.y)) return at;
+    let best: GridPoint | null = null, least = Infinity;
+    for (let dy = -set.shoreTexels; dy <= set.shoreTexels; dy++) for (let dx = -set.shoreTexels; dx <= set.shoreTexels; dx++) {
+      const far = Math.hypot(dx, dy);
+      if (far > set.shoreTexels || far >= least) continue;
+      const x = at.x + dx * perTexel, y = at.y + dy * perTexel;
+      if (onLand(x, y)) { best = { x, y }; least = far; }
+    }
+    return best;
+  };
+  const towns: number[] = [], specks: number[] = [], townOf: number[] = [];
+  for (let town = 0; town * 3 < places.length; town++) {
+    const latitude = places[town * 3]!, longitude = places[town * 3 + 1]!, thousands = places[town * 3 + 2]!;
+    const middle = nearestLand(landGrid(grid, latitude, longitude));
+    if (!middle) continue;
+    const at = towns.length;
+    towns.push(town);
+    const count = specksOfTown(thousands, set), reachCells = ((set.spreadKm[0] + set.spreadKm[1] * Math.sqrt(thousands / 100)) * 1000) / grid.cellMetres;
+    // A small town is dimmer; a city has its glow: one wide soft speck at its middle, as wide as its laying makes its reach.
+    const share = set.smallShare + (1 - set.smallShare) * Math.min(1, Math.sqrt(thousands / set.wholeThousands));
+    if (thousands >= set.glowThousands) {
+      const [mx, mz] = lay(middle.x, middle.y), [ex, ez] = lay(middle.x + reachCells, middle.y);
+      specks.push(mx, topAt(middle.x, middle.y) + set.liftM, mz, Math.hypot(ex - mx, ez - mz) * set.glowReach, set.glowShare * share);
+      townOf.push(at);
+    }
+    for (let k = 0; k < count; k++) {
+      // The first speck is the town's middle and its brightest; the rest lie round it, thicker near it.
+      const turn = shareOf(town, k * 3 + 1) * Math.PI * 2, far = k === 0 ? 0 : reachCells * shareOf(town, k * 3 + 2) ** 1.5;
+      const x = middle.x + Math.cos(turn) * far, y = middle.y + Math.sin(turn) * far;
+      if (k > 0 && !onLand(x, y)) continue;
+      const [sx, sz] = lay(x, y), size = k === 0 ? set.sizeM[1] : set.sizeM[0] + (set.sizeM[1] - set.sizeM[0]) * 0.6 * shareOf(town, k * 3 + 3);
+      specks.push(sx, topAt(x, y) + set.liftM, sz, size, share * (k === 0 ? 1 : 0.35 + 0.5 * shareOf(town, k * 3 + 4)));
+      townOf.push(at);
+    }
+  }
+  return { towns, specks: new Float32Array(specks), townOf: new Uint16Array(townOf) };
+}
+
+/** The towns whose turn it is in a frame, and how much brighter each stands: one for each running `twinkle`, by the event's own start. */
+export function townsTurns(events: readonly WorldEvent[] | undefined, towns: number, set: typeof TOWNS = TOWNS): [number, number][] {
+  const among = Math.min(towns, set.among), turns: [number, number][] = [];
+  if (among === 0) return turns;
+  for (const event of events ?? []) {
+    if (event.name !== 'twinkle' || event.waiting || turns.length >= set.turns) continue;
+    const town = Math.floor(shareOf(Math.round(event.startBars * 4096), 7) * among);
+    turns.push([town, set.twinkle * Math.sin(Math.PI * Math.min(1, Math.max(0, event.share))) * event.strength]);
+  }
+  return turns;
+}
+
+/**
+ * THE HOLD AT THE WATER: a speck gives no light while the ground it lies on is under the level the land is cut at (the
+ * resting water), so while the land that comes late rises no town stands lit on bare sea. `speckOverCut` is the same
+ * rule in numbers (the shader's `step`): the speck's height on the stage against the cut's level.
+ */
+export const TOWNS_HOLD = 'step(uShow.y, world.y)';
+export function speckOverCut(worldYM: number, cutM: number): boolean { return worldYM >= cutM; }
+/**
+ * The level the specks are cut at while the land has come `share` of its rise: a speck lies `liftM` over its ground, so
+ * while the land rises the cut is raised by that much, and a speck is lit only once its ground is over the water. At
+ * rest (share 1) the cut is the land's own.
+ */
+export function townsCutM(share: number, cutM: number, liftM: number = TOWNS.liftM): number { return share < 1 ? cutM + liftM : cutM; }
+
+export const TOWNS_VERT = `
+attribute vec2 corner;
+attribute vec3 speck; // half side (metres), share of the town's brightest, the town
+uniform mat3 uUv; uniform sampler2D uLight; uniform vec2 uLit; uniform vec2 uLeast; uniform vec3 uShow; uniform vec2 uTurn[${TOWNS.turns}];
+varying vec2 vCorner; varying float vLight;
+void main() {
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  float sun = texture2D(uLight, (uUv * vec3(world.x, world.z, 1.0)).xy).a; // the sun's share of the place
+  float turn = 0.0;
+  for (int i = 0; i < ${TOWNS.turns}; i++) if (abs(speck.z - uTurn[i].x) < 0.5) turn += uTurn[i].y;
+  // Out where the day is, under the water while the land rises, and before the country's own lines have grown in.
+  vLight = speck.y * (1.0 - smoothstep(uLit.y, uLit.x, sun)) * uShow.x * (1.0 + turn) * uShow.z * ${TOWNS_HOLD};
+  vec4 view = viewMatrix * world;
+  vec4 clip = projectionMatrix * view;
+  vec4 side = projectionMatrix * (view + vec4(speck.x, 0.0, 0.0, 0.0));
+  float wide = abs(side.x / side.w - clip.x / clip.w);
+  clip.xy += corner * max(vec2(wide, wide * uLeast.y / uLeast.x), uLeast) * clip.w;
+  gl_Position = vLight > 0.0 ? clip : vec4(2.0, 2.0, 2.0, 1.0);
+  vCorner = corner;
+}`;
+const FRAG = `
+uniform vec3 uColour; uniform vec3 uSoft;
+varying vec2 vCorner; varying float vLight;
+void main() {
+  float far = length(vCorner);
+  float soft = 1.0 - smoothstep(uSoft.x, 1.0, far); // round and soft inside its square
+  gl_FragColor = vec4(mix(uColour, uColour * uSoft.z, 1.0 - smoothstep(0.0, uSoft.y, far)) * (vLight * soft * soft), 1.0);
+}`;
+
+export interface TownsDrawn {
+  specks: number; towns: number; triangles: number;
+  /** Draws the specks into the pass's frame. `share`: 0 to 1, how far they have come (the lines' own share); `cutM`: the level under which nothing shows. */
+  draw(camera: Camera, model: Matrix4, show: { share: number; cutM: number; events?: readonly WorldEvent[]; reducedMotion: boolean; motionBars: number }): void;
+  /** The door behind the preloader (./door.ts): the body's buffers and its program made now, where nothing is seen; true where they were made by this call. */
+  warm(): boolean;
+  dispose(): void;
+}
+
+/** The specks as one body of two triangles a speck, lit by the light's picture through the same matrix the top's pictures go by. */
+export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light: Texture, uv: Matrix3, set: typeof TOWNS = TOWNS): TownsDrawn {
+  const count = of.townOf.length;
+  const position = new Float32Array(count * 12), corner = new Float32Array(count * 8), speck = new Float32Array(count * 12), index = new Uint32Array(count * 6);
+  const corners = [-1, -1, 1, -1, 1, 1, -1, 1];
+  for (let i = 0; i < count; i++) {
+    for (let c = 0; c < 4; c++) {
+      position.set([of.specks[i * 5]!, of.specks[i * 5 + 1]!, of.specks[i * 5 + 2]!], (i * 4 + c) * 3);
+      corner.set([corners[c * 2]!, corners[c * 2 + 1]!], (i * 4 + c) * 2);
+      speck.set([of.specks[i * 5 + 3]!, of.specks[i * 5 + 4]!, of.townOf[i]!], (i * 4 + c) * 3);
+    }
+    index.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(position, 3));
+  geometry.setAttribute('corner', new BufferAttribute(corner, 2));
+  geometry.setAttribute('speck', new BufferAttribute(speck, 3));
+  geometry.setIndex(new BufferAttribute(index, 1));
+  const turns = Array.from({ length: set.turns }, () => new Vector2(-1, 0));
+  const least = new Vector2(), show = new Vector3(), size = new Vector2();
+  const material = new ShaderMaterial({
+    vertexShader: TOWNS_VERT, fragmentShader: FRAG, transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: true,
+    uniforms: { uUv: { value: uv }, uLight: { value: light }, uLit: { value: new Vector2(set.lit[0], set.lit[1]) }, uLeast: { value: least }, uShow: { value: show }, uTurn: { value: turns }, uSoft: { value: new Vector3(set.soft, set.core[0], set.core[1]) }, uColour: { value: new Vector3(set.light[0] * set.gain, set.light[1] * set.gain, set.light[2] * set.gain) } },
+  });
+  const body = new Mesh(geometry, material);
+  body.frustumCulled = false; body.matrixAutoUpdate = false;
+  const scene = new Scene();
+  scene.matrixAutoUpdate = false;
+  scene.add(body);
+  let warmed = false;
+  return {
+    specks: count, towns: of.towns.length, triangles: count * 2,
+    draw(camera, model, at) {
+      if (!renderer || count === 0 || at.share <= 0) return;
+      const target = renderer.getRenderTarget();
+      if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);
+      least.set((2 * set.leastPx) / size.x, (2 * set.leastPx) / size.y);
+      // Under reduced motion no town takes a turn: every speck swells once a loop.
+      const swell = at.reducedMotion ? 1 + set.swell * (0.5 - 0.5 * Math.cos((2 * Math.PI * at.motionBars) / set.loopBars)) : 1;
+      show.set(at.share, at.cutM, swell);
+      const now = at.reducedMotion ? [] : townsTurns(at.events, of.towns.length, set);
+      turns.forEach((turn, i) => { const one = now[i]; if (one) turn.set(one[0], one[1]); else turn.set(-1, 0); });
+      body.matrix.copy(model); body.matrixWorld.copy(model);
+      warmed = true;
+      renderer.render(scene, camera);
+    },
+    warm() {
+      if (!renderer || count === 0 || warmed) return false;
+      warmed = true;
+      warmScene(renderer, scene);
+      return true;
+    },
+    dispose() { geometry.dispose(); material.dispose(); },
+  };
+}

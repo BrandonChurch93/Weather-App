@@ -1,7 +1,7 @@
 // The family's motion: every value a formula of the frame's motion time, so any frame is drawn alone and the loop
 // closes (laws M3, M5). The loop is MOTION.loopBars of motion time, as the world's pipeline reads it.
 import { MOTION } from '../shared/motion';
-import { CLOUD, DROPS, ICON, PLATE, SUN, BOLT } from './settings';
+import { CLOUD, CRYSTAL, DROPS, ICON, MOON, PLATE, SUN, BOLT } from './settings';
 
 const TURN = 2 * Math.PI;
 const fract = (x: number) => x - Math.floor(x);
@@ -50,8 +50,15 @@ export function hoverLift(index: number, loop: number, heightM: number, small: b
 /** The rays' turn in radians: one ray spacing a loop, so the last frame meets the first. */
 export const raysTurn = (loop: number): number => (TURN / SUN.rays) * SUN.turnsPerLoop * loop;
 
+/** `cold`'s crystal turns in its own plane, one arm spacing a loop (kit/spec/MOTION.md 3.18: 60 degrees a loop), so the loop's end is its start. It starts `CRYSTAL.startShare` of a spacing on, so an arm
+ * stands upright a quarter of the way through the loop: frame 600, where the unit is judged, is 2.5 bars of the 2 bar loop (the lead's word of Dec 6, 2026, 5:48 PM MT: an arm upright at frame 600). Radians. */
+export const crystalTurn = (loop: number): number => (TURN / CRYSTAL.arms) * (CRYSTAL.startShare + CRYSTAL.turnsPerLoop * loop);
+
 /** The cloud's slide across the sun, as a share of the span (I03). */
 export const cloudSlide = (loop: number): number => CLOUD.slideShare * Math.sin(TURN * CLOUD.slideCycles * loop);
+
+/** Where the moon's gleam stands on the way from horn to horn (0 to 1), from well before the first horn to well past the last, once a loop: at the loop's two ends it is off the moon. */
+export const moonGleam = (loop: number): number => { const off = 2.5 * MOON.gleam.width; return fract(loop) * (1 + 2 * off) - off; };
 
 /** Where the pulse of light stands on the bolt, 0 at its top to 1 at its tip. */
 export const boltPulse = (loop: number): number => fract(BOLT.pulsesPerLoop * loop);

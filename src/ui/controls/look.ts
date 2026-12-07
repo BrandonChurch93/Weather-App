@@ -96,6 +96,20 @@ export function wornAt(move: LookMove, bars: number): Worn {
   return { hover: move.from.hover + (move.to.hover - move.from.hover) * way, dim: move.from.dim + (move.to.dim - move.from.dim) * way };
 }
 
+/**
+ * What a control wears with the touch of a thing it is one with (the staged plate under a day's label,
+ * src/ui/frame/touched.ts): the larger hover of the two, and the deeper dim of its own and the shared press's
+ * (`pressShared` 0 to 1 of `PRESSED_DIM`, whole while the thing is held; D295). With nothing shared (0, 0) it is the
+ * control's own to the last figure, also where a release has carried its own a hair past rest, so a part that
+ * wears the control's look (`ScreenPart.wears`) reads the same two numbers in the same frame.
+ */
+export function wornWith(own: Worn, hoverShared: number, pressShared = 0): Worn {
+  const hover = hoverShared > 0 && hoverShared > own.hover ? hoverShared : own.hover;
+  const pressed = pressShared > 0 ? Math.min(1, pressShared) * PRESSED_DIM : 0;
+  const dim = pressed > 0 && pressed > own.dim ? pressed : own.dim;
+  return hover === own.hover && dim === own.dim ? own : { hover, dim };
+}
+
 /** The look at a motion time. */
 export function lookAt(move: LookMove, bars: number): Look {
   return lookOf(wornAt(move, bars));

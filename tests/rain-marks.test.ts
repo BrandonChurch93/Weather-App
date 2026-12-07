@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RAIN } from '../src/world/weather/settings';
 import { RAIN_FRAG, RAIN_VERT } from '../src/world/weather/shaders';
-import { rainUniforms, updateRainUniforms, veilPerM } from '../src/world/weather/setup';
+import { relevelRain, rainUniforms, updateRainUniforms, veilByLevel, veilPerM } from '../src/world/weather/setup';
 import { VEIL_FRAG, VEIL_VERT } from '../src/world/weather/shaders';
 import { CROWN } from '../src/world/water/settings';
 import { CROWN_FRAG } from '../src/world/water/shaders';
@@ -82,7 +83,43 @@ describe('the rain\'s marks', () => {
     expect(RAIN.lead.edge.sky).toBeLessThan(1); expect(RAIN.lead.edge.to).toBeGreaterThan(RAIN.lead.edge.from);
     expect(RAIN.layoutSun.desktop).toBe(1); expect(RAIN.layoutSun.ipad).toBeGreaterThan(1);
     expect(RAIN_FRAG).toContain('uLeadEdge'); expect(RAIN_FRAG).toContain('uBeadMark');
+    // The lead's order of Dec 6, 2:25 AM MT: a thread swells into the drop it ends in and is never paler there; the
+    // edge takes more of the sun than the core; a drop alone is glass with one small bright point.
+    expect(RAIN.lead.foot.swell).toBeGreaterThan(0.3); expect(RAIN.lead.foot.swellPow).toBeGreaterThanOrEqual(1);
+    expect(RAIN.lead.foot.swellLight).toBeLessThan(1); expect(RAIN.hair.swell.wide).toBeLessThan(1);
+    expect(RAIN.lead.edge.sun).toBeGreaterThan(1); expect(RAIN.bead.glass).toBeLessThan(1);
+    expect(RAIN.bead.glint.size).toBeLessThan(0.5); expect(RAIN.lead.foot.lens.brown).toBeGreaterThan(0);
+    expect(RAIN_FRAG).toContain('uSwell'); expect(RAIN_FRAG).toContain('uBeadGlint'); expect(RAIN_FRAG).toContain('uBeadGlass');
+    // The lead's order of Dec 6, 3:37 AM MT: the foot is glass, not a lamp. Seen through inside, one rim on the
+    // sun's side, the sky's fill whole in the swelling, and no layout number hides the warmth on iPhone.
+    expect(RAIN.lead.foot.swellLight).toBeLessThan(0.3); expect(RAIN_FRAG).toContain('swellRim'); expect(RAIN_FRAG).toContain('footLit');
+    expect(RAIN_FRAG).toContain('edgeK *= 1.0 - max(swell, swellB)'); expect(RAIN.layoutSun.iphone).toBe(1);
+    expect(RAIN.lead.sun).toBeLessThan(0.6); expect(RAIN.lead.edge.sun).toBeLessThan(1.4);
     expect(RAIN.lead.foot.share).toBeLessThan(0.5); // most threads are bare (the picture: 32 % end in a drop)
+    // The lead's order of Dec 6, 4:20 AM MT: one drop, a small body of glass. Its inside is dark (what is behind it,
+    // turned over), its rim is lit on the sun's side only, and the lone drop and the foot are of one make.
+    expect(RAIN.drop.on).toBe(1); expect(RAIN.drop.hide).toBeGreaterThan(0.5); expect(RAIN.drop.brown).toBeLessThan(0.1);
+    expect(RAIN.drop.rim.side[1]).toBeGreaterThan(RAIN.drop.rim.side[0]); expect(RAIN.drop.rim.dir[0]).toBeGreaterThan(0);
+    expect(RAIN.drop.wedge.wide).toBeLessThan(0.5); expect(RAIN.drop.far).toBeLessThan(1); expect(RAIN.drop.wedge.soft).toBeGreaterThan(0.2); expect(RAIN.lead.top[1]).toBeLessThan(RAIN.lead.top[0]);
+    expect(RAIN_FRAG).toContain('dropRim'); expect(RAIN_FRAG).toContain('uDropWedge');
+    // The lead's order of Dec 6, 5:14 and 5:32 AM MT: the outline soft and lost on the far side, the body narrower
+    // for its height, the wedge most of the body's height, and the draw growing with the drop's size (fine sparks
+    // with a few larger drops), the size law untouched.
+    expect(RAIN.drop.edge.far).toBeLessThan(1); expect(RAIN.drop.edge.far).toBeGreaterThan(0); expect(RAIN.drop.edge.slim).toBeLessThan(1);
+    expect(RAIN.drop.wedge.ends).toBeLessThan(RAIN.drop.wedge.soft); expect(RAIN.drop.wedge.tall).toBeGreaterThan(2);
+    expect(RAIN.bead.drawSmall).toBeLessThan(RAIN.bead.draw); expect(RAIN.bead.drawSmall).toBeGreaterThanOrEqual(1);
+    expect(RAIN.bead.drawMm[1]).toBeGreaterThan(RAIN.bead.drawMm[0]); expect(RAIN.bead.drawMm[0]).toBeGreaterThanOrEqual(RAIN.bead.fromMm);
+    expect(RAIN_VERT).toContain('uBeadDraw'); expect(RAIN_FRAG).toContain('uDropEdge'); expect(RAIN_FRAG).toContain('footLow');
+    // The spread, thunderstorm (the lead's order of Dec 6, 5:59 AM MT): a drop's body is seen by the light it carries,
+    // so by night no dark body stands; the rule reads light() only, nothing of the kind or the layout.
+    expect(RAIN.drop.seen[1]).toBeGreaterThan(RAIN.drop.seen[0]); expect(RAIN.drop.seen[0]).toBeGreaterThan(0);
+    expect(RAIN_FRAG).toContain('uDropSeen'); expect(RAIN_FRAG).toMatch(/dropBright = sunLight\.horizon \* uDrop\.x;/);
+    // A body shows by its size on the screen (the lead's order of Dec 6, 5:59 AM MT): one rule, read from the drop,
+    // the eye and the lens in the vertex stage, with no word of the layout or the kind in it.
+    expect(RAIN.drop.bodyPx[1]).toBeGreaterThan(RAIN.drop.bodyPx[0]); expect(RAIN.drop.bodyPx[0]).toBeGreaterThan(0);
+    expect(RAIN_VERT).toMatch(/vBody = smoothstep\(uDropPx\.x, uDropPx\.y, aSlot\.w \* 0\.001 \* uFocal \/ max\(length\(c - eye\), 1e-4\)\);/);
+    expect(RAIN_FRAG).toMatch(/float dropSeen = dropLight \* vBody;/); expect(RAIN_FRAG).toMatch(/\(1\.0 - vKind\.x\) \* dropSeen;/);
+    expect(RAIN_FRAG).toMatch(/float pointK = mix\(1\.0, mix\(clamp\(1\.0 \/ max\(vLead\.z \* uEdge, 1\.0\), 0\.0, 1\.0\), 1\.0, dropLight\), vKind\.x\);/);
     expect(RAIN_FRAG).toContain('uFootLens');
     expect(1.4 * 0.5 * RAIN.lead.foot.wide[1] / RAIN.lead.card).toBeLessThanOrEqual(0.4);
     expect(RAIN.bead.apart).toBeGreaterThan(0);
@@ -101,6 +138,56 @@ describe('the rain\'s marks', () => {
     expect(RAIN.layoutCount.iphone).toBeLessThanOrEqual(2); // its cost is measured by lab/glass/pass-times.mjs
     expect(RAIN.layoutCount.desktop).toBe(1); // Desktop's is the table's
     expect(RAIN.layoutCount.ipad).toBeLessThanOrEqual(2);
+  });
+
+  it('is handed the level by the stage, in the one call that makes its uniforms, so the veil follows the level as the count does (seam (world), the lead\'s ruling of Dec 6, 7:56 PM MT)', () => {
+    const stage = readFileSync('src/world/pipeline.ts', 'utf8');
+    const calls = stage.match(/rainUniforms\(\{[^\n]*\}\)/g) ?? [];
+    expect(calls).toHaveLength(1); // the one call that hands the rain's drawer its context
+    expect(calls[0]).toContain('pixelRatio: pr, layout, level, lean: slotU.uLeanK'); // the one word
+    expect(stage).toContain('const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];'); // the count's own line reads the same word
+    const air = { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 };
+    const veil = (level: 'high' | 'medium' | 'low') => { const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone', level }); updateRainUniforms(u, air); return u.uVeil.value.x; };
+    for (const level of ['high', 'medium', 'low'] as const) expect(veil(level) / veil('high')).toBeCloseTo(1 + RAIN.veil.lost * (1 / RAIN.levelCount[level] - 1), 12); // the share of the drops a level keeps, and the veil by it
+  });
+
+  // The world's ask of Dec 7, 2026, 12:43 AM MT: one pipeline through a step of level, nothing made anew.
+  it('takes a step of level on the same uniforms: the floor of a mark and the veil\'s multiple as if made at that level, and nothing else moved', () => {
+    const air = { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 };
+    const base = { shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone' as const };
+    for (const [from, to, ratioFrom, ratioTo] of [['high', 'low', 3, 2], ['low', 'high', 2, 3], ['medium', 'low', 3, 1.5]] as const) {
+      const stepped = rainUniforms({ ...base, level: from, pixelRatio: ratioFrom }), made = rainUniforms({ ...base, level: to, pixelRatio: ratioTo });
+      const same = stepped.uVeil;
+      relevelRain(stepped, { minDrawPx: base.minDrawPx, pixelRatio: ratioTo, layout: base.layout, level: to });
+      updateRainUniforms(stepped, air); updateRainUniforms(made, air);
+      expect(stepped.uVeil).toBe(same); // the same object: nothing made anew
+      expect(JSON.stringify(stepped), `${from} to ${to}`).toBe(JSON.stringify(made));
+      expect(stepped.uMinPx.value).toBe(Math.min(base.minDrawPx, RAIN.floorDevicePx.iphone / ratioTo));
+    }
+  });
+
+  it('thickens the veil where a level keeps a share of the drops, by the one rule, and leaves every other number alone (fault 144 b; MOTION 2.1)', () => {
+    expect(veilByLevel()).toBe(1);
+    expect(veilByLevel('high')).toBe(1);
+    expect(veilByLevel('medium')).toBe(1);
+    expect(veilByLevel('low')).toBeCloseTo(1 + RAIN.veil.lost * (1 / RAIN.levelCount.low - 1), 12);
+    expect(veilByLevel('low')).toBeGreaterThan(1);
+    expect(RAIN.veil.lost).toBeGreaterThan(0);
+    const air = { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 };
+    const read = (level?: 'high' | 'medium' | 'low') => {
+      const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone', level });
+      const made = JSON.stringify(u); updateRainUniforms(u, air);
+      return { made, drawn: JSON.stringify(u), veil: u.uVeil.value.toArray() };
+    };
+    const none = read(), low = read('low');
+    expect(read('high')).toEqual(none); // with every drop kept: today's uniforms to the byte
+    expect(read('medium')).toEqual(none);
+    expect(low.veil[0]).toBeCloseTo(veilPerM(4000) * veilByLevel('low'), 9);
+    expect(low.veil.slice(1)).toEqual(none.veil.slice(1)); // its top, its light and its most are not moved
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone', level: 'low' });
+    for (const [name, holder] of Object.entries(rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone' }))) {
+      if (name !== 'uVeil') expect(JSON.stringify((u as Record<string, unknown>)[name])).toBe(JSON.stringify(holder));
+    }
   });
 
   it('dims what stands behind the rain by the frame\'s visibility (D78): the veil, by Koschmieder\'s law', () => {

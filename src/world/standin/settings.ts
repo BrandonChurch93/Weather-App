@@ -22,13 +22,13 @@ export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
   domes: 'still',
   'dome-plates': 'still',
   'map-slab': 'still',
+  'storm-slab': 'still',
   'wind-arrow': 'still',
   'pressure-needle': 'still',
   'pressure-ticks': 'still',
   'arch-sun': 'still',
   'sunrise-glow': 'still',
   // The kinds' own parts on Now (from stager_kinds).
-  'sunny-horizon-cloud': 'still',
   overcast: 'still',
   'heavy-rain-dark-sky': 'still',
   'thunderstorm-bolt': 'still',
@@ -77,6 +77,7 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'storm-sculpture': 0x9a8fc0,
   rod: 0xe6e6e6,
   'map-slab': 0x6f9f8f,
+  'storm-slab': 0x6f9f8f,
   'map-clouds': 0xeeeeee,
   // The objects of SCREENS section 4 staged as named stand-ins (kit/sheets/stage.md section 11).
   'sunrise-glow': 0xf6a04a,
@@ -91,7 +92,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'sunny-rays': 0xf7dc8a,
   'sunny-orb': 0xf2c14e,
   'sunny-core': 0xf08a2a,
-  'sunny-horizon-cloud': 0xf0f0f0,
   'partly-cloudy-cloud': 0xd9e4ee,
   'partly-cloudy-sun': 0xf2c14e,
   'cloudy-front-cloud': 0xd9e4ee,
@@ -197,8 +197,12 @@ export const SEA_REACH = 0.95;
  */
 export const SLAB_SHARE = 0.02;
 
-/** The parts that lie on the water: their depth is their shape, and they keep it. */
-export const FLAT_PARTS: ReadonlySet<string> = new Set(['map-slab', 'dome-plates', 'platforms', 'ice-plate']);
+/**
+ * The parts that keep their depth. Those that lie on the water: their depth is their shape. And the Map's storm cell (the lead's
+ * word of Dec 6, 2026, 9:24 AM MT): a round body over the slab, seen from the Map's camera 60 degrees up, where an upright slab
+ * shows half the height its box is seen at (51.5 px on Desktop and 49 on iPad where the pictures' cloud is 92 and 100).
+ */
+export const FLAT_PARTS: ReadonlySet<string> = new Set(['map-slab', 'storm-slab', 'dome-plates', 'platforms', 'ice-plate', 'storm-cells']);
 
 /** The stand-in's shape by part; a part not named here is a box. Each shape fills the object's own box (D40). */
 export const SHAPES: Readonly<Record<string, 'cone' | 'sphere' | 'ring'>> = {
@@ -254,7 +258,6 @@ export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
   'windy-high-cloud': 0.25,
   'partly-cloudy-night-sky-cloud': 0.25,
   'heavy-rain-dark-sky': 0.25,
-  'sunny-horizon-cloud': 0.25,
   'smoke-billows': 0.25,
   'haze-band': 0.25,
   'northern-lights-shoreline': 0.25,
@@ -277,6 +280,15 @@ export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
  * share of that edge long. A part wider than the frame has its corners outside it and leaves nothing in the frame; it is still
  * staged, named and flagged in code, and listed in parts/PARTS.json.
  */
+/**
+ * A box of air inside a solid part: an object of the part named here whose `values.piece` is the word named is drawn thin, as a
+ * part of `THIN_SEEN_SHARES` is, at this share. Today the fall's box under the weather in a dome of Places (the lead's ruling b of
+ * Dec 6, 2026, 6:20 AM MT: the room from the body's base down to the plate, for the rain, the bolt or the pooled fog): the picture
+ * has air there under a sun or a moon, so a solid slab from every body down to its plate would be a pillar no picture has.
+ */
+export const THIN_PIECES: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  'dome-weather': { fall: 0.25 },
+};
 export const THIN_CORNER_SHARE = 0.12;
 
 /**
@@ -299,10 +311,10 @@ export const BODY_LIFT = { most: 0.5, night: 0.3, fallDeg: 6 } as const;
 /**
  * A strike as an event on a stand-in (the lead's order of Dec 5, 2026): while the frame carries the event `STRIKE_EVENT`, a part of
  * `STRIKE_PARTS` is lit toward `STRIKE_COLOUR` by the event's strength times what is left of it (whole at its start, none at its
- * end), and a plain bar, the bolt, stands under its box: `STRIKE_BOLT.lengthShare` of the box's height long and
- * `STRIKE_BOLT.widthShare` of its width across. A stand-in of the strike, as the box is of the sculpture.
+ * end). A stand-in of the strike, as the box is of the sculpture. No bolt: the plain bar that stood under the box (0.6 of its
+ * height long, 0.04 of its width across) read as a grey pillar under the Storm page's sculpture and is left out until a sculpture
+ * can hold a bolt (the lead's ruling b of Dec 6, 2026, 6:14 AM MT).
  */
 export const STRIKE_EVENT = 'lightning.strike';
 export const STRIKE_PARTS: ReadonlySet<string> = new Set(['storm-sculpture']);
 export const STRIKE_COLOUR = 0xffffff;
-export const STRIKE_BOLT = { lengthShare: 0.6, widthShare: 0.04 } as const;

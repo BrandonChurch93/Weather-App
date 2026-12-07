@@ -12,7 +12,7 @@
 
 import type { Address } from '../app/address';
 import type { AppConfig, Layout } from '../core/config';
-import type { WorldAir, WorldCamera, WorldFormat, WorldIcon, WorldObject, WorldPanel, WorldPlace, WorldSkyFrom } from '../core/frame';
+import type { WorldAir, WorldCamera, WorldFormat, WorldIcon, WorldObject, WorldPanel, WorldPlace, WorldShadeBlock, WorldSkyFrom } from '../core/frame';
 import type { MotionBars, WorldInstantMs } from '../core/time';
 import { WORLD_ID_PREFIX } from './settings';
 
@@ -70,7 +70,7 @@ export interface SceneInput {
    * own choice, and Now stands the ring's mark at the time now. Agreed with the runtime's keeper, Dec 5, 2026.
    */
   hourTouched?: number | null;
-  /** True when the device asks for reduced motion (law M10); absent is false. It is carried to the frame as it is: no staging reads it. */
+  /** True when the device asks for reduced motion (law M10); absent is false. It is carried to the frame as it is; one staging reads it: Now's row on the way of the close view comes as one fade (`smallBodyAt`). */
   reducedMotion?: boolean;
   /**
    * The weather that ended a short while ago (the lead's order, Dec 5, 2026): the kind that was in view before this one and the beats of
@@ -93,6 +93,8 @@ export interface SceneInput {
   /** The interface's panels and icon boxes for this frame; empty until it gives them. */
   panels?: readonly WorldPanel[];
   icons?: readonly WorldIcon[];
+  /** The interface's text blocks that stand on the open scene, for the soft shade (`WorldShade` of src/core/frame.ts); none until it gives them. */
+  shadeBlocks?: readonly WorldShadeBlock[];
 }
 
 /**
@@ -115,6 +117,12 @@ export interface SceneDefinition {
   /** Every part name the scene may place, each a name in parts/PARTS.json. */
   parts: readonly string[];
   stage(input: SceneInput): Staged;
+  /**
+   * How this screen stages a falling part of the world where it is not as Now stages it (left out: as Now does). The Map says one:
+   * its rain stands in its own box under Denver's cloud (./map/fall.ts). The scene's own staging uses it, and so does the hold of
+   * a fall after its weather ends (`withFallsHeld`, ./index.ts), so a held fall stays where it fell.
+   */
+  fallOf?(input: SceneInput, object: WorldObject): WorldObject;
 }
 
 /** The staging layout of a scene: one of the three reference layouts. */
@@ -133,6 +141,7 @@ export function defineScene(definition: SceneDefinition): SceneDefinition {
   return {
     unit: definition.unit,
     parts: definition.parts,
+    ...(definition.fallOf ? { fallOf: definition.fallOf } : {}),
     stage(input) {
       const staged = definition.stage(input);
       const ids = new Set<string>();

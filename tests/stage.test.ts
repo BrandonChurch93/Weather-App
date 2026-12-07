@@ -6,8 +6,8 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '../src/scenes';
-import { ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
-import { ICON_GAP_SHARE, ICON_SIDE_SHARE, ICON_STAND_SHARE, ICON_SIDE_SHARE_IPAD_MEASURED, ICON_SIDE_SHARES, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
+import { hourOfLocalDay, ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
+import { iconGapShare, ICON_SIDE_SHARE, ICON_STAND_SHARE, ICON_SIDE_SHARE_IPAD_MEASURED, ICON_SIDE_SHARES, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_THICK_SHARE, PLATE_THICK_SHARES, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
 import { PLATE } from '../src/world/family/settings';
 import { SLAB_BOX_DEG } from '../src/scenes/map/settings';
 import type { SceneValues } from '../src/scenes/contract';
@@ -299,7 +299,7 @@ const SCREENS: { route: string; unit: string; hero: string[]; logged?: Partial<R
   { route: 'storm', unit: 'storm', hero: ['storm-sculpture'] },
   { route: 'warning', unit: 'storm', hero: ['storm-sculpture'] },
   { route: 'places', unit: 'places', hero: ['domes', 'dome-plates'], logged: { ipad: 'the dome\'s height has no figure in the kit; one height does not serve the desktop and iPad pictures', iphone: 'the same; one row of two (D79), where the picture has two rows' } },
-  { route: 'map', unit: 'map', hero: ['map-slab'], logged: { desktop: 'the stand-in slab is a plain box, widest at its near edge; the states\' outline is not', ipad: 'the same', iphone: 'the picture gives no box' } },
+  { route: 'map', unit: 'map', hero: ['map-slab'], logged: { desktop: 'the slab\'s box is the plain box about the land\'s rim, widest at its near edge; the states\' outline is not', ipad: 'the same', iphone: 'the picture gives no box' } },
 ];
 
 const offsets: string[] = [];
@@ -393,7 +393,8 @@ describe('the world is one world on every screen (D47)', () => {
       for (const route of ROUTES) {
         const shown = route === 'search' ? FALLS_ON.now : FALLS_ON[route as keyof typeof FALLS_ON];
         expect(rainOn(route).length, `${route}, ${layout}`).toBe(shown ? 1 : 0);
-        if (shown) expect(rainOn(route)[0].at, `${route}, ${layout}`).toEqual(own[0].at);
+        // The Map alone stages the rain its own way: in its own box under Denver's cloud (the lead's ruling of Dec 6, 2026, 8:10 PM MT; tests/stage-boxes-seen.test.ts pins the box).
+        if (shown && route !== 'map') expect(rainOn(route)[0].at, `${route}, ${layout}`).toEqual(own[0].at);
       }
       for (const layer of ['temperature', 'wind', 'cloud']) expect(rainOn(`map?layer=${layer}`).length, `map ${layer}, ${layout}`).toBe(0);
       expect(rainOn('map?layer=rain').length, `map rain, ${layout}`).toBe(1);
@@ -565,22 +566,25 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     }
   });
 
-  it('the icon over a plate is its layout\'s share of the plate\'s width (D77, D111, D128: 0.68, and iPad\'s MEASURED 0.64) and its box coincides with the built icon: its foot 0.0596 of the width over the plate\'s top face as drawn, which is 0.1601 over the water', () => {
+  it('the icon over a plate is its layout\'s share of the plate\'s width (D77, D111, D128: 0.68, and iPad\'s MEASURED 0.64) and its box coincides with the built icon: its foot 0.0596 of the width over the plate\'s top face as drawn, which is 0.1467 over the water', () => {
     expect(ICON_SIDE_SHARE).toBe(0.68);
     expect(ICON_SIDE_SHARES).toEqual({ desktop: 0.68, ipad: 0.64, iphone: 0.68 });
     expect(ICON_SIDE_SHARE_IPAD_MEASURED).toBe(0.64);
     // The stand is the number held (the lead's ruling, Dec 6, 2026): the gap is derived from it, so the icon cannot drift with the plate's thickness or draught.
     expect(ICON_STAND_SHARE).toBe(0.0596);
-    expect(PLATE_THICK_SHARE).toBe(0.15);
-    expect(ICON_GAP_SHARE).toBeCloseTo(ICON_STAND_SHARE - PLATE_THICK_SHARE * PLATE_DRAUGHT_SHARE, 12);
-    expect(ICON_GAP_SHARE).toBeCloseTo(0.0101, 9);
-    expect(PLATE_THICK_SHARE + ICON_GAP_SHARE).toBeCloseTo(0.1601, 9);
+    // The plates' thickness is each layout's own, fitted on its own approved picture (the lead's ruling of Dec 6, 2026, 12:27 PM MT).
+    expect(PLATE_THICK_SHARE).toBe(0.13);
+    expect(PLATE_THICK_SHARES).toEqual({ desktop: 0.13, ipad: 0.149, iphone: 0.153 });
+    expect(iconGapShare('desktop')).toBeCloseTo(0.0167, 9);
+    expect(PLATE_THICK_SHARE + iconGapShare('desktop')).toBeCloseTo(0.1467, 9);
     for (const layout of LAYOUTS) {
       const frame = withValues('now', layout, null);
       const plate = frame.objects.find((object) => object.id === 'now.plate.0')!;
       const icon = frame.objects.find((object) => object.id === 'now.plate.0.icon')!;
       expect(icon.box[0] / plate.box[0]).toBeCloseTo(ICON_SIDE_SHARES[layout], 9);
-      expect((icon.at.position[1] - icon.box[1] / 2) / plate.box[0]).toBeCloseTo(0.1601, 9);
+      expect(plate.box[1] / plate.box[0]).toBeCloseTo(PLATE_THICK_SHARES[layout], 9);
+      expect(iconGapShare(layout)).toBeCloseTo(ICON_STAND_SHARE - PLATE_THICK_SHARES[layout] * PLATE_DRAUGHT_SHARE, 12);
+      expect((icon.at.position[1] - icon.box[1] / 2) / plate.box[0]).toBeCloseTo(PLATE_THICK_SHARES[layout] + iconGapShare(layout), 9);
       // Over the top face as the plate is drawn: the box's top less the draught.
       expect((icon.at.position[1] - icon.box[1] / 2 - plate.box[1] * (1 - PLATE_DRAUGHT_SHARE)) / plate.box[0]).toBeCloseTo(ICON_STAND_SHARE, 9);
     }
@@ -622,17 +626,41 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     }
   });
 
-  it('an hour of the ring holds the next whole hour that reads so on the clock, its place among hour[k] and that hour\'s code', () => {
-    // 7:42 PM in Denver: eight o'clock is 8 PM, one whole hour on, and hour[1] (the whole hour nearest the instant); seven o'clock is 7 AM.
+  it('an hour of the ring holds, of the first whole hour after the instant and the eleven after it, the one that reads so on the clock: `hour[listFrom]` on (fault 108, SCREENS Equal 28)', () => {
+    const MINUTE_MS = 60_000;
+    // The showcase day in Denver at 7:10, 7:30 and 7:42 PM: 8 PM is the first hour at each. It stands at eight o'clock, one whole
+    // hour on; seven o'clock holds 7 AM, twelve hours on. `k` is `hour[k]`: `listFrom` is 2 before the half hour and 1 from it.
     const at742 = Date.parse(config.showcase.moment);
-    expect(ringHourAt(at742, -360, 8)).toEqual({ hoursAhead: 1, k: 1 });
-    expect(ringHourAt(at742, -360, 9)).toEqual({ hoursAhead: 2, k: 2 });
-    expect(ringHourAt(at742, -360, 7)).toEqual({ hoursAhead: 12, k: 12 });
-    // 7:12 PM: the nearest whole hour is 7 PM, which has passed, so 8 PM is hour[2] and 7 AM hour[13].
-    const at712 = at742 - 30 * 60_000;
-    expect(ringHourAt(at712, -360, 8)).toEqual({ hoursAhead: 1, k: 2 });
-    expect(ringHourAt(at712, -360, 7)).toEqual({ hoursAhead: 12, k: 13 });
-    for (const moment of [at742, at712]) expect(Array.from({ length: 12 }, (_, position) => ringHourAt(moment, -360, position).hoursAhead).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(hourOfLocalDay(at742, -360)).toBeCloseTo(19.7, 9);
+    for (const [minute, listFrom] of [[10, 2], [30, 1], [42, 1]] as const) {
+      const at = at742 + (minute - 42) * MINUTE_MS;
+      expect(ringHourAt(at, -360, 8), `7:${minute} PM, eight`).toEqual({ hoursAhead: 1, k: listFrom });
+      expect(ringHourAt(at, -360, 9), `7:${minute} PM, nine`).toEqual({ hoursAhead: 2, k: listFrom + 1 });
+      expect(ringHourAt(at, -360, 7), `7:${minute} PM, seven`).toEqual({ hoursAhead: 12, k: listFrom + 11 });
+    }
+    // The clear night's test hour, 10 PM in Denver, and twenty and forty past: 11 PM is the first hour at each (on the exact hour
+    // 10 PM is not after the instant: it has left), and ten o'clock, where NOW stands, holds 10 AM, twelve hours on.
+    const at10 = Date.parse(config.kinds.clear_night.testTime);
+    expect(hourOfLocalDay(at10, -360)).toBe(22);
+    for (const [past, listFrom] of [[0, 2], [20, 2], [40, 1]] as const) {
+      expect(ringHourAt(at10 + past * MINUTE_MS, -360, 11), `${past} past, eleven`).toEqual({ hoursAhead: 1, k: listFrom });
+      expect(ringHourAt(at10 + past * MINUTE_MS, -360, 10), `${past} past, ten`).toEqual({ hoursAhead: 12, k: listFrom + 11 });
+    }
+    // At every minute of an hour the twelve places hold twelve hours in a row from `listFrom`, each once, and the first place after
+    // NOW is the next whole hour: when NOW passes an hour, that hour has left (MOTION 7.1).
+    for (let past = 0; past < 60; past += 1) {
+      const all = Array.from({ length: 12 }, (_, position) => ringHourAt(at10 + past * MINUTE_MS, -360, position));
+      const listFrom = past < 30 ? 2 : 1;
+      expect(all.map((one) => one.k).sort((a, b) => a - b), `${past} past`).toEqual(Array.from({ length: 12 }, (_, step) => listFrom + step));
+      expect(all.map((one) => one.hoursAhead).sort((a, b) => a - b), `${past} past`).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+      expect(all[11]!.hoursAhead, `${past} past`).toBe(1);
+      expect(all[10]!.hoursAhead, `${past} past`).toBe(12);
+    }
+    // The staged ring at the clear night's hour, with values: the sculpture at ten o'clock is 10 AM, `hour[13]`, and at eleven 11 PM, `hour[2]`.
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const ten = withValues('now?kind=clear_night', layout, values, config.kinds.clear_night.testTime).objects.find((object) => object.part === 'hour-ring' && object.values.hour === 10)!;
+      expect(ten.values, layout).toMatchObject({ hoursAhead: 12, k: 13, code: 'H13' });
+    }
     for (const layout of ['ipad', 'iphone'] as const) {
       const hours = withValues('now', layout, values).objects.filter((object) => object.part === 'hour-ring' && object.id !== RING_MARK_ID);
       expect(hours.length).toBe(12);
@@ -688,7 +716,7 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
           if (part === 'storm-cells' && storms === null) { expect(object, `${route} ${layout} ${id}`).toBeUndefined(); continue; }
           expect(object, `${route} ${layout} ${id}`).toBeDefined();
           expect(object.part).toBe(part);
-          expect(registered.get(part), part).toBe('stand-in');
+          expect(registered.get(part), part).toBe(part === 'storm-cells' ? 'built' : 'stand-in');
         }
       }
     }

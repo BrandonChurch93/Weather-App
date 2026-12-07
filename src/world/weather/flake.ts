@@ -1,0 +1,116 @@
+// The snow flake's body: a closed mesh for the glass's dress (src/world/glass/dress.ts). Six arms in one plane, each a
+// long ridged crystal (two four-sided points joined at a waist) with pairs of barbs, and a six-sided plate at the
+// middle. The pieces run into each other at the plate and where a barb leaves its arm; each is closed, its faces flat
+// and turned outward. The small snow between the flakes is round grains; the driven flake is the shutter's fleck, a
+// flat round body turned to the eye whose normals are a ball's, so its own cover at the outline (the dress's
+// `edgeCoverPx`) fades it from its middle to nothing at its edge.
+import { SNOW } from './settings';
+
+export interface FlakeMesh { positions: Float32Array; normals: Float32Array; indices: Uint16Array; radius: number; piece?: Float32Array }
+
+type P = [number, number, number];
+const sub = (a: P, b: P): P => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a: P, b: P): P => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: P, b: P): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/** One crystal from `from` to `to` in the flake's plane: `halfWide` across at its waist, `halfThick` through. Its triangles, each three corners, counter-clockwise seen from outside. */
+export function crystal(from: readonly [number, number], to: readonly [number, number], halfWide: number, halfThick: number, waist: number): P[][] {
+  const along: [number, number] = [to[0] - from[0], to[1] - from[1]], length = Math.hypot(along[0], along[1]);
+  const side: [number, number] = [-along[1] / length, along[0] / length];
+  const mid: P = [from[0] + along[0] * waist, from[1] + along[1] * waist, 0];
+  const ring: P[] = [
+    [mid[0] + side[0] * halfWide, mid[1] + side[1] * halfWide, 0], [mid[0], mid[1], halfThick],
+    [mid[0] - side[0] * halfWide, mid[1] - side[1] * halfWide, 0], [mid[0], mid[1], -halfThick],
+  ];
+  const out: P[][] = [];
+  for (const end of [[from[0], from[1], 0], [to[0], to[1], 0]] as P[]) {
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+      const middle: P = [(end[0] + a[0] + b[0]) / 3, (end[1] + a[1] + b[1]) / 3, (end[2] + a[2] + b[2]) / 3];
+      // Turned so its normal looks away from the crystal's own middle.
+      out.push(dot(cross(sub(a, end), sub(b, end)), sub(middle, mid)) >= 0 ? [end, a, b] : [end, b, a]);
+    }
+  }
+  return out;
+}
+
+/** The triangles of one flake `sizeM` tip to tip, with its barbs or without. */
+export function flakeTriangles(sizeM: number, barbs: boolean): P[][] {
+  const shape = SNOW.shape, reach = sizeM / 2, out: P[][] = [];
+  for (let arm = 0; arm < shape.arms; arm++) {
+    const angle = (arm / shape.arms) * 2 * Math.PI, dir: [number, number] = [Math.cos(angle), Math.sin(angle)];
+    out.push(...crystal([0, 0], [dir[0] * reach, dir[1] * reach], (shape.wide * sizeM) / 2, (shape.thick * sizeM) / 2, shape.waist));
+    if (!barbs) continue;
+    for (const [at, long] of shape.barbs) {
+      for (const way of [-1, 1]) {
+        const turned = angle + way * shape.barbDeg * (Math.PI / 180), root: [number, number] = [dir[0] * reach * at, dir[1] * reach * at];
+        out.push(...crystal(root, [root[0] + Math.cos(turned) * long * sizeM, root[1] + Math.sin(turned) * long * sizeM], (shape.barbWide * sizeM) / 2, (shape.thick * sizeM) / 2, shape.waist));
+      }
+    }
+  }
+  if (barbs) out.push(...hubTriangles(sizeM));
+  return out;
+}
+
+/** The plate at a large flake's middle: six sides in the flake's plane, a low point to each face, closed. */
+export function hubTriangles(sizeM: number): P[][] {
+  const shape = SNOW.shape, r = shape.hub * sizeM, t = (shape.thick * sizeM) / 2, out: P[][] = [];
+  for (let i = 0; i < shape.arms; i++) {
+    const a0 = ((i + 0.5) / shape.arms) * 2 * Math.PI, a1 = ((i + 1.5) / shape.arms) * 2 * Math.PI;
+    const a: P = [Math.cos(a0) * r, Math.sin(a0) * r, 0], b: P = [Math.cos(a1) * r, Math.sin(a1) * r, 0];
+    out.push([[0, 0, t], a, b], [[0, 0, -t], b, a]);
+  }
+  return out;
+}
+
+/** A grain of snow: a round body `sizeM` across, twenty faces each split `SNOW.shape.grainSplit` times into four, every corner on the ball, each face flat and turned outward. */
+export function grainTriangles(sizeM: number): P[][] {
+  const g = (1 + Math.sqrt(5)) / 2, onBall = (p: P): P => { const k = sizeM / 2 / Math.hypot(p[0], p[1], p[2]); return [p[0] * k, p[1] * k, p[2] * k]; };
+  const v: P[] = ([[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]] as P[]).map(onBall);
+  const faces = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  let out: P[][] = faces.map(([a, b, c]) => [v[a!]!, v[b!]!, v[c!]!]);
+  const half = (a: P, b: P): P => onBall([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
+  for (let split = 0; split < SNOW.shape.grainSplit; split++) out = out.flatMap(([A, B, C]) => { const ab = half(A!, B!), bc = half(B!, C!), ca = half(C!, A!); return [[A!, ab, ca], [ab, B!, bc], [ca, bc, C!], [ab, bc, ca]]; });
+  return out.map(([A, B, C]) => {
+    const middle: P = [(A![0] + B![0] + C![0]) / 3, (A![1] + B![1] + C![1]) / 3, (A![2] + B![2] + C![2]) / 3];
+    return dot(cross(sub(B!, A!), sub(C!, A!)), middle) >= 0 ? [A!, B!, C!] : [A!, C!, B!];
+  });
+}
+
+/**
+ * The driven flake's fleck: a flat body `sizeM` across in its own x and y, `SNOW.driving.sides` sides, a face
+ * to +z and one to -z. Its outline is round, made blunt by `SNOW.driving.blunt` (2: a circle; over 2 its sides
+ * flatten and its ends stay round, so stretched along its path it is an oval with blunt ends and never a dart).
+ * Each corner carries the normal a ball has there (the middle looks along z, the edge looks outward in the plane),
+ * so turned to the eye its turn from the sight falls evenly from the middle to the edge however it is stretched in
+ * its plane. Its triangles, each corner with its normal.
+ */
+export function fleckTriangles(sizeM: number): { at: P; normal: P }[][] {
+  const sides = SNOW.driving.sides, out: { at: P; normal: P }[][] = [];
+  const blunt = (v: number): number => Math.sign(v) * Math.abs(v) ** (2 / SNOW.driving.blunt);
+  const rim = (i: number): { at: P; normal: P } => { const a = (i / sides) * 2 * Math.PI; return { at: [(blunt(Math.cos(a)) * sizeM) / 2, (blunt(Math.sin(a)) * sizeM) / 2, 0], normal: [Math.cos(a), Math.sin(a), 0] }; };
+  for (let i = 0; i < sides; i++) {
+    out.push([{ at: [0, 0, 0], normal: [0, 0, 1] }, rim(i), rim(i + 1)], [{ at: [0, 0, 0], normal: [0, 0, -1] }, rim(i + 1), rim(i)]);
+  }
+  return out;
+}
+
+/** `pieces` flakes of one size as one mesh of pieces (GlassMesh.piece): each stands at its own place when drawn. */
+export function flakesMesh(sizeM: number, make: 'large' | 'small' | 'fleck', pieces: number): FlakeMesh {
+  const fleck = make === 'fleck' ? fleckTriangles(sizeM) : null;
+  const triangles: P[][] = fleck ? fleck.map((triangle) => triangle.map((corner) => corner.at)) : make === 'small' ? grainTriangles(sizeM) : flakeTriangles(sizeM, true), each = triangles.length * 3;
+  const positions = new Float32Array(each * 3 * pieces), normals = new Float32Array(each * 3 * pieces), piece = new Float32Array(each * pieces), indices = new Uint16Array(each * pieces);
+  if (each * pieces > 65535) throw new Error(`flakesMesh: ${each * pieces} corners are more than one mesh holds`);
+  for (let p = 0; p < pieces; p++) {
+    triangles.forEach((triangle, t) => {
+      const n = cross(sub(triangle[1]!, triangle[0]!), sub(triangle[2]!, triangle[0]!)), length = Math.hypot(n[0], n[1], n[2]);
+      triangle.forEach((corner, c) => {
+        const i = p * each + t * 3 + c;
+        positions.set(corner, i * 3);
+        normals.set(fleck ? fleck[t]![c]!.normal : [n[0] / length, n[1] / length, n[2] / length], i * 3);
+        piece[i] = p; indices[i] = i;
+      });
+    });
+  }
+  return { positions, normals, indices, radius: ((fleck ? SNOW.driving.wide : SNOW.shape.wide) * sizeM) / 2, piece };
+}

@@ -1,9 +1,11 @@
 // The night's own ground (fault 91): the day's formula falls with the twilight to nothing, so the night sky has a
 // ground of its own as named settings. It is exactly nothing while the sun is over the end of civil twilight, it
 // comes in without a step, and it reaches the picture after everything else in the sky's body.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
-import { NIGHT } from '../src/world/sky/constants';
+import { FILL, NIGHT } from '../src/world/sky/constants';
+import { fills, nightAround, nightOverhead, nightRing, nightSea, nightShare } from '../src/world/sky/air';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
 import showcase from '../config/showcase.json';
@@ -77,7 +79,8 @@ describe('the night sky\'s own ground', () => {
 
   it('is written once, with held maths, and added last in the body of the sky', () => {
     expect(SKY).toContain('vec3 skyNight(vec3 up){');
-    expect(SKY).toContain('float skyNightShare(){ return 1.0 - smoothstep(');
+    expect(SKY).toContain('float skyNightOwn(){ return 1.0 - smoothstep(');
+    expect(SKY).toContain('float skyNightShare(){ return max(skyNightOwn(), uDusk); }');
     expect(SKY).toContain('float share = skyNightShare();');
     expect(SKY).toContain('float h = max(up.y, 0.0);');
     expect(SKY).toContain('safeNormalize2(up.xz)');
@@ -90,7 +93,9 @@ describe('the night sky\'s own ground', () => {
 describe('what stands before the night\'s ground hides it and sends the ground\'s own light', () => {
   it('lets the sky\'s cloud hide the ground by its cover and send the mean of the ground in its place', () => {
     expect(SKY).toMatch(/vec3 around = skyNightShare\(\) \* vec3\([0-9.e-]+, [0-9.e-]+, [0-9.e-]+\);/);
-    expect(SKY).toMatch(/night = mix\(night, around \* [0-9.]+, cloud\.a \* uNightCloud\.x\);/);
+    // A deck shut all round (DECK_SHUT) shades that light by its under side's relief; every other kind takes it whole.
+    expect(SKY).toMatch(/night = mix\(night, around \* [0-9.]+ \* relief, cloud\.a \* uNightCloud\.x\);/);
+    expect(SKY).toContain('vec3 relief = uNightCloud.y > 0.0 ? skyDeckRelief(up, soft) : vec3(1.0);');
     // A clear kind shows no cloud by night, a part clouded kind a share, every other kind the whole.
     for (const k of ['clear_night', 'stars', 'full_moon', 'sunny']) expect(NIGHT.clearKinds).toContain(k);
     for (const k of ['thunderstorm', 'cloudy', 'rain', 'fog']) { expect(NIGHT.clearKinds).not.toContain(k); expect(NIGHT.partKinds).not.toContain(k); }
@@ -121,3 +126,90 @@ describe('what stands before the night\'s ground hides it and sends the ground\'
   });
 });
 
+describe('the night\'s own light in the fills: overhead, the horizon\'s ring and the sea (Q54, Q55 a)', () => {
+  const H = SHOWCASE_PLACE.heightM;
+  const luma = (c: readonly number[]): number => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+
+  it('reads the night\'s share as the shader does: nothing over 6 degrees under, whole from 18 under', () => {
+    for (const alt of [60, 10, 0, -3, -5.9]) expect(nightShare(alt)).toBe(0);
+    expect(nightShare(-6)).toBeLessThan(1e-6);
+    for (const alt of [-18, -21, -40, -90]) expect(nightShare(alt)).toBe(1);
+    for (const alt of [-8, -12, -16]) expect(nightShare(alt)).toBeCloseTo(share(Math.sin(alt * RAD)), 12);
+    expect(nightShare(-9)).toBeLessThan(nightShare(-12));
+  });
+
+  it('gives the sky overhead and the horizon\'s ring the ground\'s mean over their own heights at full night', () => {
+    const f = fills(-21, H);
+    for (let i = 0; i < 3; i += 1) {
+      expect(f.zenith[i]!).toBeGreaterThanOrEqual(nightOverhead[i]!);
+      expect(f.zenith[i]!).toBeLessThan(nightOverhead[i]! * 1.01);
+      expect(f.horizon[i]!).toBeGreaterThanOrEqual(nightRing[i]!);
+      expect(f.horizon[i]!).toBeLessThan(nightRing[i]! * 1.01);
+      expect(nightOverhead[i]!).toBeLessThan(nightAround[i]!);
+      expect(nightRing[i]!).toBeGreaterThan(nightAround[i]!);
+      expect(Math.abs(fills(-30, H).zenith[i]! / f.zenith[i]! - 1)).toBeLessThan(1e-4);
+    }
+  });
+
+  it('lights the sea by those two by the day\'s albedo and the day\'s shares, NIGHT.seaLit times over', () => {
+    const f = fills(-21, H);
+    expect(NIGHT.seaLit).toBeGreaterThanOrEqual(1);
+    for (let i = 0; i < 3; i += 1) {
+      expect(nightSea[i]!).toBeCloseTo(FILL.seaAlbedo * NIGHT.seaLit * (0.75 * nightOverhead[i]! + 0.25 * nightRing[i]!), 15);
+      expect(f.seaUp[i]!).toBe(nightSea[i]!);
+    }
+  });
+
+  it('never lets a fill stand under the night\'s own, at any sun height: no dip in the twilight', () => {
+    const night = fills(-40, H);
+    for (let alt = 10; alt >= -30; alt -= 0.5) {
+      const f = fills(alt, H);
+      for (let i = 0; i < 3; i += 1) {
+        expect(f.zenith[i]!).toBeGreaterThanOrEqual(nightOverhead[i]!);
+        expect(f.horizon[i]!).toBeGreaterThanOrEqual(nightRing[i]!);
+        expect(f.seaUp[i]!).toBeGreaterThanOrEqual(night.seaUp[i]! * (1 - 1e-6));
+      }
+    }
+  });
+
+  it('falls from sunset into the night without rising again: the sea\'s light never grows as the sun sinks', () => {
+    let last = Infinity;
+    for (let alt = 0; alt >= -30; alt -= 0.5) {
+      const now = luma(fills(alt, H).seaUp);
+      expect(now).toBeLessThanOrEqual(last);
+      last = now;
+    }
+  });
+
+  it('leaves the day\'s fills as they were, to the bit, while the day\'s light is over the night\'s', () => {
+    const src = readFileSync(new URL('../src/world/sky/air.ts', import.meta.url), 'utf8');
+    expect(src).toContain('Math.max(v, nightOverhead[i]!)');
+    expect(src).toContain('Math.max(v, nightRing[i]!)');
+    expect(src).toContain('Math.max(v, nightSea[i]!)');
+    for (const alt of [60, 20, 4, 0]) {
+      const f = fills(alt, H);
+      for (let i = 0; i < 3; i += 1) {
+        expect(f.zenith[i]!).toBeGreaterThan(nightOverhead[i]! * 5);
+        expect(f.seaUp[i]!).toBeGreaterThan(fills(-40, H).seaUp[i]! * 5);
+      }
+    }
+  });
+
+  it('keeps the night\'s fill out of the sky\'s own cloud: the ring it reads is the day\'s, held at nothing or more', () => {
+    expect(SKY).toMatch(/vec3 ringDay = max\(uHorizonLight - skyNightShare\(\) \* vec3\([0-9.e-]+, [0-9.e-]+, [0-9.e-]+\), vec3\(0\.0\)\);/);
+    const cloud = SKY.slice(SKY.indexOf('vec3 ringDay = '), SKY.indexOf('// The low veil (D140)'));
+    expect(cloud.split('uHorizonLight').length - 1).toBe(1);
+    expect(cloud.split('ringDay').length - 1).toBeGreaterThanOrEqual(5);
+  });
+
+  it('adds exactly nothing while the sun is over the end of civil twilight', () => {
+    expect(nightShare(-5.9)).toBe(0);
+    expect(nightShare(20)).toBe(0);
+  });
+
+  it('stands at full night at the water\'s old floor or over it, so the floor can go (Q54)', () => {
+    const ratio = luma(fills(-21, H).seaUp) / luma(fills(0, H).seaUp);
+    expect(ratio).toBeGreaterThanOrEqual(0.045);
+    expect(ratio).toBeLessThan(0.2);
+  });
+});

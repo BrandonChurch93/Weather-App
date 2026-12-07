@@ -1,0 +1,51 @@
+// The curtains' image on the sea of `northern_lights`: the sea gives the sky back, and the curtains are the sky's own,
+// so the image is the sky's read at the mirrored ray's own height with the camera close; no copy of the curtains.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { WATER } from '../src/world/water/settings';
+import { closeOf, curtainsRead } from '../src/world/water/curtains';
+import { AURORA } from '../src/world/sky/constants';
+
+describe('the curtains\' image on the sea', () => {
+  const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+  const frag = readFileSync('src/world/water/shaders.ts', 'utf8');
+  it('is of the kind whose sky holds the curtains, by the sky\'s own name', () => {
+    expect(WATER.curtainsImage.kind).toBe(AURORA.kind);
+  });
+  it('reads the sky at the mirrored ray\'s own height, higher than the low sky of the other kinds', () => {
+    expect(WATER.curtainsImage.skyLow).toBe(1);
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) expect(WATER.curtainsImage.skyLow).toBeGreaterThan(WATER.skyLow[layout]);
+  });
+  it('is one set line of the background material\'s own uniforms, every frame, by the frame\'s kind and the camera\'s nearness', () => {
+    const line = '{ const read = curtainsRead(frame.air.kind, layout, closeOf(cam.position.x, cam.position.z, camCfg.distanceM)); bgMat.uniforms.uSkyLow.value = read.skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = read.fallOver; }';
+    expect(pipeline.split(line).length - 1).toBe(1);
+    expect(pipeline.split('uSkyLow').length - 1).toBe(2); // where the uniform is made and this line
+    expect(pipeline.split('uSteep.').length - 1).toBe(1);
+  });
+  it('gives every other kind the old numbers at any nearness, and this kind the old fall on a screen', () => {
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      for (const close of [0, 0.3, 1]) {
+        for (const kind of ['rainbow', 'cold', 'snow', 'clear_night']) expect(curtainsRead(kind, layout, close)).toEqual({ skyLow: WATER.skyLow[layout], fallOver: WATER.steepFall[layout][1] });
+      }
+      expect(curtainsRead(WATER.curtainsImage.kind, layout, 0).fallOver).toBe(WATER.steepFall[layout][1]);
+      expect(curtainsRead(WATER.curtainsImage.kind, layout, 1).fallOver).toBeCloseTo(WATER.curtainsImage.fallOver, 12);
+    }
+  });
+  it('reads the nearness as the sea\'s program does: 0 at the screen\'s stand, whole when close, no step', () => {
+    expect(closeOf(0, 10, 10)).toBe(0);
+    expect(closeOf(0, 10 * (1 - WATER.closeNear[0]), 10)).toBe(0);
+    expect(closeOf(0, 10 * (1 - WATER.closeNear[1]), 10)).toBeCloseTo(1, 12);
+    expect(closeOf(3, 4, 10)).toBe(1);
+    expect(frag).toContain('float close = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));');
+    let last = 0;
+    for (let i = 0; i <= 400; i++) { const now = closeOf(0, 10 - (i / 400) * 10, 10); expect(Math.abs(now - last)).toBeLessThan(0.02); last = now; }
+  });
+  it('is read by the sea only with the camera close: a screen\'s bytes cannot move', () => {
+    expect(frag.split('uSkyLow').length - 1).toBe(2); // the uniform and its one read
+    expect(frag).toContain('vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close) + uSkyLift * (1.0 - close), r.z))');
+  });
+  it('makes no copy of the curtains: the sea\'s program does not name them', () => {
+    expect(frag.includes('skyAurora(')).toBe(false);
+    expect(frag.includes('uAuroraMap')).toBe(false);
+  });
+});

@@ -96,6 +96,16 @@ const ofScreen = (part) => !part.pressed;
 const record = { sizes: {}, stills: 0 };
 const near = (a, b, by = 0.6) => Math.abs(a - b) <= by;
 
+/**
+ * Every live address this check opens in the machine's own time names its level (`level=high`, a builder's word,
+ * src/app/address.ts; fault 147): the page then runs no probe before its first frame and draws at the level these
+ * checks were written on, whatever the machine. Capture forces its own level and is left as it is. The probe and
+ * the page that names no level are tests/level-probe.mjs.
+ */
+const leveled = (url) => (url.includes('mode=capture') || url.includes('level=')
+  ? url
+  : url.includes('?') && (url.indexOf('#') < 0 || url.indexOf('?') < url.indexOf('#')) ? url.replace('?', '?level=high&') : url.replace(/(#|$)/, '?level=high$1'));
+
 await withApp(async ({ browser, origin }) => {
   const openAt = async (size, url, viewport) => {
     const preset = config.sizes[size];
@@ -258,6 +268,20 @@ await withApp(async ({ browser, origin }) => {
     const plain = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone#/`);
     if (await plain.page.evaluate(() => document.querySelector('[data-chrome]') !== null)) failures.push('device bars drawn without chrome=1');
     await plain.context.close();
+    // With no `size=`, or under a size given in px, the insets are not a named size's: there is no band for a device
+    // bar, and none is drawn (src/ui/frame/chrome.ts). Before, the status bar's clock lay on the place's name there.
+    record.chromeBare = {};
+    for (const [name, query] of [['no size=', ''], ['size=393x852', '&size=393x852']]) {
+      const bare = await openAt('iphone', `/index.html?${CAPTURE}${query}&chrome=1#/`);
+      const seenBare = await bare.page.evaluate(() => {
+        const face = document.querySelector('[data-interface]');
+        return { layout: face?.dataset.layout ?? null, insets: face?.dataset.insets ?? null, bars: document.querySelectorAll('[data-chrome]').length };
+      });
+      if (seenBare.layout !== 'iphone') failures.push(`chrome=1 with ${name}: the frame is ${seenBare.layout}, not iphone, so the case is not read`);
+      if (seenBare.bars !== 0) failures.push(`chrome=1 with ${name}: ${seenBare.bars} device bars drawn on a frame with insets ${seenBare.insets}`);
+      record.chromeBare[name] = seenBare;
+      await bare.context.close();
+    }
   }
   // The keys and the journey, on a host that does not rewrite (the `#/` form): "/" opens Search, Escape leaves it; a bottom-row word; Back; Escape.
   if (!SHORT) {
@@ -358,7 +382,7 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(message.text());
     });
     page.on('pageerror', (error) => problems.push(String(error)));
-    await page.goto(`${origin}/index.html#/map`, { waitUntil: 'load' });
+    await page.goto(`${origin}${leveled('/index.html#/map')}`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready));
     await page.evaluate(() => window.drawn.ready);
     const layoutAt = async (width, height) => {
@@ -390,6 +414,25 @@ await withApp(async ({ browser, origin }) => {
       record.noStorm = { route: fell.route, lit: fell.lit, back: fell.backPill?.text ?? null, title: fell.title, hash: await quiet.page.evaluate(() => location.hash) };
       if (fell.route !== 'map' || fell.backPill || fell.lit !== 'Map' || !fell.tabPill) failures.push(`kind=fog#/storm on iPhone: the frame stands on ${fell.route}, lit ${fell.lit}, Back pill ${fell.backPill?.text ?? 'none'}; wanted the Map whole`);
       if (!record.noStorm.hash.startsWith('#/storm')) failures.push(`kind=fog#/storm: the address was changed to ${record.noStorm.hash}`);
+      // Fault 151: the STAGE falls back with the frame. The page hands the runtime `staged`, so the picture under
+      // the Map's type is the Map's own: the runtime tells the Map's box (it tells one on the Map's stage alone),
+      // and the still is the Map address's still byte for byte. A Storm address that holds a warned storm (the
+      // shipped day) keeps Storm's stage and Storm's frame.
+      const stageOf = (at) => at.page.evaluate(() => window.drawn.info().mapBox !== null);
+      const fellStill = await quiet.page.screenshot({ type: 'png' });
+      const fellStage = await stageOf(quiet);
+      const map = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone&kind=fog#/map`);
+      const mapStill = await map.page.screenshot({ type: 'png' });
+      const warned = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone#/storm`);
+      const warnedSeen = await warned.page.evaluate(readPage);
+      const warnedStage = await stageOf(warned);
+      record.noStorm.stage = { map: fellStage, sameAsTheMap: fellStill.equals(mapStill), bytes: fellStill.length, warned: { route: warnedSeen.route, map: warnedStage } };
+      if (!fellStage) failures.push('kind=fog#/storm on iPhone: the frame is the Map\'s and the stage is not (the runtime tells no Map box)');
+      if (!fellStill.equals(mapStill)) failures.push(`kind=fog#/storm on iPhone: the still is not the still of kind=fog#/map (${fellStill.length} and ${mapStill.length} bytes)`);
+      if (warnedSeen.route !== 'storm' || warnedStage) failures.push(`#/storm of the shipped day on iPhone: the frame stands on ${warnedSeen.route} and the stage is ${warnedStage ? 'the Map\'s' : 'Storm\'s'}; wanted Storm, whole`);
+      for (const problem of [...quiet.problems, ...map.problems, ...warned.problems]) failures.push(`no storm: ${problem}`);
+      await map.context.close();
+      await warned.context.close();
       await quiet.context.close();
     }
     // The film's names: `ui=0` draws no interface at all; `touch` is told back through `info()`; both leave when the address does.

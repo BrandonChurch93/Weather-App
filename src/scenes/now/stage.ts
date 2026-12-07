@@ -8,16 +8,17 @@
 
 import type { SceneInput, Staged, Vec3, WorldAir, WorldObject, ObjectValue, Layout } from '../contract';
 import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
-import type { WorldFormat } from '../../core/frame';
+import type { WorldCamera, WorldFormat } from '../../core/frame';
 import { metresPerPx, restCamera, ringFraming } from '../camera';
 import { iconCodeOf } from '../contract';
 import { clockDegOfHour, hourOfLocalDay, ringHourAt } from '../ring';
 import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
 import { closeupAsked, closeupRest } from './closeup';
-import { cameraBetween, closeupShare, grownOf, smallBodyAt, travelOf } from '../closeup.share';
+import { cameraBetween, closeupShare, grownOf, smallBodyAt, travelOf, wholeInsideFrom } from '../closeup.share';
+import { corners, seenBox } from '../closeup';
 import { AIR_FROM_VALUES } from './settings';
 import { WORLD_SKY, WORLD_WATER } from './world';
-import { ICON_GAP_SHARE, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATES_SEEN_X, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
+import { iconGapShare, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATES_SEEN_X, PLATE_THICK_SHARES, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
 
 /** The parts every kind's Now places or may place; each keeps the name `rainbow` gave it. */
 export const SHARED_PARTS = ['sky', 'light', 'water', 'hour-ring', 'platforms', 'small-icons'] as const;
@@ -135,7 +136,6 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   const share = closeupAsked(format) ? closeupShare(format) : 0;
   const close = share > 0 ? restCamera(config, format, closeupRest(config, sculpture), kind.headingDeg) : null;
   if (close && share >= 1) return { camera: close, air, objects };
-  const body = smallBodyAt(share);
 
   // The hour ring (iPad and iPhone): an upright circle facing the camera, in front of the sculpture, solved from where it is seen (MOTION 12.3).
   const seen = camera.ring[layout].seen;
@@ -167,10 +167,11 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   // The config's width, pitch and distance are solved as if the plate's seen row lay in the water's plane; the row is the top face's
   // (settings.ts, `PLATE_DRAUGHT_SHARE`). Carried up the line of sight to the top face, each of the three is this share of itself, and
   // the plate is seen as wide, as far apart and on the same row as the config's numbers say.
-  const topShare = PLATE_THICK_SHARE * (1 - PLATE_DRAUGHT_SHARE);
+  const thickShare = PLATE_THICK_SHARES[layout];
+  const topShare = thickShare * (1 - PLATE_DRAUGHT_SHARE);
   const nearer = rest.heightM / (rest.heightM + topShare * plates.widthM);
   const plateWidth = plates.widthM * nearer;
-  const thick = plateWidth * PLATE_THICK_SHARE;
+  const thick = plateWidth * thickShare;
   const side = plateWidth * ICON_SIDE_SHARES[layout];
   const z = rest.distanceM - plates.distanceM * nearer;
   // The row's middle stands on the mean of the seven middles measured on the approved picture.
@@ -182,18 +183,33 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   const columns = weekColumns(format, count);
   const framing = ringFraming(config, format);
   const rowMPerPx = metresPerPx(config, layout, plates.distanceM * nearer);
-  for (let index = 0; body.staged && index < count; index += 1) {
+  // The ring's own framing (O13): where the frame names the interface's ring, the camera lays the picture so the world's ring is that circle.
+  const whole = restCamera(config, format, rest, kind.headingDeg, framing);
+  const bodies: { plate: WorldObject; icon: WorldObject }[] = [];
+  for (let index = 0; index < count; index += 1) {
     const x = columns ? ((columns[index] - framing.shiftX) / framing.scale - rest.axisX) * rowMPerPx : middle + (index - (count - 1) / 2) * plates.pitchM * nearer;
     const phase = index / count;
     // The lens's lean taken back (settings.ts, `PLATE_SHEAR_SHARE`): the group's middle across the camera's axis over its depth along it.
     const shear = (PLATE_SHEAR_SHARE * x) / (rest.distanceM - z);
     const plate = place(`now.plate.${index}`, 'platforms', [x, thick / 2, z], [plateWidth, thick, plateWidth], { index, phase, shear });
-    const icon = place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plateWidth * ICON_GAP_SHARE + side / 2, z], [side, side, side], { index, phase, shear, code: iconCodeOf(input.values, `day[${index}].icon`) });
-    objects.push(...(body.arrival ? [{ ...plate, arrival: body.arrival }, { ...icon, arrival: body.arrival }] : [plate, icon]));
+    const icon = place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plateWidth * iconGapShare(layout) + side / 2, z], [side, side, side], { index, phase, shear, code: iconCodeOf(input.values, `day[${index}].icon`) });
+    bodies.push({ plate, icon });
   }
+  // On the way of the close view each body of the row arrives in its own turn (`smallBodyAt`): at nothing before it (staged with the
+  // row, so the row's count holds), whole after it. No turn begins while the frame's edge cuts the body (the lead's ruling of Dec 6,
+  // 2026, 5:27 AM MT): the share from which a body (its plate and the icon over it) stands whole inside the frame is read from the
+  // camera on its way, and under reduced motion the row comes as one fade.
+  const holds = (seenFrom: WorldCamera, body: { plate: WorldObject; icon: WorldObject }): boolean => {
+    const seenIn = seenBox(seenFrom, format, [...corners(body.plate.at, body.plate.box), ...corners(body.icon.at, body.icon.box)]);
+    return seenIn.x0 >= 0 && seenIn.x1 <= format.width && seenIn.y0 >= 0 && seenIn.y1 <= format.height;
+  };
+  const turns = close ? { insideFrom: bodies.map((body) => wholeInsideFrom(whole, close, (seenFrom) => holds(seenFrom, body))), reducedMotion: input.reducedMotion ?? false } : null;
+  bodies.forEach(({ plate, icon }, index) => {
+    const body = smallBodyAt(share, index, count, turns);
+    if (!body.staged) return;
+    objects.push(...(body.arrival ? [{ ...plate, arrival: body.arrival }, { ...icon, arrival: body.arrival }] : [plate, icon]));
+  });
 
-  // The ring's own framing (O13): where the frame names the interface's ring, the camera lays the picture so the world's ring is that circle.
-  const whole = restCamera(config, format, rest, kind.headingDeg, framing);
   // The sculpture stands on z = 0 before a level camera: the camera's own z is its depth.
   if (!close) return { camera: whole, air, objects };
   const travel = travelOf(share, whole.position[2], close.position[2]);

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CROWN } from '../src/world/water/settings';
 import { CROWN_FRAG, CROWN_VERT } from '../src/world/water/shaders';
@@ -21,5 +22,56 @@ describe('the crowns with the camera close', () => {
   it('keeps a crown where its drop lands: the spread moves the parts about the hit, never the hit', () => {
     expect(CROWN_VERT).toContain('vec3 wp = vec3(c.x + uPlace.x, 0.0, c.y + uPlace.y) + right * qx + vec3(0.0, qy, 0.0);');
     expect(CROWN_FRAG).toContain('at * vSpread.xy');
+  });
+});
+
+// The crown of every rain (the lead's ruling of Dec 6, 11:16 AM MT, from thunderstorm's close-up and the approved
+// Rain With a Rainbow): fine hard specks along the water's line, a few flung higher, one or two short jets. No blob,
+// and no key to the rate: the rate sets how many land, not what a landing is.
+describe('the crown of every rain: fine spray and short jets', () => {
+  const b = CROWN.burst;
+  it('has specks, not blobs: small, hard, never under a pixel, of mixed strength', () => {
+    expect(b.sizeM[0]).toBeLessThan(b.sizeM[1]);
+    expect(b.sizeM[1]).toBeLessThan(0.0006); // the old beads' least size
+    expect(b.fine.sizeM[1]).toBeLessThan(0.0006);
+    expect(b.hard).toBeGreaterThan(0);
+    expect(b.hard).toBeLessThan(1);
+    expect(b.leastPx).toBeGreaterThanOrEqual(0.5);
+    expect(b.leastPx).toBeLessThanOrEqual(1);
+    expect(b.dim).toBeLessThan(b.most);
+    expect(b.fine.cover[0]).toBeLessThan(b.fine.cover[1]);
+    expect(CROWN_FRAG).toContain(`float leastM = ${b.leastPx.toFixed(3)} * fwidth(q.x);`);
+  });
+  it('stands in a band on the line with a few flung higher', () => {
+    expect(b.fine.high).toBeGreaterThan(0);
+    expect(b.fine.high).toBeLessThan(0.25);
+    expect(b.fine.share).toBeGreaterThan(0.5);
+    expect(b.fine.low[0]).toBeLessThan(b.fine.low[1]);
+    expect(b.fine.low[1]).toBeLessThan(1);
+  });
+  it('has one or two jets, taller than wide', () => {
+    expect(b.blobs).toBeGreaterThanOrEqual(1);
+    expect(b.blobs).toBeLessThanOrEqual(2);
+    expect(b.blobTall[0]).toBeGreaterThan(1);
+    expect(b.blobWide[1]).toBeLessThan(0.5); // the old blobs' least width
+  });
+  it('is not keyed to the rate', () => {
+    expect(CROWN_FRAG).not.toContain('uBirths.w');
+    expect(CROWN_FRAG).not.toContain('vHeavy');
+  });
+  it('takes the flash through light() by a share that is 0 with no flash', () => {
+    expect(CROWN.near).toBeGreaterThan(0);
+    expect(CROWN.near).toBeLessThanOrEqual(20); // the lead's ruling of Dec 6, 2:24 PM MT: by night the line is not white dots before the bolt lands
+    expect(CROWN_FRAG).toContain('uniform float uCrownNear;');
+    expect(CROWN_FRAG).toContain('col += crownLight.nearby * uCrownNear * nearFall;');
+    // By the bolt's foot, not the heart in the cloud: whole near the foot, a named share far along the line and with no strike.
+    expect(CROWN_FRAG).toContain(`float nearFall = ${CROWN.nearFoot.far.toFixed(4)};`);
+    expect(CROWN_FRAG).toContain(`if(uBoltFoot.w > 0.0) nearFall = mix(1.0, nearFall, smoothstep(${CROWN.nearFoot.reach[0].toFixed(4)}, ${CROWN.nearFoot.reach[1].toFixed(4)}, length(vWp.xz - uBoltFoot.xy) / max(uBoltFoot.z, 1e-4)));`);
+    expect(CROWN.nearFoot.far).toBeGreaterThan(0); expect(CROWN.nearFoot.far).toBeLessThan(1);
+    expect(CROWN.nearFoot.reach[0]).toBeGreaterThan(0); expect(CROWN.nearFoot.reach[1]).toBeGreaterThan(CROWN.nearFoot.reach[0]);
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(pipeline).toContain('uCrownNear: { value: 0 }');
+    expect(pipeline).toContain('uBoltFoot: bgMat.uniforms.uBoltFoot'); // the one uniform, shared: no second set line
+    expect(pipeline).toContain('crownMat.uniforms.uCrownNear.value = bolts.length > 0 ? CROWN.near : 0;');
   });
 });

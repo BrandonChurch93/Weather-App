@@ -1,0 +1,119 @@
+// The stage's built drawers (the lead's grant of Dec 6, 2026, 3:08 PM MT): bodies the stage's own units stand on their
+// pages, each made in code (geometry.ts), dressed by the glass's own dress by import and drawn in the glass's passes.
+// The first is THE ROD of the Storm page (kit/spec/MOTION.md 8.3 and 12.8): a clear glass rod as wide and as tall as its
+// staged box, with a collar at each mark the stage hands. What it lacks is said in its row of parts/PARTS.json.
+// The second is THE TOWER of the Storm page (./tower.ts): the sculpture's anvil, column and dish.
+import { Euler, Matrix4 } from 'three';
+import type { Layout } from '../../core/config';
+import { LAYOUTS, LEVELS } from '../../core/config/validate';
+import type { WorldObject } from '../../core/frame';
+import { stormRodBox } from '../../scenes/storm/sculpture';
+import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
+import type { PartContext, PartDrawer, PartPass } from '../index';
+import { rodMesh, triangles, type RodShape } from './geometry';
+import { ROD } from './settings';
+import { createTowerDrawer, towerLess } from './tower';
+
+const RAD = Math.PI / 180;
+
+/** The marks the stage hands on a rod: heights as shares of its height, from the foot. None where it hands none. */
+export function marksOf(object: Pick<WorldObject, 'values'>): readonly number[] {
+  const marks = object.values[ROD.marksValue];
+  return Array.isArray(marks) ? (marks as readonly number[]) : [];
+}
+
+/** How a rod is dressed: clear solid glass at the full grade, bent by its own radius, and able to form (MOTION 9.1). */
+export function rodDress(radiusM: number): GlassDressOptions {
+  return { body: 'solid', grade: 'full', floorM: radiusM, arrival: { radiusM } };
+}
+
+/**
+ * How finely the rod is made on a format (fault 144): whole in every capture and at Desktop's `high` and `medium`;
+ * fewer faces and points at Desktop's `low` and on iPad and iPhone at `high` and `medium`; fewest at their `low`.
+ */
+export function rodShape(format: { layout: string; tier: string }): RodShape {
+  if (format.tier !== 'high' && format.tier !== 'medium' && format.tier !== 'low') return ROD;
+  const small = format.layout === 'ipad' || format.layout === 'iphone', low = format.tier === 'low';
+  if (small) return low ? ROD.less.fewest : ROD.less.fewer;
+  return low ? ROD.less.fewer : ROD;
+}
+
+/** The key one made rod is kept under: its radius, its height and its marks. */
+export const rodKey = (object: Pick<WorldObject, 'box' | 'values'>): string => `${object.box[0]}|${object.box[1]}|${marksOf(object).join(',')}`;
+
+/** The key one made rod at one shape is kept under. */
+export const rodKept = (rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShape): string => `${rodKey(rod)}/${shape.sides}.${shape.roundSteps}.${shape.collarSteps}`;
+
+/** Every shape the door makes the rod at: each layout's at each level, one entry a shape; `only`: the layout in hand's alone. */
+export function rodWarmed(only?: Layout): RodShape[] {
+  const list: RodShape[] = [];
+  for (const layout of only ? [only] : LAYOUTS) for (const tier of LEVELS) {
+    const shape = rodShape({ layout, tier });
+    if (!list.includes(shape)) list.push(shape);
+  }
+  return list;
+}
+
+export function createRodDrawer(context: PartContext): PartDrawer {
+  const kept = new Map<string, { dress: GlassDress; triangles: number }>();
+  const model = new Matrix4(), turn = new Matrix4(), euler = new Euler();
+  let last = { rods: 0, triangles: 0, draws: 0 };
+  /** One rod's dressed mesh at a shape, made once and kept under its key. */
+  const made = (rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShape) => {
+    const key = rodKept(rod, shape);
+    let one = kept.get(key);
+    if (!one) {
+      const radiusM = rod.box[0] / 2, mesh = rodMesh(radiusM, rod.box[1], marksOf(rod), shape);
+      one = { dress: dressGlass(context.renderer, mesh, rodDress(radiusM)), triangles: triangles(mesh) };
+      kept.set(key, one);
+    }
+    return one;
+  };
+  return {
+    passes: GLASS_PASSES,
+    // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16, line 303: slices of at most 50 ms).
+    // ONE call makes ONE mesh: the rod with no marks (no value has come yet) at the next shape a layout and a level can ask
+    // that is not made yet (the layout in hand's, where the world hands it), from the config alone; it answers true, "more",
+    // while one is left. As the tower's: the mesh and its dress are made here, and when no mesh is left a call is handed on
+    // to the dress's own door (./tower.ts says how), the shapes' dresses in order.
+    warmBuffers(_renderer?: unknown, layout?: Layout): boolean {
+      const rod = { box: stormRodBox(context.config), values: {} };
+      const shapes = rodWarmed(layout);
+      const left = shapes.find((shape) => !kept.has(rodKept(rod, shape)));
+      // A call that made a mesh is spent: the dresses wait for the next.
+      if (left) { made(rod, left); return true; }
+      for (const shape of shapes) if (kept.get(rodKept(rod, shape))!.dress.warmBuffers()) return true;
+      return false;
+    },
+    draw(pass: PartPass) {
+      if (pass.name === GLASS_PASSES[0]) last = { rods: pass.objects.length, triangles: 0, draws: 0 };
+      const shape = rodShape(pass.frame.format);
+      // Out of the sea's image at the levels the tower's row says (fault 144, item 1; TOWER.less): the meshes are still made.
+      const shown = pass.name !== 'mirror' || towerLess(pass.frame.format).mirror;
+      for (const rod of pass.objects) {
+        // A rod met for the first time (its marks are the storm's own top, told by a value) is made at every level at once,
+        // so a change of level makes no mesh in its frame (kit/FAULTS.md 149). A capture has one level and makes its own alone.
+        if (!kept.has(rodKept(rod, shape)) && (LEVELS as readonly string[]).includes(pass.frame.format.tier)) for (const tier of LEVELS) made(rod, rodShape({ layout: pass.frame.format.layout, tier }));
+        const one = made(rod, shape);
+        const [x, y, z] = rod.at.position, [rx, ry, rz] = rod.at.rotation;
+        model.makeTranslation(x, y, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));
+        // The rod's forming in a move, told anew for each draw: its own arrival, or whole.
+        const arrival = rod.arrival;
+        one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
+        if (shown && one.dress.draw(pass, model)) last.draws += 1;
+        if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
+      }
+    },
+    info: () => ({ stage: 'rod', ...last }),
+    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); },
+  };
+}
+
+/**
+ * The stage's built bodies, registered in the order they are drawn in (the lead's word of Dec 6, 2026, 3:29 PM MT: one
+ * line in src/world/index.ts, `registerStageParts(registerPart);`).
+ */
+export function registerStageParts(register: (part: string, make: (context: PartContext) => PartDrawer) => void): void {
+  register('storm-sculpture', createTowerDrawer);
+  register('rod', createRodDrawer);
+}

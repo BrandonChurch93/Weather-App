@@ -9,6 +9,21 @@
 // `final` (`info().tier`, 48 against 96 steps of vapour on this machine), so those two are never one picture
 // (MEASURED Dec 5, 2026: they differ before any move). The browser's time is stepped by hand on both pages
 // (Playwright's clock), so both stand on one world time and one motion time.
+// Before a page's pixels are read for that comparison the check waits for what the page's world asked (fault 132,
+// the lead's order of Dec 6, 2026, 1:09 PM MT): a part that asks for a file and draws nothing without it (the Map's
+// land) says so in its readout (`info().world.parts[name]`: `asked`, `read`, `failed`, `draws`), the wait ends when
+// every part asked has its answer, then both pages are stepped once more by one same step, which draws, and the
+// pixels are read. The capture has this wait in the runtime (`settledDraw` of src/capture/drawn.ts over the world's
+// `settled()`); a live page hands the check no such promise, so the check reads the parts' readouts, in real time
+// (the page's own time stands still while it waits). For each page it prints the wait in ms and how many of its
+// frames were drawn with a part in the frame and not drawn; a wait over SETTLE_LIMIT_MS fails by a line of its own.
+// The chips follow the land (fault 128, the lead's order of Dec 6, 2026, 1:32 PM MT; src/ui/frame/land.ts): each
+// frame read also counts what stands on the land on the page (chips, their dots, a chip that leaves, the storm
+// pointers), and no frame drawn without the land may hold one. The chips come by a fade of 1 beat from the frame the
+// land is whole, so after the wait both pages take two same steps, the second past that fade, and the second is read.
+// A page opened at the Map holds its first picture until the scene is whole (src/app/hold.ts): three pages more are
+// opened alone at the Map in real time, with the frame gate as a visitor has it, the land as served, 1.5 s late and
+// later than the longest hold. Each prints how long it was held, the frames it showed and how many of them had no land.
 // A record goes to out/work/live-move/live-move.json with a still of each arrival.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -29,6 +44,33 @@ const H = 792;
 /** The first frames of a hand-stepped live page (see openLive): how many, and one frame of a browser in ms. */
 const FIRST_FRAMES = 2;
 const FIRST_FRAME_MS = 20;
+/** The longest a page's world may wait for what it asked, ms of real time, and how often the check looks. */
+const SETTLE_LIMIT_MS = 20000;
+const SETTLE_LOOK_MS = 50;
+/** What stands on the Map's land, on the page: the chips, a chip that leaves, the storm pointers, and each dot. */
+const ON_LAND = '[data-part^="chip:"], [data-part^="own:chip-leaving:"], [data-part^="own:storm-pointer:"], [data-chip-dot]';
+/** The land's part in the world's readout. */
+const LAND = 'map-slab';
+/** The most same steps the two pages take until the land stands whole on both (a step draws one frame). */
+const LAND_STEPS_MOST = 60;
+/** A page opened alone at the Map in real time: how long it is watched after the land has come, ms. */
+const OPENED_WATCH_MS = 2500;
+/** The longest such a page is waited for until its opening is over and its land whole, ms beside the files' lateness: the land's body is made in frames drawn, some twenty of them, and a frame of this rig takes seconds. The wait ends when the land stands. */
+const OPENED_LIMIT_MS = 90000;
+/**
+ * How late the land's files are made on the three pages, ms. The lateness is counted from the instant the page says its
+ * opening HOLDS, not from the asking: the stage asks for the land's files ahead, in the opening's first frames of the
+ * blue (src/scenes/map/land.ts, the read ahead after `LAND_AHEAD_REST_BEATS` at rest), so a lateness counted from the
+ * asking can be over before the blue opens and then no hold is owed (MEASURED on tree 34 at 91909e10: 0 ms held with
+ * the files 1500 ms late, the file in hand in the first frame that holds the land). Kept back until the hold, a late
+ * page must hold whatever the read ahead does. The last is longer than the longest hold (4 beats) by more than two
+ * frames of this rig, so a frame is drawn between the hold's end and the files.
+ */
+const OPENED_LATE_MS = [0, 1500, 12000];
+/** How often the check looks for the hold's beginning while it keeps the land's files back, ms. */
+const KEPT_BACK_LOOK_MS = 50;
+/** The kind every address of this run carries: fixed data, so the page asks no host for the weather. */
+const KIND = 'rainbow';
 const failures = [];
 const record = { moves: [] };
 const check = (ok, text) => {
@@ -36,13 +78,25 @@ const check = (ok, text) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`);
 };
 
+/**
+ * Every live address this check opens in the machine's own time names its level (`level=high`, a builder's word,
+ * src/app/address.ts; fault 147): the page then runs no probe before its first frame and draws at the level these
+ * checks were written on, whatever the machine. Capture forces its own level and is left as it is. The probe and
+ * the page that names no level are tests/level-probe.mjs.
+ */
+const leveled = (url) => (url.includes('mode=capture') || url.includes('level=')
+  ? url
+  : url.includes('?') && (url.indexOf('#') < 0 || url.indexOf('?') < url.indexOf('#')) ? url.replace('?', '?level=high&') : url.replace(/(#|$)/, '?level=high$1'));
+
 await withApp(async ({ browser, origin }) => {
   const START = new Date('2026-12-04T19:00:00Z');
   const openLive = async (address) => {
     const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     const page = await context.newPage();
-    // Counted, not held (the lead's ruling, Dec 6, 2026, 12:46 AM MT): the addresses here carry no kind, so these
-    // pages stand on live data and ask the weather's hosts; the count is printed at the end and fails nothing.
+    // Held (the lead's ruling, Dec 6, 2026, 1:31 AM MT): a line of the gate reaches no outside host, so that its
+    // result is repeatable. Every address here carries a kind (KIND), which stands the page on fixed data; a page
+    // that asks another host than its own fails the run at the end. MEASURED before, on live data: 50 asks a run
+    // of api.weather.gov and brandonchurch93.github.io.
     await ownHostOnly(page, origin);
     const problems = [];
     page.on('console', (message) => {
@@ -63,12 +117,17 @@ await withApp(async ({ browser, origin }) => {
     const step = async (ms) => {
       await page.clock.fastForward(ms);
       passed += ms;
-      return page.evaluate(async () => {
+      return page.evaluate(async (onLand) => {
         const hash = await window.drawn.pixelHash();
         const info = window.drawn.info();
         const face = document.querySelector('[data-interface]');
-        return { hash, move: info.move, opening: info.opening !== null, bars: info.motionTime, world: info.worldTime, address: info.address, tier: info.tier, route: face?.dataset.route ?? null, told: face?.dataset.move ?? null, toldShare: face?.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare), toldBars: face?.dataset.bars === undefined ? null : Number(face.dataset.bars) };
-      });
+        // The parts that ask for a file, were in this frame and were not drawn in it: their own count of the frame's draws is 0.
+        const inFrame = info.world?.last?.builtParts ?? [];
+        const without = Object.entries(info.world?.parts ?? {}).filter(([name, part]) => part !== null && typeof part === 'object' && 'asked' in part && inFrame.includes(name) && part.draws === 0).map(([name]) => name);
+        const slab = info.world?.parts?.['map-slab'] ?? null;
+        const landBody = slab && inFrame.includes('map-slab') && slab.draws > 0 ? (slab.first === true ? 'first' : 'own') : 'none';
+        return { without, landBody, onLand: document.querySelectorAll(`[data-interface] ${onLand}`).length, hash, move: info.move, opening: info.opening !== null, bars: info.motionTime, world: info.worldTime, address: info.address, tier: info.tier, route: face?.dataset.route ?? null, told: face?.dataset.move ?? null, toldShare: face?.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare), toldBars: face?.dataset.bars === undefined ? null : Number(face.dataset.bars) };
+      }, ON_LAND);
     };
     // The live opening counts from the second frame a live page draws (src/capture/settings.ts,
     // OPENING_COUNTS_AFTER_FRAMES = 1, D197), so that what the page costs before its first picture is no beat of
@@ -78,11 +137,61 @@ await withApp(async ({ browser, origin }) => {
     // are in a browser. MEASURED on the eighteenth join's tree, Dec 5, 2026: with no short step, and with one, the
     // second frame was the long step's, the opening counted from it, and a twin drew the opening's first picture
     // (the same hash at /map and at /tonight).
-    for (let i = 0; i < FIRST_FRAMES; i += 1) await step(FIRST_FRAME_MS);
-    return { page, context, problems, step, passed: () => passed };
+    const first = [];
+    for (let i = 0; i < FIRST_FRAMES; i += 1) first.push(await step(FIRST_FRAME_MS));
+    /**
+     * Waits, in real time, until every part of the page's world that asked for a file has its answer (come or failed).
+     * Gives the wait in ms, the parts still waiting where the limit ran out, and the parts whose read failed.
+     */
+    const settle = async () => {
+      const began = Date.now();
+      for (;;) {
+        const { waiting, failed } = await page.evaluate(() => {
+          const parts = Object.entries(window.drawn.info().world?.parts ?? {}).filter(([, part]) => part !== null && typeof part === 'object' && part.asked === true);
+          return { waiting: parts.filter(([, part]) => part.read !== true && !part.failed).map(([name]) => name), failed: parts.filter(([, part]) => Boolean(part.failed)).map(([name, part]) => `${name}: ${part.failed}`) };
+        });
+        const ms = Date.now() - began;
+        if (waiting.length === 0 || ms > SETTLE_LIMIT_MS) return { ms, waiting, failed };
+        await new Promise((done) => setTimeout(done, SETTLE_LOOK_MS));
+      }
+    };
+    /**
+     * Steps the page's time on and says how the land stands in the frame drawn at it. `stands`: not in the frame, or
+     * drawn in it, come (`share` at 1) and its lines grown (`grow` at 1). `body`: which of the land's two bodies the
+     * frame shows, the small first one or the country's own (`first`), or none. The land's bodies are made in frames
+     * drawn, a few slices a frame (src/world/land/index.ts), so a page comes to them by frames and not by a wait.
+     */
+    const stands = async (ms) => {
+      await page.clock.fastForward(ms);
+      passed += ms;
+      return page.evaluate((land) => {
+        const info = window.drawn.info();
+        const part = info.world?.parts?.[land] ?? null;
+        if (!part || !(info.world?.last?.builtParts ?? []).includes(land)) return { stands: true, body: 'none' };
+        return { stands: part.draws > 0 && (part.share ?? 1) >= 1 && (part.grow ?? 1) >= 1, body: part.draws > 0 ? (part.first === true ? 'first' : 'own') : 'none' };
+      }, LAND);
+    };
+    return { page, context, problems, step, stands, settle, first, passed: () => passed };
+  };
+  /** How a page's frames were drawn, in words: how many of them had a part in the frame that was not drawn, and which. */
+  const withoutWords = (frames) => {
+    const bare = frames.filter((frame) => frame.without.length > 0);
+    return `${bare.length} of ${frames.length} frames drawn without${bare.length > 0 ? ` ${[...new Set(bare.flatMap((frame) => frame.without))].join(', ')}` : ' a part it asked for'}`;
+  };
+  /** The wait before a page's pixels are read (fault 132): printed, and failed by its own line where it ran over the limit or a read failed. */
+  const settled = async (name, who, one, frames) => {
+    const wait = await one.settle();
+    console.log(`     ${name}: ${who} waited ${wait.ms} ms for what its world asked; ${withoutWords(frames)}`);
+    check(wait.waiting.length === 0, `${name}: ${who} has what its world asked within ${SETTLE_LIMIT_MS / 1000} s (${wait.waiting.length === 0 ? `${wait.ms} ms` : `still waiting for ${wait.waiting.join(', ')} after ${wait.ms} ms`})`);
+    check(wait.failed.length === 0, `${name}: nothing ${who}'s world asked for failed to come${wait.failed.length > 0 ? ` (${wait.failed.join('; ')})` : ''}`);
+    // The chips follow the land: a frame drawn without it holds no chip, dot or pointer.
+    const bare = frames.filter((frame) => frame.without.includes(LAND));
+    const chipped = bare.filter((frame) => frame.onLand > 0);
+    check(chipped.length === 0, `${name}: ${who} draws no chip, dot or pointer in a frame drawn without the land (${bare.length} such frames of ${frames.length}${chipped.length > 0 ? `; ${chipped.length} of them hold ${chipped.map((frame) => frame.onLand).join(', ')}` : ''})`);
+    return { ms: wait.ms, without: frames.filter((frame) => frame.without.length > 0).length, frames: frames.length, bareWithChips: chipped.length };
   };
 
-  const live = await openLive('/');
+  const live = await openLive(`/now?kind=${KIND}`);
   /** One beat of the live page's time, from the page itself (`info().barSeconds`, four beats to a bar). */
   const beatMs = (await live.page.evaluate(() => window.drawn.info().barSeconds)) * 250;
   // Past the opening of a first visit (2 bars), so the move is the only thing that plays.
@@ -116,14 +225,38 @@ await withApp(async ({ browser, origin }) => {
     at = arrived;
     check(arrived.told === null && arrived.move === null, `${name}: the interface is told no move once it has ended`);
     check(arrived.route === route, `${name}: the interface stands on ${route}`);
-    await live.page.screenshot({ path: join(OUT, `${name}-arrived.png`), type: 'png' });
     // The same address alone: a live page opened at it, stepped to the same instant.
     const twin = await openLive(arrived.address);
-    const alone = await twin.step(live.passed() - twin.passed());
+    const twinFrames = [...twin.first, await twin.step(live.passed() - twin.passed())];
+    // Each page waits for what its world asked; then one same step draws both once more, and those pixels are read.
+    const liveWait = await settled(name, 'the live page', live, frames);
+    const twinWait = await settled(name, 'the twin', twin, twinFrames);
+    // The land's bodies are made in frames drawn: both pages take the same short steps until the land stands on both,
+    // by the same body (the small first one on both, or the country's own on both).
+    let landSteps = 0;
+    let land = [];
+    for (let stood = false; !stood && landSteps < LAND_STEPS_MOST; landSteps += 1) {
+      land = [await live.stands(beatMs / 4), await twin.stands(beatMs / 4)];
+      stood = land.every((one) => one.stands) && land[0].body === land[1].body;
+    }
+    console.log(`     ${name}: ${landSteps} same steps of a quarter beat until the land stands on both pages by the same body (live: ${land[0]?.body}, alone: ${land[1]?.body})`);
+    check(landSteps < LAND_STEPS_MOST, `${name}: the land stands on both pages by the same body within ${LAND_STEPS_MOST} steps (${landSteps})`);
+    // The first same step shows each page its land whole, and the chips of a page that had none begin to come from
+    // it (1 beat); the second same step ends past that, and is the one read.
+    const whole = [await live.step(beatMs / 2), await twin.step(beatMs / 2)];
+    const read = await live.step(beatMs * 1.5);
+    const alone = await twin.step(beatMs * 1.5);
+    at = read;
+    check(whole.every((frame) => frame.without.length === 0), `${name}: the step after the wait is drawn with every part in it on both pages`);
+    check(read.onLand === alone.onLand && (route !== 'map' || read.onLand > 0), `${name}: the pages read hold the same chips, dots and pointers (${read.onLand} live, ${alone.onLand} alone)`);
+    check(read.told === null && read.move === null && read.route === route, `${name}: the live page still stands on ${route} with no move where its pixels are read`);
+    check(read.landBody === alone.landBody, `${name}: the frames read show the land by the same body (live: ${read.landBody}, alone: ${alone.landBody})`);
+    check(read.without.length === 0 && alone.without.length === 0, `${name}: the frames read are drawn with every part in them (live without ${read.without.join(', ') || 'none'}, alone without ${alone.without.join(', ') || 'none'})`);
+    await live.page.screenshot({ path: join(OUT, `${name}-arrived.png`), type: 'png' });
     await twin.page.screenshot({ path: join(OUT, `${name}-alone.png`), type: 'png' });
-    check(alone.bars === arrived.bars && alone.world === arrived.world && alone.tier === arrived.tier, `${name}: the twin stands on the same instant (bar ${alone.bars} and ${arrived.bars}, ${alone.world} and ${arrived.world}, ${alone.tier})`);
-    check(alone.hash === arrived.hash, `${name}: after the move the pixels are the address alone (${arrived.hash.slice(0, 12)} live, ${alone.hash.slice(0, 12)} alone)`);
-    record.moves.push({ name, move: moving[0]?.move.name ?? null, framesInMove: moving.length, firstShare: shares[0] ?? null, lastShare: shares[shares.length - 1] ?? null, address: arrived.address, bars: arrived.bars, tier: arrived.tier, live: arrived.hash, alone: alone.hash });
+    check(alone.bars === read.bars && alone.world === read.world && alone.tier === read.tier, `${name}: the twin stands on the same instant (bar ${alone.bars} and ${read.bars}, ${alone.world} and ${read.world}, ${alone.tier})`);
+    check(alone.hash === read.hash, `${name}: after the move the pixels are the address alone (${read.hash.slice(0, 12)} live, ${alone.hash.slice(0, 12)} alone)`);
+    record.moves.push({ name, move: moving[0]?.move.name ?? null, framesInMove: moving.length, firstShare: shares[0] ?? null, lastShare: shares[shares.length - 1] ?? null, address: read.address, bars: read.bars, tier: read.tier, live: read.hash, alone: alone.hash, waited: { live: liveWait, twin: twinWait } });
     for (const problem of twin.problems) check(false, problem);
     await twin.context.close();
   };
@@ -131,17 +264,148 @@ await withApp(async ({ browser, origin }) => {
   // The tap is made without a pointer in the frame: a mouse over the frame moves the camera (the pointer's answer,
   // MOTION 12.10, `view.point`), and the twin has no pointer.
   await play('tap-map', () => live.page.getByRole('button', { name: 'Map', exact: true }).first().evaluate((button) => button.click()), 'map');
-  await play('link-tonight', () => live.page.evaluate(() => {
-    window.location.hash = '#/tonight';
-  }), 'tonight');
+  await play('link-tonight', () => live.page.evaluate((kind) => {
+    window.location.hash = `#/tonight?kind=${kind}`;
+  }, KIND), 'tonight');
   for (const problem of live.problems) check(false, problem);
   await live.context.close();
+
+  // ---- A page opened alone at the Map, in real time, with the frame gate a visitor has (fault 128, B).
+  // Each frame the browser shows is read before the page's own tick: what stands then is what the last tick left.
+  const openedAlone = async (lateMs) => {
+    const name = `opened-map${lateMs > 0 ? `-land-${lateMs}-ms-late` : ''}`;
+    const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    await ownHostOnly(page, origin);
+    const problems = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+    });
+    page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    // The land's files are kept back until the page says its opening holds, and `lateMs` more (see OPENED_LATE_MS): one
+    // wait for every file of the land. Nothing of the wall ends it: a page whose opening is over without ever having held
+    // is given its files, and fails below by name.
+    const kept = { asked: false, heldAfterMs: null, neverHeld: false, closed: false };
+    if (lateMs > 0) {
+      const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+      const state = () => page.evaluate(() => {
+        const drawn = window.drawn;
+        const hold = drawn && drawn.openingHold ? drawn.openingHold() : null;
+        const info = drawn && drawn.info ? drawn.info() : null;
+        return { holds: hold !== null && (hold.held || hold.lacking.length > 0), over: info !== null && info.framesDrawn > 0 && (info.opening ?? null) === null };
+      }).catch(() => ({ holds: false, over: false }));
+      let release = null;
+      await page.route('**/land/**', async (route) => {
+        release ??= (async () => {
+          kept.asked = true;
+          const from = Date.now();
+          for (;;) {
+            if (kept.closed) return;
+            const now = await state();
+            if (now.holds) break;
+            if (now.over) { kept.neverHeld = true; return; }
+            await sleep(KEPT_BACK_LOOK_MS);
+          }
+          kept.heldAfterMs = Date.now() - from;
+          await sleep(lateMs);
+        })();
+        await release;
+        await route.fallback().catch(() => undefined);
+      });
+    }
+    await page.addInitScript(([onLand, land]) => {
+      window.__shown = [];
+      // A look before each tick of the page: what the tick before left on the screen.
+      const look = () => {
+        const drawn = window.drawn;
+        const info = drawn && drawn.info ? drawn.info() : null;
+        if (info && info.framesDrawn > 0) {
+          const part = info.world?.parts?.[land] ?? null;
+          const hold = drawn.openingHold ? drawn.openingHold() : null;
+          const opening = info.opening ?? null;
+          // A chip, dot or pointer a visitor can see: its own opacity through every box over it.
+          let chipsSeen = 0;
+          let most = 0;
+          const all = document.querySelectorAll(`[data-interface] ${onLand}`);
+          for (const one of all) {
+            let opacity = 1;
+            for (let at = one; at && at !== document.documentElement; at = at.parentElement) {
+              const style = getComputedStyle(at);
+              opacity *= style.visibility === 'hidden' ? 0 : Number(style.opacity);
+            }
+            if (opacity > 0.01) chipsSeen += 1;
+            most = Math.max(most, opacity);
+          }
+          window.__shown.push({
+            at: performance.now(), frames: info.framesDrawn, seen: document.getElementById('root').style.visibility !== 'hidden', held: hold ? hold.held : null,
+            // The blue has begun to open on the sky and the water (or the opening is over).
+            open: opening === null || opening.sky > 0, beats: opening ? opening.beats : null,
+            inFrame: (info.world?.last?.builtParts ?? []).includes(land), draws: part ? part.draws : null, share: part && typeof part.share === 'number' ? part.share : null,
+            canDraw: part ? part.read === true || part.firstRead === true || Boolean(part.failed) : null,
+            onLand: all.length, chipsSeen, opacity: most,
+          });
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }, [ON_LAND, LAND]);
+    await page.goto(`${origin}${leveled(`/index.html#/map?kind=${KIND}`)}`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+    await page.evaluate(() => window.drawn.ready);
+    // Until the opening is over and the land stands whole with its chips whole on it.
+    const limit = OPENED_LIMIT_MS + lateMs;
+    const came = await page.waitForFunction((land) => { const info = window.drawn.info(); return (info.opening ?? null) === null && (info.world?.parts?.[land]?.share ?? (info.world?.parts?.[land]?.read === true ? 1 : 0)) >= 1; }, LAND, { timeout: limit }).then(() => true, () => false);
+    const whole = await page.waitForFunction(() => { const last = window.__shown[window.__shown.length - 1]; return Boolean(last) && last.onLand > 0 && last.opacity === 1; }, null, { timeout: limit }).then(() => true, () => false);
+    await page.waitForTimeout(OPENED_WATCH_MS);
+    const { shown, hold, longest } = await page.evaluate(() => ({ shown: window.__shown, hold: window.drawn.openingHold ? window.drawn.openingHold() : null, longest: window.drawn.info().barSeconds }));
+    await page.screenshot({ path: join(OUT, `${name}.png`), type: 'png' });
+    // One row a frame drawn (the looks between two frames see the same picture): the frames a visitor saw.
+    const frames = shown.filter((one, at) => one.seen && (at === 0 || one.frames !== shown[at - 1].frames || !shown[at - 1].seen));
+    // The land's own count of its draws in the frame drawn last.
+    const drew = (one) => one.draws !== null && one.draws > 0;
+    // The blue open on a sea whose land's file has not come: what the hold is for.
+    const bare = frames.filter((one) => one.open && one.inFrame && one.canDraw === false);
+    // The blue open, the file in, and no land drawn yet: the land's own (its body is made a slice a frame).
+    const making = frames.filter((one) => one.open && one.inFrame && one.canDraw === true && !drew(one));
+    // A chip a visitor can see in a frame whose land is not whole: in the frame and not all there, or left out of it by the opening (the icon's blue).
+    const chipped = frames.filter((one) => (one.inFrame ? (one.share ?? (one.canDraw ? 1 : 0)) < 1 : one.beats !== null) && one.chipsSeen > 0);
+    const blue = frames.filter((one) => !one.open);
+    const hidden = shown.filter((one) => !one.seen);
+    const last = shown[shown.length - 1] ?? null;
+    console.log(`     ${name}: held ${hold ? `${Math.round(hold.heldSeconds * 1000)} ms over ${hold.ticks} ticks for ${JSON.stringify(hold.lacking)}${hold.ranOut ? ', the longest hold ran out' : ''}, the page's clock ${Math.round(hold.behindSeconds * 1000)} ms behind the wall` : 'never (the page has no hold)'}`);
+    console.log(`     ${name}: ${frames.length} frames shown: ${blue.length} of the blue alone, ${bare.length} with the blue open and the land's file not come, ${making.length} with the file in and no land drawn yet, ${chipped.length} with a chip seen and the land not whole; ${hidden.length} looks with the page not shown`);
+    check(came, `${name}: the opening ended and the land stands whole (${came ? 'yes' : `not within ${limit / 1000} s`})`);
+    check(whole, `${name}: when the land stands the chips come, and stand whole (${last ? `${last.onLand} at opacity ${last.opacity}` : 'none'})`);
+    check(hold !== null, `${name}: the page says how its opening was held (\`window.drawn.openingHold()\`)`);
+    if (lateMs > 0) {
+      console.log(`     ${name}: the land's files were ${kept.asked ? `asked for and kept back; ${kept.heldAfterMs === null ? 'the page never said it held' : `the page held ${kept.heldAfterMs} ms after the asking, and the files were given ${lateMs} ms after that`}` : 'never asked for'}`);
+      check(kept.asked && !kept.neverHeld && kept.heldAfterMs !== null, `${name}: with the land's files kept back the opening holds (${!kept.asked ? 'the files were never asked for' : kept.neverHeld ? 'the opening was over and the page had never held' : kept.heldAfterMs === null ? 'the page never said it held' : `${kept.heldAfterMs} ms after the files were asked for`})`);
+    }
+    check(chipped.length === 0, `${name}: no chip, dot or pointer is seen in a frame whose land is not whole or not there (${chipped.length} of ${frames.length} frames shown)`);
+    if (hold !== null && !hold.ranOut) {
+      check(bare.length === 0, `${name}: no frame shown has the blue open on a sea whose land's file has not come (${bare.length} of ${frames.length} shown)`);
+      check(hold.heldSeconds * 1000 >= lateMs * 0.8, `${name}: the opening held for the land's file (${Math.round(hold.heldSeconds * 1000)} ms held, the files given ${lateMs} ms after the hold began)`);
+    }
+    if (hold !== null && hold.ranOut) {
+      // The longest hold is 4 beats, a bar of the live page (`info().barSeconds`): the page goes on without the land, with no chip until it comes.
+      // A hold ends at a tick of the page, and a page that draws a frame takes no tick: it goes on at its first tick after the longest hold.
+      const busiest = shown.reduce((most, one, at) => (at === 0 ? 0 : Math.max(most, one.at - shown[at - 1].at)), 0) / 1000;
+      check(hold.heldSeconds >= longest && hold.heldSeconds <= longest + busiest + 0.5, `${name}: the page goes on without the land at its first tick after the longest hold (${hold.heldSeconds.toFixed(2)} s held, ${longest} s the longest, ${busiest.toFixed(2)} s the page's longest time between two ticks)`);
+      check(bare.length > 0, `${name}: from then it shows the sea without the land until the land has come (${bare.length} frames)`);
+    }
+    check(lateMs > longest * 1000 ? hold !== null && hold.ranOut : hold !== null && !hold.ranOut, `${name}: ${lateMs > longest * 1000 ? 'the hold ran out' : 'the hold ended on the land'}`);
+    for (const problem of problems) check(false, `${name}: ${problem}`);
+    record.opened = [...(record.opened ?? []), { name, lateMs, kept, hold, shown: frames.length, blueAlone: blue.length, openWithoutFile: bare.length, fileInNoLand: making.length, notShown: hidden.length, chipNoLand: chipped.length, atEnd: last, frames }];
+    kept.closed = true;
+    await context.close();
+  };
+  for (const lateMs of OPENED_LATE_MS) await openedAlone(lateMs);
 });
 
 {
   const held = ownHostHeld();
   record.askedOutside = held.asked;
-  console.log(`     (counted, not held) ${held.text}`);
+  check(held.ok, held.text);
 }
 record.failures = failures;
 writeFileSync(join(OUT, 'live-move.json'), `${JSON.stringify(record, null, 2)}\n`);

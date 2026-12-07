@@ -175,7 +175,7 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
 
   it('the four iPhone maps at the stage\'s opening view: the rule\'s own words and cities, which differ from the pictures (10.8, SCREENS 12 row 5)', () => {
     const view = phoneView();
-    expect(view.east - view.west).toBe(26);
+    expect(view.east - view.west).toBeCloseTo(23.41, 9); // the stage's opening width on iPhone, measured (the lead's yes of Dec 6, 2026, 1:59 PM MT, fault 129 c); it was 26
     // Phoenix, Dallas and Omaha are in the stage's view; the pictures' lines name El Paso and Albuquerque.
     expect(wordsOf('rain', view)).toBe('Rain over the Front Range. / Moving east at 18 mph. Rain ends in Denver by 10 PM.');
     expect(wordsOf('temperature', view)).toBe('Heat in the Southwest. / 103° in Phoenix. Cooler behind the rain in Denver.');
@@ -184,7 +184,10 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     expect(phoneChips('rain', view)).toEqual(['Denver 64° Light rain', 'Phoenix 103°', 'Dallas 93° (left)', 'San Antonio 89° (left)', 'Oklahoma City 88° (left)']);
     expect(phoneChips('temperature', view)).toEqual(['Denver 64°', 'Phoenix 103°', 'Dallas 93° (left)', 'San Antonio 89° (left)', 'Oklahoma City 88° (left)']);
     expect(phoneChips('wind', view)).toEqual(['Denver 9 mph Gusts 17', 'Phoenix 7 mph', 'Dallas 16 mph (left)', 'San Antonio 12 mph (left)', 'Oklahoma City 15 mph (left)']);
-    expect(phoneChips('cloud', view)).toEqual(['Denver 70%', 'Nampa 30%', 'Albuquerque 10%', 'Phoenix 0%', 'Dallas 10% (left)']);
+    // Dec 6, 2026, the stage's builder, by the lead's leave of 8:18 AM MT for this one line. The ruling: set C, D287 g, 8:02 AM MT, Dec 6
+    // (the land in the fields' own projection). The measure: iPhone's points in the frame move 0.3 to 2.1 px under C (Phoenix 43.9, 522.6 to 45.0,
+    // 521.8); Phoenix's chip then stands 7.71 px from Albuquerque's (8.60 before, the rule asks 8) and is left out here. Until then: 'Albuquerque 10%', 'Phoenix 0%', 'Dallas 10% (left)'.
+    expect(phoneChips('cloud', view)).toEqual(['Denver 70%', 'Nampa 30%', 'Albuquerque 10%', 'Dallas 10% (left)', 'San Antonio 17% (left)']);
     // No city outside the box is a candidate, but the place in view.
     for (const id of ['atlanta-ga', 'new-york-ny', 'chicago-il', 'seattle-wa', 'miami-fl', 'san-francisco-ca']) expect(under('temperature', view).ids('city'), id).not.toContain(id);
   });

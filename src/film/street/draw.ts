@@ -23,9 +23,68 @@ let plateSky: HTMLCanvasElement | null = null;
 let plateWet: HTMLCanvasElement | null = null;
 /** The plate's standing water at the plate's own size (POOLS): `soft` 0 to 255 with a faded edge, `list` every pool pixel's number in rows. */
 let platePools: { soft: Uint8Array; list: Uint32Array } | null = null;
+/** How wet the plate's ground is, 0 to 255 a plate pixel (wetOf): a drop is seen to land only on the brightest wet stone. */
+let plateWetness: Uint8Array | null = null;
 
 /** The plate's own pixels, small (STREET_AIR.lightRead of its size): the light behind a streak of rain. */
 let plateSmall: { data: Uint8ClampedArray; width: number; height: number } | null = null;
+
+/**
+ * One streak's light, summed into a picture's pixels (three numbers a pixel: red, green, blue, in steps of 255):
+ * what a stroke of that colour at that `alpha` adds to every pixel it covers, by the share of the pixel it covers
+ * (butt ends, its width across), to the nearest whole step, as the canvas adds a stroke. Light added is light
+ * added in any order and the canvas cuts the whole at white pixel by pixel, so the sum laid once is the strokes
+ * laid one by one. A piece that falls off the picture is lost, as a stroke off the canvas is.
+ */
+export const sumStreak = (
+  sum: Float32Array,
+  wide: number,
+  high: number,
+  margin: number,
+  streak: { x: number; y: number; tailX: number; tailY: number; width: number },
+  colour: readonly [number, number, number],
+  alpha: number,
+): void => {
+  const dx = streak.x - streak.tailX;
+  const dy = streak.y - streak.tailY;
+  const long = Math.hypot(dx, dy);
+  if (long <= 0 || streak.width <= 0) return;
+  // Along its longer side, line by line (rows for a steep streak, columns for a flat one); across, by its cover.
+  const steep = Math.abs(dy) >= Math.abs(dx);
+  const run = steep ? dy : dx;
+  const from = (steep ? streak.tailY : streak.tailX) + margin;
+  const to = from + run;
+  const low = Math.min(from, to);
+  const top = Math.max(from, to);
+  const crossAt = (steep ? streak.tailX : streak.tailY) + margin;
+  const slope = (steep ? dx : dy) / run;
+  const across = (streak.width * long) / Math.abs(run);
+  const lines = steep ? high : wide;
+  const places = steep ? wide : high;
+  const red = colour[0] * alpha;
+  const green = colour[1] * alpha;
+  const blue = colour[2] * alpha;
+  for (let line = Math.max(0, Math.floor(low)); line < Math.min(lines, Math.ceil(top)); line += 1) {
+    const share = Math.min(top, line + 1) - Math.max(low, line);
+    if (share <= 0) continue;
+    const middle = (Math.max(low, line) + Math.min(top, line + 1)) / 2;
+    const centre = crossAt + (middle - from) * slope;
+    const left = centre - across / 2;
+    const right = centre + across / 2;
+    for (let place = Math.max(0, Math.floor(left)); place < Math.min(places, Math.ceil(right)); place += 1) {
+      const cover = (Math.min(right, place + 1) - Math.max(left, place)) * share;
+      if (cover <= 0) continue;
+      const o = 3 * (steep ? line * wide + place : place * wide + line);
+      sum[o] += Math.round(red * cover);
+      sum[o + 1] += Math.round(green * cover);
+      sum[o + 2] += Math.round(blue * cover);
+    }
+  }
+};
+
+/** The summed air's numbers and its picture, kept from frame to frame and emptied before each use. */
+let airSum: Float32Array | null = null;
+let airPicture: HTMLCanvasElement | null = null;
 
 /** The mean over a box of `box` px round every pixel, cut off at the picture's edges. */
 function boxMean(values: Float32Array, width: number, height: number, box: number): Float32Array {
@@ -248,6 +307,7 @@ export async function loadStreet(): Promise<{ file: string; standsInForThePlate:
   const wetPixels = new ImageData(new Uint8ClampedArray(seen.data), whole.width, whole.height);
   const wet = wetOf(seen.data, whole.width, whole.height);
   for (let i = 0; i < wet.length; i += 1) wetPixels.data[4 * i + 3] = wet[i]!;
+  plateWetness = wet;
   wetCanvas.getContext('2d')!.putImageData(wetPixels, 0, 0);
   plateWet = wetCanvas;
   // The plate's light behind the rain in the air, once, small.
@@ -259,11 +319,13 @@ export async function loadStreet(): Promise<{ file: string; standsInForThePlate:
   plateSmall = { data: litCtx.getImageData(0, 0, lit.width, lit.height).data, width: lit.width, height: lit.height };
   // The plate's standing water, once: where the rings are.
   const soft = poolsOf(seen.data, whole.width, whole.height);
-  let pooled = 0;
-  for (let i = 0; i < soft.length; i += 1) if (soft[i]! >= 128) pooled += 1;
-  const list = new Uint32Array(pooled);
-  for (let i = 0, j = 0; i < soft.length; i += 1) if (soft[i]! >= 128) list[j++] = i;
-  platePools = { soft, list };
+  // The traced water joined to the found: the mirrored lamp is in the pool.
+  // The traced water is a matte on one plate: on a plate that stands in for it, none is laid.
+  if (file === POOLS.traced.plate) {
+    const traced = tracedPools(whole.width, whole.height);
+    for (let i = 0; i < soft.length; i += 1) if (traced[i]! > soft[i]!) soft[i] = traced[i]!;
+  }
+  platePools = { soft, list: poolPlaces(seen.data, whole.width, whole.height, soft) };
   const sky = skyOf(seen.data, whole.width, whole.height);
   for (let i = 0; i < sky.length; i += 1) {
     seen.data[4 * i] = 255;
@@ -312,6 +374,95 @@ function bowPicture(light: number): HTMLCanvasElement {
   ctx.arc(cx, cy, (outer + inner) / 2, Math.PI, 2 * Math.PI);
   ctx.stroke();
   return picture;
+}
+
+/**
+ * The traced water (POOLS.traced): 0 to 255 for every pixel of a picture `width` by `height`, whole inside an
+ * outline and fading to nothing over `edgePx` at its edge, inside it, as the found pools do. The outlines' points
+ * are in the pixels of a plate `platePx` wide and high, and are laid on the picture by its own size.
+ */
+export function tracedPools(
+  width: number,
+  height: number,
+  outlines: readonly (readonly (readonly [number, number])[])[] = POOLS.traced.outlines,
+  edgePx: number = POOLS.edgePx,
+  platePx: readonly [number, number] = POOLS.traced.platePx,
+): Uint8Array {
+  const count = width * height;
+  const hard = new Float32Array(count);
+  for (const outline of outlines) {
+    const xs = outline.map((point) => (point[0] / platePx[0]) * width);
+    const ys = outline.map((point) => (point[1] / platePx[1]) * height);
+    const y0 = Math.max(0, Math.floor(Math.min(...ys)));
+    const y1 = Math.min(height, Math.ceil(Math.max(...ys)));
+    const x0 = Math.max(0, Math.floor(Math.min(...xs)));
+    const x1 = Math.min(width, Math.ceil(Math.max(...xs)));
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
+        // Inside by the even-odd rule, at the pixel's middle.
+        let inside = false;
+        for (let i = 0, j = xs.length - 1; i < xs.length; j = i, i += 1) {
+          if (ys[i]! > y + 0.5 !== ys[j]! > y + 0.5 && x + 0.5 < ((xs[j]! - xs[i]!) * (y + 0.5 - ys[i]!)) / (ys[j]! - ys[i]!) + xs[i]!) inside = !inside;
+        }
+        if (inside) hard[y * width + x] = 255;
+      }
+    }
+  }
+  const soft = boxMean(hard, width, height, edgePx);
+  const pools = new Uint8Array(count);
+  for (let i = 0; i < count; i += 1) pools[i] = hard[i] === 255 ? Math.round(Math.min(Math.max((soft[i]! - 127.5) * 2, 0), 255)) : 0;
+  return pools;
+}
+
+/**
+ * Where in the pools a ring may land: a ring is read where the water mirrors a light, because only there do the
+ * moved pixels differ from the ones they cover. For every pool pixel the mirror's contrast is read (the widest
+ * difference of luminance among the water's own of 25 pixels within `POOLS.lightReachPx` of it, flattened as the ground lies); the
+ * places are the pool pixels at or over the contrast that `POOLS.lightShare` of the pool lies under.
+ */
+export function poolPlaces(pixels: Uint8ClampedArray, width: number, height: number, soft: Uint8Array): Uint32Array {
+  const pool: number[] = [];
+  for (let i = 0; i < soft.length; i += 1) if (soft[i]! >= 128) pool.push(i);
+  if (pool.length === 0) return new Uint32Array(0);
+  const reach = POOLS.lightReachPx;
+  const lie = GROUND_RINGS.flat[1];
+  const contrast = new Float32Array(pool.length);
+  for (let n = 0; n < pool.length; n += 1) {
+    const at = pool[n]!;
+    const x = at % width;
+    const y = (at - x) / width;
+    let low = 255;
+    let high = 0;
+    for (let j = -2; j <= 2; j += 1) {
+      const sy = Math.min(height - 1, Math.max(0, Math.round(y + (j / 2) * reach * lie)));
+      for (let i = -2; i <= 2; i += 1) {
+        const sx = Math.min(width - 1, Math.max(0, Math.round(x + (i / 2) * reach)));
+        // The shore is not a mirrored light: only the water's own pixels are read.
+        if (soft[sy * width + sx]! < 128) continue;
+        const o = 4 * (sy * width + sx);
+        const light = 0.2126 * pixels[o]! + 0.7152 * pixels[o + 1]! + 0.0722 * pixels[o + 2]!;
+        if (light < low) low = light;
+        if (light > high) high = light;
+      }
+    }
+    contrast[n] = high - low;
+  }
+  const sorted = Float32Array.from(contrast).sort();
+  const least = sorted[Math.min(sorted.length - 1, Math.floor(POOLS.lightShare * sorted.length))]!;
+  const places: number[] = [];
+  for (let n = 0; n < pool.length; n += 1) if (contrast[n]! >= least && contrast[n]! > 0) places.push(pool[n]!);
+  // A pool that mirrors nothing at all: a ring cannot be read in it wherever it lands, so every pixel is a place.
+  return Uint32Array.from(places.length > 0 ? places : pool);
+}
+
+/** Whether a splash is seen at a place (shares of the plate): on the brightest wet stone only, `GROUND_RINGS.splashWet` of whole wetness and over. */
+export const splashSeen = (wetness: number): boolean => wetness >= GROUND_RINGS.splashWet * 255;
+
+function onBrightStone(x: number, y: number): boolean {
+  if (!plate || !plateWetness) return false;
+  const px = Math.min(plate.naturalWidth - 1, Math.max(0, Math.floor(x * plate.naturalWidth)));
+  const py = Math.min(plate.naturalHeight - 1, Math.max(0, Math.floor(y * plate.naturalHeight)));
+  return splashSeen(plateWetness[py * plate.naturalWidth + px]!);
 }
 
 /** Whether a place on the plate (shares of its width and height) is standing water. */
@@ -442,7 +593,8 @@ export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
   for (const ring of street.poolRings) bendPool(ctx, ring, left, top, k);
   // The drops on wet stone lie in the plate's own space, so they ride its push and take its softness. No ring: a
   // small short splash, a dot as a mask, and through it the plate's own wet pixels laid again, moved and brighter.
-  const splashes = street.rings.filter((ring) => ring.spread < GROUND_RINGS.splashShare && !inPool(ring.x, ring.y));
+  // Not everywhere: only where the stone is among the brightest wet of the plate, under the lamps (onBrightStone).
+  const splashes = street.rings.filter((ring) => ring.spread < GROUND_RINGS.splashShare && !inPool(ring.x, ring.y) && onBrightStone(ring.x, ring.y));
   if (splashes.length > 0) {
     const bent = document.createElement('canvas');
     bent.width = ctx.canvas.width;
@@ -474,6 +626,19 @@ export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
   if (street.air.share > 0 && plateSmall) {
     const lit = plateSmall;
     const sunK = 1 + SUNBREAK.gain * street.sun;
+    // At whole blur a streak is far thinner than the blur is wide (STREET.softBlurPx), and 50,000 strokes cost more
+    // than all the rest of the street. So the streaks are not stroked there: their light is summed pixel by pixel
+    // in numbers (sumStreak) and laid on the plate once, before the same blur pass. The same streaks, the same
+    // light, cut at white by the canvas as the strokes are; no stroke.
+    const summed = street.plate.softness >= 1;
+    const sumWide = ctx.canvas.width;
+    const sumHigh = ctx.canvas.height;
+    let sum: Float32Array | null = null;
+    if (summed) {
+      if (!airSum || airSum.length !== sumWide * sumHigh * 3) airSum = new Float32Array(sumWide * sumHigh * 3);
+      else airSum.fill(0);
+      sum = airSum;
+    }
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'butt';
     for (const streak of airAt(street.air.frame, street.phone ? street.phone.pane : null)) {
@@ -490,6 +655,10 @@ export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
       const light = STREET_AIR.gain * streak.light * ((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255) * sunK;
       // Less than half a step of any colour: it would change no pixel, so it is not drawn.
       if (light * Math.max(r, g, b) < 0.5) continue;
+      if (sum) {
+        sumStreak(sum, sumWide, sumHigh, margin, streak, [r, g, b], Math.min(light, 1));
+        continue;
+      }
       ctx.globalAlpha = Math.min(light, 1);
       ctx.strokeStyle = `rgb(${r},${g},${b})`;
       ctx.lineWidth = streak.width;
@@ -497,6 +666,25 @@ export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
       ctx.moveTo(streak.tailX + margin, streak.tailY + margin);
       ctx.lineTo(streak.x + margin, streak.y + margin);
       ctx.stroke();
+    }
+    if (sum) {
+      if (!airPicture) airPicture = document.createElement('canvas');
+      if (airPicture.width !== sumWide || airPicture.height !== sumHigh) {
+        airPicture.width = sumWide;
+        airPicture.height = sumHigh;
+      }
+      const airCtx = airPicture.getContext('2d')!;
+      const picture = airCtx.createImageData(sumWide, sumHigh);
+      const data = picture.data;
+      for (let i = 0, n = 0; i < sum.length; i += 3, n += 4) {
+        data[n] = sum[i]!;
+        data[n + 1] = sum[i + 1]!;
+        data[n + 2] = sum[i + 2]!;
+        data[n + 3] = 255;
+      }
+      airCtx.putImageData(picture, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(airPicture, 0, 0);
     }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';

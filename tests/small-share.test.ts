@@ -1,0 +1,118 @@
+// THE HOUR RING'S SHARE OF THE FRAME (kit/03-METHOD.md part 16; the lead's budget table by owner, Dec 7, 2026,
+// 12:20 AM MT). The ring through the glass's real dress on a card that writes down each draw and its triangles, at
+// every layout and level, in the passes the pipeline hands it. Its share (settings: RING_BUDGET) is a part of the
+// frame's own limits, read here from the config and never typed.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Vector2, type BufferGeometry, type WebGLRenderer } from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { parseAddress } from '../src/app/address';
+import type { AppConfig } from '../src/core/config';
+import type { WorldFrame, WorldObject } from '../src/core/frame';
+import { stageFrame } from '../src/scenes';
+import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
+import { GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
+import { createHourRingDrawer } from '../src/world/small';
+import { DRAWN_CODES, RING_BUDGET, RING_PART_NAME, RING_SHARE } from '../src/world/small/settings';
+import { createSource } from '../src/data/source';
+import { SHOWCASE, fromDisk } from './dataSet';
+import { readJson, ROOT } from './helpers';
+
+const config = readJson<AppConfig>('config/showcase.json');
+type Layout = 'ipad' | 'iphone';
+type Level = 'high' | 'medium' | 'low';
+const LEVELS: readonly Level[] = ['high', 'medium', 'low'];
+/** A card that draws nothing and counts the calls and the triangles it is handed. */
+function card() {
+  let calls = 0, triangles = 0;
+  const renderer = { autoClear: true, render(scene: { children: { geometry: BufferGeometry }[] }) { const geometry = scene.children[0]!.geometry; calls += 1; triangles += (geometry.index ? geometry.index.count : geometry.getAttribute('position').count) / 3; } };
+  publishGlass(renderer as unknown as WebGLRenderer, { uRT: { value: new Vector2(800, 600) } });
+  return { renderer: renderer as unknown as WebGLRenderer, count: () => ({ calls, triangles }) };
+}
+/** The frame of a layout at rest at a level, its hours' icons `codes` in turn. */
+function staged(layout: Layout, tier: Level | 'final', codes: readonly string[]): WorldFrame {
+  const size = config.sizes[layout];
+  const values = { get: (name: string) => { const hour = /^hour\[(\d+)\]\.icon$/.exec(name); return hour ? { raw: codes[Number(hour[1]) % codes.length]! } : undefined; }, count: () => 0, ids: () => [] };
+  return stageFrame({ address: parseAddress('/', config), format: { layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier, capture: tier === 'final', diagnostic: null }, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 }, values: values as never, config });
+}
+/** One frame of the ring: its calls and triangles over every pass. */
+function ringFrame(layout: Layout, tier: Level | 'final', codes: readonly string[]): { calls: number; triangles: number } {
+  const { renderer, count } = card(), ring: PartDrawer = createHourRingDrawer({ renderer, config, seed: 1 });
+  const frame = staged(layout, tier, codes), objects: WorldObject[] = frame.objects.filter((object) => object.part === RING_PART_NAME), camera = cameraOf(frame);
+  for (const name of ['mirror', 'glass-back', 'glass', GLASS_OVER_PASS] as const) if (ring.passes?.includes(name)) ring.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: { sunDirection: [0.6, 0.2, -0.77], sunAltitudeDeg: 7.5 }, near: null }, frame, objects, camera } as unknown as PartPass);
+  ring.dispose();
+  return count();
+}
+/** The ring's share of a layout's frame at a level: whole triangles and whole calls. */
+const shareOf = (layout: Layout, level: Level) => ({ triangles: Math.round(config.tiers.budgets[layout][level].maxTriangles * RING_BUDGET.triangles), calls: Math.round(config.tiers.budgets[layout][level].maxDrawCalls * RING_BUDGET.calls) });
+/** Twelve hours of a clear night, and a day of mixed weather: five of its twelve are a cloud with its weather (two draws). */
+const NIGHT = ['clear-night', 'I06'], MIXED = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I06', 'I25', 'I02', 'I12', 'I06'];
+/**
+ * A cloud with its weather that is two draws at either size (the cloud; its moon or bolt): never joined (the lead's
+ * ruling of Dec 7, 2026, 3:19 AM MT: the tree's moon stays at every level; the bolt's white does not live in a join).
+ * `I27` is one draw at every level, `I03` and `I12` at `low` alone (settings: RING_JOIN.upTo; the lead's ruling of
+ * 3:39 AM MT), so above `low` a day of rain or of sun and cloud is two draws an hour still.
+ */
+const TWO_DRAWS = ['I09', 'I17'], TWO_ABOVE_LOW = ['I03', 'I09', 'I12', 'I17'];
+/**
+ * NOT HELD, said plainly: twelve hours ALIKE of these codes are over the ring's share at these levels (MEASURED here
+ * Dec 7, 2026, 3:35 AM MT, on the card). `calls`: twelve hours of a cloud in two draws are 27 calls on iPhone (its
+ * share at `low` 20, at `medium` 24), 30 on iPad at `low` (26; within `medium`'s 33), 54 on iPad at `high` (40).
+ * `triangles`: twelve `I03` at iPad's full size are 146,504 (120,000). Held since the join (./join.ts; the lead's
+ * rulings of Dec 7, 2026, 3:19 and 3:39 AM MT): `I27` is one draw at every level (twelve alike: 15 calls on iPhone,
+ * 18 on iPad at `low`, 30 on iPad at `high`), `I03` and `I12` at `low` (15 on iPhone, 18 on iPad). A row that comes to be held fails here until it is
+ * struck from this table.
+ */
+const OVER_WHEN_ALIKE: Record<Layout, Record<Level, { calls: readonly string[]; triangles: readonly string[] }>> = {
+  ipad: { high: { calls: TWO_ABOVE_LOW, triangles: ['I03'] }, medium: { calls: [], triangles: [] }, low: { calls: TWO_DRAWS, triangles: [] } },
+  iphone: { high: { calls: [], triangles: [] }, medium: { calls: TWO_ABOVE_LOW, triangles: [] }, low: { calls: TWO_DRAWS, triangles: [] } },
+};
+
+describe('the hour ring holds its share of the frame', () => {
+  for (const layout of ['ipad', 'iphone'] as const) for (const level of LEVELS) {
+    it(`${layout} at ${level}: a clear night and a mixed day are within the share; twelve hours alike are, but for the rows named`, () => {
+      const share = shareOf(layout, level);
+      for (const [name, codes] of [['night', NIGHT], ['mixed', MIXED]] as const) {
+        const ring = ringFrame(layout, level, codes);
+        expect(ring.calls, `${name} calls`).toBeLessThanOrEqual(share.calls);
+        expect(ring.triangles, `${name} triangles`).toBeLessThanOrEqual(share.triangles);
+      }
+      const over = { calls: [] as string[], triangles: [] as string[] };
+      for (const code of DRAWN_CODES as readonly string[]) {
+        const ring = ringFrame(layout, level, [code]);
+        if (ring.calls > share.calls) over.calls.push(code);
+        if (ring.triangles > share.triangles) over.triangles.push(code);
+      }
+      expect(over).toEqual(OVER_WHEN_ALIKE[layout][level]);
+    });
+  }
+
+  it('the water has no image of the ring on either layout, at any level nor in capture; iPhone\'s ring is in the eye\'s pass alone', () => {
+    for (const layout of ['ipad', 'iphone'] as const) for (const tier of ['final', ...LEVELS] as const) {
+      const row = RING_SHARE[layout][tier];
+      expect([...row.own, ...row.hours], `${layout} ${tier}`).not.toContain('mirror');
+      if (layout === 'iphone') expect([...row.own, ...row.hours]).toEqual(['glass', 'glass']);
+    }
+    // A capture keeps the full meshes: as `high`.
+    for (const layout of ['ipad', 'iphone'] as const) expect(ringFrame(layout, 'final', MIXED)).toEqual(ringFrame(layout, 'high', MIXED));
+  });
+});
+
+describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the hour ring on the showcase day, its hours from the source', () => {
+  const start = parseAddress('/?mode=capture&place=denver-co', config);
+  const source = createSource(config, start, { shipped: (file) => fromDisk(join(ROOT, file)), shippedBytes: async (file) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null) });
+  beforeAll(async () => { await source.load(start); });
+  it('is within its share at every layout and level', () => {
+    const values = source.scene(start, Date.parse(config.showcase.moment))!;
+    const codes = Array.from({ length: 12 }, (_, n) => String(values.get(`hour[${n}].icon`)?.raw));
+    expect(new Set(codes).size).toBeGreaterThan(3);
+    const table: string[] = [];
+    for (const layout of ['ipad', 'iphone'] as const) for (const level of LEVELS) {
+      const share = shareOf(layout, level), ring = ringFrame(layout, level, codes);
+      table.push(`${layout} ${level}: ${ring.calls} calls of ${share.calls}, ${ring.triangles} triangles of ${share.triangles}`);
+      expect(ring.calls, table.at(-1)).toBeLessThanOrEqual(share.calls);
+      expect(ring.triangles, table.at(-1)).toBeLessThanOrEqual(share.triangles);
+    }
+    if (process.env.SMALL_SHARE_SAYS) console.log(`RINGSHARE ${codes.join(' ')}\n${table.join('\n')}`);
+  });
+});

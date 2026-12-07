@@ -8,7 +8,7 @@ import { exposureOf } from '../src/world/sky/air';
 import { glassFrag } from '../src/world/glass/shaders';
 import { nearUniforms, setNear } from '../src/world/light/bodies';
 import { NEAR } from '../src/world/light/settings';
-import { CLOUD, ICON, PLACES, STAND_IN_CLOUD_BESIDE_SUN, SUN } from '../src/world/family/settings';
+import { CLOUD, ICON, PLACES, SUN, SUN_MIRROR } from '../src/world/family/settings';
 
 const W = 0.12, T = 0.012;
 const object = (id: string, part: string, x: number, values: Record<string, unknown>, box: [number, number, number]) => ({ id, part, at: { position: [x, 0.02, -1], scale: [1, 1, 1] }, box, values });
@@ -54,6 +54,16 @@ describe('the family: the suns as the small lights of light()', () => {
     const dusk = dressOf(ball, 'medium').fire!, dark = dressOf(ball, 'medium', fireShare(-18)).fire!;
     for (let c = 0; c < 3; c++) expect(dark.rgb[c]).toBeCloseTo(dusk.rgb[c] * fireShare(-18), 9);
   });
+  // The lead's ruling of Dec 6, 2026, 1:59 PM MT (the sun's image in the water: a second dress, the led light's numbers lowered, in the mirror pass alone).
+  it('the sun\'s piece wears a second dress for the mirror with the led light lowered and nothing else changed; no other piece has one', () => {
+    const pieces = iconPieces('I03', W * ICON.spanShare, 'medium'), ball = pieces.find((piece) => piece.fire)!;
+    const one = dressOf(ball, 'medium'), image = dressOf(ball, 'medium', 1, true);
+    expect(image.fire!.rgb[0]).toBeCloseTo(one.fire!.rgb[0] * SUN_MIRROR.glow, 9); expect(image.fire!.reach).toBeCloseTo(one.fire!.reach! * SUN_MIRROR.glowReach, 9);
+    expect(image.fire!.root).toBeCloseTo(one.fire!.root! * SUN_MIRROR.rayLight, 9); expect(image.fire!.rootReach).toBeCloseTo(one.fire!.rootReach! * SUN_MIRROR.rayLightReach, 9);
+    expect({ ...image, fire: { ...image.fire!, rgb: one.fire!.rgb, reach: one.fire!.reach, root: one.fire!.root, rootReach: one.fire!.rootReach } }).toEqual(one);
+    for (const share of Object.values(SUN_MIRROR)) { expect(share).toBeGreaterThanOrEqual(0); expect(share).toBeLessThanOrEqual(1); }
+    for (const piece of pieces) if (!piece.fire) expect(dressOf(piece, 'medium', 1, true)).toEqual(dressOf(piece, 'medium'));
+  });
   it('the same frame gives the same lights, and they fit what light() holds', () => {
     const week = frame(['I01', 'I03', 'I01', 'I12', 'I17', 'I12', 'I03']);
     expect(sunLights(week)).toEqual(sunLights(week));
@@ -66,8 +76,7 @@ describe('the family: the suns as the small lights of light()', () => {
     expect(cloud('I03').milk!.near).toBe(CLOUD.milk.near); expect(CLOUD.milk.near).toBeGreaterThan(0);
     // Only the cloud that stands before a sun of its own: a neighbour's sun warmed the rain cloud's lower right and took its upper left over lower right from 1.55 to 1.12 (MEASURED, Desktop row), away from the picture's 2.18.
     expect(cloud('I12').milk!.near).toBeUndefined(); expect(cloud('I17').milk!.near).toBeUndefined();
-    // The stand-in's own share of the sun is off now the ball is a light of light().
-    expect(STAND_IN_CLOUD_BESIDE_SUN).toBe(false);
+    // The stand-in's own share of the sun is gone (the lead's yes of 5:13 AM MT, Dec 7, 2026): the cloud before a sun takes the icon's own share and none evenly.
     expect(cloud('I03').milk!.sun).toBe(CLOUD.milk.sun); expect(cloud('I03').milk!.sunEven).toBeUndefined();
     const small = glassFrag(0, false, 'solid', false, { small: true, body: 3 });
     // D233 item 4 (no bands): from four sides, so no lobe has a lit and an unlit half.

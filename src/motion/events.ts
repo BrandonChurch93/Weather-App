@@ -6,11 +6,11 @@
 
 import type { MotionBars } from '../core/time';
 import { barsOfBeats, beatsOfBars, eventSchedule, eventsAt, type Beats, type EventInstant, type EventLine, type EventName, type EventState, type Share } from './clock';
-import { EVENT_FORMS, KIND_EVENT_LINES, eventForm } from './eventLines';
+import { EVENT_FORMS, KIND_EVENT_LINES, SCREEN_EVENT_LINES, eventForm } from './eventLines';
 import { bowLaunchBeat, type MoveSpec } from './moves';
 import { BOW_FADE_BEATS, MOVE_MEMORY_BARS, REDUCED_COUNT_SHARE, REDUCED_STRENGTH } from './settings';
 
-export { EVENT_FORMS, KIND_EVENT_LINES, eventForm };
+export { EVENT_FORMS, KIND_EVENT_LINES, SCREEN_EVENT_LINES, eventForm };
 
 /**
  * One cue of the film (kit/spec/FILM.md, the fields `fires`, `on`, `instant`).
@@ -93,6 +93,8 @@ export interface RunningEvent extends EventState {
   fade: boolean;
   /** True for an event of arrival that a cue holds off: it has not begun (`bow.shoot` before its cue's start; its share is 0). */
   waiting?: boolean;
+  /** True where `bow.shoot` is the bow leaving (9.4, a move that takes the bow away): its share is how far the bow has thinned from its end back to the cloud. */
+  leaving?: boolean;
 }
 export interface EventsInput {
   seed: number;
@@ -107,6 +109,8 @@ export interface EventsInput {
    */
   cues: readonly FilmCue[] | null;
   reducedMotion: boolean;
+  /** The screen in view where it has lines of its own (`SCREEN_EVENT_LINES`: `map`). Left out or null: the kind's lines alone. */
+  screen?: string | null;
 }
 
 /** The lines of a kind as reduced motion leaves them (2.1): no event that flashes, jumps or gusts; half the count of the rest but `sunbreak`, which stays. */
@@ -117,6 +121,14 @@ export function linesFor(kind: string | null, reducedMotion: boolean): readonly 
     .filter((line) => line.name !== 'gust' && line.name !== 'lightning.glow' && line.name !== 'lightning.strike')
     .map((line) => (line.name === 'sunbreak' ? line : { ...line, timesPerSchedule: Math.floor(line.timesPerSchedule * REDUCED_COUNT_SHARE) }));
 }
+/**
+ * A screen's own lines beside the kind's (8.2, the Map's `twinkle`), as reduced motion leaves them: none ("Reduced: no `twinkle`").
+ * They are scheduled as an object of their own (`screen:<name>`), so no start of a kind's schedule moves by them and a kind
+ * whose beats are nearly all taken (`cold`) still has room.
+ */
+export function screenLinesFor(screen: string | null | undefined, reducedMotion: boolean): readonly EventLine[] {
+  return reducedMotion || screen === null || screen === undefined ? [] : SCREEN_EVENT_LINES[screen] ?? [];
+}
 const strengthOf = (name: EventName, reducedMotion: boolean): number => (reducedMotion && name === 'sunbreak' ? REDUCED_STRENGTH : 1);
 
 /**
@@ -125,12 +137,33 @@ const strengthOf = (name: EventName, reducedMotion: boolean): number => (reduced
  * more, on the last beat of a shorter one). Under reduced motion it is a
  * fade of 2 beats that starts when the move's own fade ends. Null: the move
  * brings no bow, or the bow is not on its way at this time.
+ *
+ * A screen change into Now brings the bow though the kind is `rainbow` at
+ * both ends, for the screen it comes from holds no bow (9.4): from the
+ * move's start to the launch the event waits (no bow yet). A screen change
+ * out of Now takes the bow away: the event is `leaving`, its share running
+ * over the move's first beats (as many as the launch stands before a move's
+ * end) and held whole from there to the move's end, so no bow stands over
+ * the screen that arrives.
  */
 export function bowShootAt(move: EventMove, motionBars: MotionBars): RunningEvent | null {
-  if (move.toKind !== 'rainbow' || move.fromKind === 'rainbow') return null;
-  const lengthBeats = move.reduced ? BOW_FADE_BEATS : move.spec.lengthBeats - bowLaunchBeat(move.spec);
+  // A screen change names its two screens in its spec (`screenMove`), and its reduced form keeps them (`reducedMove`).
+  // Search is a sheet over the screen under it, no screen change: its reduced form is told from a screen's by its name alone.
+  const sheet = move.spec.from === 'search' || move.spec.to === 'search';
+  const screens = (move.spec.name === 'screen-to-screen' || move.spec.name === 'reduced-fade') && move.spec.from !== move.spec.to && !sheet;
+  const intoNow = screens && move.spec.to === 'now';
+  const outOfNow = screens && move.spec.from === 'now';
+  const leadBeats = move.spec.lengthBeats - bowLaunchBeat(move.spec);
+  if (outOfNow) {
+    if (move.fromKind !== 'rainbow' || move.reduced || motionBars < move.startBars || motionBars >= move.endBars) return null;
+    const share: Share = Math.min((motionBars - move.startBars) / barsOfBeats(leadBeats), 1);
+    return { name: 'bow.shoot', share, startBars: move.startBars, strength: 1, by: 'move', fade: false, on: 'rainbow', leaving: true };
+  }
+  if (move.toKind !== 'rainbow' || (move.fromKind === 'rainbow' && !intoNow)) return null;
+  const lengthBeats = move.reduced ? BOW_FADE_BEATS : leadBeats;
   const startBars = move.reduced ? move.endBars : move.endBars - barsOfBeats(lengthBeats);
   const share: Share = (motionBars - startBars) / barsOfBeats(lengthBeats);
+  if (intoNow && share < 0 && motionBars >= move.startBars) return { name: 'bow.shoot', share: 0, startBars, strength: 1, by: 'move', fade: move.reduced, on: 'rainbow', waiting: true };
   if (share < 0 || share >= 1) return null;
   return { name: 'bow.shoot', share, startBars, strength: 1, by: 'move', fade: move.reduced, on: 'rainbow' };
 }
@@ -206,6 +239,11 @@ export function eventsOfFrame(input: EventsInput): RunningEvent[] {
       const schedule = eventSchedule(input.seed, `showcase:${input.kind}`, lines);
       const heldOff = input.moves.map((move) => ({ startBars: move.heldFromBars ?? move.startBars, endBars: move.endBars }));
       for (const one of eventsAt(schedule, input.motionBars, heldOff)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
+    }
+    const screens = screenLinesFor(input.screen, input.reducedMotion);
+    if (screens.length > 0) {
+      const heldOff = input.moves.map((move) => ({ startBars: move.heldFromBars ?? move.startBars, endBars: move.endBars }));
+      for (const one of eventsAt(eventSchedule(input.seed, `screen:${input.screen}`, screens), input.motionBars, heldOff)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
     }
   }
   for (const move of input.moves) {

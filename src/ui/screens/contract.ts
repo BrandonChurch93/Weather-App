@@ -376,6 +376,37 @@ export interface ScreenPart {
    * beside the one control that covers them). Absent: the part wears no look, as before.
    */
   wears?: PartName;
+  /**
+   * The part's type for the scene's soft shade (kit/spec/SCREENS.md 8, the second of the three means): where a
+   * bright kind stands behind type, the scene darkens that zone, and the frame tells it where the type is
+   * (src/ui/frame/shade.ts). Left out: the part is a block of type by its own stated box, where `at` gives both
+   * `width` and `height`; a part that states no box is not handed, and a test counts those. Given: see `PartBlock`.
+   * `false`: the part holds no type that stands on the open scene (a touch area, a drawing, a part on its own
+   * ground), and it is never a block. It changes nothing on the page.
+   */
+  block?: PartBlock | false;
+}
+
+/**
+ * Where a part's type stands and how dark its ground must be (`ScreenPart.block`). The numbers are in the part's
+ * own space, as `at` is: the reference frame's px (the frame multiplies by s), or CSS px of the frame with
+ * `space: 'frame'`. The box is laid from the part's corner as hung (`at.hang`), so a part centred on its x has its
+ * block centred on it. The larger box is the safe side: the shade falls off over a quarter of the frame's short side.
+ */
+export interface PartBlock {
+  /** The type's width. Left out: `at.width`. One of the two must be there, or the part has no block. */
+  width?: number;
+  /** The type's height. Left out: `at.height`. */
+  height?: number;
+  /** How far the type's box begins right of and under the part's corner; a number below 0 is left of or over it. Default 0. */
+  x?: number;
+  y?: number;
+  /**
+   * The largest relative luminance the ground may have under the block's ink for 4.5 to 1 (SCREENS 8): the
+   * strictest row of the part's inks, read from the one table by `limitUnder` of src/ui/frame/ink.ts and never
+   * typed here. Left out: white's row, for a block that is white type alone.
+   */
+  limit?: number;
 }
 
 /** The parts of the interface in the order they arrive in the opening (SCREENS R47). */

@@ -22,7 +22,7 @@ export function screenCloseupAsked(format: WorldFormat, unit: string): boolean {
 }
 
 /** The eight corners of a staged box in the world, turned as the stage turns it (z, then y, then x). */
-function corners(at: { position: Vec3; rotation: Vec3; scale: Vec3 }, size: Vec3): Vec3[] {
+export function corners(at: { position: Vec3; rotation: Vec3; scale: Vec3 }, size: Vec3): Vec3[] {
   const [w, h, d] = [size[0] * at.scale[0], size[1] * at.scale[1], size[2] * at.scale[2]];
   const [rx, ry, rz] = [at.rotation[0] * RAD, at.rotation[1] * RAD, at.rotation[2] * RAD];
   const out: Vec3[] = [];
