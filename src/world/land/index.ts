@@ -11,7 +11,7 @@ import type { FieldGrid } from '../../data/fields';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartDrawer, PartFactory } from '../index';
 import { sliceBudget } from './budget';
-import { landReadSteps, landSamplersSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
+import { landReadSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { burstPlace, drawBurst } from './burst';
@@ -91,7 +91,7 @@ export interface LandGiven {
   /** A look's own: the whole closed body drawn in every pass, to measure what drawing its two sides apart costs. Never given by the app. */
   whole?: boolean;
   /** A look's own: another reading of the ground and other lines on the top, to try them without a build. Never given by the app. */
-  trial?: Pick<LandMeshOptions, 'reading' | 'lines'>;
+  trial?: Pick<LandMeshOptions, 'lines'>;
 }
 
 /**
@@ -203,7 +203,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       if (samplers) return true;
       if (!baked) return false;
       // The reading's own files where the land has them (./baked.ts, THE READING BAKED); a look's other reading is made here.
-      ahead ??= baked.read && !given.trial?.reading ? landReadSteps(baked) : landSamplersSteps(baked, given.trial?.reading);
+      ahead ??= landReadSteps(baked);
       const step = ahead.next();
       if (step.done) { samplers = step.value; ahead = null; }
       return samplers !== null;
@@ -323,7 +323,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           else if (live) fine = samplers !== null;
           else {
             fine = true;
-            if (baked && !samplers) { samplers = whole(ahead ?? (baked.read && !given.trial?.reading ? landReadSteps(baked) : landSamplersSteps(baked, given.trial?.reading))); ahead = null; }
+            if (baked && !samplers) { samplers = whole(ahead ?? landReadSteps(baked)); ahead = null; }
           }
           shown.length = 0;
           if (fields) for (const object of pass.objects) shown.push(bodyFor(pass.frame, object, fields, live));
