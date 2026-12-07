@@ -8,6 +8,7 @@ import { GLASS } from '../src/world/glass/settings';
 import type { Lobe } from '../src/world/glass/shape';
 import { MOTION } from '../src/world/shared/motion';
 import { CROWN } from '../src/world/water/settings';
+import { seaLight, SEA_COST } from '../src/world/water/cost';
 import { buildSlots } from '../src/world/weather/slots';
 import { flightParts, markTriangles, partInFlight, sayBoxedAir } from '../src/world/weather/flight';
 import { parseAddress } from '../src/app/address';
@@ -144,16 +145,20 @@ describe('the drops in flight', () => {
       'const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));',
       'const count = listOf.get(inUse)!, slots = slotsBy.get(count)!;',
       'const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));',
-      'return flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts, base).map((part) => {',
+      'const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number, of: Slots) => boolean = () => true, parts: number = RAIN.flight.parts) => {',
+      'return flightParts(ids.map((id) => slots.a[id * 4]), parts, base).map((part) => {',
       'const unit = new THREE.PlaneGeometry(1, 1);',
       'const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);',
       'const rainGeo = byInUse((inUse) => inst(unit, inUse));',
       'const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm));',
-      'const crownGeo = byInUse((inUse) => inst(cyl, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3)))));',
+      // the water's seam (the lead's word of Dec 7, 2026, 4:29 AM MT): a live iPad or iPhone draws the crowns as cards, in the water's own count of runs
+      'const seaCards = seaLight(layout, capture);',
+      'const crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl;',
+      'const crownGeo = byInUse((inUse) => crownsByLevel(inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined), capture));',
     ]) expect(text, line).toContain(line);
     const loopSec = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds, lobes: Lobe[] = [[0, 0.4, 0, 0.3]];
     const unit = new THREE.PlaneGeometry(1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
-    const got: Record<string, number[]> = {};
+    const got: Record<string, number[]> = {}, live: Record<string, number[]> = {};
     type Slots = ReturnType<typeof buildSlots>;
     const made = new Map<number, Slots>();
     // a page as it stands (the world's relevel, tree 34196968): it holds the lists of its three levels from the start and
@@ -168,12 +173,14 @@ describe('the drops in flight', () => {
       const listOf = new Map(levelsHeld.map((at) => [countAt(at).inUse, countAt(at).list]));
       const inUseHeld = [...new Set(levelsHeld.map((at) => countAt(at).inUse))];
       const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));
-      const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number, of: Slots) => boolean = () => true) => {
+      const seaCards = seaLight(layout, false), crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl; // the live page's crowns
+      expect(seaCards).toBe(layout !== 'desktop');
+      const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number, of: Slots) => boolean = () => true, parts: number = RAIN.flight.parts) => {
         const count = listOf.get(inUse)!, slots = slotsBy.get(count)!;
         const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));
-        const cut = flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts, base);
+        const cut = flightParts(ids.map((id) => slots.a[id * 4]), parts, base);
         // the rule, of the list and of the further lists apart
-        const own = ids.filter((id) => slots.a[id * 4] < 1).length, rule = (n: number) => (n === 0 ? 0 : Math.max(1, Math.min(RAIN.flight.parts, Math.floor(n / Math.max(RAIN.flight.runTriangles / markTriangles(base), RAIN.flight.runMarks)))));
+        const own = ids.filter((id) => slots.a[id * 4] < 1).length, rule = (n: number) => (n === 0 ? 0 : Math.max(1, Math.min(parts, Math.floor(n / Math.max(RAIN.flight.runTriangles / markTriangles(base), RAIN.flight.runMarks)))));
         expect(cut.filter((run) => run.tier === undefined), `${layout} ${inUse}: the list`).toHaveLength(rule(own));
         expect(cut.filter((run) => run.tier !== undefined), `${layout} ${inUse}: the further lists`).toHaveLength(rule(ids.length - own));
         return [cut.filter((run) => run.tier === undefined).length, cut.length];
@@ -181,8 +188,10 @@ describe('the drops in flight', () => {
       const lists = [
         byInUse((inUse) => inst(unit, inUse)),
         byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm)),
-        byInUse((inUse) => inst(cyl, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))))),
+        byInUse((inUse) => inst(cyl, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))))), // the crowns as Desktop and every capture cut them: the fall's own count
       ];
+      const crownsLive = byInUse((inUse) => inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined)); // as the live page cuts them
+      for (const level of levelsHeld) live[`${layout} ${level}`] = crownsLive.get(countAt(level).inUse)!;
       for (const level of levelsHeld) got[`${layout} ${level}`] = lists.flatMap((by) => by.get(countAt(level).inUse)!); // the scenes a step of level names: the count's own
     }
     // [the strokes' list, all its runs with the pool's, the mirror's list, all, the crowns' list, all], as the setting stands
@@ -197,6 +206,8 @@ describe('the drops in flight', () => {
       const [list, all] = got[`${layout} ${level}`].slice(4);
       expect(list, `${layout} ${level}: the crowns' list`).toBeLessThanOrEqual(most); expect(all - list, `${layout} ${level}: the crowns' further lists`).toBeLessThanOrEqual(most);
     }
+    // the live page's crowns: the fall's own count on Desktop; on a live iPad and iPhone the water's, one count for the list and the same for the further lists, at every level
+    for (const [key, runs] of Object.entries(live)) expect(runs, key).toEqual(key.startsWith('desktop') ? got[key].slice(4) : [SEA_COST.crownRuns, 2 * SEA_COST.crownRuns]);
     for (const layout of ['desktop', 'ipad', 'iphone']) for (const level of ['medium', 'low']) got[`${layout} ${level}`].forEach((n, i) => expect(n, `${layout} ${level}`).toBeLessThanOrEqual(got[`${layout} high`][i]));
   });
 
