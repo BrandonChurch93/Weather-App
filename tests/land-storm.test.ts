@@ -81,6 +81,32 @@ describe('the storm\'s piece of the land', () => {
     expect(bend).toBeLessThan(0.01 * (highest - lowest));
     const again = whole(pieceSteps(read, land.sheet.country, rectangle, fields.grid.cellMetres, lay, BOX));
     expect(Buffer.from(again.samplers.at.meshTops.buffer).equals(Buffer.from(piece.samplers.at.meshTops.buffer))).toBe(true);
+    // THE FOOT AS A FAN (`footFan`): a flat foot under the water carries none of the lattice's vertices. The top and the
+    // wall are the same triangles, the foot is one triangle a piece of the outline, every one of them faces down at the
+    // foot's own depth, and the body is closed still (each edge of the foot met by one of the wall's).
+    const options = { cellMetres: piece.cellMetres, wallM: WALL_M, samplers: piece.samplers, box: [0, 0, piece.width, piece.height] as [number, number, number, number], stepTexels: STORM_SLAB.stepTexels, reliefTimes: STORM_SLAB.reliefTimes, lines: { bellTexels: 1.2, shoreAtTexels: STORM_SLAB.shoreAtTexels } };
+    const fan = buildLandMeshOf({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { ...options, footFan: true });
+    const lattice = buildLandMeshOf({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { ...options, footFan: false });
+    expect(fan.count.top).toBe(lattice.count.top);
+    expect(fan.count.wall).toBe(lattice.count.wall);
+    expect(fan.count.foot).toBe(fan.count.pieces);
+    expect(fan.count.foot).toBeLessThan(lattice.count.foot / 2);
+    {
+      const q = fan.under.positions, ix = fan.under.indices;
+      let down = 0, deepest = Infinity, fanDeepest = -Infinity;
+      for (let i = 0; i < q.length; i += 3) deepest = Math.min(deepest, q[i + 1]!);
+      for (let i = 0; i < ix.length; i += 3) {
+        const a = ix[i]! * 3, b = ix[i + 1]! * 3, d = ix[i + 2]! * 3;
+        const flat = Math.abs(q[a + 1]! - deepest) < 1e-6 && Math.abs(q[b + 1]! - deepest) < 1e-6 && Math.abs(q[d + 1]! - deepest) < 1e-6;
+        if (!flat) continue;
+        const ny = (q[b + 2]! - q[a + 2]!) * (q[d]! - q[a]!) - (q[b]! - q[a]!) * (q[d + 2]! - q[a + 2]!);
+        if (ny < 0) down++;
+        fanDeepest = Math.max(fanDeepest, q[a + 1]!);
+      }
+      expect(down).toBe(fan.count.foot);
+      expect(fanDeepest).toBeCloseTo(deepest, 6);
+    }
+    console.log(`STORM PIECE foot: lattice ${lattice.count.foot} triangles, fan ${fan.count.foot}; whole ${lattice.triangles} to ${fan.triangles}`);
     // The fine lines of the face: the ground's own valleys under the box, some of them, each drawn on the face.
     expect(piece.valleys).toBeGreaterThan(10);
     let onALine = 0;

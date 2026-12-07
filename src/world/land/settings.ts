@@ -250,24 +250,23 @@ export const STORM_SLAB = {
    * `leastPx`: a line is never drawn narrower than this many pixels of the frame (it is as much fainter instead), so
    * far off it stays a line.
    */
-  valley: { widthM: 0.003, liftM: 0.003, cuts: 4, colour: [0.03, 0.06, 0.11], gain: 1, leastPx: 1.5, dark: true, uneven: [0.45, 1.7], unevenM: 0.17 },
+  valley: { widthM: 0.003, liftM: 0.003, cuts: 4, colour: [0.03, 0.06, 0.11], gain: 1, leastPx: 1.5, dark: true, uneven: [0.45, 1.7], unevenM: 0.17, crinkleM: 0.006 },
   /**
    * THE CRACKS' LIGHT SIDE (approved 13: a dark crack with a thin glint on one side): the same lines once more, thin and
    * pale, added to the frame, each `shiftM` aside of its crack on the stage, its width uneven so the glint comes and goes.
    */
-  valleyGlint: { widthM: 0.0012, liftM: 0.0032, cuts: 4, colour: [0.75, 0.86, 1], gain: 0.22, leastPx: 1, uneven: [0.2, 1.3], unevenM: 0.11, shiftM: [0.0016, 0.0012] },
+  valleyGlint: { widthM: 0.0012, liftM: 0.0032, cuts: 4, colour: [0.75, 0.86, 1], gain: 0.22, leastPx: 1, uneven: [0.2, 1.3], unevenM: 0.11, shiftM: [0.0016, 0.0012], crinkleM: 0.006 },
+  /**
+   * THE FACE'S GLINTS (approved 13: fine points of light over the wet face, denser near the eye): short pale dashes on
+   * the top, by the same drawing as the lines. Rows from the near edge, `everyM` apart there and wider by the way from
+   * it (twice at `growM`), as far apart along a row; `share` of the places hold one, each `longM` long.
+   */
+  faceGlints: { widthM: 0.003, liftM: 0.004, cuts: 1, colour: [1, 0.93, 0.8], gain: 0.9, leastPx: 2, uneven: [0.3, 1.8], unevenM: 0.07, everyM: 0.03, growM: 0.3, share: 0.5, longM: 0.005 },
   /**
    * THE FACE'S SMALL SWELLS (./swell.ts; approved 13: the face is broken into small swells, denser near the eye): slopes
    * laid over the top's own picture of normals, so the glass's mirror of the sky breaks on them.
    */
-  swell: { slope: 0.16, wavesM: [0.04, 0.052, 0.071, 0.097, 0.13, 0.18, 0.26], farShare: 0.3, bend: 1.7, rows: 8 },
-  /**
-   * THE LIGHT BY THE SIZE (approved iPhone 13: the face is brightest round the tower's foot and falls off toward the
-   * near edge and toward the far). A size named here has its face's light times `times`, and by the way from the far
-   * edge to the near: `far` of it at `farReach` (of the depth) and more before the foot's row, whole at the foot's row,
-   * `near` of it at the near edge; and across, `lean` more at `leanReach` (of the width) left of the foot and as much
-   * less right of it. A size not named: the light as it is.
-   */
+  swell: { slope: 0.12, wavesM: [0.012, 0.017, 0.024, 0.034, 0.05, 0.07, 0.1], farShare: 0.3, bend: 1.7, rows: 8 },
   /** THE FOOT (./mesh.ts, THE FOOT AS A FAN): flat and under the water, one triangle a piece of the outline; false: the lattice's squares, as the Map's land has them. */
   footFan: true,
   /**
@@ -278,7 +277,14 @@ export const STORM_SLAB = {
    */
   byLevel: { high: { lineCuts: 4, glints: true }, medium: { lineCuts: 2, glints: true }, low: { lineCuts: 1, glints: false } },
   /** THE NEAR EDGE BY THE SIZE (./piece.ts, NearEdgeSet): a size named here has its near edge an outline of bays; a size not named: the box's straight side. */
-  nearEdgeBy: { iphone: { depthM: 0.03, ground: 0.2, bayM: 0.11, sharp: 1.4 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { depthM: number; ground: number; bayM: number; sharp: number }>>,
+  nearEdgeBy: { iphone: { depthM: 0.06, ground: 0.3, bayM: 0.22, sharp: 1.2 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { depthM: number; ground: number; bayM: number; sharp: number }>>,
+  /**
+   * THE LIGHT BY THE SIZE (approved iPhone 13: the face is brightest round the tower's foot and falls off toward the
+   * near edge and toward the far). A size named here has its face's light times `times`, and by the way from the far
+   * edge to the near: `far` of it at `farReach` (of the depth) and more before the foot's row, whole at the foot's row,
+   * `near` of it at the near edge; and across, `lean` more at `leanReach` (of the width) left of the foot and as much
+   * less right of it. A size not named: the light as it is.
+   */
   lightBy: { iphone: { times: 0.85, far: 0.5, farReach: 0.45, near: 0.6, lean: 0.35, leanReach: 0.1 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { times: number; far: number; farReach: number; near: number; lean: number; leanReach: number }>>,
   /**
    * THE LINE ON THE NEAR EDGE'S TOP (approved 13: a thin pale rim on the clear edge's top at the right, none at the
@@ -324,6 +330,4 @@ export const STORM_SLAB = {
  */
 export const STORM_GLASS = {
   slabEdge: { share: 0.5, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
-  // THE FACE'S GLINTS (approved 13: fine points of light over the wet face): the glass's own points in a slab's body, lit by the zenith, on the top.
-  slabSparkle: { amount: 0, sky: 0.5, cellM: 0.01, share: 0.05, size: 0.14, least: 0.2, top: { cells: 1, times: 6 } },
-} as const;
+  } as const;

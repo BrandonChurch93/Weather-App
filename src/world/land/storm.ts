@@ -9,7 +9,7 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Matrix4, 
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { InjectedClock } from '../../core/time';
 import type { FieldGrid } from '../../data/fields';
-import { drawValleys, valleyRibbons, type ValleysDrawn } from './valleys';
+import { drawValleys, lot, valleyRibbons, type ValleysDrawn } from './valleys';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartDrawer, PartFactory } from '../index';
 import { landReadSteps, landSamplersSteps, loadLandWhole, whole, type LandBaked, type Steps } from './baked';
@@ -44,7 +44,7 @@ export interface StormSlabGiven {
   set?: Partial<typeof STORM_SLAB>;
 }
 
-interface Built { piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; centre: readonly [number, number]; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; edgeLine: ValleysDrawn }
+interface Built { piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; centre: readonly [number, number]; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
 
 function topPicture(bytes: Uint8Array, width: number, height: number, mips: boolean): DataTexture {
   const picture = new DataTexture(bytes, width, height, RGBAFormat);
@@ -71,7 +71,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     const budget = sliceBudget(given.clock ?? null);
     const line = [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
     const linePx = new Vector2(line[4], line[5]);
-    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.valleys.dispose(); one.glints.dispose(); one.edgeLine.dispose(); for (const picture of one.top) picture.dispose(); };
+    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.valleys.dispose(); one.glints.dispose(); one.edgeLine.dispose(); one.sparks.dispose(); for (const picture of one.top) picture.dispose(); };
     const ask = (): void => {
       if (asked) return;
       asked = true;
@@ -126,7 +126,23 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         along.push(a[0], a[1], b[0], b[1]);
       }
       const edgeLine = drawValleys(context.renderer, valleyRibbons(along, (x, z) => mesh.topAt(...piece.gridOf(x, z)), set.edgeLine), set.edgeLine);
-      return { piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top, valleys, glints, edgeLine };
+      // THE FACE'S GLINTS: short dashes in rows from the near edge, closer together there.
+      const dashes: number[] = [], fg = set.faceGlints, t = piece.texelM;
+      if (shed.glints) {
+        let row = 0;
+        for (let d = fg.everyM; d < (piece.height - 2 * rim) * t; row++) {
+          const every = fg.everyM * (1 + d / fg.growM);
+          for (let k = 0, x = every; x < (piece.width - 2 * rim) * t - every; k++, x += every) {
+            if (lot(row * 3 + 1, k * 7 + 2) < fg.share) {
+              const u = rim + (x + (lot(row + 11, k + 5) - 0.5) * every) / t, v = rim + (d + (lot(row + 23, k + 41) - 0.5) * every) / t;
+              if (v > rim + piece.nearIn(u) + 2) { const a = piece.lay(u - (0.5 * fg.longM) / t, v), b = piece.lay(u + (0.5 * fg.longM) / t, v); dashes.push(a[0], a[1], b[0], b[1]); }
+            }
+          }
+          d += every;
+        }
+      }
+      const sparks = drawValleys(context.renderer, valleyRibbons(dashes, (x, z) => mesh.topAt(...piece.gridOf(x, z)), fg), fg);
+      return { piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top, valleys, glints, edgeLine, sparks };
     };
     return {
       passes: GLASS_PASSES,
@@ -169,12 +185,12 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         const eye = pass.name === GLASS_PASSES[GLASS_PASSES.length - 1];
         if ((eye ? one.front : one.under).draw(pass, model)) draws += 1;
         // The valleys' lines lie on the top: in the eye's pass, after the body, come as far as it has.
-        if (eye) { one.valleys.draw(pass.camera, model, come); one.glints.draw(pass.camera, model, come); one.edgeLine.draw(pass.camera, model, come); }
+        if (eye) { one.valleys.draw(pass.camera, model, come); one.glints.draw(pass.camera, model, come); one.edgeLine.draw(pass.camera, model, come); one.sparks.draw(pass.camera, model, come); }
       },
       settled: () => reading,
       info() {
         const one = built?.body;
-        return { slices: budget.info(), asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null, valleys: one?.valleys.pieces ?? 0, valleyTriangles: one ? one.valleys.triangles + one.edgeLine.triangles : 0 };
+        return { slices: budget.info(), asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null, valleys: one?.valleys.pieces ?? 0, valleyTriangles: one ? one.valleys.triangles + one.glints.triangles + one.edgeLine.triangles + one.sparks.triangles : 0 };
       },
       dispose() { if (built) scrap(built.body); built = null; },
     };
