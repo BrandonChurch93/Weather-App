@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, NIGHT, AURORA } from './constants';
+import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, NIGHT, AURORA } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -340,6 +340,28 @@ export function exposureOf(sunAltitudeDeg: number): number {
     }
   }
   return c[c.length - 1][1];
+}
+
+/** The glow's fall summed over the half plane above the horizon, in its own two measures: pi times the sum of r exp(-r^fall / 2). */
+const GLOW_FALL_AREA = ((): number => {
+  let sum = 0;
+  for (let i = 0; i < 4000; i += 1) { const r = (i + 0.5) / 1000; sum += r * Math.exp(-0.5 * Math.pow(r, LOW_GLOW.fall)) / 1000; }
+  return Math.PI * sum;
+})();
+
+/**
+ * A kind's glow with a light of its own (LOW_GLOW.ownByKind): its light at this sun height, its place (the sun's own
+ * bearing from the heading in degrees, then its reach and its height), and its mean over the horizon's ring (0 to 15
+ * degrees up, all round, the heights the horizon's fill reads). No place and no light in a kind with none.
+ */
+export function ownGlow(kind: string | null | undefined, sunDirection: readonly number[], sunAltitudeDeg: number): { light: Rgb; place: Rgb | null; ring: Rgb } {
+  const g = kind ? LOW_GLOW.ownByKind[kind] : undefined;
+  if (!g) return { light: [0, 0, 0], place: null, ring: [0, 0, 0] };
+  const step = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const share = step(g.sunDeg[0], g.sunDeg[1], sunAltitudeDeg) * (1 - step(g.sunDeg[2], g.sunDeg[3], sunAltitudeDeg));
+  const light = g.light.map((v) => v * share) as Rgb;
+  const ofRing = (g.reachDeg * g.heightDeg * GLOW_FALL_AREA) / (360 * 15);
+  return { light, place: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, g.reachDeg, g.heightDeg], ring: light.map((v) => v * ofRing) as Rgb };
 }
 
 /** The break in the sky's cloud for a kind: its centre as a direction, the cosines of its open and closed angles, and whether there is one. */
