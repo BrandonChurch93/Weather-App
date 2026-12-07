@@ -112,6 +112,12 @@ export interface FramePipeline {
    * Answers whether more is left.
    */
   warm(frame: WorldFrame): boolean;
+  /**
+   * The target a part's door is met with (../index.ts, `warmPart`): one of the pipeline's own, as a frame draws the
+   * part into. The card's key of a program holds the output's colour space: a program linked with the canvas bound is
+   * another than the frame's, and the frame links its own again. Absent on a pipeline handed by a test.
+   */
+  doorTarget?(frame: WorldFrame): THREE.WebGLRenderTarget | null;
   info(): object;
   dispose(): void;
 }
@@ -133,6 +139,8 @@ export interface Pipeline {
    * now and not in the first frame. Answers whether more is left; absent on a pipeline handed by a test.
    */
   warm?(): boolean;
+  /** The rings' stamp, where nothing is seen: the target the parts' doors are met with (FramePipeline.doorTarget). */
+  doorTarget?: THREE.WebGLRenderTarget;
   dispose(): void;
   info(): Record<string, unknown>;
   slotList(): Slot[];
@@ -1198,7 +1206,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
     return warmAt <= list.length;
   }
-  return { render, runFrame, drawPart, resize, relevel, warm, dispose, info, slotList };
+  return { render, runFrame, drawPart, resize, relevel, warm, doorTarget: rtRings, dispose, info, slotList };
 }
 
 // The pipeline in force for a renderer while a frame is being drawn: how a registered drawer reaches the passes.
@@ -1268,6 +1276,7 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
       try { now.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
     },
     warm: (frame) => stand(frame.format).warm?.() === true,
+    doorTarget: (frame) => stand(frame.format).doorTarget ?? null,
     info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
     dispose() { inner?.dispose(); inner = null; key = ''; },
   };

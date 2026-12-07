@@ -9,14 +9,14 @@ import type { AppConfig } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { readJson } from './helpers';
 
-const seen = vi.hoisted(() => ({ made: 0, warm: [] as string[], runs: 0, left: 2, doors: [] as { part: string; layout: string; frame: unknown; step?: string }[], factories: [] as string[], targets: [] as unknown[] }));
+const seen = vi.hoisted(() => ({ made: 0, warm: [] as string[], runs: 0, left: 2, doors: [] as { part: string; layout: string; frame: unknown; step?: string }[], factories: [] as string[], targets: [] as unknown[], own: { name: 'a target of the pipeline\'s own, bound while a part\'s door is met' } }));
 
 vi.mock('../src/world/pipeline', async (original) => ({
   ...(await original<typeof import('../src/world/pipeline')>()),
   createFramePipeline: () => {
     seen.made += 1;
     // The pipeline's door: "more" while a program is left to link, as the built one answers (FramePipeline.warm).
-    return { run() { seen.runs += 1; }, warm(frame: WorldFrame) { seen.warm.push(frame.format.layout); seen.left -= 1; return seen.left > 0; }, info: () => ({}), dispose() {} };
+    return { run() { seen.runs += 1; }, warm(frame: WorldFrame) { seen.warm.push(frame.format.layout); seen.left -= 1; return seen.left > 0; }, doorTarget: () => seen.own, info: () => ({}), dispose() {} };
   },
 }));
 vi.mock('../src/world/standin', async (original) => ({
@@ -99,7 +99,13 @@ describe('the door by name', () => {
     expect(info(one).warmed).toEqual(['zz-door', 'zz-sliced']);
     // Every call put back what was bound when it came.
     expect(seen.targets.length).toBeGreaterThan(0);
-    for (const target of seen.targets) expect(target).toBe(bound);
+    expect(seen.targets[seen.targets.length - 1]).toBe(bound);
+    for (const target of seen.targets) expect([bound, seen.own]).toContain(target);
+    // A part's door is met with the pipeline's own target bound (a program is linked for the output's colour space: the frame's, not the canvas's); the pipeline's own door binds what it needs itself.
+    seen.targets.length = 0; one.warmPart('zz-door', frame, 'fill');
+    expect(seen.targets).toEqual([seen.own, bound]);
+    seen.targets.length = 0; one.warmPart('pipeline', frame);
+    expect(seen.targets).toEqual([bound]);
     // A part met by name is met for `warmBuffers(layout)` too, which still meets the next part and counts.
     const left = info(one).warmLeft;
     expect(left).toBe(world.builtParts().length - 3);
@@ -113,12 +119,30 @@ describe('the door by name', () => {
     expect(info(one).warmReady).toBe(true);
   });
 
+  it('the target a part\'s door is met with is the frame\'s first draw\'s own, and every pass draws into one of the same making (A)', () => {
+    const src = readFileSync('src/world/pipeline.ts', 'utf8');
+    // The card's key of a program holds the output's colour space and tone mapping, read from the target bound (three's
+    // WebGLPrograms): the canvas gives another key than a target of the pipeline's, so a door met with the canvas bound
+    // links a program the frame never uses. Were the two to part again, the first frame links every door's text twice.
+    const door = /\bdoorTarget: (rt[A-Za-z]+)\b/.exec(src)?.[1];
+    const calls = [...src.matchAll(/\bcall\('([a-z-]+)', (rt[A-Za-z]+),/g)].map((m) => ({ pass: m[1], target: m[2] }));
+    expect(calls.length).toBeGreaterThanOrEqual(8);
+    expect(door).toBe(calls[0].target); // the first pass a frame draws
+    expect(calls[0].pass).toBe('stamp');
+    // One maker for every target a pass draws into.
+    const made = new Set([...src.matchAll(/\b(rt[A-Za-z]+) = mkRT\(/g)].map((m) => m[1]));
+    for (const { target } of calls) expect(made, target).toContain(target);
+    // And the world's door by name binds it before the part is met (index.ts), where the frame's pipeline hands it.
+    expect(src).toContain('    doorTarget: (frame) => stand(frame.format).doorTarget ?? null,');
+    expect(readFileSync('src/world/index.ts', 'utf8')).toContain('const into = pipeline.doorTarget?.(frame); if (into) renderer.setRenderTarget(into);\n        const now = warmNext(renderer, [part], drawerOf, one, hand, frame, step);');
+  });
+
   it('the pipeline\'s own door stands the pipeline with no frame drawn and links one program a call by a draw of no triangle, the bound target and the clear put back', () => {
     const src = readFileSync('src/world/pipeline.ts', 'utf8');
     // The frame's pipeline: the same standing (make, level, size) for the door and for a frame; the door draws no frame.
     expect(src).toContain('    warm: (frame) => stand(frame.format).warm?.() === true,');
     expect(src).toContain('      const now = stand(frame.format);\n      running.set(context.renderer, now);');
-    const at = src.indexOf('  function warm(): boolean {'), body = src.slice(at, src.indexOf('  return { render, runFrame, drawPart, resize, relevel, warm, dispose, info, slotList };'));
+    const at = src.indexOf('  function warm(): boolean {'), body = src.slice(at, src.indexOf('  return { render, runFrame, drawPart, resize, relevel, warm, doorTarget: rtRings, dispose, info, slotList };'));
     expect(at).toBeGreaterThan(0);
     expect(src.slice(at - 600, at)).toContain('warmGeo.setDrawRange(0, 0);'); // no triangle is drawn
     expect(body).toContain('publishGlass(renderer, glassU);'); // a dress made behind the preloader finds the glass\'s uniforms
