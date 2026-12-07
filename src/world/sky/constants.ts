@@ -271,6 +271,13 @@ export const DUSK = {
  * follows the zenith's light down into the night.
  * duskDayDeg: the sun's heights between which the twilight's share falls from all to nothing, so that by day these
  * kinds are as they were to the bit (their day waits for a picture of it). AUTHORED.
+ * seenByKind: what a kind's sheet is multiplied by, by channel, where it is SEEN (the sharp sky, the panorama and so
+ * the sea's mirror), 1, 1, 1 where not named; the light that falls on the bodies and the sea is the sheet's own and
+ * does not take it. AUTHORED and named as such, not physics, as the clear day's blue is (CLEAR_DAY): the approved
+ * pictures' overcast is a BLUE grey where a thick sheet's own light is a neutral grey (the lead's order of 4:53 PM
+ * MT, Dec 6, 2026: approved Cloudy 151, 167, 186 against 92, 93, 96; approved Rain 102, 127, 149 against 90, 91,
+ * 95), and approved Heavy Rain is the darkest sky of the set (21, 40, 59 at its top where ours stood at 65, 73, 85).
+ * FITTED to each picture's sky at six spots clear of its showcase (see the report of the head).
  */
 export const DECK_SHEET = {
   depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
@@ -278,6 +285,7 @@ export const DECK_SHEET = {
   slantLeast: 0.004,
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   duskDayDeg: [0, 6] as readonly [number, number],
+  seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6] } as Readonly<Record<string, readonly [number, number, number]>>,
 } as const;
 
 export const DECK_SHUT = {
@@ -703,8 +711,13 @@ export const SHADE_FIELD_ON: boolean = true;
  * waits for fog's own sky to stand at the picture's level. A kind not named has other: as its blocks ask. In a move
  * between two kinds the share goes from the one's to the other's with the move's own share, so nothing starts at one
  * frame. AUTHORED.
+ * cloudy and rain (the lead's grant of 4:53 PM MT, Dec 6, 2026: the lowest share at which the type's judge finds no
+ * word under 3 to 1 by day on the three sizes). No share up to 1 reaches that with the sheet at the pictures' blue
+ * grey, so they stand at 1, the nearest the field comes. MEASURED by the stage's type proof, words under 3 to 1 not
+ * on a stand-in, Desktop, iPad, iPhone: at 0.5 cloudy 28, 23, 4 and rain 13, 13, 2; at 1 cloudy 1, 15, 0 and rain
+ * 0, 10, 0 (the lowest 2.15). What is left is past the field's own depth (look.shade.depthMost).
  */
-export const SHADE_KIND_SHARE = { byKind: { sunny: 1, hot: 1, haze: 1, dust: 1, snow: 1, fog: 0 } as Readonly<Record<string, number>>, other: 1 } as const;
+export const SHADE_KIND_SHARE = { byKind: { sunny: 1, hot: 1, haze: 1, dust: 1, snow: 1, fog: 0, cloudy: 1, rain: 1 } as Readonly<Record<string, number>>, other: 1 } as const;
 
 
 export const PANORAMA = { width: 1024, height: 512, strips: 8, softWidth: 256, softHeight: 128, softLods: 5 } as const;
