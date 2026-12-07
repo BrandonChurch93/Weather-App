@@ -146,3 +146,29 @@ The settings that matter (`CLEAR_CLOUD`):
 - IN ITS PLACE (Desktop Now, box 2106,912 to 2186,992 beside approved Desktop 01): the plate at the other plates' share (0.2) stood a grey fill; at 0.07 the band is clear.
 - WHAT MY EYE STILL FINDS WRONG: the edge lines are thicker and whiter than the picture's thin warm ones and step a little; the needle is a flat amber where the picture's is deep orange with a dark core; no thick pillow of glass. On a busy ground (the lab grid at northern lights) the band shows green scraps, as every clear plate does.
 
+## The sculptures' crescents and the lit side, Dec 6, 2026, 11:27 PM MT (the lead's order of 11:02 PM MT)
+
+- The glass can swell a body's bright line on the side turned to light()'s sun (`rimLit`, the world's, in the tree since `ca544294`). A night body takes it by one number in its own dress (`NIGHT_BODIES[...].dress.rimLit`); none named, nothing changes.
+- Clear night: share 1 with the tint 2.5, 1.8, 1.1 (the lead's ruling of 11:29 PM MT). It gives one even soft band along the lit limb. It does not give the picture's thin bright streaks, strongest at nine o'clock, nor the amber flare outside the limb.
+- Northern lights: share 0. A share there only brightened the outline; the picture's crescent is lit by the curtains, which are the sky's to give.
+- Cost, MEASURED (Now, clear night, six alternated reads, medians): iPad 4,895 to 4,811 ms and 4,823 to 4,934 ms; iPhone 4,061 to 4,014 ms and 3,990 to 3,967 ms. Inside the run's own scatter.
+- The world's glow pass (`src/world/light/bloom.ts`) does spread the limb's light beyond the mesh, and this body's `tint`, `rim` and `rimLit` feed it; the light it adds is near neutral, not amber.
+
+## Scraps and beads in the glyphs' clear glass, Dec 7, 2026, 12:15 AM MT (point 6; the lead's rulings of Dec 6, 11:54 and 11:59 PM MT)
+
+- The cause of the scraps, read in the glass and not guessed: a body at glyph size is `light glass` (METHOD part 15). A ray through it shows the sky in the bent leaving direction, never the ground behind it. Under a banded sky (northern lights) each pixel of a thin plate finds another band: green scraps on a dark blue ground. How far the ray is landed (`reachM`) changes nothing on this route; one trial, reverted.
+- The mend: the glyphs' own blur (`GLYPH.blur`), the share of what is seen through that is the sky's soft light and no image. At 0.6 scraps stand; at 1 a plate is one even tone. At dusk nothing changes but the gauge's band, which loses its faint streaks. The tone under northern lights is the sky's sage, not the ground's blue: that is the route, and full glass for glyphs was not tried (METHOD part 15 stands).
+- The cause of the beads: the glass's bright line (`rim`, 8 on clear glass) read once a pixel on a six-sided tube three pixels wide. Where a pixel's middle lands near the outline it is white, beside it not.
+- The mend: the line's amount on the glyphs' dress alone (`GLYPH.rim`), 2. MEASURED (brightest pixel of the umbrella under northern lights, of 255): 240 at 8, 226 at 4, 218 at 3, 205 at 2, 102 at 0. At 0 no bead and a flat matte tube; so the number is the highest at which no row of beads stands at 4 times size. Faint single dots remain.
+- What it costs: the tubes' brightest edge at dusk is dimmer (wind, brightest 2%: 238 to 209 of 255).
+- Not done: the line's other number (`rimThin`, lower: a wider, more even line) kept the tubes lighter in one trial. It waits for the lead's word.
+- The drop wears a dress of its own and keeps its scraps (the lead: the drop stands as it is).
+
+## The gauge nearer the picture by numbers, Dec 7, 2026, 12:15 AM MT (the lead's eye of Dec 6, 11:15 PM MT)
+
+- Judged in its place on Desktop Now beside approved Desktop 01, box 2106,912 to 2186,992, one cut for the picture, the tree and the look.
+- Edge lines: `tube` 0.024 to 0.018, and the lines take 0.35 of the dress's pale mass in the one draw (`GAUGE.lineLook`). Lines: picture 154,139,151; before 195,180,187; now 153,135,145.
+- Needle: its own light 2.4, 0.3, 0.04 (`GAUGE.own`) and more green taken by its glass (`amberAcross` 0.95 to 2.2). The 8 reddest pixels: picture 196,104,58; before 211,160,106; now 213,115,72.
+- Hub: the needle's ONE light sits near the hub (`ember.at` 0.08), so the hub holds a warm core and the needle darkens to its tip. A second light at the hub was tried and dropped: a glyph's needle holds one light (tests/small-moves.test.ts).
+- What it does not reach: lines two to three soft pixels wide with a warm glow at the lower ends (ours are one hard pixel); a hub that is a bright glass bead; a band that is clear with a pale haze.
+
