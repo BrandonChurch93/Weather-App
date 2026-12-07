@@ -23,10 +23,26 @@ if (what === 'build') {
       // The land is hung by the world's own line (src/world/index.ts). A look lays its own trials over what the stage gives
       // (the place under the sun is the stage's now).
       transform(code, id) {
+        // THE SLICES TIMED, for a look alone (scripts/land/slices.mjs): each slice of the reading and of the build by the
+        // machine's own clock, left on the page; `warm=n`: the work ahead does its slice in one frame of `n` only.
+        if (id.endsWith('/src/world/land/index.ts')) {
+          const timed = (what, kind) => {
+            if (code.split(what).length !== 2) throw new Error(`the look: the slice is not as it was: ${what}`);
+            code = code.replace(what, `const __t = performance.now(); ${what} (globalThis.__landSlices ??= []).push({ kind: '${kind}', ms: performance.now() - __t, done: step.done === true });`);
+          };
+          timed('const step = ahead.next();', 'read');
+          timed('const step = steps.next();', 'build');
+          const warm = 'if (frame.format.capture) return;\n        ask();';
+          if (code.split(warm).length !== 2) throw new Error('the look: the work ahead is not as it was');
+          return code.replace(warm, 'if (frame.format.capture) return;\n        if (globalThis.__landWarmEvery > 1 && (globalThis.__landWarmN = (globalThis.__landWarmN ?? 0) + 1) % globalThis.__landWarmEvery !== 0) return;\n        ask();');
+        }
         if (!id.endsWith('/src/world/index.ts')) return null;
         const hung = "const drawer = landPart(given)(context);";
         if (code.split(hung).length !== 2) throw new Error('the look: the line that hangs the land is not as it was');
-        return code.replace(hung, "const drawer = landPart({ ...given, ...(globalThis.__landLook ?? {}) })(context);");
+        // THE STORM'S PIECE: a look lays its own trials over what the Storm stage gives (`storm={"given":{...}}`).
+        const storm = "stormSlabPart(stormSlabGiven(context.config, { file: appFile, shipped: shippedReader }))(context)";
+        if (code.split(storm).length !== 2) throw new Error('the look: the line that hangs the storm\'s piece is not as it was');
+        return code.replace(hung, "const drawer = landPart({ ...given, ...(globalThis.__landLook ?? {}) })(context);").replace(storm, "stormSlabPart({ ...stormSlabGiven(context.config, { file: appFile, shipped: shippedReader }), ...(globalThis.__landStorm?.given ?? {}) })(context)");
       },
     }],
   }));
@@ -36,14 +52,15 @@ if (what === 'build') {
   const { readJson } = await import('../../tools/lib/facts.mjs');
   const config = readJson('config/showcase.json');
   await withApp(async ({ browser, origin }) => {
-    const app = await openCapture(browser, origin, formatFor(config, size), [dress ? `dress=${encodeURIComponent(dress)}` : '', process.env.LOOK_QUERY ?? ''].filter(Boolean).join('&'), 'map');
+    const app = await openCapture(browser, origin, formatFor(config, size), [dress ? `dress=${encodeURIComponent(dress)}` : '', process.env.LOOK_QUERY ?? ''].filter(Boolean).join('&'), process.env.LOOK_ROUTE ?? 'map');
+    const partName = process.env.LOOK_PART ?? 'map-slab';
     const n = Number(frame);
     // The land's files are asked on the first draw that holds the slab: draw, wait for them, draw again.
     let build = null;
     for (let tries = 0; tries < 200; tries++) {
       const t = process.hrtime.bigint();
       await app.page.evaluate((f) => window.drawn.frame(f), n);
-      const part = await app.page.evaluate(() => window.drawn.info().world.parts['map-slab']);
+      const part = await app.page.evaluate((name) => window.drawn.info().world.parts[name], partName);
       if (!part) break;   // a build with no land: the stage's stand-in draws the slab
       if (part.failed) throw new Error(part.failed);
       if (part.triangles > 0) { build = Number(process.hrtime.bigint() - t) / 1e6; break; }

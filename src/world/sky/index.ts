@@ -1,7 +1,7 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { breakOf, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
-import { AIR, BREAK_KIND_DEFAULT, CLEAR_DAY, DECK, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
+import { auroraGain, breakOf, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, CLEAR_DAY, DECK, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
 
@@ -28,6 +28,8 @@ export interface SkyState {
   kind?: string | null;
   /** The cloud cover, 0 to 1; the named setting's where none is given. */
   cover?: number | null;
+  /** The set's aurora number A (kit/spec/DATA.md 4.5), for the northern lights' strength; the Showcase set's where none is given. */
+  aurora?: number | null;
   /** The layout on the screen, for the authored low glow (LOW_GLOW); no glow where none is given. */
   layout?: string | null;
 }
@@ -47,7 +49,7 @@ export function skyUniforms(): SkyUniforms {
   shade.uSoftShadeLimits = { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) };
   shade.uSoftShadeCam = { value: [1, 0, 0, 1] };
   shade.uSoftShadeTurn = { value: [1, 0, 1, 0] };
-  return { uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
+  return { uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -104,6 +106,9 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // the deck the kind has at any hour, 0 in a clear kind (its sky is the clear air alone), the kind's share in a
   // kind of broken cloud (DECK_SHEET.shareByKind), 1 in every other.
   put(u.uNightCloud, [nightCloud, DECK_SHUT.kinds.includes(kind) ? 1 : 0, deck]);
+  // The northern lights (AURORA) and the dark shoreline under them (SHORE): the curtains' strength and the sine of
+  // the shore's highest top; both 0 in every other kind, whose sky is then as it was to the bit.
+  put(u.uAurora, [kind === AURORA.kind ? AURORA.level * auroraGain(state.aurora) : 0, kind === SHORE.kind ? Math.sin((SHORE.highDeg * Math.PI) / 180) : 0, 0]);
   // The clear day's authored blue (CLEAR_DAY): a clear kind's seen air by channel, none of it while the sun is low.
   const high = Math.min(1, Math.max(0, (state.sunAltitudeDeg - CLEAR_DAY.sunDeg[0]) / (CLEAR_DAY.sunDeg[1] - CLEAR_DAY.sunDeg[0])));
   // A kind of broken cloud shows the same clear air between its cloud, so it takes the same blue there.
