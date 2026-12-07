@@ -29,6 +29,9 @@ import { parseAst } from 'rolldown/parseAst';
 
 const WHOLE = /\b(gl_FragColor|gl_Position|gl_PointSize|gl_FragCoord|void\s+main\s*\(|uniform\s+\w+\s+\w+|varying\s+\w+\s+\w+|texture2D\s*\(|precision\s+(highp|mediump|lowp)\s)|\b(float|vec[234]|mat[234])\s+\w+\s*\([^)]*\)\s*\{/;
 const PART = /\b(?:float|int|bool|vec[234]|mat[234])\s+\w+\s*(?:=|;)|^\s*#(?:define|if|ifdef|ifndef|else|elif|endif|include)\b|\bgl_\w+|\b(?:vec[234]|mat[234])\s*\(/m;
+/** The marks of shader text that join with no other character into another mark, and the signs that may. */
+const MARKS_ALONE = ',;(){}[]?:';
+const MARKS_SIGN = '=+-*/<>&|!%^~';
 /** The calls that search a text for words: their first argument is what is searched for. */
 const SEARCHES = new Set(['replace', 'replaceAll', 'split', 'indexOf', 'lastIndexOf', 'includes', 'startsWith', 'endsWith', 'search', 'match', 'matchAll']);
 
@@ -115,11 +118,18 @@ export function searchedOf(source, lang) {
  * pieces comes back, so the literal's `${...}` stay where they are. `searched`: the words a line may be searched
  * for (never taken apart).
  */
-export function leanPieces(pieces, searched = []) {
+export function leanPieces(pieces, searched = [], { marks = false } = {}) {
   const words = searched.filter((word) => word.trim() !== '');
   let open = null; // what note runs on from the piece before: null, 'line' or 'block'
+  let hashOpen = false; // whether the piece before ended inside a line of the preprocessor
   return pieces.map((piece, index) => {
     const last = index === pieces.length - 1;
+    const hashBefore = hashOpen;
+    {
+      const cut = piece.lastIndexOf('\n');
+      const tail = /^[ \t]*#/.test(piece.slice(cut + 1));
+      hashOpen = cut < 0 ? hashBefore || (index === 0 && tail) : tail;
+    }
     // Where each line begins, and the lines left as they are whatever is on them.
     const starts = [0];
     for (let at = piece.indexOf('\n'); at >= 0; at = piece.indexOf('\n', at + 1)) starts.push(at + 1);
@@ -210,6 +220,29 @@ export function leanPieces(pieces, searched = []) {
         for (let i = b; i < row.length; i += 1) stays[row[i]] = false;
         // An empty row between two line ends goes with its own line end; the first and the last row stay.
         if (!first && !final && a === b && !held.has(lineOf(ends[r]))) stays[ends[r]] = false;
+        // THE SPACES BESIDE MARKS (the lead's ruling of Dec 6, 2026, 10:37 PM MT), for the product's build alone
+        // (`marks`). Inside a row, between two characters that both stay: beside a mark that joins with nothing
+        // (MARKS_ALONE) the spaces go; beside one sign (MARKS_SIGN) with a word on the other side they go; between
+        // two words, or between two signs (`a - -b`, `x = -y`, `a / *b`: joined they would read as another mark or
+        // as a note), one stays. Never on a line of the preprocessor (`#define A (b)` is not `#define A(b)`), nor on
+        // the row that follows a `${...}` inside one; the spaces next to a `${...}` stay, as above.
+        if (!marks) return;
+        const kept = row.filter((at) => stays[at] !== false);
+        const firstSeen = kept.find((at) => !blank(at));
+        if (firstSeen === undefined || piece[firstSeen] === '#' || (first && hashBefore)) return;
+        for (let i = 0; i < kept.length;) {
+          if (!blank(kept[i])) { i += 1; continue; }
+          let j = i;
+          while (j < kept.length && blank(kept[j])) j += 1;
+          if (i > 0 && j < kept.length) {
+            const left = piece[kept[i - 1]], right = piece[kept[j]];
+            const alone = MARKS_ALONE.includes(left) || MARKS_ALONE.includes(right);
+            const signs = Number(MARKS_SIGN.includes(left)) + Number(MARKS_SIGN.includes(right));
+            const keep = alone || signs === 1 ? 0 : 1;
+            for (let k = i + keep; k < j; k += 1) stays[kept[k]] = false;
+          }
+          i = j;
+        }
       });
       // A searched word standing over anything taken out or changed holds the lines it stands on.
       let grew = false;
@@ -230,14 +263,14 @@ export function leanPieces(pieces, searched = []) {
 }
 
 /** One file's source with its shader text made lean, or null when nothing changes. `lang`: 'ts' or 'tsx'. */
-export function leanSource(source, lang, searched = []) {
+export function leanSource(source, lang, searched = [], options = {}) {
   if (!source.includes('`')) return null;
   const edits = [];
   let literals = 0;
   for (const template of templatesOf(source, lang)) {
     if (template.kind === null) continue;
     literals += 1;
-    const lean = leanPieces(template.pieces.map((piece) => piece.text), searched);
+    const lean = leanPieces(template.pieces.map((piece) => piece.text), searched, options);
     template.pieces.forEach((piece, index) => {
       if (lean[index] !== piece.text) edits.push({ start: piece.start, end: piece.end, text: lean[index] });
     });
@@ -274,7 +307,7 @@ export function searchedIn(files) {
 }
 
 /** The step, for Vite's build: every .ts and .tsx file under src/ before anything else reads it. `files` as for `searchedIn`. */
-export function leanShaders(root, files) {
+export function leanShaders(root, files, options = { marks: true }) {
   const totals = { files: 0, literals: 0, saved: 0 };
   const searched = searchedIn(files);
   const under = `${root.replace(/\\/g, '/')}/src/`;
@@ -287,7 +320,7 @@ export function leanShaders(root, files) {
     transform(code, id) {
       const path = id.split('?')[0].replace(/\\/g, '/');
       if (!path.startsWith(under) || !/\.tsx?$/.test(path) || /\.(test|d)\.tsx?$/.test(path)) return null;
-      const lean = leanSource(code, path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words);
+      const lean = leanSource(code, path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words, options);
       if (!lean) return null;
       totals.files += 1;
       totals.literals += lean.literals;
