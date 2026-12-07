@@ -1,5 +1,5 @@
-// The ice's fall (kit/spec/MOTION.md 3.11): the drips of the icicles, the sleet's pellets and the beads that lie on
-// the plate of ice. Every drip and pellet is a slot of one seeded list and a formula of the share of the loop: no
+// The ice's fall (kit/spec/MOTION.md 3.11): the drips of the icicles, the freezing rain's drops, the sleet's pellets
+// and the beads that lie on the plate of ice. Every drip and pellet is a slot of one seeded list and a formula of the share of the loop: no
 // state and no clock, so any frame asked alone finds each where it is. A drip swells, falls from rest and spreads
 // into a star on the plate; a pellet falls, bounces lower each time, skitters, lies and melts. Each slot takes a
 // whole number of its rounds a loop, so the loop closes and nothing piles up.
@@ -15,7 +15,8 @@ const smooth = (x: number): number => { const t = Math.min(Math.max(x, 0), 1); r
 
 /** One slot of the list, as the seed made it. Shares are 0 to 1. */
 export interface IceSlot {
-  pellet: boolean;
+  /** A pellet of sleet, a drop of the freezing rain, or (neither) an icicle's drip. */
+  pellet: boolean; rain: boolean;
   sizeM: number;
   /** Where in its round it is at the loop's start. */
   phase: number;
@@ -37,14 +38,17 @@ export function iceCount(rateMmH: number | null | undefined, countK = 1): number
 
 /**
  * The list. A slot's numbers go by its place in the list alone, so a lighter fall is the first slots of a heavier one;
- * the pellets are dealt evenly through it by their share.
+ * the pellets and the drips are dealt evenly through it by their shares, and the rest are the rain's drops.
  */
-export function buildIceFall(seed: number, count: number, pelletShare: number = ICE.pelletShare): IceSlot[] {
+export function buildIceFall(seed: number, count: number, pelletShare: number = ICE.pelletShare, dripShare: number = ICE.dripShare): IceSlot[] {
   const rnd = stream(seed, 'ice.fall'), out: IceSlot[] = [];
+  let pellets = 0, drips = 0;
   for (let i = 0; i < count; i++) {
-    const pellet = Math.floor((i + 1) * pelletShare) > Math.floor(i * pelletShare);
+    // Each kind is owed its share of the slots so far (the drips half a step ahead, so the two do not ask for one slot at the list's end); a pellet is given first, then a drip, else the slot is a drop.
+    const pellet = pellets < Math.floor((i + 1) * pelletShare + 1e-9), rain = !pellet && drips >= Math.floor((i + 1) * dripShare + 0.5);
+    if (pellet) pellets++; else if (!rain) drips++;
     out.push({
-      pellet, sizeM: mix(pellet ? ICE.pellet.sizeM : ICE.drip.sizeM, rnd()), phase: rnd(),
+      pellet, rain, sizeM: mix(pellet ? ICE.pellet.sizeM : rain ? ICE.rain.sizeM : ICE.drip.sizeM, rnd()), phase: rnd(),
       bounces: ICE.pellet.bounces[0] + Math.floor(rnd() * (ICE.pellet.bounces[1] - ICE.pellet.bounces[0] + 1)),
       lieBeats: mix(ICE.pellet.lieBeats, rnd()), wayRad: rnd() * TURN, starM: mix(ICE.drip.starM, rnd()),
       own: Math.floor(rnd() * 4294967296) >>> 0,
@@ -83,21 +87,28 @@ export function pelletTimes(slot: IceSlot, fallM: number, roundS: number, beatS:
 
 /**
  * Where a slot is at the loop's share `loop`. A pellet takes one round a loop; a drip `ICE.drip.falls`, and the star
- * of its last fall dulls while its next bead swells. With no plate under it a body is gone where it meets the water.
+ * of its last fall dulls while its next bead swells; a drop of the rain falls again and again. With no plate under it a body is gone where it meets the water.
  */
 export function iceAt(slot: IceSlot, loop: number, loopS: number, box: IceBox, plate: IcePlate, S: number, reduced = false): IceNow {
   const beatS = loopS / (MOTION.loopBars * MOTION.beatsPerBar), g = ICE.gravityMS2 * S * S;
-  const rounds = slot.pellet ? 1 : ICE.drip.falls, roundS = loopS / rounds;
+  // A drop of the rain falls the whole number of times a loop nearest its own speed, each time at a new place.
+  const rounds = slot.pellet ? 1 : slot.rain ? Math.max(1, Math.round((loopS * ICE.rain.fallMS * S) / box.top)) : ICE.drip.falls, roundS = loopS / rounds;
   const total = loop * rounds + slot.phase, n = Math.floor(total) % rounds, t = (total - Math.floor(total)) * roundS;
   const place = (k: number): [number, number] => [box.x + (fallShare(slot.own, 2 * k) - 0.5) * box.w, box.z + (fallShare(slot.own, 2 * k + 1) - 0.5) * box.d];
   const [x, z] = place(n), lands = onPlate(x, z, plate), floor = lands ? plate.top : 0, fallM = Math.max(box.top - floor, 0), half = slot.sizeM / 2;
+  if (slot.rain) {
+    const y = box.top * (1 - t / roundS), long = 1 + ((box.top / roundS) * MOTION.shutterS) / slot.sizeM;
+    if (y - (slot.sizeM * long) / 2 < floor) return { stage: 'gone', ageS: t, bodies: [] };
+    return { stage: 'fall', ageS: t, bodies: [{ x, y, z, wideM: slot.sizeM, high: long, grown: smooth(t / roundS / ICE.pellet.grow), frost: true, star: false }] };
+  }
   if (slot.pellet) {
     const times = pelletTimes(slot, fallM, roundS, beatS, S, reduced);
     const body = (bx: number, by: number, bz: number, high: number, grown: number): IceBody => ({ x: bx, y: by, z: bz, wideM: slot.sizeM, high, grown, frost: true, star: false });
     if (t < times.fallS) {
       // In the fall it is the fleck the shutter leaves of it: its own width, and long by the way it goes in the shutter's time.
-      const u = t / times.fallS, long = 1 + (ICE.pellet.fallMS * S * MOTION.shutterS) / slot.sizeM;
-      return { stage: 'fall', ageS: t, bodies: [body(x, box.top - fallM * u + half, z, long, smooth(u / ICE.pellet.grow))] };
+      // The fleck is about the pellet's own middle and never reaches under what it comes down on: it shortens to the pellet as it lands.
+      const u = t / times.fallS, up = fallM * (1 - u) + half, long = Math.max(1, Math.min(1 + (ICE.pellet.fallMS * S * MOTION.shutterS) / slot.sizeM, (2 * up) / slot.sizeM));
+      return { stage: 'fall', ageS: t, bodies: [body(x, floor + up, z, long, smooth(u / ICE.pellet.grow))] };
     }
     if (!lands) return { stage: 'gone', ageS: t, bodies: [] };
     let at = t - times.fallS, gone = 0;
@@ -129,7 +140,7 @@ export function iceAt(slot: IceSlot, loop: number, loopS: number, box: IceBox, p
     return { stage: 'swell', ageS: t, bodies };
   }
   const s = t - swellS;
-  bodies.push({ x, y: Math.max(box.top - half - 0.5 * g * s * s, floor + half), z, wideM: slot.sizeM, high: ICE.drip.long, grown: 1, frost: false, star: false });
+  bodies.push({ x, y: Math.max(box.top - half - 0.5 * g * s * s, floor + half * ICE.drip.long), z, wideM: slot.sizeM, high: ICE.drip.long, grown: 1, frost: false, star: false });
   return { stage: 'fall', ageS: t, bodies };
 }
 

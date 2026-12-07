@@ -118,7 +118,7 @@ export const iceCountMost = (): number => Math.ceil((ICE.fall.count * poolK()) /
 /**
  * Which slots of the list a frame shows (MOTION 3.11, Numbers, Data and Reduced motion; 9.1, 9.2 by the rain's own
  * reader of the births): the named count at 2.5 mm/h, by the rain's count at the object's own rate, times its `born`;
- * under reduced motion the drips stay and every second pellet is left out.
+ * under reduced motion the drips and the drops stay and every second pellet is left out.
  */
 export function iceShown(slots: readonly IceSlot[], object: WorldObject, reduced: boolean, loopS: number): { list: IceSlot[]; stoppedS: number; startedS: number } {
   const births = rainBirths(object, { loopSeconds: loopS });
@@ -148,7 +148,7 @@ export function createIceFallDrawer(context: PartContext): PartDrawer {
     let one = dresses.get(make);
     if (!one) {
       const mesh = flakesMesh(ICE_MAKES[make], 'small', ICE.perDraw), glass = make === 'frost' ? SNOW.glass : ICE.glass, frost = SNOW.glass.frost;
-      one = dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: glass.rim, rimThin: glass.rimThin, blur: glass.blur, edgeCoverPx: glass.edgeCoverPx, glint: { ...glass.glint }, reachM: glass.reachM, ...(make === 'frost' ? { milk: { lobes: [[0, 0, 0, frost.massM]] as const, sigmaPerM: frost.perM, tileM: 1, noise: 0, bright: frost.bright, cover: frost.cover, sun: frost.sun, fill: frost.fill, facet: frost.facet } } : {}) });
+      one = dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: glass.rim, rimThin: glass.rimThin, blur: glass.blur, edgeCoverPx: glass.edgeCoverPx, glint: { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, frost.massM]] as const, sigmaPerM: frost.perM, tileM: 1, noise: 0, bright: frost.bright, cover: make === 'frost' ? frost.cover : ICE.glass.cover, sun: frost.sun, fill: frost.fill, facet: frost.facet } });
       dresses.set(make, one);
     }
     return one;
