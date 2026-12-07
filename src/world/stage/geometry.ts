@@ -42,33 +42,36 @@ export function turned(profile: readonly ProfilePoint[], sides: number, fitM: nu
   return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: fitM };
 }
 
+/** How finely a rod is made: the faces round it, the points along a rounding and along a collar's bulge. */
+export type RodShape = { readonly sides: number; readonly roundSteps: number; readonly collarSteps: number };
+
 /**
  * The rod's profile about the middle of its box: a foot with a rounded edge, the straight rod with a collar at each mark,
  * and a flat top with a rounded edge. `marks` are heights as shares of the rod's height from its foot, rising; a collar is
  * centred on its mark and held inside the rod's two ends.
  */
-export function rodProfile(radiusM: number, heightM: number, marks: readonly number[]): ProfilePoint[] {
+export function rodProfile(radiusM: number, heightM: number, marks: readonly number[], shape: RodShape = ROD): ProfilePoint[] {
   const low = -heightM / 2, high = heightM / 2;
   const foot = radiusM * ROD.footRoundShare, top = radiusM * ROD.topRoundShare;
   const out = radiusM * ROD.collarOutShare, tall = radiusM * ROD.collarTallShare;
   const points: ProfilePoint[] = [[0, low]];
-  for (let k = 0; k <= ROD.roundSteps; k += 1) {
-    const t = (QUARTER * k) / ROD.roundSteps;
+  for (let k = 0; k <= shape.roundSteps; k += 1) {
+    const t = (QUARTER * k) / shape.roundSteps;
     points.push([radiusM - foot + foot * Math.sin(t), low + foot - foot * Math.cos(t)]);
   }
   let reached = low + foot;
   for (const mark of marks) {
     const middle = Math.min(high - top - tall / 2, Math.max(reached + tall / 2, low + heightM * mark));
     if (middle - tall / 2 < reached) continue; // no room left for this collar under the top
-    for (let k = 0; k <= ROD.collarSteps; k += 1) {
-      const t = (Math.PI * k) / ROD.collarSteps;
+    for (let k = 0; k <= shape.collarSteps; k += 1) {
+      const t = (Math.PI * k) / shape.collarSteps;
       const y = middle - (tall / 2) * Math.cos(t);
       if (y > reached || k > 0) points.push([radiusM + out * Math.sin(t), y]);
     }
     reached = middle + tall / 2;
   }
-  for (let k = 0; k <= ROD.roundSteps; k += 1) {
-    const t = (QUARTER * k) / ROD.roundSteps;
+  for (let k = 0; k <= shape.roundSteps; k += 1) {
+    const t = (QUARTER * k) / shape.roundSteps;
     const y = high - top + top * Math.sin(t);
     if (y > reached || k > 0) points.push([radiusM - top + top * Math.cos(t), y]);
   }
@@ -77,8 +80,8 @@ export function rodProfile(radiusM: number, heightM: number, marks: readonly num
 }
 
 /** The rod as one closed mesh, in metres about the middle of its box. */
-export function rodMesh(radiusM: number, heightM: number, marks: readonly number[]): GlassMesh {
-  return turned(rodProfile(radiusM, heightM, marks), ROD.sides, radiusM);
+export function rodMesh(radiusM: number, heightM: number, marks: readonly number[], shape: RodShape = ROD): GlassMesh {
+  return turned(rodProfile(radiusM, heightM, marks, shape), shape.sides, radiusM);
 }
 
 export const triangles = (mesh: GlassMesh): number => mesh.indices.length / 3;

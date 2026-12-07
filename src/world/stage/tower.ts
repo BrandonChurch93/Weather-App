@@ -146,12 +146,13 @@ export function towerLobes(piece: TowerPiece, pieces: readonly TowerPiece[] = [p
 /** How many times fewer a piece's balls are divided: the anvil's, the column's. */
 export type TowerLess = { readonly top: number; readonly tower: number };
 /**
- * A size's and a level's fewer divisions (fault 144: the Storm frame's triangles): none in capture and at `high`; at `medium`
- * and `low` a ball that stands under about 40 px wide on that size is divided once less.
+ * A size's and a level's fewer divisions (fault 144: the Storm frame's triangles): none in capture and at `high`; at
+ * `medium` and `low` the size's own row of `TOWER.less`.
  */
 export function towerLess(format: { layout: string; tier: string }): TowerLess {
   if (format.tier !== 'medium' && format.tier !== 'low') return TOWER.less.none;
-  return format.layout === 'ipad' ? TOWER.less.ipad : format.layout === 'iphone' ? TOWER.less.iphone : TOWER.less.none;
+  const size = format.layout === 'ipad' ? TOWER.less.ipad : format.layout === 'iphone' ? TOWER.less.iphone : TOWER.less.desktop;
+  return size[format.tier];
 }
 
 /** A piece's mesh by the world's builder, handed to the one glass: each corner its own vertex, as the builder gives them. */
@@ -160,7 +161,7 @@ export function towerMesh(piece: TowerPiece, pieces: readonly TowerPiece[] = [pi
   const { lobes, smoothM } = towerLobes(piece, pieces);
   // Each ball its own closed body by the world's builder (which looks out from a body's middle, so a ball is whole to it):
   // the balls stand through one another and the nearest wall is the one seen, so a neck is as deep as two balls cross.
-  const detail = Math.max(1, TOWER.detail[piece.name] - less[piece.name]);
+  const detail = Math.max(0, TOWER.detail[piece.name] - less[piece.name]);
   const one = buildCloudGeometry([lobes[0]!], smoothM, detail), corners = one.geometry.getAttribute('position').count;
   one.geometry.dispose();
   const positions = new Float32Array(lobes.length * corners * 3), normals = new Float32Array(lobes.length * corners * 3), radius = new Float32Array(lobes.length * corners);

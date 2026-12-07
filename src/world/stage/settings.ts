@@ -16,6 +16,17 @@ export const ROD = {
   /** Points along a rounding and along a collar's bulge. */
   roundSteps: 5,
   collarSteps: 6,
+  /**
+   * Fewer faces and points where the rod stands narrow (fault 144; ./index.ts, `rodShape`). The three numbers above are
+   * the whole rod: every capture, and Desktop's `high` and `medium`. Read on the tree's stills, the rod is 28 CSS px
+   * wide on Desktop, 24 on iPad and 17 on iPhone; a level caps the pixels to a CSS px (config `tiers.budgets`), so it
+   * stands 56 and 42 px wide on Desktop's `high` and `medium` and 28 at its `low`, 36, 30 and 24 on iPad, 33, 25 and 17
+   * on iPhone. `fewer` is the rod from about 24 to 36 px wide, `fewest` the rod under that.
+   */
+  less: {
+    fewer: { sides: 24, roundSteps: 3, collarSteps: 4 },
+    fewest: { sides: 16, roundSteps: 2, collarSteps: 3 },
+  },
   /** A mark's collar: how far it stands out of the rod and how tall it is, as shares of the rod's radius. */
   collarOutShare: 0.2,
   collarTallShare: 0.32,
@@ -53,10 +64,18 @@ export const TOWER = {
    */
   glass: { absorbPerM: [0.2, 0.12, 0.08], rimFar: { rgb: [1, 1, 1], share: 0.8 } },
   /**
-   * Fewer divisions a ball at a size's `medium` and `low` levels (fault 144; ./tower.ts, `towerLess`): the anvil's, the
-   * column's. On iPad the column's balls stand about 39 px wide, on iPhone the anvil's about 32 and the column's about 19.
+   * Fewer divisions a ball at a size's lower levels (fault 144; ./tower.ts, `towerLess`): the anvil's, the column's;
+   * none in capture or at `high`. The tower is drawn in the glass's three passes, so a frame holds three times its
+   * mesh. Read on the stills in capture's pixels, a ball of the column stands about 39 px wide on iPad and 19 on
+   * iPhone, a ball of the anvil about 32 on iPhone; a level caps the pixels to a CSS px (config `tiers.budgets`), so
+   * at iPhone's `medium` they stand about 10 and 16 px wide and at its `low` about 6 and 11.
    */
-  less: { none: { top: 0, tower: 0 }, ipad: { top: 0, tower: 1 }, iphone: { top: 1, tower: 1 } },
+  less: {
+    none: { top: 0, tower: 0 },
+    desktop: { medium: { top: 0, tower: 0 }, low: { top: 1, tower: 1 } },
+    ipad: { medium: { top: 0, tower: 1 }, low: { top: 1, tower: 1 } },
+    iphone: { medium: { top: 2, tower: 2 }, low: { top: 2, tower: 2 } },
+  },
   /** The value that names an object's piece (src/scenes/storm/, `piece`). */
   pieceValue: 'piece',
   /** How round a join between two lobes of one piece is, as a share of the piece's width (the world's smooth union): small, so a neck stays a neck. */

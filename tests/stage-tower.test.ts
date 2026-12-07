@@ -156,28 +156,27 @@ describe('the tower: its triangles by size and level (fault 144)', () => {
     return pieces.reduce((sum, piece) => sum + towerMesh(piece, pieces, less).indices.length / 3, 0);
   };
 
-  it('no ball is divided less in capture, at `high`, or on Desktop at any level', () => {
+  it('no ball is divided less in capture or at `high`; at `medium` and `low` the size\'s own row', () => {
     for (const layout of LAYOUTS) for (const tier of ['final', 'high'] as const) expect(towerLess({ layout, tier })).toEqual(TOWER.less.none);
-    for (const tier of ['medium', 'low'] as const) expect(towerLess({ layout: 'desktop', tier })).toEqual(TOWER.less.none);
-    expect(towerLess({ layout: 'ipad', tier: 'low' })).toEqual(TOWER.less.ipad);
-    expect(towerLess({ layout: 'iphone', tier: 'medium' })).toEqual(TOWER.less.iphone);
+    for (const layout of LAYOUTS) for (const tier of ['medium', 'low'] as const) expect(towerLess({ layout, tier })).toEqual(TOWER.less[layout][tier]);
+    expect(TOWER.less.desktop.medium).toEqual(TOWER.less.none);
   });
 
   it('the counts, whole and at the lower levels', () => {
     const whole = { desktop: count('desktop', 'final'), ipad: count('ipad', 'final'), iphone: count('iphone', 'final') };
-    const lower = { ipad: count('ipad', 'low'), iphone: count('iphone', 'low') };
-    expect(count('desktop', 'low')).toBe(whole.desktop);
-    expect(count('ipad', 'medium')).toBe(lower.ipad);
-    expect(count('iphone', 'medium')).toBe(lower.iphone);
+    for (const layout of LAYOUTS) expect(count(layout, 'high'), layout).toBe(whole[layout]);
+    const lower = Object.fromEntries(LAYOUTS.map((layout) => [layout, { medium: count(layout, 'medium'), low: count(layout, 'low') }]));
     expect(whole).toEqual(WHOLE);
     expect(lower).toEqual(LOWER);
-    expect(lower.ipad).toBeLessThan(whole.ipad * 0.7);
-    expect(lower.iphone).toBeLessThan(whole.iphone * 0.55);
+    for (const layout of LAYOUTS) expect(lower[layout].low).toBeLessThanOrEqual(lower[layout].medium);
+    expect(lower.ipad.low).toBeLessThan(whole.ipad * 0.55);
+    expect(lower.iphone.medium).toBeLessThan(whole.iphone * 0.2);
   });
 });
-// The tower's triangles as counted on Dec 6, 2026 (the report's numbers): every ball whole, and at `medium` and `low`.
+// The tower's mesh as counted on Dec 6, 2026 (the report's numbers; a frame draws it in three passes): every ball whole,
+// and at `medium` and `low`.
 const WHOLE = { desktop: 35752, ipad: 35752, iphone: 31272 };
-const LOWER = { ipad: 22752, iphone: 15332 };
+const LOWER = { desktop: { medium: 35752, low: 17852 }, ipad: { medium: 22752, low: 17852 }, iphone: { medium: 5432, low: 5432 } };
 
 describe('the tower: its row', () => {
   it('has a built drawer, drawn before the rod, and parts/PARTS.json says built and names the drawer\'s file', () => {
