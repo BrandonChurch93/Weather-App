@@ -74,7 +74,7 @@ describe('the dusk\'s own ground', () => {
     expect(DUSK.lowUp).toBeGreaterThan(0);
     // The low brightening stands on the sun's side and falls with the bearing away from it.
     expect(DUSK.lowTight).toBeGreaterThan(0);
-    expect(dusk).toContain('float toward = dot(safeNormalize2(up.xz), safeNormalize2(uSunDir.xz));');
+    expect(dusk).toContain('float toward = dot(safeNormalize2(up.xz), safeNormalize2(skySun().xz));');
     // The last of the sun's colour is a lilac and no red band (the picture's dusk keeps its blue over its red
     // everywhere): its red over its green, and its blue not under its red.
     expect(DUSK.rose[0]).toBeGreaterThan(DUSK.rose[1]);

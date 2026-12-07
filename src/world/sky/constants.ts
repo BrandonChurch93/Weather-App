@@ -720,7 +720,7 @@ export const LOW_GLOW = {
   // and the lower height keeps the light under the summary's second line, which stood at 3.31 to 1 and stands at 4.07
   // (with the old height and the wider reach it fell to 2.92). iPad: wider and lower (it was reach 2.0, height 2.2):
   // left of the ring at the line 152, 103, 106 became 172, 118, 117 against 198, 142, 145; the reach stops at 3.1
-  // because the hour ring's 8 PM stands on the line there (3.76 to 1; at reach 3.6 it was 3.22), and the same line
+  // because the hour ring's 8 PM stands on the line there (3.76 to 1; at reach 3.6 it was 3.22: both read by the judge at 12:00, not at the kind's own hour), and the same line
   // of the summary rose from 2.99 to 7.07. iPhone: more of it and less red alone (it was gain 0.16, tint 1, 0.15,
   // 2.8): the far left at the line 145, 86, 108 became 156, 100, 116 against 163, 97, 123.
   // underDown (the lead's ruling of 7:16 AM MT, Dec 7, 2026, look B): how far the warm light on the under side of

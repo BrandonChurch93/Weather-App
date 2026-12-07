@@ -117,6 +117,16 @@ export const SKY = /* glsl */ `${SKY_DECLARE}
 ${SHADE_GLSL}
 const vec3 SKY_RAYLEIGH = ${v3(D.rayleigh)};
 const vec3 SKY_OZONE = ${v3(D.ozone)};
+// THE WHOLE SKY TURNS BY ONE NUMBER (fault 180, the lead's ruling of Dec 7, 2026): the camera's heading less the rest
+// heading of the frame's kind, here as its cosine and its sine (index.ts setSky, skyRestDeg). The stage turns with
+// the camera, so the sun is already where the compass puts it; the sky's own parts were laid out in the stage at the
+// kind's rest heading and stood still while the camera turned. Every sight line is turned about the upright into the
+// rest frame at the sky's two doors (skyBlendWith, and the panorama's own main), and the sun with it (skySun), so
+// the cloud, the glow, the stars and the northern lights stand to the compass as the sun does. At rest it is 1, 0
+// and the line is itself to the bit.
+uniform vec2 uSkyTurn;
+vec3 skyTurn(vec3 d){ return vec3(d.x * uSkyTurn.x - d.z * uSkyTurn.y, d.y, d.x * uSkyTurn.y + d.z * uSkyTurn.x); }
+vec3 skySun(){ return skyTurn(uSunDir); }
 uniform sampler2D uAuroraMap;
 vec3 skyAurora(vec3 up);
 float skyShore(vec3 up);
@@ -194,7 +204,7 @@ vec3 skyUnderLit(vec3 d, out vec3 even){
   // On a sight line that climbs faster than the sun's ray, or turns from the sun, nothing changes.
   float sunTan = max(uSunDir.y, 0.01) / sqrt(max(1.0 - uSunDir.y * uSunDir.y, 1e-4));
   float reach = max(${f(DECK.fieldEdgeKm)} - ${f(DECK.baseKm)} / sunTan, 0.0);
-  float gainOn = dot(d.xz, safeNormalize2(uSunDir.xz)) - max(d.y, 0.0) / sunTan;
+  float gainOn = dot(d.xz, safeNormalize2(skySun().xz)) - max(d.y, 0.0) / sunTan;
   // The lit air begins reach / gainOn from the eye, and no farther than the field's edge. Written as a choice so that
   // nothing is divided by nothing: once the sun is so low that reach is 0, a sight line turned from the sun (gainOn 0
   // or less) takes the field's edge, as it does for every reach above 0.
@@ -210,7 +220,7 @@ vec3 skyUnderLit(vec3 d, out vec3 even){
 // the haze under shadeTopKm are that part of each by its own scale height.
 vec3 skyAirLit(vec3 d, vec3 lit, vec3 even, out vec3 lowLoss){
   float mv = skyAirMass(d.y), ms = skyAirMass(uSunDir.y);
-  float mu = dot(d, uSunDir);
+  float mu = dot(d, skySun());
   float pr = 0.0596831 * (1.0 + mu * mu);
   float g = ${f(AIR.hazeForward)};
   float breath = 1.0 + ${f(AIR.glowBreath)} * sin(6.28318530718 * uLoop);
@@ -241,7 +251,7 @@ vec3 skyBandSun(){ return uSunBand; }
 // The bank: where the layer's cover is gathered. A slow field of three long waves laid in the sun's frame (their
 // phases come from the kind's seed), steady in time; 1 inside the bank, 0 in the clear.
 float skyBank(vec2 p){
-  vec2 s = safeNormalize2(uSunDir.xz);
+  vec2 s = safeNormalize2(skySun().xz);
   float u = dot(p, s), v = dot(p, vec2(-s.y, s.x));
   float b = (${bankWaves.map((w) => `cos(${f(w.kv)} * v + ${f(w.ku)} * u + ${f(w.phase)})`).join(' + ')}) / ${f(bankWaves.length)};
   return smoothstep(${f(BANK.edge[0])}, ${f(BANK.edge[1])}, b);
@@ -281,7 +291,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float y = max(d.y, 0.0);
   vec2 p = d.xz / (y + ${f(DECK.curve)}) * ${f(DECK.baseKm)}; // km from overhead, Earth's curve keeps it finite
   float dist = length(p);
-  vec2 s = safeNormalize2(uSunDir.xz);
+  vec2 s = safeNormalize2(skySun().xz);
   vec2 along = vec2(s.x * ${f(Math.cos(band))} - s.y * ${f(Math.sin(band))}, s.x * ${f(Math.sin(band))} + s.y * ${f(Math.cos(band))});
   vec2 q = vec2(dot(p, vec2(-along.y, along.x)), dot(p, along));
   vec2 qs = vec2(dot(s, vec2(-along.y, along.x)), dot(s, along)); // one km toward the sun, in the bands' frame
@@ -346,7 +356,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   dens += ${f(DECK.streakDensity)} * streak;
   float streakLit = 1.0 - ${f(DECK.streakShade)} * streak;
   // Lit from the sun's side: the sun's light comes through thin cloud and is thrown on, most toward the eye that faces the sun.
-  float mu = dot(d, uSunDir);
+  float mu = dot(d, skySun());
   float g = ${f(DECK.sunForward)};
   float fwd = (1.0 - g * g) / safePow(1.0 + g * g - 2.0 * g * mu, 1.5);
   float lit = exp(-dens * mix(${f(DECK.bandShut)}, 1.0, thick) * ${f(DECK.shutOut)}) * (1.0 - thick * ${f(DECK.thickShut)});
@@ -532,7 +542,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
 vec4 skyLow(vec3 d){
   float y = max(d.y, 0.0);
   float h = ${f(LOW_VEIL.rangeKm)} * y / sqrt(max(1.0 - y * y, 1e-4)) + ${f((LOW_VEIL.rangeKm * LOW_VEIL.rangeKm) / (2 * (AIR.earthRadiusM / 1000)))};
-  vec2 s = safeNormalize2(uSunDir.xz);
+  vec2 s = safeNormalize2(skySun().xz);
   vec2 c = vec2(s.x * ${f(Math.cos(lowTurn))} - s.y * ${f(Math.sin(lowTurn))}, s.x * ${f(Math.sin(lowTurn))} + s.y * ${f(Math.cos(lowTurn))});
   vec2 b = safeNormalize2(d.xz);
   float ang = safeAtan(c.x * b.y - c.y * b.x, dot(c, b)) * ${f(180 / Math.PI)}; // degrees from the veil's middle, along the horizon
@@ -541,7 +551,7 @@ vec4 skyLow(vec3 d){
   float rag = texture(uNoise, vec3(ang * ${f((LOW_VEIL.rangeKm * Math.PI) / 180 / LOW_VEIL.ragTileKm)}, 0.37, 0.83)).r;
   float top = ${f(LOW_VEIL.topKm)} + ${f(2 * LOW_VEIL.topRagKm)} * (rag - 0.5);
   float body = smoothstep(top, top - ${f(LOW_VEIL.topSoftKm)}, h) * smoothstep(${f(LOW_VEIL.baseKm - LOW_VEIL.baseSoftKm)}, ${f(LOW_VEIL.baseKm)}, h);
-  float mu = dot(d, uSunDir);
+  float mu = dot(d, skySun());
   float g = ${f(LOW_VEIL.forward)};
   float lobe = 0.0795775 * (1.0 - g * g) / safePow(1.0 + g * g - 2.0 * g * mu, 1.5);
   return vec4(skyBandSun() * lobe, (1.0 - exp(-${f(LOW_VEIL.depth)} * body * foot)) * uBreakShape.z);
@@ -693,7 +703,7 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // is worked while the dusk's share is 0, so the day and the deep night keep their values to the bit.
   if(uDusk > 0.0){
     float low = max(up.y, 0.0);
-    float toward = dot(safeNormalize2(up.xz), safeNormalize2(uSunDir.xz));
+    float toward = dot(safeNormalize2(up.xz), safeNormalize2(skySun().xz));
     night *= mix(vec3(1.0), vec3(${DUSK.tint.map(f).join(', ')}), uDusk * ${f(1 / DUSK.most)}) * (1.0 + ${f(DUSK.low)} * exp(-low / ${f(DUSK.lowUp)}) * exp(-${f(DUSK.lowTight)} * (1.0 - toward)));
     night += uDusk * vec3(${DUSK.rose.map(f).join(', ')}) * exp(-low / ${f(DUSK.roseUp)}) * exp(-${f(DUSK.roseTight)} * (1.0 - toward));
   }
@@ -745,10 +755,11 @@ vec3 skyStars(vec3 up){
 }
 // stars: 1 in the sharp sky's own draw, 0 for every mirror and every blurred copy.
 vec3 skyBlendWith(vec3 d, float soft, float stars){
+  d = skyTurn(d);
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
   vec3 pass;
   vec4 body = skyBody(up, soft, pass);
-  float mu = max(dot(d, uSunDir), 0.0);
+  float mu = max(dot(d, skySun()), 0.0);
   vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
   vec3 col = body.rgb + disc * pass;
   // The stars stand behind everything: 0 while the night's share is 0, hidden by the sky's cloud as the night's

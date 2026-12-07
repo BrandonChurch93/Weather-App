@@ -375,8 +375,9 @@ export const STORM_GLASS = {
  * level may make nothing new (kit/03-METHOD.md part 16).
  * `cloud`, `cell`: the body and the dress of each. `height`: 'own', the lobes as the glass heaps them (0.60 as high as
  * wide as built; approved 09's cloud is about 0.6), the box's height not read; 'box', the lobes drawn together to the box's
- * height; a number, drawn together to that share of the width (approved 09's cell is a flatter body, 0.37 as high as wide:
- * 0.44 here, by the look beside the picture). `seamShare`: how round a join between two lobes is, a share of the body's
+ * height; a number, drawn together to that share of the width (approved 09's cell is a flatter body: 0.372 here, the
+ * 0.44 it stood at times 88 over 104, so that the cell is seen 88 px tall on Desktop from the stage's seat as the picture's
+ * is, where it was seen 104; the lead's ruling of Dec 7, 2026). `seamShare`: how round a join between two lobes is, a share of the body's
  * width (the glass's own is 0.05 at this size: under it the lobes stand apart with deep seams, as the picture's).
  * `leanDeg`: how far the body leans back from upright about its foot, so the pitched view (60 degrees down) meets its side
  * as the picture's does. `rim`, `rimThin`: the bright lines at the outline and the power that thins them.
@@ -416,19 +417,27 @@ export const MAP_CLOUDS = {
     // THE THIRD LOOK (the lead's order of Dec 7, 2026, 12:08 AM MT: toward approved 09's clear glass with a cloud inside,
     // away from the hard white outline): the bright lines low and broad, a clear band of glass inside the outline,
     // so the cloud the stage carries onto the Map and this one are one cloud to the eye where the part changes.
-    rim: 25, rimThin: 2, blur: 0.1, glint: { gain: 15, tight: 60 },
-    tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.05, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
+    // THE SHELL AND THE TWO SIDES (the lead's ruling of Dec 7, 2026, 8:08 AM MT, by a look beside approved 09 at 1:1 on
+    // Desktop and iPhone): the shell a fine clear wall with a second line inside it where it was one soft pale outline
+    // (the bright lines higher and thinner, the clear band wider with a thin strong inner line), the vapour's soft start
+    // at the wall short so the wall stays clear.
+    rim: 40, rimThin: 4, blur: 0.1, glint: { gain: 15, tight: 60 },
+    tube: { inShare: 0.3, amount: 3, wideShare: 0.015, bandShare: 0.1, widthShare: 0.08, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
     // AT REST (the lead's ruling of Dec 7, 2026, 1:20 AM MT: approved 09 wins at rest): the vapour fills the body low and
     // is as bright as the picture's, lit from the sun's side; its tone the picture's pink to lavender (the sun's share low,
     // the zenith's and the sea's fill high: the lead's order of 1:49 AM MT).
-    milk: { softShare: 0.7, leastShare: 0.12, drawIn: 0.75, depthAcross: 8, cover: 0.9, tileShare: 0.16, noise: 1, bright: 3.45, sun: 0.4, fill: [4, 1, 2], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 3 },
+    // THE TWO SIDES (the same ruling): a cream side toward the sun and a blue far side (the sun's share, the shade and
+    // the billow up, the light taken to 1/e sooner across), the masses larger and drawn further in so the lower half lets
+    // less of the land through. The noise's amount stays 1: over it the thin places turn to dark smudges (1.3) and to
+    // black (1.4 and over), MEASURED by drawing.
+    milk: { softShare: 0.9, leastShare: 0.2, drawIn: 0.6, depthAcross: 2.5, cover: 0.97, tileShare: 0.45, noise: 1, bright: 3.45, sun: 1, fill: [3, 0.6, 3], thinBright: 0.1, rimSoft: 0.02, billow: 4, shade: 10 },
     // ON THE FRAME THE PART CHANGES: the vapour's level and tone as the sculpture's it is handed from; it comes to `milk`
     // by the share of its way (./clouds.ts, `cloudLight`).
     milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
     glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
   },
   cell: {
-    height: 0.44 as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
+    height: 0.372 as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
     // The cell's own lobes (x, y, z of the centre and the radius, before fitting to its width, the form of the glass's
     // CLOUD_LOBES): a wide low row with a heap on it, read by eye off approved 09. As many as the glass's cloud has, so
     // the two kinds are drawn by one program.

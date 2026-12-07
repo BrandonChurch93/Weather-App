@@ -174,7 +174,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I12', 'I17', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -340,6 +340,13 @@ export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.31
 /** Fog (I27). MEASURED by eye on Free fog (512 px): the cloud above (0.82 of the square wide, its middle 0.16 over the square's), three round-ended bars under it: where each one's middle stands, half its length, and a bar's radius, shares of the span; `slide`: how far a bar slides each way (MOTION 4.4 `bars`: 0.03 m of the metre-wide showcase), each opposite to its neighbour. */
 export const FOG = { cloudSpan: 0.95, cloudAt: [0, 0.17, 0.08] as const, bars: [{ x: -0.057, y: -0.164, half: 0.268 }, { x: -0.025, y: -0.27, half: 0.378 }, { x: -0.062, y: -0.354, half: 0.135 }] as const, tube: 0.037, sides: 6, slide: 0.03 } as const;
 
+/**
+ * Cloudy (I05; first made Dec 7, 2026, 8:55 AM MT, the lead's YES of 8:47 AM MT): the family's rain cloud as the whole icon. MEASURED on the approved cuts, alpha 128 and over, one tool for both:
+ * Free cloud's body is 426 by 255 px of 512 from (41, 128); Free rain's cloud is 426 by 255 px from (41, 50): the same body, 78 px lower, its middle 2 px left of the box's middle and half a px above it.
+ * The family's cloud is one span wide, so `cloud` is 1 time the rain hour's and `cloudUp` 0: the cloud's own middle at the icon's middle (the list's plate, flat at its foot, stands 0.03 of the span above that).
+ */
+export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
+
 /** The thunder cloud's bolt at list size (I17): its glow swells and falls once per 2 beats, no strike (MOTION 4.4 `bolt`). The bead's share of the span, its least size and how much it swells. */
 export const BOLT_GLOW = { rest: 0.6, swell: 0.4, beatsPerSwell: 2 } as const;
 
@@ -408,8 +415,8 @@ export const SUNSET = {
 
 /** The ring's share of a frame's limits (`config.tiers.budgets.<layout>.<level>`): a fifth of its triangles, 22% of its draw calls (the lead's budget table by owner, Dec 7, 2026). Read by the ring's own test alone. */
 export const RING_BUDGET = { triangles: 0.2, calls: 0.22 } as const;
-/** The ring's hours at the low level (kit/FAULTS.md 185; the lead's ruling of Dec 7, 2026, 7:59 AM MT), where a rain cloud and its tears are one draw (`RING_JOIN.upTo`). `tear`: a tear's cut there in place of `TEAR.ring.shape`'s 10 rings by 12 steps: 216 triangles to 80 each, 4,896 fewer on twelve hours of rain. A tear is about 12 px wide at iPhone's 1:1, so its outline moves under half a pixel. `cloudDetail`: how fine the hour's cloud is cut there, the family's own argument of `iconPieces` in place of its scale's own (the lead's ruling of 8:08 AM MT): 500 triangles to 320, 2,160 fewer on twelve hours; the outline moves about half a pixel at 93 px. `cloudOf`: the code it is for, the rain hour, the one looked at beside the tree; the sun's cloud at low keeps the family's cut until it is looked at. The low level is the live page's alone: no still of capture is drawn by either. */
-export const RING_LOW = { tear: { rings: 6, steps: 8 }, cloudDetail: 3, cloudOf: 'I12' } as const;
+/** The ring's hours at the low level (kit/FAULTS.md 185; the lead's ruling of Dec 7, 2026, 7:59 AM MT), where a rain cloud and its tears are one draw (`RING_JOIN.upTo`). `tear`: a tear's cut there in place of `TEAR.ring.shape`'s 10 rings by 12 steps: 216 triangles to 80 each, 4,896 fewer on twelve hours of rain. A tear is about 12 px wide at iPhone's 1:1, so its outline moves under half a pixel. `cloudDetail`: how fine the hour's cloud is cut there, the family's own argument of `iconPieces` in place of its scale's own (the lead's ruling of 8:08 AM MT): 500 triangles to 320, 2,160 fewer on twelve hours; the outline moves about half a pixel at 93 px. `cloudOf`: the codes it is for, each looked at beside the tree at 4x on iPhone at low: the rain hour, and the sun's cloud (the lead's YES of 8:51 AM MT: 180 fewer an hour, 1,260 on seven hours of partly cloudy). The low level is the live page's alone: no still of capture is drawn by either. */
+export const RING_LOW = { tear: { rings: 6, steps: 8 }, cloudDetail: 3, cloudOf: ['I12', 'I03'] as readonly string[] } as const;
 /**
  * The ring's cloud and its weather as ONE draw (kit/FAULTS.md 163; the lead's order of Dec 7, 2026, 2:05 AM MT, 3c, and rulings of 3:19 AM MT; ./join.ts): the weather wears the cloud's glass.
  * `upTo`: the highest level a code is joined at, in `order` (`final` is capture's own, over them all); a code not named is two draws at every level. Fog is joined everywhere; THE SUN WITH ITS CLOUD AND RAIN AT `low` ALONE (the lead's rulings of 3:19 and 3:39 AM MT): joined, the cloud's base is white where the tree's is clear glass, and the tree's drop, dark glass with a bright line and two lights, is nearer the pictures than the joined pale tear, so it stands
