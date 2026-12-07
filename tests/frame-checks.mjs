@@ -575,21 +575,19 @@ await withApp(async ({ browser, origin }) => {
     if (!onMap.ok) failures.push(`time bar: the move to the Map did not end, ${ranOut(onMap)}`);
     const knobAtRest = await page.evaluate(() => document.querySelector('[data-interface]').dataset.timeBar ?? null);
     await page.evaluate(() => window.drawn.timeBar.play());
-    // Counted in drawn frames, not in seconds (the lead's merge fix, O9): with the hand on its way back to now, the first two
-    // frames of the move to the Map took 10 s and 19 s in this machine's software drawing, and the interface reads the bar a
-    // frame late, so a wait of 30 s ended before the knob was read. The knob must have left NOW within twelve frames.
-    const moved = await page.evaluate(() => new Promise((done) => {
-      let left = 12;
-      const step = () => {
-        if (Number(document.querySelector('[data-interface]').dataset.timeBar) > 0) done(true);
-        else if (left-- > 0) requestAnimationFrame(step);
-        else done(false);
-      };
-      requestAnimationFrame(step);
-    }));
-    record.timeBar = { atRest: knobAtRest, moved, moveToMap: onMap };
+    // Counted in the page's MOTION, not in ticks or in seconds (the lead's ruling of Dec 7, 2026, 4:57 AM MT, fault 181's rows; before it twelve
+    // ticks, the lead's merge fix, O9). The knob leaves NOW on the next whole beat after the press (src/motion/hand.ts, `timeBarPlay`), so up to
+    // one beat of motion goes by first. Live, motion goes on by no more than the cap a drawn frame (fault 139), and on a card whose frame takes
+    // seconds the frame gate passes one frame in three ticks: twelve ticks then hold four frames, 0.4 beats (MEASURED on this machine's software
+    // drawing: 2.3 s a frame, the knob left NOW at the tenth frame, 1.0 beat on). The knob must have left NOW within TIME_BAR_LEAVES_BEATS of the
+    // page's motion: that one beat, and as much again for the frame the interface reads the bar late by. The wall is read only for a page that
+    // draws no frame (`byMotion`, as every wait of this file).
+    const TIME_BAR_LEAVES_BEATS = 2;
+    const leftNow = await byMotion(page, () => Number(document.querySelector('[data-interface]').dataset.timeBar) > 0, undefined, TIME_BAR_LEAVES_BEATS);
+    const moved = leftNow.ok;
+    record.timeBar = { atRest: knobAtRest, moved, moveToMap: onMap, leftNow };
     if (Number(knobAtRest) !== 0) failures.push(`time bar: at rest the knob is ${knobAtRest} hours from NOW`);
-    if (!moved) failures.push('time bar: after play() the knob never left NOW');
+    if (!moved) failures.push(`time bar: after play() the knob never left NOW, ${ranOut(leftNow, TIME_BAR_LEAVES_BEATS)}`);
     for (const problem of problems) failures.push(`hours and time bar: ${problem}`);
     await context.close();
   }
