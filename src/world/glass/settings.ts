@@ -392,3 +392,19 @@ export const CLOUD_LOBES = [
   [0.0, 0.36, 0.05, 0.118],
   [-0.03, 0.4, -0.02, 0.11],
 ];
+
+/**
+ * The swirl inside a body of fire (the family's sheets 47 and 48, its numbers as they ran; the lead's order of Dec 7,
+ * 2026, 3:38 AM MT: the world builds the seam, the look's numbers by dress are the family's: `fire.swirl`, ./dress.ts).
+ * Light added inside the body alone: fine threads along two layers of spirals about the fire's core, a knot at the
+ * core, sparks. These are the numbers no dress names. Lengths are shares of the body's radius.
+ * `bend`, `waves`: the place is bent before its angle is taken, by slow waves of the other coordinate (their amount and
+ * how many stand across a radius), each layer by its own, so the layers cross. `twist`: a layer's turn per e-fold of
+ * the radius. `second`: the second layer's share of the first's light. `width`, `cell`: a thread's width and the most
+ * of its own cell it may take. `pixel`: the least width in drawn pixels, less the twist (a thread finer than a pixel
+ * dims to its mean and does not flicker). `along`: steps of a thread's strength per e-fold. `broad`: a broad soft arm
+ * under the first layer. `fade`: the bell under which the threads fade to the rim. `knot`: the bell at the core and
+ * its light, times the amount. `sparks`: cells across a radius, the share of cells with none, a dot's least size and
+ * its light.
+ */
+export const FIRE_SWIRL = { bend: 0.06, waves: 6, twist: [0.25, 0.35], second: 0.6, width: 0.014, cell: 0.22, pixel: 0.16, along: 3, broad: 0.08, fade: 0.75, knot: [0.06, 2.5], sparks: { cells: 24, none: 0.86, size: 0.08, light: 2 } } as const;

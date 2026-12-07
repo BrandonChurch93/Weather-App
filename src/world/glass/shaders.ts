@@ -3,7 +3,7 @@
 import { GUARD } from '../shared/glsl';
 import { ENV_PANO } from '../light/env';
 import { VAPOUR } from './vapour';
-import { GLASS } from './settings';
+import { FIRE_SWIRL, GLASS } from './settings';
 
 // With GLASS_PIECES defined (a dressed mesh that names pieces, ./dress.ts) each vertex stands at the model's place
 // times its own piece's: one mesh, one draw, its pieces moved by the frame. Without it nothing is read but the model.
@@ -317,6 +317,31 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
     }
   }
 ` : '';
+// The swirl about the fire's core (FIRE_SWIRL, ./settings.ts; the family's sheets 47 and 48; the lead's order of Dec 7, 2026, 3:38 AM MT). It stands inside the core's own braces, so it reads the core's place (fcd) and
+// is met only where a dress names a core; where a dress names no swirl (uFireSwirl.x 0) nothing of it is run and the fire is as before to the bit. It only ADDS light to the fire, which is seen inside the body alone
+// (bodyIn). The place is the sight's nearest point to the core, in the body's own frame, over the body's radius; a thread is never finer than the drawn pixel (fwidth). The angle is taken by the guarded arctangent,
+// one line of text, once a layer (each layer bends the place by its own waves, which is what keeps the two from reading as one pinwheel). Chance is fireHash, by the place alone: no sine of a large number, no clock.
+const SW = FIRE_SWIRL;
+const FIRE_SWIRL_TEXT = /* glsl */ `      if(uFireSwirl.x > 0.0){
+        vec2 sq0 = (fcd * mat3(modelMatrix)).xy / fRa; float spx = length(fwidth(sq0)); float thr = 0.0;
+        for(int k = 0; k < 2; k++){
+          float c = float(k) * 2.0; float n = floor(k == 0 ? uFireSwirl.y : uFireSwirl.z); float tw = k == 0 ? ${glslFloat(SW.twist[0])} : ${glslFloat(SW.twist[1])}; float am = k == 0 ? 1.0 : ${glslFloat(SW.second)};
+          if(n < 1.0) continue;
+          vec2 sq = sq0 + ${glslFloat(SW.bend)} * (sin(${glslFloat(SW.waves)} * sq0.yx + vec2(1.3, 2.9) + c) + 0.5 * sin(${glslFloat(SW.waves)} * vec2(2.1, 1.9) * sq0 + vec2(4.1, 0.7) + c) + 0.2 * sin(${glslFloat(SW.waves)} * vec2(3.7, 4.3) * sq0.yx + vec2(0.0, 1.9) + c * vec2(3.1, 2.3)));
+          float sr = length(sq) + 1e-4; float slr = log(sr);
+          float u = n * (safeAtan(sq.y, sq.x) / 6.2831853 + tw * slr); float id = mod(floor(u), n); float f = fract(u) - 0.5;
+          float v = slr * ${glslFloat(SW.along)} + id * 7.31; float vi = id * 12.9898 + floor(v) * 78.233 + c * 1.85;
+          float s = mix(fireHash(vi), fireHash(vi + 78.233), smoothstep(0.0, 1.0, fract(v)));
+          float s2 = 0.25 * uFireSwirlTint.w * uFireSwirlTint.w * safePow(s, uFireSwirlTint.w);
+          float w0 = min(${glslFloat(SW.width)} * am * (0.6 + 1.4 * min(s2, 1.0)) * n / (6.2831853 * sr), ${glslFloat(SW.cell)}); float w = max(w0, n * spx / sr * (${glslFloat(SW.pixel)} + tw));
+          thr += (am * s2 * exp(-f * f / (w * w)) * (w0 / w) + (k == 0 ? ${glslFloat(SW.broad)} * s * exp(-f * f * 10.0) : 0.0)) * exp(-sr * sr / ${glslFloat(SW.fade * SW.fade)});
+        }
+        vec2 sg = sq0 * ${glslFloat(SW.sparks.cells)}; vec2 sc = floor(sg); float hc = fireHash(sc.x * 127.1 + sc.y * 311.7);
+        vec2 so = fract(sg) - 0.2 - 0.6 * vec2(fireHash(sc.x * 269.5 + sc.y * 183.3), fireHash(sc.x * 419.2 + sc.y * 371.9));
+        float dot0 = max(${glslFloat(SW.sparks.size)}, spx * ${glslFloat(SW.sparks.cells)}); float spk = hc > ${glslFloat(SW.sparks.none)} ? exp(-dot(so, so) / (dot0 * dot0)) * (hc - ${glslFloat(SW.sparks.none)}) / (1.0 - ${glslFloat(SW.sparks.none)}) * (${glslFloat(SW.sparks.size)} / dot0) : 0.0;
+        fire += uFire.rgb * uFireSwirlTint.rgb * mix(exp(-uAbsorb * (uFireMore.x * fup)), vec3(1.0), uFireSwirl.w) * (uFireSwirl.x * (thr + ${glslFloat(SW.knot[1])} * exp(-dot(sq0, sq0) / ${glslFloat(SW.knot[0] * SW.knot[0])})) + ${glslFloat(SW.sparks.light)} * spk);
+      }
+`;
 const fireShape = /* glsl */ `
   vec3 fCb = modelMatrix[3].xyz; float fRb = uFire.w; float fRa = fRb * uFireBody.x; float fRk = fRa * (1.0 - uFireBody.y);
   vec3 foc = vWp - fCb; float fb = dot(foc, dg); float fc2 = dot(foc, foc) - fb * fb;
@@ -345,7 +370,8 @@ const fireLight = /* glsl */ `
     // The core may stand off the ball's upright axis (uFireCoreAt, shares of the ball's radius in the body's own frame; 0, 0, 0: on it, as before) and be a soft star, not a round spot (uFireArms: the count of arms, the share
     // by which the bell's width squared rises and falls round the core across x and y, and the turn of the first arm, radians; share 0: round, as before). At the core's own middle the bell is whole whatever the arms say
     // (exp(0)), and the arms' term is left out there, so atan is never asked for the angle of nothing. (The builder of the family, agreed with the builder of the world Dec 6, 2026, 12:16 AM MT.)
-    if(uFireCore.x > 0.0){ vec3 fcd = fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0) + mat3(modelMatrix) * uFireCoreAt * fRb); float fcw = uFireCore.x * uFireCore.x * fRb * fRb; if(uFireArms.y != 0.0 && fcd.x * fcd.x + fcd.y * fcd.y > 1e-12) fcw *= 1.0 + uFireArms.y * cos(uFireArms.x * atan(fcd.y, fcd.x) + uFireArms.z); fire *= mix(uFireCore.y, 1.0, exp(-dot(fcd, fcd) / fcw)); }
+    if(uFireCore.x > 0.0){ vec3 fcd = fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0) + mat3(modelMatrix) * uFireCoreAt * fRb); float fcw = uFireCore.x * uFireCore.x * fRb * fRb; if(uFireArms.y != 0.0 && fcd.x * fcd.x + fcd.y * fcd.y > 1e-12) fcw *= 1.0 + uFireArms.y * cos(uFireArms.x * atan(fcd.y, fcd.x) + uFireArms.z); fire *= mix(uFireCore.y, 1.0, exp(-dot(fcd, fcd) / fcw));
+${FIRE_SWIRL_TEXT}    }
     // Clear glass outside the body shows the light led into it, coloured by the body's middle, falling with the way out from the ball.
     // Two named shares of the family's (uFireRay; 0 and 0: as before): by .x the led light is left uncoloured (a pale ray, not the body's own colour);
     // by .y it is gathered, outside the ball, where the sight goes through the least glass (a ray's two edges and its tip), so its middle stays clear.
@@ -457,7 +483,7 @@ const LEAN_NORMAL = /* glsl */ `
 // only, beside the small glint, so it is still times F at the end and feeds the one bloom; it reads nothing of the frame.
 // Compiled only where a dress names bubbles: every other text is as before.
 const SMALL_BUBBLES = 'uniform vec4 uSmallBubble[4]; uniform vec4 uSmallBubbleLook;\nfloat smallBubbles(vec3 P, vec3 V, vec3 S){\n  float sum = 0.0; float unit = length(modelMatrix[0].xyz);\n  for(int i = 0; i < 4; i++){\n    vec3 c = (modelMatrix * vec4(uSmallBubble[i].xyz, 1.0)).xyz - P; vec3 off = c - V * dot(c, V);\n    float q = length(off) / max(uSmallBubble[i].w * unit, 1e-6); float w = max(fwidth(q), 1e-4);\n    float disc = (1.0 - smoothstep(1.0 - w, 1.0 + w, q)) * step(1e-6, uSmallBubble[i].w);\n    vec3 bn = safeNormalize(-off / max(uSmallBubble[i].w * unit, 1e-6) - V * sqrt(max(1.0 - q * q, 0.0)));\n    sum += disc * (uSmallBubbleLook.y + uSmallBubbleLook.z * smoothstep(0.5, 1.0, q) + safePow(max(dot(reflect(V, bn), S), 0.0), uSmallBubbleLook.w));\n  }\n  return uSmallBubbleLook.x * sum;\n}\n';
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n// The glint of a small body (the builder of the family, agreed with the builder of the world Dec 5, 2026, 10:56 PM MT): the sun of light() mirrored on the outer face, as glintLobe has it, with a gain and a tightness of its own (uSmallGlint; gain 0: none, as before).\nfloat smallGlint(vec3 rd, vec3 S){ return uSmallGlint.x * safePow(max(dot(rd, S), 0.0), uSmallGlint.y); }\n' + (own.bubbles ? SMALL_BUBBLES : '') + (own.slabMore || own.slabRoll ? SLAB_MORE_UNIFORMS : '') + (own.slabRoll ? SLAB_ROLL_UNIFORMS : '') + (own.slabFoot ? SLAB_FOOT_UNIFORMS : '') + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec3 uFireCoreAt, uFireArms; uniform vec4 uFireEdge; uniform vec2 uFireRay;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n// The glint of a small body (the builder of the family, agreed with the builder of the world Dec 5, 2026, 10:56 PM MT): the sun of light() mirrored on the outer face, as glintLobe has it, with a gain and a tightness of its own (uSmallGlint; gain 0: none, as before).\nfloat smallGlint(vec3 rd, vec3 S){ return uSmallGlint.x * safePow(max(dot(rd, S), 0.0), uSmallGlint.y); }\n' + (own.bubbles ? SMALL_BUBBLES : '') + (own.slabMore || own.slabRoll ? SLAB_MORE_UNIFORMS : '') + (own.slabRoll ? SLAB_ROLL_UNIFORMS : '') + (own.slabFoot ? SLAB_FOOT_UNIFORMS : '') + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec3 uFireCoreAt, uFireArms; uniform vec4 uFireEdge; uniform vec2 uFireRay;\nuniform vec4 uFireSwirl, uFireSwirlTint;\nfloat fireHash(float x){ x = fract(x * 0.1031); x *= x + 33.33; return fract((x + x) * x); }\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 // A dressed body's own lights for a draw (./dress.ts, `inner`): a gleam, a band of light, a swelling core inside the
