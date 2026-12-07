@@ -95,6 +95,7 @@ uniform vec3 uNightCloud;
 uniform vec3 uAurora;
 // The sun through the deck's sheet, a share of the sun where it meets the sky's cloud (air.ts deckThrough).
 uniform float uDeckThrough;
+uniform float uDeckLit;
 uniform vec3 uDeckSeen;
 // A day sheet's relief (the hollows' share, the masses' gain, the band's height) and its band's gain (DECK_RELIEF).
 uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn;
@@ -586,6 +587,9 @@ float skyDeckHeap(float az, float h, float swing){
 // The billow of a heaped deck on a sight line: near 0 in a hollow, 1 and over on a lit mass. thick: how far the line
 // stands toward the thick side. form: 0, the storm's one core to one side; 1, the day sheets' two thick sides with
 // an open middle (DECK_RELIEF.form).
+// The day sheet's billow as the sheet last read it on this pixel's sight line (0 where a kind has no relief): the sharp
+// sky's lit side reads it here, so the heap is worked once a pixel.
+float skyDeckSeen = 0.0;
 float skyDeckBillow(vec3 up, float soft, float form, out float thick){
   float y = max(up.y, 0.0);
   // The day sheets' masses are smaller: their chart is read finer (DECK_RELIEF.form.finer, a whole number so the
@@ -640,7 +644,8 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // pale band low over the line: a gain by channel, less toward the frame's right; 0 in a kind with none.
   if(uDeckRelief.y > 0.0){
     float thick;
-    sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckBillow(up, soft, 1.0, thick));
+    skyDeckSeen = skyDeckBillow(up, soft, 1.0, thick);
+    sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckSeen);
   }
   sky *= 1.0 + uDeckBand * exp(-max(up.y, 0.0) / max(uDeckRelief.z, 0.001)) * mix(1.0, ${f(DECK_RELIEF.lean)}, smoothstep(${f(DECK_RELIEF.leanAcross[0])}, ${f(DECK_RELIEF.leanAcross[1])}, up.x));
   // A clear kind (uNightCloud.z 0) has no deck at any hour: its sky is the clear air alone, with none of the shower's
@@ -752,10 +757,25 @@ vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
 // The sharp sky as the eye sees it: the far draw's own, with the stars. Where type stands on a bright kind it gives up
 // the soft shade's share of its own light, in its own colour (SCREENS 8), block by block as far as the block's limit
 // asks and no further; with no depth it is the sky to the bit.
+// A day sheet in the sharp sky (DECK_RELIEF lit; the lead's ruling of 8:55 PM MT, Dec 6, 2026): its masses are lit
+// where no type stands and keep the sheet's own level where it does, and the field ends over the band's height
+// where no type stands. stands: the blocks' own nearness at this pixel, from the shade's chunk; 0 with no blocks.
+// A kind with no band works none of it and is the sky as it was, to the bit.
 vec3 skySharp(vec3 d){
   vec3 col = skyBlendWith(d, 0.0, 1.0);
+  float open = 0.0;
+  if(uDeckRelief.z > 0.0){
+    vec2 p = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4);
+    float stands = softShadeField(p) / max(uSoftShadeDepth, 1e-4);
+    // A stand-in for the switch's own block, named as one: its words are no shade block, so the column from the
+    // showcase's box up to the frame's top is taken as standing type in a frame with a shade.
+    if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, softShadeNear(softShadeOff(p, vec4(uSoftShadePool.x - uSoftShadePool.z, 0.0, 2.0 * uSoftShadePool.z, uSoftShadePool.y - uSoftShadePool.w)), uSoftShadeFallPx));
+    if(uDeckLit > 1.0) col *= 1.0 + (uDeckLit - 1.0) * skyDeckSeen * (1.0 - stands);
+    open = (1.0 - smoothstep(0.0, uDeckRelief.z, d.y)) * (1.0 - stands);
+  }
+  vec3 bare = col;
   ${shadeSceneLine('col')}
-  return col;
+  return mix(col, bare, open);
 }
 `;
 
