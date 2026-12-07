@@ -100,11 +100,6 @@ float vForm(vec3 u, float n0, float pf){
     if(di < d1){ d2 = d1; d1 = di; } else if(di < d2){ d2 = di; }
   }
   float d = -kj * log(max(e, 1e-30));
-  // formFoot: on the sun's side the bodies' under side stands off the floor (the picture's lit foot is ragged, with
-  // the dark of the vessel under it): no body below formFoot[0] of the box at the left, back on the floor (-1.6: under
-  // any body) from formFoot[1] to formFoot[2] across. One more surface for the same join; the heads and the thin
-  // part below hang from it as from any body's.
-  ${V.formFoot[0] > -1 ? `d = max(d, (mix(${f(V.formFoot[0])}, -1.6, smoothstep(${f(V.formFoot[1])}, ${f(V.formFoot[2])}, u.x)) - u.y) * uVMassR.y);` : ''}
   // The cleft between two bodies: where the nearest two are equally near the density dips, so each body is a mound
   // of its own for the light and the sun's steps find a way in between them.
   float cleft = 1.0 - ${f(V.formCleft)} * (1.0 - smoothstep(0.0, ${f(V.formCleftW)} * uVMassR.x, d2 - d1 + ${f(V.formCleftBump)} * uVMassR.x * (n0 - 0.5)));

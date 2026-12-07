@@ -493,10 +493,9 @@ export const VAPOUR = {
   // width) in one loop, so a head moves 2 pi times it a loop; formSwayWave: how fast the point of the round changes
   // across the mass (rounds per half width, x and y), so neighbouring heads roll past one another.
   formSway: 0.06, formSwayWave: [0.35, 0.25],
-  // formFoot (order of 5:14 AM, Dec 6: the lower left less warm and less full): the height (box share, -1 the floor)
-  // below which no body stands on the sun's side, and the two places across (box shares) between which that under
-  // side goes back down to the floor. -1 or lower: off.
-  formFoot: [-1.5, -0.5, 0.0],
+  // formFoot, TAKEN OUT on Dec 7 (bytes back, the lead's word of 10:13 AM MT): the height below which no body stood on
+  // the sun's side (order of 5:14 AM, Dec 6). It stood off ([-1.5, -0.5, 0.0]) since look i13, so its line was never
+  // written into the text and no pixel moves. It stands in the history at 77fcd3b1.
   // THE BIG HOLLOW, A GAP IN THE FORM (order of 5:59 AM, Dec 6: the big hollow as a real gap in the form under a bright
   // curl). formHollow: its place on the mass's box (x, y, and z the depth its round floor is struck from: box shares),
   // its radius across (share of the half width), its height against its width, the share of the radius over which it

@@ -127,7 +127,6 @@ export function makeVapourModel(scene: ModelScene) {
       if (di < d1) { d2 = d1; d1 = di; } else if (di < d2) d2 = di;
     }
     let d = -kj * Math.log(Math.max(e, 1e-30));
-    if (VAPOUR.formFoot[0] > -1) d = Math.max(d, (VAPOUR.formFoot[0] + (-1.6 - VAPOUR.formFoot[0]) * smoothstep(VAPOUR.formFoot[1], VAPOUR.formFoot[2], u[0]) - u[1]) * R[1]); // the lit side's under side stands off the floor
     const cleft = 1 - VAPOUR.formCleft * (1 - smoothstep(0, VAPOUR.formCleftW * R[0], d2 - d1 + VAPOUR.formCleftBump * R[0] * (n0 - 0.5)));
     const dd = d + VAPOUR.formBump * R[0] * (n0 - 0.5) - VAPOUR.formHead * R[0] * head(pf);
     const core = 1 - smoothstep(-(VAPOUR.formEdge > 0 ? VAPOUR.formEdge * rw / Math.max(e, 1e-30) : VAPOUR.formSoft * R[0]), 0, dd); // formEdge: a body thins at its own edge, over a share of its own radius
