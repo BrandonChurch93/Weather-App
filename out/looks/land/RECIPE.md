@@ -41,7 +41,8 @@ All in `src/world/land/settings.ts`. None is a config key.
 | `STORM_SLAB` | The storm's piece: its texel on the stage, its rim, its lattice step, its relief's times |
 | `STORM_GLASS` | The storm piece's own glass over `LAND_GLASS`: the near wall leads out half the top's light (the Map's a tenth) |
 | `STORM_SLAB.light` | The sheen: a light of the piece's own over the face, a picture handed to the glass as `slabTop.light`; `least` everywhere, `lobes` added as bells across the width, `edge` for the near wall |
-| `STORM_SLAB.valleyCells`, `.valley`, `.edgeLine` | The fine lines: a texel of the ground that gathers the water of this many texels is on a line; the ribbon's width, lift, light and least width in pixels; the bright line on the near edge's top |
+| `STORM_SLAB.valleyCells`, `.valley`, `.edgeLine` | The fine lines: a texel of the ground that gathers the water of this many texels is on a line; the ribbon's width and lift, `dark` and what a crack leaves of the face's light, its least width in pixels; the faint rim on the near edge's top and where across it begins |
+| `WARM.budgetShare`, `.budgetFloorMs`, `.frameMostMs`, `.shownSlices`, `.aheadSlices` | The land's slices in a live frame: the share of the last frame's time they may take, never under the floor; the counts that rule a fast frame; the most of a frame's time that is counted |
 
 ## What was tried and failed
 
@@ -58,6 +59,8 @@ All MEASURED by looks on Dec 6, 2026, beside approved Desktop 09.
 - The storm's piece in the Map's own glass (`LAND_GLASS`) with no light of its own: an even blue plate at 69,87,123 to 52,71,105 where approved Desktop 13's face stands at 130,132,152 to 47,83,111.
 - A darker, wholly mirrored top (`slabMirror` 1, `slabFill` 0.4 and 0.45, `slabDew` 0.15): dark water, a quarter of the picture's level on the face. The sky's mirror at the Storm's dusk is dark, and the glint finds no sun (a gain of 20 at a tightness of 2 changed nothing).
 - The fine lines in the top's own picture (as the Map's state lines are): near the eye one texel of the picture is about 11 pixels of the frame, and a line broke into single points. Kept: ribbons on the top, of one width on the stage.
+- The lines as a white light added to the face (gain 0.45) with a white line on the near edge's top (gain 2.5, 238 a channel) and a pale lit wall (66 to 147): approved 13's lines are dark cracks, its edge's top is dark at the left and a thin pale rim at the right (110 to 117), and its wall is dark clear glass (20 to 60).
+- The wall's warm lights as ten even bells: a row of even bars.
 - A land not cut at the water's level: the sunk body showed through the water as it rose (fault 136, mended by `WATER_CUT`).
 
 What still differs from the picture, by the lead's eye: the wall is a flat slate band where the picture has a tall clear glass wall; the night land is flat navy where the picture has dark glass with its relief lit; the towns are sparser and dimmer than the picture's lit coast.
