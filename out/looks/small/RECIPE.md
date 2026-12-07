@@ -241,3 +241,12 @@ Asked: on iPhone at 1:1 the ring's stars had stepped arms and a stepped outline 
 - WHAT IT COSTS: no call, no shader text, no lamp; the bytes and the door's count are in the gate's report.
 - WHAT STILL DIFFERS: the rays (the family's mesh); no grain; on iPhone the band toward the edge is darker and more orange than the picture's and the line thinner than its gold ring; iPad's dark upper band is not drawn.
 - THE LOOK: `ring-sun-picture-tree-head-4x.jpg` (it took the place of `ring-low-high-iphone-ipad.jpg`, the ring at the low and high levels, which no row and no line of this recipe named).
+
+## The low level's cuts and the door's name, Dec 7, 2026, 8:10 AM MT (kit/FAULTS.md 185; the lead's rulings of 7:50 and 7:59 AM MT)
+
+- WHERE THE RING'S TRIANGLES ARE, iPhone low under rain (MEASURED on the card and by the live readout): 19,972 in 15 calls. The tube's draw 2,704 (tube 1,024, sixty ticks 240, sixty glints 1,440), the core 3,268, the NOW mark 224, twelve joined rain hours 1,148 each (the family's cloud 500, three tears 216 each).
+- THE TEARS AT LOW: `RING_LOW.tear`, 6 rings by 8 steps where a tear is joined with its cloud: 80 triangles in place of 216, 4,896 fewer on twelve hours. A tear is about 12 px wide at iPhone's 1:1 and the low level draws coarser still; laid on a grid at 93 px the outline differs on 8 of 172 covered px.
+- NOT TAKEN YET: the cloud by the family's own `cloudDetail` (4 to 3: 500 to 320 a cloud; outline 150 of 3,777 px at 93 px); the glints 6 by 3 to 6 by 2 (a diamond in place of six sides) and the tube's sides 8 to 6 (the bright lines over three faces), each may be seen.
+- CALLS: none to give by this folder. A body of the glass has one middle and its own pale masses, so twelve hours are twelve draws.
+- A LIVE PAGE IS NOT A STILL: two runs never stand at one instant, so tears and the sky behind differ and no pixel count between runs means anything. Count the meshes; look at the stills for shape alone.
+- THE DOOR'S NAME: a program's name here leaves `rimTint` out (the glass's text is the same with a tint and without). Counting it gave the ring's whole sun four one-face holders and 24 door calls with no program more.

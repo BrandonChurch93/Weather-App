@@ -9,7 +9,7 @@ import { gaugePlateMesh } from '../src/world/small/glyphs';
 import { crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
-import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -162,6 +162,8 @@ describe('the small things: shapes', () => {
       const ringTall = DROPS.lanes.map((_, n) => { const ys = [...ringMesh.positions].filter((__, i) => i % 3 === 1 && ringMesh.piece![Math.floor(i / 3)] === n); return (Math.max(...ys) - Math.min(...ys)) / SPAN; });
       ringTall.forEach((h, n) => expect(h).toBeCloseTo(TEAR.ring.height[scale] * TEAR.ring.reach[n], 6));
       expect(ring.dress.inner?.own).toEqual(TEAR.ring.light.own);
+      // Joined (the low level alone for rain) a tear is the coarser cut of `RING_LOW.tear` and fewer triangles; a draw of its own, `TEAR.ring.shape`'s (kit/FAULTS.md 185; the lead's ruling of Dec 7, 2026, 7:59 AM MT).
+      { const own = tearMesh(SPAN, TEAR.ring.shape).indices.length / 3, low = tearMesh(SPAN, { ...TEAR.ring.shape, ...RING_LOW.tear }).indices.length / 3; expect([ringMesh.indices.length / 3, low < own]).toEqual([DROPS.lanes.length * (joined ? low : own), true]); }
       for (let k = 0; k < 40; k++) {
         const moment = { loop: k / 40, px, windMph: 0 } as Moment, poses = ring.lanes!(moment), out = poses.filter((pose) => pose !== null), lights = ring.lights!(moment);
         expect(lights.length).toBe((joined ? 1 : 2) * out.length); // two lights a drop (its point and its foot) where it is a draw of its own; one, the point, where it is joined
