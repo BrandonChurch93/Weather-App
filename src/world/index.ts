@@ -19,6 +19,7 @@ import { createStandInDrawer } from './standin';
 import { ALONE_GROUND_COLOUR } from './standin/settings';
 import { registerPanelParts } from './panels';
 import { landPart } from './land';
+import { mapCloudPart } from './land/clouds';
 import { stormSlabPart } from './land/storm';
 import { createFramePipeline, registerWorldParts } from './pipeline';
 import { registerSmallParts } from './small';
@@ -298,6 +299,9 @@ registerPart('map-slab', (context) => {
     info: () => ({ ...drawer.info?.(), readAhead: given.aheadInfo() }),
   };
 });
+// THE MAP'S GLASS CLOUDS (src/world/land/clouds.ts), hung in place of the stage's boxes after the land they stand over: Denver's rain cloud and the warned storms' cells, the world's own cloud by import.
+registerPart('map-clouds', mapCloudPart('cloud'));
+registerPart('storm-cells', mapCloudPart('cell'));
 // THE STAGE'S BUILT BODIES (src/world/stage/, the lead's grant of Dec 6, 2026, 3:08 PM MT): the Storm page's rod, in the glass's passes.
 registerStageParts(registerPart);
 registerPanelParts(registerPart);   // src/world/panels/: the interface's glass panels, over the scene and under the small icons
