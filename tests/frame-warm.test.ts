@@ -5,10 +5,11 @@
 // after it, slabs last, and only after a frame that left room. The page's side with the card is tests/warm-door.mjs.
 import { describe, expect, it } from 'vitest';
 import {
-  createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_LIVE_SLICE_SECONDS, WARM_MOST_CALLS_A_PART, WARM_MOST_CALLS_KNOWN, WARM_PIPELINE, WARM_ROOM_SHARE, WARM_STARVED_FRAMES,
+  createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_LIVE_SLICE_SECONDS, WARM_MOST_CALLS_A_PART, WARM_MOST_CALLS_KNOWN, WARM_MOST_WAIT_SECONDS, WARM_PIPELINE, WARM_ROOM_SHARE, WARM_STARVED_FRAMES,
   type WarmAnswer, type WarmItem, type WarmStep,
 } from '../src/app/warm';
 import { warmOf } from '../src/app/address';
+import { PRELOADER_LEFT_ALONE_SECONDS } from '../src/app/preloader';
 
 /** A door as the world's: a part says each of its answers in turn (none listed: "done" at once), and a part of `throws` throws. `asked` keeps every call. */
 function door(answers: Record<string, readonly WarmAnswer[]> = {}, throws: readonly string[] = []) {
@@ -146,7 +147,7 @@ describe('the warm-up: one list', () => {
   });
 
   it('a door that never says "done" is given up after the limit, heard once, and the list goes on without it', () => {
-    const forEver: WarmAnswer[] = Array.from({ length: WARM_MOST_CALLS_A_PART + 5 }, (_, at) => (at % 2 === 0 ? 'more' : 'wait'));
+    const forEver: WarmAnswer[] = Array.from({ length: WARM_MOST_CALLS_A_PART + 5 }, () => 'more');
     const world = door({ b: forEver });
     const warm = createWarmPlan(whole(['a', 'b', 'c']), world.call, () => 0);
     all(warm);
@@ -156,6 +157,41 @@ describe('the warm-up: one list', () => {
     expect(world.asked[world.asked.length - 1][0]).toBe('c');
     expect(read.heard).toEqual([`b: its door was given ${WARM_MOST_CALLS_A_PART} calls and never said "done"; the list went on without it`]);
     expect(warm.slice()).toBeNull();
+  });
+
+  it('a door that says "wait" is given up by the cover\'s own limit of seconds and not by a count of calls, and is named', () => {
+    // The lead's ruling of Dec 7, 2026, 1:37 PM MT. A door that waits did no work: its calls are ticks of the display.
+    expect(WARM_MOST_WAIT_SECONDS).toBe(PRELOADER_LEFT_ALONE_SECONDS);
+    let now = 0;
+    const waits: WarmAnswer[] = Array.from({ length: 3 * WARM_MOST_CALLS_A_PART }, () => 'wait');
+    // Twice the limit of calls inside the limit of seconds, then "done": met, not given up.
+    const quick = door({ b: waits.slice(0, 2 * WARM_MOST_CALLS_A_PART) });
+    const met = createWarmPlan(whole(['a', 'b', 'c']), (part, step) => { now += WARM_MOST_WAIT_SECONDS / (4 * WARM_MOST_CALLS_A_PART); return quick.call(part, step); }, () => now);
+    all(met);
+    expect(met.read()).toMatchObject({ ended: true, done: 3, leftAtEnd: 0, gaveUp: [], heard: [] });
+    expect(quick.asked.length).toBe(3 + 2 * WARM_MOST_CALLS_A_PART);
+    // A tick of a 60 a second display a call: given up once the limit of seconds has passed since its first "wait".
+    now = 0;
+    const slow = door({ b: waits });
+    const warm = createWarmPlan(whole(['a', 'b', 'c']), (part, step) => { now += 1 / 60; return slow.call(part, step); }, () => now);
+    all(warm);
+    const read = warm.read();
+    const calls = read.slices.filter((slice) => slice.part === 'b').length;
+    expect(read).toMatchObject({ ended: true, done: 2, leftAtEnd: 1, gaveUp: ['b'], threw: [] });
+    expect(calls).toBeGreaterThanOrEqual(WARM_MOST_WAIT_SECONDS * 60);
+    expect(calls).toBeLessThanOrEqual(WARM_MOST_WAIT_SECONDS * 60 + 2);
+    expect(read.heard).toEqual([`b: its door was given ${calls} calls and never said "done"; the list went on without it`]);
+    expect(slow.asked[slow.asked.length - 1][0]).toBe('c');
+    // "wait" calls are not counted against the limit of calls: 1,599 "more" among any number of "wait" is no giving up.
+    now = 0;
+    const mixed = door({ b: [...waits.slice(0, WARM_MOST_CALLS_A_PART), ...Array.from({ length: WARM_MOST_CALLS_A_PART - 1 }, (): WarmAnswer => 'more')] });
+    const both = createWarmPlan(whole(['b']), mixed.call, () => now);
+    all(both);
+    expect(both.read()).toMatchObject({ ended: true, done: 1, gaveUp: [] });
+    // Where the clock handed stands still (a capture) a waiting door is asked on: the capture's own wait ends red.
+    const still = createWarmPlan(whole(['b']), door({ b: waits }).call, () => 0);
+    for (let call = 0; call < 2 * WARM_MOST_CALLS_A_PART; call += 1) still.slice();
+    expect(still.read()).toMatchObject({ ended: false, gaveUp: [] });
   });
 
   it('the limit is four times the most calls a door is known to need, and such a door is met whole', () => {

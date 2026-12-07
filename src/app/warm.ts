@@ -14,6 +14,8 @@
 // frame that left room (`frameLeftRoom`), or at rest after `WARM_STARVED_FRAMES` frames that left none (`sliceDue`). A capture meets what its address draws, whole, and the rest at first use;
 // a word of the address (`warm=whole`, src/app/address.ts) meets every part whole before the first frame.
 
+import { PRELOADER_LEFT_ALONE_SECONDS } from './preloader';
+
 /**
  * The most calls in a row one part's door is given before the warm-up ends without it: a door that says "more" for
  * ever never holds the page. At least four times the most calls any one part needs (the lead's word of Dec 6, 2026,
@@ -23,6 +25,15 @@
  * on all three sizes, 19 parts left.
  */
 export const WARM_MOST_CALLS_A_PART = 1600;
+/**
+ * The longest one part's door may say "wait" before the warm-up ends without it, seconds of the clock handed, from
+ * its first "wait": the cover's own limit (src/app/preloader.ts, `PRELOADER_LEFT_ALONE_SECONDS`). A door that waits
+ * did no work (the card builds, a file is on its way), so its calls are ticks of the display and their count says
+ * nothing: 1,600 ticks are 27 s at 60 a second and 13 s at 120 (the lead's ruling of Dec 7, 2026, 1:37 PM MT).
+ * "wait" calls are not counted against `WARM_MOST_CALLS_A_PART`: that limit is the "more" calls' alone. Where the
+ * clock handed stands still (a capture) a door that waits for ever is not given up: the capture's own wait ends red.
+ */
+export const WARM_MOST_WAIT_SECONDS = PRELOADER_LEFT_ALONE_SECONDS;
 /** The most calls one part's door is known to need (the land's, as above): the limit is four times it at the least. */
 export const WARM_MOST_CALLS_KNOWN = 392;
 
@@ -64,7 +75,7 @@ export interface WarmRead {
   threw: readonly string[];
   /** How many parts of the list are not met: 0 where the list ended with every part met. */
   leftAtEnd: number;
-  /** The parts whose doors were given `WARM_MOST_CALLS_A_PART` calls and never said "done"; the list went on without each. */
+  /** The parts given up: a door answered "more" `WARM_MOST_CALLS_A_PART` times, or said "wait" for `WARM_MOST_WAIT_SECONDS`, and never said "done"; the list went on without each. */
   gaveUp: readonly string[];
   /** The part whose slice is running now; null between two slices. What the card is asked to make meanwhile is that part's. */
   meeting: string | null;
@@ -89,9 +100,11 @@ export function createWarmPlan(items: readonly WarmItem[], door: (part: string, 
   let longest: { part: string; seconds: number } | null = null;
   let total = 0;
   let meeting: string | null = null;
-  /** The line of the list in hand, and the calls its door has been given. */
+  /** The line of the list in hand, the calls its door has been given, those answered "more", and when it first said "wait". */
   let at = 0;
   let calls = 0;
+  let mores = 0;
+  let waitFrom: number | null = null;
   return {
     slice() {
       if (at >= list.length) return null;
@@ -115,12 +128,15 @@ export function createWarmPlan(items: readonly WarmItem[], door: (part: string, 
       total += took;
       if (longest === null || took > longest.seconds) longest = { part, seconds: took };
       calls += 1;
-      if (said !== 'done' && calls >= WARM_MOST_CALLS_A_PART) {
+      if (said === 'more') mores += 1;
+      else if (said === 'wait') waitFrom ??= from;
+      if (said !== 'done' && (mores >= WARM_MOST_CALLS_A_PART || (waitFrom !== null && seconds() - waitFrom >= WARM_MOST_WAIT_SECONDS))) {
         gaveUp.push(part);
         heard.push(`${part}: its door was given ${calls} calls and never said "done"; the list went on without it`);
       } else if (said !== 'done') return slice;
       at += 1;
-      calls = 0;
+      calls = mores = 0;
+      waitFrom = null;
       return slice;
     },
     read: () => ({
