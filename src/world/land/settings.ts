@@ -375,8 +375,9 @@ export const STORM_GLASS = {
  * level may make nothing new (kit/03-METHOD.md part 16).
  * `cloud`, `cell`: the body and the dress of each. `height`: 'own', the lobes as the glass heaps them (0.60 as high as
  * wide as built; approved 09's cloud is about 0.6), the box's height not read; 'box', the lobes drawn together to the box's
- * height; a number, drawn together to that share of the width (approved 09's cell is a flatter body, 0.37 as high as wide:
- * 0.44 here, by the look beside the picture). `seamShare`: how round a join between two lobes is, a share of the body's
+ * height; a number, drawn together to that share of the width (approved 09's cell is a flatter body: 0.372 here, the
+ * 0.44 it stood at times 88 over 104, so that the cell is seen 88 px tall on Desktop from the stage's seat as the picture's
+ * is, where it was seen 104; the lead's ruling of Dec 7, 2026). `seamShare`: how round a join between two lobes is, a share of the body's
  * width (the glass's own is 0.05 at this size: under it the lobes stand apart with deep seams, as the picture's).
  * `leanDeg`: how far the body leans back from upright about its foot, so the pitched view (60 degrees down) meets its side
  * as the picture's does. `rim`, `rimThin`: the bright lines at the outline and the power that thins them.
@@ -436,7 +437,7 @@ export const MAP_CLOUDS = {
     glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
   },
   cell: {
-    height: 0.44 as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
+    height: 0.372 as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
     // The cell's own lobes (x, y, z of the centre and the radius, before fitting to its width, the form of the glass's
     // CLOUD_LOBES): a wide low row with a heap on it, read by eye off approved 09. As many as the glass's cloud has, so
     // the two kinds are drawn by one program.
