@@ -12,7 +12,9 @@ import { BEATS_PER_BAR } from '../src/core/settings';
 import { LATE_OBJECTS_BEATS } from '../src/motion/settings';
 import { stageFrame } from '../src/scenes';
 import { mapLandGiven, ridingAt } from '../src/scenes/map/land';
-import { DENVER_DEG, LAND_AHEAD_REST_FRAMES, LAND_COME_BARS_REDUCED, RIDES_THE_SLAB } from '../src/scenes/map/settings';
+import { DENVER_DEG, LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, RIDERS_FROM_SHARE, RIDES_THE_SLAB } from '../src/scenes/map/settings';
+import { RAIN } from '../src/world/weather/settings';
+import { rainLandAmount, rainUniforms, updateRainUniforms } from '../src/world/weather/setup';
 import { standInHere } from '../src/world/standin';
 import { readJson } from './helpers';
 
@@ -76,11 +78,20 @@ describe('the land that comes late, the stage\'s side', () => {
         const here = standInHere(ridingAt(object, share)) / standInHere(object);
         expect(here, `${object.id} at ${share}`).toBeGreaterThanOrEqual(before);
         expect(here, `${object.id} at ${share}`).toBeLessThanOrEqual(1);
-        // No step: between two shares a 40th apart it grows by no more than its steepest slope allows (twice a share, `form`'s two halves).
-        expect(here - before, `${object.id} at ${share}`).toBeLessThanOrEqual(2 / 40 + 1e-9);
+        // No step: between two shares a 40th apart it grows by no more than its steepest slope allows (twice a share, `form`'s two
+        // halves, over the part of the rise it forms in).
+        expect(here - before, `${object.id} at ${share}`).toBeLessThanOrEqual(2 / (1 - RIDERS_FROM_SHARE) / 40 + 1e-9);
         before = here;
       }
       expect(before, object.id).toBe(1);
+    }
+  });
+
+  it('a rider is not drawn while the land at its place is under the water: nothing of it under the named share (the lead, 4:31 PM MT)', () => {
+    expect(RIDERS_FROM_SHARE).toBe(0.55); // the pin: the made value
+    for (const object of riders) {
+      for (const share of SHARES.filter((one) => one <= RIDERS_FROM_SHARE)) expect(standInHere(ridingAt(object, share)), `${object.id} at ${share}`).toBe(0);
+      expect(standInHere(ridingAt(object, RIDERS_FROM_SHARE + 0.05)), object.id).toBeGreaterThan(0);
     }
   });
 
@@ -108,12 +119,29 @@ describe('the land that comes late, the stage\'s side', () => {
   it('the share the land says holds for the frame it is said in and no longer', () => {
     const given = mapLandGiven(config, never);
     expect(given.cameShare()).toBe(1);
-    given.came(0.25, map);
-    expect(given.cameShare()).toBe(0.25);
-    expect(given.riding(riders[0]!).arrival!.share).toBe(0.25);
+    given.came(0.775, map);
+    expect(given.cameShare()).toBe(0.775);
+    expect(given.riding(riders[0]!).arrival!.share).toBeCloseTo(0.5, 12); // half way from the riders' share to whole
     given.ahead(map); // the frame is drawn
     expect(given.cameShare()).toBe(1);
     expect(given.riding(riders[0]!)).toBe(riders[0]);
+  });
+
+  it('the land\'s word goes on to the rain of the frame\'s own objects (kit/FAULTS.md 132)', () => {
+    const given = mapLandGiven(config, never);
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+    // A frame of the Map that holds a boxed rain (the rain hears the land only where it has one: a rain that states its gap).
+    const rain = { ...cloud, id: 'map.rain', part: 'rain', values: { [RAIN.box.states]: 1 } } as WorldObject;
+    const wet: WorldFrame = { ...map, objects: [...map.objects, rain] };
+    updateRainUniforms(u, { visibilityM: 9000, windFromDeg: null, windMph: null, headingDeg: null, objects: wet.objects });
+    expect(u.uLand.value).toBe(1);
+    given.came(0.9, wet);
+    expect(u.uLand.value).toBeCloseTo(rainLandAmount(0.9), 12);
+    given.came(0, wet);
+    expect(u.uLand.value).toBe(0);
+    // Another frame's objects are not this rain's: the word changes nothing there.
+    given.came(1, { ...wet, objects: [...wet.objects] });
+    expect(u.uLand.value).toBe(0);
   });
 
   it('the land may work ahead only once the read ahead has begun, only in a frame at rest, never on a capture page', () => {
@@ -121,7 +149,9 @@ describe('the land that comes late, the stage\'s side', () => {
     const moving: WorldFrame = { ...now, objects: now.objects.map((object, k) => (k === 0 ? { ...object, arrival: { way: 'form' as const, share: 0.5, vapour: 0.5, glass: 0.5, opacity: 1, weatherBorn: false } } : object)) };
     const given = mapLandGiven(config, { ...never, file: async () => new Uint8Array() });
     expect(given.mayWarm(now)).toBe(false);
-    for (let frame = 0; frame < LAND_AHEAD_REST_FRAMES; frame++) given.ahead(now);
+    // Two frames at rest, the named rest apart by the motion's time: the read ahead has begun.
+    given.ahead(now);
+    given.ahead({ ...now, motionBars: now.motionBars + LAND_AHEAD_REST_BEATS / BEATS_PER_BAR });
     expect(given.aheadInfo().begun).toBe(true);
     expect(given.mayWarm(now)).toBe(true);
     expect(given.mayWarm(moving)).toBe(false);

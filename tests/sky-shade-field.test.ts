@@ -9,7 +9,7 @@ import { expect, it } from 'vitest';
 import type { WorldShade } from '../src/core/frame';
 import { GUARD } from '../src/world/shared/glsl';
 import { SHADE_GLSL, SIDE_STOPS, shadeFormOf, shadeOvalAt, shadeSceneAt, shadeUniforms, shadeUp, type ShadeForm } from '../src/world/shared/shade';
-import { SHADE_FIT_GLSL, shadeFit, shadeFitSides } from '../src/world/sky/shade';
+import { SHADE_FIT_GLSL, shadeFit, shadeFitSides, shadePoolOver } from '../src/world/sky/shade';
 import { SHADE_FORM } from '../src/world/sky/constants';
 // @ts-expect-error a plain Node module of the helper commands
 import { launch } from '../tools/lib/browser.mjs';
@@ -35,7 +35,7 @@ const needSets = (shade: WorldShade): number[][] => [shade.blocks.map(() => 0.72
 
 interface Asked { guard: string; chunk: string; fit: string; fitMain: string; fitCount: number; fieldMain: string; u: ReturnType<typeof shadeUniforms>; pool: number[]; rise: number[]; needs: number[][]; lights: number[]; forms: number[][]; W: number; H: number }
 /** The pool's form: the fit's three numbers (the pool as a share of its most) and the field of a place. */
-const POOL_FIT_MAIN = 'vec3 f = shadeFit(uNeeds); o = pack(uWhich == 0 ? f.x : uWhich == 1 ? f.y / max(uSoftShadeRise.z, 1e-6) : f.z);';
+const POOL_FIT_MAIN = 'vec3 f = shadeFit(uNeeds); o = pack(uWhich == 0 ? f.x : uWhich == 1 ? f.y / max(uSoftShadeRise.z, 1e-6) : uWhich == 2 ? f.z : shadePoolOver(uNeeds, uLights));';
 const POOL_FIELD_MAIN = 'o = pack(softShadeForm(vec2(gl_FragCoord.x, uH - gl_FragCoord.y), uForm[0], uForm[1], uForm[2]));';
 /**
  * The oval: the fit's seven numbers (the two depths, the two falls as shares of the longest, one over each side's
@@ -60,7 +60,7 @@ const DRAW = (a: Asked): { fits: number[][]; fields: string[] } => {
     const loc = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const at = (n: string) => gl.getUniformLocation(p, n);
     gl.uniform4fv(at('uSoftShadeBlocks'), a.u.uSoftShadeBlocks); gl.uniform1i(at('uSoftShadeBlockCount'), a.u.uSoftShadeBlockCount);
-    gl.uniform1f(at('uSoftShadeFallPx'), a.u.uSoftShadeFallPx); gl.uniform4fv(at('uSoftShadePool'), a.pool); gl.uniform4fv(at('uSoftShadeRise'), a.rise);
+    gl.uniform1f(at('uSoftShadeFallPx'), a.u.uSoftShadeFallPx); gl.uniform1f(at('uSoftShadeDepth'), a.u.uSoftShadeDepth); gl.uniform4fv(at('uSoftShadePool'), a.pool); gl.uniform4fv(at('uSoftShadeRise'), a.rise);
     return at;
   };
   // The fit: one number a draw.
@@ -109,9 +109,11 @@ it('the field drawn alone is the script\'s at every pixel; its fastest fall is n
       const form = shadeFormOf(shade, horizonY) as ShadeForm;
       const needs = needSets(shade);
       const fits = needs.map((n) => shadeFit(shade, form, n));
+      // The blocks' brightest places' lights, for the pool's level: each block its own, in the scene's measure.
+      const poolLights = shade.blocks.map((_, j) => 1.6 + 0.3 * j);
       // The fields drawn: each fit's own, and one by hand with the horizon far under the top (the height's term at its plainest).
       const forms = [...fits.slice(0, 2).map((fit) => [fit.amount, fit.pool, fit.low]), [0.9, 1, 0.3]];
-      const asked: Asked = { guard: GUARD, chunk: SHADE_GLSL, fit: SHADE_FIT_GLSL, fitMain: POOL_FIT_MAIN, fitCount: 3, lights: [], fieldMain: POOL_FIELD_MAIN, u: shadeUniforms(shade), pool: [form.x, form.y, form.halfX, form.halfY], rise: [form.horizonY, 0, SHADE_FORM.poolMost, 0], needs, forms, W, H };
+      const asked: Asked = { guard: GUARD, chunk: SHADE_GLSL, fit: SHADE_FIT_GLSL, fitMain: POOL_FIT_MAIN, fitCount: 4, lights: poolLights, fieldMain: POOL_FIELD_MAIN, u: shadeUniforms(shade), pool: [form.x, form.y, form.halfX, form.halfY], rise: [form.horizonY, 0, SHADE_FORM.poolMost, 0], needs, forms, W, H };
       const got = await drawn(page, asked);
 
       // The fit in the chunk is the script's.
@@ -119,6 +121,8 @@ it('the field drawn alone is the script\'s at every pixel; its fastest fall is n
         expect(Math.abs(got.fits[n]![0]! - fit.amount), `${name} needs ${n}: the depth at the top`).toBeLessThan(FIT_CLOSE);
         expect(Math.abs(got.fits[n]![1]! * SHADE_FORM.poolMost - fit.pool), `${name} needs ${n}: the pool`).toBeLessThan(FIT_CLOSE * SHADE_FORM.poolMost);
         expect(Math.abs(got.fits[n]![2]! - fit.low), `${name} needs ${n}: the horizon's share`).toBeLessThan(FIT_CLOSE);
+        const over = shadePoolOver(needs[n]!, poolLights, shade.depth);
+        expect(Math.abs(got.fits[n]![3]! - over / (1 + over)), `${name} needs ${n}: one over the pool's level`).toBeLessThan(FIT_CLOSE);
       });
 
       const short = Math.min(W, H);

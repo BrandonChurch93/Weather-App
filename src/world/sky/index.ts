@@ -1,12 +1,13 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { breakOf, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
-import { AIR, BREAK_KIND_DEFAULT, CLEAR_DAY, DECK, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT, SHADE_FIELD_ON, SHADE_FORM } from './constants';
+import { auroraGain, breakOf, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, CLEAR_DAY, DECK, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
 
 export { exposureOf, fills, sunAfterAir, sunDirect, lowSun, skyAir, airMass, hazeDepth, hazeOwnLight, visibilityKmOf, farVisibilityKm } from './air';
 export { SKY } from './shaders';
+export { SKY_PARTS, registerSkyParts } from './parts';
 export { createPanorama, panoramaUv, panoramaDirection, panoramaStrip } from './panorama';
 export type { SkyPanorama } from './panorama';
 export { PANORAMA } from './constants';
@@ -27,6 +28,8 @@ export interface SkyState {
   kind?: string | null;
   /** The cloud cover, 0 to 1; the named setting's where none is given. */
   cover?: number | null;
+  /** The set's aurora number A (kit/spec/DATA.md 4.5), for the northern lights' strength; the Showcase set's where none is given. */
+  aurora?: number | null;
   /** The layout on the screen, for the authored low glow (LOW_GLOW); no glow where none is given. */
   layout?: string | null;
 }
@@ -46,7 +49,7 @@ export function skyUniforms(): SkyUniforms {
   shade.uSoftShadeLimits = { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) };
   shade.uSoftShadeCam = { value: [1, 0, 0, 1] };
   shade.uSoftShadeTurn = { value: [1, 0, 1, 0] };
-  return { uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uNightCloud: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
+  return { uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -63,7 +66,12 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const kind = state.kind ?? BREAK_KIND_DEFAULT;
   const clear = NIGHT.clearKinds.includes(kind);
   const cover = state.cover ?? (clear ? 0 : DECK.cover);
-  const fill = fills(state.sunAltitudeDeg, heightM, clear ? cover : DECK.cover, visibilityKm, ownLight);
+  // The sun through the deck's sheet and how much of the deck the kind has (DECK_SHEET): none and all of it in a kind
+  // that names neither, so its sky and its fills are as they were.
+  const through = clear ? 0 : deckThrough(kind, Math.sin((state.sunAltitudeDeg * Math.PI) / 180));
+  const deck = clear ? 0 : deckShare(kind);
+  u.uDeckThrough.value = through;
+  const fill = fills(state.sunAltitudeDeg, heightM, clear ? cover : DECK.cover * deck, visibilityKm, ownLight, through);
   put(u.uSunCol, (NEAR_SUN.afterAir ? sunAfterAir : sunDirect)(state.sunAltitudeDeg, heightM, visibilityKm));
   // The sun as it is seen, for what shows or mirrors it (D218): the same sun after the fitted low air, whatever the key takes.
   put(u.uSunSeen, sunDirect(state.sunAltitudeDeg, heightM, visibilityKm));
@@ -82,7 +90,8 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // The break in the cloud for this kind, and with it the share of the sun's direct light that reaches the stage.
   const brk = breakOf(state.kind, state.sunDirection);
   put(u.uBreakDir, brk.dir); put(u.uBreakShape, brk.shape);
-  const share = sunShare(state.sunDirection, cover, state.kind);
+  // A kind of broken cloud has its share of the cover before the sun too.
+  const share = sunShare(state.sunDirection, clear ? cover : cover * deck, state.kind);
   put(u.uSunShare, [share, share, share]);
   put(u.uZenithLight, fill.zenith); put(u.uHorizonLight, fill.horizon); put(u.uSeaUp, fill.seaUp);
   // The authored low glow of this layout (LOW_GLOW): its place, reach and height in degrees, then its gain.
@@ -94,11 +103,16 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // How much of the sky's cloud this kind shows by night (the first number).
   const nightCloud = clear ? 0 : NIGHT.partKinds.includes(kind) ? NIGHT.partCloud : 1;
   // The second number: 1 in a kind whose deck is shut all round (DECK_SHUT), 0 in every other. The third: how much of
-  // the deck the kind has at any hour, 0 in a clear kind (its sky is the clear air alone), 1 in every other.
-  put(u.uNightCloud, [nightCloud, DECK_SHUT.kinds.includes(kind) ? 1 : 0, clear ? 0 : 1]);
+  // the deck the kind has at any hour, 0 in a clear kind (its sky is the clear air alone), the kind's share in a
+  // kind of broken cloud (DECK_SHEET.shareByKind), 1 in every other.
+  put(u.uNightCloud, [nightCloud, DECK_SHUT.kinds.includes(kind) ? 1 : 0, deck]);
+  // The northern lights (AURORA) and the dark shoreline under them (SHORE): the curtains' strength and the sine of
+  // the shore's highest top; both 0 in every other kind, whose sky is then as it was to the bit.
+  put(u.uAurora, [kind === AURORA.kind ? AURORA.level * auroraGain(state.aurora) : 0, kind === SHORE.kind ? Math.sin((SHORE.highDeg * Math.PI) / 180) : 0, 0]);
   // The clear day's authored blue (CLEAR_DAY): a clear kind's seen air by channel, none of it while the sun is low.
   const high = Math.min(1, Math.max(0, (state.sunAltitudeDeg - CLEAR_DAY.sunDeg[0]) / (CLEAR_DAY.sunDeg[1] - CLEAR_DAY.sunDeg[0])));
-  const deep = clear ? high * high * (3 - 2 * high) : 0;
+  // A kind of broken cloud shows the same clear air between its cloud, so it takes the same blue there.
+  const deep = deck < 1 ? high * high * (3 - 2 * high) : 0;
   u.uClearDay.value = CLEAR_DAY.deepen.map((v) => v * deep + (1 - deep));
   u.uClearDayLow.value = CLEAR_DAY.deepenLow.map((v) => v * deep + (1 - deep));
 }
@@ -125,6 +139,20 @@ export function shadeRayOf(camera: ShadeCamera, x: number, y: number): [number, 
   return [dx / l, py / l, dz / l];
 }
 
+/** What the field's share by kind reads of the frame's air: its kind, and in a move the two kinds and the move's share. */
+export interface ShadeAir { kind?: unknown; kindFrom?: unknown; kindTo?: unknown; kindShare?: unknown }
+
+/** The field's share for a frame's air (SHADE_KIND_SHARE): its kind's, and in a move from the one kind's to the other's by the move's share. No air: 1. */
+export function shadeKindShare(air?: ShadeAir | null): number {
+  if (!air) return 1;
+  const of = (kind: unknown): number => (typeof kind === 'string' ? SHADE_KIND_SHARE.byKind[kind] : undefined) ?? SHADE_KIND_SHARE.other;
+  if (typeof air.kindFrom === 'string' && typeof air.kindTo === 'string' && typeof air.kindShare === 'number') {
+    const t = Math.min(Math.max(air.kindShare, 0), 1);
+    return of(air.kindFrom) + (of(air.kindTo) - of(air.kindFrom)) * t;
+  }
+  return of(air.kind);
+}
+
 /**
  * The frame's soft shade (kit/spec/SCREENS.md 8; kit/03-METHOD.md part 15; the scene's field of ../shared/shade.ts):
  * where a bright kind stands behind type the scene gives up a share of its own light, in its own colour, with the
@@ -138,10 +166,14 @@ export function shadeRayOf(camera: ShadeCamera, x: number, y: number): [number, 
  * frame's own: the blocks' rays are worked by it. The shade's `depth` is its word alone here: over 0 the shade
  * stands, and its amount is the limit's. No shade, a depth of 0, no camera or a view with no horizon: the scene is
  * drawn as it was, to the bit. No mirror, no blurred copy and no light reads it. `on` is the field's switch
- * (SHADE_FIELD_ON, off in the app for now): off, this is the call with no shade.
+ * (SHADE_FIELD_ON, the app's own word): off, this is the call with no shade. `air` is the frame's own: its kind's
+ * share of the field (SHADE_KIND_SHARE, `shadeKindShare`) is laid on every block's share, so a kind at 0 is the call
+ * with no shade, to the bit, and a kind at 1 the shade as it is given; no air: 1.
  */
-export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined, heightPx: number, pxPerCss: number, camera?: ShadeCamera | null, widthCss: number = 0, on: boolean = SHADE_FIELD_ON): void {
-  const seen = on && shade && camera && camera.horizonY != null ? shade : null;
+export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined, heightPx: number, pxPerCss: number, camera?: ShadeCamera | null, widthCss: number = 0, on: boolean = SHADE_FIELD_ON, air?: ShadeAir | null): void {
+  const kindShare = shadeKindShare(air);
+  const given = on && kindShare > 0 && shade && camera && camera.horizonY != null ? shade : null;
+  const seen = given && kindShare < 1 ? { ...given, blocks: given.blocks.map((block) => ({ ...block, share: (block.share ?? 1) * kindShare })) } : given;
   // The oval where the frame is wider than tall; the pool's form where it is not, or where the width is not given.
   const sideFallPx = widthCss > heightPx / Math.max(pxPerCss, 1e-6) ? widthCss * SHADE_FORM.sideFallShare : 0;
   const sideOpenPx = sideFallPx > 0 ? widthCss * SHADE_FORM.sideOpenShare * 0.5 : 0;
