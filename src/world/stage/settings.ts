@@ -83,7 +83,14 @@ export const TOWER = {
     ipad: { medium: { top: 0, tower: 1 }, low: { top: 1, tower: 1 } },
     iphone: { medium: { top: 1, tower: 1 }, low: { top: 2, tower: 1 } },
   },
-  /** The value that names an object's piece (src/scenes/storm/, `piece`). */
+  /**
+   * THE DOOR'S SLICE (kit/03-METHOD.md part 16, line 303: "in slices of at most 50 ms of work"; ./tower.ts, `warmBuffers`):
+   * how many balls of a piece one call of the door makes. MEASURED in node, Dec 6, 2026: a ball of the anvil (320 triangles
+   * at its whole detail) is made in 1.1 to 2.1 ms, a ball of the column (180 triangles) in about 0.5 ms; these counts hold a
+   * call near 15 to 25 ms on that machine, under half the slice.
+   */
+  door: { balls: { top: 12, tower: 40 } },
+
   pieceValue: 'piece',
   /** How round a join between two lobes of one piece is, as a share of the piece's width (the world's smooth union): small, so a neck stays a neck. */
   smoothShare: { top: 0.004, tower: 0.004 },

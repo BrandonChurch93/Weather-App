@@ -177,6 +177,14 @@ export function towerLights(objects: readonly WorldObject[], flashes: readonly F
 }
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 
+/**
+ * The layout whose reference frame is nearest in shape to a frame of this width and height: what a pipeline made with no
+ * layout named takes, and what the world's door behind the preloader takes while no frame was drawn and none is named.
+ */
+export function layoutByShape(config: { sizes: Record<Layout, { width: number; height: number }> }, width: number, height: number): Layout {
+  return pickLayout(config as PipelineConfig, width, height);
+}
+
 function pickLayout(config: PipelineConfig, width: number, height: number): Layout {
   let best: Layout = 'desktop', bd = 1e9;
   for (const k of Object.keys(config.sizes) as Layout[]) {
