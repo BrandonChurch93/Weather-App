@@ -229,8 +229,12 @@ export interface GlassDress {
    * still to be made, so a part hands the answer on as its own "more"; false when all are made, and then a call does
    * nothing. Where no pipeline stands on this renderer yet there is nothing to make a program from: nothing is done
    * and the answer is true.
+   * `pass` (the family's count of Dec 7, 2026, 9:21 AM MT: a dress drawn in one pass alone met two programs no frame
+   * draws): a pass's name as `draw` takes it. The call then meets that pass's material alone (the ring with the glass's)
+   * and answers "more" for that pass alone, so a part that walks the passes its frame draws links nothing else. With no
+   * word, all of them as before.
    */
-  warmBuffers(): boolean;
+  warmBuffers(pass?: string): boolean;
   dispose(): void;
 }
 
@@ -514,18 +518,19 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   }
 
   // The door: how many of the dress's materials it has met, by the pipeline's uniforms they were made from.
-  const warmMet = new WeakMap<Uniforms, number>();
-  function warmBuffers(): boolean {
+  const warmMet = new WeakMap<Uniforms, Set<THREE.ShaderMaterial>>();
+  function warmBuffers(pass?: string): boolean {
     const u = live.get(renderer);
     if (!u) return true;
-    const m = materials(u), list = [m.mirror, m['glass-back'], m.glass, ...(ringPx > 0 ? [ringOf(u)] : [])];
-    const met = warmMet.get(u) ?? 0;
-    if (met >= list.length) return false;
+    const as = pass === GLASS_OVER_PASS ? 'glass' : pass;
+    const m = materials(u), met = warmMet.get(u) ?? new Set<THREE.ShaderMaterial>();
+    const left = GLASS_PASSES.filter((name) => !as || name === as).flatMap((name) => [m[name], ...(name === 'glass' && ringPx > 0 ? [ringOf(u)] : [])]).filter((one) => !met.has(one));
+    if (left.length === 0) return false;
     const keep = { autoClear: renderer.autoClear, start: geometry.drawRange.start, count: geometry.drawRange.count };
     renderer.autoClear = false; geometry.setDrawRange(0, 0);
-    try { object.material = list[met]!; renderer.render(scene, WARM_CAMERA); } finally { geometry.setDrawRange(keep.start, keep.count); renderer.autoClear = keep.autoClear; }
-    warmMet.set(u, met + 1);
-    return met + 1 < list.length;
+    try { object.material = left[0]!; renderer.render(scene, WARM_CAMERA); } finally { geometry.setDrawRange(keep.start, keep.count); renderer.autoClear = keep.autoClear; }
+    warmMet.set(u, met.add(left[0]!));
+    return left.length > 1;
   }
 
   function dispose(): void { geometry.dispose(); for (const m of all) m.dispose(); all.length = 0; }
