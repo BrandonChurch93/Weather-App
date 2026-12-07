@@ -188,12 +188,43 @@ export function towerFill(piece: TowerPiece, pieces: readonly TowerPiece[] = [pi
     const r = piece.tallM * set.anvil.radiusTallShare, reach = (piece.wideM / 2) * set.anvil.reachShare, y = piece.lowM + piece.tallM / 2;
     return Array.from({ length: set.anvil.count }, (_, k): [number, number, number, number] => [set.anvil.count > 1 ? reach * ((2 * k) / (set.anvil.count - 1) - 1) : 0, y, 0, r]);
   }
-  if (piece.name === 'tower') {
-    const over = pieces.find((one) => one.name === 'top');
-    const r = piece.wideM * set.column.radiusWideShare, low = piece.lowM + r * set.column.endShare, high = (over ? over.lowM : piece.lowM + piece.tallM) - r * set.column.endShare;
-    return Array.from({ length: set.column.count }, (_, k): [number, number, number, number] => [0, set.column.count > 1 ? low + ((high - low) * k) / (set.column.count - 1) : (low + high) / 2, 0, r]);
-  }
+  if (piece.name === 'tower') return columnFill(piece, pieces, set.column.count);
   return [];
+}
+/** The column's masses up its axis, `count` of them, from its foot to under the anvil. */
+function columnFill(piece: TowerPiece, pieces: readonly TowerPiece[], count: number): [number, number, number, number][] {
+  const set = TOWER.inside, over = pieces.find((one) => one.name === 'top');
+  const r = piece.wideM * set.column.radiusWideShare, low = piece.lowM + r * set.column.endShare, high = (over ? over.lowM : piece.lowM + piece.tallM) - r * set.column.endShare;
+  return Array.from({ length: count }, (_, k): [number, number, number, number] => [0, count > 1 ? low + ((high - low) * k) / (count - 1) : (low + high) / 2, 0, r]);
+}
+
+/**
+ * THE WHOLE TOWER'S CLOUD AS ONE BODY, handed to the vapour's drawer in one call (the vapour's ask of Dec 6, 2026, 7:05 PM
+ * MT; the lead's word of 7:08 PM MT; the form sent to the vapour at 7:50 PM MT). Nothing calls it yet: the tower's
+ * cloud is still the dress's own `milk`, piece by piece (`towerFill`).
+ */
+export interface TowerBody {
+  /** Width, height, depth, metres: the anvil's width; from the dish's floor to the anvil's top; the anvil's depth. */
+  boxM: readonly [number, number, number];
+  /** The box's under side over the water, metres: the dish's floor, where the column stands. */
+  lowM: number;
+  /** At most 8 soft masses [x, y, z, radius], metres, in the sculpture's own frame (x along the anvil, y over the water, the axis at x 0, z 0): the anvil's from left to right, then the column's from the foot up. */
+  masses: readonly (readonly [number, number, number, number])[];
+  /** The column's arrival as the frame gives it; null: whole. */
+  arrival: { glass: number; vapour: number; opacity: number } | null;
+}
+/** The tower's one body of cloud by its pieces; null where the anvil or the column is not staged. */
+export function towerBody(pieces: readonly TowerPiece[]): TowerBody | null {
+  const over = pieces.find((one) => one.name === 'top'), column = pieces.find((one) => one.name === 'tower'), under = pieces.find((one) => one.name === 'base');
+  if (!over || !column) return null;
+  const lowM = under ? under.lowM + under.tallM * (1 - TOWER.base.sunkShare) : column.lowM;
+  const came = column.arrival;
+  return {
+    boxM: [over.wideM, over.lowM + over.tallM - lowM, over.deepM],
+    lowM,
+    masses: [...towerFill(over, pieces), ...columnFill(column, pieces, TOWER.body.columnCount)],
+    arrival: came ? { glass: came.glass, vapour: came.vapour, opacity: came.opacity } : null,
+  };
 }
 
 /** How a piece is dressed: the bubbles solid clear glass at the full grade with the cloud inside as the dress's own body of vapour; the disc clear solid glass, as the rod is. */

@@ -13,7 +13,7 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { builtParts } from '../src/world';
 import { LIGHTNING } from '../src/world/light/lightning';
 import { TOWER } from '../src/world/stage/settings';
-import { towerDress, towerFill, towerKey, towerLess, towerLobes, towerMesh, towerPieces, type TowerPiece } from '../src/world/stage/tower';
+import { towerBody, towerDress, towerFill, towerKey, towerLess, towerLobes, towerMesh, towerPieces, type TowerPiece } from '../src/world/stage/tower';
 
 const config = loadConfig();
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
@@ -109,6 +109,105 @@ describe('the tower: its bodies', () => {
       }
     });
   }
+});
+
+/**
+ * A mesh as closed bodies (the lead's finding (a) of Dec 6, 2026, 7:00 PM MT; as the family's tests hold theirs, with
+ * `openEdges` and `volume`): the tower's meshes give each corner its own vertex, so corners at one place are joined
+ * first. `open`: edges not shared by exactly two faces turned against each other. `volume`: cubic metres, over 0 where
+ * the faces turn counter-clockwise seen from outside.
+ */
+function closedBody(positions: ArrayLike<number>, indices: ArrayLike<number>, from = 0, to = indices.length): { open: number; volume: number } {
+  const place = new Map<string, number>(), joined: number[] = [];
+  for (let k = from; k < to; k += 1) {
+    const v = indices[k] * 3, key = `${positions[v]},${positions[v + 1]},${positions[v + 2]}`;
+    if (!place.has(key)) place.set(key, place.size);
+    joined.push(place.get(key)!);
+  }
+  const seen = new Map<string, number>();
+  let volume = 0;
+  for (let t = 0; t < joined.length; t += 3) {
+    for (let e = 0; e < 3; e += 1) { const edge = `${joined[t + e]}>${joined[t + ((e + 1) % 3)]}`; seen.set(edge, (seen.get(edge) ?? 0) + 1); }
+    const a = indices[from + t] * 3, b = indices[from + t + 1] * 3, c = indices[from + t + 2] * 3;
+    volume += positions[a] * (positions[b + 1] * positions[c + 2] - positions[b + 2] * positions[c + 1]) - positions[a + 1] * (positions[b] * positions[c + 2] - positions[b + 2] * positions[c]) + positions[a + 2] * (positions[b] * positions[c + 1] - positions[b + 1] * positions[c]);
+  }
+  let open = 0;
+  for (const [edge, count] of seen) { const [a, b] = edge.split('>'); if (count !== 1 || seen.get(`${b}>${a}`) !== 1) open += 1; }
+  return { open, volume: volume / 6 };
+}
+
+describe('the tower: every mesh is closed bodies, at each size and level', () => {
+  for (const layout of LAYOUTS) for (const tier of ['final', 'high', 'medium', 'low'] as const) {
+    it(`${layout} ${tier}: no open edge, a volume over 0 and finite normals, the dish as one body and every ball as its own`, () => {
+      const { pieces } = staged(layout), less = towerLess({ layout, tier });
+      for (const piece of pieces) {
+        const mesh = towerMesh(piece, pieces, less);
+        for (let v = 0; v < mesh.normals.length; v += 1) expect(Number.isFinite(mesh.normals[v]), `${piece.name} normal ${v}`).toBe(true);
+        for (let v = 0; v < mesh.positions.length; v += 1) expect(Number.isFinite(mesh.positions[v]), `${piece.name} place ${v}`).toBe(true);
+        const whole = closedBody(mesh.positions, mesh.indices);
+        expect(whole.open, `${piece.name} open edges`).toBe(0);
+        expect(whole.volume, `${piece.name} volume`).toBeGreaterThan(0);
+        if (piece.name === 'base') continue;
+        // Ball by ball: each is a closed body of its own, turned outward.
+        const balls = towerLobes(piece, pieces).lobes.length, each = mesh.indices.length / balls;
+        expect(Number.isInteger(each) && each % 3 === 0, `${piece.name}: a whole count of triangles a ball`).toBe(true);
+        for (let k = 0; k < balls; k += 1) {
+          const ball = closedBody(mesh.positions, mesh.indices, k * each, (k + 1) * each);
+          expect(ball.open, `${piece.name} ball ${k} open edges`).toBe(0);
+          expect(ball.volume, `${piece.name} ball ${k} volume`).toBeGreaterThan(0);
+        }
+      }
+    });
+  }
+});
+
+describe('the tower: the closed-body measure itself', () => {
+  it('finds a face taken out of a ball (three open edges) and a ball turned inside out (a volume under 0)', () => {
+    const { pieces } = staged('iphone'), top = named(pieces, 'top');
+    const mesh = towerMesh(top, pieces), each = mesh.indices.length / towerLobes(top, pieces).lobes.length;
+    expect(closedBody(mesh.positions, mesh.indices, 0, each).open).toBe(0);
+    expect(closedBody(mesh.positions, mesh.indices, 3, each).open).toBe(3);
+    const turnedOut = Array.from(mesh.indices.slice(0, each));
+    for (let t = 0; t < turnedOut.length; t += 3) [turnedOut[t + 1], turnedOut[t + 2]] = [turnedOut[t + 2], turnedOut[t + 1]];
+    const inside = closedBody(mesh.positions, turnedOut);
+    expect(inside.open).toBe(0);
+    expect(inside.volume).toBeLessThan(0);
+  });
+});
+
+describe("the tower: its one body of cloud for the vapour's drawer", () => {
+  it('eight masses at most, the anvil\'s five then the column\'s three, every one inside the box from the dish\'s floor to the anvil\'s top', () => {
+    for (const layout of LAYOUTS) {
+      const { pieces } = staged(layout);
+      const top = named(pieces, 'top'), base = named(pieces, 'base');
+      const body = towerBody(pieces)!;
+      expect(body.masses.length, layout).toBeLessThanOrEqual(VAPOUR_MOST);
+      expect(body.masses.length, layout).toBe(TOWER.inside.anvil.count + TOWER.body.columnCount);
+      expect(body.masses.slice(0, TOWER.inside.anvil.count)).toEqual(towerFill(top, pieces));
+      expect(body.lowM).toBeCloseTo(base.lowM + base.tallM * (1 - TOWER.base.sunkShare), 12);
+      expect(body.lowM + body.boxM[1]).toBeCloseTo(top.lowM + top.tallM, 12);
+      expect(body.boxM[0]).toBe(top.wideM);
+      expect(body.boxM[2]).toBe(top.deepM);
+      // The anvil's from left to right, the column's from the foot up, each centre inside the box.
+      const anvil = body.masses.slice(0, TOWER.inside.anvil.count), up = body.masses.slice(TOWER.inside.anvil.count);
+      for (let k = 1; k < anvil.length; k += 1) expect(anvil[k][0]).toBeGreaterThan(anvil[k - 1][0]);
+      for (let k = 1; k < up.length; k += 1) expect(up[k][1]).toBeGreaterThan(up[k - 1][1]);
+      for (const [x, y, z, r] of body.masses) {
+        expect(Math.abs(x), layout).toBeLessThanOrEqual(body.boxM[0] / 2);
+        expect(y, layout).toBeGreaterThanOrEqual(body.lowM);
+        expect(y, layout).toBeLessThanOrEqual(body.lowM + body.boxM[1]);
+        expect(z).toBe(0);
+        expect(r).toBeGreaterThan(0);
+      }
+      // The column's run into the anvil's: the highest of the column's reaches the anvil's under side by its radius.
+      const last = up[up.length - 1];
+      expect(last[1] + last[3], layout).toBeGreaterThanOrEqual(top.lowM);
+      expect(body.arrival).toBeNull();
+      const forming = towerBody(pieces.map((piece) => (piece.name === 'tower' ? { ...piece, arrival: { way: 'form' as const, share: 0.4, vapour: 0.7, glass: 0.2, opacity: 1, weatherBorn: false } } : piece)))!;
+      expect(forming.arrival).toEqual({ glass: 0.2, vapour: 0.7, opacity: 1 });
+      expect(towerBody(pieces.filter((piece) => piece.name !== 'top'))).toBeNull();
+    }
+  });
 });
 
 describe('the tower: the cloud inside and the dress', () => {
