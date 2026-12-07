@@ -540,6 +540,16 @@ export const WATER = {
   // and iPad, and the image as tall as the plate's wall, as the picture's is. Four reads of the depth fewer.
   plateTopShare: [0.85, 1.05] as [number, number],
   plateEdge: 0.05,
+  // THE TICK BY A PLATE (iPad at night, by the plate of SAT; the lead's order of Dec 7, 2026: "one read of the
+  // mirror's depth inside a plate's width"). The plate's mark is worked from its disc and height and reaches a
+  // little past the plate's own outline (the disc's soft edge, the rounded shoulder under its top). There the
+  // mirror holds what stands BEHIND the plate, and a piece of the hour ring stood in the water as a light tick
+  // beside the plate's image. `plateBehind`: where the mirror's depth says a thing is drawn (`drawn`: under the
+  // cleared 1) farther than the plate's far side by more than `pastRadii` of the plate's radius (none to whole),
+  // the place is not the plate's image and is read as the column. Where nothing is drawn behind, the mark is as it
+  // was: its edge is still worked, not read from texels (fault 107). MEASURED on iPad, `clear_night`, frame 240:
+  // 363 pixels moved by more than 4 of 255, all beside the two plates under the ring's foot.
+  plateBehind: { drawn: 0.999999, pastRadii: [0.1, 0.3] as [number, number] },
   // `columnUnderPlate` (D200): the least share of its light the column keeps under a plate's width. The fall of
   // the sky's share toward the frame's foot (`steepFall`) also dims the column, to under a hundredth at the
   // plates' row on Desktop, so nothing of the sun on FRI's plate was left in the water once its sharp copy was

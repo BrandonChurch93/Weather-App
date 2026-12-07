@@ -275,6 +275,20 @@ texels held still on the scene).
   under the line (the picture's is one wave's dark face that every burst stands on; ours land apart in depth. The
   hollow under a landing made twice as wide and deeper hardly showed).
 
+## A plate's image is the plate's alone (the tick beside a plate at night)
+
+- The plate's tight image is marked by sums from the plate's disc and top, not read from the mirror's depth, so its
+  edge has no stairs. The price: the mark reaches a few pixels past the plate's own outline (the disc's soft edge,
+  the rounded shoulder under the top), and there the mirror holds whatever stands BEHIND the plate. At night a
+  piece of the hour ring behind a plate stood in the water as a light tick beside the plate's image.
+- What holds (`WATER.plateBehind`): one read of the mirror's depth under a plate's width. Where a thing is DRAWN
+  there (the depth is not the cleared 1) farther than the plate's far side, the place is read as the column, as
+  every standing thing is. Where nothing is drawn behind, the mark is untouched, so the worked edge stays.
+- Tried first and failed: taking only a glint's light out (the tick is not a glint: it is a dimmed piece of glass,
+  about 90 of 255 on a sea of 25); a test of every light behind the plate (the sky behind would cut the image's
+  edge to the mirror's texels in every kind).
+- Cost, MEASURED: 112 B in the program.
+
 ## A small bright thing's image in the sea with the camera close (the flecks under a crown)
 
 - What the picture has: under each burst a long bright image, broken into flecks by the swell.
