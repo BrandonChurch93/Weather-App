@@ -574,7 +574,7 @@ export const VAPOUR = {
   // THE NEARBY LIGHT'S SHADE (k2, the storm's burst; the lead's orders of 9:10 AM and 2:54 PM MT, Dec 6). A kind that
   // takes a share of light()'s nearby lights (its `near`) has that light shaded by the body on its way from the light
   // to the place: nearSteps even steps of the still body over the way to the light (no farther than nearReachM at the
-  // mass's reference size; the way's length is found from light() itself, read once more a step to the side), counted
+  // mass's reference size; the lights whole, the way to them and its length come in one loop from lightNearWay of the light's own text, a seam of 4:52 PM MT, Dec 6; before it eight reads of light() found the same three at 68 to 71 % over the kind's draw), counted
   // nearShade times. At the light's own ball there is no way and no shade: the burst's heart is the brightest place.
   // FOUND (close-up, frame 1321, MEASURED by eye on two stills): with no shade the flash lay on the whole body as one
   // flat violet sheet (the source's ball is 0.09 of the width and its light falls by the square of the distance alone),
