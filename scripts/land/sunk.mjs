@@ -24,15 +24,17 @@ const MOVE_STEP_MS = Number(process.env.SUNK_STEP_MS ?? 8000 / 60);
 /** A step on Now while the opening plays and the ground is read ahead, ms of the page's time: a slow machine's frame. */
 const NOW_STEP_MS = 250;
 /** A still of every this many frames of the move; the rest's still this many frames after the move ended. */
-const EVERY = 6, REST_FRAMES = 40;
+const EVERY = Number(process.env.SUNK_EVERY ?? 6), REST_FRAMES = 40;
 /** The rest's still in steps of the move after it ended: `REST_FRAMES` frames of the page's time. */
 const REST_STEPS = Math.round((REST_FRAMES * FRAME_MS) / MOVE_STEP_MS);
 /** The most frames on Now while the ground is read ahead, and the most frames watched after the button. */
 const AHEAD_MOST = 600, MOVE_MOST = 900;
 /** The most steps waited for the page to be ready, and one such step in ms of the page's time. */
 const READY_MOST = 400, READY_STEP_MS = 1000;
-/** The kind the stepped page stands on: the showcase's own for the Map. */
-const KIND = 'rain';
+/** The kind the stepped page stands on: the showcase's own for the Map. SUNK_KIND names another (`hot`, `cold`, ...). */
+const KIND = process.env.SUNK_KIND ?? 'rain';
+/** SUNK_BACK=1: after the rest's still Now's button is pressed and the way back is read the same way (stills `bNNN.png`, the rest `backNNN.png`). */
+const BACK = process.env.SUNK_BACK === '1';
 /** The longest a still is waited for, ms. */
 const STILL_MOST_MS = 240000;
 /** The page's first instant: fixed, so two runs stand on one time. */
@@ -153,24 +155,34 @@ await withApp(async ({ browser, origin }) => {
   });
   const madeBefore = await madeNow();
   await page.screenshot({ path: `${out}/now.png`, type: 'png', timeout: STILL_MOST_MS });
-  await page.getByRole('button', { name: 'Map', exact: true }).first().evaluate((button) => button.click());
-  const rows = [];
-  let moved = false, ended = null;
-  for (let n = 0; n < MOVE_MOST; n += 1) {
-    const from = process.hrtime.bigint();
-    const now = await step(MOVE_STEP_MS);
-    now.stepS = Number((Number(process.hrtime.bigint() - from) / 1e9).toFixed(2));
-    if (now.move !== null) moved = true;
-    if (moved && now.move === null && ended === null) ended = n;
-    const still = ended === null ? n % EVERY === 0 : n === ended + REST_STEPS;
-    if (still) await page.screenshot({ path: `${out}/${ended === null ? 'm' : 'rest'}${String(n).padStart(3, '0')}.png`, type: 'png', timeout: STILL_MOST_MS });
-    rows.push({ frame: n, ...now, still });
-    if (n % 10 === 0) console.error(`${at()} s the move: frame ${n}, share ${now.move}, programs ${now.programs}, land ${JSON.stringify(now.part && { first: now.part.first, topM: now.part.topM, share: now.part.share, draws: now.part.draws })}`);
-    if (ended !== null && n === ended + REST_STEPS) break;
-  }
+  /** One way: the button pressed, every step of the move read, a still of each `EVERY`th and one of the rest. */
+  const leg = async (button, moving, resting) => {
+    await page.getByRole('button', { name: button, exact: true }).first().evaluate((one) => one.click());
+    const read = [];
+    let moved = false, over = null;
+    for (let n = 0; n < MOVE_MOST; n += 1) {
+      const from = process.hrtime.bigint();
+      const now = await step(MOVE_STEP_MS);
+      now.stepS = Number((Number(process.hrtime.bigint() - from) / 1e9).toFixed(2));
+      if (now.move !== null) moved = true;
+      if (moved && now.move === null && over === null) over = n;
+      const still = over === null ? n % EVERY === 0 : n === over + REST_STEPS;
+      if (still) await page.screenshot({ path: `${out}/${over === null ? moving : resting}${String(n).padStart(3, '0')}.png`, type: 'png', timeout: STILL_MOST_MS });
+      read.push({ frame: n, ...now, still });
+      if (n % 10 === 0) console.error(`${at()} s to ${button}: frame ${n}, share ${now.move}, programs ${now.programs}, land ${JSON.stringify(now.part && { first: now.part.first, topM: now.part.topM, share: now.part.share, draws: now.part.draws })}`);
+      if (over !== null && n === over + REST_STEPS) break;
+    }
+    return { read, over };
+  };
+  const there = await leg('Map', 'm', 'rest');
+  const rows = there.read, ended = there.over;
   writeFileSync(`${out}/made.json`, JSON.stringify({ before: madeBefore, atRest: await madeNow() }, null, 1));
   const record = { size, door: door === 'door', doorCalls, stepMs: MOVE_STEP_MS, kind: KIND, framesOnNow: onNow, before, moveEndedAtFrame: ended, firstFrameWithTheSlab: rows.find((row) => row.inFrame)?.frame ?? null, firstFrameTheLandDrew: rows.find((row) => row.part && row.inFrame && row.part.draws > 0)?.frame ?? null, last: rows[rows.length - 1], outsideAskedAndStopped: outside.asked, outsideHosts: outside.hosts(), errors, rows };
+  if (BACK) {
+    const back = await leg('Now', 'b', 'back');
+    record.back = { moveEndedAtFrame: back.over, rows: back.read };
+  }
   writeFileSync(`${out}/sunk.json`, JSON.stringify(record, null, 1));
-  console.log(JSON.stringify({ ...record, rows: rows.length }));
+  console.log(JSON.stringify({ ...record, rows: rows.length, back: record.back ? record.back.rows.length : null }));
   await context.close();
 });
