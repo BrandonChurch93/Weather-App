@@ -248,6 +248,23 @@ export const RIDES_THE_SLAB = { unit: 'map', parts: ['map-clouds', 'storm-cells'
  * drawn; from it the rider forms over the rest of the rise, so it is whole when the land is.
  */
 export const RIDERS_FROM_SHARE = 0.55;
+/** The part of the Map's slab: the land's hearer knows by it whether a frame holds the slab (./land.ts, `ahead`). */
+export const SLAB_PART = 'map-slab';
+/**
+ * THE MAP'S FALL GOES BY DENVER'S CLOUD (kit/FAULTS.md 146; the lead's order of Dec 6, 2026, 6:31 PM MT and rulings of 6:46 PM
+ * MT; ./fall.ts). No number of its own stands here: the birth is `weatherBorn` of the riders' form at the share above, the
+ * length a moment is kept is the fall's own hold (`FALL_HELD_BEATS`, ../settings.ts), and the rise is the motion's own for late
+ * objects. What the hearer REMEMBERS for it, and nothing else, is two moments in motion bars, each read off the frame it
+ * heard and never off a clock on the wall:
+ *   - THE FIRST LATE WORD'S MOMENT (`stopped.atBars` of `FallHeard`): the bars of the frame in which a land that was whole,
+ *     or not yet heard over a fall in the air, first said a share under the birth. The fall's stop counts in beats from it.
+ *     In a move onto the Map it is moved on, frame by frame, for as long as the frame drawn still shows the fall of the screen
+ *     left (the mover's fold hands the stop on only when the words change hands): the stop begins where the eye sees it.
+ *   - THE BIRTH'S MOMENT (`started.atBars`): the bars of the frame in which the riders' weather was born. The fall's
+ *     beginning counts in beats from it, so the first drops land their fall's time later, also once the land is whole.
+ * Each is dropped `FALL_HELD_BEATS` after it, when a frame with no slab is drawn (the Map is left), and when a frame's bars
+ * are under it. A hearer that never heard a share under 1 holds neither (tests/map-fall-cloud.test.ts).
+ */
 /**
  * Bars a late land takes to come under reduced motion: none (the lead's word of Dec 6, 2026, 2:28 PM MT: "0 bars under reduced
  * motion"; law M10, kit/spec/MOTION.md 2.5: nothing slides). Otherwise it is the motion's own length for late objects.

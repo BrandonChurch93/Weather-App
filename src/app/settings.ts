@@ -25,6 +25,14 @@ export const FRAME_GATE: FrameGate = 'auto';
  */
 export const FRAME_GATE_SLOW_SECONDS = 2.5 / 60;
 
+/**
+ * The longest a page holds its first picture for what the scene in view asked (src/app/hold.ts), in beats of the
+ * live clock. 4: SCREENS R36 keeps `first-open` and `loading` without a word for 4 beats before "Reading the sky."
+ * is said, so the page says nothing with its picture for no longer than the kit lets it say nothing with its words.
+ * Past it the page goes on without the part, and what stands on the land follows the land (src/ui/frame/land.ts). START.
+ */
+export const HOLD_MOST_BEATS = 4;
+
 /** The Map's view is written into the address when it has stood still this many beats (SCREENS, "Moving the map": half a beat). */
 export const MAP_REST_BEATS = 0.5;
 /** The wheel on the Map: this much of `deltaY` towards the visitor is one step of zoom out, away from the visitor one step in. START. */

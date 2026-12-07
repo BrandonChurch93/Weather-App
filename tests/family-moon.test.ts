@@ -57,6 +57,8 @@ describe('the family: the half, the gibbous and the full moon on TODAY\'s plate 
       // The ball is clear glass with no light, body or fire of its own; the pearl is the moon's own light (D91): the glass's `inner` light in the moon's colour, no fill, no fire.
       const clear = dressOf(ball, scale), lit = dressOf(pearl, scale);
       expect(clear.body).toBe('solid'); expect(clear.inner).toBeUndefined(); expect(clear.milk).toBeUndefined(); expect(clear.fire).toBeUndefined(); expect(clear.grade).toBe(GRADE[scale]);
+      // The clear ball bends what lies behind it as a ball does (the sea's line turned over in the dark half): its leaving ray lands the glass's own reach for a small ball behind it, not a finger's.
+      expect(clear.reachM).toBe(2.5); expect(clear.reachM).toBe(GLASS.smallReachM); expect(clear.blur).toBeUndefined();
       expect(lit.inner).toEqual({ own: NIGHT_MOON.light.rgb }); expect(lit.milk).toBeUndefined(); expect(lit.fire).toBeUndefined(); expect(lit.grade).toBe(GRADE[scale]);
     }
   });
@@ -68,15 +70,17 @@ describe('the family: the half, the gibbous and the full moon on TODAY\'s plate 
     expect(full[0]).toBeLessThan(-0.95 * core); expect(full[1]).toBeGreaterThan(0.95 * core);
     expect(Array.from(halfBallMesh(core, 22, 'medium').positions)).toEqual(Array.from(halfBallMesh(core, 22, 'medium').positions));
   });
-  it('the pearl\'s light is one wide bell at the pearl\'s middle, and the gleam is a band that crosses it from its left edge to its right', () => {
+  it('the pearl\'s light is one bell on the pearl\'s lit part, and the gleam is a band that crosses it from its left edge to its right', () => {
     for (const code of MOON_BALL.codes) {
       const pearl = moonBallPieces(code, SPAN, 'medium')[1], [left, right] = sides(pearl.mesh), core = SPAN * MOON_BALL.radiusShare * MOON_BALL.coreShare;
       const still = pearl.inner!.lights(1), again = pearl.inner!.lights(1);
       expect(still).toEqual(again);
       expect(still).toHaveLength(1);
       expect(still[0].at[0]).toBeGreaterThan(left); expect(still[0].at[0]).toBeLessThan(right);
-      expect(still[0].radiusM).toBeGreaterThanOrEqual(core);
-      expect(still[0].amount).toBe(MOON_BALL.light.amount);
+      // The bell is tighter than the pearl and stands high on its lit part (a ball's form, brightest above): the authored numbers, pinned.
+      expect(MOON_BALL.light).toEqual({ at: [0.2, 0.25], radius: 0.8, amount: 0.85, gleamHalf: 1 });
+      expect(still[0].radiusM).toBeCloseTo(core * 0.8, 9); expect(still[0].at[1]).toBeCloseTo(core * 0.25, 9);
+      expect(still[0].amount).toBe(0.85);
       expect(pearl.inner!.lights(0.5)[0].amount).toBe(MOON_BALL.light.amount * 0.5);
       expect(pearl.inner!.most).toBe(NIGHT_MOON.light.most);
       const at = (share: number) => pearl.inner!.lights(1, { at: share, share: 1 })[1];

@@ -83,6 +83,35 @@ describe('the land\'s slices by a budget of time', () => {
     expect(woke.slices).toBe(Math.ceil((WARM.budgetShare * WARM.frameMostMs) / 7));
   });
 
+  it('a machine whose every frame is long has its tenth of each: the second long frame is counted in full', () => {
+    const clock = createManualClock(), budget = sliceBudget(clock);
+    frame(clock, budget, 0, 2, 1);
+    // The first long frame after a short one is a page that slept, for all the budget knows: the settings' most.
+    expect(frame(clock, budget, 2840, 2, 7).frameMs).toBe(WARM.frameMostMs);
+    // The next as long: its own time, and a tenth of it. Slices of 7 ms: begun until 284 ms are spent.
+    const steady = frame(clock, budget, 2840, 2, 7);
+    expect(steady.frameMs).toBeCloseTo(2840, 6);
+    expect(steady.budgetMs).toBeCloseTo(284, 6);
+    expect(steady.slices).toBe(Math.ceil(284 / 7));
+    // A longer one after it is counted to the one before it, no further.
+    expect(frame(clock, budget, 9000, 2, 7).frameMs).toBeCloseTo(2840, 6);
+    // And a short one is its own time: the floor and the count again.
+    expect(frame(clock, budget, 16.7, 2, 1)).toMatchObject({ budgetMs: 4, slices: 2 });
+    // After the short one a long frame is a page that slept again.
+    expect(frame(clock, budget, 9000, 2, 7).frameMs).toBe(WARM.frameMostMs);
+  });
+
+  it('frames under the settings\' most are counted as before: each its own time, whatever the frame before it', () => {
+    const clock = createManualClock(), budget = sliceBudget(clock);
+    frame(clock, budget, 0, 2, 1);
+    // A long one after a short one, a short one after a long one, and the most itself: the frame's own time and its tenth.
+    for (const ms of [16.7, 200, 60, 249, 16.7, 250, 100]) {
+      const one = frame(clock, budget, ms, 2, 1);
+      expect(one.frameMs, String(ms)).toBeCloseTo(ms, 6);
+      expect(one.budgetMs, String(ms)).toBeCloseTo(Math.max(WARM.budgetFloorMs, WARM.budgetShare * ms), 6);
+    }
+  });
+
   it('stops where the work ends', () => {
     const clock = createManualClock(), budget = sliceBudget(clock);
     frame(clock, budget, 0, 2, 1);

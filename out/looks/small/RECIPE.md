@@ -84,3 +84,12 @@ The settings that matter (`CLEAR_CLOUD`):
 - A horn's tip: with `cap` wider than `horn` the tip is a knob; keep `cap` under `horn`.
 - The hour ring's small drops on iPhone begin at the ring cloud's drawn foot only with `TEAR.gap` -0.05: the foot is taken from the family's cloud's height and the ring's clear cloud is drawn shorter.
 - Cost, MEASURED on Desktop Now at frame 600 (15 reads each way, in turn, the stand-in boxes drawn in the off tree): northern_lights 4,699 ms off and 4,837 ms on by medians; clear_night 4,534 ms off and 4,668 ms on.
+
+## The 22 glyphs, Dec 6, 2026, 7:25 PM MT: plain, on a lab grid
+
+- The lab view: capture address `diag=small-glyphs` on Desktop draws the 22 names of `kit/spec/MOTION.md` 5 in a grid of 30 px boxes (`GLYPH_LAB`), whatever boxes the frame gives. Still: `diag=small-glyphs&kind=cloudy&time=19:42&ui=0`, frame 600. The ground for a cut is the same address without `diag=small-glyphs`.
+- A glyph is lines of clear glass: tubes along a path (`src/world/small/glyphs.ts`, `line`), six sides round. A flat filled plate in the clear glass is a white shape at 30 px; its outline as a tube is the picture's bright rim round a clear middle. A closed outline with sharp corners is cut short at each corner (`cornered`), or the tube pinches there.
+- An amber body (a needle, the hands, the liquid, the mark) is amber glass with a standing light of its own (`GLYPH.ember`, `GLYPH.amber`). Looked at on the grid: amber glass with no light is black; clear glass with the light is white; amber glass with the light at 1 is dark brown, at 3 amber, at 6 cream; at 20 it throws a halo past the body.
+- A swing about a pivot: build the mesh about the pivot, place the pivot with the pose, and take the degrees from `swingDeg(kit degrees, reach, px)`, which holds the tip to 1.5 CSS px and 8% of the glyph (under 18.75 px the 8% holds alone).
+- A gleam that circles a rim wraps its loop to 0..1 before the angle, or the instant one loop later differs in the sign of a zero.
+- Sizes are set by one tool on the grid: what differs by more than 24 of 255 from the ground frame, against the picture laid at 30 CSS px on the box's ground colour.

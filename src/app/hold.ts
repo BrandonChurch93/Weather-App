@@ -1,0 +1,120 @@
+// A page opened at the Map holds its opening until the scene in view is whole (fault 128 B; the lead's order of
+// Dec 6, 2026, 1:32 PM MT; kit/05-ARCHITECTURE.md, Load order: "behind the preloader, the scene of the screen and
+// kind in view"). A part of the world that is read from a file (the Map's land) draws nothing until the file has
+// come. The opening leaves the land out of its first frames (they are the icon's blue and the cloud, src/motion/
+// opening.ts) and brings it in with the sky and the water, so the land is first asked for in the frame that begins
+// to open the blue: with a slow file the blue opened on a sea.
+//
+// The page looks at every frame it draws while the opening runs. The first one that holds a part which asked for a
+// file and cannot draw yet is not shown: the picture before it is drawn again in its place (the page's first frame
+// has none before it: there the page is not shown), the page's clock stands still, and no frame is drawn until
+// every such part can draw (src/ui/frame/land.ts, `partCanDraw`) or the longest hold has run out. Then the clock
+// goes on from where it stood, so the opening loses no beat: the blue opens with its land. A page holds once. The
+// visitor's tap or key ends the hold at once, as it ends the opening (kit/spec/MOTION.md 9.3).
+//
+// A page whose frames lack nothing is never held. A page told `gate=off` is never held: there every tick draws (a
+// page whose time a check steps). This file holds no page: it is handed what a frame lacks and a clock's seconds.
+
+import type { InjectedClock } from '../core/time';
+
+/** A clock that can stand still: the page's own, over the one injected live clock. */
+export interface HeldClock extends InjectedClock {
+  /** Stands at `atSeconds` (a time this clock has already said) until `release()`. */
+  hold(atSeconds: number): void;
+  /** Goes on from where it stood. Nothing where it runs. */
+  release(): void;
+  /** The seconds this clock runs behind the one under it: what its holds took, and what it stepped back. */
+  behindSeconds(): number;
+}
+
+export function createHeldClock(base: InjectedClock): HeldClock {
+  let behind = 0;
+  let stands: number | null = null;
+  return {
+    seconds: () => stands ?? base.seconds() - behind,
+    hold(atSeconds) { stands = atSeconds; },
+    release() {
+      if (stands === null) return;
+      behind = base.seconds() - stands;
+      stands = null;
+    },
+    behindSeconds: () => (stands === null ? behind : base.seconds() - stands),
+  };
+}
+
+export interface OpeningHoldRead {
+  /** True while the page waits and draws nothing. */
+  held: boolean;
+  /** The seconds the page waited, so far or in all; 0 where it never did. */
+  heldSeconds: number;
+  /** The ticks at which it was still waiting. */
+  ticks: number;
+  /** True where the longest hold ran out and the page went on without what it waited for. */
+  ranOut: boolean;
+  /** The parts it waits or waited for, by name. */
+  lacking: readonly string[];
+  /** The frames it looked at, the one it held at among them. */
+  frames: number;
+}
+
+export interface OpeningHold {
+  /** True while the page still looks at the frames it draws: it has not held yet, and the opening has not ended whole. */
+  watching(): boolean;
+  /** True while the page waits. */
+  held(): boolean;
+  /**
+   * A look at a frame just drawn. `lacking`: the parts in it that asked for a file and cannot draw. `opening`: whether
+   * the opening runs in it. True where the page holds from this frame; a frame that lacks nothing after the opening
+   * ends the watch.
+   */
+  drew(lacking: readonly string[], opening: boolean): boolean;
+  /** A look at a tick while held: `inHand` is whether every part waited for can draw. True while the page still waits. */
+  waits(inHand: boolean): boolean;
+  /** Ends a hold at once (the visitor acted, or the picture before could not be drawn again). Nothing where none runs. */
+  end(): void;
+  read(): OpeningHoldRead;
+}
+
+/** `limitSeconds`: the longest hold, in `seconds`' own time; 0 or `off` true: the page is never held. */
+export function createOpeningHold(limitSeconds: number, seconds: () => number, off = false): OpeningHold {
+  let began: number | null = null;
+  let ended: number | null = null;
+  let ticks = 0;
+  let frames = 0;
+  let ranOut = false;
+  let lacks: readonly string[] = [];
+  let done = off || !(limitSeconds > 0);
+  const held = () => began !== null && ended === null;
+  const end = () => {
+    if (!held()) return;
+    ended = seconds();
+    done = true;
+  };
+  return {
+    watching: () => !done && began === null,
+    held,
+    drew(lacking, opening) {
+      if (done || began !== null) return false;
+      frames += 1;
+      if (lacking.length > 0) {
+        began = seconds();
+        lacks = [...lacking];
+        return true;
+      }
+      if (!opening) done = true;
+      return false;
+    },
+    waits(inHand) {
+      if (!held()) return false;
+      if (inHand || seconds() - began! >= limitSeconds) {
+        ranOut = !inHand;
+        end();
+        return false;
+      }
+      ticks += 1;
+      return true;
+    },
+    end,
+    read: () => ({ held: held(), heldSeconds: began === null ? 0 : (ended ?? seconds()) - began, ticks, ranOut, lacking: lacks, frames }),
+  };
+}

@@ -140,7 +140,8 @@ export const LAND_GLASS = {
  * work ahead after a frame at rest. No config key; STARTS of Dec 6, 2026.
  * THE BUDGET OF TIME (./budget.ts; the lead's ruling 3 of Dec 6, 2026, 4:10 PM MT): a live frame's slices may take
  * `budgetShare` of the last frame's time and never under `budgetFloorMs` (the two slices of a fast frame, MEASURED about
- * 4 ms); at the floor the counts above still rule. `frameMostMs`: the most of a frame's time that is counted.
+ * 4 ms); at the floor the counts above still rule. `frameMostMs`: the most of a frame's time that is counted where the
+ * frame before it was not as long (a page that slept).
  */
 export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250 } as const;
 
