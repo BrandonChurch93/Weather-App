@@ -11,6 +11,8 @@
 // the ice, its ride on the swell as one piece (it lies still), and the image of the icicles in its wet face read
 // tighter than the sea's.
 
+import { f } from './num';
+
 export const ICE_PLATE = {
   // The edge is not a circle: the radius wanders by `wander` of itself, as the sum of three waves round the plate
   // (`lobes` turns each, with these shares and these phases, radians), so the plate is one irregular sheet.
@@ -67,22 +69,22 @@ export const ICE_PLATE_SLOPE_GLSL = /* glsl */ `
     float ice = 0.0; float iceRim = 0.0; float iceWall = 0.0; float iceLine = 0.0; float iceUp = 0.0; float iceSea = 0.0; vec2 iceAt = p.xz; vec2 iceImg = p.xz;
     if(uIcePlate.w > 0.0){ // a plain if: a loop of one turn was tried here and bought nothing (see out/looks/water/RECIPE.md)
       // Where the eye's ray meets the plate's top, the plate's thickness over the sea.
-      float iShift = uIcePlate.z * ${ICE_PLATE.thick.toFixed(4)} * length(d.xz) / max(-d.y, 1e-4);
+      float iShift = uIcePlate.z * ${f(ICE_PLATE.thick)} * length(d.xz) / max(-d.y, 1e-4);
       iceAt = p.xz - along * iShift;
-      float iSoft = max(${ICE_PLATE.softM.toFixed(5)}, foot);
+      float iSoft = max(${f(ICE_PLATE.softM, 5)}, foot);
       vec2 iq = iceAt - uIcePlate.xy; float ir = length(iq); float iEdge = icePlateEdge(iq);
       vec2 iq0 = p.xz - uIcePlate.xy; float ir0 = length(iq0); float iEdge0 = icePlateEdge(iq0);
       float iTop = 1.0 - smoothstep(iEdge - iSoft, iEdge + iSoft, ir);
       float iBase = 1.0 - smoothstep(iEdge0 - iSoft, iEdge0 + iSoft, ir0);
       ice = iTop * uIcePlate.w;
-      iceRim = ice * smoothstep(iEdge * ${(1 - ICE_PLATE.rimShare).toFixed(4)}, iEdge, ir);
+      iceRim = ice * smoothstep(iEdge * ${f(1 - ICE_PLATE.rimShare)}, iEdge, ir);
       iceWall = (1.0 - iTop) * iBase * uIcePlate.w;
       iceUp = 1.0 - clamp((ir - iEdge) / max(iShift, 1e-6), 0.0, 1.0);
       float iOut = max(ir0 - iEdge0, 0.0); float iSea = (1.0 - iTop) * (1.0 - iBase) * uIcePlate.w; iceSea = iSea;
-      iceLine = iSea * exp(-iOut / ${ICE_PLATE.lineM.toFixed(5)});
-      float iHeld = 1.0 - ${ICE_PLATE.rigid.toFixed(4)} * max(ice, iceWall);
+      iceLine = iSea * exp(-iOut / ${f(ICE_PLATE.lineM, 5)});
+      float iHeld = 1.0 - ${f(ICE_PLATE.rigid)} * max(ice, iceWall);
       sl *= iHeld; slow *= iHeld;
-      sl += iq0 / max(ir0, 1e-6) * (iSea * ${ICE_PLATE.rippleSlope.toFixed(4)} * exp(-iOut / ${ICE_PLATE.rippleReachM.toFixed(4)}) * sin(6.2831853 * (iOut / ${ICE_PLATE.rippleM.toFixed(4)} - ${ICE_PLATE.rippleTurns.toFixed(1)} * uLoop)));
+      sl += iq0 / max(ir0, 1e-6) * (iSea * ${f(ICE_PLATE.rippleSlope)} * exp(-iOut / ${f(ICE_PLATE.rippleReachM)}) * sin(6.2831853 * (iOut / ${f(ICE_PLATE.rippleM)} - ${f(ICE_PLATE.rippleTurns, 1)} * uLoop)));
       iceImg = p.xz + along * iShift;
     }
 `;
@@ -91,22 +93,22 @@ export const ICE_PLATE_SLOPE_GLSL = /* glsl */ `
 export const ICE_PLATE_EDGE_GLSL = /* glsl */ `
 float icePlateEdge(vec2 q){
   float a = safeAtan(q.y, q.x);
-  return uIcePlate.z * (1.0 + ${ICE_PLATE.wander.toFixed(4)} * (${ICE_PLATE.shares[0].toFixed(3)} * sin(a * ${ICE_PLATE.lobes[0].toFixed(1)} + ${ICE_PLATE.phases[0].toFixed(3)}) + ${ICE_PLATE.shares[1].toFixed(3)} * sin(a * ${ICE_PLATE.lobes[1].toFixed(1)} + ${ICE_PLATE.phases[1].toFixed(3)}) + ${ICE_PLATE.shares[2].toFixed(3)} * sin(a * ${ICE_PLATE.lobes[2].toFixed(1)} + ${ICE_PLATE.phases[2].toFixed(3)})));
+  return uIcePlate.z * (1.0 + ${f(ICE_PLATE.wander)} * (${f(ICE_PLATE.shares[0], 3)} * sin(a * ${f(ICE_PLATE.lobes[0], 1)} + ${f(ICE_PLATE.phases[0], 3)}) + ${f(ICE_PLATE.shares[1], 3)} * sin(a * ${f(ICE_PLATE.lobes[1], 1)} + ${f(ICE_PLATE.phases[1], 3)}) + ${f(ICE_PLATE.shares[2], 3)} * sin(a * ${f(ICE_PLATE.lobes[2], 1)} + ${f(ICE_PLATE.phases[2], 3)})));
 }
 float iceHash(float n){ uint x = uint(n); x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return float(x) / 4294967295.0; }
 // The lip's points seen at the place 'at' of the plate's top: 'across' and 'down' are a pixel's size there, m, across the view and along it.
 float icePoints(vec2 at, vec2 alongV, float across, float down){
-  vec2 q = at - uIcePlate.xy; float n = ${ICE_PLATE.points.toFixed(1)};
+  vec2 q = at - uIcePlate.xy; float n = ${f(ICE_PLATE.points, 1)};
   float k0 = floor((safeAtan(q.y, q.x) / 6.2831853 + 0.5) * n); float sum = 0.0;
   for(int i = -1; i <= 1; i++){
     float ku = k0 + float(i); float kw = mod(ku + n, n) * 3.0;
     float h1 = iceHash(kw + 1.0); float h2 = iceHash(kw + 2.0); float h3 = iceHash(kw + 3.0);
-    float ak = ((ku + 0.5 + (h1 - 0.5) * ${ICE_PLATE.pointJitter.toFixed(3)}) / n - 0.5) * 6.2831853;
+    float ak = ((ku + 0.5 + (h1 - 0.5) * ${f(ICE_PLATE.pointJitter, 3)}) / n - 0.5) * 6.2831853;
     vec2 dir = vec2(cos(ak), sin(ak));
-    vec2 off = at - (uIcePlate.xy + dir * icePlateEdge(dir) * (1.0 - ${ICE_PLATE.pointInset.toFixed(4)} * h3));
+    vec2 off = at - (uIcePlate.xy + dir * icePlateEdge(dir) * (1.0 - ${f(ICE_PLATE.pointInset)} * h3));
     float px = length(vec2(dot(off, vec2(-alongV.y, alongV.x)) / max(across, 1e-7), dot(off, alongV) / max(down, 1e-7)));
-    float rad = mix(${ICE_PLATE.pointPx[0].toFixed(3)}, ${ICE_PLATE.pointPx[1].toFixed(3)}, h2 * h2);
-    sum += safePow(h3, ${ICE_PLATE.pointFew.toFixed(3)}) * mix(${ICE_PLATE.pointFar.toFixed(3)}, 1.0, smoothstep(${ICE_PLATE.pointFace[0].toFixed(3)}, ${ICE_PLATE.pointFace[1].toFixed(3)}, -dot(dir, alongV))) * (1.0 - smoothstep(rad * ${(1 - ICE_PLATE.pointSoft).toFixed(4)}, rad, px));
+    float rad = mix(${f(ICE_PLATE.pointPx[0], 3)}, ${f(ICE_PLATE.pointPx[1], 3)}, h2 * h2);
+    sum += safePow(h3, ${f(ICE_PLATE.pointFew, 3)}) * mix(${f(ICE_PLATE.pointFar, 3)}, 1.0, smoothstep(${f(ICE_PLATE.pointFace[0], 3)}, ${f(ICE_PLATE.pointFace[1], 3)}, -dot(dir, alongV))) * (1.0 - smoothstep(rad * ${f(1 - ICE_PLATE.pointSoft)}, rad, px));
   }
   return sum;
 }
@@ -118,25 +120,25 @@ const TURN = [Math.cos(ICE_PLATE.grainTurn), Math.sin(ICE_PLATE.grainTurn)];
 export const ICE_PLATE_COLOUR_GLSL = /* glsl */ `
     if(uIcePlate.w > 0.0 && ice + iceWall + iceSea > 0.0){
       Light iceL = light(p, vec3(0.0, 1.0, 0.0));
-      vec3 iceFill = 0.5 * (iceL.zenith + iceL.horizon) * ${ICE_PLATE.fill.toFixed(3)};
-      vec3 iceTint = vec3(${ICE_PLATE.albedo.map((v) => v.toFixed(3)).join(', ')});
+      vec3 iceFill = 0.5 * (iceL.zenith + iceL.horizon) * ${f(ICE_PLATE.fill, 3)};
+      vec3 iceTint = vec3(${ICE_PLATE.albedo.map((v) => f(v, 3)).join(', ')});
       vec2 iceOut = safeNormalize2(iceAt - uIcePlate.xy);
       vec3 iceBody = (iceFill + iceL.sun * max(iceL.sunDir.y, 0.0)) * iceTint;
-      vec3 iceSide = (iceFill * ${ICE_PLATE.wallFill.toFixed(3)} + iceL.sun * (${ICE_PLATE.key.toFixed(3)} * max(dot(iceOut, iceL.sunDir.xz), 0.0))) * iceTint;
-      vec3 icePoint = (iceFill + iceL.sun * ${ICE_PLATE.key.toFixed(3)}) * iceTint * ${ICE_PLATE.point.toFixed(3)};
-      float iceG1 = textureLod(uNoise, vec3(iceAt / ${ICE_PLATE.grainM[0].toFixed(4)}, ${ICE_PLATE.grainSlice[0].toFixed(4)}), 0.0).r;
-      float iceG2 = textureLod(uNoise, vec3(vec2(${TURN[0].toFixed(5)} * iceAt.x - ${TURN[1].toFixed(5)} * iceAt.y, ${TURN[1].toFixed(5)} * iceAt.x + ${TURN[0].toFixed(5)} * iceAt.y) / ${ICE_PLATE.grainM[1].toFixed(4)}, ${ICE_PLATE.grainSlice[1].toFixed(4)}), 0.0).r;
-      float icePatch = textureLod(uNoise, vec3(iceAt / ${ICE_PLATE.patchM.toFixed(4)}, ${ICE_PLATE.patchSlice.toFixed(4)}), 0.0).r;
-      float iceFrostK = mix(${ICE_PLATE.grain[0].toFixed(3)}, ${ICE_PLATE.grain[1].toFixed(3)}, 0.5 * (iceG1 + iceG2)) + ${ICE_PLATE.glint.toFixed(3)} * smoothstep(${ICE_PLATE.glintFrom[0].toFixed(3)}, ${ICE_PLATE.glintFrom[1].toFixed(3)}, iceG1 * iceG2);
-      float iceWallK = mix(${ICE_PLATE.wallFoot.toFixed(3)}, ${ICE_PLATE.wallLip.toFixed(3)}, smoothstep(${ICE_PLATE.wallRise[0].toFixed(3)}, ${ICE_PLATE.wallRise[1].toFixed(3)}, iceUp)) + ${ICE_PLATE.lip.toFixed(3)} * smoothstep(${ICE_PLATE.lipFrom.toFixed(3)}, 1.0, iceUp);
-      vec3 iceTop = iceBody * mix(mix(${ICE_PLATE.faceGrain[0].toFixed(3)}, ${ICE_PLATE.faceGrain[1].toFixed(3)}, 0.5 * (iceG1 + iceG2)), iceFrostK, iceRim);
+      vec3 iceSide = (iceFill * ${f(ICE_PLATE.wallFill, 3)} + iceL.sun * (${f(ICE_PLATE.key, 3)} * max(dot(iceOut, iceL.sunDir.xz), 0.0))) * iceTint;
+      vec3 icePoint = (iceFill + iceL.sun * ${f(ICE_PLATE.key, 3)}) * iceTint * ${f(ICE_PLATE.point, 3)};
+      float iceG1 = textureLod(uNoise, vec3(iceAt / ${f(ICE_PLATE.grainM[0])}, ${f(ICE_PLATE.grainSlice[0])}), 0.0).r;
+      float iceG2 = textureLod(uNoise, vec3(vec2(${f(TURN[0], 5)} * iceAt.x - ${f(TURN[1], 5)} * iceAt.y, ${f(TURN[1], 5)} * iceAt.x + ${f(TURN[0], 5)} * iceAt.y) / ${f(ICE_PLATE.grainM[1])}, ${f(ICE_PLATE.grainSlice[1])}), 0.0).r;
+      float icePatch = textureLod(uNoise, vec3(iceAt / ${f(ICE_PLATE.patchM)}, ${f(ICE_PLATE.patchSlice)}), 0.0).r;
+      float iceFrostK = mix(${f(ICE_PLATE.grain[0], 3)}, ${f(ICE_PLATE.grain[1], 3)}, 0.5 * (iceG1 + iceG2)) + ${f(ICE_PLATE.glint, 3)} * smoothstep(${f(ICE_PLATE.glintFrom[0], 3)}, ${f(ICE_PLATE.glintFrom[1], 3)}, iceG1 * iceG2);
+      float iceWallK = mix(${f(ICE_PLATE.wallFoot, 3)}, ${f(ICE_PLATE.wallLip, 3)}, smoothstep(${f(ICE_PLATE.wallRise[0], 3)}, ${f(ICE_PLATE.wallRise[1], 3)}, iceUp)) + ${f(ICE_PLATE.lip, 3)} * smoothstep(${f(ICE_PLATE.lipFrom, 3)}, 1.0, iceUp);
+      vec3 iceTop = iceBody * mix(mix(${f(ICE_PLATE.faceGrain[0], 3)}, ${f(ICE_PLATE.faceGrain[1], 3)}, 0.5 * (iceG1 + iceG2)), iceFrostK, iceRim);
       vec3 iceFace = iceSide * (iceFrostK * iceWallK);
-      float iceCover = ice * mix(clamp(${ICE_PLATE.face.toFixed(4)} * mix(${ICE_PLATE.patch[0].toFixed(3)}, ${ICE_PLATE.patch[1].toFixed(3)}, icePatch), 0.0, 1.0), ${ICE_PLATE.rim.toFixed(4)}, iceRim);
-      col *= 1.0 - ${ICE_PLATE.lineDark.toFixed(4)} * iceLine;
+      float iceCover = ice * mix(clamp(${f(ICE_PLATE.face)} * mix(${f(ICE_PLATE.patch[0], 3)}, ${f(ICE_PLATE.patch[1], 3)}, icePatch), 0.0, 1.0), ${f(ICE_PLATE.rim)}, iceRim);
+      col *= 1.0 - ${f(ICE_PLATE.lineDark)} * iceLine;
       col = mix(col, iceTop, iceCover);
-      col = mix(col, iceFace, iceWall * ${ICE_PLATE.wall.toFixed(4)});
+      col = mix(col, iceFace, iceWall * ${f(ICE_PLATE.wall)});
       // The lip's points, on the plate and its wall, and their images drawn out in the water under them.
       float iceAcross = t * uPix;
-      col += icePoint * (max(ice, iceWall) * icePoints(iceAt, along, iceAcross, foot) + iceSea * ${ICE_PLATE.image.toFixed(3)} * icePoints(iceImg, along, iceAcross, foot * ${ICE_PLATE.imageTall.toFixed(3)}));
+      col += icePoint * (max(ice, iceWall) * icePoints(iceAt, along, iceAcross, foot) + iceSea * ${f(ICE_PLATE.image, 3)} * icePoints(iceImg, along, iceAcross, foot * ${f(ICE_PLATE.imageTall, 3)}));
     }
 `;
