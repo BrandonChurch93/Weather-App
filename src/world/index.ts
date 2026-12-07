@@ -89,7 +89,8 @@ export interface PartDrawer {
   /**
    * WHAT STANDS ON THIS PART GOES BY IT (the stage's, for the Map's land that comes late): an object of another part as it is to
    * be drawn in the frame being drawn, by what this drawer learned in its own first pass. Asked of every object a stand-in draws,
-   * in `behind`, which comes after the glass's first pass (`mirror`). An object it does not carry comes back as it is.
+   * in `behind`, which comes after the glass's first pass (`mirror`), and of every object another part's built drawer is handed,
+   * in each of its passes (a pass before this drawer's first is handed the last frame's). An object it does not carry comes back as it is.
    */
   riding?(object: WorldObject): WorldObject;
   dispose(): void;
@@ -187,13 +188,20 @@ export function createWorld(options: WorldOptions): World {
     }
   };
 
-  // The stand-ins, each object as the part it stands on says it is in this frame (`PartDrawer.riding`).
-  const ridden: PartDrawer = {
-    ...standIn,
-    draw(pass) {
-      const carriers = [...built.values()].filter((drawer) => drawer.riding !== undefined);
-      standIn.draw(carriers.length === 0 ? pass : { ...pass, objects: pass.objects.map((object) => carriers.reduce((one, drawer) => drawer.riding!(one), object)) });
-    },
+  // A pass's objects, each as the part it stands on says it is in this frame (`PartDrawer.riding`); the pass itself where none goes by another.
+  const carried = (pass: PartPass): PartPass => {
+    const carriers = [...built.values()].filter((drawer) => drawer.riding !== undefined);
+    const objects = pass.objects.map((object) => carriers.reduce((one, drawer) => drawer.riding!(one), object));
+    return objects.every((one, index) => one === pass.objects[index]) ? pass : { ...pass, objects };
+  };
+  // The stand-ins are handed them so, and a built drawer that carries nothing itself (a built rider) the same.
+  const ridden: PartDrawer = { ...standIn, draw(pass) { standIn.draw(carried(pass)); } };
+  const riders = new Map<PartDrawer, PartDrawer>();
+  const riderOf = (drawer: PartDrawer): PartDrawer => {
+    if (drawer.riding) return drawer;
+    let one = riders.get(drawer);
+    if (!one) { one = { ...drawer, draw(pass) { drawer.draw(carried(pass)); } }; riders.set(drawer, one); }
+    return one;
   };
 
   const drawerOf = (part: string): PartDrawer | null => {
@@ -242,7 +250,7 @@ export function createWorld(options: WorldOptions): World {
       // Every registered drawer is handed over, also with no object: the bow and the light draw from the air and the instant.
       pipeline.run(frame, camera, [
         { standIn: true, part: null, drawer: ridden, objects: unbuilt },
-        ...[...registry.keys()].map((part) => ({ standIn: false, part, drawer: drawerOf(part)!, objects: byPart.get(part) ?? [] })),
+        ...[...registry.keys()].map((part) => ({ standIn: false, part, drawer: riderOf(drawerOf(part)!), objects: byPart.get(part) ?? [] })),
       ]);
       for (const drawer of built.values()) drawer.ahead?.(frame);
       meetReads();
