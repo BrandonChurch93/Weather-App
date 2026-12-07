@@ -89,7 +89,7 @@ describe("the kinds' suns", () => {
     // Haze has no swirl (kit/spec/MOTION.md 3.13), nor have the suns at a cloud's shoulder: they keep the icon's core and its bubbles.
     for (const kind of ['haze', 'partly_cloudy', 'showers'] as const) {
       const { piece, dress } = kindSunDress(kind, WIDTH_M);
-      expect(dress.fire!.swirl).toBeUndefined(); expect(dress.fire!.coreAt).toEqual(SUN.coreAt); expect(dress.bubbles).toEqual(dressOf(piece, 'medium').bubbles);
+      expect(dress.fire!.swirl).toBeUndefined(); expect(dress.fire!.coreAt).toEqual(SUN.coreAt); expect(dress.fire!.arms).toEqual(SUN.arms); expect(dress.bubbles).toEqual(dressOf(piece, 'medium').bubbles);
     }
     // Sunny's rays and shell (the lead's "solid rays and thick clear shell", yes at 4:06 AM MT as a step): the kind's own names over the icon's, and the icon's own dress untouched by them.
     const K = KIND_SUNS.sunny, { piece, dress } = kindSunDress('sunny', WIDTH_M), icon = dressOf(iconPieces('I01', 0.05, 'medium', 'one').find((p) => p.fire)!, 'medium');
