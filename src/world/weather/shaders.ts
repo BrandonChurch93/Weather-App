@@ -48,13 +48,13 @@ const SLOT_AFTER_LIGHT = SLOT.replace('uniform float uLoop;\n', '');
 // (1 - a) * (1 - a) of the ground and add the light times (2 - a): this line, with uCoat the coats past the first.
 // At uCoat 0 it multiplies by one and changes nothing. In the strokes' shader it stands before the land's share, the
 // last word there: the share takes the light and the hiding of the mark's coats down together.
-const COAT = /* glsl */ `gl_FragColor *= 1.0 + uCoat * (1.0 - gl_FragColor.a);`;
+const COAT = (coat: string) => /* glsl */ `gl_FragColor *= 1.0 + ${coat} * (1.0 - gl_FragColor.a);`;
 export const RAIN_VERT = /* glsl */ `
 ${GUARD}${ENV_PANO}${SLOT_AFTER_LIGHT}
 uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn, uSpeckShut; uniform vec4 uSpeck; uniform vec3 uSpeckSkew; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine, uBeadDraw; uniform vec4 uHair, uHairLen, uBead, uShade, uStreak, uLead; uniform vec2 uAreaMid; uniform vec3 uLenBy;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying vec3 vNear;
 uniform vec2 uPlace;
-uniform vec2 uDropPx; varying float vBody;
+uniform vec2 uDropPx; varying float vBody; uniform float uCoat, uOwn; varying float vCoat;
 uniform vec4 uDrop, uFoot; uniform vec2 uDropSeen; uniform vec2 uCardBare; uniform vec4 uNight, uNightB, uNightC;
 uniform vec4 uBox; uniform vec4 uBoxFoot;
 void main(){
@@ -65,8 +65,11 @@ void main(){
   // across the width and depth of what it hangs from, and lands on the box's floor. The fall is the box's height,
   // the lean is the same law over that fall, and the floor stands where the water stood. With no box nothing here
   // is read: the drop is born and falls as it always did.
-  bool boxed = uBox.z > 0.5; vec2 born = aSlot.yz; vec2 shadeMid = uAreaMid; vec2 shadeBy = uShade.xy;
-  if (boxed) { y0 = uBox.x; lean = slotLeanAt(uBox.x); born = (aSlot.yz - uAreaMid) * uBoxFoot.xy; shadeMid = vec2(0.0); shadeBy = uShade.xy * uBoxFoot.xy; }
+  // The eased share (uBox.z, from 0 to 1): through a move every drop stands at the mix of its two places, the open
+  // rain's and the boxed rain's, so each value below is its open one times what is left of the share and its boxed
+  // one times the share: at 1 the boxed value to the bit, and at 0 nothing here is read.
+  bool boxed = uBox.z > 0.0; float boxedBy = uBox.z, openBy = 1.0 - uBox.z; vec2 born = aSlot.yz; vec2 shadeMid = uAreaMid; vec2 shadeBy = uShade.xy;
+  if (boxed) { y0 = y0 * openBy + uBox.x * boxedBy; lean = lean * openBy + slotLeanAt(uBox.x) * boxedBy; born = born * openBy + (aSlot.yz - uAreaMid) * uBoxFoot.xy * boxedBy; shadeMid = uAreaMid * openBy; shadeBy = uShade.xy * openBy + uShade.xy * uBoxFoot.xy * boxedBy; }
   float hang = 1.0 - step(0.0, fallAge);
   // Two kinds of mark: a drop big enough to raise a crown is a bead, a fat teardrop; the rest are specks at the floor.
   // A bead is its own mark (the lead's ruling D155): a share of the heavier drops fall as round beads with no
@@ -84,7 +87,7 @@ void main(){
   // Where the rain stands (uPlace, metres from the sculpture's axis): the fall is worked out about the axis with the
   // eye moved back by the same way, and set down at its place as it is drawn. At 0 it stands on the axis.
   vec3 place = vec3(uPlace.x, 0.0, uPlace.y);
-  if (boxed) place = vec3(uBoxFoot.z, uBox.y, uBoxFoot.w); // a boxed rain stands on its own floor
+  if (boxed) place = place * openBy + vec3(uBoxFoot.z, uBox.y, uBoxFoot.w) * boxedBy; // a boxed rain stands on its own floor
   vec3 eye = cameraPosition - place;
   // The scene's small lights (the lead's rulings of Dec 6, 6:37 and 11:40 AM MT: a flash enters through light() and
   // only there, in its falling places, and a stroke takes it by its own distance from them), read at the drop's own
@@ -130,6 +133,7 @@ void main(){
   vec3 bodyBright = light(vec3(0.0), vec3(0.0, 1.0, 0.0)).horizon * uDrop.x;
   float noBody = 1.0 - step(1e-6, smoothstep(uDropSeen.x, uDropSeen.y, max(max(bodyBright.r, bodyBright.g), bodyBright.b)));
   float streak = max(lead * uStreak.w * lenBy * min(exp(uStreak.x * (aSlot.w - uStreak.y)), uStreak.z) * mix(1.0, mix(uNightC.w, uNightB.w, safePow(fract(aSlot2.z * 17.3 + 0.29), uNightB.y)), noBody), shut * uHead.y);
+  if (boxed) streak = max(streak, (uBox.x - ${f(RAIN.box.run[0])}) * boxedBy * ${f(RAIN.box.run[1])}); // the longer runs of a high box (RAIN.box.run)
   float taper = max(shut * uHead.y, uHead.x * seen) * (1.0 - hang);
   float headLen = seen * (1.0 + 0.5 * hang) + taper;
   // The hair: the thread of water the drop draws out of its place on the belly. It hangs from the belly to the drop
@@ -173,7 +177,7 @@ void main(){
   // A bead on the belly is seen only once it has swollen (the last share of its hang): few hang there at once.
   vLead = vec3(lead, mix(1.0, smoothstep(uSeen, 1.0, age / uHang), hang), wdt / minW);
   float live = slotLive() * step(drop, y0);
-  if (boxed) live *= step(abs(c.x), uBox.w); // kept in its box: a drop the wind carries past the box's side is not drawn
+  if (boxed) live *= step(abs(c.x) * boxedBy, uBox.w); // kept in its box: a drop the wind carries past the box's side is not drawn (the side stands further out the less the rain is boxed)
   // Where the light shows no body the water falls in fewer, wider threads (the lead's order of Dec 6, 10:35 AM MT:
   // the count down by what the width adds): of the marks that draw a streak this share is drawn, by the drop's own
   // seed, from its birth to its landing. The specks and every mark by day are drawn as they were.
@@ -188,17 +192,25 @@ void main(){
   // By night, where no body shows, the marks that have only begun to fall crowd the belly as one pale band. There a
   // mark comes to sight over its first centimetres of fall, so the rain begins loosely under the cloud as the picture's does.
   vLead.y *= mix(1.0, smoothstep(${f(RAIN.near.seen[0])}, ${f(RAIN.near.seen[1])}, drop), noBody);
+  // A boxed rain is a body of the scene (fault 184, the lead's rulings of Dec 7, 2026, 8:32 AM MT): its marks keep
+  // their own depth, so a land under them does not cut them and a cloud before them hides them. Through a move the
+  // marks turn one by one, each by its own seed against the share (uBox.z), so no frame turns them all. A mark of
+  // its own depth is drawn once, after the glass: it takes no coat in the picture behind and two in front (uOwn,
+  // ./setup.ts rainCoats), and vCoat carries its coats past the first to the pixels.
+  float turned = boxed ? step(fract(aSlot2.z * ${f(RAIN.box.own[0])} + ${f(RAIN.box.own[1])}), uBox.z) : 0.0;
+  vCoat = uCoat + uOwn * turned;
+  live *= step(-0.5, vCoat);
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(c + vec3(off, 0.0) + place, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
-  // Never over the front of the glass: every mark is drawn at the far end of the depth range, so it shows only where
-  // nothing that writes depth stands. What falls behind the glass is in the picture the glass reads and is seen
-  // through it; what falls in front of it starts below its rim.
-  if (live > 0.5) gl_Position.z = gl_Position.w * (1.0 - uBehindAll);
+  // Never over the front of the glass: every mark of a rain in the open is drawn at the far end of the depth range,
+  // so it shows only where nothing that writes depth stands. What falls behind the glass is in the picture the glass
+  // reads and is seen through it; what falls in front of it starts below its rim. A mark that has turned keeps its depth.
+  if (live > 0.5 && turned < 0.5) gl_Position.z = gl_Position.w * (1.0 - uBehindAll);
 }`;
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
 uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
-varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear; uniform float uLand; uniform float uCoat;
+varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear; uniform float uLand; varying float vCoat;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
   Light sunLight = light(vec3(0.0), vec3(0.0, 1.0, 0.0)); // the one sun and the sky's fills, through light()
@@ -458,7 +470,7 @@ void main(){
     gl_FragColor = mix(gl_FragColor, vec4(dropCol * dropK, uDrop.z * dropK), dropA);
   }
   // A boxed rain over a land that comes late (fault 132): the mark's light and its hiding go by the land's share together.
-  ${COAT}
+  ${COAT('vCoat')}
   gl_FragColor *= uLand;
 }`;
 
@@ -509,5 +521,5 @@ void main(){
   // hides this share of it. Hiding none, it adds the same light before the sky and before the sea, so it lays no
   // step of its own along the horizon or at its foot.
   gl_FragColor = vec4(col * cover, cover * uVeilSoft.w);
-  ${COAT}
+  ${COAT('uCoat')}
 }`;

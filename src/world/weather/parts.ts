@@ -9,13 +9,12 @@ import { dressGlass, GLASS_PASSES, type GlassDress } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { MOTION } from '../shared/motion';
 import { ICE_PLATE } from '../water/ice';
-import { poolK, rainBirths, rateK } from './births';
+import { num, poolK, rainBirths, rateK } from './births';
 import { flakesMesh } from './flake';
 import { beadAt, buildIceBeads, buildIceFall, iceAt, type IceBody, type IcePlate, type IceSlot } from './ice';
 import { ICE, SNOW } from './settings';
 import { buildFlakes, flakeAt, snowAir, snowCount, type Flake, type SnowBox } from './snow';
 
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const middle = (range: readonly [number, number]): number => (range[0] + range[1]) / 2;
 
 /** The box a snow object gives: its middle across and in depth, its width and depth, its top over the resting water. */

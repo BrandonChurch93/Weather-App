@@ -878,6 +878,8 @@ export interface ScreenValues {
   of(placeId: string): ScreenValues | undefined;
 }
 const STORM_NAME = /^storm\[([^\]]+)\]\.(.+)$/;
+/** A place of the set by its id: `place[denver-co].now.icon`. */
+const PLACE_NAME = /^place\[([^\]]+)\]\.(.+)$/;
 const CITY_NAME = /^city\[([^\]]+)\]\.(.+)$/;
 
 const SHORT_NAME = /^(.+)_short$/;
@@ -975,6 +977,9 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
       // A storm by its id: `storm[kffc-sv-0142].lat` is that storm's `storm.lat`.
       const one = STORM_NAME.exec(name);
       if (one) return pick(set.storms.find((each) => each.id === one[1])?.values[`storm.${one[2]}`]);
+      // A place by its id: `place[denver-co].now.icon` is that place's own `now.icon`, whichever place is in view (the domes of Places).
+      const there = PLACE_NAME.exec(name);
+      if (there) return pick(set.places.find((each) => each.id === there[1])?.values[there[2]!]);
       if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
       if (name.startsWith('places.')) return pick(set.summary[name]);
       if (name.startsWith('map.')) return pick(wordsOf[layer ?? '']?.[name]);

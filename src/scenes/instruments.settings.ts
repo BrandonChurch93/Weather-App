@@ -41,6 +41,8 @@ export const ARROW_LENGTH_SHARE = 0.685;
 export const ARROW_THICK_SHARE = 0.012;
 export const ARROW_HEAD_LENGTH_SHARE = 0.13;
 export const ARROW_HEAD_WIDTH_SHARE = 0.098;
+/** The head's far end as a share of its width: 0, a point (approved 04). The stage's drawer of rods narrows a body by the value `tip` (src/world/stage/settings.ts, ROD.tipValue). */
+export const ARROW_HEAD_TIP_SHARE = 0;
 /**
  * Wind: where the arrow's middle (the ring's hub, which it turns about) stands east of the middle of the ring's outline, as a share of
  * the ring's width. The pictures see the ring turned on Desktop and iPad, its near side at the right, so its hub is drawn west of its
@@ -57,21 +59,28 @@ export const NEEDLE_STOP_DEG = 75;
 /** Pressure: the needle's length and thickness, the ticks' length and the radius of their middles, as shares of the ring's width; a tick each this many inches. */
 export const NEEDLE_LENGTH_SHARE = 0.36;
 export const NEEDLE_THICK_SHARE = 0.025;
+/** The needle's far end as a share of its thickness at the hub (approved 06: it narrows to its end); the value `tip`, as the arrow's head. A starting number, by eye. */
+export const NEEDLE_TIP_SHARE = 0.2;
 export const TICK_LENGTH_SHARE = 0.05;
 export const TICK_RADIUS_SHARE = 0.4;
 export const TICK_STEP_INHG = 0.25;
 
 /**
  * Moon: the glass stars inside the ball, each by its middle (across and up from the ball's middle) and its width, as shares of the ball's
- * width. MEASURED on Desktop 08 with a grid, about 10 px either way (the floor round R4 blockout, fault 11): a disc 482 px wide about
- * (853, 445) with three stars at (800, 395), (705, 450) and (770, 530), 55 to 70 px wide. They stand this share of the ball's width nearer
- * the camera than the ball's middle, so the stand-in ball, which is not clear, does not hide them. The widths are real sizes, one on
- * every layout (SP35), set so that nearer the camera they are seen at the picture's widths.
+ * width. THE WIDTH IS THE STAR'S, TIP TO TIP ACROSS (its level rays): the box is a cube of that side, and the picture's stars stand taller
+ * than wide (1.07, 1.16 and 1.30 of their widths on Desktop 08), which is the star's own form and not the box's. The middles MEASURED on
+ * Desktop 08 with a grid, about 10 px either way (the floor round R4 blockout, fault 11): a disc 482 px wide about (853, 445) with three
+ * stars at (800, 395), (705, 450) and (770, 530), at half the picture's size. The widths MEASURED again on Dec 7, 2026 (the family's
+ * measure and the stage's own, about 6 px either way, at the picture's full size): 187, 180 and 142 px on Desktop 08, where the first
+ * reading (55 to 70 px at half size) stood them at 127, 139 and 108. They stand this share of the ball's width nearer the camera than the
+ * ball's middle, so the stand-in ball, which is not clear, does not hide them. The widths are real sizes, one on every layout (SP35), set
+ * so that nearer the camera they are seen at Desktop 08's widths; iPad 08 draws them 190, 181 and 145 px (ours 177, 171 and 135) and
+ * iPhone 08 draws three other stars, 129, 119 and 137 px, its lowest the widest (ours 111, 107 and 84): one table cannot give both.
  */
 export const MOON_STARS: readonly { across: number; up: number; width: number }[] = [
-  { across: -0.11, up: 0.1, width: 0.1 },
-  { across: -0.31, up: -0.01, width: 0.11 },
-  { across: -0.17, up: -0.18, width: 0.085 },
+  { across: -0.11, up: 0.1, width: 0.148 },
+  { across: -0.31, up: -0.01, width: 0.143 },
+  { across: -0.17, up: -0.18, width: 0.113 },
 ];
 export const MOON_STARS_NEARER_SHARE = 0.5;
 /** The moon's lit share as its value says it (`moon.lit`, kit/spec/DATA.md 3.12): a percent, so the whole moon is this. The ball is handed it as a share, 0 to 1. */

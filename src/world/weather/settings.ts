@@ -37,7 +37,18 @@ export const RAIN = {
   // and never seen outside the box's width. It hangs from whatever stands on the box's top (the object whose
   // under face meets it within meetM), across this share of that object's width and depth: a storm cell's rain
   // hangs from the flat of the base's under side, not from its round rim (approved Desktop 13).
-  box: { states: 'gapM', under: 0.8, meetM: 0.001 },
+  // The eased share (the lead's order of Dec 7, 2026, 1:00 AM MT, the stage's word): a rain that carries the stage's
+  // value of the name `share` is boxed by that much, from 0 (the open rain, as if it said nothing) to 1 (the boxed
+  // rain whole); between, every drop stands at the mix of its two places, so a move from the open rain to a boxed
+  // one and back has no step. A rain that states its gap and says no share is boxed whole, as it always was.
+  // `own`: the fold of a drop's seed that orders the marks through a move (fault 184): a mark whose fold is under
+  // the share stands at its own depth as the boxed rain's marks do, the rest at the open rain's far depth.
+  // `run`: the longer runs (the lead's word of Dec 7, 2026, 12:06 PM MT, toward approved 09, where the strokes stand
+  // long from the cloud's rim to the land). A streak of the open rain's length, a few centimetres, fills the
+  // Storm's box (0.036 m high) and is a short dash under the Map's cloud (a box 0.37 m high, seen from far). So every
+  // drop of a box higher than the first number, in metres, draws a run of water behind it as long as the second
+  // number's share of the height past it, by the eased share; a box no higher (the Storm's) draws as it did.
+  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.1, 0.65] },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
@@ -441,16 +452,14 @@ export const RAIN = {
   flight: { parts: 64, marginShare: 0.0005, runTriangles: 1800, runMarks: 144 },
   // The coats of a mark (fault 185, the lead's ruling of Dec 7, 2026, 8:29 AM MT). The picture behind the glass is
   // the scene's ground and the front pass lays the same marks over it again, so a mark in the open is laid twice,
-  // and once, bent, inside a glass. `oneCoat` names the live pages (never a capture) that leave the marks out of
-  // the picture behind and let the front coat count for two: in the open the sum is the same (two coats of a
+  // and once, bent, inside a glass. `oneCoat` names the live page (never a capture) that leaves the marks out of
+  // the picture behind and lets the front coat count for two: in the open the sum is the same (two coats of a
   // premultiplied mark of cover a are one of cover a * (2 - a), its light by the same factor), inside a glass no
   // mark shows, and the page spends the behind pass's draws and triangles no more. MEASURED on a live iPhone at
   // `low`, 75 s: the page's median 101 draws and 158,658 triangles came to 90 and 140,638; 0 px differ in the open.
-  oneCoat: {
-    desktop: { high: false, medium: false, low: false },
-    ipad: { high: false, medium: false, low: false },
-    iphone: { high: false, medium: false, low: true },
-  },
+  // One page is named, by its size and its level in one word (the lead's word of Dec 7, 2026, 10:13 AM MT: the
+  // table of nine given back for the one name).
+  oneCoat: 'iphone low',
   // The veil (the lead's rulings D78, D107): the air under the cloud is full of drops too small to draw, and it dims
   // what stands behind it by the frame's visibility. Through `path` metres of the rain's oval the share that comes
   // through is exp(-3.912 * path * scale / visibility) (Koschmieder: 2 percent of contrast is left at the

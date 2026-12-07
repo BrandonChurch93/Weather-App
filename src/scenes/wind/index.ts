@@ -6,7 +6,7 @@
 import { defineScene } from '../contract';
 import { cameraConfig, screenRest } from '../camera';
 import { at, instrumentCamera, instrumentPlace } from '../instruments';
-import { ARROW_HEAD_LENGTH_SHARE, ARROW_HEAD_WIDTH_SHARE, ARROW_HUB_EAST_SHARE, ARROW_LENGTH_SHARE, ARROW_THICK_SHARE, RING_DEPTH_SHARE } from '../instruments.settings';
+import { ARROW_HEAD_LENGTH_SHARE, ARROW_HEAD_TIP_SHARE, ARROW_HEAD_WIDTH_SHARE, ARROW_HUB_EAST_SHARE, ARROW_LENGTH_SHARE, ARROW_THICK_SHARE, RING_DEPTH_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 
 const UNIT = 'wind';
@@ -27,22 +27,24 @@ export default defineScene({
     const point = seen.boxWithPoints && seen.box ? (seen.boxWithPoints.y1 - seen.box.y1) * place.mPerPx : 0;
     const objects = worldOf(input);
     objects.push(box(UNIT, 'wind.ring', 'instrument-ring', at(place, ring.hoverM + point + ring.heightM / 2), [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE], { phase: 0, pointM: point }));
-    // The arrow that points where the wind is going (SCREENS section 4), a named stand-in: a bar through the ring's middle in the ring's
-    // plane, north up and east to the right, turned to `towardDeg` (the bearing the wind comes from, `wind.deg`, and half a turn); with no
-    // value it points up with `towardDeg` null. The wind moving through the ring is the world's vapour and is not staged here.
+    // The arrow that points where the wind is going (SCREENS section 4), drawn by the stage's rods (src/world/stage): a shaft through the
+    // ring's middle in the ring's plane, north up and east to the right, turned to `towardDeg` (the bearing the wind comes from, `wind.deg`,
+    // and half a turn); with no value it points up with `towardDeg` null. The wind moving through the ring is the world's vapour and is not staged here.
     const from = input.values?.get('wind.deg')?.raw;
     const towardDeg = typeof from === 'number' ? (from + HALF_TURN_DEG) % FULL_TURN_DEG : null;
     const length = ring.widthM * ARROW_LENGTH_SHARE;
     const thick = ring.widthM * ARROW_THICK_SHARE;
-    // Its middle is the ring's hub, where the pictures have it (`ARROW_HUB_EAST_SHARE`): west of the outline's middle on Desktop and iPad.
+    // The whole arrow's middle is the ring's hub, where the pictures have it (`ARROW_HUB_EAST_SHARE`): west of the outline's middle on Desktop and iPad.
     const hub = at(place, ring.hoverM + point + ring.heightM / 2);
     const middle: [number, number, number] = [hub[0] + ring.widthM * ARROW_HUB_EAST_SHARE[layout], hub[1], hub[2]];
-    objects.push(box(UNIT, 'wind.arrow', 'wind-arrow', middle, [thick, length, thick], { towardDeg, fromDeg: typeof from === 'number' ? from : null }, [0, 0, -(towardDeg ?? 0)]));
-    // Its head, a named stand-in of the same part: a wider box at the end the wind is going to, inside the arrow's length.
+    // Its head (the same part): a cone at the end the wind is going to, the last of the arrow's length, its tip on the arrow's end. The shaft
+    // ends at the head's base (it ran on to the tip: seen through the glass cone, a stub of it past the point; the lead's fault of Dec 7, 2026,
+    // 11:44 AM MT), so the shaft's own middle stands half a head back of the hub.
     const head = ring.widthM * ARROW_HEAD_LENGTH_SHARE;
     const toward = ((towardDeg ?? 0) * Math.PI) / HALF_TURN_DEG;
-    const out = (length - head) / 2;
-    objects.push(box(UNIT, 'wind.arrow.head', 'wind-arrow', [middle[0] + Math.sin(toward) * out, middle[1] + Math.cos(toward) * out, middle[2]], [ring.widthM * ARROW_HEAD_WIDTH_SHARE, head, thick], { towardDeg }, [0, 0, -(towardDeg ?? 0)]));
+    const along = (m: number): [number, number, number] => [middle[0] + Math.sin(toward) * m, middle[1] + Math.cos(toward) * m, middle[2]];
+    objects.push(box(UNIT, 'wind.arrow', 'wind-arrow', along(-head / 2), [thick, length - head, thick], { towardDeg, fromDeg: typeof from === 'number' ? from : null }, [0, 0, -(towardDeg ?? 0)]));
+    objects.push(box(UNIT, 'wind.arrow.head', 'wind-arrow', along((length - head) / 2), [ring.widthM * ARROW_HEAD_WIDTH_SHARE, head, thick], { towardDeg, tip: ARROW_HEAD_TIP_SHARE }, [0, 0, -(towardDeg ?? 0)]));
     return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
 });

@@ -34,7 +34,7 @@ export function snowCount(word: string | null | undefined): number {
 export const snowCountMost = (): number => Math.max(...Object.values(SNOW.count));
 
 const whole = (loopS: number, periodS: number): number => Math.max(1, Math.round(loopS / periodS));
-const mix = (range: readonly [number, number], share: number): number => range[0] + (range[1] - range[0]) * share;
+export const mix = (range: readonly [number, number], share: number): number => range[0] + (range[1] - range[0]) * share;
 const middleOf = (range: readonly [number, number]): number => (range[0] + range[1]) / 2;
 
 /**
@@ -83,7 +83,7 @@ export interface SnowAir { across: number; windMph: number; driving: boolean; ey
 /** A flake on one frame. `scale`: its size as a share of its mesh's (0: not there). `ageS`: shown seconds since this fall began. */
 export interface FlakeNow { x: number; y: number; z: number; turn: number; rock: number; roll: number; sizeM: number; grown: number; ageS: number; /** Its speed along its path, shown m/s, and the path's angle in the picture's plane, radians (0: level, to screen right). */ speedMS: number; pathRad: number; /** The driving snow's layer it is of (SNOW.driving.layers), nearest first; -1: a falling flake. */ layer: number }
 
-const smooth = (x: number): number => { const t = Math.min(Math.max(x, 0), 1); return t * t * (3 - 2 * t); };
+export const smooth = (x: number): number => { const t = Math.min(Math.max(x, 0), 1); return t * t * (3 - 2 * t); };
 
 /** The air of a frame for the snow: the wind's own across-screen share as the rain's lean has it (./lean.ts), and the driving snow by the object's own wind. */
 export function snowAir(air: { windFromDeg: number | null; windMph: number | null }, headingDeg: number | null, ownWindMph: number | null): SnowAir {

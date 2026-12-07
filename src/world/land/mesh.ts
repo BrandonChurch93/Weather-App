@@ -136,9 +136,9 @@ export function* buildLandMeshSteps(country: { width: number; height: number }, 
   const o = stageOf(0, 0), ue = stageOf(W, 0), vs = stageOf(0, H), far = stageOf(W, H);
   const m00 = (ue[0] - o[0]) / W, m10 = (ue[1] - o[1]) / W, m01 = (vs[0] - o[0]) / H, m11 = (vs[1] - o[1]) / H;
   const reach = Math.hypot(far[0] - o[0], far[1] - o[1]);
-  if (Math.hypot(o[0] + m00 * W + m01 * H - far[0], o[1] + m10 * W + m11 * H - far[1]) > 1e-6 * reach) throw new Error('the land is laid by a function that is not flat: the mesh takes a turn, a squash and a shift');
+  if (Math.hypot(o[0] + m00 * W + m01 * H - far[0], o[1] + m10 * W + m11 * H - far[1]) > 1e-6 * reach) throw new Error('land mesh flat');
   const det = m00 * m11 - m01 * m10;
-  if (!(Math.abs(det) > 0)) throw new Error('the land is laid by a function with no area');
+  if (!(Math.abs(det) > 0)) throw new Error('land mesh area');
   const X = (u: number, v: number) => o[0] + m00 * u + m01 * v, Z = (u: number, v: number) => o[1] + m10 * u + m11 * v;
   // Metres on the stage to a texel along the laying's unsquashed line (the greater of the 2 x 2 part's two stretches): the land's
   // own scale. Heights and the widths of the bevel, the grooves and the shores go by it, so none of them is squashed.
