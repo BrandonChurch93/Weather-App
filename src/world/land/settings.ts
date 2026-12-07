@@ -452,3 +452,14 @@ export const MAP_CLOUDS = {
     },
   },
 } as const;
+
+/**
+ * THE BELL JARS OF PLACES (./domes.ts; approved 16), first making. `steps`: the turns of the lathe about the vertical;
+ * `arc`: the rings of the half ball over the wall (triangles a jar: twice `steps` times `arc` and five more rings).
+ * `footShare`: the cut of the foot's outer edge, as a share of the jar's radius. `flatM`: the radius the flat face under
+ * the foot is given, so the glass reads it as a flat pane and not as a ball's face.
+ * `wall`: the glass's wall as a share of the jar's radius (thin blown glass: 8 mm on a jar 0.84 m wide); `grade`: the
+ * glass's grade (`full`: every jar bends the picture behind it with the whole text; five stand in view at once).
+ */
+export const DOMES = { steps: 48, arc: 12, footShare: 0.02, flatM: 100, wall: 0.02, grade: 'full' } as const;
+
