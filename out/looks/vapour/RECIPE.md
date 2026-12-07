@@ -66,3 +66,21 @@ By import from `src/world/vapour/index.ts`, never by a copy:
 
 The form (`formRings`) is in shares of the mass's half sizes, so it stretches with the box handed; a body of another shape
 than Now's cloud (a column, an anvil) keeps the cloud's heads unless a form of its own is given. UNKNOWN until one is built.
+
+## A body free of glass (the mist round the crescent, first version, Dec 6)
+
+One drawer for every body that has no glass of its own, or stands inside another seat's glass: `createVapourBody(renderer, seed, name)` in `src/world/vapour/body.ts`, by import. It marches the cloud's own text (no new shader text) on a plain box hull (12 triangles, one draw a pass) in `behind` and `mirror`.
+
+- Its light is the frame's own: the uniforms the pipeline published for the frame, read through `glassOfFrame(renderer)` (`src/world/glass/dress.ts`), the very objects, never written. No lamp, no tint.
+- A body is a row in `VAPOUR.bodies` and a kind's row in `VAPOUR.kinds` by the same name. `masses` are shares of the box the stage hands the object (at most 8, the text's `NL`), so the body follows the box. A row with no masses is handed them by the seat that stands it.
+- The march's frame is scaled by the body's width over the cloud's reference width, so a small body is the same cloud made smaller, not the same threads in a smaller box. The mass's box (level, form, rolls) is the masses' own bounds.
+- `free` hands the text its own forming (a mass free of its glass falls to nothing well inside its outline): no cut edge at a ball.
+
+SEEN on the mist (close view, frame 240):
+
+- `join` 0.6 and 0.25 cut the body along a ball where three or more masses meet (a hard arc with a bright line): the march's bound is each ball padded by `boundPad` joins and the wall's rounder hollow swells past it. `join` 0.1 shows none.
+- `fill` 0.45 shows the rolls as hairlines and ring lines; 0.85 does not. `fill` 1 is a flat slab.
+- A finer or coarser `grain` did not cure the hairlines.
+- What it does not have yet: the picture's fine rising curls. The body is the cloud's form laid in a small box, so it reads as a soft puff with the form's cleft down its middle, thicker and bluer than the picture's pale wisp.
+
+The cost (MEASURED 7:44 to 7:46 PM MT, Dec 6, software drawing, Desktop 2816x1584 capture at 96 steps, Now of `clear_night`, frame 240, two alternated pairs, medians of three draws): the body's two draws (`behind` and `mirror`) 272 and 270 ms together; the whole frame 5,052 and 5,207 ms with the body against 4,819 and 5,002 ms without its line of registration (233 and 205 ms over, 4.8 and 4.1 %). 12 triangles and one draw call a pass, two passes.
