@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { triangleCount, type Scale } from '../src/world/family/geometry';
 import { draws, isStandIn, piecesOf, type Where } from '../src/world/small/index';
-import { DRAWN_CODES, ICON_CODE, STAND_IN_CODES_NOT_MADE } from '../src/world/small/settings';
+import { DRAWN_CODES, HELD_GLYPH_PLACES, ICON_CODE, STAND_IN_CODES_NOT_MADE } from '../src/world/small/settings';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './helpers';
@@ -49,6 +49,9 @@ describe('the codes not made yet', () => {
   });
   it('a code this folder makes is never the stand-in, and a name that is no icon code draws nothing', () => {
     for (const code of DRAWN_CODES) expect(isStandIn(code), code).toBe(false);
-    for (const name of ['search', 'pin', '', 'I1', 'I100']) { expect(draws(name), name).toBe(false); expect(piecesOf(name, 0.03, 'small', 30), name).toBeNull(); }
+    for (const name of ['no-such-glyph', '', 'I1', 'I100']) { expect(draws(name), name).toBe(false); expect(piecesOf(name, 0.03, 'small', 30), name).toBeNull(); }
+    // `search` and `pin` are made, and held out of the app's boxes while their places stand on glass panels (settings: HELD_GLYPH_PLACES): a box of theirs is not drawn, the lab view draws them.
+    for (const name of HELD_GLYPH_PLACES) { expect(DRAWN_CODES as readonly string[], name).toContain(name); expect(draws(name), name).toBe(false); expect(piecesOf(name, 0.03, 'small', 30)!.length, name).toBeGreaterThan(0); }
+    expect([...HELD_GLYPH_PLACES]).toEqual(['search', 'pin']);
   });
 });
