@@ -93,6 +93,8 @@ export interface RunningEvent extends EventState {
   fade: boolean;
   /** True for an event of arrival that a cue holds off: it has not begun (`bow.shoot` before its cue's start; its share is 0). */
   waiting?: boolean;
+  /** True where `bow.shoot` is the bow leaving (9.4, a move that takes the bow away): its share is how far the bow has thinned from its end back to the cloud. */
+  leaving?: boolean;
 }
 export interface EventsInput {
   seed: number;
@@ -135,12 +137,31 @@ const strengthOf = (name: EventName, reducedMotion: boolean): number => (reduced
  * more, on the last beat of a shorter one). Under reduced motion it is a
  * fade of 2 beats that starts when the move's own fade ends. Null: the move
  * brings no bow, or the bow is not on its way at this time.
+ *
+ * A screen change into Now brings the bow though the kind is `rainbow` at
+ * both ends, for the screen it comes from holds no bow (9.4): from the
+ * move's start to the launch the event waits (no bow yet). A screen change
+ * out of Now takes the bow away: the event is `leaving`, its share running
+ * over the move's first beats (as many as the launch stands before a move's
+ * end) and held whole from there to the move's end, so no bow stands over
+ * the screen that arrives.
  */
 export function bowShootAt(move: EventMove, motionBars: MotionBars): RunningEvent | null {
-  if (move.toKind !== 'rainbow' || move.fromKind === 'rainbow') return null;
-  const lengthBeats = move.reduced ? BOW_FADE_BEATS : move.spec.lengthBeats - bowLaunchBeat(move.spec);
+  // A screen change names its two screens in its spec (`screenMove`), and its reduced form keeps them (`reducedMove`).
+  const screens = (move.spec.name === 'screen-to-screen' || move.spec.name === 'reduced-fade') && move.spec.from !== move.spec.to;
+  const intoNow = screens && move.spec.to === 'now';
+  const outOfNow = screens && move.spec.from === 'now';
+  const leadBeats = move.spec.lengthBeats - bowLaunchBeat(move.spec);
+  if (outOfNow) {
+    if (move.fromKind !== 'rainbow' || move.reduced || motionBars < move.startBars || motionBars >= move.endBars) return null;
+    const share: Share = Math.min((motionBars - move.startBars) / barsOfBeats(leadBeats), 1);
+    return { name: 'bow.shoot', share, startBars: move.startBars, strength: 1, by: 'move', fade: false, on: 'rainbow', leaving: true };
+  }
+  if (move.toKind !== 'rainbow' || (move.fromKind === 'rainbow' && !intoNow)) return null;
+  const lengthBeats = move.reduced ? BOW_FADE_BEATS : leadBeats;
   const startBars = move.reduced ? move.endBars : move.endBars - barsOfBeats(lengthBeats);
   const share: Share = (motionBars - startBars) / barsOfBeats(lengthBeats);
+  if (intoNow && share < 0 && motionBars >= move.startBars) return { name: 'bow.shoot', share: 0, startBars, strength: 1, by: 'move', fade: move.reduced, on: 'rainbow', waiting: true };
   if (share < 0 || share >= 1) return null;
   return { name: 'bow.shoot', share, startBars, strength: 1, by: 'move', fade: move.reduced, on: 'rainbow' };
 }
