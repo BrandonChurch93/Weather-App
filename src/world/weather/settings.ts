@@ -510,3 +510,57 @@ export const SNOW = {
   /** Flakes in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
   perDraw: 8,
 };
+
+/**
+ * The ice's fall (kit/spec/MOTION.md 3.11; the part `ice-fall` of the unit `ice`): the drips of the icicles and the sleet's
+ * pellets, counted together, and the beads that lie on the plate of ice. Lengths are metres and times shown seconds
+ * unless a name says otherwise. MOTION 3.11's starting numbers where it gives one; the others by eye beside the
+ * approved picture `Showcase Freezing Rain and Sleet`, and none is exact.
+ */
+export const ICE = {
+  /**
+   * How many drips, drops and pellets together the loop carries at `atMmH` ("the 2.5 row of the table in 2.2, drips
+   * and pellets counted together"); at another rate the count goes as the rain's own count does (./births.ts). By eye
+   * on the picture: about 18 beads and twice as many streaks stand in the air of one still.
+   */
+  fall: { count: 80, atMmH: 2.5 },
+  /**
+   * The share of them that are pellets: "a mix gives 40%". Of the rest ("freezing rain alone gives drips and rain"),
+   * `dripShare` of the whole are the icicles' drips (a dozen, about 16 icicles) and what is left is the freezing rain's drops.
+   */
+  pelletShare: 0.4, dripShare: 0.15,
+  /** A drop of the freezing rain: `sizeM` across, "falling as rain does here (about 2.1 m/s at the plate)", seen as the fleck the shutter leaves of it; it is gone where it lands. */
+  rain: { sizeM: [0.0006, 0.0014] as const, fallMS: 2.1 },
+  /** Real gravity, m/s2; the picture's time runs at MOTION.S, so what is shown falls by this times S squared. */
+  gravityMS2: 9.81,
+  /**
+   * A drip: a bead `sizeM` across swells at the top of its box, falls from rest, and where it lands on the plate
+   * "spreads into a small star 6 to 10 mm wide that dulls over 2 beats". `falls`: how many a slot sheds a loop (a tip
+   * bead "takes 1.5 to 4 s real to swell"); `long`: how much longer than wide the bead is while it falls; `starFlat`:
+   * the star's height as a share of its width.
+   */
+  drip: { sizeM: [0.006, 0.012] as const, falls: 2, long: 1.25, starM: [0.006, 0.01] as const, starBeats: 2, starFlat: 0.12 },
+  /**
+   * A pellet: "1 to 4 mm, falling as rain does here (about 2.1 m/s at the plate), first bounce 30% of the fall", it
+   * bounces "2 to 4 times, each bounce lower" (`lower`: each bounce's height as a share of the one before), then
+   * skitters `skitterS` along its own way at `driftMS` and slower, lies "2 to 4 beats" and melts over `meltS`. In the
+   * fall it is the fleck the shutter leaves of it. Under reduced motion "half the count with one bounce". `grow`: the
+   * share of its fall over which it comes in at the top.
+   */
+  pellet: { sizeM: [0.001, 0.004] as const, fallMS: 2.1, bounce: 0.3, lower: 0.45, bounces: [2, 4] as const, driftMS: 0.06, skitterS: 0.4, lieBeats: [2, 4] as const, meltS: 0.5, grow: 0.1, reduced: { countK: 0.5, bounces: 1 } },
+  /**
+   * The beads that lie on the plate: `count` of them, `sizeM` across and `flat` high for their width, within `reach`
+   * of the plate's radius of its middle. They lie still (the plate does not ride the swell yet).
+   */
+  beads: { count: 96, sizeM: [0.003, 0.01] as const, flat: 0.55, reach: 0.9 },
+  /** A pellet or a drip that comes down further than this share of the plate's radius from its middle meets the open water and is gone. */
+  onPlate: 0.96,
+  /**
+   * The water's bodies (drips, marks, beads) through the glass's own dress, with a thin body of the snow's frost at
+   * `cover` (clear glass alone reads as a dark hole against this kind's dark sky); the pellets and the drops take the
+   * snow's frost whole.
+   */
+  glass: { floorM: 0.0002, rim: 30, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 120, tight: 60 }, reachM: 0.06, cover: 0.25 },
+  /** Bodies in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
+  perDraw: 8,
+};
