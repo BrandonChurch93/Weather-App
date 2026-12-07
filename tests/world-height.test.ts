@@ -22,13 +22,14 @@ const frame52 = frameWith([{ id: 'world.rain', part: 'rain', at: { position: [0,
 function seam() {
   const madeWith: Record<string, unknown>[] = [];
   const drawnIn: number[] = [];
+  const leveled: string[] = [];
   const pipeline = createFramePipeline({ renderer: {}, config, seed: 1 } as never, ((opts: Record<string, unknown>) => {
     const { renderer: _renderer, config: _config, ...own } = opts; madeWith.push(own);
     const mine = madeWith.length - 1;
-    return { resize: () => {}, runFrame: () => { drawnIn.push(mine); }, drawPart: () => {}, info: () => ({ own }), dispose: () => {} };
+    return { resize: () => {}, relevel: (level: string, ratio: number) => { leveled.push(`${level} ${ratio}`); }, runFrame: () => { drawnIn.push(mine); }, drawPart: () => {}, info: () => ({ own }), dispose: () => {} };
   }) as never);
   const draw = (frame: object) => { pipeline.run(frame as never, {} as never, []); return { made: madeWith[drawnIn[drawnIn.length - 1]], info: pipeline.info() }; };
-  return { draw, madeWith, info: () => pipeline.info() as { made: number; format: string } };
+  return { draw, madeWith, leveled, info: () => pipeline.info() as { made: number; format: string } };
 }
 
 describe('a frame is drawn from its own words alone (Q39)', () => {
@@ -46,7 +47,7 @@ describe('a frame is drawn from its own words alone (Q39)', () => {
     expect(fresh.draw(frame52).info).toEqual(afterTall.info);
   });
 
-  it('one pipeline is made through a move of the sculpture\'s box, a change of route and a size move; a new layout, ratio, tier or capture makes one', () => {
+  it('one pipeline is made through a move of the sculpture\'s box, a change of route and a size move; a new layout or capture makes one, and a new level or pixel ratio none (fault 149)', () => {
     const one = seam();
     for (const heightM of [0.3708, 0.37079, 0.3707835407407407, 0.35, 0.3708]) one.draw(frameWith([sculpture(heightM)]));
     one.draw(frame52); // the loop's weather change: no sculpture
@@ -55,9 +56,16 @@ describe('a frame is drawn from its own words alone (Q39)', () => {
     one.draw(frameWith([sculpture(0.3708)], { width: 1200, height: 700 })); // a size move within the layout
     expect(one.info().made).toBe(1);
     expect(one.madeWith).toHaveLength(1);
-    expect(one.info().format).toBe('desktop|2|final|true');
-    expect(madeFor(format)).toBe('desktop|2|final|true');
-    for (const more of [{ layout: 'ipad' }, { pixelRatio: 3 }, { tier: 'live' }, { capture: false }]) {
+    expect(one.info().format).toBe('desktop|true');
+    expect(madeFor(format)).toBe('desktop|true');
+    // A step of level, with the pixel ratio its cap leaves the page, keeps the pipeline and hands it both, each
+    // frame, before the frame is drawn.
+    const stepped = seam();
+    for (const [tier, pixelRatio] of [['high', 2], ['medium', 1.5], ['low', 1], ['high', 2]] as const) stepped.draw(frameWith([sculpture(0.3708)], { tier, pixelRatio, capture: false }));
+    expect(stepped.info().made).toBe(1);
+    expect(stepped.leveled).toEqual(['high 2', 'medium 1.5', 'low 1', 'high 2']);
+    expect(one.leveled.every((level) => level === 'high 2')).toBe(true); // a capture's `final` is `high`
+    for (const more of [{ layout: 'ipad' }, { capture: false }]) {
       const other = seam();
       other.draw(frameWith([sculpture(0.3708)]));
       other.draw(frameWith([sculpture(0.3708)], more));

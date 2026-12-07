@@ -373,4 +373,35 @@ describe('glass dressed on any closed mesh', () => {
       expect(drawn.slice(0, GLASS_PASSES.length).map((d) => d.material)).toContain(drawn[before]!.material);
     } finally { publishGlass(card, null); plain.dispose(); ringed.dispose(); }
   });
+
+  it('meets a forming dress at its door once: the forming draw takes the door\'s own material at the door\'s own version, so the forming state has no program of its own to make', () => {
+    // three asks the card for a program when a material is first drawn and again only when its version moves
+    // (WebGLRenderer `setProgram`); a dress sets its forming state (the blend, `transparent`) on the material in hand
+    // and moves no version. So the door's list is the whole of it for a dress that names `arrival`, shell or solid.
+    const drawn: { material: ShaderMaterial; version: number; transparent: boolean }[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial }[] }) { const m = scene.children[0]!.material; drawn.push({ material: m, version: m.version, transparent: m.transparent }); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const unit = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    publishGlass(card, {});
+    for (const body of ['solid', 'shell'] as const) {
+      const dress = dressGlass(card, tetra, body === 'solid' ? { body, grade: 'light', blur: 1, arrival: {} } : { body, grade: 'light', arrival: {} });
+      try {
+        drawn.length = 0;
+        while (dress.warmBuffers()) { /* one program a call */ }
+        const door = new Map(drawn.map((d) => [d.material, d.version]));
+        expect(door.size).toBe(GLASS_PASSES.length);
+        for (const [glass, whole] of [[0.4, false], [1, true], [0.2, false]] as const) {
+          dress.arrival(glass, glass, glass);
+          for (const name of ['mirror', 'glass'] as const) {
+            drawn.length = 0;
+            expect(dress.draw({ name, camera: {} as never }, unit)).toBe(true);
+            expect(door.get(drawn[0]!.material)).toBe(drawn[0]!.version); // the door's material, its version unmoved
+            if (name === 'glass') expect(drawn[0]!.transparent).toBe(!whole); // and the state did change
+          }
+        }
+      } finally { dress.dispose(); }
+    }
+    publishGlass(card, null);
+  });
 });
