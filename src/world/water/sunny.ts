@@ -6,6 +6,7 @@
 // other kind reads the sea's own deep colour and fall.
 import { GUARD } from '../shared/glsl';
 import { stream } from '../shared/seed';
+import { f } from './num';
 
 type Vec3 = readonly [number, number, number];
 
@@ -96,7 +97,6 @@ export const SUNNY_GLITTER = {
   awayDisc: 0.1746, awayEnd: 0.1591, awaySize: 0.063, awayRise: 0.01, closeEnd: 1, endFade: 1 / 3,
 } as const;
 
-const f = (v: number, d = 4) => v.toFixed(d);
 const G = SUNNY_GLITTER;
 
 /** The spots' own numbers, three a spot: across the road (-1 to 1), along it (0 to 1), its own share (0 to 1). From the settings' count and seed alone: the same list every time. */
