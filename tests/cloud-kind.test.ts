@@ -72,14 +72,14 @@ describe('settings by kind: uniforms, one program', () => {
     expect(VAPOUR_FRAG.match(/^.*#.*VAPOUR_NEAR.*$/gm)).toEqual(['#ifdef VAPOUR_NEAR']); // one block, and no other line of the compiler's that names the define
     expect(block).not.toMatch(/#if|#else/); // no nesting: the block ends at its own #endif
     // What the compiler keeps without the define: no read of light()'s nearby lights, of the share, of the side step.
-    expect(rest).not.toMatch(/light\([^;]*\)\.nearby|lit\.y|\bLn\b|\bnA\b|\bnB\b|\bgw\b|\btn\b/); // (light()'s own text builds its nearby; the vapour's march reads it nowhere else)
-    // And with it, the reads are light()'s own: no lamp of the vapour's own.
-    expect(block).toContain('if(lit.y > 0.0){');
-    expect(block).toContain('vec3 nx = light(pw, ax).nearby - light(pw, -ax).nearby, ny = light(pw, ay).nearby - light(pw, -ay).nearby, nz = light(pw, az).nearby - light(pw, -az).nearby;');
-    expect(block).toContain('vec3 Ln = sqrt(nx * nx + ny * ny + nz * nz);');
-    expect(block).toContain('vec3 nA = light(p2, gw).nearby, nB = light(p2, -gt).nearby;');
+    expect(rest).not.toMatch(/= lightNearWay\(|light\([^;]*\)\.nearby|lit\.y|\bLn\b|\bnA\b|\bnB\b|\bgw\b|\btn\b/); // (the light's own text holds the function; the vapour's march calls it nowhere else)
+    // And with it, the read is the scene's own lights in ONE loop: no lamp of the vapour's own, no read of light() beside it.
+    expect(block).toContain('vec3 Ln = lightNearWay(ro + rd * t, gw, far);');
+    expect(block.split('lightNearWay(').length - 1).toBe(1);
+    expect(block).not.toMatch(/light\(|lightNear\(|lightNearRound\(|uGlow/);
     expect(block).toMatch(/L \+= Ln \* \(lit\.y \* exp\(-tn \* sigma \* [0-9.]+\) \* \(1\.0 \+ [0-9.]+ \* exp\(-fh \* fh\) \+ [0-9.]+ \* exp\(-fw \* fw\)\)\);/);
-    expect(block.split('.nearby').length - 1).toBe(8); // six sides and the two of the side step: all of light()
+    expect(VAPOUR_FRAG.indexOf('vec3 lightNearWay(vec3 p, out vec3 way, out float far){')).toBeGreaterThan(-1);
+    expect(VAPOUR_FRAG.indexOf('vec3 lightNearWay(vec3 p, out vec3 way, out float far){')).toBeLessThan(a); // defined before the march reads it
     expect(block).not.toMatch(/uniform /); // it brings no uniform of its own
   });
 
