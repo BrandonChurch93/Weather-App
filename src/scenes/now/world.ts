@@ -26,7 +26,6 @@ export const WORLD_THINGS: readonly WorldThing[] = [
   { id: WORLD_SKY, part: 'sky', parts: null },
   { id: WORLD_WATER, part: 'water', parts: null },
   { id: 'world.rain', part: null, parts: { rain: 'rain', showers: 'rain', rainbow: 'rain', heavy_rain: 'rain', thunderstorm: 'rain', tornado: 'rain', hurricane: 'rain' } },
-  { id: 'world.horizon-cloud', part: null, parts: { sunny: 'sunny-horizon-cloud' } },
   { id: 'world.overcast', part: null, parts: { cloudy: 'overcast', rain: 'overcast' } },
   { id: 'world.dark-sky', part: null, parts: { heavy_rain: 'heavy-rain-dark-sky' } },
   { id: 'world.bolt', part: null, parts: { thunderstorm: 'thunderstorm-bolt' } },
