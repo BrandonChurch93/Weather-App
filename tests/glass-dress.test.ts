@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GLASS_VERT, glassFrag } from '../src/world/glass/shaders';
 import type { ShaderMaterial, WebGLRenderer } from 'three';
-import { GLASS_PASSES, dressGlass, pieceCount, plainShare, publishGlass, rimLitOf } from '../src/world/glass/dress';
+import { GLASS_OVER_PASS, GLASS_PASSES, dressGlass, pieceCount, plainShare, publishGlass, rimLitOf } from '../src/world/glass/dress';
 import { FIRE_SWIRL, GLASS } from '../src/world/glass/settings';
 
 describe('glass dressed on any closed mesh', () => {
@@ -371,6 +371,18 @@ describe('glass dressed on any closed mesh', () => {
       expect(drawn.length).toBe(before + 1);
       expect(drawn[before]!.count).toBe(Infinity);
       expect(drawn.slice(0, GLASS_PASSES.length).map((d) => d.material)).toContain(drawn[before]!.material);
+      // BY THE PASS'S NAME (the family's count of Dec 7, 2026, 9:21 AM MT): the door asked with a pass meets that pass's
+      // material alone (the ring with the glass's, and `over-glass` is the glass's), so a dress drawn in one pass links
+      // nothing no frame draws; what a pass's call met, the whole door does not meet again.
+      const one = dressGlass(card, tetra, { body: 'solid', grade: 'light', blur: 1, edgeRingPx: 1 }), at = drawn.length;
+      try {
+        expect([one.warmBuffers('glass'), one.warmBuffers(GLASS_OVER_PASS), one.warmBuffers('glass')]).toEqual([true, false, false]);
+        expect(drawn.length).toBe(at + 2);
+        expect(drawn[at + 1]!.material.defines).toMatchObject({ GLASS_RING: 1 });
+        expect([one.warmBuffers('mirror'), one.warmBuffers('mirror')]).toEqual([false, false]);
+        expect([one.warmBuffers(), one.warmBuffers()]).toEqual([false, false]);
+        expect(new Set(drawn.slice(at).map((d) => d.material)).size).toBe(GLASS_PASSES.length + 1);
+      } finally { one.dispose(); }
     } finally { publishGlass(card, null); plain.dispose(); ringed.dispose(); }
   });
 
