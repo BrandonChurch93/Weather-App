@@ -109,6 +109,37 @@ test('crops: the same share of the frame is cut at full size from both pictures'
   rmSync(folder, { recursive: true });
 });
 
+test('crops: a region against the whole is ours magnified by a whole number beside the approved picture whole; a region without the word is as it was, to the byte', () => {
+  const folder = join(ROOT, 'out', 'work', 'crops', 'test-tools-judged-against');
+  const read = () => JSON.parse(readFileSync(join(folder, 'crops.json'), 'utf8')).crops;
+  // Without the word: the test above's region, and the same two files a second region's presence does not change.
+  python('tools/crops.py', '--still', join(pictures, 'ours-1.png'), '--approved', join(pictures, 'approved-1.png'), '--region', 'box=0.5,0.5,1,1', '--name', 'test-tools-judged-against');
+  const plain = read();
+  const plainBytes = ['box-ours.png', 'box-approved.png'].map((name) => sha256(readFileSync(join(folder, name))));
+  assert.deepEqual(plain.map((crop) => Object.keys(crop)), [['region', 'of', 'share', 'boxPx', 'size', 'file'], ['region', 'of', 'share', 'boxPx', 'size', 'file']]);
+  // With the word on a second region, an eighth of the frame each way (40 by 22 px of 320 by 180): 8 times is the largest whole number that keeps it inside 320 by 180.
+  python('tools/crops.py', '--still', join(pictures, 'ours-1.png'), '--approved', join(pictures, 'approved-1.png'), '--region', 'box=0.5,0.5,1,1', '--region', 'cell=0.5,0.5,0.625,0.625,whole', '--name', 'test-tools-judged-against');
+  const both = read();
+  assert.deepEqual(both.filter((crop) => crop.region === 'box'), plain);
+  assert.deepEqual(['box-ours.png', 'box-approved.png'].map((name) => sha256(readFileSync(join(folder, name)))), plainBytes);
+  const cell = Object.fromEntries(both.filter((crop) => crop.region === 'cell').map((crop) => [crop.of, crop]));
+  assert.deepEqual([cell.ours.boxPx, cell.ours.size, cell.ours.magnified, cell.ours.against], [[160, 90, 200, 112], [320, 176], 8, 'whole']);
+  assert.deepEqual([cell.approved.boxPx, cell.approved.size, cell.approved.whole, cell.approved.against], [[0, 0, 320, 180], [320, 180], true, 'whole']);
+  // The pixels are kept: every 8 by 8 block of ours is one colour, and it is the crop's own pixel.
+  const blocks = python('-c', `
+import sys
+from PIL import Image
+big = Image.open(sys.argv[1]).convert('RGB'); src = Image.open(sys.argv[2]).convert('RGB').crop((160, 90, 200, 112))
+print(all(big.getpixel((x, y)) == src.getpixel((x // 8, y // 8)) for x in range(big.size[0]) for y in range(big.size[1])))`, join(folder, 'cell-ours.png'), join(pictures, 'ours-1.png'));
+  assert.equal(String(blocks).trim().split('\n').pop(), 'True');
+  // The rows take the word and nothing else in its place, and only on a still with an approved picture.
+  const withRegion = (region, compare = 'camera') => rowsOf((rows) => { rows.stills[0].regions = [region]; if (compare === 'none') { rows.stills[0].compare = 'none'; delete rows.stills[0].key; } });
+  assert.equal(readRows('rainbow', withRegion({ name: 'cell', box: [0, 0, 0.5, 0.5], against: 'whole' }), config).stills[0].regions[0].against, 'whole');
+  assert.throws(() => readRows('rainbow', withRegion({ name: 'cell', box: [0, 0, 0.5, 0.5], against: 'half' }), config), /against/);
+  assert.throws(() => readRows('rainbow', withRegion({ name: 'cell', box: [0, 0, 0.5, 0.5], against: 'whole' }, 'none'), config), /against/);
+  rmSync(folder, { recursive: true });
+});
+
 test('compare: a picture beside itself measures nothing, beside another it measures the known cells, the same bytes twice', () => {
   const folder = join(ROOT, 'out', 'work', 'compare');
   python('tools/compare.py', '--still', join(pictures, 'ours-2.png'), '--approved', join(pictures, 'ours-2.png'), '--name', 'test-tools-judged-same', '--grid', '2x2');
