@@ -228,7 +228,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
   box.setAttribute('aRadius', new THREE.BufferAttribute(new Float32Array(box.getAttribute('position').count), 1)); // the glass's vertex text names it; a hull has none
   const mesh = new THREE.Mesh(box); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; scene.add(mesh);
-  let made: { frame: unknown; own: VapourUniforms; march: THREE.ShaderMaterial; of: number[]; hull: THREE.Matrix4; frameOf: THREE.Matrix4; scale: number; xs: number[] } | null = null;
+  let made: { frame: unknown; own: VapourUniforms; march: THREE.ShaderMaterial; of: number[]; hull: THREE.Matrix4; frameOf: THREE.Matrix4; scale: number; ls: THREE.Vector4[] } | null = null;
   let last = { triangles: 0, draws: 0, steps: 0, scale: 0 };
   let countedFor: unknown = null;
   const inv = new THREE.Matrix4(), whole = new THREE.Matrix4();
@@ -265,7 +265,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     // ONE material for both passes, so the march's long text is ONE program a body's kind (a material a side was two).
     // The pass's own words (its steps, its model) are set at each draw.
     const march = marchOf(bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: stepsOf(steps, 1) }), near);
-    return { frame, own, march, of: shape.lobes.flatMap((l) => [...l]).concat(shape.widthM, shape.heightM), hull, frameOf, scale: scene.scale, xs: scene.lobes.map((l) => l.x) };
+    return { frame, own, march, of: shape.lobes.flatMap((l) => [...l]).concat(shape.widthM, shape.heightM), hull, frameOf, scale: scene.scale, ls: scene.lobes.map((l) => l.clone()) };
   };
 
   return {
@@ -293,10 +293,16 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // moved against the body by `travel` lengths of the still read's tile a loop, and the masses and the mass's box
       // are moved with it: the body holds its place and its shape in the world and its read passes through it. Every
       // read's tile divides the still read's, so at the loop's end the picture is the one it began with.
-      const t = bodyTravel(given.travel ?? 0, +(frame.uLoop?.value as number) || 0, made.own.uVTile.value as number);
+      const loop = +(frame.uLoop?.value as number) || 0, t = bodyTravel(given.travel ?? 0, loop, made.own.uVTile.value as number);
       // The read travels left to right (MOTION 3.12): the march's frame goes the other way, and the masses and the mass's box with it.
       inv.elements[12] -= t; (made.own.uVMassC.value as THREE.Vector3).x = -t;
-      (m.uniforms.uLobe.value as THREE.Vector4[]).forEach((l, i) => { l.x = made!.xs[i] - t; });
+      // THE STEPPING MASSES (the lead's order of 11:51 AM MT, Dec 7: no bank whose outline stands). A body that travels
+      // has its masses in a row: each goes to the next one's place and takes its size, a whole number of places a loop
+      // (the nearest to the read's own travel, never none), so the outline travels with the read and the loop closes.
+      // The last stands as it is; the row as handed begins and ends with a mass of next to no size (./settings.ts,
+      // bank), where one is born and one dies. A body that stands (f 0) is handed its masses as made.
+      const ls = made.ls, f = t && (Math.round(t / loop / (ls[1].x - ls[0].x)) || 1) * loop % 1;
+      (m.uniforms.uLobe.value as THREE.Vector4[]).forEach((l, i) => { l.lerpVectors(ls[i], ls[i + 1] || ls[i], f).x -= t; });
       (m.uniforms.uInvModel.value as THREE.Matrix4).copy(inv);
       m.uniforms.uVSteps.value = stepsOf(steps, pass.name === 'mirror' ? VAPOUR.body.mirrorSteps : 1); // half the steps in the mirror, as the cloud's own
       m.uniformsNeedUpdate = true;

@@ -535,7 +535,7 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     // Every read's tile divides the still read's: a whole length of it is a whole number of each.
     for (const scale of [VAPOUR.carryScale, VAPOUR.fineScale]) expect(scale / VAPOUR.baseScale).toBe(Math.round(scale / VAPOUR.baseScale));
   });
-  it('the drawer: the frame moves against the body, right to left so the read travels left to right, the masses and the mass\'s box with it, so the body holds its place', () => {
+  it('the drawer: the frame moves against the body, right to left so the read travels left to right, and the masses step from place to place with it, so the outline travels and the loop closes', () => {
     const frame = doorFrame(); frame.uLoop = { value: 0 };
     const drawn: THREE.ShaderMaterial[] = [];
     const renderer = { extensions: { has: () => false }, render: (sc: THREE.Scene) => { drawn.push((sc.children[0] as THREE.Mesh).material as THREE.ShaderMaterial); } } as unknown as THREE.WebGLRenderer;
@@ -559,17 +559,42 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     const rest = read(0), half = read(0.5), almost = read(0.999);
     expect(rest.tile).toBeCloseTo(tileM, 15); expect(rest.len).toBeCloseTo(bodyLen(scene, FOG.section), 12);
     expect(rest.t).toBe(0); expect(half.t).toBeGreaterThan(0); expect(half.t).toBeCloseTo(tileM / VAPOUR.baseScale, 12); expect(almost.t).toBeCloseTo(2 * 0.999 * tileM / VAPOUR.baseScale, 12);
-    // The body holds its place in the stage whatever the travel, and stands where it was handed.
+    // At rest the body stands where it was handed, each mass of the size handed.
     rest.staged.forEach((at, i) => {
-      at.forEach((v, k) => { expect(half.staged[i][k]).toBeCloseTo(v, 9); expect(almost.staged[i][k]).toBeCloseTo(v, 9); });
       expect(at[0]).toBeCloseTo(bankShape.lobes[i][0] + 0.3, 9); expect(at[1]).toBeCloseTo(bankShape.lobes[i][1] + 0.15, 9); expect(at[2]).toBeCloseTo(bankShape.lobes[i][2] - 0.6, 9);
+      expect(rest.lobes[i].w * scene.scale).toBeCloseTo(bankShape.lobes[i][3], 12);
     });
-    half.lobes.forEach((l, i) => { expect(l.x - rest.lobes[i].x).toBeCloseTo(-half.t, 12); expect(l.w).toBe(rest.lobes[i].w); });
+    // THE STEPPING MASSES (the lead's order of 11:51 AM MT): the outline travels. Each mass goes toward the next one's
+    // place and size, whole places a loop (the nearest to the read's own travel, never none), left to right in the stage.
+    const spaceM = bankShape.lobes[1][0] - bankShape.lobes[0][0];
+    const places = Math.round(2 * tileM / VAPOUR.baseScale * scene.scale / spaceM); expect(places).toBeGreaterThanOrEqual(1);
+    for (const [now, loop] of [[half, 0.5], [almost, 0.999], [read(0.3), 0.3]] as const) {
+      const f = places * loop % 1;
+      now.staged.forEach((at, i) => {
+        const on = i < BODY_LOBES - 1 ? f : 0; // the last, of next to no size, stands as it is
+        expect(at[0] - rest.staged[i][0]).toBeCloseTo(on * spaceM, 9); expect(at[1]).toBeCloseTo(rest.staged[i][1], 9); expect(at[2]).toBeCloseTo(rest.staged[i][2], 9);
+        expect(now.lobes[i].w).toBeCloseTo(rest.lobes[i].w + f * ((rest.lobes[i + 1] ?? rest.lobes[i]).w - rest.lobes[i].w), 12);
+        expect(now.lobes[i].x - rest.lobes[i].x).toBeCloseTo(on * spaceM / scene.scale - now.t, 12);
+      });
+    }
+    // THE LOOP CLOSES: a step's end is the row at rest, each mass in the next one's place at its size (two of next to
+    // no size stand in the last place then); the first and the last as handed are of next to no size, so none is seen
+    // to be born or to die.
+    const end = read(1 / places - 1e-9);
+    end.staged.slice(0, -1).forEach((at, i) => { expect(at[0]).toBeCloseTo(rest.staged[i + 1][0], 6); expect(end.lobes[i].w).toBeCloseTo(rest.lobes[i + 1].w, 6); });
+    expect(end.lobes[BODY_LOBES - 1].w).toBe(rest.lobes[BODY_LOBES - 1].w);
+    const sizes = bankShape.lobes.map((l) => l[3]), most = Math.max(...sizes);
+    expect(sizes[0]).toBeLessThan(2e-3 * most); expect(sizes[BODY_LOBES - 1]).toBeLessThan(2e-3 * most);
+    sizes.slice(1, -1).forEach((r) => expect(r).toBeGreaterThan(0.5 * most));
+    // Every mass, at every instant of a step, stands inside the hull the body is drawn on (the bounds of the row at rest).
+    const hullHalf = scene.hull.size.x / 2;
+    for (const now of [half, almost, read(0.3), end]) now.lobes.forEach((l) => { expect(Math.abs(l.x + now.t) + l.w * VAPOUR.shrink).toBeLessThanOrEqual(hullHalf + 1e-9); });
     expect(drawn[drawn.length - 1]).toBe(drawn[0]); // the travel makes nothing anew: one material, the same handed masses
     // A body handed no travel stands: nothing of it moves with the loop.
     const still = createVapourBody({ renderer, seed: 7 }, 'fog-bank');
     frame.uLoop.value = 0.5; still.draw(doorPass('behind', 'desktop', 'high', 0), place, { boxM: BOX, masses: bankShape.lobes });
     expect(Math.abs((drawn[drawn.length - 1].uniforms.uVMassC.value as THREE.Vector3).x)).toBe(0);
+    (drawn[drawn.length - 1].uniforms.uLobe.value as THREE.Vector4[]).forEach((l, i) => { expect(l.x).toBe(scene.lobes[i].x); expect(l.w).toBe(scene.lobes[i].w); });
     publishGlass(renderer, null); body.dispose(); still.dispose();
   });
   it('the model sees the travel the march sees: at a place of the body the density one whole length on is the density at rest, and half a length on it is another', () => {
