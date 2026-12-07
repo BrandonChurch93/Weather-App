@@ -454,7 +454,7 @@ await withApp(async ({ browser, origin }) => {
     };
     // A step whose wait ends is named with its seconds before the check ends red: the steps before it stay read.
     const steps = await (async () => [await layoutAt(1194, 792), await layoutAt(1310, 792), await layoutAt(1324, 792), await layoutAt(1290, 792), await layoutAt(1276, 792), await layoutAt(393, 852), await layoutAt(704, 396), await layoutAt(300, 300)])().catch((error) => {
-      console.log(`every-address: the whole window's steps, a wait ended at the step to ${inHand.size} after ${((Date.now() - inHand.from) / 1000).toFixed(1)} s; read before it: ${stepSeconds.map((step) => `${step.size} ${step.seconds.toFixed(1)} s, ${step.programs.length} programs`).join('; ') || 'none'}`);
+      console.log(`every-address: the whole window's steps, a wait ended at the step to ${inHand.size} after ${((Date.now() - inHand.from) / 1000).toFixed(1)} s; read before it: ${stepSeconds.map((step) => `${step.size} ${step.seconds.toFixed(1)} s, ${step.programs.length} programs${step.programs.length > 0 ? ` [${step.programs.join(' | ')}]` : ''}`).join('; ') || 'none'}`);
       throw error;
     });
     const want = ['ipad map', 'ipad map', 'desktop map', 'desktop map', 'ipad map', 'iphone map', 'short map', 'glance map'];
