@@ -190,7 +190,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "c65812926eebf05e3017c1f2084b021ead4c9dc330236605db2ac9b4f6767e88",
+      "sha256": "4fcfda293915b8d7f30086822cba127810fef3194843a0acc60ed36ab67e7f84",
       "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -534,7 +534,7 @@
       "unit": "heavy_rain",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "6820032932d70f370d1fabd4286497b1dddc0b14d2047c04dacd783344607741",
+      "sha256": "9893cb79c3a53d0cd2c26ea86f3ef948cd08d05af780276d9dc7d29cae9b13d6",
       "says": "The dark sky over `heavy_rain` (MOTION 3.7). Built, plain, Dec 6, 2026 (the lead's leave of 3:29 PM MT): it is the sky itself, drawn by the one sky's drawer, so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. The same sheet as `overcast` at the top of the scale of optical depth (`DECK_SHEET.depthByKind.heavy_rain`, 379). Still lacks: the picture's slate masses with dark bellies (the sheet is even and stands over the picture's upper sky), the bright open band low over the line (ours is far under the picture's there), and a judged still."
     },
     {
@@ -964,25 +964,25 @@
     {
       "name": "northern-lights-curtains",
       "unit": "northern_lights",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The green curtains of light with purple and magenta tops (MOTION 3.25). Stand-in: one far box across the top of the sky; the picture has them from near the horizon up."
+      "state": "built",
+      "file": "src/world/sky/parts.ts",
+      "sha256": "9893cb79c3a53d0cd2c26ea86f3ef948cd08d05af780276d9dc7d29cae9b13d6",
+      "says": "The green curtains of light with purple and magenta tops (MOTION 3.25). Built, plain, Dec 6, 2026: they are the sky itself, a term of the one sky's program for the kind `northern_lights` (`skyAurora` in src/world/sky/shaders.ts, `AURORA` in constants.ts), so their own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. Three upright sheets on lines north of the eye, met by the sight line, lit by height over a round earth: nothing under 100 km, green from the lower edge up, the purple top above; rays and folds travel along a sheet and return at the loop's end; the strength follows the aurora number A. Seen through the whole air, hidden by the sky's cloud, mirrored by the sea through the sky's panorama. Still lacks: the events `aurora.surge` and `pulse`; folds that lap over themselves; the fan of the picture's rays (ours stand upright); the picture's soft, blown lower edge; the pink lower fringe of the picture's right curtain; the curtains' own light on the sculpture and the sea beyond the mirror; true north where the camera's heading is not 0 (they lie before the camera); the aurora number from the data (the set's 60 is used); a judged still."
     },
     {
       "name": "northern-lights-shoreline",
       "unit": "northern_lights",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The dark shoreline (MOTION 3.25). Stand-in: one low far box on the horizon."
+      "state": "built",
+      "file": "src/world/sky/parts.ts",
+      "sha256": "9893cb79c3a53d0cd2c26ea86f3ef948cd08d05af780276d9dc7d29cae9b13d6",
+      "says": "The dark shoreline (MOTION 3.25). Built, plain, Dec 6, 2026: far land on the line, a term of the one sky's program for the kind `northern_lights` (`skyShore` in src/world/sky/shaders.ts, `SHORE` in constants.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's low box is gone. A ridge up to 0.6 degrees high by a slow noise round the bearing, which lets 0.12 of the sky's light behind it show; it hides the stars and the curtains behind it and stands in the sea's mirror through the sky's panorama. Still lacks: the land's own form and lights (it is a darkening of the sky, not a lit body), the picture's higher dark hills at the frame's sides, a judged still."
     },
     {
       "name": "overcast",
       "unit": "cloudy",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "6820032932d70f370d1fabd4286497b1dddc0b14d2047c04dacd783344607741",
+      "sha256": "9893cb79c3a53d0cd2c26ea86f3ef948cd08d05af780276d9dc7d29cae9b13d6",
       "says": "The overcast sky of `cloudy` and `rain`: one thing under one id, `world.overcast` (D48). Built, plain, Dec 6, 2026 (the lead's leave of 3:29 PM MT): it is the sky itself, drawn by the one sky's drawer, so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. The sheet is lit from above: the sun through a layer of the kind's optical depth by the two-stream law (`DECK_SHEET` in src/world/sky/constants.ts, `deckThrough` in air.ts), so the under side and the light that falls from it stand at the picture's level at midday where they stood as a night. Still lacks: the picture's heaped bodies and their relief (the sheet is even), the pale open band low over the line (the low sky stands under the picture's on `rain`), the cover as the cloud's own number, and a judged still."
     },
     {

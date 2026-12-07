@@ -21,7 +21,7 @@ describe('one-light', () => {
       // No colour of its own: every vec3 uniform it declares belongs to the one light or to the sea's depth.
       const declared = [...glsl.matchAll(/uniform\s+vec3\s+([^;]+);/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
       // (and the clear day's authored blue, two shares by channel of what is seen of a clear kind's air: tests/sky-clear-day.test.ts).
-      expect(declared.sort()).toEqual(['uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
+      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
       // The small lights' places are counted by the setting, in both lists and in each loop that sums them (two: the
       // faced reading and the round one, tests/rain-near-round.test.ts), and no place is dropped: six, the ring's two
       // named lights and the week's four suns (Q45).
@@ -43,7 +43,7 @@ describe('one-light', () => {
     // The sun through the deck's sheet is a share of the one light's own sun at the layer, one number by the kind and
     // the sun's height (tests/sky-deck-sheet.test.ts).
     const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && !name.startsWith('uClearDay')));
-    expect(Object.keys(u).sort()).toEqual(['uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
+    expect(Object.keys(u).sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
     setSky(all, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {
       const v = u[name].value as number[];
@@ -53,7 +53,7 @@ describe('one-light', () => {
       // low glow is a place and a gain, off where no layout is given.
       // The haze's own many-times light is entered only in the kinds whose weather is the air (Q38): 0 here.
       if (name === 'uHazeOwn') { expect(v.every((x) => x === 0)).toBe(true); continue; }
-      if (name !== 'uBreakDir' && name !== 'uLowGlow' && name !== 'uLowGlowGain' && name !== 'uLowGlowHide' && name !== 'uNightCloud') expect(v.every((x) => x > 0)).toBe(true);
+      if (name !== 'uAurora' && name !== 'uBreakDir' && name !== 'uLowGlow' && name !== 'uLowGlowGain' && name !== 'uLowGlowHide' && name !== 'uNightCloud') expect(v.every((x) => x > 0)).toBe(true);
     }
   });
 
