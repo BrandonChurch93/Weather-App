@@ -48,6 +48,18 @@ export const SMALL_PX = 48;
 export const FINEST_PX = 1.5;
 /** A thing that is kept from frame to frame (a recipe, a dress) is made with its width in px stepped to this, and the stepped width stands in its key: what is kept is then the same whatever frame made it first. MEASURED: without it frame 500 after frame 0 differed from frame 500 fresh by one pixel on iPhone (a ring glyph 32.17717 px wide at frame 0, 32.17598 at 500). CSS px. */
 export const KEPT_PX_STEP = 0.5;
+/**
+ * The door behind the preloader (./door.ts; kit/FAULTS.md 162). A program does not read a body's width, so the door asks a
+ * code's dresses at one width for each size: `smallPx` (under SMALL_PX) and `mediumPx` (over it), `metresAPx` the span
+ * that goes with a px there (any; no text reads it). `iconCodes`: how many icon codes there are to look through for one
+ * this folder does not make (src/data/codes.ts numbers them I01 on). `titleCodes`: the codes the Moon page's title
+ * glyph is drawn from, mirrored (./index.ts: the shape `title`). `ringM`: a radius for the ring's own bodies' dresses,
+ * the stage's own today; the test holds that the tube's bend at the stage's radius is over the glass's floor, so no
+ * text reads it. `looks`: how many of the dresses a drawer can ever wear the door looks at in one call where it has
+ * nothing to make (a look builds no mesh). `through`: how much of a body stands in the door's draw of it not whole (any
+ * share under 1: no pixel is drawn).
+ */
+export const DOOR = { smallPx: 30, mediumPx: 64, metresAPx: 0.001, iconCodes: 40, titleCodes: ['clear-night', 'I06'], ringM: 0.22, looks: 16, through: 0.5 } as const;
 /** MOTION 5: a glyph's moving part travels no more than this share of its width. */
 export const GLYPH_TRAVEL_MOST = 0.08;
 /** MOTION 4.2: the square stands for 0.80 m; a thing falls 0.23 m under the cloud and fades over the last fifth. */
