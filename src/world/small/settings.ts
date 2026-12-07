@@ -701,6 +701,19 @@ export const ICE = {
   part: 'northern-lights-ice-crystals', on: 'northern-lights-crescent',
   count: 600, sweep: [0.36, 0.9] as const, peak: 0.52, thin: 2.2, across: [0.2, 0.92] as const,
   size: [0.003, 0.012] as const, least: 0.6,
+  /**
+   * The drifts (Dec 6, 2026, 10:20 PM MT): in the approved picture the frost is gathered, not strewn: a thick bank on the outer rim low on the left, a long one on the
+   * rim under the belly, a thin chain along the inner edge and a few grains toward the lower horn, all finer than the loose grains. `share` of the crystals stand in
+   * a drift; each drift: `u` its place from horn to horn, `k` across the body (1 the outer rim, -1 the inner edge), `along` and `across` its spreads (one deviation),
+   * `weight` its part of the drifts' grains. MEASURED by eye on the picture's crop 915,207 to 1967,1220 beside ours; places are shares of the body, no pixel is typed.
+   */
+  drift: { share: 0.88, size: [0.003, 0.009] as const, edge: 0.94 },
+  drifts: [
+    { u: 0.425, k: 0.78, along: 0.014, across: 0.11, weight: 5 },
+    { u: 0.64, k: 0.82, along: 0.026, across: 0.09, weight: 5 },
+    { u: 0.5, k: -0.86, along: 0.07, across: 0.03, weight: 1.2 },
+    { u: 0.87, k: 0.3, along: 0.02, across: 0.4, weight: 0.5 },
+  ] as const,
   shape: { points: 3, long: 0.5, short: 0.5, waist: 0.26, depth: 0.3 },
   proud: 1.03,
   dress: { blur: 1, rim: 60, rimThin: 1, tint: [1.5, 1.5, 1.6] as const, edgePx: 0.75, glint: { gain: 1, tight: 600 }, own: [1.6, 1.7, 1.9] as const },

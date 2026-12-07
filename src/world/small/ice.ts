@@ -27,19 +27,41 @@ export function crystalsOf(spanM: number, seed: number): Crystal[] {
   const body = NIGHT_BODIES[ICE.on], out: Crystal[] = [];
   if (body.form !== 'crescent') return out;
   const next = stream(seed, 'small:ice'), shape = body.shape, steps = 256, middle = crescentMiddle(shape, steps);
+  // A bell from three draws: zero in the middle, one deviation wide, never past three.
+  const bell = (): number => (next() + next() + next() - 1.5) * 2, whole = ICE.drifts.reduce((all, one) => all + one.weight, 0);
   for (let n = 0, tries = 0; n < ICE.count && tries < ICE.count * 40; tries++) {
-    const u = ICE.sweep[0] + (ICE.sweep[1] - ICE.sweep[0]) * next(), far = (u - ICE.peak) / (u < ICE.peak ? ICE.peak - ICE.sweep[0] : ICE.sweep[1] - ICE.peak);
-    const dense = Math.exp(-ICE.thin * far * far), keep = next(), across = next(), big = next(), turn = next();
-    if (keep > dense) continue;
+    let u: number, k: number, size: number;
+    if (next() < ICE.drift.share) {
+      // In a drift: gathered round its own place, finer than the loose grains.
+      let left = next() * whole, drift = ICE.drifts[0] as (typeof ICE.drifts)[number];
+      for (const one of ICE.drifts) { drift = one; left -= one.weight; if (left <= 0) break; }
+      u = drift.u + drift.along * bell(); k = Math.max(-ICE.drift.edge, Math.min(ICE.drift.edge, drift.k + drift.across * bell()));
+      const big = next();
+      if (u < ICE.sweep[0] || u > ICE.sweep[1]) continue;
+      size = ICE.drift.size[0] + (ICE.drift.size[1] - ICE.drift.size[0]) * big * big * big;
+    } else {
+      u = ICE.sweep[0] + (ICE.sweep[1] - ICE.sweep[0]) * next();
+      const far = (u - ICE.peak) / (u < ICE.peak ? ICE.peak - ICE.sweep[0] : ICE.sweep[1] - ICE.peak), dense = Math.exp(-ICE.thin * far * far), keep = next(), across = next(), big = next();
+      if (keep > dense) continue;
+      k = ICE.across[0] + (ICE.across[1] - ICE.across[0]) * (1 - across * across);
+      size = (ICE.size[0] + (ICE.size[1] - ICE.size[0]) * big * big * big) * (ICE.least + (1 - ICE.least) * dense);
+    }
+    const turn = next();
     // The middle line's point at u, and the way outward there (the line runs round the outer disc's own middle).
-    const p = middle[Math.round(u * steps)], l = Math.hypot(p[0], p[1]) || 1, half = crescentHalf(u, shape), k = ICE.across[0] + (ICE.across[1] - ICE.across[0]) * (1 - across * across);
-    const size = (ICE.size[0] + (ICE.size[1] - ICE.size[0]) * big * big * big) * (ICE.least + (1 - ICE.least) * dense);
+    const p = middle[Math.round(u * steps)], l = Math.hypot(p[0], p[1]) || 1, half = crescentHalf(u, shape);
     // On the body's face: the section is a round pressed toward the camera by `flat`, so its face stands this far before the middle plane.
     const face = half * (shape.flat ?? 1) * Math.sqrt(Math.max(0, 1 - k * k)) * ICE.proud + size * ICE.shape.depth;
     out.push({ at: [(p[0] + (p[0] / l) * half * k) * spanM, (p[1] + (p[1] / l) * half * k) * spanM, face * spanM], sizeM: size * spanM, turn: turn * TURN });
     n++;
   }
   return out;
+}
+/** Where each drift is gathered, in shares of the span in the crescent's own space (for the tests: the banks stand where the table says). */
+export function driftPlaces(): (readonly [number, number])[] {
+  const body = NIGHT_BODIES[ICE.on];
+  if (body.form !== 'crescent') return [];
+  const steps = 256, middle = crescentMiddle(body.shape, steps);
+  return ICE.drifts.map((drift) => { const p = middle[Math.round(drift.u * steps)], l = Math.hypot(p[0], p[1]) || 1, reach = crescentHalf(drift.u, body.shape) * drift.k; return [p[0] + (p[0] / l) * reach, p[1] + (p[1] / l) * reach] as const; });
 }
 /** The radius of the crescent's middle line where the crystals are thickest, a share of the span (for the tests: the crystals stand on the body). */
 export const iceArc = (): number => { const body = NIGHT_BODIES[ICE.on]; return body.form === 'crescent' ? crescentArc(ICE.peak, body.shape) : 0; };
