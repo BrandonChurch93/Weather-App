@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { GLASS_VERT, glassFrag } from '../src/world/glass/shaders';
 import type { ShaderMaterial, WebGLRenderer } from 'three';
 import { GLASS_PASSES, dressGlass, pieceCount, plainShare, publishGlass, rimLitOf } from '../src/world/glass/dress';
-import { GLASS } from '../src/world/glass/settings';
+import { FIRE_SWIRL, GLASS } from '../src/world/glass/settings';
 
 describe('glass dressed on any closed mesh', () => {
   it('is the cloud\'s own shader with two switches, not a second one', () => {
@@ -403,5 +403,52 @@ describe('glass dressed on any closed mesh', () => {
       } finally { dress.dispose(); }
     }
     publishGlass(card, null);
+  });
+
+  // The swirl about a fire's core (the lead's order of Dec 7, 2026, 3:38 AM MT and ruling of 4:06 AM MT; the family's sheets 47 to 49): the seam, not the look.
+  it('carries the fire\'s swirl by dress as uniforms, 0 where a dress names none, and its text stands inside the core\'s braces with one guarded arctangent a layer', () => {
+    const drawn: ShaderMaterial[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial }[] }) { drawn.push(scene.children[0]!.material); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const fire = { rgb: [4, 3, 2], radiusM: 1, bodyShare: 0.4, skinShare: 0, skinTimes: 1, low: 0, reach: 1, root: 0, rootReach: 1, climb: 0, glint: 0, glintPower: 1, dome: 0, ballRim: 0, ballRimThin: 1, coreReach: 0.5, coreLeast: 0.1 };
+    const of = (swirl?: object) => {
+      const dress = dressGlass(card, tetra, { body: 'solid', grade: 'light', small: true, fire: { ...fire, ...(swirl ? { swirl } : {}) } } as never);
+      drawn.length = 0;
+      while (dress.warmBuffers() === true);
+      const glass = drawn[drawn.length - 1]!.uniforms;
+      dress.dispose();
+      return { swirl: (glass.uFireSwirl.value as { toArray(): number[] }).toArray(), tint: (glass.uFireSwirlTint.value as { toArray(): number[] }).toArray() };
+    };
+    publishGlass(card, {});
+    try {
+      // No swirl named: the amount is 0, and the text's one guard (`uFireSwirl.x > 0.0`) runs nothing of it.
+      expect(of()).toEqual({ swirl: [0, 0, 0, 0], tint: [1, 1, 1, 2] });
+      expect(of({ amount: 16, threads: [24, 58], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] })).toEqual({ swirl: [16, 24, 58, 0.45], tint: [1, 0.97, 0.85, 4] });
+      expect(of({ amount: 4, threads: [24, 0], white: 0, ridge: 2 })).toEqual({ swirl: [4, 24, 0, 0], tint: [1, 1, 1, 2] });
+    } finally { publishGlass(card, null); }
+    const own = { floorM: 0.1, small: true, body: 0, fire: true } as const, fired = glassFrag(0, false, 'solid', false, own), plain = glassFrag(0, false, 'solid', false, { ...own, fire: false });
+    // Declared with the fire's own uniforms, and so in no text that compiles no fire.
+    expect(fired).toContain('uniform vec4 uFireSwirl, uFireSwirlTint;');
+    expect(plain).not.toContain('uFireSwirl'); expect(plain).not.toContain('fireHash');
+    // Inside the core's braces: after the core's own row, before the brace that shuts it, so it is met only where a dress names a core.
+    const rows = fired.split('\n'), core = rows.findIndex((row) => row.trim().startsWith('if(uFireCore.x > 0.0){')), from = rows.findIndex((row) => row.trim() === 'if(uFireSwirl.x > 0.0){');
+    expect(core).toBeGreaterThan(0); expect(from).toBeGreaterThan(core);
+    const to = rows.findIndex((row, n) => n > from && row === '      }'), text = rows.slice(from, to + 1).join('\n');
+    expect(rows[to + 1]).toBe('    }'); // the core's own brace shuts right after the swirl's
+    expect(rows.slice(core + 1, from).filter((row) => /^ {4}\}/.test(row))).toEqual([]);
+    // One arctangent in the text, the guarded one, inside the loop of the two layers; no bare one, no bare power, no sine of a large number for chance.
+    expect(text.match(/safeAtan\(/g)!.length).toBe(1);
+    expect(text).not.toMatch(/[^A-Za-z]atan\(|[^A-Za-z]pow\(|fract\(sin\(/);
+    expect(text).toContain('for(int k = 0; k < 2; k++){');
+    expect(text).toContain('if(n < 1.0) continue;'); // a layer with no threads is left out
+    // The arms gather the threads' strength along the first layer's own turn; the sparks stand along the threads and there is no grid of them.
+    expect(text).toContain(`if(k == 0){ e = 0.5 + 0.5 * cos(6.2831853 * u * ${FIRE_SWIRL.arms[0].toFixed(1)} / n + 1.0); e *= e; }`);
+    expect(text).toContain('fireHash(floor(q) * 37.7 + id * 91.3 + c)');
+    expect(text).not.toContain('vec2 sg = ');
+    expect(FIRE_SWIRL.arms[1]).toBeGreaterThan(0); expect(FIRE_SWIRL.arms[1]).toBeLessThan(1);
+    // It only adds to the fire, times the dress's amount.
+    expect(text).toContain('fire += uFire.rgb * uFireSwirlTint.rgb * ');
+    expect(text).toContain(' * uFireSwirl.x * (thr + ');
   });
 });
