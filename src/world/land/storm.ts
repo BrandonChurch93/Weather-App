@@ -9,7 +9,7 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Matrix4, 
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { InjectedClock } from '../../core/time';
 import type { FieldGrid } from '../../data/fields';
-import { drawValleys, valleyRibbons, type ValleysDrawn } from './valleys';
+import { drawValleys, lot, valleyRibbons, type ValleysDrawn } from './valleys';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartDrawer, PartFactory } from '../index';
 import { landReadSteps, landSamplersSteps, loadLandWhole, whole, type LandBaked, type Steps } from './baked';
@@ -17,6 +17,7 @@ import { sliceBudget } from './budget';
 import { cameShare, comeDropM } from './index';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
+import { swellSteps } from './swell';
 import type { GridRectangle } from './projection';
 import { FOOT_UNDER_M, LAND_GLASS, STORM_GLASS, STORM_SLAB, TOP_PICTURE, WARM, WATER_CUT } from './settings';
 
@@ -43,7 +44,7 @@ export interface StormSlabGiven {
   set?: Partial<typeof STORM_SLAB>;
 }
 
-interface Built { piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; centre: readonly [number, number]; top: DataTexture[]; valleys: ValleysDrawn; edgeLine: ValleysDrawn }
+interface Built { piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; centre: readonly [number, number]; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
 
 function topPicture(bytes: Uint8Array, width: number, height: number, mips: boolean): DataTexture {
   const picture = new DataTexture(bytes, width, height, RGBAFormat);
@@ -70,18 +71,21 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     const budget = sliceBudget(given.clock ?? null);
     const line = [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
     const linePx = new Vector2(line[4], line[5]);
-    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.valleys.dispose(); one.edgeLine.dispose(); for (const picture of one.top) picture.dispose(); };
+    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.valleys.dispose(); one.glints.dispose(); one.edgeLine.dispose(); one.sparks.dispose(); for (const picture of one.top) picture.dispose(); };
     const ask = (): void => {
       if (asked) return;
       asked = true;
       reading = loadLandWhole(given.read).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
     };
     /** The body for a laying and a box, in slices: the country's reading, the piece under the box, its mesh, its pictures, its glass. */
-    const make = function* (land: LandBaked, fields: { grid: FieldGrid; rectangle: GridRectangle }, lay: LandLay, box: PieceBox, wallM: number): Steps<Built> {
+    const make = function* (land: LandBaked, fields: { grid: FieldGrid; rectangle: GridRectangle }, lay: LandLay, box: PieceBox, wallM: number, layout: 'desktop' | 'ipad' | 'iphone', level: 'high' | 'medium' | 'low'): Steps<Built> {
+      const shed = set.byLevel[level], lineSet = { ...set.valley, cuts: shed.lineCuts }, glintSet = { ...set.valleyGlint, cuts: shed.lineCuts };
       const read = yield* (land.read ? landReadSteps(land) : landSamplersSteps(land));
-      const piece = yield* pieceSteps(read, land.sheet.country, fields.rectangle, fields.grid.cellMetres, lay, box, given.levelAt, set);
-      const mesh = yield* buildLandMeshSteps({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { cellMetres: piece.cellMetres, wallM, samplers: piece.samplers, box: [0, 0, piece.width, piece.height], stepTexels: set.stepTexels, reliefTimes: set.reliefTimes, lines: { bellTexels: TOP_PICTURE.bellTexels, shoreAtTexels: set.shoreAtTexels }, unlined: true });
+      const piece = yield* pieceSteps(read, land.sheet.country, fields.rectangle, fields.grid.cellMetres, lay, box, given.levelAt, set, set.nearEdgeBy[layout] ?? null);
+      const mesh = yield* buildLandMeshSteps({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { cellMetres: piece.cellMetres, wallM, samplers: piece.samplers, box: [0, 0, piece.width, piece.height], stepTexels: set.stepTexels, reliefTimes: set.reliefTimes, footFan: set.footFan, lines: { bellTexels: TOP_PICTURE.bellTexels, shoreAtTexels: set.shoreAtTexels }, unlined: true });
       const pictures = yield* mesh.picturesSteps(), m = pictures.uvOfModel;
+      // The face's small swells, laid over the top's own normals (./swell.ts).
+      yield* swellSteps(pictures.normal, pictures.width, pictures.height, m, set.swell);
       yield;
       const top = [topPicture(pictures.normal, pictures.width, pictures.height, false), topPicture(pictures.lines, pictures.width, pictures.height, true)];
       // The pictures' matrix takes the body's own point; the body stands at the box's middle, so the stage's point less it.
@@ -93,24 +97,52 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       // The sheen: a light of the piece's own over its face and its near edge (settings, STORM_SLAB.light).
       const lit = set.light, lw = lit.size[0], lh = lit.size[1], light = new Uint8Array(lw * lh * 4);
       const lightAt = (of: { least: readonly number[]; lobes: readonly { at: number; reach: number; more: readonly number[] }[] }, u: number, c: number): number => of.lobes.reduce((sum, lobe) => sum + lobe.more[c]! * Math.exp(-(((u - lobe.at) / lobe.reach) ** 2)), of.least[c]!);
+      // The light by the size (settings, `lightBy`): about the foot of what stands on the slab (the place the piece is levelled at).
+      const by = set.lightBy[layout], foot = [(given.levelAt?.[0] ?? 0) - box.centre[0], (given.levelAt?.[1] ?? 0) - box.centre[1]];
+      const footU = m[0]! * foot[0] + m[1]! * foot[1] + m[2]!, footV = m[3]! * foot[0] + m[4]! * foot[1] + m[5]!;
+      const ease = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
       for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
-        const of = y >= lh - lit.edge.rows ? lit.edge : lit, u = Math.max(lit.from, (x + 0.5) / lw), i = (y * lw + x) * 4;
-        for (let c = 0; c < 3; c++) light[i + c] = Math.round(Math.min(1, lightAt(of, u, c) / lit.most) * 255);
+        const edge = y >= lh - lit.edge.rows, of = edge ? lit.edge : lit, u = Math.max(lit.from, (x + 0.5) / lw), i = (y * lw + x) * 4;
+        let times = 1;
+        if (by && !edge) {
+          const v = (y + 0.5) / lh;
+          const deep = v < footV ? by.far + (1 - by.far) * ease((v - (footV - by.farReach)) / by.farReach) : 1 + (by.near - 1) * ease((v - footV) / Math.max(1e-6, 1 - footV));
+          times = by.times * deep * (1 + by.lean * Math.min(1, Math.max(-1, (footU - (x + 0.5) / lw) / by.leanReach)));
+        }
+        for (let c = 0; c < 3; c++) light[i + c] = Math.round(Math.min(1, (lightAt(of, u, c) * times) / lit.most) * 255);
         light[i + 3] = 255;
       }
       top.push(topPicture(light, lw, lh, false));
       slabTop.light = { picture: top[2]!, most: lit.most };
       const dress: GlassDressOptions = { ...LAND_GLASS, ...STORM_GLASS, slabM: wallM + FOOT_UNDER_M, waterCut: WATER_CUT, ...given.dress };
       // The fine lines of the face: the valleys' lines as ribbons on the top (./valleys.ts).
-      const valleys = drawValleys(context.renderer, valleyRibbons(piece.valleyLines, (x, z) => mesh.topAt(...piece.gridOf(x, z)), set.valley), set.valley);
+      const valleys = drawValleys(context.renderer, valleyRibbons(piece.valleyLines, (x, z) => mesh.topAt(...piece.gridOf(x, z)), lineSet), lineSet);
+      const glints = drawValleys(context.renderer, valleyRibbons(shed.glints ? piece.valleyLines : [], (x, z) => mesh.topAt(...piece.gridOf(x, z)), glintSet), glintSet);
       // The bright line on the near edge's top: one ribbon along the box's near side, just in from the outline.
       const along: number[] = [], rim = set.rimTexels + set.edgeLine.insetTexels;
       for (let u = Math.max(rim, set.edgeLine.fromShare * piece.width); u < piece.width - rim; u += set.edgeLine.everyTexels) {
-        const a = piece.lay(u, rim), b = piece.lay(Math.min(piece.width - rim, u + set.edgeLine.everyTexels), rim);
+        const to = Math.min(piece.width - rim, u + set.edgeLine.everyTexels);
+        const a = piece.lay(u, rim + piece.nearIn(u)), b = piece.lay(to, rim + piece.nearIn(to));
         along.push(a[0], a[1], b[0], b[1]);
       }
       const edgeLine = drawValleys(context.renderer, valleyRibbons(along, (x, z) => mesh.topAt(...piece.gridOf(x, z)), set.edgeLine), set.edgeLine);
-      return { piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top, valleys, edgeLine };
+      // THE FACE'S GLINTS: short dashes in rows from the near edge, closer together there.
+      const dashes: number[] = [], fg = set.faceGlints, t = piece.texelM;
+      if (shed.glints) {
+        let row = 0;
+        for (let d = fg.everyM; d < (piece.height - 2 * rim) * t; row++) {
+          const every = fg.everyM * (1 + d / fg.growM);
+          for (let k = 0, x = every; x < (piece.width - 2 * rim) * t - every; k++, x += every) {
+            if (lot(row * 3 + 1, k * 7 + 2) < fg.share) {
+              const u = rim + (x + (lot(row + 11, k + 5) - 0.5) * every) / t, v = rim + (d + (lot(row + 23, k + 41) - 0.5) * every) / t;
+              if (v > rim + piece.nearIn(u) + 2) { const a = piece.lay(u - (0.5 * fg.longM) / t, v), b = piece.lay(u + (0.5 * fg.longM) / t, v); dashes.push(a[0], a[1], b[0], b[1]); }
+            }
+          }
+          d += every;
+        }
+      }
+      const sparks = drawValleys(context.renderer, valleyRibbons(dashes, (x, z) => mesh.topAt(...piece.gridOf(x, z)), fg), fg);
+      return { piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top, valleys, glints, edgeLine, sparks };
     };
     return {
       passes: GLASS_PASSES,
@@ -126,12 +158,13 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
           const fields = given.fields(pass.frame), laying = given.laying(pass.frame, object);
           if (baked && fields && laying) {
             const box = pieceBoxOf(object);
-            const key = [laying.key, box.centre[0], box.centre[1], box.widthM, box.depthM, box.turnDeg].join(' ');
+            const layout = pass.frame.format.layout, tier = pass.frame.format.tier, level = tier === 'final' ? 'high' : tier;
+            const key = [laying.key, layout, level, box.centre[0], box.centre[1], box.widthM, box.depthM, box.turnDeg].join(' ');
             if (built?.key !== key) {
               if (making?.key !== key) {
                 // The top of the slab: the top face of the stage's own box. Level 0 is the stage's (the resting water's).
                 const wallM = object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2;
-                making = { key, steps: make(baked, fields, laying.lay, box, wallM) };
+                making = { key, steps: make(baked, fields, laying.lay, box, wallM, layout, level) };
               }
               let made = null as Built | null;
               if (live) { const steps = making.steps; budget.allow(WARM.shownSlices); budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
@@ -152,12 +185,12 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         const eye = pass.name === GLASS_PASSES[GLASS_PASSES.length - 1];
         if ((eye ? one.front : one.under).draw(pass, model)) draws += 1;
         // The valleys' lines lie on the top: in the eye's pass, after the body, come as far as it has.
-        if (eye) { one.valleys.draw(pass.camera, model, come); one.edgeLine.draw(pass.camera, model, come); }
+        if (eye) { one.valleys.draw(pass.camera, model, come); one.glints.draw(pass.camera, model, come); one.edgeLine.draw(pass.camera, model, come); one.sparks.draw(pass.camera, model, come); }
       },
       settled: () => reading,
       info() {
         const one = built?.body;
-        return { slices: budget.info(), asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null, valleys: one?.valleys.pieces ?? 0, valleyTriangles: one ? one.valleys.triangles + one.edgeLine.triangles : 0 };
+        return { slices: budget.info(), asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null, valleys: one?.valleys.pieces ?? 0, valleyTriangles: one ? one.valleys.triangles + one.glints.triangles + one.edgeLine.triangles + one.sparks.triangles : 0 };
       },
       dispose() { if (built) scrap(built.body); built = null; },
     };

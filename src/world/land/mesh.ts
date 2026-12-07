@@ -29,6 +29,8 @@ export interface LandMeshOptions {
   unlined?: boolean;
   /** How many times the ground's own heights the top stands, at the laying's scale; the settings' own (`RELIEF_TIMES`) where none is given. */
   reliefTimes?: number;
+  /** The foot as a fan of one triangle a piece of the outline (THE FOOT AS A FAN, below), not the lattice's squares: for a box's piece. */
+  footFan?: boolean;
   /** The ground's reading where it is already made (the land's work ahead, ./baked.ts); `reading` is then not read. */
   samplers?: LandSamplers;
 }
@@ -196,6 +198,7 @@ export function* buildLandMeshSteps(country: { width: number; height: number }, 
     return positions.length / 3 - 1;
   };
   const footY = -FOOT_UNDER_M;
+  const footVertexAt = (x: number, z: number): number => { positions.push(x, footY, z); normals.push(0, -1, 0); return positions.length / 3 - 1; };
   const footVertex = (u: number, v: number): number => { positions.push(X(u, v), footY, Z(u, v)); normals.push(0, -1, 0); return positions.length / 3 - 1; };
 
   // Walked north-west, north-east, south-east, south-west, the land is on the walk's right on the picture; the stage's side of that
@@ -284,7 +287,8 @@ export function* buildLandMeshSteps(country: { width: number; height: number }, 
   // The top: fine over the bevel, the coarse step inland. The foot: flat, so as wide as a square may be.
   const top = yield* face(inner, BEVEL.widthM / texelM + LATTICE.bandTexels, topVertex, true);
   yield;
-  const foot = yield* face(root, 0, footVertex, false);
+  // A foot of its own few triangles (`footFan`) is made after the wall, from the outline's pieces.
+  const foot = options.footFan ? { indices: [] as number[], cuts: [] as number[] } : yield* face(root, 0, footVertex, false);
   yield;
   const cuts = top.cuts;
 
@@ -313,6 +317,22 @@ export function* buildLandMeshSteps(country: { width: number; height: number }, 
     const a = wallTop.get(cuts[c]!)!, b = wallTop.get(cuts[c + 1]!)!;
     // Counter-clockwise seen from outside the land.
     if (upIsWalk) wall.push(a, a + 1, b + 1, a, b + 1, b); else wall.push(a, b + 1, a + 1, a, b, b + 1);
+  }
+  if (options.footFan && cuts.length > 0) {
+    // THE FOOT AS A FAN: flat and under the water, it needs none of the outline's fine squares: one triangle a piece of the
+    // outline, from the outline's middle, facing down. For an outline seen whole from its middle (a box, or a box with a
+    // coast of shallow bays); where a piece is not, its triangle still lies in the foot's own plane, under the water.
+    let mx = 0, mz = 0;
+    for (const vertex of outward.keys()) { mx += positions[vertex * 3]!; mz += positions[vertex * 3 + 2]!; }
+    const middle = footVertexAt(mx / outward.size, mz / outward.size);
+    const under = new Map<number, number>();
+    for (const vertex of outward.keys()) under.set(vertex, footVertexAt(positions[vertex * 3]!, positions[vertex * 3 + 2]!));
+    for (let c = 0; c < cuts.length; c += 2) {
+      const a = under.get(cuts[c]!)!, b = under.get(cuts[c + 1]!)!;
+      const ax = positions[a * 3]! - positions[middle * 3]!, az = positions[a * 3 + 2]! - positions[middle * 3 + 2]!, bx = positions[b * 3]! - positions[middle * 3]!, bz = positions[b * 3 + 2]! - positions[middle * 3 + 2]!;
+      // The triangle's own up or down by its turn seen from above: laid so that it faces down.
+      if (az * bx - ax * bz > 0) foot.indices.push(middle, b, a); else foot.indices.push(middle, a, b);
+    }
   }
   yield;
 
