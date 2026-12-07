@@ -190,7 +190,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "4fcfda293915b8d7f30086822cba127810fef3194843a0acc60ed36ab67e7f84",
+      "sha256": "bae2cb54a6be67e408fde6c994b258febe7b267afc0c62b43d788512ee630b28",
       "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -206,7 +206,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "538116db875e955d2b3bcddeff0a096c64dab8ce09b80798ec22c26b0a9c4612",
+      "sha256": "da8f125ce9494fa323eb34657cf0fb48e99ccfa3ab58d1a07d0c2c69ee0b7f81",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -550,8 +550,8 @@
       "unit": "thunderstorm",
       "state": "built",
       "file": "src/world/light/lightning.ts",
-      "sha256": "d4c11c987c96346b5d3ff683f232057599f63e75731cea3e04ce28c616ba4213",
-      "says": "The purple-white lightning inside the cloud (MOTION 3.8). Built, a first version, in tree 34 since Dec 6, 2026, 9:58 AM MT (the world's gated head `912b6550`, D291): it draws nothing of its own; each flash of the screen's timetable is entered in `light()` as a light at the cloud's heart, and at the water for a strike, so the glass's lines take it. A guard draws no flash that starts within 3 beats of the last one drawn (fault 119). Not built: the lit heart seen inside the vapour with its fine branches (the picture has a white and violet burst inside the cloud), and the vapour's, the water's and the rain's shares of the flash, which are not measured. The stand-in box is no longer drawn. A first version for the look rounds, not a pass."
+      "sha256": "0f39fe8db381055983ceea6507583a70ad682e5490fca4f79e8824f09d0ea84a",
+      "says": "The purple-white lightning inside the cloud (MOTION 3.8). Built, a first version, in tree 34 since Dec 6, 2026, 9:58 AM MT (the world's gated head `912b6550`, D291): it draws nothing of its own; each flash of the screen's timetable is entered in `light()` as a light at the cloud's heart, and at the water for a strike, so the glass's lines take it. A guard draws no flash that starts within 3 beats of the last one drawn (fault 119). Not built: the lit heart seen inside the vapour with its fine branches (the picture has a white and violet burst inside the cloud), and the vapour's, the water's and the rain's shares of the flash, which are not measured. The stand-in box is no longer drawn. Since Dec 6, 2026, 5:04 PM MT (the lead's leave, the vapour's ask): the light's colour is `LIGHTNING.rgb` [0.116, 0.084, 0.145] (was [0.105, 0.0875, 0.14]: redder, less green, so the lit vapour reads violet and not grey) and the heart stands at `LIGHTNING.heart.at` [-0.02, -0.18, 0] (was -0.1 up: 0.68 of the glass's height under its top, the picture's 0.675, MEASURED). A first version for the look rounds, not a pass."
     },
     {
       "name": "thunderstorm-bolt",
@@ -572,10 +572,10 @@
     {
       "name": "snow-cap",
       "unit": "snow",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The cap of snow on the cloud (MOTION 3.9). Stand-in: one flat box on the top."
+      "state": "built",
+      "file": "src/world/glass/cap.ts",
+      "sha256": "756c3ac246c30ce9e931c8f6f28d33242c763cd4567ba27342bd1a35eef38497",
+      "says": "The cap of snow on the cloud (MOTION 3.9). Built, a first version, Dec 6, 2026 (the lead's order of 4:29 PM MT), by `src/world/glass/cap.ts` and the part's lines in `src/world/pipeline.ts`: a thin closed body made from the cloud's own upward faces (from a tilt of 0.78, whole from 0.95), 9 mm deep at the built width with seeded lumps, drawn through the glass's own dress as a solid body after the cloud in the glass's three passes, so it is lit by light() alone and stands on the cloud at the kind's own size, hover and turn. The stand-in box is no longer drawn. Plain: flat pale patches on the lobes' tops. It still lacks, plain first: the picture's white (it takes the kind's deep blue light); its grain and sparkle (the picture's is a granular crust with loose crystals); the crust followed down the shoulders along the outline; a soft thin edge; its own form on the kind's own cloud. A first version for the look rounds, not a pass."
     },
     {
       "name": "blizzard-cloud",
@@ -624,6 +624,14 @@
       "file": "src/world/water/ice.ts",
       "sha256": "b1bf6c1eeea6a4ae0f737751d58ebe3bb3f71799a5eea4ff15d30d223ab4c932",
       "says": "The round plate of ice on the water (MOTION 3.11). Built, at the plain level, by the water's builder (the lead's D300 and his word of Dec 6, 2026, 3:29 PM MT): the plate is drawn by the sea's own pass (`backgroundFrag` in src/world/water/shaders.ts, with this file's three pieces), with no pass, no target and no body of its own; the pipeline hands its place by one uniform (`uIcePlate`: the stage's x, z, radius and how far it is here) and the part's own drawer takes no pass. What is drawn: one irregular round sheet; the waves' slope held on it, so the face is a flat wet mirror of the sky and the cloud; frost in patches on the face; a frosted rim; a near wall with height, a dark foot and a bright lip; round points of light on the lip with their images drawn out in the water under them; a darker water line; rings of ripple that leave the edge. As judged by the lead on the one look (Dec 6, 2026, 3:58 PM MT) and after one trial each of the lip's points and the wall: the colour rides the sky's `ice` row (the whole frame is a deep blue where the picture is a grey blue dusk, and the plate takes the frame's light: it turns steel when the sky does; no grey is fitted into the water); the lip's points are round and reach the picture's brightest level but are cold, not the picture's warm ones, and their images are plain drawn-out strokes of the same formula mirrored, not broken by the waves; the wall reads as a dark band under a bright lip, not yet the picture's frosted wall with grain all the way down. Not built: the plate seen through the water under its edge, cracks and trapped air, its ride on the swell as one piece (it lies still), a tighter image of the icicles in its wet face, and the beads, pellets and stars on it (the rain's `ice-fall`). The plate's size and place are the stage's (`PLATE` in src/scenes/ice/settings.ts): about 970 px of radius on Desktop's close-up against the picture's 1,235, the near edge off the frame's foot. The stand-in box is no longer drawn. A first version for the look rounds, not a pass."
+    },
+    {
+      "name": "snow-slush",
+      "unit": "snow",
+      "state": "built",
+      "file": "src/world/water/slush.ts",
+      "sha256": "2ed6caa256606f1f349582d918aff22b98ce53c184048550614302dd6a9004a9",
+      "says": "The pads of slush afloat on the water under the snow (MOTION 3.9: \"pads of slush on blue twilight water\", which \"ride the swell and nudge each other\"). Built, at the plain level, by the water's builder (the lead's word of Dec 6, 2026, 4:52 PM MT: drawn in the sea's pass like the plate, a row of their own, by the picture Snow). It was never a stand-in: nothing stood for it before. The pads are drawn by the sea's own pass (`backgroundFrag` in src/world/water/shaders.ts, with this file's two pieces), with no pass, no target and no body of their own; the pipeline hands the field's place by one uniform (`uSlush`: the x and z of the fall of snow the scene already stages, its width and how far it is here), set in the kind `snow` alone, so a blizzard's sea and every other kind's hold none and their bytes do not move. What is drawn: 24 pads from a whole-number hash (no clock, no random number), most under the cloud and a few far out to the sides; each a low mound met by the eye's own ray, its outline broken by the world's noise at two sizes (a crust of grains), a lit top over a shaded foot, grain and glints, a darker water line, its image drawn out in the water under it, and a ride of its own in whole turns of the loop. What it lacks: a flake that lands and sinks into a pad (the rain's landings are not read); the pads' push against each other (they pass through one another); their ride on the sea's own height (each rides a cycle of its own); the pads seen through the water at their edge; their images broken by the waves; the picture's warm white (the snow takes the frame's light, a share of it taken to its own luma, and the `snow` frame is a deep blue where the picture is a blue dusk: the colour rides the sky's `snow` row and the level `fill` wants one refit when that sky moves); the nearest pads out of focus as in the picture. Pinned by tests/water-slush.test.ts."
     },
     {
       "name": "fog-cloud",

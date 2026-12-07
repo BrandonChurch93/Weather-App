@@ -42,6 +42,26 @@ Tried and failed (MEASURED or STATED):
 - A fixed clear distance from the first tenth of a fork (`forkClear { from, away }`): can only be met by a level jog at the root. Replaced by the rule that rises with the run.
 - `corePx` 2.2 with `glowShare` 0.85: the shoulder beside the core was 10 px wide against the picture's 7, read as a heavy white line.
 - A crown at the root: off by `BOLT.crown.drawn` until the vapour's burst stands.
+- Forks under a pixel (`forkWide` [0.6, 0.4]): a fork's core was dimmed by its own width and the forks read faint. Now [0.85, 0.7] with `fineShare` 0.9, `largeShare` 1, and the light along a fork falls late (`forkFade` 2.5, was a straight fall). The lead's eye, 5:04 PM MT: now heavy and straight where the picture's are fine crinkled threads with twigs: the next mend is the fork's own roughness and twigs, not more width.
+- A fork's knee (`forkKnee { at, keep }`: it leaves at its lean for `at` of its run, then falls on at `keep` of the lean): 0.4 / 0.4 hugged the channel like a frayed rope; 0.6 / 0.75 stands.
+- The forks' sides by chance: two close parallel forks on one side. Now neighbours along the channel leave to opposite sides in turn.
 - A smooth dome of spray at the foot: ruled out; the burst of short strokes is not built.
 
+The light inside the cloud (`src/world/light/lightning.ts`; the vapour shows it by its own share, `VAPOUR_NEAR`): `LIGHTNING.rgb` [0.116, 0.084, 0.145] and `LIGHTNING.heart.at` [-0.02, -0.18, 0]. MEASURED on the close view's strike: with [0.105, 0.0875, 0.14] and -0.1 the lit vapour 80 to 130 px from the heart stood at 107, 103, 125 and the heart 0.60 of the glass's height under its top; now 134, 125, 149 and 0.68 (the picture 151, 140, 171 and 0.675). The colour is set redder and less green than the picture's own shares because the vapour that shows it is blue grey.
+
 Cost: UNKNOWN (one ribbon and one quad, added blend; not timed).
+
+## 4. The cap of snow (part `snow-cap`, `src/world/glass/cap.ts`)
+
+What makes it (STATED from the code):
+- `capMesh(positions, normals, radius, seed)` takes the cloud's own mesh (the pipeline's `cloud.geometry`: three points a face) and keeps the faces with snow on a corner. The depth at a point is `CAP.deepM` x smoothstep(`CAP.tilt`, the normal's y) x a seeded field of lumps (`grain`, `lumpM`). Each kept face is laid twice: out by the depth, and turned round `underM` inside the glass; where the depth is nothing the two meet, so the body is closed.
+- It is dressed once by `dressGlass(renderer, mesh, { body: 'solid', grade: 'light', milk: { one mass that holds the whole body } })`, as the snow's flakes are, and drawn after the cloud in `mirror`, `glass-back` and `glass` with the cloud's own matrix scaled about its low point by the kind's size (`sized.share`, `sized.low`). No shader, lamp or colour of its own.
+
+Tried (MEASURED by eye, Desktop frame 240 beside approved Snow):
+- `tilt` [0.62, 0.93], `deepM` 0.012: thick pale domes over the top quarter of every lobe, read as paint.
+- `tilt` [0.84, 0.985], `deepM` 0.007, and [0.86, 0.94], 0.009: thin slivers, nearly gone.
+- `tilt` [0.72, 0.96], `deepM` 0.011: slabs with a saw edge (the mesh's faces show where the depth ends).
+- Stands: `tilt` [0.78, 0.95], `deepM` 0.009, `cover` 0.9, lumps 8 mm across. Plain patches; no grain, not white (it takes the kind's deep blue light).
+- The mass's cover does not follow the body's thickness (one large mass holds it all): a soft thin edge needs another way.
+
+Cost: UNKNOWN, not timed apart (one more small body through the dress in three passes, on Snow only).
