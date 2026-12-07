@@ -1,0 +1,1 @@
+with 5 failed in run 3 alone under the lock (7:56:55 to 8:04:21 AM MT), the same five lines as run 2
