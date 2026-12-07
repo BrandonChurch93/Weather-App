@@ -86,16 +86,13 @@ export function makeVapourModel(scene: ModelScene) {
   // The heads travel: the still read's place goes once round a small circle a loop (the shader's vSway).
   const sway = (p0: Vec3): Vec3 => { const th = 2 * Math.PI * ((Number.isNaN(formLoop) ? 0 : formLoop) + ((p0[0] - C[0]) * VAPOUR.formSwayWave[0] + (p0[1] - C[1]) * VAPOUR.formSwayWave[1]) / R[0]); const a = VAPOUR.formSway * R[0]; return [p0[0] + a * Math.cos(th), p0[1] + a * Math.sin(th), p0[2]]; };
   /** The curls: the shader's vWind (the place turned about the middle of its own cell). */
-  let wEye = 0, eyeAt = 0; // the eye of the curl at the last place wind() was asked for, and at the last place the density was read at: the shader's vWEye and vEyeAt
   const wind = (p0: Vec3): Vec3 => {
-    wEye = 0;
     if (!(VAPOUR.windTurns > 0)) return p0;
     const cm = VAPOUR.windM * R[0];
     const p: Vec3 = [p0[0], p0[1], p0[2]];
-    for (const e of VAPOUR.windEyes) { // the eyes, each named by its place on the mass: the place turned round it, the light dipped at it
+    for (const e of VAPOUR.windEyes) { // the eyes, each named by its place on the mass: the place turned round it
       const cox = (p0[0] - C[0] - e[0] * R[0]) / cm, coy = (p0[1] - C[1] - e[1] * R[1]) / cm, d2 = (cox * cox + coy * coy) / (e[4] * e[4]);
       const cw = Math.max(1 - d2 / (VAPOUR.windEyeReach * VAPOUR.windEyeReach), 0);
-      wEye = Math.max(wEye, e[2] * Math.exp(-Math.min(d2 / (VAPOUR.windEyeR * VAPOUR.windEyeR), 60)));
       const th = VAPOUR.windEyeTurns * 6.2832 * e[3] * cw * cw, sn = Math.sin(th), cs = Math.cos(th);
       p[0] += (cs * cox - sn * coy - cox) * cm; p[1] += (sn * cox + cs * coy - coy) * cm;
     }
@@ -166,10 +163,10 @@ export function makeVapourModel(scene: ModelScene) {
   function density(p: Vec3, loop: number, loopSeconds: number = VAPOUR.loopSeconds): number {
     formSet(loop);
     const d = hollow(p);
-    fold = 0; crease = 0; bump = 0; carry = [0, 0, 0]; wisp = 0; eyeAt = 0;
+    fold = 0; crease = 0; bump = 0; carry = [0, 0, 0]; wisp = 0;
     if (d > 0) return 0;
     const even = VAPOUR.litEven > 0 ? Math.max(lit, VAPOUR.allEven) : VAPOUR.allEven; // at rest: the glass is not going
-    const pw = wind(p); eyeAt = wEye; const n0 = still(pw), pf0 = puff(pw);
+    const pw = wind(p); const n0 = still(pw), pf0 = puff(pw);
     const cs = VAPOUR.carryScale / VAPOUR.tileM;
     const bs = VAPOUR.baseScale / VAPOUR.tileM, es = VAPOUR.eddyScale / VAPOUR.tileM;
     const psw = sway(pw);
@@ -235,7 +232,7 @@ export function makeVapourModel(scene: ModelScene) {
       const rz0 = Math.abs(ray[2]) < 0.2 ? (ray[2] < 0 ? -0.2 : 0.2) : ray[2], sf0 = VAPOUR.shadeFlat * (C[2] - p[2]) / rz0;
       const pFlat: Vec3 = [p[0] + ray[0] * sf0, p[1] + ray[1] * sf0, p[2] + ray[2] * sf0]; // the long shade is measured flat along the ray (shadeFlat)
       if (VAPOUR.litEven > 0) { const far0 = through(pFlat); lit = VAPOUR.litEven * Math.exp(-far0 * sigma * VAPOUR.shadeMean * Math.pow(far0 / (VAPOUR.shadeLenM * scale), VAPOUR.shadeBow) * VAPOUR.litReach); }
-      const dn = density(p, loop); const foldHere = fold, creaseHere = crease, bumpHere = bump, wispHere = wisp, carryHere = carry, eyeS = eyeAt;
+      const dn = density(p, loop); const foldHere = fold, creaseHere = crease, bumpHere = bump, wispHere = wisp, carryHere = carry;
       if (dn > VAPOUR.emptyBelow) {
         let far = 0; const ps = pFlat;
         if (blobs.length > 0 && VAPOUR.shadeForm >= 0.5) { // through the mass's own smooth shape: the ring's bodies without their heads, each a soft round cloud, summed
@@ -318,7 +315,7 @@ export function makeVapourModel(scene: ModelScene) {
         const shade = kind.skyGain * VAPOUR.skyBody * (skyLow + (1 - skyLow) * sky) * (1 - kind.darkBase * (1 - h));
         // The mounds shade every light on the body: by the sun's side where the long shade has not reached, by the upper side where it has.
         // A mound's shaded side is lit by the mass round it: the sun's own light is put back by the share taken away.
-        const mm = VAPOUR.billowM > 0 ? mixn(moundSky, mound, Math.exp(-tauL)) : 1, creased = (1 - VAPOUR.creaseDepth * creaseHere) * (1 - VAPOUR.windEye * eyeS); // the creases, and the eye of a curl: shade, not a hole
+        const mm = VAPOUR.billowM > 0 ? mixn(moundSky, mound, Math.exp(-tauL)) : 1, creased = 1 - VAPOUR.creaseDepth * creaseHere; // the creases
         const bounce = Math.pow(Math.max(Math.min(reach, 1), 1e-6), VAPOUR.billowBounceBow);
         const a = 1 - Math.exp(-(dn - VAPOUR.emptyBelow) * sigma * ds);
         // The scene's small lights at this place, as the shader reads them in one loop (lightNearWay of the light's
@@ -354,7 +351,5 @@ export function makeVapourModel(scene: ModelScene) {
     const Tc = Math.max(T - VAPOUR.stopLight, 0) / (1 - VAPOUR.stopLight); // the cover counted from the stop: nothing passes a body the march stopped in
     return [col[0], col[1], col[2], 1 - Tc];
   }
-  /** The eye of the curl at a place (0 to 1): the shader's vWEye after vWind. */
-  const curlEye = (p: Vec3): number => { wind(p); return wEye; };
-  return { density, coarse, march, noise, vel, unit, curlEye, middle: C, half: R };
+  return { density, coarse, march, noise, vel, unit, middle: C, half: R };
 }

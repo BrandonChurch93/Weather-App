@@ -92,7 +92,7 @@ describe('a day sheet\'s relief', () => {
     expect(DECK_RELIEF.byKind.rain!.lit).toBe(2.4);
     // The sharp sky alone: the sheet the panorama, the sea's mirror and the need's pass read knows none of it.
     const sheet = SKY.slice(SKY.indexOf('vec3 skyBlendWith('), SKY.indexOf('vec3 skySharp('));
-    expect(sheet).not.toMatch(/uDeckLit|softShadeField/);
+    expect(sheet).not.toMatch(/uDeckLit|softShadeField|softShadeStands/);
     const sharp = SKY.slice(SKY.indexOf('vec3 skySharp('));
     expect(SKY.split('uDeckLit').length - 1).toBe(4);
     // Where the type stands: the shade's own blocks over the frame's depth, 0 with no blocks and 1 on a block.
@@ -102,8 +102,9 @@ describe('a day sheet\'s relief', () => {
     // 2026): in a frame with a shade, under a lit mass or inside the band's height, and the walk itself only with
     // a block to walk. Elsewhere the two terms below are the same with any answer.
     expect(sharp).toContain('if(uSoftShadeDepth > 0.0 && ((uDeckLit > 1.0 && skyDeckSeen > 0.0) || d.y < uDeckRelief.z)){');
-    expect(sharp).toContain('if(uSoftShadeBlockCount > 0) stands = softShadeField(p) / max(uSoftShadeDepth, 1e-4);');
-    expect(sharp.split('softShadeField(').length - 1).toBe(1);
+    expect(sharp).toContain('if(uSoftShadeBlockCount > 0) stands = softShadeStands(p);');
+    expect(sharp.split('softShadeStands(').length - 1).toBe(1);
+    expect(sharp).not.toContain('softShadeField(');
     // The switch's words are no shade block (MEASURED: "Now" read 2.68 on cloudy and 2.88 on rain on Desktop with a
     // lit mass behind it). A stand-in for its block, named as one: in a frame with a shade the column from the
     // showcase's box up to the frame's top counts as standing type, by the chunk's own nearness over the frame's fall.

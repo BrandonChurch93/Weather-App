@@ -17,6 +17,9 @@ import { dressGlass, type GlassDress, type GlassDressOptions } from '../glass/dr
 import type { FamilyMesh } from '../family/geometry';
 import type { PartPass } from '../index';
 
+/** The door's fourth word after the cover (the world's `WarmStep`): a door of this folder makes everything at `empty` or with no step, so at this one it makes nothing and is done. */
+export const FILL = 'fill';
+
 /**
  * The pass a door walks where it is asked by name before a frame is drawn (the world's `warmPart`: the door's third
  * word is the frame that will be drawn): that frame's objects of `part`, a camera that stands nowhere (a door's walk
