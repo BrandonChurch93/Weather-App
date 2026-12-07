@@ -320,6 +320,12 @@ export interface Runtime {
    */
   setLevel(next: Level): void;
   level(): Level;
+  /**
+   * The door behind the preloader (kit/03-METHOD.md, part 16; the seam granted to the frame's builder by the lead,
+   * Dec 6, 2026, 9:09 PM MT): the world's own `warmBuffers(layout)`, one call a slice, for the layout in hand (this
+   * runtime's own, with its give), and its number, how many parts are left. 0 where the view has no world.
+   */
+  warmBuffers(): number;
   renderer: CoreRenderer;
 }
 
@@ -1437,6 +1443,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       fit();
     },
     level: () => level,
+    warmBuffers: () => world?.warmBuffers(layout()) ?? 0,
   };
 }
 
