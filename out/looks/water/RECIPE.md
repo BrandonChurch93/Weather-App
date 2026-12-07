@@ -187,3 +187,21 @@ texels held still on the scene).
 - Prove it by one trial dist outside the branch with the flip left out, before building the mend.
 - On this machine (software) the code under an `if` is run for every pixel and thrown away: an `if`, a box or a
   shorter list saves no time here. Measure with the text out of the program, not with a uniform switched off.
+
+## A sea's colour by kind (the blue of `sunny`)
+
+- Measure before fitting: the same boxes on the approved picture and on our still at the same size (mean RGB and
+  the 99th share of the brightest channel). For `sunny` at 2816x1584 the near sea read 18, 60, 93 against the
+  picture's 40, 85, 121, and the frame's foot on Desktop Now 6, 13, 27, near black.
+- Two things colour the near sea: the deep colour, and how far down the frame the sky's share reaches
+  (`WATER.steepFall`). With the eye low most of the near sea is the sky given back, so the fall moves the near
+  boxes and the deep colour moves the foot. Fit the fall to the close view's boxes first, then the deep colour to
+  the foot on Now.
+- A kind's own numbers go on the sea's OWN uniforms. The deep colour is shared with the sky's panorama and the
+  bodies' light: give the sea's material its own `uDeep` object, set from the shared one times the kind's numbers
+  (`SUNNY_SEA.deepTimes`), and never write the shared one. The fall goes through the one write of `uSteep.y`
+  (`curtainsRead`), so the pipeline keeps one line for it.
+- Every other kind must read times 1: say so in a test over every kind the set names, and the gate's determinism
+  proves no byte of theirs moved.
+- The mean of a flat sea can match the picture and still look wrong: the picture's sea has light and dark faces
+  (99th share 186 against our 151). The colour does not mend that; the short crests do, as their own look.

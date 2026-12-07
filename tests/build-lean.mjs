@@ -169,7 +169,11 @@ const textOnly = process.argv.includes('--text-only');
 const plainShots = textOnly ? null : shoot(join(OUT, 'plain-stills'), join(OUT, 'plain'));
 const leanShots = textOnly ? null : shoot(join(OUT, 'lean-stills'), null);
 if (textOnly) lines.push('3. NOT RUN (--text-only): the stills and the shader texts handed to the graphics card');
-const made = (text) => leanPieces([text])[0];
+// Made lean the same way, and then with every space and tab out: the second step of the shaders' text (the spaces
+// beside marks, the lead's ruling of Dec 6, 2026, 10:37 PM MT) leaves the spaces next to a `${...}` standing, so a
+// text put together at run time holds spaces that the same text made lean whole does not. What is held equal is
+// every other character, in order; that no two marks are joined by a space that went is tests/tools-lean.test.mjs.
+const made = (text) => leanPieces([text], [], { marks: true })[0].replace(/[ \t]/g, '');
 const stills = [];
 if (plainShots && leanShots) {
   for (const [name] of STILLS) {
@@ -196,7 +200,7 @@ const files = sourceFiles().map((file) => ({ path: relative(ROOT, file).replace(
 const searched = searchedIn(files);
 const strict = { files: 0, fails: [0, 0], warns: [0, 0], shaders: [0, 0], textures: [0, 0] };
 for (const file of files) {
-  const out = leanSource(file.source, file.path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words);
+  const out = leanSource(file.source, file.path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words, { marks: true });
   const a = scanSource(file.path, file.source);
   const b = scanSource(file.path, out ? out.code : file.source);
   if (out) strict.files += 1;

@@ -48,6 +48,18 @@ export const SMALL_PX = 48;
 export const FINEST_PX = 1.5;
 /** A thing that is kept from frame to frame (a recipe, a dress) is made with its width in px stepped to this, and the stepped width stands in its key: what is kept is then the same whatever frame made it first. MEASURED: without it frame 500 after frame 0 differed from frame 500 fresh by one pixel on iPhone (a ring glyph 32.17717 px wide at frame 0, 32.17598 at 500). CSS px. */
 export const KEPT_PX_STEP = 0.5;
+/**
+ * The door behind the preloader (./door.ts; kit/FAULTS.md 162). A program does not read a body's width, so the door asks a
+ * code's dresses at one width for each size: `smallPx` (under SMALL_PX) and `mediumPx` (over it), `metresAPx` the span
+ * that goes with a px there (any; no text reads it). `iconCodes`: how many icon codes there are to look through for one
+ * this folder does not make (src/data/codes.ts numbers them I01 on). `titleCodes`: the codes the Moon page's title
+ * glyph is drawn from, mirrored (./index.ts: the shape `title`). `ringM`: a radius for the ring's own bodies' dresses,
+ * the stage's own today; the test holds that the tube's bend at the stage's radius is over the glass's floor, so no
+ * text reads it. `looks`: how many of the dresses a drawer can ever wear the door looks at in one call where it has
+ * nothing to make (a look builds no mesh). `through`: how much of a body stands in the door's draw of it not whole (any
+ * share under 1: no pixel is drawn).
+ */
+export const DOOR = { smallPx: 30, mediumPx: 64, metresAPx: 0.001, iconCodes: 40, titleCodes: ['clear-night', 'I06'], ringM: 0.22, looks: 16, through: 0.5 } as const;
 /** MOTION 5: a glyph's moving part travels no more than this share of its width. */
 export const GLYPH_TRAVEL_MOST = 0.08;
 /** MOTION 4.2: the square stands for 0.80 m; a thing falls 0.23 m under the cloud and fades over the last fifth. */
@@ -268,7 +280,7 @@ export const GLEAM = {
   ringMoon: { amount: 5, radius: 0.03, half: 0.2, rim: 0.7, along: 0.5, step: 0.02 },
   /** The bead at the heart of a ring star (the same order): smaller and stronger than the list's. */
   /** Dec 6, 12:20 AM MT order (the bead orange and wide): a light inside a body is the sun's colour, orange at dusk, so the bead is small and faint (10 to 1.2, 0.015 to 0.008) and the white point is the heart's own bright line (`STARS.ring.heart`). */
-  ringStar: { amount: 1.2, radius: 0.008 },
+  ringStar: { amount: 1.2, radius: 0.008, own: [1.3, 1.3, 1.4] as const },
   star: { amount: 0.2, radius: 0.02 },
   cloud: { amount: 0.5, radius: 0.1, half: 0.05 },
   bolt: { amount: 1, radius: 0.12, own: [1.6, 1.6, 2.0] as const },
@@ -311,6 +323,14 @@ export const STARS = {
   /** The bead at a star's heart (the picture's: a bright white point, no sun's cream): its own light, none of the sun's. */
   core: { depthAcross: 6, bright: 0.75, cover: 0.9, sun: 0, fill: SILVER.sparkle, blur: 1, rim: 2 },
 } as const;
+/**
+ * The ring's sparkle at the small size (iPhone's hours, 32 px; iPad's at `medium` and `low`): the same shape with half
+ * the steps along a spindle (its taper is all but straight, power 0.9), the section's six sides kept: the edge's line
+ * hangs on the section. Twelve hours of stars were 34,996 triangles on iPhone, over the ring's share at `low` (30,000).
+ */
+export const RING_STAR_SMALL = { ...STARS.ring, reach: [0.24, 0.13, 0.185, 0.13, 0.24, 0.13, 0.185, 0.13] as const, taper: { ...STARS.ring.taper, steps: 4, tip: 0.35 } } as const;
+/** How the ring's sparkle is dressed at the small size: the pixels its outline fades over, its body and line (RING.sparkle's, with what differs), and the light at its heart. */
+export const RING_STAR_SMALL_LOOK = { edgePx: 3, sparkle: { rim: 5, bright: 0.62 }, tint: [0.85, 1, 1.2] as const, gleam: { amount: 3, radius: 0.014 } } as const;
 /** The cloud with the moon behind (I09): the cloud low and left in front, the crescent high and right behind. */
 export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.31, 0.16, 0.12] as const, cloudSpan: 1.09, slide: 0.3, passes: 1 } as const;
 
@@ -382,6 +402,46 @@ export const SUNSET = {
   /** What the dome keeps of the family sun's own colour per channel: less green taken, so the half sun reads amber and not red at 30 px. MEASURED by eye on Desktop 01. */
   absorbTimes: [1, 0.75, 0.9] as const,
 } as const;
+
+/** The ring's share of a frame's limits (`config.tiers.budgets.<layout>.<level>`): a fifth of its triangles, 22% of its draw calls (the lead's budget table by owner, Dec 7, 2026). Read by the ring's own test alone. */
+export const RING_BUDGET = { triangles: 0.2, calls: 0.22 } as const;
+/**
+ * THE RING'S SHARE OF THE FRAME (the lead's budget table by owner, Dec 7, 2026, 12:20 AM MT: 20% of a cell's triangles
+ * and 22% of its calls; kit/03-METHOD.md, The live picture, the table by size and level). The ring was in three passes
+ * with every body at every level: 45 calls on iPhone, half of iPhone `low`'s 90. Here, by layout and level: `own`, the
+ * passes the tube, its core and the mark are drawn in; `hours`, the passes the hours' bodies are drawn in; `small`,
+ * the hours are drawn by their small recipes (light glass, METHOD part 11's cheaper grade) whatever their width.
+ * `final` is capture: the full meshes, as before. A level changes which passes a body is in and which of
+ * two recipes it wears; it makes no program (./door.ts makes them all) and, after the door, no buffer (the door walks
+ * the frame at rest at every level).
+ * WHY THESE, each MEASURED Dec 7, 2026 on Now, frame 600, in capture, against the frame with all three passes:
+ * - NO IMAGE IN THE WATER, either layout, every level and capture. Neither approved picture (iPhone 01, iPad 01) has
+ *   the ring in its water; ours had it as amber smears under the week's plates (iPad: 43,437 px of 3,983,184 off by
+ *   more than 8 of 255, all in the water; iPhone: 9,143 of 3,013,524). METHOD part 16's table gives iPhone's mirror
+ *   the large sculpture and its weather alone; for iPad it says the whole scene, and part 11 names the ring with no
+ *   image in the water as its fallback: the picture wins on look.
+ * - iPhone, out of `glass-back` too: its ring is light glass, and the glass reads the back faces' target on the full
+ *   route alone. Not one pixel of the frame differs with the ring out of it.
+ * - iPad at `medium` and `low`: the hours by their small recipes (METHOD part 11's cheaper grade; their width there is 49 px, a
+ *   pixel over the small things' line), so they are light glass and out of `glass-back`. The tube, its core and the
+ *   mark keep the full glass and the back pass. At `medium` the showcase day's ring was 34 calls of its 33 with the
+ *   hours as at `high`; so it is 20.
+ */
+const IN_SCENE = ['glass-back', 'glass'] as const, EYE_ALONE = ['glass'] as const;
+export const RING_SHARE: Readonly<Record<'ipad' | 'iphone', Readonly<Record<'final' | 'high' | 'medium' | 'low', { readonly own: readonly string[]; readonly hours: readonly string[]; readonly small: boolean }>>>> = {
+  ipad: {
+    final: { own: IN_SCENE, hours: IN_SCENE, small: false },
+    high: { own: IN_SCENE, hours: IN_SCENE, small: false },
+    medium: { own: IN_SCENE, hours: EYE_ALONE, small: true },
+    low: { own: IN_SCENE, hours: EYE_ALONE, small: true },
+  },
+  iphone: {
+    final: { own: EYE_ALONE, hours: EYE_ALONE, small: false },
+    high: { own: EYE_ALONE, hours: EYE_ALONE, small: false },
+    medium: { own: EYE_ALONE, hours: EYE_ALONE, small: false },
+    low: { own: EYE_ALONE, hours: EYE_ALONE, small: false },
+  },
+};
 
 /** The ring's own tube and mark (stand-ins): the tube's radius as a share of the ring's, and the mark's bead as a share of its box. */
 export const RING = {
