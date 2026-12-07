@@ -8,8 +8,7 @@ import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, onLayout, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
 import type { AppConfig, Layout } from '../../core/config';
-import { mapStormDeg } from '../map/chips';
-import { DENVER_DEG } from '../map/settings';
+import { stormPlaceOf } from './place';
 import { stormRod, stormSculpture } from './sculpture';
 import { CURTAIN_DEPTH_SHARE, CURTAIN_RATE_KIND, CURTAIN_WIDTH_SHARE, ROD_MARK_CLEAR_FT, ROD_MARK_STEP_FT, ROD_TOP_VALUE, SLAB_DEPTH_M, SLAB_LAYOUTS, SLAB_OVERRUN, SLAB_ROWS, SLAB_TOP_M } from './settings';
 
@@ -31,11 +30,10 @@ export default defineScene({
     const rodBox = seen.seen.rodBox;
 
     const objects: WorldObject[] = worldOf(input);
-    // Rigid glass (SP35): the slab is one box on the three layouts; where it lies is the layout's own (`slabOf`).
-    const slab = slabOf(config, layout);
+    // Rigid glass (SP35): the slab is one box on the three layouts; where it lies is the layout's own (`slabOf`, by `stormSlab`).
     // The slab is a piece of the map's (./land.ts): the ground about the storm's own place as the values tell it, else the spot the Map's camera looks at.
-    const place = mapStormDeg(input.values) ?? DENVER_DEG;
-    objects.push(box(UNIT, 'storm.slab', 'storm-slab', [0, SLAB_TOP_M / 2, slab.z], [slab.widthM, SLAB_TOP_M, slab.depthM], { latDeg: place.lat, lonDeg: place.lon }, [0, slab.turnDeg, 0]));
+    const place = stormPlaceOf(input.values);
+    objects.push(stormSlab(config, layout, place));
     // Three boxes of the one part, top to bottom: the anvil, the tower, the base disc (./sculpture.ts, the one place for them).
     objects.push(...stormSculpture(config, layout));
     // The curtain's rate is the storm's own, not the kind in view's: a named stand-in until a value states it (`CURTAIN_RATE_KIND`).
@@ -81,6 +79,15 @@ export function slabLie(config: AppConfig, layout: Layout, depthM = SLAB_DEPTH_M
   const nearM = read.distanceM - (focalPx * read.heightM) / (nearRow - read.horizonY);
   const turn = Math.atan((perPx * focalPx) / (nearRow - read.horizonY));
   return { nearM, farM: nearM - depthM / Math.cos(turn), turn };
+}
+
+/**
+ * The slab's object as the scene stages it on a layout, about a storm's place. The one place for it: the scene stages by
+ * it, and the land's laying by the layout alone reads its box and its top from it (./land.ts, `layingOf`).
+ */
+export function stormSlab(config: AppConfig, layout: Layout, place: { lat: number; lon: number }): WorldObject {
+  const slab = slabOf(config, layout);
+  return box(UNIT, 'storm.slab', 'storm-slab', [0, SLAB_TOP_M / 2, slab.z], [slab.widthM, SLAB_TOP_M, slab.depthM], { latDeg: place.lat, lonDeg: place.lon }, [0, slab.turnDeg, 0]);
 }
 
 /**

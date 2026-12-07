@@ -15,6 +15,7 @@ import { closeupOf } from './closeup';
 import { fallsOn } from './shared';
 import { fallByCloud, heldMoment, mapFallHeard } from './map/fall';
 import { shadeOf } from './shade';
+import { seeStormPlace } from './storm/place';
 export { shadeWithBlocks } from './shade';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
@@ -139,6 +140,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
   // the world are handed the same one.
   // The kind is the address's, or the one the values of the place in view give (`kindShown`).
   const input: SceneInput = withKindShown({ ...given, place: placeOnEarth(given.place, given.values, sceneAddress(given).route) });
+  // The storm's place, for the land's work ahead of the Storm (./storm/index.ts): told at every staging, of any screen.
+  seeStormPlace(given.values);
   const unit = unitOf(input);
   const scene = byUnit.get(unit) ?? byUnit.get(FALLBACK_UNIT)!;
   // Search is staged as the screen underneath, at that screen's own address, so nothing moves when it opens.
