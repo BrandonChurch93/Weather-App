@@ -429,7 +429,8 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
     return false;
   };
   const walk = (pass: PartPass): void => {
-      if (!door) { if (pass.name === GLASS_PASSES[0]) clothes.next(); writeNear(pass); }
+      // The frame's suns are written by the week row's drawer alone: the pipeline hands a row of no group (the Moon screen's ball) the real places of every group, and a write there falls on the ring's and the bolt's lights.
+      if (!door) { if (pass.name === GLASS_PASSES[0]) clothes.next(); if (part === 'small-icons') writeNear(pass); }
       const frame = pass.frame, loop = loopAt(frame.motionBars), readout: typeof last = [];
       // A pass the row's icons are not drawn in at this layout and level (`ROW_COST`): nothing of them, and the readout of the glass pass stands.
       if (part === 'small-icons' && rowCost(frame.format)?.iconPasses.includes(pass.name) === false) return;

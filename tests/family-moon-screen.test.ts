@@ -27,6 +27,7 @@ import { MOON_STARS_NEARER_SHARE } from '../src/scenes/instruments.settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import type { PartFactory, PartPass } from '../src/world';
 import { GLASS_PASSES } from '../src/world/glass/dress';
+import { nearUniforms } from '../src/world/light/bodies';
 import { codeOf, createIconsDrawer, iconPieces, makeOf, moonBallPieces, moonLit, registerFamilyParts, type IconPiece } from '../src/world/family/index';
 import { triangleCount, type FamilyMesh } from '../src/world/family/geometry';
 import { MOON_BALL, type PlateCode } from '../src/world/family/settings';
@@ -153,5 +154,18 @@ describe("the Moon screen's ball: the icons' own drawer and door, asked by the r
     const row = createIconsDrawer({ renderer } as unknown as Parameters<typeof createIconsDrawer>[0]);
     expect(row.warmBuffers!(renderer, 'iphone', frame)).toBe(false);
     expect(dressed.length).toBe(2);
+  });
+
+  // The fault the ball's first gate found (Dec 7, 2026, 3:50 PM MT): the pipeline hands a row of no group of the small lights the real places of every group, and the ball's drawer
+  // wrote the week row's suns there on every page, over the hour ring's and the bolt's lights (iPad's and iPhone's stills of four kinds moved; Desktop's did not).
+  it('the ball\'s drawer writes none of the scene\'s small lights, with the ball in the frame and without; the week row\'s drawer writes its own', () => {
+    const frame = staged('iphone', valuesOf({ 'moon.lit': 16, 'moon.phase': true })), ball = frame.objects.filter((object) => object.part === 'moon-ball');
+    for (const [part, objects, writes] of [[MOON_BALL.screen.row, ball, false], [MOON_BALL.screen.row, [], false], ['small-icons', [], true]] as const) {
+      const near = nearUniforms();
+      near.uGlowAt.value.fill(7); near.uGlowCol.value.fill(7);
+      const one = createIconsDrawer({ renderer } as unknown as Parameters<typeof createIconsDrawer>[0], part);
+      for (const name of GLASS_PASSES) one.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null, near }, frame, objects, camera: {} as never } as PartPass);
+      expect([...near.uGlowAt.value, ...near.uGlowCol.value].every((v) => v === 7), part).toBe(!writes);
+    }
   });
 });
