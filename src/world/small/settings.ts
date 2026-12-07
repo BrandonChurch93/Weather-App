@@ -465,7 +465,9 @@ export const RING = {
 /** One night body at the sculpture's size (./night.ts): see NIGHT_BODIES. */
 export type NightBody = {
   readonly span: number; readonly middle: readonly [number, number];
-  readonly dress: { readonly blur: number; readonly rim: number; readonly rimThin: number; readonly tube?: { readonly inShare: number; readonly amount: number; readonly wideShare: number }; readonly glint?: { readonly gain: number; readonly tight: number }; readonly tint?: readonly [number, number, number]; readonly edgePx?: number };
+  readonly dress: { readonly blur: number; readonly rim: number; readonly rimThin: number; readonly tube?: { readonly inShare: number; readonly amount: number; readonly wideShare: number }; readonly glint?: { readonly gain: number; readonly tight: number }; readonly tint?: readonly [number, number, number]; readonly edgePx?: number; readonly reachM?: number;
+    /** Frost inside the body: soft masses of vapour lit by light() alone; `at` their middles from the body's own middle and `mass` their soft radius, shares of the span. */
+    readonly frost?: { readonly at: readonly (readonly [number, number])[]; readonly mass: number; /** How far the vapour is broken into wisps (0: even) and the wisps' measure, a share of the span. */ readonly noise: number; readonly tile: number; readonly depthAcross: number; readonly bright: number; readonly cover: number; readonly sun: number; readonly fill: readonly [number, number, number] } };
 } & ({ readonly form: 'crescent'; readonly shape: MoonShape; readonly cut: { readonly steps: number; readonly sides: number } } | { readonly form: 'star'; readonly shape: StarShape });
 
 /**
@@ -500,7 +502,8 @@ export type NightBody = {
  */
 export const NIGHT_BODIES: Readonly<Record<string, NightBody>> = {
   'northern-lights-crescent': { form: 'crescent', span: 1, middle: [-0.006, -0.003], shape: { tiltDeg: 49.3, thick: 0.16, flat: 0.7, lune: { outer: 0.497, inner: 0.392, offset: 0.217 } }, cut: { steps: 96, sides: 32 },
-    dress: { blur: 0, rim: 1, rimThin: 1, tube: { inShare: 0.16, amount: 0.6, wideShare: 0.5 }, glint: { gain: 1, tight: 600 } } },
+    dress: { blur: 0, rim: 60, rimThin: 10, tint: [1.5, 1.5, 1.6], edgePx: 1.5, tube: { inShare: 0.22, amount: 3, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
+      frost: { at: [[-0.305, -0.047], [-0.26, -0.13], [-0.2, -0.2], [-0.104, -0.258], [0.012, -0.326], [0.156, -0.354], [0.3, -0.316]], mass: 0.065, noise: 1, tile: 0.35, depthAcross: 1.1, bright: 45, cover: 0.75, sun: 0.5, fill: [1.2, 1.6, 0.6] } } },
   'clear-night-crescent': { form: 'crescent', span: 1, middle: [0.032, 0], shape: { tiltDeg: 27.4, thick: 0.15, flat: 0.7, lune: { outer: 0.49, inner: 0.393, offset: 0.232 } }, cut: { steps: 96, sides: 32 },
     dress: { blur: 0, rim: 1, rimThin: 1, tube: { inShare: 0.16, amount: 0.6, wideShare: 0.5 }, glint: { gain: 1, tight: 600 } } },
   'clear-night-small-stars': { form: 'star', span: 1, middle: [0, 0], shape: { points: 4, long: 0.5, short: 0.5, waist: 0.1, depth: 0.14 },

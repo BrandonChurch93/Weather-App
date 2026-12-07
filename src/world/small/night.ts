@@ -10,7 +10,8 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } fro
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import type { FamilyMesh } from '../family/geometry';
 import { arrivalDress, gradeKey, gradeOf, type Grade } from './arrival';
-import { crescentMesh, starMesh } from './geometry';
+import { crescentMesh, starMesh, type Point } from './geometry';
+import { milky } from './moon';
 import { NIGHT_BODIES, type NightBody } from './settings';
 
 const MICRO = 1e6, RAD = Math.PI / 180;
@@ -27,9 +28,9 @@ export function nightMesh(body: NightBody, spanM: number): FamilyMesh {
 }
 
 /** A night body's dress: clear glass at the full grade, its bright line and its thick rim's inner line from its table. */
-export function nightDress(body: NightBody): GlassDressOptions {
-  const look = body.dress;
-  return { body: 'solid', grade: 'full', blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(look.tube ? { tube: look.tube } : {}), ...(look.glint ? { glint: look.glint } : {}), ...(look.tint ? { rimTint: look.tint } : {}), ...(look.edgePx ? { edgeCoverPx: look.edgePx } : {}) };
+export function nightDress(body: NightBody, spanM = 1): GlassDressOptions {
+  const look = body.dress, frost = look.frost;
+  return { ...(frost ? { milk: { ...milky(frost.mass * spanM, frost, frost.at.map((at): Point => [at[0] * spanM, at[1] * spanM])), noise: frost.noise, tileM: frost.tile * spanM } } : {}), body: 'solid', grade: 'full', blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(look.tube ? { tube: look.tube } : {}), ...(look.glint ? { glint: look.glint } : {}), ...(look.tint ? { rimTint: look.tint } : {}), ...(look.edgePx ? { edgeCoverPx: look.edgePx } : {}), ...(look.reachM ? { reachM: look.reachM } : {}) };
 }
 
 /** The drawer of one night part: every object the frame stages of it, each at the grade its arrival hands (./arrival.ts). */
@@ -42,7 +43,7 @@ export function createNightDrawer(part: string): PartFactory {
     const dressOf = (spanM: number, px: number, grade: Grade): { dress: GlassDress; triangles: number } => {
       const key = `${Math.round(spanM * MICRO)}${gradeKey(grade)}`;
       let one = kept.get(key);
-      if (!one) { const mesh = nightMesh(body, spanM); one = { dress: dressGlass(context.renderer, mesh, arrivalDress(nightDress(body), grade, spanM, px)), triangles: mesh.indices.length / 3 }; kept.set(key, one); }
+      if (!one) { const mesh = nightMesh(body, spanM); one = { dress: dressGlass(context.renderer, mesh, arrivalDress(nightDress(body, spanM), grade, spanM, px)), triangles: mesh.indices.length / 3 }; kept.set(key, one); }
       return one;
     };
     return {
