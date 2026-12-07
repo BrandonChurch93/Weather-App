@@ -105,6 +105,28 @@ describe('the storm\'s piece of the land', () => {
       }
       expect(down).toBe(fan.count.foot);
       expect(fanDeepest).toBeCloseTo(deepest, 6);
+      // CLOSED (the pin of "met by one of the wall's"): an edge is named by its two ends' places. Of the fan's edges each
+      // spoke is shared by two of the fan's triangles, each edge on the outline belongs to one, there is one such a
+      // triangle, and that edge is an edge of exactly one triangle of the wall.
+      const at = (v: number): string => `${q[v * 3]!.toFixed(6)} ${q[v * 3 + 1]!.toFixed(6)} ${q[v * 3 + 2]!.toFixed(6)}`;
+      const edge = (a: number, b: number): string => { const one = at(a), two = at(b); return one < two ? `${one}|${two}` : `${two}|${one}`; };
+      const ofFan = new Map<string, number>(), ofWall = new Map<string, number>();
+      for (let i = 0; i < ix.length; i += 3) {
+        const a = ix[i]!, b = ix[i + 1]!, d = ix[i + 2]!;
+        const flat = Math.abs(q[a * 3 + 1]! - deepest) < 1e-6 && Math.abs(q[b * 3 + 1]! - deepest) < 1e-6 && Math.abs(q[d * 3 + 1]! - deepest) < 1e-6;
+        const into = flat ? ofFan : ofWall;
+        for (const key of [edge(a, b), edge(b, d), edge(d, a)]) into.set(key, (into.get(key) ?? 0) + 1);
+      }
+      let rim = 0, spokes = 0, unmet = 0;
+      for (const [key, count] of ofFan) {
+        if (count === 2) { spokes++; continue; }
+        expect(count, key).toBe(1);
+        rim++;
+        if (ofWall.get(key) !== 1) unmet++;
+      }
+      expect(rim).toBe(fan.count.foot);
+      expect(spokes).toBe(fan.count.foot);
+      expect(unmet).toBe(0);
     }
     console.log(`STORM PIECE foot: lattice ${lattice.count.foot} triangles, fan ${fan.count.foot}; whole ${lattice.triangles} to ${fan.triangles}`);
     // The fine lines of the face: the ground's own valleys under the box, some of them, each drawn on the face.
