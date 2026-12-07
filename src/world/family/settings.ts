@@ -16,10 +16,6 @@ export const GLASS_FLOOR_RADIUS_M = 0.02;
  * flatRadiusM: the radius a flat face is given, so the glass reads it as a slab's face and not as a ball's.
  * fingerReachM: how far behind a ray, a drop or the bolt the leaving ray is landed on the picture (a starting number:
  *   about ten of the body's own widths, so a clear finger shows the water that stands round it, bent).
- * ballReachM: the same for the sun's ball. A starting number, set near on purpose: at the glass's own 2.5 m the ball
- *   turns over the far sky and the near sea, both dark at the authored moment, and reads near black with one bright
- *   streak (MEASURED on a still, Dec 5, 2026); at 0.3 m it turns over the lit water behind the row, dark above and
- *   bright at its foot, as the ball of icons/platform I01 is.
  */
 /** `edgeCoverPx`: over how many pixels at its outline a small body fades into what is behind it (its own cover; the lead's D127 item 4, the stair-steps). */
 /** glint: the small bodies' own glass highlight (the lead's order of Dec 5, 2026, 10:52 PM MT, item 1: "the small bodies and
@@ -28,7 +24,7 @@ export const GLASS_FLOOR_RADIUS_M = 0.02;
  * gain lower). The line in the glass is agreed with the world's builder (10:56 PM MT); gain 0 is the picture before. */
 // The lead's ruling of Dec 5, 2026, 11:24 PM MT ("on iPhone the warm edge light spreads past the cloud's outline as a soft halo; keep it
 // inside the body's edge"): glintSmall, the glint of a body at the small size, with a lower gain so the edge does not bloom past the outline.
-export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.06, ballReachM: 0.3, edgeCoverPx: 1.5, glint: { gain: 400, tight: 60 }, glintSmall: { gain: 120, tight: 60 } } as const;
+export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.06, edgeCoverPx: 1.5, glint: { gain: 400, tight: 60 }, glintSmall: { gain: 120, tight: 60 } } as const;
 
 /**
  * How a forming body's vapour looks on the family's bodies (the glass's `arrival`, kit/spec/MOTION.md 9.1; fault 115, the lead's order of Dec 6, 2026, 6:51 AM MT: "a flat,
@@ -658,6 +654,9 @@ export const KIND_THERMOMETERS: Record<'hot' | 'cold', KindThermometer> = {
 const SHOULDER_SHAPE = { ballShare: 0.3, rayFromShare: 0.325, rayFootShare: 0.035, rayTipShare: 0.15 } as const;
 /** The swirling suns' knot (`sunny`, `hot`, `smoke`): where the core stands, in shares of the ball's radius; no star about it; and the seed bubbles as small plain dots (0.4 of the icon's size, filled, no rim). */
 export const SWIRL_AT = [0.007, 0.027, 0] as const, NO_ARMS = { count: 0, share: 0, turn: 0 } as const, SWIRL_BUBBLES = { size: 0.4, fill: 1, rim: 0 } as const;
+/** The shoulder sun's whole entry, written once: `partly_cloudy`'s own, and `showers`'s but for the row it claims (the lead's word of Dec 7, 2026, 9:49 AM MT: the entry stood twice). It stands here, right
+ * above the table: one name more shifts every short name after it in the built text, and at the shape's side the same line MEASURED 32 B more. */
+const SHOULDER_SUN = { rows: ['partly-cloudy-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK } as const;
 export const KIND_SUNS = {
   // Sunny (the lead's order of Dec 6, 2026, 7:56 PM MT: a flat matte disc): at `glow` 2.5 with the icon's core the whole body stood at one pale gold. Now a deeper orange body (the amber takes more blue, `tint`), smaller in a clearer shell
   // (`bodyShare` 0.42 to 0.48 of a larger ball), a darker skin (`skinTimes` 2 to 4), and a hot core that falls to little at the body's edge (`coreReach` 0.25, `coreLeast` 0.015, `glow` 4): a ball with a hot middle, not a disc.
@@ -693,8 +692,8 @@ export const KIND_SUNS = {
   // Haze (3.13: "a flat, dull peach disc with no swirl"): the amber keeps some blue (peach, not gold), an even low light with no core and no climb. By eye beside the approved Haze.
   haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 3.6, 0.6], glow: 0.32, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 1, rim: 3, ballRim: 4, rimTint: [1, 0.85, 0.65] }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
   // `widthShare` 1.22: the sun is as wide as the stage's box is tall (the box is 0.46 of the sculpture wide, 0.6 of its height tall).
-  partly_cloudy: { rows: ['partly-cloudy-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK },
-  showers: { rows: ['showers-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK },
+  partly_cloudy: SHOULDER_SUN,
+  showers: { ...SHOULDER_SUN, rows: ['showers-sun'] },
 } as const satisfies Record<string, KindSun>;
 
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
