@@ -238,7 +238,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/vapour.ts",
-      "sha256": "c1859504b9a0345ca9a793a13dafcea00ee837bd1374c50d7f3e750752c0750e",
+      "sha256": "c6f766ca71f7b7aa7a365c0e0cb95086bf03308944c866ca3b5dfda06b9c086e",
       "says": "The cloud inside the glass (method part 2). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). A cloud body marched inside the glass pass (this file; its numbers, noise and plain-number model are src/world/vapour/). At the plain level, by the world's own list (STATED): value and cell noise, not the Perlin-Worley recipe. Not built: half-size vapour on iPad and iPhone. Its cost in `capture` is over the 1,500 ms line (open item). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -668,10 +668,10 @@
     {
       "name": "fog-bank",
       "unit": "fog",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The bank of fog streaming across, through and behind the cloud (MOTION 3.12). Stand-in: one wide box of air on the water, behind the cloud so the cloud is seen."
+      "state": "built",
+      "file": "src/world/vapour/parts.ts",
+      "sha256": "b5a1cd6f061aed0d6c4de33835cff8c26156773d1f09c7f5c9975e167e9efbc0",
+      "says": "The bank of fog streaming across, through and behind the cloud (MOTION 3.12). Built, a first making, by the vapour's builder on Dec 7, 2026 (the lead's orders of 10:25 and 10:40 AM MT): a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Eight reckoned masses in a row inside the box the stage hands (settings.ts, VAPOUR.bodies, `bank`), drawn at half their height, the march crossing the bank through its section; its read travels left to right through it by whole lengths of its tile a loop, one at 3 mph and up to three by the wind (the row's `travel`), so the loop closes. Its light is the frame's own: no lamp, no tint. LACKS, by the eye against approved Fog: it stands under the sculpture's foot where the picture's streak crosses its lower middle (the stage's box ends there; its top is the stage's number, src/scenes/fog/settings.ts); it is a soft streak with ends, where the picture's runs out of the frame on both sides; its top fringe is paler than the air; none of it is in front of the glass (MOTION's \"through\"); reduced motion's half speed is not made (whole lengths alone close the loop)."
     },
     {
       "name": "haze-rays",
@@ -910,7 +910,7 @@
       "unit": "clear_night",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "252b3c2ebc1bd474dc95f39521052a175808dce2a2dd2480e8bc8ca5fbf96939",
+      "sha256": "b5a1cd6f061aed0d6c4de33835cff8c26156773d1f09c7f5c9975e167e9efbc0",
       "says": "The curl of mist round the crescent (MOTION 3.21). Built, a first version, by the vapour's builder on Dec 6, 2026: a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) on a plain hull of 12 triangles, drawn by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Its soft masses are shares of the box the stage hands its object (settings.ts, VAPOUR.bodies); its light is the frame's own, read through `glassOfFrame` (src/world/glass/dress.ts, the lead's seam of Dec 6): no lamp, no tint. First-version work for the look rounds: it stands thicker and bluer than the picture's pale wisp and has none of its fine curls."
     },
     {
