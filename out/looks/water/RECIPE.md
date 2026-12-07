@@ -231,3 +231,29 @@ texels held still on the scene).
   and rise gave a band on Desktop and a lump on iPad and iPhone, where the ball stands far and low.
 - Cost: one draw of 2,000 cards (4,000 triangles) in the front pass; a spot with no light is no card. It is not
   in the mirror and reads nothing of the scene.
+
+## The crowns' and the rings' cost on a small screen (a live iPad or iPhone)
+
+- Where the cost was: not in the pixels. A crown was a ring of sixty-four faces round its hit, and the crowns were
+  cut into the rain's own count of runs (64), each run a call in the mirror and a call in front. On iPhone at `low`
+  the water's row was 83,712 triangles in 19 calls of a table of 150,000 and 90.
+- What holds, three parts, all in `src/world/water/cost.ts` (`SEA_COST`):
+  1. A cut by level. The drops that raise a crown are taken in a round of six, each named by the lowest level that
+     still draws it: `low` draws a third, `medium` half, `high` all, and what a lower level draws is among a higher
+     level's, so a step of level takes crowns away or gives them back and none changes place. The runs are put in
+     that order once at the making; a level draws the first of a run's own (`instanceCount`), so no buffer is made
+     at a step and no draw range is set.
+  2. A card. The crown's vertex text already lays its ring of faces flat on one card that faces the eye; the ring
+     was sixty-four triangles for a card's two. The stamp of a ring on the sea is a square round the front's circle
+     in place of a flat ring of faces.
+  3. One run. Once a crown is a card a run holds a handful of cards, so the crowns ride in one run: one call in
+     the mirror and one in front. A crown not alive is a card of no area. The count of runs is the fourth word of
+     the pipeline's `inst` (the rain's count is its default, so the rain's own lists are as they were).
+- A capture and Desktop keep the ring of faces, the flat ring and the 64 runs: no judged still moves (MEASURED:
+  `rain` and `thunderstorm`, Desktop and iPhone, frame 240, the same bytes before and after).
+- What it looks like: by the lead's eye at 1:1 on iPhone, no loss at a third or at half.
+- Do not: thin the crowns by a hash of the frame (they flicker), or drop the mirror's crowns (the image under the
+  line is the crown's light on the sea).
+- Cost, MEASURED on tree a1c92632 at the draw calls (`rain`, a live page, one late frame, the row `water` of
+  lab/glass/owners.mjs), before to after: iPhone `low` 96,496 triangles in 13 calls to 11,150 in 5; iPad `low`
+  107,616 in 11 to 13,206 in 5; iPhone `high` 166,512 in 19 to 50,452 in 5. In the program: 494 B.
