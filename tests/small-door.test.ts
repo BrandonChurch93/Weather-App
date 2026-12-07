@@ -14,7 +14,7 @@ import { stageFrame } from '../src/scenes';
 import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
 import { dressGlass, GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
 import { SMALL_GLASS } from '../src/world/family/settings';
-import { clearDress, createHourRingDrawer, createIconBoxDrawer, registerSmallParts } from '../src/world/small';
+import { boxPasses, clearDress, createHourRingDrawer, createIconBoxDrawer, registerSmallParts } from '../src/world/small';
 import { holderMesh, programName } from '../src/world/small/door';
 import { createIceDrawer } from '../src/world/small/ice';
 import { createNightDrawer, NIGHT_PARTS } from '../src/world/small/night';
@@ -196,6 +196,7 @@ describe('the icon boxes behind the preloader (kit/FAULTS.md 162)', () => {
     const through = door(boxes, renderer, 'desktop', count);
     expect(through.mostDraws).toBe(1);
     const total = count();
+    if (process.env.SMALL_DOOR_SAYS) console.log(`BOXDOOR programs ${total.programs}`);
     // AT REST, and through a bar of it: nothing.
     expect(made(count, () => { for (let n = 0; n <= 16; n += 1) drawFrame(boxes, { ...framed(30, 1), motionBars: n / 16 }, []); })).toEqual({ programs: 0, buffers: 0 });
     // Arriving, another size, the two sizes' line crossed, mirrored, a low sun, reduced motion, a code this folder does not make: no program.
@@ -213,6 +214,9 @@ describe('the icon boxes behind the preloader (kit/FAULTS.md 162)', () => {
     for (const [name, step] of Object.entries(steps)) expect(made(count, step).programs, name).toBe(0);
     expect(count().programs).toBe(total.programs);
     boxes.dispose();
+  });
+  it('the boxes\' door asks the glass for `glass` alone: a box is drawn in `glass` or in the pass after the panels, which the glass draws by the same program, and in no other (the lead\'s ruling of Dec 7, 2026, 12:47 PM MT, 8)', () => {
+    for (const boxes of [[], [{ over: false }], [{ over: true }], [{ over: false }, { over: true }]]) expect(boxPasses(boxes).filter((name) => name !== 'glass' && name !== GLASS_OVER_PASS)).toEqual([]);
   });
 });
 
