@@ -161,3 +161,25 @@ How it was measured: a TRIAL build with a hook in `src/capture/drawn.ts` (never 
 The flash's line (`flashLine`, `src/world/light/bolt.ts`): for a body that shows a flash as one soft light inside it. Two uniforms in the set every material of the pipeline carries, written in the part `light`: `uFlashLine` (vec3[2], the world's own frame: a strike's top and foot, or the two ends of a glow's hidden path) and `uFlashWhole` (vec3, the light whole on it; all 0 where no flash gives light). A text that wants them declares them.
 
 The fire's swirl (`fire.swirl` on a dress, `FIRE_SWIRL` in `src/world/glass/settings.ts`): a dress with a core names `swirl: { amount, threads: [first, second], white, ridge, tint? }`; with none the amount is 0 and nothing of it is run. The look's numbers are the family's (its sheets 47 to 49): the threads' strength is gathered into `arms[0]` broad arms, the sparks are dots along the threads. No dress in the tree names a swirl yet.
+
+## 15. The ball's wall by dress (`fire.wall`, look C; Dec 7, 2026, the lead's ruling of 6:32 AM MT), and the doors' target
+
+What makes it (STATED from the code, head 3ee3b617): a dress with a fire may name `wall: { in, rise, topIn, top, tint }` (`src/world/glass/dress.ts`), handed as `uFireWall` (in, rise, topIn, top) and `uFireWallTint`. In the fire's light (`fireLight`, `src/world/glass/shaders.ts`) the ball's own soft rise at the outline stays (`ballRim`, `ballRimThin`) and one branch, entered only where `rise` is over 0, cuts it inside `in` of the ball's radius across the sight over `rise`; over the top (`FIRE_WALL.top` in `src/world/glass/settings.ts`, by the height round the outline) the cut goes out to `topIn` and the amount falls to `top`; the lines then take `tint`, apart from the rays' `rimTint`. No wall named: 0 and white, the branch is not entered.
+
+Who names one: Sunny alone (`KIND_SUNS.sunny.fire.wall` in `src/world/family/settings.ts`: in 0.88, rise 0.03, topIn 0.94, top 0.3, tint 1, 0.85, 0.8, with `ballRim` 20 to 5). The numbers are the family's to move. The mirror's dress takes the wall too, so the sun's column on the sea follows it.
+
+MEASURED (frame 600, tree f11b8066 against head 990304ad, the gate's own build):
+- Bytes: +216 B for the text, +25 B for Sunny's numbers (609,863 B to 610,104 B).
+- No pixel where none is named: Hot and Smoke equal by hash on the Desktop close view and on Now at the three sizes.
+- Pixels at 250 and over in all three channels in the sun's box, Now: Desktop 369 to 369 (the glint at the ball's top), iPad 68 to 68, iPhone 1,860 to 111. At 240 and over: 4,137 to 775, 2,681 to 239, 4,917 to 704.
+- Words (`node tests/type-ground.mjs --route=now --kinds=sunny`): the lowest ratio is the same on tree and head at each size (Desktop 5.33, iPad 3.89, iPhone 5.19); only the SUN day's words over the sun's column move, and they rise.
+- The week's small suns do not move (at most 1 of 255 inside their orange); they are dressed by `dressOf`, which reads the icon's `SUN`, not `KIND_SUNS`.
+
+Tried and failed (by eye):
+- A flat band of one amount in place of the rise (the first writing): read as a painted matt ring.
+- The same numbers on Hot and Smoke: next to no change on either (their rings were thin already); Hot needs an amount and a colour of its own.
+- What stands is a step, not the picture: a quiet grey hoop over the top on Desktop's close view, a thin grey ring on iPad, no hard bright line, no sparks. By the numbers alone the wall is the cream band OR a fine hard line (in 0.94, rise 0.015, topIn 0.955, top 0.6, `ballRim` 45, `ballRimThin` 10: a line 8 to 11 px wide at half its height on the close view, where the band is 29 to 32 px), not both: it is one rise. A line on top of the band needs a second term in the text.
+
+How to draw a look of it without a commit: a trial line at the end of `kindSunDress` that reads `globalThis.__wall` (numbers: in, rise, topIn, top, tint's three, `ballRim`, `ballRimThin`) and an untracked `lab/glass/_wall.mjs` that sets it before the page loads and takes the still; the trial line is never committed.
+
+The doors' target (A, not in a head yet): the doors by name compile their programs with whatever target is bound, and the first draw then links the same texts again for the pipeline's own kind of target. MEASURED with a trial hook that asks every name of `partsOf(frame)` at `'empty'` before the first draw (iPhone, thunderstorm, one run): 82 programs stand after the doors; the first frame links 22 more, and 9 with the doors met under the pipeline's own target (`doorTarget`), +30 B. No page calls the doors by name on tree f11b8066, so nothing is gained until the frame's preloader does.
