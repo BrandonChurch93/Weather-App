@@ -617,8 +617,15 @@ export const VAPOUR = {
   // body stands as a mass with no glass round it (the text's own forming, 0 a wall's cut edge, 1 the mass free of its
   // glass: it falls to nothing well inside its outline). `join`: how round its masses join, times the largest one's
   // radius. `grain`: how many times finer its read than a body of the cloud's width (1 where left out).
+  // `steps`: the share of the layout's steps its march takes (1 where left out; a thin body needs fewer).
   // mirrorSteps: the share of the march's steps a body takes in the mirror (the cloud's own takes half there).
-  body: { mirrorSteps: 0.5 },
+  // leastSteps: no pass of a body marches with fewer.
+  // THE HALF-SIZE MARCH OF A BODY (the lead's ruling of 8:27 PM MT, Dec 6: a free body costs no more than 3 % of a
+  // frame). MEASURED on the live Desktop page of clear_night (the mist, 2816x1584, 48 steps): the body's draw in the
+  // picture behind 189 ms, at half the steps 147 ms: the cost is by the pixel, not by the step. So a body marches at
+  // halfSize's own share of its pass (the cloud's: live at half size, a capture whole) into a small target of its own
+  // and is laid up on its hull by the plain smooth read (a body with no wall has no edge to keep: ./body.ts).
+  body: { mirrorSteps: 0.5, leastSteps: 8 },
   // `masses`: a free body's soft masses in shares of the box its object is handed with (x, y, z of the half width, half
   // height and half depth from the box's middle; the radius of the box's height). A row with none is a body another
   // seat hands its masses to (the Storm tower's).
@@ -628,11 +635,11 @@ export const VAPOUR = {
     // `join` stays small. The march runs inside each mass's ball padded by boundPad joins; where three or more masses
     // meet, the wall's rounder hollow (wallJoin) swells past that pad and the body is cut along a ball: a hard arc
     // with a bright line on it at join 0.6 and 0.25, none at 0.1. Thin `fill` (0.45) shows the rolls as hairlines.
-    'clear-night-mist': { free: 0.75, join: 0.1, masses: [[0.08, -0.4, 0, 0.42], [0.3, -0.45, 0, 0.5], [0.52, -0.4, 0, 0.46], [0.72, -0.3, 0, 0.36], [0.4, 0, 0, 0.36], [0.52, 0.35, 0, 0.3], [0.38, 0.6, 0, 0.22], [0.64, 0.1, 0, 0.28]] },
+    'clear-night-mist': { free: 0.75, join: 0.1, steps: 0.5, masses: [[0.08, -0.4, 0, 0.42], [0.3, -0.45, 0, 0.5], [0.52, -0.4, 0, 0.46], [0.72, -0.3, 0, 0.36], [0.4, 0, 0, 0.36], [0.52, 0.35, 0, 0.3], [0.38, 0.6, 0, 0.22], [0.64, 0.1, 0, 0.28]] },
     // The Storm tower's body: its masses are the stage's (towerBody, src/world/stage/tower.ts), handed with the call. It
     // stands inside glass, so the wall is its edge (free 0). Starting numbers: no picture of it is drawn yet.
     'storm-tower': { free: 0, join: 0.2 },
-  } as Record<string, { free?: number; join?: number; grain?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { free?: number; join?: number; grain?: number; steps?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
