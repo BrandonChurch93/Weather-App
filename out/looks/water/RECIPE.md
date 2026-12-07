@@ -133,9 +133,9 @@ texels held still on the scene).
   the proofs are drawn with runs a guarded block under a mask and pays for it on every screen; it jumps over
   a loop. The picture does not move (MEASURED by bytes in the head that made the change). Of a graphics card
   this is STATED only: it skips either way.
-- A body that COVERS the sea (the Storm's slab) takes the rings out from under itself in `rings.ts`
-  (`ringsClearOf`): a ring whose whole reach lies under the frame's object's box is not stamped, read from
-  the frame's own object where it is whole (no `arrival`); no pass, no copy.
+- A rain that does NOT land on the sea (a boxed rain: the rain's births say `atSea` false, as on the Storm page)
+  has no ring and no crown: the pipeline hides both scenes for that frame by one line of the water's, so
+  their triangles are not drawn at all. No copy of the rain's rule: the births are read.
 - A body that STANDS OVER the sea needs nothing: drawn into the mirror by the world, it is read as the
   column. It gets no copy. A light with a foot on the water asks for a bounded read like `bowFoot` or
   `boltFoot`, fed by one uniform.
