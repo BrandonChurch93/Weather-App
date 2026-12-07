@@ -476,4 +476,34 @@ describe('glass dressed on any closed mesh', () => {
     expect(fired).toContain('uniform vec2 uFireRayLine;');
     expect(plain).not.toContain('uFireRayLine');
   });
+
+  // The ball's wall by dress (the lead's ruling of Dec 7, 2026, 6:32 AM MT): the soft rise at the ball's outline cut inside a named share of the radius, thinned over the top, in its own colour. Five numbers and a colour by dress.
+  it('hands the ball\'s wall by dress to the solid\'s text, 0 and white where a dress names none (the text then leaves the rise as it was), declared only where a fire is compiled', () => {
+    const drawn: ShaderMaterial[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial }[] }) { drawn.push(scene.children[0]!.material); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const fire = { rgb: [4, 3, 2], radiusM: 1, bodyShare: 0.4, skinShare: 0, skinTimes: 1, low: 0, reach: 1, root: 0, rootReach: 1, climb: 0, glint: 0, glintPower: 1, dome: 0, ballRim: 0, ballRimThin: 1 };
+    const of = (wall?: object) => {
+      const dress = dressGlass(card, tetra, { body: 'solid', grade: 'light', small: true, fire: { ...fire, ...(wall ? { wall } : {}) } } as never);
+      drawn.length = 0;
+      while (dress.warmBuffers() === true);
+      const u = drawn[drawn.length - 1]!.uniforms, told = [(u.uFireWall.value as { toArray(): number[] }).toArray(), (u.uFireWallTint.value as { toArray(): number[] }).toArray()];
+      dress.dispose();
+      return told;
+    };
+    publishGlass(card, {});
+    try {
+      expect(of()).toEqual([[0, 0, 0, 0], [1, 1, 1]]);
+      expect(of({ in: 0.875, rise: 0.125, topIn: 0.9375, top: 0.25, tint: [1, 0.75, 0.5] })).toEqual([[0.875, 0.125, 0.9375, 0.25], [1, 0.75, 0.5]]);
+    } finally { publishGlass(card, null); }
+    const own = { floorM: 0.1, small: true, body: 0, fire: true } as const, fired = glassFrag(0, false, 'solid', false, own), plain = glassFrag(0, false, 'solid', false, { ...own, fire: false });
+    expect(fired).toContain('uniform vec4 uFireWall; uniform vec3 uFireWallTint;');
+    // No wall named (.y 0): the one branch is not entered, so the rise and the lines' colour are as they were.
+    expect(fired).toContain('if(uFireWall.y > 0.0){');
+    expect(fired).toContain('vec3 fireWall = vec3(1.0);');
+    expect(fired).toContain('lines *= fireWall;');
+    expect(plain).not.toContain('uFireWall');
+    expect(plain).not.toContain('fireWall');
+  });
 });

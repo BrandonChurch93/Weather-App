@@ -304,3 +304,13 @@ Measured on the close view, frame 600, inside the body: the share of pixels at l
 - A sun for a kind: add one entry to `KIND_SUNS` in `settings.ts` naming the kind's rows and its numbers. `registerFamilyParts` registers every row of every entry; nothing else is written. The stage places the first row's box; the sun is as wide as that box times `widthShare`.
 - A small body of the family in another seat's drawer: import the mesh from `src/world/family/geometry.ts` and dress it with `dressOf` from `src/world/family/index.ts`, or with the seat's own options for `dressGlass`. Never a copy of the mesh or of the numbers.
 - The plates' place in a frame: `plateAt(plate, frame, count)` and `here(object)` of `src/world/family/index.ts` (the water reads them; `tests/water-plate-top.test.ts` pins what they mean).
+
+## Sheet 52: the row's sun through the seam (Dec 7, 2026, 6:22 AM MT)
+
+- What: the icon's sun (`SUN` in `src/world/family/settings.ts`) takes the glass's `fire.swirl` as the swirling kinds do: `swirl: { amount: 0.12, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] }`, about the kinds' knot (`SWIRL_AT`, no star). No new shader text, no new program: the swirl is a uniform inside the core's braces.
+- Why the amount is small: `amount` is in the fire's own light, and the icon's `glow` is 20 where Sunny's is 0.14 with `amount` 16.
+- Tried by eye at 4x on rainbow's Now, FRI, frame 600, Desktop and iPhone: 0.12 a pale gold middle with broad arms in an amber body; 0.5 a white middle with painted streaks.
+- At an icon's size a thread finer than about two drawn pixels fades to its mean (the world's limit), so the broad arms and the knot are what reads.
+- A kind's sun that names no swirl of its own (Haze, the suns at a cloud's shoulder) is unchanged: `kindSunDress` hands it the icon's old `coreAt` and `arms` and no swirl.
+- Still wrong beside the picture: no thick clear shell with a pale lip, the middle paler than the picture's deep gold, grey rays, the seed bubbles as rings.
+- The row's cloud, one more look (q1 to q7, nothing kept): the wall at 0.05 of the width is a flat cold ribbon, heavier on the right; `bright`, `thinBright` and `cover` bring the middle to the picture's level but darken the whole body with no bright lobe edges; the masses pushed out to the lobes (`drawIn` 0.95 to 1, `softShare` 0.4 to 0.45) give a row of balls. It waits for the glass.
