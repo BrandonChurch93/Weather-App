@@ -286,7 +286,8 @@ describe("the vapour's bodies: the rows", () => {
   });
   it('no body is a lamp: none takes the small lights but by a share of its kind, and the mist takes none', () => {
     expect(kindSet('clear-night-mist').near).toBe(0);
-    expect(kindSet('storm-tower').near).toBe(0); // until the tower's strike is among the small lights (the world's, ruling C)
+    // The tower's body takes the strike's light by its kind's share alone, the thunderstorm's own number (the lead's order of 12:20 AM MT, Dec 7: the tower's strike is among the small lights).
+    expect(kindSet('storm-tower').near).toBe(kindSet('thunderstorm').near); expect(kindSet('storm-tower').near).toBeGreaterThan(0);
   });
   it('each body with masses of its own is registered as a part by its own name, once', () => {
     const names: string[] = [];
