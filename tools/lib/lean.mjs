@@ -25,6 +25,8 @@
 //   words are notes with their leading spaces). Every word a file of shader text searches for is read from the
 //   code (`searchedOf`), and a line of shader text on which such a word stands over anything that would be taken
 //   out is left wholly as it is, with the whole of any note that reaches it.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 
 const WHOLE = /\b(gl_FragColor|gl_Position|gl_PointSize|gl_FragCoord|void\s+main\s*\(|uniform\s+\w+\s+\w+|varying\s+\w+\s+\w+|texture2D\s*\(|precision\s+(highp|mediump|lowp)\s)|\b(float|vec[234]|mat[234])\s+\w+\s*\([^)]*\)\s*\{/;
@@ -493,4 +495,87 @@ export function leanAstro() {
       return { code: lean.code, map: null };
     },
   };
+}
+
+/**
+ * THE LIBRARY'S NOTICE IN THE PRODUCT (fault 167; kit/spec/DATA.md line 1330, "the licence text ships with the
+ * app"; the lead's ruling of Dec 6, 2026, 11:15 PM MT). The library is under the MIT licence, whose words ask that
+ * its notice stand in every copy. The product carries it as a text file beside the program, the way the font's
+ * licence ships beside the font, and not as a comment inside the program.
+ *
+ * The text is the library's OWN head comment, read by the build from the very file the product is built from
+ * (`ASTRO_FILE`), so it cannot drift from the installed version: from the line of "Astronomy library for
+ * JavaScript" through the last "SOFTWARE.", whole, as it stands there. One line of ours stands above it: the
+ * package's name and version, and that the copy shipped is changed where the build emptied its tables.
+ *
+ * `astroNotice` throws when the comment is not found whole; the build fails by it, and fails when the product does
+ * not hold the file with that text (tools/build.mjs). tests/tools-lean.test.mjs holds both.
+ */
+export const ASTRO_NOTICE_FILE = 'licences/astronomy-engine.txt';
+const ASTRO_NOTICE_FIRST = 'Astronomy library for JavaScript';
+const ASTRO_NOTICE_LAST = 'SOFTWARE.';
+
+/** The library's head comment from its first line of words through the last "SOFTWARE.", letter for letter. Throws when it is not whole. */
+export function astroNotice(text) {
+  const fail = (what) => { throw new Error(`astronomy-engine: its notice is not whole: ${what}; the product may not ship the library without it`); };
+  const open = text.indexOf('/*');
+  if (open < 0 || text.slice(0, open).trim() !== '') fail('the file does not begin with a comment');
+  const close = text.indexOf('*/', open);
+  if (close < 0) fail('the head comment is never closed');
+  const comment = text.slice(open, close);
+  const first = comment.indexOf(ASTRO_NOTICE_FIRST);
+  if (first < 0) fail(`the words "${ASTRO_NOTICE_FIRST}" are not in the head comment`);
+  const last = comment.lastIndexOf(ASTRO_NOTICE_LAST);
+  if (last < first) fail(`the word "${ASTRO_NOTICE_LAST}" does not end the head comment`);
+  // From the start of the first line, so every line keeps the indent it has in the library.
+  const notice = comment.slice(comment.lastIndexOf('\n', first) + 1, last + ASTRO_NOTICE_LAST.length);
+  if (!notice.includes('MIT License')) fail('the words "MIT License" are missing');
+  if (!/^\s*Copyright \(c\) \S.*$/m.test(notice)) fail('no "Copyright (c)" line');
+  const grant = notice.indexOf('Permission is hereby granted');
+  if (grant < 0) fail('the words "Permission is hereby granted" are missing');
+  if (grant < notice.search(/^\s*Copyright \(c\) /m)) fail('the grant stands before the copyright line');
+  if (!notice.includes('The above copyright notice and this permission notice shall be included')) fail('the condition that the notice be included is missing');
+  if (!notice.includes('THE SOFTWARE IS PROVIDED "AS IS"')) fail('the words THE SOFTWARE IS PROVIDED "AS IS" are missing');
+  return notice;
+}
+
+/** Our one line above the notice: the package and its version, and whether the copy shipped is changed. */
+export function astroNoticeHead(version, changed) {
+  return changed
+    ? `astronomy-engine ${version}, shipped with this app as a changed copy: the tables of seven planets and of Pluto are emptied. Its notice follows as it stands in the library.`
+    : `astronomy-engine ${version}, shipped with this app. Its notice follows as it stands in the library.`;
+}
+
+/** The file's whole text: our line, an empty line, the library's notice, a last line end. */
+export function astroNoticeText(library, version, changed) {
+  return `${astroNoticeHead(version, changed)}\n\n${astroNotice(library)}\n`;
+}
+
+/**
+ * Writes the notice into a built product (`dist`), from the library under `root`. `changed`: whether the build
+ * emptied the library's tables. Gives the file's path within the product and its bytes. Throws when the library's
+ * comment is not whole or its version cannot be read.
+ */
+export function shipAstroNotice(root, dist, changed) {
+  const library = readFileSync(join(root, ASTRO_FILE), 'utf8');
+  const version = JSON.parse(readFileSync(join(root, 'node_modules/astronomy-engine/package.json'), 'utf8')).version;
+  if (typeof version !== 'string' || version === '') throw new Error('astronomy-engine: its package states no version');
+  const text = astroNoticeText(library, version, changed);
+  const file = join(dist, ASTRO_NOTICE_FILE);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, text);
+  return { file: ASTRO_NOTICE_FILE, bytes: Buffer.byteLength(text), version };
+}
+
+/** What is wrong with the notice a product holds, one line each; none where it holds the library's own, whole. */
+export function astroNoticeProblems(root, dist) {
+  const file = join(dist, ASTRO_NOTICE_FILE);
+  if (!existsSync(file)) return [`${ASTRO_NOTICE_FILE} is missing: the product ships astronomy-engine without its notice`];
+  let notice;
+  try { notice = astroNotice(readFileSync(join(root, ASTRO_FILE), 'utf8')); } catch (error) { return [error.message]; }
+  const held = readFileSync(file, 'utf8');
+  const at = held.indexOf('\n\n');
+  if (at < 0 || held.slice(at + 2) !== `${notice}\n`) return [`${ASTRO_NOTICE_FILE} does not hold the library's notice letter for letter`];
+  if (!held.startsWith('astronomy-engine ')) return [`${ASTRO_NOTICE_FILE} does not begin with the package's name and version`];
+  return [];
 }
