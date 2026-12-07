@@ -54,7 +54,7 @@ import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
 import type { WorldFrame, WorldObject } from '../core/frame';
-import { exposureOf, registerSkyParts, setSky, setSkyShade, skyUniforms } from './sky';
+import { exposureOf, registerSkyParts, setSky, setSkyShade, skyRestDeg, skyUniforms } from './sky';
 import { createPanorama } from './sky/panorama';
 import { fireShare, registerFamilyParts, sunLights } from './family';
 import { towerPieces } from './stage/tower';
@@ -670,7 +670,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let sunAt = { altitudeDeg: 0, azimuthDeg: 0 };
   const black = new THREE.Color(0, 0, 0);
 
-  function state(bars: number, worldMin: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats)) {
+  function state(bars: number, worldMin: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
     envU.uLoop.value = p;
     // The sun and the moon stand where the instant and the place put them (DATA.md section 5).
@@ -680,7 +680,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     sunAt = { altitudeDeg: sun.altitudeDeg, azimuthDeg: sun.azimuthDeg };
     sunDir.set(sun.direction[0], sun.direction[1], sun.direction[2]);
     // The set's own air reaches the sky (D78): its visibility in miles and its kind; the sky's own numbers where the set gives none.
-    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: air.visibilityM == null ? null : mToMiles(air.visibilityM), kind: air.kind ?? null, layout });
+    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: air.visibilityM == null ? null : mToMiles(air.visibilityM), kind: air.kind ?? null, layout, turnDeg: headingDeg - restDeg }); // the sky's turn from the frame's rest heading (fault 180, ./sky skyRestDeg)
     postMat.uniforms.uExposure.value = exposureOf(sun.altitudeDeg);
     // The water's: the deep colour takes the light there is, for every reader of it (see WATER.deepLight). By day it is the fitted colour to the bit.
     envU.uDeep.value.fromArray(WATER.deep).multiplyScalar(deepShare(sun.altitudeDeg, air.kind ?? null, air.visibilityM == null ? null : mToMiles(air.visibilityM)));
@@ -982,7 +982,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // move that brings `rainbow` from another kind, or an opening, with no bow.shoot running yet, is before it.
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
-    state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving));
+    state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), skyRestDeg(frame.air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, frame.camera.headingDeg));
     setSkyShade(skyU, frame.shade, rtH, pr, frame.camera, rtW / pr, undefined, frame.air); // the soft shade behind the type: the scene's one field (./shared/shade.ts), filled once a frame
     // The frame's lightning, from its running events: where the cloud stands, by the exposure of the hour. None where no sculpture stands or no flash gives light.
     flashes = flashesOf(frame, seed, MOTION.beatsPerBar, config.motion.liveBeatSeconds);
