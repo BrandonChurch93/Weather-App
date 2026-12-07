@@ -201,6 +201,23 @@ export function dropMesh(heightM: number, scale: Scale): FamilyMesh {
 }
 
 /**
+ * A thermometer's body: a round bulb below a round-topped tube, turned about the vertical. `footY` and `topY`, metres, its lowest and highest points;
+ * `bulbM` and `tubeM` the two radii (the bulb the wider). Closed, round all over (D113). The glass and the liquid in it are both this shape.
+ */
+export function bulbTubeMesh(footY: number, topY: number, bulbM: number, tubeM: number, steps: number, rings: number): FamilyMesh {
+  const c = footY + bulbM, join = Math.acos(Math.min(1, tubeM / bulbM)), profile: [number, number, number][] = [[0, footY, bulbM]];
+  // The bulb: a ball from its foot up to where it is as narrow as the tube.
+  for (let k = 1; k <= rings; k++) { const t = -Math.PI / 2 + (Math.PI / 2 + join) * (k / rings); profile.push([bulbM * Math.cos(t), c + bulbM * Math.sin(t), bulbM]); }
+  // The tube: straight up to its cap's foot (never under the bulb's top).
+  const y1 = c + bulbM * Math.sin(join), y2 = Math.max(topY - tubeM, y1 + tubeM * 0.5);
+  for (let k = 1; k <= 3; k++) profile.push([tubeM, y1 + (y2 - y1) * (k / 3), tubeM]);
+  // The cap: half a ball.
+  const cap = Math.max(2, Math.round(rings / 2));
+  for (let k = 1; k <= cap; k++) { const t = (Math.PI / 2) * (k / cap); profile.push([k === cap ? 0 : tubeM * Math.cos(t), y2 + tubeM * Math.sin(t), tubeM]); }
+  return lathe(profile, steps);
+}
+
+/**
  * One star of I07 about its own middle: eight round points (four long: up, down and the two sides; four short on the diagonals), each a spike of its own that tapers from
  * its root at the star's middle to a blunt tip, wider than it is deep (settings: STARS). Each spike is closed (a cap at its root, hidden inside the others); they stand
  * through one another at the middle, as the picture's points do, with a valley between two. The normals are the mean of the faces about each corner (round, D113).

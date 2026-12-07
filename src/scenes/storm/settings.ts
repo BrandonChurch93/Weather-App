@@ -43,6 +43,12 @@ export const SLAB_DEPTH_STEP_M = 0.01;
 export const SLAB_OVERRUN = 2;
 export const SLAB_LAYOUTS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
 
+/**
+ * The rod's top mark, feet (SCREENS, the Storm page: the rod is marked 10,000 to 50,000 ft; approved 13). The rod's height
+ * (config `camera.heroes.rod.heightM`) over this is the stage's measure of the storm, and of the ground under it (./land.ts).
+ */
+export const ROD_TOP_FT = 50_000;
+
 /** The rod's width in metres: 27 CSS px seen on desktop at 1.06 m (MOTION 12.6). */
 export const ROD_WIDTH_M = 0.027;
 /**
