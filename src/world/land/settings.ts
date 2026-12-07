@@ -364,13 +364,13 @@ export const MAP_CLOUDS = {
     rim: 140, rimThin: 10, blur: 0.1, glint: { gain: 120, tight: 60 },
     tube: { inShare: 0.3, amount: 0.9, wideShare: 0.02, bandShare: 0.45, widthShare: 0.05, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
     milk: { softShare: 0.6, leastShare: 0.12, drawIn: 0.78, depthAcross: 1.6, cover: 0.75, tileShare: 0.35, noise: 0.8, bright: 12, sun: 0.35, fill: [0.3, 1.6, 0.1], thinBright: 0.3, rimSoft: 0.12, billow: 0.35, shade: 5 },
-    glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.4, nearShare: 0 },
+    glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, nearShare: 0.25 },
   },
   cell: {
     rim: 90, rimThin: 10, blur: 0.1, glint: { gain: 80, tight: 60 },
     tube: { inShare: 0.3, amount: 0.5, wideShare: 0.02, bandShare: 0.45, widthShare: 0.03, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
     milk: { softShare: 0.95, leastShare: 0.12, drawIn: 0.95, depthAcross: 5, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 0.6, sun: 0.15, fill: [1.0, 0.8, 0.2], thinBright: 1.5, rimSoft: 0.12, billow: 0.5, shade: 3 },
     inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.12, at: [0.06, -0.1, 0.0], amount: 1.5 },
-    glow: { to: [2.6, 0.9, 3.0], share: 0.85, radiusShare: 0.3, nearShare: 0 },
+    glow: { to: [2.6, 0.9, 3.0], share: 0.85, radiusShare: 0.35, nearShare: 0.2 },
   },
 } as const;

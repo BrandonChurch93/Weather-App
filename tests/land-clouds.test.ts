@@ -91,16 +91,16 @@ describe('the Map\'s glass clouds', () => {
   // A pictures' matrix: 3 m by 2 m about the stage's middle onto a picture 160 by 94 texels.
   const UV = [1 / 3, 0, 0.5, 0, 1 / 2, 0.5], SIZE = [160, 94] as const;
 
-  it('each cloud and each cell throws one light on the land right under its middle, as wide as its settings say; nothing else throws any', () => {
+  it('each cloud and each cell throws one light on the land under its middle, as far to the near edge and as wide as its settings say; nothing else throws any', () => {
     const glows = cloudGlows([body('map-slab', 0, 0, 3), body('map-clouds', -0.6, 0.2, 0.6), body('rain', 0, 0, 1), body('storm-cells', 0.9, -0.4, 0.63)], UV, SIZE[0], SIZE[1]);
     expect(glows.length).toBe(2);
     expect(glows[0]!.u).toBeCloseTo((-0.6 / 3 + 0.5) * 160, 9);
-    expect(glows[0]!.v).toBeCloseTo((0.2 / 2 + 0.5) * 94, 9);
+    expect(glows[0]!.v).toBeCloseTo(((0.2 + MAP_CLOUDS.cloud.glow.nearShare * 0.6) / 2 + 0.5) * 94, 9);
     expect(glows[0]!.radius).toBeCloseTo((MAP_CLOUDS.cloud.glow.radiusShare * 0.6) / (3 / 160), 9);
     expect(glows[0]!.to).toEqual([...MAP_CLOUDS.cloud.glow.to]);
     expect(glows[0]!.share).toBe(MAP_CLOUDS.cloud.glow.share);
     expect(glows[1]!.u).toBeCloseTo((0.9 / 3 + 0.5) * 160, 9);
-    expect(glows[1]!.v).toBeCloseTo((-0.4 / 2 + 0.5) * 94, 9);
+    expect(glows[1]!.v).toBeCloseTo(((-0.4 + MAP_CLOUDS.cell.glow.nearShare * 0.63) / 2 + 0.5) * 94, 9);
     expect(glows[1]!.radius).toBeCloseTo((MAP_CLOUDS.cell.glow.radiusShare * 0.63) / (3 / 160), 9);
     // The cloud's is a pale blue (blue over green over red), the cell's violet (blue over red over green).
     expect(glows[0]!.to[2]).toBeGreaterThan(glows[0]!.to[1]);
