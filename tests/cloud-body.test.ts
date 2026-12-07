@@ -427,6 +427,31 @@ describe("the vapour's body: the door behind the preloader", () => {
   });
 });
 
+describe("the vapour's body: a step of level builds no text again", () => {
+  it("a new frame (the pipeline of another level) or a new shape makes the march's material anew, and the one before is freed only after the new one was drawn: three.js frees a program with its last material", () => {
+    const r = doorRenderer({ width: 1408, height: 792, pixelRatio: 2 });
+    const body = createVapourBody({ renderer: r.renderer, seed: 7 }, 'clear-night-mist');
+    const of = shape(0.4, 0.1, 0.04); const given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes };
+    const march = () => r.drawn.filter((one) => one.material.fragmentShader === VAPOUR_FRAG).pop()!.material;
+    const turns: [string, () => void][] = [
+      ['a new frame', () => { publishGlass(r.renderer, doorFrame()); }],
+      ['a new shape', () => { const other = shape(0.5, 0.1, 0.04); (given as { boxM: readonly number[]; masses: unknown }).boxM = [other.widthM, other.heightM, 0.04]; given.masses = other.lobes; }],
+    ];
+    publishGlass(r.renderer, doorFrame());
+    r.see(...pipelinePx('behind', 'desktop', 1408, 792, 2)); expect(body.draw(doorPass('behind', 'desktop', 'high', 0), new THREE.Matrix4(), given)).toBe(true);
+    for (const [what, turn] of turns) {
+      const before = march(); before.addEventListener('dispose', () => r.log.push('freed'));
+      r.log.length = 0; turn();
+      expect(body.draw(doorPass('behind', 'desktop', 'medium', 1), new THREE.Matrix4(), given), what).toBe(true);
+      expect(march(), what).not.toBe(before);
+      expect(r.log, what).toEqual(['draw march', 'draw lay', 'freed']);
+      // Settled after it: nothing more is freed.
+      r.log.length = 0; expect(body.draw(doorPass('behind', 'desktop', 'medium', 2), new THREE.Matrix4(), given)).toBe(true); expect(r.log).toEqual(['draw march', 'draw lay']);
+    }
+    publishGlass(r.renderer, null); body.dispose();
+  });
+});
+
 describe("the vapour's body: out of the mirror where the level wants the card's time back", () => {
   it('the row (the lead\'s ruling of 10:48 PM MT, Dec 6): in the mirror at `high` on every layout and at `medium` on Desktop and iPad, out at `low` everywhere and at `medium` on iPhone; a capture always has it', () => {
     const rows = (['desktop', 'ipad', 'iphone'] as const).map((layout) => (['high', 'medium', 'low'] as const).map((level) => bodyInMirror(layout, level, false)));

@@ -232,6 +232,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
   // (0: not begun; a count: the calls since its build began; 'done'.)
   const warmed: { march: number | 'done'; lay: number | 'done' } = { march: 0, lay: 0 };
   let doorMarch: THREE.ShaderMaterial | null = null;
+  let spent: THREE.ShaderMaterial | null = null;
   const drawing = new THREE.Vector2(), door = new THREE.PerspectiveCamera();
   const clearWas = new THREE.Color();
   const lift = () => { const m = new THREE.ShaderMaterial({ vertexShader: LIFT_VERT, fragmentShader: LIFT_FRAG, uniforms: { uBodyHalf: { value: null }, uBodyView: { value: new THREE.Vector4() } }, side: THREE.FrontSide, depthTest: false, depthWrite: false, ...PREMUL }); m.toneMapped = false; return m; };
@@ -264,7 +265,10 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       if (pass.name === 'mirror' && !bodyInMirror(format.layout, level, format.capture)) return false;
       const steps = vapourSteps(format.layout, level, format.capture);
       // Made anew only where the body handed differs by a number from the one made (a seat may hand a new object each frame).
-      if (!made || made.frame !== frame || !same(made.of, given)) { if (made) made.march.dispose(); made = make(frame, { widthM: given.boxM[0], heightM: given.boxM[1], lobes: given.masses }, steps); }
+      // The march's material of the body before is freed only after the new one has been drawn once (`spent`):
+      // three.js frees a program with its last material, so freeing it first had the march's long text built again
+      // at every step of level (the pipeline of a level is a new one, and its frame with it) and at every new shape.
+      if (!made || made.frame !== frame || !same(made.of, given)) { if (made) { spent?.dispose(); spent = made.march; } made = make(frame, { widthM: given.boxM[0], heightM: given.boxM[1], lobes: given.masses }, steps); }
       const a = given.arrival ?? null;
       // A body with no glass of its own has nothing to cloud over: its forming is the vapour's share alone, and the
       // object's opacity thins it whole (the text's own thinning: its depth goes at once, it does not shrink).
@@ -301,6 +305,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
         mesh.material = up; renderer.render(scene, pass.camera);
         renderer.autoClear = auto;
       } else renderer.render(scene, pass.camera);
+      if (spent) { spent.dispose(); spent = null; }
       if (countedFor !== pass.frame) { countedFor = pass.frame; last = { triangles: 0, draws: 0, steps, scale: made.scale }; }
       last.triangles += share < 1 ? 24 : 12; last.draws += share < 1 ? 2 : 1;
       return true;
@@ -366,6 +371,6 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       if (!small) own.dispose();
       return more;
     },
-    dispose() { doorMarch?.dispose(); doorMarch = null; box.dispose(); if (made) { made.march.dispose(); made = null; } if (half) { smallsFreed(renderer, self); half.up.dispose(); half = null; } },
+    dispose() { doorMarch?.dispose(); doorMarch = null; spent?.dispose(); spent = null; box.dispose(); if (made) { made.march.dispose(); made = null; } if (half) { smallsFreed(renderer, self); half.up.dispose(); half = null; } },
   };
 }
