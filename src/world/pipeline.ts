@@ -139,7 +139,7 @@ export interface Pipeline {
    * own materials is drawn with no triangle into the rings' stamp, where nothing is seen, so the card links its program
    * now and not in the first frame. Answers whether more is left; absent on a pipeline handed by a test.
    */
-  warm?(): boolean;
+  warm?(kind?: string): boolean;
   /** The rings' stamp, where nothing is seen: the target the parts' doors are met with (FramePipeline.doorTarget). */
   doorTarget?: THREE.WebGLRenderTarget;
   dispose(): void;
@@ -1194,7 +1194,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let warmAt = 0;
   const warmGeo = new THREE.BufferGeometry(); warmGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); warmGeo.setDrawRange(0, 0);
   const warmMesh = new THREE.Mesh(warmGeo, copyMat), warmScene = new THREE.Scene(); warmMesh.frustumCulled = false; warmScene.add(warmMesh);
-  function warm(): boolean {
+  function warm(kind?: string): boolean {
+    setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], { kind });
     publishGlass(renderer, glassU);
     // The list: every material made by `mat` but the raw view's (a diagnostic's alone, linked where one asks for it), then the strike's channel's (./light/bolt.ts, linked here and not at the first
     // strike), then the sky's panorama, whose own draw links its programs. The last pass's material is drawn into what was bound at the call, as a frame draws it: a program is linked for the
@@ -1279,7 +1280,7 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
       running.set(context.renderer, now);
       try { now.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
     },
-    warm: (frame) => stand(frame.format).warm?.() === true,
+    warm: (frame) => stand(frame.format).warm?.(frame.air.kind ?? undefined) === true,
     doorTarget: (frame) => stand(frame.format).doorTarget ?? null,
     info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
     dispose() { inner?.dispose(); inner = null; key = ''; },
