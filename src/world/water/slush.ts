@@ -104,7 +104,7 @@ float slushMeet(vec3 ro, vec3 rd, vec3 c, vec3 rad, float own, out float way, ou
 
 /** The pads' colour over the sea's. Laid after the sea's colour is whole, before the plate of ice and the far join. */
 export const SLUSH_COLOUR_GLSL = /* glsl */ `
-    for(int sOnce = 0; sOnce < 1 && uSlush.w > 0.0; sOnce++){ // a loop of one turn (see ./pans.ts): a renderer that runs a guarded block under a mask still jumps over a loop
+    for(int sOnce = 0; sOnce < 1 && uSlush.w > 0.0; sOnce++){ // a loop of one turn (see ./pans.ts): the picture's bytes are the same as with an if; that it saves time is NOT shown
       vec2 sRel = p.xz - uSlush.xy;
       if(abs(sRel.x) < ${f(SLUSH.across)} * uSlush.z + ${f(SLUSH.boundM[0])} && sRel.y > -(${f(SLUSH.depth[0])} * uSlush.z + ${f(SLUSH.boundM[1])}) && sRel.y < ${f(SLUSH.depth[1])} * uSlush.z + ${f(SLUSH.boundM[2])}){
         vec2 sAcross = vec2(-along.y, along.x);

@@ -25,8 +25,8 @@ export function snowBox(object: WorldObject): SnowBox {
 }
 
 /** The flecks of the driving snow a layout keeps in the air at a level (SNOW.driving.count, levelCount; capture's `final` is `high`). */
-export function drivingCount(layout: keyof typeof SNOW.driving.count, tier: 'final' | keyof typeof SNOW.driving.levelCount): number {
-  return Math.round(SNOW.driving.count[layout] * SNOW.driving.levelCount[tier === 'final' ? 'high' : tier]);
+export function drivingCount(layout: keyof typeof SNOW.driving.count, tier: 'final' | keyof typeof SNOW.driving.levelCount.desktop): number {
+  return Math.round(SNOW.driving.count[layout] * SNOW.driving.levelCount[layout][tier === 'final' ? 'high' : tier]);
 }
 
 /**
@@ -98,7 +98,7 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
         groups.set(make, list);
         // A driven flake is the fleck the shutter leaves of it (MOTION 3.10): along its path its size and the named share of the way it goes in the shutter's time, across the named share of its size, and round both ways what its layer's lens adds.
         if (air.driving) {
-          const blur = SNOW.driving.layers.blurM[now.layer]! / now.sizeM, across = scale * (SNOW.driving.wide + blur), along = scale * (1 + blur + (now.speedMS * MOTION.shutterS * SNOW.driving.streak) / now.sizeM);
+          const blur = SNOW.driving.layers.blurM[now.layer]! / now.sizeM, across = scale * (SNOW.driving.wide + blur), along = scale * (1 + blur + (now.speedMS * MOTION.shutterS * SNOW.driving.layers.streak[now.layer]!) / now.sizeM);
           // Turned to the eye: its own z along the sight, its x along its path as the eye sees it.
           toEye.set(air.eye[0] - now.x, air.eye[1] - now.y, air.eye[2] - now.z).normalize();
           path.set(Math.cos(now.pathRad), Math.sin(now.pathRad), 0).addScaledVector(toEye, -(Math.cos(now.pathRad) * toEye.x + Math.sin(now.pathRad) * toEye.y)).normalize();

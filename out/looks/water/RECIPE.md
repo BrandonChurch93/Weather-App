@@ -128,11 +128,12 @@ texels held still on the scene).
 - A thin flat body AFLOAT, many of them (pans of ice, floes, leaves lying flat) follows `pans.ts`: the list,
   the two meetings of the ray, and the crust read in the pan's own frame turned to the eye. Before placing
   any field, find where the unit's close view shows water: draw a ruled grid in the sea's pass once.
-- EVERY guarded piece of a body in the sea is written as a loop of one turn
-  (`for(int once = 0; once < 1 && <the body is here>; once++){ ... }`), not as an `if`: the software renderer
-  the proofs are drawn with runs a guarded block under a mask and pays for it on every screen; it jumps over
-  a loop. The picture does not move (MEASURED by bytes in the head that made the change). Of a graphics card
-  this is STATED only: it skips either way.
+- The guarded pieces of the bodies in the sea (pans, pads, plate) are written as loops of one turn
+  (`for(int once = 0; once < 1 && <the body is here>; once++){ ... }`). The picture's bytes are the same as
+  with an `if` (MEASURED in the head that made the change). That they save time is NOT shown: on the software
+  renderer a screen with no pans stayed about 1 % slower than its base (MEASURED, four alternated pairs), so
+  that renderer seems to run a loop's body once under a mask, as it does an `if`. Do not count on a guard to
+  make a body free where it is absent; pair every new body on a screen WITHOUT it before the gate.
 - A rain that does NOT land on the sea (a boxed rain: the rain's births say `atSea` false, as on the Storm page)
   has no ring and no crown: the pipeline hides both scenes for that frame by one line of the water's, so
   their triangles are not drawn at all. No copy of the rain's rule: the births are read.
@@ -143,3 +144,18 @@ texels held still on the scene).
 - Import for plain numbers (tests, other seats): `farRead` from `far.ts`, `lightColumn` and `slopeAt` from
   `trains.ts`, `WATER`, `RINGS`, `CROWN`, `HOLLOW` from `settings.ts`, `ICE_PLATE` from `ice.ts`, `SLUSH` and `slushPads`
   from `slush.ts`, `PANS` and `panList` from `pans.ts`.
+
+## An image of the sky's own bodies on the sea (the curtains of `northern_lights`)
+
+- The sea gives the sky back, so a body that is IN the sky's panorama (the curtains, the stars' glow) needs no
+  copy and no seam: find first why the sea does not show it. Draw the close-up with the sea's numbers turned one
+  at a time in a scratch tree. For the curtains two numbers hid the image with the camera close: the sky was
+  read at 0.35 of the mirrored ray's height (the dark under the curtains' feet), and the fall toward the
+  frame's foot put the sky's share out a third of the way down.
+- The mend is by KIND and by the camera's NEARNESS, set from the pipeline's own line into the sea's existing
+  uniforms (`curtainsRead` and `closeOf` in `src/world/water/curtains.ts`, `WATER.curtainsImage`): the sea's
+  program is not edited, so every other kind and every screen is equal by bytes without a proof for each, and
+  the cost is none. The kind's name is the sky's own (`AURORA.kind`), held by a test.
+- Left for the second look: the image is flat green crossed by thin dark lines where the picture has broad
+  pale flecks, brightest at the foot; the bright line on the horizon is the far sea's, not the image's.
+
