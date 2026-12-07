@@ -111,6 +111,18 @@ export const GLYPH = {
    * "10% (start)" in the table, and "Its light never changes by more than 15% of its brightest part"; a whole change of a tenth keeps both lines.
    */
   sides: 6, amber: [2.4, 0.9, 0.12] as const, change: 0.1, beats: 4, liftPx: 1.5,
+  /**
+   * Dec 7, 2026, 12:28 AM MT (the lead's rulings of Dec 6, 11:54 and 11:59 PM MT and of Dec 7, 12:20 AM MT, point 6: green scraps and beaded lines in the clear plates under northern lights).
+   * `blur`: how much of what is seen through a glyph's glass is the sky's soft light and no image (the glass's `blur`; CLEAR's is 0.3). The cause, read in the glass: a
+   * glyph is `light glass` (METHOD part 15), so a ray through it shows the sky in the bent leaving direction and never the ground behind; under a banded sky each
+   * pixel of a plate found another band, the scraps. MEASURED on the lab grid, Desktop, frame 600: at 0.6 scraps stand, at 1 a plate is one even tone; dusk no worse.
+   * `rim`, `rimThin`: the bright line's amount and its thinness on the glyphs' dress (CLEAR's are 8 and 1.2). The beads are a line thinner than a pixel, read once a
+   * pixel on a tube three pixels wide. The lead's rule: widen it, do not dim it; the amount where the dusk edge is the picture's. MEASURED in place on Desktop Now
+   * beside approved Desktop 01 (the brightest 3% of the box, the mean of the channels, ours less the picture's; gauge / wind): the tree (8, 1.2) +25.6 / +15.3;
+   * 2 at 1.2: -20.0 / +5.6 (dimmed: the lead's NO); at thinness 0.5: 1 gives -2.6 / +6.6, 1.5 gives +0.9 / +9.6, 2 gives +2.3 / +12.3, 2.5 gives +4.7 / +14.6.
+   * 1 holds the picture's edge within 10 of 255 on both and leaves the fewest beads under northern lights (the umbrella's brightest pixel 202 of 255; 240 in the tree).
+   */
+  blur: 1, rim: 1, rimThin: 0.5,
   /** The standing amber light of a glyph's amber body (a needle, the hands, the liquid, the mark): the body is amber glass (`amberAcross`, as the gauge's needle) and holds a light of its own, amber (the first looks, 7:15 to 7:22 PM MT on the lab grid: amber glass with no light was black, clear glass with the light white; amber glass at 1 a dark brown, at 6 cream). */
   ember: { amount: 3, radius: 0.3 }, amberAcross: [0.1, 0.95, 4.0] as const,
   /** The body inside a rim (./glyphs.ts: plateOf): the plate's thickness (a share of the span), how its caps' edges lean, how far behind the rim's middle it stands (so a line on its face, a vein or a hole's rim, stands before it), and its look in the glyph's one draw, a share of the line's pale mass and none of a colour. */
@@ -333,17 +345,29 @@ export const GAUGE = {
    * 150, 128, 90 and 40 degrees; the hub is a clear disc 48 px in radius about (252, 401), and the needle runs 174 px from it, 33 degrees right of up.
    * So: the band's edge is a thin line (`tube`), the band a clear plate inside it (./glyphs.ts: gaugePlateMesh), the ticks on the plate.
    */
-  outer: 0.426, inner: 0.256, tube: 0.024, fromDeg: -31, toDeg: 211, steps: 20, capSteps: 5, sides: 6, at: [0, -0.045] as const,
+  outer: 0.426, inner: 0.256, tube: 0.018, fromDeg: -31, toDeg: 211, steps: 20, capSteps: 5, sides: 6, at: [0, -0.045] as const,
   /** The ticks on the band: where each stands, from and to as shares of the span, and its thickness. */
   ticksDeg: [192, 171, 150, 128, 90, 40] as const, tickFrom: 0.285, tickTo: 0.35, tickTube: 0.016,
   hub: [0, -0.283] as const, hubR: 0.094, hubSteps: 12, needle: 0.34, needleFoot: 0.036, restDeg: -33,
-  /** The needle's one light: a light ALONG the needle (`half` each way from its middle), thin, so the clear band beside it is not lit amber (a round light as wide as the needle is long filled the band tan, MEASURED on the lab grid at dusk). */
-  ember: { amount: 1, radius: 0.06, half: 0.17 },
+  /**
+   * The needle's one light: a light ALONG the needle (`half` each way from its middle), thin, so the clear band beside it is not lit amber (a round light as wide as the needle is long filled the band tan, MEASURED on the lab grid at dusk).
+   * `at`: its middle's place up the needle from the hub, a share of the span. Near the hub, not at the needle's middle: the picture's hub holds a warm core and its needle darkens to the tip.
+   */
+  ember: { amount: 0.85, radius: 0.06, half: 0.17, at: 0.08 },
+  /**
+   * Dec 7, 2026, 12:15 AM MT (the lead's eye of Dec 6, 11:15 PM MT on Desktop Now beside approved Desktop 01: our edge lines whiter, our needle amber where the picture's is orange-red, our hub a pale ring).
+   * MEASURED in place, one cut for the picture, the tree and this (box 2106,912 to 2186,992; a line is what is not warm and 35 of 255 over the ground; the needle its 8 reddest pixels):
+   * lines: picture 154,139,151; before 195,180,187; now 169,152,161. Needle: picture 196,104,58; before 211,160,106; now 213,115,72.
+   * `lineLook`: the edge lines' look in the gauge's one draw, this share of the dress's pale mass (ONE_DRAW.line gives a line the whole of it) and none of its colour.
+   * `own`: the needle's own light (GLYPH.amber is the other amber bodies'), redder; with it the needle's glass takes more of the green (`amberAcross`, 0.95 to 2.2).
+   * `tube` went 0.024 to 0.018 with them: thinner edge lines. The lines' brightest 3% in place stand 2.6 of 255 under the picture's (the glyphs' line, GLYPH.rim).
+   */
+  lineLook: [0.5, 0] as const, own: [2.4, 0.3, 0.04] as const,
   /** The band's look in the gauge's one draw: this share of the dress's pale mass and none of its colour. Less than the other plates' (GLYPH.plate.look): the band is wide, and at that share it stood a grey fill in its place on Desktop Now where the picture's band is clear. */
   plateLook: [0.07, 0] as const,
   /** MOTION 5: ±2 degrees (start), once per 2 beats. Tuned: the tip must travel the 1.5 CSS px of the glyph rules, so the swing is the larger of the two (logged in the report of Dec 5, 2026). */
   quiverDeg: 2, beatsPerQuiver: 2,
-  amberAcross: [0.1, 0.95, 4.0] as const,
+  amberAcross: [0.1, 2.2, 4.0] as const,
 } as const;
 /** The sunset (`sunset`). MEASURED by eye on Free sunset: a half sun on a bar, seven rays, an arrow over it that points down. */
 export const SUNSET = {
