@@ -16,7 +16,7 @@ import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { burstPlace, drawBurst } from './burst';
 import { cloudGlows } from './clouds';
-import { warmPicture } from './door';
+import { doorPiece, warmPicture } from './door';
 import { heldLight, nightPicture, type NightPicture } from './night';
 import { landStands, type LandStanding } from './top';
 import type { GridRectangle } from './projection';
@@ -402,8 +402,8 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16: slices of at most 50 ms; the
       // world's seam, `PartDrawer.warmBuffers`). One call does one counted piece of what the Map's first frame and every
       // step of level would otherwise make, in this order, and answers true, "more", while a piece is left: the files
-      // asked (more until they are in: the caller gives way between calls); the ground's reading, `WARM.doorSlices`
-      // slices a call; then, where the stage tells the layout's laying (`layingOf`), the country's own body the same
+      // asked (more until they are in: the caller gives way between calls); the ground's reading, a few slices a
+      // call (./door.ts, doorPiece); then, where the stage tells the layout's laying (`layingOf`), the country's own body the same
       // way; each lighter body of the layout's levels the same way; each picture of the land's own stored, one a call;
       // the towns' body, its buffers and its program. The glass's dresses are made here and their GPU buffers at their
       // first draw, until the dress has a door of its own (the world's). A cell's burst is made for the cell's place,
@@ -412,34 +412,36 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         ask();
         if (failed !== null) return false;
         if (!baked) return true;
-        if (!samplers) { for (let slice = 0; slice < WARM.doorSlices && !walk(); slice++); return true; }
+        if (!samplers) { doorPiece(given.clock ?? null, walk); return true; }
         const of = given.layingOf?.(layout) ?? null;
         if (!of) return false;
         const one = built.get(of.key) ?? null;
         if (!one) {
           if (!making || making.key !== of.key) making = { key: of.key, steps: make(of.fields, of.lay, of.wallM, samplers, baked.sheet.country, landBox(baked), true) };
-          for (let slice = 0; slice < WARM.doorSlices; slice++) {
-            const step = making.steps.next();
-            if (!step.done) continue;
+          const steps = making.steps;
+          doorPiece(given.clock ?? null, () => {
+            const step = steps.next();
+            if (!step.done) return false;
             making = null;
             for (const old of built.values()) scrap(old);
             built.clear();
             built.set(of.key, step.value);
-            break;
-          }
+            return true;
+          });
           return true;
         }
         const steps = SLAB_STEP[layout as keyof typeof SLAB_STEP] as Record<string, number> | undefined;
         const next = steps ? Object.values(steps).find((step) => step !== MESH_STEP_TEXELS && !one.lighter.has(step)) : undefined;
         if (next !== undefined) {
           if (!lightMaking || lightMaking.of !== one || lightMaking.step !== next) lightMaking = { of: one, step: next, steps: one.lighterSteps(next) };
-          for (let slice = 0; slice < WARM.doorSlices; slice++) {
-            const step = lightMaking.steps.next();
-            if (!step.done) continue;
+          const lighter = lightMaking.steps;
+          doorPiece(given.clock ?? null, () => {
+            const step = lighter.next();
+            if (!step.done) return false;
             one.lighter.set(next, step.value);
             lightMaking = null;
-            break;
-          }
+            return true;
+          });
           return true;
         }
         for (const picture of one.top) if (warmPicture(renderer ?? null, picture)) return true;

@@ -15,7 +15,7 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } fro
 import type { PartDrawer, PartFactory } from '../index';
 import { landReadSteps, landSamplersSteps, loadLandWhole, whole, type LandBaked, type Steps } from './baked';
 import { sliceBudget } from './budget';
-import { warmPicture } from './door';
+import { doorPiece, warmPicture } from './door';
 import { cameShare, comeDropM } from './index';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
@@ -52,6 +52,9 @@ export interface StormSlabGiven {
   dress?: Partial<GlassDressOptions>;
   set?: Partial<typeof STORM_SLAB>;
 }
+
+/** The rows of the sheen's picture made in one slice of the build (a row is 1,024 texels of a few sums each). */
+const LIGHT_ROWS_A_SLICE = 32;
 
 type Level = keyof typeof STORM_SLAB.byLevel;
 const LEVELS: readonly Level[] = ['high', 'medium', 'low'];
@@ -121,6 +124,8 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       const footU = m[0]! * foot[0] + m[1]! * foot[1] + m[2]!, footV = m[3]! * foot[0] + m[4]! * foot[1] + m[5]!;
       const ease = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
       for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) {
+        // The sheen's rows give way as the reading's slices do (the door behind the preloader: a short piece a call).
+        if (x === 0 && y % LIGHT_ROWS_A_SLICE === 0 && y > 0) yield;
         const edge = y >= lh - lit.edge.rows, of = edge ? lit.edge : lit, u = Math.max(lit.from, (x + 0.5) / lw), i = (y * lw + x) * 4;
         let times = 1;
         if (by && !edge) {
@@ -133,6 +138,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       }
       top.push(topPicture(light, lw, lh, false));
       slabTop.light = { picture: top[2]!, most: lit.most };
+      yield;
       const dress: GlassDressOptions = { ...LAND_GLASS, ...STORM_GLASS, slabM: wallM + FOOT_UNDER_M, waterCut: WATER_CUT, ...given.dress };
       // The fine lines of the face: the valleys' lines as ribbons on the top (./valleys.ts), and their light side, once
       // for each number of cuts a level asks for (the light side where a level with those cuts shows it).
@@ -141,10 +147,9 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         const cuts = set.byLevel[level].lineCuts;
         if (byCuts.has(cuts)) continue;
         const lineSet = { ...set.valley, cuts }, lightSet = { ...glintSet, cuts }, lit = LEVELS.some((other) => set.byLevel[other].lineCuts === cuts && set.byLevel[other].glints);
-        byCuts.set(cuts, {
-          valleys: drawValleys(context.renderer, valleyRibbons(piece.valleyLines, (x, z) => mesh.topAt(...piece.gridOf(x, z)), lineSet), lineSet),
-          glints: drawValleys(context.renderer, valleyRibbons(lit ? piece.valleyLines : [], (x, z) => mesh.topAt(...piece.gridOf(x, z)), lightSet), lightSet),
-        });
+        const valleys = drawValleys(context.renderer, valleyRibbons(piece.valleyLines, (x, z) => mesh.topAt(...piece.gridOf(x, z)), lineSet), lineSet);
+        yield;
+        byCuts.set(cuts, { valleys, glints: drawValleys(context.renderer, valleyRibbons(lit ? piece.valleyLines : [], (x, z) => mesh.topAt(...piece.gridOf(x, z)), lightSet), lightSet) });
         yield;
       }
       // The bright line on the near edge's top: one ribbon along the box's near side, just in from the outline.
@@ -229,7 +234,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16; the world's seam,
       // `PartDrawer.warmBuffers`). One call does one counted piece and answers true, "more", while a piece is left: the
       // files asked (more until they are in); where the stage tells the layout's laying (`layingOf`), the one body of
-      // every level, `WARM.doorSlices` slices a call; each of its pictures stored, one a call; then each body of lines
+      // every level, a few slices a call (./door.ts, doorPiece); each of its pictures stored, one a call; then each body of lines
       // (every level's own, the edge's, the sparks'), its buffers and its program, one a call. So a step of level makes
       // nothing. The glass's dresses' GPU buffers are made at their first draw until the dress has a door of its own.
       warmBuffers(renderer, layout) {
@@ -241,14 +246,15 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         const key = [of.key, layout, of.box.centre[0], of.box.centre[1], of.box.widthM, of.box.depthM, of.box.turnDeg].join(' ');
         if (built?.key !== key) {
           if (making?.key !== key) making = { key, steps: make(baked, of.fields, of.lay, of.box, of.wallM, layout) };
-          for (let slice = 0; slice < WARM.doorSlices; slice++) {
-            const step = making.steps.next();
-            if (!step.done) continue;
+          const steps = making.steps;
+          doorPiece(given.clock ?? null, () => {
+            const step = steps.next();
+            if (!step.done) return false;
             if (built) scrap(built.body);
             built = { key, body: step.value };
             making = null;
-            break;
-          }
+            return true;
+          });
           return true;
         }
         const one = built.body;

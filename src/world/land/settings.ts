@@ -158,10 +158,12 @@ export const LAND_GLASS = {
  * `budgetShare` of the last frame's time and never under `budgetFloorMs` (the two slices of a fast frame, MEASURED about
  * 4 ms); at the floor the counts above still rule. `frameMostMs`: the most of a frame's time that is counted where the
  * frame before it was not as long (a page that slept).
- * `doorSlices`: the slices one call of the door behind the preloader does (./index.ts, ./storm.ts, `warmBuffers`;
- * part 16: a slice of the warm-up is 50 ms at most).
+ * THE DOOR BEHIND THE PRELOADER (./door.ts, doorPiece; ./index.ts, ./storm.ts, `warmBuffers`; part 16: a slice of the
+ * warm-up is 50 ms at most): one call does slices until `doorMs` have gone by the app's clock, one at least, or
+ * `doorSlices` of them where no clock is handed. MEASURED in node, Dec 6, 2026: a slice is 2 to 4 ms, the longest 34 ms
+ * (the Storm's piece found under its box), so a call ends within about 46 ms on that machine.
  */
-export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250, doorSlices: 4 } as const;
+export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250, doorSlices: 1, doorMs: 12 } as const;
 
 /**
  * THE BODY'S BUILD IN SLICES (./mesh.ts, `buildLandMeshSteps`, `picturesSteps`; ./index.ts): a live frame does one slice of

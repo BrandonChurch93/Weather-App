@@ -4,6 +4,8 @@
 // target of the land's own, a single texel nothing reads, so the frame that first shows it makes nothing; a picture of
 // the land's own is handed to the renderer to be stored. The target that was bound is put back.
 import { Camera, WebGLRenderTarget, type Scene, type Texture, type WebGLRenderer } from 'three';
+import type { InjectedClock } from '../../core/time';
+import { WARM } from './settings';
 
 const targets = new WeakMap<WebGLRenderer, WebGLRenderTarget>();
 const eye = new Camera();
@@ -25,4 +27,17 @@ export function warmPicture(renderer: WebGLRenderer | null, picture: Texture): b
   stored.add(picture);
   if (renderer) renderer.initTexture(picture);
   return true;
+}
+
+/**
+ * One call's piece of the door's work in slices (part 16: a slice of the warm-up is 50 ms at most): slices of `step`
+ * (true: nothing is left of it) while they have taken under `WARM.doorMs` by the app's one clock, one at least; with no
+ * clock, `WARM.doorSlices` of them. True where `step` ended in this call.
+ */
+export function doorPiece(clock: InjectedClock | null, step: () => boolean): boolean {
+  const from = clock ? clock.seconds() : 0;
+  for (let slices = 1; ; slices++) {
+    if (step()) return true;
+    if (clock ? (clock.seconds() - from) * 1000 >= WARM.doorMs : slices >= WARM.doorSlices) return false;
+  }
 }
