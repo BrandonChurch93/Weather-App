@@ -384,7 +384,8 @@ export const STORM_GLASS = {
  * eye to its outline; `body`, `lines`, `glow`: the windows of its coming (0 to 1) over which its body clears, its bright
  * lines rise and its light on the land and in itself rises; `light`: the window over which its vapour comes from
  * `milkFrom` (the sculpture's level and tone) to `milk`; `rimFrom`: the share of the kind's bright lines a body has
- * before they rise.
+ * before they rise; `stand`, `leanFromDeg`: the window over which a handed body comes from the sculpture's stand (upright
+ * at `leanFromDeg`, as high as the stage's box) to its own (`leanDeg`, its own height; ./clouds.ts, `cloudStand`).
  * `cell.inner`: the violet light a cell holds (`lightning.glow`): its colour, its radius as a share of the width, where
  * it stands in the body (shares of the width from the middle) and its amount at rest.
  * `glow`: the light a body throws on the land under it, in the land's picture of its light (./night.ts): the light it
@@ -402,7 +403,7 @@ export const STORM_GLASS = {
 export const MAP_CLOUDS = {
   detail: 14, grade: 'full',
   floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5,
-  arrival: { cover: 0, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 0.7], lines: [0.3, 1], glow: [0, 1], light: [0, 1], rimFrom: 0.5 } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; light: readonly [number, number]; rimFrom: number },
+  arrival: { cover: 0, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 0.7], lines: [0.3, 1], glow: [0, 1], light: [0, 1], rimFrom: 0.1, stand: [0, 1], leanFromDeg: 0 } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; light: readonly [number, number]; rimFrom: number; stand: readonly [number, number]; leanFromDeg: number },
   cloud: {
     height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
     // Its lobes: the glass's own cloud (null).

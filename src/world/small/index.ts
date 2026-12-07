@@ -20,7 +20,7 @@ import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook
 import { against, joinMeshes, lightIn } from './join';
 import { createNightDrawer, NIGHT_PARTS } from './night';
 import { createIceDrawer } from './ice';
-import { doorPass, holderMesh, programName, type Wear } from './door';
+import { doorPass, FILL, holderMesh, programName, type Wear } from './door';
 import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
@@ -503,8 +503,6 @@ export const CLOUDED: Grade = { glass: 0, here: ARRIVAL.levels };
 const WARM = { own: 0, glass: 1, mirror: 2, done: 3 } as const;
 /** The door's draws at a size of nothing: a place that is no place, and a camera none of whose numbers reaches a pixel. */
 const nothing = new Matrix4().makeScale(0, 0, 0), nowhere = new Camera();
-/** The door's fourth word after the cover (the world's `WarmStep`): a door of this folder makes everything at `empty` or with no step, so at this one it makes nothing and is done. */
-const FILL = 'fill';
 
 function workshop(context: PartContext) {
   // `held`: the door made it or found it for the frame at rest, and it is kept whatever else is made, until the door is met anew. `warm`: the door has had all its programs made.
