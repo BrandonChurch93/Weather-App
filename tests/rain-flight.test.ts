@@ -7,6 +7,7 @@ import { GLASS } from '../src/world/glass/settings';
 import type { Lobe } from '../src/world/glass/shape';
 import { MOTION } from '../src/world/shared/motion';
 import { CROWN } from '../src/world/water/settings';
+import { seaLight, SEA_COST } from '../src/world/water/cost';
 import { buildSlots } from '../src/world/weather/slots';
 import { flightParts, partInFlight, sayBoxedAir, sayRunsMost } from '../src/world/weather/flight';
 import { parseAddress } from '../src/app/address';
@@ -99,7 +100,10 @@ describe('the drops in flight', () => {
   });
   // The guard the lead asked for (Dec 6, 2026, 11:12 PM MT): the level is told to the cut by a side fact (the slots'
   // own test), so the runs by level are pinned through the pipeline's own lines, for its three lists.
-  it('pins the runs by level through the pipeline\'s own path: 64 at high, 64 at medium, 32 at low, for the strokes, the mirror\'s strokes and the crowns, on every size', () => {
+  // The water's seam (the lead's word of Dec 7, 2026, 4:29 AM MT): the pipeline's cut takes its count of runs, and a
+  // live iPad or iPhone draws the crowns as cards in the water's own count (SEA_COST.crownRuns). The fall's own
+  // lists stand as they stood.
+  it('pins the runs by level through the pipeline\'s own path: 64 at high, 64 at medium, 32 at low, for the strokes and the mirror\'s strokes on every size and the crowns where the water does not draw cards; the water\'s count where it does', () => {
     const text = readFileSync('src/world/pipeline.ts', 'utf8'), config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
     // the pipeline's lines this test walks, as they stand: a change of any of them fails here and is read again
     for (const line of [
@@ -112,10 +116,13 @@ describe('the drops in flight', () => {
       'const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));',
       'const count = listOf.get(inUse)!, slots = slotsBy.get(count)!;',
       'const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));',
-      'return flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts).map((part) => {',
+      'const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number, of: Slots) => boolean = () => true, parts: number = RAIN.flight.parts) => {',
+      'return flightParts(ids.map((id) => slots.a[id * 4]), parts).map((part) => {',
       'const rainGeo = byInUse((inUse) => inst(unit, inUse));',
       'const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm));',
-      'const crownGeo = byInUse((inUse) => inst(cyl, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3)))));',
+      'const seaCards = seaLight(layout, capture);',
+      'const crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl;',
+      'const crownGeo = byInUse((inUse) => crownsByLevel(inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined), capture));',
     ]) expect(text, line).toContain(line);
     const loopSec = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds, lobes: Lobe[] = [[0, 0.4, 0, 0.3]];
     const want = { high: 64, medium: 64, low: 32 } as const;
@@ -133,20 +140,23 @@ describe('the drops in flight', () => {
       const listOf = new Map(levelsHeld.map((at) => [countAt(at).inUse, countAt(at).list]));
       const inUseHeld = [...new Set(levelsHeld.map((at) => countAt(at).inUse))];
       const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));
-      const inst = (inUse: number, keep: (id: number, of: Slots) => boolean = () => true) => {
+      const seaCards = seaLight(layout, false); // a live page, as the lists above are a live page's
+      expect(seaCards).toBe(layout !== 'desktop');
+      const inst = (inUse: number, keep: (id: number, of: Slots) => boolean = () => true, parts: number = RAIN.flight.parts) => {
         const count = listOf.get(inUse)!, slots = slotsBy.get(count)!;
         const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));
-        return flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts);
+        return flightParts(ids.map((id) => slots.a[id * 4]), parts);
       };
       const lists = {
         strokes: byInUse((inUse) => inst(inUse)),
         mirror: byInUse((inUse) => inst(inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm)),
-        crowns: byInUse((inUse) => inst(inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))))),
+        crowns: byInUse((inUse) => inst(inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined)),
       };
       for (const level of levelsHeld) for (const [name, by] of Object.entries(lists)) {
         const runs = by.get(countAt(level).inUse)!; // the scenes a step of level names: the count's own
-        expect(runs.filter((run) => run.tier === undefined), `${layout} ${level} ${name}: the list`).toHaveLength(want[level]);
-        expect(runs.filter((run) => run.tier !== undefined), `${layout} ${level} ${name}: the further lists`).toHaveLength(want[level]);
+        const runsWanted = name === 'crowns' && seaCards ? SEA_COST.crownRuns : want[level]; // the water's cards: its own count, at every level
+        expect(runs.filter((run) => run.tier === undefined), `${layout} ${level} ${name}: the list`).toHaveLength(runsWanted);
+        expect(runs.filter((run) => run.tier !== undefined), `${layout} ${level} ${name}: the further lists`).toHaveLength(runsWanted);
       }
     }
     sayRunsMost(Infinity);
