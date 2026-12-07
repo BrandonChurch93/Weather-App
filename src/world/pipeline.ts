@@ -595,6 +595,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const momentMin = parseInstant(kind.testTime) / 60000;
   const tmp = new THREE.Matrix4();
   let last = { triangles: 0, calls: 0 };
+  // What each drawer drew in the last frame, by its part (the stand-ins as one row), read from the renderer's own
+  // counter round each draw: every owner reads its own triangles and calls from `info().byPart` (lab/glass/owners.mjs).
+  const drawnBy = new Map<string, { triangles: number; calls: number }>();
+  const drawnAdd = (name: string, triangles: number, calls: number) => { const row = drawnBy.get(name) ?? { triangles: 0, calls: 0 }; row.triangles += triangles; row.calls += calls; drawnBy.set(name, row); };
   const place = opts.place ?? SHOWCASE_PLACE;
   let moon: StageMoon | null = null; // a readout for info() only; the moon is not drawn yet
   let sunAt = { altitudeDeg: 0, azimuthDeg: 0 };
@@ -937,8 +941,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const call = (name: PassName, target: THREE.WebGLRenderTarget, clear: boolean, list = inPass(name)) => {
       r.setRenderTarget(target); if (clear) r.clear(true, true, false);
       const mirrored = name === 'mirror';
-      for (const d of list) { r.setRenderTarget(target); d.drawer.draw({ name, mirrored, shared: { ...shared, near: nearDesks.deskOf(d.part) }, frame, objects: d.objects, camera: mirrored ? camMirror : cam }); }
+      for (const d of list) {
+        r.setRenderTarget(target);
+        const triangles = r.info.render.triangles, calls = r.info.render.calls;
+        d.drawer.draw({ name, mirrored, shared: { ...shared, near: nearDesks.deskOf(d.part) }, frame, objects: d.objects, camera: mirrored ? camMirror : cam });
+        drawnAdd(d.standIn ? 'stand-ins' : d.part ?? 'unnamed', r.info.render.triangles - triangles, r.info.render.calls - calls);
+      }
     };
+    drawnBy.clear();
     nearDesks.open({ ring: ringLightsAsked(drawers.find((d) => !d.standIn && d.part === 'hour-ring')?.objects ?? []), lightning: bolts.length }); // the small lights' places, in the stated order
     // Lightning (light/lightning.ts): the frame's flashes enter light() here, before any draw, so every pass of the frame
     // reads them. The week's suns are entered here too, at every frame's start, by the family's own formula of the frame
@@ -1018,7 +1028,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function info(): Record<string, unknown> {
     return {
       horizonRowShare: horizonRowShare(viewProj.elements), // of the last frame drawn; see ./shared/horizon.ts
-      triangles: last.triangles, drawCalls: last.calls, glassRoute: route, glassRoutes: GLASS.routes, views: [NO_GLOW_VIEW, RAW_VIEW, ...LAYER_VIEWS.keys()], standIns: STAND_INS, notBuilt: NOT_BUILT,
+      triangles: last.triangles, drawCalls: last.calls, byPart: Object.fromEntries([...drawnBy].map(([name, row]) => [name, { ...row }])), glassRoute: route, glassRoutes: GLASS.routes, views: [NO_GLOW_VIEW, RAW_VIEW, ...LAYER_VIEWS.keys()], standIns: STAND_INS, notBuilt: NOT_BUILT,
       layout, level, capture, renderSize: [rtW, rtH], pixelRatioInForce: pr, vapourSteps: baseSteps, vapourHalfShare: vapourHalf ? halfShare : 1, slots: slotCount, slotsInUse,
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
       cloudLowTopM: [cloud.yMin, cloud.yMax], boxLowTopM: [LOW, LOW + heightM], cloudSeenRows: seenRows(cloud.geometry), boxRows: [seen.y0, seen.y1],
