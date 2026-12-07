@@ -109,6 +109,20 @@ export function changedHands(state: MoveState): boolean {
 }
 
 /**
+ * How far the move is from the frame its words change hands (`changedHands`) to its end, 0 to 1: what a carried thing
+ * whose part changes there arrives by (the lead's order of Dec 7, 2026, 12:22 AM MT, for the land's carried cloud).
+ */
+export function sinceHands(state: MoveState): Share {
+  if (!changedHands(state)) return 0;
+  if (state.move === 'reduced-fade' || state.oldWeatherBorn) return clamp01((state.share - HALF) / (1 - HALF));
+  const started = state.newWeatherStartedBeats;
+  if (started === null || state.share <= 0) return state.share;
+  // The beats from the new weather's start to the move's end: the move's length less the beat it started on.
+  const left = state.beat / state.share - (state.beat - started);
+  return left > 0 ? clamp01(started / left) : 1;
+}
+
+/**
  * The air across a move. Numbers ease by the move's place; a word, and a
  * number one end does not have, changes hands on the beat the new weather
  * starts. `timeScale` is S, eased across the two kinds; `kindFrom`, `kindTo`
@@ -403,7 +417,9 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
     const far = next ? undefined : pairs.get(old.id);
     if (far) {
       // One thing with two names: whole all the way, its name the old screen's until the words change hands.
-      objects.push(withArrival(carriedBetween(old, far.next, far.way, late), carriedOn(old.arrival, far.way)));
+      // Where its part changes with its name, it arrives in the new part from that frame to the end, its glass whole.
+      const arrives: ObjectArrival | undefined = late && old.part !== far.next.part ? { ...WHOLE, share: sinceHands(state) } : carriedOn(old.arrival, far.way);
+      objects.push(withArrival(carriedBetween(old, far.next, far.way, late), arrives));
       continue;
     }
     const one = next ? undefined : chosen.get(old.id);
