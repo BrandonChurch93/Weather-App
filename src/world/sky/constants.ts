@@ -186,6 +186,10 @@ export const DUSK = {
  * in the kinds named here the field has no edge, the sheet is thick everywhere and stands to the horizon (fault 110:
  * with the rainbow's open edge the clear twilight air showed under the deck on the sun's side of `thunderstorm`, a
  * saturated blue band over the line that the approved Showcase Thunderstorm does not have).
+ * `snow` and `ice` are named too (the lead's order of 4:53 PM MT, Dec 6, 2026): the sheet a steady snow or freezing
+ * rain falls from stands all round, and with the open edge the clear twilight air stood on the sun's side of their
+ * frames, darker than the sheet. By day and by night they take the shut deck as the storm has it; neither is
+ * fitted to a picture of theirs, since their pictures are of the twilight.
  * By night a shut deck is seen by the ground's light on its under side, and that under side is not level: it hangs
  * in heaped masses, and a low sight line meets their sides, not a flat sheet. So the under side's light is read on a
  * chart of bearing by the logarithm of the height over the line (chart.floor is added to the height's sine before the
@@ -252,15 +256,32 @@ export const DUSK = {
  * fitted so the wash is under one hundredth at the top of the frame and over a half at the line (at twice the share
  * the sea under the line stood at 2.2 times the picture's and the blue was greyer, MEASURED on a trial). Until the cloud
  * stands as separate bodies (the cover is worked into the program as a number today).
+ * duskByKind: the sheet at twilight (the lead's order of 4:53 PM MT, Dec 6, 2026: snow and ice stood a deep royal
+ * blue at their own hour, the sun 1.8 degrees under the horizon, where their pictures are steel blue). With the sun
+ * on or under the horizon the sheet is lit by the sky over it; the program had that as DECK.throughShare of the
+ * clear zenith's light. A kind named here has, by channel, this many times the clear zenith's light more on every
+ * under side of the layer alike (the sheet's and the masses' under it, so no mass stands dark against the sheet)
+ * and in the air under it. A STAND-IN, named as one: the shares are over 1, which no sheet passes. This model's twilight
+ * air (one scattering and the ozone) is that much darker and bluer than the pictures' twilight, whose light has
+ * been scattered many times; until the twilight air has that light of its own, the sheet carries it. FITTED: the
+ * scene light the frame's own tone curve and grade need at the hour's exposure to show the median of the picture's
+ * outer eighths over the horizon (snow 0.0106, 0.0305, 0.0848; ice 0.0148, 0.0349, 0.0816), over the clear zenith's
+ * 0.00143, 0.00253, 0.02356 there (air.ts skyAir), brought down by what the air under the sheet adds toward the
+ * line (the fourth trial's whole sky stood over the pictures' by a tenth to a fifth by channel, MEASURED). It
+ * follows the zenith's light down into the night.
+ * duskDayDeg: the sun's heights between which the twilight's share falls from all to nothing, so that by day these
+ * kinds are as they were to the bit (their day waits for a picture of it). AUTHORED.
  */
 export const DECK_SHEET = {
   depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
   shareByKind: { partly_cloudy: 0.004, showers: 0.004 } as Readonly<Record<string, number>>,
   slantLeast: 0.004,
+  duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
+  duskDayDeg: [0, 6] as readonly [number, number],
 } as const;
 
 export const DECK_SHUT = {
-  kinds: ['thunderstorm'] as readonly string[],
+  kinds: ['thunderstorm', 'snow', 'ice'] as readonly string[],
   chart: { floor: 0.18 },
   mass: { turns: 3, tall: 0.55, share: 1 },
   puff: { turns: 6, tall: 0.55, share: 0.5 },
