@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorldFrame } from '../src/core/frame';
 import { MOTION } from '../src/world/shared/motion';
 import { boxesOf, draws, piecesOf, type Moment } from '../src/world/small';
+import { eyeMesh, glyphBoltMesh, layerMesh, leafMesh, lensMesh, pillowMesh, pinBodyMesh, searchBodyMesh, shieldMesh, signMesh, star5Mesh, umbrellaMesh } from '../src/world/small/glyphs';
 import { swingDeg, turnOf, waveOf } from '../src/world/small/motion';
 import { DRAWN_CODES, FINEST_PX, GLYPH, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, GLYPH_TRAVEL_MOST, HELD_GLYPH_PLACES } from '../src/world/small/settings';
 import { staged } from './camera-shared';
@@ -105,5 +106,28 @@ describe('the 22 glyphs', () => {
       expect(last.at).toEqual(first.at);
       expect(Math.hypot(half.at[0] - first.at[0], half.at[1] - first.at[1])).toBeGreaterThan(SPAN * 0.4);
     }
+  });
+  it('a thick clear body is closed, its faces turned outward, and as thick as it is told', () => {
+    const square = pillowMesh(SPAN, [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4]], [0, 0], 0.2);
+    for (const [name, mesh] of [['square', square], ['star', star5Mesh(SPAN)], ['lens', lensMesh(SPAN, [0.1, 0], 0.3, 0.1)], ['plate', layerMesh(SPAN)], ['sign', signMesh(SPAN)], ['shield', shieldMesh(SPAN)]] as const) {
+      const P = mesh.positions, I = mesh.indices, edges = new Map<string, number>();
+      let volume = 0;
+      for (let t = 0; t < I.length; t += 3) {
+        const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3];
+        volume += (P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) + P[a + 1] * (P[b + 2] * P[c] - P[b] * P[c + 2]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c])) / 6;
+        // Each edge is walked once each way: the body is closed and its faces agree.
+        for (const [from, to] of [[I[t], I[t + 1]], [I[t + 1], I[t + 2]], [I[t + 2], I[t]]]) edges.set(`${from}>${to}`, (edges.get(`${from}>${to}`) ?? 0) + 1);
+      }
+      expect(volume, name).toBeGreaterThan(0);
+      for (const [edge, times] of edges) { const [from, to] = edge.split('>'); expect(times, `${name} ${edge}`).toBe(1); expect(edges.get(`${to}>${from}`), `${name} ${edge}`).toBe(1); }
+      // Every normal points out of the body: away from the plate's middle plane.
+      for (let v = 0; v < P.length; v += 3) expect(mesh.normals[v + 2] * P[v + 2], name).toBeGreaterThanOrEqual(0);
+    }
+    // The bodies that are a pillow with lines on its face: turned outward as a whole.
+    const volumeOf = (mesh: { positions: Float32Array; indices: ArrayLike<number> }) => { const P = mesh.positions, I = mesh.indices; let sum = 0; for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3]; sum += P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) + P[a + 1] * (P[b + 2] * P[c] - P[b] * P[c + 2]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c]); } return sum / 6; };
+    for (const [name, mesh] of [['pin', pinBodyMesh(SPAN)], ['leaf', leafMesh(SPAN)], ['eye', eyeMesh(SPAN)], ['umbrella', umbrellaMesh(SPAN)], ['search', searchBodyMesh(SPAN)], ['bolt', glyphBoltMesh(SPAN)]] as const) expect(volumeOf(mesh), name).toBeGreaterThan(0);
+    let front = -Infinity, back = Infinity;
+    for (let v = 2; v < square.positions.length; v += 3) { front = Math.max(front, square.positions[v]); back = Math.min(back, square.positions[v]); }
+    expect(front - back).toBeCloseTo(0.2 * SPAN, 9);
   });
 });

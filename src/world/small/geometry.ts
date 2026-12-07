@@ -2,7 +2,7 @@
 // counter-clockwise faces, in metres about its own middle, handed whole to the one glass. The sun, the cloud, the bolt
 // and the drops are the family's (src/world/family/geometry.ts) and are not made again here.
 import { ears, lathe, merge, volume, type FamilyMesh } from '../family/geometry';
-import { DROP, FOG, GAUGE, MOON, MOONRISE, PIN, SEARCH, STARS, SUNSET, WIND } from './settings';
+import { DROP, FOG, GAUGE, MOON, MOONRISE, SEARCH, STARS, SUNSET, WIND } from './settings';
 
 export type Point = readonly [number, number];
 const TURN = 2 * Math.PI, RAD = Math.PI / 180;
@@ -386,11 +386,6 @@ const circlePath = (at: Point, radius: number, steps: number, fromDeg = 0, toDeg
 export function searchMesh(spanM: number): FamilyMesh {
   const k = Math.SQRT1_2, from = SEARCH.ring + SEARCH.tube;
   return merge([tube(scaled(circlePath(SEARCH.at, SEARCH.ring, SEARCH.steps), spanM), spanM * SEARCH.tube, SEARCH.sides), tube(scaled([[SEARCH.at[0] + k * from, SEARCH.at[1] - k * from], [(SEARCH.at[0] + k * from + SEARCH.handleTo[0]) / 2, (SEARCH.at[1] - k * from + SEARCH.handleTo[1]) / 2], SEARCH.handleTo], spanM), spanM * SEARCH.handleTube, SEARCH.sides)]);
-}
-/** `pin`: the outline of a round head drawn down to a point, and the rim of the hole in the head, one mesh (settings: PIN). */
-export function pinMesh(spanM: number): FamilyMesh {
-  const reach = PIN.headAt[1] - PIN.tipY, open = Math.asin(Math.min(1, PIN.head / reach)) / RAD, tip: Point = [PIN.headAt[0], PIN.tipY];
-  return merge([tube(scaled([tip, ...circlePath(PIN.headAt, PIN.head, PIN.steps, -open, 180 + open), tip], spanM), spanM * PIN.tube, PIN.sides), tube(scaled(circlePath(PIN.headAt, PIN.hole, PIN.holeSteps), spanM), spanM * PIN.holeTube, PIN.sides)]);
 }
 /** The bar a rising or setting moon stands on (settings: MOONRISE.bar). */
 export const moonBarMesh = (spanM: number): FamilyMesh => tube(scaled([MOONRISE.bar.from, [(MOONRISE.bar.from[0] + MOONRISE.bar.to[0]) / 2, MOONRISE.bar.from[1]], MOONRISE.bar.to], spanM), spanM * MOONRISE.bar.tube, MOONRISE.bar.sides);
