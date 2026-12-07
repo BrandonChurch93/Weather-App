@@ -235,7 +235,9 @@ describe('the type blocks of the real screens', () => {
 
   it('iPhone Now: the place over the hero, the readings beside it, the ring\'s six labels and the word NOW, the week row', () => {
     expect(blocksOf(propsOf('#/', 'iphone', showcase)).map((block) => round(block.rect))).toEqual([
-      [12, 58, 245.4, 216],
+      // The block is as wide as the hero's widest line, the feels line: 228.4 px since that line wears role `line` (13 px on
+      // iPhone, as iPhone 01 has it; the lead's ruling, Dec 7, 2026, 5:33 AM MT). It read 245.4 px while the line was 14 px.
+      [12, 58, 228.4, 216],
       [233, 120, 140, 94],
       [34.1, 519.9, 29.8, 60], [29.7, 357.6, 37.5, 41], [177.3, 284, 38.5, 41], [325.2, 360.1, 30.7, 41], [324.2, 525.9, 30.7, 41], [181.2, 601.5, 30.7, 41],
       [118.7, 509, 30, 16],
