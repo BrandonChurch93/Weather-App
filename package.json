@@ -30,6 +30,7 @@
     "framing": "node tools/framing.mjs",
     "film": "node tools/film.mjs",
     "determinism": "node tools/determinism.mjs",
+    "compile": "node tools/compile.mjs",
     "caps": "node tools/caps.mjs",
     "budget": "node tools/budget.mjs",
     "test": "node tools/test.mjs",
