@@ -107,7 +107,7 @@ function __counted(renderer, part, drawer) {
     const info = await app.page.evaluate(() => window.drawn.info());
     const last = info.world.last;
     const parts = await app.page.evaluate(() => window.__partTriangles ?? null);
-    const record = { triangles: last.triangles, parts, calls: last.calls, size, frame: n, out, drawThatBuiltTheBodyMs: build, drawAfterMs: first, frameMs: times, asked: await app.page.evaluate(() => window.__land?.asked ?? null), outside: app.outside, errors: app.errors, info };
+    const record = { triangles: last.triangles, parts, land: Object.fromEntries(['map-slab', 'storm-slab'].map((part) => [part, info.world.parts?.[part] ?? null]).filter(([, of]) => of && of.triangles).map(([part, of]) => [part, { triangles: of.triangles, vertices: of.vertices, draws: of.draws }])), calls: last.calls, size, frame: n, out, drawThatBuiltTheBodyMs: build, drawAfterMs: first, frameMs: times, asked: await app.page.evaluate(() => window.__land?.asked ?? null), outside: app.outside, errors: app.errors, info };
     writeFileSync(out.replace(/\.png$/, '.json'), JSON.stringify(record, null, 1));
     const sorted = [...times].sort((a, b) => a - b);
     console.log(JSON.stringify({ triangles: last.triangles, parts, calls: last.calls, size, out, built: build === null ? null : Math.round(build), first: Math.round(first), median: sorted.length ? Math.round(sorted[sorted.length >> 1]) : null, asked: record.asked, errors: app.errors, outside: app.outside.length }));
