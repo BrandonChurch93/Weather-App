@@ -297,10 +297,15 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The cloud.
   const seen = camCfg.box;
   const heightM = opts.heightM ?? ((seen.y1 - seen.y0) / (seen.x1 - seen.x0)) * W; // MOTION 12.2: the box the sculpture is seen in
-  // The mesh by level. A page keeps both from the start (`relevel`: a step of level builds none): the fit to the box
-  // is the finer mesh's, and the coarser one is the same lobes built again. A capture holds the one of its level.
-  const detailAt = (at: Level) => (at === 'low' ? Math.round(GLASS.meshDetail * 0.7) : GLASS.meshDetail);
-  const detail = detailAt(capture ? level : 'high');
+  // The mesh by level and by draw (`GLASS.meshBy`, fault 163): the glass's own draw sets the outline and takes the
+  // first rung; its four other draws (the vapour's half-size pair, the mirror, the back wall) take the second. A page
+  // keeps every rung its layout names from the start (`relevel`: a step of level builds none): the fit to the box is
+  // the finest's, and a coarser one is the same lobes built again. A capture holds its level's one mesh for all five.
+  const levelsHeld: readonly Level[] = capture ? [level] : ['high', 'medium', 'low'];
+  const rungsAt = (at: Level): readonly [number, number] => (capture ? (at === 'low' ? [1, 1] : [0, 0]) : GLASS.meshBy[layout][at]);
+  const rungsHeld = [...new Set(levelsHeld.flatMap((at) => [...rungsAt(at)]))].sort((a, b) => a - b);
+  const detailOf = (rung: number) => Math.round(GLASS.meshDetail * GLASS.meshRungs[rung]);
+  const detail = detailOf(rungsHeld[0]);
   let lobes = stretchLobes(fitLobes(CLOUD_LOBES as Lobe[], GLASS.smoothK, W, LOW), heightM);
   let cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
   // The box is a seen box (MOTION 12.2): the mesh is measured as the rest camera sees it, and the lobes are set again
@@ -322,8 +327,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
   }
   const cloudH = cloud.yMax - cloud.yMin, cloudCy = (cloud.yMax + cloud.yMin) / 2;
-  const cloudCoarse = capture ? null : buildCloudGeometry(lobes, GLASS.smoothK, detailAt('low'));
-  const meshAt = (at: Level) => (at === 'low' && cloudCoarse ? cloudCoarse : cloud);
+  const cloudBy = new Map(rungsHeld.map((rung, n) => [rung, n === 0 ? cloud : buildCloudGeometry(lobes, GLASS.smoothK, detailOf(rung))]));
+  const meshAt = (at: Level) => ({ outline: cloudBy.get(rungsAt(at)[0])!, others: cloudBy.get(rungsAt(at)[1])! });
+  let meshNow = meshAt(level);
   const noise = buildNoise(seed);
 
   // Slots.
@@ -333,7 +339,6 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
     return { list: Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)), inUse: Math.round(RAIN.bornPerShownSecond * loopSec * countK) }; // a layout may hold more than the table's (the phone's curtain)
   };
-  const levelsHeld: readonly Level[] = capture ? [level] : ['high', 'medium', 'low'];
   const slotCount = Math.max(...levelsHeld.map((at) => countAt(at).list));
   const slots = buildSlots(seed, slotCount, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S, RAIN.rate.poolMmH);
   let slotsInUse = countAt(level).inUse;
@@ -454,7 +459,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const glassMirrorMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(1, false, 'shell', true, { arrival: true }), side: THREE.BackSide, uniforms: { ...glassU, ...cloudWallU, ...arrivalU, uVSteps: { value: Math.max(8, Math.round(baseSteps / 2)) } }, ...PREMUL_FACTORS });
   const backMat = mat({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide });
   const vapMat = mat({ vertexShader: GLASS_VERT, fragmentShader: VAPOUR_FRAG, uniforms: { ...envU, ...vapU, uVSteps: { value: baseSteps } }, depthTest: false, depthWrite: false, ...PREMUL });
-  const cloudMesh = new THREE.Mesh(meshAt(level).geometry, glassMat);
+  const cloudMesh = new THREE.Mesh(meshNow.outline.geometry, glassMat);
   const sCloud = single(cloudMesh);
 
   // three.js transmission, measured as a route and not used (METHOD, What has been measured before).
@@ -684,8 +689,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (!rtVapourHalf || !rtVapourKey || !halfMarchMat || !halfKeyMat) return;
     const into = r.getRenderTarget();
     halfU.uVHalfRef.value = halfMiddle.set(0, cloudCy, 0).applyMatrix4(model).distanceTo(c.position) - GLASS.vapourKey.backShare * W;
+    cloudMesh.geometry = meshNow.others.geometry; // the pair's rung; the outline's again after it
     cloudMesh.material = halfMarchMat; r.setRenderTarget(rtVapourHalf); r.clear(true, true, false); r.render(sCloud, c);
     cloudMesh.material = halfKeyMat; r.setRenderTarget(rtVapourKey); r.clear(true, true, false); r.render(sCloud, c);
+    cloudMesh.geometry = meshNow.outline.geometry;
     r.setRenderTarget(into);
   }
 
@@ -770,6 +777,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
 
   let sculptureHere = true;
   let rainHere = true;
+  let targetsResized = 0; // the sized targets handed a new size since the pipeline was made (their storage is made again by the card; nothing else is)
   let sizeStale = false; // set by `relevel`: a level's cap changes the drawn size while the frame's size stands
   /**
    * A new size of the same layout, pixel ratio and tier (a size move, MOTION 9.3): the targets take the new size
@@ -792,7 +800,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bgMat.uniforms.uRes.value.set(width, height);
     // The water's: the rings' stamp follows the drawn width (D183). It is drawn whole each frame, so nothing is lost.
     const ringTo = ringSizePx(layout, level, rtW);
-    if (ringTo !== ringPx) { ringPx = ringTo; rtRings.setSize(ringPx, ringPx); ringMat.uniforms.uRingPad.value = RINGS.stampPadTexels * RINGS.squareM / ringPx; }
+    if (ringTo !== ringPx) { ringPx = ringTo; rtRings.setSize(ringPx, ringPx); ringMat.uniforms.uRingPad.value = RINGS.stampPadTexels * RINGS.squareM / ringPx; targetsResized += 1; }
+    targetsResized += 4 + (rtVapourHalf && rtVapourKey ? 2 : 0) + glowRT.length * 2;
   }
 
   /**
@@ -807,7 +816,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     level = to; pixelRatio = ratio;
     pr = passRatio({ layout, level, capture, pixelRatio }, config);
     sizeStale = true; resize(width, height); // the targets' storage follows the drawing's size: here and at a change of the frame's size, nowhere else
-    cloudMesh.geometry = meshAt(level).geometry;
+    meshNow = meshAt(level); cloudMesh.geometry = meshNow.outline.geometry;
     slotsInUse = countAt(level).inUse; slotU.uCount.value = slotsInUse; hitsLean = null; // the landings are the count's own
     sRain = sRainBy.get(slotsInUse)!; sRainMirror = sRainMirrorBy.get(slotsInUse)!; sCrown = sCrownBy.get(slotsInUse)!;
     baseSteps = VAPOUR.steps[layout] * VAPOUR.levelSteps[level];
@@ -835,7 +844,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       const seen = sized.share === 1 ? c : sizedOpen(c); // the cloud at the frame's own size (./glass/size.ts)
       if (pass.name === 'glass') drawVapourHalf(r, seen);
       cloudMesh.material = pass.name === 'mirror' ? glassMirrorMat : pass.name === 'glass-back' ? backMat : glassMat;
+      if (pass.name !== 'glass') cloudMesh.geometry = meshNow.others.geometry; // the mirror and the back wall: the second rung
       r.render(sCloud, seen);
+      cloudMesh.geometry = meshNow.outline.geometry;
       if (seen !== c) sizedClose();
     }
     if (part === 'cloudy-back-cloud' && pass.objects.length > 0) {
@@ -1084,8 +1095,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       lightning: { lights: boltsLit, flashes: flashes.map((flash) => ({ name: flash.name, share: flash.share, sinceS: flash.sinceS, sources: flash.sources, strokes: flash.strokes.map((stroke) => [stroke.atS, stroke.share]) })) }, // the last frame's flashes and how many lights they entered
       bowFoot: { ...bowFoot }, // where the bow's band met the water in the last frame set, and its strength there
       // What the card holds for the levels not in hand (the memory table's): each cloud mesh and each count's runs of the fall, in bytes.
-      heldBytes: { mesh: [cloud, cloudCoarse].map((m) => (m ? [...Object.values(m.geometry.attributes), m.geometry.index].reduce((n, a) => n + (a ? (a.array as Float32Array).byteLength : 0), 0) : 0)), fall: inUseHeld.map((inUse) => [inUse, [rainGeo, rainMirrorGeo, crownGeo].reduce((n, held) => n + held.get(inUse)!.reduce((m, g) => m + g.instanceCount * 32, 0), 0)]) },
-      cloudTriangles: meshAt(level).triangles, floatTargets: floatOk, programs: renderer.info.programs ? renderer.info.programs.length : null,
+      heldBytes: { mesh: rungsHeld.map((rung) => [...Object.values(cloudBy.get(rung)!.geometry.attributes), cloudBy.get(rung)!.geometry.index].reduce((n, a) => n + (a ? (a.array as Float32Array).byteLength : 0), 0)), fall: inUseHeld.map((inUse) => [inUse, [rainGeo, rainMirrorGeo, crownGeo].reduce((n, held) => n + held.get(inUse)!.reduce((m, g) => m + g.instanceCount * 32, 0), 0)]) },
+      targetsResized, cloudTriangles: meshNow.outline.triangles, cloudOtherTriangles: meshNow.others.triangles, floatTargets: floatOk, programs: renderer.info.programs ? renderer.info.programs.length : null,
     };
   }
   // Readout for the tests of MOTION 2.1: the slot list as numbers.
@@ -1096,7 +1107,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());
     [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, bowMat, copyMat, postMat, rawMat, cutMat, blurMat].forEach((m) => m.dispose());
     if (physMat) physMat.dispose();
-    [cloud.geometry, cloudCoarse?.geometry, ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, quad, unit, cyl].forEach((g) => g?.dispose());
+    [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, quad, unit, cyl].forEach((g) => g?.dispose());
     noise.dispose();
     bolt.dispose();
     snowCap?.dispose(); backCloud?.dispose();
@@ -1109,7 +1120,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // before every frame's stamps). The card takes a mesh's buffers whole whatever draws it, so the copy's program does.
   if (!capture) {
     const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();
-    for (const g of [cloudCoarse?.geometry, ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat())]) if (g) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; unseen.add(m); }
+    for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat())]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; unseen.add(m); }
     renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
   }
   return { render, runFrame, drawPart, resize, relevel, dispose, info, slotList };

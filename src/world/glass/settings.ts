@@ -351,6 +351,18 @@ export const GLASS = {
   seamMass: { wall: 1, floor: 1, inner: 1, innerFull: 0.125 },
   radiusBlendM: 0.03, // over what distance a face's radius turns from one lobe's to the next through a seam
   meshDetail: 44, // starting number
+  // The cloud's meshes on a page (fault 163). `meshRungs`: shares of `meshDetail` (44 makes 40,500 triangles, 31 makes
+  // 20,480, 22 makes 10,580). `meshBy`: for a layout and a level, the rung of the glass's own draw, which sets the
+  // outline, and the rung of its four other draws (the vapour's half-size pair, the mirror in the sea, the back wall),
+  // whose edges the outline's draw covers or the sea blurs. By look (iPhone, the live page at 1:1 and the outline at
+  // 2x, Dec 7): on iPhone at `low` (393 px wide) the outline stands on the third rung, at `high` on the first with the
+  // four on the second; on iPad at `low` the four on the third. Desktop is as it was. A capture keeps one mesh for all.
+  meshRungs: [1, 0.7, 0.5],
+  meshBy: {
+    desktop: { high: [0, 0], medium: [0, 0], low: [1, 1] },
+    ipad: { high: [0, 0], medium: [0, 0], low: [1, 2] },
+    iphone: { high: [0, 1], medium: [0, 1], low: [2, 2] },
+  } as Record<'desktop' | 'ipad' | 'iphone', Record<'high' | 'medium' | 'low', readonly [number, number]>>,
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape
   routes: ['full', 'single', 'light', 'three-transmission'],
   // The most pieces one dressed mesh may name (GlassMesh.piece): the length of the vertex shader's list of places.
