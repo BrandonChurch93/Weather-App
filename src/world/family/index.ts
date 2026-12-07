@@ -252,7 +252,7 @@ export const towardEye = (eye: readonly [number, number, number], x: number, z: 
 export function moonBallPieces(code: string, spanM: number, scale: Scale): IconPiece[] {
   const R = spanM * MOON_BALL.radiusShare, core = R * MOON_BALL.coreShare, turn = MOON_BALL.turnDeg[code] ?? 0, left = -core * Math.sin((turn * Math.PI) / 180), look = NIGHT_MOON.light;
   const whole: GlassInnerLight = { at: [(left + core) / 2 + MOON_BALL.light.at[0] * core, MOON_BALL.light.at[1] * core, 0], radiusM: MOON_BALL.light.radius * core, amount: MOON_BALL.light.amount };
-  const ball: IconPiece = { name: 'moon-ball', place: 'moon', body: 'solid', tint: null, mesh: sunBallMesh(R / SUN.ballShare, scale), draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, rim: MOON_BALL.ball.rim, rimThin: MOON_BALL.ball.rimThin };
+  const ball: IconPiece = { name: 'moon-ball', place: 'moon', body: 'solid', tint: null, mesh: sunBallMesh(R / SUN.ballShare, scale), draws: 1, lane: 0, reachM: MOON_BALL.ball.reachM, rim: MOON_BALL.ball.rim, rimThin: MOON_BALL.ball.rimThin };
   const pearl: IconPiece = { name: 'moon-pearl', place: 'moon', body: 'solid', tint: null, mesh: halfBallMesh(core, turn, scale), draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON_BALL.pearl.blur, rim: MOON_BALL.pearl.rim, rimThin: MOON_BALL.pearl.rimThin,
     inner: { own: look.rgb, most: look.most, lights: (share, gleam) => [{ ...whole, amount: whole.amount * share }, ...(gleam ? [{ at: [left + gleam.at * (core - left), 0, 0] as [number, number, number], radiusM: MOON.gleam.width * core, amount: whole.amount * share * MOON.gleam.gain * gleam.share, along: [0, core * MOON_BALL.light.gleamHalf, 0] as [number, number, number] }] : [])] } };
   return [ball, pearl];
@@ -469,6 +469,8 @@ export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire 
   if (mirror && own.reach !== undefined) own.reach *= SUN_MIRROR.glowReach;
   // The bright lines of the rim and the rays in the kind's own colour (the glass's `rimTint`): the picture's glass is warm where light()'s lines are white.
   if (K.look.rimTint) dress.rimTint = K.look.rimTint;
+  // The sun of light() mirrored down a ray's ridge and on the ball's face, the kind's own amount (the glass's `glint`): a ray with a bright ridge reads as a body of glass, not as an outline.
+  if (K.look.glint) dress.glint = K.look.glint;
   dress.absorbPerM = SUN.amberAcross.map((across, c) => (across * tint[c]) / (piece.acrossM! * K.bodyShare)) as [number, number, number];
   dress.fire = { ...dress.fire!, rgb: dress.fire!.rgb.map((v) => v * K.glow) as [number, number, number], bodyShare: K.bodyShare, skinTimes: K.look.skinTimes, ballRim: K.look.ballRim, root: mirror ? 0 : K.look.rayLight, ...own };
   return { piece, dress };

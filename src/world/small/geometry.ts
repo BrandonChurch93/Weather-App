@@ -2,7 +2,7 @@
 // counter-clockwise faces, in metres about its own middle, handed whole to the one glass. The sun, the cloud, the bolt
 // and the drops are the family's (src/world/family/geometry.ts) and are not made again here.
 import { ears, lathe, merge, volume, type FamilyMesh } from '../family/geometry';
-import { DROP, FOG, GAUGE, MOON, STARS, SUNSET, WIND } from './settings';
+import { DROP, FOG, GAUGE, MOON, MOONRISE, PIN, SEARCH, STARS, SUNSET, WIND } from './settings';
 
 export type Point = readonly [number, number];
 const TURN = 2 * Math.PI, RAD = Math.PI / 180;
@@ -379,6 +379,26 @@ export function arrowMesh(spanM: number): FamilyMesh {
   const h = (spanM * SUNSET.arrowLen) / 2, shaft = spanM * SUNSET.arrowShaft, head = spanM * SUNSET.arrowHead, neck = -h + spanM * SUNSET.arrowHeadLen;
   return lathe([[0, -h, shaft], [head, neck, shaft], [shaft, neck, shaft], [shaft, h - shaft, shaft], [0, h, shaft]], 8);
 }
+
+/** A whole circle as a path, counter-clockwise from the right, its ends meeting. */
+const circlePath = (at: Point, radius: number, steps: number, fromDeg = 0, toDeg = 360): Point[] => Array.from({ length: steps + 1 }, (_, k): Point => { const t = (fromDeg + ((toDeg - fromDeg) * k) / steps) * RAD; return [at[0] + radius * Math.cos(t), at[1] + radius * Math.sin(t)]; });
+/** `search`: the lens's rim and the handle, one mesh (settings: SEARCH). */
+export function searchMesh(spanM: number): FamilyMesh {
+  const k = Math.SQRT1_2, from = SEARCH.ring + SEARCH.tube;
+  return merge([tube(scaled(circlePath(SEARCH.at, SEARCH.ring, SEARCH.steps), spanM), spanM * SEARCH.tube, SEARCH.sides), tube(scaled([[SEARCH.at[0] + k * from, SEARCH.at[1] - k * from], [(SEARCH.at[0] + k * from + SEARCH.handleTo[0]) / 2, (SEARCH.at[1] - k * from + SEARCH.handleTo[1]) / 2], SEARCH.handleTo], spanM), spanM * SEARCH.handleTube, SEARCH.sides)]);
+}
+/** `pin`: the outline of a round head drawn down to a point, and the rim of the hole in the head, one mesh (settings: PIN). */
+export function pinMesh(spanM: number): FamilyMesh {
+  const reach = PIN.headAt[1] - PIN.tipY, open = Math.asin(Math.min(1, PIN.head / reach)) / RAD, tip: Point = [PIN.headAt[0], PIN.tipY];
+  return merge([tube(scaled([tip, ...circlePath(PIN.headAt, PIN.head, PIN.steps, -open, 180 + open), tip], spanM), spanM * PIN.tube, PIN.sides), tube(scaled(circlePath(PIN.headAt, PIN.hole, PIN.holeSteps), spanM), spanM * PIN.holeTube, PIN.sides)]);
+}
+/** The pin's own outline, counter-clockwise from its point (shares of the span): what a plate inside its rim fills (./glyphs.ts: plateOf). */
+export function pinOutline(): Point[] {
+  const reach = PIN.headAt[1] - PIN.tipY, open = Math.asin(Math.min(1, PIN.head / reach)) / RAD;
+  return [[PIN.headAt[0], PIN.tipY], ...circlePath(PIN.headAt, PIN.head, PIN.steps, -open, 180 + open)];
+}
+/** The bar a rising or setting moon stands on (settings: MOONRISE.bar). */
+export const moonBarMesh = (spanM: number): FamilyMesh => tube(scaled([MOONRISE.bar.from, [(MOONRISE.bar.from[0] + MOONRISE.bar.to[0]) / 2, MOONRISE.bar.from[1]], MOONRISE.bar.to], spanM), spanM * MOONRISE.bar.tube, MOONRISE.bar.sides);
 
 /** A tear of the hours list: round below, drawn to a point above, `heightM` tall and `widest` of that across at its fattest, which stands lower the larger `tip` is. Its middle is the origin. */
 export function tearMesh(heightM: number, look: { widest: number; tip: number; rings: number; steps: number }): FamilyMesh {

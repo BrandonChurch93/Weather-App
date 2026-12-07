@@ -34,8 +34,13 @@ describe("cold's crystal", () => {
     // Six arms 60 degrees apart: the widest reach is the side arms', cos 30 of the height.
     expect(span(mesh, 0)[1]).toBeCloseTo((HEIGHT_M / 2) * Math.cos(Math.PI / 6), 3);
     expect(span(mesh, 0)[0]).toBeCloseTo(-span(mesh, 0)[1], 6);
-    // A plate of ice: shallower than its hub is wide.
-    expect(span(mesh, 2)[1]).toBeCloseTo((HEIGHT_M / 2) * CRYSTAL.hubShare * CRYSTAL.depthShare, 6);
+    // A plate of ice, and no ball at its middle: the hub is smaller than a spine's foot, and nothing is deeper than the widest blade flattened.
+    expect(CRYSTAL.hubShare).toBe(0.02); expect(CRYSTAL.hubShare).toBeLessThan(CRYSTAL.spine.footShare);
+    // Its depth to the bit: the widest ring of all its fingers, flattened by `depthShare`. A blade's rings stand at `twig.rows`, so its widest ring is reckoned as the mesh cuts it (not the swell's own peak, where no ring stands).
+    const L = HEIGHT_M / 2, T = CRYSTAL.twig;
+    const widestRing = (long: number): number => { const wide = L * long * T.wideShare, root = wide * T.rootShare, tip = Math.min(L * T.tipShare, root); return Math.max(root, ...T.rows.map((u) => Math.max(tip, root * (1 - u) + (wide - root) * Math.pow(Math.sin(Math.PI * u), T.swell)))); };
+    expect(span(mesh, 2)[1]).toBeCloseTo(CRYSTAL.depthShare * Math.max(L * CRYSTAL.spine.footShare, ...CRYSTAL.twigs.map(([, long]) => widestRing(long))), 8);
+    expect(span(mesh, 2)[0]).toBeCloseTo(-span(mesh, 2)[1], 6);
     expect(triangleCount(mesh)).toBeLessThan(16000);
     for (const v of mesh.normals) expect(Number.isFinite(v)).toBe(true);
   });
@@ -49,8 +54,12 @@ describe("cold's crystal", () => {
   });
   it('keeps every twig shorter than its place on the arm is far from the hub, so no two arms\' twigs cross', () => {
     for (const [at, long] of CRYSTAL.twigs) { expect(long).toBeLessThan(at); expect(at).toBeLessThan(1); }
-    // At 60 degrees a twig runs level with the next arm; leaning less it stays on its own arm's side.
-    expect(CRYSTAL.twig.deg).toBeLessThanOrEqual(60);
+    // At 60 degrees a twig runs level with the next arm and at 0 it lies on its own: the authored lean is 50, pinned.
+    expect(CRYSTAL.twig.deg).toBe(50);
+    expect(CRYSTAL.sub.deg).toBe(50);
+    // Blades with a body, not wire (the lead's word of Dec 6, 2026, 7:00 PM MT): the authored thickness, pinned.
+    expect([CRYSTAL.spine.footShare, CRYSTAL.spine.tipShare, CRYSTAL.twig.wideShare, CRYSTAL.twig.rootShare, CRYSTAL.twig.swell]).toEqual([0.055, 0.014, 0.24, 0.25, 0.1]);
+    expect(CRYSTAL.twig.rows).toEqual([0.12, 0.4, 0.7, 0.84]);
   });
   it('is dressed as clear glass, less than whole, with nothing in it and no light of its own', () => {
     const { piece, dress } = crystalDress(HEIGHT_M);

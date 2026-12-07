@@ -60,12 +60,13 @@ The ball moons on a plate, I37, I38 and I39 (`MOON_BALL`, `moonBallPieces`):
 - Two bodies, two draws a pass: a clear ball (the sun's ball mesh, `sunBallMesh`) and a pearl in front of it, a half ball (`halfBallMesh`: a lathe dome with a flat face and a rounded edge).
 - The pearl is 1.02 of the ball's radius (`coreShare`), so it stands just outside the clear ball. The glass writes depth: a pearl inside the ball (0.93) is hidden whole, the two stills were equal to the pixel.
 - The phase is the half ball's turn about the upright axis (`turnDeg`): 0 shows the flat face edge on (the half, I37), 22 shows more than half (I38), 90 shows the whole dome (I39). The terminator is the half ball's own edge, so it is sharp.
+- The clear ball bends what lies behind it: `MOON_BALL.ball.reachM` 2.5 (the glass's own for a small ball) lands its leaving ray far behind it, so the sea's line stands turned over across the clear half. At a finger's reach (0.06) the sight goes nearly straight on and the half is an empty outline.
 - The drawer turns the pearl toward the eye (`towardEye`), so the half reads as a half on every plate of the row and not gibbous on the left ones.
-- The pearl's light is the glass's `inner` light and nothing else (D91: a moon is a light): one wide bell (`light.radius` 1.2, `amount` 0.55) and the gleam's upright band (`moonGleam`). No lamp, no new shader text.
+- The pearl's light is the glass's `inner` light and nothing else (D91: a moon is a light): one bell high on the lit part (`light.at` 0.2 right and 0.25 up of the pearl's radius, `radius` 0.8, `amount` 0.85), so the pearl is brightest above and falls off below and reads as a ball, and the gleam's upright band (`moonGleam`). No lamp, no new shader text.
 
 Cold's crystal (`CRYSTAL`):
 
-- One mesh, one draw a pass: a hub no wider than a spine's foot (`hubShare` 0.046: the arms meet in a point, no ball), six spines, six pairs of blades on each leaning 50 degrees outward, the three longest pairs each with a pair of smaller ones (`sub`). Every finger is a closed lathe with a cap at its root hidden in the body it grows from (the sun's rays' way), so the mesh is closed bodies laid through one another, not one skin.
+- One mesh, one draw a pass: a hub smaller than a spine's foot (`hubShare` 0.02 against `spine.footShare` 0.04: it only closes the middle, the six arms meet in a small star and no ball is seen), six spines, six pairs of blades on each leaning 50 degrees outward, the three longest pairs each with a pair of smaller ones (`sub`). Every finger is a closed lathe with a cap at its root hidden in the body it grows from (the sun's rays' way), so the mesh is closed bodies laid through one another, not one skin.
 - A blade is a blunt bar: `twig.swell` 0.3 keeps its sides nearly level, `wideShare` 0.17 of its length, a round end (`tipShare` 0.016). No blade is longer than its place on the arm is far from the hub and none leans more than 60 degrees, so no two arms' blades cross.
 - The blades are longest about the arm's middle and step down toward the hub and the point (`twigs`: 0.07, 0.2, 0.33, 0.26, 0.15, 0.06 of the arm), so an arm's outline is a long diamond. That is what reads as a snow crystal and not as a feather.
 - The fingers are 0.7 as deep as wide (`depthShare`): a plate of ice. The normals are tilted to match.
@@ -86,22 +87,32 @@ Cold's crystal (`CRYSTAL`):
 - The crystal at `depthShare` 0.45 with `rim` 6, `rimThin` 8 and no glint: hardly seen on the sky, a dark soft edge with one faint streak. At `depthShare` 1 with `rim` 14, `rimThin` 3: thin grey outlines.
 - The crystal with the small glass's glint at gain 400: every ridge a white bar and the outlines lost.
 - The crystal with blades of nearly one length (0.16 to 0.36) and wide leaf shapes (`swell` 0.8): a feather or a fern. With the mid blades 0.4 long at 60 degrees: the blades of two arms met and the outline was a hexagon.
-- The crystal with a hub of 0.085 of the arm: a dark ball at the middle.
+- The crystal with a hub of 0.085 of the arm: a dark ball at the middle. At 0.046 (a little more than a spine's foot): still a bright dot in a dark ring. A seventh pair of blades at 0.95 of the arm, 0.03 long: not seen, the point stays a bare needle.
 - The crystal's blades at `wideShare` 0.1: wisps, lost at the row's size.
 - Hot's glass at the frosted one's lines (`rim` 4, `rimThin` 6): not seen at all on the sky. At 40 thinned 2: a white tube with a glow round it. At 40 thinned 1: a burned halo.
 - The moon's pearl inside the clear ball: hidden by the ball's depth. The moon's phase by a light inside the ball alone: a soft bell, no terminator.
-- The pearl's light at `amount` 1.6 and 0.8: burned white with a halo. At 0.3: a grey disc.
+- The pearl's light at `amount` 1.6 and 0.8 with a wide bell (`radius` 1.2): burned white with a halo. At 0.3: a grey disc. The wide bell at 0.55: an even flat disc with no form. The bell on the clear side (`at` -0.25): a grey haze in the clear half. A tight bell (`radius` 0.55, `amount` 1.2): a hard lit ball with a dark lower half.
+- I19's crescent by the measure the lead asked (median luma of the crescent, 0 to 255: the picture's 199 with the sky beside it 91; ours 65 at `lightShare` 0.03, 104 at 0.1, 128 at 0.2 with our sky 6): 0.2 is nearest and is set. By eye it is still a flat tan body: the picture's crescent is bright by what it mirrors of a bright dusk sky, ours stands in a night sky with nothing to mirror, so the light within can only make it paler, not glassier.
+- The ball moon's clear half with more of the sky's mirror on its front (`sheen` 8): nothing more seen at night.
 - The pearl not turned to the eye: the half read gibbous on the plates left of the middle.
+- The kinds' sun with a ray's shoulder 1.5 foot radii high and bowed sides: drops or seeds. With the foot at 0.027 and bowed sides: petals. What stands: a shoulder 0.8 high, straight sides, the foot 0.024 of the span, the point 0.22 of the foot.
+- Sunny's body with the glass's star (`fire.arms`) at 3 arms (`share` 0.85) or 5 (`share` 0.7): a propeller, a flower. With `bodyShare` 0.6 at `glow` 1.2: a matte brown ball. With `tint` [1, 1.6, 3] at `glow` 4: red brown, not gold. With `glow` 2.5 and the icon's core: one pale gold from middle to edge (the flat disc).
+- Sunny's glint at the small bodies' own (gain 400, tight 60): a broad white cap on the ball's top. At 1,500 and 1,200: a dot, and the rays' lit streaks gone.
+- The crystal's thickness (Dec 6, 2026, 7:41 to 7:52 PM MT): `wideShare` 0.28 with the old neck and swell, plump leaves, a fern; `rootShare` 0.85 with `swell` 0.12, tapered spikes; the glass at rim 12 thinned 2, blur 0.8, opacity 0.95, dark bodies; `depthShare` 0.45 or 1, no gain.
+- The crystal without its image in the sea, to give a draw back: not seen on Desktop (30,816 px change by 3 levels of 765 at the most) but seen on iPad and iPhone (28,571 and 35,392 px by more than 6, 477 and 595 at the most): the mirror's draw stays.
+- The crystal at the glass's `light` grade (no picture behind): by eye the same on the close view, and no cheaper by this machine's measure (inside the spread). Not taken.
+- Hot's glass warmed by `rimTint` ([1, 0.75, 0.45], [1, 0.7, 0.4], [1, 0.6, 0.3]): the outline hardly warmer, still a cold white line (its light is mostly the sky's). Hot's liquid taking less green (`across` green 4 to 2.6, 1.5, 0.9): coral, then tan, then straw, never the picture's deep orange with a gold core; with the glass less whole (`opacity` 0.6) a brighter coral. Not taken (Dec 6, 2026, 8:33 PM MT).
 - For I06 and I07, see `TRIED-I06-I07.md` beside this file.
 
 ## Cost
 
-- A kind's sun: 15,744 triangles (the icon's sun 2,208), the mesh made once in 11.7 ms.
+- A kind's sun: 19,584 triangles for `sunny`, `hot`, `smoke` and `haze` since their rays have a round shoulder (4 more rings a ray: 3,840 more; 15,744 before, and still for the two suns behind a cloud's shoulder); the icon's sun 2,208. The larger ball covers 1.58 times the area of the old one in the same span; its cost a frame is not measured since (UNKNOWN).
 - Sunny's fixed still, Desktop, a frame with the built sun against the same frame with the stand-in boxes, three alternated pairs of 3 frames: 4,079 against 4,105 ms, 4,053 against 3,993 ms, 4,202 against 4,062 ms. Mean 4,111 against 4,053 ms: 58 ms more, 1.4%, inside the spread of the pairs. One earlier pair of 9 frames: Desktop 4,091 against 4,050 ms; iPhone 3,384 against 3,298 ms (2.6%).
 - The default screen, Desktop, one run of 3 frames each: all on 11,886 ms; the icons off 11,466 ms (the seven icons about 420 ms, 3.5%); the plates off 11,821 ms (the seven plates about 65 ms, 0.5%).
 - A thermometer: 2 draws a pass; its cost a frame is not measured (UNKNOWN).
 - The crystal: 13,120 triangles, 1 draw a pass (13,880 before the smaller twigs: fewer steps round a finger, 8 for 10, pay for them).
 - Cold's fixed still with the crystal against the same build with the crystal's draw skipped (a lab line in a side tree, never committed), medians of 3 frames, three alternated pairs, Dec 6, 2026, 6:38 PM MT, this machine's software drawing: Desktop 4,556 against 4,575 ms, 4,704 against 4,479 ms, 4,615 against 4,410 ms (mean 4,625 against 4,488: 137 ms more, 3.0%); iPhone 3,626 against 3,522 ms, 3,601 against 3,547 ms, 3,564 against 3,632 ms (mean 3,597 against 3,567: 30 ms more, 0.8%, inside the spread of the pairs).
+- The crystal with thicker blades and spine (Dec 6, 2026, 7:45 to 8:05 PM MT), the same 13,120 triangles and the same draws, against the crystal before, Cold's fixed still, medians of 3 frames, alternated rounds on this machine's software drawing while other builders' jobs ran: Desktop, seven rounds, before 4,474 4,469 4,571 4,671 4,664 4,519 4,616 ms (median 4,571), thicker 4,656 4,620 4,625 4,952 4,524 4,624 4,550 ms (median 4,624): 53 ms more, 1.2%, inside the spread of one setting (about 200 ms). iPhone, three rounds: before 3,599 3,676 3,598 ms, thicker 3,578 3,642 3,560 ms. So this machine does not tell the two apart; it gives nothing back.
 - A ball moon: 2 draws a pass; its cost a frame is not measured (UNKNOWN).
 - On a real graphics card: UNKNOWN.
 

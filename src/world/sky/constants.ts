@@ -248,7 +248,9 @@ export const DUSK = {
  * class's top depth). The share is the layer's seen straight up; on a line of sight at the sine s over the horizon
  * the gaps are crossed 1 / s times, so the share seen is 1 - (1 - share) to the power 1 / s (independent gaps on
  * the way, the law of a random broken layer), which is why the cloud of a fair day stands as a bank at the horizon
- * under an open blue. slantLeast: the sine under which the way is taken no longer.
+ * under an open blue. slantLeast: the sine under which the way is taken no longer; 0.03, so the wash is a soft
+ * pale haze over the lowest two degrees and no white line on the sea's edge (the lead's ruling of 7:00 PM MT,
+ * Dec 6, 2026: the pictures have a soft pale haze low, no line; at 0.004 the wash closed to a hard band there).
  * Both numbers are AUTHORED for the plain form, not the true ones: the form is an even wash of the one deck over the
  * clear sky, and a wash cannot be a white bank at the line and a clean blue over it with the true numbers (a base at
  * DECK.baseKm over a round earth of 6371 km gives a least sine near 0.022 and with it a share near 0.02, which greyed
@@ -282,10 +284,45 @@ export const DUSK = {
 export const DECK_SHEET = {
   depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
   shareByKind: { partly_cloudy: 0.004, showers: 0.004 } as Readonly<Record<string, number>>,
-  slantLeast: 0.004,
+  slantLeast: 0.03,
   duskByKind: { snow: [5.6, 8.2, 1.7], ice: [8.2, 9.6, 1.7] } as Readonly<Record<string, readonly [number, number, number]>>,
   duskDayDeg: [0, 6] as readonly [number, number],
   seenByKind: { cloudy: [0.87, 1.21, 2.0], rain: [0.58, 0.91, 1.47], heavy_rain: [0.32, 0.48, 0.6] } as Readonly<Record<string, readonly [number, number, number]>>,
+} as const;
+
+/**
+ * A day sheet's relief and its pale band over the line (the lead's ruling of 7:00 PM MT, Dec 6, 2026: "The mend is
+ * relief": the pictures' darkness on the type's sides IS cloud, dark heaped masses upper left and upper right, a
+ * pale gap between and a pale band low). The storm's heap (DECK_SHUT: the same masses, puffs and fine break on the
+ * same chart) is called for the sheet as it is seen, with a form of its own. AUTHORED, fitted by eye and by spots
+ * beside each picture, no measurement of a cloud behind them.
+ * form: across, the sines of the bearing from the heading between which the sheet goes from its open middle to its
+ * thick sides; heap, what the heap gains in the middle and loses on the sides, so the lit masses stand larger in
+ * the middle and the hollows wider at the sides; finer, how many times finer the chart is read than the storm's (a
+ * whole number, so the bearing closes on itself): the day sheets' masses are smaller and more. The storm's lift of
+ * its lowest masses toward the lit level (DECK_SHUT.veil) is not taken: the band is the day sheets' own.
+ * lean, leanAcross: the four pictures have their pale band at the frame's left; the band keeps the share lean at
+ * the right, falling between the two values of the sight line's x.
+ * byKind: dark, the share of the sheet's seen light a hollow keeps; light, the gain on a lit mass (1 on cloudy and
+ * rain: at 1.8 and 2.4, which stood the middle at the pictures' level, the judge of the type counted more words
+ * under 3 to 1 on iPad and iPhone, where the type stands on the open middle, MEASURED Dec 6, 2026; so the masses
+ * keep the sheet's own level and the hollows alone are darker); both 0: no
+ * relief of this kind (ice, whose sheet is shut and has the storm's own, DECK_SHUT). band, the gain by channel the
+ * sheet takes at the line; up, the sine of the height over which the band falls by e. A kind not named has no
+ * relief and no band and is as it was to the bit.
+ * The light that falls on the bodies and the sea is the sheet's own and does not take it; the panorama does, so
+ * the sea's mirror and the glass show the masses.
+ */
+export const DECK_RELIEF = {
+  form: { across: [0.08, 0.35] as readonly [number, number], heap: [0.06, -0.16] as readonly [number, number], finer: 2 },
+  lean: 0.2,
+  leanAcross: [-0.45, 0.35] as readonly [number, number],
+  byKind: {
+    cloudy: { dark: 0.6, light: 1, band: [1.0, 0.9, 0.8], up: 0.06 },
+    rain: { dark: 0.6, light: 1, band: [1.2, 1.05, 0.95], up: 0.07 },
+    heavy_rain: { dark: 0.6, light: 1.5, band: [8, 5, 3.5], up: 0.05 },
+    ice: { dark: 0, light: 0, band: [14, 5, 2], up: 0.02 },
+  } as Readonly<Record<string, { dark: number; light: number; band: readonly [number, number, number]; up: number }>>,
 } as const;
 
 export const DECK_SHUT = {

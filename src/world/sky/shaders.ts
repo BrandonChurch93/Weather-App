@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, CLEAR_DAY, DECK, DECK_SHEET, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, STARS, AURORA, AURORA_MAP, SHORE } from './constants';
+import { AIR, BANK, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, STARS, AURORA, AURORA_MAP, SHORE } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
@@ -96,6 +96,8 @@ uniform vec3 uAurora;
 // The sun through the deck's sheet, a share of the sun where it meets the sky's cloud (air.ts deckThrough).
 uniform float uDeckThrough;
 uniform vec3 uDeckSeen;
+// A day sheet's relief (the hollows' share, the masses' gain, the band's height) and its band's gain (DECK_RELIEF).
+uniform vec3 uDeckRelief, uDeckBand;
 uniform vec3 uDeckDusk;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
@@ -580,10 +582,16 @@ float skyDeckHeap(float az, float h, float swing){
   return ${f(DECK_SHUT.mass.share)} * texture(uNoise, vec3(az * ${f(DECK_SHUT.mass.turns / (2 * Math.PI))}, h * ${f(DECK_SHUT.mass.turns * DECK_SHUT.mass.tall / (2 * Math.PI))}, 0.17 + ${f(DECK_SHUT.swing.mass)} * swing)).r
     + ${f(DECK_SHUT.puff.share)} * (texture(uNoise, vec3(az * ${f(DECK_SHUT.puff.turns / (2 * Math.PI))}, h * ${f(DECK_SHUT.puff.turns * DECK_SHUT.puff.tall / (2 * Math.PI))}, 0.41 + ${f(DECK_SHUT.swing.mass)} * swing)).g - 0.5);
 }
-vec3 skyDeckRelief(vec3 up, float soft){
+// The billow of a heaped deck on a sight line: near 0 in a hollow, 1 and over on a lit mass. thick: how far the line
+// stands toward the thick side. form: 0, the storm's one core to one side; 1, the day sheets' two thick sides with
+// an open middle (DECK_RELIEF.form).
+float skyDeckBillow(vec3 up, float soft, float form, out float thick){
   float y = max(up.y, 0.0);
-  float az = safeAtan(up.x, -up.z);
-  float h = log(y + ${f(DECK_SHUT.chart.floor)});
+  // The day sheets' masses are smaller: their chart is read finer (DECK_RELIEF.form.finer, a whole number so the
+  // bearing closes on itself).
+  float finer = mix(1.0, ${f(DECK_RELIEF.form.finer)}, form);
+  float az = safeAtan(up.x, -up.z) * finer;
+  float h = log(y + ${f(DECK_SHUT.chart.floor)}) * finer;
   // The stream that returns each loop (MOTION 2.3): no drift, the field's third coordinate swings once a loop.
   float turn = 6.28318530718 * uLoop;
   float heap = skyDeckHeap(az, h, sin(turn));
@@ -596,15 +604,20 @@ vec3 skyDeckRelief(vec3 up, float soft){
     rise *= 1.0 - over;
   }
   // The storm's own shape (DECK_SHUT.side): thin toward one side of the frame, its thick raining core toward the other.
-  float toCore = dot(safeNormalize2(up.xz), vec2(${f(Math.sin(DECK_SHUT.side.coreDeg * Math.PI / 180))}, ${f(-Math.cos(DECK_SHUT.side.coreDeg * Math.PI / 180))}));
-  float thick = smoothstep(${f(DECK_SHUT.side.across[0])}, ${f(DECK_SHUT.side.across[1])}, toCore);
-  heap += mix(${f(DECK_SHUT.side.heap[0])}, ${f(DECK_SHUT.side.heap[1])}, thick) * (1.0 - soft);
+  vec2 level = safeNormalize2(up.xz);
+  float toCore = mix(dot(level, vec2(${f(Math.sin(DECK_SHUT.side.coreDeg * Math.PI / 180))}, ${f(-Math.cos(DECK_SHUT.side.coreDeg * Math.PI / 180))})), abs(level.x), form);
+  thick = smoothstep(mix(${f(DECK_SHUT.side.across[0])}, ${f(DECK_RELIEF.form.across[0])}, form), mix(${f(DECK_SHUT.side.across[1])}, ${f(DECK_RELIEF.form.across[1])}, form), toCore);
+  heap += mix(mix(${f(DECK_SHUT.side.heap[0])}, ${f(DECK_SHUT.side.heap[1])}, thick), mix(${f(DECK_RELIEF.form.heap[0])}, ${f(DECK_RELIEF.form.heap[1])}, thick), form) * (1.0 - soft);
   float billow = smoothstep(${f(DECK_SHUT.edge[0])}, ${f(DECK_SHUT.edge[1])}, mix(heap, 0.5, soft));
   // The under side is lit: a mass is brighter where the heap rises over it on the chart.
   billow = clamp(billow * (1.0 + ${f(DECK_SHUT.under.gain)} * rise * (1.0 - soft)), 0.0, ${f(DECK_SHUT.under.most)});
   billow *= mix(1.0, ${f(DECK_SHUT.core.share)}, smoothstep(${f(DECK_SHUT.core.from)}, ${f(DECK_SHUT.core.to)}, y));
-  billow = mix(billow, 1.0, ${f(DECK_SHUT.veil.most)} * (1.0 - smoothstep(0.0, ${f(DECK_SHUT.veil.top)}, y)));
-  float low = exp(-y / ${f(DECK_SHUT.side.lowUp)});
+  return mix(billow, 1.0, ${f(DECK_SHUT.veil.most)} * (1.0 - form) * (1.0 - smoothstep(0.0, ${f(DECK_SHUT.veil.top)}, y)));
+}
+vec3 skyDeckRelief(vec3 up, float soft){
+  float thick;
+  float billow = skyDeckBillow(up, soft, 0.0, thick);
+  float low = exp(-max(up.y, 0.0) / ${f(DECK_SHUT.side.lowUp)});
   vec3 side = mix(mix(vec3(${DECK_SHUT.side.thinHigh.map(f).join(', ')}), vec3(${DECK_SHUT.side.thinLow.map(f).join(', ')}), low),
     mix(vec3(${DECK_SHUT.side.coreHigh.map(f).join(', ')}), vec3(${DECK_SHUT.side.coreLow.map(f).join(', ')}), low), thick);
   return mix(vec3(${DECK_SHUT.dark.map(f).join(', ')}), vec3(${DECK_SHUT.light.map(f).join(', ')}), billow) * side;
@@ -622,6 +635,13 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // Where no cloud hides it, the air itself is seen through the same shade and rain.
   air = mix(air, under, shade);
   vec3 sky = mix(air, cloud.rgb, cloud.a);
+  // A day sheet's relief (DECK_RELIEF): the hollows' share and the masses' gain of the sheet as it is seen. Then the
+  // pale band low over the line: a gain by channel, less toward the frame's right; 0 in a kind with none.
+  if(uDeckRelief.y > 0.0){
+    float thick;
+    sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckBillow(up, soft, 1.0, thick));
+  }
+  sky *= 1.0 + uDeckBand * exp(-max(up.y, 0.0) / max(uDeckRelief.z, 0.001)) * mix(1.0, ${f(DECK_RELIEF.lean)}, smoothstep(${f(DECK_RELIEF.leanAcross[0])}, ${f(DECK_RELIEF.leanAcross[1])}, up.x));
   // A clear kind (uNightCloud.z 0) has no deck at any hour: its sky is the clear air alone, with none of the shower's
   // cloud, shade or rain on the sight line. Every other kind is the sky as it was, to the bit.
   // A kind of broken cloud (a share between) is seen through its gaps, which close toward the horizon (DECK_SHEET).

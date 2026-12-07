@@ -482,11 +482,28 @@ export const SNOW = {
    * The driving snow (MOTION 3.10; the same part with the kind's values): from `fromMph` of wind in the object's own
    * values the flakes cross their box with the wind. `speedMS`: the stream's speed at the blizzard's 35 mph (5.3 m/s
    * shown), which goes by the wind; `vary`: a flake's own share more or less; `scatterDeg`: about the wind, in depth;
-   * `dropDeg`: under the level; `count`: flakes in the box; `sizeM`: tip to tip. A driven flake is drawn as the
-   * fleck the shutter leaves of it: `wide` of its size across, and along its path its size and `streak` of the way
-   * it goes in the shutter's time (MOTION.shutterS).
+   * `dropDeg`: under the level (the kit starts at 5 to 15; the approved Blizzard's streaks measure 18 to 20); `sizeM`: tip to tip. A driven flake is drawn as the
+   * fleck the shutter leaves of it, a flat round soft body of `sides` sides turned to the eye: `wide` of its size
+   * across, and along its path its size and `streak` of the way it goes in the shutter's time (MOTION.shutterS).
+   * `layers` (MOTION 3.10: "6 depth layers", "flakes pass both in front of and behind the cloud", "far flakes cross
+   * the frame slowly because they are far"): the object's box is the stream's section at its own distance from the
+   * eye, and each layer is that section carried along the sight's lines to `atM` metres from the eye, so a near
+   * layer's flakes are large and cross fast and a far one's are small and slow. The kit's starting 1 m to 30 m is
+   * 0.7 m to 9 m here: by the picture the nearest flecks are larger than a flake at 1 m, and at 30 m a flake is
+   * under a pixel. `share`: of the count; `deep`: a flake's own distance about its layer's, a share each way;
+   * `sharp`: how soon from its edge inward the fleck is whole (1: only at its middle, the lens far from its focus;
+   * 3: over its inner two thirds), by the glass's own forming with no vapour, so it blends with whatever is behind
+   * it, the cloud too; `opacity`: the whole fleck's; `blurM`: what the lens adds to its size both ways; `bright`:
+   * the frost's light, as a share of the falling flake's. By eye beside the picture, none exact.
+   * `count`: the flecks a layout keeps in the air, and `levelCount` the share of them a level keeps: by the table of
+   * draws a frame (config `tiers.budgets`, `maxDrawCalls`), since a fleck is a piece of the glass's dress and a draw
+   * holds `perDraw` of them; so a fleck is drawn in the glass's one pass and not in the water's mirror. `view`: the
+   * stream is placed across what the eye sees and `margin` times it, no wider, so every fleck counts; `ends`: the
+   * share of the section's width and height a fleck comes and goes over at its sides, its top and the water.
    */
-  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [5, 15] as const, count: 240, sizeM: [0.008, 0.024] as const, wide: 0.22, streak: 0.25 },
+  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { high: 1, medium: 0.7, low: 0.4 }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], sizeM: [0.008, 0.024] as const, wide: 0.25, streak: 0.9, sides: 12,
+    layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
+      sharp: [1, 1.5, 3, 3, 1.5, 1] as const, opacity: [0.5, 0.65, 0.95, 0.9, 0.7, 0.6] as const, blurM: [0.006, 0.003, 0, 0, 0.005, 0.014] as const, bright: 0.6 } },
   /**
    * The flake's shape, in shares of its size tip to tip: six arms, each a long ridged crystal `wide` across and `thick`
    * through, widest at `waist` of its length, with pairs of barbs at `barbs` (where along the arm, how long) turned

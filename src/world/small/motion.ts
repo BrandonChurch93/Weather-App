@@ -39,6 +39,18 @@ export function needleSwingDeg(px: number): number {
   const most = (Math.asin(Math.min(1, (GLYPH_TRAVEL_MOST * px) / 2 / tipPx)) * 360) / TURN;
   return Math.min(Math.max(GAUGE.quiverDeg, least), Math.max(most, GAUGE.quiverDeg));
 }
+/** A glyph's swing, degrees each way, for a glyph drawn `px` wide: the kit's degrees, or what carries its tip (`reach` of the glyph's width from the pivot) 1.5 CSS px, never past 8% of the glyph (MOTION 5). */
+export function swingDeg(kitDeg: number, reach: number, px: number): number {
+  const tipPx = reach * px, least = (Math.asin(Math.min(1, FINEST_PX / 2 / tipPx)) * 360) / TURN, most = (Math.asin(Math.min(1, (GLYPH_TRAVEL_MOST * px) / 2 / tipPx)) * 360) / TURN;
+  return Math.min(Math.max(kitDeg, least), most);
+}
+/** A wave of `beats` beats: -1 to 1, whole in the loop when `beats` divides the loop's beats. */
+export const waveOf = (loop: number, beats: number): number => Math.sin(TURN * loop * ((MOTION.loopBars * MOTION.beatsPerBar) / beats));
+/** Which of `count` things has the beat `loop` is in, and how far through that beat it is: one a beat in turn, or one per 2 beats with the reduced-motion word (MOTION 5, `hail`); null in a beat that is no one's. */
+export function turnOf(loop: number, count: number, reduced = false): { index: number; along: number } {
+  const beat = fract(loop) * MOTION.loopBars * MOTION.beatsPerBar, slot = Math.floor(reduced ? beat / 2 : beat);
+  return { index: reduced && Math.floor(beat) % 2 === 1 ? -1 : slot % count, along: beat - Math.floor(beat) };
+}
 /** The needle's turn from its mark, degrees. */
 export const needleDeg = (loop: number, px: number, reduced = false): number => (reduced ? 0 : needleSwingDeg(px)) * Math.sin(TURN * loop * ((MOTION.loopBars * MOTION.beatsPerBar) / GAUGE.beatsPerQuiver));
 

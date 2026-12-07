@@ -13,9 +13,13 @@ export const BACK = {
   tileM: 0.22,
   noise: 0.5,
   // The most a mass covers, its brightness, the sun's share on the side toward it, and the fill's shares of the
-  // zenith's, the horizon's and the sea's light: a dark slate, well under the front cloud's vapour.
+  // zenith's, the horizon's and the sea's light: a dark slate, well under the front cloud's vapour. `bright` 0.05 is
+  // fit to the picture (Showcase Cloudy, the back cloud's slate: 53 77 97 where it is lit, 27 42 55 at its darkest,
+  // sRGB): at 0.3 the darkest of ours stood at 90 115 136, at 0.1 at 59 81 102, at 0.05 between the picture's two
+  // (MEASURED on Cloudy, Desktop, frame 240, Dec 6, 2026; the lead's order of 7:22 PM MT). The fill's hue stands: a
+  // larger share of the zenith's made it less blue, not more.
   cover: 0.97,
-  bright: 0.3,
+  bright: 0.05,
   sun: 0.1,
   fill: [0.3, 5, 0] as const,
   // The bright lines' amount on the body, and what is left of the image behind it (1: none, the sky's soft light).

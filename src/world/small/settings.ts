@@ -72,10 +72,72 @@ export const LAB_BOXES: readonly { id: string; code: string; x: number; y: numbe
   { id: 'reading:sun:glyph', code: 'sunset', x: 1208, y: 461, size: 30 },
 ];
 
+/** The view asked for with `diag=small-glyphs` in capture (Dec 6, 2026, 7:10 PM MT; the unit `glyphs`, kit/02-SUBJECT.md: "All 22 at true size"): the drawer gives itself the 22 glyphs' boxes in a grid over the sea of Desktop Now, for a lab still, whatever boxes the frame gives. No address of the app draws the 22 (the unit's own scene, `src/scenes/glyphs/`, is the stage's and is not made); this is a lab view of this folder, not that scene. A name this folder does not make is left undrawn there and named in the readout. */
+export const GLYPH_LAB_VIEW = 'small-glyphs';
+/** The 22 glyph names, in the order of kit/spec/MOTION.md 5's table. */
+export const GLYPH_NAMES = ['wind', 'compass', 'drop', 'gauge', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'sunrise', 'sunset', 'moonrise', 'moonset', 'crystal', 'hail', 'bolt', 'warning', 'clock', 'pin', 'star', 'layers', 'search'] as const;
+/** The lab grid, CSS px on Desktop: the first box's left and top, the step across and down, how many a row, and a box's side (SCREENS 4: a glyph is 30 px on Desktop). The place is the open sea between the sculpture and the platforms; the lab still is taken with `ui=0` and a kind without rain (`kind=cloudy`). */
+export const GLYPH_LAB = { x: 150, y: 452, across: 104, down: 46, columns: 11, size: 30 } as const;
+/** `search` (MOTION 5: a gleam circles the rim of the lens, once per loop). MEASURED by eye on Free search at 512 px: a round lens whose rim is a tube, its middle up and left of the box's, and a thicker handle down to the right. Shares of the span. `gleam`: the light that circles (GLEAM's terms). */
+export const SEARCH = { at: [-0.1, 0.12] as const, ring: 0.28, tube: 0.05, steps: 28, sides: 6, handleTo: [0.36, -0.39] as const, handleTube: 0.065, gleam: { amount: 1.2, radius: 0.05, half: 0.08 } } as const;
+/** `pin` (MOTION 5: the light in the pin's centre rises and falls by GLYPH.change, once per 4 beats; once per loop with the reduced-motion word). MEASURED by eye on Free pin at 512 px: a round head drawn down to a point, a round hole in the head. Here its outline and the hole's rim are tubes of clear glass (plain first: the picture's is one thick body). `light`: the light held at the hole, and its swell. */
+export const PIN = { headAt: [0, 0.155] as const, head: 0.255, tipY: -0.41, tube: 0.05, steps: 20, sides: 6, hole: 0.1, holeTube: 0.04, holeSteps: 14, light: { amount: 0.8, radius: 0.13 }, beatsPerSwell: 4 } as const;
+/** `moonrise` and `moonset` (MOTION 5: the arrow lifts, or sinks, and returns, 1.5 px, once per 4 beats, as the sunset's does; with the reduced-motion word the arrow is still and the crescent glows once per loop). MEASURED by eye on Free moonrise at 512 px: the list's crescent at the left on a bar, the arrow at its right. `moon`: the crescent's share of the span and its place; `bar`: the bar's ends and thickness; `arrowAt`: the arrow's middle. The arrow is the sunset's own (`SUNSET.arrow*`). */
+/**
+ * ONE DRAW (the lead's ruling of Dec 6, 2026, 7:58 PM MT, 4c: the table of kit/03-METHOD.md is law, a Small thing is one draw; ./join.ts). The looks a piece of a joined
+ * glyph takes, each its share of the one dress's pale mass and of its colour (the glass's `pieceLook`): `line` a line of pale glass, `amber` a body of the dress's
+ * colour with no pale mass (a needle, the hands, the liquid, a sun), `whole` the dress as it is.
+ */
+export const ONE_DRAW = { line: [1, 0], amber: [0, 1], whole: [1, 1] } as const;
+/** `moon.look` (Dec 6, 2026, 8:20 PM MT): joined with its bar and arrow the crescent wears the line's pale glass, by this share of its pale mass and none of a colour: a clear crescent with the glass's own bright lines, where it was the list's dark crescent in a dress of its own (a second draw). */
+export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: [0.3, 0] as const }, bar: { from: [-0.42, -0.42] as const, to: [0.26, -0.42] as const, tube: 0.03, sides: 6 }, arrowAt: [0.36, 0.12] as const, glow: { amount: 0.5, radius: 0.12 } } as const;
+
+/**
+ * The other glyphs of kit/spec/MOTION.md 5 (Dec 6, 2026, 7:15 PM MT; the lead's order of 7:00 PM: `glyphs`, plain first). Each is MEASURED by eye on its
+ * approved cut-free picture at 512 px, in shares of the span (the box's middle is 0, 0; y up), and drawn plain: where the picture has a thick clear body
+ * (the star, the leaf's blade, the shield, the plates) these are its outline or a flat gem. `tube`: a line's radius; `sides`: a tube's sides round.
+ * `amber`: the colour of a glyph's own light in linear light (the pictures' amber cores and marks; a named multiplier of light(), as GLEAM.bolt.own is).
+ * `change`: a light's rise and fall (below), `beats`: its period in beats. `liftPx`: MOTION 5's 1.5 px. A swing is the kit's degrees held to
+ * MOTION 5's 1.5 px to 8% of the glyph by `reach`, the swinging tip's distance from its pivot (./motion.ts: swingDeg).
+ * `search` and `pin` are made and drawn in the lab view only: see HELD_GLYPH_PLACES.
+ * SIZES (Dec 6, 2026, 7:30 PM MT): each new glyph's box was then MEASURED against its picture's with one tool (/tmp/fl/gbox.py, not in the tree: what differs by more than 24 of 255 from the same frame drawn with no glyph, on the lab grid, Desktop, `kind=cloudy&time=19:42&ui=0`, frame 600; the picture laid at 30 CSS px on the box's own ground colour) and the reaches set by it; a box is `BOX_FILL.glyph` of the span.
+ * No reading reaches a glyph here (a Moment carries no wind direction, time or temperature): the compass's heading, the clock's hands and the
+ * thermometer's level stand as the pictures have them. Starting numbers.
+ */
+export const GLYPH = {
+  /**
+   * `change` (the lead's finding of Dec 6, 2026, 7:58 PM MT; before it `swell` 0.1, a rise and fall of a tenth each way about the middle, which is 0.2 / 1.1 = 18.2% of
+   * the brightest part and over the law): a light that rises and falls changes by this share OF ITS BRIGHTEST PART from its lowest to its highest. kit/spec/MOTION.md 5:
+   * "10% (start)" in the table, and "Its light never changes by more than 15% of its brightest part"; a whole change of a tenth keeps both lines.
+   */
+  sides: 6, amber: [2.4, 0.9, 0.12] as const, change: 0.1, beats: 4, liftPx: 1.5,
+  /** The standing amber light of a glyph's amber body (a needle, the hands, the liquid, the mark): the body is amber glass (`amberAcross`, as the gauge's needle) and holds a light of its own, amber (the first looks, 7:15 to 7:22 PM MT on the lab grid: amber glass with no light was black, clear glass with the light white; amber glass at 1 a dark brown, at 6 cream). */
+  ember: { amount: 3, radius: 0.3 }, amberAcross: [0.1, 0.95, 4.0] as const,
+  /** The body inside a rim (./glyphs.ts: plateOf): the plate's thickness (a share of the span), how its caps' edges lean, how far behind the rim's middle it stands (so a line on its face, a vein or a hole's rim, stands before it), and its look in the glyph's one draw, a share of the line's pale mass and none of a colour. */
+  plate: { depth: 0.04, bevel: 0.3, back: 0.03, look: [0.2, 0] as const },
+  star: { points: 5, reach: 0.48, waist: 0.21, tube: 0.04, at: [0, -0.03] as const, core: { amount: 2, radius: 0.09 } },
+  bolt: { height: 0.88, tube: 0.035, from: [0.1, 0.42] as const, mid: [-0.02, 0.02] as const, to: [-0.08, -0.44] as const, beats: 2, light: { amount: 0.5, radius: 0.08, half: 0.08 }, glow: { amount: 0.5, radius: 0.2 } },
+  crystal: { arms: 6, hub: 0.05, reach: 0.45, tube: 0.032, sides: 5, twigs: [[0.2, 0.13], [0.32, 0.09]] as const, twigDeg: 55, twigTube: 0.026, turnDeg: 60, gleam: { amount: 0.6, radius: 0.05 } },
+  ring: { radius: 0.4, tube: 0.045, steps: 28, gleam: { amount: 1.2, radius: 0.05, half: 0.08 } },
+  compass: { needle: 0.3, waist: 0.07, depth: 0.08, restDeg: -42, swingDeg: 4, tip: { amount: 0.8, radius: 0.08 } },
+  clock: { hour: 0.17, minute: 0.27, hand: 0.035, hourDeg: 60, minuteDeg: 0 },
+  warning: { top: [0, 0.4] as const, foot: -0.36, half: 0.435, round: 0.08, tube: 0.04, bar: [0.15, -0.08] as const, barTube: 0.045, dotY: -0.22, dot: 0.05, light: { amount: 3, radius: 0.3 }, beats: 2 },
+  thermometer: { foot: -0.46, top: 0.46, bulb: 0.17, tube: 0.085, steps: 12, rings: 6, liquidBulb: 0.1, liquidTube: 0.04, level: 0.14, glow: { amount: 0.7, radius: 0.14 } },
+  umbrella: { pivot: [0, -0.4] as const, canopyY: 0.82, canopy: 0.41, scallops: 3, sag: 0.07, steps: 16, tube: 0.035, shaft: 0.045, hook: 0.07, swingDeg: 4, gleam: { amount: 0.8, radius: 0.06, half: 0.08 } },
+  uv: { sun: 0.72, sunAt: [-0.08, 0.08] as const, shieldAt: [0.22, -0.24] as const, shield: 0.17, tube: 0.035, core: { amount: 0.6, radius: 0.12 } },
+  eye: { half: 0.435, tall: 0.23, steps: 14, tube: 0.035, iris: 0.13, irisTube: 0.03, pupil: 0.06, gleam: { amount: 1, radius: 0.04, half: 0.04 }, from: [-0.1, 0.03] as const, to: [0.1, 0.03] as const },
+  leaf: { pivot: [-0.35, -0.43] as const, restDeg: -38, long: 1.14, stem: 0.14, wide: 0.25, steps: 12, tube: 0.032, veins: [0.35, 0.55, 0.74] as const, veinDeg: 50, vein: 0.6, swingDeg: 5, gleam: { amount: 0.8, radius: 0.05, half: 0.08 } },
+  /** `ballMass` (Dec 6, 2026, 8:15 PM MT): joined with the cloud in ONE draw the balls wear the cloud's glass, whose pale masses stand in the cloud alone; one more mass of this radius stands at each ball's place, so a ball is pale glass as it was in a dress of its own. */
+  hail: { ballMass: 0.12, ballLook: [2.5, 0] as const, cloud: 0.86, cloudUp: 0.01, balls: [[-0.17, -0.28], [0.04, -0.37], [0.24, -0.28]] as const, ball: 0.065, fall: 0.08, fallBeats: 0.43 },
+  layers: { half: 0.45, tall: 0.17, tube: 0.03, y: [-0.2, 0, 0.2] as const, window: 0.4, apart: 0.2, gleam: { amount: 0.8, radius: 0.05, half: 0.1 } },
+} as const;
+
+/** The glyphs that are made but not drawn in their places in the app (Dec 6, 2026, 7:20 PM MT): `search` stands on the search field and `pin` on a control, glass panels of the interface, and an icon on a panel waits for the pass after the panels (`over-glass`, held by the lead's order; the interface's own flag STAND_IN_ICONS_ON_PANELS). Until that is ruled a box of these names is left undrawn in the app, as before they were made; the lab view (GLYPH_LAB_VIEW) draws them. Struck by emptying this list. */
+export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -118,7 +180,7 @@ export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, b
  * steps it is drawn in under that height.
  */
 /** `codes` (the lead's order of Dec 6, 2026, 2:46 AM MT: on Clear Night at 11 PM the hour ring's five suns burned white with a wide orange glow): every code that holds a fire, the whole suns with the half ones; tests/small-ownlight.test.ts holds the list to the makes. */
-export const OWN_LIGHT = { fitSunDeg: 7.5, levels: 32, codes: ['I01', 'I03', 'sunset', 'sunrise'] } as const;
+export const OWN_LIGHT = { fitSunDeg: 7.5, levels: 32, codes: ['I01', 'I03', 'sunset', 'sunrise', 'uv'] } as const;
 export const TITLE_GLYPH = { share: 0.9, left: 0.3 } as const;
 /** The small things' lit rim all round (D215 items 1 and 2). The glass's own lines stand only on the side that looks to the sun or the sky, and at the outline, where the dress's fade ends; the picture's small glass has a pale rim all round and a clear, darker middle. So the rim is the body's own milk: small soft masses standing in a row just inside the outline, each lit from its own middle (so evenly, whatever side the sun stands on), and none in the middle. `inset`: how far inside the outline the row stands; `mass`: a mass's soft radius; on the moon both are shares of the crescent's half width at its middle and `outer`, `inner` count the masses along the two outlines; on a body read from its mesh (`bins` masses round it) they are shares of its width. The cloud is a filled body instead (D232: a dark middle read as a face): `body` sets its masses in an even field `step` of the width apart, none nearer the outline than `inset`, lit evenly (`sunEven`) and the brighter where the body is thin (`thinBright`), so the middle is pale and the rim brighter; `lean` is the direction the masses grow smaller toward and by how much across the width (paler upper left, a soft darker band low). */
 export const RIM_LIGHT = {
@@ -250,17 +312,19 @@ export const WIND = {
 export const DROP = { height: 1.17, widest: 0.4, /** The power that draws the tip: under 1 keeps the tip thick enough to read at 30 px. */ tip: 1, rings: 10, steps: 12, from: [0.14, 0.16] as const, to: [0.2, -0.34] as const, passes: 1 } as const;
 /** The gauge (`gauge`). MEASURED by eye on Free gauge: a horseshoe open below, the hub low and right of the middle, an amber needle up and to the right. */
 export const GAUGE = {
-  ring: 0.36, tube: 0.06, fromDeg: -35, toDeg: 215, steps: 22, sides: 6, at: [0, -0.02] as const,
+  /** Dec 6, 2026, 7:40 PM MT (the lead's order of 7:32 PM MT: to the picture's size). MEASURED, one cut for both (what differs from the ground by more than 24 of 255): the cut-free picture at 30 CSS px 0.87 by 0.77 of its box, and Desktop 01's own gauge 52 by 46 device px, the same 0.87 by 0.77 (the two pictures agree); ours stood 0.80 by 0.72. So every length of the gauge 1.08 times, and its middle 0.03 lower. */
+  ring: 0.39, tube: 0.065, fromDeg: -35, toDeg: 215, steps: 22, sides: 6, at: [0, -0.05] as const,
   /** The dial's band of ticks inside the horseshoe (the picture's banded dial): where each stands, from and to as shares of the span, and its thickness (1.9 px at 48 CSS px). */
-  ticksDeg: [0, 45, 90, 135, 180] as const, tickFrom: 0.19, tickTo: 0.27, tickTube: 0.02,
-  hub: [0.06, -0.28] as const, hubR: 0.075, needle: 0.36, needleFoot: 0.045, restDeg: -28,
+  ticksDeg: [0, 45, 90, 135, 180] as const, tickFrom: 0.205, tickTo: 0.29, tickTube: 0.02,
+  hub: [0.065, -0.32] as const, hubR: 0.08, needle: 0.39, needleFoot: 0.048, restDeg: -28,
   /** MOTION 5: ±2 degrees (start), once per 2 beats. Tuned: the tip must travel the 1.5 CSS px of the glyph rules, so the swing is the larger of the two (logged in the report of Dec 5, 2026). */
   quiverDeg: 2, beatsPerQuiver: 2,
   amberAcross: [0.1, 0.95, 4.0] as const,
 } as const;
 /** The sunset (`sunset`). MEASURED by eye on Free sunset: a half sun on a bar, seven rays, an arrow over it that points down. */
 export const SUNSET = {
-  dome: 0.2, baseY: -0.2, bar: 0.4, barTube: 0.028, dashFrom: 0.3, rays: [20, 45, 70, 110, 135, 160] as const, rayFrom: 0.27, rayTo: 0.37, rayTube: 0.024, sides: 6,
+  /** Dec 6, 2026, 7:40 PM MT (the same order and cut): the cut-free pictures of `sunset` and `sunrise` at 30 CSS px 0.87 and 0.85 of the box wide, Desktop 01's own sunset 52 by 48 device px, 0.87 by 0.80 (the two pictures agree within a pixel); ours stood 0.80 wide and as tall as the pictures. So the bar, the half sun and the rays' reach 1.08 times across, and no taller. */
+  dome: 0.215, baseY: -0.2, bar: 0.43, barTube: 0.028, dashFrom: 0.3, rays: [20, 45, 70, 110, 135, 160] as const, rayFrom: 0.29, rayTo: 0.4, rayTube: 0.024, sides: 6,
   arrowAt: [0, 0.34] as const, arrowLen: 0.24, arrowShaft: 0.028, arrowHead: 0.075, arrowHeadLen: 0.1,
   /** MOTION 5: 1.5 px down and back, once per 4 beats. */
   sinkPx: 1.5, beatsPerSink: 4,
