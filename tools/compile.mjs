@@ -32,7 +32,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LAUNCH_FLAGS, formatFor, openCapture, withApp } from './lib/browser.mjs';
-import { LET_OUT, LIVE, ONCE, gateOf, judge, setOf } from './lib/compile-set.mjs';
+import { LET_OUT, LIVE, ONCE, aimWords, gateOf, judge, setOf } from './lib/compile-set.mjs';
 import { readJson, sha256 } from './lib/facts.mjs';
 import { distHash } from './lib/judged.mjs';
 import { LINK_HOOK, readLinks } from './lib/links.mjs';
@@ -202,11 +202,14 @@ const key = sha256(JSON.stringify({ dist: distHash(), flags: LAUNCH_FLAGS, steps
 const pages = [];
 const started = Date.now();
 let drawn = 0;
+/** The seconds the set's pages took when they were drawn, now or when their record was kept. */
+let took = 0;
 for (const size of sizes) {
   const file = join(folder, `${size}${kind}.json`);
   const kept = !flag('fresh') && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
   if (kept && kept.key === key) {
     pages.push(...kept.pages);
+    took += kept.seconds;
     console.log(`${size}: kept (${kept.pages.length} pages, ${kept.seconds.toFixed(0)} s when drawn)`);
     continue;
   }
@@ -219,6 +222,7 @@ for (const size of sizes) {
   for (const page of mine) console.log(JSON.stringify({ page: page.page, programs: page.programs, texts: page.texts.length, bad: page.bad.map((bad) => bad.words), errors: page.errors, outside: page.outside.length, lost: page.lost, seconds: page.seconds }));
   writeJson(file, { tool: 'compile.mjs', key, size, seconds: (Date.now() - began) / 1000, browser: { flags: LAUNCH_FLAGS }, pages: mine });
   pages.push(...mine);
+  took += (Date.now() - began) / 1000;
   drawn += 1;
 }
 
@@ -229,6 +233,7 @@ if (onces.length > 0) {
   const kept = !flag('fresh') && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
   if (kept && kept.key === onceKey) {
     pages.push(...kept.pages);
+    took += kept.seconds;
     console.log(`once: kept (${kept.pages.length} pages, ${kept.seconds.toFixed(0)} s when drawn)`);
   } else {
     const began = Date.now();
@@ -237,6 +242,7 @@ if (onces.length > 0) {
     for (const page of mine) console.log(JSON.stringify({ page: page.page, programs: page.programs, texts: page.texts.length, bad: page.bad.map((bad) => bad.words), errors: page.errors, outside: page.outside.length, lost: page.lost, seconds: page.seconds }));
     writeJson(file, { tool: 'compile.mjs', key: onceKey, seconds: (Date.now() - began) / 1000, browser: { flags: LAUNCH_FLAGS }, pages: mine });
     pages.push(...mine);
+    took += (Date.now() - began) / 1000;
   }
 }
 
@@ -250,5 +256,5 @@ writeJson(join(folder, `compile${kind}.json`), {
 });
 for (const line of whole.told) console.log(`told  ${line}`);
 for (const line of whole.fails) console.log(`FAIL  ${line}`);
-console.log(`compile, the ${wholeSet ? 'whole' : 'gate\'s'} set: ${pages.length} pages (${drawn} sizes drawn now), ${whole.programs} programs linked, ${whole.texts} program texts, ${whole.failed} failed; shader texts of src/: ${whole.src.whole} of ${whole.src.counted} reached whole, ${whole.src.partly.length} in part, ${whole.src.never.length} not reached${partial ? ' (a part of the set was asked: a text not reached is told, not failed)' : ''}; ${whole.fails.length} fail, ${seconds.toFixed(0)} s`);
+console.log(`compile, the ${wholeSet ? 'whole' : 'gate\'s'} set: ${pages.length} pages (${drawn} sizes drawn now), ${whole.programs} programs linked, ${whole.texts} program texts, ${whole.failed} failed; shader texts of src/: ${whole.src.whole} of ${whole.src.counted} reached whole, ${whole.src.partly.length} in part, ${whole.src.never.length} not reached${partial ? ' (a part of the set was asked: a text not reached is told, not failed)' : ''}; ${whole.fails.length} fail, ${seconds.toFixed(0)} s${aimWords(took, { wholeSet, partial })}`);
 process.exit(whole.fails.length === 0 ? 0 : 1);

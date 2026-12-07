@@ -56,6 +56,20 @@ export function setOf(kinds) {
   ];
 }
 
+/** The aim for the gate's set on this machine, seconds (the lead's ruling of Dec 7, 2026: an aim, not a limit). */
+export const GATE_AIM_SECONDS = 1200;
+
+/**
+ * The end of the gate's set's last line: what its pages took when they were drawn, and whether that stands over the
+ * aim. Nothing fails for it: the whole set's proof decides what may be let out, by name. Empty for the whole set
+ * (it has no limit) and for a part of a set.
+ */
+export function aimWords(seconds, { wholeSet = false, partial = false } = {}) {
+  if (wholeSet || partial) return '';
+  const over = seconds - GATE_AIM_SECONDS;
+  return `; the set's pages took ${seconds.toFixed(0)} s when drawn, ${over > 0 ? `OVER the aim of ${GATE_AIM_SECONDS} s by ${over.toFixed(0)} s (an aim, not a limit)` : `under the aim of ${GATE_AIM_SECONDS} s`}`;
+}
+
 /**
  * LET OUT OF THE GATE'S SET (the lead's ruling of Dec 7, 2026, 12:48 PM MT: two sets from one list). The whole set
  * is every step and every live page above; the gate's set is the whole set less the names here, each with the date
@@ -63,8 +77,10 @@ export function setOf(kinds) {
  * that linked the same texts as the level kept. The whole set proves this list each time it runs (`judge`): a name
  * let out that links a text no kept step links FAILS BY NAME and goes back in (strike its line here).
  */
+// BACK IN, Dec 7, 2026, by the whole set on tree 34 at 3ef31b1e (the tools' merge d859c017): `kind heavy_rain` (3 texts
+// no kept step linked, on iPad and iPhone), `screen week` (2, on the three sizes) and `places` (2, on the three sizes)
+// failed by name, and their lines were struck. They had linked nothing new at 363cba20; the tree's takes since gave them texts.
 export const LET_OUT = [
-  { name: 'kind heavy_rain', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 12, 9, 8 s)' },
   { name: 'kind fog', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
   { name: 'kind haze', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
   { name: 'kind smoke', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
@@ -72,13 +88,11 @@ export const LET_OUT = [
   { name: 'kind tornado', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 9 s)' },
   { name: 'kind hurricane', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 6, 5 s)' },
   { name: 'screen tonight', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
-  { name: 'screen week', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
   { name: 'screen humidity', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 4, 4, 4 s)' },
   { name: 'map temperature', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 7, 5 s)' },
   { name: 'map wind', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
   { name: 'map cloud', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 8, 6 s)' },
   { name: 'warning', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
-  { name: 'places', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 5 s)' },
   { name: 'places edit', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 5 s)' },
   { name: 'search', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 4 s)' },
   { name: 'sources', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
