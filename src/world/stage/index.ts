@@ -4,6 +4,7 @@
 // staged box, with a collar at each mark the stage hands. What it lacks is said in its row of parts/PARTS.json.
 // The second is THE TOWER of the Storm page (./tower.ts): the sculpture's anvil, column and dish.
 import { Euler, Matrix4 } from 'three';
+import type { Layout } from '../../core/config';
 import { LAYOUTS, LEVELS } from '../../core/config/validate';
 import type { WorldObject } from '../../core/frame';
 import { stormRodBox } from '../../scenes/storm/sculpture';
@@ -43,10 +44,10 @@ export const rodKey = (object: Pick<WorldObject, 'box' | 'values'>): string => `
 /** The key one made rod at one shape is kept under. */
 export const rodKept = (rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShape): string => `${rodKey(rod)}/${shape.sides}.${shape.roundSteps}.${shape.collarSteps}`;
 
-/** Every shape the door makes the rod at: each layout's at each level, one entry a shape. */
-export function rodWarmed(): RodShape[] {
+/** Every shape the door makes the rod at: each layout's at each level, one entry a shape; `only`: the layout in hand's alone. */
+export function rodWarmed(only?: Layout): RodShape[] {
   const list: RodShape[] = [];
-  for (const layout of LAYOUTS) for (const tier of LEVELS) {
+  for (const layout of only ? [only] : LAYOUTS) for (const tier of LEVELS) {
     const shape = rodShape({ layout, tier });
     if (!list.includes(shape)) list.push(shape);
   }
@@ -72,11 +73,12 @@ export function createRodDrawer(context: PartContext): PartDrawer {
     passes: GLASS_PASSES,
     // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16, line 303: slices of at most 50 ms).
     // ONE call makes ONE mesh: the rod with no marks (no value has come yet) at the next shape a layout and a level can ask
-    // that is not made yet, from the config alone; it says whether more are left. As the tower's: the mesh and its dress
+    // that is not made yet (the layout in hand's, where the world hands it), from the config alone; it answers true, "more",
+    // while one is left. As the tower's: the mesh and its dress
     // are made here; the GPU's own buffers of a dress are made at its first draw until the glass's dress has a door of its own.
-    warmBuffers(): boolean {
+    warmBuffers(_renderer?: unknown, layout?: Layout): boolean {
       const rod = { box: stormRodBox(context.config), values: {} };
-      const left = rodWarmed().filter((shape) => !kept.has(rodKept(rod, shape)));
+      const left = rodWarmed(layout).filter((shape) => !kept.has(rodKept(rod, shape)));
       if (left.length) made(rod, left[0]);
       return left.length > 1;
     },
