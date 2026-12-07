@@ -18,14 +18,23 @@ const config = readJson('config/showcase.json');
 const format = formatFor(config, size);
 /** One frame of the page's own time, ms; the first two frames' step (a live page's opening counts from its second frame). */
 const FRAME_MS = 1000 / 60, FIRST_FRAME_MS = 20;
+/** One step of the move, ms of the page's time: four frames (a frame of this machine's drawing costs seconds; a page that
+ * skips ticks is a visitor's on a slow machine). SUNK_STEP_MS names another. */
+const MOVE_STEP_MS = Number(process.env.SUNK_STEP_MS ?? 4000 / 60);
 /** A step on Now while the opening plays and the ground is read ahead, ms of the page's time: a slow machine's frame. */
 const NOW_STEP_MS = 250;
 /** A still of every this many frames of the move; the rest's still this many frames after the move ended. */
-const EVERY = 24, REST_FRAMES = 40;
+const EVERY = 12, REST_FRAMES = 40;
+/** The rest's still in steps of the move after it ended: `REST_FRAMES` frames of the page's time. */
+const REST_STEPS = Math.round((REST_FRAMES * FRAME_MS) / MOVE_STEP_MS);
 /** The most frames on Now while the ground is read ahead, and the most frames watched after the button. */
 const AHEAD_MOST = 600, MOVE_MOST = 900;
 /** The most steps waited for the page to be ready, and one such step in ms of the page's time. */
 const READY_MOST = 400, READY_STEP_MS = 1000;
+/** The kind the stepped page stands on: the showcase's own for the Map. */
+const KIND = 'rain';
+/** The longest a still is waited for, ms. */
+const STILL_MOST_MS = 240000;
 /** The page's first instant: fixed, so two runs stand on one time. */
 const START = new Date('2026-12-04T19:00:00Z');
 /** A visitor's page: the most seconds on Now, the move's shares a still is kept at, the seconds watched after the rest's still. */
@@ -50,13 +59,13 @@ await withApp(async ({ browser, origin }) => {
     const read = () => page.evaluate(() => {
       const info = window.drawn.info();
       const part = info.world?.parts?.['map-slab'] ?? null;
-      return { move: info.move ? Number((info.move.share ?? 0).toFixed(4)) : null, opening: (info.opening ?? null) !== null, inFrame: (info.world?.last?.builtParts ?? []).includes('map-slab'), part: part ? { read: part.read, ahead: part.ahead, first: part.first, share: part.share, grow: part.grow, draws: part.draws, triangles: part.triangles, failed: part.failed } : null };
+      return { move: info.move ? Number((info.move.share ?? 0).toFixed(4)) : null, opening: (info.opening ?? null) !== null, inFrame: (info.world?.last?.builtParts ?? []).includes('map-slab'), part: part ? { read: part.read, ahead: part.ahead, first: part.first, topM: part.topM ?? null, share: part.share, grow: part.grow, draws: part.draws, triangles: part.triangles, failed: part.failed } : null };
     });
     const opened = process.hrtime.bigint(), since = (from) => Number((Number(process.hrtime.bigint() - from) / 1e9).toFixed(2));
     let last = await read();
     while (since(opened) < VISITOR_MOST_S && !(last.part && (last.part.ahead || last.part.failed) && !last.opening)) { await sleep(100); last = await read(); }
     const onNowS = since(opened), before = last.part;
-    await page.screenshot({ path: `${out}/now.png`, type: 'png' });
+    await page.screenshot({ path: `${out}/now.png`, type: 'png', timeout: STILL_MOST_MS });
     // The page's own readout of its world before the button and at rest after the move: what the move's frames made.
     const made = () => page.evaluate(() => {
       const world = window.drawn.info().world ?? {};
@@ -74,7 +83,7 @@ await withApp(async ({ browser, origin }) => {
       let still = null;
       if (ended === null && now.move !== null && left.length > 0 && now.move >= left[0]) { still = `m${String(Math.round(left.shift() * 100)).padStart(3, '0')}`; while (left.length > 0 && now.move >= left[0]) left.shift(); }
       if (ended !== null && since(ended) >= REST_FRAMES / 60) still = 'rest';
-      if (still) await page.screenshot({ path: `${out}/${still}.png`, type: 'png' });
+      if (still) await page.screenshot({ path: `${out}/${still}.png`, type: 'png', timeout: STILL_MOST_MS });
       rows.push({ s: since(tapped), ...now, still });
       if (still === 'rest') break;
     }
@@ -84,7 +93,7 @@ await withApp(async ({ browser, origin }) => {
     const restAt = process.hrtime.bigint();
     let later = await read();
     while (since(restAt) < VISITOR_AFTER_S && !(later.part && later.part.draws > 0 && !later.part.first && later.part.share >= 1 && later.part.grow >= 1)) { await sleep(100); later = await read(); }
-    await page.screenshot({ path: `${out}/later.png`, type: 'png' });
+    await page.screenshot({ path: `${out}/later.png`, type: 'png', timeout: STILL_MOST_MS });
     const record = { size, visitor: true, onNowS, before, moveEndedS: ended === null ? null : Number((Number(ended - tapped) / 1e9).toFixed(2)), firstTheLandDrewS: rows.find((row) => row.part && row.inFrame && row.part.draws > 0)?.s ?? null, atRest: rows[rows.length - 1], laterS: since(restAt), later, outsideAskedAndStopped: outside.asked, outsideHosts: outside.hosts(), errors, rows };
     writeFileSync(`${out}/sunk.json`, JSON.stringify(record, null, 1));
     console.log(JSON.stringify({ ...record, rows: rows.length }));
@@ -93,7 +102,9 @@ await withApp(async ({ browser, origin }) => {
   }
   await page.clock.install({ time: START });
   await page.clock.pauseAt(new Date(START.getTime() + 1000));
-  await page.goto(`${origin}/index.html?gate=off#/`, { waitUntil: 'load' });
+  // A fixed kind stands the page on fixed data (as tests/live-move.mjs does): with the outside stopped a page of the
+  // day's own weather waits long for an answer that cannot come, and then stands on its words for no connection.
+  await page.goto(`${origin}/index.html?gate=off#/now?kind=${KIND}`, { waitUntil: 'load' });
   await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
   // The page is ready when its values are in; an ask of them that waits on the page's own time waits on these steps.
   await page.evaluate(() => { window.drawn.ready.then(() => { window.__sunkReady = true; }, () => { window.__sunkReady = true; }); });
@@ -109,10 +120,13 @@ await withApp(async ({ browser, origin }) => {
   console.error(`ready after ${waited} steps`);
   const step = async (ms) => {
     await page.clock.fastForward(ms);
-    return page.evaluate(() => {
+    return page.evaluate(async () => {
+      // The frame is waited out: reading its pixels ends only when the drawing of it has (a still asked of a page
+      // still drawing waits past its own limit on a slow machine).
+      await window.drawn.pixelHash();
       const info = window.drawn.info();
       const part = info.world?.parts?.['map-slab'] ?? null;
-      return { move: info.move ? Number((info.move.share ?? 0).toFixed(4)) : null, inFrame: (info.world?.last?.builtParts ?? []).includes('map-slab'), part: part ? { read: part.read, ahead: part.ahead, first: part.first, share: part.share, grow: part.grow, draws: part.draws, triangles: part.triangles, failed: part.failed } : null };
+      return { move: info.move ? Number((info.move.share ?? 0).toFixed(4)) : null, programs: info.world?.pipeline?.programs ?? null, built: (info.world?.last?.builtParts ?? []).join(' '), inFrame: (info.world?.last?.builtParts ?? []).includes('map-slab'), part: part ? { read: part.read, ahead: part.ahead, first: part.first, topM: part.topM ?? null, share: part.share, grow: part.grow, draws: part.draws, triangles: part.triangles, failed: part.failed } : null };
     });
   };
   for (let i = 0; i < 2; i += 1) await step(FIRST_FRAME_MS);
@@ -132,21 +146,30 @@ await withApp(async ({ browser, origin }) => {
     for (; doorCalls < 20000; doorCalls += 1) if ((await page.evaluate(() => globalThis.__worldDoor())) === 0) break;
   }
   const before = (await step(FRAME_MS)).part;
-  await page.screenshot({ path: `${out}/now.png`, type: 'png' });
+  // The page's own readout of its world before the button and at the end: what the move's frames made.
+  const madeNow = () => page.evaluate(() => {
+    const world = window.drawn.info().world ?? {};
+    return { programs: world.pipeline?.programs ?? null, registered: world.registered ?? null, warmed: world.warmed ?? null, builtParts: world.last?.builtParts ?? null, standInParts: world.last?.standInParts ?? null, calls: world.last?.calls ?? null, triangles: world.last?.triangles ?? null, parts: world.parts ?? null };
+  });
+  const madeBefore = await madeNow();
+  await page.screenshot({ path: `${out}/now.png`, type: 'png', timeout: STILL_MOST_MS });
   await page.getByRole('button', { name: 'Map', exact: true }).first().evaluate((button) => button.click());
   const rows = [];
   let moved = false, ended = null;
   for (let n = 0; n < MOVE_MOST; n += 1) {
-    const now = await step(FRAME_MS);
+    const from = process.hrtime.bigint();
+    const now = await step(MOVE_STEP_MS);
+    now.stepS = Number((Number(process.hrtime.bigint() - from) / 1e9).toFixed(2));
     if (now.move !== null) moved = true;
     if (moved && now.move === null && ended === null) ended = n;
-    const still = ended === null ? n % EVERY === 0 : n === ended + REST_FRAMES;
-    if (still) await page.screenshot({ path: `${out}/${ended === null ? 'm' : 'rest'}${String(n).padStart(3, '0')}.png`, type: 'png' });
+    const still = ended === null ? n % EVERY === 0 : n === ended + REST_STEPS;
+    if (still) await page.screenshot({ path: `${out}/${ended === null ? 'm' : 'rest'}${String(n).padStart(3, '0')}.png`, type: 'png', timeout: STILL_MOST_MS });
     rows.push({ frame: n, ...now, still });
-    if (n % 40 === 0) console.error(`${at()} s the move: frame ${n}, share ${now.move}, land ${JSON.stringify(now.part && { first: now.part.first, share: now.part.share, draws: now.part.draws })}`);
-    if (ended !== null && n === ended + REST_FRAMES) break;
+    if (n % 10 === 0) console.error(`${at()} s the move: frame ${n}, share ${now.move}, programs ${now.programs}, land ${JSON.stringify(now.part && { first: now.part.first, topM: now.part.topM, share: now.part.share, draws: now.part.draws })}`);
+    if (ended !== null && n === ended + REST_STEPS) break;
   }
-  const record = { size, door: door === 'door', doorCalls, framesOnNow: onNow, before, moveEndedAtFrame: ended, firstFrameWithTheSlab: rows.find((row) => row.inFrame)?.frame ?? null, firstFrameTheLandDrew: rows.find((row) => row.part && row.inFrame && row.part.draws > 0)?.frame ?? null, last: rows[rows.length - 1], outsideAskedAndStopped: outside.asked, outsideHosts: outside.hosts(), errors, rows };
+  writeFileSync(`${out}/made.json`, JSON.stringify({ before: madeBefore, atRest: await madeNow() }, null, 1));
+  const record = { size, door: door === 'door', doorCalls, stepMs: MOVE_STEP_MS, kind: KIND, framesOnNow: onNow, before, moveEndedAtFrame: ended, firstFrameWithTheSlab: rows.find((row) => row.inFrame)?.frame ?? null, firstFrameTheLandDrew: rows.find((row) => row.part && row.inFrame && row.part.draws > 0)?.frame ?? null, last: rows[rows.length - 1], outsideAskedAndStopped: outside.asked, outsideHosts: outside.hosts(), errors, rows };
   writeFileSync(`${out}/sunk.json`, JSON.stringify(record, null, 1));
   console.log(JSON.stringify({ ...record, rows: rows.length }));
   await context.close();
