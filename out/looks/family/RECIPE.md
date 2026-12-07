@@ -270,6 +270,32 @@ The lab's text of way 1 (lab numbers baked; NOT the seam's text):
   }
 ```
 
+### What is built of sheet 49 (Dec 7, 2026, 4:10 to 5:15 AM MT)
+
+- The swirl is the world's: `fire.swirl` in the dress and `FIRE_SWIRL` in `src/world/glass/settings.ts`. This folder holds only each kind's numbers in `KIND_SUNS` and the dress lines that carry them: `look.rayRimThin`, `look.raySide`, `look.ballRimThin`, `look.bubbles`, `fire.coreAt`, `fire.arms`, `fire.swirl`. No shader text here.
+- Sunny as built: `tint [1.2, 1.38, 6.5], glow 0.14, bodyShare 0.425, fire { coreReach 0.5, coreLeast 0.1, coreAt [0.007, 0.027, 0], arms none, swirl { amount 16, threads [27, 65], white 0.45, ridge 4, tint [1, 0.97, 0.85] } }`, `look { rim 16, ballRim 20, blur 0.9, skinTimes 4, glint { gain 600, tight 300 }, rayRimThin 0.6, raySide 0.3, ballRimThin 2, bubbles { size 0.4, fill 1, rim 0 } }`. Hot and Smoke as on sheet 49, with the same `coreAt`, no arms and the same bubbles.
+- The plates' door: `createPlatesDrawer().warmBuffers(renderer, layout, frame, step)` dresses the frame's plates once at every level of `ROW_COST[layout]` when the step is `'empty'` or not given, and makes nothing at `'fill'` (`tests/family-door.test.ts`).
+
+### Sheet 50: the sparks' light (a look only, spare tree, nothing committed; Dec 7, 4:36 to 4:48 AM MT)
+
+Measured on the close view, frame 600, inside the body: the share of pixels at luminance 245 and over, split by the size of the piece they stand in (grains: small pieces; masses: large ones).
+
+- The picture: 3.49% in all; grains 1.12% in 273 pieces, middle pieces 1.26%, masses 1.11%.
+- Ours by `FIRE_SWIRL.sparks.light`: 14 gives 1.20% in all, grains 0.37% in 119 pieces; 24 gives grains 0.54% in 174; 40 gives 0.75%; 80 gives 0.99%; 110 gives 1.09% in 189 (the picture's share).
+- At Now's size, outside the knot: light 14 leaves 4 px in 2 pieces on Desktop and none on iPhone; 24 leaves 23 px in 7; 110 leaves 529 px in 71 on Desktop and 294 px in 64 on iPhone, white grains to the eye. Fewer sparks made stronger (`none` 0.94 with light 40): 474 px in 134. A spark dimmed by the square of its size on screen: no gain.
+- Ruled 4:52 AM MT: light 14. The grain share, a third of the picture's on the close view, is carried as a difference. A number moving toward the picture while the eye moves away is not a pass.
+- On the world's head with the pixel's term out of the threads (5:09 AM MT): close view 1.43% in all, grains 0.39% in 133 pieces; Desktop Now 79 px in 19 pieces, the largest a bunch of threads and not a grain; iPhone Now 2 px.
+
+### Sheet 51: the row's cloud by numbers (a look only, spare tree, nothing committed; Dec 7, 4:50 to 5:08 AM MT)
+
+`rainbow`, frame 600, TODAY's and MON's plates, Desktop and iPhone; fourteen trials of `CLOUD.milk` and `CLOUD.tube` alone.
+
+- The picture's cloud is a dark mauve glass body with a warm-white lip and glints (Desktop TODAY, middle 140 124 130; iPhone 83 67 75). The tree's is a white puff over an empty foot (164 147 156; iPhone 150 134 145).
+- Trial N: `milk { softShare 0.95, drawIn 0.9, noise 0.7, cover 0.5, rimSoft 0.25, bright 2.5, thinBright 1.5, shade 1.5 }`, `tube { widthShare 0.05, smallWidthShare 0.05, bandShare 0.35, amount 1.0, smallAmount 1.3 }`. Nearer the picture's levels on Desktop (159 138 144) and an even body, but one flat mauve plate in a thick cold frame: putty, not glass. On iPhone the wrong way round (142 124 133 where the picture's middle is the sea's dark with bright lobe edges). Ruled 5:13 AM MT: not taken as a whole.
+- Dropped on the way: the wall at 0.07 of the width (the lobes read as cut-outs); a wider wall for MON alone (the rim vanished); `billow` 0.6 (quilted on iPhone).
+- Kept for one more look: the wall as three lines at 0.05 of the width.
+- What numbers cannot give: the stepped outer edge of the small solid, MON's pale body round a dark core, the warm-white wall and its glints. These are the glass's.
+
 ## How another unit takes it
 
 - A crystal for another kind: `crystalMesh(heightM)` from `geometry.ts` and `crystalDress(heightM)` from `index.ts` by import; the numbers are `CRYSTAL`'s. A second size or look needs a setting added there, not a copy.
