@@ -1,6 +1,6 @@
 # The rain's recipe (seat: rain; ground: src/world/weather/)
 
-Written Dec 6, 2026, 3:51 PM MT, for the head that stands on tree 34 `6a680ecb`. Claims are labelled MEASURED,
+Written Dec 6, 2026, 3:51 PM MT; the ice's lines added 6:11 PM MT for head `2ab1dfa5` on tree 34 `c2ac51d1`. Claims are labelled MEASURED,
 STATED or UNKNOWN. Nothing here is a tint or a lamp: every colour is read from `light()` or from the small lights.
 
 ## What makes the look
@@ -25,6 +25,14 @@ The snow (row `snow`, built in this head):
   the round grain of the small snow; `streakTriangles`: the driven flake as the shutter leaves it.
 - `parts.ts` `createSnowDrawer`, `registerWeatherParts`: the drawer, through the glass's own dress (`dressGlass`).
 
+The ice's fall (row `ice-fall`, built Dec 6, 2026, plain first):
+
+- `ice.ts` `buildIceFall`, `iceAt`: one seeded list; a slot is an icicle's drip, a drop of the freezing rain or a
+  pellet of sleet, dealt by share, and its place is a formula of the share of the loop (MOTION 3.11). `buildIceBeads`,
+  `beadAt`: the beads that lie on the plate.
+- `parts.ts` `createIceFallDrawer`: the drawer, round bodies through `dressGlass`. `icePlateOf`: the plate's place,
+  read from the frame's `ice-plate` object, its top by the water's own `ICE_PLATE.thick` (an import, no copy).
+
 ## The settings that matter (src/world/weather/settings.ts)
 
 - `RAIN.near.thread` 1.6: the thread's share of the small lights. The lead's ruling: it stays. At 40 every mark
@@ -48,6 +56,12 @@ The snow (row `snow`, built in this head):
 - `SNOW.glass.frost`: the frosted body. `fill` is how much of light()'s horizon and zenith fills it throws back.
 - `SNOW.driving`: from 35 mph of the object's own wind; `count`, `sizeM`, `wide`, `streak` shape the flecks.
 
+- `ICE.fall.count` 80 at 2.5 mm/h, `ICE.pelletShare` 0.4 (MOTION 3.11's mix), `ICE.dripShare` 0.15: the rest are
+  drops. By eye on the picture (about 18 beads and twice as many streaks in the air of one still).
+- `ICE.rain.sizeM` 0.6 to 1.4 mm: the streak's width. At 1 to 2 mm the streaks read as fat bars.
+- `ICE.glass.cover` 0.25: the thin body of frost in the water's bodies.
+- `ICE.drip.long` 1.25, `ICE.beads.flat` 0.55: a falling drip a little taller than wide, a lying bead flatter.
+
 ## Tried and failed
 
 - The small lights at 40 on the thread: every mark a white grain. At 4 the frame's mean rose past the rain's share.
@@ -61,6 +75,9 @@ The snow (row `snow`, built in this head):
 - The kit's lean law whole on the snow: every flake at the 60 degree cap at 6 mph, which the picture does not show.
 - The driving snow as stars, and as the whole of the shutter's path: stars do not read as driven, whole paths read
   as long hard slivers.
+
+- The ice's drips and beads as clear glass alone: dark holes against this kind's dark sky (the first look).
+- A fall of drips and pellets only (40, no drops): a few dots in the air where the picture is full of streaks.
 
 ## Cost
 
@@ -76,6 +93,11 @@ The snow (row `snow`, built in this head):
   - iPhone: base median 6,623 ms (6,566 to 6,707), make median 6,678 ms (6,597 to 6,793); make less base, pair by
     pair, median -27 ms (-55 to 226): inside the spread.
   - The driving snow (240 flecks, 30 draws a pass): UNKNOWN, not measured.
+  - The ice's fall, MEASURED Dec 6, 2026, 6:10 PM MT, the same way (`kind=ice` from frame 240, five pairs a size).
+    Base: tree 34 at `c2ac51d1` (the part a stand-in box); make: head `2ab1dfa5` (80 slots and 96 beads, round
+    bodies of 80 faces, 8 a draw). Desktop: base median 10,643 ms (10,406 to 10,684), make median 10,548 ms (10,480
+    to 10,671); make less base, pair by pair, median -131 ms (-163 to 149). iPhone: base median 6,967 ms (6,951 to
+    7,077), make median 7,008 ms (7,002 to 7,039); make less base median 42 ms (-38 to 53). Both inside the spread.
   To measure again: a scratch on the pattern of `lab/glass/pt-pair.scratch.mjs` (scratch, not kept) with `SIZE`,
   `KIND=snow` and `BASE_DIST=<base>/dist`.
 
