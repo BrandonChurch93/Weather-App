@@ -82,6 +82,13 @@ What was tried and what it gave (MEASURED by looking, Desktop full size beside a
   of the anvil's width: a soft lilac column round the channel.
 - A solid rod with no absorb and lines at 2.2: still a navy bar. Only a shell is the clear tube.
 
+Fewer triangles by size and level (fault 144): `rodShape(format)` and `towerLess(format)` read the frame's layout and
+level. A frame draws each body three times (the glass's three passes), so a frame holds three times a mesh. The rod:
+3,680 whole, 1,536 with 24 faces, 800 with 16. The tower: 35,752 whole on Desktop and iPad, 31,272 on iPhone; down to
+17,852 at Desktop's and iPad's `low` and 13,232 at iPhone's. Tried and not kept: the column's balls as plain
+icosahedra, which stand apart as hexagons with gaps. A look of a level is made with the level's shapes forced in a
+look-only build, at the size's CSS pixels times the level's cap (config `tiers.budgets`), since no page sets a level yet.
+
 What it lacks is in its row of `parts/PARTS.json`; the first of it (a cloud seen THROUGH clear glass) needs the
 vapour's own body inside shells, which is the world's to grant.
 
