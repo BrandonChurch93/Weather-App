@@ -79,7 +79,10 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
   const weekStep = (frame.W - 2 * frame.margin - 31.4 * s) / 6;
   return [
     ...placePart(props, { x: frame.margin, y: bands.controlsTop + s, space: 'frame' }, 'short', 27),
-    ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 28, inset: 8, fit: fit === 1 ? undefined : fit }),
+    // The feels line 29.67 px under the condition's top (the lead's word, Dec 7, 2026, 6:11 AM MT). MEASURED on rainbow's
+    // still: its ink's top at 252.33 px, iPhone 01's at 252.00; at 28 it stood at 250.33. The page sets a line of type on
+    // whole px, so 251.33 and 252.33 are the two tops within reach. The warning line of R12 below keeps its own place.
+    ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 29.67, inset: 8, fit: fit === 1 ? undefined : fit }),
     // R12: one label line under the feels line.
     ...warningPart(props, { x: frame.margin, y: bands.heroTop + (102 * fit + 28 + WARNING_UNDER_FEELS) * s, space: 'frame' }, 'label'),
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),
