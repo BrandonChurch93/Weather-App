@@ -136,9 +136,13 @@ export const LAND_GLASS = {
  * THE LAND'S WORK AHEAD (kit/05-ARCHITECTURE.md, Load order: after the first frame, in slices between frames; ./baked.ts,
  * WORK IN SLICES). One slice of the reading gives way to the frame after about `sliceSums` sums of a texel under a bell,
  * or `plainTexels` texels of a plain pass (one value a texel). `shownSlices`: slices done in a live frame that shows the
- * Map before the land is whole, of the body's build in hand (BUILD) or else of the reading. No config key; STARTS of Dec 6, 2026.
+ * Map before the land is whole, of the body's build in hand (BUILD) or else of the reading. `aheadSlices`: slices of the
+ * work ahead after a frame at rest. No config key; STARTS of Dec 6, 2026.
+ * THE BUDGET OF TIME (./budget.ts; the lead's ruling 3 of Dec 6, 2026, 4:10 PM MT): a live frame's slices may take
+ * `budgetShare` of the last frame's time and never under `budgetFloorMs` (the two slices of a fast frame, MEASURED about
+ * 4 ms); at the floor the counts above still rule. `frameMostMs`: the most of a frame's time that is counted.
  */
-export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2 } as const;
+export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250 } as const;
 
 /**
  * THE BODY'S BUILD IN SLICES (./mesh.ts, `buildLandMeshSteps`, `picturesSteps`; ./index.ts): a live frame does one slice of
@@ -219,3 +223,74 @@ export const TOWNS = {
   twinkle: 1.5, among: 120, turns: 8,
   swell: 0.2, loopBars: 2,
 } as const;
+
+/**
+ * THE STORM'S PIECE OF THE LAND (kit/spec/MOTION.md 8.3: "a wet glass map slab"; 12.8: "a piece of the map ... cut by both
+ * side edges"; ./piece.ts, ./storm.ts). No config key holds any of these; STARTS of Dec 6, 2026.
+ * `texelM`: one texel of the piece's own picture, metres of the stage. `rimTexels`: the sea left round the box in that
+ * picture (the machine's picture has no land on its rim). `stepTexels`: the mesh's lattice inland, one node every this
+ * many of the piece's texels (finer along its edge by `LATTICE`). `reliefTimes`: the ground's heights over the laying's
+ * own scale: the Map's own `RELIEF_TIMES` (the lead's word of Dec 6, 2026, 4:10 PM MT: the picture wins over the rod's
+ * true measure, the relief is drawn raised, by the Map's factor if it reads). At 1 the highest ground under Atlanta's
+ * box stood 7.3 mm over the slab and the plate read as flat; at the Map's factor the hills north of Atlanta read as low
+ * ridges at the slab's far side on Desktop, iPad and iPhone (MEASURED by looks beside approved 13, Dec 6, 2026, 4:08 to
+ * 4:20 PM MT). `shoreAtTexels`: where the shore's line stands from the outline (TOP_PICTURE has it inside): far
+ * outside, so the box's cut edges carry no line.
+ * `valleyCells`: the fine lines over the face (approved 13: fine pale lines) are the ground's own valleys: a texel of
+ * the country's reading that gathers the water of this many texels or more is on a line (./piece.ts); 0: no such line.
+ * No state line lies in the box about Atlanta, and the app ships no line finer than a state's.
+ */
+export const STORM_SLAB = {
+  texelM: 0.006, rimTexels: 3, stepTexels: 8, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000, valleyCells: 5,
+  /**
+   * THE VALLEYS' LINES AS DRAWN (./valleys.ts): thin ribbons on the top. `widthM`: a line's width on the stage.
+   * `liftM`: how far over the top it lies. `cuts`: the parts a piece is cut in, to follow the relief. `dark`: the line
+   * is a crack, and `colour` is what it leaves of the face's light along its middle (approved Desktop 13's cracks,
+   * MEASURED Dec 6, 2026 at three of them: 15,22,38 and 22,37,61 and 32,51,75 on a face of about 128,144,166).
+   * `leastPx`: a line is never drawn narrower than this many pixels of the frame (it is as much fainter instead), so
+   * far off it stays a line.
+   */
+  valley: { widthM: 0.003, liftM: 0.003, cuts: 4, colour: [0.03, 0.06, 0.11], gain: 1, leastPx: 1.5, dark: true },
+  /**
+   * THE LINE ON THE NEAR EDGE'S TOP (approved 13: a thin pale rim on the clear edge's top at the right, none at the
+   * left; the lead's measure of Dec 6, 2026, 4:46 PM MT: about 110 to 117): one more ribbon, a faint light added along
+   * the near side of the box from `fromShare` of the way across, `insetTexels` in from the outline, a part every
+   * `everyTexels` of the piece's texels.
+   */
+  edgeLine: { widthM: 0.005, liftM: 0.001, cuts: 1, colour: [0.9, 0.95, 1], gain: 0.03, leastPx: 1.5, insetTexels: 1.5, everyTexels: 16, fromShare: 0.52 },
+  /**
+   * THE SHEEN: a light of the piece's own over its face, handed to the glass as `slabTop.light` (the picture the Map's
+   * edge of night is carried by). Approved 13's face is a lit pale steel blue, warm and brightest left of the middle
+   * and a deeper blue at the right, where the sky's own fill gives one even blue (MEASURED by the lead on approved
+   * Desktop 13, 4:21 PM MT: the face 130,132,152 at the left, 106,134,159 in the middle, 47,83,111 at the right).
+   * `size`: the picture, texels (across, then from the far edge to the near). `most`: the greatest share a byte holds.
+   * `least`: the share of its own colour the face keeps everywhere, red, green and blue. `lobes`: what is added, each a
+   * bell `reach` of the piece's width wide about `at` of the way across from the left. `from`: left of this share of
+   * the way across the light is as it is there. `edge`: the same for the last `rows` rows, the near edge's wall and the
+   * top beside it (the picture's clear edge: dark clear glass, with warm lights in it left of the middle, bright and
+   * broken: one narrow bell a light).
+   */
+  light: {
+    size: [1024, 256], most: 36, from: 0.42,
+    least: [0.41, 0.62, 0.54],
+    lobes: [{ at: 0.49, reach: 0.07, more: [2.0, 2.96, 2.66] }, { at: 0.42, reach: 0.06, more: [2.78, 0.56, 0] }],
+    edge: {
+      rows: 2, least: [0.2, 0.42, 0.4],
+      lobes: [
+        { at: 0.4708, reach: 0.0011, more: [30, 19, 4] }, { at: 0.4739, reach: 0.0004, more: [36, 24, 6] }, { at: 0.4752, reach: 0.0004, more: [12, 7, 1.4] },
+        { at: 0.4801, reach: 0.0009, more: [20, 12.5, 2.6] }, { at: 0.4822, reach: 0.0004, more: [36, 23, 5] }, { at: 0.4876, reach: 0.0013, more: [26, 16.5, 3.6] },
+        { at: 0.4899, reach: 0.0004, more: [9, 5.4, 1] }, { at: 0.4941, reach: 0.0005, more: [36, 24, 6.5] }, { at: 0.4962, reach: 0.0008, more: [14, 8.6, 1.7] },
+        { at: 0.5017, reach: 0.0005, more: [24, 14.6, 2.8] }, { at: 0.5031, reach: 0.0004, more: [8, 4.8, 0.9] }, { at: 0.5083, reach: 0.0006, more: [11, 6.6, 1.2] },
+      ],
+    },
+  },
+} as const;
+/**
+ * THE STORM PIECE'S GLASS, laid over LAND_GLASS (kit/spec/MOTION.md 8.3: "a wet glass map slab"; approved 13: a glossy
+ * pale steel blue face, lit). No config key; STARTS of Dec 6, 2026, chosen by looks beside approved 13. `slabEdge`: the
+ * near wall leads out half the top's light (the Map's a tenth: dark under the top's line). The face differs from the
+ * Map's land by the sheen alone (STORM_SLAB.light): a top that mirrors the sky wholly (`slabMirror` 1) with less
+ * of its fill read as dark water under the Storm's dusk (a quarter of the picture's level on the face, MEASURED by the
+ * lead, 4:21 PM MT).
+ */
+export const STORM_GLASS = { slabEdge: { share: 0.5, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] } } as const;
