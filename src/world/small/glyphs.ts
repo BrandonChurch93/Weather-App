@@ -2,7 +2,7 @@
 // Every number is a named setting (./settings.ts: GLYPH). The family's bolt outline and its bulb are imported, never copied.
 import { bulbTubeMesh, merge, type FamilyMesh } from '../family/geometry';
 import { BOLT } from '../family/settings';
-import { ball, extrude, tube, type Point } from './geometry';
+import { ball, extrude, gaugeHub, gaugeOutline, tube, type Point } from './geometry';
 import { GLYPH } from './settings';
 
 const RAD = Math.PI / 180;
@@ -42,6 +42,8 @@ export function plateOf(spanM: number, outline: readonly Point[]): FamilyMesh {
 /** The plates of the glyphs made here: the bolt, the shield, a layer, the lids, the canopy and a round lens. */
 export const boltPlateMesh = (spanM: number): FamilyMesh => plateOf(spanM, BOLT.outline.map((p): Point => [p[0] * GLYPH.bolt.height, p[1] * GLYPH.bolt.height]));
 export const shieldPlateMesh = (spanM: number): FamilyMesh => plateOf(spanM, shieldPath().slice(0, -1));
+/** The gauge's clear glass: the band inside its edge and the hub's disc, one mesh. */
+export const gaugePlateMesh = (spanM: number): FamilyMesh => merge([plateOf(spanM, gaugeOutline()), plateOf(spanM, gaugeHub())]);
 export const layerPlateMesh = (spanM: number): FamilyMesh => { const L = GLYPH.layers; return plateOf(spanM, [[0, L.tall], [-L.half, 0], [0, -L.tall], [L.half, 0]]); };
 export const eyePlateMesh = (spanM: number): FamilyMesh => plateOf(spanM, [...lid(1), ...lid(-1).slice(1, -1)]);
 export function canopyPlateMesh(spanM: number): FamilyMesh {

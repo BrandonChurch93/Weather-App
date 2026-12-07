@@ -349,12 +349,24 @@ export function pointOn(path: readonly Point[], u: number): Point {
 
 /** The gauge's body: the horseshoe and the hub, one mesh. */
 export function gaugeMesh(spanM: number): FamilyMesh {
-  const arc: Point[] = [];
-  for (let k = 0; k <= GAUGE.steps; k++) { const t = (GAUGE.fromDeg + ((GAUGE.toDeg - GAUGE.fromDeg) * k) / GAUGE.steps) * RAD; arc.push([GAUGE.at[0] + GAUGE.ring * Math.cos(t), GAUGE.at[1] + GAUGE.ring * Math.sin(t)]); }
-  const hub = ball(spanM * GAUGE.hubR, 10, 6);
-  for (let v = 0; v < hub.positions.length; v += 3) { hub.positions[v] += GAUGE.hub[0] * spanM; hub.positions[v + 1] += GAUGE.hub[1] * spanM; }
+  const edge = gaugeOutline(), hub = gaugeHub();
   const ticks = GAUGE.ticksDeg.map((deg) => { const c = Math.cos(deg * RAD), q = Math.sin(deg * RAD); return tube(scaled([[GAUGE.at[0] + c * GAUGE.tickFrom, GAUGE.at[1] + q * GAUGE.tickFrom], [GAUGE.at[0] + c * GAUGE.tickTo, GAUGE.at[1] + q * GAUGE.tickTo]], spanM), spanM * GAUGE.tickTube, 4); });
-  return merge([tube(scaled(arc, spanM), spanM * GAUGE.tube, GAUGE.sides), hub, ...ticks]);
+  return merge([tube(scaled([...edge, edge[0]], spanM), spanM * GAUGE.tube, GAUGE.sides), tube(scaled([...hub, hub[0]], spanM), spanM * GAUGE.tube, GAUGE.sides), ...ticks]);
+}
+/** The gauge's horseshoe as a closed outline, shares of the span: the outer arc, a round end, the inner arc back and the other round end. */
+export function gaugeOutline(): Point[] {
+  const G = GAUGE, mid = (G.outer + G.inner) / 2, half = (G.outer - G.inner) / 2, out: Point[] = [];
+  const on = (r: number, deg: number): Point => [G.at[0] + r * Math.cos(deg * RAD), G.at[1] + r * Math.sin(deg * RAD)];
+  const end = (deg: number, from: number): void => { const c = on(mid, deg); for (let k = 1; k < G.capSteps; k++) { const t = (from + (180 * k) / G.capSteps) * RAD; out.push([c[0] + half * Math.cos(t), c[1] + half * Math.sin(t)]); } };
+  for (let k = 0; k <= G.steps; k++) out.push(on(G.outer, G.fromDeg + ((G.toDeg - G.fromDeg) * k) / G.steps));
+  end(G.toDeg, G.toDeg);
+  for (let k = G.steps; k >= 0; k--) out.push(on(G.inner, G.fromDeg + ((G.toDeg - G.fromDeg) * k) / G.steps));
+  end(G.fromDeg, G.fromDeg + 180);
+  return out;
+}
+/** The gauge's hub as a closed outline: a round about the needle's foot. */
+export function gaugeHub(): Point[] {
+  return Array.from({ length: GAUGE.hubSteps }, (_, k): Point => { const t = (2 * Math.PI * k) / GAUGE.hubSteps; return [GAUGE.hub[0] + GAUGE.hubR * Math.cos(t), GAUGE.hub[1] + GAUGE.hubR * Math.sin(t)]; });
 }
 /** The gauge's needle: a finger that stands on the origin (the hub) and points up. */
 export function needleMesh(spanM: number): FamilyMesh {
