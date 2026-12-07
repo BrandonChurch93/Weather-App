@@ -187,6 +187,8 @@ export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I1
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
+  /** Dec 7, 2026, 2:54 PM MT (the lead's ruling, (P)): MOTION 4.4 asks a lane period of 1 beat, 8 a lane a loop, where the family's count (`DROPS.cycles`, its medium icons' own) gives this folder's lanes 2: `times` is how many of this folder's cycles go to one of the family's. `still`: the bar of the fixed still (frame 600) the pictures are judged at: the faster count turns about each icon's own place at that bar, so a lane stands there exactly where it stood at the family's count (every icon has its own seeded start in the loop, so no one phase would hold them all). Heavy rain's rods (`UNDER.I13.drop.beat`) had the kit's period already and are not moved. */
+  times: 4, still: 2.5,
   height: 0.31,
   /** MOTION 4.4 `drops` at the small size: `Drops fall and fade. No bead, no ring.` So a lane's drop does not hang as the family's does at platform size: it comes in over the first `appear` of its cycle just under the cloud (`gap` of the span under its foot) and falls for the rest. The three lanes let go `apart` of a cycle after one another, so the three stand at three heights as the picture's do and no more than one is ever fading or coming in. */
   /** Dec 6, 2026, 6:20 PM MT (the lead's ruling of 5:58 PM MT: no hang on iPhone's ring, MOTION 4.4; a fall begins AT the cloud's foot, and the three lanes stand under the cloud's body, the centre lowest). These three are the hour ring's on iPhone alone (the list has its own under `list`). LOOKED AT on iPhone Now, frame 600, view /, at 5 times: with `gap` 0 a drop that had not yet fallen stood 6 px under the ring cloud's drawn foot (the foot is taken from the family's cloud's height, and the ring's clear cloud is drawn shorter), so `gap` is -0.05 of the span: the neck's tip of the drop coming in now meets the foot's line within a pixel. With `apart` 1/3 the three stood a third of a fall apart and the third was down at the tube's edge by the NOW mark: `apart` 0.2 (the list's, the least at which the test's no-two-fading holds) and `phase` 0.92 put the centre drop lowest at the fixed still and the side drops at and just under the foot. The lanes' places across are the family's (`DROPS.lanes`, read): the right lane stands in front of the tube where the tube passes under the cloud, as the picture's does under the mark's glow. */
@@ -386,13 +388,18 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * step. Its places' heights are therefore NOT the cut's: each is where the lane stands whole at its period's start, so that the five begin 0.25, 0.868, 0.486, 0.1 and 0.722 of a period in (the golden
  * section's steps, 0.618 of a period from lane to lane, typed here and held fixed, not drawn from the page's seed: no two nearer than 0.146 of a period, 4.4 frames at 60 a beat). `x` is where the
  * lane comes in, the cut's. All five come in with their middles at the fourth lane's height, the cut's, so the long second rod stands 0.03 of the span higher in the cloud's foot than the cut's.
+ * THE OTHER ROWS' LANES APART (the lead's ruling of Dec 7, 2026, 2:54 PM MT, (b); MOTION 4.4: lanes start a seeded fraction apart, held fixed). Snow's two side flakes, sleet's two side balls,
+ * drizzle's two pairs and the mix's two drops stood at one height in their cuts, so by the table's rule they came in and went out together: at the kit's period (settings: TEAR.times) the icon blinked
+ * once a beat. Their heights are therefore NOT the cuts' either: each is where the lane stands whole at its period's start, typed here and held fixed, so that the lanes begin about a third of a
+ * period apart (snow 0.1, 0.41, 0.7; sleet 0.1, 0.48, 0.81; the mix 0.1, 0.39, 0.7) and drizzle's five a fifth (0.1, 0.3, 0.5, 0.7, 0.9): a thing is coming in or fading over 0.28 of a flake's period and
+ * 0.195 of a drop's, so no two of a row are ever small together. `x` is the cut's.
  */
 export const UNDER = {
-  I20: { cloud: 0.93, up: 0.24, size: 0.125, at: [[-0.01, -0.38], [-0.25, -0.19], [0.22, -0.19]], flake: true },
-  I23: { cloud: 0.98, up: 0.2, size: 0.086, at: [[0.02, -0.41], [-0.17, -0.23], [0.21, -0.23]] },
-  I11: { cloud: 1, up: 0.17, size: 0.055, at: [[-0.04, -0.25], [-0.31, -0.24], [0.22, -0.24], [-0.2, -0.42], [0.08, -0.42]] },
+  I20: { cloud: 0.93, up: 0.24, size: 0.125, at: [[-0.01, -0.38], [-0.25, -0.19], [0.22, -0.29]], flake: true },
+  I23: { cloud: 0.98, up: 0.2, size: 0.086, at: [[0.02, -0.41], [-0.17, -0.23], [0.21, -0.28]] },
+  I11: { cloud: 1, up: 0.17, size: 0.055, at: [[-0.04, -0.254], [-0.31, -0.24], [0.22, -0.297], [-0.2, -0.368], [0.08, -0.467]] },
   I13: { cloud: 0.98, up: 0.2, size: 0.035, at: [[-0.286, -0.252, 0.331], [-0.152, -0.453, 0.406], [-0.002, -0.297, 0.319], [0.134, -0.244, 0.345], [0.27, -0.381, 0.345]], drop: { lean: -0.185, rod: 0.035, sides: 6, beat: 0.5 } },
-  I22: { cloud: 0.97, up: 0.19, size: 0.14, at: [[-0.28, -0.27, 'drop'], [0.24, -0.27, 'drop'], [-0.02, -0.31]], flake: true, drop: { tall: 0.24, widest: 0.59, tip: 1.3, lean: 0 } },
+  I22: { cloud: 0.97, up: 0.19, size: 0.14, at: [[-0.28, -0.27, 'drop'], [0.24, -0.3, 'drop'], [-0.02, -0.46]], flake: true, drop: { tall: 0.24, widest: 0.59, tip: 1.3, lean: 0 } },
 } as const;
 export const FLAKE = { tube: 0.08, sway: 0.02 / 0.8 } as const;
 
