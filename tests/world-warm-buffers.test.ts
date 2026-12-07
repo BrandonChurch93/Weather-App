@@ -108,6 +108,9 @@ describe('the door behind the preloader', () => {
     expect(body).toContain('if (hand !== warmLayout) { warmMet.clear(); warmed.length = 0; warmLayout = hand; }');
     // The readout counts every part as left while the layout in hand is not the one the parts were met for.
     expect(src).toContain('warmLeft: pipeline ? builtParts().length - (layoutInHand() === warmLayout ? warmMet.size : 0) : 0,');
+    // "No pipeline yet" is told from "done": the readout says whether a frame was drawn, and the face's comment says a 0 counts only then.
+    expect(src).toContain('      warmReady: pipeline !== null && drawnLayout !== null,\n');
+    expect(src.slice(src.indexOf('   * Behind the preloader, ONE part a call'), src.indexOf('  warmBuffers(layout?: Layout): number;'))).toContain('A 0 is "nothing left" only where `info().warmReady` is true.');
     // The pick by shape is the pipeline's own, for a frame with no layout named: the three sizes of the config each pick themselves.
     const sizes = JSON.parse(readFileSync(join(__dirname, '..', 'config', 'showcase.json'), 'utf8')).sizes as Record<'desktop' | 'ipad' | 'iphone', { width: number; height: number }>;
     for (const name of ['desktop', 'ipad', 'iphone'] as const) expect(layoutByShape({ sizes }, sizes[name].width * 2, sizes[name].height * 2)).toBe(name);
