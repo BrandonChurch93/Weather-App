@@ -3,15 +3,24 @@
 // lobes (`CLOUD_LOBES`), its fit and its builder (src/world/glass/shape.ts), dressed by the glass (`dressGlass`). Nothing
 // of the glass is copied and no text of its own is drawn here.
 // WHAT IS THE STAGE'S: where a body hangs, how large its box is and when it is there (`WorldObject.at`, `box`, `arrival`).
-// A body is fitted to its box's width and height; its depth is the lobes' own. WHAT IS THE LAND'S: the dress (settings.ts,
+// A body is fitted to its box's width and height; its depth is the lobes' own. WHAT IS THE LAND'S: the lean back to the view, the dress (settings.ts,
 // MAP_CLOUDS), the cell's darker vapour and the violet light it holds.
 // NOT HERE: the bolt in the cell (nobody's yet: its place is left), the rain under a cloud (the rain's).
-import { Matrix4 } from 'three';
-import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
+import { Euler, Matrix4 } from 'three';
+import { dressGlass, GLASS_OVER_PASS, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
 import { CLOUD_LOBES, GLASS } from '../glass/settings';
 import { buildCloudGeometry, fitLobes, stretchLobes, type Lobe } from '../glass/shape';
-import type { PartDrawer, PartFactory } from '../index';
+import type { PartDrawer, PartFactory, PassName } from '../index';
 import { MAP_CLOUDS } from './settings';
+
+const RAD = Math.PI / 180;
+
+/**
+ * The passes a cloud is drawn in: its back faces, then the body in the pass after the scene and its panels, where the
+ * picture behind the glass holds the land (in `glass` it holds the sea alone: the land is glass too, drawn in that pass,
+ * and a clear cloud over it showed the dark sea under the land). No image in the sea: a cloud stands over the land.
+ */
+const PASSES_OF_A_CLOUD = ['glass-back', GLASS_OVER_PASS as PassName] as const;
 
 export type MapCloudKind = 'cloud' | 'cell';
 export type MapCloudLevel = 'high' | 'medium' | 'low';
@@ -41,7 +50,7 @@ export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonl
     body: 'solid', grade: MAP_CLOUDS.grade[level], floorM: MAP_CLOUDS.floorM, reachM: MAP_CLOUDS.reachM, edgeCoverPx: MAP_CLOUDS.edgeCoverPx,
     arrival: { cover: MAP_CLOUDS.arrival.cover, fill: MAP_CLOUDS.arrival.fill, sun: MAP_CLOUDS.arrival.sun, spread: MAP_CLOUDS.arrival.spread },
     rim: look.rim, rimThin: look.rimThin, blur: look.blur, glint: { ...look.glint },
-    tube: { inShare: T.inShare, amount: T.amount, wideShare: T.wideShare, bandShare: T.bandShare, widthM: widthM * T.widthShare, footShare: T.footShare, lobes: { centreTimes: 1 / M.drawIn, radiusTimes: 1 / M.softShare, joinM: widthM * T.joinShare } },
+    tube: { inShare: T.inShare, amount: T.amount, wideShare: T.wideShare, bandShare: T.bandShare, widthM: widthM * T.widthShare, footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / M.drawIn, radiusTimes: 1 / M.softShare, joinM: widthM * T.joinShare } },
     milk: { lobes: masses, sigmaPerM: M.depthAcross / (Math.sqrt(Math.PI) * widest), tileM: widthM * M.tileShare, noise: M.noise, bright: M.bright, cover: M.cover, sun: M.sun, fill: M.fill, thinBright: M.thinBright, rimSoft: M.rimSoft, billow: M.billow, shade: M.shade },
     ...(kind === 'cell' ? { inner: { own: MAP_CLOUDS.cell.inner.colour } } : {}),
   };
@@ -51,12 +60,12 @@ export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonl
 export function mapCloudPart(kind: MapCloudKind): PartFactory {
   return (context): PartDrawer => {
     const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number }>();
-    const model = new Matrix4();
+    const model = new Matrix4(), euler = new Euler(), lean = new Matrix4().makeRotationX(-MAP_CLOUDS.leanDeg * RAD);
     let draws = 0, triangles = 0, bodies = 0;
     return {
-      passes: GLASS_PASSES,
+      passes: PASSES_OF_A_CLOUD,
       draw(pass) {
-        if (pass.name === GLASS_PASSES[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; }
+        if (pass.name === PASSES_OF_A_CLOUD[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; }
         const tier = pass.frame.format.tier, level: MapCloudLevel = tier === 'final' ? 'high' : tier;
         for (const object of pass.objects) {
           const arrival = object.arrival;
@@ -75,7 +84,9 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
             const I = MAP_CLOUDS.cell.inner;
             one.dress.inner([{ at: [I.at[0] * widthM, I.at[1] * widthM, I.at[2] * widthM], radiusM: I.radiusShare * widthM, amount: I.amount }]);
           }
-          model.makeTranslation(object.at.position[0], object.at.position[1], object.at.position[2]);
+          // Where the stage hangs it and as the stage turns it; then the land's own lean back, so its side faces the pitched view.
+          const turn = object.at.rotation;
+          model.makeRotationFromEuler(euler.set(turn[0] * RAD, turn[1] * RAD, turn[2] * RAD, 'ZYX')).multiply(lean).setPosition(object.at.position[0], object.at.position[1], object.at.position[2]);
           if (one.dress.draw(pass, model)) { draws += 1; triangles += one.triangles; }
         }
       },
