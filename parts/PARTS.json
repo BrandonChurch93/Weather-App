@@ -550,8 +550,8 @@
       "unit": "thunderstorm",
       "state": "built",
       "file": "src/world/light/lightning.ts",
-      "sha256": "d4c11c987c96346b5d3ff683f232057599f63e75731cea3e04ce28c616ba4213",
-      "says": "The purple-white lightning inside the cloud (MOTION 3.8). Built, a first version, in tree 34 since Dec 6, 2026, 9:58 AM MT (the world's gated head `912b6550`, D291): it draws nothing of its own; each flash of the screen's timetable is entered in `light()` as a light at the cloud's heart, and at the water for a strike, so the glass's lines take it. A guard draws no flash that starts within 3 beats of the last one drawn (fault 119). Not built: the lit heart seen inside the vapour with its fine branches (the picture has a white and violet burst inside the cloud), and the vapour's, the water's and the rain's shares of the flash, which are not measured. The stand-in box is no longer drawn. A first version for the look rounds, not a pass."
+      "sha256": "0f39fe8db381055983ceea6507583a70ad682e5490fca4f79e8824f09d0ea84a",
+      "says": "The purple-white lightning inside the cloud (MOTION 3.8). Built, a first version, in tree 34 since Dec 6, 2026, 9:58 AM MT (the world's gated head `912b6550`, D291): it draws nothing of its own; each flash of the screen's timetable is entered in `light()` as a light at the cloud's heart, and at the water for a strike, so the glass's lines take it. A guard draws no flash that starts within 3 beats of the last one drawn (fault 119). Not built: the lit heart seen inside the vapour with its fine branches (the picture has a white and violet burst inside the cloud), and the vapour's, the water's and the rain's shares of the flash, which are not measured. The stand-in box is no longer drawn. Since Dec 6, 2026, 5:04 PM MT (the lead's leave, the vapour's ask): the light's colour is `LIGHTNING.rgb` [0.116, 0.084, 0.145] (was [0.105, 0.0875, 0.14]: redder, less green, so the lit vapour reads violet and not grey) and the heart stands at `LIGHTNING.heart.at` [-0.02, -0.18, 0] (was -0.1 up: 0.68 of the glass's height under its top, the picture's 0.675, MEASURED). A first version for the look rounds, not a pass."
     },
     {
       "name": "thunderstorm-bolt",
@@ -572,10 +572,10 @@
     {
       "name": "snow-cap",
       "unit": "snow",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The cap of snow on the cloud (MOTION 3.9). Stand-in: one flat box on the top."
+      "state": "built",
+      "file": "src/world/glass/cap.ts",
+      "sha256": "756c3ac246c30ce9e931c8f6f28d33242c763cd4567ba27342bd1a35eef38497",
+      "says": "The cap of snow on the cloud (MOTION 3.9). Built, a first version, Dec 6, 2026 (the lead's order of 4:29 PM MT), by `src/world/glass/cap.ts` and the part's lines in `src/world/pipeline.ts`: a thin closed body made from the cloud's own upward faces (from a tilt of 0.78, whole from 0.95), 9 mm deep at the built width with seeded lumps, drawn through the glass's own dress as a solid body after the cloud in the glass's three passes, so it is lit by light() alone and stands on the cloud at the kind's own size, hover and turn. The stand-in box is no longer drawn. Plain: flat pale patches on the lobes' tops. It still lacks, plain first: the picture's white (it takes the kind's deep blue light); its grain and sparkle (the picture's is a granular crust with loose crystals); the crust followed down the shoulders along the outline; a soft thin edge; its own form on the kind's own cloud. A first version for the look rounds, not a pass."
     },
     {
       "name": "blizzard-cloud",
