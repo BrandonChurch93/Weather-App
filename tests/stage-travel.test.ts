@@ -148,7 +148,11 @@ describe('what travels from Now to the Map', () => {
       // Its first frame is under the water: the top face of its box below the sea's level.
       const first = frames.find((frame) => frame.objects.some((one) => one.id === SLAB))!.objects.find((one) => one.id === SLAB)!;
       expect(first.at.position[1] + first.box[1] / 2).toBeLessThan(0);
-      expect(first.at.position[1] + first.box[1] / 2).toBeGreaterThan(-UNDER_SEA_M - NEAR);
+      // The land's highest point stands on that face (`landHighM`): it too is under the sea, `UNDER_SEA_M` under at the start.
+      const high = first.values.landHighM as number;
+      expect(high).toBeGreaterThan(0);
+      expect(first.at.position[1] + first.box[1] / 2 + high).toBeLessThan(0);
+      expect(first.at.position[1] + first.box[1] / 2).toBeGreaterThan(-UNDER_SEA_M - high - NEAR);
       // The move done is the Map's own staging: the slab at its place.
       const move = screenMove('now', 'map');
       const end = moveEndBars(move, START_BARS);

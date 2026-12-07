@@ -229,6 +229,12 @@ export const BEARING_KEYS: readonly string[] = ['windFromDeg', 'towardDeg', 'hea
  * The sea is the stage's level 0.
  */
 export const UNDER_SEA_M = 0.02;
+/**
+ * The value by which a thing of the sea says how far its body stands over the top of its box, in metres of the stage: it
+ * starts that much deeper, so the highest point of the body, not the top of the box, stands `UNDER_SEA_M` under the sea
+ * (the Map's slab carries the land's relief on its top). A thing that carries no number of this name stands by its box.
+ */
+export const OVER_BOX_KEY = 'landHighM';
 
 /**
  * How far glass that lifts off what it stands on has risen when it has cleared away, as a share of its own height

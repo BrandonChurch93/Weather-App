@@ -28,7 +28,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
-import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, OVER_BOX_KEY, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, WHOLE_TURN_DEG } from './settings';
 import { CARRIED, CHOSEN, LIFTED, OF_THE_SEA, idOf, numberIn } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -406,7 +406,8 @@ function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePl
       if (number === null || way === null) continue;
       const beneath = thing.beneath === null ? undefined : other.get(idOf(thing.beneath, number));
       const at = beneath ? beneath.at.position : object.at.position;
-      return { way, under: [at[0], -(object.box[1] * object.at.scale[1]) / 2 - UNDER_SEA_M, at[2]] };
+      const over = object.values[OVER_BOX_KEY];
+      return { way, under: [at[0], -(object.box[1] * object.at.scale[1]) / 2 - UNDER_SEA_M - (typeof over === 'number' ? over : 0), at[2]] };
     }
     return null;
   };
