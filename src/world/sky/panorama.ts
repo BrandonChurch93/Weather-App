@@ -13,7 +13,8 @@ export interface SkyPanorama {
   /** Spread these beside the one light's uniforms in every shader that includes ENV_PANO. */
   readonly uniforms: { uPano: { value: THREE.Texture }; uPanoSoft: { value: THREE.Texture }; uAuroraMap: { value: THREE.Texture } };
   /** Draws the panorama whole, or one of its strips (0 to PANORAMA.strips - 1), then its blurred copy. */
-  draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number): void;
+  /** `door` is the pipeline's door (../pipeline.ts, `warm`): it draws the two passes a frame may never need, so their programs are made there. */
+  draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door?: boolean): void;
   dispose(): void;
 }
 
@@ -140,6 +141,11 @@ const SKY_NAMES = ['uSkyTurn', 'uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uH
 /** The holders the northern lights' map reads: the loop's share and the noise. */
 const AURORA_NAMES = ['uLoop', 'uNoise'] as const;
 
+// The two passes a frame may never need stand once for the page and not once a panorama: a new layout makes a new
+// panorama, and a program let go with the old one would be made again, whole, in a drawn frame.
+const auroraMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: `${GUARD}${AURORA_CURTAINS}`, uniforms: {}, depthTest: false, depthWrite: false });
+const needMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: SHADE_NEED_FRAG, uniforms: {}, depthTest: false, depthWrite: false });
+
 export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const type = opts.halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const base = { type, format: THREE.RGBAFormat, depthBuffer: false, colorSpace: THREE.NoColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping } as const;
@@ -153,16 +159,13 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const sSky = scene(skyMat), sCopy = scene(copyMat);
   // The northern lights' map (AURORA_MAP): drawn only in a frame that has them, before the sky that reads it.
   const aurora = new THREE.WebGLRenderTarget(AURORA_MAP.width, AURORA_MAP.height, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
-  const auroraMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: `${GUARD}${AURORA_CURTAINS}`, uniforms: {}, depthTest: false, depthWrite: false });
   const sAurora = scene(auroraMat);
   const uniforms = { uPano: { value: sharp.texture as THREE.Texture }, uPanoSoft: { value: soft.texture as THREE.Texture }, uAuroraMap: { value: aurora.texture as THREE.Texture } };
   // The soft shade's numbers a frame: two texels (the form's four numbers, then the oval's levels and height), read by every layer behind type as they are.
   const need = new THREE.WebGLRenderTarget(2, 1, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
-  const needMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: SHADE_NEED_FRAG, uniforms: {}, depthTest: false, depthWrite: false });
   const sNeed = scene(needMat);
-  let met = false;
 
-  function draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number): void {
+  function draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door = false): void {
     // The same holders the world's shaders share, so the panorama is lit by the same sun in the same frame.
     for (const name of SKY_NAMES) if (u[name]) skyMat.uniforms[name] = u[name] as THREE.IUniform;
     skyMat.uniforms.uAuroraMap = uniforms.uAuroraMap; needMat.uniforms.uAuroraMap = uniforms.uAuroraMap;
@@ -172,13 +175,14 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
     const shaded = u.uSoftShadeNeed && typeof depth === 'number' && depth > 0 && typeof blocks === 'number' && blocks > 0;
     for (const name of [...SKY_NAMES, ...SHADE_NAMES]) if (u[name]) needMat.uniforms[name] = u[name] as THREE.IUniform;
     for (const name of AURORA_NAMES) if (u[name]) auroraMat.uniforms[name] = u[name] as THREE.IUniform;
-    // The first call is the door's (../pipeline.ts, `warm`): both passes are drawn once into the two texels, read by
-    // nothing until a frame with a shade draws them over, so their programs are linked there and not in a frame.
-    if (shaded || !met) {
+    // The door (../pipeline.ts, `warm`) says it is the door: both passes are drawn once into the two texels, read by
+    // nothing until a frame with a shade draws them over, so their programs are made there and not in a frame. A
+    // frame's own first call draws neither for the door's sake: where no door was met it makes only what it shows.
+    if (shaded || door) {
       if (shaded) u.uSoftShadeNeed!.value = need.texture;
       renderer.setRenderTarget(need);
-      if (!met) renderer.render(sAurora, cam);
-      renderer.render(sNeed, cam); met = true;
+      if (door) renderer.render(sAurora, cam);
+      renderer.render(sNeed, cam);
     }
     const lights = (u.uAurora?.value as { x?: number } | readonly number[] | undefined);
     if (lights && ((lights as { x?: number }).x ?? (lights as readonly number[])[0]) > 0) { renderer.setRenderTarget(aurora); renderer.render(sAurora, cam); }
@@ -189,6 +193,6 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
     renderer.setRenderTarget(kept);
   }
 
-  function dispose(): void { sharp.dispose(); soft.dispose(); need.dispose(); aurora.dispose(); auroraMat.dispose(); quad.dispose(); skyMat.dispose(); copyMat.dispose(); needMat.dispose(); }
+  function dispose(): void { sharp.dispose(); soft.dispose(); need.dispose(); aurora.dispose(); quad.dispose(); skyMat.dispose(); copyMat.dispose(); }
   return { uniforms, draw, dispose };
 }
