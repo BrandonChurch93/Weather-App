@@ -313,7 +313,7 @@ export const DECK_SHEET = {
  * lit (the lead's ruling of 8:55 PM MT, Dec 6, 2026): the gain on a lit mass in the sharp sky where no type stands,
  * the pictures' level (1.8 on cloudy, 2.4 on rain; 1: none). Where the shade's blocks stand it falls to 1 and the
  * hollows stay, so each size has its pale gaps where its type is not and a frame with no type has the whole pale
- * middle. It is read from the shade's own blocks in the sky's program (the chunk's softShadeField over the frame's
+ * middle. It is read from the shade's own blocks in the sky's program (the chunk's field at the pixel over the frame's
  * depth), no number from the frame. Over the band's height (up) the sharp sky's field ends toward the line where
  * no type stands, so the band shows. The panorama, the sea's mirror and the need's pass keep the unlit sheet: the
  * field is fitted on the sheet the type stands on.
