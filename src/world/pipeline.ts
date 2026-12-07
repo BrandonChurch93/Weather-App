@@ -89,7 +89,7 @@ export interface PipelineOptions {
   heightM?: number;
   /** The place whose sky this is; the Showcase place where none is given. */
   place?: Place;
-  /** 'full' | 'single' | 'light' | 'three-transmission' | 'none' (the lab's baseline). */
+  /** 'full' | 'single' | 'light' | 'none' (the lab's baseline). */
   glassRoute?: string;
   /** Capture draws at the full pixel ratio and step count. */
   capture?: boolean;
@@ -503,20 +503,6 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const cloudMesh = new THREE.Mesh(meshNow.outline.geometry, glassMat);
   const sCloud = single(cloudMesh);
 
-  // three.js transmission, measured as a route and not used (METHOD, What has been measured before).
-  let physMat: THREE.MeshPhysicalMaterial | null = null;
-  let sPhys: THREE.Scene | null = null;
-  if (route === 'three-transmission') {
-    physMat = new THREE.MeshPhysicalMaterial({ transmission: 1, ior: GLASS.ior, thickness: 0.02, roughness: 0.03, metalness: 0, color: 0xffffff });
-    sPhys = new THREE.Scene();
-    const bgq = new THREE.Mesh(quad, bgMat); bgq.frustumCulled = false; bgq.renderOrder = -2;
-    const vq = new THREE.Mesh(cloud.geometry, vapMat); vq.frustumCulled = false; vq.matrixAutoUpdate = false; vq.renderOrder = -1;
-    const gq = new THREE.Mesh(cloud.geometry, physMat); gq.frustumCulled = false; gq.matrixAutoUpdate = false;
-    const sun = new THREE.DirectionalLight(new THREE.Color(1, 0.6, 0.35), 4); sun.position.copy(sunDir);
-    sPhys.add(bgq, vq, gq, sun, new THREE.HemisphereLight(0x3344aa, 0x101830, 2));
-    sPhys.userData = { vq, gq, sun };
-  }
-
   // Rain and crowns: a count's own slot list. A draw holds only the slots in use (`slotInUse`: spread through the loop), in the
   // list's order, and of them only the ones `keep` names; set here, where the layout is known, never by the frame.
   // The list is cut by birth into runs (./weather/flight.ts): one geometry a run, drawn in the list's order.
@@ -760,22 +746,15 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     pass(rtMirror, sBow, camMirror, true); pass(rtMirror, sCloud, camMirror, false); pass(rtMirror, sCrown, camMirror, false); pass(rtMirror, sRainMirror, camMirror, false);
     pass(rtMirror, sBowMark, camMirror, false); // the bow's mark for the sea: depth only, after the mirror's last draw
     mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
-    if (sPhys) {
-      // three.js transmission route: its own pass order; three draws the scene again for the glass.
-      sPhys.userData.vq.matrix.copy(model); sPhys.userData.gq.matrix.copy(model); sPhys.userData.vq.matrixWorldNeedsUpdate = sPhys.userData.gq.matrixWorldNeedsUpdate = true;
-      sPhys.userData.sun.position.copy(sunDir);
-      pass(rtScene, sPhys, cam, true);
-    } else {
-      // 3. Everything that is not glass, then the inside of the hollow thing.
-      pass(rtBehind, sBg, cam, true); bowAt(GLASS.bowThrough); pass(rtBehind, sBow, cam, false); pass(rtBehind, sRain, cam, false);
-      // The full route reads its own vapour inside the glass pass, so it is left out of the picture behind.
-      if (route !== 'light' && route !== 'full') { cloudMesh.material = vapMat; pass(rtBehind, sCloud, cam, false); }
-      // 4. The picture so far is copied; the glass reads it at the bent place.
-      copyMat.uniforms.uTex.value = rtBehind.texture; pass(rtScene, sCopy, cam, true);
-      bowAt(1 - GLASS.bowThrough); pass(rtScene, sBow, cam, false); bowAt(1); // the rest of the bow, which the glass covers
-      if (route === 'full') { cloudMesh.material = backMat; pass(rtBack, sCloud, cam, true); }
-      if (route !== 'none') { drawVapourHalf(r, cam); cloudMesh.material = glassMat; pass(rtScene, sCloud, cam, false); } // 'none': the lab's baseline, the scene with the glass left out
-    }
+    // 3. Everything that is not glass, then the inside of the hollow thing.
+    pass(rtBehind, sBg, cam, true); bowAt(GLASS.bowThrough); pass(rtBehind, sBow, cam, false); pass(rtBehind, sRain, cam, false);
+    // The full route reads its own vapour inside the glass pass, so it is left out of the picture behind.
+    if (route !== 'light' && route !== 'full') { cloudMesh.material = vapMat; pass(rtBehind, sCloud, cam, false); }
+    // 4. The picture so far is copied; the glass reads it at the bent place.
+    copyMat.uniforms.uTex.value = rtBehind.texture; pass(rtScene, sCopy, cam, true);
+    bowAt(1 - GLASS.bowThrough); pass(rtScene, sBow, cam, false); bowAt(1); // the rest of the bow, which the glass covers
+    if (route === 'full') { cloudMesh.material = backMat; pass(rtBack, sCloud, cam, true); }
+    if (route !== 'none') { drawVapourHalf(r, cam); cloudMesh.material = glassMat; pass(rtScene, sCloud, cam, false); } // 'none': the lab's baseline, the scene with the glass left out
     // 5. Weather in front of the glass (depth tested against it).
     pass(rtScene, sCrown, cam, false); pass(rtScene, sRain, cam, false);
     // 6. Tone curve, grade, grain, dither.
@@ -1169,7 +1148,6 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat()].forEach((t) => t.dispose());
     [rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());
     [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, glitterMat, bowMat, copyMat, postMat, rawMat, cutMat, blurMat].forEach((m) => m.dispose());
-    if (physMat) physMat.dispose();
     [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
     noise.dispose();
     bolt.dispose();
