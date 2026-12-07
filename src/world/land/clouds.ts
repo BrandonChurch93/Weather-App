@@ -10,7 +10,9 @@ import { Euler, Matrix4 } from 'three';
 import { dressGlass, GLASS_OVER_PASS, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
 import { CLOUD_LOBES, GLASS } from '../glass/settings';
 import { buildCloudGeometry, fitLobes, stretchLobes, type Lobe } from '../glass/shape';
+import type { WorldObject } from '../../core/frame';
 import type { PartDrawer, PartFactory, PassName } from '../index';
+import type { NightGlow } from './night';
 import { MAP_CLOUDS } from './settings';
 
 const RAD = Math.PI / 180;
@@ -26,7 +28,7 @@ export type MapCloudKind = 'cloud' | 'cell';
 export type MapCloudLevel = 'high' | 'medium' | 'low';
 
 /** A cloud's body for a box `widthM` wide and `heightM` high, about the middle of its own outline, and the lobes it is made of there. */
-export function mapCloudMesh(widthM: number, heightM: number, detail: number): GlassMesh & { lobes: Lobe[]; triangles: number; sizeM: readonly [number, number, number] } {
+export function mapCloudMesh(widthM: number, heightM: number, detail: number): GlassMesh & { radius: Float32Array; lobes: Lobe[]; triangles: number; sizeM: readonly [number, number, number] } {
   const lobes = stretchLobes(fitLobes(CLOUD_LOBES as Lobe[], GLASS.smoothK, widthM, 0), heightM);
   const { geometry } = buildCloudGeometry(lobes, GLASS.smoothK, detail);
   const positions = geometry.getAttribute('position').array as Float32Array, normals = geometry.getAttribute('normal').array as Float32Array, radius = geometry.getAttribute('aRadius').array as Float32Array;
@@ -94,4 +96,24 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
       dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); },
     };
   };
+}
+
+/**
+ * The light each cloud of a frame throws on the land under it (kit/spec/MOTION.md 8.2: the rain's blue white patch under
+ * a rain cloud, the violet light under a cell), for the land's picture of its light (./night.ts): at the place right
+ * under the body's middle, by the land's pictures' own matrix (`uvOfModel`: a stage point's x and z to u and v).
+ */
+export function cloudGlows(objects: readonly WorldObject[], uvOfModel: ArrayLike<number>, width: number, height: number): NightGlow[] {
+  const glows: NightGlow[] = [];
+  for (const object of objects) {
+    const kind = object.part === 'map-clouds' ? 'cloud' : object.part === 'storm-cells' ? 'cell' : null;
+    if (!kind) continue;
+    const G = MAP_CLOUDS[kind].glow, there = object.arrival ? object.arrival.opacity * object.arrival.vapour : 1;
+    if (there <= 0) continue;
+    const x = object.at.position[0], z = object.at.position[2] + G.nearShare * object.box[0] * object.at.scale[0];
+    // A texel is as wide in metres as the matrix's first row says: one over its length times the width.
+    const texelM = 1 / (Math.hypot(uvOfModel[0]!, uvOfModel[1]!) * width);
+    glows.push({ u: (uvOfModel[0]! * x + uvOfModel[1]! * z + uvOfModel[2]!) * width, v: (uvOfModel[3]! * x + uvOfModel[4]! * z + uvOfModel[5]!) * height, radius: (G.radiusShare * object.box[0] * object.at.scale[0]) / texelM, more: [G.more[0] * there, G.more[1] * there, G.more[2] * there] });
+  }
+  return glows;
 }

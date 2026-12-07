@@ -3,8 +3,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CLOUD_LOBES } from '../src/world/glass/settings';
-import { mapCloudDress, mapCloudMesh } from '../src/world/land/clouds';
+import type { AppConfig } from '../src/core/config';
+import type { WorldObject } from '../src/core/frame';
+import { subsolarPoint } from '../src/data/astro';
+import { cloudGlows, mapCloudDress, mapCloudMesh } from '../src/world/land/clouds';
+import { nightPicture } from '../src/world/land/night';
 import { MAP_CLOUDS } from '../src/world/land/settings';
+import { readJson } from './helpers';
+import { fields, rectangle } from './land-shared';
 
 // The stage's boxes on the Map (src/scenes/map/index.ts): the cloud's and the cell's width and height, metres.
 const BOXES = { cloud: [0.6, 0.27], cell: [0.63, 0.2835] } as const;
@@ -79,5 +85,63 @@ describe('the Map\'s glass clouds', () => {
     expect(text).toMatch(/import \{[^}]*\bCLOUD_LOBES\b[^}]*\} from '\.\.\/glass\/settings'/);
     expect(text).toMatch(/import \{[^}]*\bbuildCloudGeometry\b[^}]*\bfitLobes\b[^}]*\} from '\.\.\/glass\/shape'/);
     expect(text).not.toMatch(/gl_FragColor|gl_Position|void main|ShaderMaterial|precision highp/);
+  });
+
+  // A box of the stage's as the land's drawer meets it in a frame.
+  const body = (part: string, x: number, z: number, widthM: number, arrival?: WorldObject['arrival']): WorldObject => ({ id: `${part}.0`, part, unit: 'map', at: { position: [x, 0.3, z], rotation: [0, 0, 0], scale: [1, 1, 1] }, box: [widthM, widthM * 0.45, widthM * 0.5], values: {}, ...(arrival ? { arrival } : {}) });
+  // A pictures' matrix: 3 m by 2 m about the stage's middle onto a picture 160 by 94 texels.
+  const UV = [1 / 3, 0, 0.5, 0, 1 / 2, 0.5], SIZE = [160, 94] as const;
+
+  it('each cloud and each cell throws one light on the land right under its middle, as wide as its settings say; nothing else throws any', () => {
+    const glows = cloudGlows([body('map-slab', 0, 0, 3), body('map-clouds', -0.6, 0.2, 0.6), body('rain', 0, 0, 1), body('storm-cells', 0.9, -0.4, 0.63)], UV, SIZE[0], SIZE[1]);
+    expect(glows.length).toBe(2);
+    expect(glows[0]!.u).toBeCloseTo((-0.6 / 3 + 0.5) * 160, 9);
+    expect(glows[0]!.v).toBeCloseTo((0.2 / 2 + 0.5) * 94, 9);
+    expect(glows[0]!.radius).toBeCloseTo((MAP_CLOUDS.cloud.glow.radiusShare * 0.6) / (3 / 160), 9);
+    expect(glows[0]!.more).toEqual([...MAP_CLOUDS.cloud.glow.more]);
+    expect(glows[1]!.u).toBeCloseTo((0.9 / 3 + 0.5) * 160, 9);
+    expect(glows[1]!.v).toBeCloseTo((-0.4 / 2 + 0.5) * 94, 9);
+    expect(glows[1]!.radius).toBeCloseTo((MAP_CLOUDS.cell.glow.radiusShare * 0.63) / (3 / 160), 9);
+    // The cloud's is blue, the cell's violet (more red than green, most blue).
+    expect(glows[0]!.more[2]).toBeGreaterThan(glows[0]!.more[1]);
+    expect(glows[0]!.more[1]).toBeGreaterThan(glows[0]!.more[0]);
+    expect(glows[1]!.more[2]).toBeGreaterThan(glows[1]!.more[0]);
+    expect(glows[1]!.more[0]).toBeGreaterThan(glows[1]!.more[1]);
+  });
+
+  it('a body that is not there throws none, and one half there throws half', () => {
+    const arrival = (opacity: number, vapour: number): WorldObject['arrival'] => ({ way: 'form', share: 0.5, vapour, glass: 0, opacity, weatherBorn: false });
+    expect(cloudGlows([body('map-clouds', 0, 0, 0.6, arrival(0, 1))], UV, SIZE[0], SIZE[1])).toEqual([]);
+    expect(cloudGlows([body('map-clouds', 0, 0, 0.6, arrival(1, 0))], UV, SIZE[0], SIZE[1])).toEqual([]);
+    const half = cloudGlows([body('map-clouds', 0, 0, 0.6, arrival(1, 0.5))], UV, SIZE[0], SIZE[1])[0]!;
+    half.more.forEach((more, c) => expect(more).toBeCloseTo(MAP_CLOUDS.cloud.glow.more[c]! / 2, 12));
+  });
+
+  it('the land\'s picture of its light with a light thrown on it: the same bytes with none, more at the light\'s middle, the same far from it, never over the most', () => {
+    const config = readJson<AppConfig>('config/showcase.json'), under = subsolarPoint(Date.parse(config.showcase.moment));
+    const plain = nightPicture(fields.grid, rectangle), lit = nightPicture(fields.grid, rectangle);
+    plain.lay(under);
+    expect(lit.lay(under, [])).toBe(true);
+    expect(Array.from(lit.bytes)).toEqual(Array.from(plain.bytes));
+    const glow = { u: 120.5, v: 60.5, radius: 6, more: [0.4, 0.2, 1.0] as const };
+    expect(lit.lay(under, [glow])).toBe(true);
+    expect(lit.lay(under, [glow])).toBe(false); // the same sun and the same lights: the bytes stand
+    const at = (60 * lit.width + 120) * 4;
+    for (let c = 0; c < 3; c++) {
+      const was = (plain.bytes[at + c]! / 255) * plain.most, now = (lit.bytes[at + c]! / 255) * lit.most;
+      expect(now).toBeCloseTo(Math.min(lit.most, was + glow.more[c]!), 1);
+      expect(lit.bytes[at + c]!).toBeLessThanOrEqual(255);
+    }
+    expect(lit.bytes[at + 3]).toBe(plain.bytes[at + 3]); // the lines' light is the place's own
+    let moved = 0;
+    for (let v = 0; v < lit.height; v++) for (let u = 0; u < lit.width; u++) {
+      const i = (v * lit.width + u) * 4, far = Math.hypot(u + 0.5 - glow.u, v + 0.5 - glow.v);
+      const differs = lit.bytes[i] !== plain.bytes[i] || lit.bytes[i + 1] !== plain.bytes[i + 1] || lit.bytes[i + 2] !== plain.bytes[i + 2];
+      if (differs) { moved += 1; expect(far).toBeLessThanOrEqual(3 * glow.radius); }
+    }
+    expect(moved).toBeGreaterThan(50);
+    // The light taken away again: the place's own light, to the byte.
+    expect(lit.lay(under)).toBe(true);
+    expect(Array.from(lit.bytes)).toEqual(Array.from(plain.bytes));
   });
 });

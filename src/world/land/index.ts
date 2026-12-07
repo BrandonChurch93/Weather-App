@@ -13,6 +13,7 @@ import { sliceBudget } from './budget';
 import { landReadSteps, landSamplersSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
+import { cloudGlows } from './clouds';
 import { nightPicture, type NightPicture } from './night';
 import type { GridRectangle } from './projection';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
@@ -93,7 +94,7 @@ export function cameShare(bars: number, cameAt: number | null, comeBars: number)
 const FRONT_PASS = GLASS_PASSES[GLASS_PASSES.length - 1];
 
 /** A body as built: its two sides dressed apart (the mesh's `front` and `under`), and where its middle stands. */
-interface Built { fine: boolean; land: LandMesh; front: GlassDress; under: GlassDress; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture } | null; /** The night side's towns (./towns.ts): on the country's own body where it has the light's picture, else none. */ towns: TownsDrawn | null }
+interface Built { fine: boolean; land: LandMesh; front: GlassDress; under: GlassDress; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture; /** The pictures' matrix: a stage point's x and z to u and v. */ uvOfModel: readonly number[] } | null; /** The night side's towns (./towns.ts): on the country's own body where it has the light's picture, else none. */ towns: TownsDrawn | null }
 
 /**
  * A picture of the top for the glass (its `slabTop`). The normal is read the soft way, with smaller copies; the lines are
@@ -189,10 +190,11 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         const picture = nightPicture(fields.grid, fields.rectangle, nightSet);
         const shown = new DataTexture(picture.bytes, picture.width, picture.height, RGBAFormat);
         shown.minFilter = LinearFilter; shown.magFilter = LinearFilter; shown.generateMipmaps = false;
-        night = { picture, shown };
+        night = { picture, shown, uvOfModel: [] };
       }
       if (!given.plain) {
         const pictures: LandPictures = yield* land.picturesSteps(), m = pictures.uvOfModel;
+        if (night) night.uvOfModel = m;
         yield;
         top.push(topPicture(pictures.normal, pictures.width, pictures.height, false), topPicture(pictures.lines, pictures.width, pictures.height, true));
         slabTop = {
@@ -284,7 +286,8 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         pass.objects.forEach((object, index) => {
           const one = shown[index];
           if (!one) return;
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object))) one.night.shown.needsUpdate = true;
+          // The light of each place, and on it what the frame's clouds throw on the land under them (./clouds.ts).
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects, one.night.uvOfModel, one.night.picture.width, one.night.picture.height))) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place.
