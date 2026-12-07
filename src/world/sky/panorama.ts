@@ -73,7 +73,10 @@ uniform vec4 uSoftShadeCam;  // the focal length, the axis's column, the axis's 
 export const SHADE_LIGHTS = { width: SHADE_NEED.across * SHADE_NEED.down, height: SHADE_BLOCKS_MOST } as const;
 /**
  * The sky's light at every place of every block, drawn once into SHADE_LIGHTS: the amount's pass reads the texels, so
- * the sky's text stands in this small program once and not in the amount's loops.
+ * the sky's text stands in this small program once and not in the amount's loops. Every row is drawn; the amount
+ * reads the rows of the frame's own blocks. A texel is the light over a power of two and that power in its last
+ * number (the brightest channel between a half and 1), so a target of bytes holds a light to one part in 255 of
+ * itself at the worst, however bright, and a target of floats holds it as it would hold the light itself.
  */
 export const SHADE_LIGHTS_FRAG = /* glsl */ `${GUARD}${SKY}${SHADE_CAM}
 uniform vec4 uSoftShadeTurn; // the cosine and the sine of the camera's yaw, then of its pitch down
@@ -84,19 +87,14 @@ vec3 shadeRay(vec2 p){
   return safeNormalize(vec3(c.x * uSoftShadeTurn.x + c.z * uSoftShadeTurn.y, c.y, c.z * uSoftShadeTurn.x - c.x * uSoftShadeTurn.y));
 }
 void main(){
-  int j = int(gl_FragCoord.y);
-  vec3 lit = vec3(0.0);
-  if(j < uSoftShadeBlockCount){
-    vec4 r = uSoftShadeBlocks[j];
-    float a = floor(gl_FragCoord.x / ${SHADE_NEED.down}.0), b = floor(gl_FragCoord.x) - a * ${SHADE_NEED.down}.0;
-    vec3 d = shadeRay(r.xy + r.zw * vec2(a * ${(1 / (SHADE_NEED.across - 1)).toFixed(6)}, b * ${(1 / (SHADE_NEED.down - 1)).toFixed(6)}));
-    // Under the horizon: the sky the sea mirrors there, the sea's share taken as 1.
-    lit = skyBlendWith(vec3(d.x, abs(d.y), d.z), 0.0, 0.0) * uSoftShadeCam.w;
-  }
-  // Written by one scale, so bytes hold it as floats do: the last number is the root of the brightest channel's
-  // share of SHADE_NEED.lightMost, rounded up to a byte's step; the three are the light over that number's own light.
-  float top = ceil(sqrt(min(max(lit.r, max(lit.g, lit.b)) / ${SHADE_NEED.lightMost}.0, 1.0)) * 255.0) / 255.0;
-  gl_FragColor = vec4(lit / max(top * top * ${SHADE_NEED.lightMost}.0, 1e-9), top);
+  vec4 r = uSoftShadeBlocks[int(gl_FragCoord.y)];
+  float a = floor(gl_FragCoord.x / ${SHADE_NEED.down}.0), b = floor(gl_FragCoord.x) - a * ${SHADE_NEED.down}.0;
+  vec3 d = shadeRay(r.xy + r.zw * vec2(a * ${(1 / (SHADE_NEED.across - 1)).toFixed(6)}, b * ${(1 / (SHADE_NEED.down - 1)).toFixed(6)}));
+  // Under the horizon: the sky the sea mirrors there, the sea's share taken as 1.
+  vec3 lit = skyBlendWith(vec3(d.x, abs(d.y), d.z), 0.0, 0.0) * uSoftShadeCam.w;
+  // The power of two the brightest channel stands under, written from the middle of a byte.
+  float power = ceil(log2(max(max(lit.r, max(lit.g, lit.b)), 1e-9)));
+  gl_FragColor = vec4(lit * exp2(-power), (power + 128.0) / 255.0);
 }`;
 
 export const SHADE_NEED_FRAG = /* glsl */ `
@@ -118,13 +116,11 @@ vec3 shadeNeedOf(int j){
   float need = 0.0, most = 0.0, light = 0.0;
   if(j < uSoftShadeBlockCount && uSoftShadeLimits[j] > 0.0){
     vec3 worst = vec3(0.0);
-    for(int a = 0; a < ${SHADE_NEED.across}; a++){
-      for(int b = 0; b < ${SHADE_NEED.down}; b++){
-        vec4 texel = texture2D(uSoftShadeLights, (vec2(float(a * ${SHADE_NEED.down} + b), float(j)) + 0.5) / vec2(${SHADE_LIGHTS.width}.0, ${SHADE_LIGHTS.height}.0));
-        vec3 lit = texel.rgb * (texel.a * texel.a * ${SHADE_NEED.lightMost}.0);
-        float seen = shadeSeen(lit);
-        if(seen > most){ most = seen; worst = lit; }
-      }
+    for(int i = 0; i < ${SHADE_LIGHTS.width}; i++){
+      vec4 texel = texture2D(uSoftShadeLights, (vec2(float(i), float(j)) + 0.5) / vec2(${SHADE_LIGHTS.width}.0, ${SHADE_LIGHTS.height}.0));
+      vec3 lit = texel.rgb * exp2(floor(texel.a * 255.0 + 0.5) - 128.0);
+      float seen = shadeSeen(lit);
+      if(seen > most){ most = seen; worst = lit; }
     }
     // The oval holds its sides a little further under the limit than the pool does: its level is a ceiling a whole
     // sky stands at, and a place of another hue than the brightest lands a little over it.

@@ -794,13 +794,8 @@ export const LOW_VEIL = {
  * side's level is a ceiling a whole sky can stand at: 0.9, so that a place of another hue than the brightest (it
  * lands a little over the level, the curve not being one for every hue) and the grain still stand under the limit
  * (the lead's word of 1:27 PM MT, Dec 6, 2026). AUTHORED; the proof is the measured block beside the head.
- * lightMost: the one scale the lights of the places are written by (./panorama.ts, SHADE_LIGHTS), so that a target
- * of bytes holds them as one of floats does. 256: the first power of two over 200.2, the light past which every
- * channel of the tone curve stands at its white whatever the other two are (three's AgXToneMapping: white at
- * 2^4.026069 = 16.29, and the least weight a channel has in its two matrices together is 0.0814), so nothing
- * the curve can tell apart is cut. RECKONED from three's tonemapping_pars_fragment.
  */
-export const SHADE_NEED = { across: 7, down: 4, steps: 14, under: 0.96, ovalUnder: 0.9, lightMost: 256 } as const;
+export const SHADE_NEED = { across: 7, down: 4, steps: 14, under: 0.96, ovalUnder: 0.9 } as const;
 
 /**
  * The soft shade's form (the lead's ruling of 11:40 AM MT, Dec 6, 2026: one smooth field over the whole frame, by the

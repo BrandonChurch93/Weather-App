@@ -10,7 +10,7 @@
 // the sky's text stands in that small program and not in the amount's loops.
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { AURORA_MAP, PANORAMA, SHADE_NEED } from '../src/world/sky/constants';
+import { AURORA_MAP, PANORAMA } from '../src/world/sky/constants';
 import { SHADE_LIGHTS, SHADE_LIGHTS_FRAG, SHADE_NEED_FRAG, createPanorama } from '../src/world/sky/panorama';
 
 /** A renderer that draws nothing and writes down what it was asked to draw, and where. */
@@ -99,28 +99,27 @@ describe('the sky meets every program of its own at the door', () => {
     expect(seen[1]![2]).toBe(seen[0]![2]);
   });
 
-  it('writes the lights by one scale, so a target of bytes holds them as one of floats does: read back from bytes a light comes within one part in 100, and none under the scale is cut', () => {
-    const most = SHADE_NEED.lightMost;
+  it('writes a light over a power of two with the power beside it, so a target of bytes holds it as one of floats does: read back from bytes a light comes within one part in 250, however bright or dim', () => {
     // The text's own two lines, and the reading's one.
-    expect(SHADE_LIGHTS_FRAG).toContain(`float top = ceil(sqrt(min(max(lit.r, max(lit.g, lit.b)) / ${most}.0, 1.0)) * 255.0) / 255.0;`);
-    expect(SHADE_LIGHTS_FRAG).toContain(`gl_FragColor = vec4(lit / max(top * top * ${most}.0, 1e-9), top);`);
-    expect(SHADE_NEED_FRAG).toContain(`vec3 lit = texel.rgb * (texel.a * texel.a * ${most}.0);`);
+    expect(SHADE_LIGHTS_FRAG).toContain('float power = ceil(log2(max(max(lit.r, max(lit.g, lit.b)), 1e-9)));');
+    expect(SHADE_LIGHTS_FRAG).toContain('gl_FragColor = vec4(lit * exp2(-power), (power + 128.0) / 255.0);');
+    expect(SHADE_NEED_FRAG).toContain('vec3 lit = texel.rgb * exp2(floor(texel.a * 255.0 + 0.5) - 128.0);');
     // The same lines in the script, through a byte a number.
     const byte = (v: number) => Math.round(Math.min(Math.max(v, 0), 1) * 255) / 255;
     const through = (lit: number[]) => {
-      const top = Math.ceil(Math.sqrt(Math.min(Math.max(...lit) / most, 1)) * 255) / 255;
-      const texel = [...lit.map((c) => byte(c / Math.max(top * top * most, 1e-9))), byte(top)];
-      return texel.slice(0, 3).map((c) => c * (texel[3]! * texel[3]! * most));
+      const power = Math.ceil(Math.log2(Math.max(...lit, 1e-9)));
+      const texel = [...lit.map((c) => byte(c * 2 ** -power)), byte((power + 128) / 255)];
+      return texel.slice(0, 3).map((c) => c * 2 ** (Math.floor(texel[3]! * 255 + 0.5) - 128));
     };
     expect(through([0, 0, 0])).toEqual([0, 0, 0]);
     let worst = 0;
-    for (let light = 0.01; light <= most; light *= 1.07) {
+    for (let light = 1e-6; light <= 1e6; light *= 1.07) {
       const back = through([light, light * 0.8, light * 0.55]);
       worst = Math.max(worst, Math.abs(back[0]! - light) / light);
-      expect(back[1]! / light).toBeCloseTo(0.8, 1);
+      expect(back[1]! / light).toBeCloseTo(0.8, 2);
     }
-    expect(worst).toBeLessThan(0.01);
-    // The scale stands over the light the tone curve can still tell from its white (the setting's own source).
-    expect(most).toBeGreaterThan(2 ** 4.026069 / 0.0814);
+    expect(worst).toBeLessThan(1 / 250);
+    // A float holds the three as it would the light: a power of two moves no bit of it.
+    expect(0.7361 * 2 ** -3 * 2 ** 3).toBe(0.7361);
   });
 });
