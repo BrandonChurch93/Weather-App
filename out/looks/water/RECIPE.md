@@ -219,8 +219,12 @@ texels held still on the scene).
 - The long set is far too low to reach the ball (slope about 0.015, needed 0.07 to 0.15): `gain` takes it steeper.
 - Each spot carries its own share: its brightness, how large its bloom is and how soon it lights. A few blaze, most
   are dimmer, some half clear. Flat discs of one brightness read as confetti.
-- The disc's profile is a white heart (a bell) in a body that falls soft to a warm edge. Light ADDED to a blue sea
-  reads grey, never gold: the disc also hides a share of the sea under it (`cover`).
+- The disc's profile is a white heart (a bell) in a body that falls soft to a warm edge.
+- The warmth is the heart's, not the body's. Tried first: a body of deep gold that hid most of the sea under it
+  (`cover` 0.8), since pale light added to a blue sea reads grey. Its soft rim, half over blue, read as a tan ring.
+  What holds: hide little (`cover` 0.1) and make the heart's light a deep warm colour that `strength` takes to
+  white at the middle; it falls through cream to peach, as the picture's discs do (they are light added to the sea).
+  Also failed: a hard edge with a richer body (flat khaki discs); the small cover with a cream heart (grey-blue).
 - The world's tone curve (AgX) washes a bright warm light to white and leaves a dim one brown. `rich` deepens the
   colour before the curve; past about 3 the dim discs' edges read copper, toward orange.
 - On the line the waves are too far to tell apart: there the ball's disc is wider along the view (`band`), every
