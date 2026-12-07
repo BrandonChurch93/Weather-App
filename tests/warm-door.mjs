@@ -106,7 +106,7 @@ function countMade() {
       if (warm && warm.meeting !== null) {
         const slice = (window.__madeBySlice[warm.slices.length] ??= { part: warm.meeting, ...blank() });
         slice[key] += 1;
-      } else if (warm && warm.after.meeting !== null) {
+      } else if (warm && warm.after && warm.after.meeting !== null) {
         if (window.__madeAtEnd === null) window.__madeAtEnd = { ...made };
         const part = (window.__madeAfter[warm.after.meeting] ??= blank());
         part[key] += 1;
