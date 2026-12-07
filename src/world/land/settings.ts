@@ -192,6 +192,13 @@ export const BUILD = { sliceNodes: 150_000, sliceVertices: 4_000, sliceTexels: 3
 export const COME = { underM: 0.02 } as const;
 
 /**
+ * THE LAND'S HIGHEST POINT over the slab's top, as a share of the land's width coast to coast (`camera.map.slabWidthM`, the
+ * same on every layout): the stage starts the slab this much deeper, so the first peak touches the water as the rise begins
+ * (no config key; MEASURED on the body built on the stage's own laying, tests/map-relief.test.ts).
+ */
+export const LAND_HIGH_SHARE = 0.013512;
+
+/**
  * THE WATERLINE (the glass's `waterCut`, ./index.ts): the sea is a picture and hides nothing, so the land is cut at the
  * resting water: what stands under `levelM` (the stage's metres; the resting water is the stage's level 0) is not drawn,
  * in the eye's pass and in the sea's image. So the land that comes late is seen to rise out of the sea, its ranges first,

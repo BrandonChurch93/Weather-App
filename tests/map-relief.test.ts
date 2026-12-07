@@ -6,11 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { cameraConfig } from '../src/scenes/camera';
 import { buildLandMesh, landGrid, landPlace } from '../src/world/land/index';
-import { RELIEF_KIND, RELIEF_TIMES } from '../src/world/land/settings';
+import { LAND_HIGH_SHARE, RELIEF_KIND, RELIEF_TIMES } from '../src/world/land/settings';
+import { mapLandLay } from '../src/scenes/map/land';
 import { CITIES, baked, fields, rectangle, testLay } from './land-shared';
 
 const WALL = 0.07;
 const WIDTH = cameraConfig(loadConfig()).map.slabWidthM;
+const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
 
 describe('the Map: the relief', () => {
   it('raised 30 times on the config\'s slab width: the ground is the ground, a basin is flat, and the highest ridge stands 3 to 10 cm over the coast in the West', async () => {
@@ -51,4 +53,12 @@ describe('the Map: the relief', () => {
     const metres = (land.shownAt(plain.x, plain.y) - WALL) / (RELIEF_TIMES * land.scale);
     expect(Math.abs(metres - RELIEF_KIND.baseShare * land.groundAt(plain.x, plain.y))).toBeLessThan(0.003 / (RELIEF_TIMES * land.scale));
   });
+
+  it('the highest point the stage sinks the slab by is the built body\'s own on the stage\'s laying, to a hundredth of a millimetre', async () => {
+    const land0 = await baked();
+    for (const layout of LAYOUTS) {
+      const land = buildLandMesh(land0, rectangle, mapLandLay(loadConfig(), layout, fields.grid), { cellMetres: fields.grid.cellMetres, wallM: WALL });
+      expect(Math.abs(land.highest.y - WALL - LAND_HIGH_SHARE * WIDTH), layout).toBeLessThan(0.00001);
+    }
+  }, 120000);
 });
