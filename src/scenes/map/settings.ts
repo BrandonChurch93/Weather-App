@@ -80,12 +80,16 @@ export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop:
  * `CLOUD_TOWARD_EYE_M` toward the eye of the spot the rest camera looks at. The two numbers are READ OFF APPROVED 09 and are the
  * same on the three layouts: the row of the patch of light under the cloud (its middle 51, 73 and 48 px under the frame's middle
  * row on Desktop, iPad and iPhone) gives the point of the land the fall lands on, and the cloud's own row over it gives the
- * height. Its box is the sculpture's own size times its middle's depth over `sightM` (`mapSculptureAt`, ./chips.ts), so it is
- * drawn MOTION 12.7's 205, 202 and 239 px wide; it is 0.510, 0.530 and 0.673 m wide there, and the camera stands 2.60, 3.76 and
- * 2.50 m from its middle. 12.7's "0.60 m wide" and "3.06, 4.26 and 2.23 m from the cloud" were starting numbers: with them, on the
- * whole land and by the frozen camera, a straight fall landed 36 and 63 px over the pictures' patch on Desktop and iPad and 65 px
- * under it on iPhone (MEASURED). No camera number moved. Until then the cloud stood on the rest camera's line of sight, `sightM`
- * from the camera, its under face 0.12 m over that point.
+ * height. ITS BOX IS THE SHOWCASE'S OWN, 0.60 m wide on the three layouts (`world.sculptureWidthM`; MOTION line 1410 and 12.15
+ * `rigid-glass`: one real size, the law; the lead's ruling of Dec 7, 2026, 2:34 AM MT, the FIRST reading). So it is drawn 241.4,
+ * 228.4 and 213.4 px wide where MOTION 12.7 reads 205, 202 and 239 off the pictures (+17.8%, +13.1%, -10.7%): a decision against
+ * 12.7's widths by the road line 1410 names, which follows the pictures' foot rows and fall on all three layouts and not their
+ * widths. No rigid cloud gives a picture's width and its fall: read over the kit's land the three pictures' clouds are 0.51, 0.53
+ * and 0.67 m wide, and a 0.60 m cloud at 12.7's own 3.06 and 4.26 m lies in the land on Desktop and iPad (its under face 0.018 and
+ * 0.052 m under the land's top; MEASURED, kit/sheets/stage.md 52). The camera stands 2.60, 3.76 and 2.50 m from the cloud's
+ * middle. No camera number moved. From 1:33 to 2:34 AM MT the box was sized by its depth to keep the pictures' widths (0.510,
+ * 0.530 and 0.673 m): three real sizes, which the law forbids. Before that the cloud stood on the rest camera's line of sight,
+ * `sightM` from the camera, its under face 0.12 m over that point.
  */
 export const CLOUD_MID_OVER_LAND_M = 0.55;
 export const CLOUD_TOWARD_EYE_M = 0.18;
@@ -229,8 +233,8 @@ export const TIP_WEIGHT = 0.14;
 /**
  * Per layout: the land's width coast to coast as a share of `camera.map.slabWidthM` as the picture draws it at the cloud's scale, and
  * where Denver stands at that scale. `LAND_LAY.layouts` under the name the stage has used since the second reading (the lead's order
- * of Dec 5, 2026, 7:03 PM MT): the camera stands `sightM` over this share from the land; Denver's cloud is sized where it hangs to
- * be drawn as at `sightM` (`mapSculptureAt`, ./chips.ts). On iPhone the land is drawn smaller than its cloud's scale gives the slab (D149).
+ * of Dec 5, 2026, 7:03 PM MT): the camera stands `sightM` over this share from the land; Denver's cloud is its own size at its own seat
+ * (`CLOUD_MID_OVER_LAND_M`). On iPhone the land is drawn smaller than its cloud's scale gives the slab (D149).
  */
 export const LAND_ON_STAGE: Readonly<Record<Layout, { widthShare: number; denverX: number; denverZ: number }>> = LAND_LAY.layouts;
 

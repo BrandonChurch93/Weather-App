@@ -11,7 +11,7 @@
 import { defineScene, type SceneInput, type WorldCamera, type WorldObject } from '../contract';
 import { cameraConfig, frameScale } from '../camera';
 import { fallByCloud, fallUnderCloud, mapFallHeard } from './fall';
-import { mapCamera, mapGround, mapSculptureAt, mapSeenBox, mapSlabStaged, mapStagingOf } from './chips';
+import { mapCamera, mapGround, mapSeenBox, mapSlabStaged, mapStagingOf } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, worldOf } from '../shared';
 import { CELL_DEPTH_SHARE, CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_LEFT_M, CELL_MID_OVER_LAND_M, CELL_WIDTH_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_LAYERS, CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, MAP_HEADING_DEG, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_PART, SLAB_THICK_M, STORM_PLACE_VALUES } from './settings';
@@ -20,11 +20,11 @@ const UNIT = 'map';
 
 /**
  * Denver's cloud's seat on a layout's stage (`CLOUD_MID_OVER_LAND_M` of ./settings.ts says the rule and its source): its middle,
- * its box's width there, and the middle of its under face, where its rain begins.
+ * its box's width (the showcase's own on every layout: one real size), and the middle of its under face, where its rain begins.
  */
 function cloudSeat(input: SceneInput): { middle: [number, number, number]; widthM: number; under: [number, number, number] } {
   const middle: [number, number, number] = [0, SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M];
-  const widthM = input.config.world.sculptureWidthM * mapSculptureAt(input.config, mapStagingOf(input.format, input.config), middle);
+  const widthM = input.config.world.sculptureWidthM;
   return { middle, widthM, under: [middle[0], middle[1] - (widthM * CLOUD_HEIGHT_SHARE) / 2, middle[2]] };
 }
 /** The Map's own staging of a falling part of the world: the rain in its own box under Denver's cloud (./fall.ts). */
