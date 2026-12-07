@@ -111,8 +111,9 @@ export interface PartDrawer {
    * `step` (WarmStep, the lead's word of Dec 7, 2026, 4:29 AM MT; absent through `World.warmBuffers` and where the
    * driver names none): `'empty'`, behind the cover: MAKE everything (programs linked, buffers, targets and textures
    * at their final size, left empty where their filling is long); `'fill'`, after the cover: only FILL what was made
-   * empty, making nothing. A door that does not split its work does it all at `'empty'` and with no step, and then
-   * finds nothing left at `'fill'`.
+   * empty, making nothing. A door that does not split its work does it all at `'empty'` and with no step, and owes
+   * the answer done with nothing made at `'fill'` (the step is handed to every door; one that works again when it is
+   * called again must read it).
    */
   warmBuffers?(renderer: WebGLRenderer, layout: Layout, frame?: WorldFrame, step?: WarmStep): boolean | 'wait' | void;
   dispose(): void;
@@ -175,7 +176,7 @@ export interface World {
    * `info().warmReady` is true once it answered `'done'`. A part met here is met for `warmBuffers(layout)` too.
    * `step`: `'empty'` behind the cover, `'fill'` after the first frame; it is handed on to the part's door as its fourth
    * word (PartDrawer.warmBuffers). No door splits its work yet: a part is met whole at `'empty'` (or with no step), and
-   * at `'fill'` its door finds nothing left and the answer is `'done'`. The pipeline's own door makes all it has at
+   * at `'fill'` its door owes `'done'` with nothing made. The pipeline's own door makes all it has at
    * `'empty'`: `'fill'` answers `'done'` for it at once.
    */
   warmPart(part: string, frame: WorldFrame, step?: WarmStep): 'done' | 'more' | 'wait';
