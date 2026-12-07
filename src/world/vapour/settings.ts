@@ -118,14 +118,12 @@ export const VAPOUR = {
   soft: 0.6, // the body is full from this share up and thins below it as the square: thin veils at its edge
   coarseErode: 0.5, // the six steps toward the light read the still body alone, with this share of the gaps and the fine read at its mean
   eatLow: 0.2, eatHigh: 0.65, // the read's middle band is drawn out to the whole range (0.33 to 0.5 until Dec 7: a narrow band cut the gaps as ribbons with ruled edges, the fur; the wide band leaves soft wide wisps)
-  // veilSoft: where the body is thin that band is this much wider at each end (in full at no body, not at all from
-  // `soft` up), so the veil is cut softly. A hard cut left islands of vapour in the veil thinner than one step of the
-  // march: a ray caught one with a step or with none, and the wisp's edge showed as dots (the stipple).
-  veilSoft: 0,
-  // veilEven: where the body is thin the fine read is drawn toward its mean by this share (in full at no body, not at
-  // all from soft up). A thin wisp is crossed by a few steps only, and the fine read's 1.9 mm cells between those few
-  // steps showed as dots on the wisp's edge (ruling D130); the thick body's many steps even them out by themselves.
-  veilEven: 0,
+  // TAKEN OUT, Dec 7 (bytes back, the lead's word of 5:17 AM MT; each stood at 0 since look i13 and was exactly its
+  // other side there, so no pixel moved: the same stills hash by hash). veilSoft: where the body is thin the gaps'
+  // band was that much wider at each end, so the veil was cut softly (a hard cut left islands thinner than one step:
+  // the stipple). veilEven: where the body is thin the fine read was drawn toward its mean by that share (ruling
+  // D130: dots on a wisp's edge). threadLift over threadLow to threadHigh: the share of a fold's shade lifted along
+  // the carried read's thin threads. billowWispCarry: the share of the mounds' fray taken from the carried read.
   // emptyBelow: a place thinner than this is empty air and costs no light steps. The cover counts only what stands
   // above it, so it begins at nothing and not at a jump: near the sun a step's jump of half a hundredth showed as a
   // dot on a wisp's edge (ruling D130).
@@ -232,7 +230,7 @@ export const VAPOUR = {
   // lightLevel 0.8 to 0 (trial of 3:03 AM, Dec 6, the lead rules on the picture): the body now stands as heads with
   // gaps, not a slab, so the path may climb as the sun does: each head is shaded brown on its under side.
   lightBend: 0.85, lightLevel: 0.0,
-  sunStepM: 0.02, deepLight: 0.2, deepReach: 0.25, skyShade: 0.02, shadeDepth: 0.9, foldShade: 1.2, threadLift: 0.0, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
+  sunStepM: 0.02, deepLight: 0.2, deepReach: 0.25, skyShade: 0.02, shadeDepth: 0.9, foldShade: 1.2,
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 5 on the thin body, so the side away from the light is in shade though the body is seen through
  
@@ -357,7 +355,7 @@ export const VAPOUR = {
   // in the centre) and less sky on the mounds in the shade (billowSkyLit 1.5 to 0.8, billowSkyDark 0.35 to 0.2);
   // sunGain 3.1 to 4.15, shadeMean 0.008 to 0.007: left 156.6, middle 105.9, right 73.4. A SWITCH (mounds off, all
   // evened) shows one body behind every wall with no upright cut: the cuts at the lobes' walls are the mounds' own.
-  billowWisp: 0.1, billowWispCarry: 0.0, billowWispSeam: 0.5, wallJoin: 4,
+  billowWisp: 0.1, billowWispSeam: 0.5, wallJoin: 4,
   // hollowJoin (ruling of 10:20 PM, Dec 5, the cut edges): the hollow's lobes are joined this many times rounder than
   // the glass's own roundness as handed (lobeK). The hollow's balls are smaller than the glass's (shrink), so at the
   // same roundness its joins lay deeper than the glass's: the body ended short of the glass there, in a dark patch

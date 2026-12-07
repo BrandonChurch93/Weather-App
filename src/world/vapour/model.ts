@@ -192,19 +192,19 @@ export function makeVapourModel(scene: ModelScene) {
       const bc = VAPOUR.bodyCarry; const cr = carried(0);
       const wf = VAPOUR.windForm; const b = body(unit([p[0] + (q[0] - p[0]) * bc + wf * (pw[0] - p[0]), p[1] + (q[1] - p[1]) * bc + wf * (pw[1] - p[1]), p[2]]), n0 + (cr - n0) * VAPOUR.bumpCarry, pf0);
       const thread = carried(2);
-      const thinS = 1 - Math.min(Math.max(b / VAPOUR.soft, 0), 1); const thin = VAPOUR.veilSoft * thinS;
-      let eat = smoothstep(VAPOUR.eatLow - thin, VAPOUR.eatHigh + thin, VAPOUR.erodeWisp * carried(1) + VAPOUR.erodeThread * (1 - thread));
+      const thinS = 1 - Math.min(Math.max(b / VAPOUR.soft, 0), 1);
+      let eat = smoothstep(VAPOUR.eatLow, VAPOUR.eatHigh, VAPOUR.erodeWisp * carried(1) + VAPOUR.erodeThread * (1 - thread));
       const fs = VAPOUR.fineScale / VAPOUR.tileM;
       const ff = VAPOUR.fineFlat * fl; const qf: Vec3 = [q[0] + ray[0] * ff, q[1] + ray[1] * ff, q[2] + ray[2] * ff];
       const fine = (c: number) => noise(qf[0] * fs + 0.37, qf[1] * fs + 0.11, qf[2] * fs / VAPOUR.fineStretch + 0.59, c);
       const fil0 = smoothstep(VAPOUR.filLow, VAPOUR.filHigh, fine(2));
-      let fil = fil0 + (VAPOUR.fineMean - fil0) * VAPOUR.veilEven * thinS;
+      let fil = fil0;
       const ev = Math.max(even, hzS) * (1 - VAPOUR.formEdgeWisp[0] * smoothstep(VAPOUR.formEdgeWisp[1], VAPOUR.formEdgeWisp[2], thinS) * (1 - hzS)); hzKeep = Math.max(hzKeep, hzS); // the haze is even; a body's thin edge keeps its threads
       if (ev > 0) { eat = mixn(eat, VAPOUR.formGap, ev); fil = mixn(fil, VAPOUR.formMilk, ev); }
       const w = 1 - Math.abs(2 * fk - 1);
       const sc = w * VAPOUR.shadeCarry * VAPOUR.bodyCarry; carry = [carry[0] + sc * (q[0] - p[0]), carry[1] + sc * (q[1] - p[1]), carry[2] + sc * (q[2] - p[2])];
-      crease += w * (1 - smoothstep(0, VAPOUR.creaseWide, Math.abs(fine(3) - VAPOUR.creaseAt))) * (1 - thinS); bump += w * cr; wisp += w * mixn(fine(2), thread, VAPOUR.billowWispCarry);
-      fold += w * eat * (1 - VAPOUR.threadLift * smoothstep(VAPOUR.threadLow, VAPOUR.threadHigh, thread));
+      crease += w * (1 - smoothstep(0, VAPOUR.creaseWide, Math.abs(fine(3) - VAPOUR.creaseAt))) * (1 - thinS); bump += w * cr; wisp += w * fine(2);
+      fold += w * eat;
       dn += w * ramp(b) * (1 - VAPOUR.gapDepth * eat * (1 - VAPOUR.coreKeep * b)) * (VAPOUR.haze + VAPOUR.filGain * fil);
     }
     { const evc = Math.max(even, hzKeep); if (evc > 0) crease = mixn(crease, VAPOUR.formCrease, evc); }

@@ -239,20 +239,19 @@ ${V.curlTurns !== 0 ? `  // The round eddies (ruling D146): the place is turned 
     #else
     vLong = min(vLong, 1.0 - smoothstep(${f(V.thinRamp)}, ${f(V.thickRamp)}, vRamp(body)));
     #endif
-    float thinS = 1.0 - clamp(body / ${f(V.soft)}, 0.0, 1.0); float thin = ${f(V.veilSoft)} * thinS;
-    float eat = smoothstep(${f(V.eatLow)} - thin, ${f(V.eatHigh)} + thin, ${f(V.erodeWisp)} * c.g + ${f(V.erodeThread)} * (1.0 - c.b));
+    float thinS = 1.0 - clamp(body / ${f(V.soft)}, 0.0, 1.0);
+    float eat = smoothstep(${f(V.eatLow)}, ${f(V.eatHigh)}, ${f(V.erodeWisp)} * c.g + ${f(V.erodeThread)} * (1.0 - c.b));
     vec3 qf = q + ${f(V.fineFlat)} * flatWay;
     vec4 f4 = vNoise(qf * vec3(1.0, 1.0, ${f(1 / V.fineStretch)}) / uVTile * ${f(V.fineScale)} + vec3(0.37, 0.11, 0.59));
     float fil = smoothstep(${f(V.filLow)}, ${f(V.filHigh)}, f4.b);
-    fil = mix(fil, ${f(V.fineMean)}, ${f(V.veilEven)} * thinS);
     ${V.formHaze[0] > 0 || V.formEdgeWisp[0] > 0 ? `// The haze is even (formHaze); a body's thin edge keeps its threads (formEdgeWisp: the evening is lifted by this
     // share where the body is between the two thin shares named, so the wisps stand at the edges, not in the cores).
     { float ev = max(even, vHzS) * (1.0 - ${f(V.formEdgeWisp[0])} * smoothstep(${f(V.formEdgeWisp[1])}, ${f(V.formEdgeWisp[2])}, thinS) * (1.0 - vHzS)); hzKeep = max(hzKeep, vHzS);
       if(ev > 0.0){ eat = mix(eat, ${f(V.formGap)}, ev); fil = mix(fil, ${f(V.formMilk)}, ev); } }` : `if(even > 0.0){ eat = mix(eat, ${f(V.formGap)}, even); fil = mix(fil, ${f(V.formMilk)}, even); }`}
     float w = 1.0 - abs(2.0 * fk - 1.0);
     vCarry += w * ${f(V.shadeCarry * V.bodyCarry)} * (q - pl);
-    vCrease += w * (1.0 - smoothstep(0.0, ${f(V.creaseWide)}, abs(f4.a - ${f(V.creaseAt)}))) * (1.0 - thinS); vBump += w * c.r; vWisp += w * mix(f4.b, c.b, ${f(V.billowWispCarry)});
-    vFold += w * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
+    vCrease += w * (1.0 - smoothstep(0.0, ${f(V.creaseWide)}, abs(f4.a - ${f(V.creaseAt)}))) * (1.0 - thinS); vBump += w * c.r; vWisp += w * f4.b;
+    vFold += w * eat;
     dn += w * vRamp(body) * (1.0 - ${f(V.gapDepth)} * eat * (1.0 - ${f(V.coreKeep)} * body)) * (${f(V.haze)} + ${f(V.filGain)} * fil);
   }
   ${V.formHaze[0] > 0 || V.formEdgeWisp[0] > 0 ? `{ float evc = max(even, hzKeep); if(evc > 0.0) vCrease = mix(vCrease, ${f(V.formCrease)}, evc); }` : `if(even > 0.0) vCrease = mix(vCrease, ${f(V.formCrease)}, even);`}
