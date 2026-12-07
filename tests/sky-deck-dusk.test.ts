@@ -1,7 +1,7 @@
 // The sheet at twilight (src/world/sky/constants.ts DECK_SHEET.duskByKind): snow and ice at their own hour, the sun
 // 1.8 degrees under the horizon, where the sheet is lit by the sky over it. A stand-in, named as one in the setting.
 import { describe, expect, it } from 'vitest';
-import { deckDusk, fills } from '../src/world/sky/air';
+import { deckDusk, deckSeen, fills } from '../src/world/sky/air';
 import { DECK, DECK_SHEET } from '../src/world/sky/constants';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
 import showcase from '../config/showcase.json';
@@ -24,7 +24,7 @@ describe('the sheet at twilight', () => {
     }
   });
 
-  it('is whole with the sun on or under the horizon and nothing by day, so the day of these kinds is as it was', () => {
+  it('is whole with the sun on or under the horizon and nothing from the upper height up', () => {
     for (const [kind, shares] of Object.entries(DECK_SHEET.duskByKind)) {
       expect(deckDusk(kind, -1.8)).toEqual([...shares]);
       expect(deckDusk(kind, 0)).toEqual([...shares]);
@@ -34,7 +34,7 @@ describe('the sheet at twilight', () => {
       const mid = deckDusk(kind, 3);
       for (let i = 0; i < 3; i++) { expect(mid[i]).toBeGreaterThan(0); expect(mid[i]).toBeLessThan(shares[i]!); }
     }
-    expect(deckDusk('cloudy', -1.8)).toEqual([0, 0, 0]);
+    expect(deckDusk('showers', -1.8)).toEqual([0, 0, 0]);
     expect(deckDusk(undefined, -1.8)).toEqual([0, 0, 0]);
   });
 
@@ -51,5 +51,16 @@ describe('the sheet at twilight', () => {
     expect(SKY).toContain('vec3 dusk = zen * uDeckDusk;');
     expect(SKY).toContain('col += dusk;');
     expect(SKY).toMatch(/vec3 veil = \(under \+ dusk\) \* [0-9.]+ \+ ringDay/);
+  });
+  it('the sheet as it is seen: 1, 1, 1 but in the kinds named, and the program takes it on the cloud and on the air under it', () => {
+    expect(Object.keys(DECK_SHEET.seenByKind).sort()).toEqual(['cloudy', 'heavy_rain', 'rain']);
+    for (const kind of Object.keys(showcase.kinds)) {
+      const u = sky(kind, 40), v = u.uDeckSeen.value as number[];
+      expect(v, kind).toEqual(kind in DECK_SHEET.seenByKind ? deckSeen(kind) : [1, 1, 1]);
+    }
+    expect(SKY.split('uDeckSeen').length - 1).toBe(3);
+    expect(SKY).toContain('uniform vec3 uDeckSeen;');
+    expect(SKY).toContain('under = veil * uDeckSeen;');
+    expect(SKY).toContain('return vec4(col * uDeckSeen, hide);');
   });
 });

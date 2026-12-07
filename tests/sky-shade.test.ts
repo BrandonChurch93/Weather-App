@@ -158,9 +158,10 @@ describe('sky-shade', () => {
   });
 
   it('the field\'s share by kind (the lead\'s ruling of 2:55 PM MT, Dec 6, 2026): fog at 0 is the call with no shade, a kind at 1 the shade as given, and a move goes from the one to the other', () => {
-    expect(SHADE_KIND_SHARE.byKind).toEqual({ sunny: 1, hot: 1, haze: 1, dust: 1, snow: 1, fog: 0 });
+    expect(SHADE_KIND_SHARE.byKind).toEqual({ sunny: 1, hot: 1, haze: 1, dust: 1, snow: 1, fog: 0, cloudy: 1, rain: 1 });
     expect(SHADE_KIND_SHARE.other).toBe(1);
-    for (const kind of ['sunny', 'hot', 'haze', 'dust', 'snow', 'blizzard', 'cloudy']) expect(shadeKindShare({ kind }), kind).toBe(1);
+    for (const kind of ['sunny', 'hot', 'haze', 'dust', 'snow', 'blizzard']) expect(shadeKindShare({ kind }), kind).toBe(1);
+    for (const kind of ['cloudy', 'rain']) expect(shadeKindShare({ kind }), kind).toBe(SHADE_KIND_SHARE.byKind[kind]);
     expect(shadeKindShare({ kind: 'fog' })).toBe(0);
     expect(shadeKindShare(null)).toBe(1); expect(shadeKindShare(undefined)).toBe(1); expect(shadeKindShare({})).toBe(1);
     // A move: from the one kind's share to the other's by the move's own share, held from 0 to 1, with no step.
