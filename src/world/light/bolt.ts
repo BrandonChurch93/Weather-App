@@ -94,12 +94,14 @@ export const BOLT = {
   largeLength: [0.26, 0.34] as const,
   fineLength: [0.12, 0.26] as const,
   leanDeg: [30, 50] as const,
-  forkClear: { rise: 0.5, most: 0.05 },
+  forkClear: { rise: 0.5, most: 0.08 },
+  forkKnee: { at: 0.6, keep: 0.75 },
+  forkFade: 2.5,
   forkShort: 2,
-  fineShare: 0.8,
-  largeShare: 0.85,
-  forkWide: [0.6, 0.4] as const,
-  forkSheath: 0.5,
+  fineShare: 0.9,
+  largeShare: 1,
+  forkWide: [0.85, 0.7] as const,
+  forkSheath: 0.35,
   forkSheathWide: 0.5,
   vary: { least: 0.45, knot: 0.7, knotAt: 0.8 },
   crown: { drawn: false as boolean, count: [8, 11] as const, length: [0.1, 0.24] as const, flat: 0.55, share: 0.4, wide: 0.22, sheath: 0.1, splits: 5, sway: 0.32 },
@@ -187,7 +189,9 @@ export function boltLines(seed: number, startBars: number, top: V3, foot: V3): B
     // The roots stand in their own stretches of the channel, in order, so no two forks leave from one point.
     const at = between(BOLT.rootAt, (f + unit(10 + f * 8)) / forks), root = Math.min(last - 1, Math.round(at * last)), from = main[root];
     const big = f < large, reach = between(big ? BOLT.largeLength : BOLT.fineLength, unit(11 + f * 8)) * length;
-    const first = unit(12 + f * 8) < 0.5 ? -1 : 1, lean = between(BOLT.leanDeg, unit(13 + f * 8)) * (Math.PI / 180);
+    const firstSide = (f + (unit(2) < 0.5 ? 0 : 1)) % 2 === 0 ? -1 : 1, lean = between(BOLT.leanDeg, unit(13 + f * 8)) * (Math.PI / 180);
+    // Neighbours along the channel leave to opposite sides, the first's side by the seed (two forks that left one side
+    // from neighbouring roots ran close and parallel: my own eye, Dec 6, 2026, 4:35 PM MT); one that would cross is still turned.
     // A fork leaves at `lean` from the way the channel itself goes over the fork's own span (from its root to the
     // channel's point a fork's length on), turned to its side across: so it runs off from the channel and not beside it.
     const ahead = main[Math.min(last, root + Math.max(1, Math.round((reach / length) * last)))];
@@ -196,9 +200,16 @@ export function boltLines(seed: number, startBars: number, top: V3, foot: V3): B
     const toSide = (side: number): V3[] => {
       const cos = Math.cos(side * lean), sin = Math.sin(side * lean), wx = way[0] / wayLen, wy = way[1] / wayLen;
       const out = [wx * cos - wy * sin, wy * cos + wx * sin]; // turned toward +x for side 1 while the channel falls
-      const run = out[1] < 0 ? Math.min(reach, (from[1] - foot[1]) / -out[1]) : reach; // a fork never goes under the water
-      const to: V3 = [from[0] + out[0] * run, from[1] + out[1] * run, from[2] + (unit(14 + f * 8) * 2 - 1) * run * BOLT.depth];
-      const points = splitLine(from, to, BOLT.sway * reach, own, key, f + 1);
+      // A fork has a knee (the lead's eye of Dec 6, 2026, 4:29 PM MT: the picture's forks run well clear of the channel):
+      // it leaves at its lean for `at` of its run, then falls on at `keep` of that lean, nearer the channel's own way,
+      // so it stands off beside the channel and does not run straight away from it.
+      const knee = BOLT.forkKnee, cosOn = Math.cos(side * lean * knee.keep), sinOn = Math.sin(side * lean * knee.keep);
+      const on = [wx * cosOn - wy * sinOn, wy * cosOn + wx * sinOn], fall = out[1] * knee.at + on[1] * (1 - knee.at);
+      const run = fall < 0 ? Math.min(reach, (from[1] - foot[1]) / -fall) : reach; // a fork never goes under the water
+      const deep = (unit(14 + f * 8) * 2 - 1) * run * BOLT.depth, first = run * knee.at, rest = run - first;
+      const mid: V3 = [from[0] + out[0] * first, from[1] + out[1] * first, from[2] + deep * knee.at];
+      const to: V3 = [mid[0] + on[0] * rest, mid[1] + on[1] * rest, from[2] + deep];
+      const points = [...splitLine(from, mid, BOLT.sway * reach * knee.at, own, key, f + 1, BOLT.splits - 1), ...splitLine(mid, to, BOLT.sway * reach * (1 - knee.at), own, key, f + 1 + BOLT.forks[1], BOLT.splits - 1).slice(1)];
       // No point of a fork stays nearer the channel across than a distance that rises with its own run from the root
       // (`rise` of it, the least lean's own sine, so a fork that goes straight is not moved), to `most` of the
       // channel's length (the lead's ruling of Dec 6, 2026, 2:40 PM MT: the forks hugged the channel and it read as
@@ -218,15 +229,15 @@ export function boltLines(seed: number, startBars: number, top: V3, foot: V3): B
     };
     // No fork crosses a fork made before it (the lead's eye of 3:29 PM MT: two forks crossed): one that would is turned
     // to the channel's other side, and where it would cross there too it ends short of the crossing, on the side where it runs farther.
-    let points = toSide(first), stop = crossingAt(points, lines);
+    let points = toSide(firstSide), stop = crossingAt(points, lines);
     if (stop < points.length) {
-      const other = toSide(-first), otherStop = crossingAt(other, lines);
+      const other = toSide(-firstSide), otherStop = crossingAt(other, lines);
       if (otherStop > stop) { points = other; stop = otherStop; }
     }
     const full = points.length - 1;
     if (stop < points.length) points = points.slice(0, Math.max(BOLT.forkShort, stop - BOLT.forkShort) + 1);
     const end = points.length - 1;
-    lines.push({ points, share: points.map((_, i) => whole * (1 - i / end)), along: points.map((_, i) => root / last + (1 - root / last) * (i / full) * (reach / length)), wide: coreWidths(points, BOLT.forkWide[big ? 0 : 1], own, key, f + 1), sheath: BOLT.forkSheath, sheathWide: BOLT.forkSheathWide, whole: BOLT.forkWide[big ? 0 : 1], rise: false });
+    lines.push({ points, share: points.map((_, i) => whole * (1 - (i / end) ** BOLT.forkFade)), along: points.map((_, i) => root / last + (1 - root / last) * (i / full) * (reach / length)), wide: coreWidths(points, BOLT.forkWide[big ? 0 : 1], own, key, f + 1), sheath: BOLT.forkSheath, sheathWide: BOLT.forkSheathWide, whole: BOLT.forkWide[big ? 0 : 1], rise: false });
   }
   // The crown at the heart: fine crawlers that run out through the cloud from where the channel begins, round the
   // heart by the seed, flatter than they are tall. Lit with the channel's first frame.
