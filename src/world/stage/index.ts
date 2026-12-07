@@ -8,9 +8,9 @@ import type { Layout } from '../../core/config';
 import { LAYOUTS, LEVELS } from '../../core/config/validate';
 import type { WorldObject } from '../../core/frame';
 import { stormRodBox } from '../../scenes/storm/sculpture';
-import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
+import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass } from '../index';
-import { rodMesh, triangles, type RodShape } from './geometry';
+import { rodMesh, taperMesh, triangles, type RodShape } from './geometry';
 import { ROD } from './settings';
 import { createTowerDrawer, towerLess } from './tower';
 
@@ -38,8 +38,18 @@ export function rodShape(format: { layout: string; tier: string }): RodShape {
   return low ? ROD.less.fewer : ROD;
 }
 
-/** The key one made rod is kept under: its radius, its height and its marks. */
-export const rodKey = (object: Pick<WorldObject, 'box' | 'values'>): string => `${object.box[0]}|${object.box[1]}|${marksOf(object).join(',')}`;
+/** The key one made rod is kept under: its radius, its height, its marks, its tip and its top's rounding. */
+export const rodKey = (object: Pick<WorldObject, 'box' | 'values'>): string => `${object.box[0]}|${object.box[1]}|${marksOf(object).join(',')}|${object.values[ROD.tipValue]}|${object.values[ROD.roundValue]}`;
+
+/**
+ * A staged box's body: the rod with its marks, or, where the stage hands a tip (`ROD.tipValue`: the top's radius as a share
+ * of the foot's), a rod that narrows to it (a needle; 0: an arrow's head, a cone); where it hands a rounding (`ROD.roundValue`)
+ * the rod's top is rounded by it (1: a pillar's dome). As wide and as tall as the box.
+ */
+export function rodBody(rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShape): GlassMesh {
+  const radiusM = rod.box[0] / 2, tip = rod.values[ROD.tipValue], round = rod.values[ROD.roundValue];
+  return typeof tip === 'number' ? taperMesh(radiusM, rod.box[1], tip, shape.sides) : rodMesh(radiusM, rod.box[1], marksOf(rod), shape, typeof round === 'number' ? round : undefined);
+}
 
 /** The key one made rod at one shape is kept under. */
 export const rodKept = (rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShape): string => `${rodKey(rod)}/${shape.sides}.${shape.roundSteps}.${shape.collarSteps}`;
@@ -54,7 +64,12 @@ export function rodWarmed(only?: Layout): RodShape[] {
   return list;
 }
 
-export function createRodDrawer(context: PartContext): PartDrawer {
+/**
+ * The drawer of every body of the stage that is a rod: the Storm page's rod, and (the lead's ruling of Dec 7, 2026, 10:36 AM
+ * MT) This Week's pillars, Pressure's needle and Wind's arrow, each object its own body by `rodBody`. `door`: whether this
+ * drawer makes the Storm page's rod behind the preloader; the others' bodies are told by values and are made when first met.
+ */
+export function createRodDrawer(context: PartContext, door = true): PartDrawer {
   const kept = new Map<string, { dress: GlassDress; triangles: number }>();
   const model = new Matrix4(), turn = new Matrix4(), euler = new Euler();
   let last = { rods: 0, triangles: 0, draws: 0 };
@@ -63,8 +78,8 @@ export function createRodDrawer(context: PartContext): PartDrawer {
     const key = rodKept(rod, shape);
     let one = kept.get(key);
     if (!one) {
-      const radiusM = rod.box[0] / 2, mesh = rodMesh(radiusM, rod.box[1], marksOf(rod), shape);
-      one = { dress: dressGlass(context.renderer, mesh, rodDress(radiusM)), triangles: triangles(mesh) };
+      const mesh = rodBody(rod, shape);
+      one = { dress: dressGlass(context.renderer, mesh, rodDress(rod.box[0] / 2)), triangles: triangles(mesh) };
       kept.set(key, one);
     }
     return one;
@@ -77,6 +92,7 @@ export function createRodDrawer(context: PartContext): PartDrawer {
     // while one is left. As the tower's: the mesh and its dress are made here, and when no mesh is left a call is handed on
     // to the dress's own door (./tower.ts says how), the shapes' dresses in order.
     warmBuffers(_renderer?: unknown, layout?: Layout): boolean {
+      if (!door) return false;
       const rod = { box: stormRodBox(context.config), values: {} };
       const shapes = rodWarmed(layout);
       const left = shapes.find((shape) => !kept.has(rodKept(rod, shape)));
@@ -116,4 +132,5 @@ export function createRodDrawer(context: PartContext): PartDrawer {
 export function registerStageParts(register: (part: string, make: (context: PartContext) => PartDrawer) => void): void {
   register('storm-sculpture', createTowerDrawer);
   register('rod', createRodDrawer);
+  for (const part of ROD.parts) register(part, (context) => createRodDrawer(context, false));
 }
