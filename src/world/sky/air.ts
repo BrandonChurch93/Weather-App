@@ -263,6 +263,20 @@ export function deckThrough(kind: string | null | undefined, sunY: number): numb
   return (mu / Math.PI) / (1 + ((1 - DECK.dropAsymmetry) * depth) / (2 * mu));
 }
 
+/**
+ * The sheet at twilight (DECK_SHEET.duskByKind): by channel, how many times the clear zenith's light a kind's sheet
+ * sends more from its under side with the sun `sunAltitudeDeg` up. All of the kind's shares with the sun on or under
+ * the horizon, none from DECK_SHEET.duskDayDeg's upper height up, and 0, 0, 0 in a kind not named.
+ */
+export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number): Rgb {
+  const shares = kind ? DECK_SHEET.duskByKind[kind] : undefined;
+  if (!shares) return [0, 0, 0];
+  const [from, to] = DECK_SHEET.duskDayDeg;
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (to - from)));
+  const w = 1 - t * t * (3 - 2 * t);
+  return [shares[0] * w, shares[1] * w, shares[2] * w];
+}
+
 /** How much of the deck a kind has (DECK_SHEET.shareByKind): 1 where none is named. */
 export function deckShare(kind: string | null | undefined): number {
   return (kind ? DECK_SHEET.shareByKind[kind] : undefined) ?? 1;
@@ -271,9 +285,9 @@ export function deckShare(kind: string | null | undefined): number {
 /**
  * The fills of the frame. `through`: the sun through the deck's sheet (deckThrough) as a share of the sun where it
  * meets the layer; it lights the sheet's under side, so it stands in the light from overhead by the cover. 0: the
- * fills as they were, to the bit.
+ * fills as they were, to the bit. `dusk`: the sheet at twilight (deckDusk), shares of the clear zenith's light.
  */
-export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number = 0, through: number = 0): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
+export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number = 0, through: number = 0, dusk: Rgb = [0, 0, 0]): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
   const alt = sunAltitudeDeg * RAD;
   const sun = [0, Math.sin(alt), -Math.cos(alt)];
   const mean = (lowDeg: number, highDeg: number): Rgb => {
@@ -297,7 +311,7 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   // full night), and the fills fell through a dip there. While the day's light is over the night's the fill is the
   // day's, to the bit.
   const sheet: Rgb = through > 0 ? (sunDirect(sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm).map((v) => v * through) as Rgb) : [0, 0, 0];
-  const zenithDay = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * DECK.throughShare + sheet[i]) * cover) as Rgb;
+  const zenithDay = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * (DECK.throughShare + dusk[i]) + sheet[i]) * cover) as Rgb;
   const horizonDay = mean(0, 15);
   const zenith = zenithDay.map((v, i) => Math.max(v, nightOverhead[i]!)) as Rgb;
   const horizon = horizonDay.map((v, i) => Math.max(v, nightRing[i]!)) as Rgb;

@@ -27,7 +27,10 @@ const MOTION_BEATS_PER_BAR = MOTION.beatsPerBar; // the schedule's round in beat
  * - `afterglow`: its share of the full light as the last stroke ends, and the beats it fades over. A starting number.
  * - `heart`: the ONE place a flash lights the cloud from (D2). `at`: its middle, shares of the body's width (across,
  *   toward the eye) and height (up) from the body's middle, MEASURED on the picture (Showcase Thunderstorm: the white
- *   core stands at x 1413, y 711 of 2816 x 1584, the body between x 815 and 2065, y 250 and 1010); `spread`: how far
+ *   core stands at x 1413, y 711 of 2816 x 1584, the body between x 815 and 2065, y 250 and 1010). Up is set by
+ *   the glass, not by the dark belly that hangs under it in the picture: the picture's core stands 0.675 of the
+ *   glass's seen height under its top (the glass between y 228 and 935), and ours stood 0.60 under it at -0.1,
+ *   0.683 at -0.18 (MEASURED on the close view's strike, Dec 6, 2026; the lead's leave of 5:04 PM MT); `spread`: how far
  *   a flash's own seeded place may stand from it, the same shares; `radius`: each source's ball, a share of the width.
  * - `path`: the short hidden path through that place (METHOD part 6): `sources` the least and the most sources a
  *   flash has on it, by the seed, set evenly along it and sharing the flash's light; `length`: its whole length, a
@@ -40,7 +43,10 @@ const MOTION_BEATS_PER_BAR = MOTION.beatsPerBar; // the schedule's round in beat
  *   (deep night). Its hue is the picture's violet round the white core (D4), MEASURED there as sRGB: core (0 to 15 px
  *   from its middle) 247, 246, 248; 15 to 40 px 241, 233, 240; the halo at 40 to 80 px 213, 197, 216 and at 80 to
  *   130 px 151, 140, 171; the lit vapour at 130 to 200 px 102, 99, 129. The halo's linear shares of its blue are
- *   0.76 and 0.64, which are this colour's. Its LEVEL is low on purpose (D11): by light()'s fall with distance a plain
+ *   0.76 and 0.64. The colour is redder and less green than those shares (0.8 and 0.58), because the vapour that
+ *   shows it is itself blue grey: with [0.105, 0.0875, 0.14] the lit vapour at 80 to 130 px stood at 107, 103, 125
+ *   (red over green 1.04 against the picture's 1.08), with this colour at 134, 125, 149 (1.07; MEASURED, Dec 6,
+ *   2026, the vapour's ask). Its LEVEL is low on purpose (D11): by light()'s fall with distance a plain
  *   face a body's width away shows under one step of it, so the sky, the far sea, the plates, the other sculptures
  *   and the type do not brighten; each seat that is to brighten (the vapour, the glass's lines, the rain's dots, the
  *   water's column, the ring's rim) shows it by its own named share. At another sun height it is given so that light
@@ -57,10 +63,10 @@ export const LIGHTNING = {
   apartS: 0.12,
   fadeS: 0.1,
   afterglow: { share: 0.12, beats: 1 },
-  heart: { at: [-0.02, -0.1, 0] as const, spread: [0.06, 0.04, 0.04] as const, radius: 0.09 },
+  heart: { at: [-0.02, -0.18, 0] as const, spread: [0.06, 0.04, 0.04] as const, radius: 0.09 },
   path: { sources: [1, 3] as const, length: 0.08, most: 1 },
   foot: { upM: 0.02, radius: 0.03, share: 0.6 },
-  rgb: [0.105, 0.0875, 0.14] as const,
+  rgb: [0.116, 0.084, 0.145] as const,
   fitSunDeg: -18,
   most: 4,
   gap: { beats: 3, leastS: 1.1 },
