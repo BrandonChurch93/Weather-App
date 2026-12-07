@@ -13,14 +13,17 @@ import type { AppConfig } from '../core/config';
 import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
 import { shippedReader } from '../data/shipped';
 import { mapLandGiven } from '../scenes/map/land';
+import { stormSlabGiven } from '../scenes/storm/land';
 import type { NearUniforms } from './light/bodies';
 import { createStandInDrawer } from './standin';
 import { ALONE_GROUND_COLOUR } from './standin/settings';
 import { registerPanelParts } from './panels';
 import { landPart } from './land';
+import { stormSlabPart } from './land/storm';
 import { createFramePipeline, registerWorldParts } from './pipeline';
 import { registerSmallParts } from './small';
 import { registerWeatherParts } from './weather/parts';
+import { registerStageParts } from './stage';
 
 const RAD = Math.PI / 180;
 
@@ -282,6 +285,8 @@ registerWeatherParts(registerPart); // src/world/weather/parts.ts: the weather's
 // their path under the app's folder the first time a frame holds the slab; its grid is the shipped meta its sheet names.
 // With the world's parts and before the panels, so the interface's glass is drawn over it.
 // THE READ AHEAD: the stage's, laid over the land's drawer (`ahead`); the drawer's readout carries what it has done (`ahead`).
+// THE STORM'S PIECE OF THE LAND (src/world/land/storm.ts), hung in place of the stage's box: the part `storm-slab`, given by the Storm stage (src/scenes/storm/land.ts).
+registerPart('storm-slab', (context) => stormSlabPart(stormSlabGiven(context.config, { file: appFile, shipped: shippedReader }))(context));
 registerPart('map-slab', (context) => {
   const given = mapLandGiven(context.config, { file: appFile, shipped: shippedReader });
   const drawer = landPart(given)(context);
@@ -293,6 +298,8 @@ registerPart('map-slab', (context) => {
     info: () => ({ ...drawer.info?.(), readAhead: given.aheadInfo() }),
   };
 });
+// THE STAGE'S BUILT BODIES (src/world/stage/, the lead's grant of Dec 6, 2026, 3:08 PM MT): the Storm page's rod, in the glass's passes.
+registerStageParts(registerPart);
 registerPanelParts(registerPart);   // src/world/panels/: the interface's glass panels, over the scene and under the small icons
 // The small things (the interface's icon boxes and the hour ring's sculptures, src/world/small/): after the world's, so they are drawn over it.
 registerSmallParts(registerPart);

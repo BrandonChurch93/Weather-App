@@ -181,8 +181,9 @@ export const LEAST_DEPTH_M = 0.001;
 
 /**
  * Where the eleven anchor cities are (kit/spec/DATA.md 7.6), by the values' ids, degrees, east and north positive, to a hundredth of a
- * degree (about 0.3 px on the widest view). A fixture: the values name a city's words and readings but not its point, so these stand
- * until `city[<id>].lat` and `city[<id>].lon` do; a value wins over this table.
+ * degree (about 0.3 px on the widest view). The stage's own points: the data gives every other city its `city[<id>].lat` and
+ * `city[<id>].lon` and keeps an anchor on this table (src/data/load.ts: the place list's point for a city is the middle of its land
+ * and water, and these dots are fitted to the approved maps); a value wins over this table where one is given.
  */
 export const ANCHOR_POINTS_DEG: Readonly<Record<string, { lat: number; lon: number }>> = {
   'denver-co': { lat: DENVER_DEG.lat, lon: DENVER_DEG.lon },
@@ -216,11 +217,14 @@ export const STORM_PLACE_VALUES = { city: 'city', lat: 'lat', lon: 'lon' } as co
 export const LAND_PICTURES_LAYER = 'temp';
 
 /**
- * Frames: how many frames in a row a live page must stand at rest (no move) before the land's three files are asked for ahead of
- * the Map (`MapLandGiven.ahead`, ./land.ts; the lead's ruling of Dec 6, 2026: "after Now's first frame, only while idle, never
- * in a move"). 60: a second of rest at 60 frames a second, longer on a slower screen; the first frame's own reads go first.
+ * Beats: how long a live page must stand at rest (no move), by the motion's own time, before the land's files are asked for ahead
+ * of the Map (`MapLandGiven.ahead`, ./land.ts; the lead's ruling of Dec 6, 2026: "after Now's first frame, only while idle, never
+ * in a move"). 1: a second of rest live, on any screen. Until Dec 6, 2026, 3:36 PM MT this was 60 frames in a row
+ * (`LAND_AHEAD_REST_FRAMES`): a second at 60 frames a second, but on a slow screen never reached (kit/FAULTS.md 128: 3, 15
+ * and 36 frames at rest counted in 20, 60 and 120 s on Now at iPhone's size, the read ahead not begun). The first frame at rest
+ * begins the count and cannot end it: the first frame's own reads go first.
  */
-export const LAND_AHEAD_REST_FRAMES = 60;
+export const LAND_AHEAD_REST_BEATS = 1;
 /**
  * THE MAP'S LIGHT, the step of the instant handed to the land, ms. The land lays its light anew wherever the place under the
  * sun differs; live the instant differs every frame. In a second the sun goes 0.004 degrees over the Earth (360 in a day),
@@ -236,6 +240,14 @@ export const UNDER_SUN_STEP_MS = 1000;
  * land is late and rising, they form by the share of it that is there (./land.ts, `ridingAt`).
  */
 export const RIDES_THE_SLAB = { unit: 'map', parts: ['map-clouds', 'storm-cells'] } as const;
+/**
+ * THE SHARE OF THE LAND'S RISE FROM WHICH ITS RIDERS ARE DRAWN (the lead's ruling of Dec 6, 2026, 4:31 PM MT, on the strip of
+ * the late land: "the cells' stand-in boxes float over the water at 0.3 ... do not draw them until the land at their place is
+ * over the water (the rise's share is enough)"). Measured on that strip, Desktop and iPhone: no land is seen over the water at
+ * a share of 0.36 and of 0.28, the whole country stands low over it at 0.53 and at 0.50. Under this share a rider is not
+ * drawn; from it the rider forms over the rest of the rise, so it is whole when the land is.
+ */
+export const RIDERS_FROM_SHARE = 0.55;
 /**
  * Bars a late land takes to come under reduced motion: none (the lead's word of Dec 6, 2026, 2:28 PM MT: "0 bars under reduced
  * motion"; law M10, kit/spec/MOTION.md 2.5: nothing slides). Otherwise it is the motion's own length for late objects.

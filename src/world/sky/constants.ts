@@ -219,6 +219,46 @@ export const DUSK = {
  * measure of the picture by side); no measurement of a storm's deck is claimed, and the green of its light is the
  * picture's. A STAND-IN for the marched layer's own form (STAND_IN_NOTES, the sky's cloud).
  */
+/**
+ * The sun through the deck's sheet, by kind (the lead's order of 2:20 PM MT, Dec 6, 2026: every deck kind stood far
+ * darker than its picture at noon). The deck was fitted for `rainbow` at a low sun, where its under side has the
+ * sky's light alone; with the sun high that left the under side at a share of the clear zenith's blue (0.043 in the
+ * scene's measure with the sun 73.5 degrees up, MEASURED by air.ts) while the sun on a level face stood at 1.63, so
+ * cloudy, rain, showers, partly cloudy and heavy rain were one navy night at midday.
+ * The term: of the sun where it meets the layer (uSunBand) a sheet of optical depth d passes
+ * 1 / (1 + (1 - g) d / (2 mu0)) in all, mu0 the sine of the sun's height and g DECK.dropAsymmetry (the two-stream law
+ * of a layer that scatters and does not absorb, STATED: Bohren, Am. J. Phys. 55, 524 (1987),
+ * https://doi.org/10.1119/1.15109 ; the slant form as in air.ts hazeOwnLight); it falls on a level face as mu0 and
+ * the under side throws it evenly (1 / pi). It dies with the low sun (mu0 times a pass that falls with the slant).
+ * depthByKind: the sheet's optical depth. The classes are STATED (the ISCCP classes as given in
+ * https://onlinelibrary.wiley.com/doi/full/10.1029/2006GL026004 : cumulus under 3.6, stratocumulus and altostratus
+ * 3.6 to 23, stratus, nimbostratus and deep convection over 23, the scale ending at 379); inside its class each
+ * number is FITTED to the upper sky of the kind's approved picture at the kind's own hour (seen light, the median of
+ * the picture's outer eighths over the horizon: see the report of the head).
+ * A kind not named has no term and is as it was to the bit: `rainbow` keeps its fit (its look is taken only for a
+ * named fault); thunderstorm, tornado and hurricane stand at or over their pictures' upper sky already; snow and ice
+ * have the sun under the horizon at their own hour, where the term is nothing, and wait for a picture of their day;
+ * the kinds whose weather is the air (fog, haze, smoke, dust) have their own many-times light.
+ * shareByKind: how much of the deck a kind has, 0 to 1 (1 where not named): a kind of broken cloud shows the clear
+ * air between, and its approved picture is a clear blue day with fair-weather cloud (the cumulus class, so the
+ * class's top depth). The share is the layer's seen straight up; on a line of sight at the sine s over the horizon
+ * the gaps are crossed 1 / s times, so the share seen is 1 - (1 - share) to the power 1 / s (independent gaps on
+ * the way, the law of a random broken layer), which is why the cloud of a fair day stands as a bank at the horizon
+ * under an open blue. slantLeast: the sine under which the way is taken no longer.
+ * Both numbers are AUTHORED for the plain form, not the true ones: the form is an even wash of the one deck over the
+ * clear sky, and a wash cannot be a white bank at the line and a clean blue over it with the true numbers (a base at
+ * DECK.baseKm over a round earth of 6371 km gives a least sine near 0.022 and with it a share near 0.02, which greyed
+ * the top of the frame by 60 levels of red of 255 against approved Partly Cloudy, MEASURED on a trial). They are
+ * fitted so the wash is under one hundredth at the top of the frame and over a half at the line (at twice the share
+ * the sea under the line stood at 2.2 times the picture's and the blue was greyer, MEASURED on a trial). Until the cloud
+ * stands as separate bodies (the cover is worked into the program as a number today).
+ */
+export const DECK_SHEET = {
+  depthByKind: { cloudy: 42, rain: 47, heavy_rain: 379, blizzard: 135, partly_cloudy: 3.6, showers: 3.6 } as Readonly<Record<string, number>>,
+  shareByKind: { partly_cloudy: 0.004, showers: 0.004 } as Readonly<Record<string, number>>,
+  slantLeast: 0.004,
+} as const;
+
 export const DECK_SHUT = {
   kinds: ['thunderstorm'] as readonly string[],
   chart: { floor: 0.18 },
@@ -627,12 +667,23 @@ export const SHADE_NEED = { across: 7, down: 4, steps: 14, under: 0.96, ovalUnde
 export const SHADE_FORM = { poolLeast: 0.6, poolMost: 3, countFrom: 0.5, needSoft: 0.05, sideFallShare: 1 / 3, sideOpenShare: 1 / 4, sideCountAt: 0.5, sideFrom: 0.4, sideWhole: 0.55, ovalUp: 0.8 } as const;
 
 /**
- * The scene's field is off in the app (the lead's word of 12:46 PM MT, Dec 6, 2026: it stays off until the water's
- * one line stands beside the sky's and the lead turns it on, so that the sky is never dimmed over a sea that is not).
- * Off, the holders are filled as for no shade and the scene is drawn as it was, to the bit. A test or a look asks for
- * the field by `setSkyShade`'s last argument.
+ * The scene's field is on in the app (the lead's word of 1:27 PM MT, Dec 6, 2026: the switch is its own change, laid
+ * on the head that held the field off; the water's one line stands beside the sky's so that the sky is never dimmed
+ * over a sea that is not). Off, the holders are filled as for no shade and the scene is drawn as it was, to the bit.
+ * A test or a look asks for either by `setSkyShade`'s `on`.
  */
-export const SHADE_FIELD_ON: boolean = false;
+export const SHADE_FIELD_ON: boolean = true;
+
+/**
+ * The field's share by kind (the lead's ruling of 2:55 PM MT, Dec 6, 2026, by eye on the sheets of every asking kind
+ * with the field off beside on): 0 to 1, what a kind's blocks get of what they ask. 1: the field as the blocks ask
+ * (on sunny, hot, haze, dust and snow it can hardly be seen). 0 for fog: its whole frame is pale and even in the
+ * picture, so a darker side is seen at once (a vignette on Desktop, a pillar on iPad, curtains on iPhone); its type
+ * waits for fog's own sky to stand at the picture's level. A kind not named has other: as its blocks ask. In a move
+ * between two kinds the share goes from the one's to the other's with the move's own share, so nothing starts at one
+ * frame. AUTHORED.
+ */
+export const SHADE_KIND_SHARE = { byKind: { sunny: 1, hot: 1, haze: 1, dust: 1, snow: 1, fog: 0 } as Readonly<Record<string, number>>, other: 1 } as const;
 
 
 export const PANORAMA = { width: 1024, height: 512, strips: 8, softWidth: 256, softHeight: 128, softLods: 5 } as const;
@@ -735,3 +786,50 @@ export const FAR_WATER = { rippleMeanSquare: 0.0008, rippleLengthM: 0.02 };
  * sun's disc and the sea's glitter go with the near bodies, since both read the same uniform.
  */
 export const NEAR_SUN = { afterAir: false };
+
+/**
+ * The northern lights (kit/spec/MOTION.md 3.25; picture Showcase Northern Lights): curtains of light in the high
+ * air, each an upright sheet on a line that runs east and west, north of the eye, seen through the whole air.
+ * STATED (https://en.wikipedia.org/wiki/Aurora): "a maximum in the height distribution around 100 km"; "The rapid
+ * decrease in concentration of atomic oxygen below about 100 km is responsible for the abrupt-looking end of the lower
+ * edges of the curtains"; at the lower heights "the 557.7 nm emission (green) dominates"; "At its highest altitudes,
+ * excited atomic oxygen emits at 630 nm (red)". So: baseKm and edgeKm (the lower edge and how sharply it ends),
+ * greenKm (the height in which the green falls to 1 / e, longer where a ray is strong), topKm (over the lower edge:
+ * where the purple top begins, where it is whole, the height in which it falls; AUTHORED by eye beside the picture,
+ * whose purple stands low over the green, lower than the red line's own height).
+ * AUTHORED, fitted by eye beside the picture, no measurement behind them: farKm (how far north each sheet stands
+ * due north of the eye; over a round earth of earthKm that puts their lower edges there about 21, 11 and 5
+ * degrees up), leanBy (how far north a sheet's line runs for each km east: a sheet that leans comes nearer and
+ * higher on one side, as the picture's do), edgeGain and edgeGlowKm (the lower edge is the brightest: how many
+ * times, and the height in which that falls), topPatch (the noise levels between which a length has a purple top
+ * at all), bendKm and bendOverKm
+ * (the still drape of a sheet and its length), foldKm and rayTileKm (the folds that travel and the rays that go with
+ * them: both move one rayTileKm a loop, the slowest that still returns at the loop's end), patchTileKm (the bright
+ * and dim lengths of a sheet), liftKm (how far the lower edge rises and falls along it), fineTileKm and fineShare (the finer rays among
+ * the wide ones and their share; they move one fineTileKm a loop), ragKm (how far the fine rays set the lower
+ * edge up and down, ray by ray, so it reads as the ends of rays and not as a ridge), rayLeast (the dark stripes'
+ * share), patch (the noise levels between which a length is dark and bright), slantMost (the most a sheet seen
+ * along its length gains), green, top (the two colours, in the picture's own: its green is minty and its tops
+ * purple and magenta, not the pure 557.7 nm and 630 nm lines, which no screen holds), level (their strength, scene
+ * light before the night's exposure), gainAt (MOTION 3.25 Data: the strength by the aurora number A, 0.5 at 30 to 2
+ * at 100, straight between), a (the Showcase set's A).
+ */
+export const AURORA = {
+  kind: 'northern_lights',
+  earthKm: 6371, baseKm: 100, edgeKm: 8, greenKm: 45, topKm: [60, 140, 90] as const,
+  farKm: [260, 420, 640] as const, leanBy: [-0.5, 0.45, -0.2] as const,
+  bendKm: 45, bendOverKm: 110, foldKm: 3, rayTileKm: 72, fineTileKm: 18, fineShare: 0.45, patchTileKm: 520, liftKm: 24, ragKm: 10,
+  rayLeast: 0.25, patch: [0.3, 0.75] as const, topPatch: [0.35, 0.65] as const, slantMost: 2.5,
+  edgeGain: 3, edgeGlowKm: 20,
+  green: [0.1, 1.0, 0.5] as const, top: [0.5, 0.1, 0.7] as const, level: 0.22,
+  gainAt: [[30, 0.5], [100, 2]] as const, a: 60,
+} as const;
+
+/**
+ * The dark shoreline of the northern lights' screen (MOTION 3.25, "a dark shoreline"): far land on the line, a
+ * ridge whose top stands highDeg up at its highest and leastShare of that at its lowest, by a slow noise round the
+ * bearing (turns: how many of the noise's tiles lie across a unit of the level direction); edgeDeg: the softness of
+ * its top; keep: the share of the sky's light behind it that still shows (dark land under a night sky, not black).
+ * AUTHORED by eye beside the picture; the stand-in's box stood 0 to 0.6 degrees up.
+ */
+export const SHORE = { kind: 'northern_lights', highDeg: 0.6, leastShare: 0.3, turns: 1.5, edgeDeg: 0.05, keep: 0.12 } as const;

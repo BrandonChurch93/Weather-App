@@ -27,6 +27,8 @@ export interface LandMeshOptions {
   lines?: { bellTexels: number; shoreAtTexels: number };
   /** The picture on the top with no line in it (the small first body: its lines come with the country's own body). */
   unlined?: boolean;
+  /** How many times the ground's own heights the top stands, at the laying's scale; the settings' own (`RELIEF_TIMES`) where none is given. */
+  reliefTimes?: number;
   /** The ground's reading where it is already made (the land's work ahead, ./baked.ts); `reading` is then not read. */
   samplers?: LandSamplers;
 }
@@ -138,7 +140,7 @@ export function* buildLandMeshSteps(country: { width: number; height: number }, 
   const texelM = Math.sqrt((sum + Math.sqrt(Math.max(0, sum * sum - 4 * det * det))) / 2);
   const cellsATexel = (rectangle.east - rectangle.west) / W;
   const scale = texelM / (cellsATexel * options.cellMetres);
-  const rise = RELIEF_TIMES * scale;
+  const rise = (options.reliefTimes ?? RELIEF_TIMES) * scale;
 
   /** What the coast, a lake and a state line take from the top at a point: the bevel, the lake's sink and the groove, metres. */
   const cut = (coast: number, lake: number, state: number, grooved: boolean): number => {

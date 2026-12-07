@@ -8,7 +8,9 @@ import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, onLayout, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
 import type { AppConfig, Layout } from '../../core/config';
-import { CURTAIN_DEPTH_SHARE, CURTAIN_RATE_KIND, CURTAIN_WIDTH_SHARE, ROD_WIDTH_M, SCULPTURE_BOXES, SCULPTURE_DEPTH_SHARE, SLAB_DEPTH_M, SLAB_LAYOUTS, SLAB_OVERRUN, SLAB_ROWS, SLAB_TOP_M } from './settings';
+import { mapStormDeg } from '../map/chips';
+import { DENVER_DEG } from '../map/settings';
+import { CURTAIN_DEPTH_SHARE, CURTAIN_RATE_KIND, CURTAIN_WIDTH_SHARE, ROD_MARK_CLEAR_FT, ROD_MARK_STEP_FT, ROD_TOP_VALUE, ROD_WIDTH_M, SCULPTURE_BOXES, SCULPTURE_DEPTH_SHARE, SLAB_DEPTH_M, SLAB_LAYOUTS, SLAB_OVERRUN, SLAB_ROWS, SLAB_TOP_M } from './settings';
 
 const UNIT = 'storm';
 
@@ -30,7 +32,9 @@ export default defineScene({
     const objects: WorldObject[] = worldOf(input);
     // Rigid glass (SP35): the slab is one box on the three layouts; where it lies is the layout's own (`slabOf`).
     const slab = slabOf(config, layout);
-    objects.push(box(UNIT, 'storm.slab', 'storm-slab', [0, SLAB_TOP_M / 2, slab.z], [slab.widthM, SLAB_TOP_M, slab.depthM], {}, [0, slab.turnDeg, 0]));
+    // The slab is a piece of the map's (./land.ts): the ground about the storm's own place as the values tell it, else the spot the Map's camera looks at.
+    const place = mapStormDeg(input.values) ?? DENVER_DEG;
+    objects.push(box(UNIT, 'storm.slab', 'storm-slab', [0, SLAB_TOP_M / 2, slab.z], [slab.widthM, SLAB_TOP_M, slab.depthM], { latDeg: place.lat, lonDeg: place.lon }, [0, slab.turnDeg, 0]));
     // Three boxes of the one part, top to bottom (the lead's ruling c): the anvil, the tower, the base disc. Still a named stand-in.
     // Desktop and iPad share the make; iPhone has its own (the lead's ruling 4 of 7:35 AM MT).
     let top = SLAB_TOP_M + hover + heroes.storm.heightM;
@@ -44,11 +48,25 @@ export default defineScene({
     objects.push(box(UNIT, 'storm.curtain', 'rain', [0, SLAB_TOP_M + hover / 2, 0], [width * CURTAIN_WIDTH_SHARE, hover, width * CURTAIN_DEPTH_SHARE], { gapM: hover, rateMmH: config.kinds[CURTAIN_RATE_KIND]?.rateMmH ?? null }));
     if (rodBox) {
       const x = ((rodBox.x0 + rodBox.x1) / 2 - rest.axisX) * mPerPx;
-      objects.push(box(UNIT, 'storm.rod', 'rod', [x, SLAB_TOP_M + heroes.rod.heightM / 2, 0], [ROD_WIDTH_M, heroes.rod.heightM, ROD_WIDTH_M], {}));
+      objects.push(box(UNIT, 'storm.rod', 'rod', [x, SLAB_TOP_M + heroes.rod.heightM / 2, 0], [ROD_WIDTH_M, heroes.rod.heightM, ROD_WIDTH_M], { marks: rodMarkShares(input.values?.get(ROD_TOP_VALUE)?.raw) }));
     }
     return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
 });
+
+/**
+ * The rod's marks as shares of its height from its foot, rising (settings.ts, `ROD_MARK_STEP_FT`): the round heights under the
+ * storm's top, then the top itself at 1. None where the top is not a height over 0.
+ */
+export function rodMarkShares(topFt: unknown): readonly number[] {
+  if (typeof topFt !== 'number' || !(topFt > 0)) return [];
+  const shares: number[] = [];
+  for (let ft = ROD_MARK_STEP_FT; ft <= topFt; ft += ROD_MARK_STEP_FT) {
+    if (topFt - ft >= ROD_MARK_CLEAR_FT) shares.push(ft / topFt);
+  }
+  shares.push(1);
+  return shares;
+}
 
 const DEG = 180 / Math.PI;
 
