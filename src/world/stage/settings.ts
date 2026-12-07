@@ -50,10 +50,13 @@ export const TOWER = {
    * THE CLOUD INSIDE: the dress's body of vapour by formula. `anvil`, `column`: the masses' count, their soft radius
    * (a share of the anvil's height, of the column's width), how far along the anvil's half length the row reaches, and how far
    * from the column's two ends its first and last stand, in radii. The rest are the dress's `milk` numbers.
+   * THE WIDE MASSES (the lead's yes of Dec 7, 2026, 2:51 AM MT, on the vapour's wide-body sheet, the vapour's numbers): the
+   * anvil's radius 0.52 of its height and its row out to 0.76 of the half width (they were 0.36 and 0.6), the column's
+   * radius 0.6 of its staged width and its ends 0.3 radii in (0.4 and 0.75), so the smoke holds the glass end to end.
    */
   inside: {
-    anvil: { count: 5, radiusTallShare: 0.36, reachShare: 0.6 },
-    column: { count: 4, radiusWideShare: 0.4, endShare: 0.75 },
+    anvil: { count: 5, radiusTallShare: 0.52, reachShare: 0.76 },
+    column: { count: 4, radiusWideShare: 0.6, endShare: 0.3 },
     depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 27, cover: 0.94, sun: 0.35, fill: [0.3, 1.6, 0.1], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
   },
   /**

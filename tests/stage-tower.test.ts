@@ -229,6 +229,11 @@ describe("the tower: the strike's two ends, the world's seam", () => {
   });
 });
 
+/** How far past the anvil's box, as a share of its height, a soft mass's faint edge may stand (the masses' radius is 0.52 of the height, so 0.02). */
+const SOFT_OVER_SHARE = 0.05;
+/** Rounding's room, metres, where the row's end mass stands exactly at the glass's end (iPhone's narrow anvil). */
+const NEAR_M = 1e-9;
+
 describe('the tower: the cloud inside and the dress', () => {
   it('the fill is a short list of large masses inside the glass, never the glass\'s own balls', () => {
     for (const layout of LAYOUTS) {
@@ -239,7 +244,8 @@ describe('the tower: the cloud inside and the dress', () => {
       expect(up.length).toBe(TOWER.inside.column.count);
       expect(anvil.length + up.length).toBeGreaterThan(VAPOUR_MOST - 1 - 1);
       expect(Math.max(anvil.length, up.length)).toBeLessThanOrEqual(VAPOUR_MOST);
-      for (const [x, y, z, r] of anvil) { expect(Math.abs(x) + r).toBeLessThan(top.wideM / 2); expect(y - r).toBeGreaterThan(top.lowM); expect(y + r).toBeLessThan(top.lowM + top.tallM); expect(z).toBe(0); }
+      // The wide masses (the lead's yes of Dec 7, 2026, 2:51 AM MT): a soft mass's faint edge may stand `SOFT_OVER_SHARE` of the anvil's height past its box, above and below; its middle is the box's; along the row no mass passes the glass's end (the row is drawn in where the anvil is narrow).
+      for (const [x, y, z, r] of anvil) { expect(Math.abs(x) + r).toBeLessThanOrEqual(top.wideM / 2 + NEAR_M); expect(y - r).toBeGreaterThan(top.lowM - top.tallM * SOFT_OVER_SHARE); expect(y + r).toBeLessThan(top.lowM + top.tallM * (1 + SOFT_OVER_SHARE)); expect(y).toBeCloseTo(top.lowM + top.tallM / 2, 9); expect(z).toBe(0); }
       for (const [x, y, z, r] of up) { expect([x, z]).toEqual([0, 0]); expect(r).toBeLessThan((column.wideM * TOWER.column.wideShare) / 2); expect(y).toBeGreaterThan(column.lowM); expect(y).toBeLessThan(top.lowM); }
       expect(towerFill(named(pieces, 'base'), pieces)).toEqual([]);
       expect(towerLobes(top, pieces).lobes.length).toBeGreaterThan(anvil.length * 4);

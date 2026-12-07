@@ -240,7 +240,8 @@ export function towerMesh(piece: TowerPiece, pieces: readonly TowerPiece[] = [pi
 export function towerFill(piece: TowerPiece, pieces: readonly TowerPiece[] = [piece]): [number, number, number, number][] {
   const set = TOWER.inside;
   if (piece.name === 'top') {
-    const r = piece.tallM * set.anvil.radiusTallShare, reach = (piece.wideM / 2) * set.anvil.reachShare, y = piece.lowM + piece.tallM / 2;
+    // The row's reach is drawn in where the anvil is narrow, so no mass passes the glass's end (iPhone: 0.76 of the half width would stand 20 mm past it).
+    const r = piece.tallM * set.anvil.radiusTallShare, reach = Math.min((piece.wideM / 2) * set.anvil.reachShare, Math.max(piece.wideM / 2 - r, 0)), y = piece.lowM + piece.tallM / 2;
     return Array.from({ length: set.anvil.count }, (_, k): [number, number, number, number] => [set.anvil.count > 1 ? reach * ((2 * k) / (set.anvil.count - 1) - 1) : 0, y, 0, r]);
   }
   if (piece.name === 'tower') return columnFill(piece, pieces, set.column.count);
