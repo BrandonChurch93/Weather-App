@@ -14,6 +14,13 @@ export const PITCH_M: Readonly<Record<Layout, number>> = { desktop: 0.218, ipad:
 export const HEIGHT_SHARES = [0.73, 0.82, 0.88, 1, 0.78, 0.34, 0.54] as const;
 
 /**
+ * The rounding of a pillar's top as a share of its radius: 1, a whole dome (approved Desktop 03: every pillar ends in a round dome,
+ * read beside the built pillar's flat top on one cell, Dec 7, 2026). Handed on the pillar as `values.round`, which the stage's drawer of
+ * rods reads.
+ */
+export const PILLAR_TOP_ROUND_SHARE = 1;
+
+/**
  * The icon over a pillar: its side and the gap under it, as shares of the pillar's width. MEASURED with a grid, about 5 px either way
  * (fault 16): on Desktop 03 icons 95 to 120 px wide over pillars 70 px wide, 25 px over the pillar's top; on iPhone 03 icons 40 to 45 px
  * wide over a pitch of 51 px (this stand-in's pillar is 42 px wide there). One share on every layout: the glass is one real size (SP35,
