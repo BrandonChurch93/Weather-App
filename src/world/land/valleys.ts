@@ -9,7 +9,13 @@ import { AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, CustomB
  * A line as drawn. `dark` not given: a light, `colour` times `gain` added to the frame. `dark` given: a crack, the frame
  * under its middle left with `colour` of its light, red, green and blue (`gain`: how far, 0 to 1), and whole at its sides.
  */
-export interface ValleySet { widthM: number; liftM: number; cuts: number; colour: readonly [number, number, number]; gain: number; leastPx: number; dark?: boolean }
+export interface ValleySet {
+  widthM: number; liftM: number; cuts: number; colour: readonly [number, number, number]; gain: number; leastPx: number; dark?: boolean;
+  /** A line's width is not one: from `uneven[0]` to `uneven[1]` times `widthM`, changing along the stage every `unevenM` metres or so. None: one width. */
+  uneven?: readonly [number, number]; unevenM?: number;
+  /** Every line stands this far aside of its own place on the stage, metres (x, z): a line's light side lies beside its crack. None: in its place. */
+  shiftM?: readonly [number, number];
+}
 
 export interface ValleyRibbons { position: Float32Array; middle: Float32Array; across: Float32Array; index: Uint32Array; pieces: number }
 
@@ -19,12 +25,16 @@ export interface ValleyRibbons { position: Float32Array; middle: Float32Array; a
  */
 export function valleyRibbons(lines: ArrayLike<number>, topAt: (x: number, z: number) => number, set: ValleySet): ValleyRibbons {
   const pieces = Math.floor(lines.length / 4), n = set.cuts, per = (n + 1) * 2;
+  const shift = set.shiftM ?? [0, 0], every = set.unevenM ?? 1;
   const position = new Float32Array(pieces * per * 3), middle = new Float32Array(pieces * per * 3), across = new Float32Array(pieces * per), index = new Uint32Array(pieces * n * 6);
   for (let p = 0; p < pieces; p++) {
     const ax = lines[p * 4]!, az = lines[p * 4 + 1]!, bx = lines[p * 4 + 2]!, bz = lines[p * 4 + 3]!;
-    const long = Math.hypot(bx - ax, bz - az) || 1, sx = (-(bz - az) / long) * set.widthM * 0.5, sz = ((bx - ax) / long) * set.widthM * 0.5;
+    const long = Math.hypot(bx - ax, bz - az) || 1, ux = (-(bz - az) / long) * set.widthM * 0.5, uz = ((bx - ax) / long) * set.widthM * 0.5;
     for (let k = 0; k <= n; k++) {
-      const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n, y = topAt(x, z) + set.liftM, v = p * per + k * 2;
+      const x = ax + ((bx - ax) * k) / n + shift[0], z = az + ((bz - az) * k) / n + shift[1], y = topAt(x, z) + set.liftM, v = p * per + k * 2;
+      // The width at this place of the stage: the same for the two pieces that meet here, so a line has no step in it.
+      const wide = set.uneven ? set.uneven[0] + (set.uneven[1] - set.uneven[0]) * (0.5 + 0.5 * Math.sin((x * 6.2832) / every + 1.3 * Math.sin((z * 6.2832) / (every * 0.61)))) : 1;
+      const sx = ux * wide, sz = uz * wide;
       position.set([x - sx, y, z - sz, x + sx, y, z + sz], v * 3);
       middle.set([x, y, z, x, y, z], v * 3);
       across[v] = -1; across[v + 1] = 1;
@@ -80,7 +90,7 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
   const colour = dark ? new Vector4(set.colour[0], set.colour[1], set.colour[2], 0) : new Vector4(set.colour[0] * set.gain, set.colour[1] * set.gain, set.colour[2] * set.gain, 0);
   // A crack multiplies the frame under it (the frame's own colour times the line's), and leaves its alpha as it is.
   const blend = dark ? { blending: CustomBlending, blendEquation: AddEquation, blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor } as const : { blending: AdditiveBlending } as const;
-  const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(dark), transparent: true, ...blend, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -16, uniforms: { uColour: { value: colour }, uLeast: { value: least } } });
+  const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(dark), transparent: true, ...blend, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -48, uniforms: { uColour: { value: colour }, uLeast: { value: least } } });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
   const scene = new Scene();

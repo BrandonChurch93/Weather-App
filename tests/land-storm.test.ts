@@ -43,7 +43,8 @@ describe('the storm\'s piece of the land', () => {
     const mesh = buildLandMeshOf({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { cellMetres: piece.cellMetres, wallM: WALL_M, samplers: piece.samplers, box: [0, 0, piece.width, piece.height], stepTexels: STORM_SLAB.stepTexels, reliefTimes: STORM_SLAB.reliefTimes, lines: { bellTexels: 1.2, shoreAtTexels: STORM_SLAB.shoreAtTexels } });
     expect(mesh.scale).toBeCloseTo(ROD_SCALE, 9);
     expect(mesh.triangles).toBeLessThanOrEqual(120000);
-    // The outline is the box: every vertex inside it, and the body reaches each of its four sides within a texel.
+    // The outline is the box: every vertex inside it, and the body reaches each of its four sides within half a fine node of
+    // the lattice (a fine node is a quarter of `stepTexels`: a texel at 8, a texel and a half at 12).
     const turn = (BOX.turnDeg * Math.PI) / 180, c = Math.cos(turn), s = Math.sin(turn);
     const p = mesh.mesh.positions;
     let west = Infinity, east = -Infinity, far = Infinity, near = -Infinity, low = Infinity, high = -Infinity;
@@ -54,7 +55,7 @@ describe('the storm\'s piece of the land', () => {
       low = Math.min(low, p[i + 1]!); high = Math.max(high, p[i + 1]!);
     }
     const t = piece.texelM;
-    for (const [side, want] of [[west, -BOX.widthM / 2], [east, BOX.widthM / 2], [far, -BOX.depthM / 2], [near, BOX.depthM / 2]] as const) expect(Math.abs(side - want)).toBeLessThanOrEqual(t);
+    for (const [side, want] of [[west, -BOX.widthM / 2], [east, BOX.widthM / 2], [far, -BOX.depthM / 2], [near, BOX.depthM / 2]] as const) expect(Math.abs(side - want)).toBeLessThanOrEqual((t * STORM_SLAB.stepTexels) / 8);
     // The ground at the stage's origin lies level with the slab's top (a bevel away from the edge: the origin is inside).
     const origin = { u: piece.width / 2 + (c * (0 - BOX.centre[0]) - s * (0 - BOX.centre[1])) / t, v: piece.height / 2 + (s * (0 - BOX.centre[0]) + c * (0 - BOX.centre[1])) / t };
     expect(piece.samplers.meshM(origin.u, origin.v)).toBeCloseTo(0, 0);
