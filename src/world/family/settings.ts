@@ -622,8 +622,9 @@ export const KIND_SUNS = {
   // Sunny (the lead's order of Dec 6, 2026, 7:56 PM MT: a flat matte disc): at `glow` 2.5 with the icon's core the whole body stood at one pale gold. Now a deeper orange body (the amber takes more blue, `tint`), smaller in a clearer shell
   // (`bodyShare` 0.42 to 0.48 of a larger ball), a darker skin (`skinTimes` 2 to 4), and a hot core that falls to little at the body's edge (`coreReach` 0.25, `coreLeast` 0.015, `glow` 4): a ball with a hot middle, not a disc.
   // The rays' lines stronger with the sky's soft light in their bodies (`rim` 12 to 24, `blur` 0 to 0.4; the crystal's recipe): a ray reads as a body, not as an outline. Tried by eye beside the picture (8:07 to 8:20 PM MT): the
+  // The sun of light() mirrored on the ball's top was a broad white cap (the small bodies' glint, gain 400 tight 60): tighter and stronger (`look.glint` 600, 300) it is a small bright arc, and the rays' lit streaks are thinner; at 1,500 and 1,200 a dot. The
   // glass's star (`arms`) at 3 or 5 arms was a propeller or a flower; `bodyShare` 0.6 at `glow` 1.2 a matte brown ball; `tint` [1, 1.6, 3] red brown, not gold.
-  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.1, 3], glow: 4, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 24, blur: 0.4, skinTimes: 4 }, fire: { coreReach: 0.25, coreLeast: 0.015 } },
+  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.1, 3], glow: 4, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 24, blur: 0.4, skinTimes: 4, glint: { gain: 600, tight: 300 } }, fire: { coreReach: 0.25, coreLeast: 0.015 } },
   // Hot (kit/spec/MOTION.md 3.17: "a bright gold swirling core", "the 12 rays in glare"): Sunny's body, a tighter core, its body wider and a deeper orange (the amber takes more green and blue; a stronger light, `glow` 3 to 5, read as a white or salmon disc).
   hot: { rows: ['hot-rays', 'hot-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.5, 8], glow: 2.2, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: SUN_LOOK, fire: { coreReach: 0.3, coreLeast: 0.08 } },
   // Smoke (3.14: "an ember-red swirling core"): the amber takes the green too, the light low: a dull coal. By eye beside the approved Smoke.
@@ -906,14 +907,19 @@ export const CRYSTAL = {
   /** The hub's radius: LESS than a spine's foot, so it only closes the middle and the arms meet in a small star with no ball (the lead's word of Dec 6, 2026, 5:48 PM MT; 0.085 was a dark ball, 0.046 still a dot in a dark ring). */
   hubShare: 0.02,
   /** An arm's spine: its radius at the hub and at its point, and the power its width falls by (1: straight sides). */
-  spine: { footShare: 0.04, tipShare: 0.01, taper: 0.6 },
+  // The lead's word of Dec 6, 2026, 7:00 PM MT ("it reads as white wire: bright outlines round empty leaves. The picture's arms are thick clear blades with a ridge and a body of their own. Thickness and a ridge before more twigs"):
+  // the spine thicker (`footShare` 0.04 to 0.055, `tipShare` 0.01 to 0.014), so the sun's line down its ridge (`glass.glint`) lies in a body and not between two outlines.
+  spine: { footShare: 0.055, tipShare: 0.014, taper: 0.6 },
   /** The twigs, a pair at each: [where on the arm, how long]. No twig is longer than its place on the arm is far from the hub, so no two arms' twigs cross. */
   // Longest about the arm's middle and stepping down toward the hub and toward the point, so an arm's outline is a long diamond (the lead's word of Dec 6, 2026, 5:48 PM MT; by eye beside the picture, 5:58 PM MT:
   // at one length they read as a feather; at 0.4 long and 60 degrees the twigs of two arms met and the outline was a hexagon).
   twigs: [[0.17, 0.07], [0.31, 0.2], [0.46, 0.33], [0.61, 0.26], [0.75, 0.15], [0.87, 0.06]],
   /** A twig, a blade of ice: its lean off the arm (degrees, outward); its widest radius as a share of its own length; its root's radius as a share of that; the power its swell is raised to (1: a sine); its point's radius. */
   // `rows`: where along it its rings stand. By eye (5:58 PM MT): a low `swell` and a blunt point make a bar of ice with nearly level sides; at swell 0.8 and wide 0.16 they were leaves, at wide 0.1 wisps.
-  twig: { deg: 50, wideShare: 0.17, rootShare: 0.5, swell: 0.3, tipShare: 0.016, rows: [0.15, 0.4, 0.65, 0.88] },
+  // The lead's word of 7:00 PM MT (thickness and a ridge): a blade is a bar with level sides, a neck where it leaves the arm and a pointed end: wider (`wideShare` 0.17 to 0.24), its neck narrower (`rootShare` 0.5 to 0.25), its sides
+  // leveller (`swell` 0.3 to 0.1), its rings nearer its two ends (`rows`), so the sun's line runs down the middle of a body. Tried by eye on the close view beside the picture (7:41 to 7:52 PM MT): `wideShare` 0.28 with the old root and
+  // swell were plump leaves, a fern; `rootShare` 0.85 with `swell` 0.12 tapered spikes; the glass at rim 12 thinned 2, blur 0.8, opacity 0.95 dark bodies; `depthShare` 0.45 or 1 no gain.
+  twig: { deg: 50, wideShare: 0.24, rootShare: 0.25, swell: 0.1, tipShare: 0.016, rows: [0.12, 0.4, 0.7, 0.84] },
   /** The smaller twigs a longer twig carries, one pair: the twigs at least `from` long carry them; where on the twig; how long against it; their lean off it (degrees); steps round one and where its rings stand (fewer than a twig's: they are small). */
   sub: { from: 0.2, at: 0.45, longShare: 0.36, deg: 50, steps: 6, rows: [0.3, 0.65] },
   /** How deep the body is against how wide its fingers are (a plate of ice, not a rod). */
