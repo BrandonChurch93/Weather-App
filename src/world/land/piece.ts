@@ -27,7 +27,17 @@ export interface Piece {
   levelM: number;
   /** How many pieces of the valleys' lines the piece's face carries; the pieces, four numbers each (the two ends' x and z, metres from the box's middle); a point of those metres on the piece's grid. */
   valleys: number; valleyLines: number[]; gridOf(x: number, z: number): readonly [number, number];
+  /** How far in from the box's near side the piece's outline stands at `u` texels across, texels (0: the box's own side). */
+  nearIn(u: number): number;
 }
+
+/**
+ * THE NEAR EDGE THAT IS NOT THE BOX'S STRAIGHT SIDE (approved iPhone 13: the slab's near edge is an outline of bays and
+ * points). The outline stands in from the box's near side by up to `depthM`: `ground` of that by the ground's own height
+ * a little inside the edge (in where the ground is low, out where it is high), the rest by bays `bayM` long on the stage,
+ * bent so no two are alike. `sharp`: over 1 the bays are narrow cuts between broad points.
+ */
+export interface NearEdgeSet { depthM: number; ground: number; bayM: number; sharp: number }
 
 /** The laying's flat parts: the stage's point of the grid's (0, 0) and what one cell east and one cell north add. Thrown where the laying is not flat. */
 export function flatOf(lay: LandLay, rectangle: GridRectangle): { o: readonly [number, number]; east: readonly [number, number]; north: readonly [number, number] } {
@@ -66,7 +76,7 @@ function bell(t: number, out: Float64Array): void {
  * size, the rectangle it covers on the grid and the grid's cell; `lay`: the stage's laying of the grid; `levelAt`: the
  * stage's point (x, z) whose ground lies level with the slab's top.
  */
-export function* pieceSteps(read: LandSamplers, country: { width: number; height: number }, rectangle: GridRectangle, cellMetres: number, lay: LandLay, box: PieceBox, levelAt: readonly [number, number] = [0, 0], set: typeof STORM_SLAB = STORM_SLAB): Steps<Piece> {
+export function* pieceSteps(read: LandSamplers, country: { width: number; height: number }, rectangle: GridRectangle, cellMetres: number, lay: LandLay, box: PieceBox, levelAt: readonly [number, number] = [0, 0], set: typeof STORM_SLAB = STORM_SLAB, nearEdge: NearEdgeSet | null = null): Steps<Piece> {
   const t = set.texelM, rim = set.rimTexels;
   const even = (n: number): number => n + (n % 2);
   const W = even(Math.ceil(box.widthM / t)) + 2 * rim, H = even(Math.ceil(box.depthM / t)) + 2 * rim;
@@ -152,8 +162,26 @@ export function* pieceSteps(read: LandSamplers, country: { width: number; height
   const t0 = texelAt(0, 0), tx = texelAt(1, 0), tz = texelAt(0, 1);
   const a11 = tx.u - t0.u, a12 = tz.u - t0.u, a21 = tx.v - t0.v, a22 = tz.v - t0.v, ad = a11 * a22 - a12 * a21;
   const bodyOf = (u: number, v: number): readonly [number, number] => { const du = u - t0.u, dv = v - t0.v; return [(a22 * du - a12 * dv) / ad - box.centre[0], (-a21 * du + a11 * dv) / ad - box.centre[1]]; };
+  // The near edge's way in at each texel across (NearEdgeSet), texels.
+  const nearInAt = new Float32Array(W);
+  if (nearEdge && nearEdge.depthM > 0) {
+    const low = new Float32Array(W), inside = H - rim - nearEdge.depthM / t - 2;
+    let least = Infinity, most = -Infinity;
+    for (let i = 0; i < W; i++) {
+      const at = local(i + 0.5, inside), on = texelAt(box.centre[0] + at[0], box.centre[1] + at[1]);
+      low[i] = soft(read.at.tops, on.u, on.v);
+      least = Math.min(least, low[i]!); most = Math.max(most, low[i]!);
+    }
+    for (let i = 0; i < W; i++) {
+      const x = (i + 0.5 - W / 2) * t;
+      const bay = Math.pow(1 - Math.abs(Math.sin((Math.PI * x) / nearEdge.bayM + 0.9 * Math.sin((2 * Math.PI * x) / (nearEdge.bayM * 2.7)))), nearEdge.sharp);
+      const ground = most > least ? 1 - (low[i]! - least) / (most - least) : 0;
+      nearInAt[i] = (nearEdge.depthM / t) * (nearEdge.ground * ground + (1 - nearEdge.ground) * bay);
+    }
+  }
+  const nearIn = (u: number): number => { const i = Math.min(W - 1, Math.max(0, u - 0.5)), a = Math.floor(i), b = Math.min(W - 1, a + 1); return nearInAt[a]! + (nearInAt[b]! - nearInAt[a]!) * (i - a); };
   const gridOf = (x: number, z: number): readonly [number, number] => [(c * x - s * z) / t + W / 2, H - ((s * x + c * z) / t + H / 2)];
-  const inFace = (at: readonly [number, number]): boolean => { const g = gridOf(at[0], at[1]); return g[0] > rim + 2 && g[0] < W - rim - 2 && g[1] > rim + 2 && g[1] < H - rim - 2; };
+  const inFace = (at: readonly [number, number]): boolean => { const g = gridOf(at[0], at[1]); return g[0] > rim + 2 && g[0] < W - rim - 2 && g[1] > rim + 2 + nearIn(g[0]) && g[1] < H - rim - 2; };
   const onFace: number[] = [];
   for (let n = 0; n < lines.length / 4; n++) {
     const a = bodyOf(lines[n * 4]!, lines[n * 4 + 1]!), b = bodyOf(lines[n * 4 + 2]!, lines[n * 4 + 3]!);
@@ -170,7 +198,7 @@ export function* pieceSteps(read: LandSamplers, country: { width: number; height
       heights[k] = read.groundM(on.u, on.v) - levelM;
       tops[k] = soft(read.at.tops, on.u, on.v) - levelM;
       meshTops[k] = soft(read.at.meshTops, on.u, on.v) - levelM;
-      const edge = Math.min(i + 0.5 - rim, j + 0.5 - rim, W - rim - (i + 0.5), H - rim - (j + 0.5));
+      const edge = Math.min(i + 0.5 - rim, j + 0.5 - rim, W - rim - (i + 0.5), H - rim - (j + 0.5) - nearInAt[i]!);
       coasts[k] = Math.min(edge, read.coast(on.u, on.v) * times);
       states[k] = Math.min(read.state(on.u, on.v), valley(on.u, on.v)) * times;
       lakes[k] = read.lake(on.u, on.v) * times;
@@ -186,6 +214,6 @@ export function* pieceSteps(read: LandSamplers, country: { width: number; height
     lay: (gridX, gridY) => local(gridX, H - gridY),
     scale: stretch / cellMetres,
     levelM,
-    valleys: onFace.length / 4, valleyLines: onFace, gridOf,
+    valleys: onFace.length / 4, valleyLines: onFace, gridOf, nearIn,
   };
 }
