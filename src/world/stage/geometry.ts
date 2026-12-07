@@ -47,12 +47,12 @@ export type RodShape = { readonly sides: number; readonly roundSteps: number; re
 
 /**
  * The rod's profile about the middle of its box: a foot with a rounded edge, the straight rod with a collar at each mark,
- * and a flat top with a rounded edge. `marks` are heights as shares of the rod's height from its foot, rising; a collar is
+ * and a flat top with a rounded edge (`round`: the rounding as a share of the radius; 1, a whole dome). `marks` are heights as shares of the rod's height from its foot, rising; a collar is
  * centred on its mark and held inside the rod's two ends.
  */
-export function rodProfile(radiusM: number, heightM: number, marks: readonly number[], shape: RodShape = ROD): ProfilePoint[] {
+export function rodProfile(radiusM: number, heightM: number, marks: readonly number[], shape: RodShape = ROD, round: number = ROD.topRoundShare): ProfilePoint[] {
   const low = -heightM / 2, high = heightM / 2;
-  const foot = radiusM * ROD.footRoundShare, top = radiusM * ROD.topRoundShare;
+  const foot = radiusM * ROD.footRoundShare, top = radiusM * round;
   const out = radiusM * ROD.collarOutShare, tall = radiusM * ROD.collarTallShare;
   const points: ProfilePoint[] = [[0, low]];
   for (let k = 0; k <= shape.roundSteps; k += 1) {
@@ -70,7 +70,8 @@ export function rodProfile(radiusM: number, heightM: number, marks: readonly num
     }
     reached = middle + tall / 2;
   }
-  for (let k = 0; k <= shape.roundSteps; k += 1) {
+  // A whole dome (`round` 1) ends in the upper pole itself: its last ring would have no radius, and is left out.
+  for (let k = 0; k <= shape.roundSteps - (round < 1 ? 0 : 1); k += 1) {
     const t = (QUARTER * k) / shape.roundSteps;
     const y = high - top + top * Math.sin(t);
     if (y > reached || k > 0) points.push([radiusM - top + top * Math.cos(t), y]);
@@ -80,8 +81,18 @@ export function rodProfile(radiusM: number, heightM: number, marks: readonly num
 }
 
 /** The rod as one closed mesh, in metres about the middle of its box. */
-export function rodMesh(radiusM: number, heightM: number, marks: readonly number[], shape: RodShape = ROD): GlassMesh {
-  return turned(rodProfile(radiusM, heightM, marks, shape), shape.sides, radiusM);
+export function rodMesh(radiusM: number, heightM: number, marks: readonly number[], shape: RodShape = ROD, round?: number): GlassMesh {
+  return turned(rodProfile(radiusM, heightM, marks, shape, round), shape.sides, radiusM);
+}
+
+/**
+ * A rod that narrows to its top, in metres about the middle of its box: a flat foot of `radiusM` whose edge is rounded as
+ * the rod's foot is, and a flat top of `tip` times that radius (0: a point, a cone). The needle of an instrument and the
+ * head of its arrow.
+ */
+export function taperMesh(radiusM: number, heightM: number, tip: number, sides: number): GlassMesh {
+  const high = heightM / 2, foot = radiusM * ROD.footRoundShare, top: ProfilePoint[] = tip > 0 ? [[radiusM * tip, high]] : [];
+  return turned([[0, -high], [radiusM - foot, -high], [radiusM, foot - high], ...top, [0, high]], sides, radiusM);
 }
 
 export const triangles = (mesh: GlassMesh): number => mesh.indices.length / 3;
