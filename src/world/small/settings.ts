@@ -395,6 +395,35 @@ export const SUNSET = {
   absorbTimes: [1, 0.75, 0.9] as const,
 } as const;
 
+/**
+ * THE RING'S SHARE OF THE FRAME (the lead's budget table by owner, Dec 7, 2026, 12:20 AM MT: 20% of a cell's triangles
+ * and 22% of its calls; kit/03-METHOD.md, The live picture, the table by size and level). The ring was in three passes
+ * with every body at every level: 45 calls on iPhone, half of iPhone `low`'s 90. Here, by layout and level: `own`, the
+ * passes the tube, its core and the mark are drawn in; `hours`, the passes the hours' bodies are drawn in; `small`,
+ * the hours are drawn by their small recipes (light glass, METHOD part 11's cheaper grade) whatever their width.
+ * `final` is capture: every pass, the full meshes, as before. A level changes which passes a body is in and which of
+ * two recipes it wears; it makes no program (./door.ts makes them all) and, after the door, no buffer (the door walks
+ * the frame at rest at every level).
+ * WHY THESE: METHOD part 16's table gives iPhone's mirror the large sculpture and its weather alone, so the ring is
+ * out of `mirror` there; light glass does not read the back faces' target (the glass's text reads it on the full
+ * route alone), so a body of light glass is out of `glass-back`.
+ */
+const ALL_PASSES = ['mirror', 'glass-back', 'glass'] as const;
+export const RING_SHARE: Readonly<Record<'ipad' | 'iphone', Readonly<Record<'final' | 'high' | 'medium' | 'low', { readonly own: readonly string[]; readonly hours: readonly string[]; readonly small: boolean }>>>> = {
+  ipad: {
+    final: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    high: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    medium: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    low: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+  },
+  iphone: {
+    final: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    high: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    medium: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    low: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+  },
+};
+
 /** The ring's own tube and mark (stand-ins): the tube's radius as a share of the ring's, and the mark's bead as a share of its box. */
 export const RING = {
   /** MEASURED Dec 5, 2026, 9:38 PM MT by radial cuts at 312 and 318 degrees on iPad 01, bright line to bright line: the picture's tube 26 to 27 px, ours at 7 / 183 27 px. (A head of 9:32 PM took it to three quarters by eye; the cuts said 20 px, and it came back.) */
