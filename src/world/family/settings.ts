@@ -575,11 +575,16 @@ export const SUN_MIRROR = { glow: 0.2, glowReach: 0.2, rayLight: 0, rayLightReac
 /** What a kind's sun sets (see above). `tint`: one number, or one for each of red, green and blue. `fire`: the glass's own names of the inner light a kind sets its own (what is unsaid is the icon's). */
 export type KindSun = {
   rows: readonly string[]; widthShare: number; at: readonly [number, number, number]; fine: number; tint: number | readonly [number, number, number]; glow: number; bodyShare: number; reachTimes: number;
-  shape: { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number };
-  look: { rayLight: number; skinTimes: number; rim: number; ballRim: number; blur: number; rimTint?: readonly [number, number, number] };
+  shape: { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number; rayShoulder?: number };
+  look: { rayLight: number; skinTimes: number; rim: number; ballRim: number; blur: number; rimTint?: readonly [number, number, number]; glint?: { readonly gain: number; readonly tight: number } };
   fire?: { reach?: number; low?: number; under?: number; coreReach?: number; coreLeast?: number; climb?: number; dome?: number; mirror?: number; glint?: number };
 };
-const SUN_SHAPE = { ballShare: 0.235, rayFromShare: 0.27, rayFootShare: 0.026, rayTipShare: 0.1 } as const;
+// The lead's order of Dec 6, 2026, 7:56 PM MT (`sunny` the lowest unit: "a flat matte disc with thin hollow rays"; "the ball's share of the span (0.52 to 0.59) is yours"). MEASURED on approved Sunny (2816 px wide): the sun 1,015 px
+// ray tip to ray tip, its ball 622 px across (0.61 of the span), a ray 191 px long from the ball's rim and 49 px across at its widest, which is a round shoulder just over its foot; its sides straight to a blunt point.
+// So: the ball 0.235 to 0.295 of the span (0.59 across; under the shoulder suns' 0.3), a ray's foot at the ball's rim (`rayFromShare` 0.27 to 0.307), its radius 0.026 to 0.024, a blunter point (`rayTipShare` 0.1 to 0.22) and a round
+// shoulder 0.8 of a foot radius high (`rayShoulder`, new: the icon's rays keep their flat foot). Tried by eye beside the picture, Desktop and close, frame 600 (8:07 to 8:20 PM MT): a shoulder 1.5 high with bowed sides read as
+// drops or seeds; the foot at 0.027 with bowed sides as petals.
+const SUN_SHAPE = { ballShare: 0.295, rayFromShare: 0.307, rayFootShare: 0.024, rayTipShare: 0.22, rayShoulder: 0.8 } as const;
 // The lead's order of Dec 6, 2026, 3:46 PM MT (the rim and rays cold white where the picture's glass is warm gold): the white lines lower (`rim` 14 to 8, `ballRim` 20 to 10). The lines take the colour of light()'s sun,
 // and the dress's `rimTint` (the glass's own option, in tree 34 since the hour ring's tube asked it) warms them: `look.rimTint`, found Dec 6, 2026, 4:18 PM MT. Before it the inner light led back into the clear glass (`rayLight` 0.01 to 0.04) was a muddy or tan fill of the shell with the lines still white (`out/looks/family/RECIPE.md`).
 // `rimTint` [1, 0.5, 0.15] with the lines raised again to carry it (`rim` 8 to 12, `ballRim` 10 to 14): the ring and the rays' lines read warm cream, not gold; the shell's top glint and the rays' brightest streaks stay white (`rimTint` does not reach them; why is not found yet).
@@ -614,7 +619,11 @@ export const KIND_THERMOMETERS: Record<'hot' | 'cold', KindThermometer> = {
 /** The sun behind a cloud's shoulder (`partly_cloudy`, `showers`): a larger ball, short rays, the gold body nearly filling it (their approved pictures). */
 const SHOULDER_SHAPE = { ballShare: 0.3, rayFromShare: 0.325, rayFootShare: 0.035, rayTipShare: 0.15 } as const;
 export const KIND_SUNS = {
-  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: SUN_LOOK },
+  // Sunny (the lead's order of Dec 6, 2026, 7:56 PM MT: a flat matte disc): at `glow` 2.5 with the icon's core the whole body stood at one pale gold. Now a deeper orange body (the amber takes more blue, `tint`), smaller in a clearer shell
+  // (`bodyShare` 0.42 to 0.48 of a larger ball), a darker skin (`skinTimes` 2 to 4), and a hot core that falls to little at the body's edge (`coreReach` 0.25, `coreLeast` 0.015, `glow` 4): a ball with a hot middle, not a disc.
+  // The rays' lines stronger with the sky's soft light in their bodies (`rim` 12 to 24, `blur` 0 to 0.4; the crystal's recipe): a ray reads as a body, not as an outline. Tried by eye beside the picture (8:07 to 8:20 PM MT): the
+  // glass's star (`arms`) at 3 or 5 arms was a propeller or a flower; `bodyShare` 0.6 at `glow` 1.2 a matte brown ball; `tint` [1, 1.6, 3] red brown, not gold.
+  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.1, 3], glow: 4, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 24, blur: 0.4, skinTimes: 4 }, fire: { coreReach: 0.25, coreLeast: 0.015 } },
   // Hot (kit/spec/MOTION.md 3.17: "a bright gold swirling core", "the 12 rays in glare"): Sunny's body, a tighter core, its body wider and a deeper orange (the amber takes more green and blue; a stronger light, `glow` 3 to 5, read as a white or salmon disc).
   hot: { rows: ['hot-rays', 'hot-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.5, 8], glow: 2.2, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: SUN_LOOK, fire: { coreReach: 0.3, coreLeast: 0.08 } },
   // Smoke (3.14: "an ember-red swirling core"): the amber takes the green too, the light low: a dull coal. By eye beside the approved Smoke.

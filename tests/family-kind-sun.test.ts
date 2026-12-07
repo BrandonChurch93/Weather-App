@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { GLASS_PASSES } from '../src/world/glass/dress';
 import { createKindSunDrawer, dressOf, iconPieces, kindSunDress, registerFamilyParts } from '../src/world/family/index';
-import { openEdges, sunMesh, triangleCount } from '../src/world/family/geometry';
+import { openEdges, sunMesh, sunRaysMesh, triangleCount } from '../src/world/family/geometry';
 import { KIND_SUNS, SUN, SUN_MIRROR, type KindSun } from '../src/world/family/settings';
 import { readJson } from './helpers';
 
@@ -63,11 +63,24 @@ describe("the kinds' suns", () => {
     expect(dress.fire!.ballRim).toBe(K.look.ballRim);
     expect(dress.fire!.rgb[0]).toBeCloseTo(SUN.glow * K.glow, 9);
     expect(dress.fire!.radiusM).toBeCloseTo(piece.acrossM! / 2, 9);
-    expect(dress.absorbPerM![2]).toBeCloseTo((SUN.amberAcross[2] * K.tint) / (piece.acrossM! * K.bodyShare), 6);
+    expect(dress.absorbPerM![2]).toBeCloseTo((SUN.amberAcross[2] * K.tint[2]) / (piece.acrossM! * K.bodyShare), 6);
     expect(dress.rim).toBe(K.look.rim);
     expect(dress.blur).toBe(K.look.blur);
     // The seed bubbles ride with the ball's size.
     expect(dress.bubbles!.at[0][3]).toBeCloseTo(SUN.bubbles.at[0][3] * (piece.acrossM! / 2), 9);
+  });
+  it("gives the sculpture the picture's ball and its rays a round shoulder, the authored numbers pinned", () => {
+    const K = KIND_SUNS.sunny;
+    expect(K.shape).toEqual({ ballShare: 0.295, rayFromShare: 0.307, rayFootShare: 0.024, rayTipShare: 0.22, rayShoulder: 0.8 });
+    expect([K.tint, K.glow, K.bodyShare, K.look.rim, K.look.blur, K.look.skinTimes, K.fire]).toEqual([[1, 1.1, 3], 4, 0.48, 24, 0.4, 4, { coreReach: 0.25, coreLeast: 0.015 }]);
+    // The top ray stands straight up with no bend: it begins on its own axis at the ball's rim and is widest, the foot's radius, a shoulder's height above that.
+    const rays = sunRaysMesh(WIDTH_M, 'medium', K.fine, K.shape), foot = WIDTH_M * K.shape.rayFootShare, from = WIDTH_M * K.shape.rayFromShare;
+    let widest = 0, at = 0, lowest = Infinity;
+    for (let v = 0; v < rays.positions.length; v += 3) { const x = Math.abs(rays.positions[v]), y = rays.positions[v + 1]; if (y <= 0 || x > 2 * foot) continue; lowest = Math.min(lowest, y); if (x > widest + 1e-9) { widest = x; at = y; } }
+    expect(lowest).toBeCloseTo(from, 6);
+    expect(widest).toBeCloseTo(foot, 6);
+    expect(at).toBeCloseTo(from + K.shape.rayShoulder * foot, 6);
+    expect(openEdges(rays)).toBe(0);
   });
   it('every kind is the same body: its own tint, glow, body, shape and inner light, and nothing else of its own', () => {
     for (const kind of Object.keys(KIND_SUNS) as (keyof typeof KIND_SUNS)[]) {

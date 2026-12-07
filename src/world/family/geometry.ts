@@ -131,7 +131,7 @@ export function ringMesh(atM: number, tubeM: number, steps: number, tubeSteps: n
 
 /** The sun's ball: the clear glass ball the amber body stands in. `widthM` is the whole sun, ray tip to ray tip. */
 /** What a kind's sun at the sculpture's size may shape of its own (`KIND_SUNS`); what it leaves unsaid is the icon's (`SUN`). Shares of the sun's whole width. */
-export type SunShape = { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number };
+export type SunShape = { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number; /** A ray's foot as a round shoulder, this many foot radii high (unsaid or 0: a flat foot, the icon's). */ rayShoulder?: number; };
 
 export function sunBallMesh(widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh {
   const ball = widthM * (shape.ballShare ?? SUN.ballShare), rings = SUN.rings[scale] * fine;
@@ -155,6 +155,8 @@ export function halfBallMesh(radiusM: number, turnDeg: number, scale: Scale): Fa
   return mesh;
 }
 
+/** Rings in a shouldered ray's round foot. */
+const SHOULDER_STEPS = 5;
 /** The sun's rays in the plane that faces the camera: clear fingers with round tips, of unequal reach, each slightly bent. One mesh. */
 export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh {
   const from = widthM * (shape.rayFromShare ?? SUN.rayFromShare), foot = widthM * (shape.rayFootShare ?? SUN.rayFootShare[scale]), tip = foot * (shape.rayTipShare ?? SUN.rayTipShare);
@@ -164,8 +166,10 @@ export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunSh
     // The lead's order of Dec 5, 2026, 9:43 PM MT (ours leaf-shaped, standing off the disc; the approved's widest at the foot, a point at the tip): the ray is widest where it
     // leaves the ball and narrows all the way by a named power (`SUN.rayTaper`; 1: straight sides) to a small round point (`rayTipShare` of the foot).
     const wide = (u: number) => tip + (foot - tip) * Math.pow(1 - u, SUN.rayTaper);
-    const profile: [number, number, number][] = [[0, 0, foot], [foot, 0, foot]];
-    for (const u of scale === 'medium' ? [0.2, 0.4, 0.6, 0.8] : [0.45]) profile.push([wide(u), len * u, u < 0.5 ? foot : tip]);
+    // A shouldered ray (a kind's sun at the sculpture's size: the picture's rays are stout pins of glass with a round foot): the foot is a dome `rayShoulder` foot radii high, and the taper begins at its top.
+    const high = Math.min(foot * (shape.rayShoulder ?? 0), len * 0.5), profile: [number, number, number][] = [[0, 0, foot]];
+    if (high > 0) for (let k = 1; k <= SHOULDER_STEPS; k++) { const t = (Math.PI / 2) * (k / SHOULDER_STEPS); profile.push([foot * Math.sin(t), high * (1 - Math.cos(t)), foot]); } else profile.push([foot, 0, foot]);
+    for (const u of scale === 'medium' ? [0.2, 0.4, 0.6, 0.8] : [0.45]) profile.push([wide(u), high + (len - high) * u, u < 0.5 ? foot : tip]);
     profile.push([tip, len - tip, tip], [tip * 0.7, len - tip * 0.3, tip], [0, len, tip]);
     const ray = lathe(profile, SUN.raySteps[scale] * fine);
     // Clockwise from the top; the lathe's axis lies along the ray, its x goes toward the camera and its z across the ray, which keeps the faces' turn.
