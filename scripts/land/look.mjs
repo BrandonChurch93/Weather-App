@@ -35,6 +35,18 @@ if (what === 'build') {
           };
           timed('const step = ahead.next();', 'read');
           timed('const step = steps.next();', 'build');
+          // THE MAP'S DOOR, for `door` alone: which piece of its work each call was, left on the page.
+          for (const [what, by] of [
+            ['if (!samplers) { doorPiece(walk); return true; }', "if (!samplers) { globalThis.__doorStage = 'reading'; doorPiece(walk); return true; }"],
+            ['          const steps = making.steps;\n          doorPiece(', "          const steps = making.steps; globalThis.__doorStage = 'body';\n          doorPiece("],
+            ['          const lighter = lightMaking.steps;', "          const lighter = lightMaking.steps; globalThis.__doorStage = 'lighter body';"],
+            ['for (const picture of one.top) if (warmPicture(renderer ?? null, picture)) return true;', "for (const picture of one.top) if (warmPicture(renderer ?? null, picture)) { globalThis.__doorStage = 'picture'; return true; }"],
+            ['if (one.towns?.warm()) return true;', "if (one.towns?.warm()) { globalThis.__doorStage = 'towns'; return true; }"],
+            ['for (const dress of [one.front, one.under]) if (dress.warmBuffers()) return true;', "globalThis.__doorStage = 'dress'; for (const dress of [one.front, one.under]) if (dress.warmBuffers()) return true;"],
+          ]) {
+            if (code.split(what).length !== 2) throw new Error(`the look: the land's door is not as it was: ${what}`);
+            code = code.replace(what, by);
+          }
           const warm = 'if (frame.format.capture) return;\n        ask();';
           if (code.split(warm).length !== 2) throw new Error('the look: the work ahead is not as it was');
           const burstHears = 'cloudCome(cell.arrival)';
@@ -235,7 +247,9 @@ function __counted(renderer, part, drawer) {
     for (const of of Object.values(parts)) { of.ms = Number(of.ms.toFixed(1)); of.longestMs = Number(of.longestMs.toFixed(1)); }
     // The storm's own pieces (the look's hook in storm.ts): calls, time and the longest call of each.
     const stages = {};
-    for (const call of calls) if (call.stage) { const of = (stages[call.stage] ??= { calls: 0, ms: 0, longestMs: 0 }); of.calls += 1; of.ms = Number((of.ms + call.ms).toFixed(1)); of.longestMs = Math.max(of.longestMs, Number(call.ms.toFixed(1))); }
+    for (const call of calls) if (call.stage) { const of = (stages[`${call.part} ${call.stage}`] ??= { calls: 0, ms: 0, longestMs: 0, all: [] }); of.calls += 1; of.all.push(call.ms); of.ms = Number((of.ms + call.ms).toFixed(1)); of.longestMs = Math.max(of.longestMs, Number(call.ms.toFixed(1))); }
+    // Of each piece: the middle call, and how many calls were over 4, 8 and 16 ms (a slice between live frames is a few ms).
+    for (const of of Object.values(stages)) { const all = of.all.sort((x, y) => x - y); of.medianMs = Number(all[Math.floor(all.length / 2)].toFixed(1)); of.over4 = all.filter((ms) => ms > 4).length; of.over8 = all.filter((ms) => ms > 8).length; of.over16 = all.filter((ms) => ms > 16).length; delete of.all; }
     const longest = calls.reduce((most, call, n) => (call.ms > most.ms ? { ms: call.ms, part: call.part, at: n } : most), { ms: 0, part: null, at: -1 });
     const over = calls.filter((call) => call.ms > 50).length;
     // What the door left to the frames: the move onto the Map's last frame (the land whole in view), drawn twice.
