@@ -140,11 +140,11 @@ type ListCloudForms = { drawIn: number; soft: number; least: number; rim: number
 /** The frosted glass of thin pieces that move inside one draw (drops, bars): one even mass as wide as the icon, as dense as the mass each piece `acrossM` wide would carry alone, so a piece is the same wherever it stands. */
 const frostWide = (scale: Scale, spanM: number, acrossM: number, look: Omit<PearlLook, 'blur' | 'rim' | 'rimThin'> = FROST): GlassDressOptions => ({ ...clearDress(scale), milk: milky(spanM * look.massTimes, { ...look, depthAcross: (look.depthAcross * spanM) / acrossM }) });
 
-/** The ring's whole sun's dress (settings: RING_SUN): the family's, with the amber's depth, the inner light, the ball's own line and the rays' lines by the ring's table; the body's skin and a frost mass where the table names them, no seed bubbles where it says none. */
+/** The ring's whole sun's dress (settings: RING_SUN): the family's, with the amber's depth, the inner light, the seed beads' amount, the ball's own line and the rays' lines by the ring's table, and the body's skin where the table names it. The glass's text for it is the family's own: no option is added or dropped, so no program is. */
 function ringSunDress(dress: GlassDressOptions, look: RingSunLook): GlassDressOptions {
-  const { bubbles, ...rest } = dress, fire = dress.fire, amber = dress.absorbPerM;
-  return { ...(look.bubbles ? dress : rest), ...(amber ? { absorbPerM: [amber[0] * look.amber[0], amber[1] * look.amber[1], amber[2] * look.amber[2]] } : {}), rim: look.rim, rimThin: look.rimThin, rimTint: look.tint,
-    ...(fire && look.frost ? { milk: milky(fire.radiusM * look.frost.massTimes, look.frost) } : {}),
+  const fire = dress.fire, amber = dress.absorbPerM, beads = dress.bubbles;
+  return { ...dress, ...(amber ? { absorbPerM: [amber[0] * look.amber[0], amber[1] * look.amber[1], amber[2] * look.amber[2]] } : {}), rim: look.rim, rimThin: look.rimThin, rimTint: look.tint,
+    ...(beads ? { bubbles: { ...beads, gain: beads.gain * look.beads } } : {}),
     ...(fire ? { fire: { ...fire, rgb: [fire.rgb[0] * look.glow, fire.rgb[1] * look.glow, fire.rgb[2] * look.glow], ...(look.skinTimes ? { skinTimes: look.skinTimes } : {}), ballRim: look.ballRim, ballRimThin: look.ballRimThin } } : {}) };
 }
 /** The family's four codes at this size: its own pieces and dresses, placed as its row places them, with the one small motion (MOTION 4.5). All the drops of a rain icon are one mesh and one draw (the family's one-mesh form: a piece a lane). */
