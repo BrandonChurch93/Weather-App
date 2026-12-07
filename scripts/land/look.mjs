@@ -81,6 +81,10 @@ if (what === 'build') {
           if (code.split(reset).length !== 2) throw new Error('the look: the clouds\' first pass is not as it was');
           code = code.replace(reset, `${reset} if (globalThis.__lookNoBack && pass.name === passes[0]) return;`);
           if (code.split(settings).length !== 2) throw new Error('the look: the clouds\' settings line is not as it was');
+          // A CLOUD'S DRESS, for a look alone (`cdress={...}`): options of the glass's dress laid over what the clouds ask of it.
+          const last = "    ...(kind === 'cell' ? { inner: { own: MAP_CLOUDS.cell.inner.colour } } : {}),";
+          if (code.split(last).length !== 2) throw new Error('the look: the clouds\' dress is not as it was');
+          code = code.replace(last, `${last}\n    ...(globalThis.__lookCloudDress ?? {}),`);
           return code.replace(settings, `import { MAP_CLOUDS as __MAP_CLOUDS } from './settings';
 const __laid = (own, over) => (over === undefined ? own : own && typeof own === 'object' && !Array.isArray(own) && over && typeof over === 'object' && !Array.isArray(over) ? Object.fromEntries([...new Set([...Object.keys(own), ...Object.keys(over)])].map((key) => [key, __laid(own[key], over[key])])) : over);
 const MAP_CLOUDS = __laid(__MAP_CLOUDS, globalThis.__cloudLook);`);

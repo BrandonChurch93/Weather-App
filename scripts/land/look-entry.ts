@@ -56,6 +56,8 @@ if (asked.get('empty')) (globalThis as unknown as { __lookEmpty: boolean }).__lo
 {
   const g = globalThis as unknown as { __lookNoBack?: boolean; __lookBackClear?: number[]; __lookBehindClear?: number[] };
   if (asked.get('noback')) g.__lookNoBack = true;
+  // `cdress={...}`: options of the glass's dress laid over what the clouds ask of it (scripts/land/look.mjs).
+  if (asked.get('cdress')) (globalThis as unknown as { __lookCloudDress: unknown }).__lookCloudDress = JSON.parse(asked.get('cdress')!);
   if (asked.get('backclear')) g.__lookBackClear = JSON.parse(asked.get('backclear')!) as number[];
   if (asked.get('behindclear')) g.__lookBehindClear = JSON.parse(asked.get('behindclear')!) as number[];
 }
