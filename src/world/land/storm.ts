@@ -236,7 +236,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       // files asked (more until they are in); where the stage tells the layout's laying (`layingOf`), the one body of
       // every level, a few slices a call (./door.ts, doorPiece); each of its pictures stored, one a call; then each body of lines
       // (every level's own, the edge's, the sparks'), its buffers and its program, one a call. So a step of level makes
-      // nothing. The glass's dresses' GPU buffers are made at their first draw until the dress has a door of its own.
+      // nothing. Last, each dress's buffers and programs by the dress's own door, one program a call.
       warmBuffers(renderer, layout) {
         ask();
         if (failed !== null) return false;
@@ -247,7 +247,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         if (built?.key !== key) {
           if (making?.key !== key) making = { key, steps: make(baked, of.fields, of.lay, of.box, of.wallM, layout) };
           const steps = making.steps;
-          doorPiece(given.clock ?? null, () => {
+          doorPiece(() => {
             const step = steps.next();
             if (!step.done) return false;
             if (built) scrap(built.body);
@@ -260,7 +260,10 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         const one = built.body;
         for (const picture of one.top) if (warmPicture(renderer ?? null, picture)) return true;
         for (const lines of one.byCuts.values()) if (lines.valleys.warm() || lines.glints.warm()) return true;
-        return one.edgeLine.warm() || one.sparks.warm();
+        if (one.edgeLine.warm() || one.sparks.warm()) return true;
+        // Last, the glass's own (the dress's door): each dress's buffers and programs, one program a call. With no
+        // pipeline on the renderer yet a dress does nothing and says more (the world's `warmReady` tells that case).
+        return one.front.warmBuffers() || one.under.warmBuffers();
       },
       settled: () => reading,
       info() {

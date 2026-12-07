@@ -405,21 +405,21 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       // asked (more until they are in: the caller gives way between calls); the ground's reading, a few slices a
       // call (./door.ts, doorPiece); then, where the stage tells the layout's laying (`layingOf`), the country's own body the same
       // way; each lighter body of the layout's levels the same way; each picture of the land's own stored, one a call;
-      // the towns' body, its buffers and its program. The glass's dresses are made here and their GPU buffers at their
-      // first draw, until the dress has a door of its own (the world's). A cell's burst is made for the cell's place,
+      // the towns' body, its buffers and its program; then each dress's buffers and programs by the dress's own door, one
+      // program a call. A cell's burst is made for the cell's place,
       // which a frame alone tells: its few specks are still made in the frame that first shows the cell.
       warmBuffers(renderer, layout) {
         ask();
         if (failed !== null) return false;
         if (!baked) return true;
-        if (!samplers) { doorPiece(given.clock ?? null, walk); return true; }
+        if (!samplers) { doorPiece(walk); return true; }
         const of = given.layingOf?.(layout) ?? null;
         if (!of) return false;
         const one = built.get(of.key) ?? null;
         if (!one) {
           if (!making || making.key !== of.key) making = { key: of.key, steps: make(of.fields, of.lay, of.wallM, samplers, baked.sheet.country, landBox(baked), true) };
           const steps = making.steps;
-          doorPiece(given.clock ?? null, () => {
+          doorPiece(() => {
             const step = steps.next();
             if (!step.done) return false;
             making = null;
@@ -435,7 +435,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         if (next !== undefined) {
           if (!lightMaking || lightMaking.of !== one || lightMaking.step !== next) lightMaking = { of: one, step: next, steps: one.lighterSteps(next) };
           const lighter = lightMaking.steps;
-          doorPiece(given.clock ?? null, () => {
+          doorPiece(() => {
             const step = lighter.next();
             if (!step.done) return false;
             one.lighter.set(next, step.value);
@@ -446,6 +446,11 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         }
         for (const picture of one.top) if (warmPicture(renderer ?? null, picture)) return true;
         if (one.towns?.warm()) return true;
+        // Last, the glass's own (the dress's door, src/world/glass/dress.ts): each dress's buffers and programs, one
+        // program a call. Where no pipeline stands on the renderer yet a dress does nothing and says more (the world's
+        // `warmReady` tells that case), so the land's own pieces are all made before the first of them.
+        for (const dress of [one.front, one.under]) if (dress.warmBuffers()) return true;
+        for (const light of one.lighter.values()) if (light.front.warmBuffers() || light.under.warmBuffers()) return true;
         return false;
       },
       settled: () => reading, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed

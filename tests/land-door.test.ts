@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
-const made = vi.hoisted(() => ({ dresses: 0, lines: 0, warmed: 0 }));
+const made = vi.hoisted(() => ({ dresses: 0, lines: 0, warmed: 0, programs: 0 }));
 vi.mock('../src/world/land/valleys', async (real) => ({
   ...(await real<typeof import('../src/world/land/valleys')>()),
   drawValleys: (_renderer: unknown, of: { index: Uint32Array | Uint16Array }) => {
@@ -19,7 +19,10 @@ vi.mock('../src/world/glass/dress', () => ({
   GLASS_PASSES: ['a', 'b', 'c'],
   dressGlass: (_renderer: unknown, mesh: { indices: Uint32Array }) => {
     made.dresses += 1;
-    return { draw: (pass: { seen: number[] }) => { pass.seen.push(mesh.indices.length / 3); return true; }, dispose: () => undefined };
+    // The dress's door as the glass has it: one program a call, three to a dress, true while one is left.
+    let met = 0;
+    const warmBuffers = (): boolean => { if (met >= 3) return false; met += 1; made.programs += 1; return met < 3; };
+    return { draw: (pass: { seen: number[] }) => { pass.seen.push(mesh.indices.length / 3); return true; }, warmBuffers, dispose: () => undefined };
   },
 }));
 
@@ -58,8 +61,10 @@ describe('the land\'s door behind the preloader', () => {
       layingOf: () => ({ key: 'one', lay, fields: { grid: fields.grid, rectangle }, wallM: object.at.position[1]! + object.box[1]! / 2 }),
     };
     const drawer = landPart(given)({ renderer: null } as never);
-    const before = made.dresses;
+    const before = made.dresses, programs = made.programs;
     const door = await through(drawer, 'iphone', () => drawer.settled!());
+    // The dress's door: each of the six dresses met until it says no more, three programs each.
+    expect(made.programs - programs).toBe(18);
     console.log(`the Map's door on iPhone: ${door.calls} calls, the longest ${door.longestMs.toFixed(1)} ms`);
     // More calls than pieces: the reading and each body are made over many calls.
     expect(door.calls).toBeGreaterThan(40);
@@ -84,24 +89,12 @@ describe('the land\'s door behind the preloader', () => {
     expect(made.dresses - before).toBe(6);
   }, 120_000);
 
-  it('a call\'s piece: slices until the door\'s time has gone by the app\'s clock, one at least; by count with no clock', () => {
-    // A clock that goes 5 ms at each reading: a call reads it once before and once after each slice.
-    let ms = 0, done = 0;
-    const clock = { seconds: () => { ms += 5; return ms / 1000; } };
-    expect(doorPiece(clock as never, () => { done += 1; return false; })).toBe(false);
-    expect(done).toBe(Math.ceil(WARM.doorMs / 5));
-    // A slice longer than the door's time: one slice, and the call ends.
-    const slow = { seconds: () => { ms += 40; return ms / 1000; } };
-    done = 0;
-    expect(doorPiece(slow as never, () => { done += 1; return false; })).toBe(false);
-    expect(done).toBe(1);
-    // With no clock: the settings' count.
-    done = 0;
-    expect(doorPiece(null, () => { done += 1; return false; })).toBe(false);
+  it('a call\'s piece: the settings\' count of slices, by no clock; the work\'s end ends the call', () => {
+    let done = 0;
+    expect(doorPiece(() => { done += 1; return false; })).toBe(false);
     expect(done).toBe(WARM.doorSlices);
-    // The work ends in the call: true, and no slice after it.
     done = 0;
-    expect(doorPiece(null, () => { done += 1; return true; })).toBe(true);
+    expect(doorPiece(() => { done += 1; return true; })).toBe(true);
     expect(done).toBe(1);
   });
 
@@ -131,8 +124,10 @@ describe('the land\'s door behind the preloader', () => {
       layingOf: () => ({ key: 'one', lay: grown, fields: { grid: fields.grid, rectangle }, box: pieceBoxOf(slab as never), wallM: slab.at.position[1]! + slab.box[1]! / 2 }),
     };
     const drawer = stormSlabPart(given)({ renderer: null } as never);
-    const dresses = made.dresses, lines = made.lines, warmed = made.warmed;
+    const dresses = made.dresses, lines = made.lines, warmed = made.warmed, programs = made.programs;
     const door = await through(drawer, 'iphone', () => drawer.settled!());
+    // The dress's door: the body's two dresses met until each says no more, three programs each.
+    expect(made.programs - programs).toBe(6);
     console.log(`the Storm's door on iPhone: ${door.calls} calls, the longest ${door.longestMs.toFixed(1)} ms`);
     const cuts = new Set(Object.values(STORM_SLAB.byLevel).map((level) => level.lineCuts)).size;
     expect(made.dresses - dresses).toBe(2);
