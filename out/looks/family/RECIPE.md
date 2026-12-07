@@ -61,11 +61,11 @@ The ball moons on a plate, I37, I38 and I39 (`MOON_BALL`, `moonBallPieces`):
 - The pearl is 1.02 of the ball's radius (`coreShare`), so it stands just outside the clear ball. The glass writes depth: a pearl inside the ball (0.93) is hidden whole, the two stills were equal to the pixel.
 - The phase is the half ball's turn about the upright axis (`turnDeg`): 0 shows the flat face edge on (the half, I37), 22 shows more than half (I38), 90 shows the whole dome (I39). The terminator is the half ball's own edge, so it is sharp.
 - The drawer turns the pearl toward the eye (`towardEye`), so the half reads as a half on every plate of the row and not gibbous on the left ones.
-- The pearl's light is the glass's `inner` light and nothing else (D91: a moon is a light): one wide bell (`light.radius` 1.2, `amount` 0.55) and the gleam's upright band (`moonGleam`). No lamp, no new shader text.
+- The pearl's light is the glass's `inner` light and nothing else (D91: a moon is a light): one bell high on the lit part (`light.at` 0.2 right and 0.25 up of the pearl's radius, `radius` 0.8, `amount` 0.85), so the pearl is brightest above and falls off below and reads as a ball, and the gleam's upright band (`moonGleam`). No lamp, no new shader text.
 
 Cold's crystal (`CRYSTAL`):
 
-- One mesh, one draw a pass: a hub no wider than a spine's foot (`hubShare` 0.046: the arms meet in a point, no ball), six spines, six pairs of blades on each leaning 50 degrees outward, the three longest pairs each with a pair of smaller ones (`sub`). Every finger is a closed lathe with a cap at its root hidden in the body it grows from (the sun's rays' way), so the mesh is closed bodies laid through one another, not one skin.
+- One mesh, one draw a pass: a hub smaller than a spine's foot (`hubShare` 0.02 against `spine.footShare` 0.04: it only closes the middle, the six arms meet in a small star and no ball is seen), six spines, six pairs of blades on each leaning 50 degrees outward, the three longest pairs each with a pair of smaller ones (`sub`). Every finger is a closed lathe with a cap at its root hidden in the body it grows from (the sun's rays' way), so the mesh is closed bodies laid through one another, not one skin.
 - A blade is a blunt bar: `twig.swell` 0.3 keeps its sides nearly level, `wideShare` 0.17 of its length, a round end (`tipShare` 0.016). No blade is longer than its place on the arm is far from the hub and none leans more than 60 degrees, so no two arms' blades cross.
 - The blades are longest about the arm's middle and step down toward the hub and the point (`twigs`: 0.07, 0.2, 0.33, 0.26, 0.15, 0.06 of the arm), so an arm's outline is a long diamond. That is what reads as a snow crystal and not as a feather.
 - The fingers are 0.7 as deep as wide (`depthShare`): a plate of ice. The normals are tilted to match.
@@ -86,11 +86,12 @@ Cold's crystal (`CRYSTAL`):
 - The crystal at `depthShare` 0.45 with `rim` 6, `rimThin` 8 and no glint: hardly seen on the sky, a dark soft edge with one faint streak. At `depthShare` 1 with `rim` 14, `rimThin` 3: thin grey outlines.
 - The crystal with the small glass's glint at gain 400: every ridge a white bar and the outlines lost.
 - The crystal with blades of nearly one length (0.16 to 0.36) and wide leaf shapes (`swell` 0.8): a feather or a fern. With the mid blades 0.4 long at 60 degrees: the blades of two arms met and the outline was a hexagon.
-- The crystal with a hub of 0.085 of the arm: a dark ball at the middle.
+- The crystal with a hub of 0.085 of the arm: a dark ball at the middle. At 0.046 (a little more than a spine's foot): still a bright dot in a dark ring. A seventh pair of blades at 0.95 of the arm, 0.03 long: not seen, the point stays a bare needle.
 - The crystal's blades at `wideShare` 0.1: wisps, lost at the row's size.
 - Hot's glass at the frosted one's lines (`rim` 4, `rimThin` 6): not seen at all on the sky. At 40 thinned 2: a white tube with a glow round it. At 40 thinned 1: a burned halo.
 - The moon's pearl inside the clear ball: hidden by the ball's depth. The moon's phase by a light inside the ball alone: a soft bell, no terminator.
-- The pearl's light at `amount` 1.6 and 0.8: burned white with a halo. At 0.3: a grey disc.
+- The pearl's light at `amount` 1.6 and 0.8 with a wide bell (`radius` 1.2): burned white with a halo. At 0.3: a grey disc. The wide bell at 0.55: an even flat disc with no form. The bell on the clear side (`at` -0.25): a grey haze in the clear half. A tight bell (`radius` 0.55, `amount` 1.2): a hard lit ball with a dark lower half.
+- I19's crescent by the measure the lead asked (median luma of the crescent, 0 to 255: the picture's 199 with the sky beside it 91; ours 65 at `lightShare` 0.03, 104 at 0.1, 128 at 0.2 with our sky 6): 0.2 is nearest and is set. By eye it is still a flat tan body: the picture's crescent is bright by what it mirrors of a bright dusk sky, ours stands in a night sky with nothing to mirror, so the light within can only make it paler, not glassier.
 - The pearl not turned to the eye: the half read gibbous on the plates left of the middle.
 - For I06 and I07, see `TRIED-I06-I07.md` beside this file.
 

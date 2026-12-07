@@ -891,8 +891,8 @@ export const CRYSTAL = {
   /** The row of `parts/PARTS.json` this body is. */
   row: 'cold-crystal',
   arms: 6,
-  /** The hub's radius: hardly more than a spine's foot, so the arms meet in a point and no ball is seen (the lead's word of Dec 6, 2026, 5:48 PM MT; it was 0.085, a dark ball). */
-  hubShare: 0.046,
+  /** The hub's radius: LESS than a spine's foot, so it only closes the middle and the arms meet in a small star with no ball (the lead's word of Dec 6, 2026, 5:48 PM MT; 0.085 was a dark ball, 0.046 still a dot in a dark ring). */
+  hubShare: 0.02,
   /** An arm's spine: its radius at the hub and at its point, and the power its width falls by (1: straight sides). */
   spine: { footShare: 0.04, tipShare: 0.01, taper: 0.6 },
   /** The twigs, a pair at each: [where on the arm, how long]. No twig is longer than its place on the arm is far from the hub, so no two arms' twigs cross. */
