@@ -60,7 +60,7 @@ describe('sky-shade', () => {
     expect(line).toBe('if(uSoftShadeDepth > 0.0) col *= 1.0 - softShadeScene(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4), dot(col, vec3(0.2126, 0.7152, 0.0722)));');
     expect(count(SKY, 'softShadeScene(')).toBe(2); // the chunk's own line and the sharp sky's
     expect(count(SKY, 'softShadeField(')).toBe(1); // the chunk's own; the sky reads the older field nowhere
-    expect(count(SKY, 'softShadeStands(')).toBe(3); // the chunk's own, the older field's, and the sharp sky's one reading of where the blocks stand (a day sheet's lit masses, tests/sky-deck-relief.test.ts)
+    expect(count(SKY, 'softShadeStands(')).toBe(4); // the chunk's own, the older field's, the sharp sky's one reading of where the blocks stand (a day sheet's lit masses, tests/sky-deck-relief.test.ts) and the windy day's high cloud's (tests/sky-cirrus.test.ts)
     const sharp = SKY.slice(SKY.indexOf('vec3 skySharp(vec3 d){'));
     expect(sharp).toContain('vec3 col = skyBlendWith(d, 0.0, 1.0);');
     expect(count(sharp, line)).toBe(1);
