@@ -876,10 +876,10 @@
     {
       "name": "clear-night-mist",
       "unit": "clear_night",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The curl of mist round the crescent (MOTION 3.21). Stand-in: one box across its lower part, in front."
+      "state": "built",
+      "file": "src/world/vapour/parts.ts",
+      "sha256": "e2e0e5565930f783381cdabad553cdd5c285c279b968e49dff760161f620d693",
+      "says": "The curl of mist round the crescent (MOTION 3.21). Built, a first version, by the vapour's builder on Dec 6, 2026: a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) on a plain hull of 12 triangles, drawn by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Its soft masses are shares of the box the stage hands its object (settings.ts, VAPOUR.bodies); its light is the frame's own, read through `glassOfFrame` (src/world/glass/dress.ts, the lead's seam of Dec 6): no lamp, no tint. First-version work for the look rounds: it stands thicker and bluer than the picture's pale wisp and has none of its fine curls."
     },
     {
       "name": "clear-night-small-stars",
@@ -1014,7 +1014,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "8fad3fc702b9197d058c83ad26189b942411d846447caa6a23866e3c558cff1c",
+      "sha256": "b1def4ebb400975b0747ed6e8ae9af11ec18303b429d362a3edde83a868be79a",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
