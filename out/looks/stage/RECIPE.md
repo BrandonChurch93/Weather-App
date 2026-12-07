@@ -134,6 +134,27 @@ one, and that query also puts the Map's type over the scene.
 - What the strips cannot show: with the land there the rain at Denver is not seen at all (it lands at the sea's
   level, under the land's top face); and a move from Now, which no capture page has.
 
+## What stands behind a cloud on Now: placed as seen, one real size (Dec 6, 2026)
+
+- The sun of Partly Cloudy and Showers and the back cloud of Cloudy are staged by `behindSculpture`
+  (`src/scenes/now/boxes.ts`): the middle is given where the rest camera sees it on the sculpture's plane, in the
+  picture's shares, and carried back on the line of sight; the size is real, one on every layout (SP35).
+- How the numbers were read: the approved Showcase picture at 1408 wide with a 25 px grid (sun) and a 100 px grid
+  (back cloud); every Showcase picture is a nearer view than the Now screen (the sculpture 669 px wide against the Now
+  box's 405), so only shares of the sculpture are carried over, never px of the frame.
+- Tried and left: the sun at the picture's own shares (it stood clear of our cloud, whose high lobe is 0.16 of the
+  width left of the picture's); a size given as seen on each layout (rigid glass then had three sizes: the test of
+  SP35 failed); the back cloud at the picture's 0.76 as seen on Desktop (9 px outside the Now box on iPad).
+- What the sheets show wrong still: the sun is hidden by the cloud's pale glass, not seen through it; the back cloud
+  is a dark body with a pale edge and no glass shell.
+
+## The Map's fall in its own box (Dec 6, 2026)
+
+- `fallUnderCloud` (`src/scenes/map/fall.ts`): under the cloud's middle, top the cloud's under face, foot the slab's
+  flat top (a named stand-in number until the land hands its top's height), 0.74 of the cloud's width, the cloud's
+  depth, its height said as the rain's own gap. A scene says its own staging of a fall by `fallOf`
+  (`src/scenes/contract.ts`), and a held fall goes through the same door.
+
 ## How the stage's looks are made
 
 - A still: the built app in capture at one of the three sizes, `window.drawn.frame(n)` or `setAddress` before the
