@@ -364,13 +364,17 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
     // own boxes, src/scenes/storm/sculpture.ts): the dish whole; a piece of balls begun (its balls written, the first made);
     // or `TOWER.door.balls` more balls of it, with its dress in the call that ends it. It answers true, "more", while a piece is left. `layout`: the size in hand, where the
     // world hands it; with none, every layout's. So a change of level makes no mesh in its frame. What is made is the mesh
-    // and its dress; the glass's dress draws only in a pipeline's frame, so the GPU's own buffers of a dress are still made
-    // at its first draw until the dress has a door of its own (asked of the glass).
+    // and its dress. When no mesh of the list is left, a call is handed on to THE DRESS'S OWN DOOR (the lead's order of
+    // Dec 6, 2026, 10:30 PM MT; src/world/glass/dress.ts, `warmBuffers`): the list's dresses in order, the first that says
+    // "more" ends the call, so the GPU's buffers and programs of every dress are made behind the preloader too. A dress
+    // says "more" while no pipeline stands on the renderer, and so does this door (the world reads `warmReady`).
     warmBuffers(_renderer?: unknown, layout?: Layout): boolean {
       let left = 0, done = false;
+      const dresses: GlassDress[] = [];
       for (const one of towerWarmed(context.config, layout)) for (const piece of one.pieces) {
         const key = `${piece.name}@${one.all}`;
-        if (kept.has(key)) continue;
+        const met = kept.get(key);
+        if (met) { dresses.push(met.dress); continue; }
         if (done) { left += 1; continue; }
         done = true;
         if (piece.name === 'base') { made(piece, one.pieces, one.less, one.all); continue; }
@@ -379,7 +383,10 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
         if (!begun) { making.set(key, towerMaking(piece, one.pieces, one.less, writtenOf(piece, one.pieces))!); left += 1; continue; }
         if (towerMakingMore(begun, TOWER.door.balls[piece.name])) dressed(key, piece, one.pieces, towerMade(begun)); else left += 1;
       }
-      return left > 0;
+      // A call that made a slice of a mesh is spent: the dresses wait for the next.
+      if (done) return true;
+      for (const dress of dresses) if (dress.warmBuffers()) return true;
+      return false;
     },
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) last = { pieces: 0, triangles: 0, draws: 0, bolt: 0, cloud: 0 };

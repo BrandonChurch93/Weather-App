@@ -8,16 +8,26 @@
 import type { WebGLRenderer } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 
-const dressed: { triangles: number; draws: number }[] = [];
+const dressed: { triangles: number; draws: number; warmed: number }[] = [];
+// The mocked dress's own door: this many programs a dress, one a call, "more" while one is left (as src/world/glass/dress.ts says).
+const PROGRAMS = 3;
+// A dress with no pipeline under it: its door does nothing and says "more" for ever.
+const noPipeline = { is: false };
 vi.mock('../src/world/glass/dress', async (original) => {
   const real = await original<typeof import('../src/world/glass/dress')>();
   return {
     ...real,
     // A dress that writes down that it was made and how often it was drawn: no GL is needed to count the makes.
     dressGlass: (_renderer: unknown, mesh: { indices: ArrayLike<number> }) => {
-      const one = { triangles: mesh.indices.length / 3, draws: 0 };
+      const one = { triangles: mesh.indices.length / 3, draws: 0, warmed: 0 };
       dressed.push(one);
-      return { draw: () => { one.draws += 1; return true; }, inner() {}, rimTimes() {}, arrival() {}, dispose() {} };
+      const warmBuffers = () => {
+        if (noPipeline.is) return true;
+        if (one.warmed >= PROGRAMS) return false;
+        one.warmed += 1;
+        return one.warmed < PROGRAMS;
+      };
+      return { draw: () => { one.draws += 1; return true; }, inner() {}, rimTimes() {}, arrival() {}, warmBuffers, dispose() {} };
     },
   };
 });
@@ -62,6 +72,13 @@ function warmAll(drawer: unknown, layout?: Layout): number {
   }
   return calls;
 }
+/**
+ * The calls the dresses' own doors need after the meshes: a dress's programs one a call, and the call in which a dress
+ * says "no more" goes on to the next dress, so every dress but the last costs one call less than its programs.
+ */
+function dressCalls(dresses: number): number {
+  return dresses === 0 ? 0 : dresses * (PROGRAMS - 1) + 1;
+}
 /** The calls the door needs for one tower: the dish one; a piece of balls one to begin it (its first ball) and the rest of its balls over the slice's count, rounded up. */
 function towerCalls(pieces: readonly TowerPiece[]): number {
   return pieces.reduce((sum, piece) => sum + (piece.name === 'base' ? 1 : 1 + Math.ceil((towerLobes(piece, pieces).lobes.length - 1) / TOWER.door.balls[piece.name])), 0);
@@ -103,9 +120,11 @@ describe('the stage behind the preloader: the tower', () => {
     const calls = warmAll(drawer);
     const after = dressed.length;
     expect(after).toBe(towerWarmed(config).length * 3);
-    expect(calls).toBe(towerWarmed(config).reduce((sum, one) => sum + towerCalls(one.pieces), 0));
+    expect(calls).toBe(towerWarmed(config).reduce((sum, one) => sum + towerCalls(one.pieces), 0) + dressCalls(after));
     expect(calls).toBeGreaterThan(after);
     expect(dressed.every((one) => one.triangles > 0)).toBe(true);
+    // Every dress's own door was met until it said no more.
+    expect(dressed.every((one) => one.warmed === PROGRAMS)).toBe(true);
     for (const layout of LAYOUTS) for (const tier of LEVELS) drawAll(drawer, staged(layout, tier), 'storm-sculpture');
     expect(dressed.length).toBe(after);
     expect(dressed.filter((one) => one.draws > 0).length).toBe(after);
@@ -136,7 +155,7 @@ describe('the stage behind the preloader: the tower', () => {
       const drawer = createTowerDrawer({ renderer, config, seed: 1 });
       const mine = towerWarmed(config, layout);
       expect(mine.every((one) => one.layout === layout), layout).toBe(true);
-      expect(warmAll(drawer, layout), layout).toBe(mine.reduce((sum, one) => sum + towerCalls(one.pieces), 0));
+      expect(warmAll(drawer, layout), layout).toBe(mine.reduce((sum, one) => sum + towerCalls(one.pieces), 0) + dressCalls(mine.length * 3));
       const after = dressed.length;
       expect(after, layout).toBe(mine.length * 3);
       for (const tier of LEVELS) drawAll(drawer, staged(layout, tier), 'storm-sculpture');
@@ -168,6 +187,48 @@ describe('the stage behind the preloader: the tower', () => {
   });
 });
 
+describe('the stage behind the preloader: the dress\'s own door', () => {
+  it('no dress is met while a mesh of the list is left, and then one dress call ends a door call while it says more', () => {
+    for (const make of [createTowerDrawer, createRodDrawer]) {
+      dressed.length = 0;
+      const drawer = make({ renderer, config, seed: 1 });
+      let calls = 0, meshes = 0, more = true;
+      while (more) {
+        const before = { made: dressed.length, warmed: dressed.reduce((sum, one) => sum + one.warmed, 0) };
+        more = (drawer as Door).warmBuffers!(renderer, 'iphone') === true;
+        calls += 1;
+        const warmed = dressed.reduce((sum, one) => sum + one.warmed, 0) - before.warmed;
+        // A call makes a slice of a mesh or meets the dresses, never both; a call on the dresses makes two programs at most
+        // (the last of one dress and the first of the next).
+        if (warmed > 0) { expect(dressed.length).toBe(before.made); expect(warmed).toBeLessThanOrEqual(2); } else meshes = calls;
+        if (calls > 400) throw new Error('The door never ends.');
+      }
+      // The meshes first, every one; the dresses after, every one whole.
+      expect(calls - meshes).toBe(dressCalls(dressed.length));
+      expect(dressed.every((one) => one.warmed === PROGRAMS)).toBe(true);
+      drawer.dispose?.();
+    }
+  });
+
+  it('with no pipeline under the dresses the door says more for ever, makes every mesh once and none twice, and does not throw', () => {
+    noPipeline.is = true;
+    try {
+      for (const make of [createTowerDrawer, createRodDrawer]) {
+        dressed.length = 0;
+        const drawer = make({ renderer, config, seed: 1 });
+        let made = -1;
+        for (let call = 0; call < 200; call += 1) expect((drawer as Door).warmBuffers!(renderer, 'iphone')).toBe(true);
+        made = dressed.length;
+        expect(made).toBeGreaterThan(0);
+        for (let call = 0; call < 5; call += 1) expect((drawer as Door).warmBuffers!(renderer, 'iphone')).toBe(true);
+        expect(dressed.length).toBe(made);
+        expect(dressed.every((one) => one.warmed === 0)).toBe(true);
+        drawer.dispose?.();
+      }
+    } finally { noPipeline.is = false; }
+  });
+});
+
 describe('the stage behind the preloader: the rod', () => {
   it('the scene stages the rod\'s box from the one place the door reads, one box on the three layouts', () => {
     for (const layout of LAYOUTS) {
@@ -187,7 +248,7 @@ describe('the stage behind the preloader: the rod', () => {
     for (const layout of LAYOUTS) {
       dressed.length = 0;
       const drawer = createRodDrawer({ renderer, config, seed: 1 });
-      expect(warmAll(drawer, layout), layout).toBe(rodWarmed(layout).length);
+      expect(warmAll(drawer, layout), layout).toBe(rodWarmed(layout).length + dressCalls(rodWarmed(layout).length));
       expect(dressed.length, layout).toBe(new Set(LEVELS.map((tier) => rodShape({ layout, tier }))).size);
       for (const tier of LEVELS) drawAll(drawer, staged(layout, tier), 'rod');
       expect(dressed.length, layout).toBe(rodWarmed(layout).length);
@@ -201,7 +262,8 @@ describe('the stage behind the preloader: the rod', () => {
     const calls = warmAll(drawer);
     const after = dressed.length;
     expect(after).toBe(rodWarmed().length);
-    expect(calls).toBe(after);
+    expect(calls).toBe(after + dressCalls(after));
+    expect(dressed.every((one) => one.warmed === PROGRAMS)).toBe(true);
     expect((drawer as Door).warmBuffers!(renderer, undefined as never)).toBe(false);
     expect(dressed.length).toBe(after);
     for (const layout of LAYOUTS) for (const tier of LEVELS) drawAll(drawer, staged(layout, tier), 'rod');
