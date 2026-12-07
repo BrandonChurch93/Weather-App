@@ -30,22 +30,29 @@ describe('cloud-curl', () => {
     for (const e of VAPOUR.windEyes) expect(GLSL).toContain(`vec2(${f(e[0])}, ${f(e[1])}) * uVMassR.xy) / cm;`); // each eye stands by the mass's own bounds
   });
 
-  it('the model: none to three eyes (rulings of 1:55 PM, Dec 6 and 4:41 AM, Dec 7), each at its own place on the mass, and no eye on most of the mass', () => {
-    const m = model();
-    expect(VAPOUR.windEyes.length).toBeGreaterThanOrEqual(0);
-    expect(VAPOUR.windEyes.length).toBeLessThanOrEqual(3);
-    for (const e of VAPOUR.windEyes) {
-      expect(Math.abs(e[0])).toBeLessThan(1); expect(Math.abs(e[1])).toBeLessThan(1); // on the mass
-      expect(e[4]).toBeGreaterThan(0); expect(e[4]).toBeLessThanOrEqual(1); // its size: a share of windEyeReach
-    }
-    const nx = 120, ny = 80, cm = VAPOUR.windM * m.half[0]; let none = 0;
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      const x = (((i + 0.5) / nx) * 2 - 1) * m.half[0], y = (((j + 0.5) / ny) * 2 - 1) * m.half[1]; // from the mass's middle
-      if (VAPOUR.windEyes.every((e) => Math.hypot(x - e[0] * m.half[0], y - e[1] * m.half[1]) / cm >= VAPOUR.windEyeReach * e[4])) none++; // outside every eye's turn
-    }
-    console.log(`cloud-curl: ${VAPOUR.windEyes.length} eyes; no eye on ${((100 * none) / (nx * ny)).toFixed(1)} % of the mass's box`);
-    expect(none / (nx * ny)).toBeGreaterThan(0.8);
+  it('the model: the look names no eye (ruling of 4:41 AM MT, Dec 7)', () => {
+    // The day an eye is named this line fails, and the case below is made a test again with that eye.
+    expect(VAPOUR.windEyes).toEqual([]);
   });
+
+  // TODO, by the lead's word of 7:26 AM MT, Dec 7: with no eye named the lines of this case asked nothing (each
+  // loop ran over no eye, and "no eye on most of the mass" was all of the mass), so they proved nothing. They wait
+  // here as they stood, for the day an eye is named:
+  //   const m = model();
+  //   expect(VAPOUR.windEyes.length).toBeGreaterThanOrEqual(0);
+  //   expect(VAPOUR.windEyes.length).toBeLessThanOrEqual(3);
+  //   for (const e of VAPOUR.windEyes) {
+  //   expect(Math.abs(e[0])).toBeLessThan(1); expect(Math.abs(e[1])).toBeLessThan(1); // on the mass
+  //   expect(e[4]).toBeGreaterThan(0); expect(e[4]).toBeLessThanOrEqual(1); // its size: a share of windEyeReach
+  //   }
+  //   const nx = 120, ny = 80, cm = VAPOUR.windM * m.half[0]; let none = 0;
+  //   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+  //   const x = (((i + 0.5) / nx) * 2 - 1) * m.half[0], y = (((j + 0.5) / ny) * 2 - 1) * m.half[1]; // from the mass's middle
+  //   if (VAPOUR.windEyes.every((e) => Math.hypot(x - e[0] * m.half[0], y - e[1] * m.half[1]) / cm >= VAPOUR.windEyeReach * e[4])) none++; // outside every eye's turn
+  //   }
+  //   console.log(`cloud-curl: ${VAPOUR.windEyes.length} eyes; no eye on ${((100 * none) / (nx * ny)).toFixed(1)} % of the mass's box`);
+  //   expect(none / (nx * ny)).toBeGreaterThan(0.8);
+  it.todo('the model: each eye at its own place on the mass, and no eye on most of the mass (no eye is named yet)');
 
   it('the model: the turn round the deepest eye opens no hole', () => {
     const m = model(), L = lightOfTheMoment(), cm = VAPOUR.windM * m.half[0];
