@@ -206,14 +206,6 @@ float vapourDensityL(vec3 pl){
   vec4 s4 = vNoise(vSway(pw) / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)); float n0 = s4.r; float fill = vKind().z;
   // The eddies: standing bends of the place the reads are taken at, at two sizes (the rolls are the third and largest).
   vec3 bend = ${f(V.eddyLargeM)} * (s4.gba - 0.5)${V.eddySmallM > 0 ? ` + ${f(V.eddySmallM)} * (vNoise(pl / uVTile * ${f(V.eddyScale)} + vec3(0.71, 0.29, 0.53)).gba - 0.5)` : ''};
-  // The round eddies (ruling D146): the place is turned about the middle of its own cell of a mid-size lattice, most at
-  // the middle and not at all at the cell's rim, so the carried pattern is wound into a curl where it passes. One read,
-  // at the cell's own place: which way and how far it turns, and where in the cell its middle lies.
-  vec2 cg = pl.xy / ${f(V.curlM)}, ci = floor(cg + 0.5);
-  vec4 cn = vNoise(vec3(ci * 0.173 + 0.31, 0.61));
-  vec2 co = cg - ci - (cn.ba - 0.5) * ${f(V.curlStray)};
-  float cw = max(1.0 - dot(co, co) / ${f(V.curlReach * V.curlReach)}, 0.0), cth = ${f(V.curlTurns * 12.566)} * (cn.g - 0.5) * cw * cw;
-  bend.xy += (vec2(cos(cth) * co.x - sin(cth) * co.y, sin(cth) * co.x + cos(cth) * co.y) - co) * ${f(V.curlM)};
   float turn = uLoop * ${f(V.phaseTurns)};
   float f0 = fract(turn + ${f(V.phaseSpread)} * n0);
   float dn = 0.0;${V.formHaze[0] > 0 || V.formEdgeWisp[0] > 0 ? ' float hzKeep = 0.0;' : ''}
@@ -238,20 +230,19 @@ float vapourDensityL(vec3 pl){
     #else
     vLong = min(vLong, 1.0 - smoothstep(${f(V.thinRamp)}, ${f(V.thickRamp)}, vRamp(body)));
     #endif
-    float thinS = 1.0 - clamp(body / ${f(V.soft)}, 0.0, 1.0); float thin = ${f(V.veilSoft)} * thinS;
-    float eat = smoothstep(${f(V.eatLow)} - thin, ${f(V.eatHigh)} + thin, ${f(V.erodeWisp)} * c.g + ${f(V.erodeThread)} * (1.0 - c.b));
+    float thinS = 1.0 - clamp(body / ${f(V.soft)}, 0.0, 1.0);
+    float eat = smoothstep(${f(V.eatLow)}, ${f(V.eatHigh)}, ${f(V.erodeWisp)} * c.g + ${f(V.erodeThread)} * (1.0 - c.b));
     vec3 qf = q + ${f(V.fineFlat)} * flatWay;
     vec4 f4 = vNoise(qf * vec3(1.0, 1.0, ${f(1 / V.fineStretch)}) / uVTile * ${f(V.fineScale)} + vec3(0.37, 0.11, 0.59));
     float fil = smoothstep(${f(V.filLow)}, ${f(V.filHigh)}, f4.b);
-    fil = mix(fil, ${f(V.fineMean)}, ${f(V.veilEven)} * thinS);
     ${V.formHaze[0] > 0 || V.formEdgeWisp[0] > 0 ? `// The haze is even (formHaze); a body's thin edge keeps its threads (formEdgeWisp: the evening is lifted by this
     // share where the body is between the two thin shares named, so the wisps stand at the edges, not in the cores).
     { float ev = max(even, vHzS) * (1.0 - ${f(V.formEdgeWisp[0])} * smoothstep(${f(V.formEdgeWisp[1])}, ${f(V.formEdgeWisp[2])}, thinS) * (1.0 - vHzS)); hzKeep = max(hzKeep, vHzS);
       if(ev > 0.0){ eat = mix(eat, ${f(V.formGap)}, ev); fil = mix(fil, ${f(V.formMilk)}, ev); } }` : `if(even > 0.0){ eat = mix(eat, ${f(V.formGap)}, even); fil = mix(fil, ${f(V.formMilk)}, even); }`}
     float w = 1.0 - abs(2.0 * fk - 1.0);
     vCarry += w * ${f(V.shadeCarry * V.bodyCarry)} * (q - pl);
-    vCrease += w * (1.0 - smoothstep(0.0, ${f(V.creaseWide)}, abs(f4.a - ${f(V.creaseAt)}))) * (1.0 - thinS); vBump += w * c.r; vWisp += w * mix(f4.b, c.b, ${f(V.billowWispCarry)});
-    vFold += w * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
+    vCrease += w * (1.0 - smoothstep(0.0, ${f(V.creaseWide)}, abs(f4.a - ${f(V.creaseAt)}))) * (1.0 - thinS); vBump += w * c.r; vWisp += w * f4.b;
+    vFold += w * eat;
     dn += w * vRamp(body) * (1.0 - ${f(V.gapDepth)} * eat * (1.0 - ${f(V.coreKeep)} * body)) * (${f(V.haze)} + ${f(V.filGain)} * fil);
   }
   ${V.formHaze[0] > 0 || V.formEdgeWisp[0] > 0 ? `{ float evc = max(even, hzKeep); if(evc > 0.0) vCrease = mix(vCrease, ${f(V.formCrease)}, evc); }` : `if(even > 0.0) vCrease = mix(vCrease, ${f(V.formCrease)}, even);`}

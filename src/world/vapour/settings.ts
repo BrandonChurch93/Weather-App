@@ -117,15 +117,13 @@ export const VAPOUR = {
   erodeWisp: 0.5, erodeThread: 0.5, // the shares of the read's two parts: the puffs, and the gaps between the threads
   soft: 0.6, // the body is full from this share up and thins below it as the square: thin veils at its edge
   coarseErode: 0.5, // the six steps toward the light read the still body alone, with this share of the gaps and the fine read at its mean
-  eatLow: 0.33, eatHigh: 0.5, // the read's middle band is drawn out to the whole range
-  // veilSoft: where the body is thin that band is this much wider at each end (in full at no body, not at all from
-  // `soft` up), so the veil is cut softly. A hard cut left islands of vapour in the veil thinner than one step of the
-  // march: a ray caught one with a step or with none, and the wisp's edge showed as dots (the stipple).
-  veilSoft: 0,
-  // veilEven: where the body is thin the fine read is drawn toward its mean by this share (in full at no body, not at
-  // all from soft up). A thin wisp is crossed by a few steps only, and the fine read's 1.9 mm cells between those few
-  // steps showed as dots on the wisp's edge (ruling D130); the thick body's many steps even them out by themselves.
-  veilEven: 0,
+  eatLow: 0.2, eatHigh: 0.65, // the read's middle band is drawn out to the whole range (0.33 to 0.5 until Dec 7: a narrow band cut the gaps as ribbons with ruled edges, the fur; the wide band leaves soft wide wisps)
+  // TAKEN OUT, Dec 7 (bytes back, the lead's word of 5:17 AM MT; each stood at 0 since look i13 and was exactly its
+  // other side there, so no pixel moved: the same stills hash by hash). veilSoft: where the body is thin the gaps'
+  // band was that much wider at each end, so the veil was cut softly (a hard cut left islands thinner than one step:
+  // the stipple). veilEven: where the body is thin the fine read was drawn toward its mean by that share (ruling
+  // D130: dots on a wisp's edge). threadLift over threadLow to threadHigh: the share of a fold's shade lifted along
+  // the carried read's thin threads. billowWispCarry: the share of the mounds' fray taken from the carried read.
   // emptyBelow: a place thinner than this is empty air and costs no light steps. The cover counts only what stands
   // above it, so it begins at nothing and not at a jump: near the sun a step's jump of half a hundredth showed as a
   // dot on a wisp's edge (ruling D130).
@@ -164,7 +162,7 @@ export const VAPOUR = {
     [-0.45, -0.3, 0.2, 0.016], [0.38, -0.2, 0.2, -0.014],
     [-0.63, -0.44, 0.13, -0.014], [-0.02, -0.35, 0.17, -0.015], [-0.2, 0.15, 0.15, 0.014], [0.3, 0.44, 0.12, 0.012], [-0.8, 0.0, 0.1, 0.012], [0.73, -0.28, 0.12, 0.012],
   ],
-  windSeconds: 3.5,
+  windSeconds: 2,
   // THE EDDIES (ruling D115). The place every carried read is taken at is bent by standing eddies at two sizes; the
   // rolls above are the third and largest. eddyLargeM: the bend, in metres, from the still low read's other three
   // parts (one tile 0.36 m). eddySmallM, eddyScale: a second, finer bend from one more read of the same texture (one
@@ -172,12 +170,22 @@ export const VAPOUR = {
   // and the mass's edge is lumped; the bends stand still, so the loop closes as before.
   // eddySmallM 0 (piece 10): the round eddies below took the small bend's read; at 0 the read is not in the text.
   eddyLargeM: 0.045, eddySmallM: 0.0, eddyScale: 0.9,
-  // The round eddies (ruling D146): one mid-size read that curls. The place a read is taken at is turned about the
-  // middle of its own cell of a lattice curlM metres wide: by up to curlTurns turns either way at the middle (which way
-  // and how far is the one read, taken at the cell's own place), falling to nothing at curlReach cells from it; the
-  // middle strays by up to curlStray / 2 cells so the lattice does not show. curlReach + curlStray / 2 stays at or
-  // under 0.5, so a cell's turn ends inside the cell. FITTED by eye on the close look.
-  curlM: 0.05, curlTurns: 1.5, curlReach: 0.38, curlStray: 0.24,
+  // The round eddies (ruling D146), TAKEN OUT on Dec 7 (the ring gone, and the bytes back by the lead's word of
+  // 5:17 AM MT): one mid-size read that curled. The place a read is taken at was turned about the middle of its own
+  // cell of a lattice curlM 0.05 m wide, by up to curlTurns turns either way at the middle (which way and how far was
+  // the one read, taken at the cell's own place), falling to nothing at curlReach 0.38 cells from it; the middle
+  // strayed by up to curlStray 0.24 / 2 cells so the lattice did not show. They stand in the history at d005f498.
+  // LOOK OF DEC 7 (the lead's order of 4:41 AM MT, rainbow's cloud: wide wisps for the fur, the ring and the curl's
+  // eye gone, numbers first), each MEASURED by stills at 1:1 on the close-up and on Desktop Now, frame 240 (4:50 to
+  // 5:14 AM MT, tree 34 2712f2bf):
+  //   THE RING: curlTurns 1.5 to 0. The small spiral at the body's middle was a round eddy's own turn (gone with
+  //     curlTurns 0 alone; there with the eyes out, with the lattice's curls out and with fineScale 0.2). At 0 the
+  //     eddies moved no pixel, so their read and lines are out of the text and of the model.
+  //   THE EYE: windEyes emptied (the one at -0.18, -0.48 out).
+  //   THE FUR: windSeconds 3.5 to 2 (less combing into long fibres), windTurns 0.7 to 0.35, and the gaps' band
+  //     eatLow / eatHigh 0.33 / 0.5 to 0.2 / 0.65 (the narrow band cut the gaps as ribbons with ruled edges).
+  //   NOT TAKEN: noise.threadPeriods 2, 4, 8 and the gaps from the puffs alone (contour bands, like wood grain);
+  //     carryScale 0.18 to 0.24 (wider, and a large hole opens at the foot); creaseDepth 0 to 0.4 (little change).
   bumpCarry: 0.15, // the share of the level's billows (levelBump) taken from the carried read, so the mass's top travels with the body it belongs to (ruling D136 item 5); the rest stands still
   shadeCarry: 1.0, // the share of the body's carrying the shade follows: the six steps toward the light read the body where the flow has brought it (the two phases' weighted mean), so light and shade travel with the body they lie on (ruling D136 item 5)
   bodyCarry: 0.15, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
@@ -221,7 +229,7 @@ export const VAPOUR = {
   // lightLevel 0.8 to 0 (trial of 3:03 AM, Dec 6, the lead rules on the picture): the body now stands as heads with
   // gaps, not a slab, so the path may climb as the sun does: each head is shaded brown on its under side.
   lightBend: 0.85, lightLevel: 0.0,
-  sunStepM: 0.02, deepLight: 0.2, deepReach: 0.25, skyShade: 0.02, shadeDepth: 0.9, foldShade: 1.2, threadLift: 0.0, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
+  sunStepM: 0.02, deepLight: 0.2, deepReach: 0.25, skyShade: 0.02, shadeDepth: 0.9, foldShade: 1.2,
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 5 on the thin body, so the side away from the light is in shade though the body is seen through
  
@@ -346,7 +354,7 @@ export const VAPOUR = {
   // in the centre) and less sky on the mounds in the shade (billowSkyLit 1.5 to 0.8, billowSkyDark 0.35 to 0.2);
   // sunGain 3.1 to 4.15, shadeMean 0.008 to 0.007: left 156.6, middle 105.9, right 73.4. A SWITCH (mounds off, all
   // evened) shows one body behind every wall with no upright cut: the cuts at the lobes' walls are the mounds' own.
-  billowWisp: 0.1, billowWispCarry: 0.0, billowWispSeam: 0.5, wallJoin: 4,
+  billowWisp: 0.1, billowWispSeam: 0.5, wallJoin: 4,
   // hollowJoin (ruling of 10:20 PM, Dec 5, the cut edges): the hollow's lobes are joined this many times rounder than
   // the glass's own roundness as handed (lobeK). The hollow's balls are smaller than the glass's (shrink), so at the
   // same roundness its joins lay deeper than the glass's: the body ended short of the glass there, in a dark patch
@@ -471,11 +479,9 @@ export const VAPOUR = {
   // place on the mass (shares of its half width and half height from its middle) round which the lattice's curls
   // die: none inside the inner reach, whole past the outer one (shares of the box's half sizes). The eyes are not calmed.
   windCalm: [-0.7, -0.6, 0.45, 0.8],
-  windM: 0.5, windTurns: 0.7, windSmall: 0.15, windReach: 0.4, windStray: 0.2, windForm: 0.5,
+  windM: 0.5, windTurns: 0.35, windSmall: 0.15, windReach: 0.4, windStray: 0.2, windForm: 0.5,
   windEye: 0.85, windEyeR: 0.1, windEyeReach: 0.36, windEyeTurns: 0.3,
-  windEyes: [
-    [-0.18, -0.48, 1.0, 1, 1.3],
-  ],
+  windEyes: [] as readonly (readonly number[])[],
   // formFlat: how many times thinner than wide a body is in depth (1: a ball): flatter bodies standing before and
   // behind one another (the rings' last number) give the mass a front of its own mounds for the light.
   formFlat: 1.0,
