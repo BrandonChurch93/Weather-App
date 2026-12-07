@@ -23,11 +23,24 @@ export const veilByLevel = (level?: keyof typeof RAIN.levelCount): number => (le
 // The level a set of uniforms was made for, as the veil's multiple: set once where they are made, read each frame.
 const VEIL_BY_LEVEL = new WeakMap<object, number>();
 
+// The floor of a mark in CSS px: the setting's, and never more than the layout's device px over the pixel ratio in force (D96).
+const minPx = (o: Pick<RainSetup, 'minDrawPx' | 'pixelRatio' | 'layout'>): number => (o.pixelRatio && o.layout ? Math.min(o.minDrawPx, RAIN.floorDevicePx[o.layout] / o.pixelRatio) : o.minDrawPx);
+
+/**
+ * A step of level on a standing set of the rain's uniforms (the world's ask of Dec 7, 2026, 12:43 AM MT: one
+ * pipeline through a step of level, nothing made anew): the two things `rainUniforms` fixes by the level and the
+ * pixel ratio, the floor of a mark and the veil's multiple, set again on the same object. Called once at a step.
+ */
+export function relevelRain(u: ReturnType<typeof rainUniforms>, o: Pick<RainSetup, 'minDrawPx' | 'pixelRatio' | 'layout' | 'level'>): void {
+  u.uMinPx.value = minPx(o);
+  VEIL_BY_LEVEL.set(u, veilByLevel(o.level));
+}
+
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
   const sunK = o.layout ? RAIN.layoutSun[o.layout] : 1, lightK = o.layout ? RAIN.layoutLight[o.layout] : 1, zenith = RAIN.streak.zenith + (o.layout ? RAIN.layoutZenith[o.layout] : 0);
   const u = {
-    uShutter: { value: o.shutterS }, uMinPx: { value: o.pixelRatio && o.layout ? Math.min(o.minDrawPx, RAIN.floorDevicePx[o.layout] / o.pixelRatio) : o.minDrawPx }, uFocal: { value: o.focalPx },
+    uShutter: { value: o.shutterS }, uMinPx: { value: minPx(o) }, uFocal: { value: o.focalPx },
     uEdge: { value: RAIN.edgeShare },
     uHair: { value: new THREE.Vector4(RAIN.hair.widthShare, RAIN.hair.backS, RAIN.hair.low, RAIN.hair.fade) },
     uHairLen: { value: new THREE.Vector4(RAIN.hair.lenShare[0], RAIN.hair.lenShare[1], RAIN.hair.lenFullMm, RAIN.hair.lenVary) },
