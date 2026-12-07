@@ -715,7 +715,7 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
           if (part === 'storm-cells' && storms === null) { expect(object, `${route} ${layout} ${id}`).toBeUndefined(); continue; }
           expect(object, `${route} ${layout} ${id}`).toBeDefined();
           expect(object.part).toBe(part);
-          expect(registered.get(part), part).toBe('stand-in');
+          expect(registered.get(part), part).toBe(part === 'storm-cells' ? 'built' : 'stand-in');
         }
       }
     }
