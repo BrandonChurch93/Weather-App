@@ -1,0 +1,49 @@
+// THE BELL JARS OF PLACES (kit/spec/MOTION.md 7.5 and 12.6; approved 16), first making: the drawer of the part `domes`,
+// one jar a saved place. The form is the family's lathe BY IMPORT (a profile turned about the vertical: the foot, the
+// straight wall, the half ball over it); the glass is the glass's own dress, a thin clear shell. Nothing of either is
+// copied and no text of its own is drawn here.
+// WHAT IS THE STAGE'S: where a jar stands, how wide and how high its box is. A jar fills its box.
+// NOT HERE: the drops inside the wall and the mist at the foot (not made yet), the weather inside (`dome-weather`), the
+// plate under it (`dome-plates`, the family's).
+import { Matrix4 } from 'three';
+import { dressGlass, GLASS_OVER_PASS, type GlassDress } from '../glass/dress';
+import { lathe } from '../family/geometry';
+import type { WorldObject } from '../../core/frame';
+import type { PartDrawer, PartFactory, PassName } from '../index';
+import { DOMES } from './settings';
+
+/**
+ * A jar `widthM` wide and `heightM` high about the middle of its box: its outer face, closed under the foot. The face
+ * under the foot lies `footShare` of the radius under the box, in the plate the jar stands on, with its edge cut by as much.
+ */
+export function domeMesh(widthM: number, heightM: number) {
+  const R = widthM / 2, h = heightM / 2, c = R * DOMES.footShare, profile: [number, number, number][] = [[0, -h - c, R], [R - c, -h - c, R], [R, -h, R]];
+  for (let s = 0; s < DOMES.arc; s++) { const t = (Math.PI / 2) * (s / DOMES.arc); profile.push([R * Math.cos(t), h - R + R * Math.sin(t), R]); }
+  profile.push([0, h, R]);
+  return lathe(profile, DOMES.steps);
+}
+
+/**
+ * The passes a jar is drawn in: its image in the sea, then the body in the pass after the scene, where the picture behind
+ * the glass holds what stands inside the jar (the Map's clouds are drawn so over the land). Its back faces are not drawn:
+ * a jar is closed under its foot, and that face's back stood as a dark ellipse on the plate (SEEN, Dec 7, 2026).
+ */
+const PASSES: readonly PassName[] = ['mirror', GLASS_OVER_PASS as PassName];
+
+/** The drawer of the jars: one body, drawn once for each object of the part (every jar is the stage's one size). */
+export const domesPart: PartFactory = (context): PartDrawer => {
+  let dress: GlassDress | undefined;
+  const model = new Matrix4();
+  const bodyOf = (jar: WorldObject): GlassDress => (dress ??= dressGlass(context.renderer, domeMesh(jar.box[0], jar.box[1]), { body: 'shell', grade: DOMES.grade, wall: DOMES.wall }));
+  return {
+    passes: PASSES,
+    draw(pass) { for (const jar of pass.objects) bodyOf(jar).draw(pass, model.makeTranslation(...jar.at.position)); },
+    // THE DOOR (kit/03-METHOD.md part 16): the body is made whole behind the cover where the named frame holds a jar, its
+    // mesh and then its dress's buffers and programs by the dress's own door, so the frame that first shows a jar makes nothing.
+    warmBuffers(_renderer, _layout, frame) {
+      const jar = frame?.objects.find((object) => object.part === 'domes');
+      return jar !== undefined && bodyOf(jar).warmBuffers();
+    },
+    dispose() { dress?.dispose(); dress = undefined; },
+  };
+};

@@ -16,6 +16,10 @@ export interface ModelScene {
   lobeK: number;
   widthM: number; lowM: number; heightM: number;
   kind?: string;
+  /** A body's own tile of the read (./body.ts: the row's `tile`), metres; left out: VAPOUR.tileM. */
+  tileM?: number;
+  /** How far the march's frame has travelled against the body (./body.ts, bodyTravel), metres: the mass's box stands there, as the masses handed do. */
+  travelM?: number;
 }
 
 const smoothstep = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -27,7 +31,8 @@ export function makeVapourModel(scene: ModelScene) {
   const data = buildVapourNoiseData(scene.seed, size);
   const kind = kindSet(scene.kind); // the kind's whole row, as the uniforms carry it (uVKind, uVGain, uVShade, uVFill, uVLit)
   const W = scene.widthM, H = scene.heightM;
-  const C: Vec3 = [VAPOUR.massMid[0] * W, scene.lowM + VAPOUR.massMid[1] * H, VAPOUR.massMid[2] * W];
+  const tileM = scene.tileM ?? VAPOUR.tileM;
+  const C: Vec3 = [VAPOUR.massMid[0] * W + (scene.travelM ?? 0), scene.lowM + VAPOUR.massMid[1] * H, VAPOUR.massMid[2] * W];
   const R: Vec3 = [VAPOUR.massHalf[0] * W, VAPOUR.massHalf[1] * H, VAPOUR.massHalf[2] * W];
   const wrap = (i: number) => ((i % size) + size) % size;
   /** One channel of the texture at a place in tiles, read as the card reads it: between the eight nearest cells, repeating. */
@@ -105,8 +110,8 @@ export function makeVapourModel(scene: ModelScene) {
     const sn = Math.sin(th), cs = Math.cos(th);
     return [p[0] + (cs * cox - sn * coy - cox) * cm, p[1] + (sn * cox + cs * coy - coy) * cm, p[2]];
   };
-  const still = (p0: Vec3): number => { const p = sway(p0); const s = VAPOUR.baseScale / VAPOUR.tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 0); };
-  const puff = (p0: Vec3): number => { const p = sway(p0); const s = VAPOUR.baseScale / VAPOUR.tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 1); }; // the still read's G: the heads
+  const still = (p0: Vec3): number => { const p = sway(p0); const s = VAPOUR.baseScale / tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 0); };
+  const puff = (p0: Vec3): number => { const p = sway(p0); const s = VAPOUR.baseScale / tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 1); }; // the still read's G: the heads
   // The mass's own form: a few large soft round bodies that go round their circuits (the shader's vFormSet, vForm).
   let formLoop = NaN; let blobs: number[][] = []; let hzS = 0;
   const formSet = (loop: number): void => {
@@ -127,7 +132,6 @@ export function makeVapourModel(scene: ModelScene) {
       if (di < d1) { d2 = d1; d1 = di; } else if (di < d2) d2 = di;
     }
     let d = -kj * Math.log(Math.max(e, 1e-30));
-    if (VAPOUR.formFoot[0] > -1) d = Math.max(d, (VAPOUR.formFoot[0] + (-1.6 - VAPOUR.formFoot[0]) * smoothstep(VAPOUR.formFoot[1], VAPOUR.formFoot[2], u[0]) - u[1]) * R[1]); // the lit side's under side stands off the floor
     const cleft = 1 - VAPOUR.formCleft * (1 - smoothstep(0, VAPOUR.formCleftW * R[0], d2 - d1 + VAPOUR.formCleftBump * R[0] * (n0 - 0.5)));
     const dd = d + VAPOUR.formBump * R[0] * (n0 - 0.5) - VAPOUR.formHead * R[0] * head(pf);
     const core = 1 - smoothstep(-(VAPOUR.formEdge > 0 ? VAPOUR.formEdge * rw / Math.max(e, 1e-30) : VAPOUR.formSoft * R[0]), 0, dd); // formEdge: a body thins at its own edge, over a share of its own radius
@@ -166,8 +170,8 @@ export function makeVapourModel(scene: ModelScene) {
     if (d > 0) return 0;
     const even = VAPOUR.litEven > 0 ? Math.max(lit, VAPOUR.allEven) : VAPOUR.allEven; // at rest: the glass is not going
     const pw = wind(p); const n0 = still(pw), pf0 = puff(pw);
-    const cs = VAPOUR.carryScale / VAPOUR.tileM;
-    const bs = VAPOUR.baseScale / VAPOUR.tileM, es = VAPOUR.eddyScale / VAPOUR.tileM;
+    const cs = VAPOUR.carryScale / tileM;
+    const bs = VAPOUR.baseScale / tileM, es = VAPOUR.eddyScale / tileM;
     const psw = sway(pw);
     const bend = [1, 2, 3].map((c) => VAPOUR.eddyLargeM * (noise(psw[0] * bs + 0.13, psw[1] * bs + 0.41, psw[2] * bs + 0.77, c) - 0.5) + VAPOUR.eddySmallM * (noise(p[0] * es + 0.71, p[1] * es + 0.29, p[2] * es + 0.53, c) - 0.5));
     const f0 = fr(loop * VAPOUR.phaseTurns + VAPOUR.phaseSpread * n0);
@@ -183,7 +187,7 @@ export function makeVapourModel(scene: ModelScene) {
       const thread = carried(2);
       const thinS = 1 - Math.min(Math.max(b / VAPOUR.soft, 0), 1);
       let eat = smoothstep(VAPOUR.eatLow, VAPOUR.eatHigh, VAPOUR.erodeWisp * carried(1) + VAPOUR.erodeThread * (1 - thread));
-      const fs = VAPOUR.fineScale / VAPOUR.tileM;
+      const fs = VAPOUR.fineScale / tileM;
       const ff = VAPOUR.fineFlat * fl; const qf: Vec3 = [q[0] + ray[0] * ff, q[1] + ray[1] * ff, q[2] + ray[2] * ff];
       const fine = (c: number) => noise(qf[0] * fs + 0.37, qf[1] * fs + 0.11, qf[2] * fs / VAPOUR.fineStretch + 0.59, c);
       const fil0 = smoothstep(VAPOUR.filLow, VAPOUR.filHigh, fine(2));
