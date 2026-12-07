@@ -321,25 +321,25 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
 // is met only where a dress names a core; where a dress names no swirl (uFireSwirl.x 0) nothing of it is run and the fire is as before to the bit. It only ADDS light to the fire, which is seen inside the body alone
 // (bodyIn). The place is the sight's nearest point to the core, in the body's own frame, over the body's radius; a thread is never finer than the drawn pixel (fwidth). The angle is taken by the guarded arctangent,
 // one line of text, once a layer (each layer bends the place by its own waves, which is what keeps the two from reading as one pinwheel). Chance is fireHash, by the place alone: no sine of a large number, no clock.
+// The threads' strength is gathered into broad arms and the sparks stand along the threads (the family's lab lines of sheet 49, taken as its patch; the lead's ruling of Dec 7, 2026, 4:06 AM MT).
 const SW = FIRE_SWIRL;
 const FIRE_SWIRL_TEXT = /* glsl */ `      if(uFireSwirl.x > 0.0){
-        vec2 sq0 = (fcd * mat3(modelMatrix)).xy / fRa; float spx = length(fwidth(sq0)); float thr = 0.0;
+        vec2 sq0 = (fcd * mat3(modelMatrix)).xy / fRa; float spx = length(fwidth(sq0)); float thr = 0.0; float e = 0.0;
         for(int k = 0; k < 2; k++){
           float c = float(k) * 2.0; float n = floor(k == 0 ? uFireSwirl.y : uFireSwirl.z); float tw = k == 0 ? ${glslFloat(SW.twist[0])} : ${glslFloat(SW.twist[1])}; float am = k == 0 ? 1.0 : ${glslFloat(SW.second)};
           if(n < 1.0) continue;
           vec2 sq = sq0 + ${glslFloat(SW.bend)} * (sin(${glslFloat(SW.waves)} * sq0.yx + vec2(1.3, 2.9) + c) + 0.5 * sin(${glslFloat(SW.waves)} * vec2(2.1, 1.9) * sq0 + vec2(4.1, 0.7) + c) + 0.2 * sin(${glslFloat(SW.waves)} * vec2(3.7, 4.3) * sq0.yx + vec2(0.0, 1.9) + c * vec2(3.1, 2.3)));
           float sr = length(sq) + 1e-4; float slr = log(sr);
           float u = n * (safeAtan(sq.y, sq.x) / 6.2831853 + tw * slr); float id = mod(floor(u), n); float f = fract(u) - 0.5;
+          if(k == 0){ e = 0.5 + 0.5 * cos(6.2831853 * u * ${glslFloat(SW.arms[0])} / n + 1.0); e *= e; }
           float v = slr * ${glslFloat(SW.along)} + id * 7.31; float vi = id * 12.9898 + floor(v) * 78.233 + c * 1.85;
           float s = mix(fireHash(vi), fireHash(vi + 78.233), smoothstep(0.0, 1.0, fract(v)));
           float s2 = 0.25 * uFireSwirlTint.w * uFireSwirlTint.w * safePow(s, uFireSwirlTint.w);
           float w0 = min(${glslFloat(SW.width)} * am * (0.6 + 1.4 * min(s2, 1.0)) * n / (6.2831853 * sr), ${glslFloat(SW.cell)}); float w = max(w0, n * spx / sr * (${glslFloat(SW.pixel)} + tw));
-          thr += (am * s2 * exp(-f * f / (w * w)) * (w0 / w) + (k == 0 ? ${glslFloat(SW.broad)} * s * exp(-f * f * 10.0) : 0.0)) * exp(-sr * sr / ${glslFloat(SW.fade * SW.fade)});
+          float q = slr * n * ${glslFloat(SW.sparks.along)} + id * 3.7; float dl = (fract(q) - 0.5) * ${glslFloat(0.3 / SW.sparks.along)}; float dot0 = max(${glslFloat(SW.sparks.size)}, n * spx / sr * ${glslFloat(SW.sparks.pixel)});
+          thr += (am * s2 * exp(-f * f / (w * w)) * (w0 / w) * (${glslFloat(SW.arms[1])} + e) + (k == 0 ? ${glslFloat(SW.broad)} * e : 0.0) + (fireHash(floor(q) * 37.7 + id * 91.3 + c) > ${glslFloat(SW.sparks.none)} ? ${glslFloat(SW.sparks.light)} * exp(-(f * f + dl * dl) / (dot0 * dot0)) : 0.0)) * exp(-sr * sr / ${glslFloat(SW.fade * SW.fade)});
         }
-        vec2 sg = sq0 * ${glslFloat(SW.sparks.cells)}; vec2 sc = floor(sg); float hc = fireHash(sc.x * 127.1 + sc.y * 311.7);
-        vec2 so = fract(sg) - 0.2 - 0.6 * vec2(fireHash(sc.x * 269.5 + sc.y * 183.3), fireHash(sc.x * 419.2 + sc.y * 371.9));
-        float dot0 = max(${glslFloat(SW.sparks.size)}, spx * ${glslFloat(SW.sparks.cells)}); float spk = hc > ${glslFloat(SW.sparks.none)} ? exp(-dot(so, so) / (dot0 * dot0)) * (hc - ${glslFloat(SW.sparks.none)}) / (1.0 - ${glslFloat(SW.sparks.none)}) * (${glslFloat(SW.sparks.size)} / dot0) : 0.0;
-        fire += uFire.rgb * uFireSwirlTint.rgb * mix(exp(-uAbsorb * (uFireMore.x * fup)), vec3(1.0), uFireSwirl.w) * (uFireSwirl.x * (thr + ${glslFloat(SW.knot[1])} * exp(-dot(sq0, sq0) / ${glslFloat(SW.knot[0] * SW.knot[0])})) + ${glslFloat(SW.sparks.light)} * spk);
+        fire += uFire.rgb * uFireSwirlTint.rgb * mix(exp(-uAbsorb * (uFireMore.x * fup)), vec3(1.0), uFireSwirl.w) * uFireSwirl.x * (thr + ${glslFloat(SW.knot[1])} * exp(-dot(sq0, sq0) / ${glslFloat(SW.knot[0] * SW.knot[0])}));
       }
 `;
 const fireShape = /* glsl */ `

@@ -394,7 +394,7 @@ export const CLOUD_LOBES = [
 ];
 
 /**
- * The swirl inside a body of fire (the family's sheets 47 and 48, its numbers as they ran; the lead's order of Dec 7,
+ * The swirl inside a body of fire (the family's sheets 47 to 49, its numbers as they ran; the lead's order of Dec 7,
  * 2026, 3:38 AM MT: the world builds the seam, the look's numbers by dress are the family's: `fire.swirl`, ./dress.ts).
  * Light added inside the body alone: fine threads along two layers of spirals about the fire's core, a knot at the
  * core, sparks. These are the numbers no dress names. Lengths are shares of the body's radius.
@@ -404,7 +404,9 @@ export const CLOUD_LOBES = [
  * of its own cell it may take. `pixel`: the least width in drawn pixels, less the twist (a thread finer than a pixel
  * dims to its mean and does not flicker). `along`: steps of a thread's strength per e-fold. `broad`: a broad soft arm
  * under the first layer. `fade`: the bell under which the threads fade to the rim. `knot`: the bell at the core and
- * its light, times the amount. `sparks`: cells across a radius, the share of cells with none, a dot's least size and
- * its light.
+ * its light, times the amount. `arms`: the threads' strength is gathered into this many broad arms along the first layer's own turn (a
+ * squared cosine), and the least share of it between them; `broad` is the soft light of those arms.
+ * `sparks` (along the threads, no grid): cells per thread spacing along a thread, the share of cells with none, a dot's
+ * least size as a share of the spacing and in drawn pixels, and its light, times the amount.
  */
-export const FIRE_SWIRL = { bend: 0.06, waves: 6, twist: [0.25, 0.35], second: 0.6, width: 0.014, cell: 0.22, pixel: 0.16, along: 3, broad: 0.08, fade: 0.75, knot: [0.06, 2.5], sparks: { cells: 24, none: 0.86, size: 0.08, light: 2 } } as const;
+export const FIRE_SWIRL = { bend: 0.05, waves: 6, twist: [0.25, 0.35], second: 0.6, width: 0.006, cell: 0.22, pixel: 0.16, along: 3, broad: 0.1, arms: [3, 0.15], fade: 0.75, knot: [0.06, 2.5], sparks: { along: 0.3, none: 0.97, size: 0.03, pixel: 0.25, light: 6 } } as const;
