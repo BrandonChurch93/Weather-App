@@ -16,7 +16,7 @@ import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, dropMesh, halfBallMesh,
 import { cloudSlide, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -25,7 +25,7 @@ const KEPT_DRESSES = 48;
 
 export type Tint = 'amber' | 'smoke' | null;
 export interface IconPiece {
-  name: string; place: 'sun' | 'cloud' | 'bolt' | 'drop' | 'moon'; body: 'solid' | 'shell'; tint: Tint; mesh: FamilyMesh; draws: number; lane: number;
+  name: string; place: 'sun' | 'cloud' | 'bolt' | 'drop' | 'moon' | 'back'; body: 'solid' | 'shell'; tint: Tint; mesh: FamilyMesh; draws: number; lane: number;
   /** A tinted solid: the path, metres, its tint is reckoned across (the ball's own middle). */
   acrossM?: number;
   /** A solid with flat faces: its thickness between them, metres. */
@@ -70,6 +70,9 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   // (`NIGHT_CLOUD.clear`), so the moon shows through it (the lead's ruling of Dec 6, 2026, 10:14 AM MT).
   if (code === 'I09') return [moonPiece(spanM * NIGHT_CLOUD.moonShare, scale, NIGHT_CLOUD.moon[scale], NIGHT_CLOUD.glass), cloud(NIGHT_CLOUD.cloudShare, false, false, NIGHT_CLOUD.clear)];
   if (MOON_BALL.codes.includes(code)) return moonBallPieces(code, spanM, scale);
+  // Group 1 (`PAIRS`): the body behind, by the row's place name (the sun; I06's crescent in I09's lighter mesh; or I17's dark cloud, cut less fine), drawn first; then the cloud before it, which takes a sun behind it as light()'s nearby light, as I03's does.
+  const pair = PAIRS[code], at = PLACES[code];
+  if (pair) return ['sun' in at ? sun(pair[0])[0] : 'moon' in at ? moonPiece(spanM * pair[0], scale, NIGHT_CLOUD.moon[scale]) : { ...iconPieces('I17', spanM * pair[0], scale, drops, CLOUD.backDetail[scale])[0], name: 'back', place: 'back' }, cloud(pair[1], false, 'sun' in at)];
   if (code === 'I12') {
     const drop = (lane: (typeof DROPS.lanes)[number]): FamilyMesh => scale === 'small'
       ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
@@ -304,7 +307,7 @@ export function sunLights(frame: WorldFrame, fire = 1): NearLight[] {
     const lit = glassHere(icon);
     if (icon.part !== 'small-icons' || !here(icon) || lit <= 0) continue;
     const code = codeOf(icon);
-    if (!(BUILT_CODES as readonly string[]).includes(code)) continue;
+    if (makeOf(code) !== 'built') continue;
     const at = (PLACES[code as PlateCode] as Readonly<Record<string, readonly [number, number, number]>>).sun;
     if (!at) continue;
     const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
@@ -483,7 +486,7 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
           const p = places[piece.place];
           // The piece's own light (a moon's), given anew for each draw at the share the hour's exposure leaves it.
           if (piece.inner) one.dress.inner(piece.inner.lights(moonShare(pass.shared.light?.sunAltitudeDeg, piece.inner.most), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }));
-          const slide = (code === 'I03' || code === 'I09') && piece.name === 'cloud' && scale === 'medium' ? cloudSlide(loop) : 0;
+          const slide = scale !== 'medium' ? 0 : piece.place === 'back' ? CLOUD.backSlide * cloudSlide(loop) : (code === 'I03' || code === 'I09' || code === 'I02' || code === 'I08') && piece.name === 'cloud' ? cloudSlide(loop) : 0;
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation((p[0] + slide) * span + leanAcross(icon, p[2] * span), y + p[1] * span, p[2] * span));
           if (piece.place === 'sun') model.multiply(turn.makeRotationZ(raysTurn(loop)));
           // A ball moon's pearl looks at the eye from wherever its plate stands in the row, so the half is a half on every plate.
