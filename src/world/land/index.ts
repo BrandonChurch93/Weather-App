@@ -422,7 +422,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16: slices of at most 50 ms; the
       // world's seam, `PartDrawer.warmBuffers`). One call does one counted piece of what the Map's first frame and every
       // step of level would otherwise make, in this order, and answers true, "more", while a piece is left: the files
-      // asked (more until they are in: the caller gives way between calls); the ground's reading, a few slices a
+      // asked (`'wait'` until they are in: a call does no work then, and the caller gives way between calls); the ground's reading, a few slices a
       // call (./door.ts, doorPiece); then, where the stage tells the layout's laying (`layingOf`), the country's own body the same
       // way; each lighter body of the layout's levels the same way; each picture of the land's own stored, one a call;
       // the towns' body, its buffers and its program; then each dress's buffers and programs by the dress's own door, one
@@ -432,7 +432,8 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       warmBuffers(renderer, layout, frame?: { objects: readonly WorldObject[] }) {
         ask();
         if (failed !== null) return false;
-        if (!baked) return true;
+        // The files on their way: nothing is made by this call and more is left, the seam's `'wait'` (the caller yields a frame).
+        if (!baked) return 'wait';
         if (!samplers) { doorPiece(walk); return true; }
         const of = given.layingOf?.(layout) ?? null;
         if (!of) return false;

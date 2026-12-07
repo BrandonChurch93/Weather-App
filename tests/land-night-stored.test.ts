@@ -21,7 +21,7 @@ import { landPart, type LandGiven } from '../src/world/land/index';
 import { NIGHT } from '../src/world/land/settings';
 import { fields, rectangle, ROOT, testLay } from './land-shared';
 
-type Door = { warmBuffers(renderer: unknown, layout: string): boolean | void };
+type Door = { warmBuffers(renderer: unknown, layout: string): boolean | 'wait' | void };
 
 describe('the land\'s picture of its light', () => {
   it('is marked when the door hands it to the renderer, as every picture of the top is, so the door stores it and no frame does', async () => {
@@ -35,7 +35,7 @@ describe('the land\'s picture of its light', () => {
     const handed: { width: number; height: number; version: number }[] = [];
     const renderer = { initTexture: (picture: { version: number; image: { width: number; height: number } }) => { handed.push({ width: picture.image.width, height: picture.image.height, version: picture.version }); } };
     const drawer = landPart(given)({ renderer } as never);
-    expect((drawer as unknown as Door).warmBuffers(renderer, 'none')).toBe(true);
+    expect((drawer as unknown as Door).warmBuffers(renderer, 'none')).toBe('wait');
     await drawer.settled!();
     for (let calls = 1; (drawer as unknown as Door).warmBuffers(renderer, 'none') === true; calls++) if (calls > 20_000) throw new Error('the door never ended');
     // Three pictures: the top's normals, its lines and the light, the last at the setting's size.
