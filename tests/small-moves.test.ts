@@ -141,7 +141,7 @@ describe('the small things: motion', () => {
     const lab: WorldFrame = { ...frame, format: { ...frame.format, diagnostic: LAB_VIEW } };
     expect(boxesOf(lab).map((box) => box.code)).toEqual(LAB_BOXES.map((box) => box.code));
     const given: WorldFrame = { ...lab, icons: [{ id: 'now.hour.1.icon', rect: { x: 1120, y: 152, width: 30, height: 30 }, code: 'I12', state: 'rest', phase: 1 }, { id: 'search:glyph', rect: { x: 0, y: 0, width: 18, height: 18 }, code: 'search', state: 'rest', phase: 1 }] };
-    expect(boxesOf(given).map((box) => box.id)).toEqual(['now.hour.1.icon']);
+    expect(boxesOf(given).map((box) => box.id)).toEqual(['now.hour.1.icon', 'search:glyph']);
   });
 
   it('the list rain cloud is never bare: of its three drops no more than one is coming in or fading at any moment, and the three stand at three heights (MOTION 4.4 `drops` at the small size)', () => {
@@ -186,7 +186,9 @@ describe('the small things: motion', () => {
     expect([onceALoop(0), onceALoop(0.5), onceALoop(1)].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([0, 1, 0]);
     const lightOf = (code: string, key: string, loop: number, reduced: boolean) => piecesOf(code, SPAN, 'small', 30)!.find((piece) => piece.key === key)!.lights!({ loop, px: 30, windMph: 9, reduced });
     for (const [code, key] of [['gauge', 'needle'], ['sunset', 'dome']] as const) {
-      expect(lightOf(code, key, 0.5, false), code).toEqual([]);
+      // The gauge's needle carries ONE steady light at plain motion, the same at every share of the loop (the lead's ruling of Dec 6, 2026, 8:55 PM MT: the picture's needle is amber); the half sun none.
+      if (code === 'gauge') for (const loop of [0.1, 0.5, 0.8]) expect(lightOf(code, key, loop, false), code).toEqual(lightOf(code, key, 0, false));
+      expect(lightOf(code, key, 0.5, false).length, code).toBe(code === 'gauge' ? 1 : 0);
       expect(lightOf(code, key, 0.5, true).length, code).toBe(1);
       expect(lightOf(code, key, 0.5, true)[0].amount, code).toBeGreaterThan(lightOf(code, key, 0.1, true)[0].amount);
     }

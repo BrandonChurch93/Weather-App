@@ -33,8 +33,12 @@ describe('the 22 glyphs', () => {
     expect(Math.max(...boxes.map((box) => box.rect.y + box.rect.height))).toBeLessThanOrEqual(frame.format.height);
     expect(boxesOf(frame)).toEqual([]);
   });
-  it('`search` and `pin` are held out of the app\'s boxes while their places stand on glass panels; every other glyph is drawn where a box is given', () => {
+  it('every glyph is drawn where a box is given, none held; a box that names a panel of the interface is drawn in the pass after the panels, every other in the glass pass', () => {
     for (const name of GLYPH_NAMES) expect(draws(name), name).toBe(!HELD_GLYPH_PLACES.includes(name));
+    for (const name of ['search', 'pin']) expect(draws(name), name).toBe(true);
+    const icon = (id: string, code: string, panel?: string | null) => ({ id, rect: { x: 100, y: 100, width: 30, height: 30 }, code, state: 'rest', phase: 1, ...(panel === undefined ? {} : { panel }) });
+    const frame: WorldFrame = { ...staged('/', 'desktop'), icons: [icon('a', 'search', 'search-field'), icon('b', 'wind'), icon('c', 'pin', null), icon('d', 'I07', 'row')] };
+    expect(boxesOf(frame).map((box) => [box.id, box.over])).toEqual([['a', true], ['b', false], ['c', false], ['d', true]]);
   });
   it('a swing is the kit\'s degrees held to MOTION 5: its tip travels 1.5 CSS px or more and 8% of the glyph or less', () => {
     for (const [name, kitDeg, reach] of [['compass', GLYPH.compass.swingDeg, GLYPH.compass.needle], ['umbrella', GLYPH.umbrella.swingDeg, GLYPH.umbrella.canopyY], ['leaf', GLYPH.leaf.swingDeg, GLYPH.leaf.long]] as const) for (const px of [18, 30, 48]) {

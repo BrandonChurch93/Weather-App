@@ -99,7 +99,7 @@ export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: 
  * `amber`: the colour of a glyph's own light in linear light (the pictures' amber cores and marks; a named multiplier of light(), as GLEAM.bolt.own is).
  * `change`: a light's rise and fall (below), `beats`: its period in beats. `liftPx`: MOTION 5's 1.5 px. A swing is the kit's degrees held to
  * MOTION 5's 1.5 px to 8% of the glyph by `reach`, the swinging tip's distance from its pivot (./motion.ts: swingDeg).
- * `search` and `pin` are made and drawn in the lab view only: see HELD_GLYPH_PLACES.
+ * `search` and `pin` stand on panels of the interface and are drawn in the pass after the panels: see HELD_GLYPH_PLACES.
  * SIZES (Dec 6, 2026, 7:30 PM MT): each new glyph's box was then MEASURED against its picture's with one tool (/tmp/fl/gbox.py, not in the tree: what differs by more than 24 of 255 from the same frame drawn with no glyph, on the lab grid, Desktop, `kind=cloudy&time=19:42&ui=0`, frame 600; the picture laid at 30 CSS px on the box's own ground colour) and the reaches set by it; a box is `BOX_FILL.glyph` of the span.
  * No reading reaches a glyph here (a Moment carries no wind direction, time or temperature): the compass's heading, the clock's hands and the
  * thermometer's level stand as the pictures have them. Starting numbers.
@@ -132,8 +132,8 @@ export const GLYPH = {
   layers: { half: 0.45, tall: 0.17, tube: 0.03, y: [-0.2, 0, 0.2] as const, window: 0.4, apart: 0.2, gleam: { amount: 0.8, radius: 0.05, half: 0.1 } },
 } as const;
 
-/** The glyphs that are made but not drawn in their places in the app (Dec 6, 2026, 7:20 PM MT): `search` stands on the search field and `pin` on a control, glass panels of the interface, and an icon on a panel waits for the pass after the panels (`over-glass`, held by the lead's order; the interface's own flag STAND_IN_ICONS_ON_PANELS). Until that is ruled a box of these names is left undrawn in the app, as before they were made; the lab view (GLYPH_LAB_VIEW) draws them. Struck by emptying this list. */
-export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
+/** The glyphs that are made but not drawn in their places in the app. EMPTY since Dec 6, 2026, 9:15 PM MT: `search` and `pin` stood here from 7:20 PM MT, because `search` stands on the search field and `pin` on a control, glass panels of the interface, and an icon on a panel waits for the pass after the panels (`over-glass`). The lead ruled at 7:58 PM MT to MEASURE FIRST and go at 3% or under; MEASURED (out/looks/small/RECIPE.md, "The pass after the panels"): four alternated pairs each on iPad and iPhone, Now, frame 600, every pair at or under 3%. So every box that names a panel (`WorldIcon.panel`) is drawn in that pass (./index.ts, `boxesOf`), and none is held. A name put back here is left undrawn in the app again; the lab view (GLYPH_LAB_VIEW) draws it. */
+export const HELD_GLYPH_PLACES: readonly string[] = [];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
@@ -668,3 +668,29 @@ export const NIGHT_BODIES: Readonly<Record<string, NightBody>> = {
     dress: { blur: 0, rim: 300, rimThin: 3, tint: [2, 1.8, 1.5], edgePx: 1.5, glint: { gain: 1, tight: 600 },
       frost: { at: [[0, 0]], mass: 0.06, noise: 0, tile: 1, depthAcross: 2.5, bright: 30, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
 };
+
+/**
+ * The ice crystals along the lower edge of the northern lights' crescent (kit/spec/MOTION.md 3.25, "ice crystals along
+ * its lower edge ... the ice crystals sparkle ... `twinkle` on the ice crystals"; the part `northern-lights-ice-crystals`;
+ * the lead's word of Dec 6, 2026, 7:44 PM MT: the stage's pale box under the lower horn is this folder's to end, with
+ * the crescents' look). PLAIN FIRST, by eye on the approved picture Showcase Northern Lights, not measured: grains of
+ * frost stand inside the body's outer rim from its lower left round toward its lower horn, thickest at the lower left.
+ * `on`: the part they stand on. `count`: how many. `sweep`: from where to where along the crescent's way from horn to
+ * horn they stand, `peak`: where they are thickest, `thin`: how fast they thin from there (the power of e at an end of
+ * the sweep). `across`: from where to where between the middle line and the outer rim (shares of the half thickness).
+ * `size`: the smallest and the largest, shares of the crescent's span; `least`: the share of its size a crystal keeps
+ * where they are thinnest. `shape`: the cut gem. `proud`: how far before the body's face they stand, times the face's
+ * own height. `dress`: clear glass, a bright thin rim; `own`: the colour of the light inside. `sparkle`: how many hold
+ * a light, its most, its radius in crystal sizes, how often each rises a loop, how sharp the rise, and the least share
+ * that is drawn. `twinkle`: the runtime's event, the light of the one crystal it lights, and how many at once.
+ */
+export const ICE = {
+  part: 'northern-lights-ice-crystals', on: 'northern-lights-crescent',
+  count: 150, sweep: [0.36, 0.9] as const, peak: 0.52, thin: 2.2, across: [0.2, 0.92] as const,
+  size: [0.008, 0.026] as const, least: 0.6,
+  shape: { points: 3, long: 0.5, short: 0.5, waist: 0.26, depth: 0.3 },
+  proud: 1.03,
+  dress: { blur: 0, rim: 60, rimThin: 6, tint: [1.5, 1.5, 1.6] as const, edgePx: 0.75, glint: { gain: 1, tight: 600 }, own: [1.6, 1.7, 1.9] as const },
+  sparkle: { lights: 6, amount: 6, radius: 1.2, perLoop: 4, sharp: 6, floor: 0.02 },
+  twinkle: { name: 'twinkle', amount: 12, most: 2 },
+} as const;
