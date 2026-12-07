@@ -1,6 +1,6 @@
 # The rain's recipe (seat: rain; ground: src/world/weather/)
 
-Written Dec 6, 2026, 3:51 PM MT, for the head that stands on tree 34 `6a680ecb`. Claims are labelled MEASURED,
+Written Dec 6, 2026, 3:51 PM MT; the ice's lines added 6:11 PM MT for head `2ab1dfa5` on tree 34 `c2ac51d1`. Claims are labelled MEASURED,
 STATED or UNKNOWN. Nothing here is a tint or a lamp: every colour is read from `light()` or from the small lights.
 
 ## What makes the look
@@ -21,8 +21,17 @@ The rain (rows `rain`, built):
 The snow (row `snow`, built in this head):
 
 - `snow.ts` `buildFlakes`, `flakeAt`: the seeded list and the formula of the share of the loop (MOTION 3.9, 3.10).
-- `flake.ts` `flakesMesh`: the closed six-armed crystal; `streakTriangles`: the driven flake as the shutter leaves it.
+- `flake.ts` `flakesMesh`: the closed six-armed crystal with a plate at its middle (`hubTriangles`); `grainTriangles`:
+  the round grain of the small snow; `streakTriangles`: the driven flake as the shutter leaves it.
 - `parts.ts` `createSnowDrawer`, `registerWeatherParts`: the drawer, through the glass's own dress (`dressGlass`).
+
+The ice's fall (row `ice-fall`, built Dec 6, 2026, plain first):
+
+- `ice.ts` `buildIceFall`, `iceAt`: one seeded list; a slot is an icicle's drip, a drop of the freezing rain or a
+  pellet of sleet, dealt by share, and its place is a formula of the share of the loop (MOTION 3.11). `buildIceBeads`,
+  `beadAt`: the beads that lie on the plate.
+- `parts.ts` `createIceFallDrawer`: the drawer, round bodies through `dressGlass`. `icePlateOf`: the plate's place,
+  read from the frame's `ice-plate` object, its top by the water's own `ICE_PLATE.thick` (an import, no copy).
 
 ## The settings that matter (src/world/weather/settings.ts)
 
@@ -36,9 +45,22 @@ The snow (row `snow`, built in this head):
 - `RAIN.rate`, `RAIN.reduced`: the count by the rate, half under reduced motion.
 - `SNOW.count` 15, 28, 50 and `SNOW.smallPer` 2: large flakes by the snow's word, small ones to each.
 - `SNOW.large.sizeM`, `SNOW.small.sizeM`: from the approved Snow against a 0.6 m cloud, over MOTION 3.9's start.
-- `SNOW.lean.share` 0.05: the share of the kit's lean law the path takes (1 is the law whole; the lead's to rule).
+- `SNOW.lean.share` 0.05 up to `SNOW.lean.calmMph` 6: the share of the kit's lean law the path takes (ruled by the
+  lead Dec 6, 4:27 PM MT: it stands, by the picture). From 6 mph the angle goes smoothly to the driving snow's path at
+  35 mph: 4.9, 22.1, 59.4 and 80.0 degrees from the plumb at 6, 15, 25 and 35 mph (MEASURED by `snowLeanTan`).
+- `SNOW.shape`: `wide` 0.06, `thick` 0.16 (the two sides of a ridge take the light apart), five pairs of barbs,
+  `hub` 0.14, `grainSplit` 1 (a grain of 80 faces; 20 reads as a six-sided chip).
+- `SNOW.glass`: `rim` 14, `glint.gain` 60, `frost.fill` [9, 70, 0], `frost.facet` 0.7. The frost's colour is the sky's
+  fill of `light()`; under the snow's cover the sun adds next to nothing (with the fill at 0 and the sun at 400 the
+  flakes went dark navy, MEASURED by the still).
 - `SNOW.glass.frost`: the frosted body. `fill` is how much of light()'s horizon and zenith fills it throws back.
 - `SNOW.driving`: from 35 mph of the object's own wind; `count`, `sizeM`, `wide`, `streak` shape the flecks.
+
+- `ICE.fall.count` 80 at 2.5 mm/h, `ICE.pelletShare` 0.4 (MOTION 3.11's mix), `ICE.dripShare` 0.15: the rest are
+  drops. By eye on the picture (about 18 beads and twice as many streaks in the air of one still).
+- `ICE.rain.sizeM` 0.6 to 1.4 mm: the streak's width. At 1 to 2 mm the streaks read as fat bars.
+- `ICE.glass.cover` 0.25: the thin body of frost in the water's bodies.
+- `ICE.drip.long` 1.25, `ICE.beads.flat` 0.55: a falling drip a little taller than wide, a lying bead flatter.
 
 ## Tried and failed
 
@@ -47,17 +69,37 @@ The snow (row `snow`, built in this head):
 - The body at the thread's share (1.6): fat lilac grains in a flash.
 - The near light whole at the belly: a dense white fringe in the first 60 px under it.
 - The snow as clear glass (no frosted body): dark silhouettes. With the zenith fill alone: saturated blue.
+- The frost at twice the fill ([16, 120, 0], facet 0.5): near white, but every face clips, so the flake is flat again
+  and glows. At rim 4 and glint 20 with a thin flake (thick 0.1): no glow, and a flat periwinkle cut-out.
+- The rim at 30 with the glint at 120: white ridge lines, and a halo round every flake.
 - The kit's lean law whole on the snow: every flake at the 60 degree cap at 6 mph, which the picture does not show.
 - The driving snow as stars, and as the whole of the shutter's path: stars do not read as driven, whole paths read
   as long hard slivers.
+
+- The ice's drips and beads as clear glass alone: dark holes against this kind's dark sky (the first look).
+- A fall of drips and pellets only (40, no drops): a few dots in the air where the picture is full of streaks.
 
 ## Cost
 
 - The rain's round reading against the six faced readings: measured as a paired number for the report of
   Dec 6, 2:27 PM MT; the figure is not restated here (UNKNOWN in this file).
-- The snow: UNKNOWN. Not measured. STATED from the code: `SNOW.perDraw` 8 flakes a draw, so the falling snow at
-  `moderate` (84 flakes) is 11 draws a pass and the driving snow (240) is 30 draws a pass, each through the glass's
-  passes. To measure: `BASE_DIST=<base>/dist node lab/glass/pt-pair.scratch.mjs` drawn turn about (scratch, not kept).
+- The snow, MEASURED Dec 6, 2026, 4:48 PM MT, as a PAIRED number: `kind=snow` in capture from frame 241, one browser,
+  a page on each build, the frames drawn turn about (base, make; make, base; ...), five pairs a size after one left
+  out, every draw of a frame timed and summed. Base: the same tree with no flake handed to the drawer; make: the tree
+  with the falling snow at `moderate` (28 large flakes and 56 grains, 11 draws a pass). This machine draws by
+  software, so the figures are its own and only their ratio travels.
+  - Desktop: base median 10,004 ms (9,925 to 10,231), make median 10,151 ms (10,105 to 10,230); make less base, pair
+    by pair, median 174 ms (-126 to 305): about 1.7 in 100 of the frame, inside the pairs' spread.
+  - iPhone: base median 6,623 ms (6,566 to 6,707), make median 6,678 ms (6,597 to 6,793); make less base, pair by
+    pair, median -27 ms (-55 to 226): inside the spread.
+  - The driving snow (240 flecks, 30 draws a pass): UNKNOWN, not measured.
+  - The ice's fall, MEASURED Dec 6, 2026, 6:10 PM MT, the same way (`kind=ice` from frame 240, five pairs a size).
+    Base: tree 34 at `c2ac51d1` (the part a stand-in box); make: head `2ab1dfa5` (80 slots and 96 beads, round
+    bodies of 80 faces, 8 a draw). Desktop: base median 10,643 ms (10,406 to 10,684), make median 10,548 ms (10,480
+    to 10,671); make less base, pair by pair, median -131 ms (-163 to 149). iPhone: base median 6,967 ms (6,951 to
+    7,077), make median 7,008 ms (7,002 to 7,039); make less base median 42 ms (-38 to 53). Both inside the spread.
+  To measure again: a scratch on the pattern of `lab/glass/pt-pair.scratch.mjs` (scratch, not kept) with `SIZE`,
+  `KIND=snow` and `BASE_DIST=<base>/dist`.
 
 ## How another unit takes it
 
