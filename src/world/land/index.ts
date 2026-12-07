@@ -62,6 +62,8 @@ export interface LandGiven {
   first?: 'only' | 'none';
   /** A look's own: how far the lines of the country's own body have grown in, 0 none to 1, to see the frame after the first body's. Never given by the app. */
   growShare?: number;
+  /** What stands on the land as it is in the frame being drawn (the stage's rule, `PartDrawer.riding`): the land reads it for the light a cloud throws on it. None: as staged. */
+  riding?(object: WorldObject): WorldObject;
   /** A look's own: other numbers for the edge of night (`NIGHT`), to try them without a build. Never given by the app. */
   night?: Partial<typeof NIGHT>;
   /** A look's trial of the towns' lights: other numbers of `TOWNS`. Never given by the app. */
@@ -287,7 +289,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           const one = shown[index];
           if (!one) return;
           // The light of each place, and on it what the frame's clouds throw on the land under them (./clouds.ts).
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects, one.night.uvOfStage, one.night.picture.width, one.night.picture.height))) one.night.shown.needsUpdate = true;
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height))) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place.
