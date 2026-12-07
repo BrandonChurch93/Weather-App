@@ -13,7 +13,7 @@ import { placeOnEarth } from './place';
 import { worldWeather } from './now/weather';
 import { closeupOf } from './closeup';
 import { fallsOn } from './shared';
-import { fallByCloud, heldMoment, mapFallHeard } from './map/fall';
+import { fallByCloud, fallOpen, heldMoment, mapFallHeard } from './map/fall';
 import { shadeOf } from './shade';
 import { seeStormPlace } from './storm/place';
 export { shadeWithBlocks } from './shade';
@@ -150,8 +150,9 @@ export function stageFrame(given: SceneInput): WorldFrame {
   // No scene: the camera and the air stay the screen's underneath (nothing to move to) and no object of a screen is
   // staged; the world's own stay while `NO_SCENE_KEEPS_WORLD` holds.
   const shown = hasScene(input) ? staged.objects : NO_SCENE_KEEPS_WORLD ? staged.objects.filter((object) => object.id.startsWith(WORLD_ID_START)) : [];
-  // The world's falls are held where the world is staged at all.
-  const objects = hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown, hasScene(input) ? scene.fallOf : undefined) : shown;
+  // The world's falls are held where the world is staged at all. The world's rain says the carry's word on every screen: open
+  // here, boxed where the Map's own staging said so already (./map/fall.ts, `fallOpen`).
+  const objects = (hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown, hasScene(input) ? scene.fallOf : undefined) : shown).map(fallOpen);
   return {
     format: input.format,
     motionBars: input.motionBars,
