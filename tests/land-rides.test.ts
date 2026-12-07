@@ -34,7 +34,7 @@ const SHARES = [0.1, 0.3, 0.5, 0.7, 0.9] as const;
 const slabAt = (way: number) => ({ at: { position: [0, way === 1 ? REST_Y : UNDER_Y + (REST_Y - UNDER_Y) * way, 0], scale: [1, 1, 1] }, box: [...BOX] });
 const topOf = (slab: ReturnType<typeof slabAt>) => slab.at.position[1]! + (slab.box[1]! * slab.at.scale[1]!) / 2;
 const read = (path: string) => Promise.resolve(new Uint8Array(readFileSync(join(ROOT, 'public', path))));
-type Door = { warmBuffers(renderer: unknown, layout: string): boolean | void };
+type Door = { warmBuffers(renderer: unknown, layout: string): boolean | 'wait' | void };
 type Drawer = ReturnType<ReturnType<typeof landPart>>;
 
 const tells: NonNullable<LandGiven['layingOf']> = () => ({ key: 'one', lay, fields: { grid: fields.grid, rectangle }, wallM: REST_TOP_M });
@@ -42,7 +42,8 @@ const given = (): LandGiven => ({ read, fields: () => ({ grid: fields.grid, rect
 
 /** The door called until nothing is left: the ground read and, the laying told, the country's own body made. */
 async function throughTheDoor(drawer: Drawer): Promise<void> {
-  for (let calls = 0; (drawer as unknown as Door).warmBuffers(null, 'desktop') === true; calls += 1) {
+  const more = (): boolean => { const answer = (drawer as unknown as Door).warmBuffers(null, 'desktop'); return answer === true || answer === 'wait'; };
+  for (let calls = 0; more(); calls += 1) {
     if (calls === 0) await drawer.settled!();
     if (calls > 40_000) throw new Error('the door never ended');
   }
