@@ -74,3 +74,5 @@ export const MOON_STARS: readonly { across: number; up: number; width: number }[
   { across: -0.17, up: -0.18, width: 0.085 },
 ];
 export const MOON_STARS_NEARER_SHARE = 0.5;
+/** The moon's lit share as its value says it (`moon.lit`, kit/spec/DATA.md 3.12): a percent, so the whole moon is this. The ball is handed it as a share, 0 to 1. */
+export const MOON_LIT_WHOLE = 100;
