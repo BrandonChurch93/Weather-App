@@ -4,7 +4,7 @@
 // No timer is held: a wait is counted on the app's clock, one frame at a time.
 
 import { DATA_REPO, type Kept, type ReadAnswer, type ReadJson, type Wait } from './load';
-import { shippedPictureAddress } from './shipped';
+import { shippedPictureAddress, shippedReader } from './shipped';
 import type { SourceOptions } from './source';
 
 /** As much of `fetch` as is used. */
@@ -125,9 +125,13 @@ export interface BrowserParts {
 }
 
 /** The options of `createSource` for a page in a browser. */
-export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'sameOrigin' | 'sameOriginBytes' | 'outside' | 'wait' | 'shippedBytes' | 'outsideBytes' | 'kept' | 'answer'> {
+export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'shipped' | 'sameOrigin' | 'sameOriginBytes' | 'outside' | 'wait' | 'shippedBytes' | 'outsideBytes' | 'kept' | 'answer'> {
   const live = parts.clock !== null && parts.nextFrame !== null;
+  // The sets' own list is asked for here, as the page begins and beside whatever the page reads first: a path no set has reads the
+  // list and no file, so the first file of the first set waits on no round trip of the list's.
+  void shippedReader('').catch(() => null);
   return {
+    shipped: shippedReader,
     sameOrigin: sameOriginReader(parts.fetch, parts.root),
     sameOriginBytes: sameOriginBytesReader(parts.fetch, parts.root),
     shippedBytes: shippedBytesReader(parts.fetch, parts.root),
