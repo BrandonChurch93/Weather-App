@@ -148,10 +148,10 @@
     {
       "name": "search-dim",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "fallback",
       "file": "src/ui/frame/dim.tsx",
-      "sha256": "fb25f82d4d2a345eab95cd79200c3bc779be1eddc5626249ecb739bc7d114161",
-      "says": "Behind Search on Desktop and iPad the dim is a panel the interface hands the canvas, which dims the picture, and the frame dims the interface underneath by the same share; the page's own layer only takes the tap outside. What still stands in: where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') the dim is one flat layer over the whole frame, the interface underneath and the picture alike, and on iPhone Search is a plain dark screen over the canvas (SCREENS line 547). It stands until a test shows the flat layer is reached in those cases and in no other."
+      "sha256": "ac404bfbe0e235ff0ef25a9d6901420f55e070395f524bca44e1f01d10597083",
+      "says": "Behind Search on Desktop and iPad the dim is a panel the interface hands the canvas, which dims the picture, and the frame dims the interface underneath by the same share; the page's own layer only takes the tap outside. THE NAMED FALLBACK (D214): where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') the dim is one flat layer over the whole frame, the interface underneath and the picture alike. On iPhone Search is a plain dark screen over the canvas (SCREENS line 547). A stand-in until Dec 6, 2026: tests/frame-search-dim.test.ts shows the flat layer is reached in those three cases and in no other, on every layout (`searchDimBy`, src/ui/frame/dim.tsx); the flag STAND_IN_DIM went with it. The layer keeps the attribute `data-standin=\"search-dim\"` as its name on the page: the page's tap rule and eight lines of the checks find it by that word."
     },
     {
       "name": "interface-panels",
@@ -180,10 +180,10 @@
     {
       "name": "search-pill-on-phone",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "fallback",
       "file": "src/ui/frame/panels.ts",
-      "sha256": "004a239dbbe2c32be26c778438ba5190c5cdbc718ee02f7b5f4e3689e5327297",
-      "says": "On iPhone, Search is a plain dark screen over the whole canvas (SCREENS, screen 15, Behind), so the canvas is handed no glass there and the page lays the search field's pill as one flat grey fill, where the approved picture has dark glass. Flagged in src/ui/frame/panels.ts (STAND_IN_SEARCH_PILL_ON_PHONE), read by glassByCanvasAt. Struck when the pill's glass is drawn on that screen."
+      "sha256": "9b547e4f436a22d7f72a516874e4dd3766876e9f58981b3b74153cd1e1284a67",
+      "says": "On iPhone, Search is a plain dark screen over the whole canvas (SCREENS, screen 15, Behind), so the canvas is handed no glass there and the page lays the search field's pill itself. THE NAMED FALLBACK: the pill is a fill fitted to the approved picture of iPhone Search (`PHONE_SEARCH_PILL`, src/ui/frame/panels.ts): dark glass from (36, 41, 64) under its upper rim to (20, 25, 50) at 0.45 of its height and (26, 30, 55) at its foot, an edge of white at 0.47 all round and a lit line of white at 0.72 over it along the top, each read off the picture's own pixels (MEASURED Dec 6, 2026). Tried and why it is the fallback: the canvas's glass cannot stand there, since the dark screen covers the whole canvas and a panel drawn under it would not be seen. A stand-in until Dec 6, 2026, when the pill was one flat grey fill; the flag STAND_IN_SEARCH_PILL_ON_PHONE went with it. What it lacks: it bends nothing behind it (there is nothing behind it but the dark screen). The halo round the field in use is the control's own as before (`CONTROL.searchHalo`), and the dark screen's own colour is the Search screen's, neither this row's. Shown by tests/frame-glass-look.test.ts (the three variables on that screen alone, whoever was asked) and tests/frame-panels-switch.test.ts."
     },
     {
       "name": "sky",
@@ -198,7 +198,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/light/env.ts",
-      "sha256": "0207cb4a82c33469c179ca75aec47af0e71e31d8151bf27289c12620bc3cd758",
+      "sha256": "a849ab5d4b50a0ea61835f066ae89a79b904131a80ec5243599e6ff106174608",
       "says": "The one light function every part reads (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). `env(direction)`, `envRough` and `light(p, n)` of this file are the one sky, sun and sea that the glass, the water, the rain, the family and the small icons read (STATED by each part's code; the lead has not run a magenta test of its own). Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/vapour.ts",
-      "sha256": "e88904637a58d22f980b661bbdd1c4fba27a4a8ee61561dc9b38d5b1b6252790",
+      "sha256": "ce918065d746df6ce87f9d5e998fc1b5269165b4f744b35ae9e02f7d18d6c145",
       "says": "The cloud inside the glass (method part 2). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). A cloud body marched inside the glass pass (this file; its numbers, noise and plain-number model are src/world/vapour/). At the plain level, by the world's own list (STATED): value and cell noise, not the Perlin-Worley recipe. Not built: half-size vapour on iPad and iPhone. Its cost in `capture` is over the 1,500 ms line (open item). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -492,10 +492,10 @@
     {
       "name": "cloudy-back-cloud",
       "unit": "cloudy",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The back glass cloud with dark slate vapour (MOTION 3.3). Stand-in: one box behind the front one."
+      "state": "built",
+      "file": "src/world/glass/back.ts",
+      "sha256": "b928c5322747d493bbaf74ded71e31135945437627780285203f0a4332065959",
+      "says": "The back glass cloud with dark slate vapour (MOTION 3.3). Built, a first version, Dec 6, 2026 (the lead's ruling of 6:06 PM MT), by `src/world/glass/back.ts` and the part's lines in `src/world/pipeline.ts`: the large cloud's own mesh drawn a second time at the object's place and width through the glass's own dress, a solid body at the light grade with three slate masses by formula inside it, so it is lit by light() alone. It stands behind the sculpture, so the glass pass draws it before the cloud (GLASS.behindShare) and the cloud's clear glass shows it. The stand-in box is no longer drawn. Plain: a dark slate body in a pale skin, each lobe a soft dark ball. It still lacks, plain first: the picture's clear glass with the vapour as a ragged mass inside it (ours is filled to the skin and has no ragged edge); the picture's size and place (the scene's box is smaller than the picture's back cloud); the wall's bright lines and seams of the front cloud; the vapour's own motion; hover and turn with the sculpture."
     },
     {
       "name": "rain-cloud",
