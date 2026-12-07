@@ -314,3 +314,9 @@ Measured on the close view, frame 600, inside the body: the share of pixels at l
 - A kind's sun that names no swirl of its own (Haze, the suns at a cloud's shoulder) is unchanged: `kindSunDress` hands it the icon's old `coreAt` and `arms` and no swirl.
 - Still wrong beside the picture: no thick clear shell with a pale lip, the middle paler than the picture's deep gold, grey rays, the seed bubbles as rings.
 - The row's cloud, one more look (q1 to q7, nothing kept): the wall at 0.05 of the width is a flat cold ribbon, heavier on the right; `bright`, `thinBright` and `cover` bring the middle to the picture's level but darken the whole body with no bright lobe edges; the masses pushed out to the lobes (`drawIn` 0.95 to 1, `softShare` 0.4 to 0.45) give a row of balls. It waits for the glass.
+
+## Sunny's wall as one hard fine line (sheet 53, Dec 7, 2026, 7:22 AM MT)
+
+- The world's look, ruled yes by the lead at 7:16 AM MT, written here as the family's numbers in Sunny's one entry of `KIND_SUNS`: `wall: { in: 0.94, rise: 0.015, topIn: 0.955, top: 0.6, tint: [1, 0.93, 0.88] }`, `ballRim` 5 to 45, `ballRimThin` 2 to 10.
+- What it mends: the wall of 6:32 AM read as a wide matte grey hoop; this one is a fine bright line at the ball's edge, of the rays' own kind (MEASURED by the world: 8 to 11 px wide at half its height on Desktop's close view, the band was 29 to 32 px).
+- Still wrong beside the picture: one line where the picture's shell is a thick clear wall with two edges and warm gold glints in it; the line cold white where the picture's is cream and gold; the rays empty cones with white outlines (their middle line is a look, not built).
