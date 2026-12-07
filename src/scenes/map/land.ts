@@ -34,7 +34,7 @@ import { planeOfGrid, rectangleOf, type GridRectangle } from '../../world/land/p
 import { parseLandSheet, readingText } from '../../world/land/baked';
 import { LAND_FILES, LAND_READING } from '../../world/land/settings';
 import { rainLandCame } from '../../world/weather/setup';
-import { mapGroundOfPlane, mapStagingOf } from './chips';
+import { mapGroundOfPlane, mapSlabStaged, mapStagingOf } from './chips';
 import { fallHeardLeft, fallHeardNext, fallSeenIn, hearFall, mapFallHeard } from './fall';
 import { LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, RIDERS_FROM_SHARE, RIDES_THE_SLAB, SLAB_PART, UNDER_SUN_STEP_MS } from './settings';
 
@@ -76,10 +76,27 @@ export interface MapLandReaders {
   shipped(path: string): Promise<unknown>;
 }
 
-/** What the stage gives the land's drawer, and the read ahead the world asks of it (`PartDrawer.ahead`, src/world/index.ts). */
+/** The fields' grid and the rectangle the land's pictures cover on it, once read. */
+export type LandFields = { grid: FieldGrid; rectangle: GridRectangle };
+
+/**
+ * A slab's top over level 0 (the resting water's), from where it stands and its box: the wall's height the land builds
+ * to (`object.at.position[1] + object.box[1] * object.at.scale[1] / 2` on a staged object, whose scale at rest is one).
+ */
+export function slabTopOf(slab: { position: readonly [number, number, number]; box: readonly [number, number, number] } | WorldObject): number {
+  return 'at' in slab ? slab.at.position[1] + (slab.box[1] * slab.at.scale[1]) / 2 : slab.position[1] + slab.box[1] / 2;
+}
+
 export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields' | 'laying' | 'comeBars' | 'came' | 'clock'>> {
   /** The place under the sun at the instant the Map shows (`mapShownMs`), from the data's sun module. Never null: the slab stands on the Map alone. */
   underSun(frame: WorldFrame, object: WorldObject): SubsolarPoint;
+  /**
+   * THE LAND'S LINE BEHIND THE PRELOADER (the land's ask of Dec 6, 2026, 10:24 PM MT; the lead's order of 10:23 PM MT,
+   * point 5 i): what a frame of a layout would hand the land's drawer, with no frame at hand. `key` and `lay` are what
+   * `laying(frame, object)` gives for a frame of that layout, `fields` what `fields(frame)` gives, `wallM` the slab's
+   * top over level 0 as the scene stages it there (./chips.ts, `mapSlabStaged`). `null` while the fields are not in.
+   */
+  layingOf(layout: Layout): { key: string; lay: LandLay; fields: LandFields; wallM: number } | null;
   /**
    * THE READ AHEAD (the lead's ruling of Dec 6, 2026, 11:40 AM MT: "after Now's first frame, only while idle, never in a move").
    * Handed every frame the world has drawn. On a live page, once the frames have stood at rest (no object arriving or leaving,
@@ -144,7 +161,7 @@ export function mapShownMs(frame: WorldFrame, object: WorldObject): number {
 
 /** What the stage gives the land's drawer (see the head of this file). One for a world: it holds the grid once read. */
 export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLandGiven {
-  let fields: { grid: FieldGrid; rectangle: GridRectangle } | null = null;
+  let fields: LandFields | null = null;
   const lays = new Map<Layout, LandLay>();
   // One read per file: who asks second (the drawer after the read ahead) is handed the first one's promise.
   const reads = new Map<string, Promise<Uint8Array>>();
@@ -157,6 +174,13 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
   let share = 1;
   // Whether the device asks for reduced motion, by the last frame seen (it does not change from one frame to the next).
   let reduced = false;
+
+  // The one way to a layout's laying, a frame's and the work ahead's (`layingOf`): made once a layout.
+  const layOf = (layout: Layout, grid: FieldGrid): LandLay => {
+    let lay = lays.get(layout);
+    if (!lay) { lay = mapLandLay(config, layout, grid); lays.set(layout, lay); }
+    return lay;
+  };
 
   async function gridOf(sheetBytes: Uint8Array): Promise<void> {
     const cut = landCutBy(JSON.parse(new TextDecoder().decode(sheetBytes)));
@@ -247,11 +271,12 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
       return sunAt.point;
     },
     laying(frame: WorldFrame) {
-      const layout = mapStagingOf(frame.format, config);
-      let lay = lays.get(layout);
       // `fields` is in before the drawer asks for a laying (it draws nothing until both are read).
-      if (!lay) { lay = mapLandLay(config, layout, fields!.grid); lays.set(layout, lay); }
-      return { key: layout, lay };
+      return { key: mapStagingOf(frame.format, config), lay: layOf(mapStagingOf(frame.format, config), fields!.grid) };
+    },
+    layingOf(layout: Layout) {
+      if (!fields) return null;
+      return { key: layout, lay: layOf(layout, fields.grid), fields, wallM: slabTopOf(mapSlabStaged(config, layout)) };
     },
   };
 }
