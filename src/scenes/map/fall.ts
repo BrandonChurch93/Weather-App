@@ -28,7 +28,7 @@
 import type { WorldObject } from '../../core/frame';
 import { BEATS_PER_BAR } from '../../core/settings';
 import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, WORLD_ID_START } from '../settings';
-import { CLOUD_DEPTH_SHARE, CLOUD_OVER_SLAB_M, FALL_FOOT_M, FALL_GAP_VALUE, FALL_PART, FALL_WIDTH_SHARE } from './settings';
+import { CLOUD_DEPTH_SHARE, FALL_FOOT_M, FALL_GAP_VALUE, FALL_PART, FALL_WIDTH_SHARE } from './settings';
 
 /**
  * What the hearer holds of the Map's fall.
@@ -64,18 +64,17 @@ export const fallsOfWorld = (object: WorldObject): boolean => object.id.startsWi
 
 /**
  * THE FALL'S OWN BOX ON THE MAP (`FALL_WIDTH_SHARE` of ./settings.ts says the ruling and the measures): the world's rain under
- * Denver's cloud. `cloudAt`: the cloud's point (`mapRaised` of Denver's spot: the cloud's box hangs `CLOUD_OVER_SLAB_M` over it);
- * `cloudWidthM`: the cloud's width. The box's middle is under the cloud's, its top the cloud's under face, its foot `FALL_FOOT_M`,
+ * Denver's cloud. `under`: the middle of the cloud's under face; `cloudWidthM`: the cloud's width. The box's middle is under the
+ * cloud's, its top the cloud's under face, its foot `FALL_FOOT_M`,
  * and it carries its own height as the rain's gap. The same object under the same id, so a move holds it as one; any other object
  * is handed back as it is.
  */
-export function fallUnderCloud(object: WorldObject, cloudAt: readonly [number, number, number], cloudWidthM: number): WorldObject {
+export function fallUnderCloud(object: WorldObject, under: readonly [number, number, number], cloudWidthM: number): WorldObject {
   if (!fallsOfWorld(object) || object.part !== FALL_PART) return object;
-  const top = cloudAt[1] + CLOUD_OVER_SLAB_M;
-  const high = top - FALL_FOOT_M;
+  const high = under[1] - FALL_FOOT_M;
   return {
     ...object,
-    at: { ...object.at, position: [cloudAt[0], FALL_FOOT_M + high / 2, cloudAt[2]] },
+    at: { ...object.at, position: [under[0], FALL_FOOT_M + high / 2, under[2]] },
     box: [cloudWidthM * FALL_WIDTH_SHARE, high, cloudWidthM * CLOUD_DEPTH_SHARE],
     values: { ...object.values, [FALL_GAP_VALUE]: high },
   };
