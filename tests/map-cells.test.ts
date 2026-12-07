@@ -8,7 +8,7 @@ import type { AppConfig, Layout } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues } from '../src/scenes/contract';
 import { mapCamera } from '../src/scenes/map/chips';
-import { CELL_WIDTH_SHARE, CLOUD_HEIGHT_SHARE, SLAB_BOX_DEG } from '../src/scenes/map/settings';
+import { CELL_HEIGHT_SHARE, CELL_WIDTH_SHARE, SLAB_BOX_DEG } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
@@ -98,7 +98,7 @@ describe('the Map\'s storm cells', () => {
       // stand-in drew flat on the box's upright plane (seen 52 and 49 px) until `storm-cells` kept its depth there (Dec 6, 2026).
       const tall = Math.hypot(cell.box![1] * Math.cos(pitch), cell.box![2] * Math.sin(pitch)) * perM;
       expect(Math.abs(tall - picture.tall), `${layout} height ${tall.toFixed(1)}`).toBeLessThan(CELL_WITHIN_PX);
-      expect(cell.box![1] / cell.box![0]).toBeCloseTo(CLOUD_HEIGHT_SHARE, 9);
+      expect(cell.box![1] / cell.box![0]).toBeCloseTo(CELL_HEIGHT_SHARE, 9);
       expect(cell.box![0]).toBeCloseTo(config.world.sculptureWidthM * CELL_WIDTH_SHARE, 9);
     }
     // One make on the layouts (rigid glass, SP35).

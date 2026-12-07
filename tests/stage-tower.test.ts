@@ -13,7 +13,7 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { builtParts } from '../src/world';
 import { LIGHTNING } from '../src/world/light/lightning';
 import { TOWER } from '../src/world/stage/settings';
-import { towerBody, towerDress, towerFill, towerKey, towerLess, towerLobes, towerMesh, towerPieces, type TowerPiece } from '../src/world/stage/tower';
+import { towerBody, towerDress, towerFill, towerKey, towerLess, towerLobes, towerMesh, towerPieces, towerStrikeEnds, type TowerPiece } from '../src/world/stage/tower';
 
 const config = loadConfig();
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
@@ -206,6 +206,25 @@ describe("the tower: its one body of cloud for the vapour's drawer", () => {
       const forming = towerBody(pieces.map((piece) => (piece.name === 'tower' ? { ...piece, arrival: { way: 'form' as const, share: 0.4, vapour: 0.7, glass: 0.2, opacity: 1, weatherBorn: false } } : piece)))!;
       expect(forming.arrival).toEqual({ glass: 0.2, vapour: 0.7, opacity: 1 });
       expect(towerBody(pieces.filter((piece) => piece.name !== 'top'))).toBeNull();
+    }
+  });
+});
+
+describe("the tower: the strike's two ends, the world's seam", () => {
+  it('the top is inside the anvil, the foot over the dish\'s floor and under the anvil, on every layout; none without the anvil or the dish', () => {
+    for (const layout of LAYOUTS) {
+      const { pieces } = staged(layout);
+      const top = named(pieces, 'top'), base = named(pieces, 'base');
+      const ends = towerStrikeEnds(pieces)!;
+      const floorY = base.lowM + base.tallM * (1 - TOWER.base.sunkShare);
+      expect(ends.topY).toBeCloseTo(top.lowM + top.tallM * TOWER.bolt.topShare, 12);
+      expect(ends.footY).toBeCloseTo(floorY + (top.lowM - floorY) * TOWER.bolt.footShare, 12);
+      expect(ends.topY).toBeGreaterThan(top.lowM);
+      expect(ends.topY).toBeLessThan(top.lowM + top.tallM);
+      expect(ends.footY).toBeGreaterThan(floorY);
+      expect(ends.footY).toBeLessThan(top.lowM);
+      expect(towerStrikeEnds(pieces.filter((piece) => piece.name !== 'top'))).toBeNull();
+      expect(towerStrikeEnds(pieces.filter((piece) => piece.name !== 'base'))).toBeNull();
     }
   });
 });

@@ -21,6 +21,20 @@ export type TowerPieceName = 'top' | 'tower' | 'base';
 /** A piece's staged box: its width, height and depth, and the height of its under side over the water, metres. */
 export interface TowerPiece { name: TowerPieceName; wideM: number; tallM: number; deepM: number; lowM: number; arrival?: WorldObject['arrival'] }
 
+/**
+ * THE STRIKE'S TWO ENDS (a seam the world asked through the lead, Dec 6, 2026, 8:27 PM MT, so its lights and the drawn
+ * channel stand in one place): the heights over the resting water of the top and the foot of the channel this drawer draws,
+ * on the sculpture's axis (the objects' own x and z). The top is `TOWER.bolt.topShare` up the anvil; the foot
+ * `TOWER.bolt.footShare` of the way from the dish's floor up to the anvil's under side. Null where the anvil or the dish is
+ * not staged: no channel is drawn then.
+ */
+export function towerStrikeEnds(pieces: readonly TowerPiece[]): { topY: number; footY: number } | null {
+  const over = pieces.find((piece) => piece.name === 'top'), under = pieces.find((piece) => piece.name === 'base');
+  if (!over || !under) return null;
+  const floorY = under.lowM + under.tallM * (1 - TOWER.base.sunkShare);
+  return { topY: over.lowM + over.tallM * TOWER.bolt.topShare, footY: floorY + (over.lowM - floorY) * TOWER.bolt.footShare };
+}
+
 /** The pieces a frame's objects of the part name, by their boxes. An object that names no piece of the tower is left out. */
 export function towerPieces(objects: readonly WorldObject[]): TowerPiece[] {
   const pieces: TowerPiece[] = [];
@@ -268,7 +282,7 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
           const target = context.renderer.getRenderTarget();
           if (target) size.set(target.width, target.height); else context.renderer.getDrawingBufferSize(size);
           const fit = exposureOf(LIGHTNING.fitSunDeg), share = boltShare(strike.strokes, strike.sinceS) * lightningShare(fit, exposureOf(sunDeg));
-          const topY = over.lowM + over.tallM * TOWER.bolt.topShare, floorY = under.lowM + under.tallM * (1 - TOWER.base.sunkShare), footY = floorY + (over.lowM - floorY) * TOWER.bolt.footShare;
+          const { topY, footY } = towerStrikeEnds(pieces)!;
           bolt.set({ seed: context.seed, startBars: strike.startBars, top: [at[0], topY, at[2]], foot: [at[0], footY, at[2]], share: share * TOWER.bolt.lineShare, grown: boltGrown(strike.sinceS), exposure: fit, widthPx: size.x, heightPx: size.y });
           // The channel's light in the cloud round it: one band up the tower's axis, in the pieces' own frame (the axis at x 0, z 0).
           if (share > 0) glow = [{ at: [0, (topY + footY) / 2, 0], radiusM: over.wideM * TOWER.bolt.glowWideShare, amount: share * TOWER.bolt.glowAmount, along: [0, (topY - footY) / 2, 0] }];

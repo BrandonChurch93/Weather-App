@@ -406,7 +406,7 @@
       "unit": "storm",
       "state": "built",
       "file": "src/world/stage/tower.ts",
-      "sha256": "1fb3c003ccdfa31e3d97e954d4cb2015b6b652b63a420d8fbac50a5c960eaff6",
+      "sha256": "d7b6d4150472584a529c17f6705dde875a07f3d64c3d2387133e368b7da701df",
       "says": "The Storm page's glass thundercloud (MOTION 8.3). Built, a first version, by the stage's builder in src/world/stage/ on Dec 6, 2026 (the drawer createTowerDrawer in tower.ts, the numbers in settings.ts under TOWER): three pieces at their staged boxes, the anvil a ring of uneven balls round a level oval with a spine inside, the column ten rings of thirteen small balls swelling at the foot and under the anvil, the dish a dark turned bowl a quarter taller than its box; every ball its own closed body by the world's own shape (fitLobes, buildCloudGeometry, by import), dressed by the glass's own dress as solid glass at the full grade; the cloud inside is the dress's own body of vapour by formula (five soft masses in the anvil, four in the column); the lightning is the world's bolt by import, from under the anvil to just over the dish, on the frame's lightning.strike, drawn in the glass pass and in the sea's image, its light in the cloud one band of the dress's own inner light in the lightning's colour; it forms in a move by the dress's own arrival; at a size's lower levels its balls are divided less by the size's own row (TOWER.less; fault 144): 35,752 triangles whole on Desktop and iPad and 31,272 on iPhone, in capture and at high; Desktop 17,852 at low; iPad 22,752 at medium and 17,852 at low; iPhone 15,332 at medium and 13,232 at low; each drawn three times a frame; every mesh at every size and level is pinned as closed bodies (no open edge, a volume over 0, finite normals; tests/stage-tower.test.ts). It was a stand-in of three bobbing boxes until then. WHAT IT STILL LACKS, most first: the cloud is not seen THROUGH clear glass (a solid ball is a lens: it shows the dark sky upside down, and the vapour by formula fills each ball as one flat milky tone, so it reads as a heap of frosted marbles; a cloud seen through clear bubbles needs the vapour's own body inside the tower by its drawer, with the bubbles as shells); a net of rings (every ball inside the silhouette shows its whole outline; the dress has no way to hold the bright line to the outer outline); the column is a heap of marbles, not a bubbled skin; the anvil's balls are still too tall and its middle has no dome; the dish is a near black bowl with one glare where the picture's is a clear dish with a dark foot, one bright lip and water running off its rim; the bolt is a line laid on the front, not inside the vapour; no lightning.glow (the violet light crawling up the tower) and no gust; no warm glint on the anvil's left end; the forming reads as frosted balls, not as clear glass arriving; no rain under the dish (the rain's builder's); a level's mesh is made in the frame the level first comes, where the kit says a change of level makes nothing new (fault 149, not mended); the whole tower's cloud as one body for the vapour's drawer is written (towerBody) and nothing draws it yet."
     },
     {
@@ -470,7 +470,7 @@
       "unit": "partly_cloudy",
       "state": "built",
       "file": "src/scenes/partly_cloudy/index.ts",
-      "sha256": "7fcffe525fd989bce83435146c0e566dfcb608fed73decf8ec606840fe718548",
+      "sha256": "41a97c354453e86456ea14c2e2bcaa7d0bdf0139ace9b552221d8864271acea7",
       "says": "The hollow glass cloud with white vapour (MOTION 3.2). No longer a part of its own since Dec 6, 2026 (the lead's order of 2:55 PM MT and leave of 3:29 PM MT): it is the built part `glass` with `glass-cloud` inside it, staged by this file as the object `now.sculpture` at the kind's own place and width (src/world/glass/size.ts), and no drawer and no scene names `partly-cloudy-cloud`. The row is kept because nothing is removed from the register (kit/05-ARCHITECTURE.md). Plain: what is drawn is the form of `rainbow`'s glass, scaled whole by the width of the stage's box. It still lacks: its own form by the picture; the white of its vapour (the vapour's builder sets it); the sun behind it is still a stand-in. The unit `partly_cloudy` is not built."
     },
     {
@@ -486,7 +486,7 @@
       "unit": "cloudy",
       "state": "built",
       "file": "src/scenes/cloudy/index.ts",
-      "sha256": "8bb00db9f2bdc90ed41995cbb66c48c778b270881adee9082f6a3b3064a7a2c0",
+      "sha256": "56ac187514a0decd75d078acc719d4095e20abc55db9d8f84241e57cc6158765",
       "says": "The front glass cloud with pale vapour (MOTION 3.3). No longer a part of its own since Dec 6, 2026 (the lead's order of 2:55 PM MT and leave of 3:29 PM MT): it is the built part `glass` with `glass-cloud` inside it, staged by this file as the object `now.sculpture` at the kind's own place and width (src/world/glass/size.ts), and no drawer and no scene names `cloudy-front-cloud`. The row is kept because nothing is removed from the register (kit/05-ARCHITECTURE.md). Plain: what is drawn is the form of `rainbow`'s glass, scaled whole by the width of the stage's box. It still lacks: its own form by the picture; the pale fill of its vapour (the vapour's builder sets it); the back cloud behind it is still a stand-in. The unit `cloudy` is not built."
     },
     {
@@ -510,7 +510,7 @@
       "unit": "showers",
       "state": "built",
       "file": "src/scenes/showers/index.ts",
-      "sha256": "a4bcdfa823d0ae0ce3249a6a0cb773336603d8e9ac77d8962e405488c7f3f168",
+      "sha256": "3ee27a19b73cd5c3e4d36cbc0fee85d58033b15be3cab04b90e83b760ed3e983",
       "says": "The cloud of 3.2, raining (MOTION 3.5). No longer a part of its own since Dec 6, 2026 (the lead's order of 2:55 PM MT and leave of 3:29 PM MT): it is the built part `glass` with `glass-cloud` inside it, staged by this file as the object `now.sculpture` at the kind's own place and width (src/world/glass/size.ts), and no drawer and no scene names `showers-cloud`. The row is kept because nothing is removed from the register (kit/05-ARCHITECTURE.md). Plain: what is drawn is the form of `rainbow`'s glass, scaled whole by the width of the stage's box. It still lacks: its own form by the picture; the vapour's fill for the kind (the vapour's builder sets it); the sun behind it is still a stand-in. The unit `showers` is not built."
     },
     {
