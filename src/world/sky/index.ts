@@ -4,6 +4,7 @@ import { auroraGain, breakOf, ownGlow, deckDusk, deckSeen, deckShare, deckThroug
 import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
+import { mixDeg } from '../../motion/stageMove';
 
 export { exposureOf, fills, sunAfterAir, sunDirect, lowSun, skyAir, airMass, hazeDepth, hazeOwnLight, visibilityKmOf, farVisibilityKm } from './air';
 export { SKY } from './shaders';
@@ -32,6 +33,8 @@ export interface SkyState {
   aurora?: number | null;
   /** The layout on the screen, for the authored low glow (LOW_GLOW); no glow where none is given. */
   layout?: string | null;
+  /** The whole sky's turn, degrees (fault 180): the camera's heading less the frame's rest heading (skyRestDeg); 0 where none is given. */
+  turnDeg?: number | null;
 }
 
 const writable = (): number[] => [0, 0, 0];
@@ -49,7 +52,7 @@ export function skyUniforms(): SkyUniforms {
   shade.uSoftShadeLimits = { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) };
   shade.uSoftShadeCam = { value: [1, 0, 0, 1] };
   shade.uSoftShadeTurn = { value: [1, 0, 1, 0] };
-  return { uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uHeaps: { value: writable() }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckDusk: { value: writable() }, uDeckSeen: { value: writable() }, uDeckRelief: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
+  return { uSkyTurn: { value: [1, 0] }, uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uHeaps: { value: writable() }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckDusk: { value: writable() }, uDeckSeen: { value: writable() }, uDeckRelief: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -59,6 +62,12 @@ const put = (holder: { value: unknown }, rgb: readonly number[]) => {
 
 /** Writes the sun's colour after the air and the three fill lights for this sun height. Once a frame. */
 export function setSky(u: SkyUniforms, state: SkyState): void {
+  // The sky's turn (fault 180) and the sun in the sky's rest frame, turned as the shader turns it (skyTurn): the
+  // break and a kind's own glow are laid out by it. With no turn it is the stage's sun, the same numbers.
+  const turn = ((state.turnDeg ?? 0) * Math.PI) / 180, tc = Math.cos(turn), ts = Math.sin(turn), [sx, sy, sz] = state.sunDirection;
+  const held = u.uSkyTurn.value as number[];
+  held[0] = tc; held[1] = ts;
+  const sunRest: readonly number[] = turn ? [sx * tc - sz * ts, sy, sx * ts + sz * tc] : state.sunDirection;
   const heightM = state.heightM ?? SHOWCASE_PLACE.heightM;
   const visibilityKm = farVisibilityKm(state.kind, state.visibilityMiles);
   const ownLight = ownLightOf(state.kind);
@@ -97,10 +106,10 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // The haze's own many-times light (Q38): 0, 0, 0 in a kind that does not enter it, so its sky does not move.
   put(u.uHazeOwn, hazeOwnLight(Math.sin((state.sunAltitudeDeg * Math.PI) / 180), heightM, visibilityKm, ownLight));
   // The break in the cloud for this kind, and with it the share of the sun's direct light that reaches the stage.
-  const brk = breakOf(state.kind, state.sunDirection);
+  const brk = breakOf(state.kind, sunRest);
   put(u.uBreakDir, brk.dir); put(u.uBreakShape, brk.shape);
   // A kind of broken cloud has its share of the cover before the sun too.
-  const share = sunShare(state.sunDirection, clear ? cover : cover * deck, state.kind);
+  const share = sunShare(sunRest, clear ? cover : cover * deck, state.kind);
   put(u.uSunShare, [share, share, share]);
   put(u.uZenithLight, fill.zenith); put(u.uHorizonLight, fill.horizon); put(u.uSeaUp, fill.seaUp);
   // The authored low glow of this layout (LOW_GLOW): its place, reach and height in degrees, then its gain.
@@ -112,7 +121,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uLowGlowHide, glow ? [glow.behindCloud, glow.underDown * brk.shape[2]!, glow.leftReach] : [0, 0, 1]);
   // A kind's glow with a light of its own (LOW_GLOW.ownByKind, a stand-in named there): at the sun's own bearing, in
   // the dawn and the dusk; its mean over the horizon's ring joins the horizon's fill, so what the fill lights takes it.
-  const own = ownGlow(kind, state.sunDirection, state.sunAltitudeDeg);
+  const own = ownGlow(kind, sunRest, state.sunAltitudeDeg);
   put(u.uLowGlowOwn, own.light); put(u.uLowGlowWide, own.wide);
   if (own.place) { put(u.uLowGlow, own.place); put(u.uLowGlowHide, [0, 0, 1]); put(u.uHorizonLight, fill.horizon.map((v, i) => v + own.ring[i]!)); }
   // How much of the sky's cloud this kind shows by night (the first number).
@@ -160,6 +169,20 @@ export function shadeRayOf(camera: ShadeCamera, x: number, y: number): [number, 
 
 /** What the field's share by kind reads of the frame's air: its kind, and in a move the two kinds and the move's share. */
 export interface ShadeAir { kind?: unknown; kindFrom?: unknown; kindTo?: unknown; kindShare?: unknown }
+/**
+ * THE REST HEADING OF A FRAME (fault 180), degrees: the heading the frame's kind is laid out at, which the sky's turn
+ * is counted from. In a move between two kinds it is eased between the two kinds' headings by the air's own share,
+ * by the same function and the same short way round as the camera's heading (../../motion/stageMove.ts,
+ * cameraBetween and airBetween share one place), so on Now the two are one number in every frame and the turn is 0.
+ * It is never read from the air's kind alone in a move: that word changes hands in one frame. headingOf: a kind's
+ * heading of config/showcase.json; a kind it does not know, or no air, leaves the camera's own heading (no turn).
+ */
+export function skyRestDeg(air: ShadeAir | null | undefined, headingOf: (kind: string) => number | undefined, cameraDeg: number): number {
+  const of = (kind: unknown) => (typeof kind === 'string' ? headingOf(kind) : undefined);
+  const from = of(air?.kindFrom), to = of(air?.kindTo);
+  if (from !== undefined && to !== undefined && typeof air?.kindShare === 'number') return mixDeg(from, to, air.kindShare);
+  return of(air?.kind) ?? cameraDeg;
+}
 
 /** The field's share for a frame's air (SHADE_KIND_SHARE): its kind's, and in a move from the one kind's to the other's by the move's share. No air: 1. */
 export function shadeKindShare(air?: ShadeAir | null): number {
