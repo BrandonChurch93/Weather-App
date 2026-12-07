@@ -647,6 +647,33 @@ export const DAY_HEAPS = {
 };
 
 /**
+ * The windy day's high cloud (the row windy-high-cloud; MOTION 3.16: streaks of high cloud in a blue sky, which
+ * billow along their length). One thin layer of ice cloud highKm up, met once where the sight line crosses it
+ * (STATED: cirrus is made of ice crystals and stands at 9.5 km on average in the temperate zone,
+ * https://en.wikipedia.org/wiki/Cirrus_cloud). byKind: how much of it a kind has; it comes and goes with the clear
+ * day's blue, so there is none at dusk and none at night. lieDeg: the bearing of the streaks' long way, degrees
+ * right of the frame's rest heading. AUTHORED from the approved Showcase Windy, whose streaks fan up and to the left
+ * out of the line right of the middle; the wind that lays them is the high air's, which the data does not carry,
+ * and not the wind at the sea. The streaks stand where the deck's own streak field (skyStreakTop) says, read
+ * acrossTimes and alongTimes as large as there, so each is narrow and many times as long; soft: how far that field
+ * is drawn toward its mean, so a streak's side is a soft one; thin: the share of the fibres' field that tears it.
+ * fibre: the tile, km across and along, of the field of fibres that combs a streak along its length and billows
+ * over the loop; fibreLeast: the share of a streak left between its fibres. bend: the tile in km of the slow field
+ * that bows the streaks, and the km it moves them across their lie, so none is a ruled line. side: the sine of the
+ * bearing from the lie between which the streaks thin out to none, so the sky over the picture's right stays clear.
+ * lowUp: the sines of the height between which the streaks come out of the low air. white: the light a streak
+ * adds, as a share of the sun's seen light; thin ice throws the sun's light on and hides little of the air behind.
+ * Where type stands in the frame there is no streak (the shade's own blocks, shaders.ts), so the sky behind a word
+ * is the clear day's blue. All but highKm FITTED by eye to the approved picture.
+ */
+export const CIRRUS = {
+  byKind: { windy: 1 } as Readonly<Record<string, number>>,
+  highKm: 9.5, lieDeg: 42, acrossTimes: 0.33, alongTimes: 0.14, soft: 0.6, thin: 0.7,
+  fibre: [5, 250] as readonly [number, number], fibreLeast: 0.3, bend: [60, 4] as readonly [number, number],
+  side: [-0.85, -0.3] as readonly [number, number], lowUp: [0.05, 0.3] as readonly [number, number], white: 0.7,
+};
+
+/**
  * Exposure as a fixed curve of the sun's height (METHOD part 4, LOOK 5): [degrees, exposure], joined by straight lines.
  * The row nearest the showcase moment (7.5 degrees) is set beside the pictures. The last row is FITTED to the approved
  * Showcase Sunny (sun 73.7 degrees up, exposure 0.48 by this curve): the clear day's left sky a quarter of the way down
