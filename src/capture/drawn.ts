@@ -567,7 +567,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // In capture `diag=heavy` shows the heavy test scene and `diag=interface` shows no world (D19). Everything else is the stage.
   const view = (): View => {
     if (address.mode !== 'capture') return 'stage';
-    return diagnostic === HEAVY_VIEW ? HEAVY_VIEW : diagnostic === INTERFACE_VIEW ? INTERFACE_VIEW : 'stage';
+    return import.meta.env.DEV && diagnostic === HEAVY_VIEW ? HEAVY_VIEW : diagnostic === INTERFACE_VIEW ? INTERFACE_VIEW : 'stage';
   };
   let built: View = 'stage';
   let world: World | null = null;
@@ -578,7 +578,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     built = view();
     if (built === INTERFACE_VIEW) return;
     unsealRandom();
-    if (built === HEAVY_VIEW) {
+    if (import.meta.env.DEV && built === HEAVY_VIEW) {
       heavy = createTestWorld({ renderer: renderer.three, config, seed: random.seed, width: css.width, height: css.height, pixelRatio: pixelRatio(), capture: address.mode === 'capture' });
     } else {
       // `drawer` (the seam's `WorldOptions.drawer`): spread, so it stands before and after the world's options hold the name.
@@ -1031,7 +1031,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const worldInfo = (): object => {
     if (built === INTERFACE_VIEW) return { view: built, built: false, drawn: false, says: 'The interface view: the world is neither built nor drawn; the canvas is one flat colour.' };
-    if (built === HEAVY_VIEW) return { view: built, ...heavy!.info() };
+    if (import.meta.env.DEV && built === HEAVY_VIEW) return { view: built, ...heavy!.info() };
     return { view: built, ...world!.info() };
   };
 
@@ -1084,7 +1084,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       renderer.three.setRenderTarget(null);
       renderer.three.setClearColor(INTERFACE_VIEW_COLOUR, 1);
       renderer.three.clear(true, true, false);
-    } else if (built === HEAVY_VIEW) {
+    } else if (import.meta.env.DEV && built === HEAVY_VIEW) {
       heavy!.render(motionBars, localMinutes(worldMs));
     } else {
       // The `standins` view is the world's: the stand-in drawer paints its own pixels in the flat colour.
@@ -1118,7 +1118,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const was = renderer.size();
     const sized = was.width !== size.width || was.height !== size.height || was.pixelRatio !== size.pixelRatio;
     if (sized) renderer.resize(size);
-    if (view() !== built || (sized && built === HEAVY_VIEW)) {
+    if (view() !== built || (import.meta.env.DEV && sized && built === HEAVY_VIEW)) {
       disposeWorld();
       buildWorld();
     }
