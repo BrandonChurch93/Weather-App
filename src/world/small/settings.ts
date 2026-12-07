@@ -139,16 +139,14 @@ export const GLYPH = {
 } as const;
 
 /**
- * The pass after the panels (`over-glass`) for the icon boxes: BUILT, MEASURED and OFF (Dec 6, 2026, 10:00 PM MT).
- * The lead ruled at 7:58 PM MT to measure first and go at 3% or under; MEASURED (out/looks/small/RECIPE.md, "The pass after the panels"): four alternated pairs each on
- * iPad and iPhone, Now, frame 600, every pair at or under 3%. On, a box that names a panel (`WorldIcon.panel`) is drawn in that pass (./index.ts, `boxesOf`) and no
- * glyph is held. It is off because the interface still draws its own flat glyph in those boxes (`SearchGlyph`, src/ui/controls/Controls.tsx, row `control-glyphs`):
- * MEASURED on Desktop and iPhone Now with it on, the field showed two magnifiers 2 px apart. Off, the drawer is in `glass` alone, so nothing is copied for a pass that
- * draws nothing. Turned on by this one word when the interface strikes its flat glyphs.
+ * The glyphs that are made but not drawn in their places in the app: `search` stands on the search field (and on iPhone's button) and `pin` on a control, where the
+ * interface draws its own flat glyph (`SearchGlyph`, src/ui/controls/Controls.tsx, row `control-glyphs`), which is the approved pictures' look there (Desktop 01,
+ * iPhone 01: a flat white magnifier). The lead's ruling of Dec 6, 2026, 9:58 PM MT: these two are held, the picture wins. MEASURED the hour before with neither
+ * held: the field showed two magnifiers 2 px apart. The lab view (GLYPH_LAB_VIEW) draws them.
+ * The rule by the interface's word stays live for every other code: a box that names a panel (`WorldIcon.panel`) and is not held is drawn in the pass after the
+ * panels (./index.ts: `boxesOf`, `boxPasses`); a frame that hands no such box is not in that pass, so nothing is copied for it.
  */
-export const OVER_PANELS = { on: false } as { readonly on: boolean };
-/** The glyphs that are made but not drawn in their places in the app (Dec 6, 2026, 7:20 PM MT): `search` stands on the search field and `pin` on a control, glass panels of the interface, where the interface draws its own flat glyph. Held while the pass after the panels is off (OVER_PANELS); the lab view (GLYPH_LAB_VIEW) draws them. */
-export const HELD_GLYPH_PLACES: readonly string[] = OVER_PANELS.on ? [] : ['search', 'pin'];
+export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';

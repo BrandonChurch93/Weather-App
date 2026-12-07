@@ -4,9 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import type { WorldFrame } from '../src/core/frame';
 import { MOTION } from '../src/world/shared/motion';
-import { boxesOf, draws, piecesOf, type Moment } from '../src/world/small';
+import { GLASS_OVER_PASS } from '../src/world/glass/dress';
+import { boxPasses, boxesOf, draws, piecesOf, type Moment } from '../src/world/small';
 import { swingDeg, turnOf, waveOf } from '../src/world/small/motion';
-import { DRAWN_CODES, FINEST_PX, GLYPH, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, GLYPH_TRAVEL_MOST, HELD_GLYPH_PLACES, OVER_PANELS } from '../src/world/small/settings';
+import { DRAWN_CODES, FINEST_PX, GLYPH, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, GLYPH_TRAVEL_MOST, HELD_GLYPH_PLACES } from '../src/world/small/settings';
 import { staged } from './camera-shared';
 
 const SPAN = 0.02, PX = 30, BEATS = MOTION.loopBars * MOTION.beatsPerBar;
@@ -36,12 +37,16 @@ describe('the 22 glyphs', () => {
   it('`search` and `pin` are held out of the app\'s boxes while their places stand on glass panels; every other glyph is drawn where a box is given', () => {
     for (const name of GLYPH_NAMES) expect(draws(name), name).toBe(!HELD_GLYPH_PLACES.includes(name));
   });
-  it('the pass after the panels is one switch, off while the interface draws its own flat glyph there: no glyph is drawn twice, no box is handed to that pass and the drawer is in the glass pass alone', () => {
-    expect(OVER_PANELS.on).toBe(false);
-    expect([...HELD_GLYPH_PLACES]).toEqual(OVER_PANELS.on ? [] : ['search', 'pin']);
+  it('a box that names a panel of the interface and is not held is drawn in the pass after the panels, every other in the glass pass; a frame with no such box is in the glass pass alone', () => {
+    expect([...HELD_GLYPH_PLACES]).toEqual(['search', 'pin']);
     const icon = (id: string, code: string, panel?: string | null) => ({ id, rect: { x: 100, y: 100, width: 30, height: 30 }, code, state: 'rest', phase: 1, ...(panel === undefined ? {} : { panel }) });
     const frame: WorldFrame = { ...staged('/', 'desktop'), icons: [icon('a', 'search', 'search-field'), icon('b', 'wind'), icon('c', 'pin', null), icon('d', 'I07', 'row')] };
-    expect(boxesOf(frame).map((box) => [box.id, box.over])).toEqual([['b', false], ['d', OVER_PANELS.on]]);
+    expect(boxesOf(frame).map((box) => [box.id, box.over])).toEqual([['b', false], ['d', true]]);
+    expect(boxPasses(boxesOf(frame))).toEqual(['glass', GLASS_OVER_PASS]);
+    // No box on a panel (the held one is no box): the drawer is not in the later pass, so the pipeline copies nothing for it.
+    const plain: WorldFrame = { ...frame, icons: [icon('a', 'search', 'search-field'), icon('b', 'wind'), icon('e', 'I07', null)] };
+    expect(boxPasses(boxesOf(plain))).toEqual(['glass']);
+    expect(boxPasses([])).toEqual(['glass']);
   });
   it('a glyph with an amber body keeps its lights to the hour: each light times the hour\'s share', () => {
     const sum = (code: string, ownShare?: number) => piecesOf(code, SPAN, 'small', PX)!.flatMap((one) => one.lights ? one.lights({ ...at(0.3), ...(ownShare === undefined ? {} : { ownShare }) }) : []).reduce((all, light) => all + light.amount, 0);
