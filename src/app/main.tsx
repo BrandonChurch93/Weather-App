@@ -23,9 +23,11 @@ import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, FIRST_PLACE, type Address, type Touch } from './address';
+import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, levelOf, FIRST_PLACE, type Address, type Touch } from './address';
 import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
+import { createLevelRule, pickLevel, STAND_IN_LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
+import { runLevelProbe } from './levelProbe';
 import { createHeldClock, createOpeningHold, type HeldClock } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
@@ -701,6 +703,22 @@ function start(): void {
         .catch(() => undefined);
     }
 
+    // The level (src/app/level.ts; fault 147). A word of the address names one for good, or the one a page starts
+    // at; it is handed to the runtime in every mode, and in capture the runtime forces its own whatever it is handed.
+    const levelWord = levelOf(window.location.href);
+    if (levelWord !== null) live.setLevel(levelWord.level);
+    const floors = config.tiers.floorFps;
+    let levelRule: LevelRule = createLevelRule(live.level(), floors, levelWord !== null ? 'word' : 'forced', null, false);
+    // What the page draws at and how it came by it; `drawnAt` is the tier of the frame drawn last (`final` in capture).
+    // `counts`: the card's own counter (three's `info`), what is alive now: a step of level must leave each as it was.
+    Object.assign(window.drawn as object, {
+      level: () => {
+        const made = live.renderer.three.info;
+        return { ...levelRule.read(), runtime: live.level(), drawnAt: live.drawn.info().tier, stepsOn: levelSteps(), counts: { programs: made.programs?.length ?? 0, geometries: made.memory.geometries, textures: made.memory.textures } };
+      },
+    });
+    /** Whether this page steps its level by the rule: never in the product yet (the stand-in `level-steps`), only where a builder's word starts it (`level=from-high`). */
+    const levelSteps = (): boolean => address.mode === 'live' && (levelWord !== null ? levelWord.steps : !STAND_IN_LEVEL_STEPS);
     if (address.mode === 'capture') return; // Nothing is drawn until asked.
     let pointerFrame: () => void = () => undefined;
     /** After a frame: the Map's view goes into the address once it has rested (src/app/mapFingers.ts). */
@@ -803,11 +821,19 @@ function start(): void {
       window.addEventListener('resize', () => live.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio));
     }
 
+    /** The probe of the level (src/app/levelProbe.ts): the test scene, off the page, before the first frame; the runtime takes the level picked. */
+    const probeLevel = async (): Promise<void> => {
+      const found = await runLevelProbe(live.renderer, config.tiers.probeFrames, floors, () => liveClock!.seconds(), (step) => requestAnimationFrame(step));
+      const picked = pickLevel(found, floors);
+      live.setLevel(picked);
+      levelRule = createLevelRule(picked, floors, 'probe', found, levelSteps());
+    };
     if (address.mode === 'probe') {
-      runProbe(live, config, (text) => {
+      // The probe page says the level a live page would start at, and draws its frames at it.
+      void (levelWord !== null ? Promise.resolve() : probeLevel()).then(() => runProbe(live, config, levelRule.read(), (text) => {
         note = text;
         render();
-      });
+      }));
       return;
     }
     // The frame gate (src/app/frameGate.ts): the word is read once, where the page was opened.
@@ -832,7 +858,7 @@ function start(): void {
     // draws, and never in autopilot, whose time is the film's.
     const hold = createOpeningHold(HOLD_MOST_BEATS * config.motion.liveBeatSeconds, () => liveClock!.seconds(), gate.read().mode === 'off' || address.mode === 'autopilot');
     const unseen = (hidden: boolean) => { rootElement.style.visibility = hidden ? 'hidden' : ''; };
-    const letGo = () => { pictureClock!.release(); unseen(false); };
+    const letGo = () => { pictureClock!.release(); unseen(false); levelRule.starts(liveClock!.seconds()); };
     // A tap or a key ends the opening at once (MOTION 9.3): it ends the hold too.
     const acted = () => { if (hold.held()) { hold.end(); letGo(); } };
     window.addEventListener('pointerdown', acted, true);
@@ -845,9 +871,19 @@ function start(): void {
     const openingRuns = () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null;
     /** The picture's clock just before the frame shown last was drawn; null before the first. */
     let shownAt: number | null = null;
+    /** The frames the level's rule has counted, of those the gate has seen ended. */
+    let levelCounted = 0;
     const tick = () => {
       // Held back: nothing is drawn and no time is read; the next tick asks again.
-      if (!gate.mayDraw()) {
+      const may = gate.mayDraw();
+      // The level's rule counts the frames the card has finished (the gate's fences seen ended at this tick), not
+      // the ticks that drew: on a card that lags, ticks go on drawing for a while and say nothing of its rate.
+      const ended = gate.ended();
+      for (; levelCounted < ended; levelCounted += 1) {
+        const to = levelRule.drew(liveClock!.seconds());
+        if (to !== null) live.setLevel(to);
+      }
+      if (!may) {
         requestAnimationFrame(tick);
         return;
       }
@@ -892,7 +928,18 @@ function start(): void {
       gate.drew();
       requestAnimationFrame(tick);
     };
-    requestAnimationFrame(tick);
+    // A tab shown again is a start of drawing: its first seconds are not counted.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') levelRule.starts(liveClock!.seconds());
+    });
+    // A live page whose address names no level is probed before its first frame. Not the film in the page
+    // (autopilot), which draws at the level it always did, and never under `gate=off`: that page's clock is a
+    // builder's, stepped by a script, and a probe would spend its steps.
+    if (address.mode === 'live' && levelWord === null && gate.read().mode !== 'off') void probeLevel().then(() => requestAnimationFrame(tick));
+    else {
+      if (levelWord !== null) levelRule = createLevelRule(levelWord.level, floors, 'word', null, levelSteps());
+      requestAnimationFrame(tick);
+    }
   };
 
   render();
@@ -913,7 +960,7 @@ function deviceInsets(): Insets {
 }
 
 /** Draws `tiers.probeFrames` frames and ends in plain text that can be copied. */
-function runProbe(runtime: Runtime, config: AppConfig, report: (text: string) => void): void {
+function runProbe(runtime: Runtime, config: AppConfig, level: LevelRead, report: (text: string) => void): void {
   const clock = createLiveClock();
   const times: number[] = [];
   let before = clock.seconds();
@@ -938,7 +985,7 @@ function runProbe(runtime: Runtime, config: AppConfig, report: (text: string) =>
         `${config.name} probe`,
         `graphics: ${card}`,
         `frame: ${info.format.width}x${info.format.height} at ${info.format.pixelRatio} (${info.format.layout})`,
-        `level: ${info.tier}`,
+        `level: ${info.tier}${level.probe ? ` (picked by ${level.probe.frames} frames of the test scene in ${level.probe.seconds.toFixed(2)} s, ${level.probe.rate.toFixed(1)} a second${level.probe.cut ? ', cut at its longest time' : ''})` : level.by === 'word' ? ' (named by the address)' : ''}`,
         `frames: ${times.length}`,
         `frames a second, middle: ${(1 / middle).toFixed(1)}`,
         `frames a second, worst: ${(1 / worst).toFixed(1)}`,
