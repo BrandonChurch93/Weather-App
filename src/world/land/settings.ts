@@ -78,8 +78,13 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, b
  * By the approved Desktop 09 and 10 (MEASURED Dec 6, 2026): a state line 1.9 to 2.6 device px wide at half its light, near
  * white (253, 233, 231 of 255 in the rose west; 238, 229, 244 east). Over every point where a line reads on the picture and
  * on ours (105 on Desktop, 80 on iPad, 38 on iPhone), the picture's middle width is 2.2, 2.5 and 2.2 device px.
+ * THE BELL'S REACH (fault 177's tail, Dec 7, 2026): the picture holds 255 steps, so the farthest it can say of a line is
+ * `bellTexels` times the root of ln 255 (2.354) texels. Where a pixel of the frame holds more texels than that reach over
+ * `linePx[1]`, "no line near" reads as on a line and the whole top is lit as one. At 1.2 (2.82 texels) that was the far
+ * half of the land on a phone at the low level's ratio 1, a white band for a third of the move to the Map (MEASURED:
+ * brightest row 228 of 255, 42 of 852 rows over 200); at 2.4 (5.65 texels) it is gone there and at ratio 1.5 (162, none).
  */
-export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, linePx: [0.45, 1.0], normalSpread: 8 } as const;
+export const TOP_PICTURE = { bellTexels: 2.4, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, linePx: [0.45, 1.0], normalSpread: 8 } as const;
 
 /**
  * THE EDGE OF NIGHT (kit/03-METHOD.md part 13; kit/sheets/map.md 4.6; src/world/land/night.ts): the share of its own colour
@@ -167,7 +172,7 @@ export const LAND_GLASS = {
  * warm-up is 50 ms at most): `doorSlices` slices of the land's work in one call of the door, by count. MEASURED in node,
  * Dec 6, 2026: with 1 the Map's door on iPhone is 392 calls (18 of them the dresses' own), the longest 21 to 23 ms; the
  * Storm's 303 calls, the longest 28 to 34 ms run alone and 44 to 62 ms beside other test files; with 2 the Storm's
- * longest call is 50 ms run alone.
+ * longest call is 50 ms run alone. Each of these figures is a door's LONGEST single call in node, not its mean call.
  */
 export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250, doorSlices: 1 } as const;
 
