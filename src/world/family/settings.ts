@@ -833,7 +833,9 @@ export const THUNDER_NIGHT = {
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */
   // The lead's 12:08 PM MT, 1 ("The crescent is a flat white body. The picture's is thick clear glass, bright on its rim and dim within"): the light within lower still (`lightShare` 0.2 to 0.03). SEEN: the
   // body dimmer inside its rim. STILL NOT THE PICTURE'S: pale and thin, not thick clear glass.
-  moon: { lightShare: 0.03, sheen: 2 },
+  // The lead's ruling of 2:54 PM MT, (b): the median luma of the picture's crescent body against ours at 0.03, 0.1 and 0.2, the nearest taken. MEASURED Dec 6, 2026, 6:43 PM MT: the picture's 199
+  // (its sky beside it 91); ours on the night row at frame 600, the upper horn, 65 at 0.03, 104 at 0.1, 128 at 0.2 (our sky beside it 6). The nearest is 0.2. By eye it is a flat tan body, not thick clear glass.
+  moon: { lightShare: 0.2, sheen: 2 },
   looks: { moon: [0, 1], bolt: [1, 1] },
 } as const;
 
@@ -855,9 +857,14 @@ export const MOON_BALL = {
   row: 'today-night-moon', codes: ['I37', 'I38', 'I39'] as readonly string[],
   radiusShare: 0.4, coreShare: 1.02, roundShare: 0.05, turnDeg: { I37: 0, I38: 22, I39: 90 } as Readonly<Record<string, number>>,
   rings: { medium: 14, small: 6 } as Record<'medium' | 'small', number>, steps: { medium: 40, small: 16 } as Record<'medium' | 'small', number>, roundSteps: { medium: 3, small: 1 } as Record<'medium' | 'small', number>,
-  ball: { rim: 30, rimThin: 6 },
+  // The clear ball bends what lies behind it (the lead's word of Dec 6, 2026, 7:00 PM MT, 2: "the dark half is an empty outline where the pictures' dark half is a clear ball that shows the sea and sky
+  // turned over"): `reachM`, how far behind the ball its leaving ray is landed on the picture behind. At a finger's 0.06 (what it had) the sight went nearly straight on and the half was empty; at the sun
+  // ball's 0.3 a soft paler foot; at 3 the sea's line stands turned over across the half, by day and by night. 2.5 is the glass's own for a small ball (`GLASS.smallReachM`). `sheen` 8 with it: nothing seen more.
+  ball: { rim: 30, rimThin: 6, reachM: 2.5 },
   pearl: { rim: 4, rimThin: 2, blur: 1 },
-  light: { at: [0.2, -0.2] as readonly [number, number], radius: 1.2, amount: 0.55, gleamHalf: 1 },
+  // By eye on the night row beside the three pictures (Dec 6, 2026, 6:46 PM MT): the wide low bell ([0.2, -0.2], radius 1.2, amount 0.55) was a flat matte grey disc. A tighter one high on the lit part gives the
+  // pearl a ball's form, brightest above and falling off below. Toward the clear half ([-0.25, 0.25]) the light stood as a grey haze in the clear glass; at radius 0.55 with amount 1.2 a hard lit ball with a black foot.
+  light: { at: [0.2, 0.25] as readonly [number, number], radius: 0.8, amount: 0.85, gleamHalf: 1 },
 };
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
@@ -887,8 +894,8 @@ export const CRYSTAL = {
   /** The row of `parts/PARTS.json` this body is. */
   row: 'cold-crystal',
   arms: 6,
-  /** The hub's radius: hardly more than a spine's foot, so the arms meet in a point and no ball is seen (the lead's word of Dec 6, 2026, 5:48 PM MT; it was 0.085, a dark ball). */
-  hubShare: 0.046,
+  /** The hub's radius: LESS than a spine's foot, so it only closes the middle and the arms meet in a small star with no ball (the lead's word of Dec 6, 2026, 5:48 PM MT; 0.085 was a dark ball, 0.046 still a dot in a dark ring). */
+  hubShare: 0.02,
   /** An arm's spine: its radius at the hub and at its point, and the power its width falls by (1: straight sides). */
   spine: { footShare: 0.04, tipShare: 0.01, taper: 0.6 },
   /** The twigs, a pair at each: [where on the arm, how long]. No twig is longer than its place on the arm is far from the hub, so no two arms' twigs cross. */
