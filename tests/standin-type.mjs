@@ -43,8 +43,13 @@ const READ_FLOOR = 3;
 const LOW_SHARE = 0.25;
 /** The bar drawn: the screen at rest. */
 const BAR_READ = 25;
-/** Day and night as the address's `time`. */
-const TIMES = { day: '12:00', night: '23:00' };
+/**
+ * The three times a case can name. `day` and `night` are the address's `time`, 12:00 and 23:00: the kind at noon and late, not
+ * the page as the showcase shows it. `own` is the kind at its own hour (no `time` in the address, so the kind's `testTime` of
+ * config/showcase.json stands: rainbow's Now page at 7:42 PM). `own` is read only for a case that names it in TYPE_CASES
+ * (`ipad rainbow own`), so the whole run keeps its 141 cases and its limit.
+ */
+const TIMES = { day: '12:00', night: '23:00', own: '' };
 /**
  * The kinds the data hands by night alone (DATA 4.3: the night column of `skc`, `few`, `sct` and `bkn`; 4.7 for `stars`). They are
  * read by night only (the lead's ruling E, Dec 6, 2026): a night kind at noon is a state no place can be in.
@@ -80,7 +85,7 @@ const routes = process.env.TYPE_ROUTES ? (process.env.TYPE_ROUTES === 'all' ? RO
 /** The cases of a layout: a name and its address at a time and a size. */
 const cases = routes
   ? routes.map((route) => ({ name: route, address: (time, size) => `/${route}?time=${time}&size=${size}` }))
-  : kinds.map((kind) => ({ name: kind, address: (time, size) => `/now?kind=${kind}&time=${time}&size=${size}` }));
+  : kinds.map((kind) => ({ name: kind, address: (time, size) => `/now?kind=${kind}${time ? `&time=${time}` : ''}&size=${size}` }));
 const named = process.env.TYPE_CASES ? process.env.TYPE_CASES.split(';') : null;
 const OUT = process.env.TYPE_OUT ?? null;
 if (OUT) mkdirSync(OUT, { recursive: true });
@@ -205,7 +210,7 @@ await withApp(async ({ browser, origin }) => {
     for (const { name: kind, address: addressOf } of cases) {
       for (const [when, time] of Object.entries(TIMES)) {
         if (!routes && when === 'day' && NIGHT_ALONE.includes(kind)) continue;
-        if (named && !named.includes(`${size} ${kind} ${when}`)) continue;
+        if (when === 'own' ? Boolean(routes) || !named?.includes(`${size} ${kind} own`) : named && !named.includes(`${size} ${kind} ${when}`)) continue;
         const address = addressOf(time, size);
         await app.page.evaluate(findType, [address, BAR_READ]);
         // The ground: one picture of the page with the type's ink off, the style taken away again before anything else is read.

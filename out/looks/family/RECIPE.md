@@ -314,3 +314,16 @@ Measured on the close view, frame 600, inside the body: the share of pixels at l
 - A kind's sun that names no swirl of its own (Haze, the suns at a cloud's shoulder) is unchanged: `kindSunDress` hands it the icon's old `coreAt` and `arms` and no swirl.
 - Still wrong beside the picture: no thick clear shell with a pale lip, the middle paler than the picture's deep gold, grey rays, the seed bubbles as rings.
 - The row's cloud, one more look (q1 to q7, nothing kept): the wall at 0.05 of the width is a flat cold ribbon, heavier on the right; `bright`, `thinBright` and `cover` bring the middle to the picture's level but darken the whole body with no bright lobe edges; the masses pushed out to the lobes (`drawIn` 0.95 to 1, `softShare` 0.4 to 0.45) give a row of balls. It waits for the glass.
+
+## Sunny's wall as one hard fine line (sheet 53, Dec 7, 2026, 7:22 AM MT)
+
+- The world's look, ruled yes by the lead at 7:16 AM MT, written here as the family's numbers in Sunny's one entry of `KIND_SUNS`: `wall: { in: 0.94, rise: 0.015, topIn: 0.955, top: 0.6, tint: [1, 0.93, 0.88] }`, `ballRim` 5 to 45, `ballRimThin` 2 to 10.
+- What it mends: the wall of 6:32 AM read as a wide matte grey hoop; this one is a fine bright line at the ball's edge, of the rays' own kind (MEASURED by the world: 8 to 11 px wide at half its height on Desktop's close view, the band was 29 to 32 px).
+- Still wrong beside the picture: one line where the picture's shell is a thick clear wall with two edges and warm gold glints in it; the line cold white where the picture's is cream and gold; the rays empty cones with white outlines (their middle line is a look, not built).
+
+## Sunny's rays: a line of fire down the middle (sheet 54, Dec 7, 2026, 8:27 AM MT)
+
+- What it is: the glass's `fire.rayLine` (`uFireRayLine`), named by Sunny alone: `rayLine: { amount: 24, thin: 10 }`, with the ray's outline thinner (`rayRimThin` 0.6 to 2) so the body clears to dark glass and the line is seen in it.
+- The term: `foc` (the place from the ball's centre) runs along a ray's axis, so the normal's share across that axis as the eye sees it is 0 on the ray's middle and 1 at its outlines; one less it, to the power `thin`, is the line. Its colour: the body's own at the edges, light()'s sun at the middle (the line cubed), both times `amount`. No number of its own in the text; guarded by the amount, so a dress that names none pays nothing.
+- What did not work (16 trials, close view, frame 600): by how the glass faces the eye (a cone faces the eye along a band, not a line: a grey metal cone with the sun's colour, one dot at the root with the fire's); the fire's colour alone (a dull orange line); the line in the old thick outline (`rayRimThin` 0.6: a line in a pale grey body).
+- Still wrong beside the picture: one smooth even band where the picture's line is broken and sparkling; no bright tip, no lit bulb at the root; the outline thin and cold where the picture's is warm with glints; cream-white at Now's size, not gold.

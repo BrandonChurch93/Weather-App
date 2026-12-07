@@ -108,8 +108,8 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uLowGlow, glow ? [glow.atDeg, glow.reachDeg, glow.heightDeg] : [0, 1, 1]);
   put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0], glow.gain * glow.tint[1], glow.gain * glow.tint[2]] : [0, 0, 0]);
   // How much of the glow the bank's cloud on the line of sight hides (the first number), and its longer fall to the
-  // left (the third); the second is not read.
-  put(u.uLowGlowHide, glow ? [glow.behindCloud, 0, glow.leftReach] : [0, 0, 1]);
+  // left (the third); the second is how far the bands' warm under side is brought down, where the break stands.
+  put(u.uLowGlowHide, glow ? [glow.behindCloud, glow.underDown * brk.shape[2]!, glow.leftReach] : [0, 0, 1]);
   // A kind's glow with a light of its own (LOW_GLOW.ownByKind, a stand-in named there): at the sun's own bearing, in
   // the dawn and the dusk; its mean over the horizon's ring joins the horizon's fill, so what the fill lights takes it.
   const own = ownGlow(kind, state.sunDirection, state.sunAltitudeDeg);

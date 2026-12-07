@@ -1,6 +1,7 @@
 // The kinds' suns at the sculpture's size (the lead's D300): the family's one built sun, finer cut and set by the kind, registered under the kind's rows.
 import { describe, expect, it } from 'vitest';
 import { GLASS_PASSES } from '../src/world/glass/dress';
+import { glassFrag } from '../src/world/glass/shaders';
 import { createKindSunDrawer, dressOf, iconPieces, kindSunDress, registerFamilyParts } from '../src/world/family/index';
 import { openEdges, sunMesh, sunRaysMesh, triangleCount } from '../src/world/family/geometry';
 import { KIND_SUNS, SUN, SUN_MIRROR, type KindSun } from '../src/world/family/settings';
@@ -93,8 +94,13 @@ describe("the kinds' suns", () => {
     }
     // Sunny's rays and shell (the lead's "solid rays and thick clear shell", yes at 4:06 AM MT as a step): the kind's own names over the icon's, and the icon's own dress untouched by them.
     const K = KIND_SUNS.sunny, { piece, dress } = kindSunDress('sunny', WIDTH_M), icon = dressOf(iconPieces('I01', 0.05, 'medium', 'one').find((p) => p.fire)!, 'medium');
-    expect([K.look.rayRimThin, K.look.raySide, K.look.ballRimThin, K.look.rim, K.look.ballRim, K.look.blur]).toEqual([0.6, 0.3, 2, 16, 5, 0.9]);
-    expect([piece.rimThin, dress.fire!.raySide, dress.fire!.ballRimThin]).toEqual([0.6, 0.3, 2]);
+    expect([K.look.rayRimThin, K.look.raySide, K.look.ballRimThin, K.look.rim, K.look.ballRim, K.look.blur]).toEqual([2, 0.3, 10, 16, 45, 0.9]);
+    expect([piece.rimThin, dress.fire!.raySide, dress.fire!.ballRimThin]).toEqual([2, 0.3, 10]);
+    // The rays' middle line (the lead's yes to the look r16, 8:09 AM MT, Dec 7, 2026): Sunny alone names the glass's `fire.rayLine`; every other kind's sun and the icon's own hand none, and the glass sets `uFireRayLine` 0 and 0 for a dress
+    // that names none and draws the line only where its amount is over 0, so no other body's pixel moves by it (MEASURED by still hashes in the gate's report, not here).
+    expect(dress.fire!.rayLine).toEqual({ amount: 24, thin: 10 }); expect(icon.fire!.rayLine).toBeUndefined();
+    for (const kind of Object.keys(KIND_SUNS).filter((k) => k !== 'sunny')) expect(kindSunDress(kind as keyof typeof KIND_SUNS, WIDTH_M).dress.fire!.rayLine).toBeUndefined();
+    expect(glassFrag(0, false, 'solid', false, { floorM: 0.1, small: true, body: 0, fire: true })).toContain('if(uFireRayLine.x > 0.0){');
     // The icon's own swirl (the row's sun; the lead's order of 4:41 AM MT, Dec 7, 2026): the same seam about the same knot, its amount small in the icon's high light; the numbers authored are pinned here.
     expect([icon.fire!.raySide, icon.fire!.ballRimThin, icon.fire!.swirl, icon.fire!.coreAt, icon.fire!.arms]).toEqual([SUN.raySide, SUN.ballRimThin, SUN.swirl, K.fire.coreAt, K.fire.arms]);
     expect(SUN.swirl).toEqual({ amount: 0.12, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] }); expect(icon.fire!.arms!.count).toBe(0);
@@ -103,7 +109,7 @@ describe("the kinds' suns", () => {
   it("gives the sculpture the picture's ball and its rays a round shoulder, the authored numbers pinned", () => {
     const K = KIND_SUNS.sunny;
     expect(K.shape).toEqual({ ballShare: 0.295, rayFromShare: 0.307, rayFootShare: 0.024, rayTipShare: 0.22, rayShoulder: 0.8 });
-    expect([K.tint, K.glow, K.bodyShare, K.look.rim, K.look.blur, K.look.skinTimes, K.look.glint, K.fire]).toEqual([[1.2, 1.38, 6.5], 0.14, 0.425, 16, 0.9, 4, { gain: 600, tight: 300 }, { coreReach: 0.5, coreLeast: 0.1, coreAt: [0.007, 0.027, 0], arms: { count: 0, share: 0, turn: 0 }, swirl: { amount: 16, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] }, wall: { in: 0.88, rise: 0.03, topIn: 0.94, top: 0.3, tint: [1, 0.85, 0.8] } }]);
+    expect([K.tint, K.glow, K.bodyShare, K.look.rim, K.look.blur, K.look.skinTimes, K.look.glint, K.fire]).toEqual([[1.2, 1.38, 6.5], 0.14, 0.425, 16, 0.9, 4, { gain: 600, tight: 300 }, { rayLine: { amount: 24, thin: 10 }, coreReach: 0.5, coreLeast: 0.1, coreAt: [0.007, 0.027, 0], arms: { count: 0, share: 0, turn: 0 }, swirl: { amount: 16, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] }, wall: { in: 0.94, rise: 0.015, topIn: 0.955, top: 0.6, tint: [1, 0.93, 0.88] } }]);
     expect(kindSunDress('sunny', WIDTH_M).dress.glint).toEqual({ gain: 600, tight: 300 });
     // The top ray stands straight up with no bend: it begins on its own axis at the ball's rim and is widest, the foot's radius, a shoulder's height above that.
     const rays = sunRaysMesh(WIDTH_M, 'medium', K.fine, K.shape), foot = WIDTH_M * K.shape.rayFootShare, from = WIDTH_M * K.shape.rayFromShare;

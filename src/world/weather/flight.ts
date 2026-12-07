@@ -21,7 +21,10 @@ export const markTriangles = (mark: FlightMark): number => Math.floor((mark.inde
  * share of a frame's draws): a run is a draw, and a frame takes every run its window of the loop touches, so a run
  * shorter than that costs a draw to save fewer triangles than the draw is worth. One rule for every list, level
  * and size: a list of few or cheap marks (a level that keeps a share of the drops, the mirror's heavier drops) is
- * cut into few long runs, a list of dear ones (the crowns) into many short ones. The marks are the same marks in the
+ * cut into few long runs, a list of dear ones (the crowns) into many short ones. And a run holds at least
+ * `RAIN.flight.runMarks` marks (the lead's ruling of Dec 7, 2026, 6:12 AM MT): by triangles alone a list of dear
+ * marks at a level that keeps half the drops was cut into more runs than the tree before it made, and a frame
+ * took more draws for the crowns at `low` than it had. The marks are the same marks in the
  * same order whatever the cut. A mark of no triangles (or a list under one run's worth) is one run: never none.
  */
 export function flightParts(births: ArrayLike<number>, parts: number, mark?: FlightMark | number): FlightPart[] {
@@ -37,7 +40,7 @@ export function flightParts(births: ArrayLike<number>, parts: number, mark?: Fli
     const pool = births[start] >= 1;
     let end = start; while (end < births.length && births[end] >= 1 === pool) end++;
     const n = end - start;
-    const k = Math.max(1, Math.floor(Math.min(parts, each === undefined ? Infinity : (n * each) / RAIN.flight.runTriangles)) || 1); // a count that is no number is one run
+    const k = Math.max(1, Math.floor(Math.min(parts, each === undefined ? Infinity : n / Math.max(RAIN.flight.runTriangles / each, RAIN.flight.runMarks))) || 1); // a count that is no number is one run
     for (let p = 0; p < k; p++) {
       const from = start + Math.floor((p * n) / k), to = start + Math.floor(((p + 1) * n) / k);
       if (to <= from) continue;
@@ -72,18 +75,11 @@ export const sayListsFalling = (lists: number): void => { listsFalling = lists; 
 // height a stage gives its box.
 let boxedAir = 0;
 export const sayBoxedAir = (share: number): void => { boxedAir = share; };
-// THE DOOR BEHIND THE PRELOADER, the rain's side (kit/FAULTS.md 162; kit/03-METHOD.md part 16: every buffer the card
-// will need is made behind the preloader). A run is its own geometry, and a geometry's buffers are made by its first
-// draw: left to the rule below, a run's were made on the frame its first drop flew, some 45 frames into a page the
-// visitor already sees. So the first time a run is asked for, the answer is yes: every run of a list is drawn once by
-// the list's first draw (the frame behind the preloader), where a drop out of its flight draws no mark, and from
-// then on the rule alone answers. `runsUnmet` says how many runs of a list still wait for that first draw: 0 is
-// the door's "no more".
-const met = new WeakSet<FlightPart>();
-export const runsUnmet = (runs: readonly FlightPart[]): number => runs.reduce((n, run) => n + (met.has(run) ? 0 : 1), 0);
-
+// THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 162) is the pipeline's, not this file's: on a live page the pipeline
+// draws every run of every held list once where nothing is seen, at its own making, so a run's buffers stand before
+// the first frame (src/world/pipeline.ts, the block that fills its unseen scene; pinned by tests/rain-flight.test.ts).
+// The rule below is asked of runs whose buffers are made already, and adds no draw of its own.
 export function partInFlight(part: FlightPart, loop: number, fromShare: number, toShare: number): boolean {
-  if (!met.has(part)) { met.add(part); return true; } // the door: its first draw makes its buffers
   if ((part.tier ?? 0) >= listsFalling) return false; // a further list the frame's rate does not reach: no drop of it falls
   const wide = part.last - part.first;
   if (fromShare <= 0) toShare = Math.max(toShare, boxedAir); // asked from the birth, so for the drops in the air: a boxed drop is drawn until it lands on its own floor (a crown is asked from its landing, and a boxed rain makes none)
