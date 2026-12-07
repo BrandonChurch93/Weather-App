@@ -205,3 +205,29 @@ texels held still on the scene).
   proves no byte of theirs moved.
 - The mean of a flat sea can match the picture and still look wrong: the picture's sea has light and dark faces
   (99th share 186 against our 151). The colour does not mend that; the short crests do, as their own look.
+
+## A sun's glitter on the sea (the road under the ball of `sunny`)
+
+- What failed first: lighting the sea's own faces from the ball in the sea's shader. With waves this low the lit
+  faces are a pixel or two: salt, and it crawls. A scatter of drawn dabs was refused too (no second picture of
+  the body, no second mechanism beside the mirror).
+- What holds: stamps at hashed places in the ball's road (`SUNNY_GLITTER`, `glitterSpots`: a seed, no clock). Each
+  is one soft disc of added light, lit by ONE rule: the face at its place, by the LONG waves alone (the sea's slope
+  texture at a coarse level), sends the eye's ray into the ball's disc or it does not. The places never move; only
+  the light of a spot changes, so nothing crawls and the loop closes with the sea's own.
+- Read the slope ALONG THE VIEW alone. A swell that runs aslant leans the whole road when both parts are read.
+- The long set is far too low to reach the ball (slope about 0.015, needed 0.07 to 0.15): `gain` takes it steeper.
+- Each spot carries its own share: its brightness, how large its bloom is and how soon it lights. A few blaze, most
+  are dimmer, some half clear. Flat discs of one brightness read as confetti.
+- The disc's profile is a white heart (a bell) in a body that falls soft to a warm edge. Light ADDED to a blue sea
+  reads grey, never gold: the disc also hides a share of the sea under it (`cover`).
+- The world's tone curve (AgX) washes a bright warm light to white and leaves a dim one brown. `rich` deepens the
+  colour before the curve; past about 3 the dim discs' edges read copper, toward orange.
+- On the line the waves are too far to tell apart: there the ball's disc is wider along the view (`band`), every
+  disc blazes and they run into one bright band; the ends fade by the rule's own fall across the view.
+- Now is not the close view. Its focus is deep and the ball far: small discs down a road read as salt in a box.
+  Draw the band on the line alone there, by one rule for every layout: a share of the ball's width as the eye sees
+  it, a fixed shape (over 4 wide to 1 tall), a disc under a quarter of its height. A rule tied to the ball's angle
+  and rise gave a band on Desktop and a lump on iPad and iPhone, where the ball stands far and low.
+- Cost: one draw of 2,000 cards (4,000 triangles) in the front pass; a spot with no light is no card. It is not
+  in the mirror and reads nothing of the scene.
