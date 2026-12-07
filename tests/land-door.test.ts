@@ -37,18 +37,19 @@ const lay = testLay(3 / 1540.7, -8, 0.73, 5, [-1.4, 0.9]);
 const object = { at: { position: [0, 0.05, 0], scale: [1, 1, 1] }, box: [3, 0.04, 2] };
 const read = (path: string) => Promise.resolve(new Uint8Array(readFileSync(join(ROOT, 'public', path))));
 const sum = (list: number[]): number => list.reduce((all, one) => all + one, 0);
-type Door = { warmBuffers(renderer: unknown, layout: string): boolean | void };
+type Door = { warmBuffers(renderer: unknown, layout: string): boolean | 'wait' | void };
 
-/** The door called until it says no more: the calls it took, and the longest of them by this machine's clock, ms. */
-async function through(drawer: object, layout: string, settled: () => Promise<void> | null): Promise<{ calls: number; longestMs: number; longestAt: number }> {
-  let calls = 0, longestMs = 0, longestAt = 0;
+/** The door called until it says no more: the calls it took, how many of them answered `'wait'`, and the longest of them by this machine's clock, ms. */
+async function through(drawer: object, layout: string, settled: () => Promise<void> | null): Promise<{ calls: number; waits: number; longestMs: number; longestAt: number }> {
+  let calls = 0, waits = 0, longestMs = 0, longestAt = 0;
   for (;;) {
     const from = performance.now();
-    const more = (drawer as Door).warmBuffers(null, layout) === true;
+    const answer = (drawer as Door).warmBuffers(null, layout), more = answer === true || answer === 'wait';
     const took = performance.now() - from;
     calls += 1;
+    if (answer === 'wait') waits += 1;
     if (took > longestMs) { longestMs = took; longestAt = calls; }
-    if (!more) return { calls, longestMs, longestAt };
+    if (!more) return { calls, waits, longestMs, longestAt };
     if (calls > 20_000) throw new Error('the door never ended');
     // The first call asks for the files: the caller gives way, and they come.
     if (calls === 1) await settled();
@@ -63,7 +64,12 @@ describe('the land\'s door behind the preloader', () => {
     };
     const drawer = landPart(given)({ renderer: null } as never);
     const before = made.dresses, programs = made.programs;
+    // The files on their way: a call makes nothing and answers the seam's `'wait'`, as often as it is asked.
+    for (let asked = 0; asked < 3; asked += 1) expect((drawer as unknown as Door).warmBuffers(null, 'iphone')).toBe('wait');
+    expect(made.dresses - before).toBe(0);
     const door = await through(drawer, 'iphone', () => drawer.settled!());
+    // The files in: no call waits again (the one that did is the walk's first, before the caller gave way).
+    expect(door.waits).toBe(1);
     // The dress's door: each of the six dresses met until it says no more, three programs each.
     expect(made.programs - programs).toBe(18);
     console.log(`the Map's door on iPhone: ${door.calls} calls, the longest ${door.longestMs.toFixed(1)} ms (call ${door.longestAt})`);
@@ -110,7 +116,7 @@ describe('the land\'s door behind the preloader', () => {
 
   it('a read that fails: the door says no more', async () => {
     const drawer = landPart({ read: () => Promise.reject(new Error('gone')), fields: () => null, laying: () => ({ key: 'one', lay }), first: 'none' })({ renderer: null } as never);
-    expect((drawer as unknown as Door).warmBuffers(null, 'desktop')).toBe(true);
+    expect((drawer as unknown as Door).warmBuffers(null, 'desktop')).toBe('wait');
     await drawer.settled!();
     expect((drawer as unknown as Door).warmBuffers(null, 'desktop')).toBe(false);
   });
@@ -126,7 +132,13 @@ describe('the land\'s door behind the preloader', () => {
     };
     const drawer = stormSlabPart(given)({ renderer: null } as never);
     const dresses = made.dresses, lines = made.lines, warmed = made.warmed, programs = made.programs;
+    // The files on their way: a call makes nothing and answers the seam's `'wait'`, as often as it is asked.
+    for (let asked = 0; asked < 3; asked += 1) expect((drawer as unknown as Door).warmBuffers(null, 'iphone')).toBe('wait');
+    expect(made.dresses - dresses).toBe(0);
+    expect(made.lines - lines).toBe(0);
     const door = await through(drawer, 'iphone', () => drawer.settled!());
+    // The files in: no call waits again (the one that did is the walk's first, before the caller gave way).
+    expect(door.waits).toBe(1);
     // The dress's door: the body's two dresses met until each says no more, three programs each.
     expect(made.programs - programs).toBe(6);
     console.log(`the Storm's door on iPhone: ${door.calls} calls, the longest ${door.longestMs.toFixed(1)} ms (call ${door.longestAt})`);
