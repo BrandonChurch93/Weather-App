@@ -15,7 +15,7 @@ import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, dropMesh, halfBallMesh,
 import { cloudSlide, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, ROW_COST, type RowCost } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -337,8 +337,28 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
   const model = new Matrix4(), turn = new Matrix4(), lean = new Matrix4();
   let last = { plates: 0, trianglesEach: 0, drawsEach: 0 };
+  // One plate's place and dress in a frame, its rim turned as the row's level says (`ROW_COST`): what the draw takes and what the door makes, by the one key.
+  const dressed = (plate: WorldObject, frame: WorldFrame, count: number, turned: PlateTurn) => {
+    const at = plateAt(plate, frame, count);
+    // A plate drawn 48 CSS px wide or less is small and stays at the light grade (ruling D77).
+    const far = Math.hypot(frame.camera.position[0] - at.x, frame.camera.position[2] - at.z);
+    const scale: Scale = (at.widthM * frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
+    // The wall's warm points go by the size of the plate's ICON, not the plate's own (`plateSparkleAmount`): the iPhone's plate is over 48 CSS px wide and so medium, its icon small.
+    const points = plateSparkleAmount((at.widthM * frame.camera.focalPx) / far);
+    return { at, one: clothes.get(`plate|${scale}|${points}|${size(at.widthM)}|${size(at.thickM)}|${turned.steps}`, () => plateMesh(at.widthM, at.thickM, turned), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, arrival: { ...ARRIVAL_PLATE }, edgeCoverPx: PLATE.edgeCoverPx, glint: PLATE.glint, sheen: PLATE.sheen, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, slabNear: PLATE.topNear, reachM: PLATE.roundReachM, rim: PLATE.rim, rimThin: PLATE.rimThin, absorbPerM: [PLATE.tintAcross[0] / at.thickM, PLATE.tintAcross[1] / at.thickM, PLATE.tintAcross[2] / at.thickM], slabEdge: { share: PLATE.edgeLight, footShare: PLATE.edgeFootShare, times: PLATE.edgeTimes, fill: PLATE.edgeFill, band: PLATE.edgeBand }, slabSparkle: { amount: points, sky: PLATE.sparkle.sky, cellM: at.widthM * PLATE.sparkle.cellShare, share: PLATE.sparkle.share, size: PLATE.sparkle.size, depthM: at.thickM * PLATE.sparkle.depthShare, least: PLATE.sparkle.least, tall: PLATE.sparkle.tall, top: PLATE.sparkle.top }, slabRoll: { wet: PLATE.lipWet }, slabLine: PLATE.line, slabRipple: { slope: PLATE.ripple.slope, waveM: at.widthM * PLATE.ripple.waveShare, reachM: at.widthM * PLATE.ripple.reachShare }, slabFill: PLATE.topFill, slabDrops: { ringM: at.widthM * PLATE.drops.ringShare, radiusM: at.widthM * PLATE.drops.radiusShare, slope: PLATE.drops.slope, clear: PLATE.drops.clear } }) };
+  };
   return {
     passes: GLASS_PASSES,
+    // THE DOOR BEHIND THE PRELOADER (kit/03-METHOD.md part 16, line 304: after the preloader ends the counts of buffers do not rise; the lead's order of Dec 7, 2026, 3:39 AM MT). A step of level turns the plates' rim with
+    // fewer steps (`ROW_COST`), which is another mesh: so the plates of the frame that will be drawn are dressed here at the layout's EVERY level, once, and a step makes none; and each dress's programs are linked one a call (the
+    // glass's own door), so the first frame links none. The frame is the door's third word (the world's `warmPart`): with none there are no plates to size, and nothing is made.
+    warmBuffers(_renderer, layout, frame) {
+      if (!frame) return false;
+      const plates = frame.objects.filter((object) => object.part === 'platforms');
+      const turns = new Set<PlateTurn>([rowCost(frame.format)?.plate ?? PLATE, ...(frame.format.capture ? [] : Object.values(ROW_COST[layout] ?? {}).map((row) => row.plate ?? PLATE))]);
+      for (const turned of turns) for (const plate of plates) if (dressed(plate, frame, plates.length, turned).one.dress.warmBuffers()) return true;
+      return false;
+    },
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) clothes.next();
       writeNear(pass);
@@ -346,13 +366,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
       if (cost && !cost.platePasses.includes(pass.name)) return;
       const plates = pass.objects.filter(here);
       for (const plate of plates) {
-        const at = plateAt(plate, pass.frame, pass.objects.length);
-        // A plate drawn 48 CSS px wide or less is small and stays at the light grade (ruling D77).
-        const far = Math.hypot(pass.frame.camera.position[0] - at.x, pass.frame.camera.position[2] - at.z);
-        const scale: Scale = (at.widthM * pass.frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
-        // The wall's warm points go by the size of the plate's ICON, not the plate's own (`plateSparkleAmount`): the iPhone's plate is over 48 CSS px wide and so medium, its icon small.
-        const points = plateSparkleAmount((at.widthM * pass.frame.camera.focalPx) / far);
-        const one = clothes.get(`plate|${scale}|${points}|${size(at.widthM)}|${size(at.thickM)}|${turned.steps}`, () => plateMesh(at.widthM, at.thickM, turned), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, arrival: { ...ARRIVAL_PLATE }, edgeCoverPx: PLATE.edgeCoverPx, glint: PLATE.glint, sheen: PLATE.sheen, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, slabNear: PLATE.topNear, reachM: PLATE.roundReachM, rim: PLATE.rim, rimThin: PLATE.rimThin, absorbPerM: [PLATE.tintAcross[0] / at.thickM, PLATE.tintAcross[1] / at.thickM, PLATE.tintAcross[2] / at.thickM], slabEdge: { share: PLATE.edgeLight, footShare: PLATE.edgeFootShare, times: PLATE.edgeTimes, fill: PLATE.edgeFill, band: PLATE.edgeBand }, slabSparkle: { amount: points, sky: PLATE.sparkle.sky, cellM: at.widthM * PLATE.sparkle.cellShare, share: PLATE.sparkle.share, size: PLATE.sparkle.size, depthM: at.thickM * PLATE.sparkle.depthShare, least: PLATE.sparkle.least, tall: PLATE.sparkle.tall, top: PLATE.sparkle.top }, slabRoll: { wet: PLATE.lipWet }, slabLine: PLATE.line, slabRipple: { slope: PLATE.ripple.slope, waveM: at.widthM * PLATE.ripple.waveShare, reachM: at.widthM * PLATE.ripple.reachShare }, slabFill: PLATE.topFill, slabDrops: { ringM: at.widthM * PLATE.drops.ringShare, radiusM: at.widthM * PLATE.drops.radiusShare, slope: PLATE.drops.slope, clear: PLATE.drops.clear } });
+        const { at, one } = dressed(plate, pass.frame, pass.objects.length, turned);
         model.makeTranslation(at.x, at.y, at.z).multiply(shearOf(plate, lean)).multiply(turn.makeRotationZ(at.tipDeg * RAD));
         // Hover and pressed (kit/spec/MOTION.md 9.6): the runtime hands the touch on the object; its rise is in the pose already (the icon stands on the plate's top, so it rises with it); the rim's brightening is drawn here.
         // The plate's forming, told anew for each plate (one dress may draw several): its own arrival, or whole.
