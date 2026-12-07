@@ -173,3 +173,17 @@ texels held still on the scene).
 - Left for the second look: the image is flat green crossed by thin dark lines where the picture has broad
   pale flecks, brightest at the foot; the bright line on the horizon is the far sea's, not the image's.
 
+
+## A straight step in the sea (fault 166)
+
+- A straight upright edge through wavy water is never the waves' and never the sky's (a mirrored ray would bend
+  it): it is a term of the sea's program that changes sign with the pixel's own bearing. Find the column with a
+  count (the step across it larger than both neighbours', by rows), then ask what moves it: here it moved by
+  KIND with the same camera (the kind's heading turns the sun), and stood only on the layouts whose
+  `crestAcross` is not 0.
+- The cause was a side picked by a flip (`x < 0.0 ? -1.0 : 1.0`). Any side taken from a sign is a step where the
+  sign changes. Turn it through nothing over a named width (`WATER.crestTurnDeg`) with a `smoothstep` that gives
+  exactly -1 and 1 outside it, so the sea's bytes outside the strip are the same and need no proof.
+- Prove it by one trial dist outside the branch with the flip left out, before building the mend.
+- On this machine (software) the code under an `if` is run for every pixel and thrown away: an `if`, a box or a
+  shorter list saves no time here. Measure with the text out of the program, not with a uniform switched off.
