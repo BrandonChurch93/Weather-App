@@ -51,8 +51,9 @@ describe("cold's crystal", () => {
   });
   it('keeps every twig shorter than its place on the arm is far from the hub, so no two arms\' twigs cross', () => {
     for (const [at, long] of CRYSTAL.twigs) { expect(long).toBeLessThan(at); expect(at).toBeLessThan(1); }
-    // At 60 degrees a twig runs level with the next arm; leaning less it stays on its own arm's side.
-    expect(CRYSTAL.twig.deg).toBeLessThanOrEqual(60);
+    // At 60 degrees a twig runs level with the next arm and at 0 it lies on its own: the authored lean is 50, pinned.
+    expect(CRYSTAL.twig.deg).toBe(50);
+    expect(CRYSTAL.sub.deg).toBe(50);
   });
   it('is dressed as clear glass, less than whole, with nothing in it and no light of its own', () => {
     const { piece, dress } = crystalDress(HEIGHT_M);

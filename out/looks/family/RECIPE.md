@@ -60,6 +60,7 @@ The ball moons on a plate, I37, I38 and I39 (`MOON_BALL`, `moonBallPieces`):
 - Two bodies, two draws a pass: a clear ball (the sun's ball mesh, `sunBallMesh`) and a pearl in front of it, a half ball (`halfBallMesh`: a lathe dome with a flat face and a rounded edge).
 - The pearl is 1.02 of the ball's radius (`coreShare`), so it stands just outside the clear ball. The glass writes depth: a pearl inside the ball (0.93) is hidden whole, the two stills were equal to the pixel.
 - The phase is the half ball's turn about the upright axis (`turnDeg`): 0 shows the flat face edge on (the half, I37), 22 shows more than half (I38), 90 shows the whole dome (I39). The terminator is the half ball's own edge, so it is sharp.
+- The clear ball bends what lies behind it: `MOON_BALL.ball.reachM` 2.5 (the glass's own for a small ball) lands its leaving ray far behind it, so the sea's line stands turned over across the clear half. At a finger's reach (0.06) the sight goes nearly straight on and the half is an empty outline.
 - The drawer turns the pearl toward the eye (`towardEye`), so the half reads as a half on every plate of the row and not gibbous on the left ones.
 - The pearl's light is the glass's `inner` light and nothing else (D91: a moon is a light): one bell high on the lit part (`light.at` 0.2 right and 0.25 up of the pearl's radius, `radius` 0.8, `amount` 0.85), so the pearl is brightest above and falls off below and reads as a ball, and the gleam's upright band (`moonGleam`). No lamp, no new shader text.
 
@@ -92,6 +93,7 @@ Cold's crystal (`CRYSTAL`):
 - The moon's pearl inside the clear ball: hidden by the ball's depth. The moon's phase by a light inside the ball alone: a soft bell, no terminator.
 - The pearl's light at `amount` 1.6 and 0.8 with a wide bell (`radius` 1.2): burned white with a halo. At 0.3: a grey disc. The wide bell at 0.55: an even flat disc with no form. The bell on the clear side (`at` -0.25): a grey haze in the clear half. A tight bell (`radius` 0.55, `amount` 1.2): a hard lit ball with a dark lower half.
 - I19's crescent by the measure the lead asked (median luma of the crescent, 0 to 255: the picture's 199 with the sky beside it 91; ours 65 at `lightShare` 0.03, 104 at 0.1, 128 at 0.2 with our sky 6): 0.2 is nearest and is set. By eye it is still a flat tan body: the picture's crescent is bright by what it mirrors of a bright dusk sky, ours stands in a night sky with nothing to mirror, so the light within can only make it paler, not glassier.
+- The ball moon's clear half with more of the sky's mirror on its front (`sheen` 8): nothing more seen at night.
 - The pearl not turned to the eye: the half read gibbous on the plates left of the middle.
 - For I06 and I07, see `TRIED-I06-I07.md` beside this file.
 

@@ -857,7 +857,10 @@ export const MOON_BALL = {
   row: 'today-night-moon', codes: ['I37', 'I38', 'I39'] as readonly string[],
   radiusShare: 0.4, coreShare: 1.02, roundShare: 0.05, turnDeg: { I37: 0, I38: 22, I39: 90 } as Readonly<Record<string, number>>,
   rings: { medium: 14, small: 6 } as Record<'medium' | 'small', number>, steps: { medium: 40, small: 16 } as Record<'medium' | 'small', number>, roundSteps: { medium: 3, small: 1 } as Record<'medium' | 'small', number>,
-  ball: { rim: 30, rimThin: 6 },
+  // The clear ball bends what lies behind it (the lead's word of Dec 6, 2026, 7:00 PM MT, 2: "the dark half is an empty outline where the pictures' dark half is a clear ball that shows the sea and sky
+  // turned over"): `reachM`, how far behind the ball its leaving ray is landed on the picture behind. At a finger's 0.06 (what it had) the sight went nearly straight on and the half was empty; at the sun
+  // ball's 0.3 a soft paler foot; at 3 the sea's line stands turned over across the half, by day and by night. 2.5 is the glass's own for a small ball (`GLASS.smallReachM`). `sheen` 8 with it: nothing seen more.
+  ball: { rim: 30, rimThin: 6, reachM: 2.5 },
   pearl: { rim: 4, rimThin: 2, blur: 1 },
   // By eye on the night row beside the three pictures (Dec 6, 2026, 6:46 PM MT): the wide low bell ([0.2, -0.2], radius 1.2, amount 0.55) was a flat matte grey disc. A tighter one high on the lit part gives the
   // pearl a ball's form, brightest above and falling off below. Toward the clear half ([-0.25, 0.25]) the light stood as a grey haze in the clear glass; at radius 0.55 with amount 1.2 a hard lit ball with a black foot.

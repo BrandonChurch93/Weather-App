@@ -57,6 +57,8 @@ describe('the family: the half, the gibbous and the full moon on TODAY\'s plate 
       // The ball is clear glass with no light, body or fire of its own; the pearl is the moon's own light (D91): the glass's `inner` light in the moon's colour, no fill, no fire.
       const clear = dressOf(ball, scale), lit = dressOf(pearl, scale);
       expect(clear.body).toBe('solid'); expect(clear.inner).toBeUndefined(); expect(clear.milk).toBeUndefined(); expect(clear.fire).toBeUndefined(); expect(clear.grade).toBe(GRADE[scale]);
+      // The clear ball bends what lies behind it as a ball does (the sea's line turned over in the dark half): its leaving ray lands the glass's own reach for a small ball behind it, not a finger's.
+      expect(clear.reachM).toBe(2.5); expect(clear.reachM).toBe(GLASS.smallReachM); expect(clear.blur).toBeUndefined();
       expect(lit.inner).toEqual({ own: NIGHT_MOON.light.rgb }); expect(lit.milk).toBeUndefined(); expect(lit.fire).toBeUndefined(); expect(lit.grade).toBe(GRADE[scale]);
     }
   });
