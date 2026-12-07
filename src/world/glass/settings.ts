@@ -270,6 +270,11 @@ export const GLASS = {
   // The share of the bow's light the glass shows of the bow behind it (the picture's bow stands below and behind the
   // cloud and is not drawn through its body). A starting number, by eye against the approved picture.
   bowThrough: 0.25,
+  // A body of the glass pass counts as standing behind the sculpture when every object of it stands this share of
+  // the frame's glass's width, or more, behind the glass's own middle (toward the far side). Such a body is drawn
+  // before the cloud and the scene is copied into the picture behind, so the clear glass shows it (the lead's ruling
+  // of Dec 6, 2026, 6:06 PM MT: the sun of partly cloudy and showers behind the cloud's shoulder).
+  behindShare: 0.1,
   // The vapour's half-size route keeps each start's distance from the eye less (the middle's distance less this share
   // of the sculpture's width), so a start reads about this share of the width and a place with no start, 0, reads far.
   vapourKey: { backShare: 1 },

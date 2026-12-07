@@ -492,10 +492,10 @@
     {
       "name": "cloudy-back-cloud",
       "unit": "cloudy",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The back glass cloud with dark slate vapour (MOTION 3.3). Stand-in: one box behind the front one."
+      "state": "built",
+      "file": "src/world/glass/back.ts",
+      "sha256": "b928c5322747d493bbaf74ded71e31135945437627780285203f0a4332065959",
+      "says": "The back glass cloud with dark slate vapour (MOTION 3.3). Built, a first version, Dec 6, 2026 (the lead's ruling of 6:06 PM MT), by `src/world/glass/back.ts` and the part's lines in `src/world/pipeline.ts`: the large cloud's own mesh drawn a second time at the object's place and width through the glass's own dress, a solid body at the light grade with three slate masses by formula inside it, so it is lit by light() alone. It stands behind the sculpture, so the glass pass draws it before the cloud (GLASS.behindShare) and the cloud's clear glass shows it. The stand-in box is no longer drawn. Plain: a dark slate body in a pale skin, each lobe a soft dark ball. It still lacks, plain first: the picture's clear glass with the vapour as a ragged mass inside it (ours is filled to the skin and has no ragged edge); the picture's size and place (the scene's box is smaller than the picture's back cloud); the wall's bright lines and seams of the front cloud; the vapour's own motion; hover and turn with the sculpture."
     },
     {
       "name": "rain-cloud",
