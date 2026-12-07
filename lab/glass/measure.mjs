@@ -7,7 +7,7 @@ const only = Object.fromEntries(process.argv.slice(2).map((a) => a.split('='))).
 const runs = [];
 const add = (group, o) => { if (!only || only === group) runs.push({ group, frames: 3, ...o }); };
 // The glass routes, at the desktop reference frame (2816 x 1584).
-for (const route of ['none', 'light', 'single', 'full', 'three-transmission']) add('routes', { name: `route-${route}-desktop`, size: 'desktop', level: 'high', route, frames: 6 });
+for (const route of ['none', 'light', 'single', 'full']) add('routes', { name: `route-${route}-desktop`, size: 'desktop', level: 'high', route, frames: 6 });
 // The three reference frames at their own pixel ratio (the level caps lifted) and the film frame.
 add('frames', { name: 'frame-ipad', size: 'ipad', pr: '2', capture: '1' });
 add('frames', { name: 'frame-iphone', size: 'iphone', pr: '3', capture: '1' });
