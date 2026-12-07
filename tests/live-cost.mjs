@@ -105,7 +105,9 @@ await withApp(async ({ browser, origin }) => {
     page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
     page.on('pageerror', (error) => problems.push(String(error)));
     await page.addInitScript(watch);
-    await page.goto(`${origin}${path}${query}#/`, { waitUntil: 'load' });
+    // Each live page names its level (`level=high`, a builder's word; fault 147): no probe runs before its first
+    // frame and it draws at the level these costs were first read on.
+    await page.goto(`${origin}${path}${query}${query.includes('level=') ? '' : '&level=high'}#/`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     return { page, context, problems };
