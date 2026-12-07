@@ -16,29 +16,59 @@
 // page whose time a check steps). This file holds no page: it is handed what a frame lacks and a clock's seconds.
 
 import type { InjectedClock } from '../core/time';
+import { advanceLiveMotion, liveMotionBars, liveSecondsOfBars } from '../motion';
 
-/** A clock that can stand still: the page's own, over the one injected live clock. */
+/**
+ * Motion time one frame on, live (kit/spec/MOTION.md 2.1, A page that was not being drawn): by the real time since
+ * the frame before, and by no more than the cap (`advanceLiveMotion`, src/motion/clock.ts). Never back.
+ */
+export const liveAdvance = (seconds: number, sinceSeconds: number): number => liveSecondsOfBars(advanceLiveMotion(liveMotionBars(seconds), sinceSeconds));
+
+/**
+ * The picture's clock: the page's own motion time, over the one injected live clock. It can stand still (the hold),
+ * and where it is given `advance` it goes on frame by frame, by the time since the frame before and by no more than
+ * the cap (kit/spec/MOTION.md 2.1, A page that was not being drawn): after a hidden tab, a sleep or a frame that ran
+ * long, motion goes on from where it stopped and nothing jumps. World time is never read from it.
+ */
 export interface HeldClock extends InjectedClock {
+  /** A frame is about to be drawn: the clock goes on to it. Nothing while it stands, and nothing where no `advance` was given. */
+  frame(): void;
   /** Stands at `atSeconds` (a time this clock has already said) until `release()`. */
   hold(atSeconds: number): void;
   /** Goes on from where it stood. Nothing where it runs. */
   release(): void;
-  /** The seconds this clock runs behind the one under it: what its holds took, and what it stepped back. */
+  /** The seconds this clock runs behind the one under it: what its holds and its cap took. */
   behindSeconds(): number;
 }
 
-export function createHeldClock(base: InjectedClock): HeldClock {
+/**
+ * `advance(seconds, sinceSeconds)`: the clock's time one frame on, `sinceSeconds` after the frame before. Left out, the
+ * clock is the one under it less what its holds took, read as it is asked (a page whose time a check steps).
+ */
+export function createHeldClock(base: InjectedClock, advance?: (seconds: number, sinceSeconds: number) => number): HeldClock {
   let behind = 0;
   let stands: number | null = null;
+  // Where it goes on frame by frame: its time at the frame drawn last, and the base's time at that frame.
+  let now: number | null = null;
+  let last = 0;
+  const runs = (): number => (advance ? now ?? base.seconds() : base.seconds() - behind);
   return {
-    seconds: () => stands ?? base.seconds() - behind,
+    seconds: () => stands ?? runs(),
+    frame() {
+      if (!advance || stands !== null) return;
+      const at = base.seconds();
+      now = now === null ? at : advance(now, at - last);
+      last = at;
+    },
     hold(atSeconds) { stands = atSeconds; },
     release() {
       if (stands === null) return;
       behind = base.seconds() - stands;
+      now = stands;
+      last = base.seconds();
       stands = null;
     },
-    behindSeconds: () => (stands === null ? behind : base.seconds() - stands),
+    behindSeconds: () => base.seconds() - (stands ?? runs()),
   };
 }
 
