@@ -275,8 +275,12 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       if (!own && !canFirst) return null;
       const want = own ? ownKey : firstKey;
       if (!making || making.key !== want) {
-        // The top of the coast: the top face of the stage's own slab. Level 0 is the stage's (the resting water's).
-        const wallM = object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2;
+        // The top of the coast: the top face of the stage's own slab AT REST. Level 0 is the stage's (the resting water's).
+        // Where the stage tells the layout's laying (`layingOf`) the top is the one it tells, as the door's is: a slab
+        // that is still rising when the making begins stands under the water in that frame, and a body built to it
+        // would be kept sunk by its key (kit/FAULTS.md 176). Where it tells none, the frame's own slab.
+        const rest = given.layingOf?.(frame.format.layout) ?? null;
+        const wallM = rest && rest.key === laying.key ? rest.wallM : object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2;
         making = { key: want, steps: own ? make(fields, laying.lay, wallM, samplers!, baked!.sheet.country, landBox(baked!), true) : make(fields, laying.lay, wallM, small!, sheet!.country, sheet!.first!.box, false) };
       }
       let made = null as Built | null;

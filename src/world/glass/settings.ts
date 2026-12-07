@@ -351,6 +351,20 @@ export const GLASS = {
   seamMass: { wall: 1, floor: 1, inner: 1, innerFull: 0.125 },
   radiusBlendM: 0.03, // over what distance a face's radius turns from one lobe's to the next through a seam
   meshDetail: 44, // starting number
+  // The cloud's meshes on a page (fault 163). `meshRungs`: shares of `meshDetail` (44 makes 40,500 triangles, 31 makes
+  // 20,480, 21 makes 9,680). `meshBy`: for a layout and a level, three rungs: of the glass's own draw, which sets the
+  // outline; of the mirror in the sea; of the three other draws (the vapour's half-size pair and the back wall), whose
+  // edges the outline's draw covers. By look (the live page beside the tree's at 1:1, the outline at 2x, Dec 7): on
+  // iPhone at `low` (393 px wide) the outline stands on the third rung, at `high` on the first with the four on the
+  // second; on iPad at `low` the four on the third. THE MIRROR on iPhone at `low` keeps the second rung: on the third
+  // the left third of the cloud's warm pool on the sea went out (its few steps of vapour there read the mesh's own
+  // faces). Desktop is as it was. A capture keeps one mesh for all.
+  meshRungs: [1, 0.7, 0.48],
+  meshBy: {
+    desktop: { high: [0, 0, 0], medium: [0, 0, 0], low: [1, 1, 1] },
+    ipad: { high: [0, 0, 0], medium: [0, 0, 0], low: [1, 2, 2] },
+    iphone: { high: [0, 1, 1], medium: [0, 1, 1], low: [2, 1, 2] },
+  } as Record<'desktop' | 'ipad' | 'iphone', Record<'high' | 'medium' | 'low', readonly [number, number, number]>>,
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape
   routes: ['full', 'single', 'light', 'three-transmission'],
   // The most pieces one dressed mesh may name (GlassMesh.piece): the length of the vertex shader's list of places.
@@ -378,3 +392,19 @@ export const CLOUD_LOBES = [
   [0.0, 0.36, 0.05, 0.118],
   [-0.03, 0.4, -0.02, 0.11],
 ];
+
+/**
+ * The swirl inside a body of fire (the family's sheets 47 and 48, its numbers as they ran; the lead's order of Dec 7,
+ * 2026, 3:38 AM MT: the world builds the seam, the look's numbers by dress are the family's: `fire.swirl`, ./dress.ts).
+ * Light added inside the body alone: fine threads along two layers of spirals about the fire's core, a knot at the
+ * core, sparks. These are the numbers no dress names. Lengths are shares of the body's radius.
+ * `bend`, `waves`: the place is bent before its angle is taken, by slow waves of the other coordinate (their amount and
+ * how many stand across a radius), each layer by its own, so the layers cross. `twist`: a layer's turn per e-fold of
+ * the radius. `second`: the second layer's share of the first's light. `width`, `cell`: a thread's width and the most
+ * of its own cell it may take. `pixel`: the least width in drawn pixels, less the twist (a thread finer than a pixel
+ * dims to its mean and does not flicker). `along`: steps of a thread's strength per e-fold. `broad`: a broad soft arm
+ * under the first layer. `fade`: the bell under which the threads fade to the rim. `knot`: the bell at the core and
+ * its light, times the amount. `sparks`: cells across a radius, the share of cells with none, a dot's least size and
+ * its light.
+ */
+export const FIRE_SWIRL = { bend: 0.06, waves: 6, twist: [0.25, 0.35], second: 0.6, width: 0.014, cell: 0.22, pixel: 0.16, along: 3, broad: 0.08, fade: 0.75, knot: [0.06, 2.5], sparks: { cells: 24, none: 0.86, size: 0.08, light: 2 } } as const;
