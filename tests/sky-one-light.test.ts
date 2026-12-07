@@ -21,14 +21,17 @@ describe('one-light', () => {
       // No colour of its own: every vec3 uniform it declares belongs to the one light or to the sea's depth.
       const declared = [...glsl.matchAll(/uniform\s+vec3\s+([^;]+);/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
       // (and the clear day's authored blue, two shares by channel of what is seen of a clear kind's air: tests/sky-clear-day.test.ts).
-      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
-      // The small lights' places are counted by the setting, in both lists and in each loop that sums them (two: the
-      // faced reading and the round one, tests/rain-near-round.test.ts), and no place is dropped: six, the ring's two
-      // named lights and the week's four suns (Q45).
+      // (and the sheet at twilight, shares by channel of the clear zenith's light: tests/sky-deck-dusk.test.ts).
+      // (and the sheet as it is seen, an authored share by channel of a kind's overcast: tests/sky-deck-dusk.test.ts).
+      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeckDusk', 'uDeckSeen', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
+      // The small lights' places are counted by the setting, in both lists and in each loop that sums them (three: the
+      // faced reading, the round one, tests/rain-near-round.test.ts, and the one that gives the way and how far for the
+      // vapour, tests/cloud-near-way.test.ts), and no place is dropped: six, the ring's two named lights and the week's
+      // four suns (Q45).
       expect(NEAR.count).toBeGreaterThanOrEqual(6);
       expect(count(glsl, `uniform vec4 uGlowAt[${NEAR.count}];`)).toBe(1);
       expect(count(glsl, `uniform vec3 uGlowCol[${NEAR.count}];`)).toBe(1);
-      expect(count(glsl, `for(int i = 0; i < ${NEAR.count}; i++){`)).toBe(2);
+      expect(count(glsl, `for(int i = 0; i < ${NEAR.count}; i++){`)).toBe(3);
       // uSunBand is the same sun where it meets the sky's own cloud; no reader but that cloud may use it.
       expect(count(glsl, 'uSunBand')).toBe(name === 'ENV' ? 2 : 1);
     });
@@ -42,7 +45,7 @@ describe('one-light', () => {
     // The dusk's share of the ground is one number by the sun's height too (tests/sky-dusk.test.ts).
     // The sun through the deck's sheet is a share of the one light's own sun at the layer, one number by the kind and
     // the sun's height (tests/sky-deck-sheet.test.ts).
-    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && !name.startsWith('uClearDay')));
+    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckDusk' && name !== 'uDeckSeen' && !name.startsWith('uClearDay')));
     expect(Object.keys(u).sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
     setSky(all, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {

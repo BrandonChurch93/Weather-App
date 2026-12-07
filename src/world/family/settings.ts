@@ -61,8 +61,8 @@ export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
 export type BuiltCode = (typeof BUILT_CODES)[number];
 /** The codes the family builds for a plate besides `BUILT_CODES`. The small things' drawer (src/world/small/) reads `BUILT_CODES` and takes every code in it from the family whole;
  * I09 on the ring and in the lists is the small things' own (its moon with the gleam), so I09 is named here and not there: on a plate it is the family's, elsewhere it stays theirs.
- * I19 (Thunderstorm at night, `THUNDER_NIGHT`) likewise: on a plate the family's, in two draws. */
-export const PLATE_CODES = ['I09', 'I19'] as const;
+ * I19 (Thunderstorm at night, `THUNDER_NIGHT`) likewise: on a plate the family's, in two draws. I37, I38 and I39 (the half, the gibbous and the full moon, `MOON_BALL`): on a plate the family's, in two draws. */
+export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39'] as const;
 export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
 
 /**
@@ -598,15 +598,16 @@ const SUN_LOOK = { rayLight: 0, skinTimes: 2, rim: 12, ballRim: 14, blur: 0, rim
  *   frost (a kind's own): a thin white body cast in the glass itself (the glass's milk, `cover` how much of the read it takes, `noise` its grain): frosted glass.
  * A kind sets its row, its liquid's colour and what differs. The level is the stage's (`values.levelShare`: 0 the bulb's top, 1 the tube's top).
  */
-export type KindThermometer = { row: string; across: readonly [number, number, number]; blur: number; rimTint?: readonly [number, number, number]; frost?: { cover: number; bright: number; noise: number } };
+export type KindThermometer = { row: string; across: readonly [number, number, number]; blur: number; rimTint?: readonly [number, number, number]; glass?: { rim?: number; rimThin?: number; opacity?: number }; frost?: { cover: number; bright: number; noise: number } };
 export const THERMOMETER = {
   bulbShare: 0.85, tubeShare: 0.42, wallShare: 0.28, columnShare: 0.62, bulbLiquidShare: 0.62, steps: 48, rings: 12,
   glass: { rim: 4, rimThin: 6, opacity: 0.8, reachM: 0.06, glint: { gain: 0, tight: 60 } },
   liquid: { rim: 2, depthAcross: 6, bright: 12, cover: 0.97, sun: 0.35, fill: [0.3, 1.6, 0.1] as readonly [number, number, number] },
 } as const;
 export const KIND_THERMOMETERS: Record<'hot' | 'cold', KindThermometer> = {
-  // Hot (MOTION 3.17): clear glass, red liquid about 70% of the way up.
-  hot: { row: 'hot-thermometer', across: [0.15, 4, 12], blur: 0 },
+  // Hot (MOTION 3.17): clear glass, red liquid about 70% of the way up. Its glass is SEEN (the lead's word of Dec 6, 2026, 5:48 PM MT): clear glass shows only by its bright outlines, so hot's are stronger than the frosted one's.
+  // By eye beside the picture on Desktop at frame 600 (6:04 PM MT): at rim 4 thinned 6 the tube was not seen at all; at 16 thinned 3 a thin line; at 40 thinned 2 a white tube with a glow round it; at 40 thinned 1 a burned halo.
+  hot: { row: 'hot-thermometer', across: [0.15, 4, 12], blur: 0, glass: { rim: 22, rimThin: 2.5 } },
   // Cold (MOTION 3.18): frosted glass, blue liquid low in it. The frost is thin: at `cover` 0.45 with `bright` 8 the glass was a white stick that hid the liquid.
   cold: { row: 'cold-thermometer', across: [6, 1.6, 0.1], blur: 0.7, frost: { cover: 0.1, bright: 3, noise: 0.8 } },
 };
@@ -836,6 +837,29 @@ export const THUNDER_NIGHT = {
   looks: { moon: [0, 1], bolt: [1, 1] },
 } as const;
 
+/** Where the three ball moons stand over the plate, in shares of the span from the icon's middle. */
+const MOON_BALL_AT = [0, -0.02, 0] as readonly [number, number, number];
+/**
+ * I37, I38 and I39 (Half moon, Gibbous, Full moon; kit/spec/MOTION.md 4.5; icons/platform I37 to I39): a ball of clear glass with a pearl-white lit part inside it, the two cut apart by a sharp
+ * line. Two bodies of the one glass, two draws: the whole clear ball first, then the pearl, a half ball a hair larger than the ball (`coreShare` 1.02: the glass writes its depth, so a pearl inside the
+ * ball, at 0.93, was hidden whole behind the ball's front face; the first lit still of Dec 6, 2026, 5:44 PM MT) with its dome turned from the right toward the eye by the code's `turnDeg` (0: the half;
+ * 90: the whole disc), so the line between pearl and clear is the half ball's own edge, a straight line on I37 and half an ellipse on I38. The pearl is a body and not the ball's own light alone because
+ * a light within is a soft bell and cannot draw that sharp line. The drawer turns the pearl to the eye from wherever its plate stands (index.ts, `towardEye`): unturned, the half read as a gibbous on
+ * the row's left plates and as a thin half on its right. The pearl is the moon's own light (a moon is a light, D91): the glass's `inner` light in `NIGHT_MOON.light`'s colour, one wide bell over the pearl (`light.radius`, in ball
+ * radii; `light.at`, its middle from the pearl's own, in ball radii: low and to the right, where the pictures' pearls are brightest; `light.amount`: at 1.6 and 0.8 the pearl burned white with a halo
+ * round it, at 0.3 it was a grey disc; three rounds of LAB stills on Desktop's night row, 5:44 to 5:49 PM MT) and the gleam's band (`MOON.gleam`) crossing it once a loop. No fill, no lamp, no pass, and it throws nothing on the plate or the sea.
+ * `radiusShare`: the ball's radius, of the icon's span (MEASURED on the three pictures: the ball about 0.6 of the plate's width across). `roundShare`: the half ball's edge is rounded by this
+ * share of its radius (D113). Starting numbers, by eye on Desktop's night row beside the three pictures.
+ */
+export const MOON_BALL = {
+  row: 'today-night-moon', codes: ['I37', 'I38', 'I39'] as readonly string[],
+  radiusShare: 0.4, coreShare: 1.02, roundShare: 0.05, turnDeg: { I37: 0, I38: 22, I39: 90 } as Readonly<Record<string, number>>,
+  rings: { medium: 14, small: 6 } as Record<'medium' | 'small', number>, steps: { medium: 40, small: 16 } as Record<'medium' | 'small', number>, roundSteps: { medium: 3, small: 1 } as Record<'medium' | 'small', number>,
+  ball: { rim: 30, rimThin: 6 },
+  pearl: { rim: 4, rimThin: 2, blur: 1 },
+  light: { at: [0.2, -0.2] as readonly [number, number], radius: 1.2, amount: 0.55, gleamHalf: 1 },
+};
+
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
 export const PLACES = {
   I01: { sun: [0, 0, 0] },
@@ -850,4 +874,44 @@ export const PLACES = {
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
   I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.28, 0] },
+  // I37, I38, I39: the ball over the plate's middle, as the three pictures have it (`MOON_BALL.at`).
+  I37: { moon: MOON_BALL_AT }, I38: { moon: MOON_BALL_AT }, I39: { moon: MOON_BALL_AT },
+} as const;
+
+/**
+ * `cold`'s crystal (kit/spec/MOTION.md 3.18; the lead's D300, item 3): one body of clear glass with six arms in the plane that faces the camera, as tall as the stage's box.
+ * Each arm is a spine with twigs in pairs, every one a round finger with a small round point (D113: round meshes); a round hub holds their roots. Shares of an arm's length unless said.
+ * Starting numbers, read by eye on the approved picture `Showcase Cold`.
+ */
+export const CRYSTAL = {
+  /** The row of `parts/PARTS.json` this body is. */
+  row: 'cold-crystal',
+  arms: 6,
+  /** The hub's radius: hardly more than a spine's foot, so the arms meet in a point and no ball is seen (the lead's word of Dec 6, 2026, 5:48 PM MT; it was 0.085, a dark ball). */
+  hubShare: 0.046,
+  /** An arm's spine: its radius at the hub and at its point, and the power its width falls by (1: straight sides). */
+  spine: { footShare: 0.04, tipShare: 0.01, taper: 0.6 },
+  /** The twigs, a pair at each: [where on the arm, how long]. No twig is longer than its place on the arm is far from the hub, so no two arms' twigs cross. */
+  // Longest about the arm's middle and stepping down toward the hub and toward the point, so an arm's outline is a long diamond (the lead's word of Dec 6, 2026, 5:48 PM MT; by eye beside the picture, 5:58 PM MT:
+  // at one length they read as a feather; at 0.4 long and 60 degrees the twigs of two arms met and the outline was a hexagon).
+  twigs: [[0.17, 0.07], [0.31, 0.2], [0.46, 0.33], [0.61, 0.26], [0.75, 0.15], [0.87, 0.06]],
+  /** A twig, a blade of ice: its lean off the arm (degrees, outward); its widest radius as a share of its own length; its root's radius as a share of that; the power its swell is raised to (1: a sine); its point's radius. */
+  // `rows`: where along it its rings stand. By eye (5:58 PM MT): a low `swell` and a blunt point make a bar of ice with nearly level sides; at swell 0.8 and wide 0.16 they were leaves, at wide 0.1 wisps.
+  twig: { deg: 50, wideShare: 0.17, rootShare: 0.5, swell: 0.3, tipShare: 0.016, rows: [0.15, 0.4, 0.65, 0.88] },
+  /** The smaller twigs a longer twig carries, one pair: the twigs at least `from` long carry them; where on the twig; how long against it; their lean off it (degrees); steps round one and where its rings stand (fewer than a twig's: they are small). */
+  sub: { from: 0.2, at: 0.45, longShare: 0.36, deg: 50, steps: 6, rows: [0.3, 0.65] },
+  /** How deep the body is against how wide its fingers are (a plate of ice, not a rod). */
+  depthShare: 0.7,
+  /** Steps round a finger. */
+  steps: 8,
+  /** Arm spacings turned in one loop (kit/spec/MOTION.md 3.18: 60 degrees a loop). */
+  turnsPerLoop: 1,
+  /** Where the turn stands at the loop's start, in arm spacings: three quarters, so an arm is upright a quarter of the way through the loop (frame 600 is 2.5 bars of the 2 bar loop; the picture's crystal stands so). */
+  startShare: 0.75,
+  /**
+   * The glass: bright on its rim (`rim` many times the glass's own lines, `rimThin` 1: not thinned), half of what is seen through it the sky's soft light (`blur`), less than whole so the sky is seen through it,
+   * and the sun of light() mirrored down each finger's ridge (`glint`). Chosen by eye on the close view beside the approved picture (Dec 6, 2026, 5:20 PM MT): at rim 6 or 14 the body was hardly seen on the sky;
+   * at glint 400 the ridges were white bars and the rims lost.
+   */
+  glass: { rim: 30, rimThin: 1, reachM: 0.06, blur: 0.5, opacity: 0.85, glint: { gain: 150, tight: 60 } },
 } as const;

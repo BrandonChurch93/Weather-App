@@ -15,7 +15,7 @@ import { ROD_WIDTH_M } from '../src/scenes/storm/settings';
 import { rodMarks } from '../src/ui/screens/group3/storm';
 import { builtParts } from '../src/world';
 import { rodMesh, rodProfile, triangles } from '../src/world/stage/geometry';
-import { marksOf, rodDress, rodKey } from '../src/world/stage';
+import { marksOf, rodDress, rodKey, rodShape } from '../src/world/stage';
 import { ROD } from '../src/world/stage/settings';
 
 const config = loadConfig();
@@ -113,6 +113,45 @@ describe('the rod: its body', () => {
   it('is dressed as clear solid glass bent by its own radius, and can form', () => {
     expect(rodDress(RADIUS)).toEqual({ body: 'solid', grade: 'full', floorM: RADIUS, arrival: { radiusM: RADIUS } });
     expect(mesh.radius).toBe(RADIUS);
+  });
+});
+
+describe('the rod: fewer faces and points by size and level (fault 144)', () => {
+  const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
+
+  it('whole in every capture and at Desktop\'s `high` and `medium`; fewer where it stands narrow, fewest at a small size\'s `low`', () => {
+    for (const layout of LAYOUTS) expect(rodShape({ layout, tier: 'final' }), layout).toBe(ROD);
+    for (const tier of ['high', 'medium']) {
+      expect(rodShape({ layout: 'desktop', tier })).toBe(ROD);
+      for (const layout of ['ipad', 'iphone']) expect(rodShape({ layout, tier }), layout).toBe(ROD.less.fewer);
+    }
+    expect(rodShape({ layout: 'desktop', tier: 'low' })).toBe(ROD.less.fewer);
+    for (const layout of ['ipad', 'iphone']) expect(rodShape({ layout, tier: 'low' }), layout).toBe(ROD.less.fewest);
+  });
+
+  it('each lesser rod is still one closed mesh as wide and as tall as the whole one, with a collar at each mark', () => {
+    for (const shape of [ROD.less.fewer, ROD.less.fewest]) {
+      const mesh = rodMesh(RADIUS, HEIGHT, FIVE, shape), P = mesh.positions, I = mesh.indices;
+      const edges = new Map<string, number>();
+      for (let t = 0; t < I.length; t += 3) for (const [a, b] of [[I[t], I[t + 1]], [I[t + 1], I[t + 2]], [I[t + 2], I[t]]]) edges.set(`${a}>${b}`, (edges.get(`${a}>${b}`) ?? 0) + 1);
+      for (const [edge, count] of edges) {
+        const [a, b] = edge.split('>');
+        expect(count, edge).toBe(1);
+        expect(edges.get(`${b}>${a}`), edge).toBe(1);
+      }
+      let low = Infinity, high = -Infinity, widest = 0;
+      for (let v = 0; v < P.length; v += 3) { low = Math.min(low, P[v + 1]); high = Math.max(high, P[v + 1]); widest = Math.max(widest, Math.hypot(P[v], P[v + 2])); }
+      expect(low).toBeCloseTo(-HEIGHT / 2, 6);
+      expect(high).toBeCloseTo(HEIGHT / 2, 6);
+      expect(widest).toBeGreaterThan(RADIUS * (1 + ROD.collarOutShare * 0.8));
+      expect(rodProfile(RADIUS, HEIGHT, FIVE, shape).filter(([r]) => r > RADIUS + 1e-9).length).toBe(FIVE.length * (shape.collarSteps - 1));
+    }
+  });
+
+  it('the counts: the whole rod, the fewer and the fewest (a frame draws the rod in three passes)', () => {
+    expect(triangles(rodMesh(RADIUS, HEIGHT, FIVE))).toBe(3680);
+    expect(triangles(rodMesh(RADIUS, HEIGHT, FIVE, ROD.less.fewer))).toBe(1536);
+    expect(triangles(rodMesh(RADIUS, HEIGHT, FIVE, ROD.less.fewest))).toBe(800);
   });
 });
 

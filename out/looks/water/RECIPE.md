@@ -1,7 +1,7 @@
 # The water's recipe
 
 Kept by the water's builder (the lead's D301 i). Written Dec 6, 2026, 4:05 PM MT, on the head that carries
-`ice-plate`. Every number here is labelled MEASURED, STATED or UNKNOWN. Where this file and the code differ,
+`ice-plate`; brought up to date Dec 6, 2026, 5:08 PM MT, on the head that carries `snow-slush`. Every number here is labelled MEASURED, STATED or UNKNOWN. Where this file and the code differ,
 the code wins: the settings carry their own histories in comments.
 
 ## What makes the look
@@ -44,6 +44,16 @@ water read from the mirror target.
    (`grainM`, so no tile's repeat shows), a wall with a dark foot and a bright lip (`wallFoot`, `wallRise`,
    `lip`), round points on the lip from a whole-number hash (`points`, `pointPx`, `point`) with their images
    mirrored by formula (`imageTall`, `image`), a water line (`lineDark`) and ripples (`rippleTurns`).
+7. THE PADS OF SLUSH (`slush.ts`, `SLUSH`; the unit `snow`). A small body that floats is drawn by the sea
+   itself too, with height: each pad is a low half ball (`halfM`, `deep`, `tall`) that the pixel's own ray
+   meets by formula (`slushMeet`), its outline broken by the world's noise at two sizes on the pad itself
+   (`lump`, `lumpM`, `lumpFine`, `lumpFineM`), so the crest is a crust of grains. The pads are a fixed list
+   made once from a whole-number hash (`slushPads`, `seed`, `pads`, `across`, `gather`, `depth`) and written
+   into the shader as constants; each rides a cycle of its own, whole turns in the loop (`nudgeM`, `bobM`,
+   `turns`). The snow's colour is the frame's light as the ice takes it, a share of it taken to its own luma
+   (`fill`, `key`, `albedo`, `pale`), a lit top over a shaded foot (`shade`, `shadeRise`), grain and glints
+   (`grainM`, `grain`, `glint`). Its image is the same pad met by the mirrored ray from the water, drawn out
+   (`imageTall`, `image`), and the sea round it is darker (`lineDark`, `lineM`).
 
 The settings that matter most to the eye: `slopeRms` and `chop` (how rough), `footSoft` and `footTaps` (how
 the sea goes smooth with distance), `columnDim` and `columnTallRad` (how much of a body the water gives back),
@@ -65,6 +75,8 @@ texels held still on the scene).
 - On the plate of ice: grain and glints from one noise tile (a grid of dots, trial i2); the points' images
   moved by the waves' slope (wiggling threads, trial i5); the ice with no gain on the sky's fills (not seen
   against the sea, trial i1).
+- On the pads of slush: the snow at the ice's own gain on the fills (`fill` 5.5, trial s1): grey blue lumps,
+  not seen as snow beside the flakes; one size of lump alone (trial s2): smooth domes, no crust.
 - Fitting the water to a colour of the sky (the left's cream, D106; the `ice` kind's blue): not done. The
   water takes the frame's light.
 
@@ -74,7 +86,11 @@ texels held still on the scene).
   of the last 6: 11.6 to 12.4 s across this day's runs (MEASURED, alternated pairs).
 - The bolt's foot read and the crowns' fall (head `dc4bbb53`): 0.8 percent over its base on Desktop Now,
   inside the base's own 3 percent spread (MEASURED, four pairs; level, not a proven zero).
-- The plate of ice on a screen with no plate: see the head's report (MEASURED there by pairs).
+- The plate of ice on a screen with no plate (head `a4ca1213`): 1.7 percent over its base on Desktop Now by
+  five pairs, 0.3 percent without the one pair fouled by the builder's own work on the machine (MEASURED;
+  level, not a proven zero).
+- The pads of slush: on a screen with no fall of snow, and on the kind `snow` itself: see the head's report
+  (MEASURED there by pairs).
 - The water's own share of a frame: UNKNOWN (there is no `pass-times` script).
 
 ## How another unit takes it
@@ -86,9 +102,14 @@ texels held still on the scene).
   behind one uniform whose fourth number is 0 where the body is absent, so every other kind's bytes do not
   move; one seam in `src/world/pipeline.ts` (the uniform, its one set line from the frame's object, and the
   part's entry in `BUILT_PARTS` with no pass), granted by the lead; a test that pins the join and the seam.
+- A small body that FLOATS (pads of slush, foam, a leaf) follows `slush.ts`: a fixed list from a hash, met
+  by the ray by formula inside one bounded box of the sea, with its image by the mirrored ray; the same one
+  uniform and one set line (the background material's own, so no seam is asked), read from an object the
+  scene already stages.
 - A body that STANDS OVER the sea needs nothing: drawn into the mirror by the world, it is read as the
   column. It gets no copy. A light with a foot on the water asks for a bounded read like `bowFoot` or
   `boltFoot`, fed by one uniform.
 - Rain on the sea goes through the rain's `landings`: the rings and the crowns follow with no new code.
 - Import for plain numbers (tests, other seats): `farRead` from `far.ts`, `lightColumn` and `slopeAt` from
-  `trains.ts`, `WATER`, `RINGS`, `CROWN`, `HOLLOW` from `settings.ts`, `ICE_PLATE` from `ice.ts`.
+  `trains.ts`, `WATER`, `RINGS`, `CROWN`, `HOLLOW` from `settings.ts`, `ICE_PLATE` from `ice.ts`, `SLUSH` and `slushPads`
+  from `slush.ts`.

@@ -33,6 +33,12 @@ The settings that matter (`CLEAR_CLOUD`):
 - The crescents are this folder's own meshes by `MOON_SHAPES` (one shape a size, each with the lean of its own picture).
 - The hour ring's tube and NOW mark are the part `hour-ring` (`RING`).
 
+### The night bodies at the sculpture's size (D300, Dec 6, 2026)
+
+- File `src/world/small/night.ts`: `createNightDrawer(part)` draws every object the frame stages of a part in `NIGHT_BODIES` (`src/world/small/settings.ts`): this folder's own two discs' crescent (`crescentMesh`) or four-pointed star (`starMesh`) in the one glass, lit by `light()` alone. It adds no shader text.
+- The shape is cut from the approved picture: `lune` `outer`, `inner`, `offset` are shares of the body's height, `tiltDeg` the opening's angle; `trim` is how much of each horn's sweep is kept, `cap` the share of the way over which an end is rounded, `horn` the least half thickness (so a horn stays thick to a blunt round tip).
+- The dress: `rim` 60 with `rimThin` 10 and `tint` gives the pale line at the outline, `tube` the inner line of a thick rim, `frost` (masses along the lower left, the glass's noise on) the white wisp. The gains follow the light of the unit's own sky: the clear night's (`rim` 60, frost `bright` 80) are fitted to a new moon's fill; the northern lights' (`rim` 2.5, the inner line's amount 0.6, frost `bright` 50) to the curtains' light, where 60 drew the whole body white.
+
 ## What was tried and failed
 
 - Settings of the milk alone (a thinner body, more of it covered, each form shaded by itself): greyer middle and a blue patch the head lacked. MEASURED in `LIST_CLOUD`'s note. Ruled against Dec 6, 3:00 PM MT.
@@ -44,11 +50,17 @@ The settings that matter (`CLEAR_CLOUD`):
 - `fillLight`, `sunLight` for iPhone's pink body (k31, k32): under 4 levels.
 - `stands` 0.55 on the list (m1): the body's middle 52,57,80 where the picture has 96,104,121. Too dark.
 
+- Night crescent, a row of ten frost masses of 0.042 of the span (nl6, cn7): a string of beads. Fewer, larger masses with the noise on read as one wisp.
+- Night crescent, the frost's fill by the zenith (1.2, 1.6, 0.6): a blue-grey mass. By the horizon (0.6, 2.2, 0.6) it is nearer the pictures' white.
+- Night crescent, the two discs alone: horns that thin to a point with a knob (the lead's eye, 5:20 PM MT). Mended by `horn` and `cap`.
+
 ## What it does not reach
 
 - The lines between the forms INSIDE the body (the picture's folds across the middle) and the picture's light and dark places: the solid dress has no term by the face's normal inside the outline. The inner line is one outline of the joined forms.
 - The ring's masses read as soft round puffs with blue-violet creases, where the picture has blown lobes with neutral dark folds and a dark middle low at the centre.
 - The list's outline still steps (the edge's own fault, held).
+
+- The night crescents: one even pale line where the pictures have broken white light beside dark bands of thick glass; the northern lights' colour is only what is seen through the glass (no swirl inside); the frost is vapour, not fine bright grains; the northern lights' upper horn does not curl in (two discs cannot); no swirl, drift, twinkle or glint motion.
 
 ## The cost
 
@@ -56,8 +68,19 @@ The settings that matter (`CLEAR_CLOUD`):
 - The list's cloud's mixed draw (`seeThrough`): one alternated pair on iPad 01 Now before the ruling (off 8,698 ms, on 8,680 ms, medians of 5: nothing), then stopped: iPad 01 Now draws no list. UNKNOWN on Desktop (no Desktop frame-time runs, by the lead's order). The ring's filled body adds no draw and no blended read.
 - Triangles and draws, MEASURED by the tests: ring I12 4,028 triangles in 2 draws; box I12 1,068 in 2 draws.
 
+- The night bodies, MEASURED by a test run Dec 6, 2026, 5:30 PM MT: a crescent is 12,352 triangles, a star 16; each body is one dress (the glass's own passes). Frame time: UNKNOWN (not run; the night units are not on Now of iPad or iPhone 01).
+
 ## How another unit takes it
 
 - Import from `src/world/small/index.ts`: `clearCloudDress` for a family cloud mesh, `listCloudDress` for a plate with `lobes`. Set `seeThrough` on the piece and name `arrival` in the dress.
 - Read `CLEAR_CLOUD` in a test; never type its numbers.
 - A unit with its own drawer calls `dress.arrival(1, 1, opacity)` on a solid dress that names `arrival`, and draws the body after what must be seen through it.
+- A night body: add a row to `NIGHT_BODIES` and name the part in the unit's stage; `registerSmallParts` registers every row. For a mesh alone, `nightMesh(NIGHT_BODIES[part], spanM)`.
+
+## Night bodies, Dec 6, 2026, 6:15 PM MT: what bends, what thins, what failed
+
+- A sky behind a clear body is read by direction, so the solid's landing distance does not bend it: `reachM` 0.03, 20 and 150, `floorM` 0.004 and `blur` 0.45 each left the northern lights' stripes straight through the crescent (looked at, Desktop Now, frame 600). What bends a sky is the lean of the body's own faces: a section deeper than round (`shape.flat` 1.3 in `NIGHT_BODIES`) draws the curtains' colours in at the limbs. At 1.6 the body read as a chrome tube. The middle of the body still shows the stripes straight.
+- A white thin rim at night: a high `rim` with `rimThin` 8 and a `tint` warm of white against the fill's blue. `rimThin` 14 and over breaks the line into dots where the face turns edge on; `rim` 400 and over shows the outline's facets as dashes at 4 times.
+- A horn's tip: with `cap` wider than `horn` the tip is a knob; keep `cap` under `horn`.
+- The hour ring's small drops on iPhone begin at the ring cloud's drawn foot only with `TEAR.gap` -0.05: the foot is taken from the family's cloud's height and the ring's clear cloud is drawn shorter.
+- Cost, MEASURED on Desktop Now at frame 600 (15 reads each way, in turn, the stand-in boxes drawn in the off tree): northern_lights 4,699 ms off and 4,837 ms on by medians; clear_night 4,534 ms off and 4,668 ms on.

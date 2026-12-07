@@ -19,7 +19,8 @@ Both are bodies of the world's one glass. The family writes no glass shader: eve
 | The row's drawers | `src/world/family/index.ts` | `createPlatformsDrawer`, `createIconsDrawer` |
 | A kind's sun | `src/world/family/index.ts` | `createKindSunDrawer(kind, draws)` with `kindSunDress(kind, widthM, fire, mirror)` |
 | A kind's thermometer | `src/world/family/index.ts` | `createThermometerDrawer(kind)` with `thermometerPieces(kind, widthM, heightM, level)`; the shape `bulbTubeMesh` in `geometry.ts` |
-| Every number | `src/world/family/settings.ts` | `PLATE`, `ICON`, `SUN`, `CLOUD`, `MOON`, `BOLT`, `KIND_SUNS`, `THERMOMETER`, `KIND_THERMOMETERS` |
+| Cold's crystal | `src/world/family/index.ts` | `createCrystalDrawer()` with `crystalDress(heightM)`; the shape `crystalMesh(heightM)` in `geometry.ts`; the turn `crystalTurn(loop)` in `motion.ts` |
+| Every number | `src/world/family/settings.ts` | `PLATE`, `ICON`, `SUN`, `CLOUD`, `MOON`, `BOLT`, `KIND_SUNS`, `THERMOMETER`, `KIND_THERMOMETERS`, `CRYSTAL` |
 | Registering | `src/world/family/index.ts` | `registerFamilyParts(register)`: one line a part, no line in `src/world/pipeline.ts` |
 
 A part is built when it is registered there and its row of `parts/PARTS.json` says `built` with what it lacks in `says` (then `node parts/restamp.mjs --all`).
@@ -52,6 +53,24 @@ A kind's thermometer (`THERMOMETER`, `KIND_THERMOMETERS[kind]`):
 - The liquid's bulb is 0.62 of the glass's, so clear glass stands round it, as in the pictures.
 - Cold's frost is a thin white body cast in the glass itself (`frost.cover` 0.1, `bright` 3) with `blur` 0.7.
 - The level is the stage's (`values.levelShare`).
+- Clear glass is seen only by its bright outlines. Hot's glass has no frost, so it takes stronger ones of its own (`KIND_THERMOMETERS.hot.glass`: `rim` 22, `rimThin` 2.5); the frosted one keeps `THERMOMETER.glass` (4 and 6).
+
+The ball moons on a plate, I37, I38 and I39 (`MOON_BALL`, `moonBallPieces`):
+
+- Two bodies, two draws a pass: a clear ball (the sun's ball mesh, `sunBallMesh`) and a pearl in front of it, a half ball (`halfBallMesh`: a lathe dome with a flat face and a rounded edge).
+- The pearl is 1.02 of the ball's radius (`coreShare`), so it stands just outside the clear ball. The glass writes depth: a pearl inside the ball (0.93) is hidden whole, the two stills were equal to the pixel.
+- The phase is the half ball's turn about the upright axis (`turnDeg`): 0 shows the flat face edge on (the half, I37), 22 shows more than half (I38), 90 shows the whole dome (I39). The terminator is the half ball's own edge, so it is sharp.
+- The drawer turns the pearl toward the eye (`towardEye`), so the half reads as a half on every plate of the row and not gibbous on the left ones.
+- The pearl's light is the glass's `inner` light and nothing else (D91: a moon is a light): one wide bell (`light.radius` 1.2, `amount` 0.55) and the gleam's upright band (`moonGleam`). No lamp, no new shader text.
+
+Cold's crystal (`CRYSTAL`):
+
+- One mesh, one draw a pass: a hub no wider than a spine's foot (`hubShare` 0.046: the arms meet in a point, no ball), six spines, six pairs of blades on each leaning 50 degrees outward, the three longest pairs each with a pair of smaller ones (`sub`). Every finger is a closed lathe with a cap at its root hidden in the body it grows from (the sun's rays' way), so the mesh is closed bodies laid through one another, not one skin.
+- A blade is a blunt bar: `twig.swell` 0.3 keeps its sides nearly level, `wideShare` 0.17 of its length, a round end (`tipShare` 0.016). No blade is longer than its place on the arm is far from the hub and none leans more than 60 degrees, so no two arms' blades cross.
+- The blades are longest about the arm's middle and step down toward the hub and the point (`twigs`: 0.07, 0.2, 0.33, 0.26, 0.15, 0.06 of the arm), so an arm's outline is a long diamond. That is what reads as a snow crystal and not as a feather.
+- The fingers are 0.7 as deep as wide (`depthShare`): a plate of ice. The normals are tilted to match.
+- The glass: `rim` 30 with `rimThin` 1 gives bright outlines; `blur` 0.5 lifts the body off the sky; `glint` gain 150 mirrors the sun of `light()` down each ridge; `opacity` 0.85. No body inside, no light of its own.
+- It turns in its own plane one arm spacing a loop (`crystalTurn`), so the loop's end is its start. It starts three quarters of a spacing on (`startShare`), so an arm is upright at frame 600, which is 2.5 bars of the 2 bar loop (a quarter of the way through), as the picture has it.
 
 ## Tried and failed
 
@@ -63,6 +82,16 @@ A kind's thermometer (`THERMOMETER`, `KIND_THERMOMETERS[kind]`):
 - The thermometer's liquid as tinted clear glass with no white body: nearly invisible against the sky.
 - The thermometer's glass with the small glass's own glint (gain 400): a white bar from top to bulb that hid the liquid; at 40 a tan bar. It is off.
 - Cold's frost at `cover` 0.45 with `bright` 8: a white stick that hid the liquid.
+- The crystal's twigs as needles widest at the root (the spine's own shape, seven pairs): a fir twig, not the picture's fat blades.
+- The crystal at `depthShare` 0.45 with `rim` 6, `rimThin` 8 and no glint: hardly seen on the sky, a dark soft edge with one faint streak. At `depthShare` 1 with `rim` 14, `rimThin` 3: thin grey outlines.
+- The crystal with the small glass's glint at gain 400: every ridge a white bar and the outlines lost.
+- The crystal with blades of nearly one length (0.16 to 0.36) and wide leaf shapes (`swell` 0.8): a feather or a fern. With the mid blades 0.4 long at 60 degrees: the blades of two arms met and the outline was a hexagon.
+- The crystal with a hub of 0.085 of the arm: a dark ball at the middle.
+- The crystal's blades at `wideShare` 0.1: wisps, lost at the row's size.
+- Hot's glass at the frosted one's lines (`rim` 4, `rimThin` 6): not seen at all on the sky. At 40 thinned 2: a white tube with a glow round it. At 40 thinned 1: a burned halo.
+- The moon's pearl inside the clear ball: hidden by the ball's depth. The moon's phase by a light inside the ball alone: a soft bell, no terminator.
+- The pearl's light at `amount` 1.6 and 0.8: burned white with a halo. At 0.3: a grey disc.
+- The pearl not turned to the eye: the half read gibbous on the plates left of the middle.
 - For I06 and I07, see `TRIED-I06-I07.md` beside this file.
 
 ## Cost
@@ -71,11 +100,16 @@ A kind's thermometer (`THERMOMETER`, `KIND_THERMOMETERS[kind]`):
 - Sunny's fixed still, Desktop, a frame with the built sun against the same frame with the stand-in boxes, three alternated pairs of 3 frames: 4,079 against 4,105 ms, 4,053 against 3,993 ms, 4,202 against 4,062 ms. Mean 4,111 against 4,053 ms: 58 ms more, 1.4%, inside the spread of the pairs. One earlier pair of 9 frames: Desktop 4,091 against 4,050 ms; iPhone 3,384 against 3,298 ms (2.6%).
 - The default screen, Desktop, one run of 3 frames each: all on 11,886 ms; the icons off 11,466 ms (the seven icons about 420 ms, 3.5%); the plates off 11,821 ms (the seven plates about 65 ms, 0.5%).
 - A thermometer: 2 draws a pass; its cost a frame is not measured (UNKNOWN).
+- The crystal: 13,120 triangles, 1 draw a pass (13,880 before the smaller twigs: fewer steps round a finger, 8 for 10, pay for them).
+- Cold's fixed still with the crystal against the same build with the crystal's draw skipped (a lab line in a side tree, never committed), medians of 3 frames, three alternated pairs, Dec 6, 2026, 6:38 PM MT, this machine's software drawing: Desktop 4,556 against 4,575 ms, 4,704 against 4,479 ms, 4,615 against 4,410 ms (mean 4,625 against 4,488: 137 ms more, 3.0%); iPhone 3,626 against 3,522 ms, 3,601 against 3,547 ms, 3,564 against 3,632 ms (mean 3,597 against 3,567: 30 ms more, 0.8%, inside the spread of the pairs).
+- A ball moon: 2 draws a pass; its cost a frame is not measured (UNKNOWN).
 - On a real graphics card: UNKNOWN.
 
 ## How another unit takes it
 
-- A thermometer for a kind: add one entry to `KIND_THERMOMETERS` naming the kind's row, its liquid's colour and its glass's `blur`; the stage places the box and gives the level.
+- A crystal for another kind: `crystalMesh(heightM)` from `geometry.ts` and `crystalDress(heightM)` from `index.ts` by import; the numbers are `CRYSTAL`'s. A second size or look needs a setting added there, not a copy.
+- A thermometer for a kind: add one entry to `KIND_THERMOMETERS` naming the kind's row, its liquid's colour, its glass's `blur` and, for clear glass, its own `glass` lines; the stage places the box and gives the level.
+- A ball moon elsewhere: `moonBallPieces(code, spanM, scale)` from `index.ts` gives the two pieces with their lights; dress each with `dressOf` and turn the pearl by `towardEye`. A new phase is one entry in `MOON_BALL.turnDeg`.
 - A sun for a kind: add one entry to `KIND_SUNS` in `settings.ts` naming the kind's rows and its numbers. `registerFamilyParts` registers every row of every entry; nothing else is written. The stage places the first row's box; the sun is as wide as that box times `widthShare`.
 - A small body of the family in another seat's drawer: import the mesh from `src/world/family/geometry.ts` and dress it with `dressOf` from `src/world/family/index.ts`, or with the seat's own options for `dressGlass`. Never a copy of the mesh or of the numbers.
 - The plates' place in a frame: `plateAt(plate, frame, count)` and `here(object)` of `src/world/family/index.ts` (the water reads them; `tests/water-plate-top.test.ts` pins what they mean).
