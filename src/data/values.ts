@@ -71,6 +71,11 @@ export interface PlaceReplies {
 export interface ValueInputs {
   /** World time. The only time this module knows. */
   instantMs: number;
+  /**
+   * The clock shown, where it is not the instant (`?time=`, DATA 1.3): the date, the stamp, the hours' labels, the Map's
+   * bar and the sun's and the moon's times are written at it, and the weather is read at `instantMs`. Left out: the instant.
+   */
+  clockMs?: number | null;
   place: PlaceMeta;
   replies: PlaceReplies;
   /** Null when ALERTS did not answer. */
@@ -159,6 +164,7 @@ const lower = (words: string): string => words.charAt(0).toLowerCase() + words.s
 /** One pure function: a place's values from a set of replies and an instant. */
 export function placeValues(input: ValueInputs): PlaceValues {
   const { instantMs, place, replies, alerts } = input;
+  const clockMs = input.clockMs ?? instantMs;
   const sky = input.sky ?? null;
   const values: Record<string, Written> = {};
   const put = (name: string, text: string | null, raw: Written['raw'], spoken?: string | null, more?: Partial<Written>): void => {
@@ -174,8 +180,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
   put('place.name', name ?? 'Current location', name);
   const state = stateName(stateCode);
   if (state !== null && stateCode !== null) put('place.state', state, stateCode, state, { short: stateCode });
-  put('place.date', u.writeDate(instantMs, zone), u.localDateKey(instantMs, zone));
-  put('place.time', u.writeClock(instantMs, zone), u.cutToMinute(instantMs), null, { short: u.writeClockBare(instantMs, zone) });
+  put('place.date', u.writeDate(clockMs, zone), u.localDateKey(clockMs, zone));
+  put('place.time', u.writeClock(clockMs, zone), u.cutToMinute(clockMs), null, { short: u.writeClockBare(clockMs, zone) });
   put('place.is_current', place.isCurrent ? 'true' : 'false', place.isCurrent);
 
   // -- the forecast replies: none is given when over 24 hours old (12.1) --
@@ -294,6 +300,11 @@ export function placeValues(input: ValueInputs): PlaceValues {
   }
   // In `hours`, the first hour of the list on Now: the first whole hour after the instant.
   const firstListed = h0 > instantMs ? 0 : 1;
+  // THE CLOCK SHOWN (`clockMs`): the hours keep their weather and are named by the clock. The bar starts at the whole
+  // hour nearest the clock; an hour of the list is named so far on that the first listed is the first whole hour after
+  // the clock. Where the clock is the instant the bar starts at h0 and the hours are named by their own starts.
+  const barFrom = Math.floor((clockMs + HOUR_MS / 2) / HOUR_MS) * HOUR_MS;
+  const listOn = barFrom + (barFrom > clockMs ? 0 : HOUR_MS) - (h0 + firstListed * HOUR_MS);
   const popShown = (pop: number | null, icon: string | null | undefined): number | null => {
     const whole = pop === null ? null : u.roundPercent(pop);
     return whole !== null && whole >= POP_SHOWN_FROM && isWetIcon(icon) ? whole : null;
@@ -377,13 +388,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // in for h0 on the charts, so hour[1] has no chart value of its own: the eight
   // columns are hour[0], then hour[2] to hour[8].
   if (hours.length > 0) {
-    put('hour[0].label', copy.nowLabel, instantMs);
+    put('hour[0].label', copy.nowLabel, clockMs);
     if (nowLook) put('hour[0].icon', nowLook.icon, nowLook.icon, lower(nowLook.words), { short: nowLook.short });
     if (temp) put('hour[0].temp', u.writeTemp(temp.value), temp.value, u.speakTemp(temp.value));
   }
   hours.forEach((h, index) => {
     const k = index + 1;
-    put(`hour[${k}].label`, u.writeHour(h.start, zone), h.start);
+    put(`hour[${k}].label`, u.writeHour(h.start + listOn, zone), h.start + listOn);
     if (h.look) put(`hour[${k}].icon`, h.look.icon, h.look.icon, lower(h.look.words), { short: h.look.words });
     if (h.tempF !== null) put(`hour[${k}].temp`, u.writeTemp(h.tempF), h.tempF, u.speakTemp(h.tempF));
     const pop = popShown(h.pop, h.look?.icon);
@@ -399,8 +410,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
 
   // -- the Map's time bar (7.3): step 0 is NOW, step k the whole hour nearest the instant plus k hours, written in the
   // place's own zone with no zone letters; `raw` is the step's instant. A screen takes every third or sixth of them. --
-  put('bar[0].label', copy.nowLabel, h0);
-  for (let k = 1; k <= BAR_STEPS; k += 1) put(`bar[${k}].label`, u.writeHour(h0 + k * HOUR_MS, zone), h0 + k * HOUR_MS);
+  put('bar[0].label', copy.nowLabel, barFrom);
+  for (let k = 1; k <= BAR_STEPS; k += 1) put(`bar[${k}].label`, u.writeHour(barFrom + k * HOUR_MS, zone), barFrom + k * HOUR_MS);
 
   // -- tonight.summary (3.11) --
   const rainEnds = (() => {
@@ -419,9 +430,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
   const clearOvernight = everyHour(Math.max(rainEnds?.start ?? 0, elevenPm, hours[firstListed]?.start ?? 0), fourAm, CLEAR_NIGHT_ICONS);
   const elevenAm = today.hour < 11 ? localInstant(0, 11) : localInstant(1, 11);
   const sunnyMorning = everyHour(Math.max(elevenAm - 4 * HOUR_MS, hours[firstListed]?.start ?? 0), elevenAm, ['I01', 'I02']);
-  const rainEndsHour = rainEnds ? u.writeHour(rainEnds.start, zone) : null;
+  const rainEndsHour = rainEnds ? u.writeHour(rainEnds.start + listOn, zone) : null;
   put('tonight.summary', sentence([rainEndsHour ? `Rain ends by ${rainEndsHour}.` : null, clearOvernight ? 'Clear overnight.' : null, sunnyMorning ? 'A sunny morning.' : null]), rainEnds?.start ?? null);
-  if (rainEnds && rainEndsHour) put('tonight.rain_ends', rainEndsHour, rainEnds.start);
+  if (rainEnds && rainEndsHour) put('tonight.rain_ends', rainEndsHour, rainEnds.start + listOn);
 
   // -- the week (3.6) --
   interface Day {
@@ -564,13 +575,13 @@ export function placeValues(input: ValueInputs): PlaceValues {
   }
   if (seaLevel) put('pres.sea_level', `${u.roundHalfUp(seaLevel.value)}`, seaLevel.value, null, from(seaLevel));
 
-  // -- sun and moon (3.7, D43), through the port --
+  // -- sun and moon (3.7, D43), through the port: at the clock shown, the sky's own times --
   if (sky) {
     const minute = (ms: number | null): number | null => (ms === null ? null : u.nearestMinute(ms));
     const clock = (name: string, ms: number | null): void => {
       if (ms !== null) put(name, u.writeClock(ms, zone), ms);
     };
-    const times = sky.sunTimes(instantMs, skyPlace);
+    const times = sky.sunTimes(clockMs, skyPlace);
     const rise = minute(times.sunriseMs);
     const set = minute(times.sunsetMs);
     const next = times.next === 'sunset' ? set : times.next === 'sunrise' ? rise : null;
@@ -579,7 +590,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
     clock('sun.rise', rise);
     clock('sun.set', set);
     if (next !== null) {
-      const minutes = u.minutesBetween(instantMs, next);
+      const minutes = u.minutesBetween(clockMs, next);
       put('sun.until', u.writeUntil(minutes), minutes, `in ${u.speakLength(minutes)}`, { short: u.writeUntil(minutes, 'short') });
     }
     // The length of day is worked from its two ends as shown (5.2).
@@ -591,26 +602,29 @@ export function placeValues(input: ValueInputs): PlaceValues {
     }
     clock('sun.last_light', minute(times.lastLightMs));
     clock('sun.first_light', minute(times.firstLightMs));
-    const evening = today.hour >= 12;
-    if (sunNow && sunNow.altitudeDeg > 0 && sunNow.altitudeDeg <= GOLDEN_SUN_MOST_DEG && evening && (kind === 'sunny' || kind === 'partly_cloudy' || kind === 'showers' || kind === 'rainbow')) {
-      put('sun.outlook', 'Golden light until the sun goes down.', sunNow.altitudeDeg);
+    const clockDay = u.zoneParts(clockMs, zone), sunShown = clockMs === instantMs ? sunNow : sunAt(clockMs);
+    const evening = clockDay.hour >= 12;
+    if (sunShown && sunShown.altitudeDeg > 0 && sunShown.altitudeDeg <= GOLDEN_SUN_MOST_DEG && evening && (kind === 'sunny' || kind === 'partly_cloudy' || kind === 'showers' || kind === 'rainbow')) {
+      put('sun.outlook', 'Golden light until the sun goes down.', sunShown.altitudeDeg);
     }
 
-    const moon = sky.moon(instantMs, skyPlace);
+    const moon = sky.moon(clockMs, skyPlace);
     put('moon.lit', u.writeMoonLit(moon.litPercent), moon.litPercent, `${u.speakMoonLit(moon.litPercent)} lit`, { short: `${u.roundMoonLit(moon.litPercent)}` });
     put('moon.phase', moon.phaseName, moon.waxing, lower(moon.phaseName));
-    const within24 = (ms: number | null): number | null => (ms !== null && ms - instantMs <= 24 * HOUR_MS ? u.nearestMinute(ms) : null);
-    const moonTimes = sky.moonTimes(instantMs, skyPlace);
+    const within24 = (ms: number | null): number | null => (ms !== null && ms - clockMs <= 24 * HOUR_MS ? u.nearestMinute(ms) : null);
+    const moonTimes = sky.moonTimes(clockMs, skyPlace);
     const moonset = within24(moonTimes.moonsetMs);
     clock('moon.set', moonset);
     clock('moon.rise', within24(moonTimes.moonriseMs));
     const full = moonTimes.nextFullMoonMs;
-    if (full !== null) put('moon.next_full', dateOf(full) === todayKey ? copy.fullMoonTonight : u.writeMonthDay(full, zone), full);
-    const midnight = localInstant(1, 0);
-    if (moonset !== null && moonset < midnight && everyHour(Math.max(moonset, hours[0]?.start ?? 0), fourAm, ['I06', 'I07'])) put('moon.outlook', 'Sets before midnight. Stars after.', moonset);
+    if (full !== null) put('moon.next_full', dateOf(full) === dateOf(clockMs) ? copy.fullMoonTonight : u.writeMonthDay(full, zone), full);
+    const midnight = u.instantOfLocal(clockDay.year, clockDay.month, clockDay.day + 1, 0, 0, zone);
+    if (moonset !== null && moonset < midnight && everyHour(Math.max(moonset - listOn, hours[0]?.start ?? 0), fourAm, ['I06', 'I07'])) put('moon.outlook', 'Sets before midnight. Stars after.', moonset);
   }
 
-  const staleTime: Written | null = staleness.oldest === null ? null : { text: u.writeClock(staleness.oldest, zone), spoken: u.writeClock(staleness.oldest, zone), raw: staleness.oldest };
+  // The oldest reading's time is named as far on as the clock is, so it stays before the stamp it is shown under.
+  const oldest = staleness.oldest === null ? null : staleness.oldest + (clockMs - instantMs);
+  const staleTime: Written | null = oldest === null ? null : { text: u.writeClock(oldest, zone), spoken: u.writeClock(oldest, zone), raw: oldest };
   return {
     id: place.id,
     instantMs,
