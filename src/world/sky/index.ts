@@ -1,7 +1,7 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
 import { auroraGain, breakOf, ownGlow, deckDusk, deckSeen, deckShare, deckThrough, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
-import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
+import { AIR, AURORA, SHORE, BREAK_KIND_DEFAULT, DAY_HEAPS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT, SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE } from './constants';
 import { SHADE_BLOCKS_MOST, setShadeHolders, shadeFormOf, shadeHolders } from '../shared/shade';
 import type { WorldCamera, WorldShade } from '../../core/frame';
 
@@ -49,7 +49,7 @@ export function skyUniforms(): SkyUniforms {
   shade.uSoftShadeLimits = { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) };
   shade.uSoftShadeCam = { value: [1, 0, 0, 1] };
   shade.uSoftShadeTurn = { value: [1, 0, 1, 0] };
-  return { uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckDusk: { value: writable() }, uDeckSeen: { value: writable() }, uDeckRelief: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
+  return { uAurora: { value: writable() }, uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uLowGlowOwn: { value: writable() }, uLowGlowWide: { value: writable() }, uHeaps: { value: writable() }, uNightCloud: { value: writable() }, uDeckThrough: { value: 0 }, uDeckLit: { value: 1 }, uDeckDusk: { value: writable() }, uDeckSeen: { value: writable() }, uDeckRelief: { value: writable() }, uDeckBand: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -112,7 +112,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // A kind's glow with a light of its own (LOW_GLOW.ownByKind, a stand-in named there): at the sun's own bearing, in
   // the dawn and the dusk; its mean over the horizon's ring joins the horizon's fill, so what the fill lights takes it.
   const own = ownGlow(kind, state.sunDirection, state.sunAltitudeDeg);
-  put(u.uLowGlowOwn, own.light);
+  put(u.uLowGlowOwn, own.light); put(u.uLowGlowWide, own.wide);
   if (own.place) { put(u.uLowGlow, own.place); put(u.uLowGlowHide, [0, 0, 1]); put(u.uHorizonLight, fill.horizon.map((v, i) => v + own.ring[i]!)); }
   // How much of the sky's cloud this kind shows by night (the first number).
   const nightCloud = clear ? 0 : NIGHT.partKinds.includes(kind) ? NIGHT.partCloud : 1;
@@ -128,7 +128,11 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // A kind of broken cloud shows the same clear air between its cloud, so it takes the same blue there.
   const deep = deck < 1 ? high * high * (3 - 2 * high) : 0;
   u.uClearDay.value = CLEAR_DAY.deepen.map((v) => v * deep + (1 - deep));
-  u.uClearDayLow.value = CLEAR_DAY.deepenLow.map((v) => v * deep + (1 - deep));
+  const band = (state.layout ? CLEAR_DAY.lowByLayout[state.layout] : undefined) ?? 1;
+  u.uClearDayLow.value = CLEAR_DAY.deepenLow.map((v, i) => (CLEAR_DAY.deepen[i]! + (v - CLEAR_DAY.deepen[i]!) * band) * deep + (1 - deep));
+  // The clear day's far banks (DAY_HEAPS): how much of them, then the layout's share of their height and its turn of the right bank.
+  const heaps = (state.layout && DAY_HEAPS.byLayout[state.layout]) || [1, 0];
+  put(u.uHeaps, [(DAY_HEAPS.byKind[kind ?? ''] ?? 0) * deep, heaps[0]!, heaps[1]!]);
 }
 
 /** The exposure of the last pass for this sun height. */
