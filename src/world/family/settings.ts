@@ -729,6 +729,11 @@ export const CLOUD = {
   backDetail: { medium: 8, small: 4 },
   /** MOTION 4.5, I05: the back cloud slides 0.015 m each way against the front one, once a loop: this share of I03's slide (0.02 m). */
   backSlide: 0.75,
+  /**
+   * I05's back cloud (the lead's fault of Dec 7, 2026, 11:44 AM MT: I17's dark cloud as the back body was a dark blot by day and a black hole by night, for it covers 0.97 of what is behind it and
+   * returns light()'s light times 0.03): the white cloud's own vapour, returning this share of what the front cloud returns. A starting number, by eye.
+   */
+  backBright: 0.4,
   /** Vertices nearer than this, in built metres, are one vertex (the builder gives every triangle its own three). */
   weldM: 2e-5,
   /** The cloud's width as a share of the icon's span, alone and in front of a sun. */
