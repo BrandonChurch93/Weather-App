@@ -195,6 +195,14 @@ export const WARM_ROOM_SHARE = 0.5;
  */
 export const WARM_LIVE_SLICE_SECONDS = 0.004;
 /**
+ * A walk of the first list begun at a step of layout on a live page takes slices in one turn of the browser until this
+ * much time is used, seconds: `WARM_ROOM_SHARE` of a 60 Hz tick, what the page's own work of a frame may take. So a
+ * step to a layout whose every part answers "done" at once ends inside the turn the step came in, before that frame's
+ * tick, and the world's place is not left empty (the lead's ruling of Dec 7, 2026, 2:24 PM MT). A slice longer than
+ * this ends its turn alone. The first page's walk keeps one slice a turn.
+ */
+export const WARM_STEP_TURN_SECONDS = WARM_ROOM_SHARE / 60;
+/**
  * Whether the frame just drawn left room for a slice. `workSeconds`: the page's own work of its tick. `tickSeconds`:
  * from the tick before to this one. `heldTicks`: ticks since the frame before that drew nothing because the card had
  * not finished it (src/app/frameGate.ts): any is a card with no room.
