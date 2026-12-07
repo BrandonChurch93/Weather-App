@@ -16,15 +16,16 @@ import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { burstPlace, drawBurst } from './burst';
 import { cloudGlows } from './clouds';
-import { nightPicture, type NightPicture } from './night';
+import { doorPiece, warmPicture } from './door';
+import { heldLight, nightPicture, type NightPicture } from './night';
 import { landStands, type LandStanding } from './top';
 import type { GridRectangle } from './projection';
-import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
+import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, MESH_STEP_TEXELS, NIGHT, SLAB_STEP, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
 import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
 export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
 export { buildLandMesh, buildLandMeshOf, extentOfBox, landBox, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
-export { nightLight, nightPicture, type NightPicture } from './night';
+export { heldLight, nightLight, nightPicture, type NightPicture } from './night';
 export { landTopM } from './top';
 export { drawTowns, shareOf, specksOfTown, speckOverCut, townSpecks, townsCutM, townsTurns, TOWNS_HOLD, TOWNS_VERT, type TownSpecks, type TownsDrawn } from './towns';
 export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
@@ -40,6 +41,13 @@ export interface LandGiven {
    * names it, a new name wherever the laying differs (a layout). The body is built once for a key.
    */
   laying(frame: WorldFrame, object: WorldObject): { key: string; lay: LandLay };
+  /**
+   * THE LAYING BY THE LAYOUT ALONE, with no frame (the door behind the preloader, `warmBuffers`): the same key and laying
+   * `laying` gives a frame of that layout, the fields, and how high over the stage's level 0 the slab's top stands
+   * (metres: the top face of the stage's own slab). Null: not known yet (the data is not in). Not given: the door reads
+   * the ground and makes no body, and the body is made in the first frames that hold the slab, as before the door.
+   */
+  layingOf?(layout: Layout): { key: string; lay: LandLay; fields: { grid: FieldGrid; rectangle: GridRectangle }; wallM: number } | null;
   /**
    * THE EDGE OF NIGHT (./night.ts): the place on Earth directly under the sun at the instant the frame shows, from the data's
    * sun module (`subsolarPoint`). Given, each place of the land takes the light of its own sun's height; null for a frame:
@@ -102,7 +110,10 @@ const FRONT_PASS = GLASS_PASSES[GLASS_PASSES.length - 1];
 const BURSTS_KEPT = 6;
 
 /** A body as built: its two sides dressed apart (the mesh's `front` and `under`), and where its middle stands. */
-interface Built { fine: boolean; land: LandMesh; /** The body as it stands in a frame, for ./top.ts. */ stands: LandStanding; front: GlassDress; under: GlassDress; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture; /** The matrix the glass reads the pictures with: a stage point's x and z to u and v. */ uvOfStage: readonly number[] } | null; /** The night side's towns (./towns.ts): on the country's own body where it has the light's picture, else none. */ towns: TownsDrawn | null; /** The burst under a cell of a width (./burst.ts), made when a cell first stands at a place: where the towns are, else none. */ burst: ((x: number, z: number, widthM: number) => TownsDrawn) | null; bursts: Map<string, TownsDrawn> }
+interface Built { fine: boolean; land: LandMesh; /** The body as it stands in a frame, for ./top.ts. */ stands: LandStanding; front: GlassDress; under: GlassDress; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture; /** The matrix the glass reads the pictures with: a stage point's x and z to u and v. */ uvOfStage: readonly number[] } | null; /** The night side's towns (./towns.ts): on the country's own body where it has the light's picture, else none. */ towns: TownsDrawn | null; /** The burst under a cell of a width (./burst.ts), made when a cell first stands at a place: where the towns are, else none. */ burst: ((x: number, z: number, widthM: number) => TownsDrawn) | null; bursts: Map<string, TownsDrawn>; /** THE SLAB BY THE LEVEL: the same body on a wider lattice (texels a node), under the same pictures, as far as they are made; and the making of one, in slices. */ lighter: Map<number, Lighter>; lighterSteps(stepTexels: number): Steps<Lighter> }
+
+/** A lighter body of the same land: its mesh and its two sides dressed as the first's are. */
+interface Lighter { land: LandMesh; front: GlassDress; under: GlassDress }
 
 /**
  * A picture of the top for the glass (its `slabTop`). The normal is read the soft way, with smaller copies; the lines are
@@ -143,8 +154,8 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     const line = given.line ?? [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
     const linePx = new Vector2(line[4], line[5]);
     const nightSet: typeof NIGHT = { ...NIGHT, ...given.night };
-    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.towns?.dispose(); for (const burst of one.bursts.values()) burst.dispose(); for (const picture of one.top) picture.dispose(); };
-    let draws = 0;
+    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); for (const light of one.lighter.values()) { light.front.dispose(); light.under.dispose(); } one.towns?.dispose(); for (const burst of one.bursts.values()) burst.dispose(); for (const picture of one.top) picture.dispose(); };
+    let draws = 0, drawn = 0;
     // The work ahead: the reading of the ground, as far as it has been walked, and whole once it is.
     let ahead: Steps<LandSamplers> | null = null, samplers: LandSamplers | null = null;
     // THE SMALL FIRST BODY (./first.ts): its sheet and its reading once its one small file is in. It stands in live frames
@@ -157,6 +168,11 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     // The build in hand (one at a time), and the body each of the frame's objects is shown by, set in the frame's first pass.
     let making: { key: string; steps: Steps<Built> } | null = null;
     const shown: (Built | null)[] = [];
+    // THE SLAB BY THE LEVEL: the lattice the frame's level asks for, the lighter body in the making (one at a time, after
+    // the country's own stands), and the lighter body each of the frame's objects is drawn by (none: the body itself).
+    let stepNow: number = MESH_STEP_TEXELS;
+    let lightMaking: { of: Built; step: number; steps: Steps<Lighter> } | null = null;
+    const shownLight: (Lighter | null)[] = [];
     // The layouts this drawer has said a standing body for (./top.ts), taken back when it is let go.
     const stoodFor = new Set<Layout>();
     // The slices a live frame may still do (./budget.ts: by the last frame's time, and on a fast frame `WARM.shownSlices` in
@@ -233,8 +249,14 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         }
         return one;
       } : null;
+      // THE SLAB BY THE LEVEL: the same land on a wider lattice, laid and dressed as this one and under this one's pictures.
+      const meshOptions = { cellMetres: fields.grid.cellMetres, wallM, ...given.trial, samplers: read, box: landBoxOf };
+      const lighterSteps = function* (stepTexels: number): Steps<Lighter> {
+        const light = yield* buildLandMeshSteps(country, fields.rectangle, about, { ...meshOptions, stepTexels });
+        return { land: light, front: dressGlass(context.renderer, given.whole ? light.mesh : light.front, slabTop ? { ...dress, slabTop } : dress), under: dressGlass(context.renderer, given.whole ? light.mesh : light.under, dress) };
+      };
       const stands: LandStanding = { top: (x, z) => (land.landOver(x - middle[0], z - middle[1]) ? land.topOver(x - middle[0], z - middle[1]) : null), dropM: 0 };
-      return { fine: own, land, stands, front: dressGlass(context.renderer, given.whole ? land.mesh : land.front, slabTop ? { ...dress, slabTop } : dress), under: dressGlass(context.renderer, given.whole ? land.mesh : land.under, dress), middle, top, night, towns, burst, bursts };
+      return { fine: own, land, stands, lighter: new Map(), lighterSteps, front: dressGlass(context.renderer, given.whole ? land.mesh : land.front, slabTop ? { ...dress, slabTop } : dress), under: dressGlass(context.renderer, given.whole ? land.mesh : land.under, dress), middle, top, night, towns, burst, bursts };
     };
     /**
      * The body this frame shows for an object of the stage, or none. Called once a frame (its first pass). A body not yet
@@ -273,7 +295,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         // Every live frame begins the slices' budget, with the slab or without: the last frame's time is this clock's.
         if (pass.name === GLASS_PASSES[0] && !pass.frame.format.capture) { budget.begin(); budgetFrame = pass.frame; }
         if (pass.objects.length === 0) { if (pass.name === GLASS_PASSES[0]) landStands(pass.frame.format.layout, null); return; }
-        if (pass.name === GLASS_PASSES[0]) draws = 0;
+        if (pass.name === GLASS_PASSES[0]) { draws = 0; drawn = 0; }
         ask();
         const fields = given.fields(pass.frame);
         const first = pass.name === GLASS_PASSES[0], live = !pass.frame.format.capture;
@@ -312,12 +334,36 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           if (stood) stood.stands.dropM = comeDropM(share, stood.land.highest.y);
           landStands(pass.frame.format.layout, stood ? stood.stands : null);
           stoodFor.add(pass.frame.format.layout);
+          // THE SLAB BY THE LEVEL. The lattice this frame's level asks for on this layout (a capture is drawn as `high`), and
+          // the body of it for each object: the lighter one where it is made, the body itself until then. A capture makes
+          // the one it needs on the spot; a live frame makes the layout's lighter bodies ahead, one after another, with
+          // what the frame's slices have left once the country's own body stands and nothing else is in the making.
+          const steps = SLAB_STEP[pass.frame.format.layout as keyof typeof SLAB_STEP] as Record<string, number> | undefined;
+          stepNow = steps?.[pass.frame.format.tier === 'final' ? 'high' : pass.frame.format.tier] ?? MESH_STEP_TEXELS;
+          if (lightMaking && !shown.includes(lightMaking.of)) lightMaking = null;
+          shownLight.length = 0;
+          for (const one of shown) {
+            if (!one || !one.fine) { shownLight.push(null); continue; }
+            if (!live && stepNow !== MESH_STEP_TEXELS && !one.lighter.has(stepNow)) one.lighter.set(stepNow, whole(one.lighterSteps(stepNow)));
+            if (live && !making && !lightMaking && steps) {
+              const next = Object.values(steps).find((step) => step !== MESH_STEP_TEXELS && !one.lighter.has(step));
+              if (next !== undefined) lightMaking = { of: one, step: next, steps: one.lighterSteps(next) };
+            }
+            shownLight.push(stepNow === MESH_STEP_TEXELS ? null : one.lighter.get(stepNow) ?? null);
+          }
+          if (live && lightMaking && !making && samplers) {
+            const now = lightMaking;
+            budget.spend(() => { const step = now.steps.next(); if (step.done) { now.of.lighter.set(now.step, step.value); lightMaking = null; } return step.done === true; });
+          }
         }
+        // The day held by the frame's own sun (./night.ts, heldLight; fault 155): whole where the pipeline hands no light.
+        const sunUp = pass.shared?.light?.sunDirection[1];
+        const held = sunUp === undefined ? undefined : heldLight((Math.asin(Math.min(1, Math.max(-1, sunUp))) * 180) / Math.PI, nightSet);
         pass.objects.forEach((object, index) => {
           const one = shown[index];
           if (!one) return;
           // The light of each place, and on it what the frame's clouds throw on the land under them (./clouds.ts).
-          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height))) one.night.shown.needsUpdate = true;
+          if (one.night && given.underSun && one.night.picture.lay(given.underSun(pass.frame, object), cloudGlows(pass.frame.objects.map((rider) => given.riding?.(rider) ?? rider), one.night.uvOfStage, one.night.picture.width, one.night.picture.height), held)) one.night.shown.needsUpdate = true;
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place.
@@ -330,7 +376,8 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           const less = (1 - grow * grow * (3 - 2 * grow)) * line[5]!;
           linePx.set((line[4]! - less) * perDevice, (line[5]! - less) * perDevice);
           // The eye's own pass takes the top and the wall; the pass of what faces away and the water's mirror take the foot and the wall.
-          if ((pass.name === FRONT_PASS ? one.front : one.under).draw(pass, model)) draws += 1;
+          const body = shownLight[index] ?? one;
+          if ((pass.name === FRONT_PASS ? body.front : body.under).draw(pass, model)) { draws += 1; drawn += (pass.name === FRONT_PASS ? body.land.front : body.land.under).indices.length / 3; }
           // The towns' lights lie on the top: in the eye's pass, after the body, grown in with its lines and cut at the water with it.
           if (pass.name === FRONT_PASS) one.towns?.draw(pass.camera, model, { share: grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(share, WATER_CUT.levelM), ...(pass.frame.events ? { events: pass.frame.events } : {}), reducedMotion: pass.frame.reducedMotion, motionBars: pass.frame.motionBars });
           // The burst under each cell of the frame, as the land carries the cell (./burst.ts): specks on the top under it,
@@ -352,10 +399,64 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         budget.allow(WARM.aheadSlices);
         if (baked && !samplers) budget.spend(walk);
       },
+      // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16: slices of at most 50 ms; the
+      // world's seam, `PartDrawer.warmBuffers`). One call does one counted piece of what the Map's first frame and every
+      // step of level would otherwise make, in this order, and answers true, "more", while a piece is left: the files
+      // asked (more until they are in: the caller gives way between calls); the ground's reading, a few slices a
+      // call (./door.ts, doorPiece); then, where the stage tells the layout's laying (`layingOf`), the country's own body the same
+      // way; each lighter body of the layout's levels the same way; each picture of the land's own stored, one a call;
+      // the towns' body, its buffers and its program; then each dress's buffers and programs by the dress's own door, one
+      // program a call. A cell's burst is made for the cell's place,
+      // which a frame alone tells: its few specks are still made in the frame that first shows the cell.
+      warmBuffers(renderer, layout) {
+        ask();
+        if (failed !== null) return false;
+        if (!baked) return true;
+        if (!samplers) { doorPiece(walk); return true; }
+        const of = given.layingOf?.(layout) ?? null;
+        if (!of) return false;
+        const one = built.get(of.key) ?? null;
+        if (!one) {
+          if (!making || making.key !== of.key) making = { key: of.key, steps: make(of.fields, of.lay, of.wallM, samplers, baked.sheet.country, landBox(baked), true) };
+          const steps = making.steps;
+          doorPiece(() => {
+            const piece = steps.next();
+            if (!piece.done) return false;
+            making = null;
+            for (const old of built.values()) scrap(old);
+            built.clear();
+            built.set(of.key, piece.value);
+            return true;
+          });
+          return true;
+        }
+        const steps = SLAB_STEP[layout as keyof typeof SLAB_STEP] as Record<string, number> | undefined;
+        const next = steps ? Object.values(steps).find((step) => step !== MESH_STEP_TEXELS && !one.lighter.has(step)) : undefined;
+        if (next !== undefined) {
+          if (!lightMaking || lightMaking.of !== one || lightMaking.step !== next) lightMaking = { of: one, step: next, steps: one.lighterSteps(next) };
+          const lighter = lightMaking.steps;
+          doorPiece(() => {
+            const step = lighter.next();
+            if (!step.done) return false;
+            one.lighter.set(next, step.value);
+            lightMaking = null;
+            return true;
+          });
+          return true;
+        }
+        for (const picture of one.top) if (warmPicture(renderer ?? null, picture)) return true;
+        if (one.towns?.warm()) return true;
+        // Last, the glass's own (the dress's door, src/world/glass/dress.ts): each dress's buffers and programs, one
+        // program a call. Where no pipeline stands on the renderer yet a dress does nothing and says more (the world's
+        // `warmReady` tells that case), so the land's own pieces are all made before the first of them.
+        for (const dress of [one.front, one.under]) if (dress.warmBuffers()) return true;
+        for (const light of one.lighter.values()) if (light.front.warmBuffers() || light.under.warmBuffers()) return true;
+        return false;
+      },
       settled: () => reading, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed
       info() {
         const one = [...built.values()][0];
-        return { slices: budget.info(), asked, failed, read: baked !== null, firstRead: small !== null, ahead: samplers !== null, first: one ? !one.fine : false, share, grow, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, towns: one?.towns?.towns ?? 0, specks: one?.towns?.specks ?? 0 };
+        return { slices: budget.info(), asked, failed, read: baked !== null, firstRead: small !== null, ahead: samplers !== null, first: one ? !one.fine : false, share, grow, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, step: stepNow, drawn, lighter: one ? [...one.lighter.keys()] : [], towns: one?.towns?.towns ?? 0, specks: one?.towns?.specks ?? 0 };
       },
       dispose() { for (const one of built.values()) scrap(one); built.clear(); for (const layout of stoodFor) landStands(layout, null); stoodFor.clear(); },
     };
