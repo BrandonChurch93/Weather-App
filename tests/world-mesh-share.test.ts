@@ -12,8 +12,9 @@ describe('the cloud\'s meshes by level and by draw', () => {
   const drawn = (layout: 'desktop' | 'ipad' | 'iphone', level: 'high' | 'medium' | 'low') => { const [outline, mirror, others] = GLASS.meshBy[layout][level]; return triangles[outline]! + triangles[mirror]! + 3 * triangles[others]!; };
 
   it('stands inside the share ruled for the phone and the tablet, and Desktop is as it was', () => {
-    expect(triangles).toEqual([40500, 20480, 9680]);
-    expect(drawn('iphone', 'low')).toBeLessThanOrEqual(60000);
+    expect(triangles).toEqual([40500, 20480, 9680, 5780]);
+    expect(drawn('iphone', 'low')).toBe(47500); // fault 185: the three others on the fourth rung, 11,700 fewer than 59,200
+    expect(GLASS.meshBy.iphone.low).toEqual([2, 1, 3]);
     expect(drawn('iphone', 'high')).toBeLessThanOrEqual(140000);
     expect(drawn('iphone', 'medium')).toBeLessThanOrEqual(140000);
     expect(drawn('ipad', 'low')).toBeLessThanOrEqual(100000);
