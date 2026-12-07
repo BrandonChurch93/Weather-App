@@ -513,7 +513,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number, of: Slots) => boolean = () => true) => {
     const count = listOf.get(inUse)!, slots = slotsBy.get(count)!; // the count's own list, whichever is in hand
     const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));
-    return flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts).map((part) => {
+    return flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts, base).map((part) => {
       const g = new THREE.InstancedBufferGeometry();
       g.index = base.index; g.setAttribute('position', base.attributes.position);
       const pick = (from: Float32Array) => { const to = new Float32Array((part.to - part.from) * 4); for (let n = part.from; n < part.to; n++) to.set(from.subarray(ids[n] * 4, ids[n] * 4 + 4), (n - part.from) * 4); return to; };
@@ -1161,12 +1161,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     publishGlass(renderer, null);
   }
   // What a step of level or a change of weather would otherwise hand the card in a frame goes with the pipeline: the
-  // coarser mesh and every run of the fall, each drawn once where nothing is seen (the rings' stamp, cleared after and
+  // coarser mesh, every run of the fall and the water's glitter (drawn only under a sun's ball), each drawn once where nothing is seen (the rings' stamp, cleared after and
   // before every frame's stamps). The card takes a mesh's buffers whole whatever draws it, so the copy's program does.
+  // Each is drawn with NO triangle (fault 181, Dec 7, 2026): the card takes the buffers when the mesh is met, before the
+  // call, and a call that covers nothing costs it nothing. Drawn whole, about 790 meshes by their raw positions each
+  // filled the stamp, and a live page stood ready 30 s later on a software card (the frame's measure). The range is
+  // given back at once: the frame's own draws find the mesh whole.
   if (!capture) {
     const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();
-    for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat())]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; unseen.add(m); }
+    for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
     renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
+    for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity);
   }
   let warmAt = 0;
   const warmGeo = new THREE.BufferGeometry(); warmGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); warmGeo.setDrawRange(0, 0);

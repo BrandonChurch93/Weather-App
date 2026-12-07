@@ -133,4 +133,18 @@ describe('the door by name', () => {
     expect(body).toContain('finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }');
     expect(body).toContain('return warmAt <= list.length;');
   });
+
+  it('hands the card the meshes of the levels not in hand by a draw of no triangle each, and gives the range back (fault 181)', () => {
+    const src = readFileSync('src/world/pipeline.ts', 'utf8');
+    const at = src.indexOf('    const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();'), block = src.slice(at, src.indexOf('  let warmAt = 0;'));
+    expect(at).toBeGreaterThan(0);
+    // Every coarser mesh and every run of the fall is met once behind the preloader, so a step of level makes no buffer.
+    // The water's glitter is drawn only while a ball lights it: its spots are met here too, so a change of weather to Sunny makes no buffer.
+    expect(block).toContain('for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo])');
+    // Met, not filled: a mesh drawn whole by its raw positions fills the stamp (about 790 of them: 30 s on a software card).
+    expect(block).toContain('m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }');
+    // The frame's own draws find every mesh whole again.
+    expect(block).toContain('for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity);');
+    expect(block.indexOf('renderer.render(unseen, cam);')).toBeLessThan(block.indexOf('setDrawRange(0, Infinity)'));
+  });
 });

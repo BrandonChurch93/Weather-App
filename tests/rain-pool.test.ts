@@ -111,6 +111,7 @@ describe('the pool of slots: the count by the rate', () => {
       expect(new Set(all.slice(run.from, run.to).map(Math.floor)).size).toBe(poolTiers() - 1);
     }
     expect(runs[runs.length - 1].to).toBe(all.length);
+    for (const run of runs) partInFlight(run, 0, 0, 0); // the door (fault 162): a run's first asking is its first draw; the rule is read of runs already met
     const shown = (lists: number) => { sayListsFalling(lists); return runs.filter((run) => partInFlight(run, 0.5, -1, 2)).map((run) => run.tier ?? 0); };
     expect(new Set(shown(1))).toEqual(new Set([0]));
     expect(new Set(shown(383 / 98))).toEqual(new Set([0, 1]));
