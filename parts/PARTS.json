@@ -396,10 +396,10 @@
     {
       "name": "map-clouds",
       "unit": "map",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The glass clouds over the map; the one over the place in view is the showcase (MOTION 8.2, 12.7). Stand-in: one bobbing box over Denver."
+      "state": "built",
+      "file": "src/world/land/clouds.ts",
+      "sha256": "7323ea094a479df115485e32dedf2f127d1444264475840d0df474fcc7bd6941",
+      "says": "The glass clouds over the map; the one over the place in view is the showcase (MOTION 8.2, 12.7; approved 09). Built Dec 6, 2026: the world's own glass cloud by import (the glass's lobes, its fit and its builder in src/world/glass/shape.ts, dressed by src/world/glass/dress.ts; nothing of the glass is copied), fitted to the width and the height of the box the stage hands (src/scenes/map/index.ts keeps where it hangs, how large it is and when it is there), with white vapour inside by the land's own numbers (MAP_CLOUDS in src/world/land/settings.ts). FIRST LOOK, not gated. Not here yet: the rain's light on the land under it, the banks of the Cloud layer, the fog bank off the northwest coast, the late rise with the land for a built rider (the world applies the carriers' riding to stand-ins alone)."
     },
     {
       "name": "storm-sculpture",
@@ -1014,7 +1014,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "8fad3fc702b9197d058c83ad26189b942411d846447caa6a23866e3c558cff1c",
+      "sha256": "c157f81a71113ae83321d4330820fad1e00b2365be905aae4aefef5714923779",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
@@ -1068,10 +1068,10 @@
     {
       "name": "storm-cells",
       "unit": "map",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
-      "says": "The Map's storm cells, one over each warned storm, with a violet glow (SCREENS section 4). Stand-in: one ball over each warned storm's place as the values tell it, none where no place is told."
+      "state": "built",
+      "file": "src/world/land/clouds.ts",
+      "sha256": "7323ea094a479df115485e32dedf2f127d1444264475840d0df474fcc7bd6941",
+      "says": "The Map's storm cells, one over each warned storm's place as the values tell it, none where no place is told (SCREENS section 4; MOTION 8.2; approved 09). Built Dec 6, 2026 by the drawer of `map-clouds`: the world's own glass cloud by import, fitted to the stage's box, in a darker dress (thicker, dimmer vapour) holding a violet light at rest (the glass's own inner light; MAP_CLOUDS.cell in src/world/land/settings.ts). FIRST LOOK, not gated. THE BOLT IN THE CELL IS NOBODY'S YET: its place is left (no stroke is drawn, and the violet light does not swell or strike: `lightning.glow` and `lightning.strike` wait for the screen's one timetable). Not here yet: the violet light on the land under it, the rise of the glow on hover, the late rise with the land for a built rider."
     },
     {
       "name": "dome-weather",
