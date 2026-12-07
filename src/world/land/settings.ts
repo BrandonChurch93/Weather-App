@@ -413,8 +413,9 @@ export const MAP_CLOUDS = {
     rim: 25, rimThin: 2, blur: 0.1, glint: { gain: 15, tight: 60 },
     tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.05, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
     // AT REST (the lead's ruling of Dec 7, 2026, 1:20 AM MT: approved 09 wins at rest): the vapour fills the body low and
-    // is as bright as the picture's, lit from the sun's side.
-    milk: { softShare: 0.7, leastShare: 0.12, drawIn: 0.75, depthAcross: 8, cover: 0.9, tileShare: 0.16, noise: 1, bright: 2.7, sun: 0.9, fill: [1.3, 1.6, 0.9], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 3 },
+    // is as bright as the picture's, lit from the sun's side; its tone the picture's pink to lavender (the sun's share low,
+    // the zenith's and the sea's fill high: the lead's order of 1:49 AM MT).
+    milk: { softShare: 0.7, leastShare: 0.12, drawIn: 0.75, depthAcross: 8, cover: 0.9, tileShare: 0.16, noise: 1, bright: 3.45, sun: 0.4, fill: [4, 1, 2], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 3 },
     // ON THE FRAME THE PART CHANGES: the vapour's level and tone as the sculpture's it is handed from; it comes to `milk`
     // by the share of its way (./clouds.ts, `cloudLight`).
     milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
