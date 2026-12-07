@@ -286,6 +286,8 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   };
   /** A gleam that crosses from one point to another once a loop. */
   const crosses = (look: Glint, path: readonly Point[], passes = 1): NonNullable<Piece['lights']> => (moment) => { const c = crossingOn(path, moment.loop, passes); return c.size > 0 ? [glint(spanM, px, look, c.at[0], c.at[1], c.size, c.way)] : []; };
+  /** Amber glass for a body `across` of the span thick (settings: GLYPH.amberAcross), as the gauge's needle wears. */
+  const amber = (across: number): GlassDressOptions => amberDress(scale, 2 * spanM * across, G.amberAcross);
   /** The standing amber light of an amber body, about a point of its own space (settings: GLYPH.ember). */
   const ember = (x = 0, y = 0, size = 1): GlassInnerLight => glint(spanM, px, G.ember, x, y, size);
   const at = (x: number, y: number, z: number, turnDeg = 0): Pose => ({ x, y, z, turn: turnDeg * RAD, size: 1 });
@@ -324,7 +326,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     const C = G.compass;
     return [
       { key: 'rim', mesh: () => rimMesh(spanM), dress: pale, pose: still() },
-      lit({ key: 'compass-needle', mesh: () => compassNeedleMesh(spanM), dress: pale, pose: (moment) => at(0, 0, G.ring.tube, C.restDeg + (moment.reduced ? 0 : swingDeg(C.swingDeg, C.needle, moment.px) * Math.sin(TURN * moment.loop))) }, (moment) => (moment.reduced ? [ember(), glint(spanM, px, C.tip, 0, C.needle * 0.8, onceALoop(moment.loop))] : [ember()]), G.amber),
+      lit({ key: 'compass-needle', mesh: () => compassNeedleMesh(spanM), dress: amber(C.waist), pose: (moment) => at(0, 0, G.ring.tube, C.restDeg + (moment.reduced ? 0 : swingDeg(C.swingDeg, C.needle, moment.px) * Math.sin(TURN * moment.loop))) }, (moment) => (moment.reduced ? [ember(), glint(spanM, px, C.tip, 0, C.needle * 0.8, onceALoop(moment.loop))] : [ember()]), G.amber),
     ];
   }
   if (code === 'clock') {
@@ -332,7 +334,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     const C = G.clock;
     return [
       lit({ key: 'rim', mesh: () => rimMesh(spanM), dress: pale, pose: still() }, circling(G.ring.gleam, [0, 0], G.ring.radius)),
-      lit({ key: 'hands', mesh: () => pieced([handMesh(spanM, C.hour), handMesh(spanM, C.minute)]), dress: pale, pose: still(), lanes: () => [at(0, 0, G.ring.tube, C.hourDeg), at(0, 0, G.ring.tube, C.minuteDeg)] }, () => [ember()], G.amber),
+      lit({ key: 'hands', mesh: () => pieced([handMesh(spanM, C.hour), handMesh(spanM, C.minute)]), dress: amber(C.hand), pose: still(), lanes: () => [at(0, 0, G.ring.tube, C.hourDeg), at(0, 0, G.ring.tube, C.minuteDeg)] }, () => [ember()], G.amber),
     ];
   }
   if (code === 'warning') {
@@ -340,7 +342,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     const W = G.warning;
     return [
       { key: 'sign', mesh: () => signMesh(spanM), dress: pale, pose: still() },
-      lit({ key: 'mark', mesh: () => markMesh(spanM), dress: pale, pose: still(0, 0, W.tube) }, (moment) => [glint(spanM, px, W.light, 0, 0, swell(moment, W.beats))], G.amber),
+      lit({ key: 'mark', mesh: () => markMesh(spanM), dress: amber(W.barTube), pose: still(0, 0, W.tube) }, (moment) => [glint(spanM, px, W.light, 0, (W.bar[0] + W.dotY) / 2, swell(moment, W.beats))], G.amber),
     ];
   }
   if (code === 'thermometer') {
@@ -348,7 +350,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     const T = G.thermometer, bulbY = T.foot + T.bulb;
     return [
       { key: 'thermometer', mesh: () => thermometerMesh(spanM), dress: pale, pose: still() },
-      lit({ key: 'liquid', mesh: () => pieced([liquidBallMesh(spanM), liquidColumnMesh(spanM)]), dress: pale, pose: still(), lanes: (moment) => [at(0, bulbY, T.bulb), at(0, bulbY + (moment.reduced ? 0 : (G.liftPx / moment.px / 2) * waveOf(moment.loop, G.beats)), T.bulb)] }, (moment) => [ember(0, bulbY), ember(0, (bulbY + T.level) / 2), ...(moment.reduced ? [glint(spanM, px, T.glow, 0, bulbY, onceALoop(moment.loop))] : [])], G.amber),
+      lit({ key: 'liquid', mesh: () => pieced([liquidBallMesh(spanM), liquidColumnMesh(spanM)]), dress: amber(T.liquidBulb), pose: still(), lanes: (moment) => [at(0, bulbY, T.bulb), at(0, bulbY + (moment.reduced ? 0 : (G.liftPx / moment.px / 2) * waveOf(moment.loop, G.beats)), T.bulb)] }, (moment) => [ember(0, bulbY), ember(0, (bulbY + T.level) / 2), ...(moment.reduced ? [glint(spanM, px, T.glow, 0, bulbY, onceALoop(moment.loop))] : [])], G.amber),
     ];
   }
   if (code === 'umbrella') {
