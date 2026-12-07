@@ -39,11 +39,25 @@ The boxed rain's patch (the Map; added Dec 6, 2026, 11:55 PM MT for head `a04667
   past its foot by `RAIN.patch.reach`, its middle downwind by `leanTan` over the box's fall) and how strong it is
   (the rain's class by `byRate`, and the box's height by `fallM`: the Storm's and the Warning's 0.036 m throw none).
 - `shaders.ts` `VEIL_VERT`, `VEIL_FRAG`: the veil's own draw laid flat on the floor when `uPatchLight.y` is over 0;
-  a soft body opened by wisps along the wind, and two layers of sparks. Its colour is the sky's zenith fill through
-  `light()` times `RAIN.patch.light`: no tint, no lamp, no draw added (MEASURED: Desktop `/map` frame 120 draws 64
-  calls and 203,536 triangles with it).
-- What it is not yet, by eye beside approved Desktop 09: see the sheet in this folder. It is fainter and more
-  lavender than the picture's cyan-white, and lies about 80 px higher on the frame (under the cloud's belly).
+  a soft body opened by wisps along the wind, and two layers of sparks. No draw added.
+- ITS LIGHT (changed Dec 7, 2026, 1:00 AM MT, head `c1c3cf33`; the lead's rulings of 12:33, 12:37 and 12:42 AM MT;
+  `kit/03-METHOD.md` line 73: light the weather itself makes): `RAIN.patch.hue` times `RAIN.patch.light` (by the
+  rain's class) over the frame's own exposure, which the pipeline hands on its one line (`exposure:` in the object
+  `updateRainUniforms` takes; `uPatchWisp.z` holds one over it). It takes nothing of the sky's fills. On the screen
+  it is one light under every kind and at every hour; it hides `hide` of the land, so on a paler land it adds less.
+  Before this it was a gain of 250 on the zenith fill and burned white under `kind=rain` at 1:00 PM.
+- To fit the hue and the level: draw Desktop `/map` frame 120 and read the box x780 y640 596x400 of the still
+  against the same box of approved Desktop 09 (the shares at 80%, 90%, 95% and the brightest 3%), and the count of
+  pixels at 250 or over with the patch on and off (`light` 0) under `kind=rain`.
+- What it is not yet, by eye beside approved Desktop 09: see the sheet in this folder. Paler and flatter than the
+  picture's (no bright core with dark wisps), and about 80 px higher on the frame (the stage's seat).
+- Until the world enters the rain light in `light()` for every reader, the patch carries it alone (fault 113's row).
+- KNOWN FAULT of head `c1c3cf33`, seen Dec 7, 2026, 1:45 AM MT on iPhone `/map?kind=rain` frame 120 (the burn sheet
+  of iPhone in this folder): the patch is drawn in both of the rain's passes (the picture behind the glass, and the
+  weather in front of it), at its own depth. In the first the land hides it wherever the relief stands higher than
+  `RAIN.patch.liftM`, so the body shows a hard edge along the high ground (drawn once to its west, twice to its
+  east), and where it is drawn twice its blue reaches 255. MEASURED: with `liftM` 0.05 the edge is gone. The mend
+  is the patch's own depth in `VEIL_VERT` (one draw) and its level fitted again.
 
 The runs by level (fault 144): `flight.ts` `sayRunsMost`, said by `slots.ts` `slotInUse`: a list that keeps a share
 of its slots (the level `low`) is cut into `RAIN.flight.partsThinned` (32) runs, the others into `parts` (64).
