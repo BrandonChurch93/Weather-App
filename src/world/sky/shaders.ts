@@ -669,7 +669,7 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
     float h = (el / max(uHeaps.y, 1e-2) - at.z + (az < 0.0 ? ${f(DAY_HEAPS.sink)} * (az - at.x) : 0.0)) / at.w;
     vec4 field = texture(uNoise, vec3(az, el, 4.0) / ${f(DAY_HEAPS.tileDeg)});
     float over = mix(field.r, field.g, ${f(DAY_HEAPS.fine)}) - mix(${f(DAY_HEAPS.cut[0])}, ${f(DAY_HEAPS.cut[1])}, h) - ${f(DAY_HEAPS.steep)} * max(h - 1.0, 0.0) - ${f(DAY_HEAPS.thin)} * thin - ${f(DAY_HEAPS.foot)} * max(1.0 - h / ${f(DAY_HEAPS.footSoft)}, 0.0);
-    float body = smoothstep(0.0, ${f(DAY_HEAPS.edge)}, over) * (1.0 - step(1.0, thin)) * uHeaps.x;
+    float body = smoothstep(0.0, ${f(DAY_HEAPS.edge)}, over) * uHeaps.x;
     sky = mix(sky, sky * ${f(DAY_HEAPS.grey)} + uSunSeen * ${f(DAY_HEAPS.white)} * mix(${f(DAY_HEAPS.dim)}, 1.0, smoothstep(0.0, ${f(DAY_HEAPS.litUp)}, h) * smoothstep(0.0, ${f(DAY_HEAPS.litIn)}, over)), body);
   }
   // The low veil is thin: it adds the light it throws forward and lets the rest of what lay behind it through. Of
