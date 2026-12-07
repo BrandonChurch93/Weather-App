@@ -107,7 +107,7 @@ float panReach(vec2 q, vec4 pn, float rock, out float edge){
 export const PANS_SLOPE_GLSL = /* glsl */ `
     float pan = 0.0; float panRim = 0.0; float panWall = 0.0; float panLine = 0.0; float panOwn = 0.0; vec2 panQ = vec2(0.0); vec2 panDir = vec2(0.0, -1.0);
     vec2 nRel = p.xz - uPans.xy;
-    for(int nOnce = 0; nOnce < 1 && uPans.z > 0.0 && abs(nRel.x) < ${f(PANS.acrossM + PANS.halfM[1] * REACH + PANS.boundM)} && nRel.y > -${f(PANS.behindM[1] + PANS.halfM[1] * REACH + PANS.boundM)} && nRel.y < -${f(PANS.behindM[0] - PANS.halfM[1] * REACH - PANS.boundM)}; nOnce++){ // a loop of one turn: a renderer that runs a guarded block under a mask still jumps over a loop (STATED of a graphics card: it skips either way)
+    for(int nOnce = 0; nOnce < 1 && uPans.z > 0.0 && abs(nRel.x) < ${f(PANS.acrossM + PANS.halfM[1] * REACH + PANS.boundM)} && nRel.y > -${f(PANS.behindM[1] + PANS.halfM[1] * REACH + PANS.boundM)} && nRel.y < -${f(PANS.behindM[0] - PANS.halfM[1] * REACH - PANS.boundM)}; nOnce++){ // a loop of one turn: the picture's bytes are the same as with an if; that it saves time is NOT shown (MEASURED: a screen with no pans stayed about 1 % slower than its base; the software renderer seems to run the body once under a mask)
       // Where the eye's ray meets a pan's top, the pan's thickness over the sea.
       float nShift = ${f(PANS.thickM, 5)} * length(d.xz) / max(-d.y, 1e-4);
       vec2 nAt = p.xz - along * nShift;
@@ -117,7 +117,7 @@ export const PANS_SLOPE_GLSL = /* glsl */ `
         vec4 pn = PANS_LIST[i]; float ph = 6.2831853 * (pn.w + ${f(PANS.turns, 1)} * uLoop);
         vec2 c = uPans.xy + pn.xy + ${f(PANS.nudgeM, 5)} * vec2(cos(ph), sin(ph));
         vec2 q0 = p.xz - c; float far = pn.z * ${f(REACH)} + nShift + ${f(PANS.lineM * PANS.lineReach, 5)};
-        for(int nNear = 0; nNear < 1 && dot(q0, q0) <= far * far; nNear++){ // clear of this pan: nothing of it is read (a loop of one turn, jumped over)
+        for(int nNear = 0; nNear < 1 && dot(q0, q0) <= far * far; nNear++){ // clear of this pan: nothing of it is read (a loop of one turn)
           float rock = ${f(ROCK, 5)} * sin(ph);
           float e0; float r0 = panReach(q0, pn, rock, e0);
           float eT; float rT = panReach(nAt - c, pn, rock, eT);
