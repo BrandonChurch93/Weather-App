@@ -11,7 +11,7 @@
 //                                         read by the world after each frame) against `tiers.budgets`. Exit 0 when every
 //                                         cell is within its two numbers.
 // Every page here is live and runs in the machine's own time; each address names its view, and each page is fresh.
-// The kind keeps a page on fixed data, so it asks no host but its own.
+// `data=showcase` keeps a page on fixed data, so it asks no host but its own.
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,8 +24,12 @@ const config = readJson('config/showcase.json');
 const floors = config.tiers.floorFps;
 const LEVELS = ['high', 'medium', 'low'];
 const SIZES = ['desktop', 'ipad', 'iphone'];
-/** The kind every live address here carries, and the screen of the cells and of the step: Storm holds the tower and the rod, whose meshes are by level. */
-const KIND = 'thunderstorm';
+/**
+ * The data every live address here reads: the day that ships (`data=showcase`), which holds a warned storm, so
+ * Storm stands with its tower and its rod, whose meshes are by level. (The set of `kind=thunderstorm` holds none:
+ * its Storm address is the Map's, fault 151.) Fixed data: the page asks no host but its own.
+ */
+const DATA = 'data=showcase';
 /** The most a page is waited on, ms of the machine's own time, and how often it is asked. */
 const WAIT_MS = 240000;
 const ASK_MS = 100;
@@ -41,7 +45,7 @@ const check = (ok, text) => {
 const sha = (data) => createHash('sha256').update(data).digest('hex');
 
 await withApp(async ({ browser, origin }) => {
-  /** A fresh live page. `query` stands before the `#`; the route and the kind after it. */
+  /** A fresh live page of the day that ships. `query` stands before the `#`; the route after it. */
   const openLive = async (size, query, route, scale = 1) => {
     const preset = config.sizes[size];
     const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: scale });
@@ -53,7 +57,7 @@ await withApp(async ({ browser, origin }) => {
       const target = request.url();
       if (!target.startsWith(origin) && !target.startsWith('data:') && !target.startsWith('blob:')) problems.push(`outside call: ${target}`);
     });
-    const address = `/index.html${query ? `?${query}` : ''}#/${route}?kind=${KIND}`;
+    const address = `/index.html?${DATA}${query ? `&${query}` : ''}#/${route}`;
     await page.goto(`${origin}${address}`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready && window.drawn.level), null, { timeout: WAIT_MS });
     const read = () => page.evaluate(() => {
