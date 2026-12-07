@@ -174,13 +174,6 @@ export function makeVapourModel(scene: ModelScene) {
     const bs = VAPOUR.baseScale / VAPOUR.tileM, es = VAPOUR.eddyScale / VAPOUR.tileM;
     const psw = sway(pw);
     const bend = [1, 2, 3].map((c) => VAPOUR.eddyLargeM * (noise(psw[0] * bs + 0.13, psw[1] * bs + 0.41, psw[2] * bs + 0.77, c) - 0.5) + VAPOUR.eddySmallM * (noise(p[0] * es + 0.71, p[1] * es + 0.29, p[2] * es + 0.53, c) - 0.5));
-    {
-      const cgx = p[0] / VAPOUR.curlM, cgy = p[1] / VAPOUR.curlM, cix = Math.floor(cgx + 0.5), ciy = Math.floor(cgy + 0.5);
-      const cn = [1, 2, 3].map((c) => noise(cix * 0.173 + 0.31, ciy * 0.173 + 0.31, 0.61, c));
-      const cox = cgx - cix - (cn[1] - 0.5) * VAPOUR.curlStray, coy = cgy - ciy - (cn[2] - 0.5) * VAPOUR.curlStray;
-      const cw = Math.max(1 - (cox * cox + coy * coy) / (VAPOUR.curlReach * VAPOUR.curlReach), 0), cth = VAPOUR.curlTurns * 12.566 * (cn[0] - 0.5) * cw * cw;
-      bend[0] += (Math.cos(cth) * cox - Math.sin(cth) * coy - cox) * VAPOUR.curlM; bend[1] += (Math.sin(cth) * cox + Math.cos(cth) * coy - coy) * VAPOUR.curlM;
-    }
     const f0 = fr(loop * VAPOUR.phaseTurns + VAPOUR.phaseSpread * n0);
     let dn = 0, hzKeep = 0;
     for (let k = 0; k < 2; k++) {

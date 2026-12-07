@@ -170,23 +170,22 @@ export const VAPOUR = {
   // and the mass's edge is lumped; the bends stand still, so the loop closes as before.
   // eddySmallM 0 (piece 10): the round eddies below took the small bend's read; at 0 the read is not in the text.
   eddyLargeM: 0.045, eddySmallM: 0.0, eddyScale: 0.9,
-  // The round eddies (ruling D146): one mid-size read that curls. The place a read is taken at is turned about the
-  // middle of its own cell of a lattice curlM metres wide: by up to curlTurns turns either way at the middle (which way
-  // and how far is the one read, taken at the cell's own place), falling to nothing at curlReach cells from it; the
-  // middle strays by up to curlStray / 2 cells so the lattice does not show. curlReach + curlStray / 2 stays at or
-  // under 0.5, so a cell's turn ends inside the cell. FITTED by eye on the close look.
+  // The round eddies (ruling D146), TAKEN OUT on Dec 7 (the ring gone, and the bytes back by the lead's word of
+  // 5:17 AM MT): one mid-size read that curled. The place a read is taken at was turned about the middle of its own
+  // cell of a lattice curlM 0.05 m wide, by up to curlTurns turns either way at the middle (which way and how far was
+  // the one read, taken at the cell's own place), falling to nothing at curlReach 0.38 cells from it; the middle
+  // strayed by up to curlStray 0.24 / 2 cells so the lattice did not show. They stand in the history at d005f498.
   // LOOK OF DEC 7 (the lead's order of 4:41 AM MT, rainbow's cloud: wide wisps for the fur, the ring and the curl's
   // eye gone, numbers first), each MEASURED by stills at 1:1 on the close-up and on Desktop Now, frame 240 (4:50 to
   // 5:14 AM MT, tree 34 2712f2bf):
   //   THE RING: curlTurns 1.5 to 0. The small spiral at the body's middle was a round eddy's own turn (gone with
   //     curlTurns 0 alone; there with the eyes out, with the lattice's curls out and with fineScale 0.2). At 0 the
-  //     eddies' read and lines are not in the text.
+  //     eddies moved no pixel, so their read and lines are out of the text and of the model.
   //   THE EYE: windEyes emptied (the one at -0.18, -0.48 out).
   //   THE FUR: windSeconds 3.5 to 2 (less combing into long fibres), windTurns 0.7 to 0.35, and the gaps' band
   //     eatLow / eatHigh 0.33 / 0.5 to 0.2 / 0.65 (the narrow band cut the gaps as ribbons with ruled edges).
   //   NOT TAKEN: noise.threadPeriods 2, 4, 8 and the gaps from the puffs alone (contour bands, like wood grain);
   //     carryScale 0.18 to 0.24 (wider, and a large hole opens at the foot); creaseDepth 0 to 0.4 (little change).
-  curlM: 0.05, curlTurns: 0, curlReach: 0.38, curlStray: 0.24,
   bumpCarry: 0.15, // the share of the level's billows (levelBump) taken from the carried read, so the mass's top travels with the body it belongs to (ruling D136 item 5); the rest stands still
   shadeCarry: 1.0, // the share of the body's carrying the shade follows: the six steps toward the light read the body where the flow has brought it (the two phases' weighted mean), so light and shade travel with the body they lie on (ruling D136 item 5)
   bodyCarry: 0.15, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
