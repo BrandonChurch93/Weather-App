@@ -18,6 +18,12 @@ const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 const RAD = Math.PI / 180;
 /** Denver's cloud's drawn width on the three pictures, CSS px (kit/spec/MOTION.md 12.7, line 1450). */
 const CLOUD_DRAWN_PX: Record<Layout, number> = { desktop: 205, ipad: 202, iphone: 239 };
+/**
+ * The ruled box's width, CSS px (the lead's ruling of Dec 7, 2026, 2:34 AM MT, the FIRST reading: the showcase's own 0.60 m at the one
+ * seat; 12.15 `framing`: "the test uses the ruled box"), and the most it stands off the pictures' width, as a share (+17.8% on Desktop).
+ */
+const CLOUD_RULED_PX: Record<Layout, number> = { desktop: 241, ipad: 228, iphone: 213 };
+const WIDTH_OFF_MOST = 0.18;
 /** The far edge's row where MOTION 12.7 reads it on approved 09, CSS px: the north edge on Desktop and iPad, the frame's left and right on iPhone. */
 const FAR_EDGE_APPROVED: Record<Layout, readonly number[]> = { desktop: [241], ipad: [272], iphone: [301, 337] };
 /** How far the box's far edge may stand from that reading, px: the land's own far edge (the 49th parallel) falls about 30 px across the frame and the box's is straight. */
@@ -140,7 +146,7 @@ describe('the Map\'s second reading (the lead\'s order of Dec 5, 2026, 7:03 PM M
     }
   });
 
-  it('stands the camera `sightM` over the layout\'s share from Denver\'s spot on the land, and draws Denver\'s cloud as wide as one of its own size `sightM` away (MOTION 12.7: 205, 202 and 239 px)', () => {
+  it('stands the camera `sightM` over the layout\'s share from Denver\'s spot on the land, and hangs Denver\'s cloud at its one seat, the showcase\'s own 0.60 m on the three layouts (the lead\'s ruling of Dec 7, 2026, 2:34 AM MT: drawn 241, 228 and 213 px where MOTION 12.7 reads 205, 202 and 239)', () => {
     for (const layout of LAYOUTS) {
       const frame = frameOf(layout);
       const sight = cameraConfig(config).map[layout].sightM;
@@ -151,13 +157,15 @@ describe('the Map\'s second reading (the lead\'s order of Dec 5, 2026, 7:03 PM M
       expect(cloud.box![1]).toBeCloseTo(cloud.box![0] * CLOUD_HEIGHT_SHARE, 12);
       // The seat (the lead's ruling of Dec 7, 2026, 1:33 AM MT, reading B): the same two numbers on the three layouts.
       expect(cloud.at.position).toEqual([0, SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M]);
-      // Its box where it hangs is drawn the width a sculpture of its own size is drawn at `sightM`: the pictures' width.
+      // ONE REAL SIZE (MOTION line 1410, 12.15 `rigid-glass`): the showcase's own width on every layout, so it is drawn the ruled box's
+      // width and not the pictures' (`CLOUD_DRAWN_PX`; `CLOUD_RULED_PX` says by how much).
+      expect(cloud.box![0], layout).toBe(config.world.sculptureWidthM);
       const pitch = frame.camera.pitchDeg * RAD;
       const [dx, dy, dz] = [cloud.at.position[0] - cx, cloud.at.position[1] - cy, cloud.at.position[2] - cz];
       const depth = -(dy * Math.sin(pitch) + dz * Math.cos(pitch));
       const drawn = (cloud.box![0] * frame.camera.focalPx) / depth;
-      expect(drawn, layout).toBeCloseTo((config.world.sculptureWidthM * frame.camera.focalPx) / sight, 9);
-      expect(Math.round(drawn), layout).toBe(CLOUD_DRAWN_PX[layout]);
+      expect(Math.round(drawn), layout).toBe(CLOUD_RULED_PX[layout]);
+      expect(Math.abs(drawn / CLOUD_DRAWN_PX[layout] - 1), layout).toBeLessThan(WIDTH_OFF_MOST);
       expect(dx).toBe(0);
       console.log(`reading B ${layout}: camera ${(sight / share).toFixed(3)} m from the land, ${depth.toFixed(3)} from the cloud's middle; the cloud ${cloud.box![0].toFixed(3)} m wide, drawn ${drawn.toFixed(1)} px`);
     }
