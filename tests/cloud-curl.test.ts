@@ -1,7 +1,10 @@
 // cloud-curl (orders of 3:13 and 4:26 AM, Dec 6): the eye of a curl is shade, not a hole, and there are a few on the
 // mass, not one in every curl. THE COUNT (ruling of 1:55 PM, Dec 6: a turn round a point draws rings and the picture
 // has none; the middle eye goes out as the third went): the floor of the count is 1 where it was 2, by that ruling
-// alone. Every other line of this file stands as it was. Asked of the model in plain numbers (the shader's lines are held to the model's
+// alone. THE EYE GONE (the lead's ruling of 4:41 AM MT, Dec 7: "the ring and the curl's eye gone"): the floor of the
+// count is 0 where it was 1, by that ruling alone; no eye stands in the settings, so the third test names the last
+// eye that stood for the length of its own run, and the law "shade, not a hole" stays asked of the model for the
+// day an eye is named again. Every other line of this file stands as it was. Asked of the model in plain numbers (the shader's lines are held to the model's
 // by their text), at the look sample's moment, on rays from the eye of the look sample's desktop frame as cloud-lit
 // takes them.
 import { describe, expect, it } from 'vitest';
@@ -22,9 +25,9 @@ describe('cloud-curl', () => {
     for (const e of VAPOUR.windEyes) expect(GLSL).toContain(`vec2(${f(e[0])}, ${f(e[1])}) * uVMassR.xy) / cm;`); // each eye stands by the mass's own bounds
   });
 
-  it('the model: one to three eyes (ruling of 1:55 PM, Dec 6), each at its own place on the mass, and no eye on most of the mass', () => {
+  it('the model: none to three eyes (rulings of 1:55 PM, Dec 6 and 4:41 AM, Dec 7), each at its own place on the mass, and no eye on most of the mass', () => {
     const m = model();
-    expect(VAPOUR.windEyes.length).toBeGreaterThanOrEqual(1);
+    expect(VAPOUR.windEyes.length).toBeGreaterThanOrEqual(0);
     expect(VAPOUR.windEyes.length).toBeLessThanOrEqual(3);
     for (const e of VAPOUR.windEyes) {
       expect(Math.abs(e[0])).toBeLessThan(1); expect(Math.abs(e[1])).toBeLessThan(1); // on the mass
@@ -45,6 +48,9 @@ describe('cloud-curl', () => {
       const t = (box.z1 - eye[2]) / d[2]; // from the plane of the cloud's front, toward the place on the mass's middle plane
       return m.march([eye[0] + d[0] * t, eye[1] + d[1] * t, box.z1], [d[0] / len, d[1] / len, d[2] / len], 48, 0.5, 0, L);
     };
+    const eyes = VAPOUR.windEyes as (readonly number[])[], own = eyes.length === 0;
+    if (own) eyes.push([-0.18, -0.48, 1.0, 1, 1.3]); // no eye stands: the last that stood, for this test alone
+    try {
     const e = [...VAPOUR.windEyes].sort((a, b) => b[2] - a[2])[0];
     const ex = m.middle[0] + e[0] * m.half[0], ey = m.middle[1] + e[1] * m.half[1];
     const at = ray(ex, ey);
@@ -56,5 +62,6 @@ describe('cloud-curl', () => {
     console.log(`cloud-curl: the deepest eye's light ${luma(at).toFixed(3)} against ${(round / n).toFixed(3)} round it (${dip.toFixed(2)} of it), cover ${at[3].toFixed(2)} against ${(cover / n).toFixed(2)}`);
     expect(dip).toBeLessThan(1 - 0.5 * VAPOUR.windEye * e[2]); // the dip: at least half the eye's own depth is seen
     expect(at[3]).toBeGreaterThan(0.9 * (cover / n)); // shade, not a hole: the body is as closed at the eye as round it
+    } finally { if (own) eyes.pop(); }
   });
 });
