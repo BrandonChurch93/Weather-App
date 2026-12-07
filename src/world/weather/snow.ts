@@ -35,12 +35,13 @@ export const snowCountMost = (): number => Math.max(...Object.values(SNOW.count)
 
 const whole = (loopS: number, periodS: number): number => Math.max(1, Math.round(loopS / periodS));
 const mix = (range: readonly [number, number], share: number): number => range[0] + (range[1] - range[0]) * share;
+const middleOf = (range: readonly [number, number]): number => (range[0] + range[1]) / 2;
 
 /**
  * The list: `large` large flakes, then `SNOW.smallPer` small ones for each. A flake's numbers go by its place in the
  * list alone, so a lighter snow is the first flakes of a heavier one.
  */
-export function buildFlakes(seed: number, loopS: number, large: number = Math.max(snowCountMost(), Math.ceil(SNOW.driving.count / (1 + SNOW.smallPer)))): Flake[] {
+export function buildFlakes(seed: number, loopS: number, large: number = Math.max(snowCountMost(), Math.ceil(Math.max(...Object.values(SNOW.driving.count)) / (1 + SNOW.smallPer)))): Flake[] {
   const out: Flake[] = [];
   for (const [name, count, isLarge] of [['snow.large', large, true], ['snow.small', large * SNOW.smallPer, false]] as const) {
     const rnd = stream(seed, name), sizes = isLarge ? SNOW.large.sizeM : SNOW.small.sizeM;
@@ -72,10 +73,15 @@ export function fallShare(own: number, n: number): number {
 
 /** The box the snow falls in: its middle across and in depth, its width and depth, and its top over the resting water, metres. */
 export interface SnowBox { x: number; z: number; w: number; d: number; top: number }
-/** The air as the snow reads it: the across-screen share of the wind (signed, positive to screen right), the wind in mph, and whether the snow drives. */
-export interface SnowAir { across: number; windMph: number; driving: boolean }
+/**
+ * The air as the snow reads it: the across-screen share of the wind (signed, positive to screen right), the wind in
+ * mph, and whether the snow drives. `eye`: where the eye stands, metres (x, y, z), for the driving snow's layers; with
+ * none the stream stays in its box. `view`: what a level eye sees, as tangents: half the frame across, the frame's top
+ * over the eye's level, and the view's turn about the upright; with none the stream fills its box's whole section.
+ */
+export interface SnowAir { across: number; windMph: number; driving: boolean; eye?: readonly [number, number, number]; view?: readonly [number, number, number] }
 /** A flake on one frame. `scale`: its size as a share of its mesh's (0: not there). `ageS`: shown seconds since this fall began. */
-export interface FlakeNow { x: number; y: number; z: number; turn: number; rock: number; roll: number; sizeM: number; grown: number; ageS: number; /** Its speed along its path, shown m/s, and the path's angle in the picture's plane, radians (0: level, to screen right). */ speedMS: number; pathRad: number }
+export interface FlakeNow { x: number; y: number; z: number; turn: number; rock: number; roll: number; sizeM: number; grown: number; ageS: number; /** Its speed along its path, shown m/s, and the path's angle in the picture's plane, radians (0: level, to screen right). */ speedMS: number; pathRad: number; /** The driving snow's layer it is of (SNOW.driving.layers), nearest first; -1: a falling flake. */ layer: number }
 
 const smooth = (x: number): number => { const t = Math.min(Math.max(x, 0), 1); return t * t * (3 - 2 * t); };
 
@@ -100,9 +106,30 @@ export function snowLeanTan(windMph: number, fallShownMS: number, S: number): nu
   return Math.tan(calm + (driven - calm) * smooth((windMph - SNOW.lean.calmMph) / (SNOW.driving.fromMph - SNOW.lean.calmMph)));
 }
 
+/** The driving snow's layer a flake is of (SNOW.driving.layers, nearest first): by its own even share of the list, so each layer holds its share of any count. */
+export function drivingLayer(flake: Flake): number {
+  const shares = SNOW.driving.layers.share;
+  let sum = 0;
+  for (let k = 0; k < shares.length; k++) { sum += shares[k]!; if (flake.speed01 < sum) return k; }
+  return shares.length - 1;
+}
+
+/**
+ * A falling flake's speed down, shown m/s, by the wind (the lead's order of Dec 6, 2026, 5:34 PM MT: the speed joins as
+ * the angle did). Up to `SNOW.lean.calmMph` it is the flake's own; from there to the driving snow's wind it goes smoothly
+ * to the way down of the driving snow's path at that wind (its speed by the sine of the middle of its drop), by the
+ * same share the lean goes by, so at 35 mph a flake comes down as fast as the stream does.
+ */
+export function snowFallMS(flake: Flake, windMph: number): number {
+  const own = mix(SNOW.fallMS, flake.speed01);
+  if (!(windMph > SNOW.lean.calmMph)) return own;
+  const driven = SNOW.driving.speedMS * (windMph / SNOW.driving.atMph) * (1 + SNOW.driving.vary * flake.vary) * Math.sin(middleOf(SNOW.driving.dropDeg) * RAD);
+  return own + (driven - own) * smooth((windMph - SNOW.lean.calmMph) / (SNOW.driving.fromMph - SNOW.lean.calmMph));
+}
+
 /** How many times a loop a falling flake falls its box, and its speed by that, shown m/s. */
-export function flakeFalls(flake: Flake, loopS: number, topM: number): { falls: number; speedMS: number } {
-  const falls = Math.max(1, Math.round((loopS * mix(SNOW.fallMS, flake.speed01)) / topM));
+export function flakeFalls(flake: Flake, loopS: number, topM: number, windMph = 0): { falls: number; speedMS: number } {
+  const falls = Math.max(1, Math.round((loopS * snowFallMS(flake, windMph)) / topM));
   return { falls, speedMS: (topM * falls) / loopS };
 }
 
@@ -118,17 +145,31 @@ export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox,
   const rock = SNOW.rock.deg * RAD * Math.sin(TURN * (flake.rockTurns * loop + flake.rockPhase));
   let falls: number, x: number, y: number, z: number, low: number;
   if (air.driving) {
+    // Its layer: how far from the eye it flies, and what share that is of the box's own distance (1 with no eye: the box's own section and depth).
+    const layer = drivingLayer(flake), layers = SNOW.driving.layers, eye = air.eye, view = air.view, set = SNOW.driving.view;
+    const boxM = eye ? Math.max(eye[2] - box.z, 1e-6) : 1, atM = eye ? layers.atM[layer]! * (1 + layers.deep * (2 * fallShare(flake.own, 0x51ed) - 1)) : boxM;
+    const far = atM / boxM, eyeY = eye ? eye[1] : 0, tanDrop = Math.tan(mix(SNOW.driving.dropDeg, flake.drop01) * RAD);
+    // The stream's section at that distance: the box's, carried along the sight's lines, with the way the stream drops
+    // across it over its top (it enters over the box's top); and no more of it than the eye sees, so every flake counts.
+    let wide = box.w * far, midX = box.x, top = eyeY + (box.top - eyeY) * far + wide * Math.tan(middleOf(SNOW.driving.dropDeg) * RAD);
+    if (eye && view) {
+      const seen = 2 * atM * view[0] * set.margin, room = Math.max(wide - seen, 0) / 2;
+      midX += Math.min(Math.max(eye[0] - atM * view[2] - box.x, -room), room);
+      wide = Math.min(wide, seen); top = Math.min(top, eyeY + atM * view[1] * set.margin);
+    }
     const speed = SNOW.driving.speedMS * (air.windMph / SNOW.driving.atMph) * (1 + SNOW.driving.vary * flake.vary);
-    falls = Math.max(1, Math.round((loopS * speed) / box.w));
+    falls = Math.max(1, Math.round((loopS * speed) / wide));
     const total = loop * falls + flake.phase, n = Math.floor(total) % falls, u = total - Math.floor(total);
-    const side = air.across < 0 ? -1 : 1, dropM = box.w * Math.tan(mix(SNOW.driving.dropDeg, flake.drop01) * RAD);
-    x = box.x + side * box.w * (u - 0.5);
-    y = fallShare(flake.own, 2 * n) * (box.top + dropM) - dropM * u + sway;
-    z = box.z + (fallShare(flake.own, 2 * n + 1) - 0.5) * box.d + box.w * Math.tan(SNOW.driving.scatterDeg * RAD * flake.scatter) * (u - 0.5);
-    low = smooth(u / SNOW.ends.grow) * smooth((1 - u) / SNOW.ends.melt) * smooth(y / (SNOW.ends.melt * box.top));
-    return { x, y, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls, speedMS: (box.w * falls) / loopS, pathRad: Math.atan2(-dropM, side * box.w) };
+    const side = air.across < 0 ? -1 : 1, dropM = wide * tanDrop;
+    x = midX + side * wide * (u - 0.5);
+    // Down its path from its own row of this crossing; under the water it is the next flake in at the top, on the same path.
+    const row = fallShare(flake.own, 2 * n) * top - dropM * u;
+    y = row - Math.floor(row / top) * top;
+    z = (eye ? eye[2] - atM : box.z + (fallShare(flake.own, 2 * n + 1) - 0.5) * box.d) + wide * Math.tan(SNOW.driving.scatterDeg * RAD * flake.scatter) * (u - 0.5);
+    low = smooth(u / set.ends) * smooth((1 - u) / set.ends) * smooth(y / (set.ends * top)) * smooth((top - y) / (set.ends * top));
+    return { x, y: y + sway, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls, speedMS: (wide * falls) / loopS, pathRad: Math.atan2(-tanDrop, side), layer };
   }
-  const fall = flakeFalls(flake, loopS, box.top);
+  const fall = flakeFalls(flake, loopS, box.top, air.windMph);
   falls = fall.falls;
   const total = loop * falls + flake.phase, n = Math.floor(total) % falls, u = total - Math.floor(total);
   const depth = flake.large ? SNOW.large.depth : SNOW.small.depth;
@@ -136,5 +177,5 @@ export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox,
   y = box.top * (1 - u);
   z = box.z + mix(depth, fallShare(flake.own, 2 * n + 1)) * box.d;
   low = smooth(u / SNOW.ends.grow) * smooth((1 - u) / SNOW.ends.melt);
-  return { x, y, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls, speedMS: fall.speedMS, pathRad: -Math.PI / 2 };
+  return { x, y, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls, speedMS: fall.speedMS, pathRad: -Math.PI / 2, layer: -1 };
 }

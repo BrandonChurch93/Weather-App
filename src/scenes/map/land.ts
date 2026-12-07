@@ -35,7 +35,10 @@ import { parseLandSheet, readingText } from '../../world/land/baked';
 import { LAND_FILES, LAND_READING } from '../../world/land/settings';
 import { rainLandCame } from '../../world/weather/setup';
 import { mapGroundOfPlane, mapStagingOf } from './chips';
-import { LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, RIDERS_FROM_SHARE, RIDES_THE_SLAB, UNDER_SUN_STEP_MS } from './settings';
+import { fallHeardLeft, fallHeardNext, fallSeenIn, hearFall, mapFallHeard } from './fall';
+import { LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, RIDERS_FROM_SHARE, RIDES_THE_SLAB, SLAB_PART, UNDER_SUN_STEP_MS } from './settings';
+
+export { mapFallHeard };
 
 /** The stage's laying of a layout: a point of the grid (cells), east and north of its first point, to the stage's ground (metres, x and z). */
 export function mapLandLay(config: AppConfig, layout: Layout, grid: FieldGrid): LandLay {
@@ -90,7 +93,7 @@ export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields'
   aheadInfo(): { restFrames: number; begun: boolean; held: string[] };
   /** Whether the land may do a slice of its work ahead after this frame (`LandDrawer.warm`): the read ahead's own rule, and only once the read ahead has begun. */
   mayWarm(frame: WorldFrame): boolean;
-  /** The share of the land there in the frame being drawn, as the land last said (`came`); 1 before it has said anything. */
+  /** The share of the land there as the land last said (`came`), kept while the slab is in the frames; 1 before it has said anything and after a frame with no slab. */
   cameShare(): number;
   /**
    * WHAT STANDS ON THE LAND GOES BY IT: an object of a part that rides the slab (`RIDES_THE_SLAB`), as it is drawn in a frame
@@ -101,11 +104,19 @@ export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields'
   riding(object: WorldObject): WorldObject;
 }
 
+/**
+ * The riders' own `form` where the land is there by `share`: nothing of a rider is drawn while the land at its place is under
+ * the water (RIDERS_FROM_SHARE); from there it forms over the rest of the rise. Its `weatherBorn` is the birth of the weather
+ * of Denver's cloud, and so of the Map's fall (./fall.ts): one form, one share.
+ */
+export function ridersForm(share: number): ReturnType<typeof form> {
+  return form((Math.max(0, share - RIDERS_FROM_SHARE) / (1 - RIDERS_FROM_SHARE)) * LATE_OBJECTS_BEATS, LATE_OBJECTS_BEATS);
+}
+
 /** An object riding the slab, the land there by `share` (see `MapLandGiven.riding`). */
 export function ridingAt(object: WorldObject, share: number): WorldObject {
   if (share >= 1 || object.unit !== RIDES_THE_SLAB.unit || !(RIDES_THE_SLAB.parts as readonly string[]).includes(object.part)) return object;
-  // Nothing of a rider is drawn while the land at its place is under the water (RIDERS_FROM_SHARE); from there it forms over the rest of the rise.
-  const by = form((Math.max(0, share - RIDERS_FROM_SHARE) / (1 - RIDERS_FROM_SHARE)) * LATE_OBJECTS_BEATS, LATE_OBJECTS_BEATS);
+  const by = ridersForm(share);
   const own = object.arrival;
   if (!own) return { ...object, arrival: { way: 'form', share: by.share, vapour: by.vapour, glass: by.glass, opacity: 1, weatherBorn: by.weatherBorn } };
   return { ...object, arrival: { ...own, vapour: Math.min(own.vapour, by.vapour), glass: Math.min(own.glass, by.glass), weatherBorn: own.weatherBorn && by.weatherBorn } };
@@ -141,7 +152,8 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
   let restFrames = 0, restSinceBars: number | null = null, begun = false;
   // The place under the sun last worked out: a frame's passes ask for it more than once, and it is the same for a step.
   let sunAt: { stepMs: number; point: SubsolarPoint } | null = null;
-  // The share of the land there, as the land said in the frame being drawn (its first pass comes before the stand-ins').
+  // The share of the land there, as the land said in the frame being drawn (its first pass comes before the stand-ins'); it
+  // stays for the staging of the frame after (`ahead`).
   let share = 1;
   // Whether the device asks for reduced motion, by the last frame seen (it does not change from one frame to the next).
   let reduced = false;
@@ -191,8 +203,10 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
     read,
     clock: { seconds: () => (live ??= createLiveClock()).seconds() },
     ahead(frame) {
-      // The frame is drawn: the share the land said is that frame's alone. A frame with no slab is told nothing.
-      share = 1;
+      // The frame is drawn. The share the land said stays while the slab is in the frames: the frame after is staged by it
+      // (the Map's fall, ./fall.ts: the world reads a frame's rain before the land speaks in it). A frame with no slab is
+      // told nothing: the Map is left, the share is 1 again and both of the fall's moments are dropped.
+      if (!frame.objects.some((object) => object.part === SLAB_PART)) { share = 1; hearFall(fallHeardLeft(frame.objects)); }
       reduced = frame.reducedMotion;
       if (begun || frame.format.capture) return;
       // The rest is told by the motion's own time, not by a count of frames: a slow screen rests as long as a fast one.
@@ -217,7 +231,12 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
     // A getter: the land reads it in each frame it draws. Under reduced motion nothing rises (law M10): the land is there at once.
     get comeBars() { return reduced ? LAND_COME_BARS_REDUCED : LATE_OBJECTS_BEATS / BEATS_PER_BAR; },
     // The land's word goes on to the rain of this frame's objects (kit/FAULTS.md 132; the lead's order of Dec 6, 2026, 4:31 PM MT).
-    came(there, frame) { share = there; reduced = frame.reducedMotion; rainLandCame(frame.objects, there); },
+    // The same word goes on to the Map's fall, which goes by Denver's cloud (kit/FAULTS.md 146; ./fall.ts): the share, whether the
+    // riders' weather is born at it, and the frame's own bars.
+    came(there, frame) {
+      share = there; reduced = frame.reducedMotion; rainLandCame(frame.objects, there);
+      hearFall(fallHeardNext(mapFallHeard(), { share: there, born: there >= 1 || ridersForm(there).weatherBorn, bars: frame.motionBars, seen: fallSeenIn(frame.objects, mapFallHeard()) }));
+    },
     cameShare: () => share,
     riding: (object) => ridingAt(object, share),
     fields: () => fields,

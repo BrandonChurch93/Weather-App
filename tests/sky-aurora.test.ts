@@ -2,7 +2,8 @@
 // terms of the one sky for the kind `northern_lights`, nothing in any other kind.
 import { describe, expect, it } from 'vitest';
 import { auroraGain } from '../src/world/sky/air';
-import { AURORA, SHORE } from '../src/world/sky/constants';
+import { AURORA, AURORA_MAP, SHORE } from '../src/world/sky/constants';
+import { AURORA_CURTAINS } from '../src/world/sky/shaders';
 import { SKY, setSky, skyUniforms } from '../src/world/sky';
 
 const state = (kind: string, aurora?: number) => {
@@ -46,14 +47,28 @@ describe('the northern lights', () => {
     expect(SKY).toContain('if(uAurora.y > 0.0){ float shore = skyShore(up); foot *= shore; night *= shore; }');
     expect(SKY.split('skyAurora(up)').length - 1).toBe(1);
     expect(SKY).toContain('if(uAurora.y > 0.0) night *= step(uAurora.y, up.y);');
-    expect(SKY.split('skyCurtain(h, up.y / run, -h.y,').length - 1).toBe(AURORA.farKm.length);
+    // The curtains are worked in their own map and the sky reads it: one read, and no curtain worked a pixel of the frame.
+    expect(SKY).not.toContain('skyCurtain');
+    expect(SKY.split('uAuroraMap').length - 1).toBe(2);
+    expect(SKY).toContain('uniform sampler2D uAuroraMap;');
+    expect(SKY).toContain('texture(uAuroraMap, vec2(across, up.y)).rgb');
+    expect(AURORA_CURTAINS.split('skyCurtain(h, y / run, -h.y,').length - 1).toBe(AURORA.farKm.length);
     expect(AURORA.leanBy.length).toBe(AURORA.farKm.length);
-    const body = SKY.slice(SKY.indexOf('vec3 skyCurtain('), SKY.indexOf('vec3 skyAurora(vec3 up){'));
+    const body = AURORA_CURTAINS.slice(AURORA_CURTAINS.indexOf('vec3 skyCurtain('), AURORA_CURTAINS.indexOf('void main(){'));
     // Time enters as the loop's share alone: one whole turn of the folds and one whole tile of the rays a loop.
     expect(body).toContain('float turn = 6.28318530718 * uLoop');
     expect(body).toContain(' - turn)');
     expect(body).toContain(' - uLoop + fi');
     expect(body.split(' - uLoop + fi').length - 1).toBe(2);
     expect(body.split('uLoop').length - 1).toBe(3);
+  });
+
+  it('the map holds every bearing a sheet can stand at, and its size is the cost of the curtains whatever the frame', () => {
+    // A sheet is drawn where the cosine of the bearing less its lean times the sine is 0.05 or more (skyCurtain).
+    const edge = (AURORA_MAP.spanDeg * Math.PI) / 180;
+    for (const lean of AURORA.leanBy) for (const b of [-edge, edge]) expect(Math.cos(b) - lean * Math.sin(b), `lean ${lean} at ${b}`).toBeLessThan(0.05);
+    expect(AURORA_MAP.spanDeg).toBeLessThan(180);
+    expect(AURORA_MAP.width * AURORA_MAP.height).toBeLessThanOrEqual(1024 * 512);
+    expect(SKY).toContain(`safeAtan(up.x, -up.z) / ${String((2 * AURORA_MAP.spanDeg * Math.PI) / 180)} + 0.5`);
   });
 });
