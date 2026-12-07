@@ -78,6 +78,16 @@ const check = (ok, text) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`);
 };
 
+/**
+ * Every live address this check opens in the machine's own time names its level (`level=high`, a builder's word,
+ * src/app/address.ts; fault 147): the page then runs no probe before its first frame and draws at the level these
+ * checks were written on, whatever the machine. Capture forces its own level and is left as it is. The probe and
+ * the page that names no level are tests/level-probe.mjs.
+ */
+const leveled = (url) => (url.includes('mode=capture') || url.includes('level=')
+  ? url
+  : url.includes('?') && (url.indexOf('#') < 0 || url.indexOf('?') < url.indexOf('#')) ? url.replace('?', '?level=high&') : url.replace(/(#|$)/, '?level=high$1'));
+
 await withApp(async ({ browser, origin }) => {
   const START = new Date('2026-12-04T19:00:00Z');
   const openLive = async (address) => {
@@ -339,7 +349,7 @@ await withApp(async ({ browser, origin }) => {
       };
       requestAnimationFrame(look);
     }, [ON_LAND, LAND]);
-    await page.goto(`${origin}/index.html#/map?kind=${KIND}`, { waitUntil: 'load' });
+    await page.goto(`${origin}${leveled(`/index.html#/map?kind=${KIND}`)}`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     // Until the opening is over and the land stands whole with its chips whole on it.
