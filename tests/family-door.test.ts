@@ -102,6 +102,20 @@ describe("the family's door behind the preloader: the week row's plates", () => 
     expect(dressed.length).toBe(made);
   });
 
+  it("at the door's step 'fill' nothing is made, before the step 'empty' or after it: all of it is made at 'empty'", () => {
+    const one = drawer(), frame = staged('iphone', 'high');
+    expect(one.warmBuffers!(renderer, 'iphone', frame, 'fill')).toBe(false);
+    expect(dressed.length).toBe(0);
+    let calls = 1;
+    while (one.warmBuffers!(renderer, 'iphone', frame, 'empty') === true) { calls += 1; if (calls > 500) throw new Error('the door never ends'); }
+    const made = dressed.length;
+    expect(made).toBeGreaterThan(0);
+    expect(one.warmBuffers!(renderer, 'iphone', frame, 'fill')).toBe(false);
+    expect(dressed.length).toBe(made);
+    drawAll(one, staged('iphone', 'low'));
+    expect(dressed.length).toBe(made);
+  });
+
   it('with no frame named there are no plates to size: the door makes nothing and says no more is left', () => {
     const one = drawer();
     expect(one.warmBuffers!(renderer, 'iphone')).toBe(false);

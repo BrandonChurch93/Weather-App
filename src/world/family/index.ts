@@ -351,9 +351,10 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
     passes: GLASS_PASSES,
     // THE DOOR BEHIND THE PRELOADER (kit/03-METHOD.md part 16, line 304: after the preloader ends the counts of buffers do not rise; the lead's order of Dec 7, 2026, 3:39 AM MT). A step of level turns the plates' rim with
     // fewer steps (`ROW_COST`), which is another mesh: so the plates of the frame that will be drawn are dressed here at the layout's EVERY level, once, and a step makes none; and each dress's programs are linked one a call (the
-    // glass's own door), so the first frame links none. The frame is the door's third word (the world's `warmPart`): with none there are no plates to size, and nothing is made.
-    warmBuffers(_renderer, layout, frame) {
-      if (!frame) return false;
+    // glass's own door), so the first frame links none. The frame is the door's third word (the world's `warmPart`): with none there are no plates to size, and nothing is made. The step is its fourth (the lead's order of
+    // Dec 7, 2026, 4:41 AM MT): everything is made at 'empty' (or with no step named) and NOTHING at 'fill', so the door asked a second time makes no geometry again.
+    warmBuffers(_renderer, layout, frame, step?: 'empty' | 'fill') {
+      if (!frame || step === 'fill') return false;
       const plates = frame.objects.filter((object) => object.part === 'platforms');
       const turns = new Set<PlateTurn>([rowCost(frame.format)?.plate ?? PLATE, ...(frame.format.capture ? [] : Object.values(ROW_COST[layout] ?? {}).map((row) => row.plate ?? PLATE))]);
       for (const turned of turns) for (const plate of plates) if (dressed(plate, frame, plates.length, turned).one.dress.warmBuffers()) return true;
