@@ -598,6 +598,9 @@ export const VAPOUR = {
     thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.27 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
+    // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
+    // with no share of the small lights until the tower's strike is among them (ruling C of 7:08 PM MT: the world's).
+    'storm-tower': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
 
@@ -618,6 +621,9 @@ export const VAPOUR = {
     // meet, the wall's rounder hollow (wallJoin) swells past that pad and the body is cut along a ball: a hard arc
     // with a bright line on it at join 0.6 and 0.25, none at 0.1. Thin `fill` (0.45) shows the rolls as hairlines.
     'clear-night-mist': { free: 0.75, join: 0.1, masses: [[0.08, -0.4, 0, 0.42], [0.3, -0.45, 0, 0.5], [0.52, -0.4, 0, 0.46], [0.72, -0.3, 0, 0.36], [0.4, 0, 0, 0.36], [0.52, 0.35, 0, 0.3], [0.38, 0.6, 0, 0.22], [0.64, 0.1, 0, 0.28]] },
+    // The Storm tower's body: its masses are the stage's (towerBody, src/world/stage/tower.ts), handed with the call. It
+    // stands inside glass, so the wall is its edge (free 0). Starting numbers: no picture of it is drawn yet.
+    'storm-tower': { free: 0, join: 0.2 },
   } as Record<string, { free?: number; join?: number; grain?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).

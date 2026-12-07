@@ -167,6 +167,7 @@ describe("the vapour's bodies: the rows", () => {
   });
   it('no body is a lamp: none takes the small lights but by a share of its kind, and the mist takes none', () => {
     expect(kindSet('clear-night-mist').near).toBe(0);
+    expect(kindSet('storm-tower').near).toBe(0); // until the tower's strike is among the small lights (the world's, ruling C)
   });
   it('each body with masses of its own is registered as a part by its own name, once', () => {
     const names: string[] = [];
