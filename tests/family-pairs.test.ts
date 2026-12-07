@@ -74,9 +74,13 @@ describe('family-pairs: group 1, a cloud with one body behind it', () => {
       expect(cloud.inner).toBeUndefined();
       expect(cloud.opacity).toBeUndefined();
     }
-    const [back, front] = iconPieces('I05', SPAN, 'medium'), thunder = iconPieces('I17', SPAN * PAIRS.I05[0], 'medium', 'each', CLOUD.backDetail.medium)[0];
-    // I17's dark cloud at the back cloud's size, cut less fine (`CLOUD.backDetail`): the same dress.
-    expect(dressOf(back, 'medium')).toEqual(dressOf(thunder, 'medium'));
+    const [back, front] = iconPieces('I05', SPAN, 'medium'), white = iconPieces('I12', SPAN * PAIRS.I05[0], 'medium', 'one', CLOUD.backDetail.medium)[0];
+    // The white cloud at the back cloud's size, cut less fine (`CLOUD.backDetail`), its vapour returning `CLOUD.backBright` of the light and no other word of its dress changed (the lead's fault of
+    // Dec 7, 2026, 11:44 AM MT: I17's dark cloud stood here, a black hole by night).
+    expect(CLOUD.backBright).toBe(0.4);
+    const worn = dressOf(back, 'medium'), whole = dressOf(white, 'medium');
+    expect(worn.milk!.bright).toBeCloseTo(whole.milk!.bright * CLOUD.backBright, 12);
+    expect({ ...worn, milk: { ...worn.milk!, bright: 0 } }).toEqual({ ...whole, milk: { ...whole.milk!, bright: 0 } });
     expect(triangleCount(back.mesh)).toBeLessThan(triangleCount(front.mesh));
     expect(dressOf(front, 'medium')).not.toEqual(dressOf(back, 'medium'));
   });
