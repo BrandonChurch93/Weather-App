@@ -257,3 +257,15 @@ texels held still on the scene).
 - Cost, MEASURED on tree a1c92632 at the draw calls (`rain`, a live page, one late frame, the row `water` of
   lab/glass/owners.mjs), before to after: iPhone `low` 96,496 triangles in 13 calls to 11,150 in 5; iPad `low`
   107,616 in 11 to 13,206 in 5; iPhone `high` 166,512 in 19 to 50,452 in 5. In the program: 494 B.
+
+## The crown of splashes with the camera close (rainbow's close-up)
+
+- What the picture has: a line of fine broken water with thin fingers and specks flung over it, not heaps of round
+  beads. What reaches it by the crown's own numbers (`CROWN.close`, `CROWN.burst`): with the camera close the
+  burst's parts stand far apart and high about the hit and are larger; the two jets are thin, tall, uneven, apart
+  and hardly rise; the beads are small.
+- The fine spray is every rain's and every screen's. Dense enough to read as a fling on the close-up, it runs the
+  bursts of Desktop Now into one even belt of specks. Hold it where the bursts stay apart there and take the
+  close-up's loss.
+- Not reached by numbers: one unbroken line (the count of landings at a moment is the rain's), the dark ridge
+  under the line and the long bright images below it.

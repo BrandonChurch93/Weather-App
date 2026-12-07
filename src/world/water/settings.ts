@@ -80,7 +80,13 @@ export const CROWN = {
   // 1.6) fat pale blobs, worse by the eye, not kept; spread alone (3, 1.6) too thin; these numbers 53, 68, 61,
   // and by the eye about nine crowns on one line. STILL UNLIKE the picture: its crowns are fine warm broken
   // water with dark water round them and their streaks below; ours are pale blobs.
-  close: { wide: 3.0, tall: 1.8, part: 1.8, lineM: 0.04 },
+  // THE LEAD'S RULING of Dec 7, 2026, 5:37 AM MT, on rainbow's close-up beside the picture: the bursts stand twice
+  // as wide and nearly twice as tall about their hits, their parts half as large again, on a line a little
+  // deeper. MEASURED on the close-up, frame 240, the share of the line's box (x 900 to 2000, rows 1380 to 1480)
+  // lighter than its median by 60 levels: picture 0.044, before 0.021, these numbers with the burst's below 0.036.
+  // STILL UNLIKE: the picture has one unbroken line of broken water (the count of landings at a moment is the
+  // rain's), a dark ridge under it and long bright images below.
+  close: { wide: 6.0, tall: 3.2, part: 2.6, lineM: 0.05 },
   // The crown's own light, through light(): the share of the sun a bead's glint shows (a splash is white where the
   // low sun strikes it), the share of that the dimmest bead still shows (a bead of spray is a ball of water: it
   // throws a glint of the sun from wherever it stands), and the share of the sky's fills the broken water scatters.
@@ -124,10 +130,16 @@ export const CROWN = {
     // fine each way, `share` of its places at the water's line holding a bead and `high` of that above `low` of the
     // crown's top speed (least and most: a few are flung higher), bright (`cover`); and the tall blobs become the
     // jets: two, thin (`blobWide`) and tall (`blobTall`).
+    // The same ruling of Dec 7, 5:37 AM MT, for every rain: the jets taller and thinner, standing apart about the
+    // hit and hardly rising (thin fingers at the water's line, the picture's), their edge more uneven; the beads and
+    // the spray's beads two thirds of their size (on a screen `leastPx` rules them, so only the close view tells);
+    // the spray a little denser (`cellMS` 0.035 to 0.03, `share` 0.75 to 0.8) and no more: at 0.02 and 0.9 the
+    // bursts on Desktop Now ran into one even belt of specks (17,783 pixels of the crowns' rows moved by over 8
+    // levels; with these 1,072), where the picture has separate bursts with dark water between.
     parts: 8, blobs: 2, outMS: [0.04, 0.15], upShare: [0.33, 0.52], highShare: 0.3, highUp: 0.44, highMost: 0.55, highOut: 0.5,
-    sizeM: [0.00024, 0.00052], tilt: 0.5, dim: 0.5, most: 0.95, hard: 0.55, leastPx: 0.75,
-    fine: { cellMS: 0.035, share: 0.75, high: 0.08, low: [0.15, 0.4] as [number, number], outMS: 0.18, sizeM: [0.00022, 0.00048], cover: [0.15, 0.95], stray: 0.5, warm: 1.0 },
-    blobWide: [0.16, 0.3], blobTall: [1.8, 3.4], blobOutMS: 0.045, blobUp: [0.05, 0.25], blobApart: 0.45, uneven: 0.35, blobFade: 0.5,
+    sizeM: [0.00016, 0.0004], tilt: 0.5, dim: 0.5, most: 0.95, hard: 0.55, leastPx: 0.75,
+    fine: { cellMS: 0.03, share: 0.8, high: 0.08, low: [0.15, 0.4] as [number, number], outMS: 0.18, sizeM: [0.00014, 0.00036], cover: [0.15, 0.95], stray: 0.5, warm: 1.0 },
+    blobWide: [0.14, 0.3], blobTall: [2.5, 5.5], blobOutMS: 0.08, blobUp: [0.02, 0.12], blobApart: 1.2, uneven: 0.6, blobFade: 0.5,
   },
   // The share of light()'s nearby lights the broken water shows while a flash runs (the pipeline sets `uCrownNear`
   // to this then and to 0 otherwise, as it does the glass's `nearLine`: so no trace of the week's suns, which stand
