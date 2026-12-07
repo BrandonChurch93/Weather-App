@@ -140,9 +140,11 @@ describe('the door by name', () => {
   it('the pipeline\'s own door stands the pipeline with no frame drawn and links one program a call by a draw of no triangle, the bound target and the clear put back', () => {
     const src = readFileSync('src/world/pipeline.ts', 'utf8');
     // The frame's pipeline: the same standing (make, level, size) for the door and for a frame; the door draws no frame.
-    expect(src).toContain('    warm: (frame) => stand(frame.format).warm?.() === true,');
+    expect(src).toContain('    warm: (frame) => stand(frame.format).warm?.(frame.air.kind ?? undefined) === true,'); // the door is handed the frame's kind
+    // The kind's define is set before a program is linked, so a kind that takes the flash links none again in the first drawn frame.
+    expect(src).toContain('  function warm(kind?: string): boolean {\n    setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], { kind });\n');
     expect(src).toContain('      const now = stand(frame.format);\n      running.set(context.renderer, now);');
-    const at = src.indexOf('  function warm(): boolean {'), body = src.slice(at, src.indexOf('  return { render, runFrame, drawPart, resize, relevel, warm, doorTarget: rtRings, dispose, info, slotList };'));
+    const at = src.indexOf('  function warm(kind?: string): boolean {'), body = src.slice(at, src.indexOf('  return { render, runFrame, drawPart, resize, relevel, warm, doorTarget: rtRings, dispose, info, slotList };'));
     expect(at).toBeGreaterThan(0);
     expect(src.slice(at - 600, at)).toContain('warmGeo.setDrawRange(0, 0);'); // no triangle is drawn
     expect(body).toContain('publishGlass(renderer, glassU);'); // a dress made behind the preloader finds the glass\'s uniforms

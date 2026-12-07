@@ -43,6 +43,12 @@ float slotLive(){
 // The rain's vertex reads light() (the card of a thread with no body, below), so it holds the light's own lines
 // before the slots'; the loop's share is declared by the light's lines there, and the slots' own line of it is left out.
 const SLOT_AFTER_LIGHT = SLOT.replace('uniform float uLoop;\n', '');
+// The coats of a mark (RAIN.oneCoat, ./setup.ts rainCoats): where one draw stands for two, the mark's light and its
+// cover are those of two coats laid one on the other. Two coats of a premultiplied mark of cover a leave
+// (1 - a) * (1 - a) of the ground and add the light times (2 - a): this line, with uCoat the coats past the first.
+// At uCoat 0 it multiplies by one and changes nothing. In the strokes' shader it stands before the land's share, the
+// last word there: the share takes the light and the hiding of the mark's coats down together.
+const COAT = /* glsl */ `gl_FragColor *= 1.0 + uCoat * (1.0 - gl_FragColor.a);`;
 export const RAIN_VERT = /* glsl */ `
 ${GUARD}${ENV_PANO}${SLOT_AFTER_LIGHT}
 uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn, uSpeckShut; uniform vec4 uSpeck; uniform vec3 uSpeckSkew; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine, uBeadDraw; uniform vec4 uHair, uHairLen, uBead, uShade, uStreak, uLead; uniform vec2 uAreaMid; uniform vec3 uLenBy;
@@ -192,7 +198,7 @@ void main(){
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
 uniform vec4 uNight, uNightB, uNightC; uniform vec4 uDrop, uDropRim, uDropB, uDropDir; uniform vec4 uDropWedge, uDropWedgeB; uniform vec4 uDropEdge; uniform vec2 uDropSeen; uniform float uSunFill; uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot, uFootLens, uLensB, uBeadMark, uLeadEdge, uSwell, uBeadGlint; uniform vec2 uBeadGlass; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
-varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear; uniform float uLand;
+varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead; varying float vBody; varying vec3 vNear; uniform float uLand; uniform float uCoat;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
   Light sunLight = light(vec3(0.0), vec3(0.0, 1.0, 0.0)); // the one sun and the sky's fills, through light()
@@ -452,6 +458,7 @@ void main(){
     gl_FragColor = mix(gl_FragColor, vec4(dropCol * dropK, uDrop.z * dropK), dropA);
   }
   // A boxed rain over a land that comes late (fault 132): the mark's light and its hiding go by the land's share together.
+  ${COAT}
   gl_FragColor *= uLand;
 }`;
 
@@ -471,7 +478,7 @@ void main(){
 
 export const VEIL_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform vec4 uVeilSoft;
+uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform vec4 uVeilSoft; uniform float uCoat;
 varying vec3 vWp;
 uniform vec2 uPlace;
 void main(){
@@ -502,4 +509,5 @@ void main(){
   // hides this share of it. Hiding none, it adds the same light before the sky and before the sea, so it lays no
   // step of its own along the horizon or at its foot.
   gl_FragColor = vec4(col * cover, cover * uVeilSoft.w);
+  ${COAT}
 }`;
