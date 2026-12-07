@@ -81,7 +81,8 @@ export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I2
 export const TEAR = {
   height: 0.31,
   /** MOTION 4.4 `drops` at the small size: `Drops fall and fade. No bead, no ring.` So a lane's drop does not hang as the family's does at platform size: it comes in over the first `appear` of its cycle just under the cloud (`gap` of the span under its foot) and falls for the rest. The three lanes let go `apart` of a cycle after one another, so the three stand at three heights as the picture's do and no more than one is ever fading or coming in. */
-  appear: 0.1, apart: 1 / 3, gap: 0,
+  /** Dec 6, 2026, 6:20 PM MT (the lead's ruling of 5:58 PM MT: no hang on iPhone's ring, MOTION 4.4; a fall begins AT the cloud's foot, and the three lanes stand under the cloud's body, the centre lowest). These three are the hour ring's on iPhone alone (the list has its own under `list`). LOOKED AT on iPhone Now, frame 600, view /, at 5 times: with `gap` 0 a drop that had not yet fallen stood 6 px under the ring cloud's drawn foot (the foot is taken from the family's cloud's height, and the ring's clear cloud is drawn shorter), so `gap` is -0.05 of the span: the neck's tip of the drop coming in now meets the foot's line within a pixel. With `apart` 1/3 the three stood a third of a fall apart and the third was down at the tube's edge by the NOW mark: `apart` 0.2 (the list's, the least at which the test's no-two-fading holds) and `phase` 0.92 put the centre drop lowest at the fixed still and the side drops at and just under the foot. The lanes' places across are the family's (`DROPS.lanes`, read): the right lane stands in front of the tube where the tube passes under the cloud, as the picture's does under the mark's glow. */
+  appear: 0.1, apart: 0.2, phase: 0.92, gap: -0.05,
   /** Dec 6, 2026, 12:10 PM MT (the lead's order of 10:45 AM MT, 4, and his eye of 11:46: "flat lilac teardrops, larger and lower than the picture's clear ones"). MEASURED on Desktop 01 Now (numpy over the PNG, absolute px): the picture's side drops are 7 by 12 px with their tops level at y 343, the centre one 9 by 16 px with its top 2 px lower; ours were 7 to 8 by 15 px at three heights 8 px apart. So in the list alone (the hour ring's small drops on iPhone keep `height`, `apart` and no phase): `height` 0.33 for the centre drop and `reach` for each lane's share of it, in the order of the family's lanes (centre, left, right); `apart` 0.2 where it was 1/3, the least at which no two lanes come in or fade together, so the three stand within a few px of one another as the picture's do; and `phase`, where in its cycle the centre lane stands at the loop's start: chosen so that the frame the picture is set against (600) shows the picture's moment, the side drops just let go and the centre one a little under them. */
   /** `shape`: the list's drop as `tearMesh` makes it: `widest` its width as a share of its height (the picture's 7 by 12 and 9 by 16 px with the grown ring's pixel each side), `tip` how low the fattest place stands, and the cut. `gap`: how far under the cloud's foot a drop comes, a share of the span (1 px of the list's icon). */
   list: { height: 0.33, reach: [1, 0.75, 0.75], apart: 0.2, phase: 0.44, gap: 0.02, shape: { widest: 0.45, tip: 1.3, rings: 8, steps: 14 } },
@@ -468,7 +469,7 @@ export type NightBody = {
   readonly dress: { readonly blur: number; readonly rim: number; readonly rimThin: number; readonly tube?: { readonly inShare: number; readonly amount: number; readonly wideShare: number }; readonly glint?: { readonly gain: number; readonly tight: number }; readonly tint?: readonly [number, number, number]; readonly edgePx?: number; readonly reachM?: number;
     /** Frost inside the body: soft masses of vapour lit by light() alone; `at` their middles from the body's own middle and `mass` their soft radius, shares of the span. */
     readonly frost?: { readonly at: readonly (readonly [number, number])[]; readonly mass: number; /** How far the vapour is broken into wisps (0: even) and the wisps' measure, a share of the span. */ readonly noise: number; readonly tile: number; readonly depthAcross: number; readonly bright: number; readonly cover: number; readonly sun: number; readonly fill: readonly [number, number, number] } };
-} & ({ readonly form: 'crescent'; readonly shape: MoonShape; readonly cut: { readonly steps: number; readonly sides: number } } | { readonly form: 'star'; readonly shape: StarShape; /** Each star's size in turn, in the frame's order, times the span (the stage's star boxes are all of one size; the picture's stars are not). */ readonly sizes?: readonly number[] });
+} & ({ readonly form: 'crescent'; readonly shape: MoonShape; readonly cut: { readonly steps: number; readonly sides: number } } | { readonly form: 'ball'; readonly cut: { readonly steps: number; readonly rings: number } } | { readonly form: 'star'; readonly shape: StarShape; /** Each star's size in turn, in the frame's order, times the span (the stage's star boxes are all of one size; the picture's stars are not). */ readonly sizes?: readonly number[] });
 
 /**
  * The night bodies at the sculpture's size (./night.ts; the lead's plan of the seats, D300, Dec 6, 2026, 2:55 PM MT).
@@ -526,19 +527,80 @@ export type NightBody = {
  * 1.77, 1.18. A star is a little taller than wide (0.9 to 0.99): the level points reach 0.46 to the upright 0.5.
  * Its body covers 0.3 of its box; waist and depth by eye.
  *
+ * `partly-cloudy-night-crescent` and its three stars. MEASURED Dec 6, 2026, 5:37 PM MT on the approved picture
+ * Showcase Partly Cloudy Night at full size, the same tool (a 100 px grid over a crop, circles by least squares):
+ * the outer outline through 15 points clear of the small cloud, middle 1462, 698, radius 507 px (worst 24: the
+ * picture's outline is no true circle); the inner through 10 points, middle 1665, 598, radius 404 px (worst 4);
+ * 226 px apart, the opening 26.3 degrees up; the box 941 to 1896 by 189 to 1206 (954 by 1016 px); the tips at 83.1
+ * and -29.8 degrees about the outer middle (`trim` 0.954, 0.959). Shares of the height: 0.498, 0.397, 0.223; the
+ * outer middle 0.043 right of the box's. The stars (the pixels over the ground's median + 110): 98 by 108, 101 by
+ * 110 (by the grid) and 95 by 109 px; the stage's star box is 77.4 px there, so `sizes` 1.40, 1.42, 1.41.
+ *
+ * `full-moon-sphere` and its two stars. MEASURED Dec 6, 2026, 5:38 PM MT on Showcase Full Moon (numpy and scipy
+ * over the PNG, the pixels over the ground's median + 60, the largest body): the sphere 814 px wide and 828 high
+ * with the glow at its top, its middle 1398.5, 709.5: a ball that fills the lesser side of its box. The moon's
+ * surface inside it is frost here, one mass broken by the glass's noise: pale ground and darker places, not the
+ * Moon's own seas (no picture of them is drawn). The stars 72 by 87 and 79 by 92 px in the stage's order, the
+ * stage's star box 65 px there: `sizes` 1.34, 1.41. The picture's third star (59 by 72 px, low right) has no box
+ * on the stage: kit/spec/MOTION.md 3.24 says two.
+ *
+ * `stars-star` and its four stars. MEASURED Dec 6, 2026, 5:38 PM MT on Showcase Clear Night Moon Down, the same
+ * tool: the large star's upright points on the core's column from row 292 to 1205 (913 px), its level points from
+ * about 945 to 1735 (790 px; the right one runs behind a small star's glow, by eye within 8 px), the core at
+ * 1340, 769, the four short points about 278 px from the core (by eye on a picture at 0.4 size, within 8 px). So,
+ * shares of the width: the upright reach 0.58 (a pair of facing points is one spindle here, so the picture's 0.60
+ * up and 0.57 down are one number), the level 0.5, the short 0.35. The small stars 122 by 148, 183 by 222, 247 by
+ * 278 and 231 by 263 px in the stage's order, the stage's star box 119.7 px wide there: `sizes` 1.02, 1.53, 2.06,
+ * 1.93; a small star is 1.13 to 1.21 as high as wide. The bright core is the star's own bead with a mass of frost
+ * in it, lit by light() alone: no lamp (the bead's light is held, Q45).
+ *
  * The frost (the pictures' white wisp and dust): the fill's shares lean on the horizon's light of light() (0.6,
  * 2.2, 0.6) because the zenith's at night is the bluest of the three and the pictures' wisp is white; `bright` 80
  * is the clear night's, fitted as its `rim` 60 is to a new moon's fill (the northern lights': above). Masses under 0.05 of the span in a row read as a string of
  * beads (looked at Dec 6, 2026, 5:28 PM MT): fewer and larger, broken by the glass's noise.
+ *
+ * Dec 6, 2026, 6:15 PM MT (the lead's eye of 5:58 PM MT on the first two sheets). LOOKED AT on Desktop Now, frame
+ * 600, view /, each still beside the one before it:
+ * the northern lights' curtains passed through the crescent unbent. The solid's bend was tried first, each alone:
+ * `reachM` 0.03, 20 and 150 (2.5 as the glass has it), `floorM` 0.004, `blur` 0.45. None bent the stripes: the
+ * curtains are sky, read by direction, so only the face's own lean turns them, and a section pressed to 0.7 of
+ * round leans little but at its limbs. So the section is deeper than round, `flat` 1.3 (1.6 read as a chrome
+ * tube): the limbs now draw the curtains' colours in and across, and a dark band of the ground stands low in the
+ * body. The stripes in the body's middle are still straight. Its line thinner and with less light beside it
+ * (`rim` 6, `rimThin` 30, where 2.5 and 10 stood a soft band); its horns thinner at the tip (`horn` 0.02, `cap`
+ * 0.015: the two lines still do not close to one at the upper tip).
+ * The clear night's and the partly cloudy night's crescents: a white thin rim (`rim` 250, `rimThin` 8, `tint`
+ * toward warm white against the fill's blue, the inner line nearer the edge and narrower) where a periwinkle band
+ * stood. At `rimThin` 14 and over the line broke into dots along the upper limb, and at `rim` 400 the outline's
+ * facets stood as dashes: both seen at 4 times. The full moon's ball `rim` 200, `rimThin` 14; the stars' `rim`
+ * 300, `rimThin` 3 (150 and 4 read as dark needles with a hairline; 500 and 2 stood in a wide glow).
  */
 export const NIGHT_BODIES: Readonly<Record<string, NightBody>> = {
-  'northern-lights-crescent': { form: 'crescent', span: 1, middle: [-0.006, -0.003], shape: { tiltDeg: 49.3, thick: 0.16, flat: 0.7, lune: { outer: 0.497, inner: 0.392, offset: 0.217, trim: [1, 0.974], cap: 0.03, horn: 0.035 } }, cut: { steps: 192, sides: 32 },
-    dress: { blur: 0, rim: 2.5, rimThin: 10, tint: [1, 1, 1], edgePx: 1.5, tube: { inShare: 0.22, amount: 0.6, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
+  'northern-lights-crescent': { form: 'crescent', span: 1, middle: [-0.006, -0.003], shape: { tiltDeg: 49.3, thick: 0.16, flat: 1.3, lune: { outer: 0.497, inner: 0.392, offset: 0.217, trim: [1, 0.974], cap: 0.015, horn: 0.02 } }, cut: { steps: 192, sides: 32 },
+    dress: { blur: 0, rim: 6, rimThin: 30, tint: [1, 1, 1], edgePx: 1.5, tube: { inShare: 0.22, amount: 0.6, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
       frost: { at: [[-0.305, -0.047], [-0.274, -0.104], [-0.238, -0.156], [-0.194, -0.203], [-0.139, -0.237], [-0.084, -0.27], [-0.028, -0.302], [0.029, -0.329], [0.093, -0.342], [0.156, -0.354]], mass: 0.05, noise: 1, tile: 0.45, depthAcross: 1.2, bright: 50, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
   'clear-night-crescent': { form: 'crescent', span: 1, middle: [0.034, 0], shape: { tiltDeg: 27.7, thick: 0.15, flat: 0.7, lune: { outer: 0.497, inner: 0.398, offset: 0.216, trim: [0.989, 0.961], cap: 0.03, horn: 0.028 } }, cut: { steps: 192, sides: 32 },
-    dress: { blur: 0, rim: 60, rimThin: 10, tint: [1.5, 1.5, 1.6], edgePx: 1.5, tube: { inShare: 0.22, amount: 3, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
+    dress: { blur: 0, rim: 250, rimThin: 8, tint: [2.5, 2, 1.45], edgePx: 1.5, tube: { inShare: 0.16, amount: 3, wideShare: 0.12 }, glint: { gain: 1, tight: 600 },
       frost: { at: [[-0.34, 0.08], [-0.335, -0.05], [-0.3, -0.15], [-0.25, -0.25], [-0.19, -0.33], [-0.1, -0.39], [0, -0.42], [0.1, -0.42]], mass: 0.075, noise: 1, tile: 0.55, depthAcross: 0.9, bright: 80, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
   'clear-night-small-stars': { form: 'star', span: 1, middle: [0, 0], sizes: [1.51, 1.54, 1.77, 1.18], shape: { points: 4, long: 0.5, short: 0.46, waist: 0.14, depth: 0.16, reach: [0.5, 0.46] },
     dress: { blur: 0, rim: 60, rimThin: 6, tint: [1.5, 1.5, 1.6], edgePx: 1.5, glint: { gain: 1, tight: 600 },
       frost: { at: [[0, 0]], mass: 0.3, noise: 0, tile: 1, depthAcross: 1.5, bright: 30, cover: 0.25, sun: 0.5, fill: [1.2, 1.6, 0.6] } } },
+  'partly-cloudy-night-crescent': { form: 'crescent', span: 1, middle: [0.043, -0.001], shape: { tiltDeg: 26.3, thick: 0.15, flat: 0.7, lune: { outer: 0.498, inner: 0.397, offset: 0.223, trim: [0.954, 0.959], cap: 0.03, horn: 0.028 } }, cut: { steps: 192, sides: 32 },
+    dress: { blur: 0, rim: 250, rimThin: 8, tint: [2.5, 2, 1.45], edgePx: 1.5, tube: { inShare: 0.16, amount: 3, wideShare: 0.12 }, glint: { gain: 1, tight: 600 },
+      frost: { at: [[-0.33, 0.1], [-0.33, -0.03], [-0.3, -0.15], [-0.05, -0.4], [0.08, -0.42]], mass: 0.075, noise: 1, tile: 0.55, depthAcross: 0.9, bright: 80, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
+  'partly-cloudy-night-small-stars': { form: 'star', span: 1, middle: [0, 0], sizes: [1.4, 1.42, 1.41], shape: { points: 4, long: 0.5, short: 0.46, waist: 0.14, depth: 0.16, reach: [0.5, 0.46] },
+    dress: { blur: 0, rim: 60, rimThin: 6, tint: [1.5, 1.5, 1.6], edgePx: 1.5, glint: { gain: 1, tight: 600 },
+      frost: { at: [[0, 0]], mass: 0.3, noise: 0, tile: 1, depthAcross: 1.5, bright: 30, cover: 0.25, sun: 0.5, fill: [1.2, 1.6, 0.6] } } },
+  'full-moon-sphere': { form: 'ball', span: 1, middle: [0, 0], cut: { steps: 96, rings: 48 },
+    dress: { blur: 0, rim: 200, rimThin: 14, tint: [2, 1.8, 1.5], edgePx: 1.5, tube: { inShare: 0.08, amount: 3, wideShare: 0.1 }, glint: { gain: 1, tight: 600 },
+      frost: { at: [[0.12, -0.27], [-0.12, -0.3], [0.3, -0.08], [0.28, 0.18], [0.08, 0.33], [-0.32, -0.1], [-0.02, -0.08], [-0.3, 0.2], [-0.14, 0.36]], mass: 0.13, noise: 1, tile: 0.3, depthAcross: 2, bright: 80, cover: 0.95, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
+  'full-moon-small-stars': { form: 'star', span: 1, middle: [0, 0], sizes: [1.34, 1.41], shape: { points: 4, long: 0.5, short: 0.46, waist: 0.14, depth: 0.16, reach: [0.5, 0.46] },
+    dress: { blur: 0, rim: 60, rimThin: 6, tint: [1.5, 1.5, 1.6], edgePx: 1.5, glint: { gain: 1, tight: 600 },
+      frost: { at: [[0, 0]], mass: 0.3, noise: 0, tile: 1, depthAcross: 1.5, bright: 30, cover: 0.25, sun: 0.5, fill: [1.2, 1.6, 0.6] } } },
+  'stars-star': { form: 'star', span: 1, middle: [0, 0], shape: { points: 8, long: 0.58, short: 0.35, waist: 0.07, depth: 0.1, reach: [0.58, 0.35, 0.5, 0.35], heart: 0.075, taper: { at: 0.12, wide: 0.1, power: 0.7, sides: 16, steps: 24, tip: 0.02 } },
+    dress: { blur: 0.6, rim: 300, rimThin: 3, tint: [2, 1.8, 1.5], edgePx: 1.5, glint: { gain: 1, tight: 600 },
+      frost: { at: [[0, 0]], mass: 0.05, noise: 0, tile: 1, depthAcross: 2.5, bright: 30, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
+  'stars-small-stars': { form: 'star', span: 1, middle: [0, 0], sizes: [1.02, 1.53, 2.06, 1.93], shape: { points: 8, long: 0.58, short: 0.3, waist: 0.07, depth: 0.1, reach: [0.58, 0.3, 0.5, 0.3], heart: 0.08, taper: { at: 0.14, wide: 0.1, power: 0.7, sides: 8, steps: 8 } },
+    dress: { blur: 0, rim: 300, rimThin: 3, tint: [2, 1.8, 1.5], edgePx: 1.5, glint: { gain: 1, tight: 600 },
+      frost: { at: [[0, 0]], mass: 0.06, noise: 0, tile: 1, depthAcross: 2.5, bright: 30, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
 };

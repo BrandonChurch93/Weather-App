@@ -10,21 +10,21 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } fro
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import type { FamilyMesh } from '../family/geometry';
 import { arrivalDress, gradeKey, gradeOf, type Grade } from './arrival';
-import { crescentMesh, starMesh, type Point } from './geometry';
+import { ball, crescentMesh, starMesh, type Point } from './geometry';
 import { milky } from './moon';
 import { NIGHT_BODIES, type NightBody } from './settings';
 
 const MICRO = 1e6, RAD = Math.PI / 180;
 
-/** A night body's measure in metres from its staged box: a crescent's is its share of the box's height; a star's its share of the lesser of the box's width and height (its box is no square on the stage), times its own size where the table names one for its place `index` among the part's objects. */
+/** A night body's measure in metres from its staged box: a crescent's is its share of the box's height; a ball's its share of the lesser of the box's width and height; a star's its share of the lesser of the box's width and height (its box is no square on the stage), times its own size where the table names one for its place `index` among the part's objects. */
 export const nightSpanM = (object: WorldObject, body: NightBody, index = 0): number => {
   const w = object.box[0] * object.at.scale[0], h = object.box[1] * object.at.scale[1];
-  return body.form === 'crescent' ? h * body.span : Math.min(w, h) * body.span * (body.sizes?.[index] ?? 1);
+  return body.form === 'crescent' ? h * body.span : Math.min(w, h) * body.span * (body.form === 'star' ? body.sizes?.[index] ?? 1 : 1);
 };
 
 /** A night body's mesh about its own middle at a width in metres. */
 export function nightMesh(body: NightBody, spanM: number): FamilyMesh {
-  return body.form === 'crescent' ? crescentMesh(spanM, body.shape, body.cut) : starMesh(spanM, body.shape);
+  return body.form === 'crescent' ? crescentMesh(spanM, body.shape, body.cut) : body.form === 'ball' ? ball(spanM / 2, body.cut.steps, body.cut.rings) : starMesh(spanM, body.shape);
 }
 
 /** A night body's dress: clear glass at the full grade, its bright line and its thick rim's inner line from its table. */
