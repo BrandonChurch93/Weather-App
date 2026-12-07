@@ -108,8 +108,9 @@ describe('the boxed rain', () => {
     updateRainUniforms(next, { ...air, objects: storm.objects }); expect(updateRainWeather(next, undefined, at).atSea).toBe(false);
     updateRainUniforms(next, { ...air, objects: plain.objects }); expect(updateRainWeather(next, undefined, at).atSea).toBeUndefined();
     expect(next.uBox.value.toArray()).toEqual([0, 0, 0, 0]);
-    // The pipeline hands the frame's objects on the one line given leave, beside the air (the other lines are pinned).
-    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('headingDeg: frame.camera.headingDeg, objects: frame.objects });');
+    // The pipeline hands the frame's objects on the one line given leave, beside the air (the other lines are pinned),
+    // and on that line the frame's own exposure (leave of Dec 7, 2026, 12:42 AM MT: one source, the last pass's own number).
+    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('headingDeg: frame.camera.headingDeg, objects: frame.objects, exposure: postMat.uniforms.uExposure.value });');
     // The shader: every line of the box stands behind the one test of uBox, and the plain path keeps its own values.
     expect(RAIN_VERT).toContain('bool boxed = uBox.z > 0.5; vec2 born = aSlot.yz; vec2 shadeMid = uAreaMid; vec2 shadeBy = uShade.xy;');
     const lines = RAIN_VERT.split('\n').filter((line) => /uBox/.test(line) && !/^\s*\/\//.test(line) && !/^uniform /.test(line));
@@ -119,7 +120,9 @@ describe('the boxed rain', () => {
   });
   // The Map's rain layer (kit/spec/MOTION.md 8.2; the lead's order of Dec 6, 2026, 9:38 PM MT): "fine rain falls to
   // the slab and makes a moving patch of blue-white light on the glass", "with its reach past the foot".
-  it('throws a patch of the sky\'s light on its floor: past the box\'s foot, its middle downwind by the lean\'s own law, by the veil\'s draw and no lamp', () => {
+  // The patch is the rain light: light the weather itself makes (kit/03-METHOD.md line 73; the lead's rulings of
+  // Dec 7, 2026, 12:33, 12:37 and 12:42 AM MT), of its own colour, at a level of the frame's white.
+  it('throws a patch of the rain light on its floor: past the box\'s foot, its middle downwind by the lean\'s own law, by the veil\'s draw, of its own colour and never over its level of the frame\'s white', () => {
     for (const [address, layout] of [...LAYOUTS.map((l): [string, Layout] => ['/map', l]), ['/map?kind=rain', 'desktop']] as [string, Layout][]) {
       const frame = frameOf(address, layout), held = rainHeld(frame.objects);
       expect(held, address).not.toBeNull();
@@ -173,7 +176,16 @@ describe('the boxed rain', () => {
     expect(VEIL_FRAG).toContain('if (uPatchLight.y > 0.0) {');
     expect(VEIL_FRAG.slice(VEIL_FRAG.lastIndexOf('void main')).match(/= light\(/g)).toHaveLength(1);
     expect(VEIL_FRAG.match(/cameraPosition/g)).toHaveLength(1);
-    expect(VEIL_FRAG).toContain('vec3 col = mix(veilLight.horizon, veilLight.zenith, zen) * gain;'); // the sky's two fills and nothing else: no colour of its own
+    expect(VEIL_FRAG).toContain('vec3 col = mix(veilLight.horizon, veilLight.zenith, zen) * gain;'); // the veil: the sky's two fills and no colour of its own
+    // the patch: the rain light's own colour, its level by the rain's class, over the frame's exposure, and a spark's share more; nothing of the sky's fills
+    expect(VEIL_FRAG).toContain('    col = uPatchHue * (uPatchLight.y * uPatchWisp.z * (1.0 + uPatchSpeck.z * spark));');
+    expect(VEIL_FRAG.match(/\bcol = /g)).toHaveLength(2);
+    // THE BOUND: the level is a share of the frame's white, so the frame's own exposure divides it and the sky's fills do not move it
+    const lit = (exposure?: number) => { const u = own(); updateRainUniforms(u, { ...air, objects: map.objects, exposure }); return u.uPatchLight.value.y * u.uPatchWisp.value.z; };
+    expect(lit()).toBe(patchLight(rainHeld(map.objects)!.rain));
+    for (const exposure of [0.42, 0.5, 0.95, 2.4, 6]) expect(lit(exposure) * exposure).toBeCloseTo(lit(), 9); // after the exposure: one level at every hour
+    expect(RAIN.patch.hue).toHaveLength(3); expect(Math.max(...RAIN.patch.hue)).toBe(1); // a colour, not a second level
+    expect(RAIN.patch.hue[2]).toBeGreaterThan(RAIN.patch.hue[1]); expect(RAIN.patch.hue[1]).toBeGreaterThan(RAIN.patch.hue[0]); // blue-white: blue over green over red
     for (const name of ['uLoop', 'uNoise']) expect(VEIL_FRAG.split('\n').filter((l) => new RegExp(`^\\s*uniform [^/]*\\b${name}\\b`).test(l)), name).toHaveLength(1); // the sky's names, declared once with the light (twice, the program does not compile and nothing is drawn)
     for (const line of VEIL_FRAG.split('\n').filter((l) => /uPatch(Grain|Body|Speck|Wisp)/.test(l) && !/^uniform /.test(l) && !/^\s*\/\//.test(l))) expect(line.startsWith('    ')).toBe(true); // every line of the patch stands inside that test
   });

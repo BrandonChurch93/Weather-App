@@ -477,7 +477,7 @@ export const VEIL_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
 uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform vec4 uVeilSoft;
 varying vec3 vWp;
-uniform vec2 uPlace; uniform vec4 uPatch; uniform vec4 uPatchLight; uniform vec4 uPatchGrain; uniform vec4 uPatchBody; uniform vec4 uPatchSpeck; uniform vec4 uPatchWisp;
+uniform vec2 uPlace; uniform vec4 uPatch; uniform vec4 uPatchLight; uniform vec4 uPatchGrain; uniform vec4 uPatchBody; uniform vec4 uPatchSpeck; uniform vec4 uPatchWisp; uniform vec3 uPatchHue;
 uniform float uLand; // the loop's phase and the noise are the sky's own names, declared with the light
 void main(){
   // The eye, about the sculpture's axis: the column stands uPlace from it, so the eye is moved back by the same way.
@@ -500,6 +500,9 @@ void main(){
   float high = clamp((eye.y + d.y * 0.5 * (t0 + t1)) / uVeil.y, 0.0, 1.0);
   float thin = safePow(across, uVeilSoft.x) * smoothstep(0.0, uVeilSoft.y, high) * (1.0 - smoothstep(uVeilSoft.z, 1.0, high));
   float cover = min(1.0 - exp(-uVeil.x * path * thin), uVeil.w); float gain = uVeil.z; float hide = uVeilSoft.w; float zen = uVeilOval.z;
+  Light veilLight = light(vWp + place, vec3(0.0, 1.0, 0.0)); // the sky's fills, through light(): no lamp of its own
+  // The veil is small drops under the open sky: it shows more of the zenith's fill than of the horizon's.
+  vec3 col = mix(veilLight.horizon, veilLight.zenith, zen) * gain;
   if (uPatchLight.y > 0.0) {
     // The boxed rain's light on its floor (RAIN.patch): the spray of the landing drops, showing the sky. A body,
     // densest at the patch's middle and ended inside its rim: a slow noise moves its edge in and out, wisps drawn
@@ -518,11 +521,12 @@ void main(){
     float flash = max(texture(uNoise, vec3(at, uLoop * uPatchSpeck.w)).g, texture(uNoise, vec3(vec2(0.8 * at.x - 0.6 * at.y, 0.6 * at.x + 0.8 * at.y) / uPatchWisp.w, 0.5 - uLoop * uPatchSpeck.w)).g);
     float spark = smoothstep(least, least + uPatchSpeck.y, flash) * step(r2, 1.0);
     cover = min(max(mist, spark), uPatchLight.z) * uLand;
-    gain = uPatchLight.y * (1.0 + uPatchSpeck.z * spark); hide = uPatchLight.w; zen = uPatchWisp.z;
+    hide = uPatchLight.w;
+    // The rain light (RAIN.patch.hue): light the weather itself makes, of its own colour, at a level of the frame's
+    // white (uPatchWisp.z: one over the frame's exposure). So on the screen it is one light under every sky and at
+    // every hour, never more.
+    col = uPatchHue * (uPatchLight.y * uPatchWisp.z * (1.0 + uPatchSpeck.z * spark));
   }
-  Light veilLight = light(vWp + place, vec3(0.0, 1.0, 0.0)); // the sky's fills, through light(): no lamp of its own
-  // The veil is small drops under the open sky: it shows more of the zenith's fill than of the horizon's.
-  vec3 col = mix(veilLight.horizon, veilLight.zenith, zen) * gain;
   // The veil is drops that throw the sky's light toward the eye: it adds its light to what stands behind it and
   // hides this share of it. Hiding none, it adds the same light before the sky and before the sea, so it lays no
   // step of its own along the horizon or at its foot.

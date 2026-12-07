@@ -23,11 +23,24 @@ export const veilByLevel = (level?: keyof typeof RAIN.levelCount): number => (le
 // The level a set of uniforms was made for, as the veil's multiple: set once where they are made, read each frame.
 const VEIL_BY_LEVEL = new WeakMap<object, number>();
 
+// The floor of a mark in CSS px: the setting's, and never more than the layout's device px over the pixel ratio in force (D96).
+const minPx = (o: Pick<RainSetup, 'minDrawPx' | 'pixelRatio' | 'layout'>): number => (o.pixelRatio && o.layout ? Math.min(o.minDrawPx, RAIN.floorDevicePx[o.layout] / o.pixelRatio) : o.minDrawPx);
+
+/**
+ * A step of level on a standing set of the rain's uniforms (the world's ask of Dec 7, 2026, 12:43 AM MT: one
+ * pipeline through a step of level, nothing made anew): the two things `rainUniforms` fixes by the level and the
+ * pixel ratio, the floor of a mark and the veil's multiple, set again on the same object. Called once at a step.
+ */
+export function relevelRain(u: ReturnType<typeof rainUniforms>, o: Pick<RainSetup, 'minDrawPx' | 'pixelRatio' | 'layout' | 'level'>): void {
+  u.uMinPx.value = minPx(o);
+  VEIL_BY_LEVEL.set(u, veilByLevel(o.level));
+}
+
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
   const sunK = o.layout ? RAIN.layoutSun[o.layout] : 1, lightK = o.layout ? RAIN.layoutLight[o.layout] : 1, zenith = RAIN.streak.zenith + (o.layout ? RAIN.layoutZenith[o.layout] : 0);
   const u = {
-    uShutter: { value: o.shutterS }, uMinPx: { value: o.pixelRatio && o.layout ? Math.min(o.minDrawPx, RAIN.floorDevicePx[o.layout] / o.pixelRatio) : o.minDrawPx }, uFocal: { value: o.focalPx },
+    uShutter: { value: o.shutterS }, uMinPx: { value: minPx(o) }, uFocal: { value: o.focalPx },
     uEdge: { value: RAIN.edgeShare },
     uHair: { value: new THREE.Vector4(RAIN.hair.widthShare, RAIN.hair.backS, RAIN.hair.low, RAIN.hair.fade) },
     uHairLen: { value: new THREE.Vector4(RAIN.hair.lenShare[0], RAIN.hair.lenShare[1], RAIN.hair.lenFullMm, RAIN.hair.lenVary) },
@@ -87,14 +100,18 @@ export function rainUniforms(o: RainSetup) {
     uPatchGrain: { value: new THREE.Vector4(RAIN.patch.puffs, RAIN.patch.wisps, RAIN.patch.speck.tileM, RAIN.patch.drift) },
     uPatchBody: { value: new THREE.Vector4(RAIN.patch.soft, RAIN.patch.rag, RAIN.patch.wisp, RAIN.patch.thick) },
     uPatchSpeck: { value: new THREE.Vector4(RAIN.patch.speck.from, RAIN.patch.speck.wide, RAIN.patch.speck.light, RAIN.patch.speck.turns) },
-    uPatchWisp: { value: new THREE.Vector4(RAIN.patch.stretch, RAIN.patch.body, RAIN.patch.zenith, RAIN.patch.speck.second) },
+    // ... its wisps' stretch, the body's share of the reach, the frame's white (one over the frame's exposure,
+    // written every frame: the patch's level is a share of that white) and the sparks' second tile; and the rain light's own colour.
+    uPatchWisp: { value: new THREE.Vector4(RAIN.patch.stretch, RAIN.patch.body, 1, RAIN.patch.speck.second) },
+    uPatchHue: { value: new THREE.Vector3(...RAIN.patch.hue) },
   };
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level)); u.uVeil.value.x *= veilByLevel(o.level);
   return u;
 }
 
 /** The frame's air, as the rain reads it each frame. No clock: the same frame gives the same numbers. */
-export interface RainAir extends LeanAir { visibilityM?: number | null; objects?: readonly WorldObject[] }
+/** `exposure`: the frame's own exposure, as the last pass takes it (the boxed rain's light is a share of the frame's white). Unsaid, 1. */
+export interface RainAir extends LeanAir { visibilityM?: number | null; objects?: readonly WorldObject[]; exposure?: number }
 
 // The frame's boxed rain, handed from the air's writer to the births' reader of the same frame: written every frame
 // before it is read, so it is this frame's and never an earlier one's. Not a clock and not a memory.
@@ -142,6 +159,7 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
     const d = held.rain.box[2];
     u.uPatch.value.set(x + leanTan(RAIN.patch.sizeMm, h, lean, MOTION.g) * h, z, (RAIN.patch.reach[0] * w) / 2, (RAIN.patch.reach[1] * d) / 2);
     u.uPatchLight.value.y = patchLight(held.rain);
+    u.uPatchWisp.value.z = 1 / (air.exposure ?? 1);
   } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); u.uPatchLight.value.y = 0; }
 }
 
