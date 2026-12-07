@@ -1163,10 +1163,15 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // What a step of level or a change of weather would otherwise hand the card in a frame goes with the pipeline: the
   // coarser mesh and every run of the fall, each drawn once where nothing is seen (the rings' stamp, cleared after and
   // before every frame's stamps). The card takes a mesh's buffers whole whatever draws it, so the copy's program does.
+  // Each is drawn with NO triangle (fault 181, Dec 7, 2026): the card takes the buffers when the mesh is met, before the
+  // call, and a call that covers nothing costs it nothing. Drawn whole, about 790 meshes by their raw positions each
+  // filled the stamp, and a live page stood ready 30 s later on a software card (the frame's measure). The range is
+  // given back at once: the frame's own draws find the mesh whole.
   if (!capture) {
     const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();
-    for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat())]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; unseen.add(m); }
+    for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat())]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
     renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
+    for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity);
   }
   let warmAt = 0;
   const warmGeo = new THREE.BufferGeometry(); warmGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); warmGeo.setDrawRange(0, 0);
