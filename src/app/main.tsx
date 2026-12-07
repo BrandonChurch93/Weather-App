@@ -765,7 +765,7 @@ function start(): void {
       const one = () => {
         const slice = list.slice();
         if (slice === null) return resolve();
-        if (slice.said === 'done') preloader.meet(slice.part);
+        if (slice.said === 'done' && slice.heard === null) preloader.meet(slice.part);
         (slice.said === 'wait' || preloader.moved() ? painted : turn)(one);
       };
       (preloader.moved() ? painted : turn)(one);
@@ -790,16 +790,16 @@ function start(): void {
     if (levelWord !== null) live.setLevel(levelWord.level);
     // The preloader's list, written ahead: the level's probe where one runs, then the warm-up's first list (the
     // world's parts until `writeWarm` knows their order). `window.drawn.preloader()` is its readout; `coverMet`
-    // says whether every part of the first list was met AND the world says so (`info().world.warmReady`). Counted
-    // apart: `met` (a door said "done"), `threw` (a door threw: named, never warm, `coverMet` false) and `gaveUp`
-    // (a door that never said "done": named).
+    // says whether every part of the first list was met AND the world says so (`info().world.warmReady`). Named
+    // apart: `met` (the preloader's: a door said "done"), `threw` (a door threw: never warm, not in `met`, `coverMet`
+    // false) and `gaveUp` (a door that never said "done"); the two last stand in `unmet` when the cover has gone.
     const preloaderRuns = address.mode === 'live' && frameGateOn;
     const preloaderOwn = preloaderRuns && levelWord === null ? [PRELOADER_PROBE] : [];
     preloader.list([...preloaderOwn, ...registered]);
     Object.assign(window.drawn as object, {
       preloader: () => {
         const now = warm.cover.read();
-        return { ...preloader.read(), firstDrawSeconds, met: now.done - now.threw.length, threw: now.threw, gaveUp: now.gaveUp, coverMet: now.ended && now.leftAtEnd + now.threw.length === 0 && (live.drawn.info().world as { warmReady?: unknown } | null)?.warmReady === true };
+        return { ...preloader.read(), firstDrawSeconds, threw: now.threw, gaveUp: now.gaveUp, coverMet: now.ended && now.leftAtEnd + now.threw.length === 0 && (live.drawn.info().world as { warmReady?: unknown } | null)?.warmReady === true };
       },
     });
     const floors = config.tiers.floorFps;
