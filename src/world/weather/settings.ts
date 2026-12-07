@@ -24,9 +24,10 @@ export const RAIN = {
   // stopped or began, an arrival's share is read as beats: `unformBeats`, `formBeats` are the beats of motion time
   // the stage plays the two ways over in a change of kind (MEASURED on rainbow to sunny, Desktop: the share is 0.5
   // half a beat in, 1 as beat 1 ends); `formFromShare` is the share of `form` at which the glass clears and the
-  // weather starts. `airShownS`: the longest a drop of the list is in the air, shown seconds, hang and fall
-  // (MEASURED on Desktop's list: 0.6 and 0.617); the veil thins over it.
-  births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 1.22 },
+  // weather starts. `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
+  // fall (MEASURED on the page, Dec 6, 2026, the longest fall with the hover's rise: Desktop 0.617, iPad 0.624,
+  // iPhone 0.622, the most of the three levels; the hang is 0.6); the veil thins over it.
+  births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 1.224 },
   // Reduced motion (kit/spec/MOTION.md 2, Reduced motion; law M10): "the leading weather keeps falling at half its
   // count". The half is taken by the slot's rank (`rate.rank`), so the same drops fall on every frame, and a drop
   // left out leaves no ring. The fallback of MOTION is a quarter, by this one number.
@@ -511,16 +512,19 @@ export const SNOW = {
    * `count`: the flecks a layout keeps in the air, and `levelCount` the share of them a layout keeps at a level: by
    * the table of draws a frame (config `tiers.budgets`, `maxDrawCalls`), since a fleck is a piece of the glass's dress
    * and a draw holds `perDraw` of them; so a fleck is drawn in the glass's one pass and not in the water's mirror.
-   * MEASURED by the page's own counter at frame 240 of Now in the kind blizzard (Dec 6, 2026): the frame without the
-   * snow draws 87 on Desktop and 120 on iPad and iPhone at every level, so Desktop stands at 216, 178 and 139 of its
-   * 220, 180 and 140 and iPad at 172 and 148 of its 180 and 150. On iPad at `low` and on iPhone at `medium` and `low`
-   * the frame without the snow is at the table or over it (120 of 120, 110 and 90): there the snow keeps the least
+   * MEASURED by the page's own counter at frame 240 of Now in the kind blizzard (Dec 6, 2026, 10 PM MT, the tree at
+   * 895695a5): the frame without the snow draws 86 on Desktop and 121 on iPad and iPhone at every level, so Desktop
+   * stands at 215, 177 and 139 of its 220, 180 and 140, iPad at 174 and 150 of its 180 and 150 and iPhone at 139 of
+   * its 140 at `high`. On iPad at `low` and on iPhone at `medium` and `low`
+   * the frame without the snow is over the table (121 of 120, 110 and 90): there the snow keeps the least
    * that still reads as a snowfall, about forty to fifty flecks, and the frame is over by the snow's nine to eleven
-   * draws and by what was over before it. `view`: the
+   * draws and by what was over before it. `nearPass`: the pass a fleck nearer the eye than its object's box is drawn
+   * in, after the glass, as in the glass's own pass (fault 156: drawn before the glass it cut a hole of its own shape
+   * in it); it may add one draw to a frame, where a layer stands on both sides of the box's front. `view`: the
    * stream is placed across what the eye sees and `margin` times it, no wider, so every fleck counts; `ends`: the
    * share of the section's width and height a fleck comes and goes over at its sides, its top and the water.
    */
-  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.4 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
+  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.4 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
     layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
       sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5 } },
   /**
