@@ -1,6 +1,9 @@
 // THE READING BAKED (src/world/land/baked.ts; scripts/land/read.mjs; the lead's ruling of Dec 6, 2026, 2:20 PM MT, item 3):
 // the three files under public/land/read/ hold the ground's reading as the code makes it now, to the byte, so the app that
 // reads them draws the land the reading gives; and files made by another reading's numbers are not read.
+// THE APP MAKES NO READING OF ITS OWN (the lead's ruling of Dec 7, 2026, 5:13 AM MT): these tests are what keeps a stale
+// bake from a page. After any change of LAND_READING or LAND_READ the first test fails until the files are baked again:
+//   node scripts/land/read.mjs
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -44,7 +47,7 @@ describe('the reading baked', () => {
     }
   });
 
-  it('files made by another reading\'s numbers are not read: the reading is made from the land\'s two pictures', async () => {
+  it('files made by another reading\'s numbers are not read, and the app makes no reading of its own: the land fails as it does when one of its two pictures does not come', async () => {
     const other = async (path: string): Promise<Uint8Array> => {
       const bytes = await publicFile(path);
       if (!path.endsWith('land.json')) return bytes;
@@ -52,11 +55,9 @@ describe('the reading baked', () => {
       sheet.read.reading = `${sheet.read.reading} `;
       return new TextEncoder().encode(JSON.stringify(sheet));
     };
-    expect((await loadLandWhole(other)).read).toBeUndefined();
-    // And a file that does not come is no failure.
+    await expect(loadLandWhole(other)).rejects.toThrow('the land has no reading in files');
+    // And so does a file of the reading's that does not come.
     const gone = async (path: string): Promise<Uint8Array> => { if (path.endsWith(LAND_READ.tops)) throw new Error('not there'); return publicFile(path); };
-    const land = await loadLandWhole(gone);
-    expect(land.read).toBeUndefined();
-    expect(land.relief.width).toBe(land.sheet.country.width);
+    await expect(loadLandWhole(gone)).rejects.toThrow('the land has no reading in files');
   });
 });

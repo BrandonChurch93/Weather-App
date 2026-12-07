@@ -10,7 +10,7 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } fro
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { merge, type FamilyMesh } from '../family/geometry';
 import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, isWhole, type Grade } from './arrival';
-import { plainDoor, type Wear } from './door';
+import { doorPass, FILL, plainDoor, type Wear } from './door';
 import { ball, crescentMesh, starMesh, type Point } from './geometry';
 import { milky } from './moon';
 import { NIGHT_BODIES, type NightBody } from './settings';
@@ -100,9 +100,10 @@ export function createNightDrawer(part: string): PartFactory {
         if (pass.name === 'glass') { last = rows; handed = pass; }
       },
       info: () => ({ small: part, bodies: last }),
-      // The door behind the preloader (./door.ts; kit/FAULTS.md 162): the bodies of the frame last handed as they stand at rest, then the programs of a body arriving and of a star alone. One piece a call.
-      warmBuffers(_renderer, layout) {
-        const pass = handed && handed.frame.format.layout === layout ? handed : null, rest: { dress: () => GlassDress; wear: Wear }[] = [];
+      // The door behind the preloader (./door.ts; kit/FAULTS.md 162): the bodies of the frame that will be drawn (the door by name) or of the frame last handed, as they stand at rest, then the programs of a body arriving and of a star alone. One piece a call.
+      warmBuffers(_renderer, layout, frame, step) {
+        if (step === FILL) return false;
+        const given = frame ? doorPass(frame, part) : handed, pass = given && given.frame.format.layout === layout ? given : null, rest: { dress: () => GlassDress; wear: Wear }[] = [];
         if (pass) walk(pass, rest);
         return door.step(rest, DOOR_GRADES.map((grade) => ({ opts: wearOf(1, 1, grade), pieced: false })));
       },

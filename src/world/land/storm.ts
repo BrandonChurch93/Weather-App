@@ -13,7 +13,7 @@ import type { FieldGrid } from '../../data/fields';
 import { drawValleys, lot, valleyRibbons, type ValleysDrawn } from './valleys';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartDrawer, PartFactory } from '../index';
-import { landReadSteps, landSamplersSteps, loadLandWhole, whole, type LandBaked, type Steps } from './baked';
+import { landReadSteps, loadLandWhole, whole, type LandBaked, type Steps } from './baked';
 import { sliceBudget } from './budget';
 import { doorPiece, warmPicture } from './door';
 import { cameShare, comeDropM } from './index';
@@ -102,7 +102,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     /** The body for a laying and a box, in slices: the country's reading, the piece under the box, its mesh, its pictures, its glass. */
     const make = function* (land: LandBaked, fields: { grid: FieldGrid; rectangle: GridRectangle }, lay: LandLay, box: PieceBox, wallM: number, layout: 'desktop' | 'ipad' | 'iphone'): Steps<Built> {
       const glintSet = set.valleyGlint, anyGlints = LEVELS.some((level) => set.byLevel[level].glints);
-      const read = yield* (land.read ? landReadSteps(land) : landSamplersSteps(land));
+      const read = yield* landReadSteps(land);
       const piece = yield* pieceSteps(read, land.sheet.country, fields.rectangle, fields.grid.cellMetres, lay, box, given.levelAt, set, set.nearEdgeBy[layout] ?? null);
       const mesh = yield* buildLandMeshSteps({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { cellMetres: piece.cellMetres, wallM, samplers: piece.samplers, box: [0, 0, piece.width, piece.height], stepTexels: set.stepTexels, reliefTimes: set.reliefTimes, footFan: set.footFan, lines: { bellTexels: TOP_PICTURE.bellTexels, shoreAtTexels: set.shoreAtTexels }, unlined: true });
       const pictures = yield* mesh.picturesSteps(), m = pictures.uvOfModel;
