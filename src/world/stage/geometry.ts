@@ -1,9 +1,13 @@
 // The stage's shapes, made in code: each a closed mesh, outward normals, counter-clockwise faces, in metres about the
 // middle of its box. Each is handed whole to the one glass (src/world/glass/dress.ts).
+import type { WorldObject } from '../../core/frame';
+import { merge } from '../family/geometry';
 import type { GlassMesh } from '../glass/dress';
+import { tube } from '../small/geometry';
 import { ROD } from './settings';
 
 const TURN = 2 * Math.PI;
+const RAD = Math.PI / 180;
 const QUARTER = Math.PI / 2;
 
 /** A point of a profile: its radius from the upright axis and its height, metres. */
@@ -82,6 +86,31 @@ export function rodProfile(radiusM: number, heightM: number, marks: readonly num
 /** The rod as one closed mesh, in metres about the middle of its box. */
 export function rodMesh(radiusM: number, heightM: number, marks: readonly number[], shape: RodShape = ROD): GlassMesh {
   return turned(rodProfile(radiusM, heightM, marks, shape), shape.sides, radiusM);
+}
+
+/**
+ * A rod that narrows to its top, in metres about the middle of its box: a flat foot of `radiusM` whose edge is rounded as
+ * the rod's foot is, and a flat top of `tip` times that radius (0: a point, a cone). The needle of an instrument and the
+ * head of its arrow.
+ */
+export function taperMesh(radiusM: number, heightM: number, tip: number, sides: number): GlassMesh {
+  const high = heightM / 2, foot = radiusM * ROD.footRoundShare, top: ProfilePoint[] = tip > 0 ? [[radiusM * tip, high]] : [];
+  return turned([[0, -high], [radiusM - foot, -high], [radiusM, foot - high], ...top, [0, high]], sides, radiusM);
+}
+
+/**
+ * Small marks that lie in one plane facing the camera, as ONE mesh (one draw): each a round tube along its staged box's
+ * length, as thick as the box is wide, turned in the plane by the box's turn about z, its pointed ends at the box's ends.
+ * In metres about the middle mark's place. The tube is the small icons' and the joining the family's, read only (the lead's
+ * ruling of Dec 7, 2026, 10:51 AM MT).
+ */
+export function marksMesh(marks: readonly Pick<WorldObject, 'at' | 'box'>[], sides: number): GlassMesh {
+  const [x, y] = marks[marks.length >> 1].at.position;
+  return merge(marks.map((mark) => {
+    const turn = mark.at.rotation[2] * RAD, radiusM = mark.box[0] / 2, half = mark.box[1] / 2 - radiusM;
+    const px = mark.at.position[0] - x, py = mark.at.position[1] - y, dx = -Math.sin(turn) * half, dy = Math.cos(turn) * half;
+    return tube([[px - dx, py - dy], [px + dx, py + dy]], radiusM, sides);
+  }));
 }
 
 export const triangles = (mesh: GlassMesh): number => mesh.indices.length / 3;

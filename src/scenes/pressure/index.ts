@@ -6,7 +6,7 @@
 import { defineScene } from '../contract';
 import { cameraConfig, screenRest } from '../camera';
 import { at, instrumentCamera, instrumentPlace } from '../instruments';
-import { NEEDLE_DEG_PER_INHG, NEEDLE_LENGTH_SHARE, NEEDLE_STOP_DEG, NEEDLE_THICK_SHARE, NEEDLE_UP_INHG, RING_DEPTH_SHARE, TICK_LENGTH_SHARE, TICK_RADIUS_SHARE, TICK_STEP_INHG } from '../instruments.settings';
+import { NEEDLE_DEG_PER_INHG, NEEDLE_LENGTH_SHARE, NEEDLE_STOP_DEG, NEEDLE_THICK_SHARE, NEEDLE_TIP_SHARE, NEEDLE_UP_INHG, RING_DEPTH_SHARE, TICK_LENGTH_SHARE, TICK_RADIUS_SHARE, TICK_STEP_INHG } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 
 const UNIT = 'pressure';
@@ -43,7 +43,7 @@ export default defineScene({
     const inHg = typeof pressure === 'number' ? pressure : null;
     const needleDeg = inHg === null ? 0 : Math.min(NEEDLE_STOP_DEG, Math.max(-NEEDLE_STOP_DEG, (inHg - NEEDLE_UP_INHG) * NEEDLE_DEG_PER_INHG));
     const needle = ring.widthM * NEEDLE_LENGTH_SHARE;
-    objects.push(box(UNIT, 'pressure.needle', 'pressure-needle', radial(needleDeg, needle / 2), [thick, needle, thick], { inHg, deg: needleDeg }, [0, 0, -needleDeg]));
+    objects.push(box(UNIT, 'pressure.needle', 'pressure-needle', radial(needleDeg, needle / 2), [thick, needle, thick], { inHg, deg: needleDeg, tip: NEEDLE_TIP_SHARE }, [0, 0, -needleDeg]));
     return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
 });
