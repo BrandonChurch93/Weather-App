@@ -42,7 +42,8 @@ const given = (): LandGiven => ({ read, fields: () => ({ grid: fields.grid, rect
 
 /** The door called until nothing is left: the ground read and, the laying told, the country's own body made. */
 async function throughTheDoor(drawer: Drawer): Promise<void> {
-  for (let calls = 0; (drawer as unknown as Door).warmBuffers(null, 'desktop') !== false; calls += 1) {
+  const more = (): boolean => { const answer = (drawer as unknown as Door).warmBuffers(null, 'desktop'); return answer === true || answer === 'wait'; };
+  for (let calls = 0; more(); calls += 1) {
     if (calls === 0) await drawer.settled!();
     if (calls > 40_000) throw new Error('the door never ended');
   }

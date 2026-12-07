@@ -41,7 +41,8 @@ async function builtOn(slab: object, told: LandGiven['layingOf'] | null): Promis
     ...(told ? { layingOf: (layout) => (ready ? told(layout) : null) } : {}),
   };
   const drawer = landPart(given)({ renderer: null } as never);
-  for (let calls = 0; (drawer as unknown as Door).warmBuffers(null, 'desktop') !== false; calls += 1) {
+  const more = (): boolean => { const answer = (drawer as unknown as Door).warmBuffers(null, 'desktop'); return answer === true || answer === 'wait'; };
+  for (let calls = 0; more(); calls += 1) {
     if (calls === 0) await drawer.settled!();
     if (calls > 20_000) throw new Error('the door never ended');
   }
