@@ -30,7 +30,14 @@ const SEVEN = ['sunny', 'hot', 'snow', 'blizzard', 'fog', 'haze', 'dust'];
  * through it (DECK_SHEET of src/world/sky), `cloudy` and `rain` are a pale grey behind type by day.
  */
 const SHEETS = ['cloudy', 'rain'];
-const BRIGHT = [...SEVEN, ...SHEETS];
+/**
+ * The kinds of broken cloud (the lead's order of 4:53 PM MT, Dec 6, 2026: they join by the count). By day with the
+ * field off the stage's type proof found words under 3 to 1 not on a stand-in: `partly_cloudy` 12 (Desktop 11, iPad 1,
+ * iPhone 0) and `showers` 16 (Desktop 11, iPad 5, iPhone 0), counted at 6:20 PM MT on a build of the sky's work
+ * after `de9e8283`.
+ */
+const BROKEN = ['partly_cloudy', 'showers'];
+const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN];
 /** How near two ways to the same number agree. */
 const CLOSE = 1e-12;
 /** The step the field is walked at, CSS px: one pixel and its neighbour. */
@@ -213,7 +220,7 @@ describe('the soft shade: the chunk and its model', () => {
 });
 
 describe('the soft shade: the stage\'s word', () => {
-  it('the rows: the seven kinds of SCREENS 8 and the two lit sheets, a fall-off that is a share of the short side, a depth from 0 to 1', () => {
+  it('the rows: the seven kinds of SCREENS 8, the two lit sheets and the two kinds of broken cloud, a fall-off that is a share of the short side, a depth from 0 to 1', () => {
     expect([...rows.kinds].sort()).toEqual([...BRIGHT].sort());
     for (const kind of rows.kinds) expect(config.kinds[kind], kind).toBeTruthy();
     expect(rows.fallShare).toBeGreaterThan(0);
