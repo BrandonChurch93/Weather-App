@@ -11,7 +11,7 @@
  * ever never holds the page. At least four times the most calls any one part needs at one mesh a call (the lead's
  * word of Dec 6, 2026, 9:58 PM MT); the stage states that number, and until it has, this one stands.
  */
-export const WARM_MOST_CALLS_A_PART = 256;
+export const WARM_MOST_CALLS_A_PART = 240;
 
 /** One slice: the part met, how many parts the world said were left after it, how long it took, and what was heard from a door that threw. */
 export interface WarmSlice {

@@ -6,8 +6,9 @@
 //                                          in the order of the list written ahead, one part a slice, every part of the
 //                                          list met; the runtime's number after each slice is the world's (parts left);
 //                                          no slice asks the card for more than one program; no door was heard to
-//                                          throw; on a live page no frame is drawn and the page is not shown before the
-//                                          warm-up is over, and the warm-up comes after the probe. The slices' times
+//                                          throw; on a live page the first frame is made unseen before the warm-up and
+//                                          the page is not shown before the warm-up is over, the warm-up comes after
+//                                          the probe, and the preloader's bar never moves back and ends full. The slices' times
 //                                          are LOGGED and not asserted (line 308: the build machine draws in
 //                                          software), the longest with its part. Exit 0 when all hold.
 //   node tests/warm-door.mjs --made-early  `made-early`: the four counts (programs, textures, buffers, targets MADE,
@@ -79,7 +80,9 @@ const readPage = () => {
   return {
     warm: window.drawn.warm ? window.drawn.warm() : null,
     frames: info ? info.framesDrawn : null,
-    shown: root ? root.style.visibility !== 'hidden' : null,
+    // Shown: the page's own root is not hidden and the preloader's cover (index.html, `#pre`) has gone.
+    shown: root ? root.style.visibility !== 'hidden' && document.getElementById('pre') === null : null,
+    preloader: window.drawn.preloader ? window.drawn.preloader() : null,
     level: window.drawn.level ? window.drawn.level() : null,
     registered: world && Array.isArray(world.registered) ? world.registered : null,
     drawer: world ? world.drawer ?? null : null,
@@ -188,8 +191,19 @@ await withApp(async ({ browser, origin }) => {
         const { last, held, reads } = await app.until((one) => one.warm !== null && one.warm.ended && one.frames >= 1 && one.shown === true);
         const where = `live ${size} ${app.address}`;
         check(held, `${where}: the warm-up ended and a frame was drawn and shown (${last.frames} frames, shown ${last.shown})`);
-        const early = reads.filter((one) => one.warm !== null && !one.warm.ended && (one.frames > 0 || one.shown === true));
-        check(early.length === 0, `${where}: of ${reads.length} reads none found a frame drawn or the page shown before the warm-up was over (${early.length} did)`);
+        // The first frame is MADE behind the preloader, unseen, before the warm-up (the pipeline of the size is made by
+        // its first frame, and the world's door warms nothing before it stands: `warmReady`); none is SHOWN before the
+        // warm-up is over.
+        const early = reads.filter((one) => one.warm !== null && !one.warm.ended && one.shown === true);
+        check(early.length === 0, `${where}: of ${reads.length} reads none found the page shown before the warm-up was over (${early.length} did)`);
+        const unmade = reads.filter((one) => one.warm !== null && one.warm.done > 0 && one.frames === 0);
+        check(unmade.length === 0, `${where}: no slice was done before the first frame was made (${unmade.length} reads found one)`);
+        const pre = last.preloader;
+        check(pre !== null && pre.ended && pre.fill === 1 && pre.listed[0] === 'page:the level' && pre.listed[1] === 'page:the first frame' && pre.listed.length === last.warm.listed.length + 2, `${where}: the preloader's list is the probe, the first frame and the world's parts, and it ended full (${pre ? `${pre.listed.length} listed, fill ${pre.fill}, ended ${pre.ended}` : 'no readout'})`);
+        check(pre !== null && pre.unmet.length === 0 && pre.warmWhole === true, `${where}: every part of the list was met and the world's 0 was "nothing left" (unmet: ${pre ? pre.unmet.join(', ') || 'none' : '?'}; warmWhole ${pre ? pre.warmWhole : '?'})`);
+        const fills = reads.map((one) => (one.preloader ? one.preloader.fill : 0));
+        check(fills.every((fill, i) => i === 0 || fill >= fills[i - 1]), `${where}: of ${reads.length} reads the bar's fill never moved back`);
+        console.log(`     LOGGED: the preloader stood ${pre ? pre.stoodSeconds.toFixed(2) : '?'} s from the program's start; spent ${pre ? pre.spent : '?'}`);
         const beforeProbe = reads.filter((one) => one.warm !== null && one.warm.done > 0 && one.level !== null && one.level.by !== 'probe');
         check(last.level !== null && last.level.by === 'probe' && beforeProbe.length === 0, `${where}: the warm-up came after the probe (level by ${last.level ? last.level.by : '?'}; ${beforeProbe.length} reads found a slice done before it)`);
         sliceShort(where, last);

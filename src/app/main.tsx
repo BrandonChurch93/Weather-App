@@ -31,6 +31,8 @@ import { runLevelProbe } from './levelProbe';
 import { createHeldClock, createOpeningHold, type HeldClock } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
+import { groundOfWorld, KEPT_GROUND } from './ground';
+import { coverOf, createPreloader, PRELOADER_FADE_BEATS, PRELOADER_ID } from './preloader';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import { beatsOfBars, type MoveNow } from '../motion';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
@@ -76,6 +78,9 @@ const SCREEN_PANELS: PanelsOf = screenPanels;
 const KEPT_OPENED = 'opened';
 /** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
 const KEPT_VISITED = 'visited';
+/** The preloader's own two parts of its list, before the world's (src/app/preloader.ts). */
+const PRELOADER_PROBE = 'page:the level';
+const PRELOADER_FRAME = 'page:the first frame';
 
 /** The device's store, for Live. A browser that refuses it (private mode) keeps nothing. */
 const kept = {
@@ -152,6 +157,7 @@ function start(): void {
     const failed = Promise.reject(error);
     failed.catch(() => undefined);
     window.drawn = { ready: failed } as unknown as Drawn;
+    document.getElementById(PRELOADER_ID)?.remove();
     root.render(<Shell width={null} height={null} onCanvas={() => undefined} note={String((error as Error).message)} />);
     throw error;
   }
@@ -302,6 +308,15 @@ function start(): void {
   // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
   // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
   const liveClock = address.mode === 'capture' ? null : createLiveClock();
+  // The preloader (src/app/preloader.ts): index.html's cover, which stands on a visitor's page until its first frame
+  // is shown. Capture, the probe page and the film in the page have none (index.html takes it out before they load).
+  /** Whether the frame gate is on: off at a builder's stepped page (`gate=off`), whose time is a script's. */
+  const frameGateOn = (frameGateOf(window.location.href) ?? FRAME_GATE) !== 'off';
+  /** The visit's own write (the instant and the hour's sky), where the page is a visitor's. */
+  let keepVisit: (() => void) | null = null;
+  const preloader = createPreloader(coverOf(document.getElementById(PRELOADER_ID)), () => liveClock?.seconds() ?? 0);
+  // An error nobody caught before the first frame: the cover goes, so what the page has to say is seen.
+  window.addEventListener('error', () => preloader.end(0));
   // The picture's own clock, made with the runtime: it stands still while the page holds its opening (src/app/hold.ts). The one above never does.
   let pictureClock: HeldClock | null = null;
   // Whether the device gives its position: Live only. A change draws the interface again; the source lists its places again by itself.
@@ -538,7 +553,14 @@ function start(): void {
   // each time the page is left, so a return within 30 minutes has no opening. Only the app as a visitor has it.
   const opening = address.mode === 'live' ? openingFor(kept.get(KEPT_VISITED) === null ? null : Number(kept.get(KEPT_VISITED)), realInstantMs()) : null;
   if (address.mode === 'live') {
-    const visited = () => kept.set(KEPT_VISITED, String(realInstantMs()));
+    // Beside it the hour's sky of the frame drawn last (src/app/ground.ts): the ground a return within 30 minutes
+    // is painted with before any script has loaded. Before a frame was drawn nothing is known: what is kept stands.
+    const visited = () => {
+      kept.set(KEPT_VISITED, String(realInstantMs()));
+      const ground = runtime ? groundOfWorld((runtime.drawn.info() as { world?: unknown }).world, FIRST_PLACE_AT.heightM) : null;
+      if (ground !== null) kept.set(KEPT_GROUND, ground);
+    };
+    keepVisit = visited;
     visited();
     window.addEventListener('pagehide', visited);
     document.addEventListener('visibilitychange', () => {
@@ -588,6 +610,7 @@ function start(): void {
       note = error instanceof NoWebGL2Error ? 'This browser cannot draw the picture.' : String((error as Error).message);
       canvasGlass = false;
       rejectReady(error);
+      preloader.end(0);
       render();
       return;
     }
@@ -703,8 +726,11 @@ function start(): void {
     // is its readout: slices done over slices to do, each slice's part and time, the longest, and any door heard.
     const warm = createWarm(warmList(live.drawn.info().world), () => live.warmBuffers(), () => liveClock?.seconds() ?? 0);
     Object.assign(window.drawn as object, { warm: (): WarmRead => warm.read() });
+    let warmMet = (): void => undefined;
+    /** How long the first frame's making held the page, seconds of the wall; null where it was not made behind the preloader (fault 169: one slice that holds every program of the screen in view). */
+    let firstMadeSeconds: number | null = null;
     /** The whole warm-up in one go: where no visitor waits on the page (capture, a builder's stepped page, the film). */
-    const warmWhole = (): void => { while (warm.step()); };
+    const warmWhole = (): void => { while (warm.step()); warmMet(); };
     // In capture the warm-up is whole before `ready`: no frame is asked for until every part's door has been met.
     Promise.all([typeFontReady(), source.load(address)]).then(() => { if (address.mode === 'capture') warmWhole(); resolveReady(); }, (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
 
@@ -721,6 +747,18 @@ function start(): void {
     // at; it is handed to the runtime in every mode, and in capture the runtime forces its own whatever it is handed.
     const levelWord = levelOf(window.location.href);
     if (levelWord !== null) live.setLevel(levelWord.level);
+    // The preloader's list, written ahead: the level's probe where one runs, the first frame's making, the world's
+    // parts. `window.drawn.preloader()` is its readout; `warmWhole` says whether every part's door was met AND the
+    // world's 0 was "nothing left" (`info().world.warmReady`: its 0 before a frame was drawn is not).
+    const preloaderRuns = address.mode === 'live' && frameGateOn;
+    preloader.list([...(preloaderRuns && levelWord === null ? [PRELOADER_PROBE] : []), ...(preloaderRuns ? [PRELOADER_FRAME] : []), ...warm.read().listed]);
+    warmMet = (): void => { const now = warm.read(); for (const part of now.listed.slice(0, now.done)) preloader.meet(part); };
+    Object.assign(window.drawn as object, {
+      preloader: () => {
+        const now = warm.read();
+        return { ...preloader.read(), firstMadeSeconds, warmWhole: now.ended && now.leftAtEnd === 0 && (live.drawn.info().world as { warmReady?: unknown } | null)?.warmReady === true };
+      },
+    });
     const floors = config.tiers.floorFps;
     let levelRule: LevelRule = createLevelRule(live.level(), floors, levelWord !== null ? 'word' : 'forced', null, false);
     // What the page draws at and how it came by it; `drawnAt` is the tier of the frame drawn last (`final` in capture).
@@ -867,9 +905,17 @@ function start(): void {
       channel.port1.onmessage = () => { channel.port1.close(); step(); };
       channel.port2.postMessage(null);
     };
-    /** The warm-up in slices, one part a turn of the browser; resolves when the list is done. */
-    const warmUp = (): Promise<void> => new Promise((resolve) => {
-      const one = () => { if (warm.step()) turn(one); else resolve(); };
+    /**
+     * The warm-up in slices, one part a turn of the browser; resolves when the list is done, or, behind the
+     * preloader (`timed`), when its time is spent: no further slice is begun, and the parts not met are made at
+     * first use (`window.drawn.preloader().unmet`).
+     */
+    const warmUp = (timed = false): Promise<void> => new Promise((resolve) => {
+      const one = () => {
+        const more = warm.step();
+        warmMet();
+        if (more && !(timed && preloader.spent())) turn(one); else resolve();
+      };
       turn(one);
     });
     if (address.mode === 'probe') {
@@ -915,6 +961,22 @@ function start(): void {
     const openingRuns = () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null;
     /** The picture's clock just before the frame shown last was drawn; null before the first. */
     let shownAt: number | null = null;
+    /**
+     * The first frame's making, behind the preloader, not shown and not counted: the pipeline of the size is made by
+     * its first frame, and until it stands the world's door has nothing to warm (`warmReady`). The bar stands still
+     * while it runs: its making in slices is the world's to bring. A frame that throws here is heard by the tick's
+     * own draw, as ever.
+     */
+    const makeFirst = (): Promise<void> => new Promise((resolve) => {
+      // The bar as it stands is painted first (a tick of the display, then a turn): the making is one long piece of work.
+      requestAnimationFrame(() => turn(() => {
+        const from = liveClock!.seconds();
+        try { drawOne(); } catch { /* the tick's own draw throws it again, uncaught, as before */ }
+        firstMadeSeconds = liveClock!.seconds() - from;
+        preloader.meet(PRELOADER_FRAME);
+        resolve();
+      }));
+    });
     /** The frames the level's rule has counted, of those the gate has seen ended. */
     let levelCounted = 0;
     const tick = () => {
@@ -961,6 +1023,13 @@ function start(): void {
           return;
         }
       }
+      // The first frame shown: the cover goes in the same turn of the display. Over an opening at once (one colour);
+      // where none plays, by a fade the frames carry. A builder's stepped page (`gate=off`) has no fade: its time is a script's.
+      if (shownAt === null) {
+        preloader.end(opening === null && frameGateOn ? PRELOADER_FADE_BEATS * config.motion.liveBeatSeconds : 0);
+        keepVisit?.();
+      }
+      preloader.frame();
       shownAt = at;
       // The store's time follows the injected clock: the interface is drawn again when the frame's times moved,
       // inside the same animation frame as the picture, so the two are shown together. Left to React's own
@@ -985,7 +1054,7 @@ function start(): void {
       pictureClock!.hold(pictureClock!.seconds());
       unseen(true);
       // The warm-up follows the probe, behind the same hold: the first frame shown finds every part's door met.
-      void probeLevel().catch(() => undefined).then(() => warmUp()).then(() => {
+      void probeLevel().catch(() => undefined).then(() => { preloader.meet(PRELOADER_PROBE); return makeFirst(); }).then(() => warmUp(true)).then(() => {
         pictureClock!.release();
         unseen(false);
         requestAnimationFrame(tick);
@@ -996,7 +1065,7 @@ function start(): void {
         // A live page whose address names its level: no probe, the warm-up alone behind the hold.
         pictureClock!.hold(pictureClock!.seconds());
         unseen(true);
-        void warmUp().then(() => {
+        void makeFirst().then(() => warmUp(true)).then(() => {
           pictureClock!.release();
           unseen(false);
           requestAnimationFrame(tick);
