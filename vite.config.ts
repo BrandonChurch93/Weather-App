@@ -97,6 +97,7 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
+    setupFiles: ['tests/shipped.setup.ts'],
     testTimeout: 600000,
     hookTimeout: 600000,
     fileParallelism: false,
