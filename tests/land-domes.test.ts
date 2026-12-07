@@ -16,7 +16,8 @@ describe('the bell jars of Places', () => {
   it('a jar fills its box about the box\'s middle: a straight wall as wide as the box under a half ball', () => {
     let low = Infinity, high = -Infinity, wide = 0;
     for (let v = 0; v < P.length; v += 3) { low = Math.min(low, P[v + 1]!); high = Math.max(high, P[v + 1]!); wide = Math.max(wide, Math.hypot(P[v]!, P[v + 2]!)); }
-    expect(low).toBeCloseTo(-HEIGHT / 2, 6);
+    // The face under the foot lies in the plate, `footShare` of the radius under the box (it is the glass's dark under side).
+    expect(low).toBeCloseTo(-HEIGHT / 2 - (WIDTH / 2) * DOMES.footShare, 6);
     expect(high).toBeCloseTo(HEIGHT / 2, 6);
     expect(wide).toBeCloseTo(WIDTH / 2, 6);
     // Under the half ball's foot every ring of the wall is at the full radius; over it each point lies on the ball.
@@ -49,7 +50,7 @@ describe('the bell jars of Places', () => {
   });
 
   it('a jar is the triangles its settings say, and five are far under the stage\'s share', () => {
-    expect(I.length / 3).toBe(2 * DOMES.steps * (DOMES.arc + 5));
+    expect(I.length / 3).toBe(2 * DOMES.steps * (DOMES.arc + 3));
     expect((5 * I.length) / 3).toBeLessThan(10000);
   });
 
