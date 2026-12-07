@@ -118,6 +118,16 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
     const model = new Matrix4(), euler = new Euler(), lean = new Matrix4().makeRotationX(-MAP_CLOUDS[kind].leanDeg * RAD), move = new Matrix4(), turned = new Matrix4();
     const passes = passesOfACloud();
     let draws = 0, triangles = 0, bodies = 0;
+    const bodyOf = (widthM: number, heightM: number) => {
+      const key = `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)}`;
+      let one = kept.get(key);
+      if (!one) {
+        const mesh = mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
+        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], light: 1 };
+        kept.set(key, one);
+      }
+      return one;
+    };
     return {
       passes,
       draw(pass) {
@@ -128,13 +138,7 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           if (come.opacity * come.body <= 0) continue;
           const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1];
           // One body a size, the same at every level of the device (kit/03-METHOD.md part 16: a change of level makes nothing new).
-          const key = `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)}`;
-          let one = kept.get(key);
-          if (!one) {
-            const mesh = mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
-            one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], light: 1 };
-            kept.set(key, one);
-          }
+          const one = bodyOf(widthM, heightM);
           // The body by its coming; no cover of plain vapour stands in for it (MAP_CLOUDS.arrival.cover). Its bright lines
           // are dressed at their least (`rimFrom` of the kind's) and raised to the kind's own as it comes.
           one.dress.arrival(come.body, come.body, come.opacity);
@@ -159,6 +163,13 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           model.premultiply(move.makeTranslation(object.at.position[0], object.at.position[1], object.at.position[2]));
           if (one.dress.draw(pass, model)) { draws += 1; triangles += one.triangles; }
         }
+      },
+      // THE DOOR (the world's seam, `PartDrawer.warmBuffers`; kit/03-METHOD.md part 16): each body the named frame holds is
+      // made whole behind the cover, its mesh and then its dress's buffers and programs by the dress's own door, so the
+      // frame that first shows a cloud or a cell makes nothing.
+      warmBuffers(_renderer, _layout, frame?: { objects: readonly WorldObject[] }) {
+        for (const object of frame?.objects ?? []) if (object.part === (kind === 'cell' ? 'storm-cells' : 'map-clouds') && bodyOf(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1]).dress.warmBuffers()) return true;
+        return false;
       },
       info: () => ({ bodies, draws, triangles, kept: kept.size }),
       dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); },

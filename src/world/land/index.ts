@@ -425,8 +425,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       // way; each lighter body of the layout's levels the same way; each picture of the land's own stored, one a call;
       // the towns' body, its buffers and its program; then each dress's buffers and programs by the dress's own door, one
       // program a call. A cell's burst is made for the cell's place,
-      // which a frame alone tells: its few specks are still made in the frame that first shows the cell.
-      warmBuffers(renderer, layout) {
+      // which a frame alone tells: where the door is called with the frame it names, the burst of each cell of that frame
+      // is made here too (its specks, its buffers and its program), so the frame that first shows a cell makes nothing.
+      warmBuffers(renderer, layout, frame?: { objects: readonly WorldObject[] }) {
         ask();
         if (failed !== null) return false;
         if (!baked) return true;
@@ -464,6 +465,11 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         }
         for (const picture of one.top) if (warmPicture(renderer ?? null, picture)) return true;
         if (one.towns?.warm()) return true;
+        if (one.burst && frame) for (const rider of frame.objects) {
+          if (rider.part !== 'storm-cells') continue;
+          const { x, z, widthM } = burstPlace(given.riding?.(rider) ?? rider);
+          if (one.burst(x, z, widthM).warm()) return true;
+        }
         // Last, the glass's own (the dress's door, src/world/glass/dress.ts): each dress's buffers and programs, one
         // program a call. Where no pipeline stands on the renderer yet a dress does nothing and says more (the world's
         // `warmReady` tells that case), so the land's own pieces are all made before the first of them.
