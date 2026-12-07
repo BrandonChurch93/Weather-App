@@ -444,10 +444,10 @@
     {
       "name": "domes",
       "unit": "places",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "Places' glass bell jars, one a saved place (MOTION 7.5). Stand-in: one still box a place, with no weather inside."
+      "state": "built",
+      "file": "src/world/land/domes.ts",
+      "sha256": "7ccf44483590144eb5fa6266fba7f03c8b62291ee15be4a7ff143ece38ff929f",
+      "says": "Places' glass bell jars, one a saved place (MOTION 7.5; approved 16). First making, Dec 7, 2026: the family's lathe by import, dressed by the glass as a thin clear shell, drawn in the sea's image and in the pass over the scene. Not made yet: the drops inside the wall, the mist at the foot."
     },
     {
       "name": "dome-plates",
@@ -1046,7 +1046,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "9e6006562638a464cc561f7a220f4b9468df6edef4258ad636c2754ec91e83d4",
+      "sha256": "7b0ed389a6e3a8102fb30ea0dc48d30df86f2f1b7228abf4389ca7ad27334865",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
