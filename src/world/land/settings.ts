@@ -406,9 +406,12 @@ export const MAP_CLOUDS = {
     height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
     // Its lobes: the glass's own cloud (null).
     lobes: null as readonly (readonly [number, number, number, number])[] | null,
-    rim: 260, rimThin: 4, blur: 0.1, glint: { gain: 50, tight: 60 },
-    tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.035, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
-    milk: { softShare: 0.7, leastShare: 0.12, drawIn: 0.75, depthAcross: 4, cover: 0.8, tileShare: 0.16, noise: 1, bright: 7, sun: 0.6, fill: [0.4, 1.6, 0.2], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 14 },
+    // THE THIRD LOOK (the lead's order of Dec 7, 2026, 12:08 AM MT: toward approved 09's clear glass with a cloud inside,
+    // away from the hard white outline): the bright lines low and broad, a wide clear band of glass inside the outline,
+    // the vapour drawn in from it and deep enough to stand in every lobe.
+    rim: 25, rimThin: 2, blur: 0.1, glint: { gain: 15, tight: 60 },
+    tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.1, footShare: 0.6, sideLean: 0.3, joinShare: 0.1 },
+    milk: { softShare: 0.6, leastShare: 0.12, drawIn: 0.7, depthAcross: 7, cover: 0.8, tileShare: 0.16, noise: 1, bright: 5, sun: 0.6, fill: [0.8, 2.4, 0.4], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 6 },
     glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
   },
   cell: {

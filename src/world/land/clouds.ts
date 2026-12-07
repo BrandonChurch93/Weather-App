@@ -67,13 +67,14 @@ export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonl
 /**
  * HOW FAR A BODY HAS COME, by what the stage says of its arrival (the lead's order of Dec 7, 2026, 12:08 AM MT: the rim
  * and the glow rise over the arrival's share and fall over the leaving's, never in one frame; a forming cloud is never a
- * flat grey shape). `come`, 0 to 1: the lesser of the mean of the stage's vapour and glass (vapour, then glass: MOTION
- * 2.4) and the share of its way (a leaving one's left). A body the stage carries whole with a share (the sculpture
- * handed over to the Map's cloud: vapour 1, glass 1) so comes by its share alone.
- * `body`: the glass's share handed to the dress. The cloud's own vapour is its body, so it stands in the outline from
- * the first, clearing from where it faces the eye to its outline (the dress's `spread`). `lines`: the share of its bright
- * lines. `glow`: of the light it throws on the land and of the light it holds. Each over its own window of `come`
- * (settings.ts, MAP_CLOUDS.arrival). No arrival: whole.
+ * flat grey shape). What STANDS of it, 0 to 1: the mean of the stage's vapour and glass (vapour, then glass: MOTION
+ * 2.4). How far it has COME: the lesser of that and the share of its way (a leaving one's left).
+ * `body`: the glass's share handed to the dress, by what stands. The cloud's own vapour is its body, so it stands in the
+ * outline from the first, clearing from where it faces the eye to its outline (the dress's `spread`); a body the stage
+ * carries whole with a share (the sculpture handed over to the Map's cloud: vapour 1, glass 1) is whole on every frame.
+ * `lines`: the share of its bright lines. `glow`: of the light it throws on the land and of the light it holds. Both by
+ * how far it has come, so the carried one's go by its share alone. Each over its own window (settings.ts,
+ * MAP_CLOUDS.arrival). No arrival: whole.
  */
 export interface CloudCome { body: number; lines: number; glow: number; opacity: number }
 const WHOLE: CloudCome = { body: 1, lines: 1, glow: 1, opacity: 1 };
@@ -81,9 +82,9 @@ const unit = (x: number): number => Math.min(1, Math.max(0, x));
 export function cloudCome(arrival: WorldObject['arrival']): CloudCome {
   if (!arrival) return WHOLE;
   const A = MAP_CLOUDS.arrival, way = arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : 1;
-  const come = Math.min((unit(arrival.vapour) + unit(arrival.glass)) / 2, unit(way));
-  const over = (window: readonly [number, number]): number => { const x = unit((come - window[0]) / (window[1] - window[0])); return x * x * (3 - 2 * x); };
-  return { body: over(A.body), lines: over(A.lines), glow: over(A.glow), opacity: unit(arrival.opacity) };
+  const stands = (unit(arrival.vapour) + unit(arrival.glass)) / 2, come = Math.min(stands, unit(way));
+  const over = (window: readonly [number, number], of: number): number => { const x = unit((of - window[0]) / (window[1] - window[0])); return x * x * (3 - 2 * x); };
+  return { body: over(A.body, stands), lines: over(A.lines, come), glow: over(A.glow, come), opacity: unit(arrival.opacity) };
 }
 
 /** The drawer of the Map's clouds of one kind: each object of the part is one body, kept by its size. */
