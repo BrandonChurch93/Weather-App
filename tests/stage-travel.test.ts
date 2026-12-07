@@ -82,7 +82,7 @@ describe('what travels from Now to the Map', () => {
       expect(from.part).not.toBe(to.part);
       const frames = framesOf(NOW, MAP, layout);
       expect(frames.length).toBeGreaterThan(200);
-      let left = far(from.at.position, to.at.position) + NEAR, handed = 0, wasCloud = false;
+      let left = far(from.at.position, to.at.position) + NEAR, handed = 0, wasCloud = false, rose = 0;
       for (const frame of frames) {
         const one = clouds(frame.objects);
         expect(one.length, `${layout} at ${frame.share}`).toBe(1);
@@ -96,10 +96,24 @@ describe('what travels from Now to the Map', () => {
         const now = far(cloud.at.position, to.at.position);
         expect(now, `${layout} at ${frame.share}`).toBeLessThanOrEqual(left + NEAR);
         left = now;
-        // Whole all the way: it forms nothing and loses nothing, so it says no arrival and its glass stays on.
-        expect(cloud.arrival, `${layout} at ${frame.share}`).toBeUndefined();
+        // Whole all the way: as the sculpture it says no arrival; as the Map's cloud it arrives (the lead's order of Dec 7, 2026,
+        // 12:22 AM MT: `form`, its share 0 on the frame the part changes, rising to 1 at the end) with its glass, its vapour
+        // and its opacity whole on every frame, so nothing of it is ever taken away.
+        if (!frame.late) expect(cloud.arrival, `${layout} at ${frame.share}`).toBeUndefined();
+        else {
+          expect(cloud.arrival, `${layout} at ${frame.share}`).toEqual({ way: 'form', share: expect.any(Number), vapour: 1, glass: 1, opacity: 1, weatherBorn: true });
+          expect(cloud.arrival!.share, `${layout} at ${frame.share}`).toBeGreaterThanOrEqual(rose);
+          expect(cloud.arrival!.share).toBeLessThan(1);
+          rose = cloud.arrival!.share;
+        }
       }
       expect(handed, layout).toBe(1);
+      // The arrival begins at nothing on the frame of the change (within a frame's step) and has all but ended on the last.
+      const first = frames.find((frame) => frame.late)!, last = frames.at(-1)!;
+      const span = 1 - first.share, step = frames[1].share - frames[0].share;
+      expect((clouds(first.objects)[0] as MovedObject).arrival!.share).toBeLessThan(step / span + NEAR);
+      expect((clouds(last.objects)[0] as MovedObject).arrival!.share).toBeGreaterThan(1 - 2 * step / span);
+      expect((clouds(last.objects)[0] as MovedObject).arrival!.share).toBeCloseTo((last.share - first.share) / span, 2);
       expect(clouds(frames[0].objects)[0].id).toBe(SCULPTURE);
       expect(clouds(frames.at(-1)!.objects)[0].id).toBe(CLOUD);
       // No step where the part changes: the place and the box go on.
@@ -160,6 +174,12 @@ describe('what travels from Now to the Map', () => {
             expect(far(a[i].at.position, b[i].at.position), `${layout} frame ${n}`).toBeLessThan(1e-6);
             expect(far(a[i].box, b[i].box)).toBeLessThan(1e-6);
             if (b[i].arrival) expect(a[i].arrival!.glass).toBeCloseTo(b[i].arrival!.glass, 6); else expect(a[i].arrival).toBeUndefined();
+            // The Map's cloud leaves as it came: `unform`, its share 0 at the way back's start, rising to 1 up to the frame
+            // the part changes back, as far as the way there's `form` stood from its end; whole in glass, vapour and opacity.
+            if (a[i].id === CLOUD) {
+              expect(a[i].arrival, `${layout} frame ${n}`).toEqual({ way: 'unform', share: expect.any(Number), vapour: 1, glass: 1, opacity: 1, weatherBorn: false });
+              expect(a[i].arrival!.share + b[i].arrival!.share, `${layout} frame ${n}`).toBeCloseTo(1, 6);
+            }
           }
         }
       }
