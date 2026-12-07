@@ -131,7 +131,7 @@ export function ringMesh(atM: number, tubeM: number, steps: number, tubeSteps: n
 
 /** The sun's ball: the clear glass ball the amber body stands in. `widthM` is the whole sun, ray tip to ray tip. */
 /** What a kind's sun at the sculpture's size may shape of its own (`KIND_SUNS`); what it leaves unsaid is the icon's (`SUN`). Shares of the sun's whole width. */
-export type SunShape = { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number; /** A ray's foot as a round shoulder, this many foot radii high (unsaid or 0: a flat foot, the icon's). */ rayShoulder?: number; };
+export type SunShape = { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number; /** A ray's foot as a round shoulder, this many foot radii high (unsaid or 0: a flat foot, the icon's). */ rayShoulder?: number; /** How many rays, evenly round (unsaid: the icon's, `SUN.rays`; their reaches and bends are the icon's, taken round again). */ rays?: number; };
 
 export function sunBallMesh(widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh {
   const ball = widthM * (shape.ballShare ?? SUN.ballShare), rings = SUN.rings[scale] * fine;
@@ -161,8 +161,9 @@ const SHOULDER_STEPS = 5;
 export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh {
   const from = widthM * (shape.rayFromShare ?? SUN.rayFromShare), foot = widthM * (shape.rayFootShare ?? SUN.rayFootShare[scale]), tip = foot * (shape.rayTipShare ?? SUN.rayTipShare);
   const parts: FamilyMesh[] = [];
-  for (let r = 0; r < SUN.rays; r++) {
-    const len = widthM * SUN.rayToShare * SUN.reach[r] - from, bend = SUN.bend[r] * len;
+  const count = shape.rays ?? SUN.rays;
+  for (let r = 0; r < count; r++) {
+    const len = widthM * SUN.rayToShare * SUN.reach[r % SUN.rays] - from, bend = SUN.bend[r % SUN.rays] * len;
     // The lead's order of Dec 5, 2026, 9:43 PM MT (ours leaf-shaped, standing off the disc; the approved's widest at the foot, a point at the tip): the ray is widest where it
     // leaves the ball and narrows all the way by a named power (`SUN.rayTaper`; 1: straight sides) to a small round point (`rayTipShare` of the foot).
     const wide = (u: number) => tip + (foot - tip) * Math.pow(1 - u, SUN.rayTaper);
@@ -173,7 +174,7 @@ export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunSh
     profile.push([tip, len - tip, tip], [tip * 0.7, len - tip * 0.3, tip], [0, len, tip]);
     const ray = lathe(profile, SUN.raySteps[scale] * fine);
     // Clockwise from the top; the lathe's axis lies along the ray, its x goes toward the camera and its z across the ray, which keeps the faces' turn.
-    const t = Math.PI / 2 - (TURN * r) / SUN.rays, c = Math.cos(t), s = Math.sin(t);
+    const t = Math.PI / 2 - (TURN * r) / count, c = Math.cos(t), s = Math.sin(t);
     const one: FamilyMesh = { ...ray, positions: new Float32Array(ray.positions.length), normals: new Float32Array(ray.normals.length) };
     const put = (src: Float32Array, dst: Float32Array, place: boolean) => {
       for (let v = 0; v < src.length; v += 3) {

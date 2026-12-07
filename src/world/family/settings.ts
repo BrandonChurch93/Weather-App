@@ -81,6 +81,14 @@ export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
  * one a star: `rgb` its colour, linear, before exposure, at the moon's fitted sun height (index.ts, moonShare, holds light times exposure there); `radius`: the bell's soft
  * radius, a share of the span; `amount`: how many times `rgb` at the middle (over 1 the middle stands at white and the bell's skirt is the bloom).
  */
+/**
+ * THE SUN SCREEN'S SUN ON THE ARCH (the stage's row `arch-sun`; a seam the lead granted Dec 7, 2026, 11:22 AM MT; approved Desktop 7: an amber ball with a ring of pointed rays, lit from
+ * within, upright in the arch's plane): I01's sun as wide as the stage's box, tip to tip, with I01's dress and inner light. First making.
+ *   shape.rays: COUNTED on approved Desktop 7 at four times its size: 14, one straight up (the lead's word is "about 16").
+ *   fine: how many times finer than the icon's its rounds are cut (it stands two to three times a plate icon's size).
+ */
+export const ARCH_SUN = { row: 'arch-sun', fine: 2, shape: { rays: 14 } } as const;
+
 export const STARS = {
   codes: ['I07'] as readonly string[],
   /**

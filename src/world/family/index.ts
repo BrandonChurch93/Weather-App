@@ -16,7 +16,7 @@ import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, dropMesh, crescentForm,
 import { cloudSlide, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARCH_SUN, ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -54,7 +54,7 @@ export interface IconPiece {
 export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
-  const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
+  const sun = (share: number, fine = 1, shape?: Parameters<typeof sunMesh>[3]): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale, fine, shape), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
   // The cloud: a solid of clear glass with a white body inside, summed by formula through its own balls (the thunder cloud's is dark).
   // `clear` (I09, `NIGHT_CLOUD.clear`): the cloud as clear glass with a thick rim and next to no white body, less than whole so the moon drawn before it shows through.
   const cloud = (share: number, smoke = false, beside = false, clear?: typeof NIGHT_CLOUD.clear) => {
@@ -67,6 +67,8 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, rimThin: CLOUD.rimThin, tube: { inShare: CLOUD.tube.inShare, amount: (scale === 'small' ? CLOUD.tube.smallAmount : CLOUD.tube.amount) * (clear ? clear.tube.amountTimes : 1), wideShare: CLOUD.tube.wideShare, bandShare: clear ? clear.tube.bandShare : CLOUD.tube.bandShare, widthM: W * (scale === 'small' ? CLOUD.tube.smallWidthShare : CLOUD.tube.widthShare) * (clear ? (scale === 'small' ? clear.tube.smallWidthTimes : clear.tube.widthTimes) : 1), footShare: CLOUD.tube.footShare, sideLean: CLOUD.tube.sideLean, lobes: { centreTimes: 1 / drawIn, radiusTimes: 1 / (smoke ? M.smokeSoftShare : M.softShare), joinM: W * CLOUD.tube.joinShare * (clear ? clear.tube.joinTimes : 1) } }, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * drawIn, lobe[1] * drawIn, lobe[2] * drawIn, soft(lobe)] as const), depthAcross: smoke ? M.smokeDepthAcross : M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: (smoke ? M.smokeCover : M.cover) * (clear ? clear.coverShare : 1), sun: smoke ? M.smokeSun : M.sun, sunEven: 0, near: beside && !smoke ? M.near : 0, fill: smoke ? M.smokeFill : M.fill, thinBright: smoke ? M.smokeThinBright : M.thinBright, rimSoft: M.rimSoft, facet: smoke ? 0 : M.facet, billow: smoke ? M.smokeBillow : M.billow, shade: smoke ? 0 : M.shade }, ...(clear ? { opacity: clear.opacity, sheen: clear.sheen } : {}) });
   };
   if (code === 'I01') return sun(SUN.aloneShare);
+  // The Sun screen's sun on the arch (the stage's row `arch-sun`): I01's sun as wide as its box, cut finer, with the picture's count of rays (`ARCH_SUN`).
+  if ((code as string) === ARCH_SUN.row) return sun(1, ARCH_SUN.fine, ARCH_SUN.shape);
   if (code === 'I03') return [...sun(SUN.behindShare), cloud(CLOUD.beforeSunShare, false, true)];
   // I09: I06's moon (moonBody, below), lighter in its mesh and dressed as clear glass (`NIGHT_CLOUD.glass`), drawn first; then I03's cloud with no sun behind it, clear and less than whole
   // (`NIGHT_CLOUD.clear`), so the moon shows through it (the lead's ruling of Dec 6, 2026, 10:14 AM MT).
@@ -152,10 +154,10 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
 export const moonLit = (code: string): number => parseFloat(code);
 /**
  * The code an icon object shows: its own, or the showcase moment's while the stage passes none (a flagged stand-in). The Moon screen's ball (the stage's row `moon-ball`) has no code of
- * the icons': its code is the moon's lit share of the stage's values as a number (0 dark to 1 full; under 0, a moon that wanes; 0 with no value), which `moonBallPieces` reads. A star of the Moon screen (the stage's row `moon-stars`) has the row's name for its code.
+ * the icons': its code is the moon's lit share of the stage's values as a number (0 dark to 1 full; under 0, a moon that wanes; 0 with no value), which `moonBallPieces` reads. A star of the Moon screen (the stage's row `moon-stars`) and the Sun screen's sun on the arch (`arch-sun`) have the row's name for their code.
  */
 export function codeOf(object: WorldObject): string {
-  if (object.part === STARS.row) return STARS.row;
+  if (object.part === STARS.row || object.part === ARCH_SUN.row) return object.part;
   if (object.part === MOON_BALL.screen.row) return `${(object.values.waxing === false ? -1 : 1) * (typeof object.values.lit === 'number' ? object.values.lit : 0)}`;
   const index = typeof object.values.index === 'number' ? object.values.index : 0;
   return typeof object.values.code === 'string' ? object.values.code : STAND_IN_SHOWCASE_CODES[index % STAND_IN_SHOWCASE_CODES.length];
@@ -218,7 +220,7 @@ const KEPT_STAND_INS = 8;
 /** What draws for a code on its plate: the family's own make, a named stand-in, or nothing (never, for I01 to I39: a plate is not left empty). */
 export type IconMake = 'built' | 'moon' | 'stars' | 'star' | 'unbuilt-code-bead';
 export function makeOf(code: string): IconMake | null {
-  if ((BUILT_CODES as readonly string[]).includes(code) || (PLATE_CODES as readonly string[]).includes(code) || !isNaN(moonLit(code))) return 'built';
+  if ((BUILT_CODES as readonly string[]).includes(code) || (PLATE_CODES as readonly string[]).includes(code) || !isNaN(moonLit(code)) || code === ARCH_SUN.row) return 'built';
   if (MOON.codes.includes(code)) return 'moon';
   if (STARS.codes.includes(code)) return 'stars';
   if (code === STARS.row) return 'star';
@@ -465,7 +467,7 @@ export function createIconsDrawer(context: PartContext, part = 'small-icons'): P
         }
         const pieces = iconPieces(code as PlateCode, span, scale, 'one');
         const fire = fireShare(pass.shared.light?.sunAltitudeDeg);
-        const places = (PLACES[code as PlateCode] ?? PLACES.I37) as Readonly<Record<string, readonly [number, number, number]>>;
+        const places = (PLACES[code as PlateCode] ?? PLACES[code === ARCH_SUN.row ? 'I01' : 'I37']) as Readonly<Record<string, readonly [number, number, number]>>;
         let triangles = 0, draws = 0;
         const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
         for (const piece of pieces) {
@@ -693,6 +695,8 @@ export function registerFamilyParts(register: (name: string, factory: PartFactor
   register(MOON_BALL.screen.row, (context) => createIconsDrawer(context, MOON_BALL.screen.row));
   // The Moon screen's stars (the stage's row, one object a star; the same grant): I07's star, one to a box.
   register(STARS.row, (context) => createIconsDrawer(context, STARS.row));
+  // The Sun screen's sun on the arch (the stage's row; the same grant): I01's sun in the stage's box.
+  register(ARCH_SUN.row, (context) => createIconsDrawer(context, ARCH_SUN.row));
   // The kinds' suns at the sculpture's size (the lead's D300): each kind's rows, the first drawing the one body.
   for (const kind of Object.keys(KIND_SUNS) as (keyof typeof KIND_SUNS)[]) KIND_SUNS[kind].rows.forEach((row, n) => register(row, createKindSunDrawer(kind, n === 0)));
   // The kinds' thermometers (the lead's D300, item 3).
