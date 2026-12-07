@@ -2,6 +2,7 @@
 // numbers (for tests, the sky's among them) and once as the shader's lines, both from the same named constants.
 // Its two numbers of the water near the horizon stay in src/world/sky/constants.ts (FAR_WATER), the sky's builder's.
 import { FAR_WATER } from '../sky/constants';
+import { f } from './num';
 
 export const FAR = {
   rippleFade: 0.16, // the fine ripple is lost as exp(-rippleFade * (k * footprint)^2) of it is still drawn
@@ -28,9 +29,9 @@ export function farRead(ray: readonly [number, number, number], lost: number, fo
 
 /** The same sum as the shader's lines: reads `lost`, `foot`, `d` and `r`; leaves `lost`, `tilt` and the lifted `r`. */
 export const FAR_GLSL = /* glsl */ `
-    float kr = ${((2 * Math.PI) / FAR_WATER.rippleLengthM).toFixed(2)};
-    lost += ${FAR_WATER.rippleMeanSquare.toFixed(5)} * (1.0 - exp(-${FAR.rippleFade.toFixed(4)} * kr * kr * foot * foot));
+    float kr = ${f((2 * Math.PI) / FAR_WATER.rippleLengthM, 2)};
+    lost += ${f(FAR_WATER.rippleMeanSquare, 5)} * (1.0 - exp(-${f(FAR.rippleFade)} * kr * kr * foot * foot));
     float th = max(-d.y, 0.0);
-    float tilt = lost / (th + ${FAR.meanFace.toFixed(7)} * sqrt(lost) + ${FAR.least.toExponential()});
+    float tilt = lost / (th + ${f(FAR.meanFace, 7)} * sqrt(lost) + ${FAR.least.toExponential()});
     r = safeNormalize(vec3(r.x, r.y + 2.0 * tilt, r.z));
 `;

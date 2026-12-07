@@ -19,6 +19,8 @@
 // for six, with no arc tangent and no sine: the outline's waves are whole doublings of the angle, worked from the
 // point's own cosine and sine by products, and each pan's phases are written into the list as cosines and sines.
 
+import { f, placeHash } from './num';
+
 export const PANS = {
   // How many pans lie in the field (READ on approved Cold: six that can be told apart, and loose bits).
   pans: 6,
@@ -81,18 +83,14 @@ export const PANS = {
   seed: 8540,
 } as const;
 
-/** A place's own number, 0 to 1: a whole-number hash (the same on every machine). */
-export function panHash(n: number): number {
-  let x = n >>> 0;
-  x ^= x >>> 16; x = Math.imul(x, 0x7feb352d) >>> 0; x ^= x >>> 15; x = Math.imul(x, 0x846ca68b) >>> 0; x ^= x >>> 16;
-  return (x >>> 0) / 4294967295;
-}
+/** A place's own number, 0 to 1: the water's one hash (./num.ts). */
+export { placeHash as panHash } from './num';
 
 /** The pans: for each, its place across and toward the eye (m from the sculpture's place), half its width, m, and its phase (0 to 1). */
 export function panList(): [number, number, number, number][] {
   const out: [number, number, number, number][] = [];
   for (let i = 0; i < PANS.pans; i++) {
-    const h = (k: number) => panHash(PANS.seed + i * 7 + k);
+    const h = (k: number) => placeHash(PANS.seed + i * 7 + k);
     // One pan to each strip across the field, so no two lie on one another's line of sight by chance alone.
     const x = PANS.acrossM * (2 * ((i + 0.5 + PANS.stripShare * (h(1) - 0.5)) / PANS.pans) - 1);
     const z = -(PANS.behindM[0] + (PANS.behindM[1] - PANS.behindM[0]) * h(2));
@@ -103,7 +101,6 @@ export function panList(): [number, number, number, number][] {
   return out;
 }
 
-const f = (v: number, d = 4) => v.toFixed(d);
 const ROCK = (PANS.rockDeg * Math.PI) / 180;
 const REACH = 1 + PANS.wander;
 const TAU = 2 * Math.PI;
