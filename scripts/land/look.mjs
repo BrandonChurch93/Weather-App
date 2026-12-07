@@ -159,12 +159,12 @@ function __counted(renderer, part, drawer) {
     for (let n = Number(frame); n <= Number(timed); n++) {
       const back = n >= PER, move = back ? { from: to, to: from, startedAtBars: 1 } : { from, to, startedAtBars: 0 };
       // LOOK_HAND='<id>:<change>:<back>': the body `id` hears the hand-over as ordered of the stage: from frame `change` to
-      // the move's end a whole body forming by a share 0 to 1; on the way back leaving by a share 0 to 1 up to frame `back`.
+      // the move's end a whole body forming by a share 0 to 1; on the way back leaving by a share 0 to 1 up to frame `back`, the last that is the Map's.
       const hand = (process.env.LOOK_HAND ?? '').split(':');
       const whole = { vapour: 1, glass: 1, opacity: 1, weatherBorn: true };
       const heard = hand.length !== 3 ? null : n < PER
         ? (n >= Number(hand[1]) ? { way: 'form', share: (n - Number(hand[1])) / (PER - Number(hand[1])), ...whole } : null)
-        : (n < Number(hand[2]) ? { way: 'unform', share: (n - PER) / (Number(hand[2]) - PER), ...whole } : null);
+        : (n <= Number(hand[2]) ? { way: 'unform', share: (n - PER) / (Number(hand[2]) - PER), ...whole } : null);
       await app.page.evaluate((set) => { window.__cloudsHeard = {}; window.__lookArrival = set ?? undefined; }, heard ? { [hand[0]]: heard } : null);
       await app.page.evaluate(({ move, bars }) => window.drawn.setMove(move, null, bars), { move, bars: n / PER });
       await app.page.screenshot({ path: `${out}/f${String(n).padStart(2, '0')}.png`, type: 'png' });
