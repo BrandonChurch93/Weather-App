@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GLASS_VERT, glassFrag } from '../src/world/glass/shaders';
-import { GLASS_PASSES, pieceCount, plainShare } from '../src/world/glass/dress';
+import { GLASS_PASSES, pieceCount, plainShare, rimLitOf } from '../src/world/glass/dress';
 import { GLASS } from '../src/world/glass/settings';
 
 describe('glass dressed on any closed mesh', () => {
@@ -308,5 +308,36 @@ describe('glass dressed on any closed mesh', () => {
     expect(dress).toContain('if (shellArrives) own.uArrival = { value: new THREE.Vector3(1, 1, opts.arrival?.spread ?? GLASS.arrival.spread) };'); // whole until told
     expect(dress).toContain('if (shellArrives) { forming.glass = unit(glass); forming.opacity = unit(opacity); (own.uArrival!.value as THREE.Vector3).set(forming.glass, forming.opacity,');
     expect(GLASS.arrival.spread).toBeGreaterThan(0);
+  });
+
+  it('swells the lit rim on the side turned to light()\'s sun by a dress\'s ONE share, and at share 0 changes no number', () => {
+    const read = (file: string) => readFileSync(join(__dirname, '..', 'src', 'world', file), 'utf8');
+    const dress = read('glass/dress.ts'), pipeline = read('pipeline.ts');
+    for (const src of [glassFrag(0, true), glassFrag(1, false, 'solid', false), glassFrag(0, false, 'shell', false)]) {
+      expect(src).toContain('uniform vec4 uRimLit; uniform float uRimLitGain;');
+      // The side: light()'s own direction against the face's outer normal, nothing by vertex; the share times it.
+      expect(src).toContain('  float litSide = uRimLit.x * smoothstep(uRimLit.y, uRimLit.z, dot(N, L.sunDir));');
+      // Share 0: the branch is not entered and the lines are times exactly 1.
+      expect(src).toContain('  if(litSide > 0.0){ skyShare = safePow(max(skyShare, 0.0), 1.0 - uRimLit.w * litSide); sunShare = safePow(max(sunShare, 0.0), 1.0 - uRimLit.w * litSide); }');
+      expect(src).toContain('  lines *= 1.0 + uRimLitGain * litSide;');
+      // Before the lines are summed, and after the dress's dimming: once each.
+      expect(src.indexOf('float litSide =')).toBeLessThan(src.indexOf('  vec3 lines = sunNow'));
+      expect(src.indexOf('lines *= 1.0 + uRimLitGain * litSide;')).toBeGreaterThan(src.indexOf('lines *= mix(1.0, max(uRimFacing.y'));
+      expect(src.split('uRimLitGain * litSide').length).toBe(2);
+    }
+    // The glass's own share is none; a dress hands its own only where it names one; the gain is the glass's alone.
+    expect(GLASS.rimLit.share).toBe(0);
+    expect(pipeline).toContain('uRimLit: { value: rimLitOf(GLASS.rimLit.share) }, uRimLitGain: { value: GLASS.rimLit.gain },');
+    expect(dress).toContain('  if (opts.rimLit !== undefined) own.uRimLit = { value: rimLitOf(opts.rimLit) };');
+    expect(rimLitOf(0).toArray()).toEqual([0, GLASS.rimLit.from, GLASS.rimLit.to, GLASS.rimLit.wide]);
+    expect(rimLitOf(1).x).toBe(1); expect(rimLitOf(7).x).toBe(1); expect(rimLitOf(-1).x).toBe(0);
+    // The band at share 1, on a face turned whole to the sun: the lines' share of the light (0 to 1, thin toward the
+    // outline) is raised to at most a quarter of its power, so the line's skirt at a hundredth of its top stands at
+    // a third of it or more (the hairline becomes a band), and the light is several times as much. The far side is
+    // left alone: the swell begins at a facing over 0, well under the facing at which it is whole.
+    expect(1 - GLASS.rimLit.wide).toBeGreaterThan(0); expect(1 - GLASS.rimLit.wide).toBeLessThanOrEqual(0.25);
+    expect(Math.pow(0.01, 1 - GLASS.rimLit.wide)).toBeGreaterThan(1 / 3);
+    expect(GLASS.rimLit.gain).toBeGreaterThanOrEqual(4);
+    expect(GLASS.rimLit.from).toBeGreaterThan(0); expect(GLASS.rimLit.to).toBeGreaterThan(GLASS.rimLit.from + 0.25); expect(GLASS.rimLit.to).toBeLessThanOrEqual(1);
   });
 });
