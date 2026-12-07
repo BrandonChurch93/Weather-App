@@ -1,7 +1,7 @@
 // The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
-import { BOLT, CLOUD, DROPS, MOON, PLATE, SMALL_GLASS, STARS, SUN } from './settings';
+import { BOLT, CLOUD, CRYSTAL, DROPS, MOON, PLATE, SMALL_GLASS, STARS, SUN } from './settings';
 
 export type Scale = 'medium' | 'small';
 
@@ -215,6 +215,50 @@ export function bulbTubeMesh(footY: number, topY: number, bulbM: number, tubeM: 
   const cap = Math.max(2, Math.round(rings / 2));
   for (let k = 1; k <= cap; k++) { const t = (Math.PI / 2) * (k / cap); profile.push([k === cap ? 0 : tubeM * Math.cos(t), y2 + tubeM * Math.sin(t), tubeM]); }
   return lathe(profile, steps);
+}
+
+/**
+ * `cold`'s crystal about its own middle, `heightM` from point to point (settings: CRYSTAL): six arms in the plane that faces the camera, the first straight up,
+ * each a spine with twigs in pairs leaning outward (blades: narrow at the root, widest near the middle, a point at the end), and a round hub. Every finger is closed (a cap at its root, hidden in the body it grows from) and round; one mesh, one draw.
+ */
+export function crystalMesh(heightM: number): FamilyMesh {
+  const C = CRYSTAL, L = heightM / 2, parts: FamilyMesh[] = [];
+  // A round finger along +y from its root: widest at the root, narrowing by a power to a small round point.
+  const finger = (len: number, foot: number, tip: number, taper: number): FamilyMesh => {
+    const wide = (u: number) => tip + (foot - tip) * Math.pow(1 - u, taper);
+    const profile: [number, number, number][] = [[0, 0, foot], [foot, 0, foot]];
+    for (const u of [0.25, 0.5, 0.75]) profile.push([wide(u), len * u, wide(u)]);
+    profile.push([tip, len - tip, tip], [tip * 0.7, len - tip * 0.3, tip], [0, len, tip]);
+    return lathe(profile, C.steps);
+  };
+  // Stands a lathe with its axis along the angle `t` from the point (ox, oy): the lathe's x goes toward the camera (and is made shallower), its z across the finger, which keeps the faces' turn.
+  const stand = (mesh: FamilyMesh, ox: number, oy: number, t: number): FamilyMesh => {
+    const c = Math.cos(t), s = Math.sin(t), one: FamilyMesh = { ...mesh, positions: new Float32Array(mesh.positions.length), normals: new Float32Array(mesh.normals.length), radius: mesh.radius.map((r) => r * C.depthShare) };
+    for (let v = 0; v < mesh.positions.length; v += 3) {
+      const x = mesh.positions[v], y = mesh.positions[v + 1], z = mesh.positions[v + 2];
+      one.positions[v] = ox + c * y - s * z; one.positions[v + 1] = oy + s * y + c * z; one.positions[v + 2] = x * C.depthShare;
+      const nx = mesh.normals[v] / C.depthShare, ny = mesh.normals[v + 1], nz = mesh.normals[v + 2], l = Math.hypot(nx, ny, nz) || 1;
+      one.normals[v] = (c * ny - s * nz) / l; one.normals[v + 1] = (s * ny + c * nz) / l; one.normals[v + 2] = nx / l;
+    }
+    return one;
+  };
+  // A blade along +y from its root: narrow where it leaves the arm, swelling to its widest near the middle, then down to a small round point.
+  const blade = (len: number): FamilyMesh => {
+    const wide = len * C.twig.wideShare, root = wide * C.twig.rootShare, tip = Math.min(L * C.twig.tipShare, root), profile: [number, number, number][] = [[0, 0, root], [root, 0, root]];
+    for (const u of [0.12, 0.28, 0.45, 0.62, 0.78, 0.9]) { const r = Math.max(tip, root * (1 - u) + (wide - root) * Math.pow(Math.sin(Math.PI * u), C.twig.swell)); profile.push([r, len * u, r]); }
+    profile.push([tip, len - tip, tip], [tip * 0.7, len - tip * 0.3, tip], [0, len, tip]);
+    return lathe(profile, C.steps);
+  };
+  const hub = L * C.hubShare, ball: [number, number, number][] = [];
+  for (let k = 0; k <= 6; k++) { const t = -Math.PI / 2 + (Math.PI * k) / 6; ball.push([k === 0 || k === 6 ? 0 : hub * Math.cos(t), hub * Math.sin(t), hub]); }
+  parts.push(stand(lathe(ball, C.steps * 2), 0, 0, Math.PI / 2));
+  const lean = (C.twig.deg * Math.PI) / 180;
+  for (let a = 0; a < C.arms; a++) {
+    const t = Math.PI / 2 - (TURN * a) / C.arms, c = Math.cos(t), s = Math.sin(t);
+    parts.push(stand(finger(L, L * C.spine.footShare, L * C.spine.tipShare, C.spine.taper), 0, 0, t));
+    for (const [at, long] of C.twigs) for (const side of [-1, 1]) parts.push(stand(blade(L * long), c * L * at, s * L * at, t + side * lean));
+  }
+  return merge(parts);
 }
 
 /**

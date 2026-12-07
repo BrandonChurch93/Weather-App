@@ -11,11 +11,11 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { setNear, type NearLight } from '../light/bodies';
 import { exposureOf } from '../sky/air';
-import { boltMesh, bulbTubeMesh, cloudMesh, dropMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
-import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
+import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, dropMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
+import { cloudSlide, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, NIGHT_CLOUD, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, NIGHT_CLOUD, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -551,6 +551,45 @@ export function createThermometerDrawer(kind: keyof typeof KIND_THERMOMETERS): P
   };
 }
 
+/** `cold`'s crystal for a box `heightM` tall: the one body (`crystalMesh`) and its dress, clear glass with nothing in it and no light of its own (`CRYSTAL.glass`). */
+export function crystalDress(heightM: number): { piece: IconPiece; dress: GlassDressOptions } {
+  const G = CRYSTAL.glass;
+  const piece: IconPiece = { name: 'crystal', place: 'sun', body: 'solid', tint: null, mesh: crystalMesh(heightM), draws: 1, lane: 0, reachM: G.reachM, blur: G.blur, rim: G.rim, rimThin: G.rimThin, opacity: G.opacity };
+  const dress = dressOf(piece, 'medium');
+  dress.glint = G.glint;
+  return { piece, dress };
+}
+
+/**
+ * `cold`'s crystal (the lead's D300, item 3): drawn where the stage puts the kind's sculpture and as tall as its box, turning in its own plane one arm spacing a loop. One draw a pass.
+ */
+export function createCrystalDrawer(): PartFactory {
+  return (context) => {
+    const clothes = wardrobe(context), model = new Matrix4(), turn = new Matrix4();
+    let last = { triangles: 0, draws: 0, heightM: 0 };
+    return {
+      passes: GLASS_PASSES,
+      draw(pass: PartPass) {
+        if (pass.name === GLASS_PASSES[0]) clothes.next();
+        const loop = loopAt(pass.frame.motionBars);
+        for (const object of pass.objects) {
+          if (!here(object)) continue;
+          const heightM = object.box[1] * object.at.scale[1];
+          const one = clothes.get(`crystal|${size(heightM)}`, () => crystalDress(heightM).piece.mesh, crystalDress(heightM).dress);
+          const [glass, vapour, opacity] = arrivalOf(object);
+          if (one.arrives) one.dress.arrival(glass, vapour, opacity * CRYSTAL.glass.opacity); else if (glassHere(object) <= 0) continue;
+          const [x, y, z] = object.at.position;
+          model.makeTranslation(x, y, z).multiply(turn.makeRotationZ(crystalTurn(loop)));
+          const drawn = one.dress.draw(pass, model) ? 1 : 0;
+          if (pass.name === 'glass') last = { triangles: one.triangles, draws: drawn, heightM };
+        }
+      },
+      info: () => ({ family: 'kind-crystal', kind: 'cold', ...last }),
+      dispose: () => clothes.dispose(),
+    };
+  };
+}
+
 /** Gives the registry the family's drawers. Called once, inside `registerWorldParts` (src/world/pipeline.ts). */
 export function registerFamilyParts(register: (name: string, factory: PartFactory) => void): void {
   register('platforms', createPlatesDrawer);
@@ -559,4 +598,6 @@ export function registerFamilyParts(register: (name: string, factory: PartFactor
   for (const kind of Object.keys(KIND_SUNS) as (keyof typeof KIND_SUNS)[]) KIND_SUNS[kind].rows.forEach((row, n) => register(row, createKindSunDrawer(kind, n === 0)));
   // The kinds' thermometers (the lead's D300, item 3).
   for (const kind of Object.keys(KIND_THERMOMETERS) as (keyof typeof KIND_THERMOMETERS)[]) register(KIND_THERMOMETERS[kind].row, createThermometerDrawer(kind));
+  // `cold`'s crystal (the lead's D300, item 3).
+  register(CRYSTAL.row, createCrystalDrawer());
 }
