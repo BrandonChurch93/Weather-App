@@ -326,10 +326,21 @@ export const DROP = { height: 1.17, widest: 0.4, /** The power that draws the ti
 /** The gauge (`gauge`). MEASURED by eye on Free gauge: a horseshoe open below, the hub low and right of the middle, an amber needle up and to the right. */
 export const GAUGE = {
   /** Dec 6, 2026, 7:40 PM MT (the lead's order of 7:32 PM MT: to the picture's size). MEASURED, one cut for both (what differs from the ground by more than 24 of 255): the cut-free picture at 30 CSS px 0.87 by 0.77 of its box, and Desktop 01's own gauge 52 by 46 device px, the same 0.87 by 0.77 (the two pictures agree); ours stood 0.80 by 0.72. So every length of the gauge 1.08 times, and its middle 0.03 lower. */
-  ring: 0.39, tube: 0.065, fromDeg: -35, toDeg: 215, steps: 22, sides: 6, at: [0, -0.05] as const,
-  /** The dial's band of ticks inside the horseshoe (the picture's banded dial): where each stands, from and to as shares of the span, and its thickness (1.9 px at 48 CSS px). */
-  ticksDeg: [0, 45, 90, 135, 180] as const, tickFrom: 0.205, tickTo: 0.29, tickTube: 0.02,
-  hub: [0.065, -0.32] as const, hubR: 0.08, needle: 0.39, needleFoot: 0.048, restDeg: -28,
+  /**
+   * Dec 6, 2026, 10:40 PM MT (the lead's order of 9:58 PM MT, 7: the picture's gauge is clear glass, ours stood a thick opaque band with its ticks in the hollow).
+   * MEASURED on the cut-free picture (512 px, what is not clear): the horseshoe is a BAND of clear glass with a bright line round its edge, outer radius 218 px and
+   * inner 131 px about (254, 279), its round ends at -31 and 211 degrees; six ticks stand ON the band from its inner edge outward (radius 141 to 180 px) at 192, 171,
+   * 150, 128, 90 and 40 degrees; the hub is a clear disc 48 px in radius about (252, 401), and the needle runs 174 px from it, 33 degrees right of up.
+   * So: the band's edge is a thin line (`tube`), the band a clear plate inside it (./glyphs.ts: gaugePlateMesh), the ticks on the plate.
+   */
+  outer: 0.426, inner: 0.256, tube: 0.024, fromDeg: -31, toDeg: 211, steps: 20, capSteps: 5, sides: 6, at: [0, -0.045] as const,
+  /** The ticks on the band: where each stands, from and to as shares of the span, and its thickness. */
+  ticksDeg: [192, 171, 150, 128, 90, 40] as const, tickFrom: 0.285, tickTo: 0.35, tickTube: 0.016,
+  hub: [0, -0.283] as const, hubR: 0.094, hubSteps: 12, needle: 0.34, needleFoot: 0.036, restDeg: -33,
+  /** The needle's one light: a light ALONG the needle (`half` each way from its middle), thin, so the clear band beside it is not lit amber (a round light as wide as the needle is long filled the band tan, MEASURED on the lab grid at dusk). */
+  ember: { amount: 1, radius: 0.06, half: 0.17 },
+  /** The band's look in the gauge's one draw: this share of the dress's pale mass and none of its colour. Less than the other plates' (GLYPH.plate.look): the band is wide, and at that share it stood a grey fill in its place on Desktop Now where the picture's band is clear. */
+  plateLook: [0.07, 0] as const,
   /** MOTION 5: ±2 degrees (start), once per 2 beats. Tuned: the tip must travel the 1.5 CSS px of the glyph rules, so the swing is the larger of the two (logged in the report of Dec 5, 2026). */
   quiverDeg: 2, beatsPerQuiver: 2,
   amberAcross: [0.1, 0.95, 4.0] as const,
@@ -544,6 +555,8 @@ export const RING = {
 export type NightBody = {
   readonly span: number; readonly middle: readonly [number, number];
   readonly dress: { readonly blur: number; readonly rim: number; readonly rimThin: number; readonly tube?: { readonly inShare: number; readonly amount: number; readonly wideShare: number }; readonly glint?: { readonly gain: number; readonly tight: number }; readonly tint?: readonly [number, number, number]; readonly edgePx?: number; readonly reachM?: number;
+    /** The lit rim swollen on the side turned to light()'s sun: the glass's ONE share (GlassDressOptions.rimLit, 0 to 1; the lead's ruling of Dec 6, 2026, 8:55 PM MT and order of 11:02 PM MT). None named: the lines as they were. */
+    readonly rimLit?: number;
     /** Frost inside the body: soft masses of vapour lit by light() alone; `at` their middles from the body's own middle and `mass` their soft radius, shares of the span. */
     readonly frost?: { readonly at: readonly (readonly [number, number])[]; readonly mass: number; /** How far the vapour is broken into wisps (0: even) and the wisps' measure, a share of the span. */ readonly noise: number; readonly tile: number; readonly depthAcross: number; readonly bright: number; readonly cover: number; readonly sun: number; readonly fill: readonly [number, number, number] } };
 } & ({ readonly form: 'crescent'; readonly shape: MoonShape; readonly cut: { readonly steps: number; readonly sides: number } } | { readonly form: 'ball'; readonly cut: { readonly steps: number; readonly rings: number } } | { readonly form: 'star'; readonly shape: StarShape; /** Each star's size in turn, in the frame's order, times the span (the stage's star boxes are all of one size; the picture's stars are not). */ readonly sizes?: readonly number[] });
@@ -657,7 +670,7 @@ export const NIGHT_BODIES: Readonly<Record<string, NightBody>> = {
     dress: { blur: 0, rim: 6, rimThin: 30, tint: [1, 1, 1], edgePx: 1.5, tube: { inShare: 0.22, amount: 0.6, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
       frost: { at: [[-0.305, -0.047], [-0.274, -0.104], [-0.238, -0.156], [-0.194, -0.203], [-0.139, -0.237], [-0.084, -0.27], [-0.028, -0.302], [0.029, -0.329], [0.093, -0.342], [0.156, -0.354]], mass: 0.05, noise: 1, tile: 0.45, depthAcross: 1.2, bright: 50, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
   'clear-night-crescent': { form: 'crescent', span: 1, middle: [0.034, 0], shape: { tiltDeg: 27.7, thick: 0.15, flat: 0.7, lune: { outer: 0.497, inner: 0.398, offset: 0.216, trim: [0.989, 0.961], cap: 0.03, horn: 0.028 } }, cut: { steps: 192, sides: 32 },
-    dress: { blur: 0, rim: 250, rimThin: 8, tint: [2.5, 2, 1.45], edgePx: 1.5, tube: { inShare: 0.16, amount: 3, wideShare: 0.12 }, glint: { gain: 1, tight: 600 },
+    dress: { rimLit: 1, blur: 0, rim: 250, rimThin: 8, tint: [2.5, 1.8, 1.1], edgePx: 1.5, tube: { inShare: 0.16, amount: 3, wideShare: 0.12 }, glint: { gain: 1, tight: 600 },
       frost: { at: [[-0.34, 0.08], [-0.335, -0.05], [-0.3, -0.15], [-0.25, -0.25], [-0.19, -0.33], [-0.1, -0.39], [0, -0.42], [0.1, -0.42]], mass: 0.075, noise: 1, tile: 0.55, depthAcross: 0.9, bright: 80, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
   'clear-night-small-stars': { form: 'star', span: 1, middle: [0, 0], sizes: [1.51, 1.54, 1.77, 1.18], shape: { points: 4, long: 0.5, short: 0.46, waist: 0.14, depth: 0.16, reach: [0.5, 0.46] },
     dress: { blur: 0, rim: 60, rimThin: 6, tint: [1.5, 1.5, 1.6], edgePx: 1.5, glint: { gain: 1, tight: 600 },
@@ -701,6 +714,19 @@ export const ICE = {
   part: 'northern-lights-ice-crystals', on: 'northern-lights-crescent',
   count: 600, sweep: [0.36, 0.9] as const, peak: 0.52, thin: 2.2, across: [0.2, 0.92] as const,
   size: [0.003, 0.012] as const, least: 0.6,
+  /**
+   * The drifts (Dec 6, 2026, 10:20 PM MT): in the approved picture the frost is gathered, not strewn: a thick bank on the outer rim low on the left, a long one on the
+   * rim under the belly, a thin chain along the inner edge and a few grains toward the lower horn, all finer than the loose grains. `share` of the crystals stand in
+   * a drift; each drift: `u` its place from horn to horn, `k` across the body (1 the outer rim, -1 the inner edge), `along` and `across` its spreads (one deviation),
+   * `weight` its part of the drifts' grains. MEASURED by eye on the picture's crop 915,207 to 1967,1220 beside ours; places are shares of the body, no pixel is typed.
+   */
+  drift: { share: 0.88, size: [0.003, 0.009] as const, edge: 0.94 },
+  drifts: [
+    { u: 0.425, k: 0.78, along: 0.014, across: 0.11, weight: 5 },
+    { u: 0.64, k: 0.82, along: 0.026, across: 0.09, weight: 5 },
+    { u: 0.5, k: -0.86, along: 0.07, across: 0.03, weight: 1.2 },
+    { u: 0.87, k: 0.3, along: 0.02, across: 0.4, weight: 0.5 },
+  ] as const,
   shape: { points: 3, long: 0.5, short: 0.5, waist: 0.26, depth: 0.3 },
   proud: 1.03,
   dress: { blur: 1, rim: 60, rimThin: 1, tint: [1.5, 1.5, 1.6] as const, edgePx: 0.75, glint: { gain: 1, tight: 600 }, own: [1.6, 1.7, 1.9] as const },
