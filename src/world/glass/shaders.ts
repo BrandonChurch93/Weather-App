@@ -560,7 +560,11 @@ const SLAB_TOP_SUN = '  sunNow *= texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp
 const SLAB_TOP_LIGHT = '  vec4 stLight = texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy);\n  gl_FragColor.rgb *= stLight.rgb * uSlabTopLightMost.x; // the light of its place\n';
 const SLAB_TOP_LINE_LIT = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uSlabTopLine.rgb * (uSlabTopWhite.x * mix(uSlabTopLightMost.y, 1.0, stLight.a)), slabTopLineAt * uSlabTopLine.a); // the top\'s lines: a light of their own, as much of it as their place keeps\n';
 export interface GlassOwn {
-  /** The least radius, metres, a face is bent by. GLASS.floorM where none is given. */
+  /**
+   * The least radius, metres, a face is bent by. GLASS.floorM where none is given. It is no word of the text: the
+   * dress hands it as a value (uFloorM; the lead's ruling of Dec 7, 2026, 1:54 PM MT), so two bodies that differ by
+   * their floor alone are drawn by one program. The option only tells a small body's dress from a large one's.
+   */
   floorM?: number;
   /** True for a solid drawn by the small bodies' branch (true radius, slab, reaches of its own). */
   small?: boolean;
@@ -723,7 +727,7 @@ uniform vec3 uSeamMass;
 // .x its share on the wall's bright lines, .y on the rims seen through the body; both 0 while no flash gives light: nothing is read and the frame is as it was.
 uniform vec2 uNearLine;
 #endif
-uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
+uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uFloorM, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift, uSunCoreSeam; uniform vec2 uSunCoreAt;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec3 uFaceClear; uniform float uWallBehind; uniform vec2 uHollowEdge; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
@@ -1058,7 +1062,7 @@ ${own.slabTop && own.slabLight ? SLAB_TOP_SUN : ''}  vec3 refl = env(rd) * uShee
 #if OWN_SHAPE == 1
   float R = lobeRadius(Wp); // a mean of the lobes' own radii, never under the smallest lobe's: the floor is the varying's alone
 #else
-  float R = max(vR, ${glslFloat(own.floorM ?? GLASS.floorM)});
+  float R = max(vR, uFloorM);
 #endif
   float w = min(uWall * R, uWallM);
 #if OWN_SHAPE == 1

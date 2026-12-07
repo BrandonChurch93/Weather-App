@@ -383,6 +383,8 @@ export function createWorld(options: WorldOptions): World {
       registered: builtParts(),
       warmed: [...warmed],
       warmLayout,
+      // `warmReady` is NOT "the list is met": it says the pipeline stands for the layout (a frame was drawn, or the
+      // pipeline's own door answered "done"). The list is met where `warmReady && warmLeft === 0`.
       warmReady: pipeline !== null && (drawnLayout !== null || stood),
       warmLeft: pipeline ? builtParts().length - (layoutInHand() === warmLayout ? warmMet.size : 0) : 0,
       last,
