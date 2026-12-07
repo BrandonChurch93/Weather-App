@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib'))
 from PIL import Image
 from pictures import drawable, READ_EDGE, ROOT, WORK, config, fit, frame_record, load, rel, save_png, sha_file, source, unit_pair, unit_record, write_record
-from crops import box_px, grid_regions
+from crops import AGAINST_WHOLE, grid_regions, region_pair
 from sheet import pair_sheets, unit_motion
 
 # A line of a copied text that holds one of these is left out of the pack.
@@ -140,6 +140,7 @@ def main():
     sheet_pairs = []
     lines = []
     said = []
+    against = []
     for n, row in enumerate(held['stills'], start=1):
         # A view the page cannot draw as its row asks is not in the pack; a view outside the unit's clip is, and both are said.
         if row.get('notDrawable'):
@@ -156,19 +157,24 @@ def main():
         key['stills'][row['id']] = {'A': 'ours' if letters['ours'] == 'A' else 'approved', 'B': ('ours' if letters['ours'] == 'B' else 'approved') if approved else None, 'compare': row['compare'], 'key': row.get('key')}
         entry = {'still': row['id'], 'shows': row['shows'], 'compare': row['compare'], 'ours': source(ours), 'approved': source(approved) if approved else None, 'files': []}
         sizes = {}
+        held_pictures = {who: load(path) if path else None for who, path in (('ours', ours), ('approved', approved))}
         for who, path in (('ours', ours), ('approved', approved)):
             if not path:
                 continue
-            im = load(path)
+            im = held_pictures[who]
             sizes[who] = im.size
             letter = letters[who]
             file = os.path.join(folder, f'whole-{letter}.png')
             save_png(fit(im, READ_EDGE, READ_EDGE), file)
             entry['files'].append({'file': rel(file), 'of': who})
-            for region in grid_regions(im.size) + [{'name': r['name'], 'box': r['box']} for r in row.get('regions', [])]:
+            for region in grid_regions(im.size) + list(row.get('regions', [])):
+                # A region against the whole (tools/crops.py): ours magnified by a whole number with its pixels kept, the approved picture whole.
+                _, crop, times = region_pair(region, held_pictures['ours'], held_pictures['approved'])[who]
                 file = os.path.join(folder, f'full-{region["name"]}-{letter}.png')
-                save_png(im.crop(box_px(region['box'], im.size)), file)
+                save_png(crop, file)
                 entry['files'].append({'file': rel(file), 'of': who, 'share': region['box']})
+                if region.get('against') == AGAINST_WHOLE and approved and who == 'ours':
+                    against.append(f'- `judge/stills/{n}-{row["id"]}/full-{region["name"]}-A.png`, `-B.png`: one of the two is the region `{region["name"]}` of its view magnified {times} times with its pixels kept and nothing smoothed (the region is {crop.size[0] // times} by {crop.size[1] // times} px of a view {im.size[0]} by {im.size[1]} px); the other is its picture whole at its own pixels. Judge the look and allow for the size.')
         made.append(entry)
         if approved:
             a, b = (ours, approved) if letters['ours'] == 'A' else (approved, ours)
@@ -207,6 +213,7 @@ def main():
         f'- `whole-A.png`, `whole-B.png`: the view whole, scaled so that no edge is over {READ_EDGE} px. For composition only: do not judge fine detail from them.',
         '- `full-tile-r<row>c<column>-A.png`, `-B.png`: the same view at full size, cut on a fixed grid with nothing scaled. Judge detail from these.',
         '- `full-<name>-A.png`, `-B.png`: a named region at full size, the same share of the frame from both.',
+        *against,
         f'- `judge/pairs/pairs-NN.jpg`: A on the left and B on the right at one size, {per} views to a sheet at most.', '',
         '## `judge/motion/`: the clip as frames', '',
         (f'The unit\'s clip is {clip["frames"]} frames at {held["fps"]} frames a second ({clip["frames"] / held["fps"]:.2f} s): {clip["shows"]}. It is given as sheets of frames in a row, a sheet for each part of the clip ({", ".join(part["name"] + " " + str(part["frames"]) + " frames" for part in clip["parts"])}), evenly spaced, each with its frame number and its time in the clip. The motion was not watched as video: it is judged from these sheets. No approved picture shows motion, so there is nothing beside them.' if clip else 'The unit\'s rows give no clip.'), '',
