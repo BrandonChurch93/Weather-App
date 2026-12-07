@@ -385,13 +385,14 @@ await withApp(async ({ browser, origin }) => {
     // Fault 154's tail (the lead's ruling of Dec 7, 2026, 12:40 PM MT): while no door is walked behind a cover the
     // first frame makes everything in one draw, and this live page holds the thread until it has. MEASURED on the
     // build machine (it draws in software): about 34 s on tree e85ebaf9, 11 s on gate 2's build (tree a3090d58), 3 s
-    // with the caller of the doors in. The wait is 60 s until the caller is in the tree (30 s again from then), and
-    // the seconds are printed, so the next growth is seen before it is red.
+    // with the caller of the doors in. The wait was 60 s on the head without the caller; the caller is in this head
+    // (src/app/warm.ts and main.tsx walk the doors behind the cover), so the wait is 30 s again, and the seconds are
+    // printed, so the next growth is seen before it is red.
     const askedAt = Date.now();
     await page.goto(`${origin}${leveled('/index.html#/map')}`, { waitUntil: 'load' });
-    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 60000 });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 30000 });
     record.wholeWindowAnsweredSeconds = (Date.now() - askedAt) / 1000;
-    console.log(`every-address: the whole window's live page ${leveled('/index.html#/map')} at 1194 by 792 answered ${record.wholeWindowAnsweredSeconds.toFixed(1)} s after it was asked for (the wait is 60 s)`);
+    console.log(`every-address: the whole window's live page ${leveled('/index.html#/map')} at 1194 by 792 answered ${record.wholeWindowAnsweredSeconds.toFixed(1)} s after it was asked for (the wait is 30 s)`);
     await page.evaluate(() => window.drawn.ready);
     const layoutAt = async (width, height) => {
       await page.setViewportSize({ width, height });
