@@ -250,18 +250,18 @@ export const STORM_SLAB = {
    * `leastPx`: a line is never drawn narrower than this many pixels of the frame (it is as much fainter instead), so
    * far off it stays a line.
    */
-  valley: { widthM: 0.003, liftM: 0.003, cuts: 4, colour: [0.03, 0.06, 0.11], gain: 1, leastPx: 1.5, dark: true, uneven: [0.45, 1.7], unevenM: 0.17, crinkleM: 0.006 },
+  valley: { widthM: 0.004, liftM: 0.007, cuts: 4, colour: [0.03, 0.06, 0.11], gain: 1, leastPx: 1.5, dark: true, uneven: [0.45, 1.7], unevenM: 0.17, crinkleM: 0.006 },
   /**
    * THE CRACKS' LIGHT SIDE (approved 13: a dark crack with a thin glint on one side): the same lines once more, thin and
    * pale, added to the frame, each `shiftM` aside of its crack on the stage, its width uneven so the glint comes and goes.
    */
-  valleyGlint: { widthM: 0.0012, liftM: 0.0032, cuts: 4, colour: [0.75, 0.86, 1], gain: 0.22, leastPx: 1, uneven: [0.2, 1.3], unevenM: 0.11, shiftM: [0.0016, 0.0012], crinkleM: 0.006 },
+  valleyGlint: { widthM: 0.0012, liftM: 0.0072, cuts: 4, colour: [0.75, 0.86, 1], gain: 0.22, leastPx: 1, uneven: [0.2, 1.3], unevenM: 0.11, shiftM: [0.0016, 0.0012], crinkleM: 0.006 },
   /**
    * THE FACE'S GLINTS (approved 13: fine points of light over the wet face, denser near the eye): short pale dashes on
    * the top, by the same drawing as the lines. Rows from the near edge, `everyM` apart there and wider by the way from
    * it (twice at `growM`), as far apart along a row; `share` of the places hold one, each `longM` long.
    */
-  faceGlints: { widthM: 0.003, liftM: 0.004, cuts: 1, colour: [1, 0.93, 0.8], gain: 0.9, leastPx: 2, uneven: [0.3, 1.8], unevenM: 0.07, everyM: 0.03, growM: 0.3, share: 0.5, longM: 0.005 },
+  faceGlints: { widthM: 0.003, liftM: 0.007, cuts: 1, colour: [1, 0.93, 0.8], gain: 0.9, leastPx: 2.6, uneven: [0.2, 1.7], unevenM: 0.07, everyM: 0.03, growM: 0.3, share: 0.5, longM: 0.002 },
   /**
    * THE FACE'S SMALL SWELLS (./swell.ts; approved 13: the face is broken into small swells, denser near the eye): slopes
    * laid over the top's own picture of normals, so the glass's mirror of the sky breaks on them.
@@ -277,7 +277,7 @@ export const STORM_SLAB = {
    */
   byLevel: { high: { lineCuts: 4, glints: true }, medium: { lineCuts: 2, glints: true }, low: { lineCuts: 1, glints: false } },
   /** THE NEAR EDGE BY THE SIZE (./piece.ts, NearEdgeSet): a size named here has its near edge an outline of bays; a size not named: the box's straight side. */
-  nearEdgeBy: { iphone: { depthM: 0.06, ground: 0.3, bayM: 0.22, sharp: 1.2 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { depthM: number; ground: number; bayM: number; sharp: number }>>,
+  nearEdgeBy: { iphone: { depthM: 0.05, ground: 0.3, bayM: 0.15, sharp: 1.6 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { depthM: number; ground: number; bayM: number; sharp: number }>>,
   /**
    * THE LIGHT BY THE SIZE (approved iPhone 13: the face is brightest round the tower's foot and falls off toward the
    * near edge and toward the far). A size named here has its face's light times `times`, and by the way from the far
@@ -285,7 +285,7 @@ export const STORM_SLAB = {
    * `near` of it at the near edge; and across, `lean` more at `leanReach` (of the width) left of the foot and as much
    * less right of it. A size not named: the light as it is.
    */
-  lightBy: { iphone: { times: 0.85, far: 0.5, farReach: 0.45, near: 0.6, lean: 0.35, leanReach: 0.1 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { times: number; far: number; farReach: number; near: number; lean: number; leanReach: number }>>,
+  lightBy: { iphone: { times: 0.85, far: 0.5, farReach: 0.45, near: 0.45, lean: 0.35, leanReach: 0.1 } } as Partial<Record<'desktop' | 'ipad' | 'iphone', { times: number; far: number; farReach: number; near: number; lean: number; leanReach: number }>>,
   /**
    * THE LINE ON THE NEAR EDGE'S TOP (approved 13: a thin pale rim on the clear edge's top at the right, none at the
    * left; the lead's measure of Dec 6, 2026, 4:46 PM MT: about 110 to 117): one more ribbon, a faint light added along

@@ -65,13 +65,13 @@ void main() {
   vec4 at = all * vec4(position, 1.0), mid = all * vec4(middle, 1.0), on = all * vec4(middle + along * 0.01, 1.0);
   if (at.w > 0.0 && mid.w > 0.0 && on.w > 0.0) {
     // A line narrower on the frame than the least width (measured across its own way on the frame, so a low eye's
-    // flat sight of it counts) is drawn that wide and as much fainter: far off it stays one line, not points.
+    // flat sight of it counts) is drawn that wide and fainter (never under half): far off it stays one line, not points.
     vec2 m = mid.xy / mid.w / uLeast, way = on.xy / on.w / uLeast - m;
     float far = length(way);
     if (far > 1e-6) {
       vec2 side = vec2(-way.y, way.x) / far;
       float wide = dot(at.xy / at.w / uLeast - m, side);
-      if (abs(wide) < 1.0) { vThin = max(abs(wide), 0.05); at = vec4((m + side * (wide < 0.0 ? -1.0 : 1.0)) * uLeast * mid.w, mid.z, mid.w); }
+      if (abs(wide) < 1.0) { vThin = mix(0.5, 1.0, abs(wide)); at = vec4((m + side * (wide < 0.0 ? -1.0 : 1.0)) * uLeast * mid.w, mid.z, mid.w); }
     }
   }
   gl_Position = at;
