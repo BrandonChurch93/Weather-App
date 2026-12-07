@@ -11,9 +11,19 @@
 // it arrives (a body with no pale mass gains one) and the layout's grade of the tube. No program is made by: the
 // mark's level, a step of width inside a size, the eye's step, the sun's step, the light held to the hour, a share
 // of an icon box's arrival, the fade. Those make buffers alone.
-import type { WebGLRenderer } from 'three';
+import { Camera, type WebGLRenderer } from 'three';
+import type { WorldFrame } from '../../core/frame';
 import { dressGlass, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { FamilyMesh } from '../family/geometry';
+import type { PartPass } from '../index';
+
+/**
+ * The pass a door walks where it is asked by name before a frame is drawn (the world's `warmPart`: the door's third
+ * word is the frame that will be drawn): that frame's objects of `part`, a camera that stands nowhere (a door's walk
+ * draws nothing) and none of what the pipeline shares, which it has not made yet. So a door makes what THAT frame
+ * needs, not what the frame last handed needed; before the first frame there is none.
+ */
+export const doorPass = (frame: WorldFrame, part: string): PartPass => ({ name: 'glass', mirrored: false, shared: { behind: null, mirror: null, light: null }, frame, objects: frame.objects.filter((object) => object.part === part), camera: new Camera() });
 
 /** What a dress is made of for the door: its options, and whether its mesh names pieces (the glass compiles the pieces' text only for such a mesh). */
 export interface Wear { opts: GlassDressOptions; pieced: boolean }
