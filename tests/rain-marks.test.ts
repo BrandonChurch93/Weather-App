@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RAIN } from '../src/world/weather/settings';
 import { RAIN_FRAG, RAIN_VERT } from '../src/world/weather/shaders';
-import { rainUniforms, updateRainUniforms, veilByLevel, veilPerM } from '../src/world/weather/setup';
+import { relevelRain, rainUniforms, updateRainUniforms, veilByLevel, veilPerM } from '../src/world/weather/setup';
 import { VEIL_FRAG, VEIL_VERT } from '../src/world/weather/shaders';
 import { CROWN } from '../src/world/water/settings';
 import { CROWN_FRAG } from '../src/world/water/shaders';
@@ -149,6 +149,21 @@ describe('the rain\'s marks', () => {
     const air = { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 };
     const veil = (level: 'high' | 'medium' | 'low') => { const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone', level }); updateRainUniforms(u, air); return u.uVeil.value.x; };
     for (const level of ['high', 'medium', 'low'] as const) expect(veil(level) / veil('high')).toBeCloseTo(1 + RAIN.veil.lost * (1 / RAIN.levelCount[level] - 1), 12); // the share of the drops a level keeps, and the veil by it
+  });
+
+  // The world's ask of Dec 7, 2026, 12:43 AM MT: one pipeline through a step of level, nothing made anew.
+  it('takes a step of level on the same uniforms: the floor of a mark and the veil\'s multiple as if made at that level, and nothing else moved', () => {
+    const air = { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 };
+    const base = { shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone' as const };
+    for (const [from, to, ratioFrom, ratioTo] of [['high', 'low', 3, 2], ['low', 'high', 2, 3], ['medium', 'low', 3, 1.5]] as const) {
+      const stepped = rainUniforms({ ...base, level: from, pixelRatio: ratioFrom }), made = rainUniforms({ ...base, level: to, pixelRatio: ratioTo });
+      const same = stepped.uVeil;
+      relevelRain(stepped, { minDrawPx: base.minDrawPx, pixelRatio: ratioTo, layout: base.layout, level: to });
+      updateRainUniforms(stepped, air); updateRainUniforms(made, air);
+      expect(stepped.uVeil).toBe(same); // the same object: nothing made anew
+      expect(JSON.stringify(stepped), `${from} to ${to}`).toBe(JSON.stringify(made));
+      expect(stepped.uMinPx.value).toBe(Math.min(base.minDrawPx, RAIN.floorDevicePx.iphone / ratioTo));
+    }
   });
 
   it('thickens the veil where a level keeps a share of the drops, by the one rule, and leaves every other number alone (fault 144 b; MOTION 2.1)', () => {
