@@ -28,7 +28,7 @@
 import type { WorldObject } from '../../core/frame';
 import { BEATS_PER_BAR } from '../../core/settings';
 import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, WORLD_ID_START } from '../settings';
-import { CLOUD_DEPTH_SHARE, FALL_BOXED, FALL_BOXED_VALUE, FALL_FOOT_M, FALL_GAP_VALUE, FALL_OPEN, FALL_PART, FALL_WIDTH_SHARE } from './settings';
+import { CLOUD_DEPTH_SHARE, FALL_BOXED, FALL_BOXED_VALUE, FALL_DRIVEN_VALUE, FALL_FOOT_M, FALL_GAP_VALUE, FALL_OPEN, FALL_PARTS, FALL_WIDTH_SHARE } from './settings';
 
 /**
  * What the hearer holds of the Map's fall.
@@ -63,14 +63,14 @@ const beatsSince = (bars: number, atBars: number): number => (bars - atBars) * B
 export const fallsOfWorld = (object: WorldObject): boolean => object.id.startsWith(WORLD_ID_START) && typeof object.values[BORN_VALUE] === 'number';
 
 /**
- * THE FALL'S OWN BOX ON THE MAP (`FALL_WIDTH_SHARE` of ./settings.ts says the ruling and the measures): the world's rain under
- * Denver's cloud. `under`: the middle of the cloud's under face; `cloudWidthM`: the cloud's width. The box's middle is under the
+ * THE FALL'S OWN BOX ON THE MAP (`FALL_WIDTH_SHARE` of ./settings.ts says the ruling and the measures): the world's rain, snow
+ * or sleet (`FALL_PARTS`) under Denver's cloud; a driven fall (`FALL_DRIVEN_VALUE`) hangs from no cloud and is handed back as it is. `under`: the middle of the cloud's under face; `cloudWidthM`: the cloud's width. The box's middle is under the
  * cloud's, its top the cloud's under face, its foot `FALL_FOOT_M`,
  * and it carries its own height as the rain's gap. The same object under the same id, so a move holds it as one; any other object
  * is handed back as it is.
  */
 export function fallUnderCloud(object: WorldObject, under: readonly [number, number, number], cloudWidthM: number): WorldObject {
-  if (!fallsOfWorld(object) || object.part !== FALL_PART) return object;
+  if (!fallsOfWorld(object) || !FALL_PARTS.includes(object.part) || typeof object.values[FALL_DRIVEN_VALUE] === 'number') return object;
   const high = under[1] - FALL_FOOT_M;
   return {
     ...object,
@@ -81,12 +81,12 @@ export function fallUnderCloud(object: WorldObject, under: readonly [number, num
 }
 
 /**
- * The world's rain as every screen but the Map stages it: open, and saying so by the carry's word (`FALL_BOXED_VALUE` of
+ * A fall of the world (`FALL_PARTS`) as every screen but the Map stages it: open, and saying so by the carry's word (`FALL_BOXED_VALUE` of
  * ./settings.ts), so a fold with the Map's boxed rain has the number on both sides and eases it. A rain that says the word
  * already (the Map's) and any other object are handed back as they are.
  */
 export function fallOpen(object: WorldObject): WorldObject {
-  if (!fallsOfWorld(object) || object.part !== FALL_PART || typeof object.values[FALL_BOXED_VALUE] === 'number') return object;
+  if (!fallsOfWorld(object) || !FALL_PARTS.includes(object.part) || typeof object.values[FALL_BOXED_VALUE] === 'number') return object;
   return { ...object, values: { ...object.values, [FALL_BOXED_VALUE]: FALL_OPEN } };
 }
 
