@@ -160,6 +160,8 @@ await withApp(async ({ browser, origin }) => {
     const stepped = await app.until((one) => one.level.steps.length >= 1 && one.tier === one.level.level && one.frames >= before.last.frames + 1);
     const step = stepped.last.level.steps[0];
     check(stepped.held && step !== undefined, `${app.address}: the level stepped (${step ? `${step.from} to ${step.to} at ${step.atSeconds.toFixed(1)} s, ${step.rate} frames in the second before` : 'no step'}) and a frame was drawn at it (${stepped.last.tier})`);
+    // The read is of ONE step: on a machine so slow that a second step fell before the read, this line says so and the counts below are of both.
+    check(stepped.last.level.steps.length === 1, `${app.address}: the counts are read across one step (${stepped.last.level.steps.length} taken at the read)`);
     // What the step made: the counts after the first frame at the new level against the counts of the frame before the step.
     const a = before.last, b = stepped.last;
     const made = {
