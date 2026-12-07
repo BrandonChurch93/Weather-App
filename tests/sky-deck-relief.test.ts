@@ -69,8 +69,9 @@ describe('a day sheet\'s relief', () => {
     // The storm's own lift of its lowest masses is not taken by the day form, and is whole in the storm's (form 0).
     expect(SKY).toContain(`${DECK_SHUT.veil.most} * (1.0 - form) * (1.0 - smoothstep(0.0,`);
     expect(SKY).toContain(`float finer = mix(1.0, ${DECK_RELIEF.form.finer.toFixed(1)}, form);`);
-    // Five in the sheet as it stands and two in the sharp sky's own lift (the test under this one).
-    expect(SKY.split('uDeckRelief').length - 1).toBe(7);
+    // Five in the sheet as it stands, two in the sharp sky's own lift and one where the blocks of type are asked only
+    // inside the band's height (both in the test under this one).
+    expect(SKY.split('uDeckRelief').length - 1).toBe(8);
     expect(SKY.split('uDeckBand').length - 1).toBe(2);
     const body = SKY.slice(SKY.indexOf('float skyDeckBillow('), SKY.indexOf('vec3 skyDeckRelief('));
     expect(body).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(|uSunDir|uSunCol/);
@@ -93,10 +94,16 @@ describe('a day sheet\'s relief', () => {
     const sheet = SKY.slice(SKY.indexOf('vec3 skyBlendWith('), SKY.indexOf('vec3 skySharp('));
     expect(sheet).not.toMatch(/uDeckLit|softShadeField/);
     const sharp = SKY.slice(SKY.indexOf('vec3 skySharp('));
-    expect(SKY.split('uDeckLit').length - 1).toBe(3);
+    expect(SKY.split('uDeckLit').length - 1).toBe(4);
     // Where the type stands: the shade's own blocks over the frame's depth, 0 with no blocks and 1 on a block.
     expect(sharp).toContain('vec2 p = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4);');
-    expect(sharp).toContain('float stands = softShadeField(p) / max(uSoftShadeDepth, 1e-4);');
+    expect(sharp).toContain('float stands = 0.0;');
+    // The blocks are asked only where their answer can reach the pixel (the lead's order of 11:55 PM MT, Dec 6,
+    // 2026): in a frame with a shade, under a lit mass or inside the band's height, and the walk itself only with
+    // a block to walk. Elsewhere the two terms below are the same with any answer.
+    expect(sharp).toContain('if(uSoftShadeDepth > 0.0 && ((uDeckLit > 1.0 && skyDeckSeen > 0.0) || d.y < uDeckRelief.z)){');
+    expect(sharp).toContain('if(uSoftShadeBlockCount > 0) stands = softShadeField(p) / max(uSoftShadeDepth, 1e-4);');
+    expect(sharp.split('softShadeField(').length - 1).toBe(1);
     // The switch's words are no shade block (MEASURED: "Now" read 2.68 on cloudy and 2.88 on rain on Desktop with a
     // lit mass behind it). A stand-in for its block, named as one: in a frame with a shade the column from the
     // showcase's box up to the frame's top counts as standing type, by the chunk's own nearness over the frame's fall.

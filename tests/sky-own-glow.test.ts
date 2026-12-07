@@ -30,8 +30,8 @@ describe('a kind\'s glow with a light of its own', () => {
       expect(three(u.uLowGlow.value), kind).toEqual([g.atDeg, g.reachDeg, g.heightDeg]);
       expect(three(u.uLowGlowHide.value), kind).toEqual([g.behindCloud, g.streaks, g.leftReach]);
     }
-    expect(ownGlow(null, [0, 0, -1], -2)).toEqual({ light: [0, 0, 0], place: null, ring: [0, 0, 0] });
-    expect(ownGlow('sunny', [0, 0, -1], -2)).toEqual({ light: [0, 0, 0], place: null, ring: [0, 0, 0] });
+    expect(ownGlow(null, [0, 0, -1], -2)).toEqual({ light: [0, 0, 0], place: null, ring: [0, 0, 0], wide: [0, 0, 0] });
+    expect(ownGlow('sunny', [0, 0, -1], -2)).toEqual({ light: [0, 0, 0], place: null, ring: [0, 0, 0], wide: [0, 0, 0] });
   });
 
   it('stands at the sun\'s own bearing at the kind\'s test time, whole, with no cloud hiding it and no bars', () => {
@@ -67,13 +67,22 @@ describe('a kind\'s glow with a light of its own', () => {
   });
 
   it('joins the horizon\'s fill by its mean over the horizon\'s ring and no other fill', () => {
-    // The fall summed over the half plane above the line, for the fall's power of 3: pi / 3 * 2^(2/3) * Gamma(2/3).
+    // The streak (the lead's mends of 12:57 AM MT, Dec 7, 2026): level, so its mean is its length (the two shares of
+    // the reach its soft end runs between, summed) times its height summed over the ring's 15 degrees, lifted by
+    // ownLiftDeg. The wide part of the same light is a smooth bell: its width's whole sum times its height's sum over
+    // the ring by channel.
     expect(LOW_GLOW.fall).toBe(3);
-    const area = (Math.PI / 3) * Math.pow(2, 2 / 3) * 1.3541179394264;
+    const over = (fn: (el: number) => number): number => { let sum = 0; for (let i = 0; i < 1500; i += 1) sum += fn((i + 0.5) / 100) / 100; return sum; };
     for (const [kind, g] of Object.entries(LOW_GLOW.ownByKind)) {
       const sun = sunOf(kind), own = ownGlow(kind, sun.direction, sun.altitudeDeg);
-      const ofRing = (g.reachDeg * g.heightDeg * area) / (360 * 15);
-      for (let c = 0; c < 3; c += 1) expect(own.ring[c]! / g.light[c]!).toBeCloseTo(ofRing, 6);
+      const ofRing = (g.reachDeg * (LOW_GLOW.ownEnd[0] + LOW_GLOW.ownEnd[1]) * over((el) => Math.exp(-0.5 * Math.pow(Math.abs(el - LOW_GLOW.ownLiftDeg) / g.heightDeg, LOW_GLOW.fall)))) / (360 * 15);
+      for (let c = 0; c < 3; c += 1) {
+        const wideOfRing = (LOW_GLOW.wideDeg[0] * Math.sqrt(2 * Math.PI) * over((el) => Math.exp(-0.5 * Math.pow(el / LOW_GLOW.wideDeg[c + 1]!, 2)))) / (360 * 15);
+        expect(own.ring[c]!).toBeCloseTo(g.light[c]! * ofRing + g.wide[c]! * wideOfRing, 9);
+        // The wide part is entered whole at the kind's test time and is the weaker light by far.
+        expect(own.wide[c]!).toBe(g.wide[c]!);
+        expect(g.wide[c]!).toBeLessThan(Math.max(...g.light) / 5);
+      }
       // A small share: a strip on the line is a small part of the ring.
       expect(ofRing).toBeGreaterThan(0);
       expect(ofRing).toBeLessThan(0.02);
@@ -87,10 +96,14 @@ describe('a kind\'s glow with a light of its own', () => {
     expect(index).toContain('put(u.uZenithLight, fill.zenith); put(u.uHorizonLight, fill.horizon); put(u.uSeaUp, fill.seaUp);');
   });
 
-  it('is one term in the low glow\'s own fall: no second shape, no new maths', () => {
-    expect(SKY.split('uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn;').length - 1).toBe(1);
+  it('is two terms of one light where the low glow is worked, a level streak and a wide bell: no new guarded maths', () => {
+    expect(SKY.split('uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn, uLowGlowWide;').length - 1).toBe(1);
     expect(SKY.split('uLowGlowOwn').length - 1).toBe(2);
-    expect(SKY).toContain(' * uLowGlowGain * (body * uBreakShape.z) + uLowGlowOwn * body;');
-    expect(readFileSync('src/world/sky/panorama.ts', 'utf8')).toContain("'uLowGlowHide', 'uLowGlowOwn', 'uNightCloud'");
+    expect(SKY.split('uLowGlowWide').length - 1).toBe(2);
+    expect(SKY).toContain(' * uLowGlowGain * (body * uBreakShape.z) + uLowGlowOwn * ownStreak + uLowGlowWide * bell;');
+    // Both are handed to the panorama, so the ring's light and the sea see the same glow.
+    expect(readFileSync('src/world/sky/panorama.ts', 'utf8')).toContain("'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud'");
+    // The wide part is 0, 0, 0 in every kind with no light of its own.
+    for (const kind of Object.keys(showcase.kinds)) if (!LOW_GLOW.ownByKind[kind]) expect(three(sky(kind, 'desktop').uLowGlowWide.value), kind).toEqual([0, 0, 0]);
   });
 });

@@ -24,7 +24,9 @@ describe('one-light', () => {
       // (and the sheet at twilight, shares by channel of the clear zenith's light: tests/sky-deck-dusk.test.ts).
       // (and the sheet as it is seen, an authored share by channel of a kind's overcast: tests/sky-deck-dusk.test.ts).
       // (and a day sheet's relief and band, authored shares of the same sheet: tests/sky-deck-relief.test.ts).
-      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeckBand', 'uDeckDusk', 'uDeckRelief', 'uDeckSeen', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
+      // (and the clear day's far banks, how much of them and the layout's share and turn: tests/sky-day-heaps.test.ts).
+      // (and the wide part of a kind's own glow, the same light as its streak: tests/sky-own-glow.test.ts).
+      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeckBand', 'uDeckDusk', 'uDeckRelief', 'uDeckSeen', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHeaps', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
       // The small lights' places are counted by the setting, in both lists and in each loop that sums them (three: the
       // faced reading, the round one, tests/rain-near-round.test.ts, and the one that gives the way and how far for the
       // vapour, tests/cloud-near-way.test.ts), and no place is dropped: six, the ring's two named lights and the week's
@@ -46,8 +48,8 @@ describe('one-light', () => {
     // The dusk's share of the ground is one number by the sun's height too (tests/sky-dusk.test.ts).
     // The sun through the deck's sheet is a share of the one light's own sun at the layer, one number by the kind and
     // the sun's height (tests/sky-deck-sheet.test.ts).
-    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckLit' && name !== 'uDeckDusk' && name !== 'uDeckSeen' && name !== 'uDeckRelief' && name !== 'uDeckBand' && !name.startsWith('uClearDay')));
-    expect(Object.keys(u).sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
+    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckLit' && name !== 'uDeckDusk' && name !== 'uDeckSeen' && name !== 'uDeckRelief' && name !== 'uDeckBand' && name !== 'uHeaps' && !name.startsWith('uClearDay')));
+    expect(Object.keys(u).sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
     setSky(all, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {
       const v = u[name].value as number[];
@@ -57,7 +59,7 @@ describe('one-light', () => {
       // low glow is a place and a gain, off where no layout is given.
       // The haze's own many-times light is entered only in the kinds whose weather is the air (Q38): 0 here.
       if (name === 'uHazeOwn') { expect(v.every((x) => x === 0)).toBe(true); continue; }
-      if (name !== 'uAurora' && name !== 'uBreakDir' && name !== 'uLowGlow' && name !== 'uLowGlowGain' && name !== 'uLowGlowHide' && name !== 'uLowGlowOwn' && name !== 'uNightCloud') expect(v.every((x) => x > 0)).toBe(true);
+      if (name !== 'uAurora' && name !== 'uBreakDir' && name !== 'uLowGlow' && name !== 'uLowGlowGain' && name !== 'uLowGlowHide' && name !== 'uLowGlowOwn' && name !== 'uLowGlowWide' && name !== 'uNightCloud') expect(v.every((x) => x > 0)).toBe(true);
     }
   });
 
