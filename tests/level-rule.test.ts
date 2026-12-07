@@ -10,6 +10,8 @@ import {
   createLevelRule, createProbeCount, heavier, lighter, pickLevel, probeMostSeconds,
 } from '../src/app/level';
 import { FRAME_GATE_SLOW_SECONDS } from '../src/app/settings';
+import { runLevelProbe } from '../src/app/levelProbe';
+import type { CoreRenderer } from '../src/core/renderer';
 import type { Level } from '../src/core/config';
 
 const config = readJson<{ tiers: { floorFps: Record<Level, number>; probeFrames: number } }>('config/showcase.json');
@@ -216,5 +218,76 @@ describe('level: the words of the address and the frames the rule counts', () =>
     const off = createFrameGate<number>('off', FRAME_GATE_SLOW_SECONDS, { set: () => 0, ended: () => true, drop: () => undefined }, () => now);
     off.mayDraw(); off.drew(); off.mayDraw();
     expect(off.ended()).toBe(0);
+  });
+});
+
+describe('level: the probe on a card', () => {
+  /** A card that ends each frame `frameSeconds` after it was drawn, under ticks 1/60 s apart (or `ticksASecond`); `hiddenAt` takes the page out of sight for `hiddenFor` s once. */
+  const probeOn = async (frameSeconds: number, hiddenAt: number | null = null, hiddenFor = 0, ticksASecond = 60) => {
+    let now = 0;
+    let hidden = false;
+    let rendered = 0;
+    const fences = new Map<object, number>();
+    const gl = {
+      SYNC_GPU_COMMANDS_COMPLETE: 1, SYNC_STATUS: 2, SIGNALED: 3,
+      fenceSync: () => { const fence = {}; fences.set(fence, now + frameSeconds); return fence; },
+      flush: () => undefined,
+      deleteSync: (fence: object) => { fences.delete(fence); },
+      getSyncParameter: (fence: object) => (now >= (fences.get(fence) ?? 0) ? 3 : 0),
+      isContextLost: () => false,
+    };
+    const three = {
+      getDrawingBufferSize: (into: { set(x: number, y: number): unknown }) => { into.set(64, 36); return into; },
+      getRenderTarget: () => null, setRenderTarget: () => undefined, render: () => { rendered += 1; },
+    };
+    const ticks: (() => void)[] = [];
+    const probe = runLevelProbe({ three, gl } as unknown as CoreRenderer, 90, floors, () => now, (step) => { ticks.push(step); }, () => { const was = hidden; hidden = false; return was; });
+    let found: Awaited<typeof probe> | null = null;
+    void probe.then((value) => { found = value; });
+    for (let tick = 0; tick < ticksASecond * 30 && found === null; tick += 1) {
+      now += 1 / ticksASecond;
+      if (hiddenAt !== null && now >= hiddenAt) { now += hiddenFor; hidden = true; hiddenAt = null; }
+      ticks.shift()?.();
+      await Promise.resolve();
+    }
+    return { found: found as Awaited<typeof probe> | null, rendered, left: fences.size, now };
+  };
+
+  it('a card that keeps up with the ticks draws all 90 frames and starts at high', async () => {
+    const { found, left } = await probeOn(0);
+    expect(found).toMatchObject({ frames: 90, cut: false });
+    expect(found!.rate).toBeGreaterThan(55);
+    expect(pickLevel(found!, floors)).toBe('high');
+    expect(left).toBe(0);
+  });
+  it('the rate is the one the display shows: under 240 ticks a second 48 frames start at medium, 34 at low', async () => {
+    const medium = await probeOn(5 / 240 - 1e-6, null, 0, 240);
+    expect(medium.found).toMatchObject({ frames: 90, cut: false });
+    expect(medium.found!.rate).toBeGreaterThan(46);
+    expect(medium.found!.rate).toBeLessThan(50);
+    expect(pickLevel(medium.found!, floors)).toBe('medium');
+    const low = await probeOn(7 / 240 - 1e-6, null, 0, 240);
+    expect(low.found!.rate).toBeGreaterThan(33);
+    expect(low.found!.rate).toBeLessThan(36);
+    expect(pickLevel(low.found!, floors)).toBe('low');
+  });
+  it('under 60 ticks a second a card that needs 1/45 s a frame shows 30 and starts at low', async () => {
+    const { found } = await probeOn(1 / 45, null, 0, 60);
+    expect(found!.rate).toBeGreaterThan(28);
+    expect(found!.rate).toBeLessThan(31);
+    expect(pickLevel(found!, floors)).toBe('low');
+  });
+  it('a card that never ends a frame is cut at the probe\'s longest time and starts at low', async () => {
+    const { found, rendered, now, left } = await probeOn(1000);
+    expect(found).toMatchObject({ frames: 0, cut: true });
+    expect(rendered).toBe(1);
+    expect(now).toBeLessThan(probeMostSeconds(90, floors) + 0.1);
+    expect(pickLevel(found!, floors)).toBe('low');
+    expect(left).toBe(0);
+  });
+  it('time out of sight is not read as a slow card: the probe begins again', async () => {
+    const { found } = await probeOn(0, 0.5, 20);
+    expect(found).toMatchObject({ frames: 90, cut: false });
+    expect(pickLevel(found!, floors)).toBe('high');
   });
 });

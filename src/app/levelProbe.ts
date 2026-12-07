@@ -40,9 +40,12 @@ const PROBE_FRAGMENT = /* glsl */ `
  * Draws the test scene until the probe's count ends (src/app/level.ts, `createProbeCount`) and resolves with what
  * it found. One frame is in flight at a time: the next is drawn at the first tick that finds the last one's fence
  * ended, so the rate is the card's own and not the ticks'. Everything made here is disposed before it resolves.
+ * `wasHidden` says, once, that the page was out of sight since it was last asked (a tab opened behind another has
+ * no ticks): the probe then begins again from nothing, so the time out of sight is never read as a slow card.
  */
 export function runLevelProbe(
   renderer: CoreRenderer, frames: number, floors: Record<Level, number>, seconds: () => number, nextTick: (step: () => void) => void,
+  wasHidden: () => boolean = () => false,
 ): Promise<LevelProbe> {
   const three = renderer.three, gl = renderer.gl;
   const buffer = three.getDrawingBufferSize(new Vector2());
@@ -52,8 +55,8 @@ export function runLevelProbe(
   const scene = new Scene();
   scene.add(new Mesh(geometry, material));
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const start = seconds();
-  const count = createProbeCount(frames, floors, start);
+  let start = seconds();
+  let count = createProbeCount(frames, floors, start);
   const most = probeMostSeconds(frames, floors);
   let fence: WebGLSync | null = null;
   let drawn = 0;
@@ -78,6 +81,13 @@ export function runLevelProbe(
     const tick = () => {
       const now = seconds();
       const lost = gl.isContextLost();
+      if (wasHidden()) {
+        if (fence !== null) gl.deleteSync(fence);
+        fence = null;
+        drawn = 0;
+        start = now;
+        count = createProbeCount(frames, floors, start);
+      }
       if (fence !== null && !lost && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) {
         // The frame in flight has not ended. Past the probe's longest time it never counts: the probe is cut here.
         if (now - start >= most) { end({ frames: drawn - 1, seconds: now - start, rate: (drawn - 1) / (now - start), cut: true }); return; }

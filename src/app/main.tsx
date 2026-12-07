@@ -823,7 +823,15 @@ function start(): void {
 
     /** The probe of the level (src/app/levelProbe.ts): the test scene, off the page, before the first frame; the runtime takes the level picked. */
     const probeLevel = async (): Promise<void> => {
-      const found = await runLevelProbe(live.renderer, config.tiers.probeFrames, floors, () => liveClock!.seconds(), (step) => requestAnimationFrame(step));
+      let hidden = document.visibilityState !== 'visible';
+      const seen = () => { if (document.visibilityState !== 'visible') hidden = true; };
+      document.addEventListener('visibilitychange', seen);
+      const found = await runLevelProbe(live.renderer, config.tiers.probeFrames, floors, () => liveClock!.seconds(), (step) => requestAnimationFrame(step), () => {
+        const was = hidden;
+        hidden = false;
+        return was;
+      });
+      document.removeEventListener('visibilitychange', seen);
       const picked = pickLevel(found, floors);
       live.setLevel(picked);
       levelRule = createLevelRule(picked, floors, 'probe', found, levelSteps());
@@ -935,8 +943,17 @@ function start(): void {
     // A live page whose address names no level is probed before its first frame. Not the film in the page
     // (autopilot), which draws at the level it always did, and never under `gate=off`: that page's clock is a
     // builder's, stepped by a script, and a probe would spend its steps.
-    if (address.mode === 'live' && levelWord === null && gate.read().mode !== 'off') void probeLevel().then(() => requestAnimationFrame(tick));
-    else {
+    if (address.mode === 'live' && levelWord === null && gate.read().mode !== 'off') {
+      // While the probe runs the picture's clock stands and the page is not shown (as where the opening holds on
+      // its first frame): the opening loses no beat to the probe. A probe that fails leaves the level as made.
+      pictureClock!.hold(pictureClock!.seconds());
+      unseen(true);
+      void probeLevel().catch(() => undefined).then(() => {
+        pictureClock!.release();
+        unseen(false);
+        requestAnimationFrame(tick);
+      });
+    } else {
       if (levelWord !== null) levelRule = createLevelRule(levelWord.level, floors, 'word', null, levelSteps());
       requestAnimationFrame(tick);
     }

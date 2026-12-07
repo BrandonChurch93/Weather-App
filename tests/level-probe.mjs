@@ -63,6 +63,7 @@ await withApp(async ({ browser, origin }) => {
         level: window.drawn.level(), frames: info.framesDrawn, tier: info.tier, pixelRatio: info.format.pixelRatio, layout: info.format.layout,
         triangles: info.world?.last?.triangles ?? null, calls: info.world?.last?.calls ?? null,
         pipelines: pipeline ? pipeline.made : null, standIns: info.standIns, hold: window.drawn.openingHold ? window.drawn.openingHold() : null,
+        shown: document.getElementById('root').style.visibility !== 'hidden',
       };
     });
     /** Waits until `done(read)` holds; the last read, and whether it held. */
@@ -127,6 +128,9 @@ await withApp(async ({ browser, origin }) => {
         check(last.level.level === picked && last.level.runtime === picked && last.tier === picked, `${app.address}: the page starts at the level its rate picks, ${picked} (rule ${last.level.level}, runtime ${last.level.runtime}, frame ${last.tier})`);
         // The probe ends before the first frame is drawn: on this machine a cut probe leaves at most its time and one frame of the test scene.
         check(first.frames === 0 || first.level.by === 'probe', `${app.address}: no frame is drawn before the probe ends (${first.frames} frames at the first read, by ${first.level.by})`);
+        // While the probe runs the page is not shown and the picture's clock stands: the opening loses no beat to it.
+        check(first.level.by === 'probe' || first.shown === false, `${app.address}: the page is not shown while the probe runs (shown ${first.shown} at the first read, by ${first.level.by})`);
+        check(last.shown === true && last.hold !== null && last.hold.behindSeconds >= probe.seconds - 0.05, `${app.address}: the picture's clock stood for the probe's ${probe.seconds.toFixed(2)} s and the page is shown after it (${last.hold ? last.hold.behindSeconds.toFixed(2) : 'no'} s behind, shown ${last.shown})`);
       }
       // The product does not step (the stand-in `level-steps`): the level stands, however slow the card.
       const later = await app.until((one) => one.frames >= last.frames + 3);
