@@ -440,7 +440,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const fallMostS = fallS(slots.list.reduce((m, sl) => Math.max(m, sl.beadY), 0) + Math.abs(hover.x));
   const fallLeastS = slots.list.reduce((m, sl) => Math.min(m, sl.fallShownS), Infinity);
   const rainGeo = inst(unit);
-  const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, lean: slotU.uLeanK });
+  const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, level, lean: slotU.uLeanK });
   const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, ...rainOwn } });
   const sRain = inFlight(rainGeo, rainMat, 0, RAIN.hangShownS + fallMostS); // a drop is drawn from its birth to its landing
   // The rain's mirror on the sea (the rain's lines): a share of the list, the heavier drops only. The sea's ripples break the image of a speck.

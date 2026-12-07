@@ -57,6 +57,12 @@ export const TOWER = {
     depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 27, cover: 0.94, sun: 0.35, fill: [0.3, 1.6, 0.1], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
   },
   /**
+   * THE WHOLE TOWER'S CLOUD for the vapour's ONE body (./tower.ts, `towerBody`; the vapour's ask and the lead's word of Dec 6,
+   * 2026, 7:08 PM MT: one list of at most 8 soft masses): the anvil's row as `inside.anvil` writes it and `columnCount`
+   * masses up the column, as `inside.column` writes them but one fewer, so the list is eight. Nothing draws it yet.
+   */
+  body: { columnCount: 3 },
+  /**
    * The bubbles' glass (the lead's word of Dec 6, 2026, 5:35 PM MT: clear balls, bright rims, the vapour seen through them):
    * what a metre of it takes of red, green and blue (thinner than the glass's own, so a ball the cloud does not reach is
    * clear, not a dark marble), and the sky's line on the side turned from the sun, by `share` this colour at the line's
