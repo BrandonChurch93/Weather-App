@@ -95,7 +95,21 @@ export function townsTurns(events: readonly WorldEvent[] | undefined, towns: num
   return turns;
 }
 
-const VERT = `
+/**
+ * THE HOLD AT THE WATER: a speck gives no light while the ground it lies on is under the level the land is cut at (the
+ * resting water), so while the land that comes late rises no town stands lit on bare sea. `speckOverCut` is the same
+ * rule in numbers (the shader's `step`): the speck's height on the stage against the cut's level.
+ */
+export const TOWNS_HOLD = 'step(uShow.y, world.y)';
+export function speckOverCut(worldYM: number, cutM: number): boolean { return worldYM >= cutM; }
+/**
+ * The level the specks are cut at while the land has come `share` of its rise: a speck lies `liftM` over its ground, so
+ * while the land rises the cut is raised by that much, and a speck is lit only once its ground is over the water. At
+ * rest (share 1) the cut is the land's own.
+ */
+export function townsCutM(share: number, cutM: number, liftM: number = TOWNS.liftM): number { return share < 1 ? cutM + liftM : cutM; }
+
+export const TOWNS_VERT = `
 attribute vec2 corner;
 attribute vec3 speck; // half side (metres), share of the town's brightest, the town
 uniform mat3 uUv; uniform sampler2D uLight; uniform vec2 uLit; uniform vec2 uLeast; uniform vec3 uShow; uniform vec2 uTurn[${TOWNS.turns}];
@@ -106,7 +120,7 @@ void main() {
   float turn = 0.0;
   for (int i = 0; i < ${TOWNS.turns}; i++) if (abs(speck.z - uTurn[i].x) < 0.5) turn += uTurn[i].y;
   // Out where the day is, under the water while the land rises, and before the country's own lines have grown in.
-  vLight = speck.y * (1.0 - smoothstep(uLit.y, uLit.x, sun)) * uShow.x * (1.0 + turn) * uShow.z * step(uShow.y, world.y);
+  vLight = speck.y * (1.0 - smoothstep(uLit.y, uLit.x, sun)) * uShow.x * (1.0 + turn) * uShow.z * ${TOWNS_HOLD};
   vec4 view = viewMatrix * world;
   vec4 clip = projectionMatrix * view;
   vec4 side = projectionMatrix * (view + vec4(speck.x, 0.0, 0.0, 0.0));
@@ -152,7 +166,7 @@ export function drawTowns(renderer: WebGLRenderer | null, of: TownSpecks, light:
   const turns = Array.from({ length: set.turns }, () => new Vector2(-1, 0));
   const least = new Vector2(), show = new Vector3(), size = new Vector2();
   const material = new ShaderMaterial({
-    vertexShader: VERT, fragmentShader: FRAG, transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: true,
+    vertexShader: TOWNS_VERT, fragmentShader: FRAG, transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: true,
     uniforms: { uUv: { value: uv }, uLight: { value: light }, uLit: { value: new Vector2(set.lit[0], set.lit[1]) }, uLeast: { value: least }, uShow: { value: show }, uTurn: { value: turns }, uSoft: { value: new Vector3(set.soft, set.core[0], set.core[1]) }, uColour: { value: new Vector3(set.light[0] * set.gain, set.light[1] * set.gain, set.light[2] * set.gain) } },
   });
   const body = new Mesh(geometry, material);

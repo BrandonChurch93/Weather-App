@@ -86,11 +86,18 @@ export function snowAir(air: { windFromDeg: number | null; windMph: number | nul
   return { across, windMph: air.windMph, driving: ownWindMph !== null && ownWindMph >= SNOW.driving.fromMph };
 }
 
-/** The tangent of a falling flake's lean: the wind at the sculpture over the fall's speed (both real), never over the cap, times the share the path takes. */
+/**
+ * The tangent of a falling flake's lean. Up to `SNOW.lean.calmMph` it is the wind at the sculpture over the fall's speed
+ * (both real), never over the cap, times the share the path takes (the lead's ruling of Dec 6, 2026, 4:27 PM MT: the
+ * share stands, by the picture). From there to the driving snow's wind the angle goes smoothly to the driving snow's own
+ * path (the middle of its drop under the level), so the lean meets the driving snow with no jump.
+ */
 export function snowLeanTan(windMph: number, fallShownMS: number, S: number): number {
   if (!(windMph > 0)) return 0;
   const wind = windMph * MPH * RAIN.windAtSculpture, fall = fallShownMS / S;
-  return Math.min(Math.tan(SNOW.lean.mostDeg * RAD), wind / fall) * SNOW.lean.share;
+  const calm = Math.atan(Math.min(Math.tan(SNOW.lean.mostDeg * RAD), wind / fall) * SNOW.lean.share);
+  const driven = (90 - (SNOW.driving.dropDeg[0] + SNOW.driving.dropDeg[1]) / 2) * RAD;
+  return Math.tan(calm + (driven - calm) * smooth((windMph - SNOW.lean.calmMph) / (SNOW.driving.fromMph - SNOW.lean.calmMph)));
 }
 
 /** How many times a loop a falling flake falls its box, and its speed by that, shown m/s. */
