@@ -36,7 +36,7 @@ export const moonShape = (scale: Scale, where: MoonWhere) => (where === 'title' 
  * outline and one just inside the inner (settings: RIM_LIGHT), `share` of the span high, about its own origin.
  */
 export function crescentBody(spanM: number, scale: Scale, where: MoonWhere, share: number): { mesh: () => FamilyMesh; dress: GlassDressOptions } {
-  const shape = moonShape(scale, where), look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : RIM_LIGHT.pearl, middle = crescentMiddle(shape), at: Point[] = [];
+  const shape = moonShape(scale, where), look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : scale === 'small' ? RIM_LIGHT.silver : RIM_LIGHT.pearl, middle = crescentMiddle(shape), at: Point[] = [];
   for (const [count, side] of [[look.outer, 1], [look.inner, -1]] as const) for (let k = 0; k < count; k++) {
     const u = (k + 0.5) / count, p = pointOn(middle, u), arc = crescentArc(u, shape), far = (arc + side * look.inset * crescentHalf(u, shape)) / arc;
     at.push([p[0] * far * spanM * share, p[1] * far * spanM * share]);
@@ -45,6 +45,9 @@ export function crescentBody(spanM: number, scale: Scale, where: MoonWhere, shar
      wider = (look as { innerTimes?: number }).innerTimes;
   // Where a look names `innerTimes`, the masses along the inner outline are that many times the outer ones' size (a wider glow inside the crescent's hollow).
   if (wider && dress.milk) return { mesh: () => crescentMesh(spanM * share, shape), dress: { ...dress, milk: { ...dress.milk, lobes: dress.milk.lobes.map((lobe, k) => (k < look.outer ? lobe : ([lobe[0], lobe[1], lobe[2], lobe[3] * wider] as const))) } } };
+  // Where a look names `core`, the body itself is a row of larger masses on the crescent's middle line (`count` of them, `mass` of the half width, `at` that share of the half width outward of the middle line), inside the two rows at the outlines: a pale face inside a bright line all round, with a darker line of clear glass between.
+  const core = (look as { core?: { count: number; mass: number; at: number } }).core;
+  if (core && dress.milk) return { mesh: () => crescentMesh(spanM * share, shape), dress: { ...dress, milk: { ...dress.milk, lobes: [...dress.milk.lobes, ...Array.from({ length: core.count }, (_, k) => { const u = (k + 0.5) / core.count, p = pointOn(middle, u), arc = crescentArc(u, shape), far = (arc + core.at * crescentHalf(u, shape)) / arc; return [p[0] * far * spanM * share, p[1] * far * spanM * share, 0, core.mass * crescentHalf(0.5, shape) * spanM * share] as const; })] } } };
   return { mesh: () => crescentMesh(spanM * share, shape), dress };
 }
 

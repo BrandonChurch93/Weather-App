@@ -583,14 +583,67 @@ export const FILL = {
 // only with the sun high: none of it up to sunDeg[0], all of it from sunDeg[1], so a dusk keeps its own colours.
 // deepenLow: the same at the horizon, where the picture's sky is brighter and bluer still than the air's own pale
 // band; between the two the share of deepenLow falls as exp(-sine of the height / lowUp).
-// FITTED to that picture's left sky at seven heights from the top of the frame to the horizon: with these numbers the
-// seven stand at 0, 49, 92; 2, 55, 101; 11, 67, 115; 27, 86, 135; 53, 113, 158; 67, 126, 164; 63, 121, 161 against the
-// picture's 4, 49, 90; 4, 56, 102; 8, 69, 118; 19, 85, 135; 39, 106, 153; 54, 120, 163; 63, 126, 168.
+// FITTED to that picture's clear sky at seven heights over its line (the lead's order of 12:46 AM MT, Dec 7, 2026:
+// the picture has a pale band on the line and ours had none; the first fit took the picture's lowest rows a fifth of
+// the frame over the line, so the band was never in it). Heights are shares of the frame's height over the line, on
+// the close view. MEASURED on the line and at 0.02, 0.05, 0.08, 0.12, 0.2 and 0.3: ours stands at 155, 175, 192;
+// 154, 177, 193; 140, 170, 190; 123, 159, 185; 103, 145, 177; 74, 123, 163; 50, 103, 148 against the picture's
+// 150, 171, 188; 160, 178, 193; 152, 174, 192 (read at 0.045); 122, 158, 185; 111, 154, 186 and 93, 142, 179 (two
+// readings round 0.12); 70, 125, 164; 47, 102, 148. Higher up ours is the lighter: 30, 86, 134 at 0.45 against the
+// picture's 25, 75, 124 at 0.5.
+// lowByLayout: the band's share by layout, of the way from deepen to deepenLow at the line; a layout not named has
+// the whole band. iPad (the lead's ruling of 3:00 AM MT, Dec 7, 2026): the ring's hour words stand on the line
+// there, next to the open middle of the shade's field, where no fall of the field reaches them without a rim one
+// can point at (two trials of the form, both judged and both left); so the band itself is lower on iPad, at a
+// share at which the type's judge reads no word under 3 to 1 in sunny, cold, windy and hot (the lead's YES of
+// 3:16 AM MT). It is no higher because Hot's "8 PM" reads 3.20 to 1 at this share. AUTHORED.
 export const CLEAR_DAY = {
-  deepen: [0.5, 0.78, 1.07] as readonly [number, number, number],
-  deepenLow: [0.45, 1.6, 3.1] as readonly [number, number, number],
-  lowUp: 0.14,
+  deepen: [0.9, 1.76, 2.42] as readonly [number, number, number],
+  deepenLow: [4.3, 5.4, 6.85] as readonly [number, number, number],
+  lowUp: 0.08,
+  lowByLayout: { ipad: 0.2 } as Readonly<Record<string, number>>,
   sunDeg: [20, 45] as readonly [number, number],
+};
+
+/**
+ * The far banks of a clear day (PARTS row sunny-horizon-cloud; the lead's ruling of 1:34 AM MT, Dec 7, 2026: the row
+ * is the sky's). AUTHORED from the approved Showcase Sunny, which has two banks of small heaped cloud low over the
+ * line, left and right of the sun's road, with lit heads and grey feet that sink into the pale air. They are far
+ * heaps met at their sides: a field of many small heads on a chart of bearing by height, cut the harder the higher,
+ * so the feet join into one rope and only the heads stand apart. They are in the seen sky alone: the panorama is not handed the
+ * uniform, so no mirror and no light takes them (the picture's sea shows none).
+ * byKind: the kinds that have them; every other kind's uniform is 0, 0, 0 and its sky is as it was. They come and
+ * go with the clear day's blue (CLEAR_DAY.sunDeg), so there is none at dusk and none at night.
+ * at: the two banks, each by its bearings from the heading (from, to), its feet's height over the line and its
+ * highest tops over the feet, degrees; the right bank is the farther, so the lower and the smaller. endDeg: over how
+ * many degrees a bank thins out at each end; thin: how much of the field is taken away there, so its last heads
+ * stand alone. It is no less than the field's most over the feet's level (1 less cut's first number), so a bank
+ * ends by its own field, in a soft tip, and not by a cut (the upright edge at the right bank's tip that the lead's
+ * eye and the builder's found on the head of 3:53 AM MT, Dec 7, 2026; the bearings are 2 to 3 degrees the wider at the
+ * ends that are seen, and the left bank's feet the higher by the sink over those 3 degrees, so the banks stand
+ * where they stood). sink: the left bank is one rope that sinks toward the sun's road, degrees of height a degree of
+ * bearing (MEASURED in the picture: feet at 0.078 of the height at the frame's left and 0.049 at x 0.22, tops at
+ * 0.112 and 0.067).
+ * tileDeg: the field's tile on the chart; fine: the share of the small round heads in it. cut: the
+ * field's level a head must pass at the feet and at the tops; over the tops it rises by steep a height, so no head
+ * stands higher. edge: the soft rim over that level; foot: how much the level rises again down to the feet's own
+ * height, over footSoft of the bank's height, so a bank's underside follows its heads and is no ruled line. white: the lit heads as a share of the sun's seen light (MEASURED: the picture's whitest head,
+ * 224, 220, 217, is 4.48, 3.95, 3.55 of light at Sunny's exposure, 0.8 of the sun's 5.44, 5.0, 4.43, and the air's
+ * light in the cloud is the rest of it); grey: the
+ * cloud's unlit side as a share of the air's light round it; dim: the share of the white on the feet; litUp: the
+ * share of the height by which a head is fully lit; litIn: how far over the level its middle is fully lit, so a rim
+ * is the greyer. byLayout: the share of a bank's heights over the line, feet and tops alike (iPad shows fewer
+ * degrees to its height, so the same degrees would stand the bank high over the line), and the right bank's turn
+ * along the line in degrees, so no body stands behind a word (Desktop's readings stand where the picture has the
+ * right bank).
+ */
+export const DAY_HEAPS = {
+  byKind: { sunny: 1 } as Readonly<Record<string, number>>,
+  at: [[-39, -10, 3.3, 1.5], [18, 40, 1.9, 1.4]] as readonly (readonly [number, number, number, number])[],
+  endDeg: 5, thin: 1.2, tileDeg: 10, fine: 0.35,
+  cut: [-0.2, 0.62] as readonly [number, number], steep: 1.2, edge: 0.4, foot: 0.6, footSoft: 0.4,
+  white: 0.74, grey: 0.3, sink: 0.07, dim: 0.55, litUp: 0.7, litIn: 0.55,
+  byLayout: { desktop: [1, -17], ipad: [0.7, 0], iphone: [1, 0] } as Readonly<Record<string, readonly [number, number]>>,
 };
 
 /**
@@ -659,7 +712,18 @@ export const LOW_GLOW = {
   // and gone by 0.3; half as bright 25 px of 1584 over the line); light, its light by channel in the sky's own
   // measure. sunDeg: the sun's heights between which it comes in and between which it goes again, so the strip is a
   // thing of the dawn and the dusk and no other hour has it.
-  ownByKind: { snow: { reachDeg: 12, heightDeg: 0.5, light: [1.15, 0.55, 0.2], sunDeg: [-8, -4, 0, 3] } } as Readonly<Record<string, { reachDeg: number; heightDeg: number; light: readonly [number, number, number]; sunDeg: readonly [number, number, number, number] }>>,
+  ownByKind: { snow: { reachDeg: 15, heightDeg: 0.45, light: [1.9, 0.72, 0.1], wide: [0.125, 0.12, 0.135], sunDeg: [-8, -4, 0, 3] } } as Readonly<Record<string, { reachDeg: number; heightDeg: number; light: readonly [number, number, number]; wide: readonly [number, number, number]; sunDeg: readonly [number, number, number, number] }>>,
+  // The own glow's form (the lead's ruling of 12:57 AM MT, Dec 7, 2026): a LEVEL STREAK, the same height along its
+  // length, not the fall above (whose foot lies past the frame's edge, so it stood as a wedge that widened to the
+  // edge). ownLiftDeg: how far its middle stands over the line, so the dark far air shows under it (the picture's
+  // 0.03 of the frame's height on Desktop); its height falls from the middle by the same power as the fall above, in
+  // the kind's heightDeg. ownEnd: the shares of the kind's reachDeg along the horizon between which it ends softly.
+  // wide, wideDeg: the wide part of the same glow (the lead's ruling, the same hour: one term, its mean in the
+  // ring's light so the bodies see it): a smooth bell round the same foot, the light wide at its middle, of the
+  // measures wideDeg[0] along the horizon and wideDeg[1 to 3] up by channel, degrees. AUTHORED and FITTED to Showcase
+  // Snow's left third (see the report of the head).
+  ownLiftDeg: 1.15, ownEnd: [0.6, 1.05] as readonly [number, number],
+  wideDeg: [15, 9, 13, 22] as readonly [number, number, number, number],
   byLayout: {
     desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1, 3.2], behindCloud: 1, streaks: 0, leftReach: 1 },
     ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0, leftReach: 2.5 },

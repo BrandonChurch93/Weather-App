@@ -38,7 +38,7 @@ import { deepShare } from './water/deepLight';
 import { farLiftRise } from './water/farLift';
 import { farPatchAxes } from './water/farPatch';
 import { closeOf, curtainsRead } from './water/curtains';
-import { seaDeepTimes } from './water/sunny';
+import { glitterRead, glitterSpots, seaDeepTimes, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 import { BOW, GRADE } from './light/settings';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
@@ -46,8 +46,8 @@ import { POST_FRAG, RAW_FRAG, RAW_VIEW } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
 import { moonInStage, nearUniforms, setNear, sunInStage, type NearLight, type StageMoon } from './light/bodies';
 import { nearBook, ringLightsAsked } from './light/near';
-import { flashesOf, lightningLights, lightningShare, LIGHTNING, type Flash } from './light/lightning';
-import { BOLT, boltGrown, boltShare, channelLights, createBolt, strikeFoot, strikeLights } from './light/bolt';
+import { flashesOf, lightningLights, lightningShare, LIGHTNING, type Flash, type FlashBody } from './light/lightning';
+import { BOLT, boltGrown, boltShare, channelLights, createBolt, flashLine, strikeFoot, strikeLights } from './light/bolt';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
@@ -105,6 +105,12 @@ export interface PipelineDrawer {
 export interface FramePipeline {
   /** Draws one frame: every pass in its one order, then the last pass into the target that was bound at the call. */
   run(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]): void;
+  /**
+   * The pipeline's own door behind the preloader (../index.ts, `warmPart`): the pipeline of the frame's format is made
+   * as `run` would make it, with no frame drawn, and ONE of its own programs is linked a call (`Pipeline.warm`).
+   * Answers whether more is left.
+   */
+  warm(frame: WorldFrame): boolean;
   info(): object;
   dispose(): void;
 }
@@ -120,6 +126,12 @@ export interface Pipeline {
   resize(width: number, height: number): void;
   /** The same pipeline at another level or pixel ratio: what they name set again on what stands, nothing made anew. */
   relevel(level: Level, pixelRatio: number): void;
+  /**
+   * The door: the glass's uniforms are handed to the dresses (their own doors need them), and the next of the pipeline's
+   * own materials is drawn with no triangle into the rings' stamp, where nothing is seen, so the card links its program
+   * now and not in the first frame. Answers whether more is left; absent on a pipeline handed by a test.
+   */
+  warm?(): boolean;
   dispose(): void;
   info(): Record<string, unknown>;
   slotList(): Slot[];
@@ -174,9 +186,13 @@ const TOWER_PART = 'storm-sculpture';
  * tower that lacks one of the two, and with no strike giving light.
  */
 export function towerLights(objects: readonly WorldObject[], flashes: readonly Flash[], seed: number, exposureShare: number): NearLight[] {
+  const body = towerBody(objects);
+  return body ? strikeLights(seed, flashes, body, exposureShare) : [];
+}
+/** The Storm tower as a flash's body (towerLights' own reading): the anvil the cloud, the column's under side the level its channel ends on. Null with no tower or one that lacks either. */
+export function towerBody(objects: readonly WorldObject[]): FlashBody | null {
   const pieces = towerPieces(objects), anvil = pieces.find((piece) => piece.name === 'top'), column = pieces.find((piece) => piece.name === 'tower'), at = objects[0]?.at.position;
-  if (!anvil || !column || !at) return [];
-  return strikeLights(seed, flashes, { middle: [at[0], anvil.lowM + anvil.tallM / 2, at[2]], widthM: anvil.wideM, heightM: anvil.tallM, waterY: column.lowM }, exposureShare);
+  return anvil && column && at ? { middle: [at[0], anvil.lowM + anvil.tallM / 2, at[2]], widthM: anvil.wideM, heightM: anvil.tallM, waterY: column.lowM } : null;
 }
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 
@@ -361,7 +377,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The sky's panorama: drawn once a frame, read by the glass, the vapour, the rain and the crowns as one texture read.
   // The far sky and the sea's own mirror keep the sky by formula, per ray.
   const pano = createPanorama({ halfFloat: floatOk });
-  const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...nearU, ...pano.uniforms };
+  const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...nearU, ...pano.uniforms,
+    // seam (vapour): the line the frame's brightest flash lies along, its two ends in the world's own frame, and the light whole on it; all 0 where no flash gives light (./light/bolt.ts, flashLine). Written in the part `light`; read by a text that declares them.
+    uFlashLine: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uFlashWhole: { value: new THREE.Vector3() } };
   let baseSteps = (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout]) * (capture ? 1 : VAPOUR.levelSteps[level]);
   const model = new THREE.Matrix4();
   const invModel = new THREE.Matrix4();
@@ -384,7 +402,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uLoopSec: { value: loopSec }, uS: { value: MOTION.S }, uHang: { value: RAIN.hangShownS }, uG: { value: MOTION.g },
     uLeanK: { value: new THREE.Vector2() }, uCount: { value: slotsInUse }, uHover: { value: hover },
   };
-  const mat = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; return m; };
+  const ownMats: THREE.ShaderMaterial[] = []; // every material the pipeline itself makes, in the order made: the door's list (`warm`)
+  const mat = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; ownMats.push(m); return m; };
   const PREMUL_FACTORS = { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
   const PREMUL = { blending: THREE.CustomBlending, ...PREMUL_FACTORS, transparent: true };
   const quad = new THREE.PlaneGeometry(2, 2);
@@ -414,6 +433,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uCrest: { value: WATER.crestAcross[layout] }, uHollowMost: { value: HOLLOW.depth }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteepCam: { value: new THREE.Vector4(...WATER.steepCam.relief[layout], WATER.steepCam.crossBy[layout]) }, uSteepLight: { value: new THREE.Vector4(...WATER.steepCam.light[layout], Math.cos((WATER.steepCam.crossDeg * Math.PI) / 180), Math.sin((WATER.steepCam.crossDeg * Math.PI) / 180)) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSteepShape: { value: WATER.steepShape[layout] }, uSkyLow: { value: WATER.skyLow[layout] }, uPlateSoft: { value: WATER.plateImageSoft }, uPlateDim: { value: new THREE.Vector3(WATER.plateImageDim, WATER.plateImageGlint[0], WATER.plateImageGlint[1]) }, uCloseSoft: { value: WATER.closeSoft }, uSwell: { value: new THREE.Vector4(WATER.closeSwell.timesLonger, WATER.closeSwell.gain, Math.cos(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg)), Math.sin(THREE.MathUtils.degToRad(WATER.closeSwell.turnDeg))) }, uSwellAt: { value: new THREE.Vector2(...WATER.closeSwell.offsetM) }, uCloseCrest: { value: WATER.closeCrest }, uHorizonSoft: { value: WATER.horizonSoft[layout] }, uHorizonCurve: { value: WATER.horizonCurve[layout] }, uFarLift: { value: new THREE.Vector3(0, WATER.farLift.wholeTo, WATER.farLift.noneBy) }, uFarPatch: { value: new THREE.Vector4(...farPatchAxes(windTo)) }, uCloseChop: { value: new THREE.Vector2(...WATER.closeChop) }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector3(...WATER.horizonRow[layout], WATER.horizonRowUp) }, uHorizonWarm: { value: new THREE.Vector3(Math.atan(WATER.horizonRowWarm[0]), Math.atan(WATER.horizonRowWarm[1]), WATER.horizonRowCool) }, uBoltFoot: { value: new THREE.Vector4(0, 0, 0, 0) }, uIcePlate: { value: new THREE.Vector4(0, 0, 0, 0) }, uPans: { value: new THREE.Vector3(0, 0, 0) }, uDeep: { value: v3(WATER.deep) }, uSlush: { value: new THREE.Vector4(0, 0, 0, 0) }, uBowFoot: bowFootRead, uSkyLift: { value: WATER.skyLift[layout] }, uFootBy: { value: WATER.footSoftBy[layout] }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) }, uMirrorGrid: { value: new THREE.Vector2(0, 0) } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
+  // The water's: the glitter's spots (./water/sunny.ts), one draw of cards in the front pass, added light; drawn only while a frame's ball lights them.
+  const glitterGeo = new THREE.InstancedBufferGeometry();
+  glitterGeo.index = quad.index; glitterGeo.setAttribute('position', quad.attributes.position); glitterGeo.setAttribute('aSpot', new THREE.InstancedBufferAttribute(glitterSpots(), 3)); glitterGeo.instanceCount = SUNNY_GLITTER.count;
+  const glitterMat = mat({ vertexShader: GLITTER_VERT, fragmentShader: GLITTER_FRAG, depthWrite: false, ...PREMUL,
+    uniforms: { uSea: bgMat.uniforms.uSea, uTile: bgMat.uniforms.uTile, uGlitter: { value: new THREE.Vector4(0, 1, 0, 0) }, uGlitterAt: { value: new THREE.Vector4() }, uGlitterPx: { value: new THREE.Vector3() } } });
+  const sGlitter = single(new THREE.Mesh(glitterGeo, glitterMat));
 
   // Glass: one code path, three routes of its own.
   // The touch is the large sculpture's alone here: these three stand on its own material and not in the published
@@ -847,6 +872,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     }
     if (part === 'rain' && rainHere) r.render(mirrored ? sRainMirror : sRain, c);
     if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
+    if (part === 'water' && pass.name === 'front' && (glitterMat.uniforms.uGlitter.value as THREE.Vector4).w > 0) r.render(sGlitter, c);
     if (part === 'thunderstorm-bolt' && pass.objects.length > 0 && bolt.lit) { bolt.mirrored(pass.name === 'mirror'); r.render(bolt.scene, c); }
     if (part === 'glass' && pass.objects.length > 0) {
       const seen = sized.share === 1 ? c : sizedOpen(c); // the cloud at the frame's own size (./glass/size.ts)
@@ -971,6 +997,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The Storm tower's strike (MOTION 8.3): its lights enter light() in the lightning's places, with the tower's own boxes as the body (the anvil the cloud the heart stands in, the column's under side the level its channel ends on). None in a frame with no tower.
     bolts.push(...towerLights(frame.objects.filter((object) => object.part === TOWER_PART), flashes, seed, lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value)));
     boltsLit = bolts.length;
+    // seam (vapour): the flash's line, the Now cloud's where it stands, else the tower's own strike down its axis.
+    { const share = lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value), tower = sculptureHere ? null : towerBody(frame.objects.filter((object) => object.part === TOWER_PART));
+      const line = sculptureHere ? flashLine(flashes, flashBody, share) : tower ? flashLine(flashes.filter((flash) => flash.name === LIGHTNING.strike), tower, share, true) : null;
+      envU.uFlashLine.value[0].fromArray(line ? line.ends[0] : [0, 0, 0]); envU.uFlashLine.value[1].fromArray(line ? line.ends[1] : [0, 0, 0]); envU.uFlashWhole.value.fromArray(line ? line.whole : [0, 0, 0]); }
     cloudWallU.uNearLine.value.set(bolts.length > 0 ? GLASS.nearLine.lines : 0, bolts.length > 0 ? GLASS.nearLine.hoop : 0);
     crownMat.uniforms.uCrownNear.value = bolts.length > 0 ? CROWN.near : 0; // the water's: a flash whitens the crowns' broken water (see CROWN.near); 0 with no flash, so the week's suns leave no trace in them
     // seam (pipeline): the plate of ice for the sea (x, z, its radius in metres, how far it is here; all 0 with no plate).
@@ -981,6 +1011,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     { const crystal = frame.air.kind === 'cold' ? frame.objects.find((object) => object.part === 'cold-crystal') : undefined; bgMat.uniforms.uPans.value.set(crystal ? crystal.at.position[0] : 0, crystal ? crystal.at.position[2] : 0, crystal ? (crystal.arrival ? crystal.arrival.opacity : 1) : 0); }
     { const read = curtainsRead(frame.air.kind, layout, closeOf(cam.position.x, cam.position.z, camCfg.distanceM)); bgMat.uniforms.uSkyLow.value = read.skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = read.fallOver; } // the water's: the curtains' image on the sea with the camera close (see WATER.curtainsImage)
     { const times = seaDeepTimes(frame.air.kind), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
+    { const ball = frame.objects.find((object) => object.part === SUNNY_GLITTER.ball); // the water's: the glitter under the sun's sculpture, by kind (see ./water/sunny.ts); a read alone of the ball's place and width
+      const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), chop = bgMat.uniforms.uChop.value as THREE.Vector2, closeChop = bgMat.uniforms.uCloseChop.value as THREE.Vector2;
+      const lit = glitterRead(frame.air.kind, close, [cam.position.x, cam.position.y, cam.position.z], ball ? { centre: ball.at.position, widthM: ball.box[0] * ball.at.scale[0] } : null, ball ? (ball.arrival ? ball.arrival.opacity : 1) : 0);
+      (glitterMat.uniforms.uGlitter.value as THREE.Vector4).set(lit.toward[0], lit.toward[1], lit.toward[2], lit.here); (glitterMat.uniforms.uGlitterAt.value as THREE.Vector4).set(lit.foot[0], lit.foot[1], lit.disc, lit.end);
+      (glitterMat.uniforms.uGlitterPx.value as THREE.Vector3).set(1 / bgMat.uniforms.uPix.value, lit.size, (chop.x + (closeChop.x - chop.x) * close) / WATER.tileGain);
+    }
     // The sky's line by night: all of itself with the sun up (times exactly 1), the night's share with the sun well under.
     const night = GLASS.nearLine.night, dayShare = THREE.MathUtils.smoothstep(sunAt.altitudeDeg, night.sunDeg[0], night.sunDeg[1]);
     cloudWallU.uSkyLine.value.x = GLASS.skyLine.gain * (1 - (1 - night.share) * (1 - dayShare));
@@ -1114,9 +1150,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function dispose() {
     [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat()].forEach((t) => t.dispose());
     [rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());
-    [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, bowMat, copyMat, postMat, rawMat, cutMat, blurMat].forEach((m) => m.dispose());
+    [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, glitterMat, bowMat, copyMat, postMat, rawMat, cutMat, blurMat].forEach((m) => m.dispose());
     if (physMat) physMat.dispose();
-    [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, quad, unit, cyl].forEach((g) => g?.dispose());
+    [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl].forEach((g) => g?.dispose());
     noise.dispose();
     bolt.dispose();
     snowCap?.dispose(); backCloud?.dispose();
@@ -1132,7 +1168,26 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat())]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; unseen.add(m); }
     renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
   }
-  return { render, runFrame, drawPart, resize, relevel, dispose, info, slotList };
+  let warmAt = 0;
+  const warmGeo = new THREE.BufferGeometry(); warmGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); warmGeo.setDrawRange(0, 0);
+  const warmMesh = new THREE.Mesh(warmGeo, copyMat), warmScene = new THREE.Scene(); warmMesh.frustumCulled = false; warmScene.add(warmMesh);
+  function warm(): boolean {
+    publishGlass(renderer, glassU);
+    // The list: every material made by `mat` but the raw view's (a diagnostic's alone, linked where one asks for it), then the strike's channel's (./light/bolt.ts, linked here and not at the first
+    // strike), then the sky's panorama, whose own draw links its programs. The last pass's material is drawn into what was bound at the call, as a frame draws it: a program is linked for the
+    // target's own colour space, and one linked into a target of ours would be another program than the frame's.
+    const list: THREE.Material[] = ownMats.filter((m) => m !== rawMat);
+    bolt.scene.traverse((one) => { const m = (one as THREE.Mesh).material as THREE.Material | undefined; if (m && !list.includes(m)) list.push(m); });
+    if (warmAt > list.length) return false;
+    const kept = renderer.getRenderTarget(), auto = renderer.autoClear;
+    renderer.autoClear = false; warmAt += 1;
+    try {
+      if (warmAt > list.length) pano.draw(renderer, envU);
+      else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat) renderer.setRenderTarget(rtRings); renderer.render(warmScene, cam); }
+    } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
+    return warmAt <= list.length;
+  }
+  return { render, runFrame, drawPart, resize, relevel, warm, dispose, info, slotList };
 }
 
 // The pipeline in force for a renderer while a frame is being drawn: how a registered drawer reaches the passes.
@@ -1180,23 +1235,28 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
   let inner: Pipeline | null = null;
   let key = '';
   let madeCount = 0; // how many pipelines this seam has made: 1 through a size move, a move of the sculpture's box and a change of route
+  // The pipeline of a frame's format: made where none stands for it, then set to the frame's level and size.
+  const stand = (f: WorldFrame['format']): Pipeline => {
+    const made = madeFor(f), level = f.tier === 'final' ? 'high' : f.tier;
+    if (!inner || made !== key) {
+      inner?.dispose();
+      inner = make({
+        renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
+        layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
+      });
+      key = made; madeCount += 1;
+    }
+    inner.relevel(level, f.pixelRatio);
+    inner.resize(f.width, f.height);
+    return inner;
+  };
   return {
     run(frame, camera, drawers) {
-      const f = frame.format;
-      const made = madeFor(f), level = f.tier === 'final' ? 'high' : f.tier;
-      if (!inner || made !== key) {
-        inner?.dispose();
-        inner = make({
-          renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
-          layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
-        });
-        key = made; madeCount += 1;
-      }
-      inner.relevel(level, f.pixelRatio);
-      inner.resize(f.width, f.height);
-      running.set(context.renderer, inner);
-      try { inner.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
+      const now = stand(frame.format);
+      running.set(context.renderer, now);
+      try { now.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
     },
+    warm: (frame) => stand(frame.format).warm?.() === true,
     info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
     dispose() { inner?.dispose(); inner = null; key = ''; },
   };

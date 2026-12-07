@@ -10,12 +10,14 @@ import type { PartFactory } from '..';
  * heavy-rain-dark-sky: the same sheet at the top of the scale of optical depth, for `heavy_rain`.
  * northern-lights-curtains: the curtains of light of `northern_lights`, sheets in the high air (AURORA, shaders.ts skyAurora).
  * northern-lights-shoreline: the dark far land on the line under them (SHORE, shaders.ts skyShore).
+ * sunny-horizon-cloud: the far banks of small heaped cloud low over the line of `sunny` (DAY_HEAPS, constants.ts).
  */
 export const SKY_PARTS = {
   overcast: 'DECK_SHEET.depthByKind.cloudy, DECK_SHEET.depthByKind.rain',
   'heavy-rain-dark-sky': 'DECK_SHEET.depthByKind.heavy_rain',
   'northern-lights-curtains': 'AURORA',
   'northern-lights-shoreline': 'SHORE',
+  'sunny-horizon-cloud': 'DAY_HEAPS',
 } as const satisfies Record<string, string>;
 
 /** Gives the registry the sky's own parts. Called once, inside registerWorldParts (src/world/pipeline.ts). */
