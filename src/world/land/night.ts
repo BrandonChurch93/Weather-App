@@ -17,6 +17,10 @@ import { NIGHT } from './settings';
 /** Beyond this many squared radii a thrown light turns nothing (under 1 part in 8,000 of its most). */
 const GLOW_REACH = 9;
 
+/** The steps the share kept is laid by (a step is under a part in 250 of the land's light). */
+const HELD_STEPS = 256;
+const WHOLE: readonly [number, number, number] = [1, 1, 1];
+
 const smooth = (t: number): number => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
 /** What a place keeps with the sun `sunDeg` over its horizon: of its own colour (red, green, blue shares) and, fourth, of its lines' light. */
@@ -35,6 +39,26 @@ export function nightLight(sunDeg: number, set: typeof NIGHT = NIGHT): [number, 
   return whole(stops[stops.length - 1]![1]);
 }
 
+/**
+ * THE DAY HELD (fault 155): the share of each colour of its light the whole land keeps with the frame's own sun
+ * `frameSunDeg` over the horizon (`NIGHT.held`: stops of a height and three shares, run smoothly from one to the next;
+ * whole under the first, the last one's over it). The frame's light grows many times over between a low sun and a high
+ * one, and the land's own colour is set at a low sun: unheld, the top passes white at midday.
+ */
+export function heldLight(frameSunDeg: number, set: typeof NIGHT = NIGHT): [number, number, number] {
+  const stops = set.held;
+  let low: readonly number[] = [Number.NEGATIVE_INFINITY, 1, 1, 1];
+  for (const high of stops) {
+    if (frameSunDeg <= high[0]) {
+      if (!Number.isFinite(low[0]!)) return [1, 1, 1];
+      const t = smooth((frameSunDeg - low[0]!) / (high[0] - low[0]!));
+      return [low[1]! + (high[1] - low[1]!) * t, low[2]! + (high[2] - low[2]!) * t, low[3]! + (high[3] - low[3]!) * t];
+    }
+    low = high;
+  }
+  return Number.isFinite(low[0]!) ? [low[1]!, low[2]!, low[3]!] : [1, 1, 1];
+}
+
 /** A light thrown on the land: its middle and its radius (where it is 1/e of its most) in the picture's texels, the light it turns a place's own toward (red, green, blue in the body's own colour's measure, as `NIGHT.day`) and how far at its middle (0 none, 1 wholly). */
 export interface NightGlow { u: number; v: number; radius: number; to: readonly [number, number, number]; share: number }
 
@@ -46,9 +70,10 @@ export interface NightPicture {
   /**
    * Lays the picture for a place under the sun; true where the bytes changed. Null: the whole land in the day's light.
    * `glows`: lights thrown on the land from over it (a cloud's rain light, a cell's violet), each turning a place's own
-   * light toward its own, held at `most`; none where none is given.
+   * light toward its own, held at `most`; none where none is given. `held`: the share of each colour the whole keeps
+   * (`heldLight`), the thrown lights with it; whole where none is given.
    */
-  lay(underSun: SubsolarPoint | null, glows?: readonly NightGlow[]): boolean;
+  lay(underSun: SubsolarPoint | null, glows?: readonly NightGlow[], held?: readonly [number, number, number]): boolean;
   /** The sun's height at a texel's middle for the place under the sun last laid, degrees; NaN with none laid. */
   sunDegAt(u: number, v: number): number;
 }
@@ -65,8 +90,8 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
   let laid: SubsolarPoint | null | undefined, laidGlows = '';
   const picture: NightPicture = {
     width, height, bytes, most,
-    lay(underSun, glows = []) {
-      const thrown = glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}`).join('|');
+    lay(underSun, glows = [], held = WHOLE) {
+      const thrown = `${held.map((share) => Math.round(share * HELD_STEPS)).join(' ')}|` + glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}`).join('|');
       const sameSun = laid !== undefined && (laid === null ? underSun === null : underSun !== null && laid.latDeg === underSun.latDeg && laid.lonDeg === underSun.lonDeg);
       if (sameSun && thrown === laidGlows) return false;
       if (!sameSun) {
@@ -77,6 +102,8 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
         }
       }
       laidGlows = thrown;
+      // The share kept goes by whole steps, so a sun that climbs lays the picture again only when a step is passed.
+      const hold = held.map((share) => Math.round(share * HELD_STEPS) / HELD_STEPS);
       for (let i = 0; i < width * height; i++) {
         let red = own[i * 4]!, green = own[i * 4 + 1]!, blue = own[i * 4 + 2]!;
         for (const glow of glows) {
@@ -85,7 +112,7 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
           const share = Math.min(1, Math.max(0, glow.share)) * Math.exp(-far);
           red += (glow.to[0] - red) * share; green += (glow.to[1] - green) * share; blue += (glow.to[2] - blue) * share;
         }
-        bytes[i * 4] = Math.round((Math.min(most, red) / most) * 255); bytes[i * 4 + 1] = Math.round((Math.min(most, green) / most) * 255); bytes[i * 4 + 2] = Math.round((Math.min(most, blue) / most) * 255); bytes[i * 4 + 3] = Math.round(Math.min(1, Math.max(0, own[i * 4 + 3]!)) * 255);
+        bytes[i * 4] = Math.round((Math.min(most, red * hold[0]!) / most) * 255); bytes[i * 4 + 1] = Math.round((Math.min(most, green * hold[1]!) / most) * 255); bytes[i * 4 + 2] = Math.round((Math.min(most, blue * hold[2]!) / most) * 255); bytes[i * 4 + 3] = Math.round(Math.min(1, Math.max(0, own[i * 4 + 3]!)) * 255);
       }
       return true;
     },
