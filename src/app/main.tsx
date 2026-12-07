@@ -28,7 +28,7 @@ import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, STAND_IN_LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
 import { runLevelProbe } from './levelProbe';
-import { createHeldClock, createOpeningHold, liveAdvance, type HeldClock } from './hold';
+import { createHeldClock, createOpeningHold, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
@@ -898,6 +898,7 @@ function start(): void {
       else live.drawLive();
     };
     const openingRuns = () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null;
+    const holdTick: HoldTick = { clock: pictureClock!, hold, draw: drawOne, lacking: () => partsLacking(live.drawn.info()), openingRuns, unseen, letGo };
     /** The picture's clock just before the frame shown last was drawn; null before the first. */
     let shownAt: number | null = null;
     /** The frames the level's rule has counted, of those the gate has seen ended. */
@@ -928,24 +929,13 @@ function start(): void {
       pictureClock!.frame();
       const at = pictureClock!.seconds();
       drawOne();
-      // While the opening runs the page looks at each frame it drew. One that holds a part which cannot draw yet is
-      // not shown: the picture before it is drawn again in its place, the clock stands there, and the page waits.
-      if (hold.watching() && hold.drew(partsLacking(live.drawn.info()), openingRuns())) {
-        if (shownAt === null) {
-          // The page's first frame: there is no picture before it, so the page is not shown.
-          pictureClock!.hold(at);
-          unseen(true);
-        } else {
-          pictureClock!.hold(shownAt);
-          drawOne();
-          // The picture before lacks it too (a frame so slow that the opening ended inside it): no hold.
-          if (partsLacking(live.drawn.info()).length > 0) { hold.end(); letGo(); }
-        }
-        if (hold.held()) {
-          gate.drew();
-          requestAnimationFrame(tick);
-          return;
-        }
+      // While the opening runs the page looks at each frame it drew (src/app/hold.ts, `holdsAtFrame`). One that holds a
+      // part which cannot draw yet is not shown: the picture before it is drawn again in its place, the clock stands
+      // there, and the page waits.
+      if (holdsAtFrame(holdTick, at, shownAt)) {
+        gate.drew();
+        requestAnimationFrame(tick);
+        return;
       }
       shownAt = at;
       // The store's time follows the injected clock: the interface is drawn again when the frame's times moved,
