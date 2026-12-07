@@ -630,7 +630,7 @@
       "unit": "snow",
       "state": "built",
       "file": "src/world/water/slush.ts",
-      "sha256": "bc1b20878b10f66dfc3336e38d1116a80cb0989b8f4afe14e64ea58729f318ba",
+      "sha256": "be14e54daa35dd09d46ce640db3b6d86f5358ad1998625219c62fc96ad281b33",
       "says": "The pads of slush afloat on the water under the snow (MOTION 3.9: \"pads of slush on blue twilight water\", which \"ride the swell and nudge each other\"). Built, at the plain level, by the water's builder (the lead's word of Dec 6, 2026, 4:52 PM MT: drawn in the sea's pass like the plate, a row of their own, by the picture Snow). It was never a stand-in: nothing stood for it before. The pads are drawn by the sea's own pass (`backgroundFrag` in src/world/water/shaders.ts, with this file's two pieces), with no pass, no target and no body of their own; the pipeline hands the field's place by one uniform (`uSlush`: the x and z of the fall of snow the scene already stages, its width and how far it is here), set in the kind `snow` alone, so a blizzard's sea and every other kind's hold none and their bytes do not move. What is drawn: 24 pads from a whole-number hash (no clock, no random number), most under the cloud and a few far out to the sides; each a low mound met by the eye's own ray, its outline broken by the world's noise at two sizes (a crust of grains), a lit top over a shaded foot, grain and glints, a darker water line, its image drawn out in the water under it, and a ride of its own in whole turns of the loop. What it lacks: a flake that lands and sinks into a pad (the rain's landings are not read); the pads' push against each other (they pass through one another); their ride on the sea's own height (each rides a cycle of its own); the pads seen through the water at their edge; their images broken by the waves; the picture's warm white (the snow takes the frame's light, a share of it taken to its own luma, and the `snow` frame is a deep blue where the picture is a blue dusk: the colour rides the sky's `snow` row and the level `fill` wants one refit when that sky moves); the nearest pads out of focus as in the picture. Pinned by tests/water-slush.test.ts."
     },
     {
@@ -822,7 +822,7 @@
       "unit": "cold",
       "state": "built",
       "file": "src/world/water/pans.ts",
-      "sha256": "ea8c1054c4855aed569750f60f8d6187d539496c4798cbd113e44ea957008ea3",
+      "sha256": "f19e6a188bcd37243503ea68e1ea37388d504466f77088ea94009663e7e88f4c",
       "says": "The pans of ice afloat on the water (MOTION 3.18: \"pans of ice\", which \"ride the swell, turn up to 1° and back, and nudge each other\"; the lead's fault 145). Built, at the plain level, by the sea's own pass (no pass, no target and no body of its own): nine pans from a fixed list behind the sculpture, each a thin sheet with a wandering outline bitten by the world's noise, a crust of frost in lumps with round glints, a pale near wall, the waves' slope put out under it and a darker water line round it; each goes round a small circle and turns 1° and back, once in the loop. What it still lacks: the pans do not push each other (the list keeps them apart at rest), they do not ride the sea's own height, the crust is a flat face and a wall, not raised lumps with a shade of their own (the picture's pans are heaps of clear lumps), no ice is seen through the water under the edge, there is no image of a pan in the water before it (the picture's are short bright flecks), no loose crumbs between the pans, and the level waits on the sky's `cold` row."
     },
     {
