@@ -9,7 +9,7 @@ import { gaugePlateMesh } from '../src/world/small/glyphs';
 import { crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
-import { CLOUDY, DRAWN_CODES, FALL_SHARE, FLAKE, UNDER, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { CLOUDY, DRAWN_CODES, FALL_SHARE, FLAKE, UNDER, NIGHT_LINE, GLYPH_NAMES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -307,6 +307,14 @@ describe('the small things: shapes', () => {
       const turns = seen.map((pose) => pose?.turn ?? 0);
       expect(Math.max(...turns), code).toBeCloseTo('flake' in U ? Math.PI / 3 : 0, 1);
     }
+  });
+  it('keeps sleet\'s balls apart through the whole fall (the lead\'s ruling of Dec 7, 2026, 11:03 AM MT: the list\'s three read as one lump), and lifts the thin glyphs\' line by night alone, exactly 1 from the horizon up and never the drop\'s body (settings: UNDER.I23, NIGHT_LINE)', () => {
+    const U = UNDER.I23, under = piecesOf('I23', SPAN, 'small', 30, 'box')![1];
+    for (let k = 0; k < 400; k += 1) {
+      const live = under.lanes!({ loop: k / 400, px: 30, windMph: 0 } as Moment).filter((pose) => pose !== null && pose.size > 0) as { x: number; y: number; size: number }[];
+      for (const [n, a] of live.entries()) for (const b of live.slice(n + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y), `loop ${k / 400}`).toBeGreaterThan(U.size * (a.size + b.size));
+    }
+    expect([NIGHT_LINE.fullDeg < 0, NIGHT_LINE.times > 1, (GLYPH_NAMES as readonly string[]).includes(NIGHT_LINE.not)]).toEqual([true, true, true]);
   });
   it('makes the list\'s cloud this folder\'s own plate over the picture\'s forms, as wide as the family\'s cloud and on its top, and leaves the ring\'s cloud the family\'s (settings: LIST_CLOUD.outline)', () => {
     const cloudOf = (code: string, where: 'box' | 'ring', scale: Scale, px: number) => piecesOf(code, SPAN, scale, px, where)!.find((one) => one.key === 'cloud')!.mesh();

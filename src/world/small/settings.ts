@@ -105,6 +105,15 @@ export const ONE_DRAW = { line: [1, 0], amber: [0, 1], whole: [1, 1] } as const;
 export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: [0.3, 0] as const }, bar: { from: [-0.42, -0.42] as const, to: [0.26, -0.42] as const, tube: 0.03, sides: 6 }, arrowAt: [0.36, 0.12] as const, glow: { amount: 0.5, radius: 0.12 } } as const;
 
 /**
+ * THE GLYPHS' LINE BY NIGHT (the lead's ruling of Dec 7, 2026, 11:03 AM MT; the fault of the dim glyphs on the dark night). The thin glyphs are clear glass, so by night they read the dark sky and their
+ * one bright thing, the line at their edge, falls with light(): on the dark night the twelve pale glyphs' brightest 3% stood at 106 of 255 where the cut's over the same ground stand at 204 (MEASURED by
+ * one tool, numpy on the still: Desktop, diag=small-glyphs&ui=0&kind=stars, frame 240, the sun 26.4 degrees under the horizon). So the line's level (the glass's own `rimTimes`, light() alone with a named
+ * multiplier, no lamp) is `times` from the sun `fullDeg` under the horizon downward and falls evenly to exactly 1 at the horizon: by day and at dusk nothing changes. At 3, 6 and 12 the level stood at
+ * 146, 174 and 199; at 12 the glyph read as a white outline round a dark tube. `not`: the drop, a body and no tube, which took a pale wash over its whole box from 6 on. Not the picture's: the cut's
+ * tubes are pale silver glass all through and ours stay dark slate; this closes the dimness alone.
+ */
+export const NIGHT_LINE = { times: 6, fullDeg: -6, not: 'drop' } as const;
+/**
  * The other glyphs of kit/spec/MOTION.md 5 (Dec 6, 2026, 7:15 PM MT; the lead's order of 7:00 PM: `glyphs`, plain first). Each is MEASURED by eye on its
  * approved cut-free picture at 512 px, in shares of the span (the box's middle is 0, 0; y up), and drawn plain: where the picture has a thick clear body
  * (the star, the leaf's blade, the shield, the plates) these are its outline or a flat gem. `tube`: a line's radius; `sides`: a tube's sides round.
@@ -278,7 +287,8 @@ export const GLEAM = {
   listMoonGlow: [{ along: 0.34, rim: -0.7, amount: 0.3, radius: 0.03, half: 0.12 }, { along: 0.9, rim: 0, amount: 0.16, radius: 0.1, half: 0 }, { along: 0.5, rim: 0, amount: 0.014, radius: 0.12, half: 0.25 }] as const,
   /** The list's cloud (the lead's ruling of Dec 6, 2026, 10:14 AM MT, 4: the small warm lights low in the cloud, by the same reading as the moon's glows). The picture's list cloud holds small lights low in its glass (Desktop 01 Now, the 8 PM cloud, numpy, the mean of the channels: one about 8 px wide peaking 205 to 209 at 2277, 333 (215, 203, 197), a small one of 208 at 2259, 335, the right rim 224 to 238 at 2292, 332 to 335, and the whole band of rows 333 to 339 at 130 to 200 over a middle of 95 to 125; the 9 PM cloud the same at 2271 to 2273, 423 to 425 and 2256, 425). Ours had none. They are still lights of the gleam's own path (the glass's `inner` lights) in the gleam's own colour (`listMoon.own`), held to the hour with it (./ownlight.ts); they do not move and light nothing but the cloud's own body: drawn lights standing for the light the picture's glass gathers. `at`: from the middle of the cloud's own box, in shares of its width; `radius` and `half` in shares of its width too; `up`: the light's length stands upright (the right rim's). The last is the low band. The cloud's sliding light (MOTION 4.4) is one of the same body's lights, so in the list it takes the same colour and the hour's share. */
   /** Dec 6, 2026, 11:17 AM MT (the lead's order of 10:45 AM MT, 4 b: the picture's lights are points of 2 to 3 px with a soft foot; ours were soft round lights 8 px wide): the two lights are points at the finest radius a light may have (`FINEST_PX`), the larger with a soft foot under it; the right rim's is an upright thread on the rim, strong enough to stand as the picture's cream white right rim (the brightest pixel of each row, rows 322 to 340, x 2284 to 2300, mean and most: the picture 195, 184, 183 and 248, 237, 226; before 165, 161, 168 and 204, 196, 196; now 186, 181, 185 and 234, 229, 227). */
-  listCloudGlow: { lights: [{ at: [0.144, -0.125], amount: 3, radius: 0.02 }, { at: [0.144, -0.125], amount: 0.5, radius: 0.05 }, { at: [-0.22, -0.165], amount: 2, radius: 0.02 }, { at: [0.45, -0.12], amount: 4.5, radius: 0.02, half: 0.08, up: true }, { at: [0, -0.19], amount: 0.22, radius: 0.06, half: 0.33 }, { at: [-0.3, 0.15], amount: 2.5, radius: 0.015, half: 0.05, up: true }, { at: [-0.03, 0.03], amount: 0.06, radius: 0.045, half: 0.07, up: true }] } as const,
+  /** Dec 7, 2026, 11:05 AM MT (the lead's ruling; the fault of the list cloud's white block): the right rim's upright light is OUT. It stood a straight white bar 4 px wide and 10 rows tall at one level (225 to 231) outside the outline's line, cut by the mesh's edge, where the picture's right rim is a curved cream thread round the lobe (Desktop 01 Now, the 8 PM cloud, rows 326 to 339: 118 rising to 237 and falling to 205, its place moving from x 2289 to 2293 and back). MEASURED: Desktop, view=now&kind=cloudy&time=23:00, frame 600, with that light at 0 the only pixels of the still that differ are the bar's (311 in six clouds). Drawn in onto the outline's line at a finer radius and a lower amount it was still a bar (LOOKED AT at 8 times). So the right end is the outline's own line alone, by night and by day. Not the picture's: its cream right rim is not there. */
+  listCloudGlow: { lights: [{ at: [0.144, -0.125], amount: 3, radius: 0.02 }, { at: [0.144, -0.125], amount: 0.5, radius: 0.05 }, { at: [-0.22, -0.165], amount: 2, radius: 0.02 }, { at: [0, -0.19], amount: 0.22, radius: 0.06, half: 0.33 }, { at: [-0.3, 0.15], amount: 2.5, radius: 0.015, half: 0.05, up: true }, { at: [-0.03, 0.03], amount: 0.06, radius: 0.045, half: 0.07, up: true }] } as const,
   /** The still glint of the ring's moon on iPad (the lead's order, Dec 5, 2026, 11:33 PM MT): a short band on the outer rim line at the crescent's middle (`along`, with `step` the share of the line its way is read over), the side the sun of light() stands on at Now. By eye; it reads as a soft brighter limb, not the picture's small flare. */
   ringMoon: { amount: 5, radius: 0.03, half: 0.2, rim: 0.7, along: 0.5, step: 0.02 },
   /** The bead at the heart of a ring star (the same order): smaller and stronger than the list's. */
@@ -359,10 +369,12 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * THE GLASS, as the fog's: in the list the things are a second draw in the frosted glass of thin pieces (`frostWide`; the list's cloud keeps its pale mass inside its inner line, so a thin piece in its
  * dress stayed dark: LOOKED AT); on the ring cloud and things are ONE draw (`withCloud`), the things pale by `RING_JOIN.looks.under` and `RING_JOIN.mass.under` (LOOKED AT: with a share of 1 and no mass
  * the ring's flakes were dark threads, with 3 and the bars' mass white).
+ * SLEET'S LANES (the lead's ruling of Dec 7, 2026, 11:03 AM MT): the cut's side balls stand 0.17 and 0.14 of the span from the middle one and a ball is 0.172 across, so they clear in the cut only by
+ * the middle ball's lower place and touched as it passed the sides' height (the list's three read as one lump). The sides stand 0.19 from the middle here, not the cut's: no two ever touch.
  */
 export const UNDER = {
   I20: { cloud: 0.93, up: 0.24, size: 0.125, at: [[-0.01, -0.38], [-0.25, -0.19], [0.22, -0.19]], flake: true },
-  I23: { cloud: 0.98, up: 0.2, size: 0.086, at: [[0.02, -0.41], [-0.15, -0.23], [0.16, -0.23]] },
+  I23: { cloud: 0.98, up: 0.2, size: 0.086, at: [[0.02, -0.41], [-0.17, -0.23], [0.21, -0.23]] },
   I11: { cloud: 1, up: 0.17, size: 0.055, at: [[-0.04, -0.25], [-0.31, -0.24], [0.22, -0.24], [-0.2, -0.42], [0.08, -0.42]] },
 } as const;
 export const FLAKE = { tube: 0.08, sway: 0.02 / 0.8 } as const;
