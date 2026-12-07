@@ -374,7 +374,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/index.ts",
-      "sha256": "56c999e813900d3e80c87badc0a7c21e554defe9d26833f1a1ac9c9c146755c0",
+      "sha256": "1000c327576353cf620e1c6d841e51fd532aeac2904291263817b159aecdb2f6",
       "says": "The Map's land: the lower 48 states as one glass body with the ground's real relief, raised 30 times on a slab 3.0 m wide (METHOD part 13; D2). Built: baked by scripts/land/ into public/land/, read when the Map opens, meshed and drawn by this drawer through the glass's own dress, the relief's fine part and the state lines as a picture on the top (the glass's slabTop); hung on the part by the stage (src/scenes/map/land.ts) on Dec 6, 2026. It was a stand-in (one still plain box in src/world/standin/index.ts) until then; the piece under the Storm page is its own part, storm-slab. Open differences, first-version work for the look rounds: tan and matte where the approved Map is a dark glass lit rose in the west; the lines one white where the picture's take the light of their place; no rivers and no city specks; on iPhone the relief reads coarse."
     },
     {
@@ -398,7 +398,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/clouds.ts",
-      "sha256": "d9caa109f94e9121cf667c7e4398bc497f3a44d0f236aba5a8f2d02bf4b16053",
+      "sha256": "42e4ac78e277d2c9044e311e01b75ccf99c2b2950547b127195934ce323fe2a3",
       "says": "The glass clouds over the map; the one over the place in view is the showcase (MOTION 8.2, 12.7; approved 09). Built Dec 6, 2026: the world's own glass cloud by import (the glass's lobes, its fit and its builder in src/world/glass/shape.ts, dressed by src/world/glass/dress.ts; nothing of the glass is copied), fitted to the width and the height of the box the stage hands (src/scenes/map/index.ts keeps where it hangs, how large it is and when it is there), with white vapour inside by the land's own numbers (MAP_CLOUDS in src/world/land/settings.ts). FIRST LOOK, not gated. Not here yet: the rain's light on the land under it, the banks of the Cloud layer, the fog bank off the northwest coast, the late rise with the land for a built rider (the world applies the carriers' riding to stand-ins alone)."
     },
     {
@@ -1070,7 +1070,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/clouds.ts",
-      "sha256": "d9caa109f94e9121cf667c7e4398bc497f3a44d0f236aba5a8f2d02bf4b16053",
+      "sha256": "42e4ac78e277d2c9044e311e01b75ccf99c2b2950547b127195934ce323fe2a3",
       "says": "The Map's storm cells, one over each warned storm's place as the values tell it, none where no place is told (SCREENS section 4; MOTION 8.2; approved 09). Built Dec 6, 2026 by the drawer of `map-clouds`: the world's own glass cloud by import, fitted to the stage's box, in a darker dress (thicker, dimmer vapour) holding a violet light at rest (the glass's own inner light; MAP_CLOUDS.cell in src/world/land/settings.ts). FIRST LOOK, not gated. THE BOLT IN THE CELL IS NOBODY'S YET: its place is left (no stroke is drawn, and the violet light does not swell or strike: `lightning.glow` and `lightning.strike` wait for the screen's one timetable). Not here yet: the violet light on the land under it, the rise of the glow on hover, the late rise with the land for a built rider."
     },
     {

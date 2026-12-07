@@ -339,7 +339,9 @@ export const STORM_GLASS = {
  * clear glass cloud with white vapour inside over Denver, a darker grey one over each warned storm). The body is the
  * world's own cloud by import (the glass's lobes and its builder), fitted to the box the stage hands; these are its
  * dress, the land's own numbers. No config key; STARTS of Dec 6, 2026, by a look beside approved 09.
- * `detail`: how fine the builder cuts the body by the device's level (20 times the square of one more, triangles).
+ * `detail`: how fine the builder cuts the body (20 times the square of one more, triangles: 4,500), and `grade`, the glass's
+ * grade (two surfaces and the picture behind): one body and one grade at every level of the device, since a change of
+ * level may make nothing new (kit/03-METHOD.md part 16).
  * `leanDeg`: how far a body leans back from upright, so the pitched view (60 degrees down) meets its side as the picture's does.
  * `cloud`, `cell`: the dress of each. `rim`, `rimThin`: the bright lines at the outline and the power that thins them.
  * `tube`: the clear rim's inner line (`widthShare`, `joinShare`: shares of the body's width). `milk`: the vapour, one
@@ -353,8 +355,7 @@ export const STORM_GLASS = {
  * width, and how far toward the near edge of the place right under the body its middle lies (a share of the width).
  */
 export const MAP_CLOUDS = {
-  detail: { high: 20, medium: 14, low: 10 },
-  grade: { high: 'full', medium: 'light', low: 'light' },
+  detail: 14, grade: 'full',
   leanDeg: 45,
   floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5,
   arrival: { cover: 0.28, fill: [12, 0.2, 0], sun: 0.5, spread: 0 },
@@ -367,7 +368,7 @@ export const MAP_CLOUDS = {
   cell: {
     rim: 90, rimThin: 10, blur: 0.1, glint: { gain: 80, tight: 60 },
     tube: { inShare: 0.3, amount: 0.5, wideShare: 0.02, bandShare: 0.45, widthShare: 0.03, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
-    milk: { softShare: 0.95, leastShare: 0.12, drawIn: 0.95, depthAcross: 5, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 1.3, sun: 0.3, fill: [0.5, 1.2, 0.1], thinBright: 1.5, rimSoft: 0.12, billow: 0.5, shade: 3 },
+    milk: { softShare: 0.95, leastShare: 0.12, drawIn: 0.95, depthAcross: 5, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 0.6, sun: 0.15, fill: [1.0, 0.8, 0.2], thinBright: 1.5, rimSoft: 0.12, billow: 0.5, shade: 3 },
     inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.12, at: [0.06, -0.1, 0.0], amount: 1.5 },
     glow: { more: [2.4, 0.3, 3.0], radiusShare: 0.3, nearShare: 0 },
   },

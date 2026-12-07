@@ -25,7 +25,6 @@ const RAD = Math.PI / 180;
 const PASSES_OF_A_CLOUD = ['glass-back', GLASS_OVER_PASS as PassName] as const;
 
 export type MapCloudKind = 'cloud' | 'cell';
-export type MapCloudLevel = 'high' | 'medium' | 'low';
 
 /** A cloud's body for a box `widthM` wide and `heightM` high, about the middle of its own outline, and the lobes it is made of there. */
 export function mapCloudMesh(widthM: number, heightM: number, detail: number): GlassMesh & { radius: Float32Array; lobes: Lobe[]; triangles: number; sizeM: readonly [number, number, number] } {
@@ -44,12 +43,12 @@ export function mapCloudMesh(widthM: number, heightM: number, detail: number): G
 }
 
 /** The dress of a cloud `widthM` wide made of `lobes` (the land's numbers, settings.ts). */
-export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonly Lobe[], level: MapCloudLevel): GlassDressOptions {
+export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonly Lobe[]): GlassDressOptions {
   const look = MAP_CLOUDS[kind], M = look.milk, T = look.tube;
   const masses = lobes.map((L) => [L[0] * M.drawIn, L[1] * M.drawIn, L[2] * M.drawIn, M.softShare * Math.max(L[3], widthM * M.leastShare)] as const);
   const widest = masses.reduce((most, mass) => Math.max(most, mass[3]), 0);
   return {
-    body: 'solid', grade: MAP_CLOUDS.grade[level], floorM: MAP_CLOUDS.floorM, reachM: MAP_CLOUDS.reachM, edgeCoverPx: MAP_CLOUDS.edgeCoverPx,
+    body: 'solid', grade: MAP_CLOUDS.grade, floorM: MAP_CLOUDS.floorM, reachM: MAP_CLOUDS.reachM, edgeCoverPx: MAP_CLOUDS.edgeCoverPx,
     arrival: { cover: MAP_CLOUDS.arrival.cover, fill: MAP_CLOUDS.arrival.fill, sun: MAP_CLOUDS.arrival.sun, spread: MAP_CLOUDS.arrival.spread },
     rim: look.rim, rimThin: look.rimThin, blur: look.blur, glint: { ...look.glint },
     tube: { inShare: T.inShare, amount: T.amount, wideShare: T.wideShare, bandShare: T.bandShare, widthM: widthM * T.widthShare, footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / M.drawIn, radiusTimes: 1 / M.softShare, joinM: widthM * T.joinShare } },
@@ -68,17 +67,17 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
       passes: PASSES_OF_A_CLOUD,
       draw(pass) {
         if (pass.name === PASSES_OF_A_CLOUD[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; }
-        const tier = pass.frame.format.tier, level: MapCloudLevel = tier === 'final' ? 'high' : tier;
         for (const object of pass.objects) {
           const arrival = object.arrival;
           // Not there yet (or gone): nothing of it is drawn.
           if (arrival && arrival.opacity * Math.max(arrival.vapour, arrival.glass) <= 0) continue;
           const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1];
-          const key = `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)} ${level}`;
+          // One body a size, the same at every level of the device (kit/03-METHOD.md part 16: a change of level makes nothing new).
+          const key = `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)}`;
           let one = kept.get(key);
           if (!one) {
-            const mesh = mapCloudMesh(widthM, heightM, MAP_CLOUDS.detail[level]);
-            one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes, level)), triangles: mesh.triangles, widthM };
+            const mesh = mapCloudMesh(widthM, heightM, MAP_CLOUDS.detail);
+            one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM };
             kept.set(key, one);
           }
           if (arrival) one.dress.arrival(arrival.glass, arrival.vapour, arrival.opacity); else one.dress.arrival(1, 1, 1);
@@ -101,9 +100,10 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
 /**
  * The light each cloud of a frame throws on the land under it (kit/spec/MOTION.md 8.2: the rain's blue white patch under
  * a rain cloud, the violet light under a cell), for the land's picture of its light (./night.ts): at the place right
- * under the body's middle, by the land's pictures' own matrix (`uvOfModel`: a stage point's x and z to u and v).
+ * under the body's middle, by the matrix the glass reads the land's pictures with (`uvOfStage`: a stage point's x and z
+ * to u and v, 0 to 1).
  */
-export function cloudGlows(objects: readonly WorldObject[], uvOfModel: ArrayLike<number>, width: number, height: number): NightGlow[] {
+export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike<number>, width: number, height: number): NightGlow[] {
   const glows: NightGlow[] = [];
   for (const object of objects) {
     const kind = object.part === 'map-clouds' ? 'cloud' : object.part === 'storm-cells' ? 'cell' : null;
@@ -112,8 +112,8 @@ export function cloudGlows(objects: readonly WorldObject[], uvOfModel: ArrayLike
     if (there <= 0) continue;
     const x = object.at.position[0], z = object.at.position[2] + G.nearShare * object.box[0] * object.at.scale[0];
     // A texel is as wide in metres as the matrix's first row says: one over its length times the width.
-    const texelM = 1 / (Math.hypot(uvOfModel[0]!, uvOfModel[1]!) * width);
-    glows.push({ u: (uvOfModel[0]! * x + uvOfModel[1]! * z + uvOfModel[2]!) * width, v: (uvOfModel[3]! * x + uvOfModel[4]! * z + uvOfModel[5]!) * height, radius: (G.radiusShare * object.box[0] * object.at.scale[0]) / texelM, more: [G.more[0] * there, G.more[1] * there, G.more[2] * there] });
+    const texelM = 1 / (Math.hypot(uvOfStage[0]!, uvOfStage[1]!) * width);
+    glows.push({ u: (uvOfStage[0]! * x + uvOfStage[1]! * z + uvOfStage[2]!) * width, v: (uvOfStage[3]! * x + uvOfStage[4]! * z + uvOfStage[5]!) * height, radius: (G.radiusShare * object.box[0] * object.at.scale[0]) / texelM, more: [G.more[0] * there, G.more[1] * there, G.more[2] * there] });
   }
   return glows;
 }

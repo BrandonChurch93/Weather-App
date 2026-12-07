@@ -18,7 +18,7 @@ const BOXES = { cloud: [0.6, 0.27], cell: [0.63, 0.2835] } as const;
 describe('the Map\'s glass clouds', () => {
   it('a body is as wide and as high as its box, about its own middle, closed in triangles of their own corners, with unit normals', () => {
     for (const [widthM, heightM] of Object.values(BOXES)) {
-      for (const detail of Object.values(MAP_CLOUDS.detail)) {
+      for (const detail of [10, MAP_CLOUDS.detail, 20]) {
         const mesh = mapCloudMesh(widthM, heightM, detail);
         expect(mesh.sizeM[0] / widthM, `width at ${detail}`).toBeGreaterThan(0.97);
         expect(mesh.sizeM[0] / widthM, `width at ${detail}`).toBeLessThan(1.03);
@@ -36,18 +36,16 @@ describe('the Map\'s glass clouds', () => {
     }
   });
 
-  it('a body\'s triangles are the builder\'s by the level: 8,820 at high, 4,500 at medium, 2,420 at low', () => {
-    const count = (detail: number) => mapCloudMesh(BOXES.cloud[0], BOXES.cloud[1], detail).triangles;
-    expect(count(MAP_CLOUDS.detail.high)).toBe(8820);
-    expect(count(MAP_CLOUDS.detail.medium)).toBe(4500);
-    expect(count(MAP_CLOUDS.detail.low)).toBe(2420);
+  it('a body is 4,500 triangles, the same at every level of the device', () => {
+    expect(mapCloudMesh(BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail).triangles).toBe(4500);
+    expect(mapCloudMesh(BOXES.cell[0], BOXES.cell[1], MAP_CLOUDS.detail).triangles).toBe(4500);
   });
 
   it('the body is the glass\'s own lobes, one soft mass of vapour a lobe, each inside its lobe', () => {
-    const mesh = mapCloudMesh(BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail.low);
+    const mesh = mapCloudMesh(BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail);
     expect(mesh.lobes.length).toBe(CLOUD_LOBES.length);
     for (const kind of ['cloud', 'cell'] as const) {
-      const dress = mapCloudDress(kind, BOXES[kind][0], mesh.lobes, 'high');
+      const dress = mapCloudDress(kind, BOXES[kind][0], mesh.lobes);
       expect(dress.milk!.lobes.length).toBe(CLOUD_LOBES.length);
       dress.milk!.lobes.forEach((mass, i) => {
         const lobe = mesh.lobes[i]!;
@@ -58,8 +56,8 @@ describe('the Map\'s glass clouds', () => {
   });
 
   it('a cell is the same body in a darker dress, holding its own violet light; the cloud holds none', () => {
-    const mesh = mapCloudMesh(BOXES.cell[0], BOXES.cell[1], MAP_CLOUDS.detail.low);
-    const cloud = mapCloudDress('cloud', BOXES.cell[0], mesh.lobes, 'high'), cell = mapCloudDress('cell', BOXES.cell[0], mesh.lobes, 'high');
+    const mesh = mapCloudMesh(BOXES.cell[0], BOXES.cell[1], MAP_CLOUDS.detail);
+    const cloud = mapCloudDress('cloud', BOXES.cell[0], mesh.lobes), cell = mapCloudDress('cell', BOXES.cell[0], mesh.lobes);
     expect(cell.milk!.cover).toBeGreaterThan(cloud.milk!.cover);
     expect(cell.milk!.bright).toBeLessThan(cloud.milk!.bright);
     expect(cell.milk!.sigmaPerM).toBeGreaterThan(cloud.milk!.sigmaPerM);
@@ -69,14 +67,15 @@ describe('the Map\'s glass clouds', () => {
     expect(r).toBeGreaterThan(g);
   });
 
-  it('the dress is the full grade at high and the light grade under it, a solid body that can form', () => {
-    const mesh = mapCloudMesh(BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail.low);
-    expect(mapCloudDress('cloud', 0.6, mesh.lobes, 'high').grade).toBe('full');
-    expect(mapCloudDress('cloud', 0.6, mesh.lobes, 'medium').grade).toBe('light');
-    expect(mapCloudDress('cloud', 0.6, mesh.lobes, 'low').grade).toBe('light');
-    const dress = mapCloudDress('cell', 0.63, mesh.lobes, 'low');
-    expect(dress.body).toBe('solid');
-    expect(dress.arrival).toBeDefined();
+  it('the dress is the full grade, a solid body that can form; the drawer reads no level of the device', () => {
+    const mesh = mapCloudMesh(BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail);
+    for (const kind of ['cloud', 'cell'] as const) {
+      const dress = mapCloudDress(kind, BOXES[kind][0], mesh.lobes);
+      expect(dress.grade).toBe('full');
+      expect(dress.body).toBe('solid');
+      expect(dress.arrival).toBeDefined();
+    }
+    expect(readFileSync(new URL('../src/world/land/clouds.ts', import.meta.url), 'utf8')).not.toMatch(/format\.tier|'medium'|'low'/);
   });
 
   it('nothing of the glass is copied: the drawer imports the glass\'s lobes, fit, builder and dress, and holds no shader text', () => {
