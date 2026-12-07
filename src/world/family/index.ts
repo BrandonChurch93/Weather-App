@@ -55,9 +55,9 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
   // The cloud: a solid of clear glass with a white body inside, summed by formula through its own balls (the thunder cloud's is dark).
   // `clear` (I09, `NIGHT_CLOUD.clear`): the cloud as clear glass with a thick rim and next to no white body, less than whole so the moon drawn before it shows through.
-  const cloud = (share: number, smoke = false, beside = false, clear?: typeof NIGHT_CLOUD.clear) => {
+  const cloud = (share: number, smoke = false, beside = false, clear?: typeof NIGHT_CLOUD.clear, detail = cloudDetail) => {
     // The cloud before the sun takes the sun's ball as light()'s nearby light (`CLOUD.milk.near`).
-    const mesh = cloudMesh(spanM * share, scale, cloudDetail);
+    const mesh = cloudMesh(spanM * share, scale, detail);
     // Each soft mass of the vapour: drawn in from its lobe's middle, with a soft radius that leaves the clear rim all round.
     const W = spanM * share, M = CLOUD.milk;
     const drawIn = smoke ? M.smokeDrawIn : M.drawIn;
@@ -103,7 +103,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   if (trio) {
     const sunny = 'sun' in at, behind = sunny ? sun(trio[0])[0] : moonPiece(spanM * trio[0], scale, NIGHT_CLOUD.moon[scale]), from = (at as Readonly<Record<string, readonly [number, number, number]>>)[behind.place];
     const bolt = 'bolt' in at ? at.bolt : null, under = bolt ? [boltMesh(boltM)] : lanes.map(drop);
-    return [{ ...behind, name: `${behind.name}-under`, mesh: pieced([behind.mesh, ...under]), parts: [{ place: behind.place as 'sun' | 'moon', look: TRIO_LOOKS.behind }, ...under.map((_, lane) => (bolt ? { place: 'bolt' as const, look: TRIO_LOOKS.bolt } : { place: 'drop' as const, look: TRIO_LOOKS.drop, lane }))], ...(bolt ? { milk: paleBody(boltM, [(bolt[0] - from[0]) * spanM, (bolt[1] - from[1]) * spanM, (bolt[2] - from[2]) * spanM]) } : {}) }, cloud(trio[1], bolt !== null, sunny)];
+    return [{ ...behind, name: `${behind.name}-under`, mesh: pieced([behind.mesh, ...under]), parts: [{ place: behind.place as 'sun' | 'moon', look: TRIO_LOOKS.behind }, ...under.map((_, lane) => (bolt ? { place: 'bolt' as const, look: TRIO_LOOKS.bolt } : { place: 'drop' as const, look: TRIO_LOOKS.drop, lane }))], ...(bolt ? { milk: paleBody(boltM, [(bolt[0] - from[0]) * spanM, (bolt[1] - from[1]) * spanM, (bolt[2] - from[2]) * spanM]) } : {}) }, cloud(trio[1], bolt !== null, sunny, undefined, scale === 'medium' ? trio[2] ?? cloudDetail : cloudDetail)];
   }
   return [cloud(CLOUD.aloneShare, true), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, milk: paleBody(boltM) })];
 }

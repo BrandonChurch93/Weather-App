@@ -85,7 +85,9 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
 
 /**
  * GROUP 2 OF THE 28, THE THREE OF THREE BODIES (the same ruling): I14 (Showers: the sun behind I12's cloud and its three drops), I15 (Showers at night: I06's crescent behind them) and I18 (Thunderstorm
- * with sun: the sun behind I17's dark cloud and bolt). A row: [the body behind's share of the span (the sun's as `PAIRS` has it, the moon's as I09's `moonShare`), the cloud's width as a share of the span].
+ * with sun: the sun behind I17's dark cloud and bolt). A row: [the body behind's share of the span (the sun's as `PAIRS` has it, the moon's as I09's `moonShare`), the cloud's width as a share of the span,
+ * and, where the three bodies would pass the table's 6,000 triangles (I14: the sun 2,208, three drops 1,080 and the cloud 3,380 are 6,668), how fine the cloud is cut at medium size in place of
+ * `CLOUD.detail`'s 12 (10: 2,420 triangles, so 5,708)].
  * THREE BODIES IN THE TABLE'S TWO DRAWS, as I19 has them: the body behind and what hangs under the cloud are one mesh of pieces under the body behind's dress, each piece told its look (`looks`, [share
  * of the dress's pale body, share of its absorb colour]: the sun its amber, a drop clear, the bolt the pale body and no amber); then the cloud. WHAT THE ONE DRESS COSTS: the drops and the bolt take
  * the sun's or the crescent's blur, rim and reach in place of their own (`DROPS`, `BOLT`).
@@ -97,7 +99,7 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
  * The clouds stand so their feet are where I12's and I17's are, and the bolt is I17's own in height and place, so the row's feet line up (the lead's note of Dec 6, 2026, 12:08 PM MT on I19).
  * NOT BUILT: the showers' bursts (MOTION 4.5: between bursts one lane rains; the screen's one timetable): all three lanes rain as I12's do. The lightning (as I17).
  */
-export const TRIOS: Readonly<Record<string, readonly [number, number]>> = { I14: [0.52, 0.96], I15: [0.495, 0.94], I18: [0.53, 0.86] };
+export const TRIOS: Readonly<Record<string, readonly [number, number, number?]>> = { I14: [0.52, 0.96, 10], I15: [0.495, 0.94], I18: [0.53, 0.86] };
 export const TRIO_LOOKS = { behind: [0, 1], drop: [0, 0], bolt: [1, 0] } as const;
 
 /**

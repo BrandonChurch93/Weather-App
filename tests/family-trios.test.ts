@@ -22,7 +22,7 @@ describe('family-trios: group 2, a body behind a cloud with drops or a bolt unde
   });
 
   it('the rows are the numbers authored on the three pictures (a number changed is changed here too, with its picture)', () => {
-    expect(TRIOS).toEqual({ I14: [0.52, 0.96], I15: [0.495, 0.94], I18: [0.53, 0.86] });
+    expect(TRIOS).toEqual({ I14: [0.52, 0.96, 10], I15: [0.495, 0.94], I18: [0.53, 0.86] });
     expect(TRIO_LOOKS).toEqual({ behind: [0, 1], drop: [0, 0], bolt: [1, 0] });
     expect(PLACES.I14).toEqual({ sun: [0.246, 0.31, -0.12], cloud: [-0.02, 0.15, 0], drop: [0, 0, 0] });
     expect(PLACES.I15).toEqual({ moon: [0.292, 0.289, -0.12], cloud: [-0.018, 0.14, 0], drop: [0, 0, 0] });
