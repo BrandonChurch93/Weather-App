@@ -400,6 +400,10 @@ ${FIRE_SWIRL_TEXT}    }
       float rayEdge = safePow(sunShare, uBodyThin);
       trans *= 1.0 - uFireEdge.y * rayEdge * (1.0 - rayLit);
       sunShare = rayEdge * uBodyRead.z * mix(1.0, rayLit, uFireEdge.x); skyShare = sunShare; path = 0.0;
+      // A ray's middle line by dress (uFireRayLine; .x 0: none, a ray as before; the lead's order (a) of Dec 7, 2026, the text the family's builder's, agreed with the builder of the world at 8:11 AM MT). foc runs along a ray's
+      // axis, so the normal's share across it as the eye sees it is 0 on the ray's middle and 1 at its two outlines: one less it, to a named power (.y), is the line. The body's own colour at its edges and the sun of light() at its
+      // middle (the line cubed), both times a named amount (.x). No number of its own.
+      if(uFireRayLine.x > 0.0){ float rl = safePow(max(1.0 - abs(dot(N, safeNormalize(cross(foc, V)))), 0.0), uFireRayLine.y); trans += (uFire.rgb * exp(-uAbsorb * (uFireMore.x * fRa)) + sunNow * (rl * rl)) * (uFireRayLine.x * rl); }
     }
   }
 `;
