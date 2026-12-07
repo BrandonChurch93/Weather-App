@@ -81,6 +81,11 @@ export interface OpeningHoldRead {
   ticks: number;
   /** True where the longest hold ran out and the page went on without what it waited for. */
   ranOut: boolean;
+  /**
+   * How the hold ended: `land`, what it waited for could draw; `limit`, the longest hold ran out; `ended`, it was ended
+   * at once (the visitor acted, or the picture before the frame lacked the part too). Null while it runs or never ran.
+   */
+  endedBy: 'land' | 'limit' | 'ended' | null;
   /** The parts it waits or waited for, by name. */
   lacking: readonly string[];
   /** The frames it looked at, the one it held at among them. */
@@ -112,12 +117,14 @@ export function createOpeningHold(limitSeconds: number, seconds: () => number, o
   let ticks = 0;
   let frames = 0;
   let ranOut = false;
+  let endedBy: OpeningHoldRead['endedBy'] = null;
   let lacks: readonly string[] = [];
   let done = off || !(limitSeconds > 0);
   const held = () => began !== null && ended === null;
-  const end = () => {
+  const end = (by: OpeningHoldRead['endedBy'] = 'ended') => {
     if (!held()) return;
     ended = seconds();
+    endedBy = by;
     done = true;
   };
   return {
@@ -138,13 +145,51 @@ export function createOpeningHold(limitSeconds: number, seconds: () => number, o
       if (!held()) return false;
       if (inHand || seconds() - began! >= limitSeconds) {
         ranOut = !inHand;
-        end();
+        end(inHand ? 'land' : 'limit');
         return false;
       }
       ticks += 1;
       return true;
     },
-    end,
-    read: () => ({ held: held(), heldSeconds: began === null ? 0 : (ended ?? seconds()) - began, ticks, ranOut, lacking: lacks, frames }),
+    end: () => end(),
+    read: () => ({ held: held(), heldSeconds: began === null ? 0 : (ended ?? seconds()) - began, ticks, ranOut, endedBy, lacking: lacks, frames }),
   };
+}
+
+/** What the page's tick hands the look at a frame it has just drawn (src/app/main.tsx). */
+export interface HoldTick {
+  clock: HeldClock;
+  hold: OpeningHold;
+  /** Draws a frame at the clock's time. */
+  draw(): void;
+  /** The parts in the frame drawn last that asked for a file and cannot draw yet. */
+  lacking(): readonly string[];
+  /** Whether the opening runs in the frame drawn last. */
+  openingRuns(): boolean;
+  /** Hides the page, or shows it. */
+  unseen(hidden: boolean): void;
+  /** The hold is over: the clock goes on and the page is shown. */
+  letGo(): void;
+}
+
+/**
+ * The tick's look at the frame it has just drawn at the clock's `at`; `shownAt` is the clock's time of the frame
+ * shown last, null before the first. While the opening is watched, a frame that holds a part which cannot draw yet
+ * is not shown: the picture before it is drawn again in its place and the clock stands there (the page's first frame
+ * has none before it: there the page is not shown). Where the picture before lacks the part too there is no hold.
+ * True where the page holds from this frame: the tick shows nothing and draws no more until the hold is over.
+ */
+export function holdsAtFrame(tick: HoldTick, at: number, shownAt: number | null): boolean {
+  if (!tick.hold.watching() || !tick.hold.drew(tick.lacking(), tick.openingRuns())) return false;
+  if (shownAt === null) {
+    // The page's first frame: there is no picture before it, so the page is not shown.
+    tick.clock.hold(at);
+    tick.unseen(true);
+  } else {
+    tick.clock.hold(shownAt);
+    tick.draw();
+    // The picture before lacks it too: no hold.
+    if (tick.lacking().length > 0) { tick.hold.end(); tick.letGo(); }
+  }
+  return tick.hold.held();
 }

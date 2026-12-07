@@ -1,6 +1,6 @@
 // A page opened at the Map holds its opening until the scene in view is whole (src/app/hold.ts; fault 128 B, the lead's order of Dec 6, 2026, 1:32 PM MT).
 import { describe, expect, it } from 'vitest';
-import { createHeldClock, createOpeningHold, liveAdvance } from '../src/app/hold';
+import { createHeldClock, createOpeningHold, holdsAtFrame, liveAdvance, type HoldTick } from '../src/app/hold';
 import { LIVE_FRAME_CAP_SECONDS } from '../src/motion/settings';
 import { HOLD_MOST_BEATS } from '../src/app/settings';
 
@@ -229,5 +229,95 @@ describe('the hold of the opening', () => {
 
   it('the longest hold is 4 beats', () => {
     expect(HOLD_MOST_BEATS).toBe(4);
+  });
+});
+
+/**
+ * A slow page, by the tick's own lines (`holdsAtFrame` of src/app/hold.ts, the function src/app/main.tsx calls) over
+ * the runtime as src/capture/drawn.ts has it: the live opening counts from the tick of the second frame, is 8 beats of
+ * 1 s, shows the blue alone until beat 2 and the screen with its land from then, and A READ PAST ITS END SWITCHES IT
+ * OFF FOR GOOD: every frame drawn after is the screen alone, at any time of the clock. The land's file comes at the
+ * wall's second `fileAt`. The ticks stop at the one the page holds from.
+ */
+function slowPage(wallTicks: readonly number[], fileAt: number) {
+  let wall = 0;
+  const clock = createHeldClock({ seconds: () => wall }, liveAdvance);
+  const hold = createOpeningHold(HOLD_MOST_BEATS, () => wall);
+  const BEATS = 8, BLUE_OPENS = 2;
+  let frames = 0, countsFrom: number | null = null, off = false, hidden = false, letGo = 0;
+  let drawn = { beats: null as number | null, land: false };
+  const draw = (): void => {
+    frames += 1;
+    if (frames === 2) countsFrom = clock.seconds();
+    const beats = off ? null : countsFrom === null ? 0 : clock.seconds() - countsFrom;
+    if (beats !== null && beats >= BEATS) off = true;
+    drawn = off ? { beats: null, land: true } : { beats, land: beats! > BLUE_OPENS };
+  };
+  const tick: HoldTick = {
+    clock, hold, draw,
+    lacking: () => (drawn.land && wall < fileAt ? ['map-slab'] : []),
+    openingRuns: () => drawn.beats !== null,
+    unseen: (now) => { hidden = now; },
+    letGo: () => { letGo += 1; clock.release(); hidden = false; },
+  };
+  const shown: { wall: number; beats: number | null; bare: boolean }[] = [];
+  let shownAt: number | null = null;
+  for (const now of wallTicks) {
+    wall = now;
+    clock.frame();
+    const at = clock.seconds();
+    draw();
+    if (holdsAtFrame(tick, at, shownAt)) break;
+    shownAt = at;
+    if (!hidden) shown.push({ wall, beats: drawn.beats, bare: tick.lacking().length > 0 });
+  }
+  return { shown, read: hold.read(), standing: drawn, off, letGo, hidden };
+}
+
+describe('the hold on a page whose frames come seconds apart (the lead\'s order of Dec 7, 2026, 8:01 AM MT)', () => {
+  // MEASURED by the lead on f11b8066: a page that showed a frame every 5 to 7.6 s, its third tick 12.0 to 12.5 s after
+  // the second. The opening ended inside that frame, the picture before was drawn again as the bare Map, and the hold
+  // was ended by the tick itself: the blue opened on a sea.
+  const late = [0, 0, ...Array.from({ length: 40 }, (_, i) => 12.5 * (i + 1))];
+
+  it('a third tick 12.5 s after the second does not end the opening inside its frame: nothing bare is shown', () => {
+    const run = slowPage(late.slice(0, 3), Infinity);
+    expect(run.off).toBe(false);
+    expect(run.standing.beats).not.toBeNull();
+    expect(run.shown.filter((one) => one.bare)).toEqual([]);
+    expect(run.letGo).toBe(0);
+  });
+
+  it('the page holds at the frame that opens the blue without the land: that frame is not shown, the picture standing is the blue alone', () => {
+    const run = slowPage(late, Infinity);
+    expect(run.read.held).toBe(true);
+    expect(run.read.lacking).toEqual(['map-slab']);
+    expect(run.off).toBe(false);
+    expect(run.standing.land).toBe(false);
+    expect(run.standing.beats).toBeLessThanOrEqual(2);
+    expect(run.shown.filter((one) => one.bare)).toEqual([]);
+    expect(run.shown.every((one) => one.beats !== null && one.beats <= 2)).toBe(true);
+    expect(run.letGo).toBe(0);
+  });
+});
+
+describe('how the hold ended, in a word (`endedBy`; the lead\'s order of Dec 7, 2026, 8:01 AM MT)', () => {
+  it('says land where what it waited for could draw, limit where the longest hold ran out, ended at the visitor\'s tap, and nothing where it never held', () => {
+    expect(page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 3.2, ticks: every(0.25, 60) }).read.endedBy).toBe('land');
+    expect(page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 30, ticks: every(0.25, 80) }).read.endedBy).toBe('limit');
+    expect(page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 30, ticks: every(0.25, 40), tapAt: 2 }).read.endedBy).toBe('ended');
+    expect(page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 0, ticks: every(0.25, 20) }).read.endedBy).toBeNull();
+  });
+
+  it('says nothing while the page still holds, and ended where the tick ends it because the picture before lacks the part too', () => {
+    expect(slowPage([0, 0, ...Array.from({ length: 40 }, (_, i) => 12.5 * (i + 1))], Infinity).read).toMatchObject({ held: true, endedBy: null });
+    // The tick's own end (`holdsAtFrame`): the frame lacks the part, and so does the picture before it when it is drawn again.
+    let wall = 0;
+    const clock = createHeldClock({ seconds: () => wall });
+    const hold = createOpeningHold(HOLD_MOST_BEATS, () => wall);
+    const tick: HoldTick = { clock, hold, draw: () => undefined, lacking: () => ['map-slab'], openingRuns: () => true, unseen: () => undefined, letGo: () => clock.release() };
+    wall = 1;
+    expect(holdsAtFrame(tick, 1, 0)).toBe(false);
+    expect(hold.read()).toMatchObject({ held: false, ranOut: false, endedBy: 'ended', lacking: ['map-slab'] });
   });
 });
