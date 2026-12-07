@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { createStore, type StoreHost } from '../src/app/store';
 import type { AppConfig } from '../src/core/config';
 import { Frame } from '../src/ui/frame/Frame';
+import { PHONE_SEARCH_PILL } from '../src/ui/frame/panels';
 import { GLASS_HOVER_WHITE, GLASS_PRESSED_WHITE } from '../src/ui/frame/settings';
 import type { Values } from '../src/ui/screens/contract';
 import { GLASS_LOOK_HOVER_VARIABLE, GLASS_LOOK_PRESS_VARIABLE, glassLookOf, HOVER_GLASS_LOOK, PRESSED_GLASS_LOOK } from '../src/ui/controls/look';
@@ -43,6 +44,29 @@ describe('the lift of a glass control under the pointer', () => {
     expect(head).toContain('data-panels="page"');
     expect(head).toContain(`--glass-hover:${GLASS_HOVER_WHITE}`);
     expect(head).toContain(`--glass-pressed:${GLASS_PRESSED_WHITE}`);
+  });
+  it('iPhone Search lays its pill by the fill fitted to the approved picture, on that screen alone and whoever was asked', () => {
+    // The fill, the edge and the lit line along the top, as measured on approved iPhone 15 (src/ui/frame/panels.ts).
+    expect(PHONE_SEARCH_PILL).toEqual({ glass: 'linear-gradient(180deg, rgb(36 41 64) 0%, rgb(20 25 50) 45%, rgb(26 30 55) 100%)', edge: 'rgb(255 255 255 / 0.47)', rim: 'rgb(255 255 255 / 0.72)' });
+    for (const asked of [true, false]) {
+      const page = drawn('#/search', asked, 393, 852);
+      const head = root(page);
+      expect(head).toContain(`--page-glass:${PHONE_SEARCH_PILL.glass}`);
+      expect(head).toContain(`--page-edge:${PHONE_SEARCH_PILL.edge}`);
+      expect(head).toContain(`--page-rim:${PHONE_SEARCH_PILL.rim}`);
+      // The field's pill reads the three: its fill, its edge all round and the lit line one px down from its top.
+      const field = /<label[^>]*data-control="search-field"[^>]*>/.exec(page)?.[0] ?? '';
+      expect(field).toContain('background:var(--page-glass, rgba(255, 255, 255, 0.16))');
+      expect(field).toContain('inset 0 0 0 1px var(--page-edge, rgba(255, 255, 255, 0.30)), inset 0 1px 0 0 var(--page-rim, transparent)');
+    }
+    // No other screen of the phone names them, and no screen of Desktop or iPad: there the pill is the canvas's glass or the flat fill.
+    for (const [hash, W, H] of [['#/now', 393, 852], ['#/map', 393, 852], ['#/search', 1408, 792], ['#/search', 1194, 834]] as const) {
+      for (const asked of [true, false]) {
+        const head = root(drawn(hash, asked, W, H));
+        expect(head, `${hash} ${W}`).not.toContain('--page-rim');
+        expect(head, `${hash} ${W}`).not.toContain('linear-gradient');
+      }
+    }
   });
   it('a glass control brightens by one share under the pointer and by another while pressed', () => {
     const css = readText('src/ui/controls/controls.module.css');

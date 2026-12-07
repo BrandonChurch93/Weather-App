@@ -43,7 +43,8 @@ describe('the storm\'s piece of the land', () => {
     const mesh = buildLandMeshOf({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { cellMetres: piece.cellMetres, wallM: WALL_M, samplers: piece.samplers, box: [0, 0, piece.width, piece.height], stepTexels: STORM_SLAB.stepTexels, reliefTimes: STORM_SLAB.reliefTimes, lines: { bellTexels: 1.2, shoreAtTexels: STORM_SLAB.shoreAtTexels } });
     expect(mesh.scale).toBeCloseTo(ROD_SCALE, 9);
     expect(mesh.triangles).toBeLessThanOrEqual(120000);
-    // The outline is the box: every vertex inside it, and the body reaches each of its four sides within a texel.
+    // The outline is the box: every vertex inside it, and the body reaches each of its four sides within half a fine node of
+    // the lattice (a fine node is a quarter of `stepTexels`: a texel at 8, a texel and a half at 12).
     const turn = (BOX.turnDeg * Math.PI) / 180, c = Math.cos(turn), s = Math.sin(turn);
     const p = mesh.mesh.positions;
     let west = Infinity, east = -Infinity, far = Infinity, near = -Infinity, low = Infinity, high = -Infinity;
@@ -54,7 +55,7 @@ describe('the storm\'s piece of the land', () => {
       low = Math.min(low, p[i + 1]!); high = Math.max(high, p[i + 1]!);
     }
     const t = piece.texelM;
-    for (const [side, want] of [[west, -BOX.widthM / 2], [east, BOX.widthM / 2], [far, -BOX.depthM / 2], [near, BOX.depthM / 2]] as const) expect(Math.abs(side - want)).toBeLessThanOrEqual(t);
+    for (const [side, want] of [[west, -BOX.widthM / 2], [east, BOX.widthM / 2], [far, -BOX.depthM / 2], [near, BOX.depthM / 2]] as const) expect(Math.abs(side - want)).toBeLessThanOrEqual((t * STORM_SLAB.stepTexels) / 8);
     // The ground at the stage's origin lies level with the slab's top (a bevel away from the edge: the origin is inside).
     const origin = { u: piece.width / 2 + (c * (0 - BOX.centre[0]) - s * (0 - BOX.centre[1])) / t, v: piece.height / 2 + (s * (0 - BOX.centre[0]) + c * (0 - BOX.centre[1])) / t };
     expect(piece.samplers.meshM(origin.u, origin.v)).toBeCloseTo(0, 0);
@@ -80,6 +81,54 @@ describe('the storm\'s piece of the land', () => {
     expect(bend).toBeLessThan(0.01 * (highest - lowest));
     const again = whole(pieceSteps(read, land.sheet.country, rectangle, fields.grid.cellMetres, lay, BOX));
     expect(Buffer.from(again.samplers.at.meshTops.buffer).equals(Buffer.from(piece.samplers.at.meshTops.buffer))).toBe(true);
+    // THE FOOT AS A FAN (`footFan`): a flat foot under the water carries none of the lattice's vertices. The top and the
+    // wall are the same triangles, the foot is one triangle a piece of the outline, every one of them faces down at the
+    // foot's own depth, and the body is closed still (each edge of the foot met by one of the wall's).
+    const options = { cellMetres: piece.cellMetres, wallM: WALL_M, samplers: piece.samplers, box: [0, 0, piece.width, piece.height] as [number, number, number, number], stepTexels: STORM_SLAB.stepTexels, reliefTimes: STORM_SLAB.reliefTimes, lines: { bellTexels: 1.2, shoreAtTexels: STORM_SLAB.shoreAtTexels } };
+    const fan = buildLandMeshOf({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { ...options, footFan: true });
+    const lattice = buildLandMeshOf({ width: piece.width, height: piece.height }, piece.rectangle, piece.lay, { ...options, footFan: false });
+    expect(fan.count.top).toBe(lattice.count.top);
+    expect(fan.count.wall).toBe(lattice.count.wall);
+    expect(fan.count.foot).toBe(fan.count.pieces);
+    expect(fan.count.foot).toBeLessThan(lattice.count.foot / 2);
+    {
+      const q = fan.under.positions, ix = fan.under.indices;
+      let down = 0, deepest = Infinity, fanDeepest = -Infinity;
+      for (let i = 0; i < q.length; i += 3) deepest = Math.min(deepest, q[i + 1]!);
+      for (let i = 0; i < ix.length; i += 3) {
+        const a = ix[i]! * 3, b = ix[i + 1]! * 3, d = ix[i + 2]! * 3;
+        const flat = Math.abs(q[a + 1]! - deepest) < 1e-6 && Math.abs(q[b + 1]! - deepest) < 1e-6 && Math.abs(q[d + 1]! - deepest) < 1e-6;
+        if (!flat) continue;
+        const ny = (q[b + 2]! - q[a + 2]!) * (q[d]! - q[a]!) - (q[b]! - q[a]!) * (q[d + 2]! - q[a + 2]!);
+        if (ny < 0) down++;
+        fanDeepest = Math.max(fanDeepest, q[a + 1]!);
+      }
+      expect(down).toBe(fan.count.foot);
+      expect(fanDeepest).toBeCloseTo(deepest, 6);
+      // CLOSED (the pin of "met by one of the wall's"): an edge is named by its two ends' places. Of the fan's edges each
+      // spoke is shared by two of the fan's triangles, each edge on the outline belongs to one, there is one such a
+      // triangle, and that edge is an edge of exactly one triangle of the wall.
+      const at = (v: number): string => `${q[v * 3]!.toFixed(6)} ${q[v * 3 + 1]!.toFixed(6)} ${q[v * 3 + 2]!.toFixed(6)}`;
+      const edge = (a: number, b: number): string => { const one = at(a), two = at(b); return one < two ? `${one}|${two}` : `${two}|${one}`; };
+      const ofFan = new Map<string, number>(), ofWall = new Map<string, number>();
+      for (let i = 0; i < ix.length; i += 3) {
+        const a = ix[i]!, b = ix[i + 1]!, d = ix[i + 2]!;
+        const flat = Math.abs(q[a * 3 + 1]! - deepest) < 1e-6 && Math.abs(q[b * 3 + 1]! - deepest) < 1e-6 && Math.abs(q[d * 3 + 1]! - deepest) < 1e-6;
+        const into = flat ? ofFan : ofWall;
+        for (const key of [edge(a, b), edge(b, d), edge(d, a)]) into.set(key, (into.get(key) ?? 0) + 1);
+      }
+      let rim = 0, spokes = 0, unmet = 0;
+      for (const [key, count] of ofFan) {
+        if (count === 2) { spokes++; continue; }
+        expect(count, key).toBe(1);
+        rim++;
+        if (ofWall.get(key) !== 1) unmet++;
+      }
+      expect(rim).toBe(fan.count.foot);
+      expect(spokes).toBe(fan.count.foot);
+      expect(unmet).toBe(0);
+    }
+    console.log(`STORM PIECE foot: lattice ${lattice.count.foot} triangles, fan ${fan.count.foot}; whole ${lattice.triangles} to ${fan.triangles}`);
     // The fine lines of the face: the ground's own valleys under the box, some of them, each drawn on the face.
     expect(piece.valleys).toBeGreaterThan(10);
     let onALine = 0;

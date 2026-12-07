@@ -9,9 +9,20 @@ import { AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, CustomB
  * A line as drawn. `dark` not given: a light, `colour` times `gain` added to the frame. `dark` given: a crack, the frame
  * under its middle left with `colour` of its light, red, green and blue (`gain`: how far, 0 to 1), and whole at its sides.
  */
-export interface ValleySet { widthM: number; liftM: number; cuts: number; colour: readonly [number, number, number]; gain: number; leastPx: number; dark?: boolean }
+export interface ValleySet {
+  widthM: number; liftM: number; cuts: number; colour: readonly [number, number, number]; gain: number; leastPx: number; dark?: boolean;
+  /** A line's width is not one: from `uneven[0]` to `uneven[1]` times `widthM`, changing along the stage every `unevenM` metres or so. None: one width. */
+  uneven?: readonly [number, number]; unevenM?: number;
+  /** Every line stands this far aside of its own place on the stage, metres (x, z): a line's light side lies beside its crack. None: in its place. */
+  shiftM?: readonly [number, number];
+  /** A piece's inner cuts stand aside of the straight way by up to this, metres, one way or the other (the same for the same line: a crack and its light side crinkle alike). None: straight. */
+  crinkleM?: number;
+}
 
-export interface ValleyRibbons { position: Float32Array; middle: Float32Array; across: Float32Array; index: Uint32Array; pieces: number }
+export interface ValleyRibbons { position: Float32Array; middle: Float32Array; along: Float32Array; across: Float32Array; index: Uint32Array; pieces: number }
+
+/** A number from 0 to 1 of two whole numbers, the same each time. */
+export const lot = (a: number, b: number): number => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
 /**
  * The ribbons. `lines`: four numbers a piece, the two ends' x and z in the body's metres; `topAt`: the top's height at a
@@ -19,36 +30,49 @@ export interface ValleyRibbons { position: Float32Array; middle: Float32Array; a
  */
 export function valleyRibbons(lines: ArrayLike<number>, topAt: (x: number, z: number) => number, set: ValleySet): ValleyRibbons {
   const pieces = Math.floor(lines.length / 4), n = set.cuts, per = (n + 1) * 2;
-  const position = new Float32Array(pieces * per * 3), middle = new Float32Array(pieces * per * 3), across = new Float32Array(pieces * per), index = new Uint32Array(pieces * n * 6);
+  const shift = set.shiftM ?? [0, 0], every = set.unevenM ?? 1;
+  const position = new Float32Array(pieces * per * 3), middle = new Float32Array(pieces * per * 3), along = new Float32Array(pieces * per * 3), across = new Float32Array(pieces * per), index = new Uint32Array(pieces * n * 6);
   for (let p = 0; p < pieces; p++) {
     const ax = lines[p * 4]!, az = lines[p * 4 + 1]!, bx = lines[p * 4 + 2]!, bz = lines[p * 4 + 3]!;
-    const long = Math.hypot(bx - ax, bz - az) || 1, sx = (-(bz - az) / long) * set.widthM * 0.5, sz = ((bx - ax) / long) * set.widthM * 0.5;
+    const long = Math.hypot(bx - ax, bz - az) || 1, ux = (-(bz - az) / long) * set.widthM * 0.5, uz = ((bx - ax) / long) * set.widthM * 0.5;
     for (let k = 0; k <= n; k++) {
-      const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n, y = topAt(x, z) + set.liftM, v = p * per + k * 2;
+      // An inner cut stands aside of the straight way (a crinkle), by the line's own place: the same for a crack and its light side.
+      const aside = set.crinkleM && k > 0 && k < n ? (lot(Math.round(ax * 4000) + k * 17, Math.round(az * 4000) + k * 29) * 2 - 1) * set.crinkleM / (set.widthM * 0.5) : 0;
+      const x = ax + ((bx - ax) * k) / n + shift[0] + ux * aside, z = az + ((bz - az) * k) / n + shift[1] + uz * aside, y = topAt(x, z) + set.liftM, v = p * per + k * 2;
+      // The width at this place of the stage: the same for the two pieces that meet here, so a line has no step in it.
+      const wide = set.uneven ? set.uneven[0] + (set.uneven[1] - set.uneven[0]) * (0.5 + 0.5 * Math.sin((x * 6.2832) / every + 1.3 * Math.sin((z * 6.2832) / (every * 0.61)))) : 1;
+      const sx = ux * wide, sz = uz * wide;
       position.set([x - sx, y, z - sz, x + sx, y, z + sz], v * 3);
       middle.set([x, y, z, x, y, z], v * 3);
+      along.set([(bx - ax) / long, 0, (bz - az) / long, (bx - ax) / long, 0, (bz - az) / long], v * 3);
       across[v] = -1; across[v + 1] = 1;
       if (k < n) index.set([v, v + 1, v + 2, v + 1, v + 3, v + 2], (p * n + k) * 6);
     }
   }
-  return { position, middle, across, index, pieces };
+  return { position, middle, along, across, index, pieces };
 }
 
 const VERT = `
 attribute float across;
 attribute vec3 middle; // the line's middle beside this corner
+attribute vec3 along;  // the line's way on the stage there
 uniform vec2 uLeast; // half the least width of a line, of the frame's half width and half height
 varying float vAcross; varying float vThin;
 void main() {
   vAcross = across;
   vThin = 1.0;
   mat4 all = projectionMatrix * viewMatrix * modelMatrix;
-  vec4 at = all * vec4(position, 1.0), mid = all * vec4(middle, 1.0);
-  if (at.w > 0.0 && mid.w > 0.0) {
-    // A line narrower than the least width is drawn that wide and as much fainter: far off it stays one line, not points.
-    vec2 side = at.xy / at.w - mid.xy / mid.w;
-    float wide = length(side / uLeast);
-    if (wide > 1e-6 && wide < 1.0) { vThin = wide; at = vec4((mid.xy / mid.w + side / wide) * mid.w, mid.z, mid.w); }
+  vec4 at = all * vec4(position, 1.0), mid = all * vec4(middle, 1.0), on = all * vec4(middle + along * 0.01, 1.0);
+  if (at.w > 0.0 && mid.w > 0.0 && on.w > 0.0) {
+    // A line narrower on the frame than the least width (measured across its own way on the frame, so a low eye's
+    // flat sight of it counts) is drawn that wide and fainter (never under half): far off it stays one line, not points.
+    vec2 m = mid.xy / mid.w / uLeast, way = on.xy / on.w / uLeast - m;
+    float far = length(way);
+    if (far > 1e-6) {
+      vec2 side = vec2(-way.y, way.x) / far;
+      float wide = dot(at.xy / at.w / uLeast - m, side);
+      if (abs(wide) < 1.0) { vThin = mix(0.5, 1.0, abs(wide)); at = vec4((m + side * (wide < 0.0 ? -1.0 : 1.0)) * uLeast * mid.w, mid.z, mid.w); }
+    }
   }
   gl_Position = at;
 }`;
@@ -74,13 +98,14 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
   geometry.setAttribute('position', new BufferAttribute(of.position, 3));
   geometry.setAttribute('across', new BufferAttribute(of.across, 1));
   geometry.setAttribute('middle', new BufferAttribute(of.middle, 3));
+  geometry.setAttribute('along', new BufferAttribute(of.along, 3));
   geometry.setIndex(new BufferAttribute(of.index, 1));
   const least = new Vector2(), size = new Vector2();
   const dark = set.dark === true;
   const colour = dark ? new Vector4(set.colour[0], set.colour[1], set.colour[2], 0) : new Vector4(set.colour[0] * set.gain, set.colour[1] * set.gain, set.colour[2] * set.gain, 0);
   // A crack multiplies the frame under it (the frame's own colour times the line's), and leaves its alpha as it is.
   const blend = dark ? { blending: CustomBlending, blendEquation: AddEquation, blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor } as const : { blending: AdditiveBlending } as const;
-  const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(dark), transparent: true, ...blend, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -16, uniforms: { uColour: { value: colour }, uLeast: { value: least } } });
+  const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(dark), transparent: true, ...blend, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -48, uniforms: { uColour: { value: colour }, uLeast: { value: least } } });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
   const scene = new Scene();

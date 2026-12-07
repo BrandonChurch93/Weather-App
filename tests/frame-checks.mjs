@@ -32,6 +32,8 @@ const OUT = join(ROOT, 'out', 'work', 'frame-checks');
 // slow tree on a machine with no graphics card does not trip the library's own 30 s (the lead's order of Dec 6, 2026,
 // about 10:45 AM MT; one reload took 32.5 s on the lead's machine).
 const LOAD_MS = 120000;
+/** The longest a live Map is waited on for a place chip, ms: the chips stand once the land is whole (fault 128 A), which on a rig whose frame takes seconds is some thirty frames after the land's file is in. The wait ends when a chip stands. */
+const CHIP_WAIT_MS = 300000;
 mkdirSync(OUT, { recursive: true });
 const SIZES = ['desktop', 'ipad', 'iphone'];
 const ADDRESSES = [
@@ -1013,8 +1015,12 @@ await withApp(async ({ browser, origin }) => {
     // The Map draws its place chips once its values are in: a point of the scene is looked for after that, or a point
     // free while the Map loads has a chip on it by the time a finger lands (MEASURED Dec 5, 2026, tree 28: the first
     // finger of the pinch landed on `chip:seattle-wa` and rightly pressed it, so the hand was told of one finger).
-    const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.state !== 'loading', null, { timeout: 120000 }).then(() => true).catch(() => false);
-    if (!loaded) failures.push('map fingers: the Map was still loading after 120 s');
+    // Since the chips follow the land (fault 128 A: none stands until the land under it is whole, and the land's body is
+    // made in frames drawn, some thirty of them after its file is in), the chips come well after the values on a rig
+    // whose frame takes seconds. So the wait is for a chip on the page, as the iPhone's lines below wait: MEASURED
+    // Dec 6, 2026, on `bf3eb10d`, the lines reached the chip's press with no chip yet on the page (0 chips).
+    const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.state !== 'loading' && document.querySelector('[data-control^="chip:"], [data-part^="chip:"]') !== null, null, { timeout: CHIP_WAIT_MS }).then(() => true).catch(() => false);
+    if (!loaded) failures.push(`map fingers: the Map had no place chip after ${CHIP_WAIT_MS / 1000} s`);
     const told = (what, got, want) => {
       if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`map fingers: ${what} told the hand ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
     };
@@ -1325,8 +1331,8 @@ await withApp(async ({ browser, origin }) => {
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
     await page.keyboard.press('Shift');
     await page.waitForFunction(() => window.drawn.info().opening === null && window.drawn.info().move === null, null, { timeout: 120000 });
-    const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]')?.dataset.state !== 'loading' && document.querySelector('[data-control^="chip:"], [data-part^="chip:"]') !== null, null, { timeout: 120000 }).then(() => true, () => false);
-    if (!loaded) failures.push('map fingers on iPhone: the Map had no place chip after 120 s');
+    const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]')?.dataset.state !== 'loading' && document.querySelector('[data-control^="chip:"], [data-part^="chip:"]') !== null, null, { timeout: CHIP_WAIT_MS }).then(() => true, () => false);
+    if (!loaded) failures.push(`map fingers on iPhone: the Map had no place chip after ${CHIP_WAIT_MS / 1000} s`);
     const find = () => page.evaluate(() => {
       const CHIP = '[data-control^="chip:"], [data-part^="chip:"]';
       const NOT_SCENE = '[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label';

@@ -6,8 +6,7 @@ import { readFileSync } from 'node:fs';
 import { GLASS } from '../src/world/glass/settings';
 import type { WorldArrival, WorldFrame, WorldObject } from '../src/core/frame';
 import { arrivalOf, beadBody, dressOf, glassHere, here, iconPieces, sunLights } from '../src/world/family';
-import { nightMoon } from '../src/world/family/crescent';
-import { ARRIVAL, ARRIVAL_PLATE, BUILT_CODES, ICON } from '../src/world/family/settings';
+import { ARRIVAL, ARRIVAL_PLATE, BUILT_CODES, ICON, MOON_BALL, type PlateCode } from '../src/world/family/settings';
 
 const W = 0.12, T = 0.012;
 const at = (glass: number, vapour: number, opacity: number, way: WorldArrival['way'] = 'form'): WorldArrival => ({ way, share: 0.5, vapour, glass, opacity, weatherBorn: false });
@@ -40,7 +39,7 @@ describe('the family: the row\'s bodies arrive by parts', () => {
     for (const code of BUILT_CODES) for (const scale of ['medium', 'small'] as const) for (const piece of iconPieces(code, span, scale, 'one')) {
       if (piece.body === 'solid') expect(dressOf(piece, scale).arrival, `${code} ${piece.name} ${scale}`).toEqual({ ...ARRIVAL });
     }
-    for (const scale of ['medium', 'small'] as const) { expect(nightMoon(span, scale).dress.arrival).toEqual({ ...ARRIVAL }); expect(beadBody(span, scale).dress.arrival).toEqual({ ...ARRIVAL }); }
+    for (const scale of ['medium', 'small'] as const) { for (const code of MOON_BALL.codes) for (const piece of iconPieces(code as PlateCode, span, scale, 'one')) expect(dressOf(piece, scale).arrival, `${code} ${piece.name} ${scale}`).toEqual({ ...ARRIVAL }); expect(beadBody(span, scale).dress.arrival).toEqual({ ...ARRIVAL }); }
   });
   it('a sun still in vapour lights nothing; its light is times its glass; a whole arrival and none give the same lights to the bit', () => {
     const none = sunLights(frame(['I01', 'I03']));

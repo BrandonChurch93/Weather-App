@@ -58,7 +58,7 @@ const __countedBy = new Map();
 function __counted(renderer, part, drawer) {
   let one = __countedBy.get(drawer);
   if (!one) {
-    one = { ...drawer, draw(pass) { const from = renderer.info.render.triangles; drawer.draw(pass); const all = (globalThis.__partTriangles ??= {}); all[part] = (all[part] ?? 0) + renderer.info.render.triangles - from; } };
+    one = { ...drawer, draw(pass) { if (part === 'stand-ins' && globalThis.__lookNoStandIns) return; const from = renderer.info.render.triangles; drawer.draw(pass); const all = (globalThis.__partTriangles ??= {}); all[part] = (all[part] ?? 0) + renderer.info.render.triangles - from; } };
     __countedBy.set(drawer, one);
   }
   return one;
