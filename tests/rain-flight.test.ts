@@ -103,30 +103,48 @@ describe('the drops in flight', () => {
     const text = readFileSync('src/world/pipeline.ts', 'utf8'), config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
     // the pipeline's lines this test walks, as they stand: a change of any of them fails here and is read again
     for (const line of [
+      "const levelsHeld: readonly Level[] = capture ? [level] : ['high', 'medium', 'low'];",
       'const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];',
-      'const slotCount = Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK));',
-      'const slots = buildSlots(seed, slotCount, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S, RAIN.rate.poolMmH);',
-      'const slotsInUse = Math.round(RAIN.bornPerShownSecond * loopSec * countK);',
-      'const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, slotsInUse, slotCount) && keep(id));',
+      'return { list: Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)), inUse: Math.round(RAIN.bornPerShownSecond * loopSec * countK) };',
+      'const slotsBy = new Map([...new Set(levelsHeld.map((at) => countAt(at).list))].map((count) => [count, buildSlots(seed, count, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S, RAIN.rate.poolMmH)]));',
+      'const listOf = new Map(levelsHeld.map((at) => [countAt(at).inUse, countAt(at).list]));',
+      'const inUseHeld = [...new Set(levelsHeld.map((at) => countAt(at).inUse))];',
+      'const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));',
+      'const count = listOf.get(inUse)!, slots = slotsBy.get(count)!;',
+      'const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));',
       'return flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts).map((part) => {',
-      'const rainGeo = inst(unit);',
-      'const rainMirrorGeo = inst(unit, (id) => slots.list[id].sizeMm >= RAIN.mirror.fromMm);',
-      'const crownGeo = inst(cyl, (id) => slots.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))));',
+      'const rainGeo = byInUse((inUse) => inst(unit, inUse));',
+      'const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm));',
+      'const crownGeo = byInUse((inUse) => inst(cyl, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3)))));',
     ]) expect(text, line).toContain(line);
     const loopSec = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds, lobes: Lobe[] = [[0, 0.4, 0, 0.3]];
     const want = { high: 64, medium: 64, low: 32 } as const;
-    const made = new Map<number, ReturnType<typeof buildSlots>>();
-    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const level of ['high', 'medium', 'low'] as const) {
-      const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
-      const slotCount = Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK));
-      const slots = made.get(slotCount) ?? buildSlots(7, slotCount, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S, RAIN.rate.poolMmH); made.set(slotCount, slots);
-      const slotsInUse = Math.round(RAIN.bornPerShownSecond * loopSec * countK);
-      const inst = (keep: (id: number) => boolean = () => true) => {
-        const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, slotsInUse, slotCount) && keep(id));
+    type Slots = ReturnType<typeof buildSlots>;
+    const made = new Map<number, Slots>();
+    // a page as it stands (the world's relevel, tree 34196968): it holds the lists of its three levels from the start and
+    // cuts every count in use one after another, the strokes of each, then the mirror's, then the crowns'
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const levelsHeld = ['high', 'medium', 'low'] as const;
+      const countAt = (level: (typeof levelsHeld)[number]) => {
+        const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
+        return { list: Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)), inUse: Math.round(RAIN.bornPerShownSecond * loopSec * countK) };
+      };
+      const slotsBy = new Map([...new Set(levelsHeld.map((at) => countAt(at).list))].map((count) => { const slots = made.get(count) ?? buildSlots(7, count, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S, RAIN.rate.poolMmH); made.set(count, slots); return [count, slots] as const; }));
+      const listOf = new Map(levelsHeld.map((at) => [countAt(at).inUse, countAt(at).list]));
+      const inUseHeld = [...new Set(levelsHeld.map((at) => countAt(at).inUse))];
+      const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));
+      const inst = (inUse: number, keep: (id: number, of: Slots) => boolean = () => true) => {
+        const count = listOf.get(inUse)!, slots = slotsBy.get(count)!;
+        const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));
         return flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts);
       };
-      const lists = { strokes: inst(), mirror: inst((id) => slots.list[id].sizeMm >= RAIN.mirror.fromMm), crowns: inst((id) => slots.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3)))) };
-      for (const [name, runs] of Object.entries(lists)) {
+      const lists = {
+        strokes: byInUse((inUse) => inst(inUse)),
+        mirror: byInUse((inUse) => inst(inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm)),
+        crowns: byInUse((inUse) => inst(inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))))),
+      };
+      for (const level of levelsHeld) for (const [name, by] of Object.entries(lists)) {
+        const runs = by.get(countAt(level).inUse)!; // the scenes a step of level names: the count's own
         expect(runs.filter((run) => run.tier === undefined), `${layout} ${level} ${name}: the list`).toHaveLength(want[level]);
         expect(runs.filter((run) => run.tier !== undefined), `${layout} ${level} ${name}: the further lists`).toHaveLength(want[level]);
       }
