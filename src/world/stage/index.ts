@@ -12,7 +12,7 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } fro
 import type { PartContext, PartDrawer, PartPass } from '../index';
 import { rodMesh, triangles, type RodShape } from './geometry';
 import { ROD } from './settings';
-import { createTowerDrawer } from './tower';
+import { createTowerDrawer, towerLess } from './tower';
 
 const RAD = Math.PI / 180;
 
@@ -85,6 +85,8 @@ export function createRodDrawer(context: PartContext): PartDrawer {
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) last = { rods: pass.objects.length, triangles: 0, draws: 0 };
       const shape = rodShape(pass.frame.format);
+      // Out of the sea's image at the levels the tower's row says (fault 144, item 1; TOWER.less): the meshes are still made.
+      const shown = pass.name !== 'mirror' || towerLess(pass.frame.format).mirror;
       for (const rod of pass.objects) {
         // A rod met for the first time (its marks are the storm's own top, told by a value) is made at every level at once,
         // so a change of level makes no mesh in its frame (kit/FAULTS.md 149). A capture has one level and makes its own alone.
@@ -95,7 +97,7 @@ export function createRodDrawer(context: PartContext): PartDrawer {
         // The rod's forming in a move, told anew for each draw: its own arrival, or whole.
         const arrival = rod.arrival;
         one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
-        if (one.dress.draw(pass, model)) last.draws += 1;
+        if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
       }
     },
