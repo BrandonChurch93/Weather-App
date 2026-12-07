@@ -77,9 +77,10 @@ describe('the family: the half, the gibbous and the full moon on TODAY\'s plate 
       expect(still).toEqual(again);
       expect(still).toHaveLength(1);
       expect(still[0].at[0]).toBeGreaterThan(left); expect(still[0].at[0]).toBeLessThan(right);
-      // The bell is tighter than the pearl (a ball's form, brightest above), never a point: at least half the pearl's radius.
-      expect(still[0].radiusM).toBeGreaterThanOrEqual(core * 0.5); expect(still[0].radiusM).toBeLessThanOrEqual(core * 1.5);
-      expect(still[0].amount).toBe(MOON_BALL.light.amount);
+      // The bell is tighter than the pearl and stands high on its lit part (a ball's form, brightest above): the authored numbers, pinned.
+      expect(MOON_BALL.light).toEqual({ at: [0.2, 0.25], radius: 0.8, amount: 0.85, gleamHalf: 1 });
+      expect(still[0].radiusM).toBeCloseTo(core * 0.8, 9); expect(still[0].at[1]).toBeCloseTo(core * 0.25, 9);
+      expect(still[0].amount).toBe(0.85);
       expect(pearl.inner!.lights(0.5)[0].amount).toBe(MOON_BALL.light.amount * 0.5);
       expect(pearl.inner!.most).toBe(NIGHT_MOON.light.most);
       const at = (share: number) => pearl.inner!.lights(1, { at: share, share: 1 })[1];

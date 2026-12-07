@@ -35,7 +35,8 @@ describe("cold's crystal", () => {
     expect(span(mesh, 0)[1]).toBeCloseTo((HEIGHT_M / 2) * Math.cos(Math.PI / 6), 3);
     expect(span(mesh, 0)[0]).toBeCloseTo(-span(mesh, 0)[1], 6);
     // A plate of ice, and no ball at its middle: the hub is smaller than a spine's foot, and nothing is deeper than the widest blade flattened.
-    expect(CRYSTAL.hubShare).toBeLessThan(CRYSTAL.spine.footShare);
+    expect(CRYSTAL.hubShare).toBe(0.02); expect(CRYSTAL.hubShare).toBeLessThan(CRYSTAL.spine.footShare);
+    expect(span(mesh, 2)[1]).toBeGreaterThanOrEqual((HEIGHT_M / 2) * CRYSTAL.depthShare * CRYSTAL.spine.footShare - 1e-9);
     expect(span(mesh, 2)[1]).toBeLessThanOrEqual((HEIGHT_M / 2) * CRYSTAL.depthShare * Math.max(CRYSTAL.spine.footShare, ...CRYSTAL.twigs.map(([, long]) => long * CRYSTAL.twig.wideShare)) + 1e-9);
     expect(span(mesh, 2)[0]).toBeCloseTo(-span(mesh, 2)[1], 6);
     expect(triangleCount(mesh)).toBeLessThan(16000);
