@@ -11,6 +11,20 @@ export const RELIEF_TIMES = 30;
 export const MESH_STEP_TEXELS = 8;
 
 /**
+ * THE SLAB BY THE LEVEL (kit/03-METHOD.md, the table of levels; `config/showcase.json` `tiers.budgets.maxTriangles`): the
+ * lattice inland of the body a layout's frame draws at a level the device runs at, texels a node. The body is drawn in
+ * three passes (its top and wall once, its foot and wall twice): at 8 that is about 167,000 triangles a frame, over
+ * iPhone `low`'s 150,000 by itself; at 12 about 94,000, at 16 about 65,000 (MEASURED, Dec 6, 2026). `MESH_STEP_TEXELS`
+ * where the table has room; a capture is drawn as `high`. Each layout's other bodies are made ahead, after the first, in
+ * slices, so a step of level makes nothing (./index.ts). No config key; STARTS of Dec 6, 2026.
+ */
+export const SLAB_STEP = {
+  desktop: { high: MESH_STEP_TEXELS, medium: MESH_STEP_TEXELS, low: MESH_STEP_TEXELS },
+  ipad: { high: MESH_STEP_TEXELS, medium: MESH_STEP_TEXELS, low: 12 },
+  iphone: { high: MESH_STEP_TEXELS, medium: 12, low: 16 },
+} as const;
+
+/**
  * The lattice along the coast: `innerTimes` finer than inland (a power of 2), over the bevel and `bandTexels` further in, so
  * the wall follows the shore's line. `rootTimes` (a power of 2): the widest square of the foot, which is flat, in fine nodes.
  */
