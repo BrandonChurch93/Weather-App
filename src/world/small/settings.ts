@@ -48,6 +48,18 @@ export const SMALL_PX = 48;
 export const FINEST_PX = 1.5;
 /** A thing that is kept from frame to frame (a recipe, a dress) is made with its width in px stepped to this, and the stepped width stands in its key: what is kept is then the same whatever frame made it first. MEASURED: without it frame 500 after frame 0 differed from frame 500 fresh by one pixel on iPhone (a ring glyph 32.17717 px wide at frame 0, 32.17598 at 500). CSS px. */
 export const KEPT_PX_STEP = 0.5;
+/**
+ * The door behind the preloader (./door.ts; kit/FAULTS.md 162). A program does not read a body's width, so the door asks a
+ * code's dresses at one width for each size: `smallPx` (under SMALL_PX) and `mediumPx` (over it), `metresAPx` the span
+ * that goes with a px there (any; no text reads it). `iconCodes`: how many icon codes there are to look through for one
+ * this folder does not make (src/data/codes.ts numbers them I01 on). `titleCodes`: the codes the Moon page's title
+ * glyph is drawn from, mirrored (./index.ts: the shape `title`). `ringM`: a radius for the ring's own bodies' dresses,
+ * the stage's own today; the test holds that the tube's bend at the stage's radius is over the glass's floor, so no
+ * text reads it. `looks`: how many of the dresses a drawer can ever wear the door looks at in one call where it has
+ * nothing to make (a look builds no mesh). `through`: how much of a body stands in the door's draw of it not whole (any
+ * share under 1: no pixel is drawn).
+ */
+export const DOOR = { smallPx: 30, mediumPx: 64, metresAPx: 0.001, iconCodes: 40, titleCodes: ['clear-night', 'I06'], ringM: 0.22, looks: 16, through: 0.5 } as const;
 /** MOTION 5: a glyph's moving part travels no more than this share of its width. */
 export const GLYPH_TRAVEL_MOST = 0.08;
 /** MOTION 4.2: the square stands for 0.80 m; a thing falls 0.23 m under the cloud and fades over the last fifth. */
@@ -382,6 +394,35 @@ export const SUNSET = {
   /** What the dome keeps of the family sun's own colour per channel: less green taken, so the half sun reads amber and not red at 30 px. MEASURED by eye on Desktop 01. */
   absorbTimes: [1, 0.75, 0.9] as const,
 } as const;
+
+/**
+ * THE RING'S SHARE OF THE FRAME (the lead's budget table by owner, Dec 7, 2026, 12:20 AM MT: 20% of a cell's triangles
+ * and 22% of its calls; kit/03-METHOD.md, The live picture, the table by size and level). The ring was in three passes
+ * with every body at every level: 45 calls on iPhone, half of iPhone `low`'s 90. Here, by layout and level: `own`, the
+ * passes the tube, its core and the mark are drawn in; `hours`, the passes the hours' bodies are drawn in; `small`,
+ * the hours are drawn by their small recipes (light glass, METHOD part 11's cheaper grade) whatever their width.
+ * `final` is capture: every pass, the full meshes, as before. A level changes which passes a body is in and which of
+ * two recipes it wears; it makes no program (./door.ts makes them all) and, after the door, no buffer (the door walks
+ * the frame at rest at every level).
+ * WHY THESE: METHOD part 16's table gives iPhone's mirror the large sculpture and its weather alone, so the ring is
+ * out of `mirror` there; light glass does not read the back faces' target (the glass's text reads it on the full
+ * route alone), so a body of light glass is out of `glass-back`.
+ */
+const ALL_PASSES = ['mirror', 'glass-back', 'glass'] as const;
+export const RING_SHARE: Readonly<Record<'ipad' | 'iphone', Readonly<Record<'final' | 'high' | 'medium' | 'low', { readonly own: readonly string[]; readonly hours: readonly string[]; readonly small: boolean }>>>> = {
+  ipad: {
+    final: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    high: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    medium: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    low: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+  },
+  iphone: {
+    final: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    high: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    medium: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+    low: { own: ALL_PASSES, hours: ALL_PASSES, small: false },
+  },
+};
 
 /** The ring's own tube and mark (stand-ins): the tube's radius as a share of the ring's, and the mark's bead as a share of its box. */
 export const RING = {
