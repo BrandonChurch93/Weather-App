@@ -19,7 +19,8 @@ const FURTHER = poolTiers() - 1;
  * b), so a level's share reaches every list and each list keeps exactly `inUse`. Whether a held slot of a further
  * list falls is still the frame's rate's to say (the shaders' `slotLive()`).
  */
-export const slotInUse = (id: number, inUse: number, count: number, further = FURTHER): boolean => ((id < count ? id : Math.floor((id - count) / Math.max(further, 1))) * inUse) % count >= count - inUse;
+export const slotInUse = (id: number, inUse: number, count: number, further = FURTHER): boolean =>
+  ((id < count ? id : Math.floor((id - count) / Math.max(further, 1))) * inUse) % count >= count - inUse;
 
 /** A drop of the loop without its fall: its birth, place and size, the height `under` gave its place (0 with none), and its two own seeds. */
 export interface SlotAlone { birth: number; x: number; z: number; sizeMm: number; y: number; seedA: number; seedB: number }

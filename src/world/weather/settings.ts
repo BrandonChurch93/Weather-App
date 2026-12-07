@@ -416,11 +416,14 @@ export const RAIN = {
   // fault 144 b): it reaches every list of the pool (./slots.ts, `slotInUse`), and the veil thickens by what is lost
   // (`veil.lost`).
   levelCount: { high: 1, medium: 1, low: 0.5 },
-  // The drops in flight (./flight.ts): the slot list is cut by birth into `parts` runs, and a draw takes only the
-  // runs that hold a drop the frame can show (about one slot in eight; the picture is the same to the pixel).
+  // The drops in flight (./flight.ts): the slot list is cut by birth into at most `parts` runs, and a draw takes only
+  // the runs that hold a drop the frame can show (about one slot in seven; the picture is the same to the pixel).
   // `marginShare`: the share of the loop a run is taken early and kept late, against the rounding of the shader's
-  // own clock.
-  flight: { parts: 64, marginShare: 0.0005 },
+  // own clock. `runTriangles`: the least triangles a run holds (the lead's ruling of Dec 7, 2026, 1:07 AM MT; it
+  // takes the place of fault 144's count of runs by level): one number for every list, level and size. A frame
+  // takes the runs its window touches, about the window's share of them and one more, so short runs spend draws
+  // and long ones spend triangles out of flight; this number is where the two meet the fall's share of a frame.
+  flight: { parts: 64, marginShare: 0.0005, runTriangles: 1800 },
   // The veil (the lead's rulings D78, D107): the air under the cloud is full of drops too small to draw, and it dims
   // what stands behind it by the frame's visibility. Through `path` metres of the rain's oval the share that comes
   // through is exp(-3.912 * path * scale / visibility) (Koschmieder: 2 percent of contrast is left at the

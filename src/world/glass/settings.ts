@@ -392,3 +392,25 @@ export const CLOUD_LOBES = [
   [0.0, 0.36, 0.05, 0.118],
   [-0.03, 0.4, -0.02, 0.11],
 ];
+
+/**
+ * The swirl inside a body of fire (the family's sheets 47 to 49, its numbers as they ran; the lead's order of Dec 7,
+ * 2026, 3:38 AM MT: the world builds the seam, the look's numbers by dress are the family's: `fire.swirl`, ./dress.ts).
+ * Light added inside the body alone: fine threads along two layers of spirals about the fire's core, a knot at the
+ * core, sparks. These are the numbers no dress names. Lengths are shares of the body's radius.
+ * `bend`, `waves`: the place is bent before its angle is taken, by slow waves of the other coordinate (their amount and
+ * how many stand across a radius), each layer by its own, so the layers cross. `twist`: a layer's turn per e-fold of
+ * the radius. `second`: the second layer's share of the first's light. `width`, `cell`: a thread's width and the most
+ * of its own cell it may take. A thread is never finer in drawn pixels than its twist (finer than a pixel it
+ * dims to its mean and does not flicker). `along`: steps of a thread's strength per e-fold. `broad`: a broad soft arm
+ * under the first layer. `fade`: the bell under which the threads fade to the rim. `knot`: the bell at the core and
+ * its light, times the amount. `arms`: the threads' strength is gathered into this many broad arms along the first layer's own turn (a
+ * squared cosine), and the least share of it between them; `broad` is the soft light of those arms.
+ * `sparks` (along the threads, no grid): cells per thread spacing along a thread, the share of cells with none, a dot's
+ * least size as a share of the spacing and in drawn pixels, and its light, times the amount; a dot held wider than its
+ * least size by the pixels dims as it widens, the threads' own law (the family's mend of Dec 7, 2026, 4:25 AM MT: at
+ * Now's size the floored dots were fat white grains). The threads' own floor in pixels is their twist alone
+ * (a term `pixel` beside it went out: by the family's measure of the same hour frames 600 and 601 differ no more with
+ * 0 than with 0.16, and the lead's word of 4:29 AM MT took the term out with it).
+ */
+export const FIRE_SWIRL = { bend: 0.05, waves: 6, twist: [0.25, 0.35], second: 0.6, width: 0.006, cell: 0.22, along: 3, broad: 0.1, arms: [3, 0.15], fade: 0.75, knot: [0.06, 2.5], sparks: { along: 0.3, none: 0.97, size: 0.03, pixel: 0.25, light: 14 } } as const;

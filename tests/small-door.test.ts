@@ -14,11 +14,11 @@ import { stageFrame } from '../src/scenes';
 import { cameraOf, type PartDrawer, type PartPass } from '../src/world';
 import { GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
 import { SMALL_GLASS } from '../src/world/family/settings';
-import { createHourRingDrawer, createIconBoxDrawer } from '../src/world/small';
+import { createHourRingDrawer, createIconBoxDrawer, registerSmallParts } from '../src/world/small';
 import { programName } from '../src/world/small/door';
 import { createIceDrawer } from '../src/world/small/ice';
 import { createNightDrawer, NIGHT_PARTS } from '../src/world/small/night';
-import { DOOR, DRAWN_CODES, ICE, MIRRORED, RING, RING_PART_NAME, SMALL_PX } from '../src/world/small/settings';
+import { DOOR, DRAWN_CODES, ICE, ICON_BOX_PART, MIRRORED, OFF_VIEW, RING, RING_PART_NAME, SMALL_PX } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -45,7 +45,7 @@ function staged(layout: Layout, codes: readonly string[] = DAY, kind = ''): Worl
 }
 const DUSK = { sunDirection: [0.6, 0.2, -0.77], sunAltitudeDeg: 7.5 } as const;
 /** One frame through a drawer, in the passes the pipeline hands it. */
-function drawFrame(drawer: PartDrawer, frame: WorldFrame, objects: readonly WorldObject[], light: { sunDirection: readonly number[]; sunAltitudeDeg: number } = DUSK): void {
+function drawFrame(drawer: PartDrawer, frame: WorldFrame, objects: readonly WorldObject[], light: { sunDirection: readonly number[]; sunAltitudeDeg: number } | null = DUSK): void {
   const camera = cameraOf(frame);
   for (const name of ['mirror', 'glass-back', 'glass', GLASS_OVER_PASS] as const) if (drawer.passes?.includes(name)) drawer.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light, near: null }, frame, objects, camera } as unknown as PartPass);
 }
@@ -124,6 +124,37 @@ describe('the hour ring behind the preloader (kit/FAULTS.md 162)', () => {
     }
   });
 
+  it('with no frame of hours handed before the door, a step of the level still makes no program on either layout, whatever the day (kit/03-METHOD.md line 304)', () => {
+    for (const layout of ['ipad', 'iphone'] as const) for (const codes of [DAY, OTHER]) {
+      const { renderer, count } = card(), ring = createHourRingDrawer({ renderer, config, seed: 1 });
+      const capture = staged(layout, codes), hours = ringOf(capture), at = (tier: 'high' | 'medium' | 'low'): WorldFrame => ({ ...capture, format: { ...capture.format, tier, capture: false } });
+      // The opening's first frame stages no hour: the door has every dress the ring can wear at any level and no frame at rest.
+      drawFrame(ring, at('high'), []);
+      door(ring, renderer, layout, count);
+      for (const tier of ['high', 'medium', 'low', 'high'] as const) expect(made(count, () => drawFrame(ring, at(tier), hours)).programs, `${layout} ${tier}`).toBe(0);
+      ring.dispose();
+    }
+  });
+
+  it('asked by name before a frame is drawn, the door makes the ring of the frame it is handed; at the step `fill` it is done in one call and makes nothing (the world\'s `warmPart`)', () => {
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const { renderer, count } = card(), ring = createHourRingDrawer({ renderer, config, seed: 1 });
+      const capture = staged(layout), hours = ringOf(capture), at = (tier: 'high' | 'medium' | 'low'): WorldFrame => ({ ...capture, format: { ...capture.format, tier, capture: false } });
+      // Nothing has been drawn: the door's third word is the frame that will be, its fourth the step behind the cover.
+      let calls = 0;
+      while (ring.warmBuffers!(renderer, layout, at('high'), 'empty') === true) { calls += 1; if (calls > 5000) throw new Error('the door never says no more'); }
+      // A door before the first frame has no light of the frame (the pipeline has run none): with none, the first frame and a step of the level make nothing.
+      for (const tier of ['high', 'medium', 'low', 'high'] as const) expect(made(count, () => drawFrame(ring, at(tier), hours, null)), `${layout} ${tier}`).toEqual({ programs: 0, buffers: 0 });
+      // With the frame's own light no program is made; the bodies keyed by the light (the tube and its core by the sun's step, the half sun by the hour) are buffers the door could not make.
+      expect(made(count, () => drawFrame(ring, at('high'), hours)).programs, layout).toBe(0);
+      // After the cover, and after a frame: `fill` answers done at once, and the card is handed nothing.
+      const before = count();
+      expect(ring.warmBuffers!(renderer, layout, at('high'), 'fill')).toBe(false);
+      expect(count()).toEqual(before);
+      ring.dispose();
+    }
+  });
+
   it('where no pipeline stands the door does nothing and says more', () => {
     const { renderer, count } = card(), ring = createHourRingDrawer({ renderer, config, seed: 1 });
     publishGlass(renderer, null);
@@ -174,6 +205,36 @@ describe('the icon boxes behind the preloader (kit/FAULTS.md 162)', () => {
     };
     for (const [name, step] of Object.entries(steps)) expect(made(count, step).programs, name).toBe(0);
     expect(count().programs).toBe(total.programs);
+    boxes.dispose();
+  });
+});
+
+describe('the icon boxes at the door by name (the world\'s `partsOf` and `warmPart`)', () => {
+  const boxed = (phase: number, diagnostic: string | null = null): WorldFrame => { const frame = staged('desktop'); return { ...frame, format: { ...frame.format, diagnostic }, icons: (DRAWN_CODES as readonly string[]).slice(0, 6).map((code, n) => ({ id: `t:${code}`, code, rect: { x: 40 + n * 70, y: 100, width: 30, height: 30 }, phase, state: null, panel: null })) as never }; };
+
+  it('the part says by its third word whether a frame has a box to draw: no object of a frame names it', () => {
+    const words = new Map<string, ((frame: WorldFrame) => boolean) | undefined>();
+    registerSmallParts((name, _factory, without) => { words.set(name, without); });
+    const without = words.get(ICON_BOX_PART)!;
+    expect(boxed(1).objects.some((object) => object.part === ICON_BOX_PART)).toBe(false);
+    // A box that has not begun to arrive counts: the door is met before it is drawn.
+    expect(without(boxed(1))).toBe(true);
+    expect(without(boxed(0))).toBe(true);
+    expect(without({ ...boxed(1), icons: [] })).toBe(false);
+    expect(without({ ...boxed(1), icons: boxed(1).icons.map((icon) => ({ ...icon, code: 'no-such-code' })) })).toBe(false);
+    expect(without(boxed(1, OFF_VIEW))).toBe(false);
+    // Only the boxes' part has the word: the others are named by a frame's objects.
+    expect([...words].filter(([, word]) => word).map(([name]) => name)).toEqual([ICON_BOX_PART]);
+  });
+
+  it('handed the frame that will be drawn, the door makes its boxes: the first frame makes nothing; at `fill` it is done at once', () => {
+    const { renderer, count } = card(), boxes = createIconBoxDrawer({ renderer, config, seed: 1 });
+    let calls = 0;
+    while (boxes.warmBuffers!(renderer, 'desktop', boxed(0), 'empty') === true) { calls += 1; if (calls > 5000) throw new Error('the door never says no more'); }
+    expect(made(count, () => { for (let n = 0; n <= 8; n += 1) drawFrame(boxes, { ...boxed(1), motionBars: n / 8 }, []); })).toEqual({ programs: 0, buffers: 0 });
+    const before = count();
+    expect(boxes.warmBuffers!(renderer, 'desktop', boxed(1), 'fill')).toBe(false);
+    expect(count()).toEqual(before);
     boxes.dispose();
   });
 });

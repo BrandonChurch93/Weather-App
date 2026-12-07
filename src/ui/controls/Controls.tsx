@@ -113,12 +113,16 @@ export function BackPill({ s, word, onBack, stop = true }: { s: number; word: st
 /**
  * The field's magnifier, a drawn shape in an 18 px box (row `control-glyphs`). MEASURED on approved Desktop 01 with
  * the field from x 1058, y 50: its ink 14.5 px square, x 1077 to 1091.5, y 65 to 79.5 (3 and 2 px inside the box).
+ * `button`: the round button's own, larger and heavier. MEASURED on approved iPhone 01 to 14 and 16 (the same to the pixel)
+ * with the button from x 329, y 60: its ink 15 px square, x 344 to 359, y 75 to 90 (2 px inside the box), the lens
+ * 12.33 px over all with a stroke of 1.67 px at that still's threshold, where this file's 1.5 px reads 1.33.
  */
-function SearchGlyph({ size }: { size: number }) {
+function SearchGlyph({ size, button }: { size: number; button?: boolean }) {
+  const [x, y, r, wide, handle] = button ? [8.25, 8.25, 5.35, 1.8, 'M12.03 12.03 L16.25 16.25'] : [8.75, 7.75, 5, 1.5, 'M12.7 11.7 L16.75 15.75'];
   return (
     <svg className={styles.glyph} width={size} height={size} viewBox="0 0 18 18" aria-hidden="true" data-standin="glyph">
-      <circle cx="8.75" cy="7.75" r="5" fill="none" stroke="#fff" strokeWidth="1.5" />
-      <path d="M12.7 11.7 L16.75 15.75" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx={x} cy={y} r={r} fill="none" stroke="#fff" strokeWidth={wide} />
+      <path d={handle} stroke="#fff" strokeWidth={wide} strokeLinecap="round" />
     </svg>
   );
 }
@@ -282,7 +286,7 @@ export function SearchButton({ s, words, onOpen }: { s: number; words: string; o
   const size = CONTROL.searchButton * s;
   return (
     <Press part="search-button" glass onPress={onOpen} spoken={words} className={styles.word} style={{ ...glass(s, size), width: size }}>
-      <SearchGlyph size={18 * s} />
+      <SearchGlyph size={18 * s} button />
     </Press>
   );
 }

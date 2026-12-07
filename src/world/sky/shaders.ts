@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, STARS, AURORA, AURORA_MAP, SHORE } from './constants';
+import { AIR, BANK, DAY_HEAPS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, STARS, AURORA, AURORA_MAP, SHORE } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
@@ -98,13 +98,13 @@ uniform float uDeckThrough;
 uniform float uDeckLit;
 uniform vec3 uDeckSeen;
 // A day sheet's relief (the hollows' share, the masses' gain, the band's height) and its band's gain (DECK_RELIEF).
-uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn;
+uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn, uLowGlowWide;
 uniform vec3 uDeckDusk;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
 uniform float uDusk;
 // What a clear kind's air is multiplied by where it is seen, by channel (CLEAR_DAY.deepen; 1, 1, 1 with the sun low).
-uniform vec3 uClearDay, uClearDayLow;
+uniform vec3 uClearDay, uClearDayLow, uHeaps;
 uniform vec3 uZenithLight, uHorizonLight, uSeaUp;
 uniform float uLoop;
 uniform sampler3D uNoise;
@@ -559,19 +559,12 @@ vec3 skyGlow(vec3 d){
   ra = mix(ra, sqrt(max(ra, 0.0)), step(0.0, az) * step(1.001, uLowGlowHide.z) * smoothstep(${f(LOW_GLOW.endFrom[0])}, ${f(LOW_GLOW.endFrom[1])}, ra));
   float r = length(vec2(ra, el / max(uLowGlow.z, 1e-2)));
   float body = exp(-0.5 * safePow(r, ${f(LOW_GLOW.fall)}));
-  // The bank's far streaks lie dark across the light (D169): long thin bars, steady in time, one every streakEveryDeg
-  // up from streakAtDeg; a slow field bends them along the horizon. Each takes a share of the glow.
-  float bend = texture(uNoise, vec3(az / ${f(LOW_GLOW.streakLongDeg)}, el / ${f(LOW_GLOW.streakTallDeg)}, 0.19)).r - 0.5;
-  float turn = (el - ${f(LOW_GLOW.streakAtDeg)}) / ${f(LOW_GLOW.streakEveryDeg)} + bend * ${f(LOW_GLOW.streakBend)};
-  float bars = smoothstep(${f(LOW_GLOW.streakEdge[0])}, ${f(LOW_GLOW.streakEdge[1])}, cos(6.2831853 * turn)) * smoothstep(-0.5, -0.3, turn);
-  // The bars are broken along the horizon into many short streaks (D190): a second steady field opens gaps in them.
-  bars *= smoothstep(${f(LOW_GLOW.streakBreak[0])}, ${f(LOW_GLOW.streakBreak[1])}, texture(uNoise, vec3(az / ${f(LOW_GLOW.streakBreakDeg)}, el / ${f(LOW_GLOW.streakTallDeg)}, 0.61)).r);
-  // Under and between the bars thin wisps of the same cloud lie across the light, down to the horizon (D190).
-  float wisps = smoothstep(${f(LOW_GLOW.wisp[0])}, ${f(LOW_GLOW.wisp[1])}, texture(uNoise, vec3(az / ${f(LOW_GLOW.wispLongDeg)}, el / ${f(LOW_GLOW.wispTallDeg)}, 0.43)).r);
-  bars = max(bars, wisps * ${f(LOW_GLOW.wispShare)});
-  body *= 1.0 - uLowGlowHide.y * bars;
-  // A kind's glow with a light of its own (LOW_GLOW.ownByKind) stands in the same fall; 0, 0, 0 in every other kind.
-  return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * uLowGlowGain * (body * uBreakShape.z) + uLowGlowOwn * body;
+  // A kind's glow with a light of its own (LOW_GLOW.ownByKind); 0, 0, 0 in every other kind.
+  // Its form is a level streak (LOW_GLOW.ownLiftDeg, ownEnd): one height along its length over the line, a soft end;
+  // round the same foot the wide part of the same light, a smooth bell (LOW_GLOW.wideDeg).
+  float ownStreak = exp(-0.5 * safePow(abs(el - ${f(LOW_GLOW.ownLiftDeg)}) / max(uLowGlow.z, 1e-2), ${f(LOW_GLOW.fall)})) * (1.0 - smoothstep(${f(LOW_GLOW.ownEnd[0])}, ${f(LOW_GLOW.ownEnd[1])}, abs(az) / max(uLowGlow.y, 1e-2)));
+  vec3 bell = exp(-0.5 * (az * az / ${f(LOW_GLOW.wideDeg[0] * LOW_GLOW.wideDeg[0])} + el * el / vec3(${f(LOW_GLOW.wideDeg[1] * LOW_GLOW.wideDeg[1])}, ${f(LOW_GLOW.wideDeg[2] * LOW_GLOW.wideDeg[2])}, ${f(LOW_GLOW.wideDeg[3] * LOW_GLOW.wideDeg[3])})));
+  return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * uLowGlowGain * (body * uBreakShape.z) + uLowGlowOwn * ownStreak + uLowGlowWide * bell;
 }
 // The whole sky on a line of sight but for the sun's disc: the shaded air, the cloud, the low veil and the authored
 // low glow; in a, the cloud's cover. It is the one sky: the per ray sky draws it and the panorama stores it, so the
@@ -654,6 +647,19 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   if(uNightCloud.z < 1.0){
     float part = uNightCloud.z > 0.0 ? 1.0 - safePow(1.0 - uNightCloud.z, 1.0 / max(up.y, ${f(DECK_SHEET.slantLeast)})) : 0.0;
     sky = mix(skyAir(up) * mix(uClearDay, uClearDayLow, exp(-max(up.y, 0.0) / ${f(CLEAR_DAY.lowUp)})), sky, part); cloud.a *= part;
+  }
+  // The clear day's far banks (DAY_HEAPS): heaps met at their sides, low over the line. Where a bank stands along the
+  // line its tops reach their share of the height; a head is the field over a level that rises from the feet to the
+  // tops. The unlit cloud takes the air's light round it, the heads the sun's white, the more the higher.
+  if(uHeaps.x > 0.0 && up.y > 0.0 && up.y < ${f(Math.sin(((Math.max(DAY_HEAPS.at[0]![2] + DAY_HEAPS.at[0]![3], DAY_HEAPS.at[1]![2] + DAY_HEAPS.at[1]![3]) * 1.5) * Math.PI) / 180))}){
+    float az = safeAtan(up.x, -up.z) * ${f(180 / Math.PI)}, el = safeAtan(up.y, length(up.xz)) * ${f(180 / Math.PI)};
+    vec4 at = az < 0.0 ? vec4(${DAY_HEAPS.at[0]!.map(f).join(', ')}) : vec4(${DAY_HEAPS.at[1]!.map(f).join(', ')}) + vec4(uHeaps.z, uHeaps.z, 0.0, 0.0);
+    float thin = 1.0 - smoothstep(at.x, at.x + ${f(DAY_HEAPS.endDeg)}, az) * (1.0 - smoothstep(at.y - ${f(DAY_HEAPS.endDeg)}, at.y, az));
+    float h = (el / max(uHeaps.y, 1e-2) - at.z + (az < 0.0 ? ${f(DAY_HEAPS.sink)} * (az - at.x) : 0.0)) / at.w;
+    vec4 field = texture(uNoise, vec3(az, el, 4.0) / ${f(DAY_HEAPS.tileDeg)});
+    float over = mix(field.r, field.g, ${f(DAY_HEAPS.fine)}) - mix(${f(DAY_HEAPS.cut[0])}, ${f(DAY_HEAPS.cut[1])}, h) - ${f(DAY_HEAPS.steep)} * max(h - 1.0, 0.0) - ${f(DAY_HEAPS.thin)} * thin - ${f(DAY_HEAPS.foot)} * max(1.0 - h / ${f(DAY_HEAPS.footSoft)}, 0.0);
+    float body = smoothstep(0.0, ${f(DAY_HEAPS.edge)}, over) * uHeaps.x;
+    sky = mix(sky, sky * ${f(DAY_HEAPS.grey)} + uSunSeen * ${f(DAY_HEAPS.white)} * mix(${f(DAY_HEAPS.dim)}, 1.0, smoothstep(0.0, ${f(DAY_HEAPS.litUp)}, h) * smoothstep(0.0, ${f(DAY_HEAPS.litIn)}, over)), body);
   }
   // The low veil is thin: it adds the light it throws forward and lets the rest of what lay behind it through. Of
   // the sky on this line of sight, the share that comes from behind the veil is what the low air before it passes;
@@ -766,10 +772,16 @@ vec3 skySharp(vec3 d){
   float open = 0.0;
   if(uDeckRelief.z > 0.0){
     vec2 p = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4);
-    float stands = softShadeField(p) / max(uSoftShadeDepth, 1e-4);
-    // A stand-in for the switch's own block, named as one: its words are no shade block, so the column from the
-    // showcase's box up to the frame's top is taken as standing type in a frame with a shade.
-    if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, softShadeNear(softShadeOff(p, vec4(uSoftShadePool.x - uSoftShadePool.z, 0.0, 2.0 * uSoftShadePool.z, uSoftShadePool.y - uSoftShadePool.w)), uSoftShadeFallPx));
+    // The blocks are asked only where their answer can reach the pixel: in a frame with a shade, under a lit mass
+    // or inside the band's height. Elsewhere both terms below are the same with any answer, so none is worked;
+    // with no block in the frame the walk is not entered at all.
+    float stands = 0.0;
+    if(uSoftShadeDepth > 0.0 && ((uDeckLit > 1.0 && skyDeckSeen > 0.0) || d.y < uDeckRelief.z)){
+      if(uSoftShadeBlockCount > 0) stands = softShadeField(p) / max(uSoftShadeDepth, 1e-4);
+      // A stand-in for the switch's own block, named as one: its words are no shade block, so the column from the
+      // showcase's box up to the frame's top is taken as standing type in a frame with a shade.
+      if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, softShadeNear(softShadeOff(p, vec4(uSoftShadePool.x - uSoftShadePool.z, 0.0, 2.0 * uSoftShadePool.z, uSoftShadePool.y - uSoftShadePool.w)), uSoftShadeFallPx));
+    }
     if(uDeckLit > 1.0) col *= 1.0 + (uDeckLit - 1.0) * skyDeckSeen * (1.0 - stands);
     open = (1.0 - smoothstep(0.0, uDeckRelief.z, d.y)) * (1.0 - stands);
   }
