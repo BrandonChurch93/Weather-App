@@ -88,6 +88,7 @@ Fallbacks, in order, both built and kept in the code:
 1. The named fallback of METHOD part 1: `light glass` for everything and the single-surface bend (`route=single`) for the large sculpture.
 2. `light glass` alone (`route=light`).
 3. three.js transmission stays written down here and switchable in the lab (`route=three-transmission`), and is not to be used.
+   Since Dec 7, 2026 the route's text is out of `src/world/pipeline.ts` and its name out of `GLASS.routes` (the lead's ruling of 10:13 AM MT: it is no step of this chain, and three's physical material and two lights left the shipped program with it, 2,290 B MEASURED). The commit that last held the text is `52b40837` (tree 34); the measures above and in `measurements.json` were made with it and stand as the record.
 
 Known fault of the chosen route, to cure before the look lock: the inside of a shell must be read near (its own vapour, as `light glass` already does) and only the world behind it far. Until then the vapour reads about a sixth too small in `full` (seen in the side by side; not measured with a rule).
 
