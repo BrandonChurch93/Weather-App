@@ -143,18 +143,12 @@ vec3 vSway(vec3 pl){
 // middle. The middle strays by up to windStray / 2 cells; windReach + windStray / 2 stays at or under half a cell,
 // so no turn crosses a cell's rim. Arithmetic only, no read.
 float vHash(vec2 p);
-// The eyes (orders of 3:13 and 4:26 AM, Dec 6: the ridges wind round a dark eye; the eye is shade, not a hole; two or
-// three hollows, not one in every curl): settings windEyes names each by its place on the mass (shares of the mass's
-// own half width and half height from its middle), its depth and its hand. Round each the place is turned as in a
-// cell of the lattice (by windEyeTurns at its middle, to nothing at windEyeReach cells; the length times the eye's
-// own size). The body is not thinned there. THE DIP OUT (ruling of 5:37 AM, Dec 7): no light dips at an eye.
+// THE EYES OUT (the lead's ruling of Dec 7, 2026, 4:28 PM MT): the turn round a named place of the mass went with
+// its settings; none had stood since 4:41 AM MT, so no text of it was in a shader.
 ${V.windTurns > 0 ? `vec3 vWind(vec3 pl){
   float cm = ${f(V.windM)} * uVMassR.x;
   vec3 p = pl;
-${V.windEyes.map((e) => `  { vec2 co = (pl.xy - uVMassC.xy - vec2(${f(e[0])}, ${f(e[1])}) * uVMassR.xy) / cm; float d2 = dot(co, co) / ${f(e[4] * e[4])}, cw = max(1.0 - d2 / ${f(V.windEyeReach * V.windEyeReach)}, 0.0);
-    float th = ${f(V.windEyeTurns * 6.2832 * e[3])} * cw * cw, sn = sin(th), cs = cos(th);
-    p += vec3(cs * co.x - sn * co.y - co.x, sn * co.x + cs * co.y - co.y, 0.0) * cm; }
-`).join('')}  vec2 cg = (p.xy - uVMassC.xy) / cm, ci = floor(cg + 0.5);
+  vec2 cg = (p.xy - uVMassC.xy) / cm, ci = floor(cg + 0.5);
   vec2 co = cg - ci - (vec2(vHash(ci * 1.7 + 3.1), vHash(ci * 2.3 + 7.7)) - 0.5) * ${f(V.windStray)};
   float cw = max(1.0 - dot(co, co) / ${f(V.windReach * V.windReach)}, 0.0);
   float sv = vHash(ci * 4.7 + 2.9); sv = mix(${f(V.windSmall)}, 1.0, sv * sv);
