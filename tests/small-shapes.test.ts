@@ -3,13 +3,13 @@
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
 import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, gaugeOutline, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, tearMesh, windMesh } from '../src/world/small/geometry';
-import { clearDress, drawsOf, piecesOf, type Moment } from '../src/world/small';
+import { clearDress, drawsOf, isStandIn, piecesOf, type Moment } from '../src/world/small';
 import { iconPieces } from '../src/world/family';
 import { gaugePlateMesh } from '../src/world/small/glyphs';
 import { crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
-import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { CLOUDY, DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -240,7 +240,7 @@ describe('the small things: shapes', () => {
     // Most stand low in the cloud; two stand above its middle (the lead's order of Dec 6, 2026, 1:10 PM MT): the line's bright place on the dome's upper left and the faint upright streak.
     expect(GLEAM.listCloudGlow.lights.filter((light) => light.at[1] < 0).length, 'low in the cloud').toBeGreaterThanOrEqual(3);
     expect(GLEAM.listCloudGlow.lights.filter((light) => light.at[1] >= 0).length, 'above its middle').toBe(2);
-    for (const [code, sliding] of [['I03', 1], ['I09', 1], ['I12', 0], ['I17', 0], ['I27', 0]] as const) {
+    for (const [code, sliding] of [['I03', 1], ['I05', 1], ['I09', 1], ['I12', 0], ['I17', 0], ['I27', 0]] as const) {
       const cloud = piecesOf(code, SPAN, 'small', 30)!.find((one) => one.key === 'cloud')!;
       const at = (loop: number, more: Partial<Moment> = {}) => cloud.lights!({ loop, px: 30, windMph: 0, ...more } as Moment);
       expect(at(0.1).length, code).toBe(still + sliding);
@@ -275,10 +275,19 @@ describe('the small things: shapes', () => {
       expect(band(0.5).along, code).toBeDefined();
     }
   });
+  it('makes the cloudy hour (I05) the rain hour\'s cloud alone, at the icon\'s middle as the cut has it and in the rain hour\'s dress (settings: CLOUDY; MOTION 4.5: the light slides in it)', () => {
+    const rest = { loop: 0, px: 30, windMph: 0 } as Moment;
+    for (const [where, scale, px] of [['box', 'small', 30], ['ring', 'small', 30], ['ring', 'medium', 96]] as const) {
+      const own = piecesOf('I05', SPAN, scale, px, where)!, rain = piecesOf('I12', SPAN, scale, px, where)!.find((one) => one.key === 'cloud')!, at = own[0].pose(rest)!, theirs = rain.pose(rest)!;
+      expect([own.map((one) => one.key), drawsOf(own), isStandIn('I05')], where).toEqual([['cloud'], 1, false]);
+      expect([own[0].mesh().positions, own[0].dress], where).toEqual([rain.mesh().positions, rain.dress]);
+      expect([at.x, at.y, at.z], where).toEqual([theirs.x * CLOUDY.cloud, CLOUDY.cloudUp, theirs.z]);
+    }
+  });
   it('makes the list\'s cloud this folder\'s own plate over the picture\'s forms, as wide as the family\'s cloud and on its top, and leaves the ring\'s cloud the family\'s (settings: LIST_CLOUD.outline)', () => {
     const cloudOf = (code: string, where: 'box' | 'ring', scale: Scale, px: number) => piecesOf(code, SPAN, scale, px, where)!.find((one) => one.key === 'cloud')!.mesh();
     const box = (mesh: FamilyMesh) => { let x0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y1 = Math.max(y1, mesh.positions[i + 1]); } return { wide: x1 - x0, top: y1 }; };
-    for (const code of ['I03', 'I09', 'I12', 'I17', 'I27'] as const) {
+    for (const code of ['I03', 'I05', 'I09', 'I12', 'I17', 'I27'] as const) {
       const list = cloudOf(code, 'box', 'small', 30);
       expect(list.indices.length / 3, code).toBe(6 * LIST_CLOUD.outline.steps);
       expect(volume(list), code).toBeGreaterThan(0);

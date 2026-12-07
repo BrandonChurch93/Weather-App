@@ -174,7 +174,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I12', 'I17', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -339,6 +339,13 @@ export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.31
 
 /** Fog (I27). MEASURED by eye on Free fog (512 px): the cloud above (0.82 of the square wide, its middle 0.16 over the square's), three round-ended bars under it: where each one's middle stands, half its length, and a bar's radius, shares of the span; `slide`: how far a bar slides each way (MOTION 4.4 `bars`: 0.03 m of the metre-wide showcase), each opposite to its neighbour. */
 export const FOG = { cloudSpan: 0.95, cloudAt: [0, 0.17, 0.08] as const, bars: [{ x: -0.057, y: -0.164, half: 0.268 }, { x: -0.025, y: -0.27, half: 0.378 }, { x: -0.062, y: -0.354, half: 0.135 }] as const, tube: 0.037, sides: 6, slide: 0.03 } as const;
+
+/**
+ * Cloudy (I05; first made Dec 7, 2026, 8:55 AM MT, the lead's YES of 8:47 AM MT): the family's rain cloud as the whole icon. MEASURED on the approved cuts, alpha 128 and over, one tool for both:
+ * Free cloud's body is 426 by 255 px of 512 from (41, 128); Free rain's cloud is 426 by 255 px from (41, 50): the same body, 78 px lower, its middle 2 px left of the box's middle and half a px above it.
+ * The family's cloud is one span wide, so `cloud` is 1 time the rain hour's and `cloudUp` 0: the cloud's own middle at the icon's middle (the list's plate, flat at its foot, stands 0.03 of the span above that).
+ */
+export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
 
 /** The thunder cloud's bolt at list size (I17): its glow swells and falls once per 2 beats, no strike (MOTION 4.4 `bolt`). The bead's share of the span, its least size and how much it swells. */
 export const BOLT_GLOW = { rest: 0.6, swell: 0.4, beatsPerSwell: 2 } as const;
