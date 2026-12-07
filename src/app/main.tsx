@@ -23,7 +23,7 @@ import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, levelOf, FIRST_PLACE, type Address, type Touch } from './address';
+import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, levelOf, warmOf, FIRST_PLACE, type Address, type Touch } from './address';
 import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, STAND_IN_LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
@@ -46,7 +46,7 @@ import { fadeOther } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
-import { createWarm, warmLines, warmList, type WarmRead } from './warm';
+import { createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, type Warm, type WarmItem, type WarmRead } from './warm';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createLocationWatch, type PermissionLike } from './location';
@@ -78,9 +78,8 @@ const SCREEN_PANELS: PanelsOf = screenPanels;
 const KEPT_OPENED = 'opened';
 /** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
 const KEPT_VISITED = 'visited';
-/** The preloader's own two parts of its list, before the world's (src/app/preloader.ts). */
+/** The preloader's own part of its list, before the world's (src/app/preloader.ts). */
 const PRELOADER_PROBE = 'page:the level';
-const PRELOADER_FRAME = 'page:the first frame';
 
 /** The device's store, for Live. A browser that refuses it (private mode) keeps nothing. */
 const kept = {
@@ -726,18 +725,55 @@ function start(): void {
     });
     // The words are drawn in the font before a frame is taken. In capture a missing font is an
     // error; a live visitor gets the fallback family instead of a blank page.
-    // The warm-up behind the preloader (src/app/warm.ts; kit/03-METHOD.md, part 16): the list written ahead is the
-    // world's built parts, and one slice meets one part through the runtime's `warmBuffers()`. `window.drawn.warm()`
-    // is its readout: slices done over slices to do, each slice's part and time, the longest, and any door heard.
-    const warm = createWarm(warmList(live.drawn.info().world), () => live.warmBuffers(), () => liveClock?.seconds() ?? 0);
-    Object.assign(window.drawn as object, { warm: (): WarmRead => warm.read() });
-    let warmMet = (): void => undefined;
-    /** How long the first frame's making held the page, seconds of the wall; null where it was not made behind the preloader (fault 169: one slice that holds every program of the screen in view). */
-    let firstMadeSeconds: number | null = null;
-    /** The whole warm-up in one go: where no visitor waits on the page (capture, a builder's stepped page, the film). */
-    const warmWhole = (): void => { while (warm.step()); warmMet(); };
-    // In capture the warm-up is whole before `ready`: no frame is asked for until every part's door has been met.
-    Promise.all([typeFontReady(), source.load(address)]).then(() => { if (address.mode === 'capture') warmWhole(); resolveReady(); }, (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
+    // The warm-up (src/app/warm.ts; kit/03-METHOD.md, part 16): two lists written ahead, one met before the first
+    // frame and one behind the live page, a slice a call of the world's door through the runtime's `warmPart()`.
+    // `window.drawn.warm()` is the readout: the first list's slices, each with its part and time, the longest, any
+    // door heard; `after`, the second list's; `frames`, the frames drawn since and those of them that left room.
+    const registered = warmList(live.drawn.info().world);
+    const listOf = (items: readonly WarmItem[]): Warm => createWarmPlan(items, (part, step) => live.warmPart(part, step), () => liveClock?.seconds() ?? 0);
+    /** Empty until `writeWarm`: what the first frame draws is asked for when the page is about to meet it. */
+    let warm = { cover: listOf([]), after: listOf([]) };
+    const warmFrames = { drawn: 0, room: 0, starved: 0 };
+    Object.assign(window.drawn as object, { warm: (): WarmRead & { after: WarmRead; frames: typeof warmFrames } => ({ ...warm.cover.read(), after: warm.after.read(), frames: { ...warmFrames } }) });
+    /** How long the first frame's draw held the page, seconds of the wall; null before it. Behind the cover every program it needs was made a slice at a time (fault 169). */
+    let firstDrawSeconds: number | null = null;
+    /**
+     * The lists are written. A visitor's page (`preloaderRuns`): what its first frame draws whole, every other part
+     * empty, and those filled behind the live page. A capture, a builder's stepped page and the film in the page:
+     * what the frame in hand draws, the rest at first use. `warm=whole` in the address, and the probe page: every
+     * part whole before the first frame.
+     */
+    const writeWarm = (): void => {
+      const plans = warmPlans(registered, live.partsOf(), warmOf(window.location.href) ?? (address.mode === 'probe' ? 'whole' : preloaderRuns ? 'live' : 'first'));
+      warm = { cover: listOf(plans.cover), after: listOf(plans.after) };
+      preloader.list([...preloaderOwn, ...warm.cover.read().listed]);
+    };
+    /** One turn of the browser: the page can answer a finger between two slices. Not a tick of the display: a slice does not wait for one. */
+    const turn = (step: () => void): void => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => { channel.port1.close(); step(); };
+      channel.port2.postMessage(null);
+    };
+    /** A tick of the display, then a turn: what the page wrote last is painted before `step` runs. A page not shown has no tick: a turn alone. */
+    const painted = (step: () => void): void => { if (document.visibilityState === 'visible') requestAnimationFrame(() => turn(step)); else turn(step); };
+    /**
+     * A list of the warm-up, one slice a turn of the browser; resolves when the list is over. The bar is painted
+     * before a slice begins wherever its word moved, and a door that says "wait" is asked again after a tick of the
+     * display: the card builds meanwhile.
+     */
+    const warmUp = (list: Warm): Promise<void> => new Promise((resolve) => {
+      const one = () => {
+        const slice = list.slice();
+        if (slice === null) return resolve();
+        if (slice.said === 'done') preloader.meet(slice.part);
+        (slice.said === 'wait' || preloader.moved() ? painted : turn)(one);
+      };
+      (preloader.moved() ? painted : turn)(one);
+    });
+    /** The first list, written and met: before `ready` in capture, behind the cover on a visitor's page. */
+    const warmFirst = (): Promise<void> => { writeWarm(); return warmUp(warm.cover); };
+    // In capture the first list is met before `ready`: no frame is asked for until every part the address draws has been.
+    Promise.all([typeFontReady(), source.load(address)]).then(() => (address.mode === 'capture' ? warmFirst() : undefined)).then(resolveReady, (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
 
     // R07: loaded at `/`, real paths are written only after a route path was seen to answer with the app.
     if (address.mode === 'live' && loadedAt === '/') {
@@ -752,16 +788,16 @@ function start(): void {
     // at; it is handed to the runtime in every mode, and in capture the runtime forces its own whatever it is handed.
     const levelWord = levelOf(window.location.href);
     if (levelWord !== null) live.setLevel(levelWord.level);
-    // The preloader's list, written ahead: the level's probe where one runs, the first frame's making, the world's
-    // parts. `window.drawn.preloader()` is its readout; `warmWhole` says whether every part's door was met AND the
-    // world's 0 was "nothing left" (`info().world.warmReady`: its 0 before a frame was drawn is not).
+    // The preloader's list, written ahead: the level's probe where one runs, then the warm-up's first list (the
+    // world's parts until `writeWarm` knows their order). `window.drawn.preloader()` is its readout; `coverMet`
+    // says whether every part of the first list was met AND the world says so (`info().world.warmReady`).
     const preloaderRuns = address.mode === 'live' && frameGateOn;
-    preloader.list([...(preloaderRuns && levelWord === null ? [PRELOADER_PROBE] : []), ...(preloaderRuns ? [PRELOADER_FRAME] : []), ...warm.read().listed]);
-    warmMet = (): void => { const now = warm.read(); for (const part of now.listed.slice(0, now.done)) preloader.meet(part); };
+    const preloaderOwn = preloaderRuns && levelWord === null ? [PRELOADER_PROBE] : [];
+    preloader.list([...preloaderOwn, ...registered]);
     Object.assign(window.drawn as object, {
       preloader: () => {
-        const now = warm.read();
-        return { ...preloader.read(), firstMadeSeconds, warmWhole: now.ended && now.leftAtEnd === 0 && (live.drawn.info().world as { warmReady?: unknown } | null)?.warmReady === true };
+        const now = warm.cover.read();
+        return { ...preloader.read(), firstDrawSeconds, coverMet: now.ended && now.leftAtEnd === 0 && (live.drawn.info().world as { warmReady?: unknown } | null)?.warmReady === true };
       },
     });
     const floors = config.tiers.floorFps;
@@ -904,28 +940,9 @@ function start(): void {
       live.setLevel(picked);
       levelRule = createLevelRule(picked, floors, 'probe', found, levelSteps());
     };
-    /** One turn of the browser: the page can paint, and answer a finger, between two slices. Not a tick of the display: a slice does not wait for one. */
-    const turn = (step: () => void): void => {
-      const channel = new MessageChannel();
-      channel.port1.onmessage = () => { channel.port1.close(); step(); };
-      channel.port2.postMessage(null);
-    };
-    /**
-     * The warm-up in slices, one part a turn of the browser; resolves when the list is done, or, behind the
-     * preloader (`timed`), when its time is spent: no further slice is begun, and the parts not met are made at
-     * first use (`window.drawn.preloader().unmet`).
-     */
-    const warmUp = (timed = false): Promise<void> => new Promise((resolve) => {
-      const one = () => {
-        const more = warm.step();
-        warmMet();
-        if (more && !(timed && preloader.spent())) turn(one); else resolve();
-      };
-      turn(one);
-    });
     if (address.mode === 'probe') {
       // The probe page says the level a live page would start at, and draws its frames at it.
-      void (levelWord !== null ? Promise.resolve() : probeLevel()).then(() => warmUp()).then(() => runProbe(live, config, levelRule.read(), warm.read(), (text) => {
+      void (levelWord !== null ? Promise.resolve() : probeLevel()).then(warmFirst).then(() => runProbe(live, config, levelRule.read(), warm.cover.read(), (text) => {
         note = text;
         render();
       }));
@@ -966,25 +983,13 @@ function start(): void {
     const openingRuns = () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null;
     /** The picture's clock just before the frame shown last was drawn; null before the first. */
     let shownAt: number | null = null;
-    /**
-     * The first frame's making, behind the preloader, not shown and not counted: the pipeline of the size is made by
-     * its first frame, and until it stands the world's door has nothing to warm (`warmReady`). The bar stands still
-     * while it runs: its making in slices is the world's to bring. A frame that throws here is heard by the tick's
-     * own draw, as ever.
-     */
-    const makeFirst = (): Promise<void> => new Promise((resolve) => {
-      // The bar as it stands is painted first (a tick of the display, then a turn): the making is one long piece of work.
-      requestAnimationFrame(() => turn(() => {
-        const from = liveClock!.seconds();
-        try { drawOne(); } catch { /* the tick's own draw throws it again, uncaught, as before */ }
-        firstMadeSeconds = liveClock!.seconds() - from;
-        preloader.meet(PRELOADER_FRAME);
-        resolve();
-      }));
-    });
     /** The frames the level's rule has counted, of those the gate has seen ended. */
     let levelCounted = 0;
+    /** For the slices behind the live page: when the tick before began, the ticks held back since the frame drawn last, and whether the second list is over. */
+    let tickBefore: number | null = null, heldTicks = 0, afterOver = false, starved = 0;
     const tick = () => {
+      const began = liveClock!.seconds(), sinceTick = tickBefore === null ? 0 : began - tickBefore;
+      tickBefore = began;
       // Held back: nothing is drawn and no time is read; the next tick asks again.
       const may = gate.mayDraw();
       // The level's rule counts the frames the card has finished (the gate's fences seen ended at this tick), not
@@ -995,6 +1000,7 @@ function start(): void {
         if (to !== null) live.setLevel(to);
       }
       if (!may) {
+        heldTicks += 1;
         requestAnimationFrame(tick);
         return;
       }
@@ -1010,6 +1016,7 @@ function start(): void {
       pictureClock!.frame();
       const at = pictureClock!.seconds();
       drawOne();
+      firstDrawSeconds ??= liveClock!.seconds() - began;
       // While the opening runs the page looks at each frame it drew. One that holds a part which cannot draw yet is
       // not shown: the picture before it is drawn again in its place, the clock stands there, and the page waits.
       if (hold.watching() && hold.drew(partsLacking(live.drawn.info()), openingRuns())) {
@@ -1045,6 +1052,20 @@ function start(): void {
       const timeMoved = takeTime(live);
       if (takeLand(live) || timeMoved) flushSync(render);
       gate.drew();
+      // Behind the live page: one slice of the second list after a frame that left room, in a turn of its own, so
+      // the frame is handed over first. Never two a frame.
+      warmFrames.drawn += 1;
+      const room = frameLeftRoom(liveClock!.seconds() - began, sinceTick, heldTicks);
+      if (room) warmFrames.room += 1;
+      if (!afterOver) {
+        // A page at rest whose frames leave no room is given a slice all the same, so the list ends on every machine.
+        if (sliceDue(room, live.moveNow() === null && !openingRuns(), starved)) {
+          if (!room) warmFrames.starved += 1;
+          starved = 0;
+          turn(() => { afterOver = warm.after.slice() === null; });
+        } else starved += 1;
+      }
+      heldTicks = 0;
       requestAnimationFrame(tick);
     };
     // A tab shown again is a start of drawing: its first seconds are not counted.
@@ -1059,8 +1080,8 @@ function start(): void {
       // its first frame): the opening loses no beat to the probe. A probe that fails leaves the level as made.
       pictureClock!.hold(pictureClock!.seconds());
       unseen(true);
-      // The warm-up follows the probe, behind the same hold: the first frame shown finds every part's door met.
-      void probeLevel().catch(() => undefined).then(() => { preloader.meet(PRELOADER_PROBE); return makeFirst(); }).then(() => warmUp(true)).then(() => {
+      // The warm-up's first list follows the probe, behind the same hold: the first frame finds what it draws met.
+      void probeLevel().catch(() => undefined).then(() => { preloader.meet(PRELOADER_PROBE); return warmFirst(); }).then(() => {
         pictureClock!.release();
         unseen(false);
         requestAnimationFrame(tick);
@@ -1068,18 +1089,17 @@ function start(): void {
     } else {
       if (levelWord !== null) levelRule = createLevelRule(levelWord.level, floors, 'word', null, levelSteps());
       if (address.mode === 'live' && gate.read().mode !== 'off') {
-        // A live page whose address names its level: no probe, the warm-up alone behind the hold.
+        // A live page whose address names its level: no probe, the warm-up's first list alone behind the hold.
         pictureClock!.hold(pictureClock!.seconds());
         unseen(true);
-        void makeFirst().then(() => warmUp(true)).then(() => {
+        void warmFirst().then(() => {
           pictureClock!.release();
           unseen(false);
           requestAnimationFrame(tick);
         });
       } else {
-        // A builder's stepped page (`gate=off`) and the film in the page: the warm-up whole, then the first tick as ever.
-        warmWhole();
-        requestAnimationFrame(tick);
+        // A builder's stepped page (`gate=off`) and the film in the page: what the frame in hand draws, then the first tick.
+        void warmFirst().then(() => requestAnimationFrame(tick));
       }
     }
   };

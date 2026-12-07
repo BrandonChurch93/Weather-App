@@ -5,12 +5,12 @@
 // The cover itself is index.html's (`#pre`): it is painted before any script of the program has loaded, by one
 // inline line that reads what the device keeps. This file is what the program does with it:
 // - THE BAR. Its fill is parts met over parts listed and never moves back. The list is written ahead: the level's
-//   probe where one runs, the first frame's making, then the world's parts (src/app/warm.ts), one a slice.
-// - THE LONGEST IT STANDS. A list that is empty, a door that throws and a door that never ends must not hold the
-//   page. The probe and the warm-up are given `PRELOADER_MOST_SECONDS` of the wall between them; when they are
-//   spent no further slice is begun, and the page goes on to its first frame. The parts not met are made at first
-//   use, and `window.drawn.preloader()` and `window.drawn.warm()` name them. The first frame's own making is not
-//   in that time: no page can show a frame that is not made.
+//   probe where one runs, then the warm-up's first list (src/app/warm.ts): what the first frame draws, whole, and
+//   every other part empty. The fill is set outright, and the page paints it before the next slice begins.
+// - ITS END IS THE LIST MET, not a clock (the lead's ruling of Dec 7, 2026, 3:38 AM MT), so the bar stands full when
+//   the cover goes. A list that is empty, a door that throws and a door that never ends do not hold the page
+//   (src/app/warm.ts). `PRELOADER_MOST_SECONDS` is what the hold is judged by on a card: `late` says it was passed,
+//   and nothing is cut by it. `window.drawn.preloader()` and `window.drawn.warm()` name what was met.
 // - THE END. The cover goes in the same turn of the display as the first frame shown. Where an opening plays the
 //   cover and the opening's first frame are one colour and it goes at once; where none plays it fades over
 //   `PRELOADER_FADE_BEATS`, so the first frame comes over the hour's sky. The fade is carried by the page's own
@@ -20,7 +20,7 @@
 
 /** The cover's id in index.html. */
 export const PRELOADER_ID = 'pre';
-/** The most seconds of the wall the probe and the warm-up may take between them before the page goes on. */
+/** The hold a card is judged by, seconds of the wall: the probe and the warm-up's first list between them (kit/03-METHOD.md, part 16, steps 1 and 2). Read, never a cut. */
 export const PRELOADER_MOST_SECONDS = 8;
 /** The fade of the cover where no opening plays, in beats: no longer than 1 (the lead's ruling). */
 export const PRELOADER_FADE_BEATS = 0.5;
@@ -48,8 +48,8 @@ export interface PreloaderRead {
   fill: number;
   /** Seconds from the preloader's start to now, or to the cover's end once it has gone. */
   stoodSeconds: number;
-  /** Whether the time for the probe and the warm-up is spent: no further slice is begun. */
-  spent: boolean;
+  /** Whether the cover stood longer than `PRELOADER_MOST_SECONDS`. */
+  late: boolean;
   /** Whether the cover has gone, and the fade it went by, seconds (0: at once); null while it stands. */
   ended: boolean;
   fadeSeconds: number | null;
@@ -60,8 +60,8 @@ export interface Preloader {
   list(names: readonly string[]): void;
   /** A part is met: once, and only a part of the list. */
   meet(name: string): void;
-  /** Whether the time for the probe and the warm-up is spent. */
-  spent(): boolean;
+  /** Whether the bar's word moved since this was asked last: the page then paints before its next slice. Never where there is no cover. */
+  moved(): boolean;
   /** The cover goes: at once (`fadeSeconds` 0) or by a fade the page's frames carry (`frame`). Once: a second call does nothing. */
   end(fadeSeconds: number): void;
   /** One frame of the page was shown: the fade goes on by the clock, and at its end the cover is taken away. */
@@ -87,6 +87,8 @@ export function createPreloader(cover: PreloaderCover | null, seconds: () => num
   let endedAt: number | null = null;
   let fade: number | null = null;
   let gone = false;
+  /** The fill when `moved` was asked last. */
+  let asked = 0;
   const away = () => { if (!gone) { gone = true; cover?.away(); } };
   const show = () => {
     fill = barFill(met.filter((name) => listed.includes(name)).length, listed.length, fill);
@@ -103,7 +105,11 @@ export function createPreloader(cover: PreloaderCover | null, seconds: () => num
       met.push(name);
       show();
     },
-    spent: () => seconds() - from >= mostSeconds,
+    moved() {
+      const was = asked;
+      asked = fill;
+      return cover !== null && !gone && fill !== was;
+    },
     end(fadeSeconds) {
       if (endedAt !== null) return;
       endedAt = seconds();
@@ -123,7 +129,7 @@ export function createPreloader(cover: PreloaderCover | null, seconds: () => num
       unmet: listed.filter((name) => !met.includes(name)),
       fill,
       stoodSeconds: (endedAt ?? seconds()) - from,
-      spent: (endedAt ?? seconds()) - from >= mostSeconds,
+      late: (endedAt ?? seconds()) - from > mostSeconds,
       ended: endedAt !== null,
       fadeSeconds: fade,
     }),

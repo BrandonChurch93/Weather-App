@@ -1,10 +1,18 @@
-// The warm-up behind the preloader, the page's half (kit/03-METHOD.md, part 16, lines 303 and 308; the lead's order
-// of Dec 6, 2026, 9:03 PM MT). The world's door meets ONE part a call (src/world/index.ts, `World.warmBuffers`,
-// reached through the runtime's `warmBuffers()`); this file holds the list written ahead and goes down it one part a
-// slice, so the page can give the browser a turn between two slices and a bar can stand at parts met over parts
-// listed. A part's door may say "more" and is then met again by the next slice (the lead's word of Dec 6, 2026,
-// 9:38 PM MT). A door that throws is heard once, written down, its part counted as met, and the next slice goes
-// on: one part's fault never holds the page. It reads no clock of its own: it is handed the injected one's seconds.
+// The warm-up behind the preloader, the page's half (kit/03-METHOD.md, part 16, lines 303 to 308; the lead's
+// rulings of Dec 7, 2026, 3:22, 3:38 and 3:48 AM MT). The world's door meets ONE part by name, one piece of its work
+// a call (src/world/index.ts, `World.warmPart`, reached through the runtime's `warmPart()`), and says what the frame
+// in hand draws (`partsOf`). This file writes the lists ahead and goes down one a call: ONE CALL IS ONE SLICE, so
+// the page can give the browser a turn between two, a bar can stand at parts met over parts listed, and no slice
+// asks the card for more than one program (a door's own rule). A door says "more" (met again by the next slice),
+// "wait" (the card is building: nothing to do until a frame of the display has passed) or "done". A door that
+// throws is heard once, written down, its part counted as met, and the next slice goes on: one part's fault never
+// holds the page. It reads no clock of its own: it is handed the injected one's seconds.
+//
+// THE LISTS (`warmPlans`). Behind the cover: what the first frame draws, whole, the pipeline first; then every other
+// part EMPTY (its programs, targets, buffers and textures made at their final size, nothing filled). After the first
+// frame, behind the live page: those other parts FILLED, slabs last, at most one slice a frame and only after a
+// frame that left room (`frameLeftRoom`), or at rest after `WARM_STARVED_FRAMES` frames that left none (`sliceDue`). A capture meets what its address draws, whole, and the rest at first use;
+// a word of the address (`warm=whole`, src/app/address.ts) meets every part whole before the first frame.
 
 /**
  * The most calls in a row one part's door is given before the warm-up ends without it: a door that says "more" for
@@ -18,10 +26,21 @@ export const WARM_MOST_CALLS_A_PART = 1600;
 /** The most calls one part's door is known to need (the land's, as above): the limit is four times it at the least. */
 export const WARM_MOST_CALLS_KNOWN = 392;
 
-/** One slice: the part met, how many parts the world said were left after it, how long it took, and what was heard from a door that threw. */
+/** What a door is asked for: no step is the part whole. */
+export type WarmStep = 'empty' | 'fill';
+/** What a door says: the part is met, it has more to do, or the card is building and a frame must pass. */
+export type WarmAnswer = 'done' | 'more' | 'wait';
+/** One line of a list written ahead. */
+export interface WarmItem {
+  part: string;
+  step?: WarmStep;
+}
+
+/** One slice, which is one call of a door: the part, the step asked, what the door said, how long it took, and what was heard from a door that threw. */
 export interface WarmSlice {
   part: string;
-  left: number;
+  step: WarmStep | null;
+  said: WarmAnswer;
   seconds: number;
   heard: string | null;
 }
@@ -29,112 +48,149 @@ export interface WarmSlice {
 export interface WarmRead {
   /** The list written ahead: the parts to meet, in the order they are met. */
   listed: readonly string[];
-  /** Parts met whole. The bar is `done` over `listed.length`: it never goes back, and it is full when the warm-up is over. */
+  /** Parts met. The bar is `done` over `listed.length`: it never goes back. */
   done: number;
-  /** Whether the warm-up is over: the world has no part left. Over at once where the list is empty. */
+  /** Whether the list is over: every part met or given up. Over at once where the list is empty. */
   ended: boolean;
-  /** Every slice, in order. A part whose door says "more" is met again in the next slice, so a part may have several. */
+  /** Every slice, in order. A part whose door says "more" or "wait" is met again in the next slice, so a part may have several. */
   slices: readonly WarmSlice[];
   /** The longest slice and the part that took it; null before the first. */
   longest: { part: string; seconds: number } | null;
   /** All the slices' time together. */
   seconds: number;
-  /** What was heard, one line each: a door that threw (`part: message`), a door that never stopped saying "more", a number the list cannot follow. */
+  /** What was heard, one line each: a door that threw (`part: message`), a door that never said "done". */
   heard: readonly string[];
-  /** How many parts of the list were not met whole when the warm-up ended: 0 where it ended with every part met. */
+  /** How many parts of the list are not met: 0 where the list ended with every part met. */
   leftAtEnd: number;
-  /** The part whose door said "more" `WARM_MOST_CALLS_A_PART` times in a row, and the calls it was given; null where none did. */
-  gaveUp: { part: string; calls: number } | null;
-  /**
-   * The world answered fewer parts left than one call can meet (0 where no pipeline stands yet is one such answer:
-   * NOT "done"): the number it gave. The warm-up ended there with the parts not met still counted as left. Null where it never did.
-   */
-  unmet: number | null;
+  /** The parts whose doors were given `WARM_MOST_CALLS_A_PART` calls and never said "done"; the list went on without each. */
+  gaveUp: readonly string[];
   /** The part whose slice is running now; null between two slices. What the card is asked to make meanwhile is that part's. */
   meeting: string | null;
 }
 
 export interface Warm {
-  /** One slice: one call of the door. Gives whether a slice is still to do. Does nothing once ended. */
-  step(): boolean;
+  /** One slice: one call of a door. Gives the slice; null once the list is over, and nothing is called. */
+  slice(): WarmSlice | null;
   read(): WarmRead;
 }
 
 /**
- * `listed`: the list written ahead (the world's `builtParts()`; empty where no part has a built drawer or the view
- * has no world). `door`: one call is one slice of the world's work and gives how many parts are left (the
- * runtime's `warmBuffers`): the part met is the first of the list the world has not finished, so a part that says
- * "more" (the number does not fall) is met again by the next call.
+ * `items`: a list written ahead (`warmPlans`). `door`: one call is one slice of one part's work (the runtime's
+ * `warmPart`). A part is met when its door says "done", or throws.
  */
-export function createWarm(listed: readonly string[], door: () => number, seconds: () => number): Warm {
-  const list = [...listed];
+export function createWarmPlan(items: readonly WarmItem[], door: (part: string, step?: WarmStep) => WarmAnswer, seconds: () => number): Warm {
+  const list = [...items];
   const slices: WarmSlice[] = [];
   const heard: string[] = [];
+  const gaveUp: string[] = [];
   let longest: { part: string; seconds: number } | null = null;
   let total = 0;
   let meeting: string | null = null;
-  /** Parts the world has not finished, as it said last; the whole list before the first call. */
-  let left = list.length;
-  /** Calls in a row that left the number as it was. */
-  let again = 0;
-  let over = list.length === 0;
-  let gaveUp: { part: string; calls: number } | null = null;
-  let unmet: number | null = null;
+  /** The line of the list in hand, and the calls its door has been given. */
+  let at = 0;
+  let calls = 0;
   return {
-    step() {
-      if (over) return false;
-      const part = list[Math.min(list.length - 1, Math.max(0, list.length - left))];
+    slice() {
+      if (at >= list.length) return null;
+      const { part, step } = list[at];
       const from = seconds();
-      let now: number;
-      let said: string | null = null;
+      let said: WarmAnswer = 'done';
+      let line: string | null = null;
       meeting = part;
       try {
-        now = door();
+        const answer = door(part, step);
+        if (answer === 'more' || answer === 'wait') said = answer;
       } catch (error) {
-        // The world counts a part as met before its door is called: the list goes on from the next.
-        now = left - 1;
-        said = `${part}: ${error instanceof Error ? error.message : String(error)}`;
-        heard.push(said);
+        line = `${part}: ${error instanceof Error ? error.message : String(error)}`;
+        heard.push(line);
       }
       meeting = null;
-      // The world's number, held to what the list can show: never under none, never over the list.
-      now = Math.min(list.length, Math.max(0, Math.floor(now)));
       const took = Math.max(0, seconds() - from);
-      slices.push({ part, left: now, seconds: took, heard: said });
+      const slice: WarmSlice = { part, step: step ?? null, said, seconds: took, heard: line };
+      slices.push(slice);
       total += took;
       if (longest === null || took > longest.seconds) longest = { part, seconds: took };
-      if (now < left - 1) {
-        // One call meets one part at most. A number that falls further is not a part met: the world had nothing to
-        // meet them with (it answers 0 where no pipeline stands). Nothing is counted as met by it.
-        unmet = now;
-        heard.push(`${part}: the world answered ${now} left with ${left} parts not met; none of them is counted as met`);
-        over = true;
-        return false;
-      }
-      again = now >= left ? again + 1 : 0;
-      left = Math.min(left, now);
-      if (left === 0) over = true;
-      else if (again >= WARM_MOST_CALLS_A_PART) {
-        gaveUp = { part, calls: again };
-        heard.push(`${part}: its door said "more" ${again} times; the warm-up ended with ${left} parts left`);
-        over = true;
-      }
-      return !over;
+      calls += 1;
+      if (said !== 'done' && calls >= WARM_MOST_CALLS_A_PART) {
+        gaveUp.push(part);
+        heard.push(`${part}: its door was given ${calls} calls and never said "done"; the list went on without it`);
+      } else if (said !== 'done') return slice;
+      at += 1;
+      calls = 0;
+      return slice;
     },
     read: () => ({
-      listed: list,
-      done: list.length - left,
-      ended: over,
+      listed: list.map((item) => item.part),
+      done: at - gaveUp.length,
+      ended: at >= list.length,
       slices: [...slices],
       longest,
       seconds: total,
       heard: [...heard],
-      leftAtEnd: left,
-      gaveUp,
-      unmet,
+      leftAtEnd: list.length - at + gaveUp.length,
+      gaveUp: [...gaveUp],
       meeting,
     }),
   };
+}
+
+/** The world's own name for its pipeline in `partsOf` and at its door (src/world/index.ts). */
+export const WARM_PIPELINE = 'pipeline';
+
+/** The lists written ahead. `cover`: met before the first frame. `after`: met behind the live page, a slice a frame. */
+export interface WarmPlans {
+  cover: WarmItem[];
+  after: WarmItem[];
+}
+
+/**
+ * `registered`: the world's built parts (`warmList`). `first`: what the frame in hand draws, the pipeline first
+ * (the runtime's `partsOf()`; empty where the view has no world, and then nothing is listed). `all`: 'whole' meets
+ * every part whole before the first frame (the address's word), 'first' those of `first` alone (a capture), 'live'
+ * those whole, the rest empty, and the rest filled after, slabs last.
+ */
+export function warmPlans(registered: readonly string[], first: readonly string[], all: 'whole' | 'first' | 'live'): WarmPlans {
+  if (first.length === 0) return { cover: [], after: [] };
+  const cover: WarmItem[] = first.map((part) => ({ part }));
+  const rest = all === 'first' ? [] : registered.filter((part) => !first.includes(part));
+  if (all !== 'live') return { cover: [...cover, ...rest.map((part) => ({ part }))], after: [] };
+  const slab = (part: string): boolean => part.endsWith('-slab');
+  return {
+    cover: [...cover, ...rest.map((part): WarmItem => ({ part, step: 'empty' }))],
+    after: [...rest.filter((part) => !slab(part)), ...rest.filter(slab)].map((part): WarmItem => ({ part, step: 'fill' })),
+  };
+}
+
+/**
+ * The most of a tick of the display the page's own work of a frame may take for that frame to have left room: a
+ * slice behind the live page is begun only after such a frame.
+ */
+export const WARM_ROOM_SHARE = 0.5;
+/**
+ * The most one slice behind the live page should cost, seconds, judged on a card (on a machine that draws in software
+ * the times are logged, not asserted: kit/03-METHOD.md line 308): a quarter of a 60 Hz tick, so that with the page's
+ * half a quarter is spare. A door is handed no clock: its own settings fix the work of one call by a count, the same
+ * on every machine. Nothing is cut by this number; the readout's slices carry their times.
+ */
+export const WARM_LIVE_SLICE_SECONDS = 0.004;
+/**
+ * Whether the frame just drawn left room for a slice. `workSeconds`: the page's own work of its tick. `tickSeconds`:
+ * from the tick before to this one. `heldTicks`: ticks since the frame before that drew nothing because the card had
+ * not finished it (src/app/frameGate.ts): any is a card with no room.
+ */
+export function frameLeftRoom(workSeconds: number, tickSeconds: number, heldTicks: number): boolean {
+  return heldTicks === 0 && tickSeconds > 0 && workSeconds <= WARM_ROOM_SHARE * tickSeconds;
+}
+/**
+ * The frames in a row that left no room after which a page AT REST is given one slice all the same: the second list
+ * must end on every machine (the lead's ruling of Dec 7, 2026, 4:12 AM MT), and a machine whose frames never leave
+ * room (one that draws in software) would starve it. In a move between screens or kinds, and in the opening, a slice
+ * is given only after a frame that left room.
+ */
+export const WARM_STARVED_FRAMES = 4;
+/** Whether a slice of the second list is begun after this frame. `starvedFrames`: frames drawn since the last slice, none of which left room. */
+export function sliceDue(room: boolean, atRest: boolean, starvedFrames: number): boolean {
+  return room || (atRest && starvedFrames >= WARM_STARVED_FRAMES);
 }
 
 /** The list written ahead, from the world's own readout (`info().world`): the registered parts where the pipeline draws, none elsewhere. */

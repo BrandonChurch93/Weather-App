@@ -1,23 +1,44 @@
-// The warm-up behind the preloader, on the page (src/app/warm.ts, the page's half; the seam `warmBuffers(): number`
-// of src/capture/drawn.ts; the world's door, src/world/index.ts `World.warmBuffers`; kit/03-METHOD.md, part 16, lines
-// 303, 304 and 308; the lead's orders of Dec 6, 2026, 9:03 and 9:09 PM MT). The slicer's own tests are
+// The warm-up on the page (src/app/warm.ts, the page's half; the seam `warmPart(part, step?)` and `partsOf()` of
+// src/capture/drawn.ts; the world's door, src/world/index.ts `World.warmPart`; kit/03-METHOD.md, part 16, lines 303
+// to 308; the lead's rulings of Dec 7, 2026, 3:22, 3:38 and 3:48 AM MT). The lists' own tests are
 // tests/frame-warm.test.ts. Not part of `npm run test` (a browser). Two runs:
-//   node tests/warm-door.mjs               `slice-short` on the three sizes, in capture and on a live page: the slices run
-//                                          in the order of the list written ahead, one part a slice, every part of the
-//                                          list met; the runtime's number after each slice is the world's (parts left);
-//                                          no slice asks the card for more than one program; no door was heard to
-//                                          throw; on a live page the first frame is made unseen before the warm-up and
-//                                          the page is not shown before the warm-up is over, the warm-up comes after
-//                                          the probe, and the preloader's bar never moves back and ends full. The slices' times
-//                                          are LOGGED and not asserted (line 308: the build machine draws in
-//                                          software), the longest with its part. Exit 0 when all hold.
+//   node tests/warm-door.mjs               `slice-short` on the three sizes.
+//                                          IN CAPTURE: the list met before `ready` is what the address draws, whole,
+//                                          the pipeline first, and no frame has been drawn; ONE CALL OF A DOOR IS ONE
+//                                          SLICE, and no slice asks the card for more than one program; the first
+//                                          frame then asks for none. With `warm=whole` in the address every part of
+//                                          the world is met whole (the whole warm-up, once a gate a size). A capture
+//                                          page that goes on to another scene draws that scene's parts whole in the
+//                                          first frame that shows them: its pixels are those of a page that met
+//                                          every part first.
+//                                          ON A VISITOR'S PAGE: the probe, then the first list (what the first frame
+//                                          draws whole, every other part empty), then the first frame, shown; the page
+//                                          is not shown before the list is over; the bar never moves back and stood
+//                                          full when the cover went; the first frame's draw asks for no program; the
+//                                          second list (those parts filled, slabs last) runs after the first frame,
+//                                          never two slices a frame and only after a frame that left room. The
+//                                          slices' times are LOGGED and not asserted (line 308: the build machine
+//                                          draws in software), the longest with its part, and the slices behind the
+//                                          live page over 4 ms by part. Exit 0 when all hold.
 //   node tests/warm-door.mjs --made-early  `made-early`: the four counts (programs, textures, buffers, targets MADE,
-//                                          counted in the page) read at the end of the preloader and again after a
-//                                          walk of Now, Map, Storm and Places on a live page. Exit 0 only when the two
-//                                          reads are equal. It fails while a part makes its things at its first draw
-//                                          and not behind its door (fault 149: the world's, the stage's, the land's).
+//                                          counted in the page) read when the first list ended and again after a
+//                                          walk of Now, Map, Storm and Places on a live page; what was made since is
+//                                          told by the part whose slice of the second list made it, the rest at a
+//                                          first draw. Exit 0 only when the two reads are equal (line 304). It fails
+//                                          while a part makes its things in its filling or at its first draw and not
+//                                          empty behind the cover (fault 149: each part's own builder's).
+//   node tests/warm-door.mjs --rest        the lead's ruling of Dec 7, 2026, 4:06 AM MT (line 304): under the cover
+//                                          the doors are handed the FRAME AT REST, every object whole, so nothing is
+//                                          made once the cover has gone. On iPad and iPhone, on two recorded days, a
+//                                          visitor's page at Now: the four counts as they stood when the first list
+//                                          ended, again at rest after the whole opening, again after one step of
+//                                          level down and after the step back up. Exit 0 only when nothing was made
+//                                          on the way; what was is told by the part whose slice made it.
+//   node tests/warm-door.mjs --ready       the four counts when a visitor's page says ready and 9 s later, on the
+//                                          three sizes (rainbow, level=high): ready is said with the cover's list met
+//                                          whole, and nothing is made after it.
 // Every address here names its view, and each page is fresh. `data=showcase` keeps a page on fixed data.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
@@ -30,10 +51,19 @@ const KINDS = ['programs', 'textures', 'buffers', 'targets'];
 /** The most a page is waited on, ms of the machine's own time, and how often it is asked. */
 const WAIT_MS = 300000;
 const ASK_MS = 50;
+/** src/app/warm.ts, `WARM_LIVE_SLICE_SECONDS`, in ms: what a slice behind the live page should cost on a card. Logged against, never asserted. */
+const LIVE_SLICE_MS = 4;
+/** The film's frames a capture page goes on to after its first, until one draws a part its first list did not hold. */
+const FILM_ON = [500, 900, 1300, 1700, 2100];
 /** `made-early`: the frames drawn at rest on a screen of the walk before its counts are read. */
 const FRAMES_AT_REST = 3;
 const WALK = ['now', 'map', 'storm', 'places'];
-const run = process.argv.includes('--made-early') ? 'made-early' : 'slice-short';
+/** `rest`: two recorded days, the first and the last the repository holds (data/recorded). */
+const RECORDED = readdirSync(join(ROOT, 'data', 'recorded')).filter((name) => /^\d{8}T\d{4}Z$/.test(name)).sort();
+const DAYS = [RECORDED[0], RECORDED[RECORDED.length - 1]];
+const run = process.argv.includes('--made-early') ? 'made-early' : process.argv.includes('--rest') ? 'rest' : process.argv.includes('--ready') ? 'ready' : 'slice-short';
+/** `ready`: how long after the page says ready its counts are read again, ms of the machine's own time (the lead's word of Dec 7, 2026, 4:22 AM MT). */
+const READY_AGAIN_MS = 9000;
 const failures = [];
 const record = { run };
 const check = (ok, text) => {
@@ -41,26 +71,38 @@ const check = (ok, text) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`);
 };
 const told = (made) => KINDS.map((kind) => `${made[kind]} ${kind}`).join(', ');
+const none = () => ({ programs: 0, textures: 0, buffers: 0, targets: 0 });
 
 /**
  * Counted in the page before any script of the app runs: the four counts of part 16, each a count of things MADE.
- * `__madeAtEnd`: the counts as they stood when the first thing was asked for after the warm-up ended (so what the
- * preloader made, exactly; null while nothing has been made since). `__madeBySlice`: the programs asked for while
- * a slice ran, by the slice's part.
+ * `__madeBySlice`: what was asked for while a slice of the first list ran, by the slice's number, with its part.
+ * `__madeAfter`: what was asked for while a slice of the second list ran, by its part. `__madeAtEnd`: the counts
+ * as they stood when the first thing was asked for after the first list ended (so what was made before the first
+ * frame's draw, exactly; null while nothing has been made since). `__madeLoose`: what was asked for after the first
+ * list ended and outside any slice: a first draw's.
  */
 function countMade() {
-  const made = { programs: 0, textures: 0, buffers: 0, targets: 0 };
+  const blank = () => ({ programs: 0, textures: 0, buffers: 0, targets: 0 });
+  const made = blank();
   window.__made = made;
   window.__madeAtEnd = null;
   window.__madeBySlice = {};
+  window.__madeAfter = {};
+  window.__madeLoose = blank();
   const count = (name, key) => {
     const own = WebGL2RenderingContext.prototype[name];
     WebGL2RenderingContext.prototype[name] = function counted(...args) {
       const warm = window.drawn && window.drawn.warm ? window.drawn.warm() : null;
-      if (warm && warm.ended && warm.meeting === null && window.__madeAtEnd === null) window.__madeAtEnd = { ...made };
       if (warm && warm.meeting !== null) {
-        const slice = (window.__madeBySlice[warm.meeting] ??= { programs: 0, textures: 0, buffers: 0, targets: 0 });
+        const slice = (window.__madeBySlice[warm.slices.length] ??= { part: warm.meeting, ...blank() });
         slice[key] += 1;
+      } else if (warm && warm.after.meeting !== null) {
+        if (window.__madeAtEnd === null) window.__madeAtEnd = { ...made };
+        const part = (window.__madeAfter[warm.after.meeting] ??= blank());
+        part[key] += 1;
+      } else if (warm && warm.ended && warm.listed.length > 0) {
+        if (window.__madeAtEnd === null) window.__madeAtEnd = { ...made };
+        window.__madeLoose[key] += 1;
       }
       made[key] += 1;
       return own.apply(this, args);
@@ -86,46 +128,56 @@ const readPage = () => {
     level: window.drawn.level ? window.drawn.level() : null,
     registered: world && Array.isArray(world.registered) ? world.registered : null,
     drawer: world ? world.drawer ?? null : null,
-    warmed: world && Array.isArray(world.warmed) ? world.warmed : null,
+    warmReady: world ? world.warmReady ?? null : null,
+    warmed: world && Array.isArray(world.warmed) ? world.warmed.length : null,
     warmLeft: world ? world.warmLeft ?? null : null,
+    alive: window.drawn.level ? window.drawn.level().counts ?? null : null,
+    drew: world && world.last && Array.isArray(world.last.builtParts) ? world.last.builtParts : null,
     move: info ? info.move ?? null : null,
+    tier: info ? info.tier ?? null : null,
     opening: info ? (info.opening ?? null) !== null : null,
     made: { ...window.__made },
     madeAtEnd: window.__madeAtEnd ? { ...window.__madeAtEnd } : null,
     madeBySlice: JSON.parse(JSON.stringify(window.__madeBySlice)),
+    madeAfter: JSON.parse(JSON.stringify(window.__madeAfter)),
+    madeLoose: { ...window.__madeLoose },
   };
 };
 
-/** The checks of a warm-up that is over, the same in capture and live. `where` names the page. */
-function sliceShort(where, one) {
+/** The checks of a first list that is over, the same in capture and live. `where` names the page; `kind` the list it should be. */
+function sliceShort(where, one, kind) {
   const warm = one.warm;
   if (!warm) { check(false, `${where}: the page has a readout of its warm-up (window.drawn.warm)`); return; }
-  const list = one.registered ?? [];
-  const n = list.length;
+  const registered = one.registered ?? [];
+  const n = registered.length;
   check(n > 0 && one.drawer === 'pipeline', `${where}: the world has built parts and draws by its pipeline (${n} parts, drawer ${one.drawer})`);
-  check(warm.ended && warm.done === n && warm.listed.length === n, `${where}: every part of the list was met (${warm.done} parts of ${warm.listed.length} listed in ${warm.slices.length} slices, ${n} parts registered)`);
-  // The order of the list written ahead: each slice meets the first part the world has not finished, so the parts
-  // of the slices, a part met again counted once, are the list. (A part whose door says "more" has several slices.)
+  const listed = warm.listed;
+  const strange = listed.filter((part, at) => (part !== 'pipeline' && !registered.includes(part)) || listed.indexOf(part) !== at);
+  check(listed[0] === 'pipeline' && strange.length === 0, `${where}: the list begins with the pipeline and holds parts of the world alone, each once (${listed.length} listed; first ${listed[0]}; strange: ${strange.join(', ') || 'none'})`);
+  check(warm.ended && warm.done === listed.length && warm.leftAtEnd === 0 && warm.gaveUp.length === 0, `${where}: every part of the list was met and none given up (${warm.done} of ${listed.length} in ${warm.slices.length} slices; given up: ${warm.gaveUp.join(', ') || 'none'})`);
+  // The order of the list written ahead: the parts of the slices, a part met again counted once, are the list.
   const order = warm.slices.map((slice) => slice.part).filter((part, at, all) => at === 0 || part !== all[at - 1]);
-  const firstOut = order.findIndex((part, at) => part !== list[at]);
-  check(order.length === n && firstOut === -1, `${where}: the slices ran in the order of the list written ahead, one part a slice${firstOut === -1 ? '' : ` (slice ${firstOut} met ${order[firstOut]}, the list says ${list[firstOut]})`}`);
-  // The runtime's number is the world's: it never rises, it ends at none, and the part a slice met is the one the
-  // number before it points at (n less the parts left); the world's own readout says none left.
-  const wrong = warm.slices.findIndex((slice, at) => {
-    const before = at === 0 ? n : warm.slices[at - 1].left;
-    return slice.left > before || slice.left < before - 1 || list[n - before] !== slice.part;
-  });
-  check(wrong === -1 && warm.leftAtEnd === 0 && one.warmLeft === 0, `${where}: the runtime's number after each slice is the world's, parts left, down to none (the world reads ${one.warmLeft} left${wrong === -1 ? '' : `; slice ${wrong} met ${warm.slices[wrong].part} and read ${warm.slices[wrong].left}`})`);
-  const doors = one.warmed ?? [];
-  const doorsInOrder = doors.every((part, at) => list.indexOf(part) !== -1 && (at === 0 || list.indexOf(part) > list.indexOf(doors[at - 1])));
-  check(doorsInOrder, `${where}: the parts whose drawer had a door were called in the list's order (${doors.length} of ${n} have one${doors.length ? `: ${doors.join(', ')}` : ''})`);
-  check(warm.heard.length === 0, `${where}: no door was heard to throw (${warm.heard[0] ?? 'none'})`);
-  check(warm.unmet === null && warm.gaveUp === null, `${where}: the world never answered none where parts were not met, and no door said "more" past the limit (${warm.unmet === null ? 'never' : `answered ${warm.unmet}`}; ${warm.gaveUp ? `${warm.gaveUp.part} after ${warm.gaveUp.calls} calls` : 'none'})`);
+  const firstOut = order.findIndex((part, at) => part !== listed[at]);
+  check(order.length === listed.length && firstOut === -1, `${where}: the slices ran in the order of the list written ahead${firstOut === -1 ? '' : ` (slice ${firstOut} met ${order[firstOut]}, the list says ${listed[firstOut]})`}`);
+  // Which step each part was asked for: none (whole), or `empty`.
+  const whole = [...new Set(warm.slices.filter((slice) => slice.step === null).map((slice) => slice.part))];
+  const empty = [...new Set(warm.slices.filter((slice) => slice.step === 'empty').map((slice) => slice.part))];
+  const filled = warm.slices.filter((slice) => slice.step === 'fill').length;
+  if (kind === 'whole') check(whole.length === n + 1 && empty.length === 0 && filled === 0, `${where}: every part of the world was met whole, and the pipeline (${whole.length} whole of ${n} registered and the pipeline; ${empty.length} empty)`);
+  if (kind === 'first') check(empty.length === 0 && filled === 0 && whole.length === listed.length, `${where}: what the address draws was met whole and nothing else (${whole.length} of ${n} registered and the pipeline: ${whole.join(', ')})`);
+  if (kind === 'live') check(whole.length + empty.length === n + 1 && filled === 0 && whole.every((part) => !empty.includes(part)), `${where}: what the first frame draws was met whole (${whole.length}: ${whole.join(', ')}) and every other part empty (${empty.length})`);
+  check(one.warmReady === true, `${where}: the world says its pipeline stands (warmReady ${one.warmReady})`);
+  check(warm.heard.length === 0, `${where}: no door was heard (${warm.heard[0] ?? 'none'})`);
+  // ONE CALL A SLICE (src/app/warm.ts; pinned by tests/frame-warm.test.ts, `one call a slice`), and a door asks for
+  // one program a call at the most: so no slice asks the card for more than one.
   const heavy = Object.entries(one.madeBySlice).filter(([, made]) => made.programs > 1);
-  check(heavy.length === 0, `${where}: no slice asked the card for more than one program (${heavy.map(([part, made]) => `${part} ${made.programs}`).join(', ') || 'none did'})`);
-  const inSlices = { programs: 0, textures: 0, buffers: 0, targets: 0 };
-  for (const made of Object.values(one.madeBySlice)) for (const kind of KINDS) inSlices[kind] += made[kind];
-  console.log(`     MADE inside the slices, all together: ${told(inSlices)}`);
+  check(heavy.length === 0, `${where}: one call a slice, and no slice asked the card for more than one program (${heavy.map(([slice, made]) => `slice ${slice} of ${made.part}: ${made.programs}`).join(', ') || 'none did'})`);
+  const inSlices = none();
+  for (const made of Object.values(one.madeBySlice)) for (const key of KINDS) inSlices[key] += made[key];
+  const waits = warm.slices.filter((slice) => slice.said === 'wait').length;
+  console.log(`     MADE inside the ${warm.slices.length} slices, all together: ${told(inSlices)}; ${waits} slices said "wait"`);
+  const slow = [...warm.slices].sort((a, b) => b.seconds - a.seconds).slice(0, 3);
+  console.log(`     LOGGED, not asserted (line 308): the slices took ${(warm.seconds * 1000).toFixed(1)} ms; the longest ${slow.map((slice) => `${(slice.seconds * 1000).toFixed(1)} ms (${slice.part}${slice.step ? ` ${slice.step}` : ''})`).join(', ') || 'none'}`);
 }
 
 await withApp(async ({ browser, origin }) => {
@@ -164,66 +216,199 @@ await withApp(async ({ browser, origin }) => {
     };
     return { page, context, problems, address, read, until, close: () => context.close() };
   };
+  const lean = (one) => ({ ...one, warm: one.warm ? { ...one.warm, slices: one.warm.slices.length, after: { ...one.warm.after, slices: one.warm.after.slices.length } } : null });
 
   if (run === 'slice-short') {
     for (const size of SIZES) {
-      // In capture: the warm-up is whole before `ready`.
+      const format = formatFor(config, size);
+      // In capture: what the address draws is met before `ready`, and the first frame then asks the card for no program.
       {
-        const app = await openCapture(browser, origin, formatFor(config, size), '', 'now', countMade);
+        const app = await openCapture(browser, origin, format, '', 'now', countMade);
         const one = await app.page.evaluate(readPage);
-        const where = `capture ${size}`;
+        const where = `capture ${size} #/now`;
         check(one.frames === 0, `${where}: at \`ready\` no frame has been drawn (${one.frames})`);
-        sliceShort(where, one);
+        sliceShort(where, one, 'first');
+        await app.page.evaluate(() => window.drawn.frame(0));
+        const drawn = await app.page.evaluate(readPage);
+        const outside = (drawn.drew ?? []).filter((part) => !one.warm.listed.includes(part));
+        check(drawn.frames === 1 && outside.length === 0, `${where}: the first frame drew no part the list did not hold (${(drawn.drew ?? []).length} parts drawn; not listed: ${outside.join(', ') || 'none'})`);
+        check(drawn.madeLoose.programs === 0, `${where}: the first frame asked the card for no program (MADE by it: ${told(drawn.madeLoose)})`);
         check(app.outside.length === 0 && app.errors.length === 0, `${where}: no error and no call outside (${app.errors[0] ?? app.outside[0] ?? 'none'})`);
-        record[`capture-${size}`] = { ...one, warm: { ...one.warm, slices: undefined } };
+        record[`capture-${size}`] = lean(drawn);
         await app.close();
       }
-      // In capture with the stand-in drawer: the world has no door to meet, the runtime's number is 0, no slice runs.
-      if (size === 'desktop') {
-        const app = await openCapture(browser, origin, formatFor(config, size), 'drawer=standins', 'now', countMade);
+      // In capture with the word: the WHOLE list, once a gate a size.
+      {
+        const app = await openCapture(browser, origin, format, 'warm=whole', 'now', countMade);
         const one = await app.page.evaluate(readPage);
-        check(one.drawer === 'standins' && one.warm && one.warm.ended && one.warm.slices.length === 0 && one.warm.listed.length === 0 && one.warmLeft === 0, `capture ${size}, drawer=standins: nothing is listed and no slice runs (drawer ${one.drawer}, ${one.warm ? one.warm.slices.length : '?'} slices, the world reads ${one.warmLeft} left)`);
+        const where = `capture ${size} warm=whole #/now`;
+        check(one.frames === 0, `${where}: at \`ready\` no frame has been drawn (${one.frames})`);
+        sliceShort(where, one, 'whole');
+        check(app.outside.length === 0 && app.errors.length === 0, `${where}: no error and no call outside (${app.errors[0] ?? app.outside[0] ?? 'none'})`);
+        record[`capture-whole-${size}`] = lean(one);
         await app.close();
       }
-      // On the live page of the product (probed): the probe, then the warm-up, then the first frame, shown.
+      // A capture page that goes on to another scene (the film): the first frame that shows a part its list did not
+      // hold draws it whole. Its pixels are those of a fresh page that met every part first and drew that frame alone.
+      {
+        const app = await openCapture(browser, origin, format, '', '', countMade);
+        const first = await app.page.evaluate(readPage);
+        await app.page.evaluate(() => window.drawn.frame(0));
+        let on = null;
+        for (const frame of FILM_ON) {
+          await app.page.evaluate((n) => window.drawn.frame(n), frame);
+          const now = await app.page.evaluate(readPage);
+          const fresh = (now.drew ?? []).filter((part) => !first.warm.listed.includes(part));
+          if (fresh.length > 0) { on = { frame, fresh, hash: await app.page.evaluate(() => window.drawn.pixelHash()), made: now.madeLoose }; break; }
+        }
+        const where = `capture ${size}, the film`;
+        check(on !== null, `${where}: a later frame draws a part the first list did not hold (${on ? `frame ${on.frame}: ${on.fresh.join(', ')}` : `none of frames ${FILM_ON.join(', ')} did`})`);
+        if (on !== null) {
+          const whole = await openCapture(browser, origin, format, 'warm=whole', '', countMade);
+          await whole.page.evaluate((n) => window.drawn.frame(n), on.frame);
+          const hash = await whole.page.evaluate(() => window.drawn.pixelHash());
+          check(hash === on.hash, `${where}: frame ${on.frame}, the first to show ${on.fresh.join(', ')}, has the pixels of a fresh page that met every part first (${on.hash.slice(0, 12)} going on, ${hash.slice(0, 12)} fresh and whole)`);
+          console.log(`     MADE at first use on the way to frame ${on.frame}: ${told(on.made)}`);
+          check(whole.outside.length === 0 && whole.errors.length === 0, `${where}, fresh and whole: no error and no call outside (${whole.errors[0] ?? whole.outside[0] ?? 'none'})`);
+          await whole.close();
+        }
+        check(app.outside.length === 0 && app.errors.length === 0, `${where}: no error and no call outside (${app.errors[0] ?? app.outside[0] ?? 'none'})`);
+        record[`film-${size}`] = { listed: first.warm.listed, on };
+        await app.close();
+      }
+      // In capture with the stand-in drawer: the world has no door to meet, nothing is listed, no slice runs.
+      if (size === 'desktop') {
+        const app = await openCapture(browser, origin, format, 'drawer=standins', 'now', countMade);
+        const one = await app.page.evaluate(readPage);
+        check(one.drawer === 'standins' && one.warm && one.warm.ended && one.warm.slices.length === 0 && one.warm.listed.length === 0, `capture ${size}, drawer=standins: nothing is listed and no slice runs (drawer ${one.drawer}, ${one.warm ? one.warm.listed.length : '?'} listed, ${one.warm ? one.warm.slices.length : '?'} slices)`);
+        await app.close();
+      }
+      // On the live page of the product (probed): the probe, then the first list, then the first frame, shown; then
+      // the second list behind the live page.
       {
         const app = await openLive(size, '', 'now');
-        const { last, held, reads } = await app.until((one) => one.warm !== null && one.warm.ended && one.frames >= 1 && one.shown === true);
+        const { last: atFirst, held, reads } = await app.until((one) => one.warm !== null && one.warm.ended && one.warm.listed.length > 0 && one.frames >= 1 && one.shown === true);
         const where = `live ${size} ${app.address}`;
-        check(held, `${where}: the warm-up ended and a frame was drawn and shown (${last.frames} frames, shown ${last.shown})`);
-        // The first frame is MADE behind the preloader, unseen, before the warm-up (the pipeline of the size is made by
-        // its first frame, and the world's door warms nothing before it stands: `warmReady`); none is SHOWN before the
-        // warm-up is over.
-        const early = reads.filter((one) => one.warm !== null && !one.warm.ended && one.shown === true);
-        check(early.length === 0, `${where}: of ${reads.length} reads none found the page shown before the warm-up was over (${early.length} did)`);
-        const unmade = reads.filter((one) => one.warm !== null && one.warm.done > 0 && one.frames === 0);
-        check(unmade.length === 0, `${where}: no slice was done before the first frame was made (${unmade.length} reads found one)`);
-        const pre = last.preloader;
-        check(pre !== null && pre.ended && pre.fill === 1 && pre.listed[0] === 'page:the level' && pre.listed[1] === 'page:the first frame' && pre.listed.length === last.warm.listed.length + 2, `${where}: the preloader's list is the probe, the first frame and the world's parts, and it ended full (${pre ? `${pre.listed.length} listed, fill ${pre.fill}, ended ${pre.ended}` : 'no readout'})`);
-        check(pre !== null && pre.unmet.length === 0 && pre.warmWhole === true, `${where}: every part of the list was met and the world's 0 was "nothing left" (unmet: ${pre ? pre.unmet.join(', ') || 'none' : '?'}; warmWhole ${pre ? pre.warmWhole : '?'})`);
+        check(held, `${where}: the first list ended and a frame was drawn and shown (${atFirst.frames} frames, shown ${atFirst.shown})`);
+        const early = reads.filter((one) => one.warm !== null && !(one.warm.ended && one.warm.listed.length > 0) && (one.shown === true || one.frames > 0));
+        check(early.length === 0, `${where}: of ${reads.length} reads none found a frame drawn or the page shown before the first list was over (${early.length} did)`);
+        const pre = atFirst.preloader;
+        check(pre !== null && pre.ended && pre.fill === 1 && pre.listed[0] === 'page:the level' && pre.listed.length === atFirst.warm.listed.length + 1 && atFirst.warm.listed.every((part, at) => pre.listed[at + 1] === part), `${where}: the preloader's list is the probe, then the warm-up's first list (${pre ? pre.listed.length : '?'} listed; ${atFirst.warm.listed.length} parts)`);
+        check(pre !== null && pre.unmet.length === 0 && pre.coverMet === true, `${where}: the bar stood full when the cover went: every part of its list was met, and the world says so (unmet: ${pre ? pre.unmet.join(', ') || 'none' : '?'}; coverMet ${pre ? pre.coverMet : '?'})`);
         const fills = reads.map((one) => (one.preloader ? one.preloader.fill : 0));
         check(fills.every((fill, i) => i === 0 || fill >= fills[i - 1]), `${where}: of ${reads.length} reads the bar's fill never moved back`);
-        console.log(`     LOGGED: the preloader stood ${pre ? pre.stoodSeconds.toFixed(2) : '?'} s from the program's start; spent ${pre ? pre.spent : '?'}`);
+        console.log(`     LOGGED, not asserted (line 308): the cover stood ${pre ? pre.stoodSeconds.toFixed(2) : '?'} s from the program's start (past its 8 s: ${pre ? pre.late : '?'}); the first frame's draw held the page ${pre && pre.firstDrawSeconds !== null ? (pre.firstDrawSeconds * 1000).toFixed(0) : '?'} ms`);
         const beforeProbe = reads.filter((one) => one.warm !== null && one.warm.done > 0 && one.level !== null && one.level.by !== 'probe');
-        check(last.level !== null && last.level.by === 'probe' && beforeProbe.length === 0, `${where}: the warm-up came after the probe (level by ${last.level ? last.level.by : '?'}; ${beforeProbe.length} reads found a slice done before it)`);
-        sliceShort(where, last);
+        check(atFirst.level !== null && atFirst.level.by === 'probe' && beforeProbe.length === 0, `${where}: the warm-up came after the probe (level by ${atFirst.level ? atFirst.level.by : '?'}; ${beforeProbe.length} reads found a slice done before it)`);
+        sliceShort(where, atFirst, 'live');
+        // Fault 169: the first frame's draw asks the card for no program. What it made is what was made loose
+        // before a second frame.
+        const firstRead = reads.find((one) => one.frames >= 1);
+        check(firstRead !== undefined && firstRead.frames === 1 ? firstRead.madeLoose.programs === 0 : true, `${where}: the first frame's draw asked the card for no program (${firstRead && firstRead.frames === 1 ? `MADE by it: ${told(firstRead.madeLoose)}` : `not read: the first read with a frame found ${firstRead ? firstRead.frames : '?'} frames; MADE loose by then: ${firstRead ? told(firstRead.madeLoose) : '?'}`})`);
+        // The second list: after the first frame, never two slices a frame, only after a frame that left room.
+        const rest = await app.until((one) => one.warm.after.ended, 60000);
+        const after = rest.last.warm.after;
+        const frames = rest.last.warm.frames;
+        const tooSoon = reads.filter((one) => one.frames === 0 && one.warm !== null && one.warm.after.slices.length > 0);
+        check(tooSoon.length === 0, `${where}: no slice of the second list ran before the first frame (${tooSoon.length} reads found one)`);
+        check(after.slices.length <= frames.room && frames.room <= frames.drawn, `${where}: never two slices a frame, and a slice only after a frame that left room (${after.slices.length} slices; ${frames.room} of ${frames.drawn} frames left room)`);
+        const afterNames = after.listed;
+        const slabsLast = afterNames.every((part, at) => !part.endsWith('-slab') || afterNames.slice(at).every((later) => later.endsWith('-slab')));
+        check(after.slices.every((slice) => slice.step === 'fill') && slabsLast && afterNames.every((part) => atFirst.warm.slices.some((slice) => slice.part === part && slice.step === 'empty')), `${where}: the second list is the parts met empty, to be filled, slabs last (${afterNames.length} parts: ${afterNames.join(', ') || 'none'})`);
+        const over = after.slices.filter((slice) => slice.seconds * 1000 > LIVE_SLICE_MS);
+        const overBy = {};
+        for (const slice of over) overBy[slice.part] = (overBy[slice.part] ?? 0) + 1;
+        console.log(`     LOGGED, not asserted (line 308): behind the live page ${after.done} of ${afterNames.length} parts filled in ${after.slices.length} slices${rest.held ? '' : ' when the watch ended (60 s)'}; ${frames.room} of ${frames.drawn} frames left room; ${over.length} slices over ${LIVE_SLICE_MS} ms${over.length ? ` (${Object.entries(overBy).map(([part, count]) => `${part} ${count}`).join(', ')})` : ''}; heard ${after.heard.length}${after.heard.length ? `: ${after.heard[0]}` : ''}`);
+        console.log(`     MADE in the slices of the second list, by part (line 304: each should be none): ${Object.entries(rest.last.madeAfter).map(([part, made]) => `${part}: ${told(made)}`).join('; ') || 'nothing'}; MADE loose, at a first draw: ${told(rest.last.madeLoose)}`);
         check(app.problems.length === 0, `${where}: no error and no call outside (${app.problems[0] ?? 'none'})`);
-        const warm = last.warm;
-        const slow = [...warm.slices].sort((a, b) => b.seconds - a.seconds).slice(0, 3);
-        console.log(`     LOGGED, not asserted (line 308): ${warm.slices.length} slices in ${(warm.seconds * 1000).toFixed(1)} ms; the longest ${warm.longest ? `${(warm.longest.seconds * 1000).toFixed(1)} ms (${warm.longest.part})` : 'none'}; then ${slow.slice(1).map((slice) => `${(slice.seconds * 1000).toFixed(1)} ms (${slice.part})`).join(', ')}; against the kit's 50 ms on a card`);
-        const first = reads.find((one) => one.frames >= 1);
-        console.log(`     the first frame was read ${first ? first.at : '?'} ms after the page was asked for`);
-        record[`live-${size}`] = { ...last, firstFrameMs: first ? first.at : null, reads: reads.length };
+        console.log(`     the first frame was read ${firstRead ? firstRead.at : '?'} ms after the page was asked for`);
+        record[`live-${size}`] = { ...lean(rest.last), firstFrameMs: firstRead ? firstRead.at : null, reads: reads.length, afterEnded: rest.held, afterSlices: after.slices };
         await app.close();
       }
     }
   }
 
+  if (run === 'ready') {
+    // LOGGED beside the small icons' numbers of 4:22 AM MT (a live Desktop page, rainbow, level=high: 53 parts left at
+    // ready, +9 programs and +43 buffers nine seconds on): the four counts when the page says ready and 9 s later.
+    const less = (a, b) => Object.fromEntries(KINDS.map((key) => [key, a[key] - b[key]]));
+    const rows = [];
+    for (const size of SIZES) {
+      const app = await openLive(size, `size=${size}&kind=rainbow&level=high`, 'now');
+      const where = `${size} ${app.address}`;
+      // Ready, as a visitor has it: the page's own promise kept (type and data in hand) and the cover gone.
+      await app.page.evaluate(() => window.drawn.ready);
+      const a = (await app.until((one) => one.shown === true)).last;
+      await new Promise((resolve) => setTimeout(resolve, READY_AGAIN_MS));
+      const b = await app.read();
+      const since = less(b.made, a.made);
+      const alive = (one) => (one.alive ? `${one.alive.programs} programs, ${one.alive.geometries} geometries, ${one.alive.textures} textures alive` : 'no count alive');
+      console.log(`     ${where} AT READY (frame ${a.frames}): MADE ${told(a.made)}; ${alive(a)}; the world: ${a.warmed} parts met by a door, ${a.warmLeft} left, warmReady ${a.warmReady}; the cover's list ${a.warm.ended ? 'over' : 'NOT over'}, ${a.warm.done} of ${a.warm.listed.length} parts`);
+      console.log(`     ${where} 9 s LATER (frame ${b.frames}): MADE ${told(b.made)}; ${alive(b)}; the world: ${b.warmed} met, ${b.warmLeft} left`);
+      check(a.warm.ended && a.warmReady === true && a.warm.done === a.warm.listed.length, `${where}: ready is said with the cover's list met whole (${a.warm.done} of ${a.warm.listed.length}; the world's warmReady ${a.warmReady})`);
+      check(KINDS.every((key) => since[key] === 0), `${where}: nothing was made in the 9 s after ready (${told(since)}; in the second list's slices, by part: ${Object.entries(b.madeAfter).map(([part, made]) => `${part}: ${told(made)}`).join('; ') || 'nothing'}; at a draw: ${told(b.madeLoose)})`);
+      check(app.problems.length === 0, `${where}: no error and no call outside (${app.problems[0] ?? 'none'})`);
+      rows.push({ size, address: app.address, atReady: { frames: a.frames, made: a.made, alive: a.alive, warmed: a.warmed, warmLeft: a.warmLeft, warmReady: a.warmReady }, later: { frames: b.frames, made: b.made, alive: b.alive, warmed: b.warmed, warmLeft: b.warmLeft }, since });
+      await app.close();
+    }
+    record.ready = rows;
+  }
+
+  if (run === 'rest') {
+    /** What a page has made since its first list ended: nothing while `__madeAtEnd` stands unset. */
+    const sinceEnd = (one) => (one.madeAtEnd === null ? none() : Object.fromEntries(KINDS.map((key) => [key, one.made[key] - one.madeAtEnd[key]])));
+    const less = (a, b) => Object.fromEntries(KINDS.map((key) => [key, a[key] - b[key]]));
+    const byPart = (one) => Object.entries(one.madeAfter).filter(([, made]) => KINDS.some((key) => made[key] > 0)).map(([part, made]) => `${part}: ${told(made)}`).join('; ') || 'nothing';
+    const rows = [];
+    for (const size of ['ipad', 'iphone']) for (const day of DAYS) {
+      const app = await openLive(size, `size=${size}&recorded=${day}&level=high`, 'now');
+      const where = `${size} ${app.address}`;
+      // To rest: the first list over, the opening seen and over, no move, and frames drawn at rest.
+      let opened = false;
+      let restFrom = null;
+      const rested = await app.until((one) => {
+        if (one.opening) opened = true;
+        const atRest = one.warm !== null && one.warm.ended && one.warm.listed.length > 0 && one.shown === true && one.opening === false && one.move === null;
+        restFrom = atRest ? restFrom ?? one.frames : null;
+        return atRest && one.frames >= restFrom + FRAMES_AT_REST;
+      });
+      const a = rested.last;
+      check(rested.held && opened, `${where}: the cover went, the opening ran whole and the page came to rest (frame ${a.frames}; an opening was read: ${opened})`);
+      const toRest = sinceEnd(a);
+      check(KINDS.every((key) => toRest[key] === 0), `${where}: from the cover's end through the whole opening to rest nothing was made (${told(toRest)}; in the second list's slices, by part: ${byPart(a)}; at a draw, outside any slice: ${told(a.madeLoose)})`);
+      console.log(`     the cover's list: ${a.warm.listed.length} parts in ${a.warm.slices.length} slices, ${a.warm.seconds.toFixed(3)} s; MADE under the cover ${a.madeAtEnd ? told(a.madeAtEnd) : told(a.made)}; behind the live page ${a.warm.after.done} of ${a.warm.after.listed.length} parts filled`);
+      // To the end of the second list (the lead's ruling of 4:12 AM MT: filling only, and it ends on every machine).
+      const shownAt = rested.reads.find((one) => one.shown === true)?.at ?? null;
+      const filled = await app.until((one) => one.warm.after.ended);
+      const f = filled.last;
+      const endAt = filled.reads.find((one) => one.warm.after.ended)?.at ?? null;
+      const toEnd = sinceEnd(f);
+      check(filled.held, `${where}: the second list came to its end (${f.warm.after.done} of ${f.warm.after.listed.length} parts in ${f.warm.after.slices.length} slices; ${f.warm.frames.room} of ${f.warm.frames.drawn} frames left room, ${f.warm.frames.starved} slices were given at rest with none)`);
+      check(KINDS.every((key) => toEnd[key] === 0), `${where}: from the cover's end through every slice of the second list nothing was made (${told(toEnd)}; in its slices, by part: ${byPart(f)}; at a draw, outside any slice: ${told(f.madeLoose)})`);
+      console.log(`     LOGGED: the second list ended ${shownAt === null || endAt === null ? '?' : ((endAt - shownAt) / 1000).toFixed(1)} s after the page was shown (read every ${ASK_MS} ms); its slices took ${f.warm.after.seconds.toFixed(3)} s, the longest ${f.warm.after.longest ? `${(f.warm.after.longest.seconds * 1000).toFixed(1)} ms (${f.warm.after.longest.part})` : 'none'}`);
+      await app.page.evaluate(() => window.drawn.stepLevel('medium'));
+      const down = await app.until((one) => one.tier === 'medium' && one.frames >= f.frames + FRAMES_AT_REST);
+      const b = down.last;
+      const madeDown = less(b.made, f.made);
+      check(down.held && KINDS.every((key) => madeDown[key] === 0), `${where}: one step of level down, to medium, made nothing (${told(madeDown)}; frame ${b.frames}, drawn at ${b.tier})`);
+      await app.page.evaluate(() => window.drawn.stepLevel('high'));
+      const up = await app.until((one) => one.tier === 'high' && one.frames >= b.frames + FRAMES_AT_REST);
+      const c = up.last;
+      const madeUp = less(c.made, b.made);
+      check(up.held && KINDS.every((key) => madeUp[key] === 0), `${where}: the step back up, to high, made nothing (${told(madeUp)}; frame ${c.frames}, drawn at ${c.tier})`);
+      if (KINDS.some((key) => madeDown[key] + madeUp[key] > 0)) console.log(`     MADE across the two steps, in the second list's slices by part: ${byPart(c)}; outside any slice since the cover: ${told(c.madeLoose)}`);
+      check(app.problems.length === 0, `${where}: no error and no call outside (${app.problems[0] ?? 'none'})`);
+      rows.push({ size, day, address: app.address, restFrame: a.frames, madeUnderCover: a.madeAtEnd ?? a.made, toRest, toEnd, afterEndedS: shownAt === null || endAt === null ? null : (endAt - shownAt) / 1000, afterSlices: f.warm.after.slices.length, frames: f.warm.frames, madeDown, madeUp, madeAfter: c.madeAfter, madeLoose: c.madeLoose, listed: a.warm.listed, slices: a.warm.slices.length, coverSeconds: a.warm.seconds });
+      await app.close();
+    }
+    record.rest = rows;
+  }
+
   if (run === 'made-early') {
-    // A live page whose address names its level (no probe, no steps): the counts at the end of the preloader, then
+    // A live page whose address names its level (no probe, no steps): the counts when the first list ended, then
     // each screen of the walk at rest, by the address as a visitor's tap changes it.
     const app = await openLive('desktop', 'level=high', 'now');
-    const rest = (frames0) => (one) => one.warm !== null && one.warm.ended && one.opening === false && one.move === null && one.frames >= frames0 + FRAMES_AT_REST;
+    const rest = (frames0) => (one) => one.warm !== null && one.warm.ended && one.warm.listed.length > 0 && one.opening === false && one.move === null && one.frames >= frames0 + FRAMES_AT_REST;
     const walk = [];
     let framesBefore = 0;
     for (const route of WALK) {
@@ -236,17 +421,20 @@ await withApp(async ({ browser, origin }) => {
       }
       const { last, held } = await app.until(rest(framesBefore));
       check(held, `${app.address}: the page came to rest on /${route} (frame ${last.frames}, opening ${last.opening}, move ${last.move ? last.move.name : 'none'})`);
-      walk.push({ route, frames: last.frames, made: last.made, madeAtEnd: last.madeAtEnd });
-      console.log(`     /${route} at rest, frame ${last.frames}: MADE so far ${told(last.made)}`);
+      walk.push({ route, frames: last.frames, made: last.made, madeAtEnd: last.madeAtEnd, madeAfter: last.madeAfter, madeLoose: last.madeLoose, filled: last.warm.after.done, toFill: last.warm.after.listed.length });
+      console.log(`     /${route} at rest, frame ${last.frames}: MADE so far ${told(last.made)}; ${last.warm.after.done} of ${last.warm.after.listed.length} parts filled`);
     }
     const end = walk[walk.length - 1];
-    const atEnd = end.madeAtEnd ?? end.made;
-    console.log(`     at the end of the preloader: MADE ${told(atEnd)}`);
-    console.log(`     after the walk of Now, Map, Storm and Places: MADE ${told(end.made)}`);
-    for (const kind of KINDS) check(end.made[kind] === atEnd[kind], `made-early: ${kind} made after the preloader: ${end.made[kind] - atEnd[kind]} (${atEnd[kind]} at its end, ${end.made[kind]} after the walk)`);
+    const inSlices = none();
+    for (const made of Object.values(end.madeAfter)) for (const key of KINDS) inSlices[key] += made[key];
+    const since = Object.fromEntries(KINDS.map((key) => [key, inSlices[key] + end.madeLoose[key]]));
+    console.log(`     after the walk of Now, Map, Storm and Places: MADE ${told(end.made)}; since the first list ended ${told(since)}`);
+    console.log(`     of that, in the slices of the second list, by part: ${Object.entries(end.madeAfter).filter(([, made]) => KINDS.some((key) => made[key] > 0)).map(([part, made]) => `${part}: ${told(made)}`).join('; ') || 'nothing'}`);
+    console.log(`     and at a first draw, outside any slice: ${told(end.madeLoose)}`);
+    for (const key of KINDS) check(since[key] === 0, `made-early: ${key} made after the first list ended: ${since[key]} (${inSlices[key]} in the second list's slices, ${end.madeLoose[key]} at a first draw)`);
     check(app.problems.length === 0, `${app.address}: no error and no call outside (${app.problems[0] ?? 'none'})`);
     record.walk = walk;
-    record.atEnd = atEnd;
+    record.since = since;
     await app.close();
   }
 });

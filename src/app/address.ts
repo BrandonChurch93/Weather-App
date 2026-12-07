@@ -176,6 +176,11 @@ export function levelOf(address: string): { level: 'high' | 'medium' | 'low'; st
   return level === 'high' || level === 'medium' || level === 'low' ? { level, steps } : null;
 }
 
+/** `warm=whole`: every part of the world is met whole before the first frame (src/app/warm.ts). A builder's word. */
+export function warmOf(address: string): 'whole' | null {
+  return builderWord(address, 'warm') === 'whole' ? 'whole' : null;
+}
+
 /** A query the Addresses table does not hold, read where a page was opened: before the `#` or after the route inside it. */
 function builderWord(address: string, name: string): string | null {
   const url = new URL(address, 'http://app.invalid/');

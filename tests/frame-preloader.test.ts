@@ -60,17 +60,42 @@ describe('the page is never held', () => {
     expect(pre.read()).toMatchObject({ fill: 1, ended: true, fadeSeconds: 0 });
     expect(told.at(-1)).toBe('away');
   });
-  it('the time for the probe and the warm-up is spent at PRELOADER_MOST_SECONDS, and the parts not met are named', () => {
+  it('PRELOADER_MOST_SECONDS is what the hold is judged by and cuts nothing: `late` says it was passed, and the parts not met are named', () => {
     let now = 0;
     const pre = createPreloader(null, () => now);
     pre.list(['a', 'b', 'c']);
     pre.meet('a');
-    now = PRELOADER_MOST_SECONDS - 0.01;
-    expect(pre.spent()).toBe(false);
     now = PRELOADER_MOST_SECONDS;
-    expect(pre.spent()).toBe(true);
+    expect(pre.read().late).toBe(false);
+    now = PRELOADER_MOST_SECONDS + 0.01;
+    expect(pre.read()).toMatchObject({ late: true, ended: false, unmet: ['b', 'c'] });
+    // The list goes on being met past it: the cover's end is its list met, not the clock.
+    pre.meet('b');
+    pre.meet('c');
+    expect(pre.read()).toMatchObject({ fill: 1, unmet: [], ended: false });
     pre.end(0);
-    expect(pre.read()).toMatchObject({ unmet: ['b', 'c'], spent: true, stoodSeconds: PRELOADER_MOST_SECONDS });
+    expect(pre.read()).toMatchObject({ late: true, stoodSeconds: PRELOADER_MOST_SECONDS + 0.01 });
+  });
+  it('says once that the bar\'s word moved, so the page paints it before its next slice; never where there is no cover', () => {
+    const { own } = cover();
+    const pre = createPreloader(own, () => 0);
+    pre.list(['a', 'b']);
+    expect(pre.moved()).toBe(false);
+    pre.meet('a');
+    expect(pre.moved()).toBe(true);
+    expect(pre.moved()).toBe(false);
+    // Met twice, or not of the list: the word did not move.
+    pre.meet('a');
+    pre.meet('z');
+    expect(pre.moved()).toBe(false);
+    pre.meet('b');
+    expect(pre.moved()).toBe(true);
+    pre.end(0);
+    expect(pre.moved()).toBe(false);
+    const none = createPreloader(null, () => 0);
+    none.list(['a']);
+    none.meet('a');
+    expect(none.moved()).toBe(false);
   });
   it('the cover goes once: at once over an opening, by a fade the frames carry where none plays', () => {
     const at = cover();
@@ -152,6 +177,12 @@ describe('index.html\'s first paint', () => {
     expect(page).toContain(`<div id="${PRELOADER_ID}" style="position:fixed;inset:0;z-index:99999;background:${GROUND_OPENING}">`);
     expect(page.indexOf(`id="${PRELOADER_ID}"`)).toBeLessThan(page.indexOf('<script>'));
     expect(page.indexOf('<script>')).toBeLessThan(page.indexOf('<script type="module"'));
+  });
+  it('the bar\'s fill is set outright: no transition, which has no painted frame to run in while a slice holds the page', () => {
+    const cover = new RegExp(`<div id="${PRELOADER_ID}"[\\s\\S]+?</div>`).exec(page)![0];
+    expect(cover).toContain('<b style="');
+    expect(cover).not.toContain('transition');
+    expect(cover).not.toContain('animation');
   });
   it('reads the app\'s own keys and numbers', () => {
     const line = /<script>([\s\S]+?)<\/script>/.exec(page)![1]!;

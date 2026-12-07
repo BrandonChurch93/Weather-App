@@ -8,8 +8,10 @@
 // the cover has gone. Five stills are kept (the first paint, the bar nearest its middle, the last of the preloader,
 // the first frame, one beat on) and written to out/work/preloader/, with every file the page took before its first
 // frame and the bytes of each (kit/03-METHOD.md line 365). ASSERTED: the first paint has the cover in the ruled
-// ground; the bar's fill never moves back; the cover goes, and the page is not shown under it before; no error and
-// no call outside. The steps of colour between the stills are worked out of the stills by
+// ground; the bar's fill never moves back and stood full when the cover went (its end is its list met, not a
+// clock: the lead's ruling of Dec 7, 2026, 3:38 AM MT); the first frame's draw asked the card for no program (fault
+// 169: every program it needs is made behind the cover, a slice at a time); the cover goes, and the page is not
+// shown under it before; no error and no call outside. The steps of colour between the stills are worked out of the stills by
 // `python3 tests/preloader-steps.py` and are a measure, not a pass. Every address names its view; each device is fresh.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,11 +32,27 @@ const check = (ok, text) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`);
 };
 
-/** Before any script of the page: the programs the card is asked for are counted (fault 169: the first frame, made whole, is one slice). */
+/**
+ * Before any script of the page: the programs the card is asked for are counted. `__programsAfterList`: those asked
+ * for once the warm-up's first list was over and outside any slice of the second; `__programsInFirstFrame`: those of
+ * them asked for before a frame had been drawn (fault 169: the first frame's draw should ask for none).
+ */
 function countPrograms() {
   window.__programs = 0;
+  window.__programsAfterList = 0;
+  window.__programsInFirstFrame = 0;
   const own = WebGL2RenderingContext.prototype.createProgram;
-  WebGL2RenderingContext.prototype.createProgram = function (...args) { window.__programs += 1; return own.apply(this, args); };
+  WebGL2RenderingContext.prototype.createProgram = function (...args) {
+    window.__programs += 1;
+    try {
+      const warm = window.drawn && window.drawn.warm ? window.drawn.warm() : null;
+      if (warm && warm.ended && warm.listed.length > 0 && warm.meeting === null && warm.after.meeting === null) {
+        window.__programsAfterList += 1;
+        if (window.drawn.info().framesDrawn === 0) window.__programsInFirstFrame += 1;
+      }
+    } catch { /* counted above */ }
+    return own.apply(this, args);
+  };
 }
 
 /** What the page says of its cover and its preloader, at any moment from the first paint on. */
@@ -59,7 +77,8 @@ const readPage = () => {
     listed: pre ? pre.listed.length : null,
     frames,
     programs: window.__programs ?? null,
-    frameMet: pre ? pre.met.includes('page:the first frame') : false,
+    programsAfterList: window.__programsAfterList ?? null,
+    programsInFirstFrame: window.__programsInFirstFrame ?? null,
     firstPaintMs: paint ? paint.startTime : null,
     kept: (() => { try { return { visited: localStorage.getItem('visited'), ground: localStorage.getItem('ground') }; } catch { return null; } })(),
   };
@@ -144,17 +163,18 @@ await withApp(async ({ browser, origin, version }) => {
       const byPaint = files.filter((one) => one.endedWall <= paintWall + 50);
       const byEnd = files.filter((one) => one.endedWall <= goneWall);
       const pre = await page.evaluate(() => window.drawn.preloader());
-      const warm = await page.evaluate(() => { const now = window.drawn.warm(); return { done: now.done, listed: now.listed.length, slices: now.slices.length, seconds: now.seconds, longest: now.longest, heard: now.heard, gaveUp: now.gaveUp, unmet: now.unmet }; });
-      console.log(`     LOGGED: first paint ${end.firstPaintMs === null ? '?' : end.firstPaintMs.toFixed(0)} ms; the preloader stood ${pre.stoodSeconds.toFixed(2)} s of the program's clock, fill ${pre.fill}, ${pre.met.length} of ${pre.listed.length} met, unmet ${pre.unmet.length}, spent ${pre.spent}, fade ${pre.fadeSeconds} s, warmWhole ${pre.warmWhole}`);
-      // Fault 169: the first frame is made whole, unseen, as ONE entry of the list. Its programs and how long it held the page (logged: the times are not true on this machine).
-      const beforeFrame = reads.filter((one) => !one.after.frameMet).at(-1);
-      const afterFrame = reads.find((one) => one.before.frameMet);
-      const framePrograms = beforeFrame && afterFrame ? afterFrame.before.programs - beforeFrame.after.programs : null;
-      console.log(`     LOGGED (fault 169): the unseen first frame made ${framePrograms ?? '?'} programs (${beforeFrame ? beforeFrame.after.programs : '?'} before it, ${afterFrame ? afterFrame.before.programs : '?'} after, ${end.programs} when the watch ended) and held the page ${pre.firstMadeSeconds === null ? '?' : pre.firstMadeSeconds.toFixed(2)} s`);
+      const warm = await page.evaluate(() => { const now = window.drawn.warm(); return { done: now.done, listed: now.listed.length, slices: now.slices.length, waits: now.slices.filter((slice) => slice.said === 'wait').length, seconds: now.seconds, longest: now.longest, heard: now.heard, gaveUp: now.gaveUp, leftAtEnd: now.leftAtEnd, after: { done: now.after.done, listed: now.after.listed.length, slices: now.after.slices.length }, frames: now.frames }; });
+      console.log(`     LOGGED: first paint ${end.firstPaintMs === null ? '?' : end.firstPaintMs.toFixed(0)} ms; the preloader stood ${pre.stoodSeconds.toFixed(2)} s of the program's clock, fill ${pre.fill}, ${pre.met.length} of ${pre.listed.length} met, unmet ${pre.unmet.length}, past its 8 s ${pre.late}, fade ${pre.fadeSeconds} s, coverMet ${pre.coverMet}`);
+      // The cover's end is its list met: the bar stood full by its own count when the cover went.
+      check(pre.ended && pre.unmet.length === 0 && pre.coverMet === true, `${where}: the bar stood full when the cover went: every part of its list was met, and the world says so (unmet: ${pre.unmet.join(', ') || 'none'}; coverMet ${pre.coverMet})`);
+      // Fault 169: every program the first frame needs is made behind the cover, a slice at a time. Its draw asks for none.
+      const framePrograms = end.programsInFirstFrame;
+      check(framePrograms === 0, `${where}: the first frame's draw asked the card for no program (${framePrograms}; ${end.programsAfterList} asked for after the first list in all, outside any slice; ${end.programs} when the watch ended)`);
+      console.log(`     LOGGED, not asserted (line 308): the first frame's draw held the page ${pre.firstDrawSeconds === null ? '?' : (pre.firstDrawSeconds * 1000).toFixed(0)} ms`);
       console.log(`     LOGGED: the bar stood at ${told['3-last-preloader'].barFill}; reads by fill: ${JSON.stringify(reads.reduce((by, one) => { const key = String(one.before.barFill); (by[key] ??= []).push(Math.round(one.before.at)); return by; }, {})).slice(0, 600)}`);
-      console.log(`     LOGGED: warm-up ${warm.done} of ${warm.listed} in ${warm.slices} slices, ${(warm.seconds * 1000).toFixed(0)} ms; longest ${warm.longest ? `${(warm.longest.seconds * 1000).toFixed(0)} ms (${warm.longest.part})` : 'none'}; heard ${warm.heard.length}${warm.heard.length ? `: ${warm.heard[0]}` : ''}`);
+      console.log(`     LOGGED: warm-up ${warm.done} of ${warm.listed} in ${warm.slices} slices (${warm.waits} said "wait"), ${(warm.seconds * 1000).toFixed(0)} ms; longest ${warm.longest ? `${(warm.longest.seconds * 1000).toFixed(0)} ms (${warm.longest.part})` : 'none'}; heard ${warm.heard.length}${warm.heard.length ? `: ${warm.heard[0]}` : ''}; after the first frame ${warm.after.done} of ${warm.after.listed} filled in ${warm.after.slices} slices, ${warm.frames.room} of ${warm.frames.drawn} frames left room`);
       console.log(`     FILES: ${byPaint.length} files, ${sum(byPaint)} B ended by the first paint; ${byEnd.length} files, ${sum(byEnd)} B by the preloader's end; ${files.length} files, ${sum(files)} B when the watch ended`);
-      record.launches[`${size}-${launch}`] = { address, reads: reads.length, stills: told, firstPaintMs: end.firstPaintMs, preloader: pre, warm, framePrograms, programsAtEnd: end.programs, ground: first.before.ground, kept, byPaint: { files: byPaint.length, bytes: sum(byPaint), list: byPaint.map((one) => [one.file, one.bytes]) }, byEnd: { files: byEnd.length, bytes: sum(byEnd), list: byEnd.map((one) => [one.file, one.bytes]) }, problems };
+      record.launches[`${size}-${launch}`] = { address, reads: reads.length, stills: told, firstPaintMs: end.firstPaintMs, preloader: pre, warm, framePrograms, programsAfterList: end.programsAfterList, programsAtEnd: end.programs, ground: first.before.ground, kept, byPaint: { files: byPaint.length, bytes: sum(byPaint), list: byPaint.map((one) => [one.file, one.bytes]) }, byEnd: { files: byEnd.length, bytes: sum(byEnd), list: byEnd.map((one) => [one.file, one.bytes]) }, problems };
       // The device is left as a visitor leaves it: the page is closed, and what it kept is read by the launch after.
       await page.close({ runBeforeUnload: true });
     }
