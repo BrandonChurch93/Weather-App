@@ -43,7 +43,12 @@ export const RAIN = {
   // one and back has no step. A rain that states its gap and says no share is boxed whole, as it always was.
   // `own`: the fold of a drop's seed that orders the marks through a move (fault 184): a mark whose fold is under
   // the share stands at its own depth as the boxed rain's marks do, the rest at the open rain's far depth.
-  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37] },
+  // `run`: the longer runs (the lead's word of Dec 7, 2026, 12:06 PM MT, toward approved 09, where the strokes stand
+  // long from the cloud's rim to the land). A streak of the open rain's length, a few centimetres, fills the
+  // Storm's box (0.036 m high) and is a short dash under the Map's cloud (a box 0.37 m high, seen from far). So every
+  // drop of a box higher than the first number, in metres, draws a run of water behind it as long as the second
+  // number's share of the height past it, by the eased share; a box no higher (the Storm's) draws as it did.
+  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.1, 0.65] },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).

@@ -233,14 +233,15 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       },
       // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16; the world's seam,
       // `PartDrawer.warmBuffers`). One call does one counted piece and answers true, "more", while a piece is left: the
-      // files asked (more until they are in); where the stage tells the layout's laying (`layingOf`), the one body of
+      // files asked (`'wait'` until they are in: a call does no work then); where the stage tells the layout's laying (`layingOf`), the one body of
       // every level, a few slices a call (./door.ts, doorPiece); each of its pictures stored, one a call; then each body of lines
       // (every level's own, the edge's, the sparks'), its buffers and its program, one a call. So a step of level makes
       // nothing. Last, each dress's buffers and programs by the dress's own door, one program a call.
       warmBuffers(renderer, layout) {
         ask();
         if (failed !== null) return false;
-        if (!baked) return true;
+        // The files on their way: nothing is made by this call and more is left, the seam's `'wait'` (the caller yields a frame).
+        if (!baked) return 'wait';
         const of = given.layingOf?.(layout) ?? null;
         if (!of) return false;
         const key = [of.key, layout, of.box.centre[0], of.box.centre[1], of.box.widthM, of.box.depthM, of.box.turnDeg].join(' ');
