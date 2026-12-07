@@ -26,6 +26,12 @@ if (what === 'build') {
       // The land is hung by the world's own line (src/world/index.ts). A look lays its own trials over what the stage gives
       // (the place under the sun is the stage's now).
       transform(code, id) {
+        // WHERE A CALL OF THE DOOR GAVE WAY, for `door` alone: each plain `yield;` of the land's files leaves its file and
+        // line on the page, so a long call is named by the two places it ran between.
+        if (/\/src\/world\/land\/[a-z-]+\.ts$/.test(id)) {
+          const whole = code, file = id.slice(id.lastIndexOf('/') + 1);
+          code = whole.replace(/\byield;/g, (_, at) => `yield void (globalThis.__doorYield = '${file}:${whole.slice(0, at).split('\n').length}');`);
+        }
         // THE SLICES TIMED, for a look alone (scripts/land/slices.mjs): each slice of the reading and of the build by the
         // machine's own clock, left on the page; `warm=n`: the work ahead does its slice in one frame of `n` only.
         if (id.endsWith('/src/world/land/index.ts')) {
@@ -238,7 +244,10 @@ function __counted(renderer, part, drawer) {
     await app.page.evaluate(() => window.drawn.frame(120));
     const calls = [];
     for (let n = 0; n < MOST; n++) {
-      const call = await app.page.evaluate(() => { globalThis.__doorStage = null; const from = performance.now(); const left = globalThis.__worldDoor(); return { ms: performance.now() - from, left, part: globalThis.__doorPart ?? null, stage: globalThis.__doorStage ?? null }; });
+      const call = await app.page.evaluate(() => { globalThis.__doorStage = null; globalThis.__doorYield = null; const from = performance.now(); const left = globalThis.__worldDoor(); return { ms: performance.now() - from, left, part: globalThis.__doorPart ?? null, stage: globalThis.__doorStage ?? null, to: globalThis.__doorYield ?? null }; });
+      // A call ran from where the call before it gave way (within one part) to where it gave way itself.
+      const before = calls[calls.length - 1];
+      call.from = before && before.part === call.part ? before.to ?? before.from ?? null : null;
       calls.push(call);
       if (call.left === 0) break;
     }
@@ -250,6 +259,10 @@ function __counted(renderer, part, drawer) {
     for (const call of calls) if (call.stage) { const of = (stages[`${call.part} ${call.stage}`] ??= { calls: 0, ms: 0, longestMs: 0, all: [] }); of.calls += 1; of.all.push(call.ms); of.ms = Number((of.ms + call.ms).toFixed(1)); of.longestMs = Math.max(of.longestMs, Number(call.ms.toFixed(1))); }
     // Of each piece: the middle call, and how many calls were over 4, 8 and 16 ms (a slice between live frames is a few ms).
     for (const of of Object.values(stages)) { const all = of.all.sort((x, y) => x - y); of.medianMs = Number(all[Math.floor(all.length / 2)].toFixed(1)); of.over4 = all.filter((ms) => ms > 4).length; of.over8 = all.filter((ms) => ms > 8).length; of.over16 = all.filter((ms) => ms > 16).length; delete of.all; }
+    // The land's calls by the two places each ran between: calls, time, the middle and the longest call, calls over 16 ms.
+    const between = {};
+    for (const call of calls) if (call.part === 'map-slab' || call.part === 'storm-slab') { const of = (between[`${call.part} | ${call.stage ?? ''} | ${call.from ?? 'the start'} > ${call.to ?? 'the end'}`] ??= { calls: 0, ms: 0, all: [] }); of.calls += 1; of.all.push(call.ms); of.ms = Number((of.ms + call.ms).toFixed(1)); }
+    for (const of of Object.values(between)) { const all = of.all.sort((x, y) => x - y); of.medianMs = Number(all[Math.floor(all.length / 2)].toFixed(1)); of.longestMs = Number(all[all.length - 1].toFixed(1)); of.over8 = all.filter((ms) => ms > 8).length; of.over16 = all.filter((ms) => ms > 16).length; delete of.all; }
     const longest = calls.reduce((most, call, n) => (call.ms > most.ms ? { ms: call.ms, part: call.part, at: n } : most), { ms: 0, part: null, at: -1 });
     const over = calls.filter((call) => call.ms > 50).length;
     // What the door left to the frames: the move onto the Map's last frame (the land whole in view), drawn twice.
@@ -260,7 +273,7 @@ function __counted(renderer, part, drawer) {
       frames.push(Number((Number(process.hrtime.bigint() - from) / 1e6).toFixed(1)));
     }
     const land = await app.page.evaluate(() => window.drawn.info().world.parts['map-slab'] ?? null);
-    const record = { size, route: route || 'now', calls: calls.length, ended: calls[calls.length - 1].left === 0, totalMs: Number(calls.reduce((sum, call) => sum + call.ms, 0).toFixed(1)), longest: { ...longest, ms: Number(longest.ms.toFixed(1)) }, over50: over, top: calls.map((call, n) => ({ at: n, part: call.part, ...(call.stage ? { stage: call.stage } : {}), ms: Number(call.ms.toFixed(1)) })).sort((a, b) => b.ms - a.ms).slice(0, 8), parts, stages, frames, land: land && { triangles: land.triangles, first: land.first, slices: land.slices }, errors: app.errors };
+    const record = { size, route: route || 'now', calls: calls.length, ended: calls[calls.length - 1].left === 0, totalMs: Number(calls.reduce((sum, call) => sum + call.ms, 0).toFixed(1)), longest: { ...longest, ms: Number(longest.ms.toFixed(1)) }, over50: over, top: calls.map((call, n) => ({ at: n, part: call.part, ...(call.stage ? { stage: call.stage } : {}), ms: Number(call.ms.toFixed(1)) })).sort((a, b) => b.ms - a.ms).slice(0, 8), parts, stages, between, frames, land: land && { triangles: land.triangles, first: land.first, slices: land.slices }, errors: app.errors };
     if (out.endsWith('.json')) writeFileSync(out, JSON.stringify(record, null, 1));
     console.log(JSON.stringify(record));
     await app.close();
