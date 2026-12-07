@@ -3,7 +3,7 @@
 // uniforms the glass's dress holds (the lead's seam of 7:08 PM MT, Dec 6: read only, no copies); the body is built
 // against the box and the masses it is handed, with no size of its own; the model sees the body the march sees.
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { publishGlass } from '../src/world/glass/dress';
 import type { PartPass } from '../src/world/index';
@@ -13,6 +13,7 @@ import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyOwnNames, bodyS
 import { VAPOUR, kindSet, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
 import { bodyModel, bodyShapeOf, registerVapourParts } from '../src/world/vapour/parts';
+import { WATER } from '../src/world/water/settings';
 
 /** The names a text declares as uniforms. */
 const declared = (glsl: string): string[] => {
@@ -45,7 +46,7 @@ describe("the vapour's body: its light is the frame's own", () => {
     expect(body.draw(pass('mirror'), model, given)).toBe(true);
     for (const name of ['glass', 'glass-back', 'front', 'over', 'stamp', 'copy']) expect(body.draw(pass(name), model, given), name).toBe(false);
     expect(drawn.length).toBe(2);
-    expect(drawn[0]).not.toBe(drawn[1]);
+    expect(drawn[0]).toBe(drawn[1]); // ONE material for both passes, so the march's long text is one program (it was one a side: two); the mirror's own steps and winding are pinned with the half-size march below
     for (const material of drawn) {
       for (const name of light) expect(material.uniforms[name], name).toBe(frame[name]);
       expect(material.uniforms.uVapourNoise).toBe(frame.uVapourNoise); expect(material.uniforms.uVBlue).toBe(frame.uVBlue);
@@ -117,7 +118,7 @@ describe("the vapour's body: the half-size march (the lead's ruling of 8:27 PM M
   });
   it("live, the march goes into a small target (the pass's own picture times the share, cleared to nothing) and the hull is drawn once more in the pass, reading it; the renderer is left as it stood; a capture draws once, in the pass", () => {
     const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
-    const log: string[] = []; const mats: THREE.ShaderMaterial[] = [];
+    const log: string[] = []; const mats: THREE.ShaderMaterial[] = []; const wound: number[] = [];
     let target: unknown = 'pass'; let clear = { colour: new THREE.Color(0x123456), alpha: 0.5 };
     const fake = {
       extensions: { has: (name: string) => name === 'EXT_color_buffer_float' }, autoClear: true,
@@ -127,7 +128,7 @@ describe("the vapour's body: the half-size march (the lead's ruling of 8:27 PM M
       getClearAlpha: () => clear.alpha, getClearColor: (into: THREE.Color) => into.copy(clear.colour),
       setClearColor: (colour: THREE.ColorRepresentation, alpha: number) => { clear = { colour: new THREE.Color(colour), alpha }; },
       clear: (colour: boolean, depth: boolean, stencil: boolean) => { log.push('clear ' + [colour, depth, stencil].join(' ') + ' to ' + clear.colour.getHex() + ' ' + clear.alpha); },
-      render: (scene: THREE.Scene) => { const material = (scene.children[0] as THREE.Mesh).material as THREE.ShaderMaterial; mats.push(material); log.push((material.fragmentShader === VAPOUR_FRAG ? 'march' : 'lay up') + (fake.autoClear ? ', clearing' : '')); },
+      render: (scene: THREE.Scene) => { const hull = scene.children[0] as THREE.Mesh; const material = hull.material as THREE.ShaderMaterial; mats.push(material); wound.push(Math.sign(hull.matrixWorld.determinant())); log.push((material.fragmentShader === VAPOUR_FRAG ? 'march' : 'lay up') + (fake.autoClear ? ', clearing' : '')); },
     };
     const renderer = fake as unknown as THREE.WebGLRenderer;
     const body = createVapourBody({ renderer, seed: 7 }, 'clear-night-mist');
@@ -147,17 +148,71 @@ describe("the vapour's body: the half-size march (the lead's ruling of 8:27 PM M
     expect(up.fragmentShader).not.toContain('march'); expect(up.fragmentShader).not.toContain('light(');
     expect(up.blendSrc).toBe(mats[0].blendSrc); expect(up.blendDst).toBe(mats[0].blendDst); expect(up.depthTest).toBe(false); expect(up.side).toBe(mats[0].side);
     expect(body.info()).toMatchObject({ triangles: 24, draws: 2 });
-    // The mirror the same way, on the faces its flipped camera sees.
-    log.length = 0; mats.length = 0;
+    expect(wound).toEqual([1, 1]); expect(mats[0].side).toBe(THREE.FrontSide);
+    // The mirror the same way, on the faces its flipped camera sees: the SAME two materials (one program a text, not
+    // one a side), the hull turned inside out, so three.js winds its front the other way.
+    const [march, lay] = mats;
+    log.length = 0; mats.length = 0; wound.length = 0;
     expect(body.draw(pass('mirror', false), new THREE.Matrix4(), given)).toBe(true);
     expect(log).toEqual(['to the small ' + w + 'x' + h, 'clear true false false to 0 0', 'march', 'to the pass', 'lay up']);
-    expect(mats[1].side).toBe(mats[0].side); expect(mats[0].side).toBe(THREE.BackSide);
+    expect(mats).toEqual([march, lay]); expect(mats[0]).toBe(march); expect(mats[1]).toBe(lay); expect(wound).toEqual([-1, -1]);
+    expect(march.uniforms.uVSteps.value).toBe(bodySteps(48, VAPOUR.bodies['clear-night-mist'].steps ?? 1, VAPOUR.body.mirrorSteps));
     // A capture: one draw, in the pass, no small target (the pipeline holds the renderer's own clearing off through its passes).
     log.length = 0; mats.length = 0; fake.autoClear = false;
     expect(body.draw(pass('behind', true), new THREE.Matrix4(), given)).toBe(true);
     expect(log).toEqual(['march']);
     publishGlass(renderer, null);
     body.dispose();
+  });
+  it("a small target a pass, each at its own pass's size (fault 158: the mirror's picture is the water's share of the frame, `behind` is whole): a second frame makes no target and re-sizes none; a change of the window re-sizes each once", () => {
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      // The passes' pictures as the pipeline sizes them (src/world/pipeline.ts): `behind` the frame's own, the mirror WATER.mirrorScale of it.
+      let frameW = 2816, frameH = 1584;
+      const viewOf = (name: string): [number, number] => (name === 'mirror' ? [Math.max(1, Math.round(frameW * WATER.mirrorScale[layout])), Math.max(1, Math.round(frameH * WATER.mirrorScale[layout]))] : [frameW, frameH]);
+      let now = 'behind'; let target: unknown = 'pass'; const smalls: THREE.WebGLRenderTarget[] = []; const read: THREE.Texture[] = [];
+      const fake = {
+        extensions: { has: (name: string) => name === 'EXT_color_buffer_float' }, autoClear: false,
+        getRenderTarget: () => target, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0,
+        setRenderTarget: (to: unknown) => { target = to; if (to !== 'pass') smalls.push(to as THREE.WebGLRenderTarget); },
+        getCurrentViewport: (into: THREE.Vector4) => into.set(0, 0, ...viewOf(now)),
+        getClearAlpha: () => 1, getClearColor: (into: THREE.Color) => into.set(0), setClearColor: () => {}, clear: () => {},
+        render: (scene: THREE.Scene) => { const material = (scene.children[0] as THREE.Mesh).material as THREE.ShaderMaterial; if (material.fragmentShader !== VAPOUR_FRAG) read.push(material.uniforms.uBodyHalf.value as THREE.Texture); },
+      };
+      const renderer = fake as unknown as THREE.WebGLRenderer;
+      const body = createVapourBody({ renderer, seed: 7 }, 'clear-night-mist');
+      const resized = vi.spyOn(THREE.WebGLRenderTarget.prototype, 'setSize'); const freed = vi.spyOn(THREE.WebGLRenderTarget.prototype, 'dispose');
+      const of = shape(0.4, 0.1, 0.04); const given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes };
+      const one = (n: number) => { const f = { format: { layout, tier: 'high', capture: false }, n }; for (const name of ['mirror', 'behind']) { now = name; expect(body.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame: f, objects: [], camera: new THREE.PerspectiveCamera() } as unknown as PartPass, new THREE.Matrix4(), given)).toBe(true); } };
+      const sizes = () => smalls.map((small) => small.width + 'x' + small.height);
+      const want = (): string[] => ['mirror', 'behind'].map((name) => bodyHalfPx(...viewOf(name), VAPOUR.halfSize[layout]).join('x'));
+      publishGlass(renderer, frame);
+      one(0);
+      const [mirrorSmall, behindSmall] = smalls;
+      expect(mirrorSmall).not.toBe(behindSmall); expect(sizes()).toEqual(want()); expect(want()[0]).not.toBe(want()[1]);
+      // The lay-up of a pass reads that pass's own target.
+      expect(read).toEqual([mirrorSmall.texture, behindSmall.texture]);
+      // Settled frames: the same two targets, no re-size, nothing freed.
+      for (const n of [1, 2, 3]) { smalls.length = 0; one(n); expect(smalls).toEqual([mirrorSmall, behindSmall]); expect(sizes()).toEqual(want()); }
+      expect(resized).toHaveBeenCalledTimes(0); expect(freed).toHaveBeenCalledTimes(0);
+      // The window changes: each pass's target is re-sized once, the same objects, and the frames after make nothing again.
+      frameW = 1920; frameH = 1080;
+      for (const n of [4, 5, 6]) { smalls.length = 0; one(n); expect(smalls).toEqual([mirrorSmall, behindSmall]); expect(sizes()).toEqual(want()); }
+      expect(resized).toHaveBeenCalledTimes(2);
+      // A second body of the same renderer marches into the same pair: nothing made, nothing re-sized.
+      const other = createVapourBody({ renderer, seed: 9 }, 'clear-night-mist');
+      smalls.length = 0;
+      for (const name of ['mirror', 'behind']) { now = name; expect(other.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame: { format: { layout, tier: 'high', capture: false }, n: 7 }, objects: [], camera: new THREE.PerspectiveCamera() } as unknown as PartPass, new THREE.Matrix4(), given)).toBe(true); }
+      expect(smalls).toEqual([mirrorSmall, behindSmall]); expect(smalls[0]).toBe(mirrorSmall); expect(smalls[1]).toBe(behindSmall); expect(resized).toHaveBeenCalledTimes(2);
+      // Freed with the LAST body of the renderer: both (three.js frees a target's old storage at a re-size: those two are not counted here).
+      freed.mockClear();
+      publishGlass(renderer, null);
+      body.dispose();
+      expect(freed).toHaveBeenCalledTimes(0);
+      other.dispose();
+      expect(freed).toHaveBeenCalledTimes(2);
+      resized.mockRestore(); freed.mockRestore();
+    }
   });
 });
 
