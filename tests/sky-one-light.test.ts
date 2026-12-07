@@ -22,7 +22,8 @@ describe('one-light', () => {
       const declared = [...glsl.matchAll(/uniform\s+vec3\s+([^;]+);/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
       // (and the clear day's authored blue, two shares by channel of what is seen of a clear kind's air: tests/sky-clear-day.test.ts).
       // (and the sheet at twilight, shares by channel of the clear zenith's light: tests/sky-deck-dusk.test.ts).
-      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeckDusk', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
+      // (and the sheet as it is seen, an authored share by channel of a kind's overcast: tests/sky-deck-dusk.test.ts).
+      expect(declared.sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uClearDay', 'uClearDayLow', 'uDeckDusk', 'uDeckSeen', 'uDeep', `uGlowCol[${NEAR.count}]`, 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
       // The small lights' places are counted by the setting, in both lists and in each loop that sums them (three: the
       // faced reading, the round one, tests/rain-near-round.test.ts, and the one that gives the way and how far for the
       // vapour, tests/cloud-near-way.test.ts), and no place is dropped: six, the ring's two named lights and the week's
@@ -44,7 +45,7 @@ describe('one-light', () => {
     // The dusk's share of the ground is one number by the sun's height too (tests/sky-dusk.test.ts).
     // The sun through the deck's sheet is a share of the one light's own sun at the layer, one number by the kind and
     // the sun's height (tests/sky-deck-sheet.test.ts).
-    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckDusk' && !name.startsWith('uClearDay')));
+    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckDusk' && name !== 'uDeckSeen' && !name.startsWith('uClearDay')));
     expect(Object.keys(u).sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
     setSky(all, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {
