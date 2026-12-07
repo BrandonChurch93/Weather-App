@@ -72,8 +72,8 @@ describe('the drops in flight', () => {
     const text = readFileSync('src/world/pipeline.ts', 'utf8');
     const block = text.split('\n').filter((line) => line.includes('unseen'));
     expect(block.some((line) => line.includes('if (!capture) {') || line.includes('const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();'))).toBe(true);
-    // the list: every geometry of the three held maps, each count in use and each run of it
-    expect(block.some((line) => line.includes('...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat())]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false;') && line.includes('unseen.add(m); }'))).toBe(true);
+    // the list: every geometry of the three held maps, each count in use and each run of it (another seat may add its own to the list after them: the water's glitter, tree f11b8066)
+    expect(block.some((line) => line.includes('...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat())') && line.includes('{ const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false;') && line.includes('unseen.add(m); }'))).toBe(true);
     expect(block.some((line) => line.includes('renderer.render(unseen, cam);'))).toBe(true);
     for (const held of ['const rainGeo = byInUse(', 'const rainMirrorGeo = byInUse(', 'const crownGeo = byInUse(']) expect(text, held).toContain(held);
     // the rule alone, from the first asking: fresh runs, never asked before
