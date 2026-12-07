@@ -622,7 +622,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
     if (moonset !== null && moonset < midnight && everyHour(Math.max(moonset - listOn, hours[0]?.start ?? 0), fourAm, ['I06', 'I07'])) put('moon.outlook', 'Sets before midnight. Stars after.', moonset);
   }
 
-  const staleTime: Written | null = staleness.oldest === null ? null : { text: u.writeClock(staleness.oldest, zone), spoken: u.writeClock(staleness.oldest, zone), raw: staleness.oldest };
+  // The oldest reading's time is named as far on as the clock is, so it stays before the stamp it is shown under.
+  const oldest = staleness.oldest === null ? null : staleness.oldest + (clockMs - instantMs);
+  const staleTime: Written | null = oldest === null ? null : { text: u.writeClock(oldest, zone), spoken: u.writeClock(oldest, zone), raw: oldest };
   return {
     id: place.id,
     instantMs,
