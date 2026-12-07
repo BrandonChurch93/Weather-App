@@ -374,15 +374,18 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * THE DROP KIND AND A KIND A THING (the lead's ruling of Dec 7, 2026, 11:03 AM MT: one trial, I13 and I22). `drop`: a thing is this folder's own tear (`tearMesh`), `tall` of the span, `widest` and `tip`
  * as `TEAR.list.shape` has them, leaned by `lean`; it falls ever faster, as a ball. Where a row names `flake` too, a thing is a flake unless its place carries a third word. MEASURED by the cuts' tool
  * (connected parts of alpha 128 and over; heavy rain's rods by alpha 200 under row 300, where they hang joined to the cloud), places times 1.2 as the rows above: Free heavy-rain, five rods about 30 by
- * 150 px leaned 10.5 degrees, feet to the left (the second 178 px long: ours are all one length); Free rain-snow, drops 60 by 102 px each side of a flake 116 by 131 px. Heavy rain's lanes run at the
- * family's period as rain's do, not MOTION 4.4's half beat: at this size one thing a lane falls through the whole period, and a half period would make it fall twice as fast (4.4: heavy rain is more
- * drops more often, not faster ones).
+ * 150 px leaned 10.5 degrees, feet to the left (the second 178 px long: ours are all one length); Free rain-snow, drops 60 by 102 px each side of a flake 116 by 131 px.
+ * THE ROD KIND AND THE KIT'S PERIOD (the lead's ruling of Dec 7, 2026, 1:00 PM MT: the end of I13's first making, the picture's own body). `rod`: a thing is a capsule, round at both ends and even in
+ * width (this folder's `tube` over a 2-point path, `sides` round), `rod` of the span in radius and `tall` long from end to end. MEASURED on Free heavy-rain (numpy over the alpha, each rod's two rim lines
+ * followed from row 372; 1 span 426 px): the five 141, 173, 136, 147 and 147 px tall, 30 to 32 px across, hung from the cloud's base; ours all the middle length, 150 px (a length a lane needs a number a
+ * place and a line of code: not taken). `beat`: the lane's period in beats where it is not the family's (MOTION 4.5, I13: lane period 0.5 beat; 4.4: 16 a lane a loop, the period doubled with the
+ * reduced-motion word). One rod a lane shows it: it comes in and falls through its half beat, 0.45 s of a live beat's second where the kit's fall is 0.43 s (MOTION 2.2).
  */
 export const UNDER = {
   I20: { cloud: 0.93, up: 0.24, size: 0.125, at: [[-0.01, -0.38], [-0.25, -0.19], [0.22, -0.19]], flake: true },
   I23: { cloud: 0.98, up: 0.2, size: 0.086, at: [[0.02, -0.41], [-0.17, -0.23], [0.21, -0.23]] },
   I11: { cloud: 1, up: 0.17, size: 0.055, at: [[-0.04, -0.25], [-0.31, -0.24], [0.22, -0.24], [-0.2, -0.42], [0.08, -0.42]] },
-  I13: { cloud: 0.98, up: 0.2, size: 0.035, at: [[-0.286, -0.244], [-0.152, -0.27], [-0.002, -0.244], [0.134, -0.249], [0.27, -0.249]], drop: { tall: 0.36, widest: 0.2, tip: 3, lean: -0.185, rings: 6, steps: 6 } },
+  I13: { cloud: 0.98, up: 0.2, size: 0.035, at: [[-0.286, -0.244], [-0.152, -0.27], [-0.002, -0.244], [0.134, -0.249], [0.27, -0.249]], drop: { tall: 0.352, lean: -0.185, rod: 0.035, sides: 6, beat: 0.5 } },
   I22: { cloud: 0.97, up: 0.19, size: 0.14, at: [[-0.28, -0.27, 'drop'], [0.24, -0.27, 'drop'], [-0.02, -0.31]], flake: true, drop: { tall: 0.24, widest: 0.59, tip: 1.3, lean: 0 } },
 } as const;
 export const FLAKE = { tube: 0.08, sway: 0.02 / 0.8 } as const;
