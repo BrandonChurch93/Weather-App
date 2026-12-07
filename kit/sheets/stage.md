@@ -1806,4 +1806,24 @@ WHAT MY OWN EYE FINDS WRONG FIRST: the sun of Partly Cloudy and Showers is still
 
 9. FAULT 149: the way ruled (D312, 8:55 PM MT) is the world's ONE door `warmBuffers?(renderer)` on `PartDrawer`, called once a part behind the preloader; mine are the bodies for the tower and the rod, every level's meshes made there. Not in this head: no drawer of mine has a door yet.
 
-THE GATE of this head: with the report; its line comes into this sheet with the next head.
+THE GATE of this head (`5e015ba3`, pushed Dec 6, 2026, 9:29 PM MT), MEASURED: typecheck ok; 324 files passed, 1 skipped; 3,655 tests passed, 13 expected fail, 16 skipped, 35 todo; node 97 of 97; `dist: ok, 696 files, 26258 kB`; determinism pass on the three sizes; `strict: 0 fail, 0 warn` in 39 fragment shader texts. Main gated on `6bf1790c`.
+SEEN on that head's build and said in its report: at `/map?kind=rain` no streak is read at 1:1 on any size (the box is staged; the drawing in it is the rain's, the pale land under a rainy kind the land's or the light's); the sun is hidden by the cloud's pale glass, not seen through it; Cloudy's back cloud is a dark body with no glass shell.
+FAULT 144 on that head, iPhone Storm, the level forced on a look-only build (budget against counted): high 350,000 and 140 against 223,770 and 103; medium 250,000 and 110 against 166,910 and 103; low 150,000 and 90 against 142,154 and 101. The calls are over at low alone. By part at low (each drawer's `info()`): `storm-slab` 29,750 in 3 draws; `storm-sculpture` 13,232 a pass, 9 draws; `rod` 800 a pass, 3 draws; every other part states none.
+
+## 47. Fault 149, the stage's half: the tower's and the rod's doors behind the preloader (Dec 6, 2026, 9:40 PM MT; the lead's orders of 8:27, 8:55 and 9:03 PM MT, D312; kit/03-METHOD.md part 16)
+
+1. THE DOORS. `warmBuffers` on the tower's drawer (`src/world/stage/tower.ts`) and the rod's (`src/world/stage/index.ts`) make, from the config alone, with no frame and no value, every layout's body at every level: six towers (`towerWarmed`: Desktop and iPad share a make, a layout's `high` is the whole shape, Desktop's `medium` is its `high`) and the rod with no marks at its three shapes (`rodWarmed`). The door hands the renderer alone, so all three layouts are made; with the layout it would be half (asked).
+2. ONE PLACE FOR THE BOXES: `src/scenes/storm/sculpture.ts` (`stormSculpture`, `stormRodBox`, `stormRod`). The scene stages from it and the doors read it, so what is made ahead is what a staged frame asks for (`tests/stage-warm.test.ts` holds the keys equal on every layout at every level).
+3. THE ROD'S MARKS come with a value, which the door has not: a rod met for the first time on a live page is made at its layout's three levels at once, so a change of level makes no mesh. A capture has one level and makes its own alone.
+4. WHAT THE DOOR DOES NOT DO: the glass's dress draws only in a pipeline's frame and has no door of its own, so the GPU's own buffers of a dress are made at its first draw. Asked of the glass through the lead. Nothing in the app calls the world's door yet (the frame's line).
+5. MEASURED (a look-only build of this head with the level forced by a switch and every GL make counted on the context; `/storm` frame 0; the door called after the first frame):
+
+   | | iPhone | Desktop |
+   | --- | --- | --- |
+   | The door, all 50 parts' calls (the tower and the rod alone have one) | 417 to 477 ms, 0 GL objects made | 382 to 475 ms, 0 |
+   | A step to `medium`: buffers made, the page whole, and with my two drawers drawing nothing | 134 and 122: mine 12 | 122 and 122: mine 0 |
+   | A step to `low` | 128 and 112: mine 16 | 128 and 112: mine 16 |
+   | A step back to `high` | 122 and 122: mine 0 | 122 and 122: mine 0 |
+   | Textures made a step, the page whole, and without mine | 20 and 19 | 20 and 19 |
+
+   Mine are the dresses' own buffers at a level's first draw: four a dress (the tower's three pieces 12, the rod 4). The one texture a step that is there only while my drawers draw is made by no line of mine (my drawers make no texture): UNKNOWN whose. On Now none is mine: my drawers draw nothing there. In node the six towers are 136,192 triangles and 12.6 MB of mesh arrays in 572 ms.
