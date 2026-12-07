@@ -10,7 +10,8 @@ import { airOf, box, kindOf, worldOf } from '../shared';
 import type { AppConfig, Layout } from '../../core/config';
 import { mapStormDeg } from '../map/chips';
 import { DENVER_DEG } from '../map/settings';
-import { CURTAIN_DEPTH_SHARE, CURTAIN_RATE_KIND, CURTAIN_WIDTH_SHARE, ROD_MARK_CLEAR_FT, ROD_MARK_STEP_FT, ROD_TOP_VALUE, ROD_WIDTH_M, SCULPTURE_BOXES, SCULPTURE_DEPTH_SHARE, SLAB_DEPTH_M, SLAB_LAYOUTS, SLAB_OVERRUN, SLAB_ROWS, SLAB_TOP_M } from './settings';
+import { stormRod, stormSculpture } from './sculpture';
+import { CURTAIN_DEPTH_SHARE, CURTAIN_RATE_KIND, CURTAIN_WIDTH_SHARE, ROD_MARK_CLEAR_FT, ROD_MARK_STEP_FT, ROD_TOP_VALUE, SLAB_DEPTH_M, SLAB_LAYOUTS, SLAB_OVERRUN, SLAB_ROWS, SLAB_TOP_M } from './settings';
 
 const UNIT = 'storm';
 
@@ -35,20 +36,13 @@ export default defineScene({
     // The slab is a piece of the map's (./land.ts): the ground about the storm's own place as the values tell it, else the spot the Map's camera looks at.
     const place = mapStormDeg(input.values) ?? DENVER_DEG;
     objects.push(box(UNIT, 'storm.slab', 'storm-slab', [0, SLAB_TOP_M / 2, slab.z], [slab.widthM, SLAB_TOP_M, slab.depthM], { latDeg: place.lat, lonDeg: place.lon }, [0, slab.turnDeg, 0]));
-    // Three boxes of the one part, top to bottom (the lead's ruling c): the anvil, the tower, the base disc. Still a named stand-in.
-    // Desktop and iPad share the make; iPhone has its own (the lead's ruling 4 of 7:35 AM MT).
-    let top = SLAB_TOP_M + hover + heroes.storm.heightM;
-    for (const one of SCULPTURE_BOXES[layout]) {
-      const tall = heroes.storm.heightM * one.heightShare;
-      const wide = width * one.widthShare;
-      objects.push(box(UNIT, `storm.sculpture.${one.name}`, 'storm-sculpture', [0, top - tall / 2, 0], [wide, tall, wide * SCULPTURE_DEPTH_SHARE], { phase: 0, piece: one.name }));
-      top -= tall;
-    }
+    // Three boxes of the one part, top to bottom: the anvil, the tower, the base disc (./sculpture.ts, the one place for them).
+    objects.push(...stormSculpture(config, layout));
     // The curtain's rate is the storm's own, not the kind in view's: a named stand-in until a value states it (`CURTAIN_RATE_KIND`).
     objects.push(box(UNIT, 'storm.curtain', 'rain', [0, SLAB_TOP_M + hover / 2, 0], [width * CURTAIN_WIDTH_SHARE, hover, width * CURTAIN_DEPTH_SHARE], { gapM: hover, rateMmH: config.kinds[CURTAIN_RATE_KIND]?.rateMmH ?? null }));
     if (rodBox) {
       const x = ((rodBox.x0 + rodBox.x1) / 2 - rest.axisX) * mPerPx;
-      objects.push(box(UNIT, 'storm.rod', 'rod', [x, SLAB_TOP_M + heroes.rod.heightM / 2, 0], [ROD_WIDTH_M, heroes.rod.heightM, ROD_WIDTH_M], { marks: rodMarkShares(input.values?.get(ROD_TOP_VALUE)?.raw) }));
+      objects.push(stormRod(config, x, rodMarkShares(input.values?.get(ROD_TOP_VALUE)?.raw)));
     }
     return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },

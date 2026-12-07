@@ -8,9 +8,9 @@
 // on the resting water under the cloud over Denver; one staging serves the
 // four layers.
 
-import { defineScene, type WorldCamera, type WorldObject } from '../contract';
+import { defineScene, type SceneInput, type WorldCamera, type WorldObject } from '../contract';
 import { cameraConfig, frameScale } from '../camera';
-import { fallByCloud, mapFallHeard } from './fall';
+import { fallByCloud, fallUnderCloud, mapFallHeard } from './fall';
 import { mapCamera, mapGround, mapRaised, mapSeenBox, mapSlabBox, mapStagingOf } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
@@ -18,9 +18,15 @@ import { CELL_DEPTH_SHARE, CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_LEFT_M, CLOUD_LA
 
 const UNIT = 'map';
 
+/** Denver's cloud's point: over the spot the rest camera looks at, raised on its line of sight to `sightM` from the camera. */
+const cloudPoint = (input: SceneInput): [number, number, number] => mapRaised(input.config, mapStagingOf(input.format, input.config), [0, SLAB_THICK_M, 0]);
+/** The Map's own staging of a falling part of the world: the rain in its own box under Denver's cloud (./fall.ts). */
+const fallOf = (input: SceneInput, object: WorldObject): WorldObject => fallUnderCloud(object, cloudPoint(input), input.config.world.sculptureWidthM);
+
 export default defineScene({
   unit: UNIT,
   parts: ['sky', 'light', 'water', SLAB_PART, 'map-clouds', 'storm-cells'],
+  fallOf,
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -31,13 +37,13 @@ export default defineScene({
     // How high a sculpture's middle stands over its point on the line of sight (`mapRaised`): the cloud's, and a cell's.
     const cloudOver = CLOUD_OVER_SLAB_M + (cloudWidth * CLOUD_HEIGHT_SHARE) / 2;
     const staging = mapStagingOf(format, config);
-    // Denver's cloud: over the spot the rest camera looks at, raised on its line of sight to `sightM` from the camera.
-    const cloudAt = mapRaised(config, staging, [0, SLAB_THICK_M, 0]);
+    const cloudAt = cloudPoint(input);
 
     // The world's own, and what falls of it by Denver's cloud (./fall.ts): held back where the land is late until that cloud's
     // weather is born. A whole land and every capture page: as staged.
     const heard = mapFallHeard();
-    const objects: WorldObject[] = worldOf(input).map((object) => fallByCloud(object, heard, input.motionBars, !format.capture));
+    // The rain stands in its own box under that cloud (`fallUnderCloud`), not in Now's.
+    const objects: WorldObject[] = worldOf(input).map((object) => fallByCloud(fallOf(input, object), heard, input.motionBars, !format.capture));
     objects.push(box(UNIT, 'map.slab', SLAB_PART, [slab.x, SLAB_THICK_M / 2, slab.z], [slab.widthM, SLAB_THICK_M, slab.depthM], { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, address.view) }, [0, SLAB_TURN_DEG, 0]));
     // Denver's glass cloud is the Rain layer's (`CLOUD_LAYERS`).
     if (CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', [cloudAt[0], cloudAt[1] + cloudOver, cloudAt[2]], [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
@@ -46,7 +52,8 @@ export default defineScene({
     // that place on the slab; a storm with no place told has no cell, and with no values there is no storm (settings.ts says why).
     const storms: readonly string[] = input.values ? input.values.ids('storm') : [];
     const cellWidth = cloudWidth * CELL_WIDTH_SHARE;
-    const cellOver = cloudOver + cloudWidth * CELL_OVER_CLOUD_SHARE;
+    // By the cell's own height share, the one its fit was made with (settings.ts): the cloud's own moved to the picture's since.
+    const cellOver = CLOUD_OVER_SLAB_M + (cloudWidth * CELL_HEIGHT_SHARE) / 2 + cloudWidth * CELL_OVER_CLOUD_SHARE;
     if (CELL_LAYERS.includes(address.layer)) {
       storms.forEach((storm, index) => {
         // The storm's own place from the values (the lead's ruling B, Dec 5, 2026, 5:58 PM MT).

@@ -179,9 +179,9 @@ describe("the Map's fall goes by Denver's cloud", () => {
     expect(rainOf(rows[rows.length - 1].frame)).toEqual(whole);
   });
 
-  it("A through the move itself (the mover's fold of Now and the Map, `stageMove`): the fold shows Now's rain until the words change hands, and no frame takes more than a few drops out of the air or puts more than a few in", () => {
-    // `waitFrames`: frames from the slab's first frame to the land's rise. 27: the birth comes after the words changed
-    // hands (the rain stops, lands and begins again). 0 with a rise begun before the Map (`ahead` frames): the birth is
+  it("A through the move itself (the mover's fold of Now and the Map, `stageMove`): the fold shows Now's rain until the land's first late word (both sides say the stop from the frame after), and no frame takes more than a few drops out of the air or puts more than a few in", () => {
+    // `waitFrames`: frames from the slab's first frame to the land's rise. 27: the birth comes after the stop
+    // (the rain stops, lands and begins again). 0 with a rise begun before the Map (`ahead` frames): the birth is
     // heard while the fold still shows Now's rain, and the rain never stops.
     const run = (waitFrames: number, riseBeganFramesBefore: number): { air: number[]; states: string[]; stoppedSeen: boolean } => {
       hearFall(FALL_UNHEARD);
@@ -267,9 +267,9 @@ describe("the Map's fall goes by Denver's cloud", () => {
     }
   });
 
-  it('a kind with no fall, another layer and another screen are as staged whatever the hearer holds', () => {
+  it('a kind with no fall and another layer are as staged whatever the hearer holds (another screen says the held moment too: the way back, tests/stage-way-back.test.ts)', () => {
     for (const state of [FALL_NONE, { is: 'stopped', atBars: 1 }, { is: 'started', atBars: 1 }] as FallHeard[]) {
-      for (const address of [`/map?kind=${DRY}`, `/map?layer=temperature&kind=${RAINS}`, NOW, `/storm?kind=${RAINS}`]) {
+      for (const address of [`/map?kind=${DRY}`, `/map?layer=temperature&kind=${RAINS}`]) {
         hearFall(FALL_WHOLE);
         const whole = JSON.stringify(staged(address, 1.1, true));
         hearFall(state);
@@ -278,7 +278,7 @@ describe("the Map's fall goes by Denver's cloud", () => {
     }
   });
 
-  it('the first late word\'s moment is dropped when its use is past, when the Map is left, and when a frame\'s bars are under it', () => {
+  it('the first late word\'s moment is dropped when its use is past, when the Map is left for a screen with nothing falling, and when a frame\'s bars are under it', () => {
     const late = (): Hearer => { hearFall(FALL_UNHEARD); const given = hearer(); drawn(given, NOW, 2.9, null); drawn(given, MAP, 3, 0); return given; };
     // Kept while it is used.
     let given = late();
@@ -288,10 +288,11 @@ describe("the Map's fall goes by Denver's cloud", () => {
     // Its use is past: the hold after it.
     drawn(given, MAP, 3 + FALL_HELD_BEATS / BEATS_PER_BAR, 0);
     expect(mapFallHeard()).toEqual(FALL_NONE);
-    // The Map is left: a frame with no slab, with a fall in it and with none.
+    // The Map is left: a frame with no slab. With a fall in it the stop goes on until its drops have landed (the way back,
+    // tests/stage-way-back.test.ts); with none it is dropped.
     given = late();
     drawn(given, NOW, 3.01, null);
-    expect(mapFallHeard()).toEqual(FALL_WHOLE);
+    expect(mapFallHeard()).toEqual({ is: 'stopped', atBars: 3 });
     given = late();
     drawn(given, `/?kind=${DRY}`, 3.01, null);
     expect(mapFallHeard()).toEqual(FALL_UNHEARD);
@@ -304,7 +305,7 @@ describe("the Map's fall goes by Denver's cloud", () => {
     expect(mapFallHeard()).toEqual(FALL_WHOLE);
   });
 
-  it('the birth\'s moment is dropped when its use is past, when the Map is left, and when a frame\'s bars are under it', () => {
+  it('the birth\'s moment is dropped when its use is past, when the Map is left for a screen with nothing falling, and when a frame\'s bars are under it', () => {
     const born = (): Hearer => { hearFall(FALL_UNHEARD); const given = hearer(); drawn(given, MAP, 3, 0); drawn(given, MAP, 4, 0.9); return given; };
     let given = born();
     expect(mapFallHeard()).toEqual({ is: 'started', atBars: 4 });
@@ -312,9 +313,10 @@ describe("the Map's fall goes by Denver's cloud", () => {
     expect(mapFallHeard()).toEqual({ is: 'started', atBars: 4 });
     drawn(given, MAP, 4 + FALL_HELD_BEATS / BEATS_PER_BAR, 1);
     expect(mapFallHeard()).toEqual(FALL_WHOLE);
+    // Left for a screen with a fall in it, the start goes on until the fall is whole (the way back).
     given = born();
     drawn(given, NOW, 4.01, null);
-    expect(mapFallHeard()).toEqual(FALL_WHOLE);
+    expect(mapFallHeard()).toEqual({ is: 'started', atBars: 4 });
     given = born();
     drawn(given, `/?kind=${DRY}`, 4.01, null);
     expect(mapFallHeard()).toEqual(FALL_UNHEARD);
