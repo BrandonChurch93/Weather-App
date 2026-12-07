@@ -56,8 +56,8 @@ export const starPlateMesh = (spanM: number): FamilyMesh => plateOf(spanM, starC
 /** `bolt`: the outline of the family's own bolt (its table, read). */
 export const glyphBoltMesh = (spanM: number): FamilyMesh => line(spanM, cornered(BOLT.outline.map((p): Point => [p[0] * GLYPH.bolt.height, p[1] * GLYPH.bolt.height]), GLYPH.bolt.tube), GLYPH.bolt.tube);
 /** `crystal`: six arms alike about the middle, each a spine with twigs in pairs, and a hub. */
-export function snowMesh(spanM: number): FamilyMesh {
-  const C = GLYPH.crystal, parts: FamilyMesh[] = [ball(C.hub * spanM, 8, 4)];
+export function snowMesh(spanM: number, C: { hub: number; arms: number; reach: number; tube: number; sides: number; twigs: readonly (readonly [number, number])[]; twigDeg: number; twigTube: number } = GLYPH.crystal): FamilyMesh {
+  const parts: FamilyMesh[] = [ball(C.hub * spanM, 8, 4)];
   for (let k = 0; k < C.arms; k++) {
     const t = Math.PI / 2 + (2 * Math.PI * k) / C.arms, way: Point = [Math.cos(t), Math.sin(t)];
     parts.push(line(spanM, seg([0, 0], [way[0] * C.reach, way[1] * C.reach]), C.tube, C.sides));

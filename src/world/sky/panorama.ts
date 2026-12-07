@@ -160,6 +160,7 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const need = new THREE.WebGLRenderTarget(2, 1, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
   const needMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: SHADE_NEED_FRAG, uniforms: {}, depthTest: false, depthWrite: false });
   const sNeed = scene(needMat);
+  let met = false;
 
   function draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number): void {
     // The same holders the world's shaders share, so the panorama is lit by the same sun in the same frame.
@@ -168,16 +169,19 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
     const kept = renderer.getRenderTarget();
     // The soft shade's amount, before the sky that reads it: only in a frame that carries a shade with blocks.
     const depth = u.uSoftShadeDepth?.value, blocks = u.uSoftShadeBlockCount?.value;
-    if (u.uSoftShadeNeed && typeof depth === 'number' && depth > 0 && typeof blocks === 'number' && blocks > 0) {
-      for (const name of [...SKY_NAMES, ...SHADE_NAMES]) if (u[name]) needMat.uniforms[name] = u[name] as THREE.IUniform;
-      u.uSoftShadeNeed.value = need.texture;
-      renderer.setRenderTarget(need); renderer.render(sNeed, cam);
+    const shaded = u.uSoftShadeNeed && typeof depth === 'number' && depth > 0 && typeof blocks === 'number' && blocks > 0;
+    for (const name of [...SKY_NAMES, ...SHADE_NAMES]) if (u[name]) needMat.uniforms[name] = u[name] as THREE.IUniform;
+    for (const name of AURORA_NAMES) if (u[name]) auroraMat.uniforms[name] = u[name] as THREE.IUniform;
+    // The first call is the door's (../pipeline.ts, `warm`): both passes are drawn once into the two texels, read by
+    // nothing until a frame with a shade draws them over, so their programs are linked there and not in a frame.
+    if (shaded || !met) {
+      if (shaded) u.uSoftShadeNeed!.value = need.texture;
+      renderer.setRenderTarget(need);
+      if (!met) renderer.render(sAurora, cam);
+      renderer.render(sNeed, cam); met = true;
     }
     const lights = (u.uAurora?.value as { x?: number } | readonly number[] | undefined);
-    if (lights && ((lights as { x?: number }).x ?? (lights as readonly number[])[0]) > 0) {
-      for (const name of AURORA_NAMES) if (u[name]) auroraMat.uniforms[name] = u[name] as THREE.IUniform;
-      renderer.setRenderTarget(aurora); renderer.render(sAurora, cam);
-    }
+    if (lights && ((lights as { x?: number }).x ?? (lights as readonly number[])[0]) > 0) { renderer.setRenderTarget(aurora); renderer.render(sAurora, cam); }
     if (strip === undefined) sharp.scissorTest = false;
     else { const [x, y, w, h] = panoramaStrip(strip); sharp.scissor.set(x, y, w, h); sharp.scissorTest = true; }
     renderer.setRenderTarget(sharp); renderer.render(sSky, cam);
