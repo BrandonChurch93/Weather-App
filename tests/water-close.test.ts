@@ -51,6 +51,15 @@ describe('water-close', () => {
     for (const g of WATER.closeChop) { expect(g).toBeGreaterThan(0); expect(g).toBeLessThan(6); }
   });
 
+  it('the short crests turn to the sun\'s side through nothing, never by a flip (fault 166)', () => {
+    const src = backgroundFrag(WATER.trains);
+    const edge = Math.sin((WATER.crestTurnDeg * Math.PI) / 180).toFixed(5);
+    expect(src).toContain(`acrossV *= 2.0 * smoothstep(-${edge}, ${edge}, dot(safeNormalize2(uSunDir.xz), acrossV)) - 1.0;`);
+    expect(src).not.toContain('acrossV *= (dot(uSunDir.xz, acrossV) < 0.0 ? -1.0 : 1.0);');
+    // A few degrees: wide enough that the turn is no step, narrow enough that the strip is no calm lane.
+    expect(WATER.crestTurnDeg).toBeGreaterThanOrEqual(1); expect(WATER.crestTurnDeg).toBeLessThanOrEqual(6);
+  });
+
   it('the swell and the short crests with the camera close are read by the same nearness and not on a screen', () => {
     const src = backgroundFrag(WATER.trains);
     expect(src).toContain('uniform vec4 uSwell; uniform vec2 uSwellAt;');
