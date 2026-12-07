@@ -1,5 +1,6 @@
 // Wind's arrow (the lead's order of Dec 5, 2026, 6:20 PM MT, item 5): its length and its head by the measure on approved Desktop 04
-// (`src/scenes/instruments.settings.ts`), the head at the end the wind is going to and inside the arrow's own length.
+// (`src/scenes/instruments.settings.ts`), the head at the end the wind is going to and inside the arrow's own length. The shaft
+// (`wind.arrow`) ends at the head's base (the lead's fault of Dec 7, 2026, 11:44 AM MT: it ran on to the tip, seen through the cone).
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
@@ -30,10 +31,11 @@ describe('Wind\'s arrow', () => {
     const px = APPROVED_PX.ringWidth / ring;
     for (const layout of LAYOUTS) {
       const { arrow, head } = partsOf(layout, 270);
-      expect(Math.abs(arrow.box![1] * px - APPROVED_PX.length), layout).toBeLessThanOrEqual(WITHIN_PX);
+      // The whole arrow, tail to tip: the shaft and the head on its end.
+      expect(Math.abs((arrow.box![1] + head.box![1]) * px - APPROVED_PX.length), layout).toBeLessThanOrEqual(WITHIN_PX);
       expect(Math.abs(head.box![1] * px - APPROVED_PX.headLength), layout).toBeLessThanOrEqual(WITHIN_PX);
       expect(Math.abs(head.box![0] * px - APPROVED_PX.headWidth), layout).toBeLessThanOrEqual(WITHIN_PX);
-      expect(arrow.box![1]).toBeCloseTo(ring * ARROW_LENGTH_SHARE, 12);
+      expect(arrow.box![1] + head.box![1]).toBeCloseTo(ring * ARROW_LENGTH_SHARE, 12);
       expect(head.box).toEqual([ring * ARROW_HEAD_WIDTH_SHARE, ring * ARROW_HEAD_LENGTH_SHARE, arrow.box![2]]);
     }
   });
@@ -44,21 +46,26 @@ describe('Wind\'s arrow', () => {
     const ringWidth = cameraConfig(config).heroes.instrumentRing.widthM;
     for (const layout of LAYOUTS) {
       for (const fromDeg of [270, 0, null]) {
-        const { ring, arrow } = partsOf(layout, fromDeg);
-        const east = arrow.at.position[0] - ring.at.position[0];
+        const { ring, arrow, head } = partsOf(layout, fromDeg);
+        // The hub is the whole arrow's middle: half way from the shaft's tail to the head's tip.
+        const turn = (arrow.at.rotation[2] * Math.PI) / 180, span = (arrow.box![1] + head.box![1]) / 2;
+        const tail = [arrow.at.position[0] + Math.sin(turn) * (arrow.box![1] / 2), arrow.at.position[1] - Math.cos(turn) * (arrow.box![1] / 2)];
+        const hubAt = [tail[0] - Math.sin(turn) * span, tail[1] + Math.cos(turn) * span];
+        const east = hubAt[0] - ring.at.position[0];
         expect(east, layout).toBeCloseTo(ringWidth * ARROW_HUB_EAST_SHARE[layout], 12);
         expect(Math.abs((east / ringWidth) * approved[layout].ring - approved[layout].east), layout).toBeLessThanOrEqual(WITHIN_PX);
-        expect(arrow.at.position[1], layout).toBe(ring.at.position[1]);
+        expect(hubAt[1], layout).toBeCloseTo(ring.at.position[1], 12);
         expect(arrow.at.position[2], layout).toBe(ring.at.position[2]);
       }
     }
   });
 
-  it('carries its head at the end the wind is going to, its tip on the arrow\'s own end, turned as the arrow is', () => {
+  it('carries its head on the shaft\'s end, at the end the wind is going to, turned as the shaft is; no shaft inside the head', () => {
     const cases: [number | null, number, number][] = [[270, 1, 0], [180, 0, 1], [90, -1, 0], [0, 0, -1], [null, 0, 1]];
     for (const [fromDeg, east, up] of cases) {
       const { arrow, head } = partsOf('desktop', fromDeg);
-      const out = (arrow.box![1] - head.box![1]) / 2;
+      // The head's base is the shaft's end: their middles are half of each apart.
+      const out = (arrow.box![1] + head.box![1]) / 2;
       expect(head.at.position[0] - arrow.at.position[0], String(fromDeg)).toBeCloseTo(east * out, 9);
       expect(head.at.position[1] - arrow.at.position[1], String(fromDeg)).toBeCloseTo(up * out, 9);
       expect(head.at.position[2]).toBe(arrow.at.position[2]);
