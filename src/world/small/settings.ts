@@ -837,3 +837,19 @@ export const ICE = {
   sparkle: { lights: 6, amount: 6, radius: 1.2, perLoop: 4, sharp: 6, floor: 0.02 },
   twinkle: { name: 'twinkle', amount: 12, most: 2 },
 } as const;
+
+/** One row of the ring's whole sun (below): multipliers of the family's own dress, never its numbers typed again. */
+export interface RingSunLook { readonly size: number; readonly amber: readonly [number, number, number]; readonly glow: number; readonly ballRim: number; readonly ballRimThin: number; readonly rim: number; readonly rimThin: number; readonly tint: readonly [number, number, number]; readonly bubbles: boolean; readonly skinTimes?: number; readonly frost?: { readonly massTimes: number; readonly depthAcross: number; readonly bright: number; readonly cover: number; readonly sun: number } }
+/**
+ * The ring's whole sun (I01 on the hour ring), fitted to the ring's pictures by cut and by eye (the lead's order of Dec 7, 2026, 6:44 AM MT: a look at the pairs' size beside the picture). The mesh and the dress are the family's; a row here names what the ring changes of that dress, each a multiplier or one of the glass's own options, lit by light() alone:
+ * `size` times the family's span (the picture's ball is wider than ours was on iPhone); `amber` times the family's amber depth, a colour at a time (the amber is what colours the ball: at 0 it is a white pearl, even at 0.4 lemon yellow; the inner light's tint barely moves the hue); `glow` times the inner light held for the hour; `ballRim`, `ballRimThin` the ball's own line and `rim`, `rimThin` the rays' lines, `tint` their colour (the glass's `rimTint`: gold where light()'s lines are white); `bubbles` false drops the family's seed beads (three white beads at 32 px where the picture has none); `skinTimes` the body's skin where named; `frost` a frost mass inside the ball (the picture's iPhone ball is a pale pink cream frosted glass, not clear amber).
+ * The two pictures differ, so the rows do: iPhone 01's sun is a pale pink cream ball with a gold line, iPad 01's a dark copper ball with a bright line and a dark upper band.
+ * MEASURED, tool `radial.py` (numpy: the warm body's middle, the ball's radius by the warm run, mean colour inside 0.5 of the radius and in the band 0.7 to 0.9), frame 600, view Now, hours 6 and 7 (the picture, tree 34 f11b8066, this):
+ * iPhone ball radius 34 and 32 px; 28 and 27; 30 and 31. Inside (224, 175, 146) and (223, 170, 133); (222, 158, 99); (241, 190, 163) and (234, 181, 155). Band (210, 172, 141) and (214, 170, 127); (133, 70, 33); (197, 144, 117) and (191, 142, 120).
+ * iPad ball radius 30 and 28 px; 28 and 28; 27 and 28. Inside (171, 94, 51) and (175, 106, 65); (207 to 219, 137 to 152, 80 to 94); (175, 104, 44) and (184, 112, 49).
+ * What still differs: the rays are the family's long thin spikes with white lines where the picture's are short rounded petals with gold lines (the mesh is the family's); the ball is smooth where the picture's is grained; iPad's dark upper band is not drawn; the iPhone ball is paler in its middle than the picture's by about 17 of 255.
+ */
+export const RING_SUN: { readonly small: RingSunLook; readonly medium: RingSunLook } = {
+  small: { size: 1.15, amber: [0.15, 1.25, 0.05], glow: 1, ballRim: 14, ballRimThin: 2, rim: 16, rimThin: 1, tint: [1, 0.5, 0.1], bubbles: false, skinTimes: 2, frost: { massTimes: 0.6, depthAcross: 1.5, bright: 0.56, cover: 0.8, sun: 3 } },
+  medium: { size: 1, amber: [1, 1, 1], glow: 0.4, ballRim: 14, ballRimThin: 2, rim: 8, rimThin: 1, tint: [1, 0.5, 0.1], bubbles: false },
+};
