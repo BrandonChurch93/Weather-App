@@ -11,6 +11,7 @@ import { Camera, CustomBlending, HalfFloatType, LinearFilter, Mesh, NoBlending, 
 import type { FrameRect, WorldFrame, WorldPanel } from '../../core/frame';
 import { mToMiles } from '../../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
+import { nearUniforms } from '../light/bodies';
 import { FULLSCREEN_VERT } from '../shared/glsl';
 import { exposureOf, setSky, skyUniforms } from '../sky';
 import { LOOKS, LOOKS_BY_PANEL, LOOK_DEFAULT, PANEL_PART, PANEL_PASS, RIM, SHADOW, SOFT, type PanelLook } from './settings';
@@ -109,12 +110,15 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
   // The light of the frame, by the sky's own call (the pipeline makes the same one from the same sun and air).
   const sky = skyUniforms();
   const sunDir = [0, 1, 0];
+  // The small lights, all dark until a frame hands its own (`pass.shared.near`): the door draws the panel's program
+  // before any frame has, and a list of vectors with nothing in it cannot be given to the card (the door threw there).
+  const dark = nearUniforms();
   const panelU = {
     uSoft: { value: null as Texture | null }, uFrame: { value: [1, 1] }, uTarget: { value: [1, 1] }, uRect: { value: [0, 0, 1, 1] },
     uRadius: { value: 0 }, uPhase: { value: 1 }, uExposure: { value: 1 }, uDim: { value: 0 }, uScale: { value: 1 }, uTint: { value: [0, 0, 0] }, uSheen: { value: [0, 0, 0] }, uFaint: { value: [RIM.faint[0], RIM.faint[1], RIM.faint[2]] }, uArc: { value: [RIM.arcFrom, RIM.arcTo, RIM.byLight, 1] },
     uBody: { value: [1, 0, 1, 0] }, uRim: { value: [0, 0, 0, 1] }, uEdge: { value: [RIM.linePx, RIM.bendPx, RIM.reachPx, RIM.toEye] as number[] }, uShadow: { value: [SHADOW.dropPx, SHADOW.softPx, 0] },
     uRight: { value: [1, 0, 0] }, uUp: { value: [0, 1, 0] }, uBack: { value: [0, 0, 1] }, uEye: { value: [0, 0, 0] }, uQuad: { value: [0, 0, 1, 1] },
-    uSunDir: { value: sunDir }, uGlowAt: { value: [] as number[] }, uGlowCol: { value: [] as number[] }, ...sky,
+    uSunDir: { value: sunDir }, uGlowAt: { value: dark.uGlowAt.value }, uGlowCol: { value: dark.uGlowCol.value }, ...sky,
   };
   // Laid over the scene by its own cover; the target's alpha is left as it is.
   const panel = mat({ vertexShader: PANEL_VERT, fragmentShader: PANEL_FRAG, uniforms: panelU, transparent: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });

@@ -105,10 +105,17 @@ describe('the canvas\'s glass panels', () => {
     let target: unknown = bound;
     const drawn: { size: [number, number]; fragment: string }[] = [];
     const stored: [number, number][] = [];
+    const unset: string[] = [];
     const renderer = {
       getRenderTarget: () => target,
       setRenderTarget: (next: unknown) => { target = next; },
-      render: (scene: { children: { material: { fragmentShader: string } }[] }) => { const into = target as { width: number; height: number }; drawn.push({ size: [into.width, into.height], fragment: scene.children[0]!.material.fragmentShader }); },
+      render: (scene: { children: { material: { fragmentShader: string; uniforms: Record<string, { value: unknown }> } }[] }) => {
+        const into = target as { width: number; height: number }, material = scene.children[0]!.material;
+        drawn.push({ size: [into.width, into.height], fragment: material.fragmentShader });
+        // What the card could not be given: a list with nothing in it, or a value never set (the door of Dec 7, 2026
+        // threw on the panel's two lists of small lights, empty until a frame handed its own).
+        for (const [name, uniform] of Object.entries(material.uniforms)) if (uniform.value === undefined || (Array.isArray(uniform.value) && uniform.value.length === 0)) unset.push(name);
+      },
       initRenderTarget: (one: { width: number; height: number }) => { stored.push([one.width, one.height]); },
       extensions: { has: () => true },
     };
@@ -121,6 +128,8 @@ describe('the canvas\'s glass panels', () => {
     expect([door(frame), door(frame), door(frame)]).toEqual([true, true, true]);
     expect(drawn.map((one) => one.size)).toEqual([[1, 1], [1, 1], [1, 1]]);
     expect(new Set(drawn.map((one) => one.fragment)).size).toBe(3);
+    // Every uniform of the three had a value the card can take, before any frame was drawn.
+    expect(unset).toEqual([]);
     expect(stored).toEqual([]);
     // With no frame in hand the copies' sizes are not known: nothing is done and nothing is left to call for.
     expect(door()).toBe(false);
