@@ -833,7 +833,9 @@ export const THUNDER_NIGHT = {
   /** The crescent's glass where it differs from I09's (`NIGHT_CLOUD.glass`). */
   // The lead's 12:08 PM MT, 1 ("The crescent is a flat white body. The picture's is thick clear glass, bright on its rim and dim within"): the light within lower still (`lightShare` 0.2 to 0.03). SEEN: the
   // body dimmer inside its rim. STILL NOT THE PICTURE'S: pale and thin, not thick clear glass.
-  moon: { lightShare: 0.03, sheen: 2 },
+  // The lead's ruling of 2:54 PM MT, (b): the median luma of the picture's crescent body against ours at 0.03, 0.1 and 0.2, the nearest taken. MEASURED Dec 6, 2026, 6:43 PM MT: the picture's 199
+  // (its sky beside it 91); ours on the night row at frame 600, the upper horn, 65 at 0.03, 104 at 0.1, 128 at 0.2 (our sky beside it 6). The nearest is 0.2. By eye it is a flat tan body, not thick clear glass.
+  moon: { lightShare: 0.2, sheen: 2 },
   looks: { moon: [0, 1], bolt: [1, 1] },
 } as const;
 
@@ -857,7 +859,9 @@ export const MOON_BALL = {
   rings: { medium: 14, small: 6 } as Record<'medium' | 'small', number>, steps: { medium: 40, small: 16 } as Record<'medium' | 'small', number>, roundSteps: { medium: 3, small: 1 } as Record<'medium' | 'small', number>,
   ball: { rim: 30, rimThin: 6 },
   pearl: { rim: 4, rimThin: 2, blur: 1 },
-  light: { at: [0.2, -0.2] as readonly [number, number], radius: 1.2, amount: 0.55, gleamHalf: 1 },
+  // By eye on the night row beside the three pictures (Dec 6, 2026, 6:46 PM MT): the wide low bell ([0.2, -0.2], radius 1.2, amount 0.55) was a flat matte grey disc. A tighter one high on the lit part gives the
+  // pearl a ball's form, brightest above and falling off below. Toward the clear half ([-0.25, 0.25]) the light stood as a grey haze in the clear glass; at radius 0.55 with amount 1.2 a hard lit ball with a black foot.
+  light: { at: [0.2, 0.25] as readonly [number, number], radius: 0.8, amount: 0.85, gleamHalf: 1 },
 };
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
