@@ -4,7 +4,7 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
-import { BODY_PASSES, createVapourBody, type BodyLobe, type BodyShape, type VapourBody } from './body';
+import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
 import { VAPOUR } from './settings';
 
 const RAD = Math.PI / 180;
@@ -30,7 +30,8 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
   const row = VAPOUR.bodies[name];
   if (!row?.masses) throw new Error(`vapour part: the row '${name}' names no masses`);
   const masses = row.masses;
-  const bodies = new Map<string, { body: VapourBody; shape: BodyShape; key: string }>();
+  const bodies = new Map<string, { body: VapourBody; given: BodyGiven; key: string }>();
+  const givenOf = (object: WorldObject): BodyGiven => { const shape = bodyShapeOf(object, masses); return { boxM: [shape.widthM, shape.heightM, object.box[2] * object.at.scale[2]], masses: shape.lobes }; };
   const model = new Matrix4();
   let last = { bodies: 0, triangles: 0, draws: 0 };
   return {
@@ -40,11 +41,12 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
       for (const object of pass.objects) {
         const key = [...object.box, ...object.at.scale].join(' ');
         let one = bodies.get(object.id);
-        if (!one) { one = { body: createVapourBody(context.renderer, context.seed, name), shape: bodyShapeOf(object, masses), key }; bodies.set(object.id, one); }
-        else if (one.key !== key) { one.shape = bodyShapeOf(object, masses); one.key = key; }
-        if (!(one.shape.widthM > 0) || !(one.shape.heightM > 0)) continue;
+        if (!one) { one = { body: createVapourBody(context, name), given: givenOf(object), key }; bodies.set(object.id, one); }
+        else if (one.key !== key) { one.given = givenOf(object); one.key = key; }
+        if (!(one.given.boxM[0] > 0) || !(one.given.boxM[1] > 0)) continue;
         const a = object.arrival;
-        one.body.draw(pass, { model: bodyModel(object, model), shape: one.shape, arrival: a ? { glass: a.glass, vapour: a.vapour, opacity: a.opacity } : null });
+        one.given.arrival = a ? { glass: a.glass, vapour: a.vapour, opacity: a.opacity } : null;
+        one.body.draw(pass, bodyModel(object, model), one.given);
         const info = one.body.info(); triangles += info.triangles; draws += info.draws;
       }
       last = { bodies: pass.objects.length, triangles, draws };

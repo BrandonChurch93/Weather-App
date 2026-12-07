@@ -33,15 +33,16 @@ describe("the vapour's body: its light is the frame's own", () => {
     frame.uVapourNoise = { value: 'noise' }; frame.uVBlue = { value: 'blue' };
     const drawn: THREE.ShaderMaterial[] = [];
     const renderer = { render: (scene: THREE.Scene) => { drawn.push((scene.children[0] as THREE.Mesh).material as THREE.ShaderMaterial); } } as unknown as THREE.WebGLRenderer;
-    const body = createVapourBody(renderer, 7, 'clear-night-mist');
+    const body = createVapourBody({ renderer, seed: 7 }, 'clear-night-mist');
     const pass = (name: string) => ({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame: { format: { layout: 'desktop', tier: 'high', capture: false } }, objects: [], camera: new THREE.PerspectiveCamera() }) as unknown as PartPass;
-    const given = { model: new THREE.Matrix4(), shape: shape(0.4, 0.1, 0.04) };
-    expect(body.draw(pass('behind'), given)).toBe(false); // no frame is being drawn: nothing
+    const model = new THREE.Matrix4(), of = shape(0.4, 0.1, 0.04);
+    const given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes };
+    expect(body.draw(pass('behind'), model, given)).toBe(false); // no frame is being drawn: nothing
     expect(drawn.length).toBe(0);
     publishGlass(renderer, frame);
-    expect(body.draw(pass('behind'), given)).toBe(true);
-    expect(body.draw(pass('mirror'), given)).toBe(true);
-    for (const name of ['glass', 'glass-back', 'front', 'over', 'stamp', 'copy']) expect(body.draw(pass(name), given), name).toBe(false);
+    expect(body.draw(pass('behind'), model, given)).toBe(true);
+    expect(body.draw(pass('mirror'), model, given)).toBe(true);
+    for (const name of ['glass', 'glass-back', 'front', 'over', 'stamp', 'copy']) expect(body.draw(pass(name), model, given), name).toBe(false);
     expect(drawn.length).toBe(2);
     expect(drawn[0]).not.toBe(drawn[1]);
     for (const material of drawn) {
@@ -53,10 +54,17 @@ describe("the vapour's body: its light is the frame's own", () => {
     expect(Object.keys(frame).sort()).toEqual([...light, 'uVapourNoise', 'uVBlue'].sort());
     for (const name of light) expect(frame[name].value).toBe(name);
     expect(frame.uVapourNoise.value).toBe('noise'); expect(frame.uVBlue.value).toBe('blue');
+    // A seat may hand a new object each frame: the same numbers make nothing anew; one number changed does.
+    expect(body.draw(pass('behind'), model, { boxM: [...given.boxM], masses: given.masses.map((m) => [...m] as [number, number, number, number]) })).toBe(true);
+    expect(drawn[2]).toBe(drawn[0]);
+    expect(body.draw(pass('behind'), model, { boxM: [given.boxM[0] * 2, given.boxM[1], given.boxM[2]], masses: given.masses })).toBe(true);
+    expect(drawn[3]).not.toBe(drawn[0]);
+    for (const name of light) expect(drawn[3].uniforms[name], name).toBe(frame[name]);
+    drawn.length = 2;
     // Another frame's set (a second pipeline's) is taken up, not the first one kept.
     const second: Record<string, THREE.IUniform> = Object.fromEntries(Object.keys(frame).map((name) => [name, { value: name }]));
     publishGlass(renderer, second);
-    expect(body.draw(pass('behind'), given)).toBe(true);
+    expect(body.draw(pass('behind'), model, given)).toBe(true);
     for (const name of light) expect(drawn[2].uniforms[name], name).toBe(second[name]);
     publishGlass(renderer, null);
     body.dispose();

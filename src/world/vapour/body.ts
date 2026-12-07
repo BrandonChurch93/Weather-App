@@ -87,33 +87,48 @@ export function bodyUniforms(frame: Readonly<Record<string, THREE.IUniform>>, ow
   return { ...frame, ...own, uLobe: { value: shape.lobes }, uInvModel: { value: new THREE.Matrix4() }, uLobeK: { value: shape.joinK }, uVSteps: { value: shape.steps } };
 }
 
+/**
+ * A body as the seat that stands it hands it (the form agreed with the stage, Dec 6, 7:50 PM MT): its box, and its
+ * soft masses in the frame `model` carries to the stage's (metres; at most the text's NL). `lowM` is the handing
+ * seat's own word for where its box stands; the march takes the masses' own bounds and reads none of it.
+ */
 export interface BodyGiven {
-  /** Where the body's own middle stands and how it is turned: its frame to the stage's. */
-  model: THREE.Matrix4;
-  shape: BodyShape;
+  /** Width, height, depth, metres. */
+  boxM: readonly [number, number, number];
+  lowM?: number;
+  masses: readonly BodyLobe[];
   /** The object's arrival, or none: the body stands whole. */
   arrival?: VapourArrival | null;
 }
 
 export interface VapourBody {
-  /** Draws in `behind` and `mirror`; any other pass, or no frame being drawn: nothing, and false. */
-  draw(pass: PartPass, given: BodyGiven): boolean;
+  /** Draws in `behind` and `mirror`; any other pass, or no frame being drawn: nothing, and false. `model`: the body's frame to the stage's. */
+  draw(pass: PartPass, model: THREE.Matrix4, given: BodyGiven): boolean;
   info(): { triangles: number; draws: number; steps: number; scale: number };
   dispose(): void;
 }
+
+/** True where the body made (its masses' numbers, then its width and height) is the body handed, number for number. */
+const same = (of: readonly number[], given: BodyGiven): boolean => {
+  const masses = given.masses;
+  if (of.length !== masses.length * 4 + 2 || of[of.length - 2] !== given.boxM[0] || of[of.length - 1] !== given.boxM[1]) return false;
+  for (let i = 0; i < masses.length; i++) { const m = masses[i], at = i * 4; if (of[at] !== m[0] || of[at + 1] !== m[1] || of[at + 2] !== m[2] || of[at + 3] !== m[3]) return false; }
+  return true;
+};
 
 export const BODY_PASSES = ['mirror', 'behind'] as const;
 const PREMUL = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, transparent: true } as const;
 
 /** A body's own words (settings.ts, VAPOUR.bodies): its kind's row by the same name. */
-export function createVapourBody(renderer: THREE.WebGLRenderer, seed: number, name: string): VapourBody {
+export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed: number }, name: string): VapourBody {
+  const { renderer, seed } = context;
   const row = VAPOUR.bodies[name];
   if (!row) throw new Error(`vapour body: no row '${name}' in VAPOUR.bodies`);
   const box = new THREE.BoxGeometry(1, 1, 1);
   box.setAttribute('aRadius', new THREE.BufferAttribute(new Float32Array(box.getAttribute('position').count), 1)); // the glass's vertex text names it; a hull has none
   const mesh = new THREE.Mesh(box); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; scene.add(mesh);
-  let made: { frame: unknown; own: VapourUniforms; front: THREE.ShaderMaterial; mirror: THREE.ShaderMaterial; of: BodyShape; hull: THREE.Matrix4; frameOf: THREE.Matrix4; scale: number } | null = null;
+  let made: { frame: unknown; own: VapourUniforms; front: THREE.ShaderMaterial; mirror: THREE.ShaderMaterial; of: number[]; hull: THREE.Matrix4; frameOf: THREE.Matrix4; scale: number } | null = null;
   let last = { triangles: 0, draws: 0, steps: 0, scale: 0 };
   let countedFor: unknown = null;
   const inv = new THREE.Matrix4(), whole = new THREE.Matrix4();
@@ -133,22 +148,23 @@ export function createVapourBody(renderer: THREE.WebGLRenderer, seed: number, na
       m.toneMapped = false; return m;
     };
     // In the mirror the camera is the flipped one, so the hull's near faces are wound the other way; half the steps there, as the cloud's own.
-    return { frame, own, front: mat(THREE.FrontSide, 1), mirror: mat(THREE.BackSide, VAPOUR.body.mirrorSteps), of: shape, hull, frameOf, scale: scene.scale };
+    return { frame, own, front: mat(THREE.FrontSide, 1), mirror: mat(THREE.BackSide, VAPOUR.body.mirrorSteps), of: shape.lobes.flatMap((l) => [...l]).concat(shape.widthM, shape.heightM), hull, frameOf, scale: scene.scale };
   };
 
   return {
-    draw(pass, given) {
+    draw(pass, model, given) {
       if (!(BODY_PASSES as readonly string[]).includes(pass.name)) return false;
       const frame = glassOfFrame(renderer);
       if (!frame) return false;
       const format = pass.frame.format;
       const steps = vapourSteps(format.layout, format.tier === 'final' ? 'high' : format.tier, format.capture);
-      if (!made || made.of !== given.shape || made.frame !== frame) { if (made) { made.front.dispose(); made.mirror.dispose(); } made = make(frame, given.shape, steps); }
+      // Made anew only where the body handed differs by a number from the one made (a seat may hand a new object each frame).
+      if (!made || made.frame !== frame || !same(made.of, given)) { if (made) { made.front.dispose(); made.mirror.dispose(); } made = make(frame, { widthM: given.boxM[0], heightM: given.boxM[1], lobes: given.masses }, steps); }
       const a = given.arrival ?? null;
       // A body with no glass of its own has nothing to cloud over: its forming is the vapour's share alone, and the
       // object's opacity thins it whole (the text's own thinning: its depth goes at once, it does not shrink).
       updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: a ? a.vapour * a.opacity : 1, opacity: 1 } });
-      whole.multiplyMatrices(given.model, made.frameOf);
+      whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
       const m = pass.name === 'mirror' ? made.mirror : made.front;
       (m.uniforms.uInvModel.value as THREE.Matrix4).copy(inv);
