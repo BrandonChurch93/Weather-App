@@ -14,11 +14,11 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } fro
 import type { PartDrawer, PartFactory } from '../index';
 import { landReadSteps, landSamplersSteps, loadLandWhole, whole, type LandBaked, type Steps } from './baked';
 import { sliceBudget } from './budget';
-import { cameShare } from './index';
+import { cameShare, comeDropM } from './index';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
 import type { GridRectangle } from './projection';
-import { COME, FOOT_UNDER_M, LAND_GLASS, STORM_GLASS, STORM_SLAB, TOP_PICTURE, WARM, WATER_CUT } from './settings';
+import { FOOT_UNDER_M, LAND_GLASS, STORM_GLASS, STORM_SLAB, TOP_PICTURE, WARM, WATER_CUT } from './settings';
 
 /** What the storm's slab is given by who registers it (the stage). Nothing here is a number of the land's own. */
 export interface StormSlabGiven {
@@ -146,7 +146,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         if (!built) return;
         const one = built.body, come = share * share * (3 - 2 * share);
         // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole).
-        model.makeTranslation(one.centre[0], come < 1 ? -(1 - come) * (one.land.highest.y + COME.underM) : 0, one.centre[1]);
+        model.makeTranslation(one.centre[0], comeDropM(share, one.land.highest.y), one.centre[1]);
         const format = pass.frame.format, perDevice = format.capture || typeof window === 'undefined' ? 1 : Math.min(1, format.pixelRatio / window.devicePixelRatio);
         linePx.set(line[4]! * perDevice, line[5]! * perDevice);
         const eye = pass.name === GLASS_PASSES[GLASS_PASSES.length - 1];
