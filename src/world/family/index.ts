@@ -471,9 +471,24 @@ export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire 
   if (K.look.rimTint) dress.rimTint = K.look.rimTint;
   // The sun of light() mirrored down a ray's ridge and on the ball's face, the kind's own amount (the glass's `glint`): a ray with a bright ridge reads as a body of glass, not as an outline.
   if (K.look.glint) dress.glint = K.look.glint;
+  // The kind's swirl of light (`KindSun.swirl`): the glass's own inner lights in the fire's colour, which only what the kit says glows may name; none in the mirror's pass.
+  if (K.swirl && !mirror) dress.inner = { own: K.swirl.rgb };
   dress.absorbPerM = SUN.amberAcross.map((across, c) => (across * tint[c]) / (piece.acrossM! * K.bodyShare)) as [number, number, number];
   dress.fire = { ...dress.fire!, rgb: dress.fire!.rgb.map((v) => v * K.glow) as [number, number, number], bodyShare: K.bodyShare, skinTimes: K.look.skinTimes, ballRim: K.look.ballRim, root: mirror ? 0 : K.look.rayLight, ...own };
   return { piece, dress };
+}
+
+/**
+ * A kind's swirl of light (`KindSun.swirl`): bands of light on spiral arms about the ball's middle, in the body's own space (the plane of its rays), turning once a loop.
+ * Each band is one of the glass's inner lights (a soft ball drawn out along its arm), `arms` times `each` of them, never more than the glass's most.
+ */
+export function sunSwirl(S: NonNullable<KindSun['swirl']>, ballM: number, loop: number): GlassInnerLight[] {
+  const lights: GlassInnerLight[] = [], out = (ballM * (S.to - S.from)) / S.each;
+  for (let a = 0; a < S.arms; a++) for (let j = 0; j < S.each; j++) {
+    const t = 2 * Math.PI * (a / S.arms + loop) + S.turn * j, r = ballM * S.from + out * (j + 0.5), c = Math.cos(t), n = Math.sin(t), half = (r * S.turn) / 2;
+    lights.push({ at: [r * c, r * n, 0], radiusM: S.thick * ballM, amount: S.amount, along: [(out / 2) * c - half * n, (out / 2) * n + half * c, 0] });
+  }
+  return lights;
 }
 
 /**
@@ -498,6 +513,7 @@ export function createKindSunDrawer(kind: keyof typeof KIND_SUNS, draws: boolean
           const [x, y, z] = object.at.position;
           // The ring of rays turns as one rigid piece about the ball's middle, one ray spacing a loop (kit/spec/MOTION.md 3.1); the ball is round, so the one body turns.
           model.makeTranslation(x + K.at[0] * box, y + K.at[1] * box, z + K.at[2] * box).multiply(turn.makeRotationZ(raysTurn(loop)));
+          if (K.swirl && !led) one.dress.inner(sunSwirl(K.swirl, widthM * (K.shape.ballShare ?? SUN.ballShare), loop));
           const drawn = one.dress.draw(pass, model) ? 1 : 0;
           if (pass.name === 'glass') last = { triangles: one.triangles, draws: drawn, widthM };
         }

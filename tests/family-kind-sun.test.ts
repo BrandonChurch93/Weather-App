@@ -72,7 +72,8 @@ describe("the kinds' suns", () => {
   it("gives the sculpture the picture's ball and its rays a round shoulder, the authored numbers pinned", () => {
     const K = KIND_SUNS.sunny;
     expect(K.shape).toEqual({ ballShare: 0.295, rayFromShare: 0.307, rayFootShare: 0.024, rayTipShare: 0.22, rayShoulder: 0.8 });
-    expect([K.tint, K.glow, K.bodyShare, K.look.rim, K.look.blur, K.look.skinTimes, K.look.glint, K.fire]).toEqual([[1, 1.1, 3], 4, 0.48, 24, 0.4, 4, { gain: 600, tight: 300 }, { coreReach: 0.25, coreLeast: 0.015 }]);
+    expect([K.tint, K.glow, K.bodyShare, K.look.rim, K.look.blur, K.look.skinTimes, K.look.glint, K.fire]).toEqual([[1, 1.1, 3], 0.2, 0.36, 24, 0.4, 4, { gain: 600, tight: 300 }, { coreReach: 0.6, coreLeast: 1 }]);
+    expect(K.swirl).toEqual({ rgb: [1, 0.7, 0.25], arms: 2, each: 4, from: 0.06, to: 0.46, turn: 0.75, thick: 0.075, amount: 1.8 });
     expect(kindSunDress('sunny', WIDTH_M).dress.glint).toEqual({ gain: 600, tight: 300 });
     // The top ray stands straight up with no bend: it begins on its own axis at the ball's rim and is widest, the foot's radius, a shoulder's height above that.
     const rays = sunRaysMesh(WIDTH_M, 'medium', K.fine, K.shape), foot = WIDTH_M * K.shape.rayFootShare, from = WIDTH_M * K.shape.rayFromShare;
