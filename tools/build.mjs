@@ -63,10 +63,22 @@ if (lean && lean.searched.unread.length > 0) {
   for (const line of lean.searched.unread) console.error(`- ${line}`);
   process.exit(1);
 }
-await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [lean] } : {}) });
+// The rows of parts/PARTS.json are shipped with the two fields the product reads (fault 122, the lead's word of
+// Dec 6, 2026, 7:14 PM MT; tools/lib/lean.mjs, `leanParts`): their words, files and stamps stay in the repo, and
+// the file itself, its keeper's tools and parts/restamp.mjs are read whole as before. Off with the shaders' step
+// by BUILD_LEAN=0; BUILD_LEAN=shaders leaves this step alone out, for the measure of each step's own share.
+const leanRows = lean && process.env.BUILD_LEAN !== 'shaders' ? (await import('./lib/lean.mjs')).leanParts(ROOT) : null;
+await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [lean, ...(leanRows ? [leanRows] : [])] } : {}) });
 console.log(lean
   ? `lean: ${lean.totals.literals} pieces of shader text in ${lean.totals.files} files, ${(lean.totals.saved / 1024).toFixed(1)} kB of notes, spaces and empty lines taken out as written; ${lean.searched.words.length} searched words kept whole, ${lean.searched.patterns.length} searched patterns`
   : 'lean: OFF (BUILD_LEAN=0), the shader text is shipped as written');
+if (leanRows) {
+  if (leanRows.totals.rows === 0) {
+    console.error('lean: parts/PARTS.json did not pass through the build: the step that ships its rows lean found no file');
+    process.exit(1);
+  }
+  console.log(`lean: ${leanRows.totals.rows} rows of parts/PARTS.json shipped as name and state, ${(leanRows.totals.saved / 1024).toFixed(1)} kB of their words, files and stamps left in the repo`);
+} else if (lean) console.log('lean: the rows of parts/PARTS.json are shipped whole (BUILD_LEAN=shaders)');
 
 // What was made.
 const dist = join(ROOT, 'dist');

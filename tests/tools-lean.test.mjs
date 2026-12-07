@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { ROOT } from '../tools/lib/facts.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
-import { holdsShaderText, leanPieces, leanSource, searchedIn, searchedOf, shaderKind } from '../tools/lib/lean.mjs';
+import { parseAst } from 'rolldown/parseAst';
+import { PARTS_SHIPPED, holdsShaderText, leanPartsText, leanPieces, leanSource, searchedIn, searchedOf, shaderKind } from '../tools/lib/lean.mjs';
 
 const lean = (text, searched = []) => leanPieces([text], searched)[0];
 
@@ -131,4 +132,49 @@ test('lean: in this repo every search of shader text is read, and the lean text 
     if (file.path === 'src/world/glass/shaders.ts') assert.ok(out.code.includes('\n  // LOBE_RIM\n') && out.code.includes('\n    // MILK_SOFT\n'));
   }
   assert.ok(changed >= 10 && saved > 100000, `${changed} files, ${saved} characters`);
+});
+
+test('lean: the rows of parts/PARTS.json are shipped with the fields the product reads, every row, in order', () => {
+  const text = readFileSync(`${ROOT}/parts/PARTS.json`, 'utf8');
+  const whole = JSON.parse(text).parts;
+  const shipped = JSON.parse(leanPartsText(text));
+  assert.deepEqual(Object.keys(shipped), ['parts']);
+  assert.equal(shipped.parts.length, whole.length);
+  shipped.parts.forEach((row, at) => {
+    assert.deepEqual(Object.keys(row), PARTS_SHIPPED);
+    for (const key of PARTS_SHIPPED) assert.equal(row[key], whole[at][key]);
+  });
+  // The words stay in the repo: none of them is in what is shipped.
+  const lean = leanPartsText(text);
+  for (const row of whole) assert.ok(!lean.includes(row.sha256), `${row.name}: its stamp is shipped`);
+  assert.ok(lean.length < text.length / 10, `${lean.length} of ${text.length} characters are shipped`);
+  assert.throws(() => leanPartsText('{"rows":[]}'), /holds no list/);
+});
+
+test('lean: the product reads parts/PARTS.json in one place, for the fields that are shipped and no other', () => {
+  // A new reader of the rows, or a new field read, fails here by name: its field is added to PARTS_SHIPPED.
+  const readers = sourceFiles().filter((file) => /['"][^'"`\n]*PARTS\.json['"]/.test(readFileSync(file, 'utf8'))).map((file) => relative(ROOT, file).replace(/\\/g, '/'));
+  assert.deepEqual(readers, ['src/capture/drawn.ts']);
+  const source = readFileSync(`${ROOT}/src/capture/drawn.ts`, 'utf8');
+  const name = /^import (\w+) from '\.\.\/\.\.\/parts\/PARTS\.json';$/m.exec(source)?.[1];
+  assert.ok(name, 'src/capture/drawn.ts imports parts/PARTS.json by a name');
+  const reads = [];
+  const walk = (node, parent, key) => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { for (const one of node) walk(one, parent, key); return; }
+    if (node.type === 'Identifier' && node.name === name) {
+      const notARead = (parent.type === 'MemberExpression' && key === 'property' && !parent.computed) || ((parent.type === 'Property' || parent.type === 'TSPropertySignature') && key === 'key' && !parent.computed) || parent.type === 'ImportDefaultSpecifier';
+      if (!notARead) reads.push(parent);
+    }
+    for (const each of Object.keys(node)) if (each !== 'type') walk(node[each], node, each);
+  };
+  walk(parseAst(source, { lang: 'ts' }), { type: 'Program' }, 'body');
+  assert.equal(reads.length, 1, `the rows are read ${reads.length} times in src/capture/drawn.ts`);
+  assert.equal(reads[0].type, 'TSAsExpression', 'the one read says what it reads of a row');
+  const said = source.slice(reads[0].typeAnnotation.start, reads[0].typeAnnotation.end);
+  const row = /^\{ parts: \{ ([^}]*) \}\[\] \}$/.exec(said);
+  assert.ok(row, `the read's type is a list of rows (${said})`);
+  const fields = row[1].split(';').map((one) => one.trim().split(':')[0].trim()).filter((one) => one !== '');
+  assert.ok(fields.length > 0);
+  for (const field of fields) assert.ok(PARTS_SHIPPED.includes(field), `the product reads \`${field}\` of a row, which is not shipped`);
 });

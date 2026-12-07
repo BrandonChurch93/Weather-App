@@ -2,8 +2,8 @@
 // the product built with the shaders' text as written and built lean draw the same. Not part of `npm run test`
 // (two builds and a browser). Run alone with
 //   node tests/build-lean.mjs               (`--text-only` leaves out 3, the part with a browser, and proves nothing of the pictures)
-// It builds twice (BUILD_LEAN=0 into out/work/build-lean/plain, then the product's own build into dist/, which is
-// left standing) and reads:
+// It builds three times (BUILD_LEAN=0 into out/work/build-lean/plain; BUILD_LEAN=shaders, the shaders' step alone,
+// for its number; then the product's own build with both steps into dist/, which is left standing) and reads:
 //   1. the host check on the lean build: its exit and its line of the program's size (npm run hostcheck);
 //   2. the built text of both: every address (`http://`, `https://`) of the plain build stands in the lean build
 //      and no other; every string of the plain build that is not in the lean build is shader text (so no string
@@ -14,15 +14,19 @@
 //      the way (read at `shaderSource`), made lean the same way, is the same set from both builds, so a shader put
 //      together at run time is put together the same;
 //   4. the strict check: the same counts on the source and on the lean text of every file (npm run strict reads
-//      the source, which the step never touches; this is the lean text's own reading).
-// It exits 0 when all four hold, 1 otherwise. Stills and a record go to out/work/build-lean/.
+//      the source, which the step never touches; this is the lean text's own reading);
+//   5. the rows of parts/PARTS.json (the second step, the lead's word of Dec 6, 2026, 7:14 PM MT): every row's
+//      name and state stand in the lean build, no row's words or stamp stand in it, and the file in the repo is
+//      the same bytes after the builds as before.
+// The stills of 3 are of the build as written against the build with BOTH steps on.
+// It exits 0 when all five hold, 1 otherwise. Stills and a record go to out/work/build-lean/.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
-import { leanPieces, leanSource, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
+import { PARTS_SHIPPED, leanPieces, leanSource, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
 
 const OUT = join(ROOT, 'out', 'work', 'build-lean');
@@ -73,20 +77,32 @@ mkdirSync(join(OUT, 'lean-stills'), { recursive: true });
 const node = (args, env = {}) => spawnSync(process.execPath, args, { cwd: ROOT, env: { ...process.env, ...env }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
 // The two builds.
+const partsFile = join(ROOT, 'parts', 'PARTS.json');
+const partsBefore = sha(readFileSync(partsFile));
 const plainBuild = node(['tools/build.mjs'], { BUILD_LEAN: '0' });
 if (plainBuild.status !== 0) failures.push(`the build with BUILD_LEAN=0 ended ${plainBuild.status}: ${plainBuild.stderr.slice(-300)}`);
 cpSync(join(ROOT, 'dist'), join(OUT, 'plain'), { recursive: true });
+const programOf = (run) => /^\s*program: .*$/m.exec(run.stdout)?.[0].trim() ?? null;
+const plainHost = node(['tools/hostcheck.mjs']);
+// The shaders' step alone: its number only.
+const shadersBuild = node(['tools/build.mjs'], { BUILD_LEAN: 'shaders' });
+if (shadersBuild.status !== 0) failures.push(`the build with BUILD_LEAN=shaders ended ${shadersBuild.status}: ${shadersBuild.stderr.slice(-300)}`);
+const shadersHost = node(['tools/hostcheck.mjs']);
 const leanBuild = node(['tools/build.mjs']);
 if (leanBuild.status !== 0) failures.push(`the product's build ended ${leanBuild.status}: ${leanBuild.stderr.slice(-300)}`);
 const leanLine = /^lean: .*$/m.exec(leanBuild.stdout)?.[0] ?? null;
+const rowsLine = /^lean: \d+ rows of parts\/PARTS\.json .*$/m.exec(leanBuild.stdout)?.[0] ?? null;
+if (!rowsLine) failures.push("the product's build does not say it shipped the rows of parts/PARTS.json lean");
 if (!leanLine || leanLine.includes('OFF')) failures.push(`the product's build does not say it made the shaders' text lean (${leanLine})`);
 if (!/^lean: OFF/m.test(plainBuild.stdout)) failures.push('the build with BUILD_LEAN=0 does not say the step is off');
 
 // 1. The host check on the lean build.
 const host = node(['tools/hostcheck.mjs']);
-const program = /^\s*program: .*$/m.exec(host.stdout)?.[0].trim() ?? null;
+const program = programOf(host);
 if (host.status !== 0) failures.push(`the host check on the lean build ended ${host.status}: ${program ?? host.stdout.slice(-300)}`);
+const kbOf = (text) => /program: (\d+) kB/.exec(text ?? '')?.[1] ?? '?';
 lines.push(`1. host check on the lean build: exit ${host.status}; ${program}`);
+lines.push(`   the three builds of this tree: as written ${kbOf(programOf(plainHost))} kB (exit ${plainHost.status}), the shaders' step alone ${kbOf(programOf(shadersHost))} kB (exit ${shadersHost.status}), both steps ${kbOf(program)} kB (exit ${host.status})`);
 
 // 2. The built text.
 const scripts = (folder) => readdirSync(join(folder, 'assets')).filter((name) => name.endsWith('.js')).sort().map((name) => readFileSync(join(folder, 'assets', name), 'utf8'));
@@ -114,7 +130,14 @@ const touched = [...strings.plain].filter(([text, count]) => (strings.lean.get(t
 // names of the build's own files are not strings of the product's and are counted apart.
 const ownNames = new Set(readdirSync(join(OUT, 'plain', 'assets')));
 const named = touched.filter((text) => ownNames.has(text.split('/').pop()));
-const notShader = touched.filter((text) => shaderKind(text) === null && !named.includes(text));
+// The second step leaves out what the rows of parts/PARTS.json hold beside their name and state: each such
+// string may be missing as often as the rows held it, and no oftener.
+const partsWhole = JSON.parse(readFileSync(partsFile, 'utf8'));
+const left = new Map();
+for (const row of partsWhole.parts) for (const [key, value] of Object.entries(row)) if (!PARTS_SHIPPED.includes(key) && typeof value === 'string') left.set(value, (left.get(value) ?? 0) + 1);
+if (typeof partsWhole.note === 'string') left.set(partsWhole.note, (left.get(partsWhole.note) ?? 0) + 1);
+const ofRows = touched.filter((text) => left.has(text) && strings.plain.get(text) - (strings.lean.get(text) ?? 0) <= left.get(text));
+const notShader = touched.filter((text) => shaderKind(text) === null && !named.includes(text) && !ofRows.includes(text));
 if (notShader.length > 0) failures.push(`${notShader.length} string(s) of the build that are not shader text were touched, the first: ${JSON.stringify(notShader[0].slice(0, 160))}`);
 if (touched.length === 0) failures.push('no string of the build was touched: the step did nothing');
 const DIRECTIVE = /#(?:define|undef|ifdef|ifndef|if|elif|else|endif|include|extension|version|pragma|error|line)\b/g;
@@ -134,7 +157,7 @@ const directives = { plain: directivesOf(strings.plain), lean: directivesOf(stri
 if (directives.plain.all !== directives.lean.all) failures.push(`the lines of the preprocessor are ${directives.plain.all} in the text as written and ${directives.lean.all} in the lean text`);
 if (directives.lean.joined > directives.plain.joined) failures.push(`${directives.lean.joined} line(s) of the preprocessor do not begin their line in the lean text, ${directives.plain.joined} in the text as written`);
 const bytes = (texts) => texts.reduce((sum, text) => sum + Buffer.byteLength(text), 0);
-lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both; ${touched.length - named.length} strings touched, each shader text (and ${named.length} names of the build's own files, named by their text's hash); ${directives.lean.all} lines of the preprocessor in both, ${directives.lean.joined} not at their line's start lean and ${directives.plain.joined} as written; the scripts ${(bytes(built.plain) / 1024).toFixed(0)} kB as written, ${(bytes(built.lean) / 1024).toFixed(0)} kB lean`);
+lines.push(`2. built text: ${addresses.lean.length} addresses, the same in both; ${touched.length - named.length - ofRows.length} strings touched, each shader text, and ${ofRows.length} strings left out that the rows of parts/PARTS.json hold beside their name and state (and ${named.length} names of the build's own files, named by their text's hash); ${directives.lean.all} lines of the preprocessor in both, ${directives.lean.joined} not at their line's start lean and ${directives.plain.joined} as written; the scripts ${(bytes(built.plain) / 1024).toFixed(0)} kB as written, ${(bytes(built.lean) / 1024).toFixed(0)} kB lean`);
 
 // 3. The stills and the shader texts handed to the graphics card, from both builds.
 const shoot = (folder, dist) => {
@@ -188,7 +211,19 @@ for (const file of files) {
 }
 lines.push(`4. strict: ${strict.fails[1]} fail, ${strict.warns[1]} warn in ${strict.shaders[1]} fragment shader texts reading ${strict.textures[1]} textures on the lean text; ${strict.fails[0]}, ${strict.warns[0]}, ${strict.shaders[0]}, ${strict.textures[0]} on the source; ${strict.files} files made lean, ${searched.words.length} searched words kept whole, ${searched.patterns.length} patterns, ${searched.unread.length} unread`);
 
-writeFileSync(join(OUT, 'record.json'), JSON.stringify({ leanLine, program, hostExit: host.status, addresses: addresses.lean, touched: touched.length, directives, stills, strict, searched, failures }, null, 1));
+// 5. The rows of parts/PARTS.json in the lean build, and the file in the repo.
+{
+  const missing = partsWhole.parts.filter((row) => PARTS_SHIPPED.some((key) => !strings.lean.has(row[key])));
+  const shippedWords = partsWhole.parts.filter((row) => strings.lean.has(row.says) || strings.lean.has(row.sha256));
+  const wordsPlain = partsWhole.parts.filter((row) => strings.plain.has(row.says)).length;
+  if (missing.length > 0) failures.push(`${missing.length} row(s) of parts/PARTS.json lack their name or state in the lean build, the first ${missing[0].name}`);
+  if (shippedWords.length > 0) failures.push(`${shippedWords.length} row(s) of parts/PARTS.json have their words or stamp in the lean build, the first ${shippedWords[0].name}`);
+  const partsAfter = sha(readFileSync(partsFile));
+  if (partsAfter !== partsBefore) failures.push('parts/PARTS.json in the repo was changed by the builds');
+  lines.push(`5. rows: ${partsWhole.parts.length} rows of parts/PARTS.json, each name and state in the lean build, ${shippedWords.length} with their words or stamp in it (${wordsPlain} in the build as written); the file in the repo the same bytes after the builds (${partsAfter.slice(0, 12)}); ${rowsLine ?? 'no line of the build'}`);
+}
+
+writeFileSync(join(OUT, 'record.json'), JSON.stringify({ leanLine, rowsLine, program, sizes: { plain: programOf(plainHost), shaders: programOf(shadersHost), both: program }, hostExit: host.status, addresses: addresses.lean, touched: touched.length, directives, stills, strict, searched, failures }, null, 1));
 if (leanLine) console.log(leanLine);
 for (const line of lines) console.log(line);
 if (failures.length > 0) {
@@ -196,4 +231,4 @@ if (failures.length > 0) {
   for (const line of failures) console.error(`- ${line}`);
   process.exit(1);
 }
-console.log(textOnly ? 'build-lean: 1, 2 and 4 hold; the pictures were not compared' : 'build-lean: the lean build draws the same');
+console.log(textOnly ? 'build-lean: 1, 2, 4 and 5 hold; the pictures were not compared' : 'build-lean: the lean build draws the same');

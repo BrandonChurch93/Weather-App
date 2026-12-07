@@ -296,3 +296,36 @@ export function leanShaders(root, files) {
     },
   };
 }
+
+/**
+ * parts/PARTS.json as the product ships it (fault 122): each row's `name` and `state` and nothing else. The product
+ * reads the rows for one thing, the names of the parts that are stand-ins (src/capture/drawn.ts, `STAND_INS`); each
+ * row's words (`says`), its unit, its file and its stamp are the repo's and the tests', and rode in the program as
+ * 124 kB of text. tests/tools-lean.test.mjs holds the product to those two fields: a new reader of another field
+ * fails there, and its field is added to `PARTS_SHIPPED`.
+ */
+export const PARTS_SHIPPED = ['name', 'state'];
+export function leanPartsText(text) {
+  const all = JSON.parse(text);
+  if (!Array.isArray(all.parts)) throw new Error('parts/PARTS.json holds no list `parts`');
+  return JSON.stringify({ parts: all.parts.map((row) => Object.fromEntries(PARTS_SHIPPED.map((key) => [key, row[key]]))) });
+}
+
+/** The step for Vite's build: parts/PARTS.json before anything else reads it. */
+export function leanParts(root) {
+  const file = `${root.replace(/\\/g, '/')}/parts/PARTS.json`;
+  const totals = { rows: 0, saved: 0 };
+  return {
+    name: 'lean-parts',
+    enforce: 'pre',
+    apply: 'build',
+    totals,
+    transform(code, id) {
+      if (id.split('?')[0].replace(/\\/g, '/') !== file) return null;
+      const lean = leanPartsText(code);
+      totals.rows = JSON.parse(lean).parts.length;
+      totals.saved = code.length - lean.length;
+      return { code: lean, map: null };
+    },
+  };
+}
