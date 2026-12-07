@@ -48,7 +48,7 @@ export function firstPicture(read: LandSamplers, of: LandFirstSheet): Uint8Array
  * anywhere, so the first body carries no groove and no line: those come with the country's own body.
  */
 export function firstSamplers(picture: Picture, of: LandFirstSheet): LandSamplers {
-  if (picture.width !== of.width || picture.height !== of.height || picture.channels !== 4) throw new Error('the land\'s first file is not the picture its sheet names');
+  if (picture.width !== of.width || picture.height !== of.height || picture.channels !== 4) throw new Error('land first');
   const count = of.width * of.height, data = picture.data;
   const tops = new Float32Array(count), coasts = new Float32Array(count), lakes = new Float32Array(count), states = new Float32Array(count).fill(FIRST.noLineTexels);
   for (let i = 0; i < count; i++) {
