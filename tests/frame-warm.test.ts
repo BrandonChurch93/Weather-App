@@ -87,6 +87,9 @@ describe('the warm-up: one list', () => {
     expect(world.asked.map(([part]) => part)).toEqual(['a', 'b', 'c']);
     expect(read.heard).toEqual(['b: no buffer for b']);
     expect(read).toMatchObject({ done: 3, ended: true, leftAtEnd: 0 });
+    // Named apart (the lead's ruling of Dec 7, 2026, 1:22 PM MT): the bar went on, the part is not warm.
+    expect(read.threw).toEqual(['b']);
+    expect(createWarmPlan(whole(['a', 'c']), door().call, () => 0).read().threw).toEqual([]);
   });
 
   it('times each slice by the clock it is handed, and names the longest with its part', () => {

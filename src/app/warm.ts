@@ -60,6 +60,8 @@ export interface WarmRead {
   seconds: number;
   /** What was heard, one line each: a door that threw (`part: message`), a door that never said "done". */
   heard: readonly string[];
+  /** The parts whose doors threw. Each is counted in `done` (the list went on, the bar with it) and is NOT warm: a throw is a fault of the door's code. */
+  threw: readonly string[];
   /** How many parts of the list are not met: 0 where the list ended with every part met. */
   leftAtEnd: number;
   /** The parts whose doors were given `WARM_MOST_CALLS_A_PART` calls and never said "done"; the list went on without each. */
@@ -83,6 +85,7 @@ export function createWarmPlan(items: readonly WarmItem[], door: (part: string, 
   const slices: WarmSlice[] = [];
   const heard: string[] = [];
   const gaveUp: string[] = [];
+  const threw: string[] = [];
   let longest: { part: string; seconds: number } | null = null;
   let total = 0;
   let meeting: string | null = null;
@@ -103,6 +106,7 @@ export function createWarmPlan(items: readonly WarmItem[], door: (part: string, 
       } catch (error) {
         line = `${part}: ${error instanceof Error ? error.message : String(error)}`;
         heard.push(line);
+        threw.push(part);
       }
       meeting = null;
       const took = Math.max(0, seconds() - from);
@@ -127,6 +131,7 @@ export function createWarmPlan(items: readonly WarmItem[], door: (part: string, 
       longest,
       seconds: total,
       heard: [...heard],
+      threw: [...threw],
       leftAtEnd: list.length - at + gaveUp.length,
       gaveUp: [...gaveUp],
       meeting,
