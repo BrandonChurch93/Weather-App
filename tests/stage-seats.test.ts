@@ -32,6 +32,8 @@ const FRAME_BARS = 1 / 60 / config.motion.liveBeatSeconds / BEATS_PER_BAR;
 // The move begins a quarter of a beat past a beat, as a press does that is not on the beat (it is lengthened to end on one).
 const START_BARS = 3 + 0.25 / BEATS_PER_BAR;
 const NEAR = 1e-9;
+/** How many kinds the config holds (kit/spec/MOTION.md 12.4's table). */
+const KINDS = 25;
 /** An hour that is no kind's own, as the fault's address has it (`/map?kind=hot&time=13:00`). */
 const OTHER_HOUR = '13:00';
 /**
@@ -71,7 +73,7 @@ beforeEach(() => hearFall(FALL_WHOLE));
 describe('the Map\'s own heading (kit/FAULTS.md 172)', () => {
   it('is one number under every kind, at the kind\'s own hour and at another, and the showcase kind\'s stored number', () => {
     const kinds = Object.keys(config.kinds);
-    expect(kinds).toHaveLength(Object.keys(config.camera.heading.byKind).length);
+    expect(kinds).toHaveLength(KINDS);
     for (const kind of kinds) {
       for (const layout of LAYOUTS) {
         expect(staged(`/map?kind=${kind}`, 0, layout, true).camera.headingDeg, `${kind} ${layout}`).toBe(MAP_HEADING_DEG);
