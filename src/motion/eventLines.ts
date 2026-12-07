@@ -109,6 +109,8 @@ export const KIND_EVENT_LINES: Readonly<Record<string, readonly EventLine[]>> = 
   // 3.25: the patches swell and fade for 2 bars.
   northern_lights: [of('aurora.surge', 2, { starts: 'bar' }), of('pulse', 1, { lengthBeats: 8, instants: {} }), of('twinkle', 8)],
 };
+/** A screen's own lines, in a table of their own beside the kinds' (MOTION 8.2). The Map: its city lights take turns to brighten, 8 per schedule, never two in one beat. */
+export const SCREEN_EVENT_LINES: Readonly<Record<string, readonly EventLine[]>> = { map: [of('twinkle', 8, { lengthBeats: 1.5, instants: { peak: 0.5 }, apartBeats: TWINKLE_APART_BEATS })] };
 
 /** The written form of an event on a kind: the kind's own line, or the shared form. */
 export function eventForm(name: EventName, kind: string | null): EventLine {

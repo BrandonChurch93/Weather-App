@@ -9,6 +9,7 @@
 // or fewer, METHOD part 15's figure for Medium; tests/small-shapes.test.ts holds it).
 // Struck Dec 5, 2026: the reduced-motion constant. The frame's own word (`WorldFrame.reducedMotion`, the stage's) is read:
 // with it the NOW point swells once per loop and every icon keeps its reduced form (`REDUCED`; MOTION 7.1, 4.4, 4.5).
+import type { MoonShape, StarShape } from './geometry';
 /**
  * STAND-IN, flagged, the icon boxes only (part `icon-boxes`, unit `icons`; the lead's ruling of Dec 5, 2026, 1:24 PM MT):
  * METHOD part 15 gives a small thing 1 draw. At 1 draw: I01, I06, I07, `clear-night`, `wind`, I25, `drop`. Over it, at 2
@@ -195,6 +196,8 @@ export const GLEAM = {
 /** Dec 6, 2026, 1:05 PM MT (the lead's order of 12:17 PM MT, 3: the list's cloud toward clear glass with a pale line round each form). The list's cloud is this folder's own mesh (`plateMesh`, geometry.ts), not the family's: the family's cloud at 52 device px stands with its left lump 5 px lower than the picture's, a flat foot with square corners and 1 px wider on the right (MEASURED by a cut of the pale pixels, Desktop 01 Now, frame 600, view /, numpy over the PNG, the 8 PM cloud), and its union gives the glass no line round a form. `outline.of`: the picture's forms fitted to that cut, each x, y, rx, ry in shares of the cloud's width about its box's middle, and 1 where it is a round form the glass's line goes round (0: the foot, which only closes the outline): the foot, the shoulder, the left lump, the right lobe, the tall dome. `centre`: where the outline is seen whole from; `steps` round; the rim rolls over `roll` to a flat face `thick` before the outline (shares of the width); `fit`: the radius the glass bends it by. Only the family's cloud's width and top are read, so the list's cloud stands where the family's stood. `forms`: the glass's tube draws its pale line in from the round forms (the family's own way with its cloud), the milk's masses stand in them. MEASURED after (same tool, the upper box, the low box, the pale mean, the pale count, the box): the picture 92, 101, 117; 131, 132, 147; 116, 119, 133; 1,170; x 2244 to 2295, y 311 to 344 (with the drops' tops); the gated head before 96, 99, 121 and 128, 124, 137; now (1:18 PM MT) 91, 96, 123; 138, 131, 140; 120, 119, 133; 1,164; x 2243 to 2295, y 312 to 344. With it: the glass's outer rim down (`rim` 4 to 1: at 4 the outline's pixels were white teeth), the tube's line 1.5 px in from the outline (`forms.rim` 0.03 of the width, `amount` 3.8, `wideShare` 0.07), less blue taken (`absorb` 0.9 to 0.6), every form `outline.grow` larger so the pale pixels' box is the picture's (the dim outer pixel is not pale in the cut), and two more still lights (GLEAM.listCloudGlow: one on the dome's upper left where the picture's line is brightest, one faint upright one in the middle, the picture's pale streak). Not the picture's: the body is flatter than the picture's glass, the dome's second inner line is not there, the left rim is yellower, the low band 7 too red and 7 short of blue. Tried and left (stills j1 to j4): the forms as four or five separate pressed balls, each with its own rim: every ball showed whole, a ball before balls, where the picture has a line only round the outline. */
 /** Dec 6, 2026, 3:05 PM MT (the lead's order of 2:40 PM MT, 5, and his ruling of 3:00 PM MT, 1). A trial of the milk alone (a thinner body with more of it covered, each form shaded by itself and palest where thin) made the middle greyer and a blue patch at the right the head lacked (MEASURED, Desktop 01 Now, frame 600, view /, numpy over the PNG, the 8 PM cloud, medians of 10 px boxes left, middle, right: the picture 100, 109, 124; 91, 100, 116; 107, 110, 126; the head 104, 102, 122; 94, 98, 125; 84, 93, 124; the trial 113, 112, 123; 95, 105, 126; 72, 96, 123): the body's numbers stand as they were, since settings of the milk do not reach the picture's clear body. `noise` is out (the glass's `milky` passes none). */
 export const LIST_CLOUD = { depthAcross: 3.2, bright: 0.3, cover: 0.42, sun: 1, fill: SILVER.listCloud, blur: 0.3, rim: 1, rimThin: 0.5, tint: [0.8, 1.1, 1.7] as const, far: { rgb: [1.44, 0.8, 0.69] as const, share: 1 }, absorb: [0.45, 0, 0.6] as const, outline: { of: [[0.01, -0.192, 0.365, 0.087, 0], [0.192, -0.058, 0.173, 0.221, 1], [-0.327, -0.087, 0.173, 0.173, 1], [0.356, -0.144, 0.135, 0.135, 1], [-0.077, 0, 0.269, 0.279, 1]] as const, centre: [-0.03, -0.1] as const, steps: 80, roll: 0.17, thick: 0.1, fit: 0.2, grow: 0.015 }, forms: { drawIn: 1, soft: 1.2, least: 0.05, rim: 0.03, rimSoft: 0.1, billow: 0.35, amount: 3.8, wideShare: 0.07, band: 0.15, foot: 0.5, lean: 0, join: 0.02 } } as const;
+/** Dec 6, 2026, 3:25 PM MT (the lead's ruling of 3:00 PM MT, 2: the small cloud as clear glass, a dark inside with what is behind it seen through, a bright line at each fold, a little vapour low in the body, no milk at full cover; the leave given there: this folder dresses the ring's cloud itself, as it does the list's, and the mesh stays the family's by import). The ring's cloud keeps the family's dress for its own mesh (its forming, its glint, its masses and its tube's widths) and takes this table over it. `cover`: the most the vapour hides of what is behind (a breath of it); `blur`: the share of what is seen through that is soft light and no image; `rim`, `rimThin`, `tint`, `far`: the outline's bright line, its thinning, its colour and its colour on the side turned from the sun; `line`, `band`: the tube's inner line (the line at each fold) and the share of it the pale band between the two lines keeps; `wide`, `join`: the clear rim's width and the roundness the forms are joined by, times the family's (a wider rim with a tighter join draws the inner line into each fold; MEASURED by eye, iPad and iPhone 01 Now, frame 600, view /, 4x: at 2.2 and 0.4 the forms part into rings, a fault); `stands`: how much of the body stands before what is behind it (the glass's `arrival`'s opacity: under 1 the tube and the sea behind are seen through it; no other path of the solid dress shows what is behind at this size, where the `light` grade reads the sky's soft copy); `absorb`: the colour the body takes from what is seen through it, per span; `bright`, `fill`: the vapour's own light. Not reached (Dec 6, 2026, 3:55 PM MT): the picture's grey body with light and dark places and the lines between the forms inside the body: the solid dress has no term by the face's normal inside the outline, and a shell (trial k6) shows the forms but mirrors the sky pink, has a dark outline and no forming. `list`: the list's cloud in the same dress: these stand over LIST_CLOUD's `cover` and its forms' `amount`, `wideShare`, `band`, `rim` and `join`, which keep the numbers of the head `21add134` to go back to. MEASURED (Desktop 01 Now, frame 600, view /, numpy over the PNG, the 8 PM cloud's middle, box 2258,318..2282,334, median): the picture 96,104,121; the head 94,98,124; at `stands` 0.55 and `cover` 0.2: 52,57,80, too dark, so the list's body stands nearly whole. The ring's `stands` (4:10 PM MT): at 0.5 the ring's tube is plainly seen through the cloud where both pictures hide it behind the body, and the body is darker (iPad 113,91,104; iPhone 106,81,103; the picture 155,136,138 and 146,130,136, medians of one box inside the body); at 0.8 it is faintly seen (117,95,107; 123,90,110). RULED Dec 6, 2026, 4:14 PM MT (the picture wins over the words: the ring's cloud is NOT seen through; a filled body, its middle inside 10 levels a channel of the picture's, the wall half as wide or less with the bright line at the very edge, light and dark by the masses, glints as the list's): the ring has no `stands` now (whole). `cover`, `coverLight`: the vapour's cover on the `full` and on the `light` grade (iPhone's ring, where what is seen through is the sky's soft copy, pink at dusk); `absorbLight`: the same for `absorb`; `shrink`: the masses' radii times this, so each stands apart as a pale mass with a darker crease between (the tube's inner line is held where it was: its `radiusTimes` over `shrink`); `billow`: each mass's near face lit by its own slope; `shade`: the body's own shade on the side turned from the sun; `glints`: still lights low in the body, as the list's (x, y in shares of the cloud's width about its box's middle). MEASURED at trial k34 (frame 600, view /, numpy over the PNG, median of the box inside the body): iPad 148,130,138 (the picture 155,136,138); iPhone 142,121,136 (the picture 146,130,136). `fillLight`, `sunLight`: as `fill` and `sun` on the `light` grade; they changed the body's colour by under 4 levels (k31, k32) and stand at the `full` grade's numbers. */
+export const CLEAR_CLOUD = { list: { stands: 0.92, cover: 0.42, line: 3, band: 0.2, soft: 0.07, wide: 0.07, join: 0.04 }, ring: { glints: [{ at: [0.144, -0.125], amount: 2, radius: 0.02 }, { at: [-0.22, -0.165], amount: 1.5, radius: 0.02 }, { at: [-0.3, 0.15], amount: 1.5, radius: 0.015 }] as readonly { at: readonly [number, number]; amount: number; radius: number }[], shrink: 0.78, cover: 0.52, coverLight: 0.95, bright: 7.6, sun: 0.5, sunLight: 0.5, fill: [0.15, 1.6, 0.1] as const, fillLight: [0.15, 1.6, 0.1] as const, billow: 3, shade: 0.8, thinBright: 0.3, absorb: [0, 0, 0.3] as const, absorbLight: [0.7, 0, 0] as const, reachM: 0.06, blur: 0.1, rim: 30, rimThin: 4, tint: [1.9, 1.35, 1.2] as const, far: { rgb: [1.25, 1.05, 1.02] as const, share: 0.85 }, line: 0.5, band: 0.25, soft: 0.03, wide: 0.7, join: 1 } } as const;
 
 /** The crescent (I06, `clear-night`; behind the cloud of I09). MEASURED by eye on Free clear-night: the outer disc about 0.86 of the square, horns to the upper right. */
 export const MOON = { outer: 0.43, inner: 0.37, offset: 0.2, tiltDeg: 38, depthShare: 0.2, bevel: 1.2, arcSteps: 20,
@@ -458,3 +461,84 @@ export const RING = {
    */
   nightOut: { codes: ['I06', 'clear-night', 'I07'], medium: { 11: 1.4, 0: 0.9, 1: 0.45 }, small: { 11: 0.3, 0: 0.1, 1: 0.4 } } as { readonly codes: readonly string[]; readonly medium: Readonly<Record<number, number>>; readonly small: Readonly<Record<number, number>> },
 } as const;
+
+/** One night body at the sculpture's size (./night.ts): see NIGHT_BODIES. */
+export type NightBody = {
+  readonly span: number; readonly middle: readonly [number, number];
+  readonly dress: { readonly blur: number; readonly rim: number; readonly rimThin: number; readonly tube?: { readonly inShare: number; readonly amount: number; readonly wideShare: number }; readonly glint?: { readonly gain: number; readonly tight: number }; readonly tint?: readonly [number, number, number]; readonly edgePx?: number; readonly reachM?: number;
+    /** Frost inside the body: soft masses of vapour lit by light() alone; `at` their middles from the body's own middle and `mass` their soft radius, shares of the span. */
+    readonly frost?: { readonly at: readonly (readonly [number, number])[]; readonly mass: number; /** How far the vapour is broken into wisps (0: even) and the wisps' measure, a share of the span. */ readonly noise: number; readonly tile: number; readonly depthAcross: number; readonly bright: number; readonly cover: number; readonly sun: number; readonly fill: readonly [number, number, number] } };
+} & ({ readonly form: 'crescent'; readonly shape: MoonShape; readonly cut: { readonly steps: number; readonly sides: number } } | { readonly form: 'star'; readonly shape: StarShape; /** Each star's size in turn, in the frame's order, times the span (the stage's star boxes are all of one size; the picture's stars are not). */ readonly sizes?: readonly number[] });
+
+/**
+ * The night bodies at the sculpture's size (./night.ts; the lead's plan of the seats, D300, Dec 6, 2026, 2:55 PM MT).
+ * A row a part of parts/PARTS.json. `form`: this folder's crescent of two discs or its star. `span`: the body's
+ * measure as a share of its staged box's height. `middle`: where the body's own middle (a crescent's outer disc's)
+ * stands from the box's middle, shares of the span. `shape`: the mesh's shape (./geometry.ts); a crescent's `lune`
+ * is its outer disc's radius, its inner disc's and how far their middles stand apart, shares of the span, and
+ * `tiltDeg` how far its opening is turned above level to the right. `cut`: the crescent's steps along the body and
+ * round its section. `dress`: the glass at the full grade: `blur` 0 is clear; `rim`, `rimThin` the bright line and
+ * its thinning; `tube` the inner line of a thick clear rim; `glint` the sun of light() mirrored on the face;
+ * `edgePx` the pixels its outline fades over. No body here has a light of its own.
+ * THE AMOUNTS ARE FITTED TO A NEW MOON'S FILL (the lead's terms of Dec 6, 2026, 5:20 PM MT): the showcase nights of
+ * the clear night have light() at the sky's fill alone, so its crescent's and stars' `rim` 60 and the frost's `bright`
+ * (80 and 30) are multipliers of that fill, no light of this folder's. FITTED AGAIN for the northern lights' crescent
+ * Dec 6, 2026, 5:34 PM MT, the sky's curtains standing in the tree (lead/tree34 91909e10, the sky's head 610f1144):
+ * with them light() is many times the new moon's fill, and `rim` 60 with the inner line's amount 3 drew the whole
+ * body white with a glow round it (still nl11, looked at). At `rim` 2.5, the inner line's amount 0.6, no tint and
+ * the frost's `bright` 50 the body is clear and takes the curtains' green and purple from what stands behind it.
+ * The clear night's are fitted again when a light of its own sky changes.
+ *
+ * `northern-lights-crescent`. MEASURED Dec 6, 2026, 4:40 PM MT on the approved picture Showcase Northern Lights at
+ * full size (2816 px wide), points read off a 100 px grid laid over a crop, a circle fitted by least squares
+ * (numpy): the outer outline through 7 points, middle 1438, 711, radius 518 px (the worst point 32 px off: the
+ * picture's body is no true disc, soft); the inner outline through 7 points, middle 1586, 540, radius 408 px (worst
+ * 8 px); the middles 226 px apart, the opening 49.3 degrees above level to the right; the body's box 912 to 1959 by
+ * 226 to 1229 (1047 by 1003 px). The two fitted discs' crescent stands 1.038 of that box's height (the fitted outer
+ * disc tops the picture's body by 33 px), so the three are held to the box's height: 518, 408 and 226 px over
+ * 1003 * 1.038, and the body is set in the box's middle (the lead's D40: the whole height stands inside the Now box).
+ *
+ * `clear-night-crescent`. MEASURED Dec 6, 2026, 5:27 PM MT on the approved picture Showcase Clear Night at full
+ * size (2816 px wide), by the same tool as the northern lights' (points read off a 100 px grid laid over a crop, a
+ * circle fitted by least squares, numpy): the outer outline through 11 points, middle 1505, 715, radius 441 px (the
+ * worst point 5 px off); the inner through 10 points, middle 1675, 626, radius 353 px (worst 4 px); the middles
+ * 192 px apart, the opening 27.7 degrees above level to the right; the body's box 1069 to 1881 by 270 to 1157
+ * (812 by 887 px); the horns' tips at 1580, 290 and 1881, 917, which is 80 degrees and -28.2 degrees about the
+ * outer middle, where the two discs cross at 78.6 and -23.2: `trim` 0.989 and 0.961 of the sweep. In shares of the
+ * box's height: 0.497, 0.398, 0.216; the outer middle 0.034 right of the box's. A second measure by another tool
+ * agrees within 5 px and a degree (numpy and scipy over the PNG: the pixels with r + g + b over 260, the largest
+ * body, circles through its outline: 445, 350, 192 px, 26.9 degrees), and the world's builder's (branch
+ * `agent/world-moon`, `src/world/sculpture/moon.ts`, read Dec 6, 2026, 4:15 PM MT; nothing of that file is copied)
+ * is 436, 350, 207 px and 27.4 degrees.
+ *
+ * Both crescents (the lead's word of Dec 6, 2026, 5:20 PM MT: the horns thin to a point with a small knob where the
+ * pictures' stay thick to a blunt round tip; shape before dress): `horn` is the body's least half thickness and
+ * `cap` the share of its way over which each end is rounded off. Read off the pictures at half size, soft: a horn
+ * is about 50 px thick just before its tip on Clear Night (of 883: half 0.028) and about 70 px on Northern Lights
+ * (of 1003: half 0.035). The northern lights' lower horn ends 3.3 degrees before the discs cross (`trim` 0.974);
+ * its upper horn curls in past the fitted disc, which two discs cannot do. The cut is 192 steps so that a cap of
+ * 0.03 has six rings.
+ *
+ * `clear-night-small-stars`: four points (kit/spec/MOTION.md 3.21). MEASURED on the same picture, the same tool (a
+ * star's body: the pixels over its ground's median + 110 in a box of 180 px): 94 by 99, 91 by 101, 103 by 116 and
+ * 76 by 77 px, in the stage's order; of the crescent's 883 px that is 0.112, 0.114, 0.131 and 0.087 high, and the
+ * stage's star box is 0.074 of it (src/scenes/clear_night/settings.ts: 0.08 of the width), so `sizes` 1.51, 1.54,
+ * 1.77, 1.18. A star is a little taller than wide (0.9 to 0.99): the level points reach 0.46 to the upright 0.5.
+ * Its body covers 0.3 of its box; waist and depth by eye.
+ *
+ * The frost (the pictures' white wisp and dust): the fill's shares lean on the horizon's light of light() (0.6,
+ * 2.2, 0.6) because the zenith's at night is the bluest of the three and the pictures' wisp is white; `bright` 80
+ * is the clear night's, fitted as its `rim` 60 is to a new moon's fill (the northern lights': above). Masses under 0.05 of the span in a row read as a string of
+ * beads (looked at Dec 6, 2026, 5:28 PM MT): fewer and larger, broken by the glass's noise.
+ */
+export const NIGHT_BODIES: Readonly<Record<string, NightBody>> = {
+  'northern-lights-crescent': { form: 'crescent', span: 1, middle: [-0.006, -0.003], shape: { tiltDeg: 49.3, thick: 0.16, flat: 0.7, lune: { outer: 0.497, inner: 0.392, offset: 0.217, trim: [1, 0.974], cap: 0.03, horn: 0.035 } }, cut: { steps: 192, sides: 32 },
+    dress: { blur: 0, rim: 2.5, rimThin: 10, tint: [1, 1, 1], edgePx: 1.5, tube: { inShare: 0.22, amount: 0.6, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
+      frost: { at: [[-0.305, -0.047], [-0.274, -0.104], [-0.238, -0.156], [-0.194, -0.203], [-0.139, -0.237], [-0.084, -0.27], [-0.028, -0.302], [0.029, -0.329], [0.093, -0.342], [0.156, -0.354]], mass: 0.05, noise: 1, tile: 0.45, depthAcross: 1.2, bright: 50, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
+  'clear-night-crescent': { form: 'crescent', span: 1, middle: [0.034, 0], shape: { tiltDeg: 27.7, thick: 0.15, flat: 0.7, lune: { outer: 0.497, inner: 0.398, offset: 0.216, trim: [0.989, 0.961], cap: 0.03, horn: 0.028 } }, cut: { steps: 192, sides: 32 },
+    dress: { blur: 0, rim: 60, rimThin: 10, tint: [1.5, 1.5, 1.6], edgePx: 1.5, tube: { inShare: 0.22, amount: 3, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
+      frost: { at: [[-0.34, 0.08], [-0.335, -0.05], [-0.3, -0.15], [-0.25, -0.25], [-0.19, -0.33], [-0.1, -0.39], [0, -0.42], [0.1, -0.42]], mass: 0.075, noise: 1, tile: 0.55, depthAcross: 0.9, bright: 80, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
+  'clear-night-small-stars': { form: 'star', span: 1, middle: [0, 0], sizes: [1.51, 1.54, 1.77, 1.18], shape: { points: 4, long: 0.5, short: 0.46, waist: 0.14, depth: 0.16, reach: [0.5, 0.46] },
+    dress: { blur: 0, rim: 60, rimThin: 6, tint: [1.5, 1.5, 1.6], edgePx: 1.5, glint: { gain: 1, tight: 600 },
+      frost: { at: [[0, 0]], mass: 0.3, noise: 0, tile: 1, depthAcross: 1.5, bright: 30, cover: 0.25, sun: 0.5, fill: [1.2, 1.6, 0.6] } } },
+};

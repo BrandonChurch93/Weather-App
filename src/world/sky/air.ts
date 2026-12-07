@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, NIGHT } from './constants';
+import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, NIGHT, AURORA } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -350,4 +350,14 @@ export function sunShare(sunDirection: readonly number[], cover: number, kind?: 
   const open = breakOpen(sunDirection, breakOf(kind, sunDirection));
   const bare = 1 - Math.max(0, Math.min(1, cover * DECK.coverThick));
   return open + (1 - open) * bare;
+}
+
+/**
+ * The northern lights' strength by the aurora number A (MOTION 3.25 Data; AURORA.gainAt): 0.5 at A = 30, 2 at
+ * A = 100, straight between and held outside; the Showcase set's A where none is given.
+ */
+export function auroraGain(a: number | null | undefined = AURORA.a): number {
+  const [[a0, g0], [a1, g1]] = AURORA.gainAt;
+  const t = Math.min(1, Math.max(0, ((a ?? AURORA.a) - a0) / (a1 - a0)));
+  return g0 + (g1 - g0) * t;
 }

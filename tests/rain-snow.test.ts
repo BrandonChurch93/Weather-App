@@ -4,7 +4,7 @@
 // "half the flakes, no rotation". Driving "when wind is 35 mph or more".
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
-import { crystal, flakesMesh, flakeTriangles, streakTriangles } from '../src/world/weather/flake';
+import { crystal, flakesMesh, flakeTriangles, grainTriangles, hubTriangles, streakTriangles } from '../src/world/weather/flake';
 import { flakesShown, snowBox } from '../src/world/weather/parts';
 import { SNOW } from '../src/world/weather/settings';
 import { buildFlakes, fallShare, flakeAt, flakeFalls, snowAir, snowCount, snowCountMost, snowLeanTan, type SnowBox } from '../src/world/weather/snow';
@@ -87,7 +87,14 @@ describe('the snow', () => {
     const calm = snowLeanTan(0.2, 0.3, S), cap = Math.tan((SNOW.lean.mostDeg * Math.PI) / 180) * SNOW.lean.share;
     expect(calm).toBeGreaterThan(0); expect(calm).toBeLessThan(cap);
     expect(snowLeanTan(0.4, 0.3, S)).toBeCloseTo(calm * 2, 12);
-    expect(snowLeanTan(40, 0.3, S)).toBeCloseTo(cap, 12);
+    expect(snowLeanTan(SNOW.lean.calmMph, 0.3, S)).toBeCloseTo(cap, 12); // the picture's wind: the law at its cap, by the share
+    // From there to the driving snow's wind the lean goes to the driving snow's own path with no jump (the lead's ruling of Dec 6, 4:27 PM MT).
+    const driven = Math.tan(((90 - (SNOW.driving.dropDeg[0] + SNOW.driving.dropDeg[1]) / 2) * Math.PI) / 180);
+    expect(snowLeanTan(SNOW.driving.fromMph, 0.3, S)).toBeCloseTo(driven, 9); expect(snowLeanTan(60, 0.3, S)).toBeCloseTo(driven, 9);
+    for (let mph = 0; mph < 40; mph += 0.25) {
+      const stepDeg = (Math.atan(snowLeanTan(mph + 0.25, 0.3, S)) - Math.atan(snowLeanTan(mph, 0.3, S))) * (180 / Math.PI);
+      expect(stepDeg).toBeGreaterThanOrEqual(-1e-9); expect(stepDeg).toBeLessThan(2);
+    }
     expect(SNOW.lean.share).toBeGreaterThan(0); expect(SNOW.lean.share).toBeLessThanOrEqual(1);
     // The wind's side is the across-screen share of the wind against the heading, as the rain's lean has it.
     expect(snowAir({ windFromDeg: 270, windMph: 10 }, 0, null).across).toBeCloseTo(1, 12);
@@ -140,38 +147,50 @@ describe('the snow', () => {
     expect(moved.x).toBe(0.1); expect(moved.z).toBe(-1); expect(moved.w).toBe(6); expect(moved.d).toBe(1); expect(moved.top).toBeCloseTo(1.3, 12);
   });
 
-  it('is a closed body of six arms, its faces flat and turned outward', () => {
-    for (const barbs of [false, true]) {
-      const size = 0.03, triangles = flakeTriangles(size, barbs);
-      expect(triangles.length).toBe(SNOW.shape.arms * 8 * (barbs ? 1 + SNOW.shape.barbs.length * 2 : 1));
-      // Each crystal is closed: every edge is walked once each way.
-      for (let from = 0; from < triangles.length; from += 8) {
-        const edges = new Map<string, number>(), key = (p: number[]) => p.map((v) => v.toFixed(9)).join(',');
-        for (const triangle of triangles.slice(from, from + 8)) for (let i = 0; i < 3; i++) {
-          const a = key(triangle[i]!), b = key(triangle[(i + 1) % 3]!);
-          edges.set(`${a}|${b}`, (edges.get(`${a}|${b}`) ?? 0) + 1);
-        }
-        for (const [edge, count] of edges) { const [a, b] = edge.split('|'); expect(count).toBe(1); expect(edges.get(`${b}|${a}`)).toBe(1); }
+  it('is a closed body of six arms with a plate at the middle, its faces flat and turned outward; the small snow is round grains', () => {
+    const closed = (triangles: number[][][]) => {
+      const edges = new Map<string, number>(), key = (p: number[]) => p.map((v) => v.toFixed(9)).join(',');
+      for (const triangle of triangles) for (let i = 0; i < 3; i++) {
+        const a = key(triangle[i]!), b = key(triangle[(i + 1) % 3]!);
+        edges.set(`${a}|${b}`, (edges.get(`${a}|${b}`) ?? 0) + 1);
       }
+      for (const [edge, count] of edges) { const [a, b] = edge.split('|'); expect(count).toBe(1); expect(edges.get(`${b}|${a}`)).toBe(1); }
+    };
+    for (const barbs of [false, true]) {
+      const size = 0.03, triangles = flakeTriangles(size, barbs), crystals = SNOW.shape.arms * 8 * (barbs ? 1 + SNOW.shape.barbs.length * 2 : 1);
+      expect(triangles.length).toBe(crystals + (barbs ? SNOW.shape.arms * 2 : 0));
+      // Each crystal is closed, and the plate: every edge is walked once each way.
+      for (let from = 0; from < crystals; from += 8) closed(triangles.slice(from, from + 8));
+      if (barbs) closed(triangles.slice(crystals));
       // Tip to tip it is its size, in one plane but for its thickness.
-      const xs = triangles.flat().map((p) => p[0]), zs = triangles.flat().map((p) => p[2]);
+      const xs = triangles.flat().map((p) => p[0]!), zs = triangles.flat().map((p) => p[2]!);
       expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(size, 9);
       expect(Math.max(...zs)).toBeCloseTo((SNOW.shape.thick * size) / 2, 12);
     }
+    expect(hubTriangles(0.03).length).toBe(12);
     const one = crystal([0, 0], [1, 0], 0.1, 0.05, 0.3);
     expect(one.length).toBe(8);
-    const streak = streakTriangles(0.02), sx = streak.flat().map((p) => p[0]), sy = streak.flat().map((p) => p[1]);
+    const streak = streakTriangles(0.02), sx = streak.flat().map((p) => p[0]!), sy = streak.flat().map((p) => p[1]!);
     expect(streak.length).toBe(8); expect(Math.max(...sx) - Math.min(...sx)).toBeCloseTo(0.02, 12); expect(Math.max(...sy) - Math.min(...sy)).toBeCloseTo(0.02 * SNOW.driving.wide, 12);
-    expect(flakesMesh(0.02, false, SNOW.perDraw, true).indices.length).toBe(24 * SNOW.perDraw);
-    const mesh = flakesMesh(0.03, true, SNOW.perDraw), each = flakeTriangles(0.03, true).length * 3;
+    expect(flakesMesh(0.02, 'driving', SNOW.perDraw).indices.length).toBe(24 * SNOW.perDraw);
+    // A grain: twenty faces each split into four by the named count, closed, every corner half its size from its middle, every face looking out.
+    const grain = grainTriangles(0.007), faces = 20 * 4 ** SNOW.shape.grainSplit;
+    expect(grain.length).toBe(faces); closed(grain);
+    for (const triangle of grain) for (const corner of triangle) expect(Math.hypot(corner[0]!, corner[1]!, corner[2]!)).toBeCloseTo(0.0035, 12);
+    expect(flakesMesh(0.007, 'small', SNOW.perDraw).indices.length).toBe(faces * 3 * SNOW.perDraw);
+    const mesh = flakesMesh(0.03, 'large', SNOW.perDraw), each = flakeTriangles(0.03, true).length * 3;
     expect(mesh.positions.length).toBe(each * 3 * SNOW.perDraw); expect(mesh.indices.length).toBe(each * SNOW.perDraw);
     expect(mesh.piece![0]).toBe(0); expect(mesh.piece![each]).toBe(1); expect(mesh.piece![mesh.piece!.length - 1]).toBe(SNOW.perDraw - 1);
-    for (let i = 0; i < each; i += 3) { // unit normals, the same at a face's three corners, looking away from the flake's plane or its arm's middle line
-      const n = [mesh.normals[i * 3]!, mesh.normals[i * 3 + 1]!, mesh.normals[i * 3 + 2]!];
-      expect(Math.hypot(n[0]!, n[1]!, n[2]!)).toBeCloseTo(1, 6);
-      for (let c = 1; c < 3; c++) for (let k = 0; k < 3; k++) expect(mesh.normals[(i + c) * 3 + k]).toBe(n[k]);
-      const zMid = (mesh.positions[i * 3 + 2]! + mesh.positions[(i + 1) * 3 + 2]! + mesh.positions[(i + 2) * 3 + 2]!) / 3;
-      expect(Math.sign(n[2]!)).toBe(Math.sign(zMid));
+    for (const [make, size] of [['large', 0.03], ['small', 0.007]] as const) {
+      const body = flakesMesh(size, make, 1);
+      for (let i = 0; i < body.indices.length; i += 3) { // unit normals, the same at a face's three corners, looking away from the flake's plane (or the grain's middle)
+        const n = [body.normals[i * 3]!, body.normals[i * 3 + 1]!, body.normals[i * 3 + 2]!];
+        expect(Math.hypot(n[0]!, n[1]!, n[2]!)).toBeCloseTo(1, 6);
+        for (let c = 1; c < 3; c++) for (let k = 0; k < 3; k++) expect(body.normals[(i + c) * 3 + k]).toBe(n[k]);
+        const mid = [0, 1, 2].map((k) => (body.positions[i * 3 + k]! + body.positions[(i + 1) * 3 + k]! + body.positions[(i + 2) * 3 + k]!) / 3);
+        if (make === 'large') expect(Math.sign(n[2]!)).toBe(Math.sign(mid[2]!));
+        else expect(n[0]! * mid[0]! + n[1]! * mid[1]! + n[2]! * mid[2]!).toBeGreaterThan(0);
+      }
     }
   });
 });

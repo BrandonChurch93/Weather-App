@@ -36,10 +36,10 @@ export function flakesShown(flakes: readonly Flake[], object: WorldObject, drivi
 }
 
 type Make = 'large' | 'small' | 'driving';
-const MAKES: Record<Make, { sizeM: number; barbs: boolean }> = {
-  large: { sizeM: middle(SNOW.large.sizeM), barbs: true },
-  small: { sizeM: middle(SNOW.small.sizeM), barbs: false },
-  driving: { sizeM: middle(SNOW.driving.sizeM), barbs: false },
+const MAKES: Record<Make, { sizeM: number }> = {
+  large: { sizeM: middle(SNOW.large.sizeM) },
+  small: { sizeM: middle(SNOW.small.sizeM) },
+  driving: { sizeM: middle(SNOW.driving.sizeM) },
 };
 
 /** The snow's drawer. */
@@ -50,7 +50,7 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
   const dressOf = (make: Make) => {
     let one = dresses.get(make);
     if (!one) {
-      const mesh = flakesMesh(MAKES[make].sizeM, MAKES[make].barbs, SNOW.perDraw, make === 'driving'), glass = SNOW.glass;
+      const mesh = flakesMesh(MAKES[make].sizeM, make, SNOW.perDraw), glass = SNOW.glass;
       one = { dress: dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: glass.rim, rimThin: glass.rimThin, blur: glass.blur, edgeCoverPx: glass.edgeCoverPx, glint: { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, glass.frost.massM]], sigmaPerM: glass.frost.perM, tileM: 1, noise: 0, bright: glass.frost.bright, cover: glass.frost.cover, sun: glass.frost.sun, fill: glass.frost.fill, facet: glass.frost.facet } }), triangles: mesh.indices.length / 3 / SNOW.perDraw };
       dresses.set(make, one);
     }

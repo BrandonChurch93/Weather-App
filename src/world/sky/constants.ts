@@ -786,3 +786,50 @@ export const FAR_WATER = { rippleMeanSquare: 0.0008, rippleLengthM: 0.02 };
  * sun's disc and the sea's glitter go with the near bodies, since both read the same uniform.
  */
 export const NEAR_SUN = { afterAir: false };
+
+/**
+ * The northern lights (kit/spec/MOTION.md 3.25; picture Showcase Northern Lights): curtains of light in the high
+ * air, each an upright sheet on a line that runs east and west, north of the eye, seen through the whole air.
+ * STATED (https://en.wikipedia.org/wiki/Aurora): "a maximum in the height distribution around 100 km"; "The rapid
+ * decrease in concentration of atomic oxygen below about 100 km is responsible for the abrupt-looking end of the lower
+ * edges of the curtains"; at the lower heights "the 557.7 nm emission (green) dominates"; "At its highest altitudes,
+ * excited atomic oxygen emits at 630 nm (red)". So: baseKm and edgeKm (the lower edge and how sharply it ends),
+ * greenKm (the height in which the green falls to 1 / e, longer where a ray is strong), topKm (over the lower edge:
+ * where the purple top begins, where it is whole, the height in which it falls; AUTHORED by eye beside the picture,
+ * whose purple stands low over the green, lower than the red line's own height).
+ * AUTHORED, fitted by eye beside the picture, no measurement behind them: farKm (how far north each sheet stands
+ * due north of the eye; over a round earth of earthKm that puts their lower edges there about 21, 11 and 5
+ * degrees up), leanBy (how far north a sheet's line runs for each km east: a sheet that leans comes nearer and
+ * higher on one side, as the picture's do), edgeGain and edgeGlowKm (the lower edge is the brightest: how many
+ * times, and the height in which that falls), topPatch (the noise levels between which a length has a purple top
+ * at all), bendKm and bendOverKm
+ * (the still drape of a sheet and its length), foldKm and rayTileKm (the folds that travel and the rays that go with
+ * them: both move one rayTileKm a loop, the slowest that still returns at the loop's end), patchTileKm (the bright
+ * and dim lengths of a sheet), liftKm (how far the lower edge rises and falls along it), fineTileKm and fineShare (the finer rays among
+ * the wide ones and their share; they move one fineTileKm a loop), ragKm (how far the fine rays set the lower
+ * edge up and down, ray by ray, so it reads as the ends of rays and not as a ridge), rayLeast (the dark stripes'
+ * share), patch (the noise levels between which a length is dark and bright), slantMost (the most a sheet seen
+ * along its length gains), green, top (the two colours, in the picture's own: its green is minty and its tops
+ * purple and magenta, not the pure 557.7 nm and 630 nm lines, which no screen holds), level (their strength, scene
+ * light before the night's exposure), gainAt (MOTION 3.25 Data: the strength by the aurora number A, 0.5 at 30 to 2
+ * at 100, straight between), a (the Showcase set's A).
+ */
+export const AURORA = {
+  kind: 'northern_lights',
+  earthKm: 6371, baseKm: 100, edgeKm: 8, greenKm: 45, topKm: [60, 140, 90] as const,
+  farKm: [260, 420, 640] as const, leanBy: [-0.5, 0.45, -0.2] as const,
+  bendKm: 45, bendOverKm: 110, foldKm: 3, rayTileKm: 72, fineTileKm: 18, fineShare: 0.45, patchTileKm: 520, liftKm: 24, ragKm: 10,
+  rayLeast: 0.25, patch: [0.3, 0.75] as const, topPatch: [0.35, 0.65] as const, slantMost: 2.5,
+  edgeGain: 3, edgeGlowKm: 20,
+  green: [0.1, 1.0, 0.5] as const, top: [0.5, 0.1, 0.7] as const, level: 0.22,
+  gainAt: [[30, 0.5], [100, 2]] as const, a: 60,
+} as const;
+
+/**
+ * The dark shoreline of the northern lights' screen (MOTION 3.25, "a dark shoreline"): far land on the line, a
+ * ridge whose top stands highDeg up at its highest and leastShare of that at its lowest, by a slow noise round the
+ * bearing (turns: how many of the noise's tiles lie across a unit of the level direction); edgeDeg: the softness of
+ * its top; keep: the share of the sky's light behind it that still shows (dark land under a night sky, not black).
+ * AUTHORED by eye beside the picture; the stand-in's box stood 0 to 0.6 degrees up.
+ */
+export const SHORE = { kind: 'northern_lights', highDeg: 0.6, leastShare: 0.3, turns: 1.5, edgeDeg: 0.05, keep: 0.12 } as const;
