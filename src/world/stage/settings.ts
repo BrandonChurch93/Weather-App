@@ -66,15 +66,16 @@ export const TOWER = {
   /**
    * Fewer divisions a ball at a size's lower levels (fault 144; ./tower.ts, `towerLess`): the anvil's, the column's;
    * none in capture or at `high`. The tower is drawn in the glass's three passes, so a frame holds three times its
-   * mesh. Read on the stills in capture's pixels, a ball of the column stands about 39 px wide on iPad and 19 on
-   * iPhone, a ball of the anvil about 32 on iPhone; a level caps the pixels to a CSS px (config `tiers.budgets`), so
-   * at iPhone's `medium` they stand about 10 and 16 px wide and at its `low` about 6 and 11.
+   * mesh. Read on the stills, a ball of the column stands about 39 CSS px wide on iPad and 19 on iPhone, a ball of the
+   * anvil about 32 on iPhone; a level caps the pixels to a CSS px (config `tiers.budgets`: 1.5 at iPhone's `medium`,
+   * 1 at every `low`). The column's balls are never divided less than once (`tower` 1): as plain icosahedra they
+   * stand apart as hexagons with gaps between (looked at on iPhone, Dec 6, 2026).
    */
   less: {
     none: { top: 0, tower: 0 },
     desktop: { medium: { top: 0, tower: 0 }, low: { top: 1, tower: 1 } },
     ipad: { medium: { top: 0, tower: 1 }, low: { top: 1, tower: 1 } },
-    iphone: { medium: { top: 2, tower: 2 }, low: { top: 2, tower: 2 } },
+    iphone: { medium: { top: 1, tower: 1 }, low: { top: 2, tower: 1 } },
   },
   /** The value that names an object's piece (src/scenes/storm/, `piece`). */
   pieceValue: 'piece',

@@ -161,7 +161,7 @@ export function towerMesh(piece: TowerPiece, pieces: readonly TowerPiece[] = [pi
   const { lobes, smoothM } = towerLobes(piece, pieces);
   // Each ball its own closed body by the world's builder (which looks out from a body's middle, so a ball is whole to it):
   // the balls stand through one another and the nearest wall is the one seen, so a neck is as deep as two balls cross.
-  const detail = Math.max(0, TOWER.detail[piece.name] - less[piece.name]);
+  const detail = Math.max(1, TOWER.detail[piece.name] - less[piece.name]);
   const one = buildCloudGeometry([lobes[0]!], smoothM, detail), corners = one.geometry.getAttribute('position').count;
   one.geometry.dispose();
   const positions = new Float32Array(lobes.length * corners * 3), normals = new Float32Array(lobes.length * corners * 3), radius = new Float32Array(lobes.length * corners);

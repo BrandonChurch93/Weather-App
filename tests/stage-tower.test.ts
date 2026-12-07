@@ -170,13 +170,14 @@ describe('the tower: its triangles by size and level (fault 144)', () => {
     expect(lower).toEqual(LOWER);
     for (const layout of LAYOUTS) expect(lower[layout].low).toBeLessThanOrEqual(lower[layout].medium);
     expect(lower.ipad.low).toBeLessThan(whole.ipad * 0.55);
-    expect(lower.iphone.medium).toBeLessThan(whole.iphone * 0.2);
+    expect(lower.iphone.medium).toBeLessThan(whole.iphone * 0.55);
+    for (const layout of LAYOUTS) for (const tier of ['medium', 'low'] as const) expect(TOWER.detail.tower - TOWER.less[layout][tier].tower, `${layout} ${tier}`).toBeGreaterThanOrEqual(1);
   });
 });
 // The tower's mesh as counted on Dec 6, 2026 (the report's numbers; a frame draws it in three passes): every ball whole,
 // and at `medium` and `low`.
 const WHOLE = { desktop: 35752, ipad: 35752, iphone: 31272 };
-const LOWER = { desktop: { medium: 35752, low: 17852 }, ipad: { medium: 22752, low: 17852 }, iphone: { medium: 5432, low: 5432 } };
+const LOWER = { desktop: { medium: 35752, low: 17852 }, ipad: { medium: 22752, low: 17852 }, iphone: { medium: 15332, low: 13232 } };
 
 describe('the tower: its row', () => {
   it('has a built drawer, drawn before the rod, and parts/PARTS.json says built and names the drawer\'s file', () => {
