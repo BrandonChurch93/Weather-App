@@ -49,12 +49,13 @@ describe('the coats of a mark', () => {
     expect(PASSES.map((pass) => [rainCoats(u, pass, 'iphone', 'low', false), u.uCoat.value])).toEqual([[1, 0], [1, 0], [1, 0]]);
   });
 
-  it('the one line is the last of the strokes\' and the veil\'s shader, once in each, and is two coats of a premultiplied mark', () => {
+  it('the one line stands once in the strokes\' and the veil\'s shader, the veil\'s last and the strokes\' last but the land\'s share, and is two coats of a premultiplied mark', () => {
     for (const text of [RAIN_FRAG, VEIL_FRAG]) {
       expect(text.split(LINE)).toHaveLength(2);
-      expect(text.trimEnd().endsWith(`${LINE}\n}`)).toBe(true);
       expect(text).toContain('uniform float uCoat;');
     }
+    expect(VEIL_FRAG.trimEnd().endsWith(`${LINE}\n}`)).toBe(true);
+    expect(RAIN_FRAG.trimEnd().endsWith(`${LINE}\n  gl_FragColor *= uLand;\n}`)).toBe(true); // the land's share keeps the last word (tests/rain-land.test.ts)
     // Two coats of light c and cover a over a ground d, against one coat by the line.
     for (const [c, a, d] of [[0.3, 0.4, 0.8], [0.9, 1, 0.2], [0.5, 0, 0.6], [0.05, 0.07, 0.33]]) {
       const once = (ground: number) => c + ground * (1 - a), k = 1 + 1 * (1 - a);

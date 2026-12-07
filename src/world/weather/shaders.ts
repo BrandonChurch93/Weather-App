@@ -46,7 +46,8 @@ const SLOT_AFTER_LIGHT = SLOT.replace('uniform float uLoop;\n', '');
 // The coats of a mark (RAIN.oneCoat, ./setup.ts rainCoats): where one draw stands for two, the mark's light and its
 // cover are those of two coats laid one on the other. Two coats of a premultiplied mark of cover a leave
 // (1 - a) * (1 - a) of the ground and add the light times (2 - a): this line, with uCoat the coats past the first.
-// At uCoat 0 it multiplies by one and changes nothing.
+// At uCoat 0 it multiplies by one and changes nothing. In the strokes' shader it stands before the land's share, the
+// last word there: the share takes the light and the hiding of the mark's coats down together.
 const COAT = /* glsl */ `gl_FragColor *= 1.0 + uCoat * (1.0 - gl_FragColor.a);`;
 export const RAIN_VERT = /* glsl */ `
 ${GUARD}${ENV_PANO}${SLOT_AFTER_LIGHT}
@@ -457,8 +458,8 @@ void main(){
     gl_FragColor = mix(gl_FragColor, vec4(dropCol * dropK, uDrop.z * dropK), dropA);
   }
   // A boxed rain over a land that comes late (fault 132): the mark's light and its hiding go by the land's share together.
-  gl_FragColor *= uLand;
   ${COAT}
+  gl_FragColor *= uLand;
 }`;
 
 // The veil (D78, D107): the rain's oval column, from the sea to the belly, drawn after the streaks. The pipeline
