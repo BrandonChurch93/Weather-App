@@ -49,6 +49,7 @@ import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
+import { BEATS_PER_BAR, MOVE_MOST_BEATS, STALL_MS } from './by-motion.mjs';
 
 const OUT = join(ROOT, 'out', 'work', 'warm-door');
 mkdirSync(OUT, { recursive: true });
@@ -148,6 +149,7 @@ const readPage = () => {
     move: info ? info.move ?? null : null,
     tier: info ? info.tier ?? null : null,
     opening: info ? (info.opening ?? null) !== null : null,
+    bars: info ? info.motionTime ?? 0 : 0,
     made: { ...window.__made },
     madeAtEnd: window.__madeAtEnd ? { ...window.__madeAtEnd } : null,
     madeBySlice: JSON.parse(JSON.stringify(window.__madeBySlice)),
@@ -227,7 +229,40 @@ await withApp(async ({ browser, origin }) => {
       }
       return { last, held, reads };
     };
-    return { page, context, problems, address, read, until, close: () => context.close() };
+    /**
+     * The same, bound by the page's OWN MOTION and not by the wall: for a wait that is over only when an opening or
+     * a move is (tests/by-motion.mjs has the rule and its reason, fault 139; the lead's ruling of Dec 7, 2026,
+     * 8:12 AM MT, after tests/level-probe.mjs ran out of the wall with the opening still on). Live, a frame carries
+     * the opening on by no more than the cap, so its 8 beats are 80 frames at the least. It gives up when the
+     * page's motion has gone on by more than `beats` since the wait began (or since the cover went, where the
+     * wait began under it: the cover's length is the warm-up's, not a move's), or when the page has for
+     * `STALL_MS` neither drawn a frame nor warmed a part (under the cover the warm-up goes on with no frame drawn).
+     */
+    const untilByMotion = async (done, beats = MOVE_MOST_BEATS) => {
+      const reads = [];
+      const moved = (one) => `${one.frames} ${one.warmed} ${one.warm ? one.warm.done : ''} ${one.warm && one.warm.after ? one.warm.after.done : ''}`;
+      const first = await read();
+      let last = first;
+      let movedAt = Date.now();
+      let stalled = false;
+      reads.push({ at: Date.now() - from, ...last });
+      let held = done(last);
+      let fromBars = last.shown === true ? last.bars : null;
+      const gone = () => (fromBars === null ? 0 : (last.bars - fromBars) * BEATS_PER_BAR);
+      while (!held) {
+        if (gone() > beats) break;
+        if (Date.now() - movedAt > STALL_MS) { stalled = true; break; }
+        await new Promise((resolve) => setTimeout(resolve, ASK_MS));
+        const one = await read();
+        if (moved(one) !== moved(last)) movedAt = Date.now();
+        last = one;
+        if (fromBars === null && last.shown === true) fromBars = last.bars;
+        reads.push({ at: Date.now() - from, ...last });
+        held = done(last);
+      }
+      return { last, held, reads, beats: gone(), frames: last.frames - first.frames, stalled };
+    };
+    return { page, context, problems, address, read, until, untilByMotion, close: () => context.close() };
   };
   const lean = (one) => ({ ...one, warm: one.warm ? { ...one.warm, slices: one.warm.slices.length, after: { ...one.warm.after, slices: one.warm.after.slices.length } } : null });
 
@@ -425,7 +460,7 @@ await withApp(async ({ browser, origin }) => {
       // To rest: the first list over, the opening seen and over, no move, and frames drawn at rest.
       let opened = false;
       let restFrom = null;
-      const rested = await app.until((one) => {
+      const rested = await app.untilByMotion((one) => {
         if (one.opening) opened = true;
         const atRest = one.warm !== null && one.warm.ended && one.warm.listed.length > 0 && one.shown === true && one.opening === false && one.move === null;
         restFrom = atRest ? restFrom ?? one.frames : null;
@@ -478,7 +513,7 @@ await withApp(async ({ browser, origin }) => {
         await app.until((one) => one.frames >= framesBefore + 1);
         framesBefore = (await app.read()).frames;
       }
-      const { last, held } = await app.until(rest(framesBefore));
+      const { last, held } = await app.untilByMotion(rest(framesBefore));
       check(held, `${app.address}: the page came to rest on /${route} (frame ${last.frames}, opening ${last.opening}, move ${last.move ? last.move.name : 'none'})`);
       walk.push({ route, frames: last.frames, made: last.made, madeAtEnd: last.madeAtEnd, madeAfter: last.madeAfter, madeLoose: last.madeLoose, filled: last.warm.after.done, toFill: last.warm.after.listed.length });
       console.log(`     /${route} at rest, frame ${last.frames}: MADE so far ${told(last.made)}; ${last.warm.after.done} of ${last.warm.after.listed.length} parts filled`);
