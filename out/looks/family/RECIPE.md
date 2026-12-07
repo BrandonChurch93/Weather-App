@@ -206,6 +206,70 @@ The look's text, as it ran with every part on (lab numbers baked):
     }
 ```
 
+### Sheet 49: the threads fine, through the world's seam; Hot and Smoke; the look of the rays and the shell (a look only, spare tree, nothing committed; Dec 7, 3:38 to 4:03 AM MT)
+
+Ruled on sheet 48: the levels are there, the scale is not (the picture's threads 3 to 6 px wide at 1:1 with grain and sparks, ours soft bands 15 to 30 px). One more round, the last on the body by formula.
+
+Two ways it was run:
+
+1. THE LAB'S TEXT on `77b598f9` (rounds 9 to 14), before the seam came. Threads three times as many (27 and 65) and thin (width 0.006 of the body, the pixel floor at the twist alone), the third wave of the bend halved, the grid of sparks replaced by sparks ALONG the threads (one hash per cell of a thread, cells one thread's spacing long, 3 in 100 lit), and the threads' strength gathered into three broad arms (a squared cosine of the first layer's own phase at 3 arms, floor 0.15; the broad glow rides the same arm). MEASURED by the tools with this text alone: program 603,501 to 604,154 B (+653 B). It reads most like a swirl of light. Its text is at the foot of this section.
+2. THROUGH THE SEAM (`agent/world-lightning-2`, `ccdd15c5`, the world's `fire.swirl` and `FIRE_SWIRL`; chance by a hash without sine, so other threads are the strong ones). The dress: `swirl: { amount, threads: [first, second], white, ridge, tint }`. `FIRE_SWIRL` as run for the sheet (the world's numbers, changed on the spare tree alone): `bend` 0.06 to 0.05, `width` 0.014 to 0.006, `pixel` 0.16 to 0, `broad` 0.08 to 0.05, `sparks` cells 24 to 40, none 0.86 to 0.9, light 2 to 4.
+
+The cells on the sheet (through the seam, frame 600; every kind `bodyShare` as said, `coreAt [0.007, 0.027, 0]`, the star's `arms` count 0, the four bubbles as plain dots):
+
+- Sunny: `tint [1.2, 1.38, 6.5], glow 0.14, bodyShare 0.425, fire { coreReach 0.5, coreLeast 0.1, swirl { amount 16, threads [24, 58], white 0.45, ridge 4, tint [1, 0.97, 0.85] } }`.
+- Hot: `tint [1.1, 1.2, 30], glow 0.12, bodyShare 0.425, look.glint { gain 600, tight 300 }, swirl { amount 30, threads [24, 58], white 0.3, ridge 4, tint [1, 0.85, 0.4] }`.
+- Smoke: `tint [3, 3.4, 2.4], glow 0.013, bodyShare 0.42, fire { coreReach 0.4, coreLeast 0.03, swirl { amount 4, threads [24, 58], white 0.4, ridge 4, tint [1, 0.55, 0.4] } }`.
+- The look of the rays and the shell (Sunny, Desktop Now): `SUN.rayRimThin` 1 to 0.6 (the rays' lines flood the ray's body), `SUN.raySide` 0.8 to 0.3, `SUN.ballRimThin` 4 to 2 (the ball's line a broad soft band), `look { rim 16, ballRim 20, blur 0.9 }`. All the family's own numbers. Tried and not kept: the inner light led into the clear glass (`rayLight` 0.2 or 0.4, pale or coloured) fills the shell and the rays with one flat grey: a milky ring.
+
+MEASURED (the 300 by 200 px crop at the body's middle, close view 1:1; the colour at the 10th, 50th and 90th share of luminance):
+
+| | 10th | 50th | 90th | a thread's width, px (25th, median, 75th) |
+|---|---|---|---|---|
+| picture Sunny | 213 131 72 | 239 183 117 | 251 236 189 | 3, 4, 6 |
+| sheet 48's cell (3) | 230 138 84 | 245 176 119 | 255 239 210 | 5, 7, 10 |
+| sheet 49, the seam | 217 132 72 | 239 173 113 | 255 237 206 | 3, 4, 6 |
+| sheet 49, the lab's text | 221 139 78 | 239 173 112 | 254 232 197 | 2, 4, 5 |
+| picture Hot | 238 146 43 | 247 212 112 | 251 249 224 | |
+| sheet 49 Hot | 218 149 82 | 245 195 137 | 255 245 222 | |
+| picture Smoke | 63 30 26 | 107 38 30 | 159 70 51 | |
+| sheet 49 Smoke | 121 28 0 | 123 30 0 | 167 53 14 | |
+
+A thread's width is measured so: the ridges are the pixels more than 10 levels of luminance over their own blur of 8 px; for each the shorter of its run across and its run down; the quarter, the median, the three quarters.
+
+- The knot at `coreAt [0.007, 0.027, 0]`, MEASURED on the close view: 0.071 of the body's width (all channels over 215; 0.087 over 200), 0.006 right and 0.047 under the body's middle (the picture: 0.08; about 0.005 right and 0.043 under). The first corrected place, `[-0.004, 0.013, 0]`, was wrong (0.006 left, 0.067 under): the place moves 1.0 of the body's width per unit across and 1.67 per unit down.
+- The shell at the middle of its wall against the sky beside it (eight places between the rays, MEASURED): the tree's 1.05 times, the look 1.19, the picture 1.41 and pale (160 149 156).
+- What my eye finds wrong: through the seam the body reads as combed wavy wires, evenly spread, with no bright masses and no grain; the sparks hardly show; Hot's blue came down 27 of the 60 asked and its top carries a white cap; Smoke has no blue at all and its threads are faint; the rays have no line along their middle and the shell's inside is still a dark ring.
+
+The lab's text of way 1 (lab numbers baked; NOT the seam's text):
+
+```glsl
+    if(uFireArms.x > 0.0 && uFireArms.y < 0.0){
+      vec3 sd = (fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0) + mat3(modelMatrix) * uFireCoreAt * fRb)) * mat3(modelMatrix);
+      vec2 sq0 = sd.xy / fRa; float spx = length(fwidth(sq0)); float thr = 0.0; float e = 0.0;
+      for(int k = 0; k < 2; k++){
+        float c = float(k) * 2.0;
+        vec2 sq = sq0 + 0.06 * (sin(6.0 * sq0.yx + vec2(1.3, 2.9) + c) + 0.5 * sin(6.0 * vec2(2.1, 1.9) * sq0 + vec2(4.1, 0.7) + c) + 0.1 * sin(6.0 * vec2(3.7, 4.3) * sq0.yx + vec2(0.0, 1.9) + c * vec2(3.1, 2.3)));
+        float sr = length(sq) + 1e-4; float sa = (abs(sq.x) + abs(sq.y) > 1e-6 ? atan(sq.y, sq.x) : 0.0) / 6.2831853; float slr = log(sr);
+        float n = k == 0 ? floor(uFireArms.z) : floor(floor(uFireArms.z) * 2.4) + 1.0; float tw = k == 0 ? 0.25 : 0.35; float am = k == 0 ? 1.0 : 0.6;
+        float u = n * (sa + tw * slr); float id = mod(floor(u), n); float f = fract(u) - 0.5;
+        float v = slr * 3.0 + id * 7.31; float vi = floor(v); float vf = fract(v); vf = vf * vf * (3.0 - 2.0 * vf);
+        float s = mix(fract(sin(id * 12.9898 + vi * 78.233 + c * 1.85) * 43758.5453), fract(sin(id * 12.9898 + (vi + 1.0) * 78.233 + c * 1.85) * 43758.5453), vf);
+        if(k == 0){ e = 0.5 + 0.5 * cos(6.2831853 * u * 3.0 / n + 1.0); e *= e; } float s2 = s * s; s2 = s2 * s2 * 4.0; float px = n * spx / sr;
+        float w0 = min(0.006 * am * (0.6 + 1.0 * min(s2, 1.0)) * n / (6.2831853 * sr), 0.22); float w = max(w0, px * (0.0 + tw));
+        float q = slr * n * 0.3 + id * 3.7; float dl = (fract(q) - 0.5) * 0.3 / 0.3; float sw = max(0.03, px * 0.25);
+        thr += (am * s2 * exp(-f * f / (w * w)) * (w0 / w) * (0.15 + e) + (k == 0 ? 0.1 * e : 0.0) + (fract(sin(floor(q) * 37.7 + id * 91.3 + c) * 43758.5453) > 0.97 ? 6.0 * exp(-(f * f + dl * dl) / (sw * sw)) : 0.0)) * exp(-sr * sr / (0.75 * 0.75));
+      }
+      fire += uFire.rgb * mix(exp(-uAbsorb * (uFireMore.x * fup)), vec3(1.0), -uFireArms.y) * uFireArms.x * (thr + 2.5 * exp(-dot(sq0, sq0) / (0.06 * 0.06)));
+    }
+  if(uFireArms.y == 0.0 && fract(uFireArms.z) > 0.35){
+    vec2 eq = ((foc - dg * fb) * mat3(modelMatrix)).xy / fRa; float er = length(eq) + 1e-4;
+    float ep = 6.2831853 * floor(uFireArms.z) * ((abs(eq.x) + abs(eq.y) > 1e-6 ? atan(eq.y, eq.x) : 0.0) / 6.2831853 + 0.25 * log(er));
+    float ee = 1.0 - 0.16 * (0.5 - 0.5 * cos(ep)) - 0.4 * 0.16 * (0.5 + 0.5 * sin(2.0 * ep + 1.0 + 3.0 * eq.x));
+    bodyIn *= 1.0 - smoothstep(ee - 0.06, ee, er);
+  }
+```
+
 ## How another unit takes it
 
 - A crystal for another kind: `crystalMesh(heightM)` from `geometry.ts` and `crystalDress(heightM)` from `index.ts` by import; the numbers are `CRYSTAL`'s. A second size or look needs a setting added there, not a copy.
