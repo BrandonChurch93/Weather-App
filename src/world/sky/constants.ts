@@ -860,6 +860,17 @@ export const AURORA = {
 } as const;
 
 /**
+ * The northern lights' map (the lead's fault 143 of 5:26 PM MT, Dec 6, 2026: the curtains worked for every pixel of
+ * the frame doubled a Desktop frame's time). The curtains are drawn once a frame into a map of their own and the
+ * sky reads it, one read a pixel. width, height: its texels. spanDeg: the bearings it holds, this far to each side
+ * of north; across is the bearing and up is the sine of the height, as in the panorama. No sheet of AURORA can
+ * stand outside it: the furthest a leaning sheet is drawn from north is 114 degrees (leanBy -0.5; a test holds
+ * every sheet to it). A texel is 0.22 degrees across and 0.15 degrees high at the horizon. AUTHORED: the smallest at
+ * which the lower edge beside the per pixel draw still reads as an edge at the Desktop frame.
+ */
+export const AURORA_MAP = { width: 1024, height: 384, spanDeg: 115 } as const;
+
+/**
  * The dark shoreline of the northern lights' screen (MOTION 3.25, "a dark shoreline"): far land on the line, a
  * ridge whose top stands highDeg up at its highest and leastShare of that at its lowest, by a slow noise round the
  * bearing (turns: how many of the noise's tiles lie across a unit of the level direction); edgeDeg: the softness of

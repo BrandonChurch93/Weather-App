@@ -17,6 +17,7 @@ import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from '
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
 import { GLASS_OVER_PASS, dressGlass, publishGlass, type GlassDress } from './glass/dress';
 import { CAP, capMesh } from './glass/cap';
+import { backDress, backMesh } from './glass/back';
 import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
@@ -41,10 +42,10 @@ import { BOW, GRADE } from './light/settings';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
 import { POST_FRAG, RAW_FRAG, RAW_VIEW } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
-import { moonInStage, nearUniforms, setNear, sunInStage, type StageMoon } from './light/bodies';
+import { moonInStage, nearUniforms, setNear, sunInStage, type NearLight, type StageMoon } from './light/bodies';
 import { nearBook, ringLightsAsked } from './light/near';
 import { flashesOf, lightningLights, lightningShare, LIGHTNING, type Flash } from './light/lightning';
-import { BOLT, boltGrown, boltShare, channelLights, createBolt, strikeFoot } from './light/bolt';
+import { BOLT, boltGrown, boltShare, channelLights, createBolt, strikeFoot, strikeLights } from './light/bolt';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
@@ -53,6 +54,7 @@ import type { WorldFrame, WorldObject } from '../core/frame';
 import { exposureOf, registerSkyParts, setSky, setSkyShade, skyUniforms } from './sky';
 import { createPanorama } from './sky/panorama';
 import { fireShare, registerFamilyParts, sunLights } from './family';
+import { towerPieces } from './stage/tower';
 
 export type Layout = 'desktop' | 'ipad' | 'iphone';
 export type Level = 'high' | 'medium' | 'low';
@@ -141,6 +143,8 @@ export const BUILT_PARTS = {
   'ice-plate': [], // seam (pipeline): the plate of ice is drawn by the sea's own pass (water/ice.ts); it draws nothing of its own
   // The cap of snow on the cloud (glass/cap.ts): a solid body through the glass's own dress, after the cloud in each of its passes.
   'snow-cap': ['mirror', 'glass-back', 'glass'],
+  // The second glass cloud of Cloudy (glass/back.ts): the cloud's own mesh through the glass's own dress, a body with slate masses.
+  'cloudy-back-cloud': ['mirror', 'glass-back', 'glass'],
 } as const satisfies Record<string, readonly PassName[]>;
 export type BuiltPart = keyof typeof BUILT_PARTS;
 /**
@@ -157,6 +161,19 @@ export const LAYER_VIEWS: ReadonlyMap<string, readonly BuiltPart[]> = new Map<st
 ]);
 /** In `behind` the stand-ins are drawn after these, so the sky does not cover them. */
 const BEFORE_STAND_INS: readonly string[] = ['sky', 'light'];
+/** The Storm tower's part: the stage's drawer stands under this name (./stage/index.ts). */
+const TOWER_PART = 'storm-sculpture';
+/**
+ * The lights of the Storm tower's strike as light() takes them (./light/bolt.ts, strikeLights), from the tower's own
+ * boxes as the frame stages them (the stage's reading of them, by import): the anvil is the cloud the heart stands in,
+ * the column's under side the level the channel ends on, the first object's place the axis. Empty with no tower, with a
+ * tower that lacks one of the two, and with no strike giving light.
+ */
+export function towerLights(objects: readonly WorldObject[], flashes: readonly Flash[], seed: number, exposureShare: number): NearLight[] {
+  const pieces = towerPieces(objects), anvil = pieces.find((piece) => piece.name === 'top'), column = pieces.find((piece) => piece.name === 'tower'), at = objects[0]?.at.position;
+  if (!anvil || !column || !at) return [];
+  return strikeLights(seed, flashes, { middle: [at[0], anvil.lowM + anvil.tallM / 2, at[2]], widthM: anvil.wideM, heightM: anvil.tallM, waterY: column.lowM }, exposureShare);
+}
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 
 function pickLayout(config: PipelineConfig, width: number, height: number): Layout {
@@ -730,6 +747,15 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       r.render(sCloud, seen);
       if (seen !== c) sizedClose();
     }
+    if (part === 'cloudy-back-cloud' && pass.objects.length > 0) {
+      // Dressed once from the cloud's own mesh; drawn at each object's place, as wide as its box (the mesh is built W wide).
+      if (backCloud === undefined) { const g = cloud.geometry; backCloud = dressGlass(r, backMesh(g.getAttribute('position').array, g.getAttribute('normal').array, g.getAttribute('aRadius').array, g.index ? g.index.array : null), backDress(cloudH, cloudCy)); }
+      for (const object of pass.objects) {
+        const share = (object.box[0] * object.at.scale[0]) / W;
+        capModel.makeTranslation(object.at.position[0], object.at.position[1], object.at.position[2]).multiply(capTmp.makeScale(share, share, share)).multiply(capTmp.makeTranslation(0, -cloudCy, 0));
+        backCloud.draw({ name: pass.name, camera: c }, capModel);
+      }
+    }
     if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {
       // Made from the cloud's own mesh on the first frame that carries it; it stands on the cloud as the frame has it
       // (its hover, its turn, and its size about its own low point).
@@ -771,6 +797,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const bolt = createBolt(); // the strike's channel, seen
   let snowCap: GlassDress | null | undefined; // the cap of snow (./glass/cap.ts): undefined until a frame carries it, null where the cloud holds none
   const capModel = new THREE.Matrix4(), capTmp = new THREE.Matrix4();
+  let backCloud: GlassDress | undefined; // the second cloud of Cloudy (./glass/back.ts): undefined until a frame carries it
   function runFrame(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]) {
     const r = renderer;
     const keep = { target: r.getRenderTarget(), autoClear: r.autoClear, infoReset: r.info.autoReset };
@@ -831,6 +858,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     { const at = bolt.lit ? strikeFoot(flashes, flashBody) : null; bgMat.uniforms.uBoltFoot.value.set(at ? at[0] : 0, at ? at[2] : 0, at && from ? BOLT.foot.reach * Math.hypot(from[0] - at[0], from[1] - at[1], from[2] - at[2]) : 0, at ? 1 : 0); }
     // The channel's own light in light(), on its own line: with the heart's and the foot's, in the lightning's places.
     if (strike && from) bolts.push(...channelLights(seed, strike.startBars, [from[0], from[1], from[2]], [from[0], 0, from[2]], boltShare(strike.strokes, strike.sinceS) * lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value), boltGrown(strike.sinceS)));
+    // The Storm tower's strike (MOTION 8.3): its lights enter light() in the lightning's places, with the tower's own boxes as the body (the anvil the cloud the heart stands in, the column's under side the level its channel ends on). None in a frame with no tower.
+    bolts.push(...towerLights(frame.objects.filter((object) => object.part === TOWER_PART), flashes, seed, lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value)));
     boltsLit = bolts.length;
     cloudWallU.uNearLine.value.set(bolts.length > 0 ? GLASS.nearLine.lines : 0, bolts.length > 0 ? GLASS.nearLine.hoop : 0);
     crownMat.uniforms.uCrownNear.value = bolts.length > 0 ? CROWN.near : 0; // the water's: a flash whitens the crowns' broken water (see CROWN.near); 0 with no flash, so the week's suns leave no trace in them
@@ -886,7 +915,18 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     copyMat.uniforms.uTex.value = rtBehind.texture; r.setRenderTarget(rtScene); r.clear(true, true, false); r.render(sCopy, cam);
     if (bowBehind) { bowAt(1 - GLASS.bowThrough); r.render(sBow, cam); bowAt(1); } // the rest of the bow, which the glass covers
     call('glass-back', rtBack, true);
-    call('glass', rtScene, false);
+    // The bodies of the glass pass that stand behind the sculpture (GLASS.behindShare) are drawn first, and the scene
+    // as it then stands is copied into the picture behind: every glass reads that one picture, so without the copy
+    // the cloud's clear glass showed the sky where such a body stands, and its depth hid the body. With no such body
+    // nothing is copied and the pass is drawn in its one order, as before.
+    const inGlass = inPass('glass');
+    const farZ = glass === undefined ? 0 : glass.at.position[2] - GLASS.behindShare * glass.box[0] * glass.at.scale[0];
+    const far = glass === undefined ? [] : inGlass.filter((d) => !d.standIn && d.part !== 'glass' && d.part !== 'snow-cap' && d.objects.length > 0 && d.objects.every((object) => object.at.position[2] <= farZ));
+    if (far.length > 0) {
+      call('glass', rtScene, false, far);
+      r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);
+    }
+    call('glass', rtScene, false, far.length > 0 ? inGlass.filter((d) => !far.includes(d)) : inGlass);
     call('front', rtScene, false);
     // What lies over the scene (the interface's panels): drawn into the scene after the front, before the glow and the
     // post, never into the mirror.
@@ -953,7 +993,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [cloud.geometry, ...rainGeo, ...rainMirrorGeo, ringGeo, ...crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
     bolt.dispose();
-    snowCap?.dispose();
+    snowCap?.dispose(); backCloud?.dispose();
     (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
     pano.dispose();
     publishGlass(renderer, null);

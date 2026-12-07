@@ -65,3 +65,39 @@ Tried (MEASURED by eye, Desktop frame 240 beside approved Snow):
 - The mass's cover does not follow the body's thickness (one large mass holds it all): a soft thin edge needs another way.
 
 Cost: UNKNOWN, not timed apart (one more small body through the dress in three passes, on Snow only).
+
+## 5. A body behind the cloud (the pipeline's glass pass)
+
+Why: every glass reads ONE picture of what is behind it (`rtBehind`, made before the glass pass). A body of the glass pass that stands behind the cloud (the sun of partly cloudy and of showers) was not in that picture, and the cloud's depth hid it: the cloud covered the sun as a solid would.
+
+What stands (STATED from `src/world/pipeline.ts`, MEASURED by the stills below):
+- A drawer of the glass pass is "behind" when it is no stand-in, is not the cloud or its cap, has an object, and EVERY object of it stands `GLASS.behindShare` (0.1) of the frame's glass's width, or more, behind the glass's own middle.
+- Such drawers are drawn first into the scene; the scene is copied into `rtBehind` (one copy of the frame); then the rest of the pass. With no such drawer nothing is copied and the pass keeps its one order: those kinds are equal by bytes to the tree before.
+- Cost, MEASURED on software drawing, alternated pairs, `partly_cloudy`, frames 241 to 244: Desktop 10.80 s a frame without, 10.82 with; iPhone 7.37 without, 7.52 with. On a device: UNKNOWN.
+
+What it lacks: the cloud's vapour and its milky wall still cover most of the sun's covered part (the picture's sun is large and seen through clear glass); the sea's image of the sun is still hidden by the cloud's image (the mirror pass has no such step); a body that stands partly behind and partly in front counts as in front.
+
+## 6. A shell that forms (`dressGlass`, `arrival` on a shell)
+
+A dress of `body: 'shell'` that names `arrival` is compiled with the large cloud's own forming (`uArrival`, `ARRIVAL_OUT` in `shaders.ts`): no second text. `dress.arrival(glass, vapour, opacity)` sets it; a shell has no vapour of its own, so `vapour` is not read and the body forms as clearing glass alone, from where it faces the eye out to its outline, by `arrival.spread` (left out: `GLASS.arrival.spread`). While forming it blends by its cover in the glass pass and in the sea's image. No built body names it yet (the stage's rod is a solid and forms by the small solid's text).
+
+## 7. The second cloud of Cloudy (part `cloudy-back-cloud`, `src/world/glass/back.ts`)
+
+What makes it (STATED from the code): the large cloud's own mesh (`backMesh`), dressed once by `dressGlass(renderer, mesh, backDress(height, middle))`: a solid body at the light grade, `blur` 1, with three slate masses by formula inside (`BACK.masses`, shares of the body's height). It is drawn in `mirror`, `glass-back` and `glass` at each object's place, as wide as the object's box. It stands behind the sculpture by section 5's rule, so the pass draws it before the cloud. No shader, lamp or colour of its own.
+
+Tried (MEASURED by eye, Desktop frame 240 beside approved Cloudy):
+- `fill` [4, 26, 0], `bright` 0.45, `sun` 0.2: a pale blue body, lighter than the front cloud.
+- `fill` [1, 7, 0], `bright` 0.4, `sun` 0.1: a slate blue body.
+- `fill` [0.3, 5, 0], `bright` 0.3, `sun` 0.1: a slate body in a pale skin, each lobe a soft dark ball; its darkest 90 115 136 against the picture's 27 42 55 (MEASURED).
+- `bright` 0.1: darkest 59 81 102. `fill` [1.5, 2, 0] at the same `bright`: 58 76 93, less blue, so the fill's shares stand.
+- Stands: `fill` [0.3, 5, 0], `bright` 0.05, `sun` 0.1: the slate between the picture's lit level (53 77 97) and its darkest. The pale skin round each ball is untouched by these numbers: it is the body's own soft light, and the next look's work (clear glass with a ragged mass).
+
+What it lacks: the picture's clear glass with a ragged dark mass inside (ours is filled to the skin: the mass's cover follows the body's thickness, the `noise` shows no ragged edge at this size); the front cloud's wall lines; hover and turn. Cost: UNKNOWN, not timed apart.
+
+## 8. The Storm tower's strike in light() (Dec 6, 2026, the lead's order of 7:08 PM MT)
+
+What makes it (STATED from the code): `towerLights` in `src/world/pipeline.ts` reads the tower's boxes as the frame stages them (the stage's `towerPieces`, by import) and hands a body to `strikeLights` in `src/world/light/bolt.ts`: the anvil is the cloud the heart stands in, the column's under side is the level the channel ends on, the first object's place is the axis. `strikeLights` is the Now cloud's own `lightningLights` and `channelLights` with the flash's seeded place left out, so the heart, the foot and the channel's two places stand on the axis. They enter the group `lightning` of the stated order with the Now cloud's.
+
+What it changed in the picture (MEASURED, Storm page with `kind=thunderstorm` in the query, Desktop, frame 1321): 399 pixels of 4,460,544, on the slab's lines beside the tower. The tower's glass and its cloud by formula do not read light()'s small lights; the lights are there for the vapour's own body in the tower.
+
+What was tried and refused (the lead's ruling of 7:38 PM MT): the Now strike's one ball replaced by two or three small lights down the bolt's root inside the cloud. The white heart was lost and the light lay on the cloud's floor; on iPad and iPhone one or two of the week's suns lost their places for the stroke's length. The strike's light stays one ball at the heart.

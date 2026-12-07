@@ -252,7 +252,7 @@ export const towardEye = (eye: readonly [number, number, number], x: number, z: 
 export function moonBallPieces(code: string, spanM: number, scale: Scale): IconPiece[] {
   const R = spanM * MOON_BALL.radiusShare, core = R * MOON_BALL.coreShare, turn = MOON_BALL.turnDeg[code] ?? 0, left = -core * Math.sin((turn * Math.PI) / 180), look = NIGHT_MOON.light;
   const whole: GlassInnerLight = { at: [(left + core) / 2 + MOON_BALL.light.at[0] * core, MOON_BALL.light.at[1] * core, 0], radiusM: MOON_BALL.light.radius * core, amount: MOON_BALL.light.amount };
-  const ball: IconPiece = { name: 'moon-ball', place: 'moon', body: 'solid', tint: null, mesh: sunBallMesh(R / SUN.ballShare, scale), draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, rim: MOON_BALL.ball.rim, rimThin: MOON_BALL.ball.rimThin };
+  const ball: IconPiece = { name: 'moon-ball', place: 'moon', body: 'solid', tint: null, mesh: sunBallMesh(R / SUN.ballShare, scale), draws: 1, lane: 0, reachM: MOON_BALL.ball.reachM, rim: MOON_BALL.ball.rim, rimThin: MOON_BALL.ball.rimThin };
   const pearl: IconPiece = { name: 'moon-pearl', place: 'moon', body: 'solid', tint: null, mesh: halfBallMesh(core, turn, scale), draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON_BALL.pearl.blur, rim: MOON_BALL.pearl.rim, rimThin: MOON_BALL.pearl.rimThin,
     inner: { own: look.rgb, most: look.most, lights: (share, gleam) => [{ ...whole, amount: whole.amount * share }, ...(gleam ? [{ at: [left + gleam.at * (core - left), 0, 0] as [number, number, number], radiusM: MOON.gleam.width * core, amount: whole.amount * share * MOON.gleam.gain * gleam.share, along: [0, core * MOON_BALL.light.gleamHalf, 0] as [number, number, number] }] : [])] } };
   return [ball, pearl];

@@ -7,7 +7,9 @@
 //     goes over by no more than the end of one slice;
 //   - AT THE FLOOR (a fast frame) no more slices are done than were allowed by count (`allow`: the settings' slices of a
 //     frame that shows the land, and of the work ahead), so a fast frame does no more than it did before the budget;
-//   - the last frame's time is counted to `frameMostMs` at most: a page that slept is not a slow frame.
+//   - the last frame's time is counted to `frameMostMs` at most, or to the time of the frame before it where that was
+//     longer: a page that slept is not a slow frame (one long frame after a short one), and a machine whose every frame
+//     is long has its share of each (MEASURED Dec 6, 2026: a page drawing a frame every 2.8 s was given 25 ms of each).
 //
 // The clock is the app's one live clock, handed by the stage (never read here, and never in a capture: a capture's frame
 // does its work whole and reads no clock). With no clock the count alone rules, as before.
@@ -29,13 +31,15 @@ export interface SliceBudget {
 
 /** The budget of the land's slices in live frames (see the head of this file). */
 export function sliceBudget(clock: InjectedClock | null, set: SliceBudgetSet = WARM): SliceBudget {
-  let lastAt: number | null = null, frameMs = 0, budgetMs = set.budgetFloorMs, allowed = 0, done = 0, spentMs = 0;
+  let lastAt: number | null = null, frameMs = 0, beforeMs = 0, budgetMs = set.budgetFloorMs, allowed = 0, done = 0, spentMs = 0;
   return {
     begin() {
       allowed = 0; done = 0; spentMs = 0;
       if (!clock) return;
       const now = clock.seconds();
-      frameMs = lastAt === null ? 0 : Math.min(set.frameMostMs, Math.max(0, (now - lastAt) * 1000));
+      const tookMs = lastAt === null ? 0 : Math.max(0, (now - lastAt) * 1000);
+      frameMs = Math.min(tookMs, Math.max(set.frameMostMs, beforeMs));
+      beforeMs = tookMs;
       lastAt = now;
       budgetMs = Math.max(set.budgetFloorMs, set.budgetShare * frameMs);
     },

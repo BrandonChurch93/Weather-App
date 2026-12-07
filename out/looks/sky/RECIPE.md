@@ -34,6 +34,9 @@ labelled MEASURED, STATED or UNKNOWN.
   way to its cloud lies under it.
 - `AURORA`, `SHORE`: the northern lights' three sheets of rays (heights in km over the Earth, tiles in km, the
   green and the purple) and the dark shoreline under them. Only in `northern_lights`.
+- `AURORA_MAP`: the map the curtains are drawn into once a frame (1024 by 384 texels, 115 degrees to each side of
+  north, up by the sine of the height). The sky reads it, one read a pixel. To change the curtains' look, change
+  `AURORA` and the map's program (`AURORA_CURTAINS` in `shaders.ts`); to make them sharper, the map's size.
 - `CLEAR_DAY`: the authored deep blue of a clear day, by channel, where the air is seen.
 - `NIGHT`, `STARS`, `DUSK`, `LOW_GLOW`, `LOW_VEIL`, `BREAK`: the night's levels, the stars, the dusk, the glow and the
   veil low over the line, the break in the cloud.
@@ -55,7 +58,7 @@ labelled MEASURED, STATED or UNKNOWN.
 - The twilight's light on the sheet's own under side alone: the bank's masses under it stayed dark and stood as a
   navy wedge toward the sun. It is added to every under side alike and to the air under the sheet.
 - The northern lights as nine reads of noise a pixel: a Desktop frame went from 7.7 s to 15.3 s on the build
-  machine (MEASURED at frame 240). Fault 143; to be cut before the look is worked again.
+  machine (MEASURED at frame 240). Fault 143. They are drawn into a map of their own now (`AURORA_MAP`).
 - Level steps through the layer (a march): they showed as level bars. The deck is laid once with two more reads
   toward the sun.
 
