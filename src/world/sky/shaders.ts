@@ -95,6 +95,7 @@ uniform vec3 uNightCloud;
 uniform vec3 uAurora;
 // The sun through the deck's sheet, a share of the sun where it meets the sky's cloud (air.ts deckThrough).
 uniform float uDeckThrough;
+uniform vec3 uDeckSeen;
 uniform vec3 uDeckDusk;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
@@ -514,8 +515,9 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // D261: toward the low sun the air between the eye and a body stands in that body's shade (the sun's ray and the
   // sight line run nearly the same way there), so it sends bodyShadeAir less of its light where a body is behind it.
   col = col * tf + veil * (1.0 - tn) + air * (tn - tf) * (1.0 - ${f(DECK.bodyShadeAir)} * hideMass * bodies * sunSide);
-  under = veil;
-  return vec4(col, hide);
+  // The sheet as it is seen (DECK_SHEET.seenByKind).
+  under = veil * uDeckSeen;
+  return vec4(col * uDeckSeen, hide);
 }
 // The low veil (D140): thin cloud and haze low toward the sun, past the shower's front. The sight line meets it
 // rangeKm out, at the height its slope and the Earth's curve give. Returns the light it throws once forward per unit

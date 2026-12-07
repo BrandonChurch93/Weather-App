@@ -328,37 +328,23 @@ export function makeVapourModel(scene: ModelScene) {
         const mm = VAPOUR.billowM > 0 ? mixn(moundSky, mound, Math.exp(-tauL)) : 1, creased = (1 - VAPOUR.creaseDepth * creaseHere) * (1 - VAPOUR.windEye * eyeS); // the creases, and the eye of a curl: shade, not a hole
         const bounce = Math.pow(Math.max(Math.min(reach, 1), 1e-6), VAPOUR.billowBounceBow);
         const a = 1 - Math.exp(-(dn - VAPOUR.emptyBelow) * sigma * ds);
-        // light()'s nearby lights at this place, as the shader reads them: a side less its opposite on three axes is the
-        // light times the way to it, by channel; its length is the light whole, and the body shades it on the way it
-        // comes from by nearSteps steps of the still body. None where the kind takes none or light() holds none.
+        // The scene's small lights at this place, as the shader reads them in one loop (lightNearWay of the light's
+        // text): the lights whole with no cosine, and, each counted by its own strength here, the way they come from
+        // and how far off they stand. The body shades them on that way by nearSteps steps of the still body. None
+        // where the kind takes none or the scene holds none.
         const nearL: Vec3 = [0, 0, 0];
         if (kind.near > 0 && Lt.near && Lt.near.length > 0) {
-          const g: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; // by channel: the light times the unit way to it
+          const Ln: Vec3 = [0, 0, 0], dir: Vec3 = [0, 0, 0]; let inv = 0, all = 0;
           for (const one of Lt.near) {
             const to: Vec3 = [one.centreM[0] - p[0], one.centreM[1] - p[1], one.centreM[2] - p[2]];
             const len = Math.hypot(to[0], to[1], to[2]), d = Math.max(len, one.radiusM), w = one.radiusM * one.radiusM / Math.max(d * d, 1e-8);
-            if (len > 1e-9) for (let c = 0; c < 3; c++) for (let k = 0; k < 3; k++) g[c][k] += one.colour[c] * w * to[k] / len;
+            const k = (one.colour[0] + one.colour[1] + one.colour[2]) * w, unit: Vec3 = len > 1e-9 ? [to[0] / len, to[1] / len, to[2] / len] : [0, 1, 0];
+            for (let c = 0; c < 3; c++) { Ln[c] += one.colour[c] * w; dir[c] += unit[c] * k; }
+            inv += k / Math.max(len, 1e-6); all += k;
           }
-          const Ln: Vec3 = [Math.hypot(g[0][0], g[0][1], g[0][2]), Math.hypot(g[1][0], g[1][1], g[1][2]), Math.hypot(g[2][0], g[2][1], g[2][2])];
           if (Ln[0] + Ln[1] + Ln[2] > 1e-7) {
-            const way: Vec3 = [g[0][0] + g[1][0] + g[2][0], g[0][1] + g[1][1] + g[2][1], g[0][2] + g[1][2] + g[2][2]];
-            const wl = Math.max(Math.hypot(way[0], way[1], way[2]), 1e-9), sn = VAPOUR.sunStepM; let tn = 0;
-            const gw: Vec3 = [way[0] / wl, way[1] / wl, way[2] / wl];
-            // How far the light is: read again one step to the side, on the face turned to the light and on the face
-            // turned back along the step; the first over the second is the way's length over the step.
-            const ref: Vec3 = Math.abs(gw[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
-            const cr: Vec3 = [gw[1] * ref[2] - gw[2] * ref[1], gw[2] * ref[0] - gw[0] * ref[2], gw[0] * ref[1] - gw[1] * ref[0]];
-            const cl = Math.max(Math.hypot(cr[0], cr[1], cr[2]), 1e-9), gt: Vec3 = [cr[0] / cl, cr[1] / cl, cr[2] / cl];
-            const p2: Vec3 = [p[0] + gt[0] * sn, p[1] + gt[1] * sn, p[2] + gt[2] * sn];
-            let nA = 0, nB = 0;
-            for (const one of Lt.near) {
-              const to: Vec3 = [one.centreM[0] - p2[0], one.centreM[1] - p2[1], one.centreM[2] - p2[2]];
-              const len = Math.hypot(to[0], to[1], to[2]), d = Math.max(len, one.radiusM);
-              if (!(len > 1e-9)) continue;
-              const lv = (one.colour[0] + one.colour[1] + one.colour[2]) * (one.radiusM * one.radiusM / Math.max(d * d, 1e-8));
-              nA += lv * Math.max((gw[0] * to[0] + gw[1] * to[1] + gw[2] * to[2]) / len, 0); nB += lv * Math.max(-(gt[0] * to[0] + gt[1] * to[1] + gt[2] * to[2]) / len, 0);
-            }
-            const far = Math.min(sn * nA / Math.max(nB, 1e-9), VAPOUR.nearReachM * scale), sf = far / VAPOUR.nearSteps;
+            const wl = Math.hypot(dir[0], dir[1], dir[2]), gw: Vec3 = wl > 1e-9 ? [dir[0] / wl, dir[1] / wl, dir[2] / wl] : [0, 1, 0]; let tn = 0;
+            const far = Math.min(all / Math.max(inv, 1e-9), VAPOUR.nearReachM * scale), sf = far / VAPOUR.nearSteps;
             for (let j = 0; j < VAPOUR.nearSteps; j++) { const r = sf * (j + 0.5); tn += coarse([p[0] + gw[0] * r, p[1] + gw[1] * r, p[2] + gw[2] * r]) * sf; }
             const fo = far / R[0], fh = fo / VAPOUR.nearHeart[1], fw = fo / VAPOUR.nearHalo[1]; // the burst's heart and its halo: two bells round the light's own place
             const through = kind.near * Math.exp(-tn * sigma * VAPOUR.nearShade) * (1 + VAPOUR.nearHeart[0] * Math.exp(-fh * fh) + VAPOUR.nearHalo[0] * Math.exp(-fw * fw));
