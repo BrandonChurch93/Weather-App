@@ -669,7 +669,7 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 // the share of that sun it adds; tint, AUTHORED by layout (D158): the pictures' glow is rosier than the model's sun,
 // so each channel of the gain is turned by it; behindCloud, the share of the glow that the sky's cloud on the line of
 // sight hides: on Desktop 01 the light lies on the bank itself; on iPad 01 it shows through the bank in part (hidden
-// wholly, the left edge had none of it, D169), and the bank's streaks across it are the bars below. With no layout
+// wholly, the left edge had none of it, D169). With no layout
 // given the glow is off. The glow stands farKm off, so only the cloud nearer than that hides it: the layer's base
 // is nearer than farKm on a sight line from about 2 degrees up, and the hiding comes in from hideFromKm to farKm of
 // that distance (FITTED: with the hiding on the whole height the strip at the horizon lost its light, Desktop 01 at
@@ -686,22 +686,11 @@ export const LOW_GLOW = {
   // endFrom: on the short right side of a light that runs long to the left (iPad 01), the shares of its reach
   // between which the distance along the horizon goes over to its root, so the light thins out over a long way (D190).
   endFrom: [0.5, 1.5] as readonly [number, number],
-  // D261: iPad 01's bars are off (streaks 0): both First look critics read them as dead-straight lines in the haze,
-  // and the bank's bodies with height now cross the glow. The bars' method stays for a layout that sets streaks.
-  // The streaks across the glow (D169), AUTHORED: on iPad 01 dark bars of the bank lie across the light, the first
-  // 2.04 degrees over the horizon and the next 1.6 degrees higher (MEASURED on the picture's left edge: dark at 51 and
-  // 91 px of 834 over the horizon, light at 31, 71 and 111). A bar every streakEveryDeg up from streakAtDeg; a slow
-  // field (tile streakLongDeg along the horizon, streakTallDeg up) bends them by streakBend of a bar's spacing;
-  // streakEdge: the cosine's values between which a bar closes; a layout's streaks is the share of the glow a bar
-  // takes. leftReach: the fall along the horizon to the left of the foot, in reachDeg (iPad 01's light runs on to
-  // the left edge and ends short on the right).
-  streakAtDeg: 2.04, streakEveryDeg: 1.6, streakLongDeg: 30, streakTallDeg: 12, streakBend: 1, streakEdge: [0.2, 0.8] as readonly [number, number],
-  // D190: the bars are broken into short streaks by a steady field of tile streakBreakDeg along the horizon; a bar
-  // stands where that field is over streakBreak[1] and is open under streakBreak[0].
-  streakBreakDeg: 4, streakBreak: [0.35, 0.6] as readonly [number, number],
-  // The wisps: a steady field of tile wispLongDeg along the horizon and wispTallDeg up; a wisp stands where it is over
-  // wisp[1] and takes wispShare of what a bar takes.
-  wispLongDeg: 6.5, wispTallDeg: 6, wisp: [0.45, 0.62] as readonly [number, number], wispShare: 0.5,
+  // leftReach: the fall along the horizon to the left of the foot, in reachDeg (iPad 01's light runs on to the left
+  // edge and ends short on the right).
+  // The bars and wisps that once crossed the glow (D169, D190) are out: every layout had set their share to 0 since
+  // D261 (both First look critics read them as dead-straight lines in the haze), and the bank's bodies with height
+  // cross the glow. Their text multiplied the glow by exactly 1 and read the noise three times a pixel for it.
   // ownByKind: a glow with a light of its own, by kind (the lead's order of 7:00 PM MT, Dec 6, 2026: snow's glow). A
   // STAND-IN, named as one. Showcase Snow has a warm strip on the horizon at the far left, ten minutes before sunrise:
   // the dawn under the far edge of the deck. The model's deck is shut all round and its sun is under the horizon, so no
@@ -725,10 +714,10 @@ export const LOW_GLOW = {
   ownLiftDeg: 1.15, ownEnd: [0.6, 1.05] as readonly [number, number],
   wideDeg: [15, 9, 13, 22] as readonly [number, number, number, number],
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1, 3.2], behindCloud: 1, streaks: 0, leftReach: 1 },
-    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0, leftReach: 2.5 },
-    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.16, tint: [1, 0.15, 2.8], behindCloud: 0.5, streaks: 0, leftReach: 1 },
-  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; streaks: number; leftReach: number }>,
+    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1, 3.2], behindCloud: 1, leftReach: 1 },
+    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, leftReach: 2.5 },
+    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.16, tint: [1, 0.15, 2.8], behindCloud: 0.5, leftReach: 1 },
+  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number }>,
 };
 
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
