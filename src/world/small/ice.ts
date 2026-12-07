@@ -12,7 +12,7 @@ import type { PartContext, PartDrawer, PartPass } from '../index';
 import { merge, type FamilyMesh } from '../family/geometry';
 import { hashName, stream } from '../shared/seed';
 import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, type Grade } from './arrival';
-import { plainDoor } from './door';
+import { doorPass, FILL, plainDoor } from './door';
 import { crescentArc, crescentHalf, crescentMiddle, starMesh } from './geometry';
 import { loopOf, startOf } from './motion';
 import { nightSpanM } from './night';
@@ -135,9 +135,10 @@ export function createIceDrawer(context: PartContext): PartDrawer {
       if (pass.name === 'glass') { last = rows; handed = pass; }
     },
     info: () => ({ small: ICE.part, bodies: last }),
-    // The door behind the preloader (./door.ts; kit/FAULTS.md 162): the crystals of the frame last handed as they stand at rest, then the programs of crystals arriving. One piece a call.
-    warmBuffers(_renderer, layout) {
-      const pass = handed && handed.frame.format.layout === layout && handed.objects.length > 0 ? handed : null, on = pass?.frame.objects.find((object) => object.part === ICE.on);
+    // The door behind the preloader (./door.ts; kit/FAULTS.md 162): the crystals of the frame that will be drawn (the door by name) or of the frame last handed, as they stand at rest, then the programs of crystals arriving. One piece a call.
+    warmBuffers(_renderer, layout, frame, step) {
+      if (step === FILL) return false;
+      const given = frame ? doorPass(frame, ICE.part) : handed, pass = given && given.frame.format.layout === layout && given.objects.length > 0 ? given : null, on = pass?.frame.objects.find((object) => object.part === ICE.on);
       const wears = DOOR_GRADES.map((grade) => ({ opts: wearOf(grade, 1, 1), pieced: false }));
       return door.step(on ? [{ dress: () => dressOf(nightSpanM(on, body), 1, DOOR_GRADES[0]!).dress, wear: wears[0]! }] : [], wears);
     },

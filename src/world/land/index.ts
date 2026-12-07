@@ -11,7 +11,7 @@ import type { FieldGrid } from '../../data/fields';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartDrawer, PartFactory } from '../index';
 import { sliceBudget } from './budget';
-import { landReadSteps, landSamplersSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
+import { landReadSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { burstPlace, drawBurst } from './burst';
@@ -91,7 +91,7 @@ export interface LandGiven {
   /** A look's own: the whole closed body drawn in every pass, to measure what drawing its two sides apart costs. Never given by the app. */
   whole?: boolean;
   /** A look's own: another reading of the ground and other lines on the top, to try them without a build. Never given by the app. */
-  trial?: Pick<LandMeshOptions, 'reading' | 'lines'>;
+  trial?: Pick<LandMeshOptions, 'lines'>;
 }
 
 /**
@@ -203,7 +203,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       if (samplers) return true;
       if (!baked) return false;
       // The reading's own files where the land has them (./baked.ts, THE READING BAKED); a look's other reading is made here.
-      ahead ??= baked.read && !given.trial?.reading ? landReadSteps(baked) : landSamplersSteps(baked, given.trial?.reading);
+      ahead ??= landReadSteps(baked);
       const step = ahead.next();
       if (step.done) { samplers = step.value; ahead = null; }
       return samplers !== null;
@@ -323,7 +323,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           else if (live) fine = samplers !== null;
           else {
             fine = true;
-            if (baked && !samplers) { samplers = whole(ahead ?? (baked.read && !given.trial?.reading ? landReadSteps(baked) : landSamplersSteps(baked, given.trial?.reading))); ahead = null; }
+            if (baked && !samplers) { samplers = whole(ahead ?? landReadSteps(baked)); ahead = null; }
           }
           shown.length = 0;
           if (fields) for (const object of pass.objects) shown.push(bodyFor(pass.frame, object, fields, live));
@@ -425,8 +425,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       // way; each lighter body of the layout's levels the same way; each picture of the land's own stored, one a call;
       // the towns' body, its buffers and its program; then each dress's buffers and programs by the dress's own door, one
       // program a call. A cell's burst is made for the cell's place,
-      // which a frame alone tells: its few specks are still made in the frame that first shows the cell.
-      warmBuffers(renderer, layout) {
+      // which a frame alone tells: where the door is called with the frame it names, the burst of each cell of that frame
+      // is made here too (its specks, its buffers and its program), so the frame that first shows a cell makes nothing.
+      warmBuffers(renderer, layout, frame?: { objects: readonly WorldObject[] }) {
         ask();
         if (failed !== null) return false;
         if (!baked) return true;
@@ -464,6 +465,11 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         }
         for (const picture of one.top) if (warmPicture(renderer ?? null, picture)) return true;
         if (one.towns?.warm()) return true;
+        if (one.burst && frame) for (const rider of frame.objects) {
+          if (rider.part !== 'storm-cells') continue;
+          const { x, z, widthM } = burstPlace(given.riding?.(rider) ?? rider);
+          if (one.burst(x, z, widthM).warm()) return true;
+        }
         // Last, the glass's own (the dress's door, src/world/glass/dress.ts): each dress's buffers and programs, one
         // program a call. Where no pipeline stands on the renderer yet a dress does nothing and says more (the world's
         // `warmReady` tells that case), so the land's own pieces are all made before the first of them.

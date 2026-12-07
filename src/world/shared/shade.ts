@@ -86,10 +86,17 @@ float softShadeNear(float off, float fall){
   float t = clamp(1.0 - off / max(fall, ${FALL_LEAST_PX.toExponential()}), 0.0, 1.0);
   return t * t * (${CURVE_A.toFixed(1)} - ${CURVE_B.toFixed(1)} * t);
 }
-float softShadeField(vec2 p){
-  if (uSoftShadeBlockCount == 0 && uSoftShadeKeepCount == 0) return 0.0;
+// Where the type stands: the blocks' own nearness at a pixel, 0 to 1, with no keep-out and no depth in it. The field
+// below is made of it; a drawer that asks only where type stands (the sharp sky's lit masses) reads it alone, so a
+// block that lies on a keep-out still counts as standing type there.
+float softShadeStands(vec2 p){
   float block = 0.0;
   for (int i = 0; i < SHADE_BLOCKS_MOST; i++) { if (i >= uSoftShadeBlockCount) break; block = max(block, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), uSoftShadeFallPx)); }
+  return block;
+}
+float softShadeField(vec2 p){
+  if (uSoftShadeBlockCount == 0 && uSoftShadeKeepCount == 0) return 0.0;
+  float block = softShadeStands(p);
   float keep = 0.0;
   for (int i = 0; i < SHADE_KEEPS_MOST; i++) { if (i >= uSoftShadeKeepCount) break; keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i])); }
   return uSoftShadeDepth * block * (1.0 - keep);
@@ -210,11 +217,19 @@ export function shadeFieldAt(shade: WorldShade | null | undefined, x: number, y:
   return fieldBy(shade, shadeKeepFalls(shade), x, y);
 }
 
-/** The same with the keep-outs' falls worked out before, for a walk over many pixels of one frame. */
-export function fieldBy(shade: WorldShade, keepFalls: readonly number[], x: number, y: number): number {
-  const { blocks, shares, keep } = listsOf(shade);
+/** Where the type stands at a pixel: the blocks' own nearness, 0 to 1. `softShadeStands` of the chunk, line for line. No shade: 0. */
+export function shadeStandsAt(shade: WorldShade | null | undefined, x: number, y: number): number {
+  if (!shade) return 0;
+  const { blocks, shares } = listsOf(shade);
   let block = 0;
   for (let i = 0; i < blocks.length; i++) block = Math.max(block, shares[i]! * softShadeNear(softShadeOff(x, y, blocks[i]!), shade.fallPx));
+  return block;
+}
+
+/** The same with the keep-outs' falls worked out before, for a walk over many pixels of one frame. */
+export function fieldBy(shade: WorldShade, keepFalls: readonly number[], x: number, y: number): number {
+  const { keep } = listsOf(shade);
+  const block = shadeStandsAt(shade, x, y);
   let kept = 0;
   for (let i = 0; i < keep.length; i++) kept = Math.max(kept, softShadeNear(softShadeOff(x, y, keep[i]!), keepFalls[i]!));
   return shade.depth * block * (1 - kept);

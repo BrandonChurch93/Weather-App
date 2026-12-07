@@ -281,4 +281,22 @@ describe('the night bodies behind the preloader (kit/FAULTS.md 162)', () => {
       expect(parts).toBe(NIGHT_PARTS.length + 1);
     });
   }
+
+  it('asked by name before a frame is drawn, a night body\'s door and the ice crystals\' make the frame they are handed; at the step `fill` they are done at once and make nothing', () => {
+    for (const layout of ['desktop', 'iphone'] as const) for (const kind of KINDS) {
+      const frame = staged(layout, DAY, kind);
+      for (const part of [...NIGHT_PARTS, ICE.part]) {
+        const objects = frame.objects.filter((object) => object.part === part);
+        if (objects.length === 0) continue;
+        const { renderer, count } = card(), body = part === ICE.part ? createIceDrawer({ renderer, config, seed: 1 }) : createNightDrawer(part)({ renderer, config, seed: 1 });
+        let calls = 0;
+        while (body.warmBuffers!(renderer, layout, frame, 'empty') === true) { calls += 1; if (calls > 5000) throw new Error('the door never says no more'); }
+        expect(made(count, () => drawFrame(body, frame, objects)), `${layout} ${part}`).toEqual({ programs: 0, buffers: 0 });
+        const before = count();
+        expect(body.warmBuffers!(renderer, layout, frame, 'fill'), part).toBe(false);
+        expect(count(), part).toEqual(before);
+        body.dispose();
+      }
+    }
+  });
 });
