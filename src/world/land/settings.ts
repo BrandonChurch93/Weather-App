@@ -299,7 +299,7 @@ export const STORM_SLAB = {
    * THE FACE'S SMALL SWELLS (./swell.ts; approved 13: the face is broken into small swells, denser near the eye): slopes
    * laid over the top's own picture of normals, so the glass's mirror of the sky breaks on them.
    */
-  swell: { slope: 0.12, wavesM: [0.012, 0.017, 0.024, 0.034, 0.05, 0.07, 0.1], farShare: 0.3, bend: 1.7, rows: 8 },
+  swell: { slope: 0.12, wavesM: [0.012, 0.017, 0.024, 0.034, 0.05, 0.07, 0.1], farShare: 0.3, bend: 1.7, rows: 2 },
   /** THE FOOT (./mesh.ts, THE FOOT AS A FAN): flat and under the water, one triangle a piece of the outline; false: the lattice's squares, as the Map's land has them. */
   footFan: true,
   /**
