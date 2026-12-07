@@ -27,8 +27,9 @@ import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import type { PartPass } from '../src/world';
 import { GLASS_PASSES } from '../src/world/glass/dress';
-import { createPlatesDrawer } from '../src/world/family/index';
+import { createIconsDrawer, createPlatesDrawer } from '../src/world/family/index';
 import { PLATE, ROW_COST } from '../src/world/family/settings';
+import { lightOf } from '../src/world/light/frame';
 
 const config = loadConfig();
 const renderer = {} as unknown as WebGLRenderer;
@@ -118,6 +119,47 @@ describe("the family's door behind the preloader: the week row's plates", () => 
 
   it('with no frame named there are no plates to size: the door makes nothing and says no more is left', () => {
     const one = drawer();
+    expect(one.warmBuffers!(renderer, 'iphone')).toBe(false);
+    expect(dressed.length).toBe(0);
+  });
+});
+
+// THE ICONS' DOOR (the lead's orders of Dec 7, 2026, 8:21 and 8:32 AM MT: the door named `small-icons` answered done while four of its programs still linked in the first frame, for the icons' drawer had no door). Held here: the
+// door makes every dress the frame's passes then draw with and meets every program of each, drawing nothing; a draw of that frame after it makes no dress; asked again, at 'fill' or with no frame it makes nothing.
+const iconsDrawer = () => createIconsDrawer({ renderer } as unknown as Parameters<typeof createIconsDrawer>[0]);
+/** One frame's passes of the icons, as the pipeline hands them: the glass's three in order, with the frame's own light (`lightOf`), which the sun's dress is keyed by. */
+function drawIcons(one: ReturnType<typeof iconsDrawer>, frame: ReturnType<typeof staged>) {
+  const objects = frame.objects.filter((object) => object.part === 'small-icons');
+  for (const name of GLASS_PASSES) one.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: lightOf(frame) }, frame, objects, camera: {} as never } as PartPass);
+}
+
+describe("the family's door behind the preloader: the week row's icons", () => {
+  beforeEach(() => { dressed.length = 0; });
+
+  it('WITHOUT the door the first draw makes the dresses in its frame (the fault)', () => {
+    drawIcons(iconsDrawer(), staged('iphone', 'low'));
+    expect(dressed.length).toBeGreaterThan(0);
+  });
+
+  for (const [layout, tier] of [['iphone', 'low'], ['iphone', 'high'], ['ipad', 'high'], ['desktop', 'high'], ['iphone', 'final']] as const) {
+    it(`${layout} at ${tier}: the door makes the dresses the frame's passes draw with and meets every program of each; the frame's draw then makes none`, () => {
+      const one = iconsDrawer(), frame = staged(layout, tier);
+      door(one, layout, frame);
+      const made = dressed.length;
+      expect(made).toBeGreaterThan(0);
+      for (const dress of dressed) { expect(dress.warmed).toBe(PROGRAMS); expect(dress.draws).toBe(0); }
+      drawIcons(one, frame);
+      expect(dressed.length).toBe(made);
+      // Every dress the door made is one the frame draws: none is made for nothing.
+      for (const dress of dressed) expect(dress.draws).toBeGreaterThan(0);
+      expect(one.warmBuffers!(renderer, layout, frame)).toBe(false);
+      expect(dressed.length).toBe(made);
+    });
+  }
+
+  it("at the door's step 'fill' and with no frame named nothing is made", () => {
+    const one = iconsDrawer();
+    expect(one.warmBuffers!(renderer, 'iphone', staged('iphone', 'low'), 'fill')).toBe(false);
     expect(one.warmBuffers!(renderer, 'iphone')).toBe(false);
     expect(dressed.length).toBe(0);
   });
