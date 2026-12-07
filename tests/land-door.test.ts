@@ -40,14 +40,15 @@ const sum = (list: number[]): number => list.reduce((all, one) => all + one, 0);
 type Door = { warmBuffers(renderer: unknown, layout: string): boolean | void };
 
 /** The door called until it says no more: the calls it took, and the longest of them by this machine's clock, ms. */
-async function through(drawer: object, layout: string, settled: () => Promise<void> | null): Promise<{ calls: number; longestMs: number }> {
-  let calls = 0, longestMs = 0;
+async function through(drawer: object, layout: string, settled: () => Promise<void> | null): Promise<{ calls: number; longestMs: number; longestAt: number }> {
+  let calls = 0, longestMs = 0, longestAt = 0;
   for (;;) {
     const from = performance.now();
     const more = (drawer as Door).warmBuffers(null, layout) === true;
-    longestMs = Math.max(longestMs, performance.now() - from);
+    const took = performance.now() - from;
     calls += 1;
-    if (!more) return { calls, longestMs };
+    if (took > longestMs) { longestMs = took; longestAt = calls; }
+    if (!more) return { calls, longestMs, longestAt };
     if (calls > 20_000) throw new Error('the door never ended');
     // The first call asks for the files: the caller gives way, and they come.
     if (calls === 1) await settled();
@@ -65,7 +66,7 @@ describe('the land\'s door behind the preloader', () => {
     const door = await through(drawer, 'iphone', () => drawer.settled!());
     // The dress's door: each of the six dresses met until it says no more, three programs each.
     expect(made.programs - programs).toBe(18);
-    console.log(`the Map's door on iPhone: ${door.calls} calls, the longest ${door.longestMs.toFixed(1)} ms`);
+    console.log(`the Map's door on iPhone: ${door.calls} calls, the longest ${door.longestMs.toFixed(1)} ms (call ${door.longestAt})`);
     // More calls than pieces: the reading and each body are made over many calls.
     expect(door.calls).toBeGreaterThan(40);
     // The body and its two lighter ones: two dresses each.
@@ -128,7 +129,7 @@ describe('the land\'s door behind the preloader', () => {
     const door = await through(drawer, 'iphone', () => drawer.settled!());
     // The dress's door: the body's two dresses met until each says no more, three programs each.
     expect(made.programs - programs).toBe(6);
-    console.log(`the Storm's door on iPhone: ${door.calls} calls, the longest ${door.longestMs.toFixed(1)} ms`);
+    console.log(`the Storm's door on iPhone: ${door.calls} calls, the longest ${door.longestMs.toFixed(1)} ms (call ${door.longestAt})`);
     const cuts = new Set(Object.values(STORM_SLAB.byLevel).map((level) => level.lineCuts)).size;
     expect(made.dresses - dresses).toBe(2);
     expect(made.lines - lines).toBe(2 * cuts + 2);

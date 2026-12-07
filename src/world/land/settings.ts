@@ -102,7 +102,7 @@ export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.
 export const NIGHT = {
   bandEndDeg: -9, pinkDeg: 3, dayDeg: 9,
   night: [0.34, 0.68, 0.76, 0.08], line: [0.85, 1.2, 1.3, 0.25], pink: [3.0, 1.4, 1.9, 0.6], day: [2.8, 1.4, 1.9, 1],
-  held: [[12, 1, 1, 1], [30, 0.45, 0.4, 0.32], [60, 0.36, 0.31, 0.235]] as readonly (readonly [number, number, number, number])[],
+  held: [[12, 1, 1, 1], [30, 0.45, 0.4, 0.3], [60, 0.36, 0.31, 0.22]] as readonly (readonly [number, number, number, number])[],
   picture: [160, 94],
   lineLeast: 0.3,
 } as const;
@@ -160,8 +160,9 @@ export const LAND_GLASS = {
  * frame before it was not as long (a page that slept).
  * THE DOOR BEHIND THE PRELOADER (./door.ts, doorPiece; ./index.ts, ./storm.ts, `warmBuffers`; part 16: a slice of the
  * warm-up is 50 ms at most): `doorSlices` slices of the land's work in one call of the door, by count. MEASURED in node,
- * Dec 6, 2026: with 1 the Map's door on iPhone is 380 calls, the longest 22 ms, the Storm's 299 calls, the longest 34 to
- * 44 ms (the one slice that finds the Storm's piece under its box); with 2 the Storm's longest call is 50 ms.
+ * Dec 6, 2026: with 1 the Map's door on iPhone is 392 calls (18 of them the dresses' own), the longest 21 to 23 ms; the
+ * Storm's 303 calls, the longest 28 to 34 ms run alone and 44 to 62 ms beside other test files; with 2 the Storm's
+ * longest call is 50 ms run alone.
  */
 export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250, doorSlices: 1 } as const;
 
