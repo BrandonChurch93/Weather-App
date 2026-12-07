@@ -95,16 +95,24 @@ Cold's crystal (`CRYSTAL`):
 - I19's crescent by the measure the lead asked (median luma of the crescent, 0 to 255: the picture's 199 with the sky beside it 91; ours 65 at `lightShare` 0.03, 104 at 0.1, 128 at 0.2 with our sky 6): 0.2 is nearest and is set. By eye it is still a flat tan body: the picture's crescent is bright by what it mirrors of a bright dusk sky, ours stands in a night sky with nothing to mirror, so the light within can only make it paler, not glassier.
 - The ball moon's clear half with more of the sky's mirror on its front (`sheen` 8): nothing more seen at night.
 - The pearl not turned to the eye: the half read gibbous on the plates left of the middle.
+- The kinds' sun with a ray's shoulder 1.5 foot radii high and bowed sides: drops or seeds. With the foot at 0.027 and bowed sides: petals. What stands: a shoulder 0.8 high, straight sides, the foot 0.024 of the span, the point 0.22 of the foot.
+- Sunny's body with the glass's star (`fire.arms`) at 3 arms (`share` 0.85) or 5 (`share` 0.7): a propeller, a flower. With `bodyShare` 0.6 at `glow` 1.2: a matte brown ball. With `tint` [1, 1.6, 3] at `glow` 4: red brown, not gold. With `glow` 2.5 and the icon's core: one pale gold from middle to edge (the flat disc).
+- Sunny's glint at the small bodies' own (gain 400, tight 60): a broad white cap on the ball's top. At 1,500 and 1,200: a dot, and the rays' lit streaks gone.
+- The crystal's thickness (Dec 6, 2026, 7:41 to 7:52 PM MT): `wideShare` 0.28 with the old neck and swell, plump leaves, a fern; `rootShare` 0.85 with `swell` 0.12, tapered spikes; the glass at rim 12 thinned 2, blur 0.8, opacity 0.95, dark bodies; `depthShare` 0.45 or 1, no gain.
+- The crystal without its image in the sea, to give a draw back: not seen on Desktop (30,816 px change by 3 levels of 765 at the most) but seen on iPad and iPhone (28,571 and 35,392 px by more than 6, 477 and 595 at the most): the mirror's draw stays.
+- The crystal at the glass's `light` grade (no picture behind): by eye the same on the close view, and no cheaper by this machine's measure (inside the spread). Not taken.
+- Hot's glass warmed by `rimTint` ([1, 0.75, 0.45], [1, 0.7, 0.4], [1, 0.6, 0.3]): the outline hardly warmer, still a cold white line (its light is mostly the sky's). Hot's liquid taking less green (`across` green 4 to 2.6, 1.5, 0.9): coral, then tan, then straw, never the picture's deep orange with a gold core; with the glass less whole (`opacity` 0.6) a brighter coral. Not taken (Dec 6, 2026, 8:33 PM MT).
 - For I06 and I07, see `TRIED-I06-I07.md` beside this file.
 
 ## Cost
 
-- A kind's sun: 15,744 triangles (the icon's sun 2,208), the mesh made once in 11.7 ms.
+- A kind's sun: 19,584 triangles for `sunny`, `hot`, `smoke` and `haze` since their rays have a round shoulder (4 more rings a ray: 3,840 more; 15,744 before, and still for the two suns behind a cloud's shoulder); the icon's sun 2,208. The larger ball covers 1.58 times the area of the old one in the same span; its cost a frame is not measured since (UNKNOWN).
 - Sunny's fixed still, Desktop, a frame with the built sun against the same frame with the stand-in boxes, three alternated pairs of 3 frames: 4,079 against 4,105 ms, 4,053 against 3,993 ms, 4,202 against 4,062 ms. Mean 4,111 against 4,053 ms: 58 ms more, 1.4%, inside the spread of the pairs. One earlier pair of 9 frames: Desktop 4,091 against 4,050 ms; iPhone 3,384 against 3,298 ms (2.6%).
 - The default screen, Desktop, one run of 3 frames each: all on 11,886 ms; the icons off 11,466 ms (the seven icons about 420 ms, 3.5%); the plates off 11,821 ms (the seven plates about 65 ms, 0.5%).
 - A thermometer: 2 draws a pass; its cost a frame is not measured (UNKNOWN).
 - The crystal: 13,120 triangles, 1 draw a pass (13,880 before the smaller twigs: fewer steps round a finger, 8 for 10, pay for them).
 - Cold's fixed still with the crystal against the same build with the crystal's draw skipped (a lab line in a side tree, never committed), medians of 3 frames, three alternated pairs, Dec 6, 2026, 6:38 PM MT, this machine's software drawing: Desktop 4,556 against 4,575 ms, 4,704 against 4,479 ms, 4,615 against 4,410 ms (mean 4,625 against 4,488: 137 ms more, 3.0%); iPhone 3,626 against 3,522 ms, 3,601 against 3,547 ms, 3,564 against 3,632 ms (mean 3,597 against 3,567: 30 ms more, 0.8%, inside the spread of the pairs).
+- The crystal with thicker blades and spine (Dec 6, 2026, 7:45 to 8:05 PM MT), the same 13,120 triangles and the same draws, against the crystal before, Cold's fixed still, medians of 3 frames, alternated rounds on this machine's software drawing while other builders' jobs ran: Desktop, seven rounds, before 4,474 4,469 4,571 4,671 4,664 4,519 4,616 ms (median 4,571), thicker 4,656 4,620 4,625 4,952 4,524 4,624 4,550 ms (median 4,624): 53 ms more, 1.2%, inside the spread of one setting (about 200 ms). iPhone, three rounds: before 3,599 3,676 3,598 ms, thicker 3,578 3,642 3,560 ms. So this machine does not tell the two apart; it gives nothing back.
 - A ball moon: 2 draws a pass; its cost a frame is not measured (UNKNOWN).
 - On a real graphics card: UNKNOWN.
 

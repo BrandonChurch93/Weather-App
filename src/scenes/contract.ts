@@ -117,6 +117,12 @@ export interface SceneDefinition {
   /** Every part name the scene may place, each a name in parts/PARTS.json. */
   parts: readonly string[];
   stage(input: SceneInput): Staged;
+  /**
+   * How this screen stages a falling part of the world where it is not as Now stages it (left out: as Now does). The Map says one:
+   * its rain stands in its own box under Denver's cloud (./map/fall.ts). The scene's own staging uses it, and so does the hold of
+   * a fall after its weather ends (`withFallsHeld`, ./index.ts), so a held fall stays where it fell.
+   */
+  fallOf?(input: SceneInput, object: WorldObject): WorldObject;
 }
 
 /** The staging layout of a scene: one of the three reference layouts. */
@@ -135,6 +141,7 @@ export function defineScene(definition: SceneDefinition): SceneDefinition {
   return {
     unit: definition.unit,
     parts: definition.parts,
+    ...(definition.fallOf ? { fallOf: definition.fallOf } : {}),
     stage(input) {
       const staged = definition.stage(input);
       const ids = new Set<string>();
