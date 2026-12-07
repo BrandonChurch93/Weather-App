@@ -95,7 +95,7 @@ describe('the deck that is shut all round', () => {
     for (const tone of [DECK_SHUT.dark, DECK_SHUT.light]) expect(nightAround[2] * tone[2] * side.thinLow[2]).toBeGreaterThan(nightAround[0] * tone[0] * side.thinLow[0]);
     // The lit masses stand larger on the thin side and the hollows wider on the core's.
     expect(side.heap[0]).toBeGreaterThan(side.heap[1]);
-    const relief = SKY.slice(SKY.indexOf('vec3 skyDeckRelief('), SKY.indexOf('vec4 skyBody('));
+    const relief = SKY.slice(SKY.indexOf('float skyDeckBillow('), SKY.indexOf('vec4 skyBody('));
     expect(relief).toContain('safeNormalize2(up.xz)');
     // Nothing of it reads the sun: it is the storm's shape, not the sun's place.
     expect(relief).not.toMatch(/uSunDir|uSunCol|uSunSeen/);

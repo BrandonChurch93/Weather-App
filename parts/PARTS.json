@@ -190,7 +190,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "71f751cbfc3ad1d2097c1b6d60fd18ee26fda611c4bc2c39bc5d02c54f6731dd",
+      "sha256": "a7254e65fab13d3976764b5c2ce5d7f314eb3375c4bc262c3f872c52510d9aae",
       "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -535,7 +535,7 @@
       "state": "built",
       "file": "src/world/sky/parts.ts",
       "sha256": "9893cb79c3a53d0cd2c26ea86f3ef948cd08d05af780276d9dc7d29cae9b13d6",
-      "says": "The dark sky over `heavy_rain` (MOTION 3.7). Built, plain, Dec 6, 2026 (the lead's leave of 3:29 PM MT): it is the sky itself, drawn by the one sky's drawer, so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. The same sheet as `overcast` at the top of the scale of optical depth (`DECK_SHEET.depthByKind.heavy_rain`, 379). Still lacks: the picture's slate masses with dark bellies (the sheet is even and stands over the picture's upper sky), the bright open band low over the line (ours is far under the picture's there), and a judged still."
+      "says": "The dark sky over `heavy_rain` (MOTION 3.7). Built, plain, Dec 6, 2026 (the lead's leave of 3:29 PM MT): it is the sky itself, drawn by the one sky's drawer, so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. The same sheet as `overcast` at the top of the scale of optical depth (`DECK_SHEET.depthByKind.heavy_rain`, 379). A first relief, Dec 6, 2026 (`DECK_RELIEF`): the storm's heap called for the sheet as it is seen, thick dark sides and an open middle, and a pale band low at the frame's left. Still lacks: the picture's slate masses with dark bellies in full (ours are soft and small), the band's whole brightness, and a judged still."
     },
     {
       "name": "thunderstorm-cloud",
@@ -991,7 +991,7 @@
       "state": "built",
       "file": "src/world/sky/parts.ts",
       "sha256": "9893cb79c3a53d0cd2c26ea86f3ef948cd08d05af780276d9dc7d29cae9b13d6",
-      "says": "The overcast sky of `cloudy` and `rain`: one thing under one id, `world.overcast` (D48). Built, plain, Dec 6, 2026 (the lead's leave of 3:29 PM MT): it is the sky itself, drawn by the one sky's drawer, so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. The sheet is lit from above: the sun through a layer of the kind's optical depth by the two-stream law (`DECK_SHEET` in src/world/sky/constants.ts, `deckThrough` in air.ts), so the under side and the light that falls from it stand at the picture's level at midday where they stood as a night. Still lacks: the picture's heaped bodies and their relief (the sheet is even), the pale open band low over the line (the low sky stands under the picture's on `rain`), the cover as the cloud's own number, and a judged still."
+      "says": "The overcast sky of `cloudy` and `rain`: one thing under one id, `world.overcast` (D48). Built, plain, Dec 6, 2026 (the lead's leave of 3:29 PM MT): it is the sky itself, drawn by the one sky's drawer, so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. The sheet is lit from above: the sun through a layer of the kind's optical depth by the two-stream law (`DECK_SHEET` in src/world/sky/constants.ts, `deckThrough` in air.ts), so the under side and the light that falls from it stand at the picture's level at midday where they stood as a night. A first relief, Dec 6, 2026 (`DECK_RELIEF`): the storm's heap called for the sheet as it is seen, thick dark sides over the type's columns and an open pale middle, and a pale band low at the frame's left. Still lacks: the picture's large heaped bodies drawn in rows toward the line (ours are soft and small), the cover as the cloud's own number, and a judged still."
     },
     {
       "name": "snow",
