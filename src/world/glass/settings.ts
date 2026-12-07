@@ -407,6 +407,9 @@ export const CLOUD_LOBES = [
  * its light, times the amount. `arms`: the threads' strength is gathered into this many broad arms along the first layer's own turn (a
  * squared cosine), and the least share of it between them; `broad` is the soft light of those arms.
  * `sparks` (along the threads, no grid): cells per thread spacing along a thread, the share of cells with none, a dot's
- * least size as a share of the spacing and in drawn pixels, and its light, times the amount.
+ * least size as a share of the spacing and in drawn pixels, and its light, times the amount; a dot held wider than its
+ * least size by the pixels dims as it widens, the threads' own law (the family's mend of Dec 7, 2026, 4:25 AM MT: at
+ * Now's size the floored dots were fat white grains). `pixel` is 0 by the family's measure of the same hour: the twist
+ * alone holds a thread wider than a pixel, and frames 600 and 601 differ no more with 0 than with 0.16.
  */
-export const FIRE_SWIRL = { bend: 0.05, waves: 6, twist: [0.25, 0.35], second: 0.6, width: 0.006, cell: 0.22, pixel: 0.16, along: 3, broad: 0.1, arms: [3, 0.15], fade: 0.75, knot: [0.06, 2.5], sparks: { along: 0.3, none: 0.97, size: 0.03, pixel: 0.25, light: 6 } } as const;
+export const FIRE_SWIRL = { bend: 0.05, waves: 6, twist: [0.25, 0.35], second: 0.6, width: 0.006, cell: 0.22, pixel: 0, along: 3, broad: 0.1, arms: [3, 0.15], fade: 0.75, knot: [0.06, 2.5], sparks: { along: 0.3, none: 0.97, size: 0.03, pixel: 0.25, light: 6 } } as const;

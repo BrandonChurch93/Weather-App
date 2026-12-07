@@ -337,7 +337,7 @@ const FIRE_SWIRL_TEXT = /* glsl */ `      if(uFireSwirl.x > 0.0){
           float s2 = 0.25 * uFireSwirlTint.w * uFireSwirlTint.w * safePow(s, uFireSwirlTint.w);
           float w0 = min(${glslFloat(SW.width)} * am * (0.6 + 1.4 * min(s2, 1.0)) * n / (6.2831853 * sr), ${glslFloat(SW.cell)}); float w = max(w0, n * spx / sr * (${glslFloat(SW.pixel)} + tw));
           float q = slr * n * ${glslFloat(SW.sparks.along)} + id * 3.7; float dl = (fract(q) - 0.5) * ${glslFloat(0.3 / SW.sparks.along)}; float dot0 = max(${glslFloat(SW.sparks.size)}, n * spx / sr * ${glslFloat(SW.sparks.pixel)});
-          thr += (am * s2 * exp(-f * f / (w * w)) * (w0 / w) * (${glslFloat(SW.arms[1])} + e) + (k == 0 ? ${glslFloat(SW.broad)} * e : 0.0) + (fireHash(floor(q) * 37.7 + id * 91.3 + c) > ${glslFloat(SW.sparks.none)} ? ${glslFloat(SW.sparks.light)} * exp(-(f * f + dl * dl) / (dot0 * dot0)) : 0.0)) * exp(-sr * sr / ${glslFloat(SW.fade * SW.fade)});
+          thr += (am * s2 * exp(-f * f / (w * w)) * (w0 / w) * (${glslFloat(SW.arms[1])} + e) + (k == 0 ? ${glslFloat(SW.broad)} * e : 0.0) + (fireHash(floor(q) * 37.7 + id * 91.3 + c) > ${glslFloat(SW.sparks.none)} ? ${glslFloat(SW.sparks.light * SW.sparks.size)} / dot0 * exp(-(f * f + dl * dl) / (dot0 * dot0)) : 0.0)) * exp(-sr * sr / ${glslFloat(SW.fade * SW.fade)});
         }
         fire += uFire.rgb * uFireSwirlTint.rgb * mix(exp(-uAbsorb * (uFireMore.x * fup)), vec3(1.0), uFireSwirl.w) * uFireSwirl.x * (thr + ${glslFloat(SW.knot[1])} * exp(-dot(sq0, sq0) / ${glslFloat(SW.knot[0] * SW.knot[0])}));
       }
