@@ -606,9 +606,9 @@ export type KindSun = {
   shape: { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number; rayShoulder?: number };
   look: { rayLight: number; skinTimes: number; rim: number; ballRim: number; blur: number; rimTint?: readonly [number, number, number]; glint?: { readonly gain: number; readonly tight: number } };
   fire?: { reach?: number; low?: number; under?: number; coreReach?: number; coreLeast?: number; climb?: number; dome?: number; mirror?: number; glint?: number };
-  /** A swirl of light in the ball (the approved Sunny's bright threads): `arms` spiral arms of `each` bands (the glass's inner lights: no more than 8 in all), from `from` to `to` of the ball's radius out,
-   *  each band turning `turn` radians on, `thick` of the ball's radius soft, `amount` bright, in the colour `rgb`; the whole turns once a loop. */
-  swirl?: { rgb: readonly [number, number, number]; arms: number; each: number; from: number; to: number; turn: number; thick: number; amount: number };
+  /** The kind's own seed bubbles in place of `SUN.bubbles` (the same five numbers). Sunny's are sparks: a third as wide, filled, with no ring (the lead's ruling of Dec 7, 2026, 12:40 AM MT, point 4:
+   *  "the four ringed dots read as flat buttons": "as small bright sparks without a ring, or out"). */
+  bubbles?: { readonly at: readonly (readonly [number, number, number, number])[]; readonly gain: number; readonly fill: number; readonly rim: number; readonly tight: number };
 };
 // The lead's order of Dec 6, 2026, 7:56 PM MT (`sunny` the lowest unit: "a flat matte disc with thin hollow rays"; "the ball's share of the span (0.52 to 0.59) is yours"). MEASURED on approved Sunny (2816 px wide): the sun 1,015 px
 // ray tip to ray tip, its ball 622 px across (0.61 of the span), a ray 191 px long from the ball's rim and 49 px across at its widest, which is a round shoulder just over its foot; its sides straight to a blunt point.
@@ -655,7 +655,7 @@ export const KIND_SUNS = {
   // The rays' lines stronger with the sky's soft light in their bodies (`rim` 12 to 24, `blur` 0 to 0.4; the crystal's recipe): a ray reads as a body, not as an outline. Tried by eye beside the picture (8:07 to 8:20 PM MT): the
   // The sun of light() mirrored on the ball's top was a broad white cap (the small bodies' glint, gain 400 tight 60): tighter and stronger (`look.glint` 600, 300) it is a small bright arc, and the rays' lit streaks are thinner; at 1,500 and 1,200 a dot. The
   // glass's star (`arms`) at 3 or 5 arms was a propeller or a flower; `bodyShare` 0.6 at `glow` 1.2 a matte brown ball; `tint` [1, 1.6, 3] red brown, not gold.
-  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.1, 3], glow: 0.2, bodyShare: 0.36, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 24, blur: 0.4, skinTimes: 4, glint: { gain: 600, tight: 300 } }, fire: { coreReach: 0.6, coreLeast: 1 }, swirl: { rgb: [1, 0.7, 0.25], arms: 2, each: 4, from: 0.06, to: 0.46, turn: 0.75, thick: 0.075, amount: 1.8 } },
+  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.1, 3], glow: 0.2, bodyShare: 0.36, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 24, blur: 0.4, skinTimes: 4, glint: { gain: 600, tight: 300 } }, fire: { coreReach: 0.6, coreLeast: 1 }, bubbles: { at: [[-0.34, -0.2, 0, 0.02], [0.3, -0.36, 0, 0.016], [-0.08, 0.36, 0, 0.013], [0.4, 0.16, 0, 0.011]], gain: 400, fill: 1, rim: 0, tight: 40 } },
   // Hot (kit/spec/MOTION.md 3.17: "a bright gold swirling core", "the 12 rays in glare"): Sunny's body, a tighter core, its body wider and a deeper orange (the amber takes more green and blue; a stronger light, `glow` 3 to 5, read as a white or salmon disc).
   hot: { rows: ['hot-rays', 'hot-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.5, 8], glow: 2.2, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: SUN_LOOK, fire: { coreReach: 0.3, coreLeast: 0.08 } },
   // Smoke (3.14: "an ember-red swirling core"): the amber takes the green too, the light low: a dull coal. By eye beside the approved Smoke.
