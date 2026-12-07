@@ -44,7 +44,7 @@ export const poolK = (): number => bornAtRate(RAIN.rate.poolMmH) / bornAtRate(RA
 /** How many lists the pool is: the list itself and one more for each further multiple, whole or in part. */
 export const poolTiers = (poolMmH: number = RAIN.rate.poolMmH): number => Math.max(1, Math.ceil(bornAtRate(poolMmH) / bornAtRate(RAIN.rate.listMmH) - 1e-9));
 
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+export const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 /**
  * Reads the births from the frame's object of part `rain`, as the frame gives it. In order:

@@ -7,11 +7,9 @@ import { stream } from '../shared/seed';
 import { MOTION } from '../shared/motion';
 import { rateK } from './births';
 import { ICE } from './settings';
-import { fallShare } from './snow';
+import { fallShare, mix, smooth } from './snow';
 
 const TURN = 2 * Math.PI;
-const mix = (range: readonly [number, number], share: number): number => range[0] + (range[1] - range[0]) * share;
-const smooth = (x: number): number => { const t = Math.min(Math.max(x, 0), 1); return t * t * (3 - 2 * t); };
 
 /** One slot of the list, as the seed made it. Shares are 0 to 1. */
 export interface IceSlot {
