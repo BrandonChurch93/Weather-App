@@ -70,6 +70,22 @@ function countMade() {
   count('createTexture', 'textures');
   count('createBuffer', 'buffers');
   count('createFramebuffer', 'targets');
+  // The NAMES of the programs made, in the order made: the name each vertex shader's text carries
+  // (`#define SHADER_NAME`, written by the library for every material), so a count has its owners beside it.
+  const names = [];
+  window.__madeNames = names;
+  const kinds = new WeakMap();
+  const createShader = WebGL2RenderingContext.prototype.createShader;
+  WebGL2RenderingContext.prototype.createShader = function typed(type) {
+    const shader = createShader.call(this, type);
+    if (shader) kinds.set(shader, type);
+    return shader;
+  };
+  const shaderSource = WebGL2RenderingContext.prototype.shaderSource;
+  WebGL2RenderingContext.prototype.shaderSource = function named(shader, source) {
+    if (kinds.get(shader) === 0x8b31) names.push(/#define SHADER_NAME (\S+)/.exec(String(source))?.[1] ?? 'unnamed');
+    return shaderSource.call(this, shader, source);
+  };
 }
 
 await withApp(async ({ browser, origin }) => {
@@ -232,6 +248,8 @@ await withApp(async ({ browser, origin }) => {
       const lastMade = trail.findLast((row, at) => at > 0 && KINDS.some((kind) => row[kind] !== trail[at - 1][kind]));
       check(settled.held && a.tier === 'high', `${app.address}: the page settled at high: ${SETTLED_FRAMES} frames in a row made nothing, the opening over (frame ${a.frames}, ${trail.length} frames read; the last frame that made a thing was ${lastMade?.frame ?? 'none'}; in all so far ${told(madeAt(a))})`);
       await app.page.evaluate(() => window.drawn.stepLevel('medium'));
+      const namesOf = () => app.page.evaluate(() => window.__madeNames.slice());
+      const namedBefore = (await namesOf()).length;
       const after = await app.until((one) => one.tier === 'medium' && one.frames >= a.frames + 2);
       const b = after.last;
       check(after.held && b.level.runtime === 'medium', `${app.address}: stepped by hand to medium, and two frames drawn at it (frame ${b.frames}, drawn at ${b.tier})`);
@@ -239,6 +257,8 @@ await withApp(async ({ browser, origin }) => {
       console.log(`     before the step, a frame at high: ${a.triangles} triangles and ${a.calls} calls; alive ${a.level.counts.programs} programs, ${a.level.counts.geometries} geometries, ${a.level.counts.textures} textures`);
       console.log(`     after it, a frame at medium:      ${b.triangles} triangles and ${b.calls} calls; alive ${b.level.counts.programs} programs, ${b.level.counts.geometries} geometries, ${b.level.counts.textures} textures`);
       console.log(`     MADE across the step: ${told(made)}`);
+      const programNames = (await namesOf()).slice(namedBefore);
+      console.log(`     the programs made across the step, by the name in each vertex shader's text (${programNames.length}): ${programNames.join(', ') || 'none'}`);
       check(made.pipelines === 0, `a step of level makes no pipeline (${made.pipelines} made; src/world/pipeline.ts, \`madeFor\` and \`createFramePipeline\`)`);
       check(made.buffers === 0, `a step of level builds no mesh (${made.buffers} buffers made; ${b.level.counts.geometries - a.level.counts.geometries} geometries more alive)`);
       check(made.programs === 0, `a step of level makes no program (${made.programs} made)`);
@@ -249,9 +269,11 @@ await withApp(async ({ browser, origin }) => {
       const back = await app.until((one) => one.tier === 'high' && one.frames >= b.frames + 2);
       const madeBack = less(madeAt(back.last), madeAt(b));
       console.log(`     MADE across the step back to high: ${told(madeBack)}`);
+      const programNamesBack = (await namesOf()).slice(namedBefore + programNames.length);
+      console.log(`     the programs made across the step back (${programNamesBack.length}): ${programNamesBack.join(', ') || 'none'}`);
       check(back.held && KINDS.every((kind) => madeBack[kind] === 0), `a step back to a level already drawn makes nothing (${told(madeBack)})`);
       check(app.problems.length === 0, `${app.address}: no error and no call outside (${app.problems[0] ?? 'none'})`);
-      record.step = { before: a, after: b, made, back: back.last, madeBack, trail };
+      record.step = { before: a, after: b, made, programNames, back: back.last, madeBack, programNamesBack, trail };
       await app.close();
     }
   }
