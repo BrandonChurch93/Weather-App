@@ -29,7 +29,7 @@ import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units'
 import { ALERTS_STALE_MIN, BLOCK_STALE_MIN, blockTimeWritten } from './storm';
 import { BLOCK_MAX_AGE_MIN } from './places';
 import { STATE_NAMES, stateName } from './states';
-import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader, shippedStateLines } from './shipped';
+import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedStateLines } from './shipped';
 import { STEP_LAYER_OF, headlineCities, mapReadOf, mapStepsOf, mergedSteps, rainCellsOf, viewKey, withRain, type MapRead, type MapSeen, type MapSteps, type StepLayer } from './mapWords';
 
 type RainCells = NonNullable<MapRead['rain']>;
@@ -82,7 +82,10 @@ export interface SourceValues extends Values, SceneValues {
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
 export interface SourceOptions {
-  /** Reads a file that ships with the app. Left out: the shipped sets of this build. */
+  /**
+   * Reads a file of a set that ships with the app, by its path from the repo's root. The page gives its own (`browserOptions`,
+   * ./browser.ts: by the sets' own list, from the app's own origin). Left out: no set is shipped, and every set is absent.
+   */
   shipped?: ReadJson;
   /** Reads a file of the app's own origin by its path from the root, for a recorded day. Left out: no recorded day can play. */
   sameOrigin?: ReadJson | null;
@@ -191,7 +194,7 @@ function withoutRecorded(address: Readonly<Address>): Address {
 }
 
 export function createSource(config: AppConfig, loadedAt: Readonly<Address>, options: SourceOptions = {}): Source {
-  const shipped = options.shipped ?? shippedReader;
+  const shipped: ReadJson = options.shipped ?? (async () => null);
   const sameOrigin = options.sameOrigin ?? null;
   /** The place at the device's position, once it is given and inside the forecast's area; the state of the last ask. */
   let here: LivePlace | null = null;
