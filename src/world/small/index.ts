@@ -19,7 +19,7 @@ import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook
 import { against, joinMeshes, lightIn } from './join';
 import { createNightDrawer, NIGHT_PARTS } from './night';
 import { createIceDrawer } from './ice';
-import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
+import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
@@ -272,8 +272,10 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
       { key: 'gauge', mesh: () => gaugeMesh(spanM), dress: pale, pose: still() },
       lit({ key: 'needle', mesh: () => needleMesh(spanM), dress: amberDress(scale, 2 * spanM * GAUGE.needleFoot, GAUGE.amberAcross), pose: (moment) => ({ x: GAUGE.hub[0], y: GAUGE.hub[1], z: GAUGE.hubR, turn: (GAUGE.restDeg + needleDeg(moment.loop, moment.px, moment.reduced)) * RAD, size: 1 }) },
         // The needle is an ember (the lead's ruling of Dec 6, 2026, 8:55 PM MT: the picture's needle is amber): ONE steady light along it at plain motion, so the glyph keeps one motion, the needle's own. With the reduced-motion word the needle is steady and that one light swells once per loop (MOTION 4.5), by no more than a light may (MOTION 5; GLYPH.change).
-        (moment) => [glint(spanM, px, GLYPH.ember, 0, GAUGE.needle / 2, moment.reduced ? 1 - GLYPH.change * (1 - onceALoop(moment.loop)) : 1)]),
-    ], [J.line, J.amber]);
+        (moment) => [glint(spanM, px, GAUGE.ember, 0, GAUGE.needle / 2, moment.reduced ? 1 - GLYPH.change * (1 - onceALoop(moment.loop)) : 1, [0, 1])]),
+      // The band and the hub are clear plates inside their edge lines (./glyphs.ts: gaugePlateMesh), in the gauge's one draw.
+      { key: 'gauge-plate', mesh: () => gaugePlateMesh(spanM), dress: pale, pose: still(0, 0, -GLYPH.plate.back) },
+    ], [J.line, J.amber, GAUGE.plateLook]);
   }
   if (code === 'sunset' || code === 'sunrise') {
     // `sunrise` is the sunset's own bodies with the arrow turned to point up: it lifts and returns (MOTION 4.5) where the sunset's sinks.

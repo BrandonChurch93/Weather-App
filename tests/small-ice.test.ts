@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { openEdges } from '../src/world/family/geometry';
 import { GLASS } from '../src/world/glass/settings';
 import { builtParts } from '../src/world';
-import { crystalsOf, iceDress, iceLights, iceMesh } from '../src/world/small/ice';
+import { crystalsOf, driftPlaces, iceDress, iceLights, iceMesh } from '../src/world/small/ice';
 import { ICE, NIGHT_BODIES } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
@@ -50,12 +50,25 @@ describe('the small things: the ice crystals on the northern lights\' crescent',
       expect(Math.hypot(x, y)).toBeLessThan(lune.outer);
       expect(Math.hypot(x - inner[0], y - inner[1])).toBeGreaterThan(lune.inner);
       expect(one.at[2]).toBeGreaterThan(0);
-      expect(one.sizeM / SPAN).toBeGreaterThanOrEqual(ICE.size[0] * ICE.least - 1e-12);
+      expect(one.sizeM / SPAN).toBeGreaterThanOrEqual(Math.min(ICE.size[0] * ICE.least, ICE.drift.size[0]) - 1e-12);
       expect(one.sizeM / SPAN).toBeLessThanOrEqual(ICE.size[1] + 1e-12);
     }
     // Thickest low: more than half of them stand under the crescent's own middle.
     const low = crystalsOf(SPAN, SEED).filter((one) => one.at[1] < 0).length;
     expect(low).toBeGreaterThan(ICE.count / 2);
+  });
+  it('the frost is gathered, not strewn: the two banks on the outer rim each hold more crystals near them than an even spread would, and their grains are finer than the loose ones', () => {
+    const crystals = crystalsOf(SPAN, SEED), places = driftPlaces();
+    expect(places.length).toBe(ICE.drifts.length);
+    expect(ICE.drift.share).toBeGreaterThan(0.5);
+    expect(ICE.drift.size[1]).toBeLessThan(ICE.size[1]);
+    const near = (at: readonly [number, number], reach: number): number => crystals.filter((one) => Math.hypot(one.at[0] / SPAN - at[0], one.at[1] / SPAN - at[1]) < reach).length;
+    // A round a twentieth of the span in reach is under a hundredth of the span's square: an even spread over the body's lower part would stand a few in it.
+    const banks = [...ICE.drifts].map((drift, n) => ({ drift, n })).sort((a, b) => b.drift.weight - a.drift.weight).slice(0, 2);
+    for (const { n } of banks) expect(near(places[n], 0.05), `drift ${n}`).toBeGreaterThan(ICE.count / 10);
+    // The same for another seed: the banks are the table's, not the seed's.
+    const other = crystalsOf(SPAN, SEED + 7);
+    for (const { n } of banks) expect(other.filter((one) => Math.hypot(one.at[0] / SPAN - places[n][0], one.at[1] / SPAN - places[n][1]) < 0.05).length, `drift ${n}`).toBeGreaterThan(ICE.count / 10);
   });
   it('they are one closed mesh inside the sculpture\'s budget', () => {
     const mesh = iceMesh(crystalsOf(SPAN, SEED));
