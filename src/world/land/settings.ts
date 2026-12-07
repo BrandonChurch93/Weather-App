@@ -92,6 +92,11 @@ export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.
  * 100 to 215 of 255, MEASURED Dec 6, 2026). `picture`: the picture's size, texels (the country's shape, 2048 to 1206, a
  * thirteenth as fine: the sun's height turns by a degree in about 16 of the country's texels).
  * `lineLeast`: the least share of their own light the lines keep, where the sun's share (the fourth number) is 0.
+ * `held` (kit/FAULTS.md 155; ./night.ts, heldLight): stops of the frame's own sun's height, degrees, and the share of
+ * red, green and blue the whole land's light keeps there, smooth between two stops, whole under the first and the last
+ * one's over it. The colours above are set at the approved moment, the sun 7.5 degrees up at Denver; the frame's light
+ * grows several times over as the sun climbs, and unheld the top stood at 255, 246, 255 of 255 before the grade under
+ * rain at 1:00 PM. The first stop is over that moment's sun, so the approved frame is as it was. No config key.
  * The fourth number is also the sun's share of the place: the glass lets the sun's glint on the relief fall by it, so a crest
  * on the night side catches none (the glass's seam of Dec 6, 2026, 1:09 PM MT).
  * The colours are set with the body's glass (LAND_GLASS) beside approved Desktop 09, Map at 7:42 PM (the look of Dec 6, 2026,

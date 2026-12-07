@@ -420,12 +420,12 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           if (!making || making.key !== of.key) making = { key: of.key, steps: make(of.fields, of.lay, of.wallM, samplers, baked.sheet.country, landBox(baked), true) };
           const steps = making.steps;
           doorPiece(() => {
-            const step = steps.next();
-            if (!step.done) return false;
+            const piece = steps.next();
+            if (!piece.done) return false;
             making = null;
             for (const old of built.values()) scrap(old);
             built.clear();
-            built.set(of.key, step.value);
+            built.set(of.key, piece.value);
             return true;
           });
           return true;
