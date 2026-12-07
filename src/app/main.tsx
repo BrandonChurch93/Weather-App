@@ -44,6 +44,7 @@ import { fadeOther } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
+import { createWarm, warmLines, warmList, type WarmRead } from './warm';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createLocationWatch, type PermissionLike } from './location';
@@ -697,7 +698,15 @@ function start(): void {
     });
     // The words are drawn in the font before a frame is taken. In capture a missing font is an
     // error; a live visitor gets the fallback family instead of a blank page.
-    Promise.all([typeFontReady(), source.load(address)]).then(() => resolveReady(), (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
+    // The warm-up behind the preloader (src/app/warm.ts; kit/03-METHOD.md, part 16): the list written ahead is the
+    // world's built parts, and one slice meets one part through the runtime's `warmBuffers()`. `window.drawn.warm()`
+    // is its readout: slices done over slices to do, each slice's part and time, the longest, and any door heard.
+    const warm = createWarm(warmList(live.drawn.info().world), () => live.warmBuffers(), () => liveClock?.seconds() ?? 0);
+    Object.assign(window.drawn as object, { warm: (): WarmRead => warm.read() });
+    /** The whole warm-up in one go: where no visitor waits on the page (capture, a builder's stepped page, the film). */
+    const warmWhole = (): void => { while (warm.step()); };
+    // In capture the warm-up is whole before `ready`: no frame is asked for until every part's door has been met.
+    Promise.all([typeFontReady(), source.load(address)]).then(() => { if (address.mode === 'capture') warmWhole(); resolveReady(); }, (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
 
     // R07: loaded at `/`, real paths are written only after a route path was seen to answer with the app.
     if (address.mode === 'live' && loadedAt === '/') {
@@ -852,9 +861,20 @@ function start(): void {
       live.setLevel(picked);
       levelRule = createLevelRule(picked, floors, 'probe', found, levelSteps());
     };
+    /** One turn of the browser: the page can paint, and answer a finger, between two slices. Not a tick of the display: a slice does not wait for one. */
+    const turn = (step: () => void): void => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => { channel.port1.close(); step(); };
+      channel.port2.postMessage(null);
+    };
+    /** The warm-up in slices, one part a turn of the browser; resolves when the list is done. */
+    const warmUp = (): Promise<void> => new Promise((resolve) => {
+      const one = () => { if (warm.step()) turn(one); else resolve(); };
+      turn(one);
+    });
     if (address.mode === 'probe') {
       // The probe page says the level a live page would start at, and draws its frames at it.
-      void (levelWord !== null ? Promise.resolve() : probeLevel()).then(() => runProbe(live, config, levelRule.read(), (text) => {
+      void (levelWord !== null ? Promise.resolve() : probeLevel()).then(() => warmUp()).then(() => runProbe(live, config, levelRule.read(), warm.read(), (text) => {
         note = text;
         render();
       }));
@@ -964,14 +984,28 @@ function start(): void {
       // its first frame): the opening loses no beat to the probe. A probe that fails leaves the level as made.
       pictureClock!.hold(pictureClock!.seconds());
       unseen(true);
-      void probeLevel().catch(() => undefined).then(() => {
+      // The warm-up follows the probe, behind the same hold: the first frame shown finds every part's door met.
+      void probeLevel().catch(() => undefined).then(() => warmUp()).then(() => {
         pictureClock!.release();
         unseen(false);
         requestAnimationFrame(tick);
       });
     } else {
       if (levelWord !== null) levelRule = createLevelRule(levelWord.level, floors, 'word', null, levelSteps());
-      requestAnimationFrame(tick);
+      if (address.mode === 'live' && gate.read().mode !== 'off') {
+        // A live page whose address names its level: no probe, the warm-up alone behind the hold.
+        pictureClock!.hold(pictureClock!.seconds());
+        unseen(true);
+        void warmUp().then(() => {
+          pictureClock!.release();
+          unseen(false);
+          requestAnimationFrame(tick);
+        });
+      } else {
+        // A builder's stepped page (`gate=off`) and the film in the page: the warm-up whole, then the first tick as ever.
+        warmWhole();
+        requestAnimationFrame(tick);
+      }
     }
   };
 
@@ -993,7 +1027,7 @@ function deviceInsets(): Insets {
 }
 
 /** Draws `tiers.probeFrames` frames and ends in plain text that can be copied. */
-function runProbe(runtime: Runtime, config: AppConfig, level: LevelRead, report: (text: string) => void): void {
+function runProbe(runtime: Runtime, config: AppConfig, level: LevelRead, warm: WarmRead, report: (text: string) => void): void {
   const clock = createLiveClock();
   const times: number[] = [];
   let before = clock.seconds();
@@ -1022,6 +1056,7 @@ function runProbe(runtime: Runtime, config: AppConfig, level: LevelRead, report:
         `frames: ${times.length}`,
         `frames a second, middle: ${(1 / middle).toFixed(1)}`,
         `frames a second, worst: ${(1 / worst).toFixed(1)}`,
+        ...warmLines(warm),
         `stand-ins: ${info.standIns}`,
         `code: ${info.hashes.code.slice(0, 12)}`,
       ].join('\n'),
