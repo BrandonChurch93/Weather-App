@@ -886,20 +886,27 @@ export const CRYSTAL = {
   /** The row of `parts/PARTS.json` this body is. */
   row: 'cold-crystal',
   arms: 6,
-  /** The hub's radius. */
-  hubShare: 0.085,
+  /** The hub's radius: hardly more than a spine's foot, so the arms meet in a point and no ball is seen (the lead's word of Dec 6, 2026, 5:48 PM MT; it was 0.085, a dark ball). */
+  hubShare: 0.046,
   /** An arm's spine: its radius at the hub and at its point, and the power its width falls by (1: straight sides). */
-  spine: { footShare: 0.05, tipShare: 0.012, taper: 0.6 },
+  spine: { footShare: 0.04, tipShare: 0.01, taper: 0.6 },
   /** The twigs, a pair at each: [where on the arm, how long]. No twig is longer than its place on the arm is far from the hub, so no two arms' twigs cross. */
-  twigs: [[0.2, 0.16], [0.34, 0.3], [0.5, 0.36], [0.64, 0.25], [0.76, 0.16], [0.86, 0.09]],
+  // Longest about the arm's middle and stepping down toward the hub and toward the point, so an arm's outline is a long diamond (the lead's word of Dec 6, 2026, 5:48 PM MT; by eye beside the picture, 5:58 PM MT:
+  // at one length they read as a feather; at 0.4 long and 60 degrees the twigs of two arms met and the outline was a hexagon).
+  twigs: [[0.17, 0.07], [0.31, 0.2], [0.46, 0.33], [0.61, 0.26], [0.75, 0.15], [0.87, 0.06]],
   /** A twig, a blade of ice: its lean off the arm (degrees, outward); its widest radius as a share of its own length; its root's radius as a share of that; the power its swell is raised to (1: a sine); its point's radius. */
-  twig: { deg: 60, wideShare: 0.16, rootShare: 0.35, swell: 0.8, tipShare: 0.006 },
+  // `rows`: where along it its rings stand. By eye (5:58 PM MT): a low `swell` and a blunt point make a bar of ice with nearly level sides; at swell 0.8 and wide 0.16 they were leaves, at wide 0.1 wisps.
+  twig: { deg: 50, wideShare: 0.17, rootShare: 0.5, swell: 0.3, tipShare: 0.016, rows: [0.15, 0.4, 0.65, 0.88] },
+  /** The smaller twigs a longer twig carries, one pair: the twigs at least `from` long carry them; where on the twig; how long against it; their lean off it (degrees); steps round one and where its rings stand (fewer than a twig's: they are small). */
+  sub: { from: 0.2, at: 0.45, longShare: 0.36, deg: 50, steps: 6, rows: [0.3, 0.65] },
   /** How deep the body is against how wide its fingers are (a plate of ice, not a rod). */
   depthShare: 0.7,
   /** Steps round a finger. */
-  steps: 10,
+  steps: 8,
   /** Arm spacings turned in one loop (kit/spec/MOTION.md 3.18: 60 degrees a loop). */
   turnsPerLoop: 1,
+  /** Where the turn stands at the loop's start, in arm spacings: three quarters, so an arm is upright a quarter of the way through the loop (frame 600 is 2.5 bars of the 2 bar loop; the picture's crystal stands so). */
+  startShare: 0.75,
   /**
    * The glass: bright on its rim (`rim` many times the glass's own lines, `rimThin` 1: not thinned), half of what is seen through it the sky's soft light (`blur`), less than whole so the sky is seen through it,
    * and the sun of light() mirrored down each finger's ridge (`glint`). Chosen by eye on the close view beside the approved picture (Dec 6, 2026, 5:20 PM MT): at rim 6 or 14 the body was hardly seen on the sky;

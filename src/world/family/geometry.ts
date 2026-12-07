@@ -234,7 +234,7 @@ export function bulbTubeMesh(footY: number, topY: number, bulbM: number, tubeM: 
 
 /**
  * `cold`'s crystal about its own middle, `heightM` from point to point (settings: CRYSTAL): six arms in the plane that faces the camera, the first straight up,
- * each a spine with twigs in pairs leaning outward (blades: narrow at the root, widest near the middle, a point at the end), and a round hub. Every finger is closed (a cap at its root, hidden in the body it grows from) and round; one mesh, one draw.
+ * each a spine with twigs in pairs leaning outward (blades: narrow at the root, widest near the middle, a point at the end; longest about the arm's middle, the longer ones with a pair of smaller ones), and a small round hub. Every finger is closed (a cap at its root, hidden in the body it grows from) and round; one mesh, one draw.
  */
 export function crystalMesh(heightM: number): FamilyMesh {
   const C = CRYSTAL, L = heightM / 2, parts: FamilyMesh[] = [];
@@ -258,11 +258,11 @@ export function crystalMesh(heightM: number): FamilyMesh {
     return one;
   };
   // A blade along +y from its root: narrow where it leaves the arm, swelling to its widest near the middle, then down to a small round point.
-  const blade = (len: number): FamilyMesh => {
+  const blade = (len: number, steps: number = C.steps, rows: readonly number[] = C.twig.rows): FamilyMesh => {
     const wide = len * C.twig.wideShare, root = wide * C.twig.rootShare, tip = Math.min(L * C.twig.tipShare, root), profile: [number, number, number][] = [[0, 0, root], [root, 0, root]];
-    for (const u of [0.12, 0.28, 0.45, 0.62, 0.78, 0.9]) { const r = Math.max(tip, root * (1 - u) + (wide - root) * Math.pow(Math.sin(Math.PI * u), C.twig.swell)); profile.push([r, len * u, r]); }
+    for (const u of rows) { const r = Math.max(tip, root * (1 - u) + (wide - root) * Math.pow(Math.sin(Math.PI * u), C.twig.swell)); profile.push([r, len * u, r]); }
     profile.push([tip, len - tip, tip], [tip * 0.7, len - tip * 0.3, tip], [0, len, tip]);
-    return lathe(profile, C.steps);
+    return lathe(profile, steps);
   };
   const hub = L * C.hubShare, ball: [number, number, number][] = [];
   for (let k = 0; k <= 6; k++) { const t = -Math.PI / 2 + (Math.PI * k) / 6; ball.push([k === 0 || k === 6 ? 0 : hub * Math.cos(t), hub * Math.sin(t), hub]); }
@@ -271,7 +271,12 @@ export function crystalMesh(heightM: number): FamilyMesh {
   for (let a = 0; a < C.arms; a++) {
     const t = Math.PI / 2 - (TURN * a) / C.arms, c = Math.cos(t), s = Math.sin(t);
     parts.push(stand(finger(L, L * C.spine.footShare, L * C.spine.tipShare, C.spine.taper), 0, 0, t));
-    for (const [at, long] of C.twigs) for (const side of [-1, 1]) parts.push(stand(blade(L * long), c * L * at, s * L * at, t + side * lean));
+    for (const [at, long] of C.twigs) for (const side of [-1, 1]) {
+      const ox = c * L * at, oy = s * L * at, tb = t + side * lean, len = L * long;
+      parts.push(stand(blade(len), ox, oy, tb));
+      // The longer twigs carry a pair of smaller ones, as the picture's side branches do.
+      if (long >= C.sub.from) for (const turn of [-1, 1]) parts.push(stand(blade(len * C.sub.longShare, C.sub.steps, C.sub.rows), ox + Math.cos(tb) * len * C.sub.at, oy + Math.sin(tb) * len * C.sub.at, tb + (turn * C.sub.deg * Math.PI) / 180));
+    }
   }
   return merge(parts);
 }

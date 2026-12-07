@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { GLASS_PASSES } from '../src/world/glass/dress';
 import { createCrystalDrawer, crystalDress, registerFamilyParts } from '../src/world/family/index';
 import { crystalMesh, openEdges, triangleCount, volume } from '../src/world/family/geometry';
-import { crystalTurn } from '../src/world/family/motion';
+import { crystalTurn, loopAt } from '../src/world/family/motion';
 import { CRYSTAL } from '../src/world/family/settings';
 import { readJson } from './helpers';
 
@@ -49,7 +49,8 @@ describe("cold's crystal", () => {
   });
   it('keeps every twig shorter than its place on the arm is far from the hub, so no two arms\' twigs cross', () => {
     for (const [at, long] of CRYSTAL.twigs) { expect(long).toBeLessThan(at); expect(at).toBeLessThan(1); }
-    expect(CRYSTAL.twig.deg).toBe(60);
+    // At 60 degrees a twig runs level with the next arm; leaning less it stays on its own arm's side.
+    expect(CRYSTAL.twig.deg).toBeLessThanOrEqual(60);
   });
   it('is dressed as clear glass, less than whole, with nothing in it and no light of its own', () => {
     const { piece, dress } = crystalDress(HEIGHT_M);
@@ -64,9 +65,10 @@ describe("cold's crystal", () => {
     expect(dress.glint).toEqual(CRYSTAL.glass.glint);
   });
   it('turns one arm spacing a loop, so the loop closes', () => {
-    expect(crystalTurn(0)).toBe(0);
-    expect(crystalTurn(1)).toBeCloseTo(Math.PI / 3, 12);
-    expect(crystalTurn(0.5)).toBeCloseTo(Math.PI / 6, 12);
+    // It starts three quarters of an arm spacing on, so an arm is upright a quarter of the way through the loop (frame 600, where the unit is judged, is 2.5 bars of the 2 bar loop).
+    expect(crystalTurn(0)).toBeCloseTo(Math.PI / 4, 12);
+    expect(crystalTurn(1) - crystalTurn(0)).toBeCloseTo(Math.PI / 3, 12);
+    expect(crystalTurn(loopAt(2.5))).toBeCloseTo(Math.PI / 3, 12);
   });
   it('draws in the glass\'s three passes', () => {
     const drawer = createCrystalDrawer()({ renderer: {} } as unknown as Parameters<ReturnType<typeof createCrystalDrawer>>[0]);
