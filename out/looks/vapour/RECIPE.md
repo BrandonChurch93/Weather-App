@@ -16,7 +16,7 @@ One ray march inside the glass's own program, lit only by the scene's `light()`.
 | The motion | `vSway`, `vTurn`, `vBack` (`rolls`, the eddies) | The mass holds its place and shape; only its inside turns, and it returns to its first frame at the loop's end (`uLoop`, `uVLoopSec`). |
 | The light | `light()` of `src/world/light/env.ts`, read in the march | Sun by Henyey-Greenstein phase and the long shade; the sky's fill from zenith, horizon and the sea; mounds shade both; the lit side kept one body (`litEven`), the shade side curls. |
 | The kind | `VAPOUR.kinds`, `kindSet(name)` in `settings.ts`; `setKind` in `index.ts` | One row of numbers per kind, read by name into uniforms (`uVKind`, `uVGain`, `uVShade`, `uVFill`, `uVLit`). One program for every kind: the text holds none of a kind's numbers. |
-| The flash | the block inside `#ifdef VAPOUR_NEAR` in `vapour.ts`; `setVapourProgram(materials, frame)` in `index.ts` | A kind with `near` over 0 takes that share of `light()`'s nearby lights along the ray: six reads round the place give the light whole and the way to it, one read a step to the side gives the way's length, four steps of the still body shade it, and two bells round the light's own place make the white heart and the halo. |
+| The flash | the block inside `#ifdef VAPOUR_NEAR` in `vapour.ts`; `setVapourProgram(materials, frame)` in `index.ts` | A kind with `near` over 0 takes that share of `light()`'s nearby lights along the ray: one loop over them (`lightNearWay` of `src/world/light/env.ts`, a seam of Dec 6) gives the light whole, the way to it and how far off it stands, four steps of the still body shade it, and two bells round the light's own place make the white heart and the halo. |
 | The model | `src/world/vapour/model.ts` | The same density and light in plain numbers, for the tests. Every shader change is mirrored here; a test that passes because the model does not see a setting is a failing line. |
 | The seam | `vapourUniforms(ctx)`, `updateVapourUniforms(u, frame)`, `setVapourProgram(materials, frame)` in `src/world/vapour/index.ts` | All the drawer calls. The drawer spreads the uniforms into its material beside its own. |
 
@@ -40,12 +40,20 @@ One ray march inside the glass's own program, lit only by the scene's `light()`.
 - The flash read on four sides of the place: a dark spot before the source (MEASURED by eye on the close-up, frame 1321). Six sides mend it.
 - The flash with no shade: one flat violet sheet over the whole body (MEASURED: the close-up's mean rose 22.7 to 55.9 %).
 - The way's length to the light found by a step toward it: fails inside the light's own ball. A step to the side holds there too.
+- The flash found by eight reads of `light()` (six sides of the place and two a step to the side): right to the eye and 71 % over the kind's draw (MEASURED, below). One loop over the lights gives the same three.
+- How far the lights stand taken as the plain mean of their distances by strength: with more than one light written the white heart is lost, a flat grey disc (MEASURED by eye on the close-up, frame 1321). The mean of one over the distance, turned back, holds it: the nearest light tells most, which is what the eight reads gave.
 - The flash's block behind a branch on a uniform: this renderer pays for it whether it is taken or not (MEASURED in `rainbow`, where nothing is read: 4.6 to 17.9 % of the cloud's draw). Behind a define it costs a kind without a bolt nothing.
 - `--diag 'kind=thunderstorm'` on a layout still does not select the kind (it draws `rainbow`): use `--route 'now?kind=thunderstorm'`; `--diag 'closeup&ui=0&kind=thunderstorm'` holds for the close-up.
 
 ## The cost
 
-The numbers of this head are in the gate report of Dec 6; they are written here at the next head. MEASURED so far (the cloud's draw at 2816x1584, software drawing, this machine, alternated pairs): the kind's numbers as uniforms cost nothing (5,794 against 5,791 ms, medians of three pairs). The flash's block costs a kind without a bolt nothing behind its define.
+MEASURED: the cloud's draw at 2816x1584, software drawing, this machine, alternated pairs, medians of three draws each. The line is 6,200 ms. The machine's load moves these numbers by the hour: compare only inside one run of pairs.
+
+- The kind's numbers as uniforms cost nothing (5,794 against 5,791 ms, medians of three pairs).
+- The flash's block costs a kind without a bolt nothing behind its define. Rainbow with the one loop's text in the program and without it, three pairs (5:40 to 5:45 PM MT, Dec 6): 5,761, 5,816 and 5,731 against 5,745, 5,726 and 5,712 ms (medians 0.6 % apart; the pairs differ by 16, 90 and 19 ms), and its stills are the same bytes.
+- Thunderstorm at the strike (frame 1321, 5:32 to 5:39 PM MT, Dec 6, two pairs of three): without the block 3,818 and 3,893 ms; with the block reading `light()` eight times 6,637 and 6,574 ms (2,750 ms over, 71 %); with the one loop 4,957 and 5,016 ms (1,131 ms over, 29 %; 1,619 ms under the eight reads). An hour before, on a busier machine, the first two stood at 4,318 and 4,218 against 7,272 and 7,215 ms.
+- What is left of the block's price is the shade: `nearSteps` (4) steps of the still body from the place toward the light, at every place of the ray inside the light's reach. The lights themselves are ten short terms.
+- The first switch to a kind with a flash compiles its program once: about 5,200 ms (MEASURED on the eight reads, 18,843 against 13,660 ms; not measured again on the one loop), 5 programs linked once and none after.
 
 ## How another unit takes it
 
