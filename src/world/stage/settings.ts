@@ -59,9 +59,15 @@ export const TOWER = {
   /**
    * THE WHOLE TOWER'S CLOUD for the vapour's ONE body (./tower.ts, `towerBody`; the vapour's ask and the lead's word of Dec 6,
    * 2026, 7:08 PM MT: one list of at most 8 soft masses): the anvil's row as `inside.anvil` writes it and `columnCount`
-   * masses up the column, as `inside.column` writes them but one fewer, so the list is eight. Nothing draws it yet.
+   * masses up the column, as `inside.column` writes them but one fewer, so the list is eight.
+   * `hung`: true and the vapour's drawer draws it (`createVapourBody`, its row `row` of VAPOUR.bodies), in `behind` and in the
+   * sea's image, and the balls are then shells of clear glass with no cloud and no light of their own (the lead's word of
+   * the same hour: balls as shells with no `milk`, no `inner`). false: the cloud is the dress's own `milk`, piece by piece
+   * (`inside`), as it was. IT STANDS AT false: hung, the vapour's body at its starting numbers DARKENS the tower on the
+   * fixed still (MEASURED Dec 6, 2026, 10:33 PM MT, Desktop: the pixels it touches go from 21, 34, 60 to 15, 23, 44 of
+   * 255), so the tower reads as dark empty balls; the row's light is the vapour's to raise, then this word is turned.
    */
-  body: { columnCount: 3 },
+  body: { columnCount: 3, hung: false as boolean, row: 'storm-tower' },
   /**
    * The bubbles' glass (the lead's word of Dec 6, 2026, 5:35 PM MT: clear balls, bright rims, the vapour seen through them):
    * what a metre of it takes of red, green and blue (thinner than the glass's own, so a ball the cloud does not reach is
@@ -76,12 +82,17 @@ export const TOWER = {
    * anvil about 32 on iPhone; a level caps the pixels to a CSS px (config `tiers.budgets`: 1.5 at iPhone's `medium`,
    * 1 at every `low`). The column's balls are never divided less than once (`tower` 1): as plain icosahedra they
    * stand apart as hexagons with gaps between (looked at on iPhone, Dec 6, 2026).
+   * `mirror`: whether the sculpture and the rod are drawn in the sea's image at that level (fault 144, item 1; the
+   * lead's ruling of Dec 6, 2026, 10:23 PM MT: OUT where the table binds, at `low` on every layout and at `medium` on
+   * iPhone; IN at `high` and in capture). MEASURED on the capture frames with and without it: iPhone 155 pixels of
+   * 334,836 differ, each by 1 of 255; iPad and Desktop equal by bytes: the slab under the dish does not show the
+   * mirror today (fault 159), so the draw bought nothing there and cost about 35,000 triangles and 4 calls a frame.
    */
   less: {
-    none: { top: 0, tower: 0 },
-    desktop: { medium: { top: 0, tower: 0 }, low: { top: 1, tower: 1 } },
-    ipad: { medium: { top: 0, tower: 1 }, low: { top: 1, tower: 1 } },
-    iphone: { medium: { top: 1, tower: 1 }, low: { top: 2, tower: 1 } },
+    none: { top: 0, tower: 0, mirror: true },
+    desktop: { medium: { top: 0, tower: 0, mirror: true }, low: { top: 1, tower: 1, mirror: false } },
+    ipad: { medium: { top: 0, tower: 1, mirror: true }, low: { top: 1, tower: 1, mirror: false } },
+    iphone: { medium: { top: 1, tower: 1, mirror: false }, low: { top: 2, tower: 1, mirror: false } },
   },
   /**
    * THE DOOR'S SLICE (kit/03-METHOD.md part 16, line 303: "in slices of at most 50 ms of work"; ./tower.ts, `warmBuffers`):
