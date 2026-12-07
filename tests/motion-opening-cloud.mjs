@@ -3,7 +3,8 @@
 // on the built app in capture at a small size so that it is quick: what is handed to the world at each beat, read
 // from `readout('objects')` beside the pixels. The cloud is the stage's (`openingCloud(input)`, src/scenes/index.ts):
 // the showcase kind's own glass, at its place and box, on every route. Saves three instants side by side under
-// out/looks/motion/.
+// out/work/motion/; with `--write`, under out/looks/motion/ (the tracked picture: a check run in a gate writes no
+// tracked file, the lead's word of Dec 6, 2026, 2:28 PM MT).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,8 +18,9 @@ const WIDE = 704;
 const HIGH = 396;
 const format = { name: `${WIDE}x${HIGH}`, query: '', viewport: { width: WIDE, height: HIGH }, scale: 1 };
 const { failures, check, lap } = steps(LIMIT_MINUTES);
-const folder = 'out/looks/motion';
 const work = 'out/work/motion';
+/** Where the three instants are saved: the tracked look only where `--write` is given. */
+const folder = process.argv.includes('--write') ? 'out/looks/motion' : work;
 mkdirSync(folder, { recursive: true });
 mkdirSync(work, { recursive: true });
 /** The bar the frame is drawn on: the opening's beat is in the address, the weather's time here. */
