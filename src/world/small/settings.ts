@@ -696,7 +696,7 @@ export const ICE = {
   size: [0.003, 0.012] as const, least: 0.6,
   shape: { points: 3, long: 0.5, short: 0.5, waist: 0.26, depth: 0.3 },
   proud: 1.03,
-  dress: { blur: 0, rim: 60, rimThin: 6, tint: [1.5, 1.5, 1.6] as const, edgePx: 0.75, glint: { gain: 1, tight: 600 }, own: [1.6, 1.7, 1.9] as const },
+  dress: { blur: 1, rim: 60, rimThin: 1, tint: [1.5, 1.5, 1.6] as const, edgePx: 0.75, glint: { gain: 1, tight: 600 }, own: [1.6, 1.7, 1.9] as const },
   sparkle: { lights: 6, amount: 6, radius: 1.2, perLoop: 4, sharp: 6, floor: 0.02 },
   twinkle: { name: 'twinkle', amount: 12, most: 2 },
 } as const;
