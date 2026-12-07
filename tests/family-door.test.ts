@@ -4,8 +4,9 @@
 import type { WebGLRenderer } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const dressed: { triangles: number; draws: number; warmed: number }[] = [];
-// The mocked dress's own door: this many programs a dress, one a call, "more" while one is left (as src/world/glass/dress.ts says).
+const dressed: { triangles: number; draws: number; warmed: number; asked: Set<string>; drawnIn: Set<string> }[] = [];
+// The mocked dress's own door: this many programs a dress, one a call, "more" while one is left (as src/world/glass/dress.ts says). Asked by a pass's name it meets that pass's one program and answers that none is
+// left (the world's `warmBuffers(pass)`), and writes the name down (`asked`); a draw writes down the pass it was drawn in (`drawnIn`).
 const PROGRAMS = 3;
 vi.mock('../src/world/glass/dress', async (original) => {
   const real = await original<typeof import('../src/world/glass/dress')>();
@@ -13,10 +14,10 @@ vi.mock('../src/world/glass/dress', async (original) => {
     ...real,
     // A dress that writes down that it was made, how often it was drawn and how many of its programs the door met: no GL is needed to count.
     dressGlass: (_renderer: unknown, mesh: { indices: ArrayLike<number> }) => {
-      const one = { triangles: mesh.indices.length / 3, draws: 0, warmed: 0 };
+      const one = { triangles: mesh.indices.length / 3, draws: 0, warmed: 0, asked: new Set<string>(), drawnIn: new Set<string>() };
       dressed.push(one);
-      const warmBuffers = () => { if (one.warmed >= PROGRAMS) return false; one.warmed += 1; return one.warmed < PROGRAMS; };
-      return { draw: () => { one.draws += 1; return true; }, inner() {}, rimTimes() {}, arrival() {}, milkLight() {}, warmBuffers, dispose() {} };
+      const warmBuffers = (pass?: string) => { if (pass) { one.asked.add(pass); return false; } if (one.warmed >= PROGRAMS) return false; one.warmed += 1; return one.warmed < PROGRAMS; };
+      return { draw: (pass: { name: string }) => { one.draws += 1; one.drawnIn.add(pass.name); return true; }, inner() {}, rimTimes() {}, arrival() {}, milkLight() {}, warmBuffers, dispose() {} };
     },
   };
 });
@@ -27,8 +28,9 @@ import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import type { PartPass } from '../src/world';
 import { GLASS_PASSES } from '../src/world/glass/dress';
-import { createPlatesDrawer } from '../src/world/family/index';
+import { createIconsDrawer, createPlatesDrawer } from '../src/world/family/index';
 import { PLATE, ROW_COST } from '../src/world/family/settings';
+import { lightOf } from '../src/world/light/frame';
 
 const config = loadConfig();
 const renderer = {} as unknown as WebGLRenderer;
@@ -118,6 +120,49 @@ describe("the family's door behind the preloader: the week row's plates", () => 
 
   it('with no frame named there are no plates to size: the door makes nothing and says no more is left', () => {
     const one = drawer();
+    expect(one.warmBuffers!(renderer, 'iphone')).toBe(false);
+    expect(dressed.length).toBe(0);
+  });
+});
+
+// THE ICONS' DOOR (the lead's orders of Dec 7, 2026, 8:21 and 8:32 AM MT: the door named `small-icons` answered done while four of its programs still linked in the first frame, for the icons' drawer had no door). Held here: the
+// door makes every dress the frame's passes then draw with and meets every program of each, drawing nothing; a draw of that frame after it makes no dress; asked again, at 'fill' or with no frame it makes nothing.
+const iconsDrawer = () => createIconsDrawer({ renderer } as unknown as Parameters<typeof createIconsDrawer>[0]);
+/** One frame's passes of the icons, as the pipeline hands them: the glass's three in order, with the frame's own light (`lightOf`), which the sun's dress is keyed by. */
+function drawIcons(one: ReturnType<typeof iconsDrawer>, frame: ReturnType<typeof staged>) {
+  const objects = frame.objects.filter((object) => object.part === 'small-icons');
+  for (const name of GLASS_PASSES) one.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: lightOf(frame) }, frame, objects, camera: {} as never } as PartPass);
+}
+
+describe("the family's door behind the preloader: the week row's icons", () => {
+  beforeEach(() => { dressed.length = 0; });
+
+  it('WITHOUT the door the first draw makes the dresses in its frame (the fault)', () => {
+    drawIcons(iconsDrawer(), staged('iphone', 'low'));
+    expect(dressed.length).toBeGreaterThan(0);
+  });
+
+  for (const [layout, tier] of [['iphone', 'low'], ['iphone', 'high'], ['ipad', 'high'], ['desktop', 'high'], ['iphone', 'final']] as const) {
+    it(`${layout} at ${tier}: the door makes the dresses the frame's passes draw with and meets the programs of the passes each is drawn in, and of no other; the frame's draw then makes none`, () => {
+      const one = iconsDrawer(), frame = staged(layout, tier);
+      door(one, layout, frame);
+      const made = dressed.length;
+      expect(made).toBeGreaterThan(0);
+      for (const dress of dressed) { expect(dress.asked.size).toBeGreaterThan(0); expect(dress.warmed).toBe(0); expect(dress.draws).toBe(0); }
+      drawIcons(one, frame);
+      expect(dressed.length).toBe(made);
+      // Every dress the door made is one the frame draws: none is made for nothing.
+      for (const dress of dressed) expect(dress.draws).toBeGreaterThan(0);
+      // A PROGRAM THE FRAME NEVER DRAWS IS NOT LINKED (the lead's condition 4 of Dec 7, 2026, 8:32 AM MT): the door asked each dress for the passes the frame draws it in, and for no other.
+      for (const dress of dressed) expect([...dress.asked].sort()).toEqual([...dress.drawnIn].sort());
+      expect(one.warmBuffers!(renderer, layout, frame)).toBe(false);
+      expect(dressed.length).toBe(made);
+    });
+  }
+
+  it("at the door's step 'fill' and with no frame named nothing is made", () => {
+    const one = iconsDrawer();
+    expect(one.warmBuffers!(renderer, 'iphone', staged('iphone', 'low'), 'fill')).toBe(false);
     expect(one.warmBuffers!(renderer, 'iphone')).toBe(false);
     expect(dressed.length).toBe(0);
   });
