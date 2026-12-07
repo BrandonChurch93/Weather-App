@@ -262,8 +262,10 @@ export const towardEye = (eye: readonly [number, number, number], x: number, z: 
 export function moonBallPieces(code: string, spanM: number, scale: Scale): IconPiece[] {
   // The Moon screen's ball (`MOON_BALL.screen`): the ball fills its box, cut finer; the lit part by the code's lit share of the BALL's face (so of its own smaller disc a little more:
   // `hollow`, the terminator's half width in the lit part's radii), a little smaller than the ball and drawn nearer the eye.
-  const lit = moonLit(code), screen = isNaN(lit) ? null : MOON_BALL.screen, hollow = 1 - 2 * Math.min(1, Math.abs(lit) / MOON_BALL.screen.share ** 2), nearerM = screen ? screen.nearer * spanM / 2 : 0;
-  const R = spanM * (screen ? 0.5 : MOON_BALL.radiusShare), core = R * (screen ? screen.share : MOON_BALL.coreShare), look = NIGHT_MOON.light;
+  const lit = moonLit(code), screen = isNaN(lit) ? null : MOON_BALL.screen, hollow = 1 - 2 * Math.min(1, Math.abs(lit) / MOON_BALL.screen.share ** 2);
+  // How much nearer the eye the lit part is drawn, in ball radii: a half ball by `nearer`; a crescent, a flat body in the ball's middle plane, by `nearerFlat` and by the ball's own depth at its inner edge.
+  const near = !screen ? 0 : Math.abs(lit) < screen.half ? screen.nearerFlat + Math.sqrt(1 - hollow * hollow) : screen.nearer;
+  const R = spanM * (screen ? 0.5 : MOON_BALL.radiusShare), nearerM = near * R, core = R * (screen ? screen.share : MOON_BALL.coreShare), look = NIGHT_MOON.light;
   // The half ball's turn: the code's own on a plate; on the screen the turn whose lit share of the face is the code's (the half ellipse past the half), its dome to the left for a moon that wanes.
   const toEye = (Math.asin(-hollow) * 180) / Math.PI, turn = MOON_BALL.turnDeg[code] ?? (lit < 0 ? 180 - toEye : toEye), left = -core * Math.sin((turn * Math.PI) / 180);
   const whole: GlassInnerLight = { at: [(left + core) / 2 + MOON_BALL.light.at[0] * core, MOON_BALL.light.at[1] * core, 0], radiusM: MOON_BALL.light.radius * core, amount: MOON_BALL.light.amount };

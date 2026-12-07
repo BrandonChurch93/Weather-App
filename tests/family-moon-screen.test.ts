@@ -23,6 +23,7 @@ import { loadConfig } from '../src/core/config';
 import type { WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import type { SceneValues } from '../src/scenes/contract';
+import { MOON_STARS_NEARER_SHARE } from '../src/scenes/instruments.settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import type { PartFactory, PartPass } from '../src/world';
 import { GLASS_PASSES } from '../src/world/glass/dress';
@@ -91,7 +92,7 @@ describe("the Moon screen's ball: the lit share of the ball's face", () => {
     }
   });
 
-  it('the ball fills its box; the lit part stays inside the ball\'s outline and is drawn nearer the eye by more than the ball\'s radius; a plate\'s ball moon is drawn where it stands', () => {
+  it('the ball fills its box; the lit part stays inside the ball\'s outline and is drawn nearer the eye than the ball\'s front face; a plate\'s ball moon is drawn where it stands', () => {
     const [ball, pearl] = moonBallPieces('0.16', SPAN, 'medium');
     let far = 0, farLit = 0;
     for (let v = 0; v < ball.mesh.positions.length; v += 3) far = Math.max(far, Math.hypot(ball.mesh.positions[v], ball.mesh.positions[v + 1], ball.mesh.positions[v + 2]));
@@ -99,8 +100,11 @@ describe("the Moon screen's ball: the lit share of the ball's face", () => {
     expect(far).toBeCloseTo(R, 6);
     expect(farLit).toBeLessThanOrEqual(R * MOON_BALL.screen.share + 1e-6);
     expect(MOON_BALL.screen.share).toBeLessThan(1);
-    expect(pearl.nearerM).toBeGreaterThan(R);
-    expect(litPart('0.8')?.nearerM).toBeGreaterThan(R);
+    // A crescent, flat in the ball's middle plane, comes nearer than the ball's front face stands at its inner edge; a half ball, a hair smaller than the ball, by more than the ball's depth at the half ball's outline.
+    for (const lit of [0.05, 0.16, 0.3, 0.46]) expect(litPart(`${lit}`)?.nearerM, `${lit}`).toBeGreaterThan(R * Math.sqrt(1 - (1 - 2 * lit) ** 2));
+    for (const lit of [0.5, 0.8, 1]) expect(litPart(`${lit}`)?.nearerM, `${lit}`).toBeGreaterThan(R * Math.sqrt(1 - MOON_BALL.screen.share ** 2));
+    // And under the stage's stars, which stand half a ball's width nearer the eye than the ball's middle, while the moon is under 35 percent lit.
+    for (const lit of [0.05, 0.16, 0.3, 0.8, 1]) expect(litPart(`${lit}`)?.nearerM, `${lit}`).toBeLessThan(2 * R * MOON_STARS_NEARER_SHARE);
     for (const code of MOON_BALL.codes) for (const piece of iconPieces(code as PlateCode, SPAN, 'medium')) expect(piece.nearerM ?? 0, code).toBe(0);
     // A large body of METHOD's table (120,000 triangles, 12 draws): two draws.
     for (const lit of ['0.16', '0.8']) {

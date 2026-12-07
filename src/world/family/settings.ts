@@ -939,10 +939,10 @@ export const MOON_BALL = {
    * box, cut `fine` times finer (a large body of METHOD's table, hundreds of px across), and in it the lit part at the day's own share of the ball's face by area, on the right of a moon that
    * grows and on the left of one that wanes: under `half`, I06's crescent between its outline and the terminator's half ellipse (geometry.ts, `crescentForm`); from `half` up the half ball,
    * turned (as I37 to I39; a crescent that near the half has a line for its ellipse). `share`: the lit part's radius, of the ball's, so the clear wall is seen round it. `nearer`: the lit part
-   * is drawn this many ball radii nearer the eye along the eye's own line, smaller by as much: it is seen where it stands in the ball and the ball's front face, which writes its depth, does
-   * not hide it. `least`: under this lit share nothing is lit and the ball is clear (a new moon, and a ball with no value). Starting numbers, first making.
+   * is drawn nearer the eye along the eye's own line, smaller by as much: it is seen where it stands in the ball and the ball's front face, which writes its depth, does
+   * not hide it. A half ball by this many ball radii (over the ball's depth at the half ball's outline, 0.1); a crescent by `nearerFlat` and by the ball's depth at its inner edge (index.ts, `moonBallPieces`), so the stage's stars, half a ball's width nearer the eye than the ball's middle, stand before it while the moon is under 35 percent lit (a waning crescent of 36 to 47 percent reaches a star's place and stands before it: not mended). `least`: under this lit share nothing is lit and the ball is clear (a new moon, and a ball with no value). Starting numbers, first making.
    */
-  screen: { row: 'moon-ball', fine: 6, share: 0.995, nearer: 1.4, least: 0.005, half: 0.47 },
+  screen: { row: 'moon-ball', fine: 6, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47 },
 };
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
