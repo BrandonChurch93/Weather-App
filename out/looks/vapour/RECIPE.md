@@ -115,3 +115,12 @@ Looks kept (eight): 03 is the mist beside the picture on this tree; 08 is the st
 - The draws (the page's own counter, Now of `clear_night`, live): Desktop 104, iPad 139, iPhone 139 at every level; the body's are 4 of them (a march and a lay-up a pass). The frame does not fall with the level here.
 - In a capture the body marches whole in its pass: its two draws 190 and 198 ms of 5,154 and 5,204 ms a frame (every draw waited for), 3.7 and 3.8 %.
 - FOUND beside it, not the vapour's: every live frame links one program of three.js's own basic material (the stand-in drawer makes a material at every draw), and on iPad and iPhone 4 to 8 buffers a frame.
+
+## The door behind the preloader, and the mirror by level (Dec 6, 11:05 PM MT)
+
+- `warm(layout)` on a body and `warmBuffers(renderer, layout)` on the free bodies' drawer: ONE thing a call, in this order: the mirror's small target, the one behind, the march's program begun, the march drawn into one pixel, the lay-up's program begun, the lay-up drawn. Six calls where the card is ready at once. While the card builds a program off the main thread the door answers "more" and makes nothing (`VAPOUR.body.doorWaits` calls at most, then it draws anyway).
+- The pair is sized as the pipeline sizes its passes: `max(2, round(the frame's CSS size * the ratio in force))`, the mirror `round` of the water's share of that (`src/world/pipeline.ts`, not exported yet: asked of the world). The door is handed no level and no frame; it reads the renderer's own size and ratio, which the page caps to its level.
+- A program is the same to three.js only if the material's texts, defines and words are the same and a target is bound: so the door's march is made by the one maker a draw uses (`marchOf`), on the body's own hull, and kept to the body's end (three.js frees a program with its last material).
+- The march has two kinds of sampler (3D and 2D). With no value handed they all read unit 0, which is an error to the card, so the door hands each a texel of its own kind, read from the program's own list.
+- The drawer's door makes a spare body and hands it to the first object drawn. A second object's body makes its own hull's buffers at its first draw (MEASURED at the door: 5 buffers made in the call that draws the march): not at the door, which is handed no count of objects.
+- The mirror by level: `VAPOUR.body.mirror`, a row of numbers. Out at `low` on every layout and at `medium` on iPhone; in at `high` and in a capture. The door still makes the mirror's small target at every level: a level makes nothing.

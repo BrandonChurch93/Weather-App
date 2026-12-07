@@ -10,6 +10,7 @@ import { glassOfFrame } from '../glass/dress';
 import { GLASS_VERT } from '../glass/shaders';
 import { VAPOUR_FRAG } from '../glass/vapour';
 import type { PartPass } from '../index';
+import { WATER } from '../water/settings';
 import { VAPOUR, kindSet } from './settings';
 import { vapourSteps, vapourUniforms, updateVapourUniforms, type VapourArrival, type VapourUniforms } from './index';
 
@@ -110,6 +111,15 @@ export interface VapourBody {
   /** Draws in `behind` and `mirror`; any other pass, or no frame being drawn: nothing, and false. `model`: the body's frame to the stage's. */
   draw(pass: PartPass, model: THREE.Matrix4, given: BodyGiven): boolean;
   info(): { triangles: number; draws: number; steps: number; scale: number };
+  /**
+   * THE DOOR BEHIND THE PRELOADER (the world's `warmBuffers(renderer, layout)`, ../index.ts; kit/03-METHOD.md part 16):
+   * ONE thing a call of what the body's first live draw would otherwise make in a frame the visitor sees, for the
+   * layout in hand: the renderer's two small targets with their storage, sized as the pipeline sizes its passes;
+   * then the march's program and the lay-up's, each begun in one call and drawn once into one pixel of the body's
+   * own small target in a later one (kit part 16: "one shader to a slice"), which makes the hull's buffers too. It
+   * answers true, "more", while one is left, and leaves the renderer and the target that was bound as they stood.
+   */
+  warm(layout: 'desktop' | 'ipad' | 'iphone'): boolean;
   dispose(): void;
 }
 
@@ -130,6 +140,24 @@ export const BODY_PASSES = ['mirror', 'behind'] as const;
 export function bodyHalfShare(layout: 'desktop' | 'ipad' | 'iphone', capture: boolean, floatOk = true): number {
   const share = capture ? ((VAPOUR.halfSize as { capture?: number }).capture ?? 1) : VAPOUR.halfSize[layout];
   return floatOk && share < 1 ? share : 1;
+}
+/**
+ * A pass's picture as the pipeline sizes it, for the door, which is handed no pass: the pipeline's own rule
+ * (../pipeline.ts, createPipeline: every target is max(2, round(the frame's size * its pixel ratio)), the mirror the
+ * water's share of that, WATER.mirrorScale, rounded), not exported there yet (asked of the world by the lead's word
+ * of 10:48 PM MT, Dec 6: this line is swapped for the export when it stands). `width`, `height`: the frame's own, CSS
+ * px; `pixelRatio`: the ratio in force, which the page has capped to its level. A draw reads the pass's own size.
+ */
+export function bodyPassPx(pass: string, layout: 'desktop' | 'ipad' | 'iphone', width: number, height: number, pixelRatio: number): [number, number] {
+  const w = Math.max(2, Math.round(width * pixelRatio)), h = Math.max(2, Math.round(height * pixelRatio));
+  return pass === 'mirror' ? [Math.round(w * WATER.mirrorScale[layout]), Math.round(h * WATER.mirrorScale[layout])] : [w, h];
+}
+/**
+ * Whether a body stands in the mirror (VAPOUR.body.mirror, the lead's ruling of 10:48 PM MT, Dec 6): at `high` and in
+ * a capture on every layout, never at `low`, and not at `medium` on iPhone. A row of numbers: nothing is made at a step.
+ */
+export function bodyInMirror(layout: 'desktop' | 'ipad' | 'iphone', level: 'high' | 'medium' | 'low', capture: boolean): boolean {
+  return capture || VAPOUR.body.mirror[layout][level] > 0;
 }
 /** The small target's size for a pass's own picture of `width` by `height` px. */
 export function bodyHalfPx(width: number, height: number, share: number): [number, number] {
@@ -158,6 +186,26 @@ function smallsFreed(renderer: object, user: object): void {
   SMALLS.delete(renderer);
 }
 
+const smallOf = (w: number, h: number): THREE.WebGLRenderTarget => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace });
+/** The march's material: ONE way of making it, so the door's and a draw's are the same program to three.js (same texts, same defines, same words). */
+const marchOf = (uniforms: Record<string, THREE.IUniform>, near: boolean): THREE.ShaderMaterial => {
+  const m = new THREE.ShaderMaterial({ vertexShader: GLASS_VERT, fragmentShader: VAPOUR_FRAG, uniforms, side: THREE.FrontSide, depthTest: false, depthWrite: false, ...PREMUL, defines: near ? { VAPOUR_NEAR: 1 } : {} });
+  m.toneMapped = false; return m;
+};
+/** The small targets that stand at their present size by a draw's or the door's own making (the door makes none twice). */
+const STORED = new WeakSet<THREE.WebGLRenderTarget>();
+/** The hull drawn nowhere (no size), and the hull across the whole view of the door's own camera (a default one: at the middle, looking down -z). */
+const NOWHERE = new THREE.Matrix4().makeScale(0, 0, 0);
+const DOOR_HULL = new THREE.Matrix4().compose(new THREE.Vector3(0, 0, -4), new THREE.Quaternion(), new THREE.Vector3(4, 4, 4));
+/** A program as three.js holds it, as far as the door reads it. */
+interface DoorProgram { isReady(): boolean; getUniforms(): { seq: { id: string; type?: number }[] } }
+/** One texel for a sampler of the card's kind (GL's own numbers: sampler2D, sampler3D); DOOR_OTHERS: the kinds of sampler the door has no texel for. */
+const DOOR_SAMPLERS = new Map<number, () => THREE.Texture>([
+  [0x8b5e, () => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; }],
+  [0x8b5f, () => { const t = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); t.needsUpdate = true; return t; }],
+]);
+const DOOR_OTHERS = new Set([0x8b60, 0x8b62, 0x8dc1, 0x8dc4, 0x8dc5, 0x8dca, 0x8dcb, 0x8dcc, 0x8dcf, 0x8dd2, 0x8dd3, 0x8dd4, 0x8dd7]);
+
 /** A body's own words (settings.ts, VAPOUR.bodies): its kind's row by the same name. */
 export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed: number }, name: string): VapourBody {
   const { renderer, seed } = context;
@@ -180,6 +228,11 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
   const self = {};
   let half: { targets: Map<string, THREE.WebGLRenderTarget>; up: THREE.ShaderMaterial } | null = null;
   const view = new THREE.Vector4();
+  // The door's own: what it has built, the drawing's size, a camera for three.js to prepare a material with.
+  // (0: not begun; a count: the calls since its build began; 'done'.)
+  const warmed: { march: number | 'done'; lay: number | 'done' } = { march: 0, lay: 0 };
+  let doorMarch: THREE.ShaderMaterial | null = null;
+  const drawing = new THREE.Vector2(), door = new THREE.PerspectiveCamera();
   const clearWas = new THREE.Color();
   const lift = () => { const m = new THREE.ShaderMaterial({ vertexShader: LIFT_VERT, fragmentShader: LIFT_FRAG, uniforms: { uBodyHalf: { value: null }, uBodyView: { value: new THREE.Vector4() } }, side: THREE.FrontSide, depthTest: false, depthWrite: false, ...PREMUL }); m.toneMapped = false; return m; };
   // The steps a pass takes: the layout's own, by the row's share (a thin body needs fewer) and the pass's, never under VAPOUR.body.leastSteps.
@@ -197,8 +250,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     const near = kindSet(name).near > 0;
     // ONE material for both passes, so the march's long text is ONE program a body's kind (a material a side was two).
     // The pass's own words (its steps, its model) are set at each draw.
-    const march = new THREE.ShaderMaterial({ vertexShader: GLASS_VERT, fragmentShader: VAPOUR_FRAG, uniforms: bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: stepsOf(steps, 1) }), side: THREE.FrontSide, depthTest: false, depthWrite: false, ...PREMUL, defines: near ? { VAPOUR_NEAR: 1 } : {} });
-    march.toneMapped = false;
+    const march = marchOf(bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: stepsOf(steps, 1) }), near);
     return { frame, own, march, of: shape.lobes.flatMap((l) => [...l]).concat(shape.widthM, shape.heightM), hull, frameOf, scale: scene.scale };
   };
 
@@ -208,7 +260,9 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       const frame = glassOfFrame(renderer);
       if (!frame) return false;
       const format = pass.frame.format;
-      const steps = vapourSteps(format.layout, format.tier === 'final' ? 'high' : format.tier, format.capture);
+      const level = format.tier === 'final' ? 'high' : format.tier;
+      if (pass.name === 'mirror' && !bodyInMirror(format.layout, level, format.capture)) return false;
+      const steps = vapourSteps(format.layout, level, format.capture);
       // Made anew only where the body handed differs by a number from the one made (a seat may hand a new object each frame).
       if (!made || made.frame !== frame || !same(made.of, given)) { if (made) made.march.dispose(); made = make(frame, { widthM: given.boxM[0], heightM: given.boxM[1], lobes: given.masses }, steps); }
       const a = given.arrival ?? null;
@@ -235,7 +289,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
         const [w, h] = bodyHalfPx(view.z, view.w, share);
         if (!half) half = { targets: smallsOf(renderer, self), up: lift() };
         let small = half.targets.get(pass.name);
-        if (!small) { small = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace }); half.targets.set(pass.name, small); }
+        if (!small) { small = smallOf(w, h); half.targets.set(pass.name, small); STORED.add(small); }
         else if (small.width !== w || small.height !== h) small.setSize(w, h);
         const clearAlpha = renderer.getClearAlpha(); renderer.getClearColor(clearWas);
         renderer.autoClear = false;
@@ -252,6 +306,66 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       return true;
     },
     info: () => ({ ...last }),
-    dispose() { box.dispose(); if (made) { made.march.dispose(); made = null; } if (half) { smallsFreed(renderer, self); half.up.dispose(); half = null; } },
+    warm(layout) {
+      const share = bodyHalfShare(layout, false, floatOk);
+      // 1 and 2. The renderer's pair, a target a call, each at its own pass's size with its storage, so the first draw
+      // re-sizes nothing. The size is the frame's own where one is being drawn (the glass's uRT, read only), else the
+      // renderer's own size and pixel ratio by the pipeline's rule (bodyPassPx). Both are made whatever the level:
+      // a body out of the mirror at one level stands in it at another, and a level makes nothing.
+      if (share < 1) {
+        if (!half) half = { targets: smallsOf(renderer, self), up: lift() };
+        const rt = glassOfFrame(renderer)?.uRT?.value as THREE.Vector2 | undefined;
+        const ratio = rt && rt.isVector2 ? 1 : renderer.getPixelRatio();
+        if (rt && rt.isVector2) drawing.copy(rt); else renderer.getSize(drawing);
+        for (const pass of BODY_PASSES) {
+          const [w, h] = bodyHalfPx(...bodyPassPx(pass, layout, drawing.x, drawing.y, ratio), share);
+          let small = half.targets.get(pass);
+          if (small && small.width === w && small.height === h && STORED.has(small)) continue;
+          if (!small) { small = smallOf(w, h); half.targets.set(pass, small); } else if (small.width !== w || small.height !== h) small.setSize(w, h);
+          renderer.initRenderTarget(small); STORED.add(small);
+          return true;
+        }
+      }
+      // Then the programs, the march's and (at half size) the lay-up's, each in two calls and never two in one. The
+      // first call hands the material to three.js on the body's own hull, with a target bound as in a draw (three.js
+      // keys a program by the target's kind), which begins its build. While the card builds it off the main thread the
+      // door answers "more" and makes nothing (VAPOUR.body.doorWaits calls at most). The last call draws the hull once
+      // into ONE pixel of a target of the body's own (the kit: "each shader drawn once into a 1 px corner so the card
+      // builds it then and not at first use"), which also makes the hull's own buffers.
+      // The door's material of the march is kept to the body's end: three.js frees a program with its last material.
+      const which = warmed.march !== 'done' ? 'march' : share < 1 && warmed.lay !== 'done' ? 'lay' : null;
+      if (!which) return false;
+      const material = which === 'march' ? (doorMarch ??= marchOf({}, kindSet(name).near > 0)) : half!.up;
+      const program = (): DoorProgram | undefined => (renderer.properties.get(material) as { currentProgram?: DoorProgram }).currentProgram;
+      const calls = warmed[which] as number;
+      if (calls > 0 && program() && !program()!.isReady() && calls <= VAPOUR.body.doorWaits) { warmed[which] = calls + 1; return true; }
+      const into = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel(), auto = renderer.autoClear;
+      const small = half ? half.targets.get(BODY_PASSES[0])! : null;
+      const own = small ?? new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+      mesh.material = material; mesh.matrix.copy(DOOR_HULL); mesh.matrixWorld.copy(DOOR_HULL);
+      renderer.setRenderTarget(own);
+      let more = true;
+      if (calls === 0) { renderer.compile(scene, door); warmed[which] = 1; }
+      else {
+        // The text's own samplers, as the card lists them, each handed one texel of its own kind (two kinds of
+        // sampler on one unit are an error to the card); a kind the door has no texel for: the hull is drawn at no size.
+        const samplers = which === 'march' ? program()!.getUniforms().seq.filter((u) => DOOR_SAMPLERS.has(u.type ?? 0) || DOOR_OTHERS.has(u.type ?? 0)) : [];
+        const texels: THREE.Texture[] = [];
+        if (samplers.some((u) => !DOOR_SAMPLERS.has(u.type ?? 0))) { mesh.matrix.copy(NOWHERE); mesh.matrixWorld.copy(NOWHERE); }
+        else for (const u of samplers) { const t = DOOR_SAMPLERS.get(u.type!)!(); texels.push(t); material.uniforms[u.id] = { value: t }; }
+        own.viewport.set(0, 0, 1, 1); own.scissor.set(0, 0, 1, 1); own.scissorTest = true;
+        renderer.setRenderTarget(own); renderer.autoClear = false;
+        renderer.render(scene, door);
+        renderer.autoClear = auto;
+        own.viewport.set(0, 0, own.width, own.height); own.scissor.set(0, 0, own.width, own.height); own.scissorTest = false;
+        for (const t of texels) t.dispose();
+        warmed[which] = 'done';
+        more = which === 'march' && share < 1;
+      }
+      renderer.setRenderTarget(into, face, level);
+      if (!small) own.dispose();
+      return more;
+    },
+    dispose() { doorMarch?.dispose(); doorMarch = null; box.dispose(); if (made) { made.march.dispose(); made = null; } if (half) { smallsFreed(renderer, self); half.up.dispose(); half = null; } },
   };
 }
