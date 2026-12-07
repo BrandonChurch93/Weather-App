@@ -117,6 +117,8 @@ export interface Pipeline {
   drawPart(part: BuiltPart, pass: PartPass): void;
   /** The same pipeline at a new frame size (same layout, pixel ratio and tier): targets resized, nothing made anew. */
   resize(width: number, height: number): void;
+  /** The same pipeline at another level or pixel ratio: what they name set again on what stands, nothing made anew. */
+  relevel(level: Level, pixelRatio: number): void;
   dispose(): void;
   info(): Record<string, unknown>;
   slotList(): Slot[];
@@ -223,16 +225,17 @@ function pickLayout(config: PipelineConfig, width: number, height: number): Layo
 }
 
 export function createPipeline(opts: PipelineOptions): Pipeline {
-  const { renderer, config, pixelRatio } = opts;
+  const { renderer, config } = opts;
+  let pixelRatio = opts.pixelRatio; // the page's own, as the frame hands it: changed in place by `relevel`, the pipeline kept
   let width = opts.width, height = opts.height; // the frame's size: changed in place by resize, the pipeline kept
   const seed = opts.seed ?? config.seed;
   const layout = opts.layout || pickLayout(config, width, height);
-  const level = opts.level || 'high';
+  let level = opts.level || 'high'; // changed in place by `relevel`, the pipeline kept
   const capture = !!opts.capture;
   const route = opts.glassRoute || GLASS.chosen;
   const size = config.sizes[layout];
   const kFrame = width / size.width; // the reference frame scaled to this frame
-  const pr = passRatio({ layout, level, capture, pixelRatio }, config);
+  let pr = passRatio({ layout, level, capture, pixelRatio }, config);
   // The frame's size in hand, as `passSizePx` takes it: read anew at each ask, since resize changes it in place.
   const sizeInHand = () => ({ layout, level, capture, width, height, pixelRatio });
   let [rtW, rtH] = passSizePx('behind', sizeInHand(), config);
@@ -294,7 +297,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The cloud.
   const seen = camCfg.box;
   const heightM = opts.heightM ?? ((seen.y1 - seen.y0) / (seen.x1 - seen.x0)) * W; // MOTION 12.2: the box the sculpture is seen in
-  const detail = level === 'low' ? Math.round(GLASS.meshDetail * 0.7) : GLASS.meshDetail;
+  // The mesh by level. A page keeps both from the start (`relevel`: a step of level builds none): the fit to the box
+  // is the finer mesh's, and the coarser one is the same lobes built again. A capture holds the one of its level.
+  const detailAt = (at: Level) => (at === 'low' ? Math.round(GLASS.meshDetail * 0.7) : GLASS.meshDetail);
+  const detail = detailAt(capture ? level : 'high');
   let lobes = stretchLobes(fitLobes(CLOUD_LOBES as Lobe[], GLASS.smoothK, W, LOW), heightM);
   let cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
   // The box is a seen box (MOTION 12.2): the mesh is measured as the rest camera sees it, and the lobes are set again
@@ -316,13 +322,24 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
   }
   const cloudH = cloud.yMax - cloud.yMin, cloudCy = (cloud.yMax + cloud.yMin) / 2;
+  const cloudCoarse = capture ? null : buildCloudGeometry(lobes, GLASS.smoothK, detailAt('low'));
+  const meshAt = (at: Level) => (at === 'low' && cloudCoarse ? cloudCoarse : cloud);
   const noise = buildNoise(seed);
 
   // Slots.
-  const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
-  const slotCount = Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)); // a layout may hold more than the table's (the phone's curtain)
+  // The count at a level: how many slots the list holds for it, and how many of them are in use. A page's list is the
+  // longest of its three levels', so a step of level keeps the list and changes the count in use alone (`relevel`).
+  const countAt = (level: Level) => {
+    const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
+    return { list: Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)), inUse: Math.round(RAIN.bornPerShownSecond * loopSec * countK) }; // a layout may hold more than the table's (the phone's curtain)
+  };
+  const levelsHeld: readonly Level[] = capture ? [level] : ['high', 'medium', 'low'];
+  const slotCount = Math.max(...levelsHeld.map((at) => countAt(at).list));
   const slots = buildSlots(seed, slotCount, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S, RAIN.rate.poolMmH);
-  const slotsInUse = Math.round(RAIN.bornPerShownSecond * loopSec * countK);
+  let slotsInUse = countAt(level).inUse;
+  // One of a thing for each count in use among the levels held (two on a page: `high` and `medium` share theirs).
+  const inUseHeld = [...new Set(levelsHeld.map((at) => countAt(at).inUse))];
+  const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));
 
   // The light: the sky's own holders (the sun's colour after the air and the three fills), written once a frame by
   // `setSky` after the sun is placed; beside them this pipeline's own sun direction, loop share, noise and deep water.
@@ -334,7 +351,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The far sky and the sea's own mirror keep the sky by formula, per ray.
   const pano = createPanorama({ halfFloat: floatOk });
   const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...nearU, ...pano.uniforms };
-  const baseSteps = (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout]) * (capture ? 1 : VAPOUR.levelSteps[level]);
+  let baseSteps = (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout]) * (capture ? 1 : VAPOUR.levelSteps[level]);
   const model = new THREE.Matrix4();
   const invModel = new THREE.Matrix4();
   // The vapour's own uniforms come from its builder's call (src/world/vapour): its noise from the seed, its kind, its
@@ -437,7 +454,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const glassMirrorMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(1, false, 'shell', true, { arrival: true }), side: THREE.BackSide, uniforms: { ...glassU, ...cloudWallU, ...arrivalU, uVSteps: { value: Math.max(8, Math.round(baseSteps / 2)) } }, ...PREMUL_FACTORS });
   const backMat = mat({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide });
   const vapMat = mat({ vertexShader: GLASS_VERT, fragmentShader: VAPOUR_FRAG, uniforms: { ...envU, ...vapU, uVSteps: { value: baseSteps } }, depthTest: false, depthWrite: false, ...PREMUL });
-  const cloudMesh = new THREE.Mesh(cloud.geometry, glassMat);
+  const cloudMesh = new THREE.Mesh(meshAt(level).geometry, glassMat);
   const sCloud = single(cloudMesh);
 
   // three.js transmission, measured as a route and not used (METHOD, What has been measured before).
@@ -457,8 +474,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // Rain and crowns: one slot list. A draw holds only the slots in use (`slotInUse`: spread through the loop), in the
   // list's order, and of them only the ones `keep` names; set here, where the layout is known, never by the frame.
   // The list is cut by birth into runs (./weather/flight.ts): one geometry a run, drawn in the list's order.
-  const inst = (base: THREE.BufferGeometry, keep: (id: number) => boolean = () => true) => {
-    const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, slotsInUse, slotCount) && keep(id));
+  const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number) => boolean = () => true) => {
+    const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, slotCount) && keep(id));
     return flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts).map((part) => {
       const g = new THREE.InstancedBufferGeometry();
       g.index = base.index; g.setAttribute('position', base.attributes.position);
@@ -480,18 +497,18 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const fallS = (y: number) => Math.sqrt(2 * y / MOTION.g) / MOTION.S;
   const fallMostS = fallS(slots.list.reduce((m, sl) => Math.max(m, sl.beadY), 0) + Math.abs(hover.x));
   const fallLeastS = slots.list.reduce((m, sl) => Math.min(m, sl.fallShownS), Infinity);
-  const rainGeo = inst(unit);
+  const rainGeo = byInUse((inUse) => inst(unit, inUse));
   const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, level, lean: slotU.uLeanK });
   const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, ...rainOwn } });
-  const sRain = inFlight(rainGeo, rainMat, 0, RAIN.hangShownS + fallMostS); // a drop is drawn from its birth to its landing
+  const sRainBy = byInUse((inUse) => inFlight(rainGeo.get(inUse)!, rainMat, 0, RAIN.hangShownS + fallMostS)); // a drop is drawn from its birth to its landing
   // The rain's mirror on the sea (the rain's lines): a share of the list, the heavier drops only. The sea's ripples break the image of a speck.
-  const rainMirrorGeo = inst(unit, (id) => slots.list[id].sizeMm >= RAIN.mirror.fromMm);
-  const sRainMirror = inFlight(rainMirrorGeo, rainMat, 0, RAIN.hangShownS + fallMostS);
+  const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, (id) => slots.list[id].sizeMm >= RAIN.mirror.fromMm));
+  const sRainMirrorBy = byInUse((inUse) => inFlight(rainMirrorGeo.get(inUse)!, rainMat, 0, RAIN.hangShownS + fallMostS));
   const ringMat = mat({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true,
     uniforms: { uRingRect: { value: ringStampRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: new THREE.Vector4(RINGS.heightAtM, RINGS.heightAtMm, RINGS.heightPow, RINGS.heightMostM) }, uClassMm: { value: new THREE.Vector2(...RINGS.classMm) }, uRingFade: { value: RINGS.fadeS }, uPix: bgMat.uniforms.uPix, uCamPos: bgMat.uniforms.uCamPos, uRingSpeed: { value: RINGS.speedMS }, uHollow: { value: new THREE.Vector4(CROWN.fromMm, HOLLOW.baseTimes * CROWN.lowR[1], HOLLOW.baseTimes * CROWN.tallR[1], CROWN.lifeS) }, uHollowDepth: { value: HOLLOW.depth }, uHollowShape: { value: new THREE.Vector2(HOLLOW.softShare, HOLLOW.towardEye) }, uCrestGap: { value: RINGS.crestGapM }, uRingPad: { value: RINGS.stampPadTexels * RINGS.squareM / ringPx } } });
   // The water's: the ring trains, one stamp for each landing of the rain that is still spreading (./water/rings.ts).
   // The list is the rain's own `landings`, made again only when the frame's lean changes.
-  const ringData = new Float32Array(ringStampsMost(slotsInUse, loopSec, MOTION.S) * RING_STRIDE);
+  const ringData = new Float32Array(ringStampsMost(Math.max(...inUseHeld), loopSec, MOTION.S) * RING_STRIDE);
   const ringAttr = new THREE.InstancedBufferAttribute(ringData, RING_STRIDE); ringAttr.setUsage(THREE.DynamicDrawUsage);
   const ringGeo = new THREE.InstancedBufferGeometry();
   const ringShape = ringStampShape(); // the water's: the stamp's flat ring, so the calm disc inside a ring is not drawn
@@ -516,12 +533,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const crownMat = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL,
     uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uCrownLife: { value: CROWN.lifeS }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) }, uCrownNear: { value: 0 }, uBoltFoot: bgMat.uniforms.uBoltFoot } }); // seam (pipeline): the crowns read the bolt's foot
   // The crowns' geometry holds only the drops that raise a crown (CROWN_VERT's own test on `aSlot.w`): about one slot in 15.
-  const crownGeo = inst(cyl, (id) => slots.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))));
-  const sCrown = inFlight(crownGeo, crownMat, RAIN.hangShownS + fallLeastS, RAIN.hangShownS + fallMostS + CROWN.lifeS / MOTION.S); // a crown lives from its drop's landing
+  const crownGeo = byInUse((inUse) => inst(cyl, inUse, (id) => slots.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3)))));
+  const sCrownBy = byInUse((inUse) => inFlight(crownGeo.get(inUse)!, crownMat, RAIN.hangShownS + fallLeastS, RAIN.hangShownS + fallMostS + CROWN.lifeS / MOTION.S)); // a crown lives from its drop's landing
   // The rain's veil (the rain's lines): its oval column from the sea to the belly, drawn before the streaks' first run, so the marks stand on it.
   const veilMat = mat({ vertexShader: VEIL_VERT, fragmentShader: VEIL_FRAG, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...rainOwn } });
-  const veil = new THREE.Mesh(cyl, veilMat); veil.frustumCulled = false; veil.renderOrder = -1; sRain.add(veil);
-  const veilMirror = new THREE.Mesh(cyl, veilMat); veilMirror.frustumCulled = false; veilMirror.renderOrder = -1; sRainMirror.add(veilMirror); // the veil in the mirror's own scene
+  for (const s of [...sRainBy.values(), ...sRainMirrorBy.values()]) { const veil = new THREE.Mesh(cyl, veilMat); veil.frustumCulled = false; veil.renderOrder = -1; s.add(veil); } // in the mirror's own scene too
+  // The fall in hand: the scenes of the count in use at the level in hand (`relevel` names them again).
+  let sRain = sRainBy.get(slotsInUse)!, sRainMirror = sRainMirrorBy.get(slotsInUse)!, sCrown = sCrownBy.get(slotsInUse)!;
 
   // The bow: the sculpture's own, on an upright plane behind the glass (METHOD part 8, MOTION 3.6).
   const hasRing = layout !== 'desktop';
@@ -599,6 +617,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // counter round each draw: every owner reads its own triangles and calls from `info().byPart` (lab/glass/owners.mjs).
   const drawnBy = new Map<string, { triangles: number; calls: number }>();
   const drawnAdd = (name: string, triangles: number, calls: number) => { const row = drawnBy.get(name) ?? { triangles: 0, calls: 0 }; row.triangles += triangles; row.calls += calls; drawnBy.set(name, row); };
+  // What the card took in each owner's draws since the pipeline was made, less what was let go there: programs,
+  // meshes and textures, read from the renderer's own lists round each draw (`info().madeByPart`). It is what no door
+  // made; the rest of `info().held` is the doors' and the frame's own.
+  const madeBy = new Map<string, number[]>();
+  const heldNow = () => [renderer.info.programs?.length ?? 0, renderer.info.memory.geometries, renderer.info.memory.textures];
+  const madeAdd = (name: string, was: number[]) => { const row = madeBy.get(name) ?? [0, 0, 0]; heldNow().forEach((n, i) => { row[i] += n - was[i]; }); madeBy.set(name, row); };
   const place = opts.place ?? SHOWCASE_PLACE;
   let moon: StageMoon | null = null; // a readout for info() only; the moon is not drawn yet
   let sunAt = { altitudeDeg: 0, azimuthDeg: 0 };
@@ -746,13 +770,15 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
 
   let sculptureHere = true;
   let rainHere = true;
+  let sizeStale = false; // set by `relevel`: a level's cap changes the drawn size while the frame's size stands
   /**
    * A new size of the same layout, pixel ratio and tier (a size move, MOTION 9.3): the targets take the new size
    * and the two sizes the shaders read follow. The mesh, the materials, the sky's picture and every seeded thing are
    * kept: nothing is made anew, so a move costs a frame what a frame costs.
    */
   function resize(toWidth: number, toHeight: number) {
-    if (toWidth === width && toHeight === height) return;
+    if (toWidth === width && toHeight === height && !sizeStale) return;
+    sizeStale = false;
     width = toWidth; height = toHeight;
     [rtW, rtH] = passSizePx('behind', sizeInHand(), config);
     rtSize.set(rtW, rtH);
@@ -767,6 +793,25 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The water's: the rings' stamp follows the drawn width (D183). It is drawn whole each frame, so nothing is lost.
     const ringTo = ringSizePx(layout, level, rtW);
     if (ringTo !== ringPx) { ringPx = ringTo; rtRings.setSize(ringPx, ringPx); ringMat.uniforms.uRingPad.value = RINGS.stampPadTexels * RINGS.squareM / ringPx; }
+  }
+
+  /**
+   * The same pipeline at another level (fault 149: a step of level makes nothing new). What a level names is set
+   * again on what stands: the pixel ratio in force and with it the targets' storage, the cloud's mesh, the count of
+   * the fall in use and its runs, the vapour's steps. No target, program, texture or mesh is made here: both meshes
+   * and both counts' runs are the pipeline's from the start. A capture has one level and keeps it; its pixel ratio may change.
+   */
+  function relevel(to: Level, ratio: number) {
+    if (capture) to = level;
+    if (to === level && ratio === pixelRatio) return;
+    level = to; pixelRatio = ratio;
+    pr = passRatio({ layout, level, capture, pixelRatio }, config);
+    sizeStale = true; resize(width, height); // the targets' storage follows the drawing's size: here and at a change of the frame's size, nowhere else
+    cloudMesh.geometry = meshAt(level).geometry;
+    slotsInUse = countAt(level).inUse; slotU.uCount.value = slotsInUse; hitsLean = null; // the landings are the count's own
+    sRain = sRainBy.get(slotsInUse)!; sRainMirror = sRainMirrorBy.get(slotsInUse)!; sCrown = sCrownBy.get(slotsInUse)!;
+    baseSteps = VAPOUR.steps[layout] * VAPOUR.levelSteps[level];
+    glassU.uVSteps.value = vapMat.uniforms.uVSteps.value = baseSteps; glassMirrorMat.uniforms.uVSteps.value = Math.max(8, Math.round(baseSteps / 2));
   }
 
   function drawPart(part: BuiltPart, pass: PartPass) {
@@ -943,9 +988,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       const mirrored = name === 'mirror';
       for (const d of list) {
         r.setRenderTarget(target);
+        const held = heldNow();
         const triangles = r.info.render.triangles, calls = r.info.render.calls;
         d.drawer.draw({ name, mirrored, shared: { ...shared, near: nearDesks.deskOf(d.part) }, frame, objects: d.objects, camera: mirrored ? camMirror : cam });
         drawnAdd(d.standIn ? 'stand-ins' : d.part ?? 'unnamed', r.info.render.triangles - triangles, r.info.render.calls - calls);
+        madeAdd(d.standIn ? 'stand-ins' : d.part ?? 'unnamed', held);
       }
     };
     drawnBy.clear();
@@ -1028,7 +1075,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function info(): Record<string, unknown> {
     return {
       horizonRowShare: horizonRowShare(viewProj.elements), // of the last frame drawn; see ./shared/horizon.ts
-      triangles: last.triangles, drawCalls: last.calls, byPart: Object.fromEntries([...drawnBy].map(([name, row]) => [name, { ...row }])), glassRoute: route, glassRoutes: GLASS.routes, views: [NO_GLOW_VIEW, RAW_VIEW, ...LAYER_VIEWS.keys()], standIns: STAND_INS, notBuilt: NOT_BUILT,
+      triangles: last.triangles, drawCalls: last.calls, byPart: Object.fromEntries([...drawnBy].map(([name, row]) => [name, { ...row }])), madeByPart: Object.fromEntries(madeBy), held: heldNow(), glassRoute: route, glassRoutes: GLASS.routes, views: [NO_GLOW_VIEW, RAW_VIEW, ...LAYER_VIEWS.keys()], standIns: STAND_INS, notBuilt: NOT_BUILT,
       layout, level, capture, renderSize: [rtW, rtH], pixelRatioInForce: pr, vapourSteps: baseSteps, vapourHalfShare: vapourHalf ? halfShare : 1, slots: slotCount, slotsInUse,
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
       cloudLowTopM: [cloud.yMin, cloud.yMax], boxLowTopM: [LOW, LOW + heightM], cloudSeenRows: seenRows(cloud.geometry), boxRows: [seen.y0, seen.y1],
@@ -1036,7 +1083,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       near: nearDesks.count(), // the small lights of the last frame drawn: each group's places and what it dropped
       lightning: { lights: boltsLit, flashes: flashes.map((flash) => ({ name: flash.name, share: flash.share, sinceS: flash.sinceS, sources: flash.sources, strokes: flash.strokes.map((stroke) => [stroke.atS, stroke.share]) })) }, // the last frame's flashes and how many lights they entered
       bowFoot: { ...bowFoot }, // where the bow's band met the water in the last frame set, and its strength there
-      cloudTriangles: cloud.triangles, floatTargets: floatOk, programs: renderer.info.programs ? renderer.info.programs.length : null,
+      // What the card holds for the levels not in hand (the memory table's): each cloud mesh and each count's runs of the fall, in bytes.
+      heldBytes: { mesh: [cloud, cloudCoarse].map((m) => (m ? [...Object.values(m.geometry.attributes), m.geometry.index].reduce((n, a) => n + (a ? (a.array as Float32Array).byteLength : 0), 0) : 0)), fall: inUseHeld.map((inUse) => [inUse, [rainGeo, rainMirrorGeo, crownGeo].reduce((n, held) => n + held.get(inUse)!.reduce((m, g) => m + g.instanceCount * 32, 0), 0)]) },
+      cloudTriangles: meshAt(level).triangles, floatTargets: floatOk, programs: renderer.info.programs ? renderer.info.programs.length : null,
     };
   }
   // Readout for the tests of MOTION 2.1: the slot list as numbers.
@@ -1047,7 +1096,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());
     [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, bowMat, copyMat, postMat, rawMat, cutMat, blurMat].forEach((m) => m.dispose());
     if (physMat) physMat.dispose();
-    [cloud.geometry, ...rainGeo, ...rainMirrorGeo, ringGeo, ...crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
+    [cloud.geometry, cloudCoarse?.geometry, ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, quad, unit, cyl].forEach((g) => g?.dispose());
     noise.dispose();
     bolt.dispose();
     snowCap?.dispose(); backCloud?.dispose();
@@ -1055,7 +1104,15 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     pano.dispose();
     publishGlass(renderer, null);
   }
-  return { render, runFrame, drawPart, resize, dispose, info, slotList };
+  // What a step of level or a change of weather would otherwise hand the card in a frame goes with the pipeline: the
+  // coarser mesh and every run of the fall, each drawn once where nothing is seen (the rings' stamp, cleared after and
+  // before every frame's stamps). The card takes a mesh's buffers whole whatever draws it, so the copy's program does.
+  if (!capture) {
+    const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();
+    for (const g of [cloudCoarse?.geometry, ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat())]) if (g) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; unseen.add(m); }
+    renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
+  }
+  return { render, runFrame, drawPart, resize, relevel, dispose, info, slotList };
 }
 
 // The pipeline in force for a renderer while a frame is being drawn: how a registered drawer reaches the passes.
@@ -1065,13 +1122,14 @@ const touchAt = new THREE.Vector3();
 interface ObjectTouch { rise: number; rimBrightness: number; ringOfLight: number | null; atPx: readonly [number, number] | null }
 
 /**
- * What a pipeline is made for (Q39, the lead's ruling of Dec 5, 2026, 6:33 PM MT): the layout, the pixel ratio, the
- * tier and whether it is capture. The frame's width and height are not in it (a size move keeps the pipeline and
- * resizes its targets), and the sculpture's height is not in it either: a move that changes a sculpture's box, or a
+ * What a pipeline is made for (Q39, the lead's ruling of Dec 5, 2026, 6:33 PM MT; fault 149): the layout and whether
+ * it is capture. The frame's width and height are not in it (a size move keeps the pipeline and resizes its targets),
+ * the level and the pixel ratio are not in it (a step of level, whose cap changes the page's ratio, keeps the
+ * pipeline: `relevel`), and the sculpture's height is not in it either: a move that changes a sculpture's box, or a
  * change of route, makes nothing anew.
  */
-export function madeFor(format: { layout: string; pixelRatio: number; tier: string; capture: boolean }): string {
-  return [format.layout, format.pixelRatio, format.tier, format.capture].join('|');
+export function madeFor(format: { layout: string; capture: boolean }): string {
+  return [format.layout, format.capture].join('|');
 }
 
 /**
@@ -1094,9 +1152,9 @@ export function sculptureOffset(glass: { at: { position: readonly [number, numbe
 /**
  * The world's pipeline at the seam (the lead's ruling D16): it owns the targets and the pass order
  * (stamp, mirror, behind, glass-back, glass, front, then the last pass) and calls each drawer in the passes it lists.
- * Targets are made for the frame's format; a new width or height resizes them in place and only a new layout, pixel
- * ratio, tier or capture makes the pipeline again (madeFor); nothing that reaches a pixel is carried from one frame
- * to the next. `make` is the maker of the pipeline itself, handed by a test alone.
+ * Targets are made for the frame's format; a new width or height resizes them in place, a new level or pixel ratio
+ * sets the same pipeline to it (`relevel`), and only a new layout or capture makes the pipeline again (madeFor);
+ * nothing that reaches a pixel is carried from one frame to the next. `make` is the maker of the pipeline itself, handed by a test alone.
  */
 export function createFramePipeline(context: PartContext, make: (opts: PipelineOptions) => Pipeline = createPipeline): FramePipeline {
   let inner: Pipeline | null = null;
@@ -1105,15 +1163,16 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
   return {
     run(frame, camera, drawers) {
       const f = frame.format;
-      const made = madeFor(f);
+      const made = madeFor(f), level = f.tier === 'final' ? 'high' : f.tier;
       if (!inner || made !== key) {
         inner?.dispose();
         inner = make({
           renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
-          layout: f.layout, level: f.tier === 'final' ? 'high' : f.tier, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
+          layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
         });
         key = made; madeCount += 1;
       }
+      inner.relevel(level, f.pixelRatio);
       inner.resize(f.width, f.height);
       running.set(context.renderer, inner);
       try { inner.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
