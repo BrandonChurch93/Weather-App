@@ -3,7 +3,7 @@
 
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { loadConfig, type AppConfig } from '../core/config';
+import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
 import { NoWebGL2Error } from '../core/renderer';
 import { createRuntime, type Drawn, type DrawnInfo, type Face, type FaceInstant, type FaceSize, type Runtime } from '../capture/drawn';
@@ -722,6 +722,17 @@ function start(): void {
         return { ...levelRule.read(), runtime: live.level(), drawnAt: live.drawn.info().tier, stepsOn: levelSteps(), counts: { programs: made.programs?.length ?? 0, geometries: made.memory.geometries, textures: made.memory.textures } };
       },
     });
+    // A page whose address names its level (a builder's word) can be stepped by hand: `window.drawn.stepLevel`,
+    // the forced step of tests/level-probe.mjs; the rule then stands at that level and steps no more. A page with
+    // no word has no such hand, and capture has none.
+    if (levelWord !== null && address.mode !== 'capture') {
+      Object.assign(window.drawn as object, {
+        stepLevel: (to: Level) => {
+          live.setLevel(to);
+          levelRule = createLevelRule(to, floors, 'word', null, false);
+        },
+      });
+    }
     /** Whether this page steps its level by the rule: never in the product yet (the stand-in `level-steps`), only where a builder's word starts it (`level=from-high`). */
     const levelSteps = (): boolean => address.mode === 'live' && (levelWord !== null ? levelWord.steps : !STAND_IN_LEVEL_STEPS);
     if (address.mode === 'capture') return; // Nothing is drawn until asked.
