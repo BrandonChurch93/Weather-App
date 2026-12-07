@@ -219,11 +219,23 @@ export interface GlassDress {
    * where this is never called. Throws where the dress named no `arrival`.
    */
   arrival(glass: number, vapour: number, opacity: number): void;
+  /**
+   * THE DRESS'S DOOR BEHIND THE PRELOADER (for a part's own `PartDrawer.warmBuffers`; the lead's order of Dec 6, 2026,
+   * 9:38 PM MT): makes what this dress's first draws would make in a frame the visitor sees, without a frame. A call
+   * makes the mesh's buffers and ONE of the dress's programs (a slice holds one shader, kit/03-METHOD.md part 16), by
+   * a draw of no triangles into what is bound, with nothing cleared: no pixel changes. Answers true while a program is
+   * still to be made, so a part hands the answer on as its own "more"; false when all are made, and then a call does
+   * nothing. Where no pipeline stands on this renderer yet there is nothing to make a program from: nothing is done
+   * and the answer is true.
+   */
+  warmBuffers(): boolean;
   dispose(): void;
 }
 
 type Uniforms = Record<string, THREE.IUniform>;
 const live = new WeakMap<THREE.WebGLRenderer, Uniforms>();
+/** The camera of the door's draws of no triangles: none of its numbers reaches a pixel. */
+const WARM_CAMERA = new THREE.Camera();
 
 /** The pipeline's side: the glass's uniforms of the frame being drawn on this renderer. */
 export function publishGlass(renderer: THREE.WebGLRenderer, uniforms: Uniforms | null): void {
@@ -493,6 +505,21 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     lights = list;
   }
 
+  // The door: how many of the dress's materials it has met, by the pipeline's uniforms they were made from.
+  const warmMet = new WeakMap<Uniforms, number>();
+  function warmBuffers(): boolean {
+    const u = live.get(renderer);
+    if (!u) return true;
+    const m = materials(u), list = [m.mirror, m['glass-back'], m.glass, ...(ringPx > 0 ? [ringOf(u)] : [])];
+    const met = warmMet.get(u) ?? 0;
+    if (met >= list.length) return false;
+    const keep = { autoClear: renderer.autoClear, start: geometry.drawRange.start, count: geometry.drawRange.count };
+    renderer.autoClear = false; geometry.setDrawRange(0, 0);
+    try { object.material = list[met]!; renderer.render(scene, WARM_CAMERA); } finally { geometry.setDrawRange(keep.start, keep.count); renderer.autoClear = keep.autoClear; }
+    warmMet.set(u, met + 1);
+    return met + 1 < list.length;
+  }
+
   function dispose(): void { geometry.dispose(); for (const m of all) m.dispose(); all.length = 0; }
   function rimTimes(times: number): void {
     const t = Math.max(1, times);
@@ -510,5 +537,5 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     const share = opts.arrival?.plain ? plainShare : (x: number) => x;
     set.x = share(forming.glass); set.y = share(unit(vapour)); set.z = forming.opacity;
   }
-  return { draw, dispose, inner, rimTimes, arrival };
+  return { draw, dispose, inner, rimTimes, arrival, warmBuffers };
 }

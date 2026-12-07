@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GLASS_VERT, glassFrag } from '../src/world/glass/shaders';
-import { GLASS_PASSES, pieceCount, plainShare, rimLitOf } from '../src/world/glass/dress';
+import type { ShaderMaterial, WebGLRenderer } from 'three';
+import { GLASS_PASSES, dressGlass, pieceCount, plainShare, publishGlass, rimLitOf } from '../src/world/glass/dress';
 import { GLASS } from '../src/world/glass/settings';
 
 describe('glass dressed on any closed mesh', () => {
@@ -339,5 +340,37 @@ describe('glass dressed on any closed mesh', () => {
     expect(Math.pow(0.01, 1 - GLASS.rimLit.wide)).toBeGreaterThan(1 / 3);
     expect(GLASS.rimLit.gain).toBeGreaterThanOrEqual(4);
     expect(GLASS.rimLit.from).toBeGreaterThan(0); expect(GLASS.rimLit.to).toBeGreaterThan(GLASS.rimLit.from + 0.25); expect(GLASS.rimLit.to).toBeLessThanOrEqual(1);
+  });
+
+  it('has a door behind the preloader: one program a call by a draw of no triangles, nothing cleared, "more" until all are made', () => {
+    // A renderer that only writes down what it is asked to draw: the dress's mesh, its material, how many of its indices, and whether a clear would come first.
+    const drawn: { material: ShaderMaterial; count: number; autoClear: boolean }[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial; geometry: { drawRange: { count: number } } }[] }) { const mesh = scene.children[0]!; drawn.push({ material: mesh.material, count: mesh.geometry.drawRange.count, autoClear: renderer.autoClear }); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const plain = dressGlass(card, tetra, { body: 'solid', grade: 'light' }), ringed = dressGlass(card, tetra, { body: 'solid', grade: 'light', blur: 1, edgeRingPx: 1 });
+    // No pipeline stands on the renderer: nothing to make a program from, nothing drawn, and the part is to be met again.
+    expect(plain.warmBuffers()).toBe(true); expect(plain.warmBuffers()).toBe(true);
+    expect(drawn.length).toBe(0);
+    publishGlass(card, {});
+    try {
+      // Three programs (the mirror's, the back's, the glass's), one a call; then the door is shut and draws nothing.
+      expect([plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers(), plain.warmBuffers()]).toEqual([true, true, false, false, false]);
+      expect(drawn.length).toBe(GLASS_PASSES.length);
+      expect(new Set(drawn.map((d) => d.material)).size).toBe(GLASS_PASSES.length);
+      // A dress with a grown ring has the ring's program as a fourth.
+      expect([ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers(), ringed.warmBuffers()]).toEqual([true, true, true, false, false]);
+      expect(drawn.length).toBe(2 * GLASS_PASSES.length + 1);
+      expect(drawn[drawn.length - 1]!.material.defines).toMatchObject({ GLASS_RING: 1 });
+      // Every draw is of no triangles and clears nothing; after it the renderer and the mesh are as they were.
+      for (const d of drawn) { expect(d.count).toBe(0); expect(d.autoClear).toBe(false); }
+      expect(renderer.autoClear).toBe(true);
+      // The door's materials are the ones a frame's draw takes: the first draw of a pass makes none anew.
+      const before = drawn.length;
+      expect(plain.draw({ name: 'glass', camera: {} as never }, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])).toBe(true);
+      expect(drawn.length).toBe(before + 1);
+      expect(drawn[before]!.count).toBe(Infinity);
+      expect(drawn.slice(0, GLASS_PASSES.length).map((d) => d.material)).toContain(drawn[before]!.material);
+    } finally { publishGlass(card, null); plain.dispose(); ringed.dispose(); }
   });
 });
