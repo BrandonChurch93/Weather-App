@@ -28,7 +28,7 @@ export function bodyShapeOf(object: WorldObject, masses: readonly BodyLobe[]): B
 
 /** The whole lengths of its read a body travels a loop: the row's own at 3 mph, times the wind over 3, whole, from 1 to 3 times. A row with none: none. */
 export function travelOf(travel: number | undefined, windMph: unknown): number {
-  return (travel ?? 0) * Math.min(3, Math.round(Number(windMph) / 3) || 1);
+  return (travel ?? 0) * Math.min(3, Math.round((windMph as number) / 3) || 1);
 }
 
 /** A drawer of free bodies of one row: one body an object, each in its own box. */

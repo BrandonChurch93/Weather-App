@@ -37,7 +37,7 @@ export function bodyScale(shape: BodyShape, grain = 1): number {
 }
 
 /** The body's masses in the march's frame, filled to the text's count with masses of no size at the first one's place (they bound nothing and join nothing). */
-export function bodyLobes(shape: BodyShape, scale: number, flat = 1): THREE.Vector4[] {
+export function bodyLobes(shape: BodyShape, scale: number, flat: number): THREE.Vector4[] {
   if (shape.lobes.length === 0 || shape.lobes.length > BODY_LOBES) throw new Error(`vapour body: ${shape.lobes.length} masses, the text holds 1 to ${BODY_LOBES}`);
   const far = shape.lobes[0];
   return Array.from({ length: BODY_LOBES }, (_, i) => {
@@ -82,9 +82,9 @@ export function bodyLen(scene: BodyScene, section = Infinity): number {
   return Math.min(s.length(), section * Math.hypot(s.y * scene.flat, s.z)) * scene.scale;
 }
 
-/** How far the march's frame has travelled against the body, its own metres: `travel` whole tiles of the still read (the longest; the others divide it) a loop. */
+/** How far the march's frame has travelled against the body, its own metres: `travel` tiles of the still read (the longest; the others divide it) a loop. Whole ones close the loop: ./parts.ts (travelOf) hands no other. */
 export function bodyTravel(travel: number, loop: number, tileM: number): number {
-  return Math.round(travel) * loop * tileM / VAPOUR.baseScale;
+  return travel * loop * tileM / VAPOUR.baseScale;
 }
 
 /** The steps of a body's march in one pass: the layout's, times the row's share and the pass's, whole, never under the least. */
@@ -293,7 +293,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // moved against the body by `travel` lengths of the still read's tile a loop, and the masses and the mass's box
       // are moved with it: the body holds its place and its shape in the world and its read passes through it. Every
       // read's tile divides the still read's, so at the loop's end the picture is the one it began with.
-      const t = bodyTravel(given.travel ?? 0, Number(frame.uLoop?.value) || 0, made.own.uVTile.value as number);
+      const t = bodyTravel(given.travel ?? 0, +(frame.uLoop?.value as number) || 0, made.own.uVTile.value as number);
       inv.elements[12] += t; (made.own.uVMassC.value as THREE.Vector3).x = t;
       (m.uniforms.uLobe.value as THREE.Vector4[]).forEach((l, i) => { l.x = made!.xs[i] + t; });
       (m.uniforms.uInvModel.value as THREE.Matrix4).copy(inv);

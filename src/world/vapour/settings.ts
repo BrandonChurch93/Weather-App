@@ -26,9 +26,10 @@ export type VapourKindSet = Required<VapourKind>;
 
 /**
  * A bank's masses, reckoned: eight in a row across, `s` apart about `x`, at the height `y`, of the radius `r` at the
- * middle and smaller toward both ends by the share `e` at the last one, as the square (shares, as `masses` below).
+ * middle and smaller toward both ends by the share `e` times the square of the mass's place from the middle, in
+ * masses (the last stands 3.5 out: e 0.016 makes it a fifth smaller). Shares, as `masses` below.
  */
-const bank = (s: number, y: number, r: number, x = 0, e = 0) => Array.from({ length: 8 }, (_, i) => [x + (i - 3.5) * s, y, 0, r * (1 - e * ((i - 3.5) / 3.5) ** 2)] as const);
+const bank = (s: number, y: number, r: number, x = 0, e = 0) => Array.from({ length: 8 }, (_, i) => [x + (i - 3.5) * s, y, 0, r * (1 - e * (i - 3.5) ** 2)] as const);
 
 export const VAPOUR = {
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
@@ -649,7 +650,7 @@ export const VAPOUR = {
     // MOTION's "far bank 2% of the frame's width per beat" on Desktop. Its masses stand INSIDE the box the stage hands,
     // at its top (y 0.4 with the radius 0.6 of the height at half height: the lead's ruling of 10:40 AM MT, Dec 7). That
     // box ends under the sculpture; the picture's streak crosses its lower middle: the box's top is the stage's number.
-    'fog-bank': { free: 1, join: 0.1, steps: 0.5, grain: 6, flat: 0.5, section: 1.25, tile: 0.4, travel: 1, masses: bank(0.1, 0.4, 0.6, 0.04, 0.2) },
+    'fog-bank': { free: 1, join: 0.1, steps: 0.5, grain: 6, flat: 0.5, section: 1.25, tile: 0.4, travel: 1, masses: bank(0.1, 0.4, 0.6, 0.04, 0.016) },
   } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; section?: number; tile?: number; travel?: number; steps?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
