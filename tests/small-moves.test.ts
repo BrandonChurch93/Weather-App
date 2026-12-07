@@ -154,9 +154,9 @@ describe('the small things: motion', () => {
       }
       for (const lane of [0, 1, 2]) { expect(tearAt(lane, 1, false, lanes).fall).toBeCloseTo(tearAt(lane, 0, false, lanes).fall, 9); expect(tearAt(lane, 1, false, lanes).size).toBeCloseTo(tearAt(lane, 0, false, lanes).size, 9); }
       // A drop only falls: within one cycle its fall never turns back. The centre lane's cycle begins `phase` of a cycle before the loop does, so it is followed from its own beginning.
-      const phase = 'phase' in lanes ? lanes.phase : 0, begins = (1 - phase) / lanePeriods(false);
+      const phase = 'phase' in lanes ? lanes.phase : 0, begins = (1 - phase) / (lanePeriods(false) * TEAR.times);
       let last = -1;
-      for (let k = 0; k < 100; k++) { const fall = tearAt(0, begins + k / (100 * lanePeriods(false)), false, lanes).fall; expect(fall).toBeGreaterThanOrEqual(last); last = fall; }
+      for (let k = 0; k < 100; k++) { const fall = tearAt(0, begins + k / (100 * lanePeriods(false) * TEAR.times), false, lanes).fall; expect(fall).toBeGreaterThanOrEqual(last); last = fall; }
       expect(last).toBeGreaterThan(0.95);
       // The lanes let go in the family's order, the centre first, and the last still before the centre's next.
       expect(lanes.apart * (DROPS.lanes.length - 1)).toBeLessThan(1 - lanes.apart);
@@ -178,6 +178,11 @@ describe('the small things: motion', () => {
     // Bars: half the distance. Drops: the lane period doubles. Bolt: the glow swells once per loop.
     expect(barSlide(0, 0.25, true)).toBeCloseTo(barSlide(0, 0.25) * REDUCED.barsShare);
     expect(lanePeriods(true) * 2).toBe(lanePeriods(false));
+    // MOTION 4.4 `drops`: lane period 1 beat for rain, a whole 8 a lane a loop; this folder's own count over the family's (settings: TEAR.times).
+    expect(lanePeriods(false) * TEAR.times).toBe(MOTION.loopBars * MOTION.beatsPerBar);
+    let born = 0;
+    for (let k = 0; k < 1600; k += 1) if (tearAt(0, (k + 1) / 1600).fall < tearAt(0, k / 1600).fall) born += 1;
+    expect(born).toBe(MOTION.loopBars * MOTION.beatsPerBar);
     expect(tearAt(0, 0.3, true)).toEqual(tearAt(0, 0.15));
     expect(boltGlow(0.5, true)).toBeGreaterThan(boltGlow(0.25, true));
     expect(boltGlow(0.25, true)).toBeGreaterThan(boltGlow(0, true));

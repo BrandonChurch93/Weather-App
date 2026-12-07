@@ -67,9 +67,9 @@ export const fadeAtFoot = (fall: number): number => (fall < 0.8 ? 1 : Math.max(0
 /** The size of the bolt's glow against its full size: it swells and falls once per 2 beats and never goes out. */
 export const boltGlow = (loop: number, reduced = false): number => BOLT_GLOW.rest + BOLT_GLOW.swell * (0.5 - 0.5 * Math.cos(TURN * loop * (reduced ? 1 : (MOTION.loopBars * MOTION.beatsPerBar) / BOLT_GLOW.beatsPerSwell)));
 
-/** A lane's drop at the small size (MOTION 4.4 `drops`: fall and fade, no bead): it comes in under the cloud over the first `appear` of its cycle and falls, ever faster, for the rest; the lanes `apart` of a cycle after one another, the centre first; `lanes`: the list's own spacing and phase (settings: TEAR.list). The family's count of cycles a loop. */
+/** A lane's drop at the small size (MOTION 4.4 `drops`: fall and fade, no bead): it comes in under the cloud over the first `appear` of its cycle and falls, ever faster, for the rest; the lanes `apart` of a cycle after one another, the centre first; `lanes`: the list's own spacing and phase (settings: TEAR.list). The family's count of cycles a loop times this folder's own (settings: TEAR.times): MOTION 4.4's 8 a lane a loop. */
 export function tearAt(lane: number, loop: number, reduced = false, lanes: { apart: number; phase?: number } = TEAR): { fall: number; size: number } {
-  const u = fract(lanePeriods(reduced) * loop + (lanes.phase ?? 0) - lane * lanes.apart);
+  const u = fract(lanePeriods(reduced) * TEAR.times * loop + (lanes.phase ?? 0) - lane * lanes.apart);
   if (u < TEAR.appear) { const x = u / TEAR.appear; return { fall: 0, size: x * x * (3 - 2 * x) }; }
   const f = (u - TEAR.appear) / (1 - TEAR.appear);
   return { fall: f * f, size: 1 };
