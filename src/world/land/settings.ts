@@ -333,3 +333,71 @@ export const STORM_SLAB = {
 export const STORM_GLASS = {
   slabEdge: { share: 0.5, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
   } as const;
+
+/**
+ * THE MAP'S GLASS CLOUDS (./clouds.ts: the parts `map-clouds` and `storm-cells`; kit/spec/MOTION.md 8.2; approved 09: a
+ * clear glass cloud with white vapour inside over Denver, a darker grey one over each warned storm). The body is the
+ * world's own cloud by import (the glass's lobes and its builder), fitted to the box the stage hands; these are its
+ * dress, the land's own numbers. No config key; STARTS of Dec 6, 2026, by a look beside approved 09.
+ * `detail`: how fine the builder cuts the body (20 times the square of one more, triangles: 4,500), and `grade`, the glass's
+ * grade (two surfaces and the picture behind): one body and one grade at every level of the device, since a change of
+ * level may make nothing new (kit/03-METHOD.md part 16).
+ * `cloud`, `cell`: the body and the dress of each. `height`: 'own', the lobes as the glass heaps them (0.60 as high as
+ * wide as built; approved 09's cloud is about 0.6), the box's height not read; 'box', the lobes drawn together to the box's
+ * height; a number, drawn together to that share of the width (approved 09's cell is a flatter body, 0.37 as high as wide:
+ * 0.38 here, which stands 0.42 as built). `seamShare`: how round a join between two lobes is, a share of the body's
+ * width (the glass's own is 0.05 at this size: under it the lobes stand apart with deep seams, as the picture's).
+ * `leanDeg`: how far the body leans back from upright about its foot, so the pitched view (60 degrees down) meets its side
+ * as the picture's does. `rim`, `rimThin`: the bright lines at the outline and the power that thins them.
+ * `tube`: the clear rim's inner line (`widthShare`, `joinShare`: shares of the body's width). `milk`: the vapour, one
+ * soft mass a lobe, drawn `drawIn` of the way in to the body's middle, `softShare` of its lobe's radius (never under
+ * `leastShare` of the width), the light taken to 1/e `depthAcross` times across the widest; the rest are the glass's own
+ * words (src/world/glass/dress.ts, `milk`). `arrival`: the glass's own forming (vapour, then the glass clearing).
+ * `cell.inner`: the violet light a cell holds (`lightning.glow`): its colour, its radius as a share of the width, where
+ * it stands in the body (shares of the width from the middle) and its amount at rest.
+ * `glow`: the light a body throws on the land under it, in the land's picture of its light (./night.ts): the light it
+ * turns a place's own toward (red, green, blue in the body's own colour's measure, as NIGHT.day) and how far at its middle,
+ * its radius as a share of the body's width, and how far toward the near edge of the place right under the body its middle
+ * lies (a share of the width).
+ * `cell.burst`: the grain of the cell's light on the land (./burst.ts; approved 09: a burst of fine violet points, white at
+ * its middle): `specks` specks within `reachShare` of the cell's width of the place under it (`deepShare`: its depth as a
+ * share of its width; `gather`: over 1, thicker at the middle), each a square `sizeM` from middle to side, the dimmest
+ * `least` of the brightest, dimmer by `fall` at the reach; `cores`: the wide soft ones at the middle (half side as a share
+ * of the cell's width, share of the brightest). `light`, `gain`, `soft`, `core`, `leastPx`: as the towns' (TOWNS).
+ * `liftM`: how far over the top they lie; `sideShare`, `nearShare`: as the glow's (the picture's burst lies by Atlanta, right of
+ * the cell's middle as the eye sees it).
+ */
+export const MAP_CLOUDS = {
+  detail: 14, grade: 'full',
+  floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5,
+  arrival: { cover: 0.28, fill: [12, 0.2, 0], sun: 0.5, spread: 0 },
+  cloud: {
+    height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
+    // Its lobes: the glass's own cloud (null).
+    lobes: null as readonly (readonly [number, number, number, number])[] | null,
+    rim: 260, rimThin: 4, blur: 0.1, glint: { gain: 50, tight: 60 },
+    tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.035, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
+    milk: { softShare: 0.7, leastShare: 0.12, drawIn: 0.75, depthAcross: 4, cover: 0.8, tileShare: 0.16, noise: 1, bright: 7, sun: 0.6, fill: [0.4, 1.6, 0.2], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 14 },
+    glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
+  },
+  cell: {
+    height: 0.44 as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
+    // The cell's own lobes (x, y, z of the centre and the radius, before fitting to its width, the form of the glass's
+    // CLOUD_LOBES): a wide low row with a heap on it, read by eye off approved 09. As many as the glass's cloud has, so
+    // the two kinds are drawn by one program.
+    lobes: [
+      [-0.25, 0.33, 0, 0.045], [-0.15, 0.335, 0.015, 0.065], [-0.04, 0.34, 0.03, 0.075], [0.08, 0.34, 0.03, 0.075], [0.19, 0.335, 0.01, 0.065],
+      [-0.09, 0.41, -0.01, 0.07], [0.02, 0.435, -0.01, 0.075], [0.12, 0.4, -0.01, 0.06],
+    ] as readonly (readonly [number, number, number, number])[] | null,
+    rim: 10, rimThin: 10, blur: 0.1, glint: { gain: 15, tight: 60 },
+    tube: { inShare: 0.3, amount: 0, wideShare: 0.02, bandShare: 0.45, widthShare: 0.03, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
+    milk: { softShare: 1.0, leastShare: 0.12, drawIn: 1.0, depthAcross: 12, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 1.2, sun: 0.5, fill: [2.5, 1.0, 0], thinBright: 0.5, rimSoft: 0.12, billow: 6, shade: 8 },
+    inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.08, at: [0.04, -0.2, 0.1], amount: 0.3 },
+    glow: { to: [2.6, 0.9, 3.0], share: 0.85, radiusShare: 0.35, sideShare: 0.245, nearShare: 0.085 },
+    burst: {
+      specks: 1400, reachShare: 0.22, deepShare: 0.75, gather: 2.2, sizeM: [0.0018, 0.004], least: 0.5, fall: 0.5,
+      cores: [[0.13, 0.2], [0.07, 0.5], [0.035, 1]] as readonly (readonly [number, number])[],
+      light: [0.7, 0.25, 1.0], gain: 10, soft: 0.3, core: [0.5, 1.8], leastPx: 1.2, liftM: 0.002, sideShare: 0.245, nearShare: 0.085,
+    },
+  },
+} as const;

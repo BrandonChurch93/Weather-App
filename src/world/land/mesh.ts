@@ -62,6 +62,10 @@ export interface LandMesh {
   vertices: number;
   /** The mesh's top over level 0 at a grid position, metres (the broad shape, the bevel and the lakes). */
   topAt(gridX: number, gridY: number): number;
+  /** The mesh's top over level 0 at a point of the body's own (its x and z, metres): the laying walked back to the place. */
+  topOver(x: number, z: number): number;
+  /** Whether that point of the body's own is on the land (as `isLand` says of the grid's). */
+  landOver(x: number, z: number): boolean;
   /** The top as the picture on it shows it there (the ridges and the grooves with it), metres over level 0. */
   shownAt(gridX: number, gridY: number): number;
   /** The ground's own height over the sea there, metres, as baked. */
@@ -377,6 +381,8 @@ export function* buildLandMeshSteps(country: { width: number; height: number }, 
     mesh, front, under, triangles: mesh.indices.length / 3, vertices, scale, highest,
     count: { top: top.indices.length / 3, foot: foot.indices.length / 3, wall: wall.length / 3, pieces: cuts.length / 2 },
     topAt: (gridX, gridY) => topY(...texel(gridX, gridY)),
+    topOver: (x, z) => topY((m11 * (x - o[0]) - m01 * (z - o[1])) / det, (-m10 * (x - o[0]) + m00 * (z - o[1])) / det),
+    landOver: (x, z) => read.coast((m11 * (x - o[0]) - m01 * (z - o[1])) / det, (-m10 * (x - o[0]) + m00 * (z - o[1])) / det) > 0,
     shownAt: (gridX, gridY) => shownY(...texel(gridX, gridY)),
     groundAt: (gridX, gridY) => read.groundM(...texel(gridX, gridY)),
     pictures, picturesSteps,
