@@ -439,6 +439,18 @@ export const RAIN = {
   // `runMarks`: the least marks a run holds (the lead's ruling of Dec 7, 2026, 6:12 AM MT): the crowns, 64 triangles
   // a mark, were cut by `runTriangles` alone into more runs at `low` than the 32 the tree before it made of them.
   flight: { parts: 64, marginShare: 0.0005, runTriangles: 1800, runMarks: 144 },
+  // The coats of a mark (fault 185, the lead's ruling of Dec 7, 2026, 8:29 AM MT). The picture behind the glass is
+  // the scene's ground and the front pass lays the same marks over it again, so a mark in the open is laid twice,
+  // and once, bent, inside a glass. `oneCoat` names the live pages (never a capture) that leave the marks out of
+  // the picture behind and let the front coat count for two: in the open the sum is the same (two coats of a
+  // premultiplied mark of cover a are one of cover a * (2 - a), its light by the same factor), inside a glass no
+  // mark shows, and the page spends the behind pass's draws and triangles no more. MEASURED on a live iPhone at
+  // `low`, 75 s: the page's median 101 draws and 158,658 triangles came to 90 and 140,638; 0 px differ in the open.
+  oneCoat: {
+    desktop: { high: false, medium: false, low: false },
+    ipad: { high: false, medium: false, low: false },
+    iphone: { high: false, medium: false, low: true },
+  },
   // The veil (the lead's rulings D78, D107): the air under the cloud is full of drops too small to draw, and it dims
   // what stands behind it by the frame's visibility. Through `path` metres of the rain's oval the share that comes
   // through is exp(-3.912 * path * scale / visibility) (Koschmieder: 2 percent of contrast is left at the
