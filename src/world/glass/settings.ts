@@ -352,18 +352,20 @@ export const GLASS = {
   radiusBlendM: 0.03, // over what distance a face's radius turns from one lobe's to the next through a seam
   meshDetail: 44, // starting number
   // The cloud's meshes on a page (fault 163). `meshRungs`: shares of `meshDetail` (44 makes 40,500 triangles, 31 makes
-  // 20,480, 21 makes 9,680). `meshBy`: for a layout and a level, three rungs: of the glass's own draw, which sets the
+  // 20,480, 21 makes 9,680, 16 makes 5,780). `meshBy`: for a layout and a level, three rungs: of the glass's own draw, which sets the
   // outline; of the mirror in the sea; of the three other draws (the vapour's half-size pair and the back wall), whose
   // edges the outline's draw covers. By look (the live page beside the tree's at 1:1, the outline at 2x, Dec 7): on
   // iPhone at `low` (393 px wide) the outline stands on the third rung, at `high` on the first with the four on the
   // second; on iPad at `low` the four on the third. THE MIRROR on iPhone at `low` keeps the second rung: on the third
   // the left third of the cloud's warm pool on the sea went out (its few steps of vapour there read the mesh's own
-  // faces). Desktop is as it was. A capture keeps one mesh for all.
-  meshRungs: [1, 0.7, 0.48],
+  // faces). THE THREE OTHERS on iPhone at `low` take the fourth rung (fault 185: 11,700 triangles fewer on the page;
+  // by look on the live page at 1:1 nothing of the outline, the rim or the body moves, and in capture a faint strip
+  // at the cloud's lower left edge alone). Desktop is as it was. A capture keeps one mesh for all.
+  meshRungs: [1, 0.7, 0.48, 0.36],
   meshBy: {
     desktop: { high: [0, 0, 0], medium: [0, 0, 0], low: [1, 1, 1] },
     ipad: { high: [0, 0, 0], medium: [0, 0, 0], low: [1, 2, 2] },
-    iphone: { high: [0, 1, 1], medium: [0, 1, 1], low: [2, 1, 2] },
+    iphone: { high: [0, 1, 1], medium: [0, 1, 1], low: [2, 1, 3] },
   } as Record<'desktop' | 'ipad' | 'iphone', Record<'high' | 'medium' | 'low', readonly [number, number, number]>>,
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape
   routes: ['full', 'single', 'light', 'three-transmission'],
