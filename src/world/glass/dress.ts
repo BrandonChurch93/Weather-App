@@ -288,6 +288,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   if (opts.pieceLook && pieced.defines) pieced.defines.GLASS_PIECE_LOOK = 1;
   const own: Uniforms = {
     uWall: { value: opts.wall ?? GLASS.wallShare },
+    uFloorM: { value: opts.floorM ?? GLASS.floorM },
     uAbsorb: { value: new THREE.Vector3(...(opts.absorbPerM ?? GLASS.absorbPerM)) },
   };
   if (opts.sheen !== undefined) own.uSheen = { value: opts.sheen };
