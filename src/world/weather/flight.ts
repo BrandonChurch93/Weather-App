@@ -4,13 +4,21 @@
 // only the parts that hold a drop the frame can show. Pure numbers: no state and no clock, the loop's phase alone
 // names the parts, so two draws of one frame take the same ones.
 
+// The most runs a list is cut into (the lead's ruling of Dec 6, 2026, 10:39 PM MT, fault 144: a level that keeps
+// only a share of the drops draws them in fewer runs, so in fewer draws; a run is then longer, and the marks are the
+// same marks in the same order). Said by the slots' own test of which slots a list keeps (./slots.ts, slotInUse),
+// which whoever cuts a list has just asked for every slot of it: no clock and nothing of an earlier list is read.
+// Unsaid, a list is cut into as many runs as are asked.
+let runsMost = Infinity;
+export const sayRunsMost = (runs: number): void => { runsMost = runs; };
+
 /** A run of the slot list: slots `from` up to `to` (not with it), and the least and the greatest birth it holds. */
 export interface FlightPart { from: number; to: number; first: number; last: number; tier?: number }
 
 /** Cuts a list of births (each a share of the loop, in the list's order) into `parts` runs of equal length. Empty runs are left out. */
 export function flightParts(births: ArrayLike<number>, parts: number): FlightPart[] {
   const out: FlightPart[] = [];
-  const k = Math.max(1, Math.floor(parts));
+  const k = Math.max(1, Math.floor(Math.min(parts, runsMost)));
   // A pool's further lists (a birth of 1 and over: the list's number is added whole to it, ./slots.ts) stand woven
   // after the list, in the order of birth together. The list is cut on its own, so its runs are the same runs with
   // or without the pool; the further lists are cut together, so one run holds the drops of all of them born in one
