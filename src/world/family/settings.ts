@@ -576,13 +576,40 @@ export const SUN_MIRROR = { glow: 0.2, glowReach: 0.2, rayLight: 0, rayLightReac
 export type KindSun = {
   rows: readonly string[]; widthShare: number; at: readonly [number, number, number]; fine: number; tint: number | readonly [number, number, number]; glow: number; bodyShare: number; reachTimes: number;
   shape: { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number };
-  look: { rayLight: number; skinTimes: number; rim: number; ballRim: number; blur: number };
+  look: { rayLight: number; skinTimes: number; rim: number; ballRim: number; blur: number; rimTint?: readonly [number, number, number] };
   fire?: { reach?: number; low?: number; under?: number; coreReach?: number; coreLeast?: number; climb?: number; dome?: number; mirror?: number; glint?: number };
 };
 const SUN_SHAPE = { ballShare: 0.235, rayFromShare: 0.27, rayFootShare: 0.026, rayTipShare: 0.1 } as const;
 // The lead's order of Dec 6, 2026, 3:46 PM MT (the rim and rays cold white where the picture's glass is warm gold): the white lines lower (`rim` 14 to 8, `ballRim` 20 to 10). The lines take the colour of light()'s sun,
-// so no setting warms them: the inner light led back into the clear glass (`rayLight` 0.01 to 0.04) was a muddy or tan fill of the shell with the lines still white (`out/looks/family/RECIPE.md`).
-const SUN_LOOK = { rayLight: 0, skinTimes: 2, rim: 8, ballRim: 10, blur: 0 } as const;
+// and the dress's `rimTint` (the glass's own option, in tree 34 since the hour ring's tube asked it) warms them: `look.rimTint`, found Dec 6, 2026, 4:18 PM MT. Before it the inner light led back into the clear glass (`rayLight` 0.01 to 0.04) was a muddy or tan fill of the shell with the lines still white (`out/looks/family/RECIPE.md`).
+// `rimTint` [1, 0.5, 0.15] with the lines raised again to carry it (`rim` 8 to 12, `ballRim` 10 to 14): the ring and the rays' lines read warm cream, not gold; the shell's top glint and the rays' brightest streaks stay white (`rimTint` does not reach them; why is not found yet).
+const SUN_LOOK = { rayLight: 0, skinTimes: 2, rim: 12, ballRim: 14, blur: 0, rimTint: [1, 0.5, 0.15] } as const;
+/**
+ * The kinds' thermometers (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 3): one glass body (a bulb under a round-topped tube) with its liquid inside, where the stage puts the kind's
+ * thermometer and as tall as its box. Two meshes of one shape (`bulbTubeMesh`), two draws: the liquid first, then the glass round it, less than whole (`opacity`) so the liquid shows through.
+ *   bulbShare, tubeShare: the glass's two radii as shares of the box's width (the bulb stands a little out of the box, as the pictures' do).
+ *   wallShare: the glass's wall as a share of the tube's radius: the liquid is the glass's shape drawn in by it.
+ *   columnShare: the liquid's column as a share of the tube's inner radius.
+ *   bulbLiquidShare: the liquid's bulb as a share of the glass's bulb (the pictures' bulbs are clear glass round a smaller ball of liquid).
+ *   steps, rings: how fine the round is cut.
+ *   glass: the glass's look (`rim`, `rimThin`, `blur`: the share of its read that keeps no image; `opacity`; `reachM`; `glint`: the sun's own point on the glass, which a straight tube draws out into a bar
+ *     from its top to its bulb, so it is off (at the small glass's own 400 a white bar hid the liquid; at 40 a tan one).
+ *   liquid: the liquid's look: `across`, what it takes of red, green and blue across the column; its white body lit by light() (`bright`, `cover`, `sun`, `fill`: the glass's milk), which the colour is taken from.
+ *   frost (a kind's own): a thin white body cast in the glass itself (the glass's milk, `cover` how much of the read it takes, `noise` its grain): frosted glass.
+ * A kind sets its row, its liquid's colour and what differs. The level is the stage's (`values.levelShare`: 0 the bulb's top, 1 the tube's top).
+ */
+export type KindThermometer = { row: string; across: readonly [number, number, number]; blur: number; rimTint?: readonly [number, number, number]; frost?: { cover: number; bright: number; noise: number } };
+export const THERMOMETER = {
+  bulbShare: 0.85, tubeShare: 0.42, wallShare: 0.28, columnShare: 0.62, bulbLiquidShare: 0.62, steps: 48, rings: 12,
+  glass: { rim: 4, rimThin: 6, opacity: 0.8, reachM: 0.06, glint: { gain: 0, tight: 60 } },
+  liquid: { rim: 2, depthAcross: 6, bright: 12, cover: 0.97, sun: 0.35, fill: [0.3, 1.6, 0.1] as readonly [number, number, number] },
+} as const;
+export const KIND_THERMOMETERS: Record<'hot' | 'cold', KindThermometer> = {
+  // Hot (MOTION 3.17): clear glass, red liquid about 70% of the way up.
+  hot: { row: 'hot-thermometer', across: [0.15, 4, 12], blur: 0 },
+  // Cold (MOTION 3.18): frosted glass, blue liquid low in it. The frost is thin: at `cover` 0.45 with `bright` 8 the glass was a white stick that hid the liquid.
+  cold: { row: 'cold-thermometer', across: [6, 1.6, 0.1], blur: 0.7, frost: { cover: 0.1, bright: 3, noise: 0.8 } },
+};
 /** The sun behind a cloud's shoulder (`partly_cloudy`, `showers`): a larger ball, short rays, the gold body nearly filling it (their approved pictures). */
 const SHOULDER_SHAPE = { ballShare: 0.3, rayFromShare: 0.325, rayFootShare: 0.035, rayTipShare: 0.15 } as const;
 export const KIND_SUNS = {
@@ -590,9 +617,9 @@ export const KIND_SUNS = {
   // Hot (kit/spec/MOTION.md 3.17: "a bright gold swirling core", "the 12 rays in glare"): Sunny's body, a tighter core, its body wider and a deeper orange (the amber takes more green and blue; a stronger light, `glow` 3 to 5, read as a white or salmon disc).
   hot: { rows: ['hot-rays', 'hot-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.5, 8], glow: 2.2, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: SUN_LOOK, fire: { coreReach: 0.3, coreLeast: 0.08 } },
   // Smoke (3.14: "an ember-red swirling core"): the amber takes the green too, the light low: a dull coal. By eye beside the approved Smoke.
-  smoke: { rows: ['smoke-rays', 'smoke-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.5, 10, 1], glow: 0.5, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 3, ballRim: 4 }, fire: { coreReach: 0.3, coreLeast: 0.1 } },
+  smoke: { rows: ['smoke-rays', 'smoke-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.5, 10, 1], glow: 0.5, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 5, ballRim: 6, rimTint: [1, 0.35, 0.2] }, fire: { coreReach: 0.3, coreLeast: 0.1 } },
   // Haze (3.13: "a flat, dull peach disc with no swirl"): the amber keeps some blue (peach, not gold), an even low light with no core and no climb. By eye beside the approved Haze.
-  haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 3.6, 0.6], glow: 0.32, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 1, rim: 3, ballRim: 4 }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
+  haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 3.6, 0.6], glow: 0.32, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 1, rim: 3, ballRim: 4, rimTint: [1, 0.85, 0.65] }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
   // `widthShare` 1.22: the sun is as wide as the stage's box is tall (the box is 0.46 of the sculpture wide, 0.6 of its height tall).
   partly_cloudy: { rows: ['partly-cloudy-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK },
   showers: { rows: ['showers-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK },
@@ -823,4 +850,35 @@ export const PLACES = {
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
   I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.28, 0] },
+} as const;
+
+/**
+ * `cold`'s crystal (kit/spec/MOTION.md 3.18; the lead's D300, item 3): one body of clear glass with six arms in the plane that faces the camera, as tall as the stage's box.
+ * Each arm is a spine with twigs in pairs, every one a round finger with a small round point (D113: round meshes); a round hub holds their roots. Shares of an arm's length unless said.
+ * Starting numbers, read by eye on the approved picture `Showcase Cold`.
+ */
+export const CRYSTAL = {
+  /** The row of `parts/PARTS.json` this body is. */
+  row: 'cold-crystal',
+  arms: 6,
+  /** The hub's radius. */
+  hubShare: 0.085,
+  /** An arm's spine: its radius at the hub and at its point, and the power its width falls by (1: straight sides). */
+  spine: { footShare: 0.05, tipShare: 0.012, taper: 0.6 },
+  /** The twigs, a pair at each: [where on the arm, how long]. No twig is longer than its place on the arm is far from the hub, so no two arms' twigs cross. */
+  twigs: [[0.2, 0.16], [0.34, 0.3], [0.5, 0.36], [0.64, 0.25], [0.76, 0.16], [0.86, 0.09]],
+  /** A twig, a blade of ice: its lean off the arm (degrees, outward); its widest radius as a share of its own length; its root's radius as a share of that; the power its swell is raised to (1: a sine); its point's radius. */
+  twig: { deg: 60, wideShare: 0.16, rootShare: 0.35, swell: 0.8, tipShare: 0.006 },
+  /** How deep the body is against how wide its fingers are (a plate of ice, not a rod). */
+  depthShare: 0.7,
+  /** Steps round a finger. */
+  steps: 10,
+  /** Arm spacings turned in one loop (kit/spec/MOTION.md 3.18: 60 degrees a loop). */
+  turnsPerLoop: 1,
+  /**
+   * The glass: bright on its rim (`rim` many times the glass's own lines, `rimThin` 1: not thinned), half of what is seen through it the sky's soft light (`blur`), less than whole so the sky is seen through it,
+   * and the sun of light() mirrored down each finger's ridge (`glint`). Chosen by eye on the close view beside the approved picture (Dec 6, 2026, 5:20 PM MT): at rim 6 or 14 the body was hardly seen on the sky;
+   * at glint 400 the ridges were white bars and the rims lost.
+   */
+  glass: { rim: 30, rimThin: 1, reachM: 0.06, blur: 0.5, opacity: 0.85, glint: { gain: 150, tight: 60 } },
 } as const;

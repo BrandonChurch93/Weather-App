@@ -13,11 +13,13 @@ import type { AppConfig } from '../core/config';
 import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
 import { shippedReader } from '../data/shipped';
 import { mapLandGiven } from '../scenes/map/land';
+import { stormSlabGiven } from '../scenes/storm/land';
 import type { NearUniforms } from './light/bodies';
 import { createStandInDrawer } from './standin';
 import { ALONE_GROUND_COLOUR } from './standin/settings';
 import { registerPanelParts } from './panels';
 import { landPart } from './land';
+import { stormSlabPart } from './land/storm';
 import { createFramePipeline, registerWorldParts } from './pipeline';
 import { registerSmallParts } from './small';
 import { registerWeatherParts } from './weather/parts';
@@ -283,6 +285,8 @@ registerWeatherParts(registerPart); // src/world/weather/parts.ts: the weather's
 // their path under the app's folder the first time a frame holds the slab; its grid is the shipped meta its sheet names.
 // With the world's parts and before the panels, so the interface's glass is drawn over it.
 // THE READ AHEAD: the stage's, laid over the land's drawer (`ahead`); the drawer's readout carries what it has done (`ahead`).
+// THE STORM'S PIECE OF THE LAND (src/world/land/storm.ts), hung in place of the stage's box: the part `storm-slab`, given by the Storm stage (src/scenes/storm/land.ts).
+registerPart('storm-slab', (context) => stormSlabPart(stormSlabGiven(context.config, { file: appFile, shipped: shippedReader }))(context));
 registerPart('map-slab', (context) => {
   const given = mapLandGiven(context.config, { file: appFile, shipped: shippedReader });
   const drawer = landPart(given)(context);
