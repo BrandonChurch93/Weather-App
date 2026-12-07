@@ -2,6 +2,7 @@
 // Pure: it reads no file itself. What lives on disk (approved pictures, the
 // manifest, the cue sheet, the folders) is handed in as `facts` by Node
 // (tools/lib/facts.mjs). A check whose facts are absent is not run.
+import { LAYOUTS, LEVELS } from './names';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export type JsonObject = { [key: string]: Json };
@@ -37,8 +38,8 @@ export const CONFIG_BLOCKS = [
   'audio', 'elevenlabs', 'perf', 'look',
 ] as const;
 
-export const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
-export const LEVELS = ['high', 'medium', 'low'] as const;
+// The two lists stand in names.ts, which holds no checker, and are handed on from here as they were.
+export { LAYOUTS, LEVELS };
 
 /** Units with no approved picture (kit/02-SUBJECT.md, The units). */
 const UNITS_WITHOUT_KEY = ['street', 'stage'];

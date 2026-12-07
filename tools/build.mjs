@@ -68,7 +68,30 @@ if (lean && lean.searched.unread.length > 0) {
 // the file itself, its keeper's tools and parts/restamp.mjs are read whole as before. Off with the shaders' step
 // by BUILD_LEAN=0; BUILD_LEAN=shaders leaves this step alone out, for the measure of each step's own share.
 const leanRows = lean && process.env.BUILD_LEAN !== 'shaders' ? (await import('./lib/lean.mjs')).leanParts(ROOT) : null;
-await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [lean, ...(leanRows ? [leanRows] : [])] } : {}) });
+// The Sun's and the Moon's library is shipped without the tables of seven planets and Pluto, which the app never
+// reads (the lead's ruling of Dec 6, 2026, 10:37 PM MT; tools/lib/lean.mjs, `leanAstro`). The build FAILS first if
+// any file under src/ names a body but the Sun and the Moon, or asks the library for anything outside the ten
+// functions the emptied text is proven for (tests/astro-lean.test.mjs). BUILD_LEAN=0 and BUILD_LEAN=shaders ship
+// the library whole.
+const leanSky = lean && leanRows ? await (async () => {
+  const { astroUse, leanAstro } = await import('./lib/lean.mjs');
+  const { sourceFiles } = await import('./lib/strict.mjs');
+  const use = astroUse(sourceFiles().map((file) => ({ path: file.slice(ROOT.length + 1).replace(/\\/g, '/'), source: readFileSync(file, 'utf8') })));
+  if (use.faults.length > 0) {
+    console.error(`the library of the Sun and the Moon cannot be shipped without its planets: ${use.faults.length} use(s) outside the ruled ones:`);
+    for (const line of use.faults) console.error(`- ${line}`);
+    process.exit(1);
+  }
+  return leanAstro();
+})() : null;
+await build({ root: ROOT, logLevel: 'warn', mode: 'production', ...(lean ? { plugins: [lean, ...(leanRows ? [leanRows] : []), ...(leanSky ? [leanSky] : [])] } : {}) });
+if (leanSky) {
+  if (leanSky.totals.tables === 0) {
+    console.error('lean: the library of the Sun and the Moon did not pass through the build: the step that empties its unread tables found no file');
+    process.exit(1);
+  }
+  console.log(`lean: ${leanSky.totals.tables} tables of astronomy-engine never read (seven planets and Pluto) shipped empty, ${(leanSky.totals.saved / 1024).toFixed(1)} kB as written`);
+}
 console.log(lean
   ? `lean: ${lean.totals.literals} pieces of shader text in ${lean.totals.files} files, ${(lean.totals.saved / 1024).toFixed(1)} kB of notes, spaces and empty lines taken out as written; ${lean.searched.words.length} searched words kept whole, ${lean.searched.patterns.length} searched patterns`
   : 'lean: OFF (BUILD_LEAN=0), the shader text is shipped as written');
@@ -101,6 +124,9 @@ for (const file of files) {
   }
   if (/perplexity/i.test(text)) problems.push(`${name} carries the maker's name.`);
   if (name.endsWith('.js')) problems.push(...devProblems(name, text));
+  // The config's checker is the build's and the tests' (src/core/config/index.ts, `loadConfig`): the product does
+  // not carry it. Its own words in the built text mean it came back.
+  if (name.endsWith('.js') && text.includes('config/showcase.json failed')) problems.push(`${name} carries the config's checker (src/core/config/validate.ts): the product reads the config the build has checked.`);
   for (const found of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) hosts.add(found[1].toLowerCase());
 }
 if (problems.length > 0) {

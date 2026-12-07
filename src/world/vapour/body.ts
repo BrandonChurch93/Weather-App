@@ -75,6 +75,11 @@ export function bodyScene(shape: BodyShape, row: { join?: number; grain?: number
   return { scale, at: [mid.x * scale, 0, mid.z * scale], lobes, lobeK, widthM: size.x, lowM: lo.y, heightM: size.y, hull: { middle: new THREE.Vector3(0, mid.y, 0), size } };
 }
 
+/** The steps of a body's march in one pass: the layout's, times the row's share and the pass's, whole, never under the least. */
+export function bodySteps(steps: number, rowShare: number, passShare: number): number {
+  return Math.max(VAPOUR.body.leastSteps, Math.round(steps * rowShare * passShare));
+}
+
 /** The names of the uniforms that are the body's own. Every other one a body's material holds is the frame's, the very object. */
 export function bodyOwnNames(own: VapourUniforms): string[] { return [...Object.keys(own), 'uLobe', 'uInvModel', 'uLobeK', 'uVSteps']; }
 
@@ -117,7 +122,41 @@ const same = (of: readonly number[], given: BodyGiven): boolean => {
 };
 
 export const BODY_PASSES = ['mirror', 'behind'] as const;
+
+/**
+ * The share of its pass a body is marched at: the cloud's own (VAPOUR.halfSize by layout, a capture's own), so a live
+ * page marches a body at half size and a capture whole. 1 where the card keeps no float target.
+ */
+export function bodyHalfShare(layout: 'desktop' | 'ipad' | 'iphone', capture: boolean, floatOk = true): number {
+  const share = capture ? ((VAPOUR.halfSize as { capture?: number }).capture ?? 1) : VAPOUR.halfSize[layout];
+  return floatOk && share < 1 ? share : 1;
+}
+/** The small target's size for a pass's own picture of `width` by `height` px. */
+export function bodyHalfPx(width: number, height: number, share: number): [number, number] {
+  return [Math.max(2, Math.round(width * share)), Math.max(2, Math.round(height * share))];
+}
+// The lay-up of the small target on the hull: each pixel of the hull reads its own place of the pass's picture in the
+// small one, smoothly. No march, no light: the march's own answer (colour times cover, and cover) made larger.
+const LIFT_VERT = 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+const LIFT_FRAG = 'uniform sampler2D uBodyHalf; uniform vec4 uBodyView; void main(){ gl_FragColor = texture2D(uBodyHalf, (gl_FragCoord.xy - uBodyView.xy) / uBodyView.zw); }';
+/** The unit hull turned inside out: the same box (it is its own image in x), every face wound the other way. */
+const HULL_FLIP = new THREE.Matrix4().makeScale(-1, 1, 1);
 const PREMUL = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, transparent: true } as const;
+
+/** The small targets of a renderer, by the pass's name, and the bodies that march into them. Freed with the last body. */
+const SMALLS = new WeakMap<object, { targets: Map<string, THREE.WebGLRenderTarget>; users: Set<object> }>();
+function smallsOf(renderer: object, user: object): Map<string, THREE.WebGLRenderTarget> {
+  let held = SMALLS.get(renderer);
+  if (!held) { held = { targets: new Map(), users: new Set() }; SMALLS.set(renderer, held); }
+  held.users.add(user);
+  return held.targets;
+}
+function smallsFreed(renderer: object, user: object): void {
+  const held = SMALLS.get(renderer);
+  if (!held || !held.users.delete(user) || held.users.size > 0) return;
+  for (const small of held.targets.values()) small.dispose();
+  SMALLS.delete(renderer);
+}
 
 /** A body's own words (settings.ts, VAPOUR.bodies): its kind's row by the same name. */
 export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed: number }, name: string): VapourBody {
@@ -128,10 +167,23 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
   box.setAttribute('aRadius', new THREE.BufferAttribute(new Float32Array(box.getAttribute('position').count), 1)); // the glass's vertex text names it; a hull has none
   const mesh = new THREE.Mesh(box); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false;
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; scene.add(mesh);
-  let made: { frame: unknown; own: VapourUniforms; front: THREE.ShaderMaterial; mirror: THREE.ShaderMaterial; of: number[]; hull: THREE.Matrix4; frameOf: THREE.Matrix4; scale: number } | null = null;
+  let made: { frame: unknown; own: VapourUniforms; march: THREE.ShaderMaterial; of: number[]; hull: THREE.Matrix4; frameOf: THREE.Matrix4; scale: number } | null = null;
   let last = { triangles: 0, draws: 0, steps: 0, scale: 0 };
   let countedFor: unknown = null;
   const inv = new THREE.Matrix4(), whole = new THREE.Matrix4();
+  const floatOk = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+  // The half-size march's small targets, ONE A PASS (fault 158: the mirror's picture is the water's own share of the
+  // frame and `behind` is whole, so one target for both was re-sized twice in every live frame, its storage thrown
+  // away and made again). A pass's target is made at that pass's first draw and re-sized only when that pass's own
+  // picture changes its size (the layout or the window): a settled frame makes nothing. The pair is the renderer's,
+  // not the body's (SMALLS): every body marches and lays up at once, so all the bodies of a renderer share it.
+  const self = {};
+  let half: { targets: Map<string, THREE.WebGLRenderTarget>; up: THREE.ShaderMaterial } | null = null;
+  const view = new THREE.Vector4();
+  const clearWas = new THREE.Color();
+  const lift = () => { const m = new THREE.ShaderMaterial({ vertexShader: LIFT_VERT, fragmentShader: LIFT_FRAG, uniforms: { uBodyHalf: { value: null }, uBodyView: { value: new THREE.Vector4() } }, side: THREE.FrontSide, depthTest: false, depthWrite: false, ...PREMUL }); m.toneMapped = false; return m; };
+  // The steps a pass takes: the layout's own, by the row's share (a thin body needs fewer) and the pass's, never under VAPOUR.body.leastSteps.
+  const stepsOf = (steps: number, share: number): number => bodySteps(steps, row.steps ?? 1, share);
 
   const make = (frame: Readonly<Record<string, THREE.IUniform>>, shape: BodyShape, steps: number) => {
     const scene = bodyScene(shape, row);
@@ -143,12 +195,11 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     // of the cloud's own width would take over the same share of itself: the same picture at any size.
     own.uVLen.value = scene.hull.size.length() * scene.scale; own.uVSigma.value = VAPOUR.sigmaPerM / scene.scale;
     const near = kindSet(name).near > 0;
-    const mat = (side: THREE.Side, share: number) => {
-      const m = new THREE.ShaderMaterial({ vertexShader: GLASS_VERT, fragmentShader: VAPOUR_FRAG, uniforms: bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: Math.max(8, Math.round(steps * share)) }), side, depthTest: false, depthWrite: false, ...PREMUL, defines: near ? { VAPOUR_NEAR: 1 } : {} });
-      m.toneMapped = false; return m;
-    };
-    // In the mirror the camera is the flipped one, so the hull's near faces are wound the other way; half the steps there, as the cloud's own.
-    return { frame, own, front: mat(THREE.FrontSide, 1), mirror: mat(THREE.BackSide, VAPOUR.body.mirrorSteps), of: shape.lobes.flatMap((l) => [...l]).concat(shape.widthM, shape.heightM), hull, frameOf, scale: scene.scale };
+    // ONE material for both passes, so the march's long text is ONE program a body's kind (a material a side was two).
+    // The pass's own words (its steps, its model) are set at each draw.
+    const march = new THREE.ShaderMaterial({ vertexShader: GLASS_VERT, fragmentShader: VAPOUR_FRAG, uniforms: bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: stepsOf(steps, 1) }), side: THREE.FrontSide, depthTest: false, depthWrite: false, ...PREMUL, defines: near ? { VAPOUR_NEAR: 1 } : {} });
+    march.toneMapped = false;
+    return { frame, own, march, of: shape.lobes.flatMap((l) => [...l]).concat(shape.widthM, shape.heightM), hull, frameOf, scale: scene.scale };
   };
 
   return {
@@ -159,23 +210,48 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       const format = pass.frame.format;
       const steps = vapourSteps(format.layout, format.tier === 'final' ? 'high' : format.tier, format.capture);
       // Made anew only where the body handed differs by a number from the one made (a seat may hand a new object each frame).
-      if (!made || made.frame !== frame || !same(made.of, given)) { if (made) { made.front.dispose(); made.mirror.dispose(); } made = make(frame, { widthM: given.boxM[0], heightM: given.boxM[1], lobes: given.masses }, steps); }
+      if (!made || made.frame !== frame || !same(made.of, given)) { if (made) made.march.dispose(); made = make(frame, { widthM: given.boxM[0], heightM: given.boxM[1], lobes: given.masses }, steps); }
       const a = given.arrival ?? null;
       // A body with no glass of its own has nothing to cloud over: its forming is the vapour's share alone, and the
       // object's opacity thins it whole (the text's own thinning: its depth goes at once, it does not shrink).
       updateVapourUniforms(made.own, { kind: name, loopSeconds: typeof frame.uVLoopSec?.value === 'number' ? frame.uVLoopSec.value : undefined, arrival: { glass: 1 - (row.free ?? 0), vapour: a ? a.vapour * a.opacity : 1, opacity: 1 } });
       whole.multiplyMatrices(model, made.frameOf);
       inv.copy(whole).invert();
-      const m = pass.name === 'mirror' ? made.mirror : made.front;
+      const m = made.march;
       (m.uniforms.uInvModel.value as THREE.Matrix4).copy(inv);
-      m.uniforms.uVSteps.value = Math.max(8, Math.round(steps * (pass.name === 'mirror' ? VAPOUR.body.mirrorSteps : 1)));
-      mesh.material = m; mesh.matrix.multiplyMatrices(whole, made.hull); mesh.matrixWorld.copy(mesh.matrix);
-      renderer.render(scene, pass.camera);
+      m.uniforms.uVSteps.value = stepsOf(steps, pass.name === 'mirror' ? VAPOUR.body.mirrorSteps : 1); // half the steps in the mirror, as the cloud's own
+      m.uniformsNeedUpdate = true;
+      // In the mirror the camera is the flipped one, so the hull's near faces are wound the other way. The hull is
+      // turned inside out there (HULL_FLIP: the unit box is its own image in x, so the same box with every face wound
+      // the other way round); three.js then winds the front the other way for it, and the text and the program stay one.
+      mesh.material = m; mesh.matrix.multiplyMatrices(whole, made.hull); if (pass.name === 'mirror') mesh.matrix.multiply(HULL_FLIP); mesh.matrixWorld.copy(mesh.matrix);
+      const share = bodyHalfShare(format.layout, format.capture, floatOk);
+      if (share < 1) {
+        // The half-size march: the same hull, camera and text into the small target (cleared to nothing, so the
+        // march's own answer stands in it), then the hull once more in the pass's picture, reading it. The pass's
+        // target and the renderer's words are put back as they stood.
+        const into = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel(), auto = renderer.autoClear;
+        renderer.getCurrentViewport(view);
+        const [w, h] = bodyHalfPx(view.z, view.w, share);
+        if (!half) half = { targets: smallsOf(renderer, self), up: lift() };
+        let small = half.targets.get(pass.name);
+        if (!small) { small = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace }); half.targets.set(pass.name, small); }
+        else if (small.width !== w || small.height !== h) small.setSize(w, h);
+        const clearAlpha = renderer.getClearAlpha(); renderer.getClearColor(clearWas);
+        renderer.autoClear = false;
+        renderer.setRenderTarget(small); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false);
+        renderer.render(scene, pass.camera);
+        renderer.setRenderTarget(into, face, level); renderer.setClearColor(clearWas, clearAlpha);
+        const up = half.up; up.uniformsNeedUpdate = true;
+        up.uniforms.uBodyHalf.value = small.texture; (up.uniforms.uBodyView.value as THREE.Vector4).copy(view);
+        mesh.material = up; renderer.render(scene, pass.camera);
+        renderer.autoClear = auto;
+      } else renderer.render(scene, pass.camera);
       if (countedFor !== pass.frame) { countedFor = pass.frame; last = { triangles: 0, draws: 0, steps, scale: made.scale }; }
-      last.triangles += 12; last.draws += 1;
+      last.triangles += share < 1 ? 24 : 12; last.draws += share < 1 ? 2 : 1;
       return true;
     },
     info: () => ({ ...last }),
-    dispose() { box.dispose(); if (made) { made.front.dispose(); made.mirror.dispose(); made = null; } },
+    dispose() { box.dispose(); if (made) { made.march.dispose(); made = null; } if (half) { smallsFreed(renderer, self); half.up.dispose(); half = null; } },
   };
 }

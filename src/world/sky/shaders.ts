@@ -97,7 +97,7 @@ uniform vec3 uAurora;
 uniform float uDeckThrough;
 uniform vec3 uDeckSeen;
 // A day sheet's relief (the hollows' share, the masses' gain, the band's height) and its band's gain (DECK_RELIEF).
-uniform vec3 uDeckRelief, uDeckBand;
+uniform vec3 uDeckRelief, uDeckBand, uLowGlowOwn;
 uniform vec3 uDeckDusk;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
@@ -569,7 +569,8 @@ vec3 skyGlow(vec3 d){
   float wisps = smoothstep(${f(LOW_GLOW.wisp[0])}, ${f(LOW_GLOW.wisp[1])}, texture(uNoise, vec3(az / ${f(LOW_GLOW.wispLongDeg)}, el / ${f(LOW_GLOW.wispTallDeg)}, 0.43)).r);
   bars = max(bars, wisps * ${f(LOW_GLOW.wispShare)});
   body *= 1.0 - uLowGlowHide.y * bars;
-  return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * uLowGlowGain * (body * uBreakShape.z);
+  // A kind's glow with a light of its own (LOW_GLOW.ownByKind) stands in the same fall; 0, 0, 0 in every other kind.
+  return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * uLowGlowGain * (body * uBreakShape.z) + uLowGlowOwn * body;
 }
 // The whole sky on a line of sight but for the sun's disc: the shaded air, the cloud, the low veil and the authored
 // low glow; in a, the cloud's cover. It is the one sky: the per ray sky draws it and the panorama stores it, so the
