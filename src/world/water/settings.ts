@@ -464,6 +464,13 @@ export const WATER = {
   // D162: Desktop's chop now lies in the long set too (gain 2.7), so it takes two reads of each set where it took
   // one of the long and three of the fine: the same four reads a pixel.
   footTaps: { desktop: [2, 2], ipad: [2, 2], iphone: [4, 4] },
+  // Fault 153: with four reads the fine set's inner two and outer two stand this many texels of the level read
+  // apart across the view. The level's own grid showed as a lattice of dots in the mid sea of iPhone (fog at noon
+  // most plainly): the waves that are left near a level's limit, softened along the view and not across it. With
+  // two reads the two sides fall on one line and nothing moves (Desktop and iPad stay as they were, to the bit).
+  // MEASURED on iPhone, fog at noon, frame 240, the band of 4 to 12 px in the mid sea: its highest peak over its
+  // median 15 before, 2 at 1.5; 4 at 1 and at 2, 15 again at 3.
+  footAcross: 1.5,
   mirrorScale: { desktop: 0.5, ipad: 0.5, iphone: 1 / 3 }, // METHOD 16
   // kit/FAULTS.md 74, the stepped image under the plates. By two trials on Desktop 01 (Dec 5, 10:08 PM MT): the
   // mirror at full size looks the same as at half; with the push off the disc and its lines repeat clean. So the

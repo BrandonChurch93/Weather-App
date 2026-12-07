@@ -345,3 +345,25 @@ texels held still on the scene).
 - Still unlike a picture: a day's sea is a neutral grey with no blue in it, and the light falls evenly where the
   approved dusk falls from the upper left to the lower right. No approved Map by day exists to fit either to.
 - Cost, MEASURED: see the head's report (under 100 B in the program).
+
+## A lattice of dots on a calm sea (fault 153: `fog` at noon on iPhone)
+
+- What was wrong: in the mid sea of iPhone a regular grid of dots (the band's highest peak has a period
+  of about 12 px, MEASURED), most plain on a grey calm sea.
+- What it is, as far as the trials go (the cause is not proven): the grid of the level the fine set is read at. The
+  reads lie along the view, so the waves left near that level's limit are softened along the view and stand whole
+  across it. What it is NOT (each MEASURED, a trial): the base texture's texels (`tilePx` 512 left it as it was), or
+  the fine set crossing the swell's rows (said by the water before the trials, and wrong).
+- What mends it (`WATER.footAcross`): with four reads the inner two and the outer two are moved to either side of
+  the line, 1.5 texels of the level read apart. No read is added.
+- The order of the sides matters: inner against outer (+ - - +) leaves the mean on the line. Side by side in turn
+  (- + - +) leans the mean to a diagonal, and with two reads it combs the sea into slanted streaks (MEASURED on
+  iPad, a trial). With two reads the form written gives 0 for both: Desktop and iPad do not move.
+- How to set it: draw `kind=fog&time=12:00` on iPhone, frame 240, and read the band of 4 to 12 px in a window of
+  the mid sea with no icon in it (x 480 to 880, y 1780 to 1880): the highest peak over the band's median. 15 before;
+  4 at 1 texel, 2 at 1.5, 4 at 2, 15 again at 3 (which fits a lattice about 3 texels of the level across; that
+  is read from where the peak comes back, not measured).
+- Do not: lengthen `shortestM` of the fine set instead (the dots go and the sea turns to combed streaks), or
+  move the long set's reads too (nothing gained, MEASURED).
+- Still unlike a picture: faint level ripples stay in the mid sea; they are the waves, not the grid.
+- Cost, MEASURED: see the head's report (about 50 B in the program; the same count of reads).
