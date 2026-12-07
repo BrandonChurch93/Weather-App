@@ -313,6 +313,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The vapour's own uniforms come from its builder's call (src/world/vapour): its noise from the seed, its kind, its
   // numbers. The shape's (the lobes, the model, the union's roundness) stay here.
   const vapOwn = vapourUniforms({ seed, widthM: W, lowM: cloud.yMin, heightM: cloudH, kind: 'rainbow' });
+  // With fault 152: the vapour's seeded textures (its noise, its blue tile) go to the card with the pipeline, not with
+  // the first frame that draws a cloud's vapour.
+  for (const held of Object.values(vapOwn)) if (held.value instanceof THREE.Texture) renderer.initTexture(held.value);
   const vapU = {
     uLobe: { value: lobes.map((L) => new THREE.Vector4(L[0], L[1], L[2], L[3])) }, uInvModel: { value: invModel }, uLobeK: { value: GLASS.smoothK },
     ...vapOwn,
@@ -394,6 +397,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const halfPx = (): [number, number] => [Math.max(2, Math.round(rtW * halfShare)), Math.max(2, Math.round(rtH * halfShare))];
   const rtVapourHalf = vapourHalf ? mkRT(...halfPx(), true, THREE.NearestFilter) : null;
   const rtVapourKey = vapourHalf ? mkRT(...halfPx(), true, THREE.NearestFilter) : null;
+  // Fault 152: the two are made with the pipeline, as the mirror is, not by the first frame that draws a cloud's vapour
+  // (a page opened on a screen with no sculpture, the Map, made them and their two depth buffers later, by need).
+  if (rtVapourHalf && rtVapourKey) { renderer.initRenderTarget(rtVapourHalf); renderer.initRenderTarget(rtVapourKey); }
   const halfU = {
     uVHalf: { value: rtVapourHalf ? rtVapourHalf.texture : null }, uVHalfKey: { value: rtVapourKey ? rtVapourKey.texture : null },
     uVHalfSize: { value: new THREE.Vector2(...halfPx()) }, uVHalfRef: { value: 0 },
@@ -720,7 +726,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     rtW = Math.max(2, Math.round(width * pr)); rtH = Math.max(2, Math.round(height * pr));
     rtSize.set(rtW, rtH);
     for (const target of [rtBehind, rtScene, rtBack]) target.setSize(rtW, rtH);
-    if (rtVapourHalf && rtVapourKey) { const [w, h] = halfPx(); rtVapourHalf.setSize(w, h); rtVapourKey.setSize(w, h); halfU.uVHalfSize.value.set(w, h); }
+    if (rtVapourHalf && rtVapourKey) { const [w, h] = halfPx(); rtVapourHalf.setSize(w, h); rtVapourKey.setSize(w, h); halfU.uVHalfSize.value.set(w, h); renderer.initRenderTarget(rtVapourHalf); renderer.initRenderTarget(rtVapourKey); }
     rtMirror.setSize(Math.round(rtW * ms), Math.round(rtH * ms));
     // The water's: a target that changed size is made again by the renderer, so its smaller copies are asked for
     // once more here (as where it was first made), then left to `mirrorCopies` alone. Its depth texture comes with it.
