@@ -49,7 +49,7 @@ import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
 import type { WorldFrame, WorldObject } from '../core/frame';
-import { exposureOf, setSky, setSkyShade, skyUniforms } from './sky';
+import { exposureOf, registerSkyParts, setSky, setSkyShade, skyUniforms } from './sky';
 import { createPanorama } from './sky/panorama';
 import { fireShare, registerFamilyParts, sunLights } from './family';
 
@@ -798,7 +798,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
     state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving));
-    setSkyShade(skyU, frame.shade, rtH, pr, frame.camera, rtW / pr); // the soft shade behind the type: the scene's one field (./shared/shade.ts), filled once a frame
+    setSkyShade(skyU, frame.shade, rtH, pr, frame.camera, rtW / pr, undefined, frame.air); // the soft shade behind the type: the scene's one field (./shared/shade.ts), filled once a frame
     // The frame's lightning, from its running events: where the cloud stands, by the exposure of the hour. None where no sculpture stands or no flash gives light.
     flashes = flashesOf(frame, seed, MOTION.beatsPerBar, config.motion.liveBeatSeconds);
     const heartAt = flashAt.set(0, cloudCy, 0).applyMatrix4(model);
@@ -1015,5 +1015,6 @@ export function registerWorldParts(register: (name: string, factory: PartFactory
       dispose() {},
     }));
   }
+  registerSkyParts(register);
   registerFamilyParts(register);
 }

@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, NIGHT } from './constants';
+import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, NIGHT } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -250,7 +250,30 @@ export function duskShare(sunAltitudeDeg: number): number {
 }
 
 /** The three fill lights for a sun height: the sky overhead, the ring of the horizon, and what the sea throws up. */
-export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number = 0): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
+/**
+ * The sun through the deck's sheet (DECK_SHEET): the share of the sun where it meets the layer that stands on the
+ * sheet's under side with the sun `sunY` up (its height's sine), for a kind. The two-stream pass of the kind's
+ * optical depth on the sun's slant way, on a level face (the sine), thrown evenly (1 / pi). 0 in a kind with no
+ * depth named and with the sun on or under the horizon.
+ */
+export function deckThrough(kind: string | null | undefined, sunY: number): number {
+  const depth = (kind ? DECK_SHEET.depthByKind[kind] : undefined) ?? 0;
+  const mu = Math.max(sunY, 0);
+  if (!(depth > 0) || !(mu > 0)) return 0;
+  return (mu / Math.PI) / (1 + ((1 - DECK.dropAsymmetry) * depth) / (2 * mu));
+}
+
+/** How much of the deck a kind has (DECK_SHEET.shareByKind): 1 where none is named. */
+export function deckShare(kind: string | null | undefined): number {
+  return (kind ? DECK_SHEET.shareByKind[kind] : undefined) ?? 1;
+}
+
+/**
+ * The fills of the frame. `through`: the sun through the deck's sheet (deckThrough) as a share of the sun where it
+ * meets the layer; it lights the sheet's under side, so it stands in the light from overhead by the cover. 0: the
+ * fills as they were, to the bit.
+ */
+export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number = 0, through: number = 0): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
   const alt = sunAltitudeDeg * RAD;
   const sun = [0, Math.sin(alt), -Math.cos(alt)];
   const mean = (lowDeg: number, highDeg: number): Rgb => {
@@ -273,7 +296,8 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   // came in (the sea's light stood at 0.004 of its light at sunset with the sun 7.5 degrees under, against 0.034 at
   // full night), and the fills fell through a dip there. While the day's light is over the night's the fill is the
   // day's, to the bit.
-  const zenithDay = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * DECK.throughShare) * cover) as Rgb;
+  const sheet: Rgb = through > 0 ? (sunDirect(sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm).map((v) => v * through) as Rgb) : [0, 0, 0];
+  const zenithDay = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * DECK.throughShare + sheet[i]) * cover) as Rgb;
   const horizonDay = mean(0, 15);
   const zenith = zenithDay.map((v, i) => Math.max(v, nightOverhead[i]!)) as Rgb;
   const horizon = horizonDay.map((v, i) => Math.max(v, nightRing[i]!)) as Rgb;

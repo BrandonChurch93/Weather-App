@@ -8,7 +8,7 @@ import { iconPieces } from '../src/world/family';
 import { crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
-import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, NIGHT_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -199,7 +199,7 @@ describe('the small things: shapes', () => {
     expect(piecesOf('I09', SPAN, 'small', 30)!.map((one) => one.key)).toContain(`moonCut${MOON_SHAPES.box.behindCut.steps}x${MOON_SHAPES.box.behindCut.sides}`);
     expect(piecesOf('I09', SPAN, 'medium', 96, 'ring')!.map((one) => one.key)).toContain(`moon${MOON.behindShare}`);
   });
-  it('holds still warm lights in the list\'s cloud, most of them low in it, held to the hour, and none in the ring\'s (the lead\'s ruling of Dec 6, 2026, 10:14 AM MT)', () => {
+  it('holds still warm lights in the list\'s cloud, most of them low in it, held to the hour, and in the ring\'s the still glints of its own table (the lead\'s rulings of Dec 6, 2026, 10:14 AM MT and 4:14 PM MT, 3c)', () => {
     const still = GLEAM.listCloudGlow.lights.length;
     expect(still).toBeGreaterThanOrEqual(3);
     // Most stand low in the cloud; two stand above its middle (the lead's order of Dec 6, 2026, 1:10 PM MT): the line's bright place on the dome's upper left and the faint upright streak.
@@ -219,8 +219,9 @@ describe('the small things: shapes', () => {
       const takes = cloud.dress.absorbPerM!;
       expect(takes[1], code).toBe(0); expect(takes[0], code).toBeGreaterThan(0); expect(takes[2], code).toBeGreaterThan(0);
     }
-    // The ring's clouds keep the family's glass and the one sliding light (or none).
-    expect(piecesOf('I03', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(1);
+    // The ring's clouds hold the still glints of their own table (settings: CLEAR_CLOUD.ring.glints; glints as the list's, the lead's ruling of 4:14 PM MT, 3c) and the one sliding light (or none); I09's keeps the family's glass and the sliding light alone.
+    expect(piecesOf('I03', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(CLEAR_CLOUD.ring.glints.length + 1);
+    expect(piecesOf('I12', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(CLEAR_CLOUD.ring.glints.length);
     expect(piecesOf('I09', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0 } as Moment).length).toBe(1);
   });
   it('slides the list cloud\'s band across the cloud once a loop, never twice (MOTION 4.4), behind the still lights', () => {
@@ -265,7 +266,7 @@ describe('the small things: shapes', () => {
     expect(count('I09', 'ring', 'medium', 96, (k) => k.startsWith('moon'))).toBe(alone);
     expect(count('I09', 'ring', 'small', 30, (k) => k.startsWith('moon'))).toBe(alone);
   });
-  it('fills the list-size cloud with an even field of masses, paler where it is thin, and leaves the ring\'s cloud to the family (D164, D232)', () => {
+  it('fills the list-size cloud with an even field of masses, paler where it is thin, and dresses the ring\'s cloud itself as clear glass over the family\'s mesh and dress (D164, D232; the lead\'s leave of Dec 6, 2026, 3:00 PM MT)', () => {
     for (const code of ['I12', 'I03', 'I09']) {
       const list = piecesOf(code, SPAN, 'small', 30)!.find((piece) => piece.key === 'cloud')!, ring = piecesOf(code, SPAN, 'medium', 96, 'ring')!.find((piece) => piece.key === 'cloud')!;
       expect(list.dress.milk?.bright, code).toBe(LIST_CLOUD.bright);
@@ -276,8 +277,12 @@ describe('the small things: shapes', () => {
       expect(list.dress.milk!.lobes.map((mass) => mass[0]), code).toEqual(balls.map((ball) => ball[0] * LIST_CLOUD.forms.drawIn));
       expect(list.dress.tube?.lobes?.radiusTimes, code).toBeCloseTo(1 / LIST_CLOUD.forms.soft, 9);
       expect(list.dress.tube?.widthM, code).toBeGreaterThan(0);
+      // The list's cloud in the clear dress (settings: CLEAR_CLOUD.list): a part of what is behind seen through it, the rim's width and the vapour's cover from that table.
+      expect(list.seeThrough, code).toBe(CLEAR_CLOUD.list.stands); expect(list.dress.arrival?.plain, code).toBe(true); expect(list.dress.milk?.cover, code).toBe(CLEAR_CLOUD.list.cover); expect(list.dress.tube?.bandShare, code).toBe(CLEAR_CLOUD.list.band);
       expect(ring.dress.tube?.widthM, code).not.toBe(list.dress.tube?.widthM);
       expect(ring.dress.milk?.bright, code).not.toBe(LIST_CLOUD.bright);
+      // The ring's cloud is the family's mesh in this folder's clear dress (settings: CLEAR_CLOUD): a breath of vapour, never the family's cover; I09's keeps the family's until its moon is seen through it.
+      if (code !== 'I09') { expect(ring.dress.milk?.cover, code).toBe(ring.dress.grade === 'light' ? CLEAR_CLOUD.ring.coverLight : CLEAR_CLOUD.ring.cover); expect(ring.dress.rim, code).toBe(CLEAR_CLOUD.ring.rim); expect(ring.seeThrough, code).toBeUndefined(); expect(ring.dress.milk?.billow, code).toBe(CLEAR_CLOUD.ring.billow); }
     }
   });
   it('gives the iPad ring\'s moon no gleam, and every moon the lean of its own picture (D164)', () => {

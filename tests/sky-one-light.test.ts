@@ -40,7 +40,9 @@ describe('one-light', () => {
     // The ozone's share on a line of sight is one number by the sun's height, and the clear day's authored blue is a
     // share by channel of what is seen: neither is a colour of the light (tests/sky-clear-day.test.ts).
     // The dusk's share of the ground is one number by the sun's height too (tests/sky-dusk.test.ts).
-    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uOzoneSeen' && name !== 'uDusk' && !name.startsWith('uClearDay')));
+    // The sun through the deck's sheet is a share of the one light's own sun at the layer, one number by the kind and
+    // the sun's height (tests/sky-deck-sheet.test.ts).
+    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && !name.startsWith('uClearDay')));
     expect(Object.keys(u).sort()).toEqual(['uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
     setSky(all, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {
