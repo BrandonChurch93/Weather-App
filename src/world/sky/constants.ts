@@ -583,13 +583,18 @@ export const FILL = {
 // only with the sun high: none of it up to sunDeg[0], all of it from sunDeg[1], so a dusk keeps its own colours.
 // deepenLow: the same at the horizon, where the picture's sky is brighter and bluer still than the air's own pale
 // band; between the two the share of deepenLow falls as exp(-sine of the height / lowUp).
-// FITTED to that picture's left sky at seven heights from the top of the frame to the horizon: with these numbers the
-// seven stand at 0, 49, 92; 2, 55, 101; 11, 67, 115; 27, 86, 135; 53, 113, 158; 67, 126, 164; 63, 121, 161 against the
-// picture's 4, 49, 90; 4, 56, 102; 8, 69, 118; 19, 85, 135; 39, 106, 153; 54, 120, 163; 63, 126, 168.
+// FITTED to that picture's clear sky at seven heights over its line (the lead's order of 12:46 AM MT, Dec 7, 2026:
+// the picture has a pale band on the line and ours had none; the first fit took the picture's lowest rows a fifth of
+// the frame over the line, so the band was never in it). Heights are shares of the frame's height over the line, on
+// the close view. MEASURED on the line and at 0.02, 0.05, 0.08, 0.12, 0.2 and 0.3: ours stands at 155, 175, 192;
+// 154, 177, 193; 140, 170, 190; 123, 159, 185; 103, 145, 177; 74, 123, 163; 50, 103, 148 against the picture's
+// 150, 171, 188; 160, 178, 193; 152, 174, 192 (read at 0.045); 122, 158, 185; 111, 154, 186 and 93, 142, 179 (two
+// readings round 0.12); 70, 125, 164; 47, 102, 148. Higher up ours is the lighter: 30, 86, 134 at 0.45 against the
+// picture's 25, 75, 124 at 0.5.
 export const CLEAR_DAY = {
-  deepen: [0.5, 0.78, 1.07] as readonly [number, number, number],
-  deepenLow: [0.45, 1.6, 3.1] as readonly [number, number, number],
-  lowUp: 0.14,
+  deepen: [0.9, 1.76, 2.42] as readonly [number, number, number],
+  deepenLow: [4.3, 5.4, 6.85] as readonly [number, number, number],
+  lowUp: 0.08,
   sunDeg: [20, 45] as readonly [number, number],
 };
 
