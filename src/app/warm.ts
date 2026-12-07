@@ -6,7 +6,11 @@
 // 9:38 PM MT). A door that throws is heard once, written down, its part counted as met, and the next slice goes
 // on: one part's fault never holds the page. It reads no clock of its own: it is handed the injected one's seconds.
 
-/** The most calls one part's door is given before the warm-up ends without it: a door that says "more" for ever never holds the page. */
+/**
+ * The most calls in a row one part's door is given before the warm-up ends without it: a door that says "more" for
+ * ever never holds the page. At least four times the most calls any one part needs at one mesh a call (the lead's
+ * word of Dec 6, 2026, 9:58 PM MT); the stage states that number, and until it has, this one stands.
+ */
 export const WARM_MOST_CALLS_A_PART = 256;
 
 /** One slice: the part met, how many parts the world said were left after it, how long it took, and what was heard from a door that threw. */
@@ -30,10 +34,17 @@ export interface WarmRead {
   longest: { part: string; seconds: number } | null;
   /** All the slices' time together. */
   seconds: number;
-  /** What was heard, one line each: a door that threw (`part: message`), a door that never stopped saying "more". */
+  /** What was heard, one line each: a door that threw (`part: message`), a door that never stopped saying "more", a number the list cannot follow. */
   heard: readonly string[];
-  /** How many parts the world said were left after the last slice: 0 where the warm-up ended by the world's word. */
+  /** How many parts of the list were not met whole when the warm-up ended: 0 where it ended with every part met. */
   leftAtEnd: number;
+  /** The part whose door said "more" `WARM_MOST_CALLS_A_PART` times in a row, and the calls it was given; null where none did. */
+  gaveUp: { part: string; calls: number } | null;
+  /**
+   * The world answered fewer parts left than one call can meet (0 where no pipeline stands yet is one such answer:
+   * NOT "done"): the number it gave. The warm-up ended there with the parts not met still counted as left. Null where it never did.
+   */
+  unmet: number | null;
   /** The part whose slice is running now; null between two slices. What the card is asked to make meanwhile is that part's. */
   meeting: string | null;
 }
@@ -62,6 +73,8 @@ export function createWarm(listed: readonly string[], door: () => number, second
   /** Calls in a row that left the number as it was. */
   let again = 0;
   let over = list.length === 0;
+  let gaveUp: { part: string; calls: number } | null = null;
+  let unmet: number | null = null;
   return {
     step() {
       if (over) return false;
@@ -85,10 +98,19 @@ export function createWarm(listed: readonly string[], door: () => number, second
       slices.push({ part, left: now, seconds: took, heard: said });
       total += took;
       if (longest === null || took > longest.seconds) longest = { part, seconds: took };
+      if (now < left - 1) {
+        // One call meets one part at most. A number that falls further is not a part met: the world had nothing to
+        // meet them with (it answers 0 where no pipeline stands). Nothing is counted as met by it.
+        unmet = now;
+        heard.push(`${part}: the world answered ${now} left with ${left} parts not met; none of them is counted as met`);
+        over = true;
+        return false;
+      }
       again = now >= left ? again + 1 : 0;
       left = Math.min(left, now);
       if (left === 0) over = true;
       else if (again >= WARM_MOST_CALLS_A_PART) {
+        gaveUp = { part, calls: again };
         heard.push(`${part}: its door said "more" ${again} times; the warm-up ended with ${left} parts left`);
         over = true;
       }
@@ -103,6 +125,8 @@ export function createWarm(listed: readonly string[], door: () => number, second
       seconds: total,
       heard: [...heard],
       leftAtEnd: left,
+      gaveUp,
+      unmet,
       meeting,
     }),
   };

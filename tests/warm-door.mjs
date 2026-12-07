@@ -117,6 +117,7 @@ function sliceShort(where, one) {
   const doorsInOrder = doors.every((part, at) => list.indexOf(part) !== -1 && (at === 0 || list.indexOf(part) > list.indexOf(doors[at - 1])));
   check(doorsInOrder, `${where}: the parts whose drawer had a door were called in the list's order (${doors.length} of ${n} have one${doors.length ? `: ${doors.join(', ')}` : ''})`);
   check(warm.heard.length === 0, `${where}: no door was heard to throw (${warm.heard[0] ?? 'none'})`);
+  check(warm.unmet === null && warm.gaveUp === null, `${where}: the world never answered none where parts were not met, and no door said "more" past the limit (${warm.unmet === null ? 'never' : `answered ${warm.unmet}`}; ${warm.gaveUp ? `${warm.gaveUp.part} after ${warm.gaveUp.calls} calls` : 'none'})`);
   const heavy = Object.entries(one.madeBySlice).filter(([, made]) => made.programs > 1);
   check(heavy.length === 0, `${where}: no slice asked the card for more than one program (${heavy.map(([part, made]) => `${part} ${made.programs}`).join(', ') || 'none did'})`);
   const inSlices = { programs: 0, textures: 0, buffers: 0, targets: 0 };

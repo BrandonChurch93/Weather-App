@@ -122,7 +122,7 @@ describe('the warm-up behind the preloader', () => {
     expect(read.slices.map((slice) => slice.part)).toEqual(['a', 'b', 'b', 'b', 'c']);
     expect(read.slices.map((slice) => slice.left)).toEqual(said);
     expect(bar).toEqual([1, 1, 1, 2]);
-    expect(read).toMatchObject({ done: 3, ended: true, leftAtEnd: 0, heard: [] });
+    expect(read).toMatchObject({ done: 3, ended: true, leftAtEnd: 0, heard: [], gaveUp: null, unmet: null });
     expect(calls).toBe(5);
   });
 
@@ -135,16 +135,41 @@ describe('the warm-up behind the preloader', () => {
     expect(read.leftAtEnd).toBe(1);
     expect(read.done).toBe(1);
     expect(calls).toBe(1 + WARM_MOST_CALLS_A_PART);
+    expect(read.gaveUp).toEqual({ part: 'b', calls: WARM_MOST_CALLS_A_PART });
     expect(read.heard).toEqual([`b: its door said "more" ${WARM_MOST_CALLS_A_PART} times; the warm-up ended with 1 parts left`]);
     expect(warm.step()).toBe(false);
     expect(calls).toBe(1 + WARM_MOST_CALLS_A_PART);
   });
 
-  it('holds the world\'s number to what the list can show', () => {
-    // A number over the list or under none is read as the list's whole or none.
-    const warm = createWarm(['a', 'b'], () => -3, () => 0);
+  it('a world that answers none left where parts were never met is not read as done', () => {
+    // No pipeline stands yet: the world's call answers 0 at once (the lead's word of Dec 6, 2026, 9:58 PM MT).
+    let calls = 0;
+    const warm = createWarm(['a', 'b', 'c'], () => { calls += 1; return 0; }, () => 0);
     expect(warm.step()).toBe(false);
-    expect(warm.read()).toMatchObject({ done: 2, ended: true, leftAtEnd: 0 });
+    const read = warm.read();
+    expect(read).toMatchObject({ done: 0, ended: true, leftAtEnd: 3, unmet: 0, gaveUp: null });
+    expect(read.heard).toEqual(['a: the world answered 0 left with 3 parts not met; none of them is counted as met']);
+    expect(warm.step()).toBe(false);
+    expect(calls).toBe(1);
+    // The last part of a list is met by a call that answers 0: that is done.
+    const one = createWarm(['a'], () => 0, () => 0);
+    one.step();
+    expect(one.read()).toMatchObject({ done: 1, ended: true, leftAtEnd: 0, unmet: null });
+    // Part way: two met, then the world answers none with two still listed.
+    const said = [3, 2, 0];
+    let at = 0;
+    const part = createWarm(['a', 'b', 'c', 'd'], () => said[at++], () => 0);
+    while (part.step());
+    expect(part.read()).toMatchObject({ done: 2, ended: true, leftAtEnd: 2, unmet: 0 });
+  });
+
+  it('holds the world\'s number to what the list can show', () => {
+    // A number over the list is read as the list's whole: "more" from the first part.
+    let calls = 0;
+    const warm = createWarm(['a', 'b'], () => { calls += 1; return calls < 3 ? 9 : calls === 3 ? 1 : 0; }, () => 0);
+    while (warm.step());
+    expect(warm.read().slices.map((slice) => [slice.part, slice.left])).toEqual([['a', 2], ['a', 2], ['a', 1], ['b', 0]]);
+    expect(warm.read()).toMatchObject({ done: 2, ended: true, leftAtEnd: 0, unmet: null });
   });
 
   it('the list is the world\'s registered parts where the pipeline draws, and empty elsewhere', () => {
