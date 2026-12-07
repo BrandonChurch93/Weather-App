@@ -10,7 +10,7 @@ import { glassOfFrame } from '../glass/dress';
 import { GLASS_VERT } from '../glass/shaders';
 import { VAPOUR_FRAG } from '../glass/vapour';
 import type { PartPass } from '../index';
-import { WATER } from '../water/settings';
+import { passSizePx, type PipelineConfig } from '../pipeline';
 import { VAPOUR, kindSet } from './settings';
 import { vapourSteps, vapourUniforms, updateVapourUniforms, type VapourArrival, type VapourUniforms } from './index';
 
@@ -142,15 +142,15 @@ export function bodyHalfShare(layout: 'desktop' | 'ipad' | 'iphone', capture: bo
   return floatOk && share < 1 ? share : 1;
 }
 /**
- * A pass's picture as the pipeline sizes it, for the door, which is handed no pass: the pipeline's own rule
- * (../pipeline.ts, createPipeline: every target is max(2, round(the frame's size * its pixel ratio)), the mirror the
- * water's share of that, WATER.mirrorScale, rounded), not exported there yet (asked of the world by the lead's word
- * of 10:48 PM MT, Dec 6: this line is swapped for the export when it stands). `width`, `height`: the frame's own, CSS
- * px; `pixelRatio`: the ratio in force, which the page has capped to its level. A draw reads the pass's own size.
+ * A pass's picture as the pipeline sizes it, for the door, which is handed no pass: the pipeline's ONE rule, its own
+ * export (../pipeline.ts, `passSizePx`, built by the world at the lead's word of 10:48 PM MT, Dec 6; no line of the
+ * rule is written here). `width`, `height`: the frame's own, CSS px; `pixelRatio`: the ratio IN FORCE, which the page
+ * has capped to its level already (src/capture/drawn.ts). The door is handed no level, so it asks the rule as a
+ * capture asks it: the ratio as handed, no cap laid on it a second time, and no number of the config read. A draw
+ * reads the pass's own size.
  */
-export function bodyPassPx(pass: string, layout: 'desktop' | 'ipad' | 'iphone', width: number, height: number, pixelRatio: number): [number, number] {
-  const w = Math.max(2, Math.round(width * pixelRatio)), h = Math.max(2, Math.round(height * pixelRatio));
-  return pass === 'mirror' ? [Math.round(w * WATER.mirrorScale[layout]), Math.round(h * WATER.mirrorScale[layout])] : [w, h];
+export function bodyPassPx(pass: string, layout: 'desktop' | 'ipad' | 'iphone', width: number, height: number, pixelRatio: number, config?: PipelineConfig): [number, number] {
+  return passSizePx(pass === 'mirror' ? 'mirror' : 'behind', { layout, level: 'high', capture: true, width, height, pixelRatio }, config as PipelineConfig);
 }
 /**
  * Whether a body stands in the mirror (VAPOUR.body.mirror, the lead's ruling of 10:48 PM MT, Dec 6): at `high` and in
@@ -207,7 +207,7 @@ const DOOR_SAMPLERS = new Map<number, () => THREE.Texture>([
 const DOOR_OTHERS = new Set([0x8b60, 0x8b62, 0x8dc1, 0x8dc4, 0x8dc5, 0x8dca, 0x8dcb, 0x8dcc, 0x8dcf, 0x8dd2, 0x8dd3, 0x8dd4, 0x8dd7]);
 
 /** A body's own words (settings.ts, VAPOUR.bodies): its kind's row by the same name. */
-export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed: number }, name: string): VapourBody {
+export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed: number; config?: unknown }, name: string): VapourBody {
   const { renderer, seed } = context;
   const row = VAPOUR.bodies[name];
   if (!row) throw new Error(`vapour body: no row '${name}' in VAPOUR.bodies`);
@@ -323,7 +323,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
         const ratio = rt && rt.isVector2 ? 1 : renderer.getPixelRatio();
         if (rt && rt.isVector2) drawing.copy(rt); else renderer.getSize(drawing);
         for (const pass of BODY_PASSES) {
-          const [w, h] = bodyHalfPx(...bodyPassPx(pass, layout, drawing.x, drawing.y, ratio), share);
+          const [w, h] = bodyHalfPx(...bodyPassPx(pass, layout, drawing.x, drawing.y, ratio, context.config as PipelineConfig | undefined), share);
           let small = half.targets.get(pass);
           if (small && small.width === w && small.height === h && STORED.has(small)) continue;
           if (!small) { small = smallOf(w, h); half.targets.set(pass, small); } else if (small.width !== w || small.height !== h) small.setSize(w, h);

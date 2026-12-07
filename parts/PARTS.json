@@ -902,7 +902,7 @@
       "unit": "clear_night",
       "state": "built",
       "file": "src/world/vapour/parts.ts",
-      "sha256": "b24768ca49e8974000ca099ee79648cdef02663aca7d4ff2fb6c0b181af6d755",
+      "sha256": "252b3c2ebc1bd474dc95f39521052a175808dce2a2dd2480e8bc8ca5fbf96939",
       "says": "The curl of mist round the crescent (MOTION 3.21). Built, a first version, by the vapour's builder on Dec 6, 2026: a body of vapour free of glass, marched by the cloud's own text (src/world/glass/vapour.ts, no new shader text) on a plain hull of 12 triangles, drawn by the vapour's own drawer (src/world/vapour/body.ts) in `behind` and `mirror`, registered by `registerVapourParts` (this file). Its soft masses are shares of the box the stage hands its object (settings.ts, VAPOUR.bodies); its light is the frame's own, read through `glassOfFrame` (src/world/glass/dress.ts, the lead's seam of Dec 6): no lamp, no tint. First-version work for the look rounds: it stands thicker and bluer than the picture's pale wisp and has none of its fine curls."
     },
     {

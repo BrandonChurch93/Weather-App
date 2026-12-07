@@ -10,6 +10,7 @@ import { publishGlass } from '../src/world/glass/dress';
 import type { PartPass } from '../src/world/index';
 import { VAPOUR as VAPOUR_TEXT, VAPOUR_FRAG } from '../src/world/glass/vapour';
 import { ENV_PANO } from '../src/world/light/env';
+import { passSizePx, type PipelineConfig } from '../src/world/pipeline';
 import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
 import { VAPOUR, kindSet, vapourUniforms } from '../src/world/vapour';
 import { makeVapourModel } from '../src/world/vapour/model';
@@ -325,11 +326,9 @@ const doorRenderer = (of: { width: number; height: number; pixelRatio: number; r
 const doorFrame = (): Record<string, THREE.IUniform> => { const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }])); frame.uVapourNoise = { value: 'noise' }; frame.uVBlue = { value: 'blue' }; return frame; };
 const doorPass = (name: string, layout: string, tier: string, n: number, objects: WorldObject[] = [], capture = false): PartPass =>
   ({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame: { format: { layout, tier, capture }, n }, objects, camera: new THREE.PerspectiveCamera() }) as unknown as PartPass;
-/** The passes' pictures as the pipeline sizes them: its own lines (src/world/pipeline.ts, createPipeline: `rtW`, `rtH`, `rtMirror`), written out here until the world exports the rule. */
-const pipelinePx = (name: string, layout: 'desktop' | 'ipad' | 'iphone', width: number, height: number, pr: number): [number, number] => {
-  const rtW = Math.max(2, Math.round(width * pr)), rtH = Math.max(2, Math.round(height * pr)); const ms = WATER.mirrorScale[layout];
-  return name === 'mirror' ? [Math.round(rtW * ms), Math.round(rtH * ms)] : [rtW, rtH];
-};
+/** The passes' pictures as the pipeline sizes them: the pipeline's own export, `passSizePx`, asked for a capture so the ratio handed is the ratio in force. */
+const pipelinePx = (name: string, layout: 'desktop' | 'ipad' | 'iphone', width: number, height: number, pr: number): [number, number] =>
+  passSizePx(name === 'mirror' ? 'mirror' : 'behind', { layout, level: 'high', capture: true, width, height, pixelRatio: pr }, undefined as unknown as PipelineConfig);
 
 describe("the vapour's body: the door behind the preloader", () => {
   it('one thing a call, in order: the mirror\'s small target, the one behind, the march\'s program begun, the march drawn into one pixel, the lay-up\'s begun, the lay-up drawn; then nothing, and the renderer as it stood', () => {
@@ -375,7 +374,8 @@ describe("the vapour's body: the door behind the preloader", () => {
       expect(calls, layout + ' ' + level).toBe(5);
       const want = BODY_PASSES.map((name) => bodyHalfPx(...pipelinePx(name, layout, window.width, window.height, pr), VAPOUR.halfSize[layout]));
       expect(r.made.map((small) => [small.width, small.height]), layout + ' ' + level).toEqual(want);
-      expect(BODY_PASSES.map((name) => bodyPassPx(name, layout, window.width, window.height, pr))).toEqual(BODY_PASSES.map((name) => pipelinePx(name, layout, window.width, window.height, pr)));
+      // The pipeline's own sizes for this layout at this level, live, by its rule with the device's ratio and the config's cap: what the first draw is handed.
+      expect(BODY_PASSES.map((name) => bodyPassPx(name, layout, window.width, window.height, pr))).toEqual(BODY_PASSES.map((name) => passSizePx(name === 'mirror' ? 'mirror' : 'behind', { layout, level, capture: false, width: window.width, height: window.height, pixelRatio: window.pixelRatio }, config as unknown as PipelineConfig)));
       // The first frame, each pass at the pipeline's own size.
       const [mirrorSmall, behindSmall] = r.made; const doorMarch = r.prepared[0], doorLay = r.prepared[1]; const doorMesh = r.drawn[0].mesh;
       r.log.length = 0; r.drawn.length = 0;
