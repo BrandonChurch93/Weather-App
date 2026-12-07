@@ -153,7 +153,8 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
 }
 `;
         }
-        if (!id.endsWith('/src/world/index.ts')) return null;
+        // A file of the land's with no trial of its own still carries its named places out (WHERE A CALL OF THE DOOR GAVE WAY).
+        if (!id.endsWith('/src/world/index.ts')) return /\/src\/world\/land\/[a-z-]+\.ts$/.test(id) ? code : null;
         // THE FRAME'S TRIANGLES PART BY PART, for a count alone: what the renderer has drawn more after each drawer's draw.
         for (const [what, by] of [
           ['renderer.info.reset();', 'renderer.info.reset(); globalThis.__partTriangles = {};'],
