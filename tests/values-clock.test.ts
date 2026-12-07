@@ -73,6 +73,8 @@ describe('the clock `time=` names', () => {
       expect(at.values[`hour[${k}].label`]!.raw, `hour ${k}`).toBe((was.values[`hour[${k}].label`]!.raw as number) - BACK_MS);
       expect(at.values[`hour[${k}].temp`], `hour ${k}`).toEqual(was.values[`hour[${k}].temp`]);
     }
+    if (was.staleTime === null) expect(at.staleTime).toBeNull();
+    else expect(at.staleTime!.raw).toBe((was.staleTime.raw as number) - BACK_MS);
     for (let k = 0; was.values[`bar[${k}].label`] !== undefined; k += 1) expect(at.values[`bar[${k}].label`]!.raw, `bar ${k}`).toBe((was.values[`bar[${k}].label`]!.raw as number) - BACK_MS);
   });
 
