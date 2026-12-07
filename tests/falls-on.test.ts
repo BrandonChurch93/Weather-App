@@ -46,7 +46,12 @@ describe('where the weather falls', () => {
     for (const layout of LAYOUTS) for (const [kind, id] of Object.entries(FALLS)) {
       const own = falling(frameOf('', kind, layout));
       expect(own.map((object) => object.id), `${kind} ${layout}`).toEqual([id]);
-      for (const route of SHOWN) expect(falling(frameOf(route, kind, layout)), `${kind} /${route} ${layout}`).toEqual(own);
+      for (const route of SHOWN) {
+        const there = falling(frameOf(route, kind, layout));
+        // The Map alone stages the rain its own way: in its own box under Denver's cloud (the lead's ruling of Dec 6, 2026, 8:10 PM MT; tests/stage-boxes-seen.test.ts pins the box). The same object under the same id; snow and sleet are as Now stages them there too.
+        if (route.split('?')[0] === 'map' && own[0].part === 'rain') expect(there.map(({ id, part }) => ({ id, part })), `${kind} /${route} ${layout}`).toEqual(own.map(({ id, part }) => ({ id, part })));
+        else expect(there, `${kind} /${route} ${layout}`).toEqual(own);
+      }
       for (const route of NOT_SHOWN) expect(falling(frameOf(route, kind, layout)), `${kind} /${route} ${layout}`).toEqual([]);
     }
   });

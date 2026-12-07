@@ -78,14 +78,17 @@ export function grainTriangles(sizeM: number): P[][] {
 }
 
 /**
- * The driven flake's fleck: a flat round body `sizeM` across in its own x and y, `SNOW.driving.sides` sides, a face
- * to +z and one to -z. Each corner carries the normal a ball has there (the middle looks along z, the edge looks
- * outward in the plane), so turned to the eye its turn from the sight falls evenly from the middle to the edge
- * however it is stretched in its plane. Its triangles, each corner with its normal.
+ * The driven flake's fleck: a flat body `sizeM` across in its own x and y, `SNOW.driving.sides` sides, a face
+ * to +z and one to -z. Its outline is round, made blunt by `SNOW.driving.blunt` (2: a circle; over 2 its sides
+ * flatten and its ends stay round, so stretched along its path it is an oval with blunt ends and never a dart).
+ * Each corner carries the normal a ball has there (the middle looks along z, the edge looks outward in the plane),
+ * so turned to the eye its turn from the sight falls evenly from the middle to the edge however it is stretched in
+ * its plane. Its triangles, each corner with its normal.
  */
 export function fleckTriangles(sizeM: number): { at: P; normal: P }[][] {
   const sides = SNOW.driving.sides, out: { at: P; normal: P }[][] = [];
-  const rim = (i: number): { at: P; normal: P } => { const a = (i / sides) * 2 * Math.PI; return { at: [(Math.cos(a) * sizeM) / 2, (Math.sin(a) * sizeM) / 2, 0], normal: [Math.cos(a), Math.sin(a), 0] }; };
+  const blunt = (v: number): number => Math.sign(v) * Math.abs(v) ** (2 / SNOW.driving.blunt);
+  const rim = (i: number): { at: P; normal: P } => { const a = (i / sides) * 2 * Math.PI; return { at: [(blunt(Math.cos(a)) * sizeM) / 2, (blunt(Math.sin(a)) * sizeM) / 2, 0], normal: [Math.cos(a), Math.sin(a), 0] }; };
   for (let i = 0; i < sides; i++) {
     out.push([{ at: [0, 0, 0], normal: [0, 0, 1] }, rim(i), rim(i + 1)], [{ at: [0, 0, 0], normal: [0, 0, -1] }, rim(i + 1), rim(i)]);
   }

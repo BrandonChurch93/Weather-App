@@ -393,7 +393,8 @@ describe('the world is one world on every screen (D47)', () => {
       for (const route of ROUTES) {
         const shown = route === 'search' ? FALLS_ON.now : FALLS_ON[route as keyof typeof FALLS_ON];
         expect(rainOn(route).length, `${route}, ${layout}`).toBe(shown ? 1 : 0);
-        if (shown) expect(rainOn(route)[0].at, `${route}, ${layout}`).toEqual(own[0].at);
+        // The Map alone stages the rain its own way: in its own box under Denver's cloud (the lead's ruling of Dec 6, 2026, 8:10 PM MT; tests/stage-boxes-seen.test.ts pins the box).
+        if (shown && route !== 'map') expect(rainOn(route)[0].at, `${route}, ${layout}`).toEqual(own[0].at);
       }
       for (const layer of ['temperature', 'wind', 'cloud']) expect(rainOn(`map?layer=${layer}`).length, `map ${layer}, ${layout}`).toBe(0);
       expect(rainOn('map?layer=rain').length, `map rain, ${layout}`).toBe(1);

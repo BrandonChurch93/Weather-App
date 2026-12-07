@@ -101,10 +101,10 @@ const falls = (object: WorldObject): boolean => object.id.startsWith(WORLD_ID_ST
 /**
  * The falls of this frame (`weatherEnded`, `weatherStartedBeats` of the input): the frame's own falling parts carry the beats since
  * their weather began where the input says them, and the falling parts of a weather that ended less than `FALL_HELD_BEATS` ago stay,
- * staged as that kind stages them, with `born` 0 and the beats since the stop. A part the kind in view holds under the same id is
+ * staged as that kind stages them (and as the screen stages a fall, where it says its own way: `fallOf`), with `born` 0 and the beats since the stop. A part the kind in view holds under the same id is
  * the view's own and is not held twice (the mover's hand between two kinds that both fall, D48).
  */
-function withFallsHeld(input: SceneInput, objects: WorldObject[]): WorldObject[] {
+function withFallsHeld(input: SceneInput, objects: WorldObject[], fallOf?: SceneDefinition['fallOf']): WorldObject[] {
   const started = input.weatherStartedBeats;
   const own = typeof started === 'number' ? objects.map((object) => (falls(object) ? { ...object, values: { ...object.values, [BORN_STARTED_VALUE]: started } } : object)) : objects;
   const ended = input.weatherEnded;
@@ -112,6 +112,8 @@ function withFallsHeld(input: SceneInput, objects: WorldObject[]): WorldObject[]
   const ids = new Set(own.map((object) => object.id));
   const held = worldWeather({ ...input, address: { ...sceneAddress(input), kind: ended.kind } })
     .filter((object) => falls(object) && !ids.has(object.id) && fallsOn(sceneAddress(input)))
+    // Where the screen stages a fall its own way (the Map's rain under Denver's cloud), the held one stands there too.
+    .map((object) => (fallOf ? fallOf({ ...input, address: sceneAddress(input) }, object) : object))
     .map((object) => ({ ...object, values: { ...object.values, [BORN_VALUE]: 0, [BORN_STOPPED_VALUE]: ended.beats } }));
   return held.length ? [...own, ...held] : own;
 }
@@ -131,7 +133,7 @@ export function stageFrame(given: SceneInput): WorldFrame {
   // staged; the world's own stay while `NO_SCENE_KEEPS_WORLD` holds.
   const shown = hasScene(input) ? staged.objects : NO_SCENE_KEEPS_WORLD ? staged.objects.filter((object) => object.id.startsWith(WORLD_ID_START)) : [];
   // The world's falls are held where the world is staged at all.
-  const objects = hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown) : shown;
+  const objects = hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown, hasScene(input) ? scene.fallOf : undefined) : shown;
   return {
     format: input.format,
     motionBars: input.motionBars,
