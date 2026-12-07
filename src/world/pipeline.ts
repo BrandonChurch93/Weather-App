@@ -15,7 +15,8 @@ import { VAPOUR, vapourUniforms, updateVapourUniforms, setVapourProgram } from '
 import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
-import { GLASS_OVER_PASS, publishGlass } from './glass/dress';
+import { GLASS_OVER_PASS, dressGlass, publishGlass, type GlassDress } from './glass/dress';
+import { CAP, capMesh } from './glass/cap';
 import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
@@ -138,6 +139,8 @@ export const BUILT_PARTS = {
   'thunderstorm-lightning': [],
   'thunderstorm-bolt': ['mirror', 'front'],
   'ice-plate': [], // seam (pipeline): the plate of ice is drawn by the sea's own pass (water/ice.ts); it draws nothing of its own
+  // The cap of snow on the cloud (glass/cap.ts): a solid body through the glass's own dress, after the cloud in each of its passes.
+  'snow-cap': ['mirror', 'glass-back', 'glass'],
 } as const satisfies Record<string, readonly PassName[]>;
 export type BuiltPart = keyof typeof BUILT_PARTS;
 /**
@@ -727,6 +730,18 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       r.render(sCloud, seen);
       if (seen !== c) sizedClose();
     }
+    if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {
+      // Made from the cloud's own mesh on the first frame that carries it; it stands on the cloud as the frame has it
+      // (its hover, its turn, and its size about its own low point).
+      if (snowCap === undefined) {
+        const g = cloud.geometry, mesh = capMesh(g.getAttribute('position').array, g.getAttribute('normal').array, g.getAttribute('aRadius').array, seed);
+        snowCap = mesh ? dressGlass(r, mesh, { body: 'solid', grade: 'light', rim: CAP.rim, blur: CAP.blur, milk: { lobes: [[0, cloudCy, 0, CAP.massM]], sigmaPerM: CAP.perM, tileM: 1, noise: 0, bright: CAP.bright, cover: CAP.cover, sun: CAP.sun, fill: CAP.fill, facet: CAP.facet } }) : null;
+      }
+      if (snowCap) {
+        capModel.makeTranslation(sized.low[0], sized.low[1], sized.low[2]).multiply(capTmp.makeScale(sized.share, sized.share, sized.share)).multiply(capTmp.makeTranslation(-sized.low[0], -sized.low[1], -sized.low[2])).multiply(cloudMesh.matrix);
+        snowCap.draw({ name: pass.name, camera: c }, capModel);
+      }
+    }
   }
 
   // The frame's glass against the built cloud: its share of the built width and its own low point. While the cloud is
@@ -754,6 +769,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let flashes: Flash[] = [], boltsLit = 0; // the last frame's lightning, for info()
   const flashAt = new THREE.Vector3();
   const bolt = createBolt(); // the strike's channel, seen
+  let snowCap: GlassDress | null | undefined; // the cap of snow (./glass/cap.ts): undefined until a frame carries it, null where the cloud holds none
+  const capModel = new THREE.Matrix4(), capTmp = new THREE.Matrix4();
   function runFrame(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]) {
     const r = renderer;
     const keep = { target: r.getRenderTarget(), autoClear: r.autoClear, infoReset: r.info.autoReset };
@@ -934,6 +951,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [cloud.geometry, ...rainGeo, ...rainMirrorGeo, ringGeo, ...crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
     bolt.dispose();
+    snowCap?.dispose();
     (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
     pano.dispose();
     publishGlass(renderer, null);
