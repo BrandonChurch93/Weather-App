@@ -513,6 +513,16 @@ export const WATER = {
   // nothing, and a column spread by nothing is a sharp copy: the feet of the suns stood as small hard ticks under
   // their plates. With a least spread the light of a body on a plate is a short soft streak under the plate's
   // image, as under FRI in approved Desktop 01 Now. FITTED to that picture (tests/water-measure.mjs, mirror FRI).
+  // THE CROWNS' IMAGES WITH THE CAMERA CLOSE (the lead's look of Dec 7, 2026, 5:37 AM MT, on rainbow's close-up
+  // beside the picture: "long bright images under them"). A crown stands in the mirror and was read as every
+  // standing thing is, a soft dim column, so it had no image. With the camera close, in a rain, inside the rain's
+  // square, the sea reads the mirror `taps` times more above the place, the read moved up by the wave's own slope
+  // times `reach` (a share of it for each read, so the flecks stand from the crown's foot toward the eye), and adds
+  // `keep` of what is brighter there than `from` (display light, soft between the two). No dab is drawn and
+  // nothing but the mirror is read (D88: no second mechanism). On Now the reads are not made: a body's light
+  // would be copied into the water (MEASURED on the trial without the hold: 134,496 pixels of Desktop Now moved
+  // at the frame's foot; with it, none).
+  streak: { taps: 4, reach: 0.9, from: [0.7, 0.95] as [number, number], keep: 0.8 },
   columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnLevel: 3, columnShareLeast: 0.08,
   // D200: the tight image is a plate's own glass alone; all else is read as the column.
   // FAULT 107, WAY ONE (the lead, Dec 6, 5:32 and 6:19 AM MT: "the plate's mark worked from the plate's own disc

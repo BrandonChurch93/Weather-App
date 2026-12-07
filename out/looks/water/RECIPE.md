@@ -267,5 +267,24 @@ texels held still on the scene).
 - The fine spray is every rain's and every screen's. Dense enough to read as a fling on the close-up, it runs the
   bursts of Desktop Now into one even belt of specks. Hold it where the bursts stay apart there and take the
   close-up's loss.
-- Not reached by numbers: one unbroken line (the count of landings at a moment is the rain's), the dark ridge
-  under the line and the long bright images below it.
+- Not reached by numbers: one unbroken line (the count of landings at a moment is the rain's) and the dark ridge
+  under the line (the picture's is one wave's dark face that every burst stands on; ours land apart in depth. The
+  hollow under a landing made twice as wide and deeper hardly showed).
+
+## A small bright thing's image in the sea with the camera close (the flecks under a crown)
+
+- What the picture has: under each burst a long bright image, broken into flecks by the swell.
+- Why it was missing: a thing that stands in the mirror is read as a soft dim column (four taps over a wide angle),
+  right for a tower of cloud and far too soft for a crown a few pixels wide; the tight image is a plate's alone.
+- What makes it (`WATER.streak`): with the camera close the sea reads the mirror a few times more above the pixel,
+  each read moved up by the wave's own slope, keeps the brightest of what is bright there and adds it. A face
+  tilted toward the eye gives the crown back and a face tilted away does not, so the image is cut by the waves
+  themselves. Nothing is drawn and nothing but the mirror is read.
+- Hold it three ways or it does harm: to a frame with a rain (the pipeline's `uStreak` is 0 without one), to the
+  camera's nearness, and to the rain's own square. Without the hold every bright body over the sea on Desktop Now
+  got a broken copy of itself at the frame's foot (MEASURED: 134,496 pixels moved; with the hold, none).
+- Do not: lengthen the reach to close the gap under a crown's foot (the flecks smear into bars), or lower `from`
+  (the sky's own light on the sea starts to double).
+- Still unlike the picture: the flecks are wider than its thin columns and stand a little clear of the crown's
+  foot; cream where the picture is peach (the crown's colour is the rain's light).
+- Cost, MEASURED: 156 B in the program; on Now no read is made.
