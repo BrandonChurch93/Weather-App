@@ -129,7 +129,7 @@ describe('the authored low glow', () => {
       expect(g).not.toHaveProperty('streaks');
       expect(g.leftReach).toBeGreaterThanOrEqual(1);
       setSky(u, stateOf(layout));
-      expect(three(u.uLowGlowHide.value).slice(1)).toEqual([0, g.leftReach]);
+      expect(three(u.uLowGlowHide.value).slice(1)).toEqual([g.underDown, g.leftReach]);
     }
     expect(LOW_GLOW.byLayout.ipad.leftReach).toBeGreaterThan(1);
     // The glow's own function, to the storm deck's relief that stands after it (that one billows by the loop: tests/sky-deck-shut.test.ts).
@@ -163,6 +163,20 @@ describe('the authored low glow', () => {
     const body = SKY.slice(SKY.indexOf('vec4 skyBody('), SKY.indexOf('vec3 skyBlend('));
     expect(body).toContain('vec3 direct = skyUnderLit(up, even);');
     expect(body).not.toContain('uSunCol');
+  });
+
+  it('brings the warm under side of the bands down by layout, only where the break stands (look B, 7:16 AM MT, Dec 7, 2026)', () => {
+    // Desktop and iPhone are 0, so their skies are the same to the bit; a kind with no break has 0 on every layout.
+    expect(LOW_GLOW.byLayout.desktop.underDown).toBe(0);
+    expect(LOW_GLOW.byLayout.iphone.underDown).toBe(0);
+    expect(LOW_GLOW.byLayout.ipad.underDown).toBeGreaterThan(0);
+    expect(LOW_GLOW.byLayout.ipad.underDown).toBeLessThanOrEqual(1);
+    const u = skyUniforms();
+    setSky(u, { ...stateOf('ipad'), kind: 'sunny' });
+    expect(three(u.uLowGlowHide.value)[1]).toBe(0);
+    // One line takes it off the under side's light and one factor off the hanging bodies' share of the sky.
+    expect(SKY.split('underSun *= 1.0 - uLowGlowHide.y;').length).toBe(2);
+    expect(SKY.split('uLowGlowHide.y').length).toBe(3);
   });
 
   it.todo('one band in the azimuth of the world for all three layouts: the approved pictures disagree (iPad 01 wants its peak 14 degrees left of the heading, where Desktop 01 has none)');

@@ -161,3 +161,38 @@ How it was measured: a TRIAL build with a hook in `src/capture/drawn.ts` (never 
 The flash's line (`flashLine`, `src/world/light/bolt.ts`): for a body that shows a flash as one soft light inside it. Two uniforms in the set every material of the pipeline carries, written in the part `light`: `uFlashLine` (vec3[2], the world's own frame: a strike's top and foot, or the two ends of a glow's hidden path) and `uFlashWhole` (vec3, the light whole on it; all 0 where no flash gives light). A text that wants them declares them.
 
 The fire's swirl (`fire.swirl` on a dress, `FIRE_SWIRL` in `src/world/glass/settings.ts`): a dress with a core names `swirl: { amount, threads: [first, second], white, ridge, tint? }`; with none the amount is 0 and nothing of it is run. The look's numbers are the family's (its sheets 47 to 49): the threads' strength is gathered into `arms[0]` broad arms, the sparks are dots along the threads. No dress in the tree names a swirl yet.
+
+## 15. The ball's wall by dress (`fire.wall`, look C; Dec 7, 2026, the lead's ruling of 6:32 AM MT), and the doors' target
+
+What makes it (STATED from the code, head 3ee3b617): a dress with a fire may name `wall: { in, rise, topIn, top, tint }` (`src/world/glass/dress.ts`), handed as `uFireWall` (in, rise, topIn, top) and `uFireWallTint`. In the fire's light (`fireLight`, `src/world/glass/shaders.ts`) the ball's own soft rise at the outline stays (`ballRim`, `ballRimThin`) and one branch, entered only where `rise` is over 0, cuts it inside `in` of the ball's radius across the sight over `rise`; over the top (`FIRE_WALL.top` in `src/world/glass/settings.ts`, by the height round the outline) the cut goes out to `topIn` and the amount falls to `top`; the lines then take `tint`, apart from the rays' `rimTint`. No wall named: 0 and white, the branch is not entered.
+
+Who names one: Sunny alone (`KIND_SUNS.sunny.fire.wall` in `src/world/family/settings.ts`: in 0.88, rise 0.03, topIn 0.94, top 0.3, tint 1, 0.85, 0.8, with `ballRim` 20 to 5). The numbers are the family's to move. The mirror's dress takes the wall too, so the sun's column on the sea follows it.
+
+MEASURED (frame 600, tree f11b8066 against head 990304ad, the gate's own build):
+- Bytes: +216 B for the text, +25 B for Sunny's numbers (609,863 B to 610,104 B).
+- No pixel where none is named: Hot and Smoke equal by hash on the Desktop close view and on Now at the three sizes.
+- Pixels at 250 and over in all three channels in the sun's box, Now: Desktop 369 to 369 (the glint at the ball's top), iPad 68 to 68, iPhone 1,860 to 111. At 240 and over: 4,137 to 775, 2,681 to 239, 4,917 to 704.
+- Words (`node tests/type-ground.mjs --route=now --kinds=sunny`): the lowest ratio is the same on tree and head at each size (Desktop 5.33, iPad 3.89, iPhone 5.19); only the SUN day's words over the sun's column move, and they rise.
+- The week's small suns do not move (at most 1 of 255 inside their orange); they are dressed by `dressOf`, which reads the icon's `SUN`, not `KIND_SUNS`.
+
+Tried and failed (by eye):
+- A flat band of one amount in place of the rise (the first writing): read as a painted matt ring.
+- The same numbers on Hot and Smoke: next to no change on either (their rings were thin already); Hot needs an amount and a colour of its own.
+- What stands is a step, not the picture: a quiet grey hoop over the top on Desktop's close view, a thin grey ring on iPad, no hard bright line, no sparks. By the numbers alone the wall is the cream band OR a fine hard line (in 0.94, rise 0.015, topIn 0.955, top 0.6, `ballRim` 45, `ballRimThin` 10: a line 8 to 11 px wide at half its height on the close view, where the band is 29 to 32 px), not both: it is one rise. A line on top of the band needs a second term in the text.
+
+How to draw a look of it without a commit: a trial line at the end of `kindSunDress` that reads `globalThis.__wall` (numbers: in, rise, topIn, top, tint's three, `ballRim`, `ballRimThin`) and an untracked `lab/glass/_wall.mjs` that sets it before the page loads and takes the still; the trial line is never committed.
+
+The hard line (the lead's ruling of 7:16 AM MT, written by the family in its own head): Sunny's wall as in 0.94, rise 0.015, topIn 0.955, top 0.6, tint 1, 0.93, 0.88, with `ballRim` 45 and `ballRimThin` 10. MEASURED on 3ee3b617 with those numbers: 179 runs of type on Sunny Now at the three sizes, none under 3 to 1 and none falls; no pixel of the sea under the sun moves on iPhone; pixels at 250 and over in the sun's box 369 to 369 on Desktop, 68 to 68 on iPad, 111 to 155 on iPhone. By eye it is one even drawn circle: the picture's rim is uneven, wider and brighter low, with sparks and a second dark line inside over the top. At 310 px (iPhone) the sun reads flatter.
+
+## 16. The doors behind the preloader: the target, the light, the rings (A, B; Dec 7, 2026, the lead's rulings of 7:06 and 7:22 AM MT)
+
+What a card keys a program by (three's `WebGLPrograms`): the output's colour space and the tone mapping of the target bound when the material is first met. So a door met with the canvas bound links programs no frame uses.
+
+A, the target: `World.warmPart` binds the pipeline's `doorTarget` (the rings' stamp, the first pass a frame draws) before a part's door is met, and puts back what was bound. MEASURED with a trial hook that asks every name of `partsOf(frame)` at `'empty'` before the first draw (capture page, iPhone, thunderstorm, one run): 82 programs stand after the doors; the first frame links 22 more without A and 9 with it. +35 B. No page calls the doors by name on tree a3090d58, so nothing is gained until the frame's preloader does.
+
+B, the light: `lightOf(frame)` (`src/world/light/frame.ts`) is the one reckoning of the sun from a frame's instant, place and heading. The pipeline hands that object as `pass.shared.light`, from `frame.worldMs` itself. MEASURED: 16 stills of 8 kinds equal by hash against the tree. A door's pass that calls it (the small icons' `doorPass`, their line) makes the hour ring's dress for the frame's sun: the hour ring's 4 geometries of the first frame go to 0. It explains none of the 9 programs. +83 B.
+
+The rings: the water's `ringGeo` joins the list the pipeline draws once with no triangle where nothing is seen (fault 181's block). MEASURED on a live iPhone Sunny page: buffers at ready 480 to 483 (12 B, 48 B and 358,752 B). +7 B.
+
+The 9 programs left, STATED from the code and not yet measured: on a kind whose vapour reads the nearby lights (thunderstorm) the frame sets the define `VAPOUR_NEAR` on five of the pipeline's materials (`setVapourProgram`), which the pipeline's own door linked without it, having no frame; that would be the glass's 2. The small icons' 4 and the panels' 3 are UNKNOWN.
+
