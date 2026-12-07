@@ -24,9 +24,16 @@
 // A page opened at the Map holds its first picture until the scene is whole (src/app/hold.ts): three pages more are
 // opened alone at the Map in real time, with the frame gate as a visitor has it, the land as served, 1.5 s late and
 // later than the longest hold. Each prints how long it was held, the frames it showed and how many of them had no land.
+// Those three pages are in real time, so their motion goes on by no more than the cap a frame (fault 139; MOTION 2.1,
+// A page that was not being drawn; src/app/hold.ts, `liveAdvance`): on a card whose frame takes seconds the opening's
+// 8 beats take 80 frames and more. The first page runs its opening whole and carries the pin: no frame's motion time
+// is more than the cap past the frame before, and the opening took the frames the cap asks. The two pages whose land
+// is late judge the hold; when it has ended they end the opening by a key (MOTION 9.3) and wait for the land and its
+// chips as the first does. The land's lateness is counted from the frame the page began to hold for it: under the cap
+// that frame comes after 1 s of motion, which on a slow card is many seconds after the file was asked for.
 // A record goes to out/work/live-move/live-move.json with a still of each arrival.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { withApp } from '../tools/lib/browser.mjs';
 import { ROOT } from '../tools/lib/facts.mjs';
@@ -56,8 +63,13 @@ const LAND = 'map-slab';
 const LAND_STEPS_MOST = 60;
 const OPENED_WATCH_MS = 2500;
 /** The longest such a page is waited for until its opening is over and its land whole, ms beside the files' lateness: the land's body is made in frames drawn, some twenty of them, and a frame of this rig takes seconds. The wait ends when the land stands. */
-const OPENED_LIMIT_MS = 90000;
-const OPENED_LATE_MS = [0, 1500, 7000];
+const OPENED_LIMIT_MS = 900000;
+const OPENED_LATE_MS = [0, 1500, 20000];
+/** How long a page whose land is late is given to begin its hold, ms of the wall: 1 s of motion under the cap, ten frames and more. */
+const OPENED_HOLD_BY_MS = 300000;
+/** The cap on one live frame's motion, s (src/motion/settings.ts), read from the source so the pin and the page stand on one number. */
+const CAP_SECONDS = Number(/export const LIVE_FRAME_CAP_SECONDS = ([0-9.]+);/.exec(readFileSync(join(ROOT, 'src', 'motion', 'settings.ts'), 'utf8'))?.[1] ?? NaN);
+if (!(CAP_SECONDS > 0)) throw new Error('live-move: LIVE_FRAME_CAP_SECONDS was not found in src/motion/settings.ts');
 /** The kind every address of this run carries: fixed data, so the page asks no host for the weather. */
 const KIND = 'rainbow';
 const failures = [];
@@ -261,8 +273,15 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    // The land's files come `lateMs` after the page began to hold for them (or, where it never holds, after OPENED_HOLD_BY_MS).
+    let holds = () => undefined;
+    const holding = new Promise((done) => { holds = done; });
+    let heldSeenAt = null;
+    let fileLetAt = null;
     if (lateMs > 0) await page.route('**/land/**', async (route) => {
-      await new Promise((done) => setTimeout(done, lateMs));
+      await holding;
+      await new Promise((done) => setTimeout(done, Math.max(0, heldSeenAt + lateMs - Date.now())));
+      fileLetAt ??= Date.now();
       await route.fallback().catch(() => undefined);
     });
     await page.addInitScript(([onLand, land]) => {
@@ -291,7 +310,9 @@ await withApp(async ({ browser, origin }) => {
           window.__shown.push({
             at: performance.now(), frames: info.framesDrawn, seen: document.getElementById('root').style.visibility !== 'hidden', held: hold ? hold.held : null,
             // The blue has begun to open on the sky and the water (or the opening is over).
-            open: opening === null || opening.sky > 0, beats: opening ? opening.beats : null,
+            open: opening === null || opening.sky > 0, beats: opening ? opening.beats : null, lengthBeats: opening ? opening.lengthBeats : null,
+            // Motion time in bars and world time, of the frame drawn last.
+            bars: info.motionTime, world: Date.parse(info.worldTime), barSeconds: info.barSeconds,
             inFrame: (info.world?.last?.builtParts ?? []).includes(land), draws: part ? part.draws : null, share: part && typeof part.share === 'number' ? part.share : null,
             canDraw: part ? part.read === true || part.firstRead === true || Boolean(part.failed) : null,
             onLand: all.length, chipsSeen, opacity: most,
@@ -304,8 +325,39 @@ await withApp(async ({ browser, origin }) => {
     await page.goto(`${origin}/index.html#/map?kind=${KIND}`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
-    // Until the opening is over and the land stands whole with its chips whole on it.
-    const limit = OPENED_LIMIT_MS + lateMs;
+    let keyed = false;
+    if (lateMs > 0) {
+      // The page is asked, not waited on: its frames take seconds, and the lateness is counted from the look that first sees the hold.
+      const began = Date.now();
+      let read = null;
+      while (Date.now() - began < OPENED_HOLD_BY_MS) {
+        read = await page.evaluate(() => (window.drawn.openingHold ? window.drawn.openingHold() : null));
+        if (read === null || read.held || read.heldSeconds > 0 || read.ranOut) break;
+        await new Promise((done) => setTimeout(done, 50));
+      }
+      heldSeenAt = Date.now();
+      holds();
+      // The hold is over (the land could draw, or the longest hold ran out), the file has been let through, and two frames more are shown: the key ends the opening.
+      const over = await page.waitForFunction(() => {
+        const hold = window.drawn.openingHold();
+        const shown = window.__shown;
+        if (hold.held || shown.length === 0) return false;
+        window.__afterHold ??= shown[shown.length - 1].frames;
+        return shown[shown.length - 1].frames >= window.__afterHold + 2;
+      }, null, { timeout: OPENED_HOLD_BY_MS, polling: 100 }).then(() => true, () => false);
+      // The page whose hold ran out is watched until the file has been let through and a frame more is shown, so its frames without the land are seen.
+      if (over) await page.waitForFunction((land) => {
+        const part = window.drawn.info().world?.parts?.[land];
+        const shown = window.__shown;
+        if (!part || !(part.read === true || part.firstRead === true || Boolean(part.failed)) || shown.length === 0) return false;
+        window.__afterFile ??= shown[shown.length - 1].frames;
+        return shown[shown.length - 1].frames >= window.__afterFile + 1;
+      }, LAND, { timeout: OPENED_HOLD_BY_MS, polling: 100 }).catch(() => undefined);
+      await page.keyboard.press('Shift');
+      keyed = true;
+    }
+    // Until the opening is over and the land stands whole with its chips whole on it. The wait counts the page's motion (its opening, the land's share), and the wall only as a limit.
+    const limit = OPENED_LIMIT_MS;
     const came = await page.waitForFunction((land) => { const info = window.drawn.info(); return (info.opening ?? null) === null && (info.world?.parts?.[land]?.share ?? (info.world?.parts?.[land]?.read === true ? 1 : 0)) >= 1; }, LAND, { timeout: limit }).then(() => true, () => false);
     const whole = await page.waitForFunction(() => { const last = window.__shown[window.__shown.length - 1]; return Boolean(last) && last.onLand > 0 && last.opacity === 1; }, null, { timeout: limit }).then(() => true, () => false);
     await page.waitForTimeout(OPENED_WATCH_MS);
@@ -324,6 +376,19 @@ await withApp(async ({ browser, origin }) => {
     const blue = frames.filter((one) => !one.open);
     const hidden = shown.filter((one) => !one.seen);
     const last = shown[shown.length - 1] ?? null;
+    // THE PIN (fault 139): motion time from one look to the next, in seconds. No step is more than the cap; the one step back is the hold's, to the picture before.
+    const steps = shown.slice(1).map((one, at) => ({ frames: one.frames, by: (one.bars - shown[at].bars) * one.barSeconds })).filter((one) => one.by !== 0);
+    const most = steps.reduce((top, one) => Math.max(top, one.by), 0);
+    const over = steps.filter((one) => one.by > CAP_SECONDS + 1e-6);
+    const back = steps.filter((one) => one.by < 0);
+    // The frames drawn while the opening ran, and the frames its beats ask under the cap.
+    const openingFrames = new Set(shown.filter((one) => one.beats !== null).map((one) => one.frames)).size;
+    const lengthBeats = shown.find((one) => one.lengthBeats !== null)?.lengthBeats ?? null;
+    const asked = lengthBeats === null ? null : Math.floor((lengthBeats * (longest / 4)) / CAP_SECONDS + 1e-6);
+    // The picture's world time against the wall: a frame is drawn in the tick after the look before it, so that look's time is the wall at its draw.
+    const drawnAt = shown.map((one, at) => (at > 0 && one.frames !== shown[at - 1].frames ? { wall: shown[at - 1].at, world: one.world } : null)).filter(Boolean);
+    const worldBehind = drawnAt.length > 1 ? Math.round((drawnAt[drawnAt.length - 1].wall - drawnAt[0].wall) - (drawnAt[drawnAt.length - 1].world - drawnAt[0].world)) : null;
+    console.log(`     ${name}: motion time went on by ${Math.round(most * 1000)} ms at the most from one frame to the next over ${steps.length} steps (the cap is ${Math.round(CAP_SECONDS * 1000)} ms), ${back.length} back; the opening ran ${openingFrames} frames${keyed ? ', ended by a key' : ''}; the picture's world time is ${worldBehind} ms behind the wall at the last frame, counted from the second`);
     console.log(`     ${name}: held ${hold ? `${Math.round(hold.heldSeconds * 1000)} ms over ${hold.ticks} ticks for ${JSON.stringify(hold.lacking)}${hold.ranOut ? ', the longest hold ran out' : ''}, the page's clock ${Math.round(hold.behindSeconds * 1000)} ms behind the wall` : 'never (the page has no hold)'}`);
     console.log(`     ${name}: ${frames.length} frames shown: ${blue.length} of the blue alone, ${bare.length} with the blue open and the land's file not come, ${making.length} with the file in and no land drawn yet, ${chipped.length} with a chip seen and the land not whole; ${hidden.length} looks with the page not shown`);
     check(came, `${name}: the opening ended and the land stands whole (${came ? 'yes' : `not within ${limit / 1000} s`})`);
@@ -332,7 +397,7 @@ await withApp(async ({ browser, origin }) => {
     check(chipped.length === 0, `${name}: no chip, dot or pointer is seen in a frame whose land is not whole or not there (${chipped.length} of ${frames.length} frames shown)`);
     if (hold !== null && !hold.ranOut) {
       check(bare.length === 0, `${name}: no frame shown has the blue open on a sea whose land's file has not come (${bare.length} of ${frames.length} shown)`);
-      check(hold.heldSeconds * 1000 >= lateMs * 0.8, `${name}: the opening held for the land's file (${Math.round(hold.heldSeconds * 1000)} ms held, the file made ${lateMs} ms late)`);
+      check(hold.heldSeconds * 1000 >= lateMs * 0.8, `${name}: the opening held for the land's file (${Math.round(hold.heldSeconds * 1000)} ms held, the file let through ${lateMs} ms after the page was seen to hold)`);
     }
     if (hold !== null && hold.ranOut) {
       // The longest hold is 4 beats, a bar of the live page (`info().barSeconds`): the page goes on without the land, with no chip until it comes.
@@ -341,9 +406,13 @@ await withApp(async ({ browser, origin }) => {
       check(hold.heldSeconds >= longest && hold.heldSeconds <= longest + busiest + 0.5, `${name}: the page goes on without the land at its first tick after the longest hold (${hold.heldSeconds.toFixed(2)} s held, ${longest} s the longest, ${busiest.toFixed(2)} s the page's longest time between two ticks)`);
       check(bare.length > 0, `${name}: from then it shows the sea without the land until the land has come (${bare.length} frames)`);
     }
+    check(steps.length > 0 && over.length === 0, `${name}: no frame's motion time is more than the cap past the frame before (${over.length} of ${steps.length} steps over ${Math.round(CAP_SECONDS * 1000)} ms${over.length > 0 ? `: ${over.slice(0, 4).map((one) => `frame ${one.frames} by ${Math.round(one.by * 1000)} ms`).join(', ')}` : ''})`);
+    check(back.length <= 1 && back.every((one) => -one.by <= CAP_SECONDS + 1e-6) && (back.length === 0 || (hold !== null && hold.heldSeconds > 0)), `${name}: motion time never goes back but by the hold's one step to the picture before (${back.length} back${back.length > 0 ? `, by ${Math.round(-back[0].by * 1000)} ms` : ''})`);
+    if (!keyed) check(asked !== null && openingFrames >= asked - 1, `${name}: the opening ran whole under the cap (${openingFrames} frames drawn while it ran; ${lengthBeats} beats at ${Math.round(CAP_SECONDS * 1000)} ms a frame ask ${asked})`);
+    if (lateMs > 0) check(heldSeenAt !== null && fileLetAt !== null && fileLetAt - heldSeenAt >= lateMs, `${name}: the land's file was let through ${fileLetAt !== null && heldSeenAt !== null ? fileLetAt - heldSeenAt : 'no'} ms after the page was seen to hold`);
     check(lateMs > longest * 1000 ? hold !== null && hold.ranOut : hold !== null && !hold.ranOut, `${name}: ${lateMs > longest * 1000 ? 'the hold ran out' : 'the hold ended on the land'}`);
     for (const problem of problems) check(false, `${name}: ${problem}`);
-    record.opened = [...(record.opened ?? []), { name, lateMs, hold, shown: frames.length, blueAlone: blue.length, openWithoutFile: bare.length, fileInNoLand: making.length, notShown: hidden.length, chipNoLand: chipped.length, atEnd: last, frames }];
+    record.opened = [...(record.opened ?? []), { name, lateMs, hold, shown: frames.length, blueAlone: blue.length, openWithoutFile: bare.length, fileInNoLand: making.length, notShown: hidden.length, chipNoLand: chipped.length, atEnd: last, frames, capSeconds: CAP_SECONDS, mostStepSeconds: most, steps: steps.length, stepsOver: over.length, stepsBack: back.length, openingFrames, openingFramesAsked: asked, keyed, worldBehindMs: worldBehind }];
     await context.close();
   };
   for (const lateMs of OPENED_LATE_MS) await openedAlone(lateMs);
