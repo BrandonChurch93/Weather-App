@@ -297,6 +297,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       const loop = +(frame.uLoop?.value as number) || 0, t = bodyTravel(given.travel ?? 0, loop, made.own.uVTile.value as number);
       // The read travels left to right (MOTION 3.12): the march's frame goes the other way, and the masses and the mass's box with it.
       inv.elements[12] -= t; (made.own.uVMassC.value as THREE.Vector3).x = -t;
+      made.own.uVTravel.value = +!!given.travel; // and its heads go with the read: no round of their own (../glass/vapour.ts, vSway)
       // THE STEPPING MASSES (the lead's order of 11:51 AM MT, Dec 7: no bank whose outline stands). A body that travels
       // has its masses in a row: each goes to the next one's place and takes its size, a whole number of places a loop
       // (the nearest to the read's own travel, never none), so the outline travels with the read and the loop closes.

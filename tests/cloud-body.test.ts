@@ -592,10 +592,12 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     const hullHalf = scene.hull.size.x / 2;
     for (const now of [half, almost, read(0.3), end]) now.lobes.forEach((l) => { expect(Math.abs(l.x + now.t) + l.w * VAPOUR.shrink).toBeLessThanOrEqual(hullHalf + 1e-9); });
     expect(drawn[drawn.length - 1]).toBe(drawn[0]); // the travel makes nothing anew: one material, the same handed masses
+    // A body whose read travels has no round of its heads' own (the sway, laid by the mass's half width, went forward and back faster than a long bank goes): the text takes the word.
+    expect(drawn[0].uniforms.uVTravel.value).toBe(1); expect(VAPOUR_TEXT).toContain('* uVMassR.x * (1.0 - uVTravel) * vec3(cos(th), sin(th), 0.0)');
     // A body handed no travel stands: nothing of it moves with the loop.
     const still = createVapourBody({ renderer, seed: 7 }, 'fog-bank');
     frame.uLoop.value = 0.5; still.draw(doorPass('behind', 'desktop', 'high', 0), place, { boxM: BOX, masses: bankShape.lobes });
-    expect(Math.abs((drawn[drawn.length - 1].uniforms.uVMassC.value as THREE.Vector3).x)).toBe(0);
+    expect(Math.abs((drawn[drawn.length - 1].uniforms.uVMassC.value as THREE.Vector3).x)).toBe(0); expect(drawn[drawn.length - 1].uniforms.uVTravel.value).toBe(0);
     (drawn[drawn.length - 1].uniforms.uLobe.value as THREE.Vector4[]).forEach((l, i) => { expect(l.x).toBe(scene.lobes[i].x); expect(l.w).toBe(scene.lobes[i].w); });
     publishGlass(renderer, null); body.dispose(); still.dispose();
   });
@@ -613,6 +615,9 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
       if (Math.abs(half.density([p[0] + length / 2, p[1], p[2]], 0.25) - d0) > 1e-3) moved += 1;
     }
     expect(stood).toBeGreaterThanOrEqual(8); expect(moved).toBeGreaterThanOrEqual(4);
+    // The model sees that a travelling body's heads have no round: the same body handed no travel reads another place of the still read at a quarter loop.
+    const stands = makeVapourModel({ seed: 20261207, lobes, lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'fog-bank', tileM });
+    expect(scene.lobes.some((l) => Math.abs(stands.density([l.x, l.y, l.z], 0.25) - rest.density([l.x, l.y, l.z], 0.25)) > 1e-3)).toBe(true);
     // The same body with the cloud's own tile is another read: the model reads the row's tile, it does not pass by it.
     const coarse = makeVapourModel({ seed: 20261207, lobes, lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'fog-bank' });
     expect(scene.lobes.some((l) => Math.abs(coarse.density([l.x, l.y, l.z], 0.25) - rest.density([l.x, l.y, l.z], 0.25)) > 1e-3)).toBe(true);
