@@ -6,7 +6,7 @@ import type { AppConfig } from '../core/config';
 import type { ObjectValue, Vec3, WorldAir, WorldObject } from '../core/frame';
 import type { SceneInput } from './contract';
 import { kindInView, worldWeather } from './now/weather';
-import { WORLD_FALLING } from './now/world';
+import { WORLD_AFLOAT, WORLD_FALLING } from './now/world';
 import { FALLS_ON, FALLS_ON_MAP_LAYERS, MAP_ROUTE, SHOWCASE_KIND, WORLD_SKY_ID, WORLD_WATER_ID } from './settings';
 
 const NO_TURN: Vec3 = [0, 0, 0];
@@ -43,7 +43,8 @@ export function box(unit: string, id: string, part: string, centre: Vec3, size: 
 /**
  * The world's own objects, the same on every screen of one kind (D47): the
  * sky, the water and the kind's weather; whatever falls (`WORLD_FALLING`: rain, snow, sleet) only where the screen's
- * approved picture shows rain falling (`fallsOn`, the lead's rulings narrowing D47). They belong to the kind in view,
+ * approved picture shows rain falling (`fallsOn`, the lead's rulings narrowing D47), and whatever floats on the sea
+ * (`WORLD_AFLOAT`: the ice's plate) on every screen but the Map, whose place is land. They belong to the kind in view,
  * not to the screen, and carry nothing of the screen's name, so a move
  * between two screens holds each as one object. The weather is read from the
  * one list of src/scenes/now/ (`worldWeather`), staged about the origin as
@@ -51,7 +52,7 @@ export function box(unit: string, id: string, part: string, centre: Vec3, size: 
  */
 export function worldOf(input: SceneInput): WorldObject[] {
   const unit = kindInView(input);
-  const weather = worldWeather(input).filter((object) => !WORLD_FALLING.includes(object.id) || fallsOn(input.address));
+  const weather = worldWeather(input).filter((object) => (!WORLD_FALLING.includes(object.id) || fallsOn(input.address)) && (!WORLD_AFLOAT.includes(object.id) || input.address.route !== MAP_ROUTE));
   return [box(unit, WORLD_SKY_ID, 'sky', [0, 0, 0], [0, 0, 0]), box(unit, WORLD_WATER_ID, 'water', [0, 0, 0], [0, 0, 0]), ...weather];
 }
 
