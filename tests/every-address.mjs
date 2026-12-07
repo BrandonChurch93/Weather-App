@@ -10,7 +10,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { withApp } from '../tools/lib/browser.mjs';
+import { waitReady, withApp } from '../tools/lib/browser.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 
 if (process.argv.includes('--build')) {
@@ -121,8 +121,9 @@ await withApp(async ({ browser, origin }) => {
       if (!target.startsWith(origin) && !target.startsWith('data:') && !target.startsWith('blob:')) problems.push(`outside call: ${target}`);
     });
     await page.goto(`${origin}${url}`, { waitUntil: 'load' });
-    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 60000 });
-    await page.evaluate(() => window.drawn.ready);
+    // The tools' ready helper (tools/lib/browser.mjs): one limit for the whole wait, and a page not ready by then ends
+    // red by its doors' own words, with this page's first error beside them.
+    await waitReady(page, { what: url, errors: problems });
     await page.evaluate(() => window.drawn.frame(0));
     return { page, context, problems };
   };
