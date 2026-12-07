@@ -45,7 +45,7 @@ export function flatOf(lay: LandLay, rectangle: GridRectangle): { o: readonly [n
   const a = lay(rectangle.west, rectangle.south), b = lay(rectangle.east, rectangle.south), c = lay(rectangle.west, rectangle.north), d = lay(rectangle.east, rectangle.north);
   const east = [(b[0] - a[0]) / w, (b[1] - a[1]) / w] as const, north = [(c[0] - a[0]) / h, (c[1] - a[1]) / h] as const;
   const reach = Math.hypot(d[0] - a[0], d[1] - a[1]);
-  if (Math.hypot(a[0] + east[0] * w + north[0] * h - d[0], a[1] + east[1] * w + north[1] * h - d[1]) > 1e-6 * reach) throw new Error('the land is laid by a function that is not flat');
+  if (Math.hypot(a[0] + east[0] * w + north[0] * h - d[0], a[1] + east[1] * w + north[1] * h - d[1]) > 1e-6 * reach) throw new Error('land piece flat');
   return { o: [a[0] - east[0] * rectangle.west - north[0] * rectangle.south, a[1] - east[1] * rectangle.west - north[1] * rectangle.south], east, north };
 }
 
@@ -82,7 +82,7 @@ export function* pieceSteps(read: LandSamplers, country: { width: number; height
   const W = even(Math.ceil(box.widthM / t)) + 2 * rim, H = even(Math.ceil(box.depthM / t)) + 2 * rim;
   const flat = flatOf(lay, rectangle);
   const det = flat.east[0] * flat.north[1] - flat.north[0] * flat.east[1];
-  if (!(Math.abs(det) > 0)) throw new Error('the land is laid by a function with no area');
+  if (!(Math.abs(det) > 0)) throw new Error('land piece area');
   /** The stage's point to the country's picture, texels. */
   const texelAt = (x: number, z: number): { u: number; v: number } => {
     const dx = x - flat.o[0], dz = z - flat.o[1];
