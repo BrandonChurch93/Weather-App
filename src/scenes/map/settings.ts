@@ -25,6 +25,16 @@ export const LAND_RIM_DEG: readonly { lat: number; lon: number }[] = [
   { lat: 25.84, lon: -97.39 },
   { lat: 32.53, lon: -117.12 },
 ];
+/**
+ * THE MAP'S OWN HEADING (kit/FAULTS.md 172; the lead's ruling of Dec 7, 2026, 1:51 AM MT): the compass direction the Map's
+ * camera looks toward, degrees, one number under every kind and at every hour. kit/spec/MOTION.md 12.4 sets a kind's stored
+ * heading for Now ("the Map and the Storm page have their own cameras (12.7, 12.8)"), and 12.7 draws the Map north up. The number
+ * is the showcase set's own (`kinds.rainbow.headingDeg`), so no pixel of the showcase's Map moves by it. Looking down toward the
+ * north-north-west, the sun's and the moon's mirror on the land never reaches the eye at these latitudes; with a kind's Now
+ * heading it could (Hot's 108 at 13:00 burned 21.0% of the land's box near white). A fixed number cannot step.
+ */
+export const MAP_HEADING_DEG = 332;
+
 /** The slab's thickness in metres: a near wall of 15 to 20 px on desktop (MOTION 12.7). It stands on the resting water's level. */
 export const SLAB_THICK_M = 0.07;
 /**
@@ -59,14 +69,30 @@ export const SLAB_BOX_ORDER = ['west', 'south', 'east', 'north'] as const;
 export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop: null, ipad: null, iphone: 196 };
 
 /**
- * The glass cloud over Denver: how high its box hangs over the slab, and its height and depth as shares of its width.
+ * The glass cloud over Denver: where it hangs, and its height and depth as shares of its width.
  * `CLOUD_HEIGHT_SHARE` is the picture's (the lead's order of Dec 6, 2026, 7:56 PM MT, item d). MEASURED on approved 09 with a 50 px
  * grid, about 6 px either way: the cloud is 205 by 120 CSS px on Desktop (0.585 as high as wide), 201 by 123 on iPad (0.61) and
  * 237 by 146 on iPhone (0.615); 0.6 is the three's mean to the second figure. It was 0.45, a starting number. One view cannot tell
  * height from depth: the picture's cloud is drawn as its face, so the share is given to the height and the depth stays (STATED).
- * The under face does not move with it (`CLOUD_OVER_SLAB_M`); the box grows upward by 0.09 m.
+ *
+ * THE SEAT (kit/FAULTS.md 160; the lead's ruling of Dec 7, 2026, 1:33 AM MT, reading B; D324). The cloud hangs high over the land
+ * and its rain falls a long way, as the pictures draw it: its middle `CLOUD_MID_OVER_LAND_M` over the land's top, over the point
+ * `CLOUD_TOWARD_EYE_M` toward the eye of the spot the rest camera looks at. The two numbers are READ OFF APPROVED 09 and are the
+ * same on the three layouts: the row of the patch of light under the cloud (its middle 51, 73 and 48 px under the frame's middle
+ * row on Desktop, iPad and iPhone) gives the point of the land the fall lands on, and the cloud's own row over it gives the
+ * height. ITS BOX IS THE SHOWCASE'S OWN, 0.60 m wide on the three layouts (`world.sculptureWidthM`; MOTION line 1410 and 12.15
+ * `rigid-glass`: one real size, the law; the lead's ruling of Dec 7, 2026, 2:34 AM MT, the FIRST reading). So it is drawn 241.4,
+ * 228.4 and 213.4 px wide where MOTION 12.7 reads 205, 202 and 239 off the pictures (+17.8%, +13.1%, -10.7%): a decision against
+ * 12.7's widths by the road line 1410 names, which follows the pictures' foot rows and fall on all three layouts and not their
+ * widths. No rigid cloud gives a picture's width and its fall: read over the kit's land the three pictures' clouds are 0.51, 0.53
+ * and 0.67 m wide, and a 0.60 m cloud at 12.7's own 3.06 and 4.26 m lies in the land on Desktop and iPad (its under face 0.018 and
+ * 0.052 m under the land's top; MEASURED, kit/sheets/stage.md 52). The camera stands 2.60, 3.76 and 2.50 m from the cloud's
+ * middle. No camera number moved. From 1:33 to 2:34 AM MT the box was sized by its depth to keep the pictures' widths (0.510,
+ * 0.530 and 0.673 m): three real sizes, which the law forbids. Before that the cloud stood on the rest camera's line of sight,
+ * `sightM` from the camera, its under face 0.12 m over that point.
  */
-export const CLOUD_OVER_SLAB_M = 0.12;
+export const CLOUD_MID_OVER_LAND_M = 0.55;
+export const CLOUD_TOWARD_EYE_M = 0.18;
 export const CLOUD_HEIGHT_SHARE = 0.6;
 export const CLOUD_DEPTH_SHARE = 0.5;
 
@@ -98,7 +124,7 @@ export const FALL_GAP_VALUE = 'gapM';
  * which the values tell (`STORM_PLACE_VALUES`), and carries `placed` true; a storm whose place the values do not tell has no cell (such
  * a storm stood in a row east of Denver's cloud, which on a day of many storms ran past the slab's east edge: the lead's find on
  * recorded day two, Dec 5, 2026, 5:26 PM MT), and with no values there is no storm and no cell. A cell is as wide as this share of the
- * cloud and this share of the cloud's width higher than it. They are the Rain layer's alone (`CELL_LAYERS`): the approved
+ * sculpture's own width. They are the Rain layer's alone (`CELL_LAYERS`): the approved
  * pictures 10, 11 and 12 have no storm cell on Temperature, Wind or Cloud.
  *
  * The cell's size and place are the pictures' (the lead's ruling 3 b of Dec 6, 2026, 8:43 AM MT; starting numbers until then: 0.6 of
@@ -106,16 +132,19 @@ export const FALL_GAP_VALUE = 'gapM';
  * 4 px either way: the storm's cloud is 245 px wide on both and 92 (Desktop) and 100 px (iPad) tall as seen, and its middle stands 36
  * px left of and 56 px above Atlanta's dot on Desktop (925, 446 against 961, 502), 45 and 53 on iPad (842, 482 against 887, 535).
  * FITTED on the two through the config's cameras, one make for both (rigid glass, SP35):
- *   - `CELL_WIDTH_SHARE`: 245 px is 0.613 m on Desktop and 0.648 m on iPad where the cell hangs, so 1.05 of the cloud's width
- *     (252 and 238 px seen);
- *   - `CELL_OVER_CLOUD_SHARE` stays: the cell's middle 0.315 m over its point is the fit's 0.32 to half a centimetre;
- *   - `CELL_LEFT_M`: a body raised straight over a point right of the camera's axis is seen up and to the RIGHT of it, and the
- *     pictures draw the cloud up and to the LEFT of its dot, so the cell hangs over the point of the slab this far toward the stage's
- *     left (west on the frame) of its storm's point. It leaves the cell's middle 7.5 px right of the picture's on Desktop and 6.8 px
- *     left on iPad, 1 to 3 px in height. ONE storm is all the pictures show, so whether every storm's cloud stands so is not known;
+ *   - THE SEAT (kit/FAULTS.md 160; the lead's ruling of Dec 7, 2026, 1:33 AM MT, item 3): the cell stands ON THE LAND, its middle
+ *     `CELL_MID_OVER_LAND_M` straight over the point `CELL_LEFT_M` toward the stage's left of its storm's point. Until then it was
+ *     raised on the rest camera's line of sight and stood 0.315 m over that point, a fit made on the stand-in's box: the land's
+ *     body, which stands on the foot of its box and leans back, was drawn 23 px over the picture's top on Desktop and touched
+ *     Chicago's label (MEASURED on the still: rows 380 to 478 against the picture's 403 to 491), so it hangs 0.10 m lower;
+ *   - `CELL_WIDTH_SHARE`: 245 px is 0.657 m on Desktop and 0.675 m on iPad where the cell hangs, so 1.11 of the sculpture's own
+ *     width (0.666 m: 248 and 242 px seen);
+ *   - `CELL_LEFT_M`: a body straight over a point right of the camera's axis is seen up and to the RIGHT of it, and the pictures
+ *     draw the cloud up and to the LEFT of its dot, so the cell hangs over the point of the land this far toward the stage's left
+ *     (west on the frame) of its storm's point. ONE storm is all the pictures show, so whether every storm's cloud stands so is
+ *     not known;
  *   - `CELL_HEIGHT_SHARE` was the cloud's own until Dec 6, 2026, 9 PM MT (0.45: the cell is its relative); the cloud's moved to the
- *     picture's 0.6 then and the cell keeps the 0.45 its fit was made with, in its box and in its height over its point
- *     (`cellOver`, ./index.ts), so no cell moved. `CELL_DEPTH_SHARE` is what then
+ *     picture's 0.6 then and the cell keeps the 0.45 its fit was made with. `CELL_DEPTH_SHARE` is what then
  *     gives a round body that fills the box the height seen under the camera's pitch (0.39 of its width, the two pictures' mean).
  *     One view cannot tell height from depth: the split is STATED. Until Dec 6, 2026, 9:24 AM MT the STAND-IN did not show that
  *     height: it drew a round part flat on its box's upright plane (`SLAB_SHARE` of src/world/standin), seen about 52 px tall on
@@ -127,12 +156,13 @@ export const CELL_LAYERS: readonly string[] = ['rain'];
 
 /** The layers Denver's glass cloud stands on: the approved pictures 10, 11 and 12 (Temperature, Wind, Cloud) have no glass cloud over Denver (SEEN). */
 export const CLOUD_LAYERS: readonly string[] = ['rain'];
-export const CELL_WIDTH_SHARE = 1.05;
+export const CELL_WIDTH_SHARE = 1.11;
 export const CELL_HEIGHT_SHARE = 0.45;
 export const CELL_DEPTH_SHARE = 0.37;
-export const CELL_OVER_CLOUD_SHARE = 0.1;
+/** How high the cell's middle hangs over the land's top, metres (see the note over `CELL_LAYERS`). */
+export const CELL_MID_OVER_LAND_M = 0.215;
 /** How far toward the stage's left of its storm's point the cell hangs, metres (see the note over `CELL_LAYERS`). */
-export const CELL_LEFT_M = 0.195;
+export const CELL_LEFT_M = 0.135;
 
 /**
  * Denver's own point in degrees, east and north positive (the first place, `src/scenes/settings.ts`). The land's projection is
@@ -203,8 +233,8 @@ export const TIP_WEIGHT = 0.14;
 /**
  * Per layout: the land's width coast to coast as a share of `camera.map.slabWidthM` as the picture draws it at the cloud's scale, and
  * where Denver stands at that scale. `LAND_LAY.layouts` under the name the stage has used since the second reading (the lead's order
- * of Dec 5, 2026, 7:03 PM MT): the camera stands `sightM` over this share from the land; the sculptures keep `sightM`, each raised on
- * the rest camera's line of sight (`mapRaised`). On iPhone the land is drawn smaller than its cloud's scale gives the slab (D149).
+ * of Dec 5, 2026, 7:03 PM MT): the camera stands `sightM` over this share from the land; Denver's cloud is its own size at its own seat
+ * (`CLOUD_MID_OVER_LAND_M`). On iPhone the land is drawn smaller than its cloud's scale gives the slab (D149).
  */
 export const LAND_ON_STAGE: Readonly<Record<Layout, { widthShare: number; denverX: number; denverZ: number }>> = LAND_LAY.layouts;
 
