@@ -25,7 +25,15 @@ labelled MEASURED, STATED or UNKNOWN.
 - `DECK`: the deck's cover, base and top, and how much of the sky's light its under side takes.
 - `DECK_SHEET`: the sun through the sheet. `depthByKind` is the optical depth of a kind's sheet (thicker is darker);
   `shareByKind` is how much of the deck a kind of broken cloud has; `slantLeast` holds the bank at the horizon.
-- `DECK_SHUT`: the kinds whose deck is shut all round (the storm).
+- `DECK_SHEET.duskByKind`: the sheet at twilight (snow and ice): shares by channel of the clear zenith's light on
+  every under side and in the air under the sheet. A stand-in, named as one. It reaches the fills, so it lights the
+  bodies and the sea too.
+- `DECK_SHEET.seenByKind`: the sheet as it is seen by day (cloudy, rain, heavy rain): a multiply by channel where
+  the sheet is seen, authored as `CLEAR_DAY` is. It does not reach the fills.
+- `DECK_SHUT`: the kinds whose deck is shut all round (the storm, snow, ice). A shut deck has no front: the whole
+  way to its cloud lies under it.
+- `AURORA`, `SHORE`: the northern lights' three sheets of rays (heights in km over the Earth, tiles in km, the
+  green and the purple) and the dark shoreline under them. Only in `northern_lights`.
 - `CLEAR_DAY`: the authored deep blue of a clear day, by channel, where the air is seen.
 - `NIGHT`, `STARS`, `DUSK`, `LOW_GLOW`, `LOW_VEIL`, `BREAK`: the night's levels, the stars, the dusk, the glow and the
   veil low over the line, the break in the cloud.
@@ -41,6 +49,13 @@ labelled MEASURED, STATED or UNKNOWN.
   trial). The numbers in use are authored and say so.
 - The shade field's pool with a ceiling by the place's level alone: snow at noon on iPhone still moved 56 of 255 at
   its worst place (MEASURED). Holding each need to the frame's own depth brought it to 34.
+- The day sheet's blue as a share of the clear zenith's light added to the sheet (as the twilight's is): it reached
+  the fills and the showcase cloud stood blown white (MEASURED on a trial: cloudy's sheet at 181, 195, 212 against the
+  picture's 133, 151, 175). The day's tint is a multiply where the sheet is seen and stays out of the fills.
+- The twilight's light on the sheet's own under side alone: the bank's masses under it stayed dark and stood as a
+  navy wedge toward the sun. It is added to every under side alike and to the air under the sheet.
+- The northern lights as nine reads of noise a pixel: a Desktop frame went from 7.7 s to 15.3 s on the build
+  machine (MEASURED at frame 240). Fault 143; to be cut before the look is worked again.
 - Level steps through the layer (a march): they showed as level bars. The deck is laid once with two more reads
   toward the sun.
 

@@ -277,6 +277,12 @@ export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number
   return [shares[0] * w, shares[1] * w, shares[2] * w];
 }
 
+/** What a kind's sheet is multiplied by where it is seen, by channel (DECK_SHEET.seenByKind): 1, 1, 1 where none is named. */
+export function deckSeen(kind: string | null | undefined): Rgb {
+  const t = kind ? DECK_SHEET.seenByKind[kind] : undefined;
+  return t ? [t[0], t[1], t[2]] : [1, 1, 1];
+}
+
 /** How much of the deck a kind has (DECK_SHEET.shareByKind): 1 where none is named. */
 export function deckShare(kind: string | null | undefined): number {
   return (kind ? DECK_SHEET.shareByKind[kind] : undefined) ?? 1;

@@ -246,17 +246,28 @@ export function glassByCanvas(drawer: 'pipeline' | 'standins', by: 'canvas' | 'p
 }
 
 /**
- * The stand-in `search-pill-on-phone` (parts/PARTS.json, unit interface; the lead's order of Dec 5, 2026, 9:34 PM MT):
- * on iPhone, Search is a plain dark screen over the whole canvas, so the canvas draws no glass there and the page lays
- * the search field's pill as one flat grey fill, where the approved picture of iPhone Search has dark glass. While it is
- * true `glassByCanvasAt` hands that screen to the page's flat fill. Struck when the pill's glass is drawn on that
- * screen (by the canvas over its dark screen, or by a fill fitted to the picture and named as the fallback).
+ * iPhone Search's pill (the row `search-pill-on-phone` of parts/PARTS.json, unit interface; the lead's order of
+ * Dec 5, 2026, 9:34 PM MT). On iPhone, Search is a plain dark screen over the whole canvas (SCREENS, screen 15,
+ * Behind), so the canvas draws no glass there and the page lays the search field's pill itself. That fill is the
+ * named fallback, fitted to the approved picture of iPhone Search, whose pill is dark glass with a lit rim.
+ *
+ * MEASURED on approved iPhone 15 (1179 by 2556 px, 3 device px a CSS px; the pill's rows 180 to 311 at x 500):
+ * the glass (36, 41, 64) under its upper rim, falling to (20, 25, 50) at 0.45 of its height and rising to
+ * (26, 30, 55) at its foot, the same along the whole pill (rows 192, 246 and 300 read at seven places each);
+ * the rim 1 CSS px wide, (222, 222, 226) along the top, (133, 136, 149) at the sides and (131, 133, 146) along
+ * the foot. As white over the glass under it: 0.85 at the top, 0.48 at the sides, 0.46 at the foot. The edge is
+ * white at 0.47 all round and the lit line over it along the top is white at 0.72 (0.47 and 0.72 one over the
+ * other are 0.85).
  */
-export const STAND_IN_SEARCH_PILL_ON_PHONE = true;
+export const PHONE_SEARCH_PILL = {
+  glass: 'linear-gradient(180deg, rgb(36 41 64) 0%, rgb(20 25 50) 45%, rgb(26 30 55) 100%)',
+  edge: 'rgb(255 255 255 / 0.47)',
+  rim: 'rgb(255 255 255 / 0.72)',
+} as const;
 
 /** The same for one screen as drawn: never under Search's plain dark screen, where the canvas is covered and the page fills. */
 export function glassByCanvasAt(canvasGlass: boolean, route: Route, layout: FrameLayout['layout']): boolean {
-  return canvasGlass && !(STAND_IN_SEARCH_PILL_ON_PHONE && searchCoversCanvas(route, layout));
+  return canvasGlass && !searchCoversCanvas(route, layout);
 }
 
 /**
