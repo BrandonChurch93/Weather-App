@@ -219,8 +219,12 @@ texels held still on the scene).
 - The long set is far too low to reach the ball (slope about 0.015, needed 0.07 to 0.15): `gain` takes it steeper.
 - Each spot carries its own share: its brightness, how large its bloom is and how soon it lights. A few blaze, most
   are dimmer, some half clear. Flat discs of one brightness read as confetti.
-- The disc's profile is a white heart (a bell) in a body that falls soft to a warm edge. Light ADDED to a blue sea
-  reads grey, never gold: the disc also hides a share of the sea under it (`cover`).
+- The disc's profile is a white heart (a bell) in a body that falls soft to a warm edge.
+- The warmth is the heart's, not the body's. Tried first: a body of deep gold that hid most of the sea under it
+  (`cover` 0.8), since pale light added to a blue sea reads grey. Its soft rim, half over blue, read as a tan ring.
+  What holds: hide little (`cover` 0.1) and make the heart's light a deep warm colour that `strength` takes to
+  white at the middle; it falls through cream to peach, as the picture's discs do (they are light added to the sea).
+  Also failed: a hard edge with a richer body (flat khaki discs); the small cover with a cream heart (grey-blue).
 - The world's tone curve (AgX) washes a bright warm light to white and leaves a dim one brown. `rich` deepens the
   colour before the curve; past about 3 the dim discs' edges read copper, toward orange.
 - On the line the waves are too far to tell apart: there the ball's disc is wider along the view (`band`), every
@@ -267,5 +271,24 @@ texels held still on the scene).
 - The fine spray is every rain's and every screen's. Dense enough to read as a fling on the close-up, it runs the
   bursts of Desktop Now into one even belt of specks. Hold it where the bursts stay apart there and take the
   close-up's loss.
-- Not reached by numbers: one unbroken line (the count of landings at a moment is the rain's), the dark ridge
-  under the line and the long bright images below it.
+- Not reached by numbers: one unbroken line (the count of landings at a moment is the rain's) and the dark ridge
+  under the line (the picture's is one wave's dark face that every burst stands on; ours land apart in depth. The
+  hollow under a landing made twice as wide and deeper hardly showed).
+
+## A small bright thing's image in the sea with the camera close (the flecks under a crown)
+
+- What the picture has: under each burst a long bright image, broken into flecks by the swell.
+- Why it was missing: a thing that stands in the mirror is read as a soft dim column (four taps over a wide angle),
+  right for a tower of cloud and far too soft for a crown a few pixels wide; the tight image is a plate's alone.
+- What makes it (`WATER.streak`): with the camera close the sea reads the mirror a few times more above the pixel,
+  each read moved up by the wave's own slope, keeps the brightest of what is bright there and adds it. A face
+  tilted toward the eye gives the crown back and a face tilted away does not, so the image is cut by the waves
+  themselves. Nothing is drawn and nothing but the mirror is read.
+- Hold it three ways or it does harm: to a frame with a rain (the pipeline's `uStreak` is 0 without one), to the
+  camera's nearness, and to the rain's own square. Without the hold every bright body over the sea on Desktop Now
+  got a broken copy of itself at the frame's foot (MEASURED: 134,496 pixels moved; with the hold, none).
+- Do not: lengthen the reach to close the gap under a crown's foot (the flecks smear into bars), or lower `from`
+  (the sky's own light on the sea starts to double).
+- Still unlike the picture: the flecks are wider than its thin columns and stand a little clear of the crown's
+  foot; cream where the picture is peach (the crown's colour is the rain's light).
+- Cost, MEASURED: 156 B in the program; on Now no read is made.

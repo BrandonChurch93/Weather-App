@@ -66,8 +66,15 @@ export const SUNNY_GLITTER = {
   // the eye (`near`, over `nearFall` of the ray's fall), soft over its outer share past `edge`, and it hides the share `cover` of the sea
   // under it (light added to this sea's blue reads grey, not gold; none on the line, where the discs run together); the heart's light
   // `strength`, of the colour `heart`, falling from the middle over `heartR` of the radius.
-  lineRad: 0.003, sizeM: 0.007, leastPx: 1, fill: 0.9, rich: 3, cover: 0.8, edge: 0.1, strength: 4, heartR: 0.32,
-  heart: [1.0, 0.93, 0.78] as Vec3, line: [1.0, 0.88, 0.66] as Vec3, near: [1.0, 0.8, 0.45] as Vec3, nearFall: [0.005, 0.05] as [number, number],
+  // THE WARMTH (the lead's yes of Dec 7, 2026, 7:37 AM MT, on the close view beside the picture and on Now). The
+  // picture's discs are warm light ADDED to the sea (MEASURED: a disc at half light is the sea plus about 54, 29, 9
+  // of 255), not a cover. A disc that hid 0.8 of the sea and laid deep gold over it read tan at its soft rim, where
+  // half of it lay over blue. So `cover` is small, and the warmth is the heart's: `heart` is a deep warm light that
+  // is never seen as written, since `strength` times it is white at the middle (every channel at least 1) and it
+  // falls through cream to peach. MEASURED on the close view, pixels 210 to 235 at their brightest channel: the
+  // picture 222, 192, 178; before 215, 208, 199; now 218, 203, 185; no pixel more orange than before.
+  lineRad: 0.003, sizeM: 0.007, leastPx: 1, fill: 1.1, rich: 2.5, cover: 0.1, edge: 0.1, strength: 4, heartR: 0.32,
+  heart: [1.0, 0.62, 0.26] as Vec3, line: [1.0, 0.88, 0.66] as Vec3, near: [1.0, 0.8, 0.45] as Vec3, nearFall: [0.005, 0.05] as [number, number],
   // A spot's own share (a hash, the third number of its list): "a few blazing (a white heart in a wide soft bloom),
   // most dimmer, some half clear". The heart is the share to the power `blazePow` (so few have one); a blazing
   // disc is `bloom` wider and soft from its middle; the dimmest disc keeps `dimLeast` of the fill. On the line the
