@@ -451,4 +451,29 @@ describe('glass dressed on any closed mesh', () => {
     expect(text).toContain('fire += uFire.rgb * uFireSwirlTint.rgb * ');
     expect(text).toContain(' * uFireSwirl.x * (thr + ');
   });
+
+  // A line of light along a ray's middle (the family's ask; the lead's yes of Dec 7, 2026, 5:22 AM MT): the seam alone, two numbers by dress. The glass's own text reads neither.
+  it('hands a ray\'s line by dress to the solid\'s text as two numbers, 0 and 0 where a dress names none, declared only where a fire is compiled', () => {
+    const drawn: ShaderMaterial[] = [];
+    const renderer = { autoClear: true, render(scene: { children: { material: ShaderMaterial }[] }) { drawn.push(scene.children[0]!.material); } };
+    const card = renderer as unknown as WebGLRenderer;
+    const tetra = { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]), normals: new Float32Array([-1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1]), indices: new Uint32Array([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3]), radius: 1 };
+    const fire = { rgb: [4, 3, 2], radiusM: 1, bodyShare: 0.4, skinShare: 0, skinTimes: 1, low: 0, reach: 1, root: 0, rootReach: 1, climb: 0, glint: 0, glintPower: 1, dome: 0, ballRim: 0, ballRimThin: 1 };
+    const of = (rayLine?: object) => {
+      const dress = dressGlass(card, tetra, { body: 'solid', grade: 'light', small: true, fire: { ...fire, ...(rayLine ? { rayLine } : {}) } } as never);
+      drawn.length = 0;
+      while (dress.warmBuffers() === true);
+      const line = (drawn[drawn.length - 1]!.uniforms.uFireRayLine.value as { toArray(): number[] }).toArray();
+      dress.dispose();
+      return line;
+    };
+    publishGlass(card, {});
+    try {
+      expect(of()).toEqual([0, 0]);
+      expect(of({ amount: 2.5, thin: 0.125 })).toEqual([2.5, 0.125]);
+    } finally { publishGlass(card, null); }
+    const own = { floorM: 0.1, small: true, body: 0, fire: true } as const, fired = glassFrag(0, false, 'solid', false, own), plain = glassFrag(0, false, 'solid', false, { ...own, fire: false });
+    expect(fired).toContain('uniform vec2 uFireRayLine;');
+    expect(plain).not.toContain('uFireRayLine');
+  });
 });
