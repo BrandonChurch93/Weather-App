@@ -190,6 +190,8 @@ export interface HeroRows {
   numeral: number;
   condition: number;
   feels?: number;
+  /** How tall the feels line's stated box is, reference px: 24 where it is not given. */
+  feelsHigh?: number;
   note?: number;
   /** How far the numeral's box stands left of the block's edge, so the figure's own edge is on it. */
   inset?: number;
@@ -246,7 +248,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   lineOf(condition?.text, 'condition', rows.condition, 40);
   // The feels line wears role `line` (15, 15 and 13 px, no pull between letters), as the pictures have it: MEASURED on
   // Desktop 01, iPad 01 and iPhone 01, the line's ink 243.0, 243.0 and 210.67 px wide (the lead's ruling, Dec 7, 2026, 5:33 AM MT).
-  if (rows.feels !== undefined && said.length < 2) lineOf(feelsLine, 'line', rows.feels, 24);
+  if (rows.feels !== undefined && said.length < 2) lineOf(feelsLine, 'line', rows.feels, rows.feelsHigh ?? 24);
   // The note's two lines stand 15 px in, beside the 40 px bar, and wrap at 330 px.
   if (rows.note !== undefined) lines.forEach((text) => lineOf(text, 'sentence', rows.note!, 44, 15, 330));
   said.forEach((text, i) => (i === 0 ? lineOf(text, 'condition', rows.condition, 40) : lineOf(text, 'body', second + (i - 1) * 22, 24)));
