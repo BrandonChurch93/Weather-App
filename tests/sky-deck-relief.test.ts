@@ -55,8 +55,11 @@ describe('a day sheet\'s relief', () => {
     expect(SKY.split('float skyDeckHeap(').length - 1).toBe(1);
     expect(SKY.split('float skyDeckBillow(').length - 1).toBe(1);
     expect(SKY).toContain('float billow = skyDeckBillow(up, soft, 0.0, thick);');
-    expect(SKY).toContain('sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckBillow(up, soft, 1.0, thick));');
+    expect(SKY).toContain('skyDeckSeen = skyDeckBillow(up, soft, 1.0, thick);\n    sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckSeen);');
     expect(SKY.split('skyDeckBillow(up, soft,').length - 1).toBe(2);
+    // The heap is worked once a pixel (the lead's order of 10:57 PM MT, Dec 6, 2026): two calls stand in the whole
+    // text, the storm's and the sheet's, and the sharp sky reads what the sheet read.
+    expect(SKY.split('skyDeckBillow(').length - 1).toBe(3);
     // The storm's form at 0, to the bit: the mix's first value is the storm's own.
     expect(SKY).toContain(`thick = smoothstep(mix(${DECK_SHUT.side.across[0]}, ${DECK_RELIEF.form.across[0]}, form), mix(${DECK_SHUT.side.across[1]}, ${DECK_RELIEF.form.across[1]}, form), toCore);`);
     // Nothing of it is worked in a kind with none.
@@ -66,10 +69,51 @@ describe('a day sheet\'s relief', () => {
     // The storm's own lift of its lowest masses is not taken by the day form, and is whole in the storm's (form 0).
     expect(SKY).toContain(`${DECK_SHUT.veil.most} * (1.0 - form) * (1.0 - smoothstep(0.0,`);
     expect(SKY).toContain(`float finer = mix(1.0, ${DECK_RELIEF.form.finer.toFixed(1)}, form);`);
-    expect(SKY.split('uDeckRelief').length - 1).toBe(5);
+    // Five in the sheet as it stands and two in the sharp sky's own lift (the test under this one).
+    expect(SKY.split('uDeckRelief').length - 1).toBe(7);
     expect(SKY.split('uDeckBand').length - 1).toBe(2);
     const body = SKY.slice(SKY.indexOf('float skyDeckBillow('), SKY.indexOf('vec3 skyDeckRelief('));
     expect(body).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(|uSunDir|uSunCol/);
+  });
+
+  it('the lit masses stand where no type stands: one gain by kind, in the sharp sky alone, read from the shade\'s blocks', () => {
+    for (const kind of Object.keys(showcase.kinds)) {
+      const u = sky(kind, 40), row = DECK_RELIEF.byKind[kind];
+      expect(u.uDeckLit.value, kind).toBe(row ? row.lit : 1);
+    }
+    for (const [kind, row] of Object.entries(DECK_RELIEF.byKind)) {
+      // 1: none. A gain is on a lit mass, so a kind with one has the relief.
+      expect(row.lit, kind).toBeGreaterThanOrEqual(1);
+      if (row.lit > 1) expect(row.dark, kind).toBeGreaterThan(0);
+    }
+    // The pictures' level: the trial the lead ruled on (8:55 PM MT, Dec 6, 2026).
+    expect(DECK_RELIEF.byKind.cloudy!.lit).toBe(1.8);
+    expect(DECK_RELIEF.byKind.rain!.lit).toBe(2.4);
+    // The sharp sky alone: the sheet the panorama, the sea's mirror and the need's pass read knows none of it.
+    const sheet = SKY.slice(SKY.indexOf('vec3 skyBlendWith('), SKY.indexOf('vec3 skySharp('));
+    expect(sheet).not.toMatch(/uDeckLit|softShadeField/);
+    const sharp = SKY.slice(SKY.indexOf('vec3 skySharp('));
+    expect(SKY.split('uDeckLit').length - 1).toBe(3);
+    // Where the type stands: the shade's own blocks over the frame's depth, 0 with no blocks and 1 on a block.
+    expect(sharp).toContain('vec2 p = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4);');
+    expect(sharp).toContain('float stands = softShadeField(p) / max(uSoftShadeDepth, 1e-4);');
+    // The switch's words are no shade block (MEASURED: "Now" read 2.68 on cloudy and 2.88 on rain on Desktop with a
+    // lit mass behind it). A stand-in for its block, named as one: in a frame with a shade the column from the
+    // showcase's box up to the frame's top counts as standing type, by the chunk's own nearness over the frame's fall.
+    expect(sharp).toContain('if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, softShadeNear(softShadeOff(p, vec4(uSoftShadePool.x - uSoftShadePool.z, 0.0, 2.0 * uSoftShadePool.z, uSoftShadePool.y - uSoftShadePool.w)), uSoftShadeFallPx));');
+    // The gain falls to 1 on a block. The billow is the one the sheet read on this sight line (the same direction,
+    // no softness, the day sheets' form), so the sharp sky calls no heap of its own; a kind with a lit side has a
+    // relief, or the value would stand at 0.
+    expect(sharp).toContain('if(uDeckLit > 1.0) col *= 1.0 + (uDeckLit - 1.0) * skyDeckSeen * (1.0 - stands);');
+    expect(sharp).not.toContain('skyDeckBillow(');
+    for (const [kind, row] of Object.entries(DECK_RELIEF.byKind)) if (row.lit > 1) expect(row.light, kind).toBeGreaterThan(0);
+    // The field ends over the band's height where no type stands, and a kind with no band works none of it: open
+    // stays 0 and the last mix hands back the field's colour whole.
+    expect(sharp).toContain('float open = 0.0;');
+    expect(sharp).toContain('if(uDeckRelief.z > 0.0){');
+    expect(sharp).toContain('open = (1.0 - smoothstep(0.0, uDeckRelief.z, d.y)) * (1.0 - stands);');
+    expect(sharp).toContain('return mix(col, bare, open);');
+    expect(sharp).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(/);
   });
 
   it('the fills do not take it: the light on the bodies and the sea is the sheet\'s own', () => {
