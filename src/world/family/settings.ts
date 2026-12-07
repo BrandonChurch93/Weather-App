@@ -851,3 +851,34 @@ export const PLACES = {
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
   I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.28, 0] },
 } as const;
+
+/**
+ * `cold`'s crystal (kit/spec/MOTION.md 3.18; the lead's D300, item 3): one body of clear glass with six arms in the plane that faces the camera, as tall as the stage's box.
+ * Each arm is a spine with twigs in pairs, every one a round finger with a small round point (D113: round meshes); a round hub holds their roots. Shares of an arm's length unless said.
+ * Starting numbers, read by eye on the approved picture `Showcase Cold`.
+ */
+export const CRYSTAL = {
+  /** The row of `parts/PARTS.json` this body is. */
+  row: 'cold-crystal',
+  arms: 6,
+  /** The hub's radius. */
+  hubShare: 0.085,
+  /** An arm's spine: its radius at the hub and at its point, and the power its width falls by (1: straight sides). */
+  spine: { footShare: 0.05, tipShare: 0.012, taper: 0.6 },
+  /** The twigs, a pair at each: [where on the arm, how long]. No twig is longer than its place on the arm is far from the hub, so no two arms' twigs cross. */
+  twigs: [[0.2, 0.16], [0.34, 0.3], [0.5, 0.36], [0.64, 0.25], [0.76, 0.16], [0.86, 0.09]],
+  /** A twig, a blade of ice: its lean off the arm (degrees, outward); its widest radius as a share of its own length; its root's radius as a share of that; the power its swell is raised to (1: a sine); its point's radius. */
+  twig: { deg: 60, wideShare: 0.16, rootShare: 0.35, swell: 0.8, tipShare: 0.006 },
+  /** How deep the body is against how wide its fingers are (a plate of ice, not a rod). */
+  depthShare: 0.7,
+  /** Steps round a finger. */
+  steps: 10,
+  /** Arm spacings turned in one loop (kit/spec/MOTION.md 3.18: 60 degrees a loop). */
+  turnsPerLoop: 1,
+  /**
+   * The glass: bright on its rim (`rim` many times the glass's own lines, `rimThin` 1: not thinned), half of what is seen through it the sky's soft light (`blur`), less than whole so the sky is seen through it,
+   * and the sun of light() mirrored down each finger's ridge (`glint`). Chosen by eye on the close view beside the approved picture (Dec 6, 2026, 5:20 PM MT): at rim 6 or 14 the body was hardly seen on the sky;
+   * at glint 400 the ridges were white bars and the rims lost.
+   */
+  glass: { rim: 30, rimThin: 1, reachM: 0.06, blur: 0.5, opacity: 0.85, glint: { gain: 150, tight: 60 } },
+} as const;
