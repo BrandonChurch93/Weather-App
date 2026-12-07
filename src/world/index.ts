@@ -108,8 +108,14 @@ export interface PartDrawer {
    * is still linking a program it was handed): the caller yields a frame and meets the part again. `frame`: where the
    * door is asked by name before a frame is drawn (`World.warmPart`), the frame that will be drawn, so a door can make
    * what THAT frame's objects need and not what the frame last handed needed; absent through `World.warmBuffers`.
+   * `step` (WarmStep, the lead's word of Dec 7, 2026, 4:29 AM MT; absent through `World.warmBuffers` and where the
+   * driver names none): `'empty'`, behind the cover: MAKE everything (programs linked, buffers, targets and textures
+   * at their final size, left empty where their filling is long); `'fill'`, after the cover: only FILL what was made
+   * empty, making nothing. A door that does not split its work does it all at `'empty'` and with no step, and owes
+   * the answer done with nothing made at `'fill'` (the step is handed to every door; one that works again when it is
+   * called again must read it).
    */
-  warmBuffers?(renderer: WebGLRenderer, layout: Layout, frame?: WorldFrame): boolean | 'wait' | void;
+  warmBuffers?(renderer: WebGLRenderer, layout: Layout, frame?: WorldFrame, step?: WarmStep): boolean | 'wait' | void;
   dispose(): void;
 }
 
@@ -168,12 +174,17 @@ export interface World {
    * `'done'`: nothing is left, and so for a name with no drawer and a drawer with no door, at once. `'pipeline'` makes
    * the pipeline of the frame's format with NO draw to the canvas, then links the pipeline's own programs, one a call;
    * `info().warmReady` is true once it answered `'done'`. A part met here is met for `warmBuffers(layout)` too.
-   * `step`: `'empty'` behind the cover, `'fill'` after the first frame; no door splits its work yet, so a part is met
-   * whole at `'empty'` (or with no step) and `'fill'` answers `'done'` with nothing done.
+   * `step`: `'empty'` behind the cover, `'fill'` after the first frame; it is handed on to the part's door as its fourth
+   * word (PartDrawer.warmBuffers). No door splits its work yet: a part is met whole at `'empty'` (or with no step), and
+   * at `'fill'` its door owes `'done'` with nothing made. The pipeline's own door makes all it has at
+   * `'empty'`: `'fill'` answers `'done'` for it at once.
    */
-  warmPart(part: string, frame: WorldFrame, step?: 'empty' | 'fill'): 'done' | 'more' | 'wait';
+  warmPart(part: string, frame: WorldFrame, step?: WarmStep): 'done' | 'more' | 'wait';
   dispose(): void;
 }
+
+/** The two steps of the door by name: make behind the cover, fill after it (`World.warmPart`, `PartDrawer.warmBuffers`). */
+export type WarmStep = 'empty' | 'fill';
 
 /** The name of the pipeline's own door in `partsOf` and `warmPart`: no part of parts/PARTS.json has it. */
 export const WARM_PIPELINE = 'pipeline';
@@ -197,7 +208,7 @@ const drawsWithout = new Map<string, (frame: WorldFrame) => boolean>();
  * is there, and true, only where the answer was `'wait'`: no work was done); `left`: how many parts of the list are
  * still to be met, that one among them.
  */
-export function warmNext(renderer: WebGLRenderer, parts: Iterable<string>, drawerOf: (part: string) => PartDrawer | null, done: Set<string>, layout: Layout, frame?: WorldFrame): { part: string | null; called: boolean; more: boolean; left: number; wait?: boolean } {
+export function warmNext(renderer: WebGLRenderer, parts: Iterable<string>, drawerOf: (part: string) => PartDrawer | null, done: Set<string>, layout: Layout, frame?: WorldFrame, step?: WarmStep): { part: string | null; called: boolean; more: boolean; left: number; wait?: boolean } {
   let part: string | null = null;
   let left = 0;
   for (const name of parts) {
@@ -208,7 +219,7 @@ export function warmNext(renderer: WebGLRenderer, parts: Iterable<string>, drawe
   done.add(part); // before the door: a door that throws is not met again for ever
   const drawer = drawerOf(part);
   if (!drawer?.warmBuffers) return { part, called: false, more: false, left };
-  const answer = drawer.warmBuffers(renderer, layout, frame), more = answer === true || answer === 'wait';
+  const answer = drawer.warmBuffers(renderer, layout, frame, step), more = answer === true || answer === 'wait';
   if (more) done.delete(part);
   return { part, called: true, more, left: left + (more ? 1 : 0), ...(answer === 'wait' ? { wait: true } : {}) };
 }
@@ -396,15 +407,15 @@ export function createWorld(options: WorldOptions): World {
       return [WARM_PIPELINE, ...parts.filter((part) => named.has(part)), ...parts.filter((part) => !named.has(part) && drawsWithout.get(part)?.(frame) === true)];
     },
     warmPart(part, frame, step) {
-      if (!pipeline || step === 'fill') return 'done';
+      if (!pipeline) return 'done';
       const hand = frame.format.layout;
       if (hand !== warmLayout) { warmMet.clear(); warmed.length = 0; warmLayout = hand; stood = false; }
       const target = renderer.getRenderTarget();
       try {
-        if (part === WARM_PIPELINE) { stood = !pipeline.warm(frame); return stood ? 'done' : 'more'; }
+        if (part === WARM_PIPELINE) { if (step !== 'fill') stood = !pipeline.warm(frame); return stood || step === 'fill' ? 'done' : 'more'; }
         // One name in the list: the same meeting as `warmBuffers(layout)`'s, so a part met here is met there.
         const one = new Set(warmMet); one.delete(part);
-        const now = warmNext(renderer, [part], drawerOf, one, hand, frame);
+        const now = warmNext(renderer, [part], drawerOf, one, hand, frame, step);
         if (now.more) { warmMet.delete(part); return now.wait ? 'wait' : 'more'; }
         if (registry.has(part)) warmMet.add(part); // an unknown name is done at once and is no part met
         if (now.called && !warmed.includes(part)) warmed.push(part);
