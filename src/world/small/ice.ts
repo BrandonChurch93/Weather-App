@@ -11,7 +11,8 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type
 import type { PartContext, PartDrawer, PartPass } from '../index';
 import { merge, type FamilyMesh } from '../family/geometry';
 import { hashName, stream } from '../shared/seed';
-import { arrivalDress, gradeKey, gradeOf, type Grade } from './arrival';
+import { arrivalDress, DOOR_GRADES, gradeKey, gradeOf, type Grade } from './arrival';
+import { plainDoor } from './door';
 import { crescentArc, crescentHalf, crescentMiddle, starMesh } from './geometry';
 import { loopOf, startOf } from './motion';
 import { nightSpanM } from './night';
@@ -106,11 +107,12 @@ export function createIceDrawer(context: PartContext): PartDrawer {
   const body = NIGHT_BODIES[ICE.on];
   const kept = new Map<string, { dress: GlassDress; crystals: Crystal[]; triangles: number }>();
   const model = new Matrix4(), turn = new Matrix4();
-  let last: { id: string; drawn: boolean; crystals: number; triangles: number; lights: number }[] = [];
+  let last: { id: string; drawn: boolean; crystals: number; triangles: number; lights: number }[] = [], handed: PartPass | null = null;
+  const door = plainDoor(context.renderer), wearOf = (grade: Grade, spanM: number, px: number): GlassDressOptions => arrivalDress(iceDress(), grade, spanM * ICE.size[1], px * ICE.size[1]);
   const dressOf = (spanM: number, px: number, grade: Grade): { dress: GlassDress; crystals: Crystal[]; triangles: number } => {
     const key = `${Math.round(spanM * MICRO)}${gradeKey(grade)}`;
     let one = kept.get(key);
-    if (!one) { const crystals = crystalsOf(spanM, context.seed), mesh = iceMesh(crystals); one = { dress: dressGlass(context.renderer, mesh, arrivalDress(iceDress(), grade, spanM * ICE.size[1], px * ICE.size[1])), crystals, triangles: mesh.indices.length / 3 }; kept.set(key, one); }
+    if (!one) { const crystals = crystalsOf(spanM, context.seed), mesh = iceMesh(crystals); one = { dress: dressGlass(context.renderer, mesh, wearOf(grade, spanM, px)), crystals, triangles: mesh.indices.length / 3 }; kept.set(key, one); }
     return one;
   };
   return {
@@ -130,9 +132,15 @@ export function createIceDrawer(context: PartContext): PartDrawer {
         model.makeTranslation(x + body.middle[0] * spanM, y + body.middle[1] * spanM, z).multiply(turn.makeRotationZ(on.at.rotation[2] * RAD));
         rows.push({ id: object.id, drawn: one.dress.draw(pass, model), crystals: one.crystals.length, triangles: one.triangles, lights: lights.length });
       }
-      if (pass.name === 'glass') last = rows;
+      if (pass.name === 'glass') { last = rows; handed = pass; }
     },
     info: () => ({ small: ICE.part, bodies: last }),
-    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); },
+    // The door behind the preloader (./door.ts; kit/FAULTS.md 162): the crystals of the frame last handed as they stand at rest, then the programs of crystals arriving. One piece a call.
+    warmBuffers(_renderer, layout) {
+      const pass = handed && handed.frame.format.layout === layout && handed.objects.length > 0 ? handed : null, on = pass?.frame.objects.find((object) => object.part === ICE.on);
+      const wears = DOOR_GRADES.map((grade) => ({ opts: wearOf(grade, 1, 1), pieced: false }));
+      return door.step(on ? [{ dress: () => dressOf(nightSpanM(on, body), 1, DOOR_GRADES[0]!).dress, wear: wears[0]! }] : [], wears);
+    },
+    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); door.dispose(); },
   };
 }

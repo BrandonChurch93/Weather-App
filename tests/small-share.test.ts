@@ -53,13 +53,12 @@ const TWO_DRAWS = ['I03', 'I09', 'I12', 'I17', 'I27'];
  * NOT HELD, said plainly: twelve hours ALIKE of these codes are over the ring's share at these levels (MEASURED here
  * Dec 7, 2026; the report to the lead names the numbers). `calls`: a day of rain is 27 calls on iPhone (its share at
  * `low` 20, at `medium` 24), 30 on iPad at `low` (26; within `medium`'s 33), 54 on iPad at `high` (40). `triangles`:
- * twelve suns (`I07`, 2,400 each) are 34,996 on iPhone (30,000 at `low`); twelve `I03` at iPad's full size 146,504
- * (120,000). The levers left: a cloud and its weather as one draw (./join.ts), a thinner small sun. A row that comes
- * to be held fails here until it is struck from this table.
+ * twelve `I03` at iPad's full size are 146,504 (120,000). The lever left: a cloud and its weather as one draw
+ * (./join.ts). A row that comes to be held fails here until it is struck from this table.
  */
 const OVER_WHEN_ALIKE: Record<Layout, Record<Level, { calls: readonly string[]; triangles: readonly string[] }>> = {
   ipad: { high: { calls: TWO_DRAWS, triangles: ['I03'] }, medium: { calls: [], triangles: [] }, low: { calls: TWO_DRAWS, triangles: [] } },
-  iphone: { high: { calls: [], triangles: [] }, medium: { calls: TWO_DRAWS, triangles: [] }, low: { calls: TWO_DRAWS, triangles: ['I07'] } },
+  iphone: { high: { calls: [], triangles: [] }, medium: { calls: TWO_DRAWS, triangles: [] }, low: { calls: TWO_DRAWS, triangles: [] } },
 };
 
 describe('the hour ring holds its share of the frame', () => {
