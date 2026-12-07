@@ -342,26 +342,34 @@ export function exposureOf(sunAltitudeDeg: number): number {
   return c[c.length - 1][1];
 }
 
-/** The glow's fall summed over the half plane above the horizon, in its own two measures: pi times the sum of r exp(-r^fall / 2). */
-const GLOW_FALL_AREA = ((): number => {
-  let sum = 0;
-  for (let i = 0; i < 4000; i += 1) { const r = (i + 0.5) / 1000; sum += r * Math.exp(-0.5 * Math.pow(r, LOW_GLOW.fall)) / 1000; }
-  return Math.PI * sum;
-})();
-
 /**
  * A kind's glow with a light of its own (LOW_GLOW.ownByKind): its light at this sun height, its place (the sun's own
  * bearing from the heading in degrees, then its reach and its height), and its mean over the horizon's ring (0 to 15
  * degrees up, all round, the heights the horizon's fill reads). No place and no light in a kind with none.
  */
-export function ownGlow(kind: string | null | undefined, sunDirection: readonly number[], sunAltitudeDeg: number): { light: Rgb; place: Rgb | null; ring: Rgb } {
+/** The own streak's height summed over the ring's 15 degrees for a height measure, degrees (LOW_GLOW.ownLiftDeg, the fall's power). */
+const streakTall = (heightDeg: number): number => {
+  let sum = 0;
+  for (let i = 0; i < 1500; i += 1) sum += Math.exp(-0.5 * Math.pow(Math.abs((i + 0.5) / 100 - LOW_GLOW.ownLiftDeg) / heightDeg, LOW_GLOW.fall)) / 100;
+  return sum;
+};
+/** The own glow's two means over the horizon's ring by kind: the streak's, and the wide bell's by channel. Worked once. */
+const OWN_OF_RING = Object.fromEntries(Object.entries(LOW_GLOW.ownByKind).map(([kind, g]) => {
+  const wide = [1, 2, 3].map((c) => {
+    let sum = 0;
+    for (let i = 0; i < 1500; i += 1) sum += Math.exp(-0.5 * Math.pow((i + 0.5) / 100 / LOW_GLOW.wideDeg[c]!, 2)) / 100;
+    return (LOW_GLOW.wideDeg[0] * Math.sqrt(2 * Math.PI) * sum) / (360 * 15);
+  });
+  return [kind, { streak: (g.reachDeg * (LOW_GLOW.ownEnd[0] + LOW_GLOW.ownEnd[1]) * streakTall(g.heightDeg)) / (360 * 15), wide }];
+})) as Readonly<Record<string, { streak: number; wide: number[] }>>;
+export function ownGlow(kind: string | null | undefined, sunDirection: readonly number[], sunAltitudeDeg: number): { light: Rgb; place: Rgb | null; ring: Rgb; wide: Rgb } {
   const g = kind ? LOW_GLOW.ownByKind[kind] : undefined;
-  if (!g) return { light: [0, 0, 0], place: null, ring: [0, 0, 0] };
+  if (!g || !kind) return { light: [0, 0, 0], place: null, ring: [0, 0, 0], wide: [0, 0, 0] };
   const step = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const share = step(g.sunDeg[0], g.sunDeg[1], sunAltitudeDeg) * (1 - step(g.sunDeg[2], g.sunDeg[3], sunAltitudeDeg));
   const light = g.light.map((v) => v * share) as Rgb;
-  const ofRing = (g.reachDeg * g.heightDeg * GLOW_FALL_AREA) / (360 * 15);
-  return { light, place: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, g.reachDeg, g.heightDeg], ring: light.map((v) => v * ofRing) as Rgb };
+  const of = OWN_OF_RING[kind]!;
+  return { light, place: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, g.reachDeg, g.heightDeg], ring: light.map((v, i) => v * of.streak + g.wide[i]! * share * of.wide[i]!) as Rgb, wide: g.wide.map((v) => v * share) as Rgb };
 }
 
 /** The break in the sky's cloud for a kind: its centre as a direction, the cosines of its open and closed angles, and whether there is one. */

@@ -79,6 +79,22 @@ describe('sky-clear-day', () => {
     expect(SKY.split('uClearDayLow').length - 1).toBe(2); // its declaration and the clear branch of the seen sky
   });
 
+  it('the band on the line by layout: whole on every layout but iPad, where it is a pinned share of the way from the high blue', () => {
+    const low = (layout?: string, deg = 73.7) => { const u = skyUniforms(); setSky(u, { sunDirection: at(deg), sunAltitudeDeg: deg, loop01: 0, kind: 'sunny', layout }); return u; };
+    for (const layout of [undefined, 'desktop', 'iphone']) expect(v(low(layout), 'uClearDayLow'), `${layout}`).toEqual([...CLEAR_DAY.deepenLow]);
+    expect(Object.keys(CLEAR_DAY.lowByLayout)).toEqual(['ipad']);
+    // PINNED at 0.2 (the lead's YES of 3:16 AM MT, Dec 7, 2026). iPad's ring stands its hour words on the line, where
+    // the shade's field is open; with the whole band the type's judge (tests/standin-type.mjs) read "8 PM" at 2.32 to
+    // 1 in sunny. At 0.2 it reads no word under 3 to 1 in sunny, cold, windy and hot, and Hot's "8 PM" reads 3.20:
+    // so thin a margin that the share is no higher. A change of this number owes the judge's twelve cases again.
+    expect(CLEAR_DAY.lowByLayout.ipad).toBe(0.2);
+    const ipad = v(low('ipad'), 'uClearDayLow');
+    for (let c = 0; c < 3; c += 1) expect(ipad[c]!).toBeCloseTo(CLEAR_DAY.deepen[c]! + (CLEAR_DAY.deepenLow[c]! - CLEAR_DAY.deepen[c]!) * 0.2, 12);
+    // The high sky is the same on every layout, and with the sun low no layout has a band at all.
+    expect(v(low('ipad'), 'uClearDay')).toEqual([...CLEAR_DAY.deepen]);
+    expect(v(low('ipad', 7.5), 'uClearDayLow')).toEqual([1, 1, 1]);
+  });
+
   it('the exposure falls from the night to the showcase\'s dusk and stands near the dusk\'s through the day', () => {
     expect(exposureOf(-18)).toBeGreaterThan(exposureOf(0));
     expect(exposureOf(0)).toBeGreaterThan(exposureOf(7.5));
