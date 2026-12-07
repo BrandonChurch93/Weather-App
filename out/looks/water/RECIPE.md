@@ -120,7 +120,18 @@ texels held still on the scene).
   (MEASURED there by pairs).
 - The pans of ice: on a screen with no `cold` sculpture, and on the kind `cold` itself: see the head's report
   (MEASURED there by pairs).
+- Sunny's glitter (one draw of cards) on Desktop Now, `sunny`: 5.398 s with it, 5.438 s without, nine alternated
+  pairs on tree `8daed3b5` (MEASURED Dec 7; not told apart from none; level, not a proven zero).
 - The water's own share of a frame: UNKNOWN (there is no `pass-times` script).
+
+## How a number is written into a shader's text (bytes)
+
+- Every number goes into a text by the one helper `f(v)` of `src/world/water/num.ts` (four places after the point;
+  `f(v, n)` for another count), never `.toFixed(n)` said in place: 235 of them cost about 200 B of the program
+  (MEASURED Dec 7: 603,332 B to 603,127 B, every text the same to the letter by hash).
+- The whole-number hash for a place's own number is `placeHash` of the same file; do not copy it into a new file.
+- Tried and not kept: the mirror's depth in metres as a function said once. The text is shorter and the program
+  9 B LARGER (MEASURED): the packer already folds a formula said twice. Measure a give-back, never reckon it.
 
 ## How another unit takes it
 
@@ -292,6 +303,13 @@ texels held still on the scene).
   about 90 of 255 on a sea of 25); a test of every light behind the plate (the sky behind would cut the image's
   edge to the mirror's texels in every kind).
 - Cost, MEASURED: 112 B in the program.
+- The pale row (iPhone `rainbow`, under the first plate): the depth is read at its nearest texel and the colour
+  smooth, so a bright thing's colour reaches half a texel of the mirror past its depth on each side, and its top
+  row stayed in the image. The depth is read twice, half a texel above and below (`plateBehind.half`), and
+  the thing is taken where either read sees it. Do NOT move the one read a whole texel instead: it trades the row
+  at the thing's top for a dimmer one at its foot (MEASURED, a trial).
+- Left: on iPad two small cream dabs stay under the first plate in `rainbow`. The depth there is the plate's own at
+  both reads, so no read of the depth takes them; which draw writes them is UNKNOWN.
 
 ## A small bright thing's image in the sea with the camera close (the flecks under a crown)
 
