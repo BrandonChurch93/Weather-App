@@ -70,8 +70,10 @@ function countMade() {
   count('createTexture', 'textures');
   count('createBuffer', 'buffers');
   count('createFramebuffer', 'targets');
-  // The NAMES of the programs made, in the order made: the name each vertex shader's text carries
-  // (`#define SHADER_NAME`, written by the library for every material), so a count has its owners beside it.
+  // The programs made, in the order made, each told by its FRAGMENT shader's text: the library's own
+  // `#define SHADER_TYPE` and `#define SHADER_NAME` (the name is empty where a material carries none, as the
+  // world's do: MEASURED Dec 6, 2026, nine of nine), and the first uniforms the text declares after the library's
+  // own three, so a count has its owners beside it.
   const names = [];
   window.__madeNames = names;
   const kinds = new WeakMap();
@@ -82,8 +84,15 @@ function countMade() {
     return shader;
   };
   const shaderSource = WebGL2RenderingContext.prototype.shaderSource;
+  const LIBRARY = ['viewMatrix', 'cameraPosition', 'isOrthographic', 'modelMatrix', 'modelViewMatrix', 'projectionMatrix', 'normalMatrix'];
   WebGL2RenderingContext.prototype.shaderSource = function named(shader, source) {
-    if (kinds.get(shader) === 0x8b31) names.push(/#define SHADER_NAME (\S+)/.exec(String(source))?.[1] ?? 'unnamed');
+    if (kinds.get(shader) === 0x8b30) {
+      const text = String(source);
+      const type = /#define SHADER_TYPE (\S+)/.exec(text)?.[1] ?? 'no type';
+      const name = /#define SHADER_NAME ([^\s]+)/.exec(text.replace(/#define SHADER_NAME *\n/, ''))?.[1] ?? 'no name';
+      const uniforms = [...text.matchAll(/\buniform\s+(?:(?:highp|mediump|lowp)\s+)?\w+\s+(\w+)/g)].map((found) => found[1]).filter((one) => !LIBRARY.includes(one));
+      names.push(`${type} (${name}; ${uniforms.length} uniforms: ${uniforms.slice(0, 6).join(' ') || 'none'})`);
+    }
     return shaderSource.call(this, shader, source);
   };
 }
@@ -258,7 +267,7 @@ await withApp(async ({ browser, origin }) => {
       console.log(`     after it, a frame at medium:      ${b.triangles} triangles and ${b.calls} calls; alive ${b.level.counts.programs} programs, ${b.level.counts.geometries} geometries, ${b.level.counts.textures} textures`);
       console.log(`     MADE across the step: ${told(made)}`);
       const programNames = (await namesOf()).slice(namedBefore);
-      console.log(`     the programs made across the step, by the name in each vertex shader's text (${programNames.length}): ${programNames.join(', ') || 'none'}`);
+      console.log(`     the programs made across the step, each by its fragment shader's type, name and first uniforms (${programNames.length}): ${programNames.join(', ') || 'none'}`);
       check(made.pipelines === 0, `a step of level makes no pipeline (${made.pipelines} made; src/world/pipeline.ts, \`madeFor\` and \`createFramePipeline\`)`);
       check(made.buffers === 0, `a step of level builds no mesh (${made.buffers} buffers made; ${b.level.counts.geometries - a.level.counts.geometries} geometries more alive)`);
       check(made.programs === 0, `a step of level makes no program (${made.programs} made)`);
