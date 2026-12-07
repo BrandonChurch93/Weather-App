@@ -1,6 +1,6 @@
 // A look at the land (not a gate, not a head): builds the app with the land's drawer given to the part `map-slab`
 // (scripts/land/look-entry.ts) into a folder outside the repo, opens it on the Map in capture, and saves the frame.
-//   WEATHER_DIST=/tmp/land-look-dist node scripts/land/look.mjs build
+//   WEATHER_DIST=/tmp/land-look-dist node scripts/land/look.mjs build [--boxes]
 //   WEATHER_DIST=/tmp/land-look-dist node scripts/land/look.mjs draw <size> <frame> <out.png> [frames to time]
 // Run under `flock /tmp/heavy.lock`.
 import { writeFileSync } from 'node:fs';
@@ -43,12 +43,23 @@ if (what === 'build') {
           if (code.split(tier).length !== 2) throw new Error('the look: the level\'s line is not as it was');
           return code.replace(tier, "(address.mode === 'capture' ? (globalThis.__lookLevel ?? 'final') : level)");
         }
+        // THE CLOUDS' TRIALS (`clouds={...}`): a look lays its own numbers over the settings' (MAP_CLOUDS), part by part.
+        if (id.endsWith('/src/world/land/clouds.ts')) {
+          const settings = "import { MAP_CLOUDS } from './settings';";
+          if (code.split(settings).length !== 2) throw new Error('the look: the clouds\' settings line is not as it was');
+          return code.replace(settings, `import { MAP_CLOUDS as __MAP_CLOUDS } from './settings';
+const __laid = (own, over) => (over === undefined ? own : own && typeof own === 'object' && !Array.isArray(own) && over && typeof over === 'object' && !Array.isArray(over) ? Object.fromEntries([...new Set([...Object.keys(own), ...Object.keys(over)])].map((key) => [key, __laid(own[key], over[key])])) : over);
+const MAP_CLOUDS = __laid(__MAP_CLOUDS, globalThis.__cloudLook);`);
+        }
         if (!id.endsWith('/src/world/index.ts')) return null;
         // THE FRAME'S TRIANGLES PART BY PART, for a count alone: what the renderer has drawn more after each drawer's draw.
         for (const [what, by] of [
           ['renderer.info.reset();', 'renderer.info.reset(); globalThis.__partTriangles = {};'],
-          ['drawer: drawerOf(part)!', 'drawer: __counted(renderer, part, drawerOf(part)!)'],
+          ['drawer: riderOf(drawerOf(part)!)', 'drawer: __counted(renderer, part, riderOf(drawerOf(part)!))'],
           ['drawer: ridden,', "drawer: __counted(renderer, 'stand-ins', ridden),"],
+          // THE BOXES, to time the clouds against (`build --boxes`): the two lines that hang the Map's clouds left out, so the
+          // stage's boxes are drawn in their place by the stand-ins' drawer.
+          ...(process.argv.includes('--boxes') ? [["registerPart('map-clouds', mapCloudPart('cloud'));", ''], ["registerPart('storm-cells', mapCloudPart('cell'));", '']] : []),
         ]) {
           if (code.split(what).length !== 2) throw new Error(`the look: the world's line is not as it was: ${what}`);
           code = code.replace(what, by);

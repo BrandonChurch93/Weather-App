@@ -16,14 +16,29 @@ import { fields, rectangle } from './land-shared';
 const BOXES = { cloud: [0.6, 0.27], cell: [0.63, 0.2835] } as const;
 
 describe('the Map\'s glass clouds', () => {
-  it('a body is as wide and as high as its box, about its own middle, closed in triangles of their own corners, with unit normals', () => {
-    for (const [widthM, heightM] of Object.values(BOXES)) {
+  it('a body is as wide as its box, about its own middle, closed in triangles of their own corners, with unit normals; the cloud is as high as the glass heaps its lobes, the cell the setting\'s share of its width', () => {
+    for (const kind of ['cloud', 'cell'] as const) {
+      const [widthM, heightM] = BOXES[kind];
       for (const detail of [10, MAP_CLOUDS.detail, 20]) {
-        const mesh = mapCloudMesh(widthM, heightM, detail);
+        const mesh = mapCloudMesh(kind, widthM, heightM, detail);
         expect(mesh.sizeM[0] / widthM, `width at ${detail}`).toBeGreaterThan(0.97);
         expect(mesh.sizeM[0] / widthM, `width at ${detail}`).toBeLessThan(1.03);
-        expect(mesh.sizeM[1] / heightM, `height at ${detail}`).toBeGreaterThan(0.95);
-        expect(mesh.sizeM[1] / heightM, `height at ${detail}`).toBeLessThan(1.05);
+        if (MAP_CLOUDS[kind].height === 'own') {
+          // The lobes' own: 0.60 as high as wide, whatever the box's height.
+          expect(mesh.sizeM[1] / widthM, `height at ${detail}`).toBeGreaterThan(0.58);
+          expect(mesh.sizeM[1] / widthM, `height at ${detail}`).toBeLessThan(0.62);
+          expect(mapCloudMesh(kind, widthM, heightM * 2, detail).sizeM[1]).toBe(mesh.sizeM[1]);
+        } else if (MAP_CLOUDS[kind].height === 'box') {
+          expect(mesh.sizeM[1] / heightM, `height at ${detail}`).toBeGreaterThan(0.95);
+          expect(mesh.sizeM[1] / heightM, `height at ${detail}`).toBeLessThan(1.05);
+        } else {
+          // A share of the width by the setting, whatever the box's height: the lobes are squeezed toward it, and where they
+          // are joined the body stands a little over it (never under it, never a sixth over it).
+          const share = MAP_CLOUDS[kind].height as number;
+          expect(mesh.sizeM[1] / widthM, `height at ${detail}`).toBeGreaterThanOrEqual(share);
+          expect(mesh.sizeM[1] / widthM, `height at ${detail}`).toBeLessThan(share * (1 + 1 / 6));
+          expect(mapCloudMesh(kind, widthM, heightM * 2, detail).sizeM[1]).toBe(mesh.sizeM[1]);
+        }
         const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
         for (let i = 0; i < mesh.positions.length; i++) { low[i % 3] = Math.min(low[i % 3]!, mesh.positions[i]!); high[i % 3] = Math.max(high[i % 3]!, mesh.positions[i]!); }
         for (let axis = 0; axis < 3; axis++) expect(low[axis]! + high[axis]!, `middle on axis ${axis}`).toBeCloseTo(0, 6);
@@ -37,12 +52,12 @@ describe('the Map\'s glass clouds', () => {
   });
 
   it('a body is 4,500 triangles, the same at every level of the device', () => {
-    expect(mapCloudMesh(BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail).triangles).toBe(4500);
-    expect(mapCloudMesh(BOXES.cell[0], BOXES.cell[1], MAP_CLOUDS.detail).triangles).toBe(4500);
+    expect(mapCloudMesh('cloud', BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail).triangles).toBe(4500);
+    expect(mapCloudMesh('cell', BOXES.cell[0], BOXES.cell[1], MAP_CLOUDS.detail).triangles).toBe(4500);
   });
 
   it('the body is the glass\'s own lobes, one soft mass of vapour a lobe, each inside its lobe', () => {
-    const mesh = mapCloudMesh(BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail);
+    const mesh = mapCloudMesh('cloud', BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail);
     expect(mesh.lobes.length).toBe(CLOUD_LOBES.length);
     for (const kind of ['cloud', 'cell'] as const) {
       const dress = mapCloudDress(kind, BOXES[kind][0], mesh.lobes);
@@ -56,7 +71,7 @@ describe('the Map\'s glass clouds', () => {
   });
 
   it('a cell is the same body in a darker dress, holding its own violet light; the cloud holds none', () => {
-    const mesh = mapCloudMesh(BOXES.cell[0], BOXES.cell[1], MAP_CLOUDS.detail);
+    const mesh = mapCloudMesh('cell', BOXES.cell[0], BOXES.cell[1], MAP_CLOUDS.detail);
     const cloud = mapCloudDress('cloud', BOXES.cell[0], mesh.lobes), cell = mapCloudDress('cell', BOXES.cell[0], mesh.lobes);
     expect(cell.milk!.cover).toBeGreaterThan(cloud.milk!.cover);
     expect(cell.milk!.bright).toBeLessThan(cloud.milk!.bright);
@@ -68,7 +83,7 @@ describe('the Map\'s glass clouds', () => {
   });
 
   it('the dress is the full grade, a solid body that can form; the drawer reads no level of the device', () => {
-    const mesh = mapCloudMesh(BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail);
+    const mesh = mapCloudMesh('cloud', BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail);
     for (const kind of ['cloud', 'cell'] as const) {
       const dress = mapCloudDress(kind, BOXES[kind][0], mesh.lobes);
       expect(dress.grade).toBe('full');
@@ -94,12 +109,13 @@ describe('the Map\'s glass clouds', () => {
   it('each cloud and each cell throws one light on the land under its middle, as far to the near edge and as wide as its settings say; nothing else throws any', () => {
     const glows = cloudGlows([body('map-slab', 0, 0, 3), body('map-clouds', -0.6, 0.2, 0.6), body('rain', 0, 0, 1), body('storm-cells', 0.9, -0.4, 0.63)], UV, SIZE[0], SIZE[1]);
     expect(glows.length).toBe(2);
-    expect(glows[0]!.u).toBeCloseTo((-0.6 / 3 + 0.5) * 160, 9);
+    expect(glows[0]!.u).toBeCloseTo(((-0.6 + MAP_CLOUDS.cloud.glow.sideShare * 0.6) / 3 + 0.5) * 160, 9);
     expect(glows[0]!.v).toBeCloseTo(((0.2 + MAP_CLOUDS.cloud.glow.nearShare * 0.6) / 2 + 0.5) * 94, 9);
     expect(glows[0]!.radius).toBeCloseTo((MAP_CLOUDS.cloud.glow.radiusShare * 0.6) / (3 / 160), 9);
     expect(glows[0]!.to).toEqual([...MAP_CLOUDS.cloud.glow.to]);
     expect(glows[0]!.share).toBe(MAP_CLOUDS.cloud.glow.share);
-    expect(glows[1]!.u).toBeCloseTo((0.9 / 3 + 0.5) * 160, 9);
+    // The cell's lies to the side too (`sideShare`: the picture's light lies by the cell's town, right of its middle).
+    expect(glows[1]!.u).toBeCloseTo(((0.9 + MAP_CLOUDS.cell.glow.sideShare * 0.63) / 3 + 0.5) * 160, 9);
     expect(glows[1]!.v).toBeCloseTo(((-0.4 + MAP_CLOUDS.cell.glow.nearShare * 0.63) / 2 + 0.5) * 94, 9);
     expect(glows[1]!.radius).toBeCloseTo((MAP_CLOUDS.cell.glow.radiusShare * 0.63) / (3 / 160), 9);
     // The cloud's is a pale blue (blue over green over red), the cell's violet (blue over red over green).

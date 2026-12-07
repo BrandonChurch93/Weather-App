@@ -342,8 +342,13 @@ export const STORM_GLASS = {
  * `detail`: how fine the builder cuts the body (20 times the square of one more, triangles: 4,500), and `grade`, the glass's
  * grade (two surfaces and the picture behind): one body and one grade at every level of the device, since a change of
  * level may make nothing new (kit/03-METHOD.md part 16).
- * `leanDeg`: how far a body leans back from upright, so the pitched view (60 degrees down) meets its side as the picture's does.
- * `cloud`, `cell`: the dress of each. `rim`, `rimThin`: the bright lines at the outline and the power that thins them.
+ * `cloud`, `cell`: the body and the dress of each. `height`: 'own', the lobes as the glass heaps them (0.60 as high as
+ * wide as built; approved 09's cloud is about 0.6), the box's height not read; 'box', the lobes drawn together to the box's
+ * height; a number, drawn together to that share of the width (approved 09's cell is a flatter body, 0.37 as high as wide:
+ * 0.38 here, which stands 0.42 as built). `seamShare`: how round a join between two lobes is, a share of the body's
+ * width (the glass's own is 0.05 at this size: under it the lobes stand apart with deep seams, as the picture's).
+ * `leanDeg`: how far the body leans back from upright about its foot, so the pitched view (60 degrees down) meets its side
+ * as the picture's does. `rim`, `rimThin`: the bright lines at the outline and the power that thins them.
  * `tube`: the clear rim's inner line (`widthShare`, `joinShare`: shares of the body's width). `milk`: the vapour, one
  * soft mass a lobe, drawn `drawIn` of the way in to the body's middle, `softShare` of its lobe's radius (never under
  * `leastShare` of the width), the light taken to 1/e `depthAcross` times across the widest; the rest are the glass's own
@@ -354,23 +359,36 @@ export const STORM_GLASS = {
  * turns a place's own toward (red, green, blue in the body's own colour's measure, as NIGHT.day) and how far at its middle,
  * its radius as a share of the body's width, and how far toward the near edge of the place right under the body its middle
  * lies (a share of the width).
+ * `cell.burst`: the grain of the cell's light on the land (./burst.ts; approved 09: a burst of fine violet points, white at
+ * its middle): `specks` specks within `reachShare` of the cell's width of the place under it (`deepShare`: its depth as a
+ * share of its width; `gather`: over 1, thicker at the middle), each a square `sizeM` from middle to side, the dimmest
+ * `least` of the brightest, dimmer by `fall` at the reach; `cores`: the wide soft ones at the middle (half side as a share
+ * of the cell's width, share of the brightest). `light`, `gain`, `soft`, `core`, `leastPx`: as the towns' (TOWNS).
+ * `liftM`: how far over the top they lie; `sideShare`, `nearShare`: as the glow's (the picture's burst lies by Atlanta, right of
+ * the cell's middle as the eye sees it).
  */
 export const MAP_CLOUDS = {
   detail: 14, grade: 'full',
-  leanDeg: 45,
   floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5,
   arrival: { cover: 0.28, fill: [12, 0.2, 0], sun: 0.5, spread: 0 },
   cloud: {
-    rim: 140, rimThin: 10, blur: 0.1, glint: { gain: 120, tight: 60 },
-    tube: { inShare: 0.3, amount: 0.9, wideShare: 0.02, bandShare: 0.45, widthShare: 0.05, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
-    milk: { softShare: 0.6, leastShare: 0.12, drawIn: 0.78, depthAcross: 1.6, cover: 0.75, tileShare: 0.35, noise: 0.8, bright: 12, sun: 0.35, fill: [0.3, 1.6, 0.1], thinBright: 0.3, rimSoft: 0.12, billow: 0.35, shade: 5 },
-    glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, nearShare: 0.25 },
+    height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
+    rim: 260, rimThin: 4, blur: 0.1, glint: { gain: 50, tight: 60 },
+    tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.035, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
+    milk: { softShare: 0.7, leastShare: 0.12, drawIn: 0.75, depthAcross: 4, cover: 0.8, tileShare: 0.16, noise: 1, bright: 7, sun: 0.6, fill: [0.4, 1.6, 0.2], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 14 },
+    glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
   },
   cell: {
-    rim: 90, rimThin: 10, blur: 0.1, glint: { gain: 80, tight: 60 },
-    tube: { inShare: 0.3, amount: 0.5, wideShare: 0.02, bandShare: 0.45, widthShare: 0.03, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
-    milk: { softShare: 0.95, leastShare: 0.12, drawIn: 0.95, depthAcross: 5, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 0.6, sun: 0.15, fill: [1.0, 0.8, 0.2], thinBright: 1.5, rimSoft: 0.12, billow: 0.5, shade: 3 },
-    inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.12, at: [0.06, -0.1, 0.0], amount: 1.5 },
-    glow: { to: [2.6, 0.9, 3.0], share: 0.85, radiusShare: 0.35, nearShare: 0.2 },
+    height: 0.38 as 'own' | 'box' | number, seamShare: 0.022, leanDeg: 45,
+    rim: 10, rimThin: 10, blur: 0.1, glint: { gain: 80, tight: 60 },
+    tube: { inShare: 0.3, amount: 0, wideShare: 0.02, bandShare: 0.45, widthShare: 0.03, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
+    milk: { softShare: 0.95, leastShare: 0.12, drawIn: 0.95, depthAcross: 12, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 1.0, sun: 0.1, fill: [2.5, 1.0, 0], thinBright: 0.5, rimSoft: 0.12, billow: 6, shade: 5 },
+    inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.08, at: [0.04, -0.2, 0.1], amount: 0.3 },
+    glow: { to: [2.6, 0.9, 3.0], share: 0.85, radiusShare: 0.35, sideShare: 0.245, nearShare: 0.085 },
+    burst: {
+      specks: 1400, reachShare: 0.22, deepShare: 0.75, gather: 2.2, sizeM: [0.0018, 0.004], least: 0.5, fall: 0.5,
+      cores: [[0.13, 0.2], [0.07, 0.5], [0.035, 1]] as readonly (readonly [number, number])[],
+      light: [0.7, 0.25, 1.0], gain: 10, soft: 0.3, core: [0.5, 1.8], leastPx: 1.2, liftM: 0.002, sideShare: 0.245, nearShare: 0.085,
+    },
   },
 } as const;

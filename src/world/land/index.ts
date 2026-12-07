@@ -13,6 +13,7 @@ import { sliceBudget } from './budget';
 import { landReadSteps, landSamplersSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
+import { burstPlace, drawBurst } from './burst';
 import { cloudGlows } from './clouds';
 import { nightPicture, type NightPicture } from './night';
 import type { GridRectangle } from './projection';
@@ -94,9 +95,11 @@ export function cameShare(bars: number, cameAt: number | null, comeBars: number)
 
 /** The glass's pass an eye sees a body's near faces by (the last of the glass's three). */
 const FRONT_PASS = GLASS_PASSES[GLASS_PASSES.length - 1];
+/** How many cells' bursts a body keeps made (a burst is made for a cell's place and width; the Map's storms are few). */
+const BURSTS_KEPT = 6;
 
 /** A body as built: its two sides dressed apart (the mesh's `front` and `under`), and where its middle stands. */
-interface Built { fine: boolean; land: LandMesh; front: GlassDress; under: GlassDress; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture; /** The matrix the glass reads the pictures with: a stage point's x and z to u and v. */ uvOfStage: readonly number[] } | null; /** The night side's towns (./towns.ts): on the country's own body where it has the light's picture, else none. */ towns: TownsDrawn | null }
+interface Built { fine: boolean; land: LandMesh; front: GlassDress; under: GlassDress; middle: readonly [number, number]; top: DataTexture[]; night: { picture: NightPicture; shown: DataTexture; /** The matrix the glass reads the pictures with: a stage point's x and z to u and v. */ uvOfStage: readonly number[] } | null; /** The night side's towns (./towns.ts): on the country's own body where it has the light's picture, else none. */ towns: TownsDrawn | null; /** The burst under a cell of a width (./burst.ts), made when a cell first stands at a place: where the towns are, else none. */ burst: ((x: number, z: number, widthM: number) => TownsDrawn) | null; bursts: Map<string, TownsDrawn> }
 
 /**
  * A picture of the top for the glass (its `slabTop`). The normal is read the soft way, with smaller copies; the lines are
@@ -137,7 +140,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     const line = given.line ?? [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
     const linePx = new Vector2(line[4], line[5]);
     const nightSet: typeof NIGHT = { ...NIGHT, ...given.night };
-    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.towns?.dispose(); for (const picture of one.top) picture.dispose(); };
+    const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.towns?.dispose(); for (const burst of one.bursts.values()) burst.dispose(); for (const picture of one.top) picture.dispose(); };
     let draws = 0;
     // The work ahead: the reading of the ground, as far as it has been walked, and whole once it is.
     let ahead: Steps<LandSamplers> | null = null, samplers: LandSamplers | null = null;
@@ -211,7 +214,21 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       const places = own ? baked?.sheet.towns : undefined;
       const townsSet = given.towns ? ({ ...TOWNS, ...given.towns } as typeof TOWNS) : TOWNS;
       const towns = places && night && slabTop ? drawTowns(context.renderer, townSpecks(places, fields.grid, fields.rectangle, country, about, land.topAt, read, townsSet), night.shown, slabTop.uv, townsSet) : null;
-      return { fine: own, land, front: dressGlass(context.renderer, given.whole ? land.mesh : land.front, slabTop ? { ...dress, slabTop } : dress), under: dressGlass(context.renderer, given.whole ? land.mesh : land.under, dress), middle, top, night, towns };
+      // The burst under a cell (./burst.ts): the towns' own drawer over the same picture of the light, its specks on the
+      // top where the cell's light falls; one for a cell's width and place (a storm's cell stands at its place: the few
+      // last ones are kept, the oldest let go).
+      const bursts = new Map<string, TownsDrawn>();
+      const burst = towns && night && slabTop ? (x: number, z: number, widthM: number): TownsDrawn => {
+        const key = [x, z, widthM].map((one) => Math.round(one * 1e4)).join(' ');
+        let one = bursts.get(key);
+        if (!one) {
+          if (bursts.size >= BURSTS_KEPT) { const [oldest, gone] = bursts.entries().next().value!; gone.dispose(); bursts.delete(oldest); }
+          one = drawBurst(context.renderer, widthM, night.shown, slabTop.uv, { x: x - middle[0], z: z - middle[1], top: (bx, bz) => (land.landOver(bx, bz) ? land.topOver(bx, bz) : null) });
+          bursts.set(key, one);
+        }
+        return one;
+      } : null;
+      return { fine: own, land, front: dressGlass(context.renderer, given.whole ? land.mesh : land.front, slabTop ? { ...dress, slabTop } : dress), under: dressGlass(context.renderer, given.whole ? land.mesh : land.under, dress), middle, top, night, towns, burst, bursts };
     };
     /**
      * The body this frame shows for an object of the stage, or none. Called once a frame (its first pass). A body not yet
@@ -305,6 +322,15 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           if ((pass.name === FRONT_PASS ? one.front : one.under).draw(pass, model)) draws += 1;
           // The towns' lights lie on the top: in the eye's pass, after the body, grown in with its lines and cut at the water with it.
           if (pass.name === FRONT_PASS) one.towns?.draw(pass.camera, model, { share: grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(share, WATER_CUT.levelM), ...(pass.frame.events ? { events: pass.frame.events } : {}), reducedMotion: pass.frame.reducedMotion, motionBars: pass.frame.motionBars });
+          // The burst under each cell of the frame, as the land carries the cell (./burst.ts): specks on the top under it,
+          // toward the eye as the cell's soft light is, there as far as the cell is and as the lines have grown in.
+          if (pass.name === FRONT_PASS && one.burst) for (const rider of pass.frame.objects) {
+            if (rider.part !== 'storm-cells') continue;
+            const cell = given.riding?.(rider) ?? rider, there = cell.arrival ? cell.arrival.opacity * cell.arrival.vapour : 1;
+            if (there <= 0) continue;
+            const { x, z, widthM } = burstPlace(cell);
+            one.burst(x, z, widthM).draw(pass.camera, model, { share: there * grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(share, WATER_CUT.levelM), reducedMotion: false, motionBars: pass.frame.motionBars });
+          }
         });
       },
       warm(frame) {
