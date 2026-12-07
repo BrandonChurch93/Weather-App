@@ -13,8 +13,8 @@ describe('the plate of ice in the sea', () => {
 
   it('is read only where a plate is: both of its pieces stand behind the plate\'s own share', () => {
     expect(src).toContain('uniform vec4 uIcePlate;');
-    expect(src.split('for(int iOnce = 0; iOnce < 1 && uIcePlate.w > 0.0; iOnce++){').length - 1).toBe(1); // the slopes held and the plate's place
-    expect(src.split('for(int iOnce = 0; iOnce < 1 && uIcePlate.w > 0.0 && ice + iceWall + iceSea > 0.0; iOnce++){').length - 1).toBe(1); // its colour
+    expect(src.split('if(uIcePlate.w > 0.0){').length - 1).toBe(1); // the slopes held and the plate's place
+    expect(src.split('if(uIcePlate.w > 0.0 && ice + iceWall + iceSea > 0.0){').length - 1).toBe(1); // its colour
     expect(src).toContain('float ice = 0.0; float iceRim = 0.0; float iceWall = 0.0; float iceLine = 0.0; float iceUp = 0.0; float iceSea = 0.0; vec2 iceAt = p.xz; vec2 iceImg = p.xz;');
   });
 
@@ -27,7 +27,7 @@ describe('the plate of ice in the sea', () => {
   });
 
   it('reads no target for the plate: the world\'s noise alone, and no clock but the loop\'s whole turns', () => {
-    const from = src.indexOf('for(int iOnce = 0; iOnce < 1 && uIcePlate.w > 0.0 && ice + iceWall + iceSea > 0.0; iOnce++){');
+    const from = src.indexOf('if(uIcePlate.w > 0.0 && ice + iceWall + iceSea > 0.0){');
     const piece = src.slice(from, src.indexOf('// The horizon\'s own row:'));
     expect(piece).not.toContain('uMirror'); expect(piece).not.toContain('uRings');
     expect(piece.split('textureLod(uNoise, ').length - 1).toBe(3); // the grain at two sizes and the face's patches

@@ -145,6 +145,10 @@ export interface World {
    * caller names one, else the layout of the frame last drawn, else the layout nearest the canvas's own shape
    * (`layoutByShape`, the pipeline's pick for a frame with no layout named). When it is not the layout the parts were
    * met for, every part is left again.
+   * A 0 is "nothing left" only where `info().warmReady` is true. `warmReady` is false until a frame was drawn (the
+   * pipeline of a size is made by its first frame: before it a door that needs the pipeline's own, the glass dress's,
+   * does nothing and answers "more", so the count does not reach 0 through it), and false for good under the stand-in
+   * drawer alone, which has no pipeline and nothing to warm: its 0 is "no pipeline", not "done".
    */
   warmBuffers(layout?: Layout): number;
   dispose(): void;
@@ -333,6 +337,7 @@ export function createWorld(options: WorldOptions): World {
       registered: builtParts(),
       warmed: [...warmed],
       warmLayout,
+      warmReady: pipeline !== null && drawnLayout !== null,
       warmLeft: pipeline ? builtParts().length - (layoutInHand() === warmLayout ? warmMet.size : 0) : 0,
       last,
       pipeline: pipeline ? pipeline.info() : null,
