@@ -11,10 +11,10 @@
 // tests/sky-shade-field.test.ts.
 import { describe, expect, it } from 'vitest';
 import type { FrameRect, WorldShade } from '../src/core/frame';
-import { SKY, exposureOf, setSky, setSkyShade, shadeRayOf, skyUniforms } from '../src/world/sky';
+import { SKY, exposureOf, setSky, setSkyShade, shadeKindShare, shadeRayOf, skyUniforms } from '../src/world/sky';
 import { SHADE_NEED_FRAG } from '../src/world/sky/panorama';
-import { SHADE_FIELD_ON, SHADE_FORM, SHADE_NEED } from '../src/world/sky/constants';
-import { SHADE_FIT_GLSL, shadeBlockAway, shadeFit, shadeFitSides } from '../src/world/sky/shade';
+import { SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE, SHADE_NEED } from '../src/world/sky/constants';
+import { SHADE_FIT_GLSL, shadeBlockAway, shadeFit, shadeFitSides, shadePoolOver } from '../src/world/sky/shade';
 import { SHADE_BLOCKS_MOST, SHADE_GLSL, SIDE_STOPS, shadeCurve, shadeFormOf, shadeOut, shadeOvalAt, shadeSceneAt, shadeSceneLine, shadeStops, shadeUnder, shadeUniforms, shadeUp, type ShadeForm } from '../src/world/shared/shade';
 import { ENV, ENV_PANO } from '../src/world/light/env';
 import { POST_FRAG } from '../src/world/light/post';
@@ -43,10 +43,10 @@ describe('sky-shade', () => {
     expect(count(SKY, 'uSkyFrame')).toBe(0);
     const field = SHADE_GLSL.slice(SHADE_GLSL.indexOf('float softShadeOut(vec2 p, float pool){'));
     // The scene's field: the frame's numbers from the need picture's two texels. No block and no keep-out's side is read.
-    expect(field).toContain('vec4 form = texelFetch(uSoftShadeNeed, ivec2(0, 0), 0);');
+    expect(field).toContain('vec4 form = texelFetch(uSoftShadeNeed, ivec2(0, 0), 0), more = texelFetch(uSoftShadeNeed, ivec2(1, 0), 0);');
     // The oval where the frame hands a side fall (wider than tall), the pool's form where it hands none.
-    expect(field).toContain('if(uSoftShadeRise.y > 0.0) return softShadeOval(p, form, texelFetch(uSoftShadeNeed, ivec2(1, 0), 0), light);');
-    expect(field).toContain('return softShadeForm(p, form.r, form.g * uSoftShadeRise.z, form.b);');
+    expect(field).toContain('if(uSoftShadeRise.y > 0.0) return softShadeOval(p, form, more, light);');
+    expect(field).toContain('float pool = softShadeForm(p, form.r, form.g * uSoftShadeRise.z, form.b);');
     expect(field).toContain('return amount * away * mix(low, 1.0, softShadeUp(p.y)) * softShadeUnder(p.y);');
     // The older side form of two upright fields is gone from the chunk (the lead's word of 1:09 PM MT: no upright edge).
     expect(count(SHADE_GLSL, 'softShadeSides')).toBe(0);
@@ -103,7 +103,7 @@ describe('sky-shade', () => {
 
   it('setSkyShade writes the frame\'s shade by the field\'s own names, the blocks\' limits and the frame\'s camera', () => {
     const u = skyUniforms();
-    // The field's switch is the call's last word; the app's own is SHADE_FIELD_ON. Here the field is on.
+    // The field's switch is the call's own word (`on`); the app's own is SHADE_FIELD_ON. Here the field is on.
     const set = (s: WorldShade | null, heightPx: number, pxPerCss: number, cam?: Parameters<typeof setSkyShade>[4], widthCss: number = 0) => setSkyShade(u, s, heightPx, pxPerCss, cam, widthCss, true);
     set(shade, 1584, 2, camera);
     const want = shadeUniforms(shade);
@@ -155,6 +155,70 @@ describe('sky-shade', () => {
     setSkyShade(u, shade, 1584, 2, camera, 1408);
     expect(u.uSoftShadeDepth.value).toBe(SHADE_FIELD_ON ? 0.5 : 0);
     expect(typeof SHADE_FIELD_ON).toBe('boolean');
+  });
+
+  it('the field\'s share by kind (the lead\'s ruling of 2:55 PM MT, Dec 6, 2026): fog at 0 is the call with no shade, a kind at 1 the shade as given, and a move goes from the one to the other', () => {
+    expect(SHADE_KIND_SHARE.byKind).toEqual({ sunny: 1, hot: 1, haze: 1, dust: 1, snow: 1, fog: 0 });
+    expect(SHADE_KIND_SHARE.other).toBe(1);
+    for (const kind of ['sunny', 'hot', 'haze', 'dust', 'snow', 'blizzard', 'cloudy']) expect(shadeKindShare({ kind }), kind).toBe(1);
+    expect(shadeKindShare({ kind: 'fog' })).toBe(0);
+    expect(shadeKindShare(null)).toBe(1); expect(shadeKindShare(undefined)).toBe(1); expect(shadeKindShare({})).toBe(1);
+    // A move: from the one kind's share to the other's by the move's own share, held from 0 to 1, with no step.
+    expect(shadeKindShare({ kind: 'fog', kindFrom: 'fog', kindTo: 'sunny', kindShare: 0 })).toBe(0);
+    expect(shadeKindShare({ kind: 'fog', kindFrom: 'fog', kindTo: 'sunny', kindShare: 0.25 })).toBe(0.25);
+    expect(shadeKindShare({ kind: 'sunny', kindFrom: 'fog', kindTo: 'sunny', kindShare: 1 })).toBe(1);
+    expect(shadeKindShare({ kind: 'sunny', kindFrom: 'sunny', kindTo: 'fog', kindShare: 0.75 })).toBe(0.25);
+    expect(shadeKindShare({ kind: 'sunny', kindFrom: 'sunny', kindTo: 'fog', kindShare: 7 })).toBe(0);
+    expect(shadeKindShare({ kind: 'sunny', kindFrom: 'sunny', kindTo: 'hot', kindShare: 0.4 })).toBe(1);
+    const names = ['uSoftShadeDepth', 'uSoftShadeBlockCount', 'uSoftShadeKeepCount', 'uSoftShadeBlocks', 'uSoftShadeBlockShares', 'uSoftShadeLimits', 'uSoftShadePool', 'uSoftShadeRise', 'uSoftShadeFallPx'];
+    const u = skyUniforms(), bare = skyUniforms(), whole = skyUniforms();
+    setSkyShade(bare, null, 1584, 2, camera, 1408, true);
+    setSkyShade(whole, shade, 1584, 2, camera, 1408, true);
+    // Fog: every holder as with no shade.
+    setSkyShade(u, shade, 1584, 2, camera, 1408, true, { kind: 'fog' });
+    for (const name of names) expect(u[name].value, name).toEqual(bare[name].value);
+    // A kind at 1, and a frame with no air: every holder as the shade gives it.
+    setSkyShade(u, shade, 1584, 2, camera, 1408, true, { kind: 'snow' });
+    for (const name of names) expect(u[name].value, name).toEqual(whole[name].value);
+    // Half way out of fog: the same blocks, limits and form, each block at half its own share.
+    setSkyShade(u, shade, 1584, 2, camera, 1408, true, { kind: 'fog', kindFrom: 'fog', kindTo: 'sunny', kindShare: 0.5 });
+    for (const name of names.filter((name) => name !== 'uSoftShadeBlockShares')) expect(u[name].value, name).toEqual(whole[name].value);
+    const shares = Array.from(u.uSoftShadeBlockShares.value as ArrayLike<number>), given = Array.from(whole.uSoftShadeBlockShares.value as ArrayLike<number>);
+    shade.blocks.forEach((_, j) => expect(shares[j], `block ${j}`).toBeCloseTo(given[j]! * 0.5, 6));
+    // The switch still has the last word: off, a kind at 1 is the call with no shade.
+    // (The form's two holders keep what they had: with no depth and no block nothing reads them.)
+    setSkyShade(u, shade, 1584, 2, camera, 1408, false, { kind: 'snow' });
+    for (const name of names.filter((name) => name !== 'uSoftShadePool' && name !== 'uSoftShadeRise')) expect(u[name].value, name).toEqual(bare[name].value);
+  });
+
+  it('the pool has its ceiling by place (the lead\'s ruling of 2:55 PM MT, Dec 6, 2026): no place is brought under the lowest level an asking block is left at, and a place under it is not touched', () => {
+    // One over the level: a block's brightest place's light times what its need leaves; the lowest level of the asking blocks.
+    expect(shadePoolOver([0, 0, 0], [3, 2, 1])).toBe(0);
+    expect(shadePoolOver([0.5, 0, 0], [2, 9, 9])).toBeCloseTo(1, 12);
+    expect(shadePoolOver([0.5, 0.75, 0], [2, 2, 9])).toBeCloseTo(2, 12);
+    expect(shadePoolOver([0.5, 0.2], [2, 1])).toBeCloseTo(1.25, 12);
+    const form = shadeFormOf({ ...shade, keep: [] }, 492)!;
+    // No level: the field as it was. A level of 0.5 (over 2) under a field of 0.6 at the frame's top:
+    expect(shadeSceneAt(form, 0.6, 1, 1, 20, 0)).toBeCloseTo(0.6, 12);
+    expect(shadeSceneAt(form, 0.6, 1, 1, 20, 0, 0, 5)).toBeCloseTo(0.6, 12);
+    // a place at or under the level keeps all its light;
+    expect(shadeSceneAt(form, 0.6, 1, 1, 20, 0, 2, 0.5)).toBe(0);
+    expect(shadeSceneAt(form, 0.6, 1, 1, 20, 0, 2, 0.1)).toBe(0);
+    expect(shadeSceneAt(form, 0.6, 1, 1, 20, 0, 2, 0)).toBe(0);
+    // a place a little over it gives up only what brings it to the level;
+    expect(shadeSceneAt(form, 0.6, 1, 1, 20, 0, 2, 0.625)).toBeCloseTo(0.2, 12);
+    expect(0.625 * (1 - shadeSceneAt(form, 0.6, 1, 1, 20, 0, 2, 0.625))).toBeCloseTo(0.5, 12);
+    // a bright place gives up the field's own share and no more.
+    expect(shadeSceneAt(form, 0.6, 1, 1, 20, 0, 2, 5)).toBeCloseTo(0.6, 12);
+    for (const light of [0.2, 0.5, 0.7, 1, 1.25, 3, 40]) {
+      const kept = light * (1 - shadeSceneAt(form, 0.6, 1, 1, 20, 0, 2, light));
+      expect(kept, `light ${light}`).toBeGreaterThanOrEqual(Math.min(light, 0.5) - 1e-12);
+      expect(kept, `light ${light}`).toBeLessThanOrEqual(light);
+    }
+    // The chunk carries the same line: the pool's field, and under it the ceiling by the second texel's first number.
+    expect(SHADE_GLSL).toContain('float pool = softShadeForm(p, form.r, form.g * uSoftShadeRise.z, form.b);');
+    expect(SHADE_GLSL).toContain('return more.r > 0.0 ? min(pool, 1.0 - min(1.0, (1.0 - more.r) / max(more.r * light,');
+    expect(SHADE_FIT_GLSL).toContain('float shadePoolOver(float needs[SHADE_BLOCKS_MOST], float lights[SHADE_BLOCKS_MOST])');
   });
 
   it('a place of the frame has the camera\'s own ray: level on the horizon\'s row, up above it, turned and pitched with the camera', () => {
@@ -236,6 +300,27 @@ describe('sky-shade', () => {
       iphone: { width: 393, height: 852, horizonY: 498, shade: { fallPx: 98.25, depth: 0.5, keep: [rect(94, 375, 203, 122)], blocks: [{ rect: rect(12, 58, 245, 216), limit: 0.115 }, { rect: rect(233, 120, 140, 94), limit: 0.109 }, { rect: rect(326, 360, 30, 41), limit: 0.141 }, { rect: rect(325, 526, 30, 41), limit: 0.141 }, { rect: rect(182, 602, 30, 41), limit: 0.141 }, { rect: rect(34, 520, 30, 41), limit: 0.141 }, { rect: rect(30, 358, 38, 41), limit: 0.141 }, { rect: rect(177, 284, 38, 41), limit: 0.141 }, { rect: rect(215, 369, 30, 16), limit: 0.183 }, { rect: rect(18, 717, 367, 52), limit: 0.109 }] } },
     };
     const even = (shade: WorldShade, need: number) => shade.blocks.map(() => need);
+    // The fit's own shape is proved on a frame whose depth holds no need back; the frame's depth has its own case below.
+    const whole = (shade: WorldShade): WorldShade => ({ ...shade, depth: 1 });
+
+    it('no need counts for more than the frame\'s own depth (config look.shade.depthMost by day, the stage\'s): the pool takes no more of a place than that, and its level stands where the held need leaves the block', () => {
+      for (const [name, { shade, horizonY }] of Object.entries(layouts)) {
+        const form = shadeFormOf(shade, horizonY)!;
+        expect(shade.depth, name).toBe(0.5);
+        // A need under the depth is its own; a need over it counts as the depth.
+        expect(shadeFit(shade, form, even(shade, 0.3)).amount, name).toBeCloseTo(shadeFit(whole(shade), form, even(shade, 0.3)).amount, 12);
+        expect(shadeFit(shade, form, even(shade, 0.7)).amount, name).toBeCloseTo(0.5, 12);
+        expect(shadeFit(shade, form, even(shade, 0.7)), name).toEqual(shadeFit(whole(shade), form, even(shade, 0.5)));
+        expect(shadeFit({ ...shade, depth: 0.2 }, form, even(shade, 0.7)).amount, name).toBeCloseTo(0.2, 12);
+      }
+      // The level: a block that asks 0.8 of a light of 2 under a depth of 0.5 is left at 1, not at 0.4.
+      expect(shadePoolOver([0.8], [2])).toBeCloseTo(1 / 0.4, 12);
+      expect(shadePoolOver([0.8], [2], 0.5)).toBeCloseTo(1, 12);
+      expect(shadePoolOver([0.3], [2], 0.5)).toBeCloseTo(1 / 1.4, 12);
+      expect(SHADE_FIT_GLSL).toContain('min(needs[j], uSoftShadeDepth) * clamp(');
+      expect(SHADE_FIT_GLSL).toContain('(1.0 - min(needs[j], uSoftShadeDepth))');
+    });
+
 
     it('the pool\'s form: the way out of the pool along the line from its centre, the height, and the die-away under the horizon; a place has no other say', () => {
       const { shade, horizonY } = layouts.desktop!;
@@ -278,9 +363,9 @@ describe('sky-shade', () => {
     it('the blocks only set how deep the field is: the top is the deepest need and no deeper, and where no block is over its limit nothing moves', () => {
       for (const [name, { shade, horizonY }] of Object.entries(layouts)) {
         const form = shadeFormOf(shade, horizonY)!;
-        const none = shadeFit(shade, form, even(shade, 0));
+        const none = shadeFit(whole(shade), form, even(shade, 0));
         expect(none, name).toEqual({ amount: 0, pool: SHADE_FORM.poolMost, low: 1 });
-        const fit = shadeFit(shade, form, even(shade, 0.7));
+        const fit = shadeFit(whole(shade), form, even(shade, 0.7));
         expect(fit.amount, name).toBeLessThanOrEqual(0.7);
         expect(fit.amount, name).toBeCloseTo(0.7, 12);
         expect(fit.pool, name).toBeGreaterThanOrEqual(SHADE_FORM.poolLeast);
@@ -298,7 +383,7 @@ describe('sky-shade', () => {
       // One deep need high in the sky and a small one at the horizon: the top takes the deep one, the horizon the small one.
       const { shade, horizonY } = layouts.desktop!;
       const form = shadeFormOf(shade, horizonY)!;
-      const high = shadeFit({ ...shade, blocks: [{ rect: rect(37, 44, 301, 100), limit: 0.115 }, { rect: rect(152, 696, 1103, 48), limit: 0.109 }] }, form, [0.8, 0.2]);
+      const high = shadeFit({ ...shade, depth: 1, blocks: [{ rect: rect(37, 44, 301, 100), limit: 0.115 }, { rect: rect(152, 696, 1103, 48), limit: 0.109 }] }, form, [0.8, 0.2]);
       expect(high.amount).toBeCloseTo(0.8, 12);
       expect(high.amount * high.low).toBeLessThan(0.8);
       expect(high.amount * high.low).toBeGreaterThanOrEqual(0.2 - 1e-12);
@@ -308,16 +393,16 @@ describe('sky-shade', () => {
       const { shade, horizonY } = layouts.desktop!;
       const form = shadeFormOf(shade, horizonY)!;
       // Fog on Desktop: the title ends 85 px from the showcase's box, nearer than any fall, so the pool stands at its least.
-      expect(shadeFit(shade, form, even(shade, 0.7)).pool).toBe(SHADE_FORM.poolLeast);
+      expect(shadeFit(whole(shade), form, even(shade, 0.7)).pool).toBe(SHADE_FORM.poolLeast);
       // A lone block far off leaves the pool larger; none needing leaves it at its most.
       const far: WorldShade = { ...shade, blocks: [{ rect: rect(1300, 700, 100, 40), limit: 0.109 }] };
-      const pool = shadeFit(far, form, [0.7]).pool;
+      const pool = shadeFit(whole(far), form, [0.7]).pool;
       expect(pool).toBeGreaterThan(SHADE_FORM.poolLeast);
       expect(pool).toBeLessThan(SHADE_FORM.poolMost);
       expect(shadeBlockAway(form, far.blocks[0]!.rect, pool)).toBeCloseTo(1, 6);
       expect(shadeBlockAway(form, far.blocks[0]!.rect, pool * 1.05)).toBeLessThan(1);
       let last: number = SHADE_FORM.poolMost, most = 0;
-      for (let n = 0; n <= 200; n++) { const now = shadeFit(shade, form, even(shade, (n / 200) * 0.1)).pool; expect(now).toBeLessThanOrEqual(last); most = Math.max(most, last - now); last = now; }
+      for (let n = 0; n <= 200; n++) { const now = shadeFit(whole(shade), form, even(shade, (n / 200) * 0.1)).pool; expect(now).toBeLessThanOrEqual(last); most = Math.max(most, last - now); last = now; }
       expect(last).toBe(SHADE_FORM.poolLeast);
       expect(most).toBeLessThan((SHADE_FORM.poolMost - SHADE_FORM.poolLeast) * 0.05);
     });
@@ -328,18 +413,18 @@ describe('sky-shade', () => {
       const now = shade.blocks[8]!.rect; // the NOW label, on the ring over the showcase
       expect(shadeBlockAway(form, now, SHADE_FORM.poolLeast)).toBeLessThan(0.2);
       // Alone it cannot deepen the field to its need: the field over it would stay near 0 whatever the depth.
-      const alone = shadeFit({ ...shade, blocks: [shade.blocks[8]!] }, form, [0.9]);
+      const alone = shadeFit({ ...shade, depth: 1, blocks: [shade.blocks[8]!] }, form, [0.9]);
       expect(alone.amount).toBeLessThan(0.9 * 0.4);
       // With the others the depth is theirs, and no deeper for it.
       const needs = even(shade, 0.5); needs[8] = 0.95;
-      expect(shadeFit(shade, form, needs).amount).toBeLessThan(0.6);
+      expect(shadeFit(whole(shade), form, needs).amount).toBeLessThan(0.6);
     });
 
     it('the fit\'s chunk is the script\'s, line for line, and carries no number but SHADE_FORM\'s', () => {
       const glsl = SHADE_FIT_GLSL.replace(/\s+/g, ' ');
       expect(glsl).toContain('return e * (1.0 - uSoftShadeFallPx / max(length(d), 1e-6));');
       expect(glsl).toContain(`pool = clamp(pool, ${SHADE_FORM.poolLeast.toFixed(6)}, ${SHADE_FORM.poolMost.toFixed(6)});`);
-      expect(glsl).toContain(`counted[j] = j < uSoftShadeBlockCount ? needs[j] * clamp(shadeBlockAway(uSoftShadeBlocks[j], pool) / ${SHADE_FORM.countFrom.toFixed(6)}, 0.0, 1.0) : 0.0;`);
+      expect(glsl).toContain(`counted[j] = j < uSoftShadeBlockCount ? min(needs[j], uSoftShadeDepth) * clamp(shadeBlockAway(uSoftShadeBlocks[j], pool) / ${SHADE_FORM.countFrom.toFixed(6)}, 0.0, 1.0) : 0.0;`);
       expect(glsl).toContain('low = max(low, (counted[j] - top * up) / max(1.0 - up, 1e-4));');
       expect(glsl).toContain('return vec3(top, pool, top > 0.0 ? clamp(low / top, 0.0, 1.0) : 1.0);');
       expect(SHADE_FIT_GLSL).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(|\basin\(|\bacos\(/);
