@@ -16,7 +16,9 @@ import { GLASS_OVER_PASS, publishGlass } from '../src/world/glass/dress';
 import { SMALL_GLASS } from '../src/world/family/settings';
 import { createHourRingDrawer, createIconBoxDrawer } from '../src/world/small';
 import { programName } from '../src/world/small/door';
-import { DOOR, DRAWN_CODES, MIRRORED, RING, RING_PART_NAME, SMALL_PX } from '../src/world/small/settings';
+import { createIceDrawer } from '../src/world/small/ice';
+import { createNightDrawer, NIGHT_PARTS } from '../src/world/small/night';
+import { DOOR, DRAWN_CODES, ICE, MIRRORED, RING, RING_PART_NAME, SMALL_PX } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -186,4 +188,36 @@ describe('a program\'s name (src/world/small/door.ts)', () => {
     expect(programName({ pieced: false, opts: { grade: 'light', floorM: 0.0002, blur: 1, milk: { lobes: [[0, 0, 0, 1], [0, 0, 0, 1]], amount: 2 } } as never })).not.toBe(one);
     expect(programName({ pieced: false, opts: { grade: 'light', floorM: 0.0002, blur: 1 } as never })).not.toBe(one);
   });
+});
+
+describe('the night bodies behind the preloader (kit/FAULTS.md 162)', () => {
+  const KINDS = ['clear_night', 'partly_cloudy_night', 'full_moon', 'stars', 'northern_lights'];
+  for (const layout of ['desktop', 'iphone'] as const) {
+    it(`${layout}: after the door, no program in anything a night body draws and no buffer at rest; the small stars at rest are one draw a pass`, () => {
+      let parts = 0;
+      for (const kind of KINDS) {
+        const frame = staged(layout, DAY, kind);
+        for (const part of [...NIGHT_PARTS, ICE.part]) {
+          const objects = frame.objects.filter((object) => object.part === part);
+          if (objects.length === 0) continue;
+          parts += 1;
+          const { renderer, count } = card(), body = part === ICE.part ? createIceDrawer({ renderer, config, seed: 1 }) : createNightDrawer(part)({ renderer, config, seed: 1 });
+          // Behind the preloader the frame's objects are handed while they are still on their way in: the door makes them as they stand at rest.
+          drawFrame(body, frame, openingObjects(frame.objects, { sculpture: 0.5, weather: false, reducedMotion: false } as never).filter((object) => object.part === part));
+          const through = door(body, renderer, layout, count);
+          expect(through.mostDraws, part).toBeLessThanOrEqual(1);
+          const before = count().draws;
+          expect(made(count, () => drawFrame(body, frame, objects)), part).toEqual({ programs: 0, buffers: 0 });
+          // The stars of a part at rest: one draw a pass, however many they are (they were a draw a star).
+          if (part.endsWith('small-stars')) { expect(objects.length, part).toBeGreaterThan(1); expect(count().draws - before, part).toBe(body.passes!.length); }
+          expect(made(count, () => { for (let n = 1; n <= 48; n += 1) drawFrame(body, { ...frame, motionBars: n / 48 }, objects); }), part).toEqual({ programs: 0, buffers: 0 });
+          // The ways in, and the fade: no program.
+          expect(made(count, () => { for (let n = 0; n <= 48; n += 1) drawFrame(body, frame, openingObjects(frame.objects, { sculpture: n / 48, weather: n > 24, reducedMotion: false } as never).filter((object) => object.part === part)); }).programs, part).toBe(0);
+          expect(made(count, () => { for (let n = 1; n < 8; n += 1) drawFrame(body, frame, objects.map((object) => ({ ...object, arrival: { way: 'fade', share: n / 8, vapour: 1, glass: 1, opacity: n / 8, weatherBorn: true } })) as unknown as WorldObject[]); }).programs, part).toBe(0);
+          body.dispose();
+        }
+      }
+      expect(parts).toBe(NIGHT_PARTS.length + 1);
+    });
+  }
 });

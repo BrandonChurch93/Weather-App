@@ -11,7 +11,8 @@
 // it arrives (a body with no pale mass gains one) and the layout's grade of the tube. No program is made by: the
 // mark's level, a step of width inside a size, the eye's step, the sun's step, the light held to the hour, a share
 // of an icon box's arrival, the fade. Those make buffers alone.
-import type { GlassDressOptions } from '../glass/dress';
+import type { WebGLRenderer } from 'three';
+import { dressGlass, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { FamilyMesh } from '../family/geometry';
 
 /** What a dress is made of for the door: its options, and whether its mesh names pieces (the glass compiles the pieces' text only for such a mesh). */
@@ -37,4 +38,30 @@ export function programName(wear: Wear): string {
 /** The least mesh a dress can hold a program with: one face, with a piece's number where the dress is for a mesh of pieces. Never drawn: the door asks the dress for its programs alone. */
 export function holderMesh(pieced: boolean): FamilyMesh {
   return { positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), indices: new Uint32Array([0, 1, 2]), radius: new Float32Array([1, 1, 1]), along: new Float32Array(3), ...(pieced ? { piece: new Float32Array(3) } : {}) };
+}
+
+/**
+ * THE DOOR OF A DRAWER OF FEW BODIES (the night bodies, the ice crystals): `rest` gives the dresses of the frame at
+ * rest in turn, each made where there is none; `wears` what else the drawer can ever wear (a body arriving, a star
+ * alone). ONE PIECE a call, true while one is left: a dress of `rest` made, one program of it (its own door, with its
+ * mesh's buffers), a holder of one face made for a wear whose programs none of them has, one program of a holder.
+ * None of these dresses names `arrival`, so none blends and the dress's own door makes every program it is drawn by.
+ */
+export function plainDoor(renderer: WebGLRenderer): { step(rest: readonly { dress: () => GlassDress; wear: Wear }[], wears: readonly Wear[]): boolean; dispose(): void } {
+  const holders = new Map<string, GlassDress>(), seen = new WeakSet<GlassDress>();
+  return {
+    step(rest, wears) {
+      const known = new Set<string>(holders.keys());
+      for (const one of rest) {
+        const dress = one.dress();
+        if (!seen.has(dress)) { seen.add(dress); return true; }
+        if (dress.warmBuffers()) return true;
+        known.add(programName(one.wear));
+      }
+      for (const wear of wears) { const name = programName(wear); if (!known.has(name)) { holders.set(name, dressGlass(renderer, holderMesh(wear.pieced), wear.opts)); return true; } }
+      for (const holder of holders.values()) if (holder.warmBuffers()) return true;
+      return false;
+    },
+    dispose() { for (const holder of holders.values()) holder.dispose(); holders.clear(); },
+  };
 }
