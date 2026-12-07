@@ -124,6 +124,18 @@ describe('the hour ring behind the preloader (kit/FAULTS.md 162)', () => {
     }
   });
 
+  it('with no frame of hours handed before the door, a step of the level still makes no program on either layout, whatever the day (kit/03-METHOD.md line 304)', () => {
+    for (const layout of ['ipad', 'iphone'] as const) for (const codes of [DAY, OTHER]) {
+      const { renderer, count } = card(), ring = createHourRingDrawer({ renderer, config, seed: 1 });
+      const capture = staged(layout, codes), hours = ringOf(capture), at = (tier: 'high' | 'medium' | 'low'): WorldFrame => ({ ...capture, format: { ...capture.format, tier, capture: false } });
+      // The opening's first frame stages no hour: the door has every dress the ring can wear at any level and no frame at rest.
+      drawFrame(ring, at('high'), []);
+      door(ring, renderer, layout, count);
+      for (const tier of ['high', 'medium', 'low', 'high'] as const) expect(made(count, () => drawFrame(ring, at(tier), hours)).programs, `${layout} ${tier}`).toBe(0);
+      ring.dispose();
+    }
+  });
+
   it('where no pipeline stands the door does nothing and says more', () => {
     const { renderer, count } = card(), ring = createHourRingDrawer({ renderer, config, seed: 1 });
     publishGlass(renderer, null);
