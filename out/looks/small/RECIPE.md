@@ -228,3 +228,15 @@ Asked: on iPhone at 1:1 the ring's stars had stepped arms and a stepped outline 
 - WHAT IT COSTS: +136 B of program, no call, no program more (one text for one), no shader text, no lamp.
 - WHAT STILL DIFFERS: no grain on iPad's face; the lit line is 5 px and only on the side to the sun where the picture's is 2 px all round; the dark line is soft (124 where the picture's is 112); iPhone's face is brown-mauve, not blue, and has no bright line round the hollow. iPad below the high level wears the small scale's silver and shape.
 - THE LOOK: `ring-crescent-ipad-iphone-4x.jpg` (it took the place of the drops' sheet; the drops stand as ruled).
+
+## The ring's whole sun: the family's dress by a table of multipliers, Dec 7, 2026, 7:15 AM MT (the lead's order of 6:44 AM MT and condition of 7:05 AM MT)
+
+- WHAT THE PICTURES SHOW: iPhone 01's ring sun is a pale pink cream ball with a gold ring and short warm petals; iPad 01's is a dark copper ball with a bright line and a dark upper band. Ours on both was the family's sun as it stood: a dark orange edge, a hot patch, three white seed beads, long thin grey spikes.
+- THE AMBER IS THE COLOURER: `RING_SUN.<size>.amber` times the family's amber depth, a colour at a time. All three at 0 is a white lilac pearl; all three at 0.4 is lemon yellow; red and blue low with green near 1 is peach to pink. The inner light's tint barely moves the hue; its amount (`glow`) sets the middle's brightness and, on iPad, the copper.
+- THE GOLD LINE: the glass's own `rimTint` on the dress, with the ball's line kept low (`ballRim` 14): over about 20 the line clips to white whatever the tint. `ballRimThin` lower is a wider line.
+- THE BEADS BY THEIR AMOUNT, NOT BY DROPPING THE OPTION: `beads` 0 times the family's `gain`. Dropping `bubbles` from the dress is another text of the glass, so more programs at the ring's door.
+- THE SIZE: 1.15 of the family's span on iPhone (the picture's ball 34 and 32 px, ours 28 and 27, now 29 and 31).
+- WHAT WAS TRIED AND NOT KEPT: a frost mass in the iPhone ball (my `milky` at 0.6 of the ball's radius, `bright` 0.5 to 0.68, `cover` 0.8, `sun` 3). It gave the picture's colour best (an even pale pink cream body, inside 238, 184, 157 where the picture's is 224, 175, 146), but fire with milk is a text of the glass no other body has: MEASURED at the ring's door on Now, 63 programs and 57 geometries where the tree's door makes 58 and 54, and 9 programs in the ring's first frame where the tree's makes 8 (the beads' option was dropped in that trial too). A mass of 0.9 of the radius floods the rays' roots.
+- WHAT IT COSTS: no call, no shader text, no lamp; the bytes and the door's count are in the gate's report.
+- WHAT STILL DIFFERS: the rays (the family's mesh); no grain; on iPhone the band toward the edge is darker and more orange than the picture's and the line thinner than its gold ring; iPad's dark upper band is not drawn.
+- THE LOOK: `ring-sun-picture-tree-head-4x.jpg` (it took the place of `ring-low-high-iphone-ipad.jpg`, the ring at the low and high levels, which no row and no line of this recipe named).
