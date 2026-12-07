@@ -259,9 +259,10 @@ export const STORM_SLAB = {
   /**
    * THE FACE'S GLINTS (approved 13: fine points of light over the wet face, denser near the eye): short pale dashes on
    * the top, by the same drawing as the lines. Rows from the near edge, `everyM` apart there and wider by the way from
-   * it (twice at `growM`), as far apart along a row; `share` of the places hold one, each `longM` long.
+   * it (twice at `growM`), as far apart along a row; `share` of the places hold one, each `longM` long. Few, of uneven
+   * size and level, and next to none on the far half (the lead's eye, Dec 6, 2026, 6:04 PM MT: the first read as salt).
    */
-  faceGlints: { widthM: 0.003, liftM: 0.007, cuts: 1, colour: [1, 0.93, 0.8], gain: 0.9, leastPx: 2.6, uneven: [0.2, 1.7], unevenM: 0.07, everyM: 0.03, growM: 0.3, share: 0.5, longM: 0.002 },
+  faceGlints: { widthM: 0.003, liftM: 0.007, cuts: 1, colour: [1, 0.93, 0.8], gain: 0.9, leastPx: 2.6, uneven: [0.05, 2.0], unevenM: 0.045, everyM: 0.03, growM: 0.15, share: 0.2, longM: 0.002 },
   /**
    * THE FACE'S SMALL SWELLS (./swell.ts; approved 13: the face is broken into small swells, denser near the eye): slopes
    * laid over the top's own picture of normals, so the glass's mirror of the sky breaks on them.
