@@ -19,11 +19,11 @@ import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook
 import { against, joinMeshes, lightIn } from './join';
 import { createNightDrawer, NIGHT_PARTS } from './night';
 import { createIceDrawer } from './ice';
-import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, boltPlateMesh, shieldPlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
+import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
-import { arrowMesh, ball, moonBarMesh, pinMesh, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { BOX_DISTANCE_M, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { BOX_DISTANCE_M, EDGE_RING_PX, ICE, OVER_PANELS, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -307,11 +307,11 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
   const at = (x: number, y: number, z: number, turnDeg = 0): Pose => ({ x, y, z, turn: turnDeg * RAD, size: 1 });
   /** The body inside a rim: a clear plate that stands a little behind the rim and goes with it (./glyphs.ts: plateOf; settings: GLYPH.plate). `pose`: the rim's own. */
   const plate = (key: string, mesh: () => FamilyMesh, pose: Piece['pose'] = still()): Piece => ({ key, mesh, dress: pale, pose: (moment) => { const p = pose(moment); return p && { ...p, z: p.z - G.plate.back }; } });
-  // `search` and `pin` have no plate (Dec 6, 2026, 9:20 PM MT): they stand on panels of the interface, and a clear plate shows a small picture of the scene round it (the glass lands a leaving ray far behind a body), MEASURED on Desktop and iPhone Now as a dark and green scrap inside the lens on a lilac panel. Hollow, the panel shows through.
-  if (code === 'search') return joined({ ...pale, inner: {} }, [lit({ key: 'search', mesh: () => searchMesh(spanM), dress: pale, pose: still() }, circling(SEARCH.gleam, SEARCH.at, SEARCH.ring))], [J.line]);
+  // `search` and `pin` have no plate once they are drawn in their places (settings: OVER_PANELS; Dec 6, 2026, 9:20 PM MT): they stand on panels of the interface, and a clear plate shows a small picture of the scene round it (the glass lands a leaving ray far behind a body), MEASURED on Desktop and iPhone Now as a dark and green scrap inside the lens on a lilac panel. Hollow, the panel shows through.
+  if (code === 'search') return joined({ ...pale, inner: {} }, [lit({ key: 'search', mesh: () => searchMesh(spanM), dress: pale, pose: still() }, circling(SEARCH.gleam, SEARCH.at, SEARCH.ring)), ...(OVER_PANELS.on ? [] : [plate('search-plate', () => lensPlateMesh(spanM, SEARCH.at, SEARCH.ring, SEARCH.steps))])], OVER_PANELS.on ? [J.line] : [J.line, G.plate.look]);
   if (code === 'pin') {
     // The light at the pin's hole rises and falls by a tenth, once per 4 beats; once a loop with the reduced-motion word (MOTION 5).
-    return joined({ ...pale, inner: {} }, [lit({ key: 'pin', mesh: () => pinMesh(spanM), dress: pale, pose: still() }, (moment) => [glint(spanM, px, PIN.light, PIN.headAt[0], PIN.headAt[1], swell(moment, PIN.beatsPerSwell))])], [J.line]);
+    return joined({ ...pale, inner: {} }, [lit({ key: 'pin', mesh: () => pinMesh(spanM), dress: pale, pose: still() }, (moment) => [glint(spanM, px, PIN.light, PIN.headAt[0], PIN.headAt[1], swell(moment, PIN.beatsPerSwell))]), ...(OVER_PANELS.on ? [] : [plate('pin-plate', () => plateOf(spanM, pinOutline()))])], OVER_PANELS.on ? [J.line] : [J.line, G.plate.look]);
   }
   if (code === 'moonrise' || code === 'moonset') {
     // The moon's own crescent on a bar, and the sunset's arrow beside it: up and lifting for `moonrise`, down and sinking for `moonset` (MOTION 5).
@@ -529,12 +529,12 @@ function workshop(context: PartContext) {
   };
 }
 
-/** The icon boxes the frame gives; in the lab view of capture (`diag=small-lab`), with none of them given, the ten of Desktop Now at their measured places. `over`: the box stands on a panel of the interface (the interface's own word, `WorldIcon.panel`), so it is drawn in the pass after the panels (`over-glass`), where the glass behind it is the panel's. */
+/** The icon boxes the frame gives; in the lab view of capture (`diag=small-lab`), with none of them given, the ten of Desktop Now at their measured places. `over`: the box stands on a panel of the interface (the interface's own word, `WorldIcon.panel`), so it is drawn in the pass after the panels (`over-glass`), where the glass behind it is the panel's; never while that pass is off (settings: OVER_PANELS). */
 export function boxesOf(frame: WorldFrame): { id: string; code: string; rect: { x: number; y: number; width: number; height: number }; phase: number; mirrored: boolean; over?: boolean }[] {
   const given = frame.icons.filter((icon) => draws(icon.code) && icon.phase > 0);
   // The lab view of the 22 glyphs (settings: GLYPH_LAB_VIEW): its own grid, whatever the frame gives.
   if (frame.format.diagnostic === GLYPH_LAB_VIEW) return GLYPH_NAMES.filter((name) => (DRAWN_CODES as readonly string[]).includes(name)).map((name) => { const n = GLYPH_NAMES.indexOf(name); return { id: `lab:${name}:glyph`, code: name, rect: { x: GLYPH_LAB.x + (n % GLYPH_LAB.columns) * GLYPH_LAB.across, y: GLYPH_LAB.y + Math.floor(n / GLYPH_LAB.columns) * GLYPH_LAB.down, width: GLYPH_LAB.size, height: GLYPH_LAB.size }, phase: 1, mirrored: false }; });
-  if (frame.format.diagnostic !== LAB_VIEW || given.length > 0) return given.map((icon) => ({ id: icon.id, code: icon.code, rect: icon.rect, phase: icon.phase, mirrored: icon.state === MIRRORED, over: icon.panel != null }));
+  if (frame.format.diagnostic !== LAB_VIEW || given.length > 0) return given.map((icon) => ({ id: icon.id, code: icon.code, rect: icon.rect, phase: icon.phase, mirrored: icon.state === MIRRORED, over: OVER_PANELS.on && icon.panel != null }));
   return LAB_BOXES.map((box) => ({ id: box.id, code: box.code, rect: { x: box.x, y: box.y, width: box.size, height: box.size }, phase: 1, mirrored: false }));
 }
 
@@ -546,9 +546,9 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
   const shop = workshop(context), base = new Matrix4(), at = new Vector3();
   let last: Readout[] = [], undrawn: string[] = [];
   return {
-    passes: ['glass', GLASS_OVER_PASS],
+    passes: OVER_PANELS.on ? ['glass', GLASS_OVER_PASS] : ['glass'],
     draw(pass: PartPass) {
-      // Two passes, one frame (the lead's ruling of Dec 6, 2026, 7:58 PM MT, after the measure): the boxes on no panel in `glass`, those on a panel in the pass after the panels. The second goes on with the first's readout.
+      // With the pass after the panels on (settings: OVER_PANELS), two passes, one frame: the boxes on no panel in `glass`, those on a panel in the pass after the panels. The second goes on with the first's readout.
       const over = pass.name === GLASS_OVER_PASS;
       if (!over) shop.next();
       const readout: Readout[] = over ? [...last] : [];

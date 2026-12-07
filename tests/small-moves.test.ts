@@ -141,7 +141,7 @@ describe('the small things: motion', () => {
     const lab: WorldFrame = { ...frame, format: { ...frame.format, diagnostic: LAB_VIEW } };
     expect(boxesOf(lab).map((box) => box.code)).toEqual(LAB_BOXES.map((box) => box.code));
     const given: WorldFrame = { ...lab, icons: [{ id: 'now.hour.1.icon', rect: { x: 1120, y: 152, width: 30, height: 30 }, code: 'I12', state: 'rest', phase: 1 }, { id: 'search:glyph', rect: { x: 0, y: 0, width: 18, height: 18 }, code: 'search', state: 'rest', phase: 1 }] };
-    expect(boxesOf(given).map((box) => box.id)).toEqual(['now.hour.1.icon', 'search:glyph']);
+    expect(boxesOf(given).map((box) => box.id)).toEqual(['now.hour.1.icon']);
   });
 
   it('the list rain cloud is never bare: of its three drops no more than one is coming in or fading at any moment, and the three stand at three heights (MOTION 4.4 `drops` at the small size)', () => {

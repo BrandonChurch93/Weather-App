@@ -6,7 +6,7 @@ import type { WorldFrame } from '../src/core/frame';
 import { MOTION } from '../src/world/shared/motion';
 import { boxesOf, draws, piecesOf, type Moment } from '../src/world/small';
 import { swingDeg, turnOf, waveOf } from '../src/world/small/motion';
-import { DRAWN_CODES, FINEST_PX, GLYPH, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, GLYPH_TRAVEL_MOST, HELD_GLYPH_PLACES } from '../src/world/small/settings';
+import { DRAWN_CODES, FINEST_PX, GLYPH, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, GLYPH_TRAVEL_MOST, HELD_GLYPH_PLACES, OVER_PANELS } from '../src/world/small/settings';
 import { staged } from './camera-shared';
 
 const SPAN = 0.02, PX = 30, BEATS = MOTION.loopBars * MOTION.beatsPerBar;
@@ -33,15 +33,17 @@ describe('the 22 glyphs', () => {
     expect(Math.max(...boxes.map((box) => box.rect.y + box.rect.height))).toBeLessThanOrEqual(frame.format.height);
     expect(boxesOf(frame)).toEqual([]);
   });
-  it('every glyph is drawn where a box is given, none held; a box that names a panel of the interface is drawn in the pass after the panels, every other in the glass pass', () => {
+  it('`search` and `pin` are held out of the app\'s boxes while their places stand on glass panels; every other glyph is drawn where a box is given', () => {
     for (const name of GLYPH_NAMES) expect(draws(name), name).toBe(!HELD_GLYPH_PLACES.includes(name));
-    for (const name of ['search', 'pin']) expect(draws(name), name).toBe(true);
+  });
+  it('the pass after the panels is one switch, off while the interface draws its own flat glyph there: no glyph is drawn twice, no box is handed to that pass and the drawer is in the glass pass alone', () => {
+    expect(OVER_PANELS.on).toBe(false);
+    expect([...HELD_GLYPH_PLACES]).toEqual(OVER_PANELS.on ? [] : ['search', 'pin']);
     const icon = (id: string, code: string, panel?: string | null) => ({ id, rect: { x: 100, y: 100, width: 30, height: 30 }, code, state: 'rest', phase: 1, ...(panel === undefined ? {} : { panel }) });
     const frame: WorldFrame = { ...staged('/', 'desktop'), icons: [icon('a', 'search', 'search-field'), icon('b', 'wind'), icon('c', 'pin', null), icon('d', 'I07', 'row')] };
-    expect(boxesOf(frame).map((box) => [box.id, box.over])).toEqual([['a', true], ['b', false], ['c', false], ['d', true]]);
+    expect(boxesOf(frame).map((box) => [box.id, box.over])).toEqual([['b', false], ['d', OVER_PANELS.on]]);
   });
-  it('`search` and `pin` are a line with no plate (they stand on panels); a glyph with an amber body keeps its lights to the hour: each light times the hour\'s share', () => {
-    for (const name of ['search', 'pin']) expect(piecesOf(name, SPAN, 'small', PX)!.map((one) => one.key), name).toEqual([name]);
+  it('a glyph with an amber body keeps its lights to the hour: each light times the hour\'s share', () => {
     const sum = (code: string, ownShare?: number) => piecesOf(code, SPAN, 'small', PX)!.flatMap((one) => one.lights ? one.lights({ ...at(0.3), ...(ownShare === undefined ? {} : { ownShare }) }) : []).reduce((all, light) => all + light.amount, 0);
     expect([...GLYPH.hourHeld].sort()).toEqual(['clock', 'compass', 'gauge', 'star', 'thermometer', 'warning']);
     for (const code of GLYPH.hourHeld) { expect(sum(code), code).toBeGreaterThan(0); expect(sum(code, 0.25), code).toBeCloseTo(sum(code) * 0.25, 9); expect(sum(code, 1), code).toBeCloseTo(sum(code), 9); }

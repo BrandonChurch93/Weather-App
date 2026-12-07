@@ -99,7 +99,7 @@ export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: 
  * `amber`: the colour of a glyph's own light in linear light (the pictures' amber cores and marks; a named multiplier of light(), as GLEAM.bolt.own is).
  * `change`: a light's rise and fall (below), `beats`: its period in beats. `liftPx`: MOTION 5's 1.5 px. A swing is the kit's degrees held to
  * MOTION 5's 1.5 px to 8% of the glyph by `reach`, the swinging tip's distance from its pivot (./motion.ts: swingDeg).
- * `search` and `pin` stand on panels of the interface and are drawn in the pass after the panels: see HELD_GLYPH_PLACES.
+ * `search` and `pin` are made and drawn in the lab view only: see HELD_GLYPH_PLACES.
  * SIZES (Dec 6, 2026, 7:30 PM MT): each new glyph's box was then MEASURED against its picture's with one tool (/tmp/fl/gbox.py, not in the tree: what differs by more than 24 of 255 from the same frame drawn with no glyph, on the lab grid, Desktop, `kind=cloudy&time=19:42&ui=0`, frame 600; the picture laid at 30 CSS px on the box's own ground colour) and the reaches set by it; a box is `BOX_FILL.glyph` of the span.
  * No reading reaches a glyph here (a Moment carries no wind direction, time or temperature): the compass's heading, the clock's hands and the
  * thermometer's level stand as the pictures have them. Starting numbers.
@@ -138,8 +138,17 @@ export const GLYPH = {
   layers: { half: 0.45, tall: 0.17, tube: 0.03, y: [-0.2, 0, 0.2] as const, window: 0.4, apart: 0.2, gleam: { amount: 0.8, radius: 0.05, half: 0.1 } },
 } as const;
 
-/** The glyphs that are made but not drawn in their places in the app. EMPTY since Dec 6, 2026, 9:15 PM MT: `search` and `pin` stood here from 7:20 PM MT, because `search` stands on the search field and `pin` on a control, glass panels of the interface, and an icon on a panel waits for the pass after the panels (`over-glass`). The lead ruled at 7:58 PM MT to MEASURE FIRST and go at 3% or under; MEASURED (out/looks/small/RECIPE.md, "The pass after the panels"): four alternated pairs each on iPad and iPhone, Now, frame 600, every pair at or under 3%. So every box that names a panel (`WorldIcon.panel`) is drawn in that pass (./index.ts, `boxesOf`), and none is held. A name put back here is left undrawn in the app again; the lab view (GLYPH_LAB_VIEW) draws it. */
-export const HELD_GLYPH_PLACES: readonly string[] = [];
+/**
+ * The pass after the panels (`over-glass`) for the icon boxes: BUILT, MEASURED and OFF (Dec 6, 2026, 10:00 PM MT).
+ * The lead ruled at 7:58 PM MT to measure first and go at 3% or under; MEASURED (out/looks/small/RECIPE.md, "The pass after the panels"): four alternated pairs each on
+ * iPad and iPhone, Now, frame 600, every pair at or under 3%. On, a box that names a panel (`WorldIcon.panel`) is drawn in that pass (./index.ts, `boxesOf`) and no
+ * glyph is held. It is off because the interface still draws its own flat glyph in those boxes (`SearchGlyph`, src/ui/controls/Controls.tsx, row `control-glyphs`):
+ * MEASURED on Desktop and iPhone Now with it on, the field showed two magnifiers 2 px apart. Off, the drawer is in `glass` alone, so nothing is copied for a pass that
+ * draws nothing. Turned on by this one word when the interface strikes its flat glyphs.
+ */
+export const OVER_PANELS = { on: false } as { readonly on: boolean };
+/** The glyphs that are made but not drawn in their places in the app (Dec 6, 2026, 7:20 PM MT): `search` stands on the search field and `pin` on a control, glass panels of the interface, where the interface draws its own flat glyph. Held while the pass after the panels is off (OVER_PANELS); the lab view (GLYPH_LAB_VIEW) draws them. */
+export const HELD_GLYPH_PLACES: readonly string[] = OVER_PANELS.on ? [] : ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
