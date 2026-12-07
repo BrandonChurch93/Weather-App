@@ -55,7 +55,7 @@ describe('the rings under a cover over the sea', () => {
 
   it('is fed by the pipeline from the frame\'s own `storm-slab` object, on the water\'s lines alone', () => {
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
-    expect(pipeline.split("frame.objects.find((object) => object.part === 'storm-slab')").length - 1).toBe(1);
+    expect(pipeline.split("frame.objects.find((object) => object.part === 'storm-slab' && !object.arrival)").length - 1).toBe(1); // whole: a slab arriving or leaving leaves the rings as they are
     expect(pipeline.split('ringsClearOf(').length - 1).toBe(1);
     expect(pipeline).toContain('if (ringCover) ringGeo.instanceCount = ringsClearOf(ringData, ringGeo.instanceCount, ringCover, rainOwn.uPlace.value.x, rainOwn.uPlace.value.y);');
     expect(pipeline).toContain('if (key !== ringCoverKey) { ringCoverKey = key; ringsAt = -1;'); // a new cover makes the stamps again
