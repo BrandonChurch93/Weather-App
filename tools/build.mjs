@@ -124,6 +124,9 @@ for (const file of files) {
   }
   if (/perplexity/i.test(text)) problems.push(`${name} carries the maker's name.`);
   if (name.endsWith('.js')) problems.push(...devProblems(name, text));
+  // The config's checker is the build's and the tests' (src/core/config/index.ts, `loadConfig`): the product does
+  // not carry it. Its own words in the built text mean it came back.
+  if (name.endsWith('.js') && text.includes('config/showcase.json failed')) problems.push(`${name} carries the config's checker (src/core/config/validate.ts): the product reads the config the build has checked.`);
   for (const found of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) hosts.add(found[1].toLowerCase());
 }
 if (problems.length > 0) {
