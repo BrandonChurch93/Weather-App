@@ -267,6 +267,13 @@ export const WATER = {
   // the screen, and cut the level bands into short crests. Not a law of light: FITTED to approved iPhone 01 Now
   // (tests/water-measure.mjs, nearLeft and nearRight). 0 is the plain mirror.
   crestAcross: { desktop: 0, ipad: 0.6, iphone: 1.0 },
+  // Fault 166 (the lead, Dec 6, 10:58 PM MT; the sky's find): a straight upright step in the sea under the dial on
+  // iPad and iPhone, about 50 levels. The cause: "toward the sun's side" flipped at once at the column under the
+  // sun's bearing, so the crests leaned one way left of it and the other way right of it. `crestTurnDeg`: the side
+  // turns through nothing over this many degrees each way of the sun's bearing (and of the bearing opposite it);
+  // outside that strip it is whole, as it was, and the sea's bytes are the same. In the strip's middle the crests
+  // lie level, as with `crestAcross` 0.
+  crestTurnDeg: 2,
   // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
   // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
   // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the

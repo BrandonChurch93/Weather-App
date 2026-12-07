@@ -208,6 +208,15 @@ export function mapSlabBox(config: AppConfig, layout: Layout): MapSlabBox {
   return { x: along * Math.cos(turn) + across * Math.sin(turn), z: across * Math.cos(turn) - along * Math.sin(turn), widthM, depthM };
 }
 
+/**
+ * The Map's slab as the scene stages it on a layout: its middle, its box and its turn. The one place for them: the
+ * scene stages by it (./index.ts) and the land's laying by the layout alone reads its top (./land.ts, `layingOf`).
+ */
+export function mapSlabStaged(config: AppConfig, layout: Layout): { position: [number, number, number]; box: [number, number, number]; rotation: [number, number, number] } {
+  const slab = mapSlabBox(config, layout);
+  return { position: [slab.x, SLAB_THICK_M / 2, slab.z], box: [slab.widthM, SLAB_THICK_M, slab.depthM], rotation: [0, SLAB_TURN_DEG, 0] };
+}
+
 /** The other way: the point of the earth under a point of the slab's top face (`mapGround` undone, step by step). */
 function groundToDeg(config: AppConfig, layout: Layout, x: number, z: number): { latDeg: number; lonDeg: number } {
   const scale = landScale(config);

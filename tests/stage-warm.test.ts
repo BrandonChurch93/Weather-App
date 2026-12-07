@@ -68,6 +68,13 @@ function towerCalls(pieces: readonly TowerPiece[]): number {
 }
 
 describe('the stage behind the preloader: the tower', () => {
+  it('the cloud is the dress\'s own until the vapour\'s body is hung: the word stands at false and the drawer asks for the glass\'s passes alone', () => {
+    expect(TOWER.body.hung).toBe(false);
+    const drawer = createTowerDrawer({ renderer, config, seed: 1 });
+    expect(drawer.passes).toEqual(GLASS_PASSES);
+    drawer.dispose?.();
+  });
+
   it('the scene stages the sculpture from the one place the door reads', () => {
     for (const layout of LAYOUTS) {
       const frame = staged(layout, 'final');
