@@ -535,7 +535,7 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     // Every read's tile divides the still read's: a whole length of it is a whole number of each.
     for (const scale of [VAPOUR.carryScale, VAPOUR.fineScale]) expect(scale / VAPOUR.baseScale).toBe(Math.round(scale / VAPOUR.baseScale));
   });
-  it('the drawer: the frame moves against the body, the masses and the mass\'s box with it, so the body holds its place; half a loop on the read has moved, a loop on it is the same picture', () => {
+  it('the drawer: the frame moves against the body, right to left so the read travels left to right, the masses and the mass\'s box with it, so the body holds its place', () => {
     const frame = doorFrame(); frame.uLoop = { value: 0 };
     const drawn: THREE.ShaderMaterial[] = [];
     const renderer = { extensions: { has: () => false }, render: (sc: THREE.Scene) => { drawn.push((sc.children[0] as THREE.Mesh).material as THREE.ShaderMaterial); } } as unknown as THREE.WebGLRenderer;
@@ -549,7 +549,8 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
       const u = drawn[drawn.length - 1].uniforms;
       const toStage = (u.uInvModel.value as THREE.Matrix4).clone().invert();
       return {
-        t: (u.uVMassC.value as THREE.Vector3).x, tile: u.uVTile.value as number, len: u.uVLen.value as number,
+        // How far the read has travelled to the right: the frame stands that far to the left.
+        t: -(u.uVMassC.value as THREE.Vector3).x, tile: u.uVTile.value as number, len: u.uVLen.value as number,
         lobes: (u.uLobe.value as THREE.Vector4[]).map((l) => l.clone()),
         // Where each mass stands in the stage, and how large: the frame's own way back.
         staged: (u.uLobe.value as THREE.Vector4[]).map((l) => new THREE.Vector3(l.x, l.y, l.z).applyMatrix4(toStage).toArray()),
@@ -557,18 +558,18 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     };
     const rest = read(0), half = read(0.5), almost = read(0.999);
     expect(rest.tile).toBeCloseTo(tileM, 15); expect(rest.len).toBeCloseTo(bodyLen(scene, FOG.section), 12);
-    expect(rest.t).toBe(0); expect(half.t).toBeCloseTo(tileM / VAPOUR.baseScale, 12); expect(almost.t).toBeCloseTo(2 * 0.999 * tileM / VAPOUR.baseScale, 12);
+    expect(rest.t).toBe(0); expect(half.t).toBeGreaterThan(0); expect(half.t).toBeCloseTo(tileM / VAPOUR.baseScale, 12); expect(almost.t).toBeCloseTo(2 * 0.999 * tileM / VAPOUR.baseScale, 12);
     // The body holds its place in the stage whatever the travel, and stands where it was handed.
     rest.staged.forEach((at, i) => {
       at.forEach((v, k) => { expect(half.staged[i][k]).toBeCloseTo(v, 9); expect(almost.staged[i][k]).toBeCloseTo(v, 9); });
       expect(at[0]).toBeCloseTo(bankShape.lobes[i][0] + 0.3, 9); expect(at[1]).toBeCloseTo(bankShape.lobes[i][1] + 0.15, 9); expect(at[2]).toBeCloseTo(bankShape.lobes[i][2] - 0.6, 9);
     });
-    half.lobes.forEach((l, i) => { expect(l.x - rest.lobes[i].x).toBeCloseTo(half.t, 12); expect(l.w).toBe(rest.lobes[i].w); });
+    half.lobes.forEach((l, i) => { expect(l.x - rest.lobes[i].x).toBeCloseTo(-half.t, 12); expect(l.w).toBe(rest.lobes[i].w); });
     expect(drawn[drawn.length - 1]).toBe(drawn[0]); // the travel makes nothing anew: one material, the same handed masses
     // A body handed no travel stands: nothing of it moves with the loop.
     const still = createVapourBody({ renderer, seed: 7 }, 'fog-bank');
     frame.uLoop.value = 0.5; still.draw(doorPass('behind', 'desktop', 'high', 0), place, { boxM: BOX, masses: bankShape.lobes });
-    expect((drawn[drawn.length - 1].uniforms.uVMassC.value as THREE.Vector3).x).toBe(0);
+    expect(Math.abs((drawn[drawn.length - 1].uniforms.uVMassC.value as THREE.Vector3).x)).toBe(0);
     publishGlass(renderer, null); body.dispose(); still.dispose();
   });
   it('the model sees the travel the march sees: at a place of the body the density one whole length on is the density at rest, and half a length on it is another', () => {

@@ -82,7 +82,7 @@ export function bodyLen(scene: BodyScene, section = Infinity): number {
   return Math.min(s.length(), section * Math.hypot(s.y * scene.flat, s.z)) * scene.scale;
 }
 
-/** How far the march's frame has travelled against the body, its own metres: `travel` tiles of the still read (the longest; the others divide it) a loop. Whole ones close the loop: ./parts.ts (travelOf) hands no other. */
+/** How far the read has travelled through the body, left to right, the march's own metres (its frame goes that far the other way): `travel` tiles of the still read (the longest; the others divide it) a loop. Whole ones close the loop: ./parts.ts (travelOf) hands no other. */
 export function bodyTravel(travel: number, loop: number, tileM: number): number {
   return travel * loop * tileM / VAPOUR.baseScale;
 }
@@ -294,8 +294,9 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // are moved with it: the body holds its place and its shape in the world and its read passes through it. Every
       // read's tile divides the still read's, so at the loop's end the picture is the one it began with.
       const t = bodyTravel(given.travel ?? 0, +(frame.uLoop?.value as number) || 0, made.own.uVTile.value as number);
-      inv.elements[12] += t; (made.own.uVMassC.value as THREE.Vector3).x = t;
-      (m.uniforms.uLobe.value as THREE.Vector4[]).forEach((l, i) => { l.x = made!.xs[i] + t; });
+      // The read travels left to right (MOTION 3.12): the march's frame goes the other way, and the masses and the mass's box with it.
+      inv.elements[12] -= t; (made.own.uVMassC.value as THREE.Vector3).x = -t;
+      (m.uniforms.uLobe.value as THREE.Vector4[]).forEach((l, i) => { l.x = made!.xs[i] - t; });
       (m.uniforms.uInvModel.value as THREE.Matrix4).copy(inv);
       m.uniforms.uVSteps.value = stepsOf(steps, pass.name === 'mirror' ? VAPOUR.body.mirrorSteps : 1); // half the steps in the mirror, as the cloud's own
       m.uniformsNeedUpdate = true;
