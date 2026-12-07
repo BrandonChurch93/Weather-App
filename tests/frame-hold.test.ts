@@ -1,6 +1,7 @@
 // A page opened at the Map holds its opening until the scene in view is whole (src/app/hold.ts; fault 128 B, the lead's order of Dec 6, 2026, 1:32 PM MT).
 import { describe, expect, it } from 'vitest';
-import { createHeldClock, createOpeningHold, holdsAtFrame, type HoldTick } from '../src/app/hold';
+import { createHeldClock, createOpeningHold, holdsAtFrame, liveAdvance, type HoldTick } from '../src/app/hold';
+import { LIVE_FRAME_CAP_SECONDS } from '../src/motion/settings';
 import { HOLD_MOST_BEATS } from '../src/app/settings';
 
 /**
@@ -9,9 +10,9 @@ import { HOLD_MOST_BEATS } from '../src/app/settings';
  * file comes at the wall's second `fileAt`. `shown`: the page's time of each picture left on the screen, and whether
  * it held the land's place without the land.
  */
-function page(options: { limit: number; turnAt: number; endsAt: number; fileAt: number; ticks: readonly number[]; off?: boolean; tapAt?: number }) {
+function page(options: { limit: number; turnAt: number; endsAt: number; fileAt: number; ticks: readonly number[]; off?: boolean; tapAt?: number; capped?: boolean }) {
   let wall = 0;
-  const clock = createHeldClock({ seconds: () => wall });
+  const clock = createHeldClock({ seconds: () => wall }, options.capped ? liveAdvance : undefined);
   const hold = createOpeningHold(options.limit, () => wall, options.off ?? false);
   const shown: { at: number; wall: number; bare: boolean }[] = [];
   let unseen = false;
@@ -30,6 +31,7 @@ function page(options: { limit: number; turnAt: number; endsAt: number; fileAt: 
       clock.release();
       unseen = false;
     }
+    clock.frame();
     const at = clock.seconds();
     let frame = frameAt(at);
     if (hold.watching() && hold.drew(lacking(frame), frame.opening)) {
@@ -66,6 +68,102 @@ describe('the clock that can stand still', () => {
     expect(clock.behindSeconds()).toBe(3.5);
     clock.release();
     expect(clock.seconds()).toBe(2.5);
+  });
+});
+
+describe('motion time live: by the time between two frames, and by no more than the cap (fault 139; MOTION 2.1)', () => {
+  const CAP = LIVE_FRAME_CAP_SECONDS;
+  it('a frame 3 s late moves motion by the cap, and a frame in time by its own time', () => {
+    let wall = 10;
+    const clock = createHeldClock({ seconds: () => wall }, liveAdvance);
+    clock.frame();
+    expect(clock.seconds()).toBe(10);
+    wall = 13;
+    clock.frame();
+    expect(clock.seconds()).toBeCloseTo(10 + CAP, 9);
+    wall = 13.016;
+    clock.frame();
+    expect(clock.seconds()).toBeCloseTo(10 + CAP + 0.016, 9);
+    // What the cap took is what the clock runs behind the wall.
+    expect(clock.behindSeconds()).toBeCloseTo(3 - CAP, 9);
+  });
+  it('stands between two frames: every read of one frame is the same time', () => {
+    let wall = 0;
+    const clock = createHeldClock({ seconds: () => wall }, liveAdvance);
+    clock.frame();
+    wall = 0.05;
+    clock.frame();
+    const at = clock.seconds();
+    wall = 2;
+    expect(clock.seconds()).toBe(at);
+  });
+  it('fails if one live frame moves motion by more than the cap, whatever the wall did between', () => {
+    let wall = 0;
+    const clock = createHeldClock({ seconds: () => wall }, liveAdvance);
+    clock.frame();
+    let before = clock.seconds();
+    for (const gap of [0.004, 0.016, 0.09, 0.1, 0.11, 0.5, 2, 6, 600, 86400]) {
+      wall += gap;
+      clock.frame();
+      const step = clock.seconds() - before;
+      expect(step).toBeGreaterThanOrEqual(0);
+      expect(step).toBeLessThanOrEqual(CAP + 1e-9);
+      expect(step).toBeCloseTo(Math.min(gap, CAP), 9);
+      before = clock.seconds();
+    }
+  });
+  it('never goes back when the wall does', () => {
+    let wall = 5;
+    const clock = createHeldClock({ seconds: () => wall }, liveAdvance);
+    clock.frame();
+    wall = 4;
+    clock.frame();
+    expect(clock.seconds()).toBe(5);
+  });
+  it('goes back only by the hold\'s one step to the picture before, stands there, and goes on from where it stood', () => {
+    let wall = 0;
+    const clock = createHeldClock({ seconds: () => wall }, liveAdvance);
+    clock.frame();
+    wall = 0.05;
+    clock.frame();
+    const before = clock.seconds();
+    wall = 4;
+    clock.frame();
+    expect(clock.seconds()).toBeCloseTo(before + CAP, 9);
+    clock.hold(before);
+    wall = 9;
+    clock.frame();
+    expect(clock.seconds()).toBe(before);
+    clock.release();
+    expect(clock.seconds()).toBe(before);
+    // The first frame after the hold: by the time since the hold ended, capped. The seconds held are not made up.
+    wall = 9.03;
+    clock.frame();
+    expect(clock.seconds()).toBeCloseTo(before + 0.03, 9);
+    wall = 20;
+    clock.frame();
+    expect(clock.seconds()).toBeCloseTo(before + 0.03 + CAP, 9);
+  });
+  it('is the clock under it, read as it is asked, where no advance is given (a page whose time a check steps)', () => {
+    let wall = 0;
+    const clock = createHeldClock({ seconds: () => wall });
+    for (const at of [0, 0.25, 1.5, 3, 600]) {
+      wall = at;
+      clock.frame();
+      expect(clock.seconds()).toBe(at);
+      expect(clock.behindSeconds()).toBe(0);
+    }
+  });
+  it('holds the opening as before under the cap: the frame that lacks the land is not shown, and no frame moves by more than the cap', () => {
+    // A slow card: a frame every 2 s of the wall. The land comes in after 1 s of the page's own time; its file comes at the wall's 40 s.
+    const run = page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 40, ticks: every(2, 60), capped: true });
+    const times = run.shown.map((one) => one.at);
+    for (let i = 1; i < times.length; i += 1) expect(times[i]! - times[i - 1]!).toBeLessThanOrEqual(CAP + 1e-9);
+    expect(run.read).toMatchObject({ ranOut: true, lacking: ['map-slab'] });
+    // No picture without the land before the hold ran out.
+    const bare = run.shown.filter((one) => one.bare);
+    expect(bare.length).toBeGreaterThan(0);
+    expect(Math.min(...bare.map((one) => one.wall))).toBeGreaterThanOrEqual(run.shown.find((one) => one.at >= 1 - 1e-9)!.wall + 4);
   });
 });
 
@@ -143,7 +241,7 @@ describe('the hold of the opening', () => {
  */
 function slowPage(wallTicks: readonly number[], fileAt: number) {
   let wall = 0;
-  const clock = createHeldClock({ seconds: () => wall });
+  const clock = createHeldClock({ seconds: () => wall }, liveAdvance);
   const hold = createOpeningHold(HOLD_MOST_BEATS, () => wall);
   const BEATS = 8, BLUE_OPENS = 2;
   let frames = 0, countsFrom: number | null = null, off = false, hidden = false, letGo = 0;
@@ -166,6 +264,7 @@ function slowPage(wallTicks: readonly number[], fileAt: number) {
   let shownAt: number | null = null;
   for (const now of wallTicks) {
     wall = now;
+    clock.frame();
     const at = clock.seconds();
     draw();
     if (holdsAtFrame(tick, at, shownAt)) break;
