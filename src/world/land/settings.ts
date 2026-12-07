@@ -378,7 +378,12 @@ export const STORM_GLASS = {
  * `tube`: the clear rim's inner line (`widthShare`, `joinShare`: shares of the body's width). `milk`: the vapour, one
  * soft mass a lobe, drawn `drawIn` of the way in to the body's middle, `softShare` of its lobe's radius (never under
  * `leastShare` of the width), the light taken to 1/e `depthAcross` times across the widest; the rest are the glass's own
- * words (src/world/glass/dress.ts, `milk`). `arrival`: the glass's own forming (vapour, then the glass clearing).
+ * words (src/world/glass/dress.ts, `milk`). `arrival`: the glass's own forming, handed how far the body has come
+ * (./clouds.ts, `cloudCome`): `cover`, `fill`, `sun`: the plain vapour that may stand in for a body not yet clear (cover
+ * 0: none, the cloud's own vapour is its body); `spread`: how soft the clearing's front is, from where the body faces the
+ * eye to its outline; `body`, `lines`, `glow`: the windows of its coming (0 to 1) over which its body clears, its bright
+ * lines rise and its light on the land and in itself rises; `rimFrom`: the share of the kind's bright lines a body has
+ * before they rise.
  * `cell.inner`: the violet light a cell holds (`lightning.glow`): its colour, its radius as a share of the width, where
  * it stands in the body (shares of the width from the middle) and its amount at rest.
  * `glow`: the light a body throws on the land under it, in the land's picture of its light (./night.ts): the light it
@@ -396,14 +401,18 @@ export const STORM_GLASS = {
 export const MAP_CLOUDS = {
   detail: 14, grade: 'full',
   floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5,
-  arrival: { cover: 0.28, fill: [12, 0.2, 0], sun: 0.5, spread: 0 },
+  arrival: { cover: 0, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 0.7], lines: [0.3, 1], glow: [0, 1], rimFrom: 0.5 } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; rimFrom: number },
   cloud: {
     height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
     // Its lobes: the glass's own cloud (null).
     lobes: null as readonly (readonly [number, number, number, number])[] | null,
-    rim: 260, rimThin: 4, blur: 0.1, glint: { gain: 50, tight: 60 },
-    tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.035, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
-    milk: { softShare: 0.7, leastShare: 0.12, drawIn: 0.75, depthAcross: 4, cover: 0.8, tileShare: 0.16, noise: 1, bright: 7, sun: 0.6, fill: [0.4, 1.6, 0.2], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 14 },
+    // THE THIRD LOOK (the lead's order of Dec 7, 2026, 12:08 AM MT: toward approved 09's clear glass with a cloud inside,
+    // away from the hard white outline): the bright lines low and broad, a clear band of glass inside the outline,
+    // the vapour drawn well in from it and no brighter than the sculpture's, so the cloud the stage carries onto the Map
+    // and this one are one cloud to the eye where the part changes.
+    rim: 25, rimThin: 2, blur: 0.1, glint: { gain: 15, tight: 60 },
+    tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.05, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
+    milk: { softShare: 0.6, leastShare: 0.12, drawIn: 0.6, depthAcross: 7, cover: 0.7, tileShare: 0.16, noise: 1, bright: 2.2, sun: 0.4, fill: [0.5, 1.5, 0.3], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 3 },
     glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
   },
   cell: {
