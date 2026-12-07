@@ -1184,7 +1184,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const kept = renderer.getRenderTarget(), auto = renderer.autoClear;
     renderer.autoClear = false; warmAt += 1;
     try {
-      if (warmAt > list.length) pano.draw(renderer, envU);
+      if (warmAt > list.length) pano.draw(renderer, envU, undefined, true);
       else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat) renderer.setRenderTarget(rtRings); renderer.render(warmScene, cam); }
     } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
     return warmAt <= list.length;
