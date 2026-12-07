@@ -28,7 +28,7 @@ describe('a kind\'s glow with a light of its own', () => {
       expect(three(u.uLowGlowOwn.value), kind).toEqual([0, 0, 0]);
       const g = LOW_GLOW.byLayout.desktop!;
       expect(three(u.uLowGlow.value), kind).toEqual([g.atDeg, g.reachDeg, g.heightDeg]);
-      expect(three(u.uLowGlowHide.value), kind).toEqual([g.behindCloud, g.streaks, g.leftReach]);
+      expect(three(u.uLowGlowHide.value), kind).toEqual([g.behindCloud, 0, g.leftReach]);
     }
     expect(ownGlow(null, [0, 0, -1], -2)).toEqual({ light: [0, 0, 0], place: null, ring: [0, 0, 0], wide: [0, 0, 0] });
     expect(ownGlow('sunny', [0, 0, -1], -2)).toEqual({ light: [0, 0, 0], place: null, ring: [0, 0, 0], wide: [0, 0, 0] });
