@@ -153,4 +153,19 @@ describe('the boxed rain', () => {
     expect(SLOT).toContain('float slotLean(){ return slotLeanAt(aSlot2.x); }'); // the lean's law is one function, read over the fall
     expect(RAIN_VERT).toContain('lean = lean * openBy + slotLeanAt(uBox.x) * boxedBy;'); // and through a move the mix of the two leans, each by the same law
   });
+
+  // The longer runs (the lead's word of Dec 7, 2026, 12:06 PM MT): a high box draws its drops' runs longer by its
+  // height past RAIN.box.run[0], and a box no higher draws as it did. The Storm's and the Warning's strokes are held
+  // (nothing built on them), so their boxes stand under that height on every size, and the Map's stand over it.
+  it('draws longer runs in a box higher than RAIN.box.run says, and none in the Storm\'s', () => {
+    const fall = (address: string, layout: Layout) => { const u = own(); updateRainUniforms(u, { ...air, objects: frameOf(address, layout).objects }); return u.uBox.value.x; };
+    const [from, share] = RAIN.box.run;
+    for (const [address, layout] of STORMS) { expect(fall(address, layout), `${address} ${layout}`).toBeGreaterThan(0); expect(fall(address, layout), `${address} ${layout}`).toBeLessThan(from); }
+    for (const layout of LAYOUTS) expect(fall('/map?kind=rain', layout), layout).toBeGreaterThan(2 * from);
+    expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); // a run is never longer than the height it is reckoned from
+    // One line, behind the box's own test, after the open rain's streak: at a height under the first number the max keeps the streak as it was.
+    expect(RAIN_VERT).toContain(`if (boxed) streak = max(streak, (uBox.x - ${from}) * boxedBy * ${share});`);
+    expect(RAIN_VERT.indexOf('if (boxed) streak = max(')).toBeGreaterThan(RAIN_VERT.indexOf('float streak = max('));
+    expect(RAIN_VERT.indexOf('if (boxed) streak = max(')).toBeLessThan(RAIN_VERT.indexOf('float hairLen = '));
+  });
 });
