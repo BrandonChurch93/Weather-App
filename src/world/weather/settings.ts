@@ -26,7 +26,7 @@ export const RAIN = {
   // half a beat in, 1 as beat 1 ends); `formFromShare` is the share of `form` at which the glass clears and the
   // weather starts. `airShownS`: the longest a drop of the list is in the air on any layout, shown seconds, hang and
   // fall (MEASURED on the page, Dec 6, 2026, the longest fall with the hover's rise: Desktop 0.617, iPad 0.624,
-  // iPhone 0.622, at every level; the hang is 0.6); the veil thins over it.
+  // iPhone 0.622, the most of the three levels; the hang is 0.6); the veil thins over it.
   births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 1.224 },
   // Reduced motion (kit/spec/MOTION.md 2, Reduced motion; law M10): "the leading weather keeps falling at half its
   // count". The half is taken by the slot's rank (`rate.rank`), so the same drops fall on every frame, and a drop
