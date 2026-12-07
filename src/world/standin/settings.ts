@@ -11,13 +11,9 @@ export const BOB_SHARE = 0.04;
 export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
   'hour-sculptures': 'turn',
   ribbon: 'still',
-  pillars: 'still',
   arch: 'still',
   domes: 'still',
   'dome-plates': 'still',
-  'wind-arrow': 'still',
-  'pressure-needle': 'still',
-  'pressure-ticks': 'still',
   'arch-sun': 'still',
   'sunrise-glow': 'still',
   // The kinds' own parts on Now (from stager_kinds).
@@ -41,7 +37,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   // Dim, near the dusk sky (the lead's word of 6:16 AM MT, Dec 5, 2026): until the ring's glass exists its hours are the quietest stand-in.
   ribbon: 0xc9a0dc,
   'hour-sculptures': 0xf2a65a,
-  pillars: 0x9fd8cb,
   'instrument-ring': 0xe8d5b7,
   drop: 0x6fb1e0,
   arch: 0xf0b070,
@@ -51,9 +46,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   // The objects of SCREENS section 4 staged as named stand-ins (kit/sheets/stage.md section 11).
   'sunrise-glow': 0xf6a04a,
   'arch-sun': 0xf7c948,
-  'wind-arrow': 0x7fd0e8,
-  'pressure-needle': 0xe86a5a,
-  'pressure-ticks': 0xf4efe4,
   'moon-stars': 0xfff4c8,
   'dome-weather': 0xf2c14e,
   // The kinds' own parts on Now (from stager_kinds).
