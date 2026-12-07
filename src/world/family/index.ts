@@ -519,7 +519,7 @@ export function thermometerPieces(kind: keyof typeof KIND_THERMOMETERS, widthM: 
   const inBulb = bulb * T.bulbLiquidShare, column = (tube - wall) * T.columnShare, inFoot = foot + bulb - inBulb;
   // The liquid's top: from the bulb's top (level 0) to the tube's inner top (level 1).
   const low = inFoot + inBulb * (1 + Math.sin(Math.acos(Math.min(1, column / inBulb)))), high = top - wall, levelY = low + (high - low) * level;
-  const glass: IconPiece = { name: 'thermometer', place: 'sun', body: 'solid', tint: null, mesh: bulbTubeMesh(foot, top, bulb, tube, T.steps, T.rings), draws: 1, lane: 0, reachM: T.glass.reachM, blur: K.blur, rim: T.glass.rim, rimThin: T.glass.rimThin, opacity: T.glass.opacity };
+  const glass: IconPiece = { name: 'thermometer', place: 'sun', body: 'solid', tint: null, mesh: bulbTubeMesh(foot, top, bulb, tube, T.steps, T.rings), draws: 1, lane: 0, reachM: T.glass.reachM, blur: K.blur, rim: K.glass?.rim ?? T.glass.rim, rimThin: K.glass?.rimThin ?? T.glass.rimThin, opacity: K.glass?.opacity ?? T.glass.opacity };
   // The liquid's white body: a mass in the bulb and masses up the column, lit by light(); its colour is what the liquid takes of it.
   const masses: [number, number, number, number][] = [[0, inFoot + inBulb, 0, inBulb]];
   for (let y = inFoot + 2 * inBulb; y < levelY; y += column) masses.push([0, y, 0, column * 2]);
@@ -555,7 +555,7 @@ export function createThermometerDrawer(kind: keyof typeof KIND_THERMOMETERS): P
           for (const part of ['liquid', 'glass'] as const) {
             const one = clothes.get(`${key}|${part}`, () => thermometerPieces(kind, widthM, heightM, level)[part].piece.mesh, thermometerPieces(kind, widthM, heightM, level)[part].dress);
             const [glass, vapour, opacity] = arrivalOf(object);
-            if (one.arrives) one.dress.arrival(glass, vapour, opacity * (part === 'glass' ? THERMOMETER.glass.opacity : 1)); else if (glassHere(object) <= 0) continue;
+            if (one.arrives) one.dress.arrival(glass, vapour, opacity * (part === 'glass' ? KIND_THERMOMETERS[kind].glass?.opacity ?? THERMOMETER.glass.opacity : 1)); else if (glassHere(object) <= 0) continue;
             triangles += one.triangles; drawn += one.dress.draw(pass, model) ? 1 : 0;
           }
           if (pass.name === 'glass') last = { triangles, draws: drawn, level };

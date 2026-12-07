@@ -598,15 +598,16 @@ const SUN_LOOK = { rayLight: 0, skinTimes: 2, rim: 12, ballRim: 14, blur: 0, rim
  *   frost (a kind's own): a thin white body cast in the glass itself (the glass's milk, `cover` how much of the read it takes, `noise` its grain): frosted glass.
  * A kind sets its row, its liquid's colour and what differs. The level is the stage's (`values.levelShare`: 0 the bulb's top, 1 the tube's top).
  */
-export type KindThermometer = { row: string; across: readonly [number, number, number]; blur: number; rimTint?: readonly [number, number, number]; frost?: { cover: number; bright: number; noise: number } };
+export type KindThermometer = { row: string; across: readonly [number, number, number]; blur: number; rimTint?: readonly [number, number, number]; glass?: { rim?: number; rimThin?: number; opacity?: number }; frost?: { cover: number; bright: number; noise: number } };
 export const THERMOMETER = {
   bulbShare: 0.85, tubeShare: 0.42, wallShare: 0.28, columnShare: 0.62, bulbLiquidShare: 0.62, steps: 48, rings: 12,
   glass: { rim: 4, rimThin: 6, opacity: 0.8, reachM: 0.06, glint: { gain: 0, tight: 60 } },
   liquid: { rim: 2, depthAcross: 6, bright: 12, cover: 0.97, sun: 0.35, fill: [0.3, 1.6, 0.1] as readonly [number, number, number] },
 } as const;
 export const KIND_THERMOMETERS: Record<'hot' | 'cold', KindThermometer> = {
-  // Hot (MOTION 3.17): clear glass, red liquid about 70% of the way up.
-  hot: { row: 'hot-thermometer', across: [0.15, 4, 12], blur: 0 },
+  // Hot (MOTION 3.17): clear glass, red liquid about 70% of the way up. Its glass is SEEN (the lead's word of Dec 6, 2026, 5:48 PM MT): clear glass shows only by its bright outlines, so hot's are stronger than the frosted one's.
+  // By eye beside the picture on Desktop at frame 600 (6:04 PM MT): at rim 4 thinned 6 the tube was not seen at all; at 16 thinned 3 a thin line; at 40 thinned 2 a white tube with a glow round it; at 40 thinned 1 a burned halo.
+  hot: { row: 'hot-thermometer', across: [0.15, 4, 12], blur: 0, glass: { rim: 22, rimThin: 2.5 } },
   // Cold (MOTION 3.18): frosted glass, blue liquid low in it. The frost is thin: at `cover` 0.45 with `bright` 8 the glass was a white stick that hid the liquid.
   cold: { row: 'cold-thermometer', across: [6, 1.6, 0.1], blur: 0.7, frost: { cover: 0.1, bright: 3, noise: 0.8 } },
 };
