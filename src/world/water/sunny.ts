@@ -4,6 +4,7 @@
 // frame's foot on Desktop Now. Two numbers of this kind's own, set into the sea's own uniforms and no other's: the
 // deep colour, times by channel, and the cosine the sky's share falls over toward the frame's foot, times. Every
 // other kind reads the sea's own deep colour and fall.
+import { GUARD } from '../shared/glsl';
 import { stream } from '../shared/seed';
 
 type Vec3 = readonly [number, number, number];
@@ -99,6 +100,7 @@ export function glitterSpots(): Float32Array {
 
 /** The stamp: a card at the spot's place on the sea, turned to the eye. Reads the sea's slope texture (`uSea`, `uTile`), the long set alone. */
 export const GLITTER_VERT = /* glsl */ `
+${GUARD}
 attribute vec3 aSpot;
 uniform sampler2D uSea; uniform vec4 uTile;
 uniform vec4 uGlitter;     // the direction from the eye to the ball; how far the ball is here (0: none)
@@ -119,12 +121,13 @@ void main(){
   float disc = max(uGlitterAt.z * uGlitterAt.z, 1e-7);
   float lit = smoothstep(${f(G.key[0])}, ${f(G.key[1])}, exp(-(base * base / (1.0 + ${f(G.band)} * band) + across * across * mix(${f(G.sideBy)}, ${f(G.sideLine)}, band)) / disc) - (1.0 - aSpot.z) * ${f(G.loose)});
   lit *= uGlitter.w * (1.0 - smoothstep(uGlitterAt.w * ${f(1 - G.endFade)}, uGlitterAt.w, -d.y));
-  float blaze = mix(pow(aSpot.z, ${f(G.blazePow)}), 1.0, band * ${f(G.bandBlaze)});
+  float blaze = mix(safePow(aSpot.z, ${f(G.blazePow)}), 1.0, band * ${f(G.bandBlaze)});
   float px = (${f(G.lineRad, 5)} + ${f(G.sizeM, 5)} / far) * uGlitterPx.y * (1.0 + ${f(G.bloom)} * blaze), drawn = max(px, ${f(G.leastPx)} / uGlitterPx.x); // angles: the disc's radius, and the least drawn
   lit *= (px * px) / (drawn * drawn);
   float dim = mix(${f(G.dimLeast)}, 1.0, aSpot.z) * lit;
   vOff = vec4(position.xy, ${f(G.edge)} * (1.0 - blaze), ${f(G.cover)} * min(dim, 1.0) * (1.0 - band));
-  vLit = pow(mix(vec3(${G.line.map((v) => f(v, 3)).join(', ')}), vec3(${G.near.map((v) => f(v, 3)).join(', ')}), smoothstep(${f(G.nearFall[0])}, ${f(G.nearFall[1])}, -d.y)), vec3(${f(G.rich)})) * (${f(G.fill)} * dim);
+  vec3 warm = mix(vec3(${G.line.map((v) => f(v, 3)).join(', ')}), vec3(${G.near.map((v) => f(v, 3)).join(', ')}), smoothstep(${f(G.nearFall[0])}, ${f(G.nearFall[1])}, -d.y));
+  vLit = vec3(safePow(warm.r, ${f(G.rich)}), safePow(warm.g, ${f(G.rich)}), safePow(warm.b, ${f(G.rich)})) * (${f(G.fill)} * dim);
   vHeart = vec3(${G.heart.map((v) => f(v, 3)).join(', ')}) * (${f(G.strength)} * blaze * lit);
   vec4 clip = projectionMatrix * viewMatrix * vec4(at.x, 0.0, at.y, 1.0);
   clip.xy += position.xy * drawn * vec2(projectionMatrix[0][0], projectionMatrix[1][1]) * clip.w;
