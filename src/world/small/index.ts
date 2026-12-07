@@ -17,9 +17,9 @@ import { BUILT_CODES, DROPS, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '..
 import { ownLightLevel, ownShareOf } from './ownlight';
 import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { createNightDrawer, NIGHT_PARTS } from './night';
-import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, liquidBallMesh, pinBodyMesh, searchBodyMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, thermometerMesh, umbrellaMesh } from './glyphs';
+import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, thermometerMesh, umbrellaMesh } from './glyphs';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
-import { arrowMesh, ball, moonBarMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { arrowMesh, ball, moonBarMesh, pinMesh, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
 import { BOX_DISTANCE_M, EDGE_RING_PX, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
@@ -291,12 +291,10 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   /** The standing amber light of an amber body, about a point of its own space (settings: GLYPH.ember). */
   const ember = (x = 0, y = 0, size = 1): GlassInnerLight => glint(spanM, px, G.ember, x, y, size);
   const at = (x: number, y: number, z: number, turnDeg = 0): Pose => ({ x, y, z, turn: turnDeg * RAD, size: 1 });
-  /** The thick clear bodies' glass (settings: GLYPH.body). */
-  const body: GlassDressOptions = { ...pearlDress(scale, spanM, G.body), rimTint: G.body.tint, rimFar: G.body.far };
-  if (code === 'search') return [lit({ key: 'search', mesh: () => searchBodyMesh(spanM), dress: body, pose: still() }, circling(SEARCH.gleam, SEARCH.at, SEARCH.ring))];
+  if (code === 'search') return [lit({ key: 'search', mesh: () => searchMesh(spanM), dress: pale, pose: still() }, circling(SEARCH.gleam, SEARCH.at, SEARCH.ring))];
   if (code === 'pin') {
     // The light at the pin's hole rises and falls by a tenth, once per 4 beats; once a loop with the reduced-motion word (MOTION 5).
-    return [lit({ key: 'pin', mesh: () => pinBodyMesh(spanM), dress: body, pose: still() }, (moment) => [glint(spanM, px, PIN.light, PIN.headAt[0], PIN.headAt[1], swell(moment, PIN.beatsPerSwell))])];
+    return [lit({ key: 'pin', mesh: () => pinMesh(spanM), dress: pale, pose: still() }, (moment) => [glint(spanM, px, PIN.light, PIN.headAt[0], PIN.headAt[1], swell(moment, PIN.beatsPerSwell))])];
   }
   if (code === 'moonrise' || code === 'moonset') {
     // The moon's own crescent on a bar, and the sunset's arrow beside it: up and lifting for `moonrise`, down and sinking for `moonset` (MOTION 5).
@@ -308,11 +306,11 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     ];
   }
   // The core rises and falls (MOTION 5): the star's own amber light at its heart.
-  if (code === 'star') return [lit({ key: 'star5', mesh: () => star5Mesh(spanM), dress: body, pose: still(G.star.at[0], G.star.at[1]) }, (moment) => [glint(spanM, px, G.star.core, 0, 0, swell(moment))], G.amber)];
+  if (code === 'star') return [lit({ key: 'star5', mesh: () => star5Mesh(spanM), dress: pale, pose: still(G.star.at[0], G.star.at[1]) }, (moment) => [glint(spanM, px, G.star.core, 0, 0, swell(moment))], G.amber)];
   if (code === 'bolt') {
     // A low light crawls from the bolt's top to its tip once per 2 beats, never a strike; with the reduced-motion word a glow once per loop (MOTION 5).
     const crawl = crosses(G.bolt.light, [G.bolt.from, G.bolt.mid, G.bolt.to], (MOTION.loopBars * MOTION.beatsPerBar) / G.bolt.beats);
-    return [lit({ key: 'glyph-bolt', mesh: () => glyphBoltMesh(spanM), dress: body, pose: still() }, (moment) => (moment.reduced ? [glint(spanM, px, G.bolt.glow, 0, 0, onceALoop(moment.loop))] : crawl(moment)))];
+    return [lit({ key: 'glyph-bolt', mesh: () => glyphBoltMesh(spanM), dress: pale, pose: still() }, (moment) => (moment.reduced ? [glint(spanM, px, G.bolt.glow, 0, 0, onceALoop(moment.loop))] : crawl(moment)))];
   }
   if (code === 'crystal') {
     // The crystal turns as one piece, 60 degrees a loop: six arms alike, so the loop closes. With the reduced-motion word it is still and a gleam runs out along the arms once per loop (MOTION 5).
@@ -327,24 +325,24 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     // The needle swings about its heading once a loop; with the reduced-motion word it is steady and its tip glows once per loop (MOTION 5). No wind direction reaches a glyph: the heading is the picture's (settings: GLYPH).
     const C = G.compass;
     return [
-      { key: 'rim', mesh: () => rimMesh(spanM), dress: body, pose: still() },
-      lit({ key: 'compass-needle', mesh: () => compassNeedleMesh(spanM), dress: amber(C.waist), pose: (moment) => at(0, 0, G.ring.face, C.restDeg + (moment.reduced ? 0 : swingDeg(C.swingDeg, C.needle, moment.px) * Math.sin(TURN * moment.loop))) }, (moment) => (moment.reduced ? [ember(), glint(spanM, px, C.tip, 0, C.needle * 0.8, onceALoop(moment.loop))] : [ember()]), G.amber),
+      { key: 'rim', mesh: () => rimMesh(spanM), dress: pale, pose: still() },
+      lit({ key: 'compass-needle', mesh: () => compassNeedleMesh(spanM), dress: amber(C.waist), pose: (moment) => at(0, 0, G.ring.tube, C.restDeg + (moment.reduced ? 0 : swingDeg(C.swingDeg, C.needle, moment.px) * Math.sin(TURN * moment.loop))) }, (moment) => (moment.reduced ? [ember(), glint(spanM, px, C.tip, 0, C.needle * 0.8, onceALoop(moment.loop))] : [ember()]), G.amber),
     ];
   }
   if (code === 'clock') {
     // A gleam circles the rim once a loop (MOTION 5). No time reaches a glyph: the amber hands stand at the picture's hour (settings: GLYPH).
     const C = G.clock;
     return [
-      lit({ key: 'rim', mesh: () => rimMesh(spanM), dress: body, pose: still() }, circling(G.ring.gleam, [0, 0], G.ring.radius)),
-      lit({ key: 'hands', mesh: () => pieced([handMesh(spanM, C.hour), handMesh(spanM, C.minute)]), dress: amber(C.hand), pose: still(), lanes: () => [at(0, 0, G.ring.face, C.hourDeg), at(0, 0, G.ring.face, C.minuteDeg)] }, () => [ember()], G.amber),
+      lit({ key: 'rim', mesh: () => rimMesh(spanM), dress: pale, pose: still() }, circling(G.ring.gleam, [0, 0], G.ring.radius)),
+      lit({ key: 'hands', mesh: () => pieced([handMesh(spanM, C.hour), handMesh(spanM, C.minute)]), dress: amber(C.hand), pose: still(), lanes: () => [at(0, 0, G.ring.tube, C.hourDeg), at(0, 0, G.ring.tube, C.minuteDeg)] }, () => [ember()], G.amber),
     ];
   }
   if (code === 'warning') {
     // The light in the sign's mark rises and falls on beats 1 and 3 of each bar and never goes out; once a loop with the reduced-motion word (MOTION 5).
     const W = G.warning;
     return [
-      { key: 'sign', mesh: () => signMesh(spanM), dress: body, pose: still() },
-      lit({ key: 'mark', mesh: () => markMesh(spanM), dress: amber(W.barTube), pose: still(0, 0, W.depth) }, (moment) => [glint(spanM, px, W.light, 0, (W.bar[0] + W.dotY) / 2, swell(moment, W.beats))], G.amber),
+      { key: 'sign', mesh: () => signMesh(spanM), dress: pale, pose: still() },
+      lit({ key: 'mark', mesh: () => markMesh(spanM), dress: amber(W.barTube), pose: still(0, 0, W.tube) }, (moment) => [glint(spanM, px, W.light, 0, (W.bar[0] + W.dotY) / 2, swell(moment, W.beats))], G.amber),
     ];
   }
   if (code === 'thermometer') {
@@ -358,22 +356,22 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   if (code === 'umbrella') {
     // The umbrella tips about its handle once a loop; with the reduced-motion word it is still and a gleam crosses the canopy once per loop (MOTION 5).
     const U = G.umbrella, gleam = crosses(U.gleam, [[-U.canopy * 0.7, U.canopyY * 0.8], [0, U.canopyY], [U.canopy * 0.7, U.canopyY * 0.8]]);
-    return [lit({ key: 'umbrella', mesh: () => umbrellaMesh(spanM), dress: body, pose: (moment) => at(U.pivot[0], U.pivot[1], 0, moment.reduced ? 0 : swingDeg(U.swingDeg, U.canopyY, moment.px) * Math.sin(TURN * moment.loop)) }, (moment) => (moment.reduced ? gleam(moment) : []))];
+    return [lit({ key: 'umbrella', mesh: () => umbrellaMesh(spanM), dress: pale, pose: (moment) => at(U.pivot[0], U.pivot[1], 0, moment.reduced ? 0 : swingDeg(U.swingDeg, U.canopyY, moment.px) * Math.sin(TURN * moment.loop)) }, (moment) => (moment.reduced ? gleam(moment) : []))];
   }
   if (code === 'uv') {
     // The family's own sun, small and still, with a shield before it: the light in the sun's core rises and falls (MOTION 5; kept with the reduced-motion word).
     const U = G.uv;
     return [
       ...familyPieces('I01', spanM * U.sun, scale, px, where).map((piece): Piece => lit({ ...piece, pose: () => at(U.sunAt[0], U.sunAt[1], 0) }, (moment) => [glint(spanM, px, U.core, 0, 0, swell(moment))], G.amber)),
-      { key: 'shield', mesh: () => shieldMesh(spanM), dress: body, pose: still(U.shieldAt[0], U.shieldAt[1], U.sun / 2) },
+      { key: 'shield', mesh: () => shieldMesh(spanM), dress: pale, pose: still(U.shieldAt[0], U.shieldAt[1], U.sun / 2) },
     ];
   }
   // A gleam crosses the pupil once a loop; the eye does not blink (MOTION 5; kept with the reduced-motion word).
-  if (code === 'eye') return [lit({ key: 'eye', mesh: () => eyeMesh(spanM), dress: body, pose: still() }, crosses(G.eye.gleam, [G.eye.from, G.eye.to]))];
+  if (code === 'eye') return [lit({ key: 'eye', mesh: () => eyeMesh(spanM), dress: pale, pose: still() }, crosses(G.eye.gleam, [G.eye.from, G.eye.to]))];
   if (code === 'leaf') {
     // The leaf sways about its stem once a loop; with the reduced-motion word it is still and a gleam runs along the midrib once per loop (MOTION 5).
     const L = G.leaf, gleam = crosses(L.gleam, [[0, L.stem], [0, L.long]]);
-    return [lit({ key: 'leaf', mesh: () => leafMesh(spanM), dress: body, pose: (moment) => at(L.pivot[0], L.pivot[1], 0, L.restDeg + (moment.reduced ? 0 : swingDeg(L.swingDeg, L.long, moment.px) * Math.sin(TURN * moment.loop))) }, (moment) => (moment.reduced ? gleam(moment) : []))];
+    return [lit({ key: 'leaf', mesh: () => leafMesh(spanM), dress: pale, pose: (moment) => at(L.pivot[0], L.pivot[1], 0, L.restDeg + (moment.reduced ? 0 : swingDeg(L.swingDeg, L.long, moment.px) * Math.sin(TURN * moment.loop))) }, (moment) => (moment.reduced ? gleam(moment) : []))];
   }
   if (code === 'hail') {
     // The list's own cloud, and three balls under it that fall in turn: one a beat, a fall 0.43 of the beat long, then back to its place; one per 2 beats with the reduced-motion word (MOTION 5).
@@ -389,9 +387,9 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   if (code === 'layers') {
     // The three plates lift 1.5 px and settle one after another, bottom to top, the wave once a loop; with the reduced-motion word they are still and a gleam crosses the top plate once per loop (MOTION 5).
     const L = G.layers, top = L.y[L.y.length - 1], gleam = crosses(L.gleam, [[-L.half * 0.7, top], [L.half * 0.7, top]]);
-    return [lit({ key: 'layers', mesh: () => pieced(L.y.map(() => layerMesh(spanM))), dress: body, pose: still(), lanes: (moment) => L.y.map((y, n) => {
+    return [lit({ key: 'layers', mesh: () => pieced(L.y.map(() => layerMesh(spanM))), dress: pale, pose: still(), lanes: (moment) => L.y.map((y, n) => {
       const u = ((((moment.loop - n * L.apart) % 1) + 1) % 1) / L.window, up = moment.reduced || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2;
-      return at(0, y + (up * G.liftPx) / moment.px, n * L.depth * 2);
+      return at(0, y + (up * G.liftPx) / moment.px, n * L.tube);
     }) }, (moment) => (moment.reduced ? gleam(moment) : []))];
   }
   // A code not made yet: the one named stand-in body (settings: STAND_IN_CODES_NOT_MADE), never nothing.
