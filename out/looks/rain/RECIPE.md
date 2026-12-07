@@ -33,6 +33,21 @@ The ice's fall (row `ice-fall`, built Dec 6, 2026, plain first):
 - `parts.ts` `createIceFallDrawer`: the drawer, round bodies through `dressGlass`. `icePlateOf`: the plate's place,
   read from the frame's `ice-plate` object, its top by the water's own `ICE_PLATE.thick` (an import, no copy).
 
+The boxed rain's patch (the Map; added Dec 6, 2026, 11:55 PM MT for head `a046674d` on tree 34 `fac8297a`):
+
+- `setup.ts` `patchLight`, `updateRainUniforms` (`uPatch`, `uPatchLight`): where the patch lies (the box's floor,
+  past its foot by `RAIN.patch.reach`, its middle downwind by `leanTan` over the box's fall) and how strong it is
+  (the rain's class by `byRate`, and the box's height by `fallM`: the Storm's and the Warning's 0.036 m throw none).
+- `shaders.ts` `VEIL_VERT`, `VEIL_FRAG`: the veil's own draw laid flat on the floor when `uPatchLight.y` is over 0;
+  a soft body opened by wisps along the wind, and two layers of sparks. Its colour is the sky's zenith fill through
+  `light()` times `RAIN.patch.light`: no tint, no lamp, no draw added (MEASURED: Desktop `/map` frame 120 draws 64
+  calls and 203,536 triangles with it).
+- What it is not yet, by eye beside approved Desktop 09: see the sheet in this folder. It is fainter and more
+  lavender than the picture's cyan-white, and lies about 80 px higher on the frame (under the cloud's belly).
+
+The runs by level (fault 144): `flight.ts` `sayRunsMost`, said by `slots.ts` `slotInUse`: a list that keeps a share
+of its slots (the level `low`) is cut into `RAIN.flight.partsThinned` (32) runs, the others into `parts` (64).
+
 ## The settings that matter (src/world/weather/settings.ts)
 
 - `RAIN.near.thread` 1.6: the thread's share of the small lights. The lead's ruling: it stays. At 40 every mark
