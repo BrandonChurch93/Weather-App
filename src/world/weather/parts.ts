@@ -3,7 +3,7 @@
 // the object's own wind), drawn as small glass bodies through the glass's own dress (src/world/glass/dress.ts), so
 // it reads the same picture behind, the same panorama and the same light() as every other glass. No lamp, no tint.
 // The ice's fall (`ice-fall`): the drips, the pellets and the beads on the plate of ice, small round bodies through the same dress.
-import { Matrix4 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { dressGlass, GLASS_PASSES, type GlassDress } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
@@ -24,26 +24,38 @@ export function snowBox(object: WorldObject): SnowBox {
   return { x, z, w: w * sx, d: d * sz, top: y + (h * sy) / 2 };
 }
 
+/** The flecks of the driving snow a layout keeps in the air at a level (SNOW.driving.count, levelCount; capture's `final` is `high`). */
+export function drivingCount(layout: keyof typeof SNOW.driving.count, tier: 'final' | keyof typeof SNOW.driving.levelCount): number {
+  return Math.round(SNOW.driving.count[layout] * SNOW.driving.levelCount[tier === 'final' ? 'high' : tier]);
+}
+
+/**
+ * What a level eye sees of a frame, as tangents (./snow.ts, SnowAir.view): half the frame across (its wider side of
+ * the axis), the frame's top over the horizon, and the view's turn. None where the eye is not level (the Map).
+ */
+export function snowView(frame: WorldFrame): readonly [number, number, number] | undefined {
+  const { camera, format } = frame;
+  if (camera.pitchDeg !== 0 || camera.horizonY === null) return undefined;
+  return [Math.max(camera.axisX, format.width - camera.axisX) / camera.focalPx, camera.horizonY / camera.focalPx, Math.tan((camera.yawDeg * Math.PI) / 180)];
+}
+
 /**
  * Which flakes of the list a frame shows (MOTION 3.9, Data and Reduced motion; 9.1, 9.2 by the rain's own reader of
  * the births, ./births.ts): the count by the snow's word, halved under reduced motion, times the object's `born`.
  */
-export function flakesShown(flakes: readonly Flake[], object: WorldObject, driving: boolean, reduced: boolean, loopS: number): { list: Flake[]; stoppedS: number; startedS: number } {
+export function flakesShown(flakes: readonly Flake[], object: WorldObject, driving: boolean, reduced: boolean, loopS: number, flecks: number = drivingCount('desktop', 'high')): { list: Flake[]; stoppedS: number; startedS: number } {
   const births = rainBirths(object, { loopSeconds: loopS }), k = Math.min(births.countK, 1) * (reduced ? SNOW.reduced.countK : 1);
   const word = typeof object.values.snowWord === 'string' ? object.values.snowWord : null;
   const large = flakes.filter((flake) => flake.large), small = flakes.filter((flake) => !flake.large);
   const list = driving
-    ? [...small, ...large].slice(0, Math.round(SNOW.driving.count * k))
+    ? [...small, ...large].slice(0, Math.round(flecks * k))
     : [...large.slice(0, Math.round(snowCount(word) * k)), ...small.slice(0, Math.round(snowCount(word) * SNOW.smallPer * k))];
   return { list, stoppedS: births.stoppedS, startedS: births.startedS };
 }
 
-type Make = 'large' | 'small' | 'driving';
-const MAKES: Record<Make, { sizeM: number }> = {
-  large: { sizeM: middle(SNOW.large.sizeM) },
-  small: { sizeM: middle(SNOW.small.sizeM) },
-  driving: { sizeM: middle(SNOW.driving.sizeM) },
-};
+/** A make of flake: the large flake, the small grain, or the driving snow's fleck of one layer (SNOW.driving.layers, by its number). */
+type Make = 'large' | 'small' | number;
+const makeSizeM = (make: Make): number => middle(make === 'large' ? SNOW.large.sizeM : make === 'small' ? SNOW.small.sizeM : SNOW.driving.sizeM);
 
 /** The snow's drawer. */
 export function createSnowDrawer(context: PartContext): PartDrawer {
@@ -53,15 +65,18 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
   const dressOf = (make: Make) => {
     let one = dresses.get(make);
     if (!one) {
-      const mesh = flakesMesh(MAKES[make].sizeM, make, SNOW.perDraw), glass = SNOW.glass;
-      one = { dress: dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: glass.rim, rimThin: glass.rimThin, blur: glass.blur, edgeCoverPx: glass.edgeCoverPx, glint: { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, glass.frost.massM]], sigmaPerM: glass.frost.perM, tileM: 1, noise: 0, bright: glass.frost.bright, cover: glass.frost.cover, sun: glass.frost.sun, fill: glass.frost.fill, facet: glass.frost.facet } }), triangles: mesh.indices.length / 3 / SNOW.perDraw };
+      const glass = SNOW.glass, layers = SNOW.driving.layers, fleck = typeof make === 'number';
+      const mesh = flakesMesh(makeSizeM(make), fleck ? 'fleck' : make, SNOW.perDraw);
+      one = { dress: dressGlass(context.renderer, mesh, { body: 'solid', grade: 'light', floorM: glass.floorM, rim: fleck ? 0 : glass.rim, rimThin: fleck ? 0 : glass.rimThin, blur: glass.blur, edgeCoverPx: fleck ? 0 : glass.edgeCoverPx, ...(fleck ? { arrival: { spread: layers.sharp[make]! } } : {}), glint: fleck ? { gain: 0, tight: glass.glint.tight } : { ...glass.glint }, reachM: glass.reachM, milk: { lobes: [[0, 0, 0, glass.frost.massM]], sigmaPerM: glass.frost.perM, tileM: 1, noise: 0, bright: fleck ? layers.bright : glass.frost.bright, cover: glass.frost.cover, sun: glass.frost.sun, fill: glass.frost.fill, facet: glass.frost.facet } }), triangles: mesh.indices.length / 3 / SNOW.perDraw };
+      // A fleck is whole at its middle and nothing at its edge: the glass's forming, held at the share that ends at the outline.
+      if (fleck) one.dress.arrival(layers.sharp[make]! / (1 + layers.sharp[make]!), 0, layers.opacity[make]!);
       dresses.set(make, one);
     }
     return one;
   };
   // The frame's flakes, placed once a frame (on its first pass) and drawn in each pass from the same places.
   const groups = new Map<Make, Matrix4[]>();
-  const none = new Matrix4().makeScale(0, 0, 0), model = new Matrix4(), turn = new Matrix4();
+  const none = new Matrix4().makeScale(0, 0, 0), model = new Matrix4(), turn = new Matrix4(), toEye = new Vector3(), path = new Vector3(), up = new Vector3();
   let placedFor: WorldFrame | null = null, last = { flakes: 0, shown: 0, draws: 0, driving: false };
   const place = (frame: WorldFrame, objects: readonly WorldObject[]): void => {
     for (const list of groups.values()) list.length = 0;
@@ -70,19 +85,26 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
     for (const object of objects) {
       const box = snowBox(object);
       if (!(box.top > 0) || !(box.w > 0)) continue;
-      const air = snowAir(frame.air, frame.camera.headingDeg, num(object.values.windMph));
-      const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving, reduced, loopS);
+      const air = { ...snowAir(frame.air, frame.camera.headingDeg, num(object.values.windMph)), eye: frame.camera.position, view: snowView(frame) };
+      const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving, reduced, loopS, drivingCount(frame.format.layout, frame.format.tier));
       driving = driving || air.driving;
       asked += list.length;
       for (const flake of list) {
         const now = flakeAt(flake, loop, loopS, box, air, MOTION.S, reduced);
         // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
         if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
-        const make: Make = air.driving ? 'driving' : flake.large ? 'large' : 'small', scale = (now.sizeM / MAKES[make].sizeM) * now.grown;
+        const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown;
         const list = groups.get(make) ?? [];
         groups.set(make, list);
-        // A driven flake is the streak the shutter leaves of it (MOTION 3.10): its own size across, and along its path its size and the named share of the way it goes in the shutter's time.
-        if (air.driving) list.push(new Matrix4().makeTranslation(now.x, now.y, now.z).multiply(turn.makeRotationZ(now.pathRad)).multiply(turn.makeScale(scale * (1 + (now.speedMS * MOTION.shutterS * SNOW.driving.streak) / now.sizeM), scale, scale)));
+        // A driven flake is the fleck the shutter leaves of it (MOTION 3.10): along its path its size and the named share of the way it goes in the shutter's time, across the named share of its size, and round both ways what its layer's lens adds.
+        if (air.driving) {
+          const blur = SNOW.driving.layers.blurM[now.layer]! / now.sizeM, across = scale * (SNOW.driving.wide + blur), along = scale * (1 + blur + (now.speedMS * MOTION.shutterS * SNOW.driving.streak) / now.sizeM);
+          // Turned to the eye: its own z along the sight, its x along its path as the eye sees it.
+          toEye.set(air.eye[0] - now.x, air.eye[1] - now.y, air.eye[2] - now.z).normalize();
+          path.set(Math.cos(now.pathRad), Math.sin(now.pathRad), 0).addScaledVector(toEye, -(Math.cos(now.pathRad) * toEye.x + Math.sin(now.pathRad) * toEye.y)).normalize();
+          up.crossVectors(toEye, path);
+          list.push(new Matrix4().makeBasis(path.multiplyScalar(along), up.multiplyScalar(across), toEye.multiplyScalar(across)).setPosition(now.x, now.y, now.z));
+        }
         else list.push(new Matrix4().makeTranslation(now.x, now.y, now.z).multiply(turn.makeRotationY(now.turn)).multiply(turn.makeRotationZ(now.roll + now.rock)).multiply(turn.makeScale(scale, scale, scale)));
         shown += 1;
       }
@@ -96,7 +118,8 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
       if (placedFor !== pass.frame) { place(pass.frame, pass.objects); placedFor = pass.frame; }
       let draws = 0;
       for (const [make, places] of groups) {
-        if (places.length === 0) continue;
+        // A fleck is drawn in the glass's one pass (SNOW.driving.passes): a draw holds few of them, and the table of draws is law.
+        if (places.length === 0 || (typeof make === 'number' && !SNOW.driving.passes.includes(pass.name))) continue;
         const { dress } = dressOf(make);
         for (let from = 0; from < places.length; from += SNOW.perDraw) {
           const some = places.slice(from, from + SNOW.perDraw);
@@ -107,7 +130,7 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
       }
       last.draws = draws;
     },
-    info: () => ({ part: 'snow', ...last, trianglesEach: { large: dresses.get('large')?.triangles ?? 0, small: dresses.get('small')?.triangles ?? 0, driving: dresses.get('driving')?.triangles ?? 0 } }),
+    info: () => ({ part: 'snow', ...last, trianglesEach: Object.fromEntries([...dresses].map(([make, one]) => [String(make), one.triangles])) }),
     dispose() { for (const one of dresses.values()) one.dress.dispose(); dresses.clear(); },
   };
 }
