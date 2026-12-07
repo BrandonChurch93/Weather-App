@@ -393,14 +393,15 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
   // THE DOOR BEHIND THE PRELOADER (kit/03-METHOD.md part 16; the lead's order of Dec 7, 2026, 8:21 and 8:32 AM MT: the door named `small-icons` answered done while four of its programs still linked in the first frame, for it had no
   // door at all). The door walks the frame's icons by the draw's own text (`walk`), so its dresses are the draw's by the one key, and where the draw would draw a dress the door meets the dress's programs instead (the glass's own
-  // door, `dress.warmBuffers()`, one material a call): it goes on until the renderer's count of programs has risen, and answers "more" then (ONE LINK A CALL: what stands long is a link; the world's word of 8:33 AM MT), or until
+  // door, `dress.warmBuffers(pass)`, one material a call, of the pass the walk stands in alone): it goes on until the renderer's count of programs has risen, and answers "more" then (ONE LINK A CALL: what stands long is a link; the world's word of 8:33 AM MT), or until
   // every dress has answered that none is left. `door` is null in a draw. The walk of a door skips nothing for an icon that has not come yet (it will), draws nothing and writes no readout.
   let door: { programs: number; more: boolean } | null = null;
   const programs = () => context.renderer.info?.programs?.length ?? 0;
   const put = (dress: GlassDress, pass: PartPass, at: Matrix4, places?: Matrix4[], looks?: Parameters<GlassDress['draw']>[3]): boolean => {
     if (!door) return dress.draw(pass, at, places, looks);
-    // A dress has four materials at the most (the three passes' and the ring): no more calls than that, so a dress that says "more" for ever (no uniforms published yet) holds the door open and not the page.
-    for (let n = 0; n < 4 && !door.more; n += 1) { const left = dress.warmBuffers(); door.more = programs() > door.programs || (left && n === 3); if (!left) break; }
+    // The dress meets the materials of THIS pass alone (the world's `warmBuffers(pass)`, Dec 7, 2026, 9:26 AM MT: a dress drawn in one pass met two programs no frame draws), two at the most (the glass's and its ring): no more calls
+    // than that, so a dress that says "more" for ever (no uniforms published yet) holds the door open and not the page. The call that answers false has made the pass's last link, so the count is read after it too.
+    for (let n = 0; n < 2 && !door.more; n += 1) { const left = dress.warmBuffers(pass.name); door.more = programs() > door.programs || (left && n === 1); if (!left) break; }
     return false;
   };
   const walk = (pass: PartPass): void => {
