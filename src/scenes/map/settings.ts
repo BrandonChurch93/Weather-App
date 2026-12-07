@@ -118,6 +118,17 @@ export const FALL_PART = 'rain';
 export const FALL_WIDTH_SHARE = 0.74;
 export const FALL_FOOT_M = SLAB_THICK_M;
 export const FALL_GAP_VALUE = 'gapM';
+/**
+ * THE FALL'S WORD FOR THE CARRY (the lead's order of Dec 7, 2026, 1:00 AM MT, THE FALL (c)): a share from 0 to 1 on the world's
+ * rain beside `FALL_GAP_VALUE`, read by the rain's drawer under `RAIN.box`. 0 (`FALL_OPEN`): the open rain; 1 (`FALL_BOXED`): the
+ * Map's boxed rain; between, every drop stands at the mix of its two places. The stage says 0 wherever the world's rain is staged
+ * open and 1 on the Map; the rain is ONE object under one id on both screens, so the mover's fold eases the number through Now to
+ * the Map and back by the travelling cloud's own share (`swell` over the move's whole length), with no step. The gap's word is the
+ * Map's side's alone: in the fold it is no number until the words change hands, and the gap is then the box's own height.
+ */
+export const FALL_BOXED_VALUE = 'boxed';
+export const FALL_OPEN = 0;
+export const FALL_BOXED = 1;
 
 /**
  * The storm cells (SCREENS section 4: one over each warned storm), named stand-ins. Each stands over its storm's own point on the slab,
