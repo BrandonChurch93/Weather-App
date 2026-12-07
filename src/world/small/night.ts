@@ -30,7 +30,7 @@ export function nightMesh(body: NightBody, spanM: number): FamilyMesh {
 /** A night body's dress: clear glass at the full grade, its bright line and its thick rim's inner line from its table. */
 export function nightDress(body: NightBody, spanM = 1): GlassDressOptions {
   const look = body.dress, frost = look.frost;
-  return { ...(frost ? { milk: { ...milky(frost.mass * spanM, frost, frost.at.map((at): Point => [at[0] * spanM, at[1] * spanM])), noise: frost.noise, tileM: frost.tile * spanM } } : {}), body: 'solid', grade: 'full', blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(look.tube ? { tube: look.tube } : {}), ...(look.glint ? { glint: look.glint } : {}), ...(look.tint ? { rimTint: look.tint } : {}), ...(look.edgePx ? { edgeCoverPx: look.edgePx } : {}), ...(look.reachM ? { reachM: look.reachM } : {}) };
+  return { ...(frost ? { milk: { ...milky(frost.mass * spanM, frost, frost.at.map((at): Point => [at[0] * spanM, at[1] * spanM])), noise: frost.noise, tileM: frost.tile * spanM } } : {}), body: 'solid', grade: 'full', blur: look.blur, rim: look.rim, rimThin: look.rimThin, ...(look.tube ? { tube: look.tube } : {}), ...(look.glint ? { glint: look.glint } : {}), ...(look.tint ? { rimTint: look.tint } : {}), ...(look.edgePx ? { edgeCoverPx: look.edgePx } : {}), ...(look.reachM ? { reachM: look.reachM } : {}), ...(look.rimLit ? { rimLit: look.rimLit } : {}) };
 }
 
 /** The drawer of one night part: every object the frame stages of it, each at the grade its arrival hands (./arrival.ts). */
