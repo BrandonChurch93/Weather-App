@@ -141,8 +141,10 @@ export const PANS_SLOPE_GLSL = /* glsl */ `
       for(int i = 0; i < ${PANS.pans}; i++){
         vec4 pn = PANS_LIST[i]; vec2 own = PANS_RIDE[i];
         vec2 ride = vec2(own.x * nLoop.x - own.y * nLoop.y, own.y * nLoop.x + own.x * nLoop.y); // the cosine and sine of the pan's phase now
-        vec2 q0 = p.xz - (uPans.xy + pn.xy + ${f(PANS.nudgeM, 5)} * ride); float far = pn.z * ${f(REACH)} + ${f(Math.max(PANS.lineM * PANS.lineReach, PANS.imageM * PANS.imageReach), 5)};
-        if(dot(q0, q0) <= far * far){ // clear of this pan: nothing of it is read
+        vec2 q0 = p.xz - (uPans.xy + pn.xy + ${f(PANS.nudgeM, 5)} * ride);
+        // Across the view and along it (away from the eye): the pan with its water line fills a box, and its image a strip before it.
+        float qa = q0.x * along.y - q0.y * along.x; float qt = dot(q0, along); float far = pn.z * ${f(REACH)} + ${f(PANS.lineM * PANS.lineReach, 5)};
+        if(abs(qa) <= far && qt <= far && qt >= -(pn.z * ${f(REACH)} + ${f(PANS.imageM * PANS.imageReach, 5)})){ // clear of this pan: nothing of it is read
           float rock = ${f(ROCK, 5)} * ride.y;
           float e0; float r0 = panReach(q0, i, pn.z, rock, e0);
           float top = 1.0 - smoothstep(e0 - nSoft, e0 + nSoft, r0);
@@ -150,16 +152,17 @@ export const PANS_SLOPE_GLSL = /* glsl */ `
           nTop = max(nTop, top);
           if(r0 - e0 < nOut){
             nOut = max(r0 - e0, 0.0);
-            nBefore = step(0.0, -dot(q0, along)) * (1.0 - smoothstep(${f(PANS.imageSide[0])} * pn.z, ${f(PANS.imageSide[1])} * pn.z, abs(q0.x * along.y - q0.y * along.x)));
+            nBefore = step(0.0, -qt) * (1.0 - smoothstep(${f(PANS.imageSide[0])} * pn.z, ${f(PANS.imageSide[1])} * pn.z, abs(qa)));
             // Off every pan the grain is read on the nearest one, so its image breaks as its crumbs do.
             if(nTop <= 0.0){ panOwn = pn.w; panQ = q0; panDir = safeNormalize2(p.xz - q0 - uCamPos.xz); nRock = rock; }
           }
         }
       }
       pan = nTop * uPans.z;
-      panLine = (1.0 - nTop) * uPans.z * exp(-nOut / ${f(PANS.lineM, 5)});
+      // Both fall to nothing at their reach (not to a small share that never ends), so the colour's piece is not read beyond it.
+      panLine = (1.0 - nTop) * uPans.z * max(exp(-nOut / ${f(PANS.lineM, 5)}) - ${f(Math.exp(-PANS.lineReach), 5)}, 0.0) * ${f(1 / (1 - Math.exp(-PANS.lineReach)), 5)};
       // Its image: before the pan (broken into flecks where the colour is laid).
-      panImage = (1.0 - nTop) * uPans.z * nBefore * exp(-nOut / ${f(PANS.imageM, 5)});
+      panImage = (1.0 - nTop) * uPans.z * nBefore * max(exp(-nOut / ${f(PANS.imageM, 5)}) - ${f(Math.exp(-PANS.imageReach), 5)}, 0.0) * ${f(1 / (1 - Math.exp(-PANS.imageReach)), 5)};
       panQ = vec2(panQ.x - nRock * panQ.y, panQ.y + nRock * panQ.x);
       float nHeld = 1.0 - ${f(PANS.rigid)} * pan;
       sl *= nHeld; slow *= nHeld;

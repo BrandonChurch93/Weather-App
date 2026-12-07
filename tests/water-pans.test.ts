@@ -25,7 +25,8 @@ describe('the pans of ice in the sea', () => {
     expect(held).toBeGreaterThan(0); expect(held).toBeLessThan(from);
     const slope = src.slice(src.indexOf('if(uPans.z > 0.0 && abs(nRel.x) < '), held);
     expect(slope).not.toContain('textureLod('); expect(slope).not.toContain('texture(');
-    expect(slope).toContain('if(dot(q0, q0) <= far * far){ // clear of this pan: nothing of it is read');
+    expect(slope).toContain('){ // clear of this pan: nothing of it is read');
+    expect(slope).toContain('if(abs(qa) <= far && qt <= far && qt >= -(');
     // The debt of Dec 6, 2026 (the lead: `cold` at 3 % or under): ONE outline a pan, with no arc tangent and no sine.
     expect(slope.split('panReach(').length - 1).toBe(1);
     const reach = src.slice(src.indexOf('float panReach('), src.indexOf('return r;', src.indexOf('float panReach(')));
