@@ -228,6 +228,11 @@ export interface RuntimeOptions {
   devicePixelRatio: number;
   /** Given in live, autopilot and probe. Never in capture. */
   clock: InjectedClock | null;
+  /**
+   * Live: the clock motion time is read from, where it is not `clock` itself (kit/spec/MOTION.md 2.1, A page that was not being drawn:
+   * the page's own, which goes on by the time between two drawn frames and by no more than the cap). World time is always read from `clock`.
+   */
+  motionClock?: InjectedClock | null;
   /** The real instant at start, for Live data only. */
   realStartMs: number | null;
   /** The values of the address in view for the scenes, from the value source of src/data/. Null or left out: a scene stages from the config's own figures. */
@@ -354,6 +359,14 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 /** Resolves when the browser has shown the drawn frame. It changes no pixel. */
 function shown(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+}
+
+/**
+ * Live: the bars motion stands on at a frame. Read from the page's own motion clock where one is given (`RuntimeOptions.motionClock`),
+ * else from the clock itself, as before that member was there.
+ */
+export function liveMotionBarsOf(clock: InjectedClock, motionClock: InjectedClock | null | undefined, liveBeatSeconds: number): number {
+  return motionAtSeconds((motionClock ?? clock).seconds(), liveBeatSeconds);
 }
 
 export function createRuntime(options: RuntimeOptions): Runtime {
@@ -1372,7 +1385,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (!clock) return;
       const seconds = clock.seconds();
       frameNumber = null;
-      motionBars = motionAtSeconds(seconds, config.motion.liveBeatSeconds);
+      motionBars = liveMotionBarsOf(clock, options.motionClock, config.motion.liveBeatSeconds);
       if (openingForm !== null && liveFramesDrawn <= OPENING_COUNTS_AFTER_FRAMES) openingZeroBars = motionBars;
       liveFramesDrawn += 1;
       // A change of the address or of the layout starts its move at this frame's motion time.
