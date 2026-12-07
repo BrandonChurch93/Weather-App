@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../tools/lib/facts.mjs';
-import { DROPPED_CHUNKS, THREE_FILE, THREE_PINNED, chunkRows, chunkText, dropChunksText, threeChunks } from '../tools/lib/three-chunks.mjs';
+import { DROPPED_CHUNKS, LEFT_OUT, THREE_FILE, THREE_PINNED, chunkRows, chunkText, dropChunksText, threeChunks } from '../tools/lib/three-chunks.mjs';
 
 /** The texts the product keeps, in the table's own order: 88 of three's 141. A change of this list is a change of what a visitor's page can draw. */
 const KEPT = [
@@ -142,16 +142,49 @@ test('nothing unreached is still shipped: the kept list is what the kept materia
   assert.deepEqual(names.filter((name) => kept.has(name)), KEPT);
 });
 
-test('the step takes the named rows out of the table and nothing else', () => {
+test('the step takes the named rows\' texts out of the table and nothing else', () => {
   const lean = dropChunksText(three);
   assert.equal(lean.dropped, DROPPED_CHUNKS.length);
-  assert.deepEqual(chunkRows(lean.text).rows.map((row) => row.name), KEPT);
-  assert.equal(three.length - lean.text.length, rows.filter((row) => dropped.has(row.name)).reduce((sum, row) => sum + row.line.length + 1, 0));
+  const after = chunkRows(lean.text).rows;
+  assert.deepEqual(after.filter((row) => row.holder !== null).map((row) => row.name), KEPT);
+  // An included text's row is gone; a material's own shader's row stays, without its text (the next test).
+  assert.deepEqual(after.filter((row) => row.holder === null).map((row) => row.name), rows.filter((row) => dropped.has(row.name) && row.own).map((row) => row.name));
+  for (const row of rows.filter((one) => dropped.has(one.name))) assert.equal(lean.text.includes(`: ${row.holder},`) || lean.text.includes(`: ${row.holder}\n`), false, `${row.name}'s text is still read by the table`);
+  assert.equal(three.length - lean.text.length, rows.filter((row) => dropped.has(row.name)).reduce((sum, row) => sum + (row.own ? row.holder.length - `"#include <${row.name}${LEFT_OUT}>"`.length : row.line.length + 1), 0));
   // Outside the table the library is as written.
   const head = three.indexOf('\nconst ShaderChunk = {\n'), end = three.indexOf('\n};', head);
   assert.equal(lean.text.slice(0, head), three.slice(0, head));
   assert.equal(lean.text.slice(lean.text.indexOf('\n};', head)), three.slice(end));
   assert.ok(lean.chars > 60000, `the dropped texts are ${lean.chars} characters`);
+});
+
+test('a page that asked for a text left out would stop by the text\'s name: three\'s own throw, never a draw without it', () => {
+  // three resolves an include in one place, and throws by the name where the table has no such row.
+  const pattern = /\nconst includePattern = (\/.+\/)gm;\n/.exec(three);
+  assert.ok(pattern, 'three\'s pattern of an include is not found as written');
+  const include = new RegExp(pattern[1].slice(1, -1), 'm');
+  const replacer = three.slice(three.indexOf('\nfunction includeReplacer( match, include ) {'), three.indexOf('\nfunction includeReplacer( match, include ) {') + 400).replace(/\s+/g, ' ');
+  assert.ok(replacer.includes("const string = ShaderChunk[ include ]; if ( string === undefined ) { throw new Error( 'THREE.WebGLProgram: Can not resolve #include <' + include + '>' ); }"), replacer);
+  // So a shader that includes a dropped text stops there. A material whose own two shaders are dropped is handed one
+  // line each that three reads as an include of a name no row has: the same throw, which says the shader's name.
+  const lean = dropChunksText(three), after = chunkRows(lean.text).rows, names = new Set(after.map((row) => row.name));
+  const stops = after.filter((row) => row.holder === null);
+  assert.equal(stops.length, 18);
+  for (const row of stops) {
+    assert.equal(row.own, true);
+    const text = JSON.parse(/: (".+"),?$/.exec(row.line)[1]), read = include.exec(text);
+    assert.ok(read && read[0] === text, `${row.name}: three does not read ${text} as an include`);
+    assert.equal(read[1], `${row.name}${LEFT_OUT}`);
+    assert.equal(names.has(read[1]), false);
+  }
+  // Every material three draws with a dropped pair is one of those, both of its shaders: none is left half.
+  for (const [name, pair] of pairs) {
+    const out = pair.filter((text) => dropped.has(text));
+    assert.ok(out.length === 0 || out.length === pair.length, `${name} would be left with one of its two shaders`);
+    for (const text of out) assert.ok(stops.some((row) => row.name === text), `${name}'s ${text} would be read as nothing`);
+  }
+  // The step does not run twice over one library.
+  assert.throws(() => dropChunksText(lean.text), /already left out/);
 });
 
 test('the step fails on a name that is no row, on a name said twice, on a kept text that includes a dropped one and on a library with no table', () => {
@@ -167,7 +200,7 @@ test('in a build the step changes three\'s one file, leaves every other, and fai
   assert.equal(step.transform.call(fail, 'const a = 1;', join(ROOT, 'src', 'app', 'main.tsx')), null);
   assert.throws(() => step.buildEnd.call(fail), /did not pass through/);
   const lean = step.transform.call(fail, three, `${join(ROOT, 'node_modules', THREE_FILE)}?v=1`);
-  assert.deepEqual(chunkRows(lean.code).rows.map((row) => row.name), KEPT);
+  assert.deepEqual(chunkRows(lean.code).rows.filter((row) => row.holder !== null).map((row) => row.name), KEPT);
   assert.equal(step.totals.dropped, DROPPED_CHUNKS.length);
   step.buildEnd.call(fail);
 });

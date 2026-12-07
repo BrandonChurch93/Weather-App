@@ -6,7 +6,10 @@
 // three's own inner materials (the background's, the cube's, the depth's, the distance's, the shadow's) reach.
 //
 // The step takes each named row out of the table. The text behind a row is then read by nothing and the bundler
-// leaves it out. It FAILS THE BUILD where a name is not a row of the table, where a kept text includes a dropped one,
+// leaves it out. A page that still asked for one would stop by the text's name and draw nothing without it: a shader
+// that includes a text left out meets three's own throw (`Can not resolve #include <name>`), and a material whose own
+// two shaders are left out is handed, in their place, one line that includes a name no row has (`<name>.left_out`),
+// so three throws the same way and says which. It FAILS THE BUILD where a name is not a row of the table, where a kept text includes a dropped one,
 // where three is not the version the list was read against and where three never passed through it. It is handed to
 // the product's build alone, by tools/build.mjs beside the other lean steps and under their switch (BUILD_LEAN=0 and
 // BUILD_LEAN=shaders ship three whole): the film's page, whose phone is a standard material, the dev server, the
@@ -44,19 +47,22 @@ export const DROPPED_CHUNKS = Object.freeze([
 ]);
 
 const TABLE_HEAD = '\nconst ShaderChunk = {\n';
+/** What a material's own shader that is left out becomes: one line that three cannot resolve, so it throws by this name. */
+export const LEFT_OUT = '.left_out';
 const INCLUDE = /#include +<([\w.]+)>/g;
 
-/** The table as written: its lines, and of each row the text's name, the name of the constant that holds it and the row's own line. */
+/** The table as written: its lines, and of each row the text's name, the name of the constant that holds it (none where the step has left the text out and the row stops by name), whether it is a material's own shader (the table's second half) and the row's own line. */
 export function chunkRows(text) {
   const head = text.indexOf(TABLE_HEAD);
   if (head < 0 || text.indexOf(TABLE_HEAD, head + 1) >= 0) throw new Error('three: `const ShaderChunk = {` is not in the library once');
   const end = text.indexOf('\n};', head);
   const lines = text.slice(head + TABLE_HEAD.length, end).split('\n');
   // An empty line parts the table's two halves (the texts included, the materials' own shaders): it is no row and stays.
-  const rows = lines.filter((line) => line !== '').map((line) => {
-    const read = /^\t(\w+): ([\w$]+),?$/.exec(line);
-    if (!read) throw new Error(`three: a row of the shader table is not a name and a text: ${line.trim()}`);
-    return { name: read[1], holder: read[2], line };
+  const parted = lines.indexOf('');
+  const rows = lines.map((line, at) => ({ line, own: parted >= 0 && at > parted })).filter((one) => one.line !== '').map(({ line, own }) => {
+    const read = /^\t(\w+): (?:([\w$]+)|"#include <(\w+)\.left_out>"),?$/.exec(line);
+    if (!read || (read[3] !== undefined && read[3] !== read[1])) throw new Error(`three: a row of the shader table is not a name and a text: ${line.trim()}`);
+    return { name: read[1], holder: read[2] ?? null, own, line };
   });
   return { head, end, lines, rows };
 }
@@ -73,6 +79,8 @@ export function chunkText(text, holder) {
 export function dropChunksText(text, names = DROPPED_CHUNKS) {
   const { head, end, lines, rows } = chunkRows(text), out = new Set(names);
   if (out.size !== names.length) throw new Error('three: a text is named twice in the list of dropped ones');
+  const twice = rows.find((row) => row.holder === null);
+  if (twice) throw new Error(`three: the text ${twice.name} is already left out of this library`);
   const known = new Set(rows.map((row) => row.name));
   const unknown = names.filter((name) => !known.has(name));
   if (unknown.length > 0) throw new Error(`three: no row of the shader table is named ${unknown.join(', ')}`);
@@ -82,8 +90,9 @@ export function dropChunksText(text, names = DROPPED_CHUNKS) {
     if (out.has(row.name)) { chars += body.length; continue; }
     for (const found of body.matchAll(INCLUDE)) if (out.has(found[1])) throw new Error(`three: the kept text ${row.name} includes ${found[1]}, which the list drops`);
   }
-  const gone = new Set(rows.filter((row) => out.has(row.name)).map((row) => row.line));
-  const table = lines.filter((line) => !gone.has(line)).join('\n');
+  // An included text's row goes; a material's own shader's row stays and stops by its name.
+  const gone = new Map(rows.filter((row) => out.has(row.name)).map((row) => [row.line, row.own ? row.line.replace(`: ${row.holder}`, `: "#include <${row.name}${LEFT_OUT}>"`) : null]));
+  const table = lines.map((line) => (gone.has(line) ? gone.get(line) : line)).filter((line) => line !== null).join('\n');
   return { text: `${text.slice(0, head + TABLE_HEAD.length)}${table}${text.slice(end)}`, dropped: names.length, chars };
 }
 
