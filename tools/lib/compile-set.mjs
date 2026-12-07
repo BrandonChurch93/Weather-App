@@ -76,36 +76,75 @@ export function aimWords(seconds, { wholeSet = false, partial = false } = {}) {
  * and the measure that let it out: a step that linked no text new on any of the three sizes, and a live level
  * that linked the same texts as the level kept. The whole set proves this list each time it runs (`judge`): a name
  * let out that links a text no kept step links FAILS BY NAME and goes back in (strike its line here).
+ * `proven`: the tree (the commit of the lead's take) on which the whole set last proved the name, by walking it and
+ * finding that it links no text a kept step does not link. The list is proven on that tree and UNKNOWN past it:
+ * the tool says how many takes the tree stands past it (`provenWords`), and a whole set that ends with no fail of
+ * the list says the tree to write here.
  */
 // BACK IN, Dec 7, 2026, by the whole set on tree 34 at 3ef31b1e (the tools' merge d859c017): `kind heavy_rain` (3 texts
 // no kept step linked, on iPad and iPhone), `screen week` (2, on the three sizes) and `places` (2, on the three sizes)
 // failed by name, and their lines were struck. They had linked nothing new at 363cba20; the tree's takes since gave them texts.
 export const LET_OUT = [
-  { name: 'kind fog', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
-  { name: 'kind haze', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
-  { name: 'kind smoke', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
-  { name: 'kind dust', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
-  { name: 'kind tornado', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 9 s)' },
-  { name: 'kind hurricane', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 6, 5 s)' },
-  { name: 'screen tonight', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
-  { name: 'screen humidity', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 4, 4, 4 s)' },
-  { name: 'map temperature', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 7, 5 s)' },
-  { name: 'map wind', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
-  { name: 'map cloud', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 8, 6 s)' },
-  { name: 'warning', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
-  { name: 'places edit', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 5 s)' },
-  { name: 'search', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 4 s)' },
-  { name: 'sources', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
-  { name: 'move now to map', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 14, 12, 11 s)' },
-  { name: 'close view', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 20, 10, 8 s)' },
-  { name: 'live medium', date: 'Dec 7, 2026', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 50, 48, 43 s)' },
-  { name: 'live low', date: 'Dec 7, 2026', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 46, 45, 39 s)' },
+  { name: 'kind fog', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
+  { name: 'kind haze', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
+  { name: 'kind smoke', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
+  { name: 'kind dust', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
+  { name: 'kind tornado', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 9 s)' },
+  { name: 'kind hurricane', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 6, 5 s)' },
+  { name: 'screen tonight', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
+  { name: 'screen humidity', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 4, 4, 4 s)' },
+  { name: 'map temperature', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 7, 5 s)' },
+  { name: 'map wind', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
+  { name: 'map cloud', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 8, 6 s)' },
+  { name: 'warning', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
+  { name: 'places edit', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 5 s)' },
+  { name: 'search', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 4 s)' },
+  { name: 'sources', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
+  { name: 'move now to map', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 14, 12, 11 s)' },
+  { name: 'close view', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 20, 10, 8 s)' },
+  { name: 'live medium', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 50, 48, 43 s)' },
+  { name: 'live low', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 46, 45, 39 s)' },
 ];
 
 /** The gate's set of a list of steps or of live pages: those not let out. */
 export function gateOf(list, letOut = LET_OUT) {
   const out = new Set(letOut.map((entry) => entry.name));
   return list.filter((one) => !out.has(one.name));
+}
+
+/** The exit of a run whose only fails are of the list: no program failed, the list of what is let out is stale. */
+export const EXIT_LIST_STALE = 2;
+
+/**
+ * How a judged run ends: 0 green; 2 where every fail is a name of LET_OUT (the list is stale: a name links a text
+ * no kept step links, or is no step of the set), so a seat can tell it from a failed program; 1 where any program,
+ * page or text failed. `words` end the last line.
+ */
+export function endOf({ fails, stale = [] }) {
+  if (fails.length === 0) return { exit: 0, words: '' };
+  const names = stale.join(', ');
+  if (stale.length === fails.length) return { exit: EXIT_LIST_STALE, words: `; THE LIST IS STALE: ${names}` };
+  return { exit: 1, words: stale.length > 0 ? `; a program, a page or a text failed, and the list is stale too: ${names}` : '' };
+}
+
+/**
+ * One line on how far the list is proven. `takesSince(tree)`: the numbers of the lead's takes this tree holds past
+ * `tree` (an empty list where it stands on it), or null where that is not known here (the commit is not in the
+ * history at hand). The names are grouped by the tree they were last proven on.
+ */
+export function provenWords(letOut, takesSince) {
+  if (letOut.length === 0) return 'the list of what is let out is empty';
+  const trees = new Map();
+  for (const entry of letOut) trees.set(entry.proven ?? '', [...(trees.get(entry.proven ?? '') ?? []), entry.name]);
+  const parts = [...trees].map(([tree, names]) => {
+    const whose = trees.size === 1 ? `all ${names.length}` : `${names.length} (${names.join(', ')})`;
+    if (!tree) return `${whose} carry no tree: UNKNOWN`;
+    const takes = takesSince(tree);
+    if (takes === null) return `${whose} last proven at ${tree}; the takes since are UNKNOWN here (this history does not hold ${tree})`;
+    if (takes.length === 0) return `${whose} proven at ${tree}, the take this tree stands on`;
+    return `${whose} last proven at ${tree}, ${takes.length} take${takes.length === 1 ? '' : 's'} behind this tree (${takes.join(', ')}): UNKNOWN on this tree until the whole set runs on it`;
+  });
+  return `the list: ${letOut.length} name${letOut.length === 1 ? '' : 's'} let out; ${parts.join('; ')}`;
 }
 
 /** How much of a piece that was not reached is quoted. */
@@ -124,11 +163,14 @@ const MOST_PIECE_CHARS = 60;
  *   links, on any size: else the name fails. A page's step says how many texts stood linked after it (`texts`) and
  *   how many of them were new (`newTexts`); the page's `texts` are in the order they were linked.
  * `wholeSet`: the whole set was asked on every size, so a name let out that no page walked is a line to strike.
- * Gives the fails (a run with any ends 1), the lines only told, and the counts.
+ * Gives the fails (a run with any does not end 0: `endOf`), the names of the list among them (`stale`), the lines
+ * only told, and the counts.
  */
 export function judge({ pages, pieces, partial = false, notLinked = [], letOut = [], wholeSet = false }) {
   const fails = [];
   const told = [];
+  /** The names of LET_OUT whose line failed: the list is stale by them (no program failed for it). */
+  const stale = [];
   const texts = new Map();
   for (const page of pages) {
     for (const text of page.texts) if (!texts.has(text.key)) texts.set(text.key, text.name);
@@ -179,11 +221,12 @@ export function judge({ pages, pieces, partial = false, notLinked = [], letOut =
     for (const text of missing) held.missing.set(text.key, text.name || text.key);
   }
   for (const [name, held] of out) {
+    if (held.missing.size > 0 || (wholeSet && !partial && !held.walked)) stale.push(name);
     if (held.missing.size > 0) fails.push(`${name}: LET OUT of the gate's set (${held.entry.date}: ${held.entry.measure}) and it links ${held.missing.size} text${held.missing.size === 1 ? '' : 's'} no kept step links (${[...held.missing.values()].slice(0, 3).join(', ')}${held.missing.size > 3 ? ', ...' : ''}; on ${held.pages.join(', ')}): it goes back into the gate's set, strike its line in LET_OUT (tools/lib/compile-set.mjs)`);
     else if (wholeSet && !partial && !held.walked) fails.push(`${name} is entered in LET_OUT and is no step and no live page of the set: strike the entry`);
   }
   return {
-    fails, told,
+    fails, told, stale,
     programs: pages.reduce((sum, page) => sum + page.programs, 0),
     failed: pages.reduce((sum, page) => sum + page.bad.length, 0),
     texts: texts.size,
