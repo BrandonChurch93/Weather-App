@@ -177,7 +177,7 @@ Ruled on sheet 47: a drawn pinwheel of even threads; one more round in this orde
 - Sunny's final cell: `tint [1.2, 1.6, 6], glow 0.2, bodyShare 0.425` (body 0.65 of the ball's width on Desktop Now, MEASURED 220 of 340 px), `fire {coreReach 0.5, coreLeast 0.1, coreAt [0.045, 0.04, 0]}`, amount 10, 9 and 22 threads, white share 0.7. The knot stood 0.043 of the body's width right and 0.022 under its middle; the picture's is 0.005 right and 0.043 under: `coreAt [-0.004, 0.013, 0]` puts it there (by sum, not yet run).
 - Hot: `glow 0.3`, amount 14, its own tint. Smoke: `tint [3, 10, 24], glow 0.06, coreReach 0.4, coreLeast 0.03`, amount 14, white share 0.15: still far too bright and pink beside the picture's dark ember.
 - MEASURED by the tools on a clean tree at `77b598f9` with this text alone: program 603,501 to 604,254 B (+753 B). No new program, no texture read. Body's box mean on Desktop Now: picture 231 181 124; (1) 235 183 121; (1)+(2) 240 195 137; final 244 185 134.
-- STATED, per pixel of the body: no read of a texture; about 45 statements, the loop of two layers run whole: 19 sines, 2 arctangents, 2 logarithms, 10 exponentials, 4 square roots, one `fwidth`. MEASURED: the body on iPhone Now (capture, pixel ratio 3) is 142 px across, 15,837 px, 0.53% of the frame's pixels.
+- STATED, per pixel of the body: no read of a texture; 58 statements counted in the text (21 in the loop, run twice, and 16 outside it): 19 sines, 2 arctangents, 2 logarithms, 10 exponentials, 3 square roots, one `fwidth`. MEASURED: the body on iPhone Now (capture, pixel ratio 3) is 142 px across, 15,837 px, 0.53% of the frame's pixels.
 
 The look's text, as it ran with every part on (lab numbers baked):
 
