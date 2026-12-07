@@ -324,11 +324,11 @@ export const STARS = {
   core: { depthAcross: 6, bright: 0.75, cover: 0.9, sun: 0, fill: SILVER.sparkle, blur: 1, rim: 2 },
 } as const;
 /**
- * The ring's sparkle at the small size (iPhone's hours, 32 px; iPad's at `medium` and `low`): the same shape cut
- * coarser. Five stars of four spindles were 2,400 triangles at either size, twice a small thing's 1,200 (kit/03-METHOD.md
- * part 15); a spindle there is about a pixel wide, so four sides and four steps: 1,000.
+ * The ring's sparkle at the small size (iPhone's hours, 32 px; iPad's at `medium` and `low`): the same shape with half
+ * the steps along a spindle (its taper is all but straight, power 0.9), the section's six sides kept: the edge's line
+ * hangs on the section. Twelve hours of stars were 34,996 triangles on iPhone, over the ring's share at `low` (30,000).
  */
-export const RING_STAR_SMALL = { ...STARS.ring, taper: { ...STARS.ring.taper, sides: 4, steps: 4 } } as const;
+export const RING_STAR_SMALL = { ...STARS.ring, taper: { ...STARS.ring.taper, steps: 4 } } as const;
 /** The cloud with the moon behind (I09): the cloud low and left in front, the crescent high and right behind. */
 export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.31, 0.16, 0.12] as const, cloudSpan: 1.09, slide: 0.3, passes: 1 } as const;
 
