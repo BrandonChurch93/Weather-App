@@ -37,6 +37,7 @@ import { mirrorGrid } from './water/mirrorGrid';
 import { deepShare } from './water/deepLight';
 import { farLiftRise } from './water/farLift';
 import { farPatchAxes } from './water/farPatch';
+import { closeOf, curtainsRead } from './water/curtains';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 import { BOW, GRADE } from './light/settings';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, bowEdge, bowFootOf, standsBefore, type BowRun } from './light/bow';
@@ -175,6 +176,14 @@ export function towerLights(objects: readonly WorldObject[], flashes: readonly F
   return strikeLights(seed, flashes, { middle: [at[0], anvil.lowM + anvil.tallM / 2, at[2]], widthM: anvil.wideM, heightM: anvil.tallM, waterY: column.lowM }, exposureShare);
 }
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
+
+/**
+ * The layout whose reference frame is nearest in shape to a frame of this width and height: what a pipeline made with no
+ * layout named takes, and what the world's door behind the preloader takes while no frame was drawn and none is named.
+ */
+export function layoutByShape(config: { sizes: Record<Layout, { width: number; height: number }> }, width: number, height: number): Layout {
+  return pickLayout(config as PipelineConfig, width, height);
+}
 
 function pickLayout(config: PipelineConfig, width: number, height: number): Layout {
   let best: Layout = 'desktop', bd = 1e9;
@@ -439,7 +448,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const fallMostS = fallS(slots.list.reduce((m, sl) => Math.max(m, sl.beadY), 0) + Math.abs(hover.x));
   const fallLeastS = slots.list.reduce((m, sl) => Math.min(m, sl.fallShownS), Infinity);
   const rainGeo = inst(unit);
-  const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, lean: slotU.uLeanK });
+  const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, level, lean: slotU.uLeanK });
   const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, ...rainOwn } });
   const sRain = inFlight(rainGeo, rainMat, 0, RAIN.hangShownS + fallMostS); // a drop is drawn from its birth to its landing
   // The rain's mirror on the sea (the rain's lines): a share of the list, the heavier drops only. The sea's ripples break the image of a speck.
@@ -869,6 +878,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     { const fall = frame.air.kind === 'snow' ? frame.objects.find((object) => object.part === 'snow') : undefined; bgMat.uniforms.uSlush.value.set(fall ? fall.at.position[0] : 0, fall ? fall.at.position[2] : 0, fall ? fall.box[0] * fall.at.scale[0] : 0, fall ? (fall.arrival ? fall.arrival.opacity : 1) : 0); }
     // The water's: the pans of ice for the sea, about the sculpture's place (its x and z, how far it is here; all 0 in every kind but `cold`; see ./water/pans.ts).
     { const crystal = frame.air.kind === 'cold' ? frame.objects.find((object) => object.part === 'cold-crystal') : undefined; bgMat.uniforms.uPans.value.set(crystal ? crystal.at.position[0] : 0, crystal ? crystal.at.position[2] : 0, crystal ? (crystal.arrival ? crystal.arrival.opacity : 1) : 0); }
+    { const read = curtainsRead(frame.air.kind, layout, closeOf(cam.position.x, cam.position.z, camCfg.distanceM)); bgMat.uniforms.uSkyLow.value = read.skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = read.fallOver; } // the water's: the curtains' image on the sea with the camera close (see WATER.curtainsImage)
     // The sky's line by night: all of itself with the sun up (times exactly 1), the night's share with the sun well under.
     const night = GLASS.nearLine.night, dayShare = THREE.MathUtils.smoothstep(sunAt.altitudeDeg, night.sunDeg[0], night.sunDeg[1]);
     cloudWallU.uSkyLine.value.x = GLASS.skyLine.gain * (1 - (1 - night.share) * (1 - dayShare));

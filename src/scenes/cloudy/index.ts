@@ -5,7 +5,7 @@
 // Every part is a stand-in until its look sample builds it.
 
 import { defineScene } from '../contract';
-import { farAway, inSculpture } from '../now/boxes';
+import { behindSculpture, farAway, inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, BACK_CLOUD, OVERCAST } from './settings';
 
@@ -21,7 +21,7 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'glass', SCULPTURE, { phase: 0 }),
-          inSculpture(ctx, 'now.back-cloud', 'cloudy-back-cloud', BACK_CLOUD, { phase: 0 }),
+          behindSculpture(ctx, 'now.back-cloud', 'cloudy-back-cloud', BACK_CLOUD, { phase: 0 }),
           farAway(ctx, 'world.overcast', 'overcast', OVERCAST, {}),
         ];
       },
