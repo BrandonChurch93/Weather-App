@@ -99,7 +99,7 @@ export const CLOUD_DEPTH_SHARE = 0.5;
 /**
  * THE MAP'S FALL HAS ITS OWN BOX (the lead's rulings of Dec 6, 2026, 8:10 PM and 8:27 PM MT; kit/spec/MOTION.md 8.2, Rain layer:
  * "Under each rain cloud, fine rain falls to the slab and makes a moving patch of blue-white light on the glass"). The world's rain
- * (`FALL_PART`) stood in Now's box at the stage's middle, level 0 to 0.23 m: its foot and its patch were under the land's top
+ * (the first of `FALL_PARTS`) stood in Now's box at the stage's middle, level 0 to 0.23 m: its foot and its patch were under the land's top
  * (MEASURED, Desktop, frame 600: no streak and no patch seen). On the Map it stands under Denver's cloud (`fallUnderCloud`, ./fall.ts):
  * its middle under the cloud's middle, its top the cloud's under face, its foot the land's top, as deep as the cloud.
  *   - `FALL_WIDTH_SHARE`: the fall's width as a share of the cloud's. MEASURED on approved 09: the streaks are 147 px under a cloud
@@ -112,9 +112,18 @@ export const CLOUD_DEPTH_SHARE = 0.5;
  *   - `FALL_GAP_VALUE`: the word the rain's drawer reads for a rain boxed between a cloud and a floor (`RAIN.box` of
  *     src/world/weather/settings.ts; the Storm's curtain says it too). With it the rain keeps its streaks inside the box.
  * LEFT TO THE RAIN (asked through the lead): a boxed rain draws no patch of light on its floor, its streaks read faint over a
- * bright land, and `rainHeld` takes the first boxed rain alone. Snow and sleet on the Map still stand in Now's box.
+ * bright land, and `rainHeld` takes the first boxed rain alone.
+ *   - `FALL_PARTS`: the parts that draw a fall of the world (src/scenes/now/world.ts, `WORLD_FALLING`): the rain, the snow (the
+ *     kinds snow and blizzard) and the sleet (the kind ice). Each stands in this box on the Map and says the carry's word (the
+ *     lead's word of Dec 7, 2026, 9:10 AM MT, fault 184: "`FALL_PART` becomes a list"). The snow and the sleet stood in Now's box
+ *     on the Map until then. The gap's word is read by the rain's drawer alone; the others carry it unread.
+ *   - `FALL_DRIVEN_VALUE`: A CASE LEFT (the same word, (d): a fall with no cloud over it keeps the word open). A fall that tells its
+ *     wind is driven through the air and hangs from no cloud: the blizzard's snow (src/scenes/blizzard/index.ts, `inAir`). It
+ *     keeps the box its kind staged on the Map too. SEEN on Desktop, frame 600: boxed, it was one narrow column of flecks that ran
+ *     from the frame's top through Denver's cloud.
  */
-export const FALL_PART = 'rain';
+export const FALL_PARTS: readonly string[] = ['rain', 'snow', 'ice-fall'];
+export const FALL_DRIVEN_VALUE = 'windMph';
 export const FALL_WIDTH_SHARE = 0.74;
 export const FALL_FOOT_M = SLAB_THICK_M;
 export const FALL_GAP_VALUE = 'gapM';
