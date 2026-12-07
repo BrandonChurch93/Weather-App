@@ -393,12 +393,10 @@ ${FIRE_SWIRL_TEXT}    }
       if(uFireWall.y > 0.0){ vec3 wo = foc - V * dot(foc, V); float wl = max(length(wo), 1e-6); float wt = smoothstep(${glslFloat(FIRE_WALL.top[0])}, ${glslFloat(FIRE_WALL.top[1])}, wo.y / wl); sunShare *= mix(1.0, uFireWall.w, wt) * smoothstep(0.0, uFireWall.y, wl / fRb - mix(uFireWall.x, uFireWall.z, wt)); skyShare = sunShare; fireWall = uFireWallTint; }
     }
     // Outside the ball the glass is clear (the rays): the body's colour is the body's alone, so nothing is taken along the way.
-    // A ray is lit along one edge: its lines are full on the edge the sun of light() stands on, across the sight, and fall on the other by a named share (uFireEdge.x; 0: both edges alike, as before),
-    // where what is seen through it is darkened to a thin dark line by another (uFireEdge.y; 0: none).
+    // A ray is lit along one edge: its lines are full on the edge the sun of light() stands on, across the sight, and fall on the other by a named share (uFireEdge.x; 0: both edges alike, as before).
     else {
       float rayLit = 0.5 + 0.5 * dot(safeNormalize(N - V * dot(N, V)), safeNormalize(L.sunDir - V * dot(L.sunDir, V)));
       float rayEdge = safePow(sunShare, uBodyThin);
-      trans *= 1.0 - uFireEdge.y * rayEdge * (1.0 - rayLit);
       sunShare = rayEdge * uBodyRead.z * mix(1.0, rayLit, uFireEdge.x); skyShare = sunShare; path = 0.0;
       // A ray's middle line by dress (uFireRayLine; .x 0: none, a ray as before; the lead's order (a) of Dec 7, 2026, the text the family's builder's, agreed with the builder of the world at 8:11 AM MT). foc runs along a ray's
       // axis, so the normal's share across it as the eye sees it is 0 on the ray's middle and 1 at its two outlines: one less it, to a named power (.y), is the line. The body's own colour at its edges and the sun of light() at its
