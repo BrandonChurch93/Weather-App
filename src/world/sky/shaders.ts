@@ -383,6 +383,8 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   vec3 skim = uSunSeen * uSunSeen / max(sunOn, vec3(1e-4));
   float skimAt = bodies * smoothstep(${f(DECK.skimCos[0])}, ${f(DECK.skimCos[1])}, toSunCos) * smoothstep(${f(DECK.skimUp[0])}, ${f(DECK.skimUp[1])}, y) * (1.0 - ${f(1 - DECK.skimHigh)} * smoothstep(${f(DECK.skimUp[2])}, ${f(DECK.skimUp[3])}, y)) * (1.0 - thick);
   underSun += (skim * ${f(DECK.skimLit)} + zen * ${f(DECK.skimSky)}) * skimAt;
+  // By layout, where the break stands (LOW_GLOW underDown; 0 leaves it to the bit): the warm under side brought down.
+  underSun *= 1.0 - uLowGlowHide.y;
   vec3 colBand = (underSun + sunOn * lit * (${f(DECK.sunEven)} * (1.0 - farRun * ${f(DECK.farLitShut)}) * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * mix(${f(DECK.bandUnder)}, 1.0, thick) + underEdge + zen * ${f(DECK.bandSkyShare)} * (1.0 - thick)) * streakLit + skim * (${f(DECK.streakWarm)} * streak * skimAt);
   // A mass is lit where little cloud stands between it and the sun: its own depth and two reads toward the sun.
   float a = skyMass(q + qs * ${f(DECK.probeKm[0])}, skyBank(p + s * ${f(DECK.probeKm[0])}), 0.5);
@@ -419,6 +421,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
     // the sheet: a streak hangs under it), and dies away in under the layer as there.
     float skimSide = bodies * smoothstep(${f(DECK.skimCos[0])}, ${f(DECK.skimCos[1])}, toSunCos) * (1.0 - ${f(1 - DECK.skimHigh)} * smoothstep(${f(DECK.skimUp[2])}, ${f(DECK.skimUp[3])}, y)) * (1.0 - thick);
     vec3 cs = under * ${f(DECK.streakUnder)} + zen * ${f(DECK.streakSky)} + ringDay * ${f(DECK.streakGlow)} + skim * (${f(DECK.streakBodyWarm)} * skimSide);
+    cs -= zen * (${f(DECK.streakSky * LOW_GLOW.underDownSky)} * uLowGlowHide.y); // the same hand on its share of the sky (underDownSky)
     for (int j = 0; j < ${DECK.streakSteps}; j++) {
       float k = sk0 + dks * (float(j) + 0.5);
       float at = dist * k;

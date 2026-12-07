@@ -77,10 +77,26 @@ if (what === 'build') {
           const drawn = `const come = ${heard};`;
           if (code.split(drawn).length !== 2) throw new Error('the look: the clouds\' hearing line is not as it was');
           code = code.replace(drawn, `${drawn} (globalThis.__cloudsHeard ??= {})[object.id] = { ...come };`).split(heard).join(`cloudCome(${HAND('object')})`);
+          const reset = 'if (pass.name === passes[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; }';
+          if (code.split(reset).length !== 2) throw new Error('the look: the clouds\' first pass is not as it was');
+          code = code.replace(reset, `${reset} if (globalThis.__lookNoBack && pass.name === passes[0]) return;`);
           if (code.split(settings).length !== 2) throw new Error('the look: the clouds\' settings line is not as it was');
+          // A CLOUD'S DRESS, for a look alone (`cdress={...}`): options of the glass's dress laid over what the clouds ask of it.
+          const last = "    ...(kind === 'cell' ? { inner: { own: MAP_CLOUDS.cell.inner.colour } } : {}),";
+          if (code.split(last).length !== 2) throw new Error('the look: the clouds\' dress is not as it was');
+          code = code.replace(last, `${last}\n    ...(globalThis.__lookCloudDress ?? {}),`);
           return code.replace(settings, `import { MAP_CLOUDS as __MAP_CLOUDS } from './settings';
 const __laid = (own, over) => (over === undefined ? own : own && typeof own === 'object' && !Array.isArray(own) && over && typeof over === 'object' && !Array.isArray(over) ? Object.fromEntries([...new Set([...Object.keys(own), ...Object.keys(over)])].map((key) => [key, __laid(own[key], over[key])])) : over);
 const MAP_CLOUDS = __laid(__MAP_CLOUDS, globalThis.__cloudLook);`);
+        }
+        // WHAT A CLOUD'S FRONT READS BEHIND IT, for a look of a dark notch alone (`noback=1`, `backclear=[r,g,b,a]`,
+        // `behindclear=[r,g,b,a]`): the pass of the far faces and the picture behind are cleared to another colour.
+        if (id.endsWith('/src/world/pipeline.ts')) {
+          for (const [what, name] of [["    call('glass-back', rtBack, true);", '__lookBackClear'], ["    call('behind', rtBehind, true, [...first, ...standIns, ...rest]);", '__lookBehindClear']]) {
+            if (code.split(what).length !== 2) throw new Error(`the look: the pipeline's line is not as it was: ${what}`);
+            code = code.replace(what, `    { const c = globalThis.${name}; if (c) r.setClearColor(new THREE.Color(c[0], c[1], c[2]), c[3]);\n${what}\n    if (c) r.setClearColor(black, 0); }`);
+          }
+          return code;
         }
         // THE STORM'S DOOR, for `door` alone: which piece of its work each call was, left on the page.
         if (id.endsWith('/src/world/land/storm.ts')) {

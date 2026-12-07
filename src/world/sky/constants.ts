@@ -723,11 +723,20 @@ export const LOW_GLOW = {
   // because the hour ring's 8 PM stands on the line there (3.76 to 1; at reach 3.6 it was 3.22), and the same line
   // of the summary rose from 2.99 to 7.07. iPhone: more of it and less red alone (it was gain 0.16, tint 1, 0.15,
   // 2.8): the far left at the line 145, 86, 108 became 156, 100, 116 against 163, 97, 123.
+  // underDown (the lead's ruling of 7:16 AM MT, Dec 7, 2026, look B): how far the warm light on the under side of
+  // the day bands and masses (the low sun under the layer and the skim, DECK.sunUnder and DECK.skimLit) is brought
+  // down on this layout where the break stands, 0 none and 1 all; underDownSky of it comes off the hanging bodies'
+  // share of the sky's light (DECK.streakSky). AUTHORED by layout as the glow is, FITTED to iPad 01's low left, the
+  // left strip's medians: 0.13 of the frame's height over the line 121, 102, 114 became 101, 83, 97 against the
+  // picture's 73, 62, 92; at 0.2, 89, 85, 111 became 65, 69, 97 against 41, 52, 84; at 0.3, 40, 59, 100 became
+  // 30, 45, 83 against 21, 37, 67 (MEASURED in the lab of the look, frame 240). 0 on Desktop and iPhone: their
+  // stills are the same to the bit.
+  underDownSky: 0.4,
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1 },
-    ipad: { atDeg: -15, reachDeg: 3.1, heightDeg: 1.5, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, leftReach: 2.5 },
-    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.22, tint: [1, 0.4, 3.3], behindCloud: 0.5, leftReach: 1 },
-  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number }>,
+    desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1, underDown: 0 },
+    ipad: { atDeg: -15, reachDeg: 3.1, heightDeg: 1.5, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, leftReach: 2.5, underDown: 1 },
+    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.22, tint: [1, 0.4, 3.3], behindCloud: 0.5, leftReach: 1, underDown: 0 },
+  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number; underDown: number }>,
 };
 
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
