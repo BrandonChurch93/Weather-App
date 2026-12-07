@@ -401,17 +401,18 @@ export const STORM_GLASS = {
 export const MAP_CLOUDS = {
   detail: 14, grade: 'full',
   floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5,
-  arrival: { cover: 0, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 0.7], lines: [0.3, 1], glow: [0, 1], rimFrom: 0.1 } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; rimFrom: number },
+  arrival: { cover: 0, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 0.7], lines: [0.3, 1], glow: [0, 1], rimFrom: 0.5 } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; rimFrom: number },
   cloud: {
     height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
     // Its lobes: the glass's own cloud (null).
     lobes: null as readonly (readonly [number, number, number, number])[] | null,
     // THE THIRD LOOK (the lead's order of Dec 7, 2026, 12:08 AM MT: toward approved 09's clear glass with a cloud inside,
-    // away from the hard white outline): the bright lines low and broad, a wide clear band of glass inside the outline,
-    // the vapour drawn in from it and deep enough to stand in every lobe.
+    // away from the hard white outline): the bright lines low and broad, a clear band of glass inside the outline,
+    // the vapour drawn well in from it and no brighter than the sculpture's, so the cloud the stage carries onto the Map
+    // and this one are one cloud to the eye where the part changes.
     rim: 25, rimThin: 2, blur: 0.1, glint: { gain: 15, tight: 60 },
-    tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.1, footShare: 0.6, sideLean: 0.3, joinShare: 0.1 },
-    milk: { softShare: 0.6, leastShare: 0.12, drawIn: 0.7, depthAcross: 7, cover: 0.8, tileShare: 0.16, noise: 1, bright: 5, sun: 0.6, fill: [0.8, 2.4, 0.4], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 6 },
+    tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.05, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
+    milk: { softShare: 0.6, leastShare: 0.12, drawIn: 0.6, depthAcross: 7, cover: 0.7, tileShare: 0.16, noise: 1, bright: 2.2, sun: 0.4, fill: [0.5, 1.5, 0.3], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 3 },
     glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
   },
   cell: {
