@@ -205,8 +205,9 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
     ahead(frame) {
       // The frame is drawn. The share the land said stays while the slab is in the frames: the frame after is staged by it
       // (the Map's fall, ./fall.ts: the world reads a frame's rain before the land speaks in it). A frame with no slab is
-      // told nothing: the Map is left, the share is 1 again and both of the fall's moments are dropped.
-      if (!frame.objects.some((object) => object.part === SLAB_PART)) { share = 1; hearFall(fallHeardLeft(frame.objects)); }
+      // told nothing: the Map is left, the share is 1 again, and a moment of the fall goes on to its end on the screen come to
+      // (./fall.ts, THE WAY BACK).
+      if (!frame.objects.some((object) => object.part === SLAB_PART)) { share = 1; hearFall(fallHeardLeft(frame.objects, mapFallHeard(), frame.motionBars)); }
       reduced = frame.reducedMotion;
       if (begun || frame.format.capture) return;
       // The rest is told by the motion's own time, not by a count of frames: a slow screen rests as long as a fast one.

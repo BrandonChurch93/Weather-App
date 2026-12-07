@@ -114,6 +114,12 @@ export const GLYPH = {
   /** The standing amber light of a glyph's amber body (a needle, the hands, the liquid, the mark): the body is amber glass (`amberAcross`, as the gauge's needle) and holds a light of its own, amber (the first looks, 7:15 to 7:22 PM MT on the lab grid: amber glass with no light was black, clear glass with the light white; amber glass at 1 a dark brown, at 6 cream). */
   ember: { amount: 3, radius: 0.3 }, amberAcross: [0.1, 0.95, 4.0] as const,
   /** The body inside a rim (./glyphs.ts: plateOf): the plate's thickness (a share of the span), how its caps' edges lean, how far behind the rim's middle it stands (so a line on its face, a vein or a hole's rim, stands before it), and its look in the glyph's one draw, a share of the line's pale mass and none of a colour. */
+  /**
+   * `hourHeld` (Dec 6, 2026, 9:20 PM MT): the glyphs whose body glows amber. MEASURED on the lab grid at northern lights, 10 PM, Desktop: each of these six stood in an
+   * orange glow as wide as its box, where at dusk (cloudy, 7:42 PM) its light stays in its body. The exposure rises as the sun sinks (./ownlight.ts), so their lights
+   * are held to the hour as the suns' fire is: each light times the hour's share (`Moment.ownShare`).
+   */
+  hourHeld: ['compass', 'gauge', 'thermometer', 'warning', 'clock', 'star'],
   plate: { depth: 0.04, bevel: 0.3, back: 0.03, look: [0.2, 0] as const },
   star: { points: 5, reach: 0.48, waist: 0.21, tube: 0.04, at: [0, -0.03] as const, core: { amount: 2, radius: 0.09 } },
   bolt: { height: 0.88, tube: 0.035, from: [0.1, 0.42] as const, mid: [-0.02, 0.02] as const, to: [-0.08, -0.44] as const, beats: 2, light: { amount: 0.5, radius: 0.08, half: 0.08 }, glow: { amount: 0.5, radius: 0.2 } },
@@ -132,7 +138,14 @@ export const GLYPH = {
   layers: { half: 0.45, tall: 0.17, tube: 0.03, y: [-0.2, 0, 0.2] as const, window: 0.4, apart: 0.2, gleam: { amount: 0.8, radius: 0.05, half: 0.1 } },
 } as const;
 
-/** The glyphs that are made but not drawn in their places in the app (Dec 6, 2026, 7:20 PM MT): `search` stands on the search field and `pin` on a control, glass panels of the interface, and an icon on a panel waits for the pass after the panels (`over-glass`, held by the lead's order; the interface's own flag STAND_IN_ICONS_ON_PANELS). Until that is ruled a box of these names is left undrawn in the app, as before they were made; the lab view (GLYPH_LAB_VIEW) draws them. Struck by emptying this list. */
+/**
+ * The glyphs that are made but not drawn in their places in the app: `search` stands on the search field (and on iPhone's button) and `pin` on a control, where the
+ * interface draws its own flat glyph (`SearchGlyph`, src/ui/controls/Controls.tsx, row `control-glyphs`), which is the approved pictures' look there (Desktop 01,
+ * iPhone 01: a flat white magnifier). The lead's ruling of Dec 6, 2026, 9:58 PM MT: these two are held, the picture wins. MEASURED the hour before with neither
+ * held: the field showed two magnifiers 2 px apart. The lab view (GLYPH_LAB_VIEW) draws them.
+ * The rule by the interface's word stays live for every other code: a box that names a panel (`WorldIcon.panel`) and is not held is drawn in the pass after the
+ * panels (./index.ts: `boxesOf`, `boxPasses`); a frame that hands no such box is not in that pass, so nothing is copied for it.
+ */
 export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
@@ -313,10 +326,21 @@ export const DROP = { height: 1.17, widest: 0.4, /** The power that draws the ti
 /** The gauge (`gauge`). MEASURED by eye on Free gauge: a horseshoe open below, the hub low and right of the middle, an amber needle up and to the right. */
 export const GAUGE = {
   /** Dec 6, 2026, 7:40 PM MT (the lead's order of 7:32 PM MT: to the picture's size). MEASURED, one cut for both (what differs from the ground by more than 24 of 255): the cut-free picture at 30 CSS px 0.87 by 0.77 of its box, and Desktop 01's own gauge 52 by 46 device px, the same 0.87 by 0.77 (the two pictures agree); ours stood 0.80 by 0.72. So every length of the gauge 1.08 times, and its middle 0.03 lower. */
-  ring: 0.39, tube: 0.065, fromDeg: -35, toDeg: 215, steps: 22, sides: 6, at: [0, -0.05] as const,
-  /** The dial's band of ticks inside the horseshoe (the picture's banded dial): where each stands, from and to as shares of the span, and its thickness (1.9 px at 48 CSS px). */
-  ticksDeg: [0, 45, 90, 135, 180] as const, tickFrom: 0.205, tickTo: 0.29, tickTube: 0.02,
-  hub: [0.065, -0.32] as const, hubR: 0.08, needle: 0.39, needleFoot: 0.048, restDeg: -28,
+  /**
+   * Dec 6, 2026, 10:40 PM MT (the lead's order of 9:58 PM MT, 7: the picture's gauge is clear glass, ours stood a thick opaque band with its ticks in the hollow).
+   * MEASURED on the cut-free picture (512 px, what is not clear): the horseshoe is a BAND of clear glass with a bright line round its edge, outer radius 218 px and
+   * inner 131 px about (254, 279), its round ends at -31 and 211 degrees; six ticks stand ON the band from its inner edge outward (radius 141 to 180 px) at 192, 171,
+   * 150, 128, 90 and 40 degrees; the hub is a clear disc 48 px in radius about (252, 401), and the needle runs 174 px from it, 33 degrees right of up.
+   * So: the band's edge is a thin line (`tube`), the band a clear plate inside it (./glyphs.ts: gaugePlateMesh), the ticks on the plate.
+   */
+  outer: 0.426, inner: 0.256, tube: 0.024, fromDeg: -31, toDeg: 211, steps: 20, capSteps: 5, sides: 6, at: [0, -0.045] as const,
+  /** The ticks on the band: where each stands, from and to as shares of the span, and its thickness. */
+  ticksDeg: [192, 171, 150, 128, 90, 40] as const, tickFrom: 0.285, tickTo: 0.35, tickTube: 0.016,
+  hub: [0, -0.283] as const, hubR: 0.094, hubSteps: 12, needle: 0.34, needleFoot: 0.036, restDeg: -33,
+  /** The needle's one light: a light ALONG the needle (`half` each way from its middle), thin, so the clear band beside it is not lit amber (a round light as wide as the needle is long filled the band tan, MEASURED on the lab grid at dusk). */
+  ember: { amount: 1, radius: 0.06, half: 0.17 },
+  /** The band's look in the gauge's one draw: this share of the dress's pale mass and none of its colour. Less than the other plates' (GLYPH.plate.look): the band is wide, and at that share it stood a grey fill in its place on Desktop Now where the picture's band is clear. */
+  plateLook: [0.07, 0] as const,
   /** MOTION 5: ±2 degrees (start), once per 2 beats. Tuned: the tip must travel the 1.5 CSS px of the glyph rules, so the swing is the larger of the two (logged in the report of Dec 5, 2026). */
   quiverDeg: 2, beatsPerQuiver: 2,
   amberAcross: [0.1, 0.95, 4.0] as const,
@@ -668,3 +692,42 @@ export const NIGHT_BODIES: Readonly<Record<string, NightBody>> = {
     dress: { blur: 0, rim: 300, rimThin: 3, tint: [2, 1.8, 1.5], edgePx: 1.5, glint: { gain: 1, tight: 600 },
       frost: { at: [[0, 0]], mass: 0.06, noise: 0, tile: 1, depthAcross: 2.5, bright: 30, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
 };
+
+/**
+ * The ice crystals along the lower edge of the northern lights' crescent (kit/spec/MOTION.md 3.25, "ice crystals along
+ * its lower edge ... the ice crystals sparkle ... `twinkle` on the ice crystals"; the part `northern-lights-ice-crystals`;
+ * the lead's word of Dec 6, 2026, 7:44 PM MT: the stage's pale box under the lower horn is this folder's to end, with
+ * the crescents' look). PLAIN FIRST, by eye on the approved picture Showcase Northern Lights, not measured: grains of
+ * frost stand inside the body's outer rim from its lower left round toward its lower horn, thickest at the lower left.
+ * `on`: the part they stand on. `count`: how many. `sweep`: from where to where along the crescent's way from horn to
+ * horn they stand, `peak`: where they are thickest, `thin`: how fast they thin from there (the power of e at an end of
+ * the sweep). `across`: from where to where between the middle line and the outer rim (shares of the half thickness).
+ * `size`: the smallest and the largest, shares of the crescent's span; `least`: the share of its size a crystal keeps
+ * where they are thinnest. `shape`: the cut gem. `proud`: how far before the body's face they stand, times the face's
+ * own height. `dress`: clear glass, a bright thin rim; `own`: the colour of the light inside. `sparkle`: how many hold
+ * a light, its most, its radius in crystal sizes, how often each rises a loop, how sharp the rise, and the least share
+ * that is drawn. `twinkle`: the runtime's event, the light of the one crystal it lights, and how many at once.
+ */
+export const ICE = {
+  part: 'northern-lights-ice-crystals', on: 'northern-lights-crescent',
+  count: 600, sweep: [0.36, 0.9] as const, peak: 0.52, thin: 2.2, across: [0.2, 0.92] as const,
+  size: [0.003, 0.012] as const, least: 0.6,
+  /**
+   * The drifts (Dec 6, 2026, 10:20 PM MT): in the approved picture the frost is gathered, not strewn: a thick bank on the outer rim low on the left, a long one on the
+   * rim under the belly, a thin chain along the inner edge and a few grains toward the lower horn, all finer than the loose grains. `share` of the crystals stand in
+   * a drift; each drift: `u` its place from horn to horn, `k` across the body (1 the outer rim, -1 the inner edge), `along` and `across` its spreads (one deviation),
+   * `weight` its part of the drifts' grains. MEASURED by eye on the picture's crop 915,207 to 1967,1220 beside ours; places are shares of the body, no pixel is typed.
+   */
+  drift: { share: 0.88, size: [0.003, 0.009] as const, edge: 0.94 },
+  drifts: [
+    { u: 0.425, k: 0.78, along: 0.014, across: 0.11, weight: 5 },
+    { u: 0.64, k: 0.82, along: 0.026, across: 0.09, weight: 5 },
+    { u: 0.5, k: -0.86, along: 0.07, across: 0.03, weight: 1.2 },
+    { u: 0.87, k: 0.3, along: 0.02, across: 0.4, weight: 0.5 },
+  ] as const,
+  shape: { points: 3, long: 0.5, short: 0.5, waist: 0.26, depth: 0.3 },
+  proud: 1.03,
+  dress: { blur: 1, rim: 60, rimThin: 1, tint: [1.5, 1.5, 1.6] as const, edgePx: 0.75, glint: { gain: 1, tight: 600 }, own: [1.6, 1.7, 1.9] as const },
+  sparkle: { lights: 6, amount: 6, radius: 1.2, perLoop: 4, sharp: 6, floor: 0.02 },
+  twinkle: { name: 'twinkle', amount: 12, most: 2 },
+} as const;

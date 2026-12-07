@@ -6,8 +6,8 @@
 // by a formula of the frame's motion time from its own seeded start (motion.ts). Nothing is kept between frames but meshes.
 import { Matrix4, Vector3 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
-import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight } from '../glass/dress';
-import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
+import { dressGlass, GLASS_OVER_PASS, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight } from '../glass/dress';
+import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '../index';
 import type { NearLight, NearUniforms } from '../light/bodies';
 import { dressOf, iconPieces } from '../family';
 import { dropMesh, merge, pieced, ringMesh, triangleCount, type FamilyMesh, type Scale } from '../family/geometry';
@@ -18,11 +18,12 @@ import { ownLightLevel, ownShareOf } from './ownlight';
 import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { against, joinMeshes, lightIn } from './join';
 import { createNightDrawer, NIGHT_PARTS } from './night';
-import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
+import { createIceDrawer } from './ice';
+import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { BOX_DISTANCE_M, EDGE_RING_PX, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { BOX_DISTANCE_M, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -187,6 +188,12 @@ export type Where = 'box' | 'ring' | 'title';
 
 /** The pieces of one small thing, by its code or its glyph's name; null where this piece draws none. `px`: its span in CSS px. */
 export function piecesOf(code: string, spanM: number, scale: Scale, px: number, where: Where = 'box', ownLight = 1): Piece[] | null {
+  const pieces = piecesMade(code, spanM, scale, px, where, ownLight);
+  // A glyph whose body glows amber keeps its lights to the hour (./ownlight.ts; settings: GLYPH.hourHeld): each light times the hour's share, given with the moment.
+  if (!pieces || !(GLYPH.hourHeld as readonly string[]).includes(code)) return pieces;
+  return pieces.map((piece): Piece => { const lights = piece.lights; return lights ? { ...piece, lights: (moment) => lights(moment).map((light) => ({ ...light, amount: light.amount * (moment.ownShare ?? 1) })) } : piece; });
+}
+function piecesMade(code: string, spanM: number, scale: Scale, px: number, where: Where, ownLight: number): Piece[] | null {
   // The glyphs' own bodies are clear glass with the lit rim (piece 2: the pale body made them flat shapes).
   const pale: GlassDressOptions = { ...clearDress(scale, spanM), edgeCoverPx: THIN_EDGE_PX };
   /** Pieces as ONE draw (./join.ts; settings: ONE_DRAW): the one dress they wear (given, or made from the pieces: a piece's own dress with the pale mass of a line added), each piece's look, and the piece the dress was made for, whose middle is the joined body's. */
@@ -264,9 +271,11 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     return joined({ ...pale, absorbPerM: amberDress(scale, 2 * spanM * GAUGE.needleFoot, GAUGE.amberAcross).absorbPerM, inner: { own: GLYPH.amber } }, [
       { key: 'gauge', mesh: () => gaugeMesh(spanM), dress: pale, pose: still() },
       lit({ key: 'needle', mesh: () => needleMesh(spanM), dress: amberDress(scale, 2 * spanM * GAUGE.needleFoot, GAUGE.amberAcross), pose: (moment) => ({ x: GAUGE.hub[0], y: GAUGE.hub[1], z: GAUGE.hubR, turn: (GAUGE.restDeg + needleDeg(moment.loop, moment.px, moment.reduced)) * RAD, size: 1 }) },
-        // With the reduced-motion word the needle is steady and its tip glows once per loop (MOTION 4.5).
-        (moment) => (moment.reduced ? [glint(spanM, px, REDUCED.tip, 0, GAUGE.needle, onceALoop(moment.loop))] : [])),
-    ], [J.line, J.amber]);
+        // The needle is an ember (the lead's ruling of Dec 6, 2026, 8:55 PM MT: the picture's needle is amber): ONE steady light along it at plain motion, so the glyph keeps one motion, the needle's own. With the reduced-motion word the needle is steady and that one light swells once per loop (MOTION 4.5), by no more than a light may (MOTION 5; GLYPH.change).
+        (moment) => [glint(spanM, px, GAUGE.ember, 0, GAUGE.needle / 2, moment.reduced ? 1 - GLYPH.change * (1 - onceALoop(moment.loop)) : 1, [0, 1])]),
+      // The band and the hub are clear plates inside their edge lines (./glyphs.ts: gaugePlateMesh), in the gauge's one draw.
+      { key: 'gauge-plate', mesh: () => gaugePlateMesh(spanM), dress: pale, pose: still(0, 0, -GLYPH.plate.back) },
+    ], [J.line, J.amber, GAUGE.plateLook]);
   }
   if (code === 'sunset' || code === 'sunrise') {
     // `sunrise` is the sunset's own bodies with the arrow turned to point up: it lifts and returns (MOTION 4.5) where the sunset's sinks.
@@ -300,6 +309,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   const at = (x: number, y: number, z: number, turnDeg = 0): Pose => ({ x, y, z, turn: turnDeg * RAD, size: 1 });
   /** The body inside a rim: a clear plate that stands a little behind the rim and goes with it (./glyphs.ts: plateOf; settings: GLYPH.plate). `pose`: the rim's own. */
   const plate = (key: string, mesh: () => FamilyMesh, pose: Piece['pose'] = still()): Piece => ({ key, mesh, dress: pale, pose: (moment) => { const p = pose(moment); return p && { ...p, z: p.z - G.plate.back }; } });
+  // `search` and `pin` are held (settings: HELD_GLYPH_PLACES) and drawn in the lab view alone, with their plates. FOUND Dec 6, 2026, 9:20 PM MT with neither held: on a panel a clear plate shows a dark scrap of the scene (the glass lands a leaving ray far behind the body), so a glyph that is one day drawn on a panel wants no plate.
   if (code === 'search') return joined({ ...pale, inner: {} }, [lit({ key: 'search', mesh: () => searchMesh(spanM), dress: pale, pose: still() }, circling(SEARCH.gleam, SEARCH.at, SEARCH.ring)), plate('search-plate', () => lensPlateMesh(spanM, SEARCH.at, SEARCH.ring, SEARCH.steps))], [J.line, G.plate.look]);
   if (code === 'pin') {
     // The light at the pin's hole rises and falls by a tenth, once per 4 beats; once a loop with the reduced-motion word (MOTION 5).
@@ -521,12 +531,12 @@ function workshop(context: PartContext) {
   };
 }
 
-/** The icon boxes the frame gives; in the lab view of capture (`diag=small-lab`), with none of them given, the ten of Desktop Now at their measured places. */
-export function boxesOf(frame: WorldFrame): { id: string; code: string; rect: { x: number; y: number; width: number; height: number }; phase: number; mirrored: boolean }[] {
+/** The icon boxes the frame gives; in the lab view of capture (`diag=small-lab`), with none of them given, the ten of Desktop Now at their measured places. `over`: the box stands on a panel of the interface (the interface's own word, `WorldIcon.panel`), so it is drawn in the pass after the panels (`over-glass`), where the glass behind it is the panel's. */
+export function boxesOf(frame: WorldFrame): { id: string; code: string; rect: { x: number; y: number; width: number; height: number }; phase: number; mirrored: boolean; over?: boolean }[] {
   const given = frame.icons.filter((icon) => draws(icon.code) && icon.phase > 0);
   // The lab view of the 22 glyphs (settings: GLYPH_LAB_VIEW): its own grid, whatever the frame gives.
   if (frame.format.diagnostic === GLYPH_LAB_VIEW) return GLYPH_NAMES.filter((name) => (DRAWN_CODES as readonly string[]).includes(name)).map((name) => { const n = GLYPH_NAMES.indexOf(name); return { id: `lab:${name}:glyph`, code: name, rect: { x: GLYPH_LAB.x + (n % GLYPH_LAB.columns) * GLYPH_LAB.across, y: GLYPH_LAB.y + Math.floor(n / GLYPH_LAB.columns) * GLYPH_LAB.down, width: GLYPH_LAB.size, height: GLYPH_LAB.size }, phase: 1, mirrored: false }; });
-  if (frame.format.diagnostic !== LAB_VIEW || given.length > 0) return given.map((icon) => ({ id: icon.id, code: icon.code, rect: icon.rect, phase: icon.phase, mirrored: icon.state === MIRRORED }));
+  if (frame.format.diagnostic !== LAB_VIEW || given.length > 0) return given.map((icon) => ({ id: icon.id, code: icon.code, rect: icon.rect, phase: icon.phase, mirrored: icon.state === MIRRORED, over: icon.panel != null }));
   return LAB_BOXES.map((box) => ({ id: box.id, code: box.code, rect: { x: box.x, y: box.y, width: box.size, height: box.size }, phase: 1, mirrored: false }));
 }
 
@@ -534,16 +544,27 @@ export function boxesOf(frame: WorldFrame): { id: string; code: string; rect: { 
 // A measuring page may ask for a drawer's readout of the frame just drawn (the world's own info() does not carry a part's info() yet): it names a function `smallReadout` on the page and is told. Nothing drawn reads it; without that function nothing happens.
 const tell = (part: string, rows: readonly Readout[]) => (globalThis as { smallReadout?: (part: string, rows: readonly Readout[]) => void }).smallReadout?.(part, rows);
 
+const GLASS_ALONE: readonly PassName[] = ['glass'], WITH_PANELS: readonly PassName[] = ['glass', GLASS_OVER_PASS];
+/** The passes the icon boxes' drawer is in for a frame's boxes: `glass`, and the pass after the panels only when a box stands on a panel. */
+export const boxPasses = (boxes: readonly { over?: boolean }[]): readonly PassName[] => (boxes.some((box) => box.over === true) ? WITH_PANELS : GLASS_ALONE);
+
 export function createIconBoxDrawer(context: PartContext): PartDrawer {
   const shop = workshop(context), base = new Matrix4(), at = new Vector3();
-  let last: Readout[] = [], undrawn: string[] = [];
+  let last: Readout[] = [], undrawn: string[] = [], passes = boxPasses([]);
   return {
-    passes: ['glass'],
+    // The pipeline reads this at each pass of a frame, and `glass` comes before the pass after the panels: so the drawer is in that later pass only in a frame
+    // whose `glass` pass found a box on a panel, and a frame with none pays no copy of the scene (boxPasses).
+    get passes() { return passes; },
     draw(pass: PartPass) {
-      shop.next();
-      const readout: Readout[] = [];
+      // Two passes, one frame (the lead's rulings of Dec 6, 2026, 7:58 and 9:58 PM MT): the boxes on no panel in `glass`, those on a panel in the pass after the panels. The second goes on with the first's readout.
+      const over = pass.name === GLASS_OVER_PASS;
+      if (!over) { shop.next(); passes = boxPasses([]); }
+      const readout: Readout[] = over ? [...last] : [];
       if (pass.frame.format.diagnostic === OFF_VIEW) { last = []; return; }
-      for (const box of boxesOf(pass.frame)) {
+      const boxes = boxesOf(pass.frame);
+      if (!over) passes = boxPasses(boxes);
+      for (const box of boxes) {
+        if ((box.over === true) !== over) continue;
         const seen = boxInView(pass.frame, box.rect, box.code);
         at.set(...seen.view).applyMatrix4(pass.camera.matrixWorld);
         base.copy(pass.camera.matrixWorld).setPosition(at);
@@ -554,7 +575,7 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
       last = readout; tell(ICON_BOX_PART, readout);
       undrawn = pass.frame.icons.filter((icon) => !draws(icon.code)).map((icon) => icon.code);
     },
-    info: () => ({ small: ICON_BOX_PART, icons: last, notDrawn: undrawn, standIns: last.filter((one) => isStandIn(one.code)).map((one) => one.code) }),
+    info: () => ({ small: ICON_BOX_PART, passes: [...passes], icons: last, notDrawn: undrawn, standIns: last.filter((one) => isStandIn(one.code)).map((one) => one.code) }),
     dispose: () => shop.dispose(),
   };
 }
@@ -680,4 +701,6 @@ export function registerSmallParts(register: (name: string, factory: PartFactory
   register(RING_PART_NAME, createHourRingDrawer);
   // The night bodies at the sculpture's size (./night.ts; the lead's plan of the seats, D300): a drawer a part, in place of the stage's box.
   for (const part of NIGHT_PARTS) register(part, createNightDrawer(part));
+  // The ice crystals on the northern lights' crescent (./ice.ts), in place of the stage's box: after the crescent, so they are drawn over it.
+  register(ICE.part, createIceDrawer);
 }

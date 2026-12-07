@@ -69,4 +69,16 @@ describe('glass-vapour-half', () => {
     expect(resize.slice(0, resize.indexOf('\n  }\n'))).toContain('rtVapourHalf.setSize(w, h); rtVapourKey.setSize(w, h); halfU.uVHalfSize.value.set(w, h);');
     expect(src).toContain('[rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());');
   });
+
+  it('the two targets are made with the pipeline and again at a change of size, not by the first frame that draws vapour (fault 152)', () => {
+    const made = "  if (rtVapourHalf && rtVapourKey) { renderer.initRenderTarget(rtVapourHalf); renderer.initRenderTarget(rtVapourKey); }\n";
+    expect(src).toContain(made);
+    // Right after the two are named, before any pass is written.
+    expect(src.indexOf(made)).toBeGreaterThan(src.indexOf('const rtVapourKey = vapourHalf ?'));
+    expect(src.indexOf(made)).toBeLessThan(src.indexOf('function drawVapourHalf('));
+    const resize = src.slice(src.indexOf('function resize('));
+    expect(resize.slice(0, resize.indexOf('\n  }\n'))).toContain('halfU.uVHalfSize.value.set(w, h); renderer.initRenderTarget(rtVapourHalf); renderer.initRenderTarget(rtVapourKey); }');
+    // The vapour's seeded textures with them.
+    expect(src).toContain('for (const held of Object.values(vapOwn)) if (held.value instanceof THREE.Texture) renderer.initTexture(held.value);');
+  });
 });

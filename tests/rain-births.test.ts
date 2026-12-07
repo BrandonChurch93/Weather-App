@@ -145,6 +145,8 @@ describe('the births of the rain', () => {
     const longest = slots.reduce((most, slot) => Math.max(most, slot.fallShownS), 0), k = (RAIN.births.airShownS - RAIN.hangShownS) / longest;
     const list = slots.map((slot) => ({ ...slot, fallShownS: slot.fallShownS * k }));
     expect(RAIN.births.airShownS).toBeLessThanOrEqual(FALL_HELD_BEATS * beatS); // the last drop has landed before the hold ends
+    // The longest fall of the built list on each layout (MEASURED on the page, Dec 6, 2026, with the hover's rise, shown seconds, rounded up at the fourth place: Desktop 0.6170, iPad 0.6239, iPhone 0.6217): the setting covers all three.
+    for (const fallS of [0.617, 0.6239, 0.6217]) expect(RAIN.births.airShownS).toBeGreaterThanOrEqual(RAIN.hangShownS + fallS);
     const sinceLanding = (slot: (typeof list)[number], loop: number) => slotAgeS(slot, loop, loopS) - RAIN.hangShownS - slot.fallShownS;
     const drawn = (beats: number) => {
       const object = rain({ born: 0, bornStoppedBeats: beats }), births = rainBirths(object, { loopSeconds: loopS });
