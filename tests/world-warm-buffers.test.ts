@@ -1,16 +1,17 @@
-// THE DOOR BEHIND THE PRELOADER (src/world/index.ts, `PartDrawer.warmBuffers`, `warmParts`, `World.warmBuffers`; the
-// lead's order of Dec 6, 2026, 8:27 PM MT; kit/03-METHOD.md, part 16). The world makes every registered part's drawer
-// and calls its door once; a drawer without one is made and left alone. Held on the world's half with plain drawers:
-// no card is needed to say who is called, how often and in which order.
+// THE DOOR BEHIND THE PRELOADER (src/world/index.ts, `PartDrawer.warmBuffers`, `warmNext`, `World.warmBuffers`; the
+// lead's orders of Dec 6, 2026, 8:27 and 8:55 PM MT; kit/03-METHOD.md, part 16). The world meets ONE registered part a
+// call: its drawer is made and its door called where it has one, and the call says how many parts are left, so the
+// preloader holds the warm-up in its slices. Held on the world's half with plain drawers: no card is needed to say who
+// is called, how often and in which order.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { WebGLRenderer } from 'three';
 import { describe, expect, it } from 'vitest';
-import { warmParts, type PartDrawer } from '../src/world';
+import { warmNext, type PartDrawer } from '../src/world';
 
 const renderer = { name: 'the one renderer' } as unknown as WebGLRenderer;
 
-/** Plain drawers by name: `with` have the door, `without` have none. Every make and every call is written down. */
+/** Plain drawers by name: `withDoor` have the door, `without` have none. Every make and every call is written down. */
 function parts(withDoor: readonly string[], without: readonly string[]) {
   const made: string[] = [];
   const calls: { part: string; renderer: WebGLRenderer }[] = [];
@@ -29,43 +30,57 @@ function parts(withDoor: readonly string[], without: readonly string[]) {
 }
 
 describe('the door behind the preloader', () => {
-  it('makes every part\'s drawer and calls the door of each that has one, once, in the list\'s order, with the renderer', () => {
+  it('meets one part a call in the list\'s order, makes its drawer, calls the door where there is one, and says how many are left', () => {
     const { made, calls, drawerOf } = parts(['b', 'd'], ['a', 'c']);
     const done = new Set<string>();
-    expect(warmParts(renderer, ['a', 'b', 'c', 'd'], drawerOf, done)).toEqual(['b', 'd']);
-    expect(made).toEqual(['a', 'b', 'c', 'd']);
+    const list = ['a', 'b', 'c', 'd'];
+    expect(warmNext(renderer, list, drawerOf, done)).toEqual({ part: 'a', called: false, left: 3 });
+    expect(made).toEqual(['a']);
+    expect(calls.length).toBe(0);
+    expect(warmNext(renderer, list, drawerOf, done)).toEqual({ part: 'b', called: true, left: 2 });
+    expect(warmNext(renderer, list, drawerOf, done)).toEqual({ part: 'c', called: false, left: 1 });
+    expect(warmNext(renderer, list, drawerOf, done)).toEqual({ part: 'd', called: true, left: 0 });
+    expect(made).toEqual(list);
     expect(calls.map((call) => call.part)).toEqual(['b', 'd']);
     for (const call of calls) expect(call.renderer).toBe(renderer);
-    expect([...done]).toEqual(['a', 'b', 'c', 'd']);
+    expect([...done]).toEqual(list);
   });
 
-  it('calls nothing a second time, and reaches a part that was registered since', () => {
+  it('does nothing with nothing left, and reaches a part that was registered since', () => {
     const { made, calls, drawerOf } = parts(['b', 'e'], ['a']);
     const done = new Set<string>();
-    warmParts(renderer, ['a', 'b'], drawerOf, done);
-    expect(warmParts(renderer, ['a', 'b'], drawerOf, done)).toEqual([]);
+    warmNext(renderer, ['a', 'b'], drawerOf, done);
+    warmNext(renderer, ['a', 'b'], drawerOf, done);
+    expect(warmNext(renderer, ['a', 'b'], drawerOf, done)).toEqual({ part: null, called: false, left: 0 });
+    expect(warmNext(renderer, ['a', 'b'], drawerOf, done)).toEqual({ part: null, called: false, left: 0 });
     expect(calls.length).toBe(1);
-    expect(warmParts(renderer, ['a', 'b', 'e'], drawerOf, done)).toEqual(['e']);
+    expect(warmNext(renderer, ['a', 'b', 'e'], drawerOf, done)).toEqual({ part: 'e', called: true, left: 0 });
     expect(made).toEqual(['a', 'b', 'e']);
     expect(calls.map((call) => call.part)).toEqual(['b', 'e']);
   });
 
-  it('passes over a name with no drawer, and lets a door\'s own fault be heard', () => {
+  it('counts a name with no drawer as met, and lets a door\'s own fault be heard once', () => {
     const { calls, drawerOf } = parts(['b'], []);
-    expect(warmParts(renderer, ['nobody', 'b'], drawerOf, new Set())).toEqual(['b']);
+    const done = new Set<string>();
+    expect(warmNext(renderer, ['nobody', 'b'], drawerOf, done)).toEqual({ part: 'nobody', called: false, left: 1 });
+    expect(warmNext(renderer, ['nobody', 'b'], drawerOf, done)).toEqual({ part: 'b', called: true, left: 0 });
     expect(calls.length).toBe(1);
     const broken = (): PartDrawer => ({ draw() {}, dispose() {}, warmBuffers() { throw new Error('the door failed'); } });
-    expect(() => warmParts(renderer, ['x'], broken, new Set())).toThrow('the door failed');
+    const met = new Set<string>();
+    expect(() => warmNext(renderer, ['x', 'y'], broken, met)).toThrow('the door failed');
+    // The part whose door failed is met: the next call goes on to the next part and does not fail on the same one for ever.
+    expect([...met]).toEqual(['x']);
   });
 
-  it('is the world\'s own call: nothing with the stand-in drawer alone, the bound target put back, and not the land\'s work ahead', () => {
+  it('is the world\'s own call: 0 with the stand-in drawer alone, the bound target put back, and not the land\'s work ahead', () => {
     const src = readFileSync(join(__dirname, '..', 'src', 'world', 'index.ts'), 'utf8');
     const at = src.indexOf('    warmBuffers() {');
     expect(at).toBeGreaterThan(0);
     const body = src.slice(at, src.indexOf('    dispose() {', at));
-    expect(body).toContain('if (!pipeline) return;');
+    expect(body).toContain('if (!pipeline) return 0;');
     expect(body).toContain('const target = renderer.getRenderTarget();');
-    expect(body).toContain('warmParts(renderer, registry.keys(), drawerOf, warmMet)');
+    expect(body).toContain('warmNext(renderer, registry.keys(), drawerOf, warmMet)');
+    expect(body).toContain('return now.left;');
     expect(body).toContain('finally { renderer.setRenderTarget(target); }');
     // The land's drawer keeps its own `warm(frame)` (one slice of its work ahead a call): the door is another name on a part's drawer.
     expect(src).toContain('  warmBuffers?(renderer: WebGLRenderer): void;');

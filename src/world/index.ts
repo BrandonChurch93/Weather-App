@@ -131,10 +131,11 @@ export interface World {
    */
   settled(): Promise<void>;
   /**
-   * Behind the preloader: makes the drawer of every registered part and calls its `warmBuffers` (`PartDrawer`), once a part;
-   * a later call reaches only the parts registered since. The stand-in drawer alone has no built part and calls nothing.
+   * Behind the preloader, ONE part a call (part 16: the warm-up goes in slices, its bar from a list written ahead, which
+   * is `builtParts()`): the next registered part's drawer is made and its `warmBuffers` (`PartDrawer`) called. Gives how
+   * many parts are left; with none left a call does nothing and gives 0. The stand-in drawer alone has no built part: 0.
    */
-  warmBuffers(): void;
+  warmBuffers(): number;
   dispose(): void;
 }
 
@@ -148,21 +149,24 @@ async function appFile(path: string): Promise<Uint8Array> {
 const registry = new Map<string, PartFactory>();
 
 /**
- * The door behind the preloader, the world's half: the drawer of every part of `parts` is made (a drawer is made by being
- * asked for) and its `warmBuffers` called, once a part: a part already in `done` is passed over, and every part met goes
- * into it. Gives the parts whose drawer had the door and was called now, in the list's order.
+ * The door behind the preloader, the world's half, one part a call: the first part of `parts` that is not in `done` goes
+ * into it, its drawer is made (a drawer is made by being asked for) and its `warmBuffers` called where it has one.
+ * `part`: the part met now (null: none was left, nothing done); `called`: whether its drawer had the door; `left`: how
+ * many parts of the list are still to be met.
  */
-export function warmParts(renderer: WebGLRenderer, parts: Iterable<string>, drawerOf: (part: string) => PartDrawer | null, done: Set<string>): string[] {
-  const now: string[] = [];
-  for (const part of parts) {
-    if (done.has(part)) continue;
-    done.add(part);
-    const drawer = drawerOf(part);
-    if (!drawer?.warmBuffers) continue;
-    drawer.warmBuffers(renderer);
-    now.push(part);
+export function warmNext(renderer: WebGLRenderer, parts: Iterable<string>, drawerOf: (part: string) => PartDrawer | null, done: Set<string>): { part: string | null; called: boolean; left: number } {
+  let part: string | null = null;
+  let left = 0;
+  for (const name of parts) {
+    if (done.has(name)) continue;
+    if (part === null) part = name; else left += 1;
   }
-  return now;
+  if (part === null) return { part, called: false, left };
+  done.add(part);
+  const drawer = drawerOf(part);
+  if (!drawer?.warmBuffers) return { part, called: false, left };
+  drawer.warmBuffers(renderer);
+  return { part, called: true, left };
 }
 
 /** Gives a part its built drawer. The name is a part name of parts/PARTS.json. Parts are drawn in the order they were registered. */
@@ -298,6 +302,7 @@ export function createWorld(options: WorldOptions): World {
       drawer: drawnBy,
       registered: builtParts(),
       warmed: [...warmed],
+      warmLeft: pipeline ? builtParts().length - warmMet.size : 0,
       last,
       pipeline: pipeline ? pipeline.info() : null,
       parts: Object.fromEntries([...built].filter(([, drawer]) => drawer.info !== undefined).map(([part, drawer]) => [part, drawer.info!()])),
@@ -305,9 +310,13 @@ export function createWorld(options: WorldOptions): World {
     unsettled: () => waiting.size > 0,
     settled: () => Promise.allSettled([...waiting]).then(() => undefined),
     warmBuffers() {
-      if (!pipeline) return;
+      if (!pipeline) return 0;
       const target = renderer.getRenderTarget();
-      try { warmed.push(...warmParts(renderer, registry.keys(), drawerOf, warmMet)); } finally { renderer.setRenderTarget(target); }
+      try {
+        const now = warmNext(renderer, registry.keys(), drawerOf, warmMet);
+        if (now.part !== null && now.called) warmed.push(now.part);
+        return now.left;
+      } finally { renderer.setRenderTarget(target); }
     },
     dispose() {
       pipeline?.dispose();
