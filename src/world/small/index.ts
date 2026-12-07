@@ -152,7 +152,7 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
   const places = PLACES[code] as Readonly<Record<string, readonly [number, number, number]>>;
   // The ring's whole sun (settings: RING_SUN): the family's sun at the picture's size for the ring, in a dress fitted to the ring's picture.
   const ringSun = where === 'ring' && code === 'I01' ? RING_SUN[scale === 'small' ? 'small' : 'medium'] : null;
-  const pieces = iconPieces(code, spanM * (ringSun?.size ?? 1), scale, 'one');
+  const pieces = iconPieces(code, spanM * (ringSun?.size ?? 1), scale, 'one', joined && code === RING_LOW.cloudOf ? RING_LOW.cloudDetail : undefined);
   const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
   // At the small scale a drop is the family's plain tear, fat enough to read at 30 px (the picture's three drops under the 8 PM cloud).
   const tear = scale === 'small', pale = tear && where === 'box';
