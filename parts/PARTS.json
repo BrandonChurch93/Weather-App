@@ -1046,7 +1046,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "7b0ed389a6e3a8102fb30ea0dc48d30df86f2f1b7228abf4389ca7ad27334865",
+      "sha256": "0d3dab783df1c92811998e83a6c4c220e58a0b9d203d77b5f108b661e1a0c65d",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
