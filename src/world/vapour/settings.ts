@@ -590,8 +590,13 @@ export const VAPOUR = {
     // 0.83 at the left, 0.50 to 0.64 at the right, 0.37 under the glass; darker than the air everywhere, no paler
     // fringe. The air's light is the frame's own; the bank takes a small share of it (bright). At bright 0.14 and
     // darkBase 0.1 the body stood at the air's own level and its top fringe 1.10 of it; at 0.09 and 0.5 the body stood
-    // at 0.70 to 0.87 and its foot was a near-black line (0.36 to 0.47): darkBase 0.3 for the foot.
-    'fog-bank': { dense: 2.5, darkBase: 0.3, fill: 0.9, bright: 0.09 },
+    // at 0.70 to 0.87 with its foot at 0.37 to 0.47, the picture's own darkest share. darkBase 0.3 was drawn and not
+    // taken (the lead's word of 12:28 PM MT): paler on every share (0.73 to 0.91) and the line under the bank stood.
+    // THE LINE UNDER THE BANK was `dense`: at 2.5 the body is whole at a hundredth of its cover, so its edge's fade was
+    // spent in a few pixels (steepest step 8.5 levels a row). One sitting, 2.5, 1.2, 0.6: 1.2 has no line (4.8) and
+    // still a body's foot; 0.6 is a smear. THE COST, a difference that stands: the foot's darkest row is 0.54 of the
+    // air for the picture's 0.37, and 0.59 under the glass for 0.47. The dark is owed back by mass, not by a line.
+    'fog-bank': { dense: 1.2, darkBase: 0.5, fill: 0.9, bright: 0.09 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
     // its share of the small lights with them (`near`, the lead's order of 12:20 AM MT, Dec 7): the tower's strike is
     // among light()'s nearby lights now (the world's, ../pipeline.ts, strikeLights; ruling C of 7:08 PM MT). No lamp
