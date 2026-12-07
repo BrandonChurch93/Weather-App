@@ -182,4 +182,17 @@ Tried and failed (by eye):
 
 How to draw a look of it without a commit: a trial line at the end of `kindSunDress` that reads `globalThis.__wall` (numbers: in, rise, topIn, top, tint's three, `ballRim`, `ballRimThin`) and an untracked `lab/glass/_wall.mjs` that sets it before the page loads and takes the still; the trial line is never committed.
 
-The doors' target (A, not in a head yet): the doors by name compile their programs with whatever target is bound, and the first draw then links the same texts again for the pipeline's own kind of target. MEASURED with a trial hook that asks every name of `partsOf(frame)` at `'empty'` before the first draw (iPhone, thunderstorm, one run): 82 programs stand after the doors; the first frame links 22 more, and 9 with the doors met under the pipeline's own target (`doorTarget`), +30 B. No page calls the doors by name on tree f11b8066, so nothing is gained until the frame's preloader does.
+The hard line (the lead's ruling of 7:16 AM MT, written by the family in its own head): Sunny's wall as in 0.94, rise 0.015, topIn 0.955, top 0.6, tint 1, 0.93, 0.88, with `ballRim` 45 and `ballRimThin` 10. MEASURED on 3ee3b617 with those numbers: 179 runs of type on Sunny Now at the three sizes, none under 3 to 1 and none falls; no pixel of the sea under the sun moves on iPhone; pixels at 250 and over in the sun's box 369 to 369 on Desktop, 68 to 68 on iPad, 111 to 155 on iPhone. By eye it is one even drawn circle: the picture's rim is uneven, wider and brighter low, with sparks and a second dark line inside over the top. At 310 px (iPhone) the sun reads flatter.
+
+## 16. The doors behind the preloader: the target, the light, the rings (A, B; Dec 7, 2026, the lead's rulings of 7:06 and 7:22 AM MT)
+
+What a card keys a program by (three's `WebGLPrograms`): the output's colour space and the tone mapping of the target bound when the material is first met. So a door met with the canvas bound links programs no frame uses.
+
+A, the target: `World.warmPart` binds the pipeline's `doorTarget` (the rings' stamp, the first pass a frame draws) before a part's door is met, and puts back what was bound. MEASURED with a trial hook that asks every name of `partsOf(frame)` at `'empty'` before the first draw (capture page, iPhone, thunderstorm, one run): 82 programs stand after the doors; the first frame links 22 more without A and 9 with it. +35 B. No page calls the doors by name on tree a3090d58, so nothing is gained until the frame's preloader does.
+
+B, the light: `lightOf(frame)` (`src/world/light/frame.ts`) is the one reckoning of the sun from a frame's instant, place and heading. The pipeline hands that object as `pass.shared.light`, from `frame.worldMs` itself. MEASURED: 16 stills of 8 kinds equal by hash against the tree. A door's pass that calls it (the small icons' `doorPass`, their line) makes the hour ring's dress for the frame's sun: the hour ring's 4 geometries of the first frame go to 0. It explains none of the 9 programs. +83 B.
+
+The rings: the water's `ringGeo` joins the list the pipeline draws once with no triangle where nothing is seen (fault 181's block). MEASURED on a live iPhone Sunny page: buffers at ready 480 to 483 (12 B, 48 B and 358,752 B). +7 B.
+
+The 9 programs left, STATED from the code and not yet measured: on a kind whose vapour reads the nearby lights (thunderstorm) the frame sets the define `VAPOUR_NEAR` on five of the pipeline's materials (`setVapourProgram`), which the pipeline's own door linked without it, having no frame; that would be the glass's 2. The small icons' 4 and the panels' 3 are UNKNOWN.
+
