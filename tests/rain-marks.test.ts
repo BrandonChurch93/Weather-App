@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RAIN } from '../src/world/weather/settings';
 import { RAIN_FRAG, RAIN_VERT } from '../src/world/weather/shaders';
@@ -137,6 +138,17 @@ describe('the rain\'s marks', () => {
     expect(RAIN.layoutCount.iphone).toBeLessThanOrEqual(2); // its cost is measured by lab/glass/pass-times.mjs
     expect(RAIN.layoutCount.desktop).toBe(1); // Desktop's is the table's
     expect(RAIN.layoutCount.ipad).toBeLessThanOrEqual(2);
+  });
+
+  it('is handed the level by the stage, in the one call that makes its uniforms, so the veil follows the level as the count does (seam (world), the lead\'s ruling of Dec 6, 7:56 PM MT)', () => {
+    const stage = readFileSync('src/world/pipeline.ts', 'utf8');
+    const calls = stage.match(/rainUniforms\(\{[^\n]*\}\)/g) ?? [];
+    expect(calls).toHaveLength(1); // the one call that hands the rain's drawer its context
+    expect(calls[0]).toContain('pixelRatio: pr, layout, level, lean: slotU.uLeanK'); // the one word
+    expect(stage).toContain('const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];'); // the count's own line reads the same word
+    const air = { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 };
+    const veil = (level: 'high' | 'medium' | 'low') => { const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone', level }); updateRainUniforms(u, air); return u.uVeil.value.x; };
+    for (const level of ['high', 'medium', 'low'] as const) expect(veil(level) / veil('high')).toBeCloseTo(1 + RAIN.veil.lost * (1 / RAIN.levelCount[level] - 1), 12); // the share of the drops a level keeps, and the veil by it
   });
 
   it('thickens the veil where a level keeps a share of the drops, by the one rule, and leaves every other number alone (fault 144 b; MOTION 2.1)', () => {
