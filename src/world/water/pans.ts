@@ -106,7 +106,7 @@ float panReach(vec2 q, vec4 pn, float rock, out float edge){
 /** A pan's place in the sea's fragment: `pan` (0 to 1, on a pan's top), `panRim` (how far out to its edge), `panWall` (on its near wall) and `panLine` (the water line), and the slopes held. Laid after the slopes are read. */
 export const PANS_SLOPE_GLSL = /* glsl */ `
     float pan = 0.0; float panRim = 0.0; float panWall = 0.0; float panLine = 0.0; float panOwn = 0.0; vec2 panQ = vec2(0.0); vec2 panDir = vec2(0.0, -1.0);
-    if(uPans.z > 0.0){
+    for(int nOnce = 0; nOnce < 1 && uPans.z > 0.0; nOnce++){ // a loop of one turn: a renderer that runs a guarded block under a mask still jumps over a loop (STATED of a graphics card: it skips either way)
       vec2 nRel = p.xz - uPans.xy;
       if(abs(nRel.x) < ${f(PANS.acrossM + PANS.halfM[1] * REACH + PANS.boundM)} && nRel.y > -${f(PANS.behindM[1] + PANS.halfM[1] * REACH + PANS.boundM)} && nRel.y < -${f(PANS.behindM[0] - PANS.halfM[1] * REACH - PANS.boundM)}){
         // Where the eye's ray meets a pan's top, the pan's thickness over the sea.
@@ -139,7 +139,7 @@ export const PANS_SLOPE_GLSL = /* glsl */ `
 
 /** The pans' colour over the sea's. Laid after the sea's colour is whole, before the pads of slush, the plate of ice and the far join. */
 export const PANS_COLOUR_GLSL = /* glsl */ `
-    if(uPans.z > 0.0 && pan + panWall + panLine > 0.0){
+    for(int nOnce = 0; nOnce < 1 && uPans.z > 0.0 && pan + panWall + panLine > 0.0; nOnce++){
       Light nL = light(p, vec3(0.0, 1.0, 0.0));
       vec3 nBody = (0.5 * (nL.zenith + nL.horizon) * ${f(PANS.fill, 3)} + nL.sun * max(nL.sunDir.y, 0.0)) * vec3(${PANS.albedo.map((v) => f(v, 3)).join(', ')});
       vec2 nQ = vec2(panQ.x * panDir.y - panQ.y * panDir.x, (panQ.x * panDir.x + panQ.y * panDir.y) * ${f(PANS.lumpDeep)});

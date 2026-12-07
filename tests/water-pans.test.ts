@@ -14,27 +14,27 @@ describe('the pans of ice in the sea', () => {
 
   it('are read only where the kind is `cold`: both pieces stand behind the uniform\'s own share', () => {
     expect(src).toContain('uniform vec3 uPans;');
-    expect(src.split('if(uPans.z > 0.0){').length - 1).toBe(1); // the slope's piece
-    expect(src.split('if(uPans.z > 0.0 && pan + panWall + panLine > 0.0){').length - 1).toBe(1); // the colour's piece
-    const from = src.indexOf('if(uPans.z > 0.0 && pan + panWall + panLine > 0.0){');
-    const piece = src.slice(from, src.indexOf('if(uSlush.w > 0.0){'));
+    expect(src.split('for(int nOnce = 0; nOnce < 1 && uPans.z > 0.0; nOnce++){').length - 1).toBe(1); // the slope's piece
+    expect(src.split('for(int nOnce = 0; nOnce < 1 && uPans.z > 0.0 && pan + panWall + panLine > 0.0; nOnce++){').length - 1).toBe(1); // the colour's piece
+    const from = src.indexOf('for(int nOnce = 0; nOnce < 1 && uPans.z > 0.0 && pan + panWall + panLine > 0.0; nOnce++){');
+    const piece = src.slice(from, src.indexOf('for(int sOnce = 0; sOnce < 1 && uSlush.w > 0.0; sOnce++){'));
     expect(piece.length).toBeGreaterThan(0);
     expect(piece).not.toContain('uMirror'); expect(piece).not.toContain('uRings');
     expect(piece.split('textureLod(uNoise, ').length - 1).toBe(2); // the lumps and the grain, read where a pan is met
     const held = src.indexOf('sl *= nHeld; slow *= nHeld;');
     expect(held).toBeGreaterThan(0); expect(held).toBeLessThan(from);
-    const slope = src.slice(src.indexOf('if(uPans.z > 0.0){'), held);
+    const slope = src.slice(src.indexOf('for(int nOnce = 0; nOnce < 1 && uPans.z > 0.0; nOnce++){'), held);
     expect(slope).not.toContain('textureLod('); expect(slope).not.toContain('texture(');
     expect(slope).toContain('continue; // clear of this pan: nothing of it is read');
   });
 
   it('are laid after the sea\'s colour is whole and before the pads of slush, the plate of ice and the far join', () => {
     const hollow = src.indexOf('col *= 1.0 - min(hollowAt, uHollowMost);');
-    const pans = src.indexOf('if(uPans.z > 0.0 && pan + panWall + panLine > 0.0){');
-    const pads = src.indexOf('if(uSlush.w > 0.0){');
-    const ice = src.indexOf('if(uIcePlate.w > 0.0 && ice + iceWall + iceSea > 0.0){');
+    const pans = src.indexOf('for(int nOnce = 0; nOnce < 1 && uPans.z > 0.0 && pan + panWall + panLine > 0.0; nOnce++){');
+    const pads = src.indexOf('for(int sOnce = 0; sOnce < 1 && uSlush.w > 0.0; sOnce++){');
+    const ice = src.indexOf('for(int iOnce = 0; iOnce < 1 && uIcePlate.w > 0.0 && ice + iceWall + iceSea > 0.0; iOnce++){');
     expect(hollow).toBeGreaterThan(0); expect(pans).toBeGreaterThan(hollow); expect(pads).toBeGreaterThan(pans); expect(ice).toBeGreaterThan(pads);
-    expect(src.indexOf('if(uPans.z > 0.0){')).toBeLessThan(hollow); // the slopes are held before the sea is shaded
+    expect(src.indexOf('for(int nOnce = 0; nOnce < 1 && uPans.z > 0.0; nOnce++){')).toBeLessThan(hollow); // the slopes are held before the sea is shaded
   });
 
   it('are fed by the pipeline through one uniform and its one set line, in the kind `cold` alone', () => {

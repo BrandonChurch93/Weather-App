@@ -72,3 +72,31 @@ export function ringStamps(hits: readonly Landing[], loop: number, loopS: number
   }
   return n;
 }
+
+/** A cover over the sea: a rectangle on the resting water, its middle (m), half its width and half its depth (m), and its turn about the upright (rad, as the stage turns a box). */
+export interface RingCover { x: number; z: number; halfW: number; halfD: number; turnRad: number }
+
+/** Whether a ring of a drop of `sizeMm` landed at (`x`, `z`) lies, to its whole reach and `RINGS.coverInM` more, under `cover`. */
+export function ringUnder(x: number, z: number, sizeMm: number, cover: RingCover): boolean {
+  const c = Math.cos(cover.turnRad), s = Math.sin(cover.turnRad), dx = x - cover.x, dz = z - cover.z;
+  const reach = RINGS.reachM[ringClass(sizeMm)] + RINGS.coverInM;
+  // Into the cover's own frame (the inverse of a turn about the upright).
+  return Math.abs(dx * c - dz * s) + reach <= cover.halfW && Math.abs(dx * s + dz * c) + reach <= cover.halfD;
+}
+
+/**
+ * Takes out of the list `out` (the first `n` stamps, as `ringStamps` wrote them) every stamp of a ring that lies whole
+ * under `cover`; the rest keep their order. The stamps are about the rain's place (`placeX`, `placeZ`, m), the cover
+ * is on the stage. A ring is judged by its whole reach, not by its age, so it is in or out for its whole life.
+ * Returns how many are left.
+ */
+export function ringsClearOf(out: Float32Array, n: number, cover: RingCover, placeX: number, placeZ: number): number {
+  let kept = 0;
+  for (let i = 0; i < n; i++) {
+    const o = i * RING_STRIDE;
+    if (ringUnder(out[o] + placeX, out[o + 1] + placeZ, out[o + 3], cover)) continue;
+    if (kept !== i) out.copyWithin(kept * RING_STRIDE, o, o + RING_STRIDE);
+    kept += 1;
+  }
+  return kept;
+}

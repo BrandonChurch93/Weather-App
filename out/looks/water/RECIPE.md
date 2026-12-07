@@ -128,6 +128,14 @@ texels held still on the scene).
 - A thin flat body AFLOAT, many of them (pans of ice, floes, leaves lying flat) follows `pans.ts`: the list,
   the two meetings of the ray, and the crust read in the pan's own frame turned to the eye. Before placing
   any field, find where the unit's close view shows water: draw a ruled grid in the sea's pass once.
+- EVERY guarded piece of a body in the sea is written as a loop of one turn
+  (`for(int once = 0; once < 1 && <the body is here>; once++){ ... }`), not as an `if`: the software renderer
+  the proofs are drawn with runs a guarded block under a mask and pays for it on every screen; it jumps over
+  a loop. The picture does not move (MEASURED by bytes in the head that made the change). Of a graphics card
+  this is STATED only: it skips either way.
+- A body that COVERS the sea (the Storm's slab) takes the rings out from under itself in `rings.ts`
+  (`ringsClearOf`): a ring whose whole reach lies under the frame's object's box is not stamped, read from
+  the frame's own object where it is whole (no `arrival`); no pass, no copy.
 - A body that STANDS OVER the sea needs nothing: drawn into the mirror by the world, it is read as the
   column. It gets no copy. A light with a foot on the water asks for a bounded read like `bowFoot` or
   `boltFoot`, fed by one uniform.

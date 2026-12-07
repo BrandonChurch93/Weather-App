@@ -27,7 +27,7 @@ import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
 import { rainUniforms, updateRainUniforms, updateRainWeather } from './weather/setup';
 import { BIRTHS_WHOLE, slotBorn, type RainBirths } from './weather/births';
 import { RINGS, CROWN, HOLLOW, WATER } from './water/settings';
-import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
+import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, ringsClearOf, RING_STRIDE, type RingCover } from './water/rings';
 import { landings, type Landing } from './weather/hits';
 import { lostByLevel, waveTrains } from './water/trains';
 import { plateDiscs, standDepths } from './water/stand';
@@ -440,6 +440,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   ringMat.uniforms.uRingOut = { value: ringShape.out };
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
   let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;
+  let ringCover: RingCover | null = null, ringCoverKey = ''; // a cover over the sea (the Storm's slab): the rings whole under it are not stamped
   // The births of the frame (the rain's own, ./weather/births.ts): whole at rest. A ring is stamped only for a drop
   // that was born; while the births are not whole they change on a frame whose loop share stands, so the stamps are
   // made again then.
@@ -451,6 +452,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (!moved && ringsAt === loop && rainBirthsNow === BIRTHS_WHOLE) return;
     ringsAt = loop;
     ringGeo.instanceCount = ringStamps(rainBirthsNow === BIRTHS_WHOLE ? hits : hits.filter((hit) => slotBorn(slots.list[hit.id], loop, loopSec, rainBirthsNow)), loop, loopSec, MOTION.S, ringData);
+    if (ringCover) ringGeo.instanceCount = ringsClearOf(ringData, ringGeo.instanceCount, ringCover, rainOwn.uPlace.value.x, rainOwn.uPlace.value.y);
     ringAttr.needsUpdate = true;
   };
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
@@ -851,6 +853,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // holder uPlace; the height is not moved, the drops land on the water). The rings follow by the water's rectangle.
     rainOwn.uPlace.value.set(rain?.at.position[0] ?? 0, rain?.at.position[2] ?? 0);
     ringRect.x = rainOwn.uPlace.value.x; ringRect.y = rainOwn.uPlace.value.y;
+    // The water's: the cover over the sea, by the frame's own `storm-slab` object (its box on the stage); a new cover or a new place of the rain makes the stamps again.
+    { const slab = frame.objects.find((object) => object.part === 'storm-slab' && !object.arrival); // whole (no arrival, src/core/frame.ts): while it arrives or leaves the rings stay as they are
+      const key = slab ? [slab.at.position[0], slab.at.position[2], slab.box[0] * slab.at.scale[0], slab.box[2] * slab.at.scale[2], slab.at.rotation[1], ringRect.x, ringRect.y].join(' ') : ''; if (key !== ringCoverKey) { ringCoverKey = key; ringsAt = -1; ringCover = slab ? { x: slab.at.position[0], z: slab.at.position[2], halfW: 0.5 * slab.box[0] * slab.at.scale[0], halfD: 0.5 * slab.box[2] * slab.at.scale[2], turnRad: (slab.at.rotation[1] * Math.PI) / 180 } : null; } }
     pano.draw(renderer, envU);
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;

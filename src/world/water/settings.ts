@@ -48,6 +48,10 @@ export const RINGS = {
   // calm disc inside a spread ring is not drawn, and a ring whose tail has passed its reach is not stamped at all
   // (ringSpentS). Both leave out only texels that added 0 (D163: one stamp draw was 1.1 to 1.2 s of a Desktop frame).
   stampSides: 8,
+  // A ring whose whole reach lies under a cover over the sea (the Storm's slab) is not stamped (the lead's fault 144,
+  // Dec 6, 2026): no drop reaches the water under a slab, the sea there is not seen, and its stamp cost its triangles
+  // and its texels all the same. It is left out only where its reach lies this much inside the cover's outline, m.
+  coverInM: 0.02,
 };
 
 // D227, the hollow under a landing: the water's own, drawn in the ring's stamp from the rain's `landings` and
