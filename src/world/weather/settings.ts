@@ -475,7 +475,7 @@ export const SNOW = {
    * how much of that tangent the path takes. The kit's law whole (1) leans every flake of the test instant's 6 mph
    * at the cap; the picture's flakes fall under their cloud with no lean to be seen, and the share is set by it.
    */
-  lean: { mostDeg: 60, share: 0.05 },
+  lean: { mostDeg: 60, share: 0.05, calmMph: 6 },
   /** A flake comes out of the cloud and goes into the water by its own size: the shares of its fall over which it grows from nothing and goes to nothing. */
   ends: { grow: 0.1, melt: 0.08 },
   /**
@@ -490,9 +490,11 @@ export const SNOW = {
   /**
    * The flake's shape, in shares of its size tip to tip: six arms, each a long ridged crystal `wide` across and `thick`
    * through, widest at `waist` of its length, with pairs of barbs at `barbs` (where along the arm, how long) turned
-   * `barbDeg` from it. The small flake has the arms alone.
+   * `barbDeg` from it, and a six-sided plate `hub` of its size in radius at the middle. Thick enough that the two
+   * sides of each ridge take the light apart: a lit side and a shaded side. The small snow is round grains, each of
+   * twenty faces split `grainSplit` times into four (twenty alone reads as a six-sided chip at the close-up).
    */
-  shape: { arms: 6, wide: 0.075, thick: 0.06, waist: 0.3, barbs: [[0.34, 0.2], [0.56, 0.17], [0.78, 0.1]] as const, barbDeg: 60, barbWide: 0.05 },
+  shape: { arms: 6, wide: 0.06, thick: 0.16, waist: 0.3, barbs: [[0.26, 0.1], [0.4, 0.2], [0.55, 0.17], [0.7, 0.12], [0.85, 0.07]] as const, barbDeg: 60, barbWide: 0.045, hub: 0.14, grainSplit: 1 },
   /**
    * The flake's glass (the glass's own dress, src/world/glass/dress.ts): a small solid with a body of frost. `floorM`:
    * the least radius a face bends by; `rim`, `rimThin`: its bright lines; `blur`: the share seen through it that is
@@ -503,8 +505,8 @@ export const SNOW = {
    * `fill`, its shares of light()'s zenith, horizon and sea; `sun`, the sun's share on the side that looks to it;
    * `facet`, how much a face turned from the sun loses. Its colour is light()'s alone.
    */
-  glass: { floorM: 0.0002, rim: 30, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 120, tight: 60 }, reachM: 0.06,
-    frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [8, 60, 0] as const, sun: 0.5, facet: 0.5 } },
+  glass: { floorM: 0.0002, rim: 14, rimThin: 3, blur: 0.6, edgeCoverPx: 1.2, glint: { gain: 60, tight: 60 }, reachM: 0.06,
+    frost: { massM: 4, perM: 20, cover: 0.85, bright: 1, fill: [9, 70, 0] as const, sun: 0.5, facet: 0.7 } },
   /** Flakes in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
   perDraw: 8,
 };

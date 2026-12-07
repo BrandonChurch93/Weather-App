@@ -241,6 +241,14 @@ export const UNDER_SUN_STEP_MS = 1000;
  */
 export const RIDES_THE_SLAB = { unit: 'map', parts: ['map-clouds', 'storm-cells'] } as const;
 /**
+ * THE SHARE OF THE LAND'S RISE FROM WHICH ITS RIDERS ARE DRAWN (the lead's ruling of Dec 6, 2026, 4:31 PM MT, on the strip of
+ * the late land: "the cells' stand-in boxes float over the water at 0.3 ... do not draw them until the land at their place is
+ * over the water (the rise's share is enough)"). Measured on that strip, Desktop and iPhone: no land is seen over the water at
+ * a share of 0.36 and of 0.28, the whole country stands low over it at 0.53 and at 0.50. Under this share a rider is not
+ * drawn; from it the rider forms over the rest of the rise, so it is whole when the land is.
+ */
+export const RIDERS_FROM_SHARE = 0.55;
+/**
  * Bars a late land takes to come under reduced motion: none (the lead's word of Dec 6, 2026, 2:28 PM MT: "0 bars under reduced
  * motion"; law M10, kit/spec/MOTION.md 2.5: nothing slides). Otherwise it is the motion's own length for late objects.
  */
