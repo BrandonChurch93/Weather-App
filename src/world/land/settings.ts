@@ -373,16 +373,25 @@ export const MAP_CLOUDS = {
   arrival: { cover: 0.28, fill: [12, 0.2, 0], sun: 0.5, spread: 0 },
   cloud: {
     height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
+    // Its lobes: the glass's own cloud (null).
+    lobes: null as readonly (readonly [number, number, number, number])[] | null,
     rim: 260, rimThin: 4, blur: 0.1, glint: { gain: 50, tight: 60 },
     tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.035, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
     milk: { softShare: 0.7, leastShare: 0.12, drawIn: 0.75, depthAcross: 4, cover: 0.8, tileShare: 0.16, noise: 1, bright: 7, sun: 0.6, fill: [0.4, 1.6, 0.2], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 14 },
     glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
   },
   cell: {
-    height: 0.38 as 'own' | 'box' | number, seamShare: 0.022, leanDeg: 45,
-    rim: 10, rimThin: 10, blur: 0.1, glint: { gain: 80, tight: 60 },
+    height: 0.44 as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
+    // The cell's own lobes (x, y, z of the centre and the radius, before fitting to its width, the form of the glass's
+    // CLOUD_LOBES): a wide low row with a heap on it, read by eye off approved 09. As many as the glass's cloud has, so
+    // the two kinds are drawn by one program.
+    lobes: [
+      [-0.25, 0.33, 0, 0.045], [-0.15, 0.335, 0.015, 0.065], [-0.04, 0.34, 0.03, 0.075], [0.08, 0.34, 0.03, 0.075], [0.19, 0.335, 0.01, 0.065],
+      [-0.09, 0.41, -0.01, 0.07], [0.02, 0.435, -0.01, 0.075], [0.12, 0.4, -0.01, 0.06],
+    ] as readonly (readonly [number, number, number, number])[] | null,
+    rim: 10, rimThin: 10, blur: 0.1, glint: { gain: 15, tight: 60 },
     tube: { inShare: 0.3, amount: 0, wideShare: 0.02, bandShare: 0.45, widthShare: 0.03, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
-    milk: { softShare: 0.95, leastShare: 0.12, drawIn: 0.95, depthAcross: 12, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 1.0, sun: 0.1, fill: [2.5, 1.0, 0], thinBright: 0.5, rimSoft: 0.12, billow: 6, shade: 5 },
+    milk: { softShare: 1.0, leastShare: 0.12, drawIn: 1.0, depthAcross: 12, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 1.2, sun: 0.5, fill: [2.5, 1.0, 0], thinBright: 0.5, rimSoft: 0.12, billow: 6, shade: 8 },
     inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.08, at: [0.04, -0.2, 0.1], amount: 0.3 },
     glow: { to: [2.6, 0.9, 3.0], share: 0.85, radiusShare: 0.35, sideShare: 0.245, nearShare: 0.085 },
     burst: {

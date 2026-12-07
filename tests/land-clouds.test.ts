@@ -33,9 +33,10 @@ describe('the Map\'s glass clouds', () => {
           expect(mesh.sizeM[1] / heightM, `height at ${detail}`).toBeLessThan(1.05);
         } else {
           // A share of the width by the setting, whatever the box's height: the lobes are squeezed toward it, and where they
-          // are joined the body stands a little over it (never under it, never a sixth over it).
+          // are joined the body stands a little over it (never a sixth over it). A coarse mesh's corners stand just short of
+          // a lobe's very top: never a two hundredth under it.
           const share = MAP_CLOUDS[kind].height as number;
-          expect(mesh.sizeM[1] / widthM, `height at ${detail}`).toBeGreaterThanOrEqual(share);
+          expect(mesh.sizeM[1] / widthM, `height at ${detail}`).toBeGreaterThan(share * 0.995);
           expect(mesh.sizeM[1] / widthM, `height at ${detail}`).toBeLessThan(share * (1 + 1 / 6));
           expect(mapCloudMesh(kind, widthM, heightM * 2, detail).sizeM[1]).toBe(mesh.sizeM[1]);
         }
@@ -68,6 +69,14 @@ describe('the Map\'s glass clouds', () => {
         expect(mass[3]).toBeLessThanOrEqual(Math.max(lobe[3], BOXES[kind][0] * MAP_CLOUDS[kind].milk.leastShare));
       });
     }
+  });
+
+  it('the cell is heaped of its own lobes, as many as the glass\'s cloud has, so one program draws both kinds', () => {
+    expect(MAP_CLOUDS.cloud.lobes).toBeNull();
+    expect(MAP_CLOUDS.cell.lobes!.length).toBe(CLOUD_LOBES.length);
+    const cell = mapCloudMesh('cell', BOXES.cell[0], BOXES.cell[1], MAP_CLOUDS.detail);
+    expect(cell.lobes.length).toBe(CLOUD_LOBES.length);
+    expect(mapCloudDress('cell', BOXES.cell[0], cell.lobes).milk!.lobes.length).toBe(mapCloudDress('cloud', BOXES.cloud[0], mapCloudMesh('cloud', BOXES.cloud[0], BOXES.cloud[1], MAP_CLOUDS.detail).lobes).milk!.lobes.length);
   });
 
   it('a cell is the same body in a darker dress, holding its own violet light; the cloud holds none', () => {

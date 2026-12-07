@@ -406,7 +406,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/clouds.ts",
-      "sha256": "b29396493637286c8e25d9d0a30ec4c5f1505ac55036637a2cc2907116437471",
+      "sha256": "9557bbe199526e26003900cdaeeaa8ec5f1a371f4a6e88ffa0b6df7976ad88eb",
       "says": "The glass clouds over the map; the one over the place in view is the showcase (MOTION 8.2, 12.7; approved 09). Built Dec 6, 2026: the world's own glass cloud by import (the glass's lobes, its fit and its builder in src/world/glass/shape.ts, dressed by src/world/glass/dress.ts; nothing of the glass is copied), as wide as the box the stage hands and as high as the glass heaps its lobes (0.60 of the width; the box's height is not read), the lobes joined by a small round so they stand apart (src/scenes/map/index.ts keeps where it hangs, how wide it is and when it is there), leaned back 45 degrees about its foot so the pitched view meets its side, with white vapour in every lobe and the join lines of the clear rim by the land's own numbers (MAP_CLOUDS in src/world/land/settings.ts). One body of 4,500 triangles and one grade at every level of the device. It is drawn in the pass after the scene and its panels (`over-glass`), where the picture behind the glass holds the land; it has no image in the sea. It throws a pale blue light on the land under it, in the land's picture of its light (src/world/land/night.ts). It rises late with the land as the stand-in did (the world hands a built rider its objects as the land carries them). SECOND LOOK. Not here yet: the picture's deep seams and wisps (the seams show as faint lines, the vapour as an even mass), the rain's moving patch (the light stands still and has no grain), the banks of the Cloud layer, the fog bank off the northwest coast."
     },
     {
@@ -1086,7 +1086,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/clouds.ts",
-      "sha256": "b29396493637286c8e25d9d0a30ec4c5f1505ac55036637a2cc2907116437471",
+      "sha256": "9557bbe199526e26003900cdaeeaa8ec5f1a371f4a6e88ffa0b6df7976ad88eb",
       "says": "The Map's storm cells, one over each warned storm's place as the values tell it, none where no place is told (SCREENS section 4; MOTION 8.2; approved 09). Built Dec 6, 2026 by the drawer of `map-clouds`: the world's own glass cloud by import, as wide as the stage's box and 0.38 of that high by the land's setting (the picture's cell is a flat body; it stands 0.42 as built), leaned as the cloud is, in a darker dress (dense vapour to the wall, a pale top on the sun's side over a dark base) holding a small violet light at its base at rest (the glass's own inner light; MAP_CLOUDS.cell in src/world/land/settings.ts). On the land by its town it throws a violet light (src/world/land/night.ts) and, on that, a burst of fine violet points white at the middle (src/world/land/burst.ts: the towns' own drawer by import, no new shader text; each point on the land's top at its own place, none on the sea; one draw a cell). One body of 4,500 triangles and one grade at every level of the device; drawn in the pass after the scene and its panels. It rises late with the land as the stand-in did. SECOND LOOK. THE BOLT IN THE CELL IS NOBODY'S YET: its place is left (no stroke is drawn, and neither the violet light nor the burst swells or strikes: `lightning.glow` and `lightning.strike` wait for the screen's one timetable). Not here yet: the rise of the glow on hover, the picture's heaped top (the body is a smooth mass with one crown)."
     },
     {

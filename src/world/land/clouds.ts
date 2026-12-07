@@ -29,12 +29,12 @@ export type MapCloudKind = 'cloud' | 'cell';
 
 /**
  * A body of one kind for a box `widthM` wide and `heightM` high, about the middle of its own outline, and the lobes it is
- * made of there. It is as wide as its box. Its height is its kind's (`MAP_CLOUDS[kind].height`): the lobes' own (the
+ * made of there. Its lobes are its kind's own (`MAP_CLOUDS[kind].lobes`) or, with none, the glass's cloud's. It is as wide as its box. Its height is its kind's (`MAP_CLOUDS[kind].height`): the lobes' own (the
  * glass's cloud as it is heaped), a share of its width (the lobes drawn together to it), or the box's. The joins between
  * its lobes are its kind's.
  */
 export function mapCloudMesh(kind: MapCloudKind, widthM: number, heightM: number, detail: number): GlassMesh & { radius: Float32Array; lobes: Lobe[]; triangles: number; sizeM: readonly [number, number, number] } {
-  const look = MAP_CLOUDS[kind], fitted = fitLobes(CLOUD_LOBES as Lobe[], GLASS.smoothK, widthM, 0);
+  const look = MAP_CLOUDS[kind], fitted = fitLobes((look.lobes ?? CLOUD_LOBES).map((L): Lobe => [L[0]!, L[1]!, L[2]!, L[3]!]), GLASS.smoothK, widthM, 0);
   const lobes = look.height === 'own' ? fitted : stretchLobes(fitted, look.height === 'box' ? heightM : look.height * widthM);
   const { geometry } = buildCloudGeometry(lobes, look.seamShare * widthM, detail);
   const positions = geometry.getAttribute('position').array as Float32Array, normals = geometry.getAttribute('normal').array as Float32Array, radius = geometry.getAttribute('aRadius').array as Float32Array;
