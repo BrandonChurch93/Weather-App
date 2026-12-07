@@ -472,8 +472,12 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
 /** The dress of a kind's sun at the sculpture's size: the icon's own dress (`dressOf`) with the kind's settings laid over it (`KIND_SUNS`). `mirror`: the dress of the mirror pass (`SUN_MIRROR`). */
 export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire = 1, mirror = false): { piece: IconPiece; dress: GlassDressOptions } {
   const K: KindSun = KIND_SUNS[kind], tint = typeof K.tint === 'number' ? [K.tint, K.tint, K.tint] : K.tint;
-  const piece: IconPiece = { name: 'sun', place: 'sun', body: 'solid', tint: 'amber', mesh: sunMesh(widthM, 'medium', K.fine, K.shape), draws: 1, lane: 0, acrossM: 2 * widthM * (K.shape.ballShare ?? SUN.ballShare), reachM: SUN.rayReachM * K.reachTimes, blur: K.look.blur, rim: K.look.rim, rimThin: SUN.rayRimThin, fire: true };
-  const dress = dressOf(piece, 'medium', fire, mirror), own = { ...(K.fire ?? {}) };
+  const piece: IconPiece = { name: 'sun', place: 'sun', body: 'solid', tint: 'amber', mesh: sunMesh(widthM, 'medium', K.fine, K.shape), draws: 1, lane: 0, acrossM: 2 * widthM * (K.shape.ballShare ?? SUN.ballShare), reachM: SUN.rayReachM * K.reachTimes, blur: K.look.blur, rim: K.look.rim, rimThin: K.look.rayRimThin ?? SUN.rayRimThin, fire: true };
+  const dress = dressOf(piece, 'medium', fire, mirror), own: NonNullable<KindSun['fire']> & { raySide?: number; ballRimThin?: number } = { ...(K.fire ?? {}) };
+  // The icon's names a kind sets its own: which edge of a ray takes the bright line, how thin the ball's own line is, and the seed bubbles' size, fill and rim.
+  if (K.look.raySide !== undefined) own.raySide = K.look.raySide;
+  if (K.look.ballRimThin !== undefined) own.ballRimThin = K.look.ballRimThin;
+  if (K.look.bubbles && dress.bubbles) { const b = K.look.bubbles; dress.bubbles = { ...dress.bubbles, at: dress.bubbles.at.map((p) => [p[0], p[1], p[2], p[3] * b.size] as const), fill: b.fill, rim: b.rim }; }
   // The kind's own reach of the light is led down in the mirror's pass as the icon's is.
   if (mirror && own.reach !== undefined) own.reach *= SUN_MIRROR.glowReach;
   // The bright lines of the rim and the rays in the kind's own colour (the glass's `rimTint`): the picture's glass is warm where light()'s lines are white.
