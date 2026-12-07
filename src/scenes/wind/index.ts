@@ -6,7 +6,7 @@
 import { defineScene } from '../contract';
 import { cameraConfig, screenRest } from '../camera';
 import { at, instrumentCamera, instrumentPlace } from '../instruments';
-import { ARROW_HEAD_LENGTH_SHARE, ARROW_HEAD_WIDTH_SHARE, ARROW_HUB_EAST_SHARE, ARROW_LENGTH_SHARE, ARROW_THICK_SHARE, RING_DEPTH_SHARE } from '../instruments.settings';
+import { ARROW_HEAD_LENGTH_SHARE, ARROW_HEAD_TIP_SHARE, ARROW_HEAD_WIDTH_SHARE, ARROW_HUB_EAST_SHARE, ARROW_LENGTH_SHARE, ARROW_THICK_SHARE, RING_DEPTH_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 
 const UNIT = 'wind';
@@ -42,7 +42,7 @@ export default defineScene({
     const head = ring.widthM * ARROW_HEAD_LENGTH_SHARE;
     const toward = ((towardDeg ?? 0) * Math.PI) / HALF_TURN_DEG;
     const out = (length - head) / 2;
-    objects.push(box(UNIT, 'wind.arrow.head', 'wind-arrow', [middle[0] + Math.sin(toward) * out, middle[1] + Math.cos(toward) * out, middle[2]], [ring.widthM * ARROW_HEAD_WIDTH_SHARE, head, thick], { towardDeg }, [0, 0, -(towardDeg ?? 0)]));
+    objects.push(box(UNIT, 'wind.arrow.head', 'wind-arrow', [middle[0] + Math.sin(toward) * out, middle[1] + Math.cos(toward) * out, middle[2]], [ring.widthM * ARROW_HEAD_WIDTH_SHARE, head, thick], { towardDeg, tip: ARROW_HEAD_TIP_SHARE }, [0, 0, -(towardDeg ?? 0)]));
     return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
 });

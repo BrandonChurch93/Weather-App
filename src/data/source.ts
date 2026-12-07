@@ -20,6 +20,7 @@ import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { SavedPlacesAct, Value, ValueName, Values } from '../ui/screens/contract';
 import { utcOffsetMinutes, zoneClockMinutes } from './zones';
+import { minutesOfLocalDay } from '../core/time';
 import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCitiesOf, liveManifest, readKeptHere, withVisitSaved, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, SAVED_PLACES_MOST, stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { RAIN_OLD_MS, RAIN_STALE_MS, mapNote, newestRainMs, pressureStepsOf, readLayerNow, windOfLayer, windsAt, type LayerRead, type WindAt } from './fields';
@@ -958,10 +959,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!repoQuiet && address.route === 'map' && address.step !== 0) void loadSteps(address);
       if (!repoQuiet && address.route === 'map' && address.layer === 'rain') void loadRain(address);
     }
-    const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}`;
+    const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}|${live ? '' : (address.time ?? '')}`;
     if (live && arriving !== null && !isHeld(found)) return withRows(address, key, live, makeArriving(address));
     if (cache !== null && cache.key === cacheKey) return cache.values;
-    const made = withRows(address, key, live, make(address, key, live, seen), seen);
+    const clock = clockOf(address, key, live);
+    const made = withRows(address, key, live, make(address, key, live, seen, clock), seen, clock);
     cache = { key: cacheKey, values: made };
     return made;
   }
@@ -990,7 +992,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   };
 
   /** The rows of Search (9.2, R31) and the values of the set's other places, over the values of the place in view. */
-  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of'>, seen: MapView | null = null): SourceValues {
+  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of'>, seen: MapView | null = null, clock: number | null = null): SourceValues {
     const typed = (address.q ?? '').split(',')[0]!.trim();
     const searching = typed.length >= SEARCH_FROM_LETTERS;
     const others = new Map<string, SourceValues | undefined>();
@@ -1002,7 +1004,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!others.has(id)) {
         const holds = setNow()?.places.some((p) => p.id === id) === true;
         const there = { ...address, place: id };
-        others.set(id, holds ? withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen), seen) : undefined);
+        others.set(id, holds ? withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen, clock), seen, clock) : undefined);
       }
       return others.get(id);
     };
@@ -1081,7 +1083,33 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     };
   }
 
-  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null): Omit<SourceValues, 'recent' | 'of'> {
+  /**
+   * The clock `?time=` names (1.3, fault 173): the hour of the address on the date of the set in view, in the zone of
+   * the place in view, as the world's own clock is set (src/capture/drawn.ts, `startWithout`). Null where the set's
+   * instant is the clock: no `time`, Live data, a recorded day, or a set not held.
+   */
+  function clockOf(address: Readonly<Address>, key: string, live: boolean): number | null {
+    const found = held.get(key);
+    if (live || address.time === null || !isHeld(found) || found.way !== 'showcase') return null;
+    const set = found.values;
+    const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
+    const offset = (place !== null ? zoneClockMinutes(place.zone, set.instantMs) : null) ?? utcOffsetMinutes(address.place, set.instantMs);
+    if (offset === null) return null;
+    const clock = set.instantMs + (address.time - minutesOfLocalDay(set.instantMs, offset)) * MINUTE_MS;
+    return clock === set.instantMs ? null : clock;
+  }
+  /** The set written at a clock other than its instant: made once for a held set and a clock, the set's own values untouched. */
+  const atClock = new WeakMap<object, { clock: number; values: SetValues }>();
+  function setAt(found: Exclude<Held, { failed: string }>, clock: number | null): SetValues {
+    if (clock === null) return found.values;
+    const kept = atClock.get(found);
+    if (kept !== undefined && kept.clock === clock) return kept.values;
+    const values = setValues(found.raw, found.way, { ...(found.made ?? {}), clockMs: clock });
+    atClock.set(found, { clock, values });
+    return values;
+  }
+
+  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null, clock: number | null = null): Omit<SourceValues, 'recent' | 'of'> {
     const found = held.get(key);
     if (!isHeld(found)) {
       const failed = found !== undefined || (live && (offline || outside === null));
@@ -1098,7 +1126,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         instantMs: null,
       };
     }
-    const set = found.values;
+    const set = setAt(found, clock);
+    // The rain's and the field's stamps are of files of the set's own hour: under a clock they are named as far on as the clock is.
+    const on = clock === null ? 0 : clock - set.instantMs;
     // A set that does not hold the place of the address shows its own current place (a kind's set holds one place).
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
     const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, seen, address.route === 'map' ? address.step : 0);
@@ -1123,10 +1153,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       const zone = place?.zone ?? 'UTC';
       const fileMs = newestRainMs(list, at);
       const age = fileMs === null ? null : at - fileMs;
-      if (fileMs !== null && age !== null && (address.state === 'stale' || (age > RAIN_STALE_MS && age <= RAIN_OLD_MS))) return { text: writeClock(fileMs, zone), spoken: writeClock(fileMs, zone), raw: RAIN_FORMS.old };
-      if (fileMs !== null && age !== null && age <= RAIN_STALE_MS) return { text: writeClock(fileMs, zone), spoken: writeClock(fileMs, zone), raw: RAIN_FORMS.fresh };
+      if (fileMs !== null && age !== null && (address.state === 'stale' || (age > RAIN_STALE_MS && age <= RAIN_OLD_MS))) return { text: writeClock(fileMs + on, zone), spoken: writeClock(fileMs + on, zone), raw: RAIN_FORMS.old };
+      if (fileMs !== null && age !== null && age <= RAIN_STALE_MS) return { text: writeClock(fileMs + on, zone), spoken: writeClock(fileMs + on, zone), raw: RAIN_FORMS.fresh };
       if (mapNote(list, at) !== null) return undefined;
-      const hourMs = Math.floor(at / RAIN_HOUR_MS) * RAIN_HOUR_MS;
+      const hourMs = Math.floor(at / RAIN_HOUR_MS) * RAIN_HOUR_MS + on;
       return { text: `${writeWeekdayShort(hourMs, zone)} ${writeHour(hourMs, zone)}`, spoken: `${writeWeekday(hourMs, zone)} ${writeHour(hourMs, zone)}`, raw: RAIN_FORMS.forecast };
     })();
     const rainStale = rainNow?.raw === RAIN_FORMS.old && address.route === 'map' && address.layer === 'rain';
@@ -1156,8 +1186,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!read || set.instantMs === null) return undefined;
       if (read.validMs === Math.round(set.instantMs / RAIN_HOUR_MS) * RAIN_HOUR_MS) return undefined;
       const zone = place?.zone ?? 'UTC';
-      if (read.family === 'now') return { text: writeClock(read.validMs, zone), spoken: writeClock(read.validMs, zone), raw: RAIN_FORMS.old };
-      return { text: `${writeWeekdayShort(read.validMs, zone)} ${writeHour(read.validMs, zone)}`, spoken: `${writeWeekday(read.validMs, zone)} ${writeHour(read.validMs, zone)}`, raw: RAIN_FORMS.forecast };
+      const valid = read.validMs + on;
+      if (read.family === 'now') return { text: writeClock(valid, zone), spoken: writeClock(valid, zone), raw: RAIN_FORMS.old };
+      return { text: `${writeWeekdayShort(valid, zone)} ${writeHour(valid, zone)}`, spoken: `${writeWeekday(valid, zone)} ${writeHour(valid, zone)}`, raw: RAIN_FORMS.forecast };
     })();
     const last = (name: string) => {
       const w = ended?.[name];

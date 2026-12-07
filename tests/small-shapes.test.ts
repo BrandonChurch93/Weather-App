@@ -3,13 +3,13 @@
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
 import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, gaugeOutline, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, tearMesh, windMesh } from '../src/world/small/geometry';
-import { clearDress, drawsOf, piecesOf, type Moment } from '../src/world/small';
+import { clearDress, drawsOf, isStandIn, piecesOf, type Moment } from '../src/world/small';
 import { iconPieces } from '../src/world/family';
 import { gaugePlateMesh } from '../src/world/small/glyphs';
 import { crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
-import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { CLOUDY, DRAWN_CODES, FALL_SHARE, FLAKE, UNDER, NIGHT_LINE, GLYPH_NAMES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, RING_LOW, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -164,8 +164,8 @@ describe('the small things: shapes', () => {
       expect(ring.dress.inner?.own).toEqual(TEAR.ring.light.own);
       // Joined (the low level alone for rain) a tear is the coarser cut of `RING_LOW.tear` and fewer triangles; a draw of its own, `TEAR.ring.shape`'s (kit/FAULTS.md 185; the lead's ruling of Dec 7, 2026, 7:59 AM MT).
       { const own = tearMesh(SPAN, TEAR.ring.shape).indices.length / 3, low = tearMesh(SPAN, { ...TEAR.ring.shape, ...RING_LOW.tear }).indices.length / 3; expect([ringMesh.indices.length / 3, low < own]).toEqual([DROPS.lanes.length * (joined ? low : own), true]); }
-      // And joined, the rain hour's cloud is the family's own at `RING_LOW.cloudDetail`, fewer triangles than its scale's own; not joined, and the sun's cloud at any level, the family's as it stands (the lead's ruling of Dec 7, 2026, 8:08 AM MT: low alone).
-      if (scale === 'small') { const count = (mesh: FamilyMesh) => mesh.indices.length / 3, ours = (code: 'I12' | 'I03') => count(piecesOf(code, SPAN, scale, px, 'ring', 1, joined)!.find((piece) => piece.key === 'cloud')!.mesh()), family = (code: 'I12' | 'I03', detail?: number) => count(iconPieces(code, SPAN, scale, 'one', detail).find((piece) => piece.name === 'cloud')!.mesh); expect([ours('I12'), ours('I03'), family('I12', RING_LOW.cloudDetail) < family('I12')]).toEqual([family('I12', joined ? RING_LOW.cloudDetail : undefined), family('I03'), true]); }
+      // And joined, the rain hour's cloud and the sun's are the family's own at `RING_LOW.cloudDetail`, fewer triangles than its scale's own; not joined, the family's as it stands (the lead's rulings of Dec 7, 2026, 8:08 and 8:51 AM MT: low alone).
+      if (scale === 'small') { const count = (mesh: FamilyMesh) => mesh.indices.length / 3, ours = (code: 'I12' | 'I03') => count(piecesOf(code, SPAN, scale, px, 'ring', 1, joined)!.find((piece) => piece.key === 'cloud')!.mesh()), family = (code: 'I12' | 'I03', detail?: number) => count(iconPieces(code, SPAN, scale, 'one', detail).find((piece) => piece.name === 'cloud')!.mesh); const cut = joined ? RING_LOW.cloudDetail : undefined; expect([ours('I12'), ours('I03'), family('I12', RING_LOW.cloudDetail) < family('I12'), family('I03', RING_LOW.cloudDetail) < family('I03')]).toEqual([family('I12', cut), family('I03', cut), true, true]); }
       for (let k = 0; k < 40; k++) {
         const moment = { loop: k / 40, px, windMph: 0 } as Moment, poses = ring.lanes!(moment), out = poses.filter((pose) => pose !== null), lights = ring.lights!(moment);
         expect(lights.length).toBe((joined ? 1 : 2) * out.length); // two lights a drop (its point and its foot) where it is a draw of its own; one, the point, where it is joined
@@ -240,7 +240,7 @@ describe('the small things: shapes', () => {
     // Most stand low in the cloud; two stand above its middle (the lead's order of Dec 6, 2026, 1:10 PM MT): the line's bright place on the dome's upper left and the faint upright streak.
     expect(GLEAM.listCloudGlow.lights.filter((light) => light.at[1] < 0).length, 'low in the cloud').toBeGreaterThanOrEqual(3);
     expect(GLEAM.listCloudGlow.lights.filter((light) => light.at[1] >= 0).length, 'above its middle').toBe(2);
-    for (const [code, sliding] of [['I03', 1], ['I09', 1], ['I12', 0], ['I17', 0], ['I27', 0]] as const) {
+    for (const [code, sliding] of [['I03', 1], ['I05', 1], ['I09', 1], ['I11', 1], ['I12', 0], ['I17', 0], ['I20', 1], ['I23', 1], ['I27', 0]] as const) {
       const cloud = piecesOf(code, SPAN, 'small', 30)!.find((one) => one.key === 'cloud')!;
       const at = (loop: number, more: Partial<Moment> = {}) => cloud.lights!({ loop, px: 30, windMph: 0, ...more } as Moment);
       expect(at(0.1).length, code).toBe(still + sliding);
@@ -275,10 +275,60 @@ describe('the small things: shapes', () => {
       expect(band(0.5).along, code).toBeDefined();
     }
   });
+  it('makes the cloudy hour (I05) the rain hour\'s cloud alone, at the icon\'s middle as the cut has it and in the rain hour\'s dress (settings: CLOUDY; MOTION 4.5: the light slides in it)', () => {
+    const rest = { loop: 0, px: 30, windMph: 0 } as Moment;
+    for (const [where, scale, px] of [['box', 'small', 30], ['ring', 'small', 30], ['ring', 'medium', 96]] as const) {
+      const own = piecesOf('I05', SPAN, scale, px, where)!, rain = piecesOf('I12', SPAN, scale, px, where)!.find((one) => one.key === 'cloud')!, at = own[0].pose(rest)!, theirs = rain.pose(rest)!;
+      expect([own.map((one) => one.key), drawsOf(own), isStandIn('I05')], where).toEqual([['cloud'], 1, false]);
+      expect([own[0].mesh().positions, own[0].dress], where).toEqual([rain.mesh().positions, rain.dress]);
+      expect([at.x, at.y, at.z], where).toEqual([theirs.x * CLOUDY.cloud, CLOUDY.cloudUp, theirs.z]);
+    }
+  });
+  it('makes snow (I20), sleet (I23) and drizzle (I11) the rain hour\'s cloud with the cut\'s things under it, ONE draw on the ring and two in the list as the fog is: each thing a lane that falls and fades, and once a period all stand as the cut has them (settings: UNDER; MOTION 4.4 `flakes`, `pellets`, `beads`)', () => {
+    for (const [code, U] of Object.entries(UNDER)) for (const [where, scale, px] of [['box', 'small', 30], ['ring', 'small', 30], ['ring', 'medium', 96]] as const) {
+      const own = piecesOf(code, SPAN, scale, px, where)!, rain = piecesOf('I12', SPAN * U.cloud, scale, px, where)!.find((one) => one.key === 'cloud')!, under = own[1];
+      const at = (loop: number, reduced = false) => under.lanes!({ loop, px, windMph: 0, reduced } as Moment), cloudAt = own[0].pose({ loop: 0, px, windMph: 0 } as Moment)!;
+      expect([own.map((one) => one.key), drawsOf(own), isStandIn(code)], code).toEqual([['cloud', 'under'], where === 'ring' ? 1 : 2, false]);
+      // The cloud is the rain hour's at the cut's width and height; at the small scale the whole thing keeps the table's count for a Small thing (kit/03-METHOD.md: 1,200 triangles).
+      expect([own[0].mesh().positions, cloudAt.y], code).toEqual([rain.mesh().positions, U.up]);
+      if (scale === 'small') expect(own.reduce((sum, one) => sum + one.mesh().indices.length / 3, 0), code).toBeLessThanOrEqual(1200);
+      expect([openEdges(under.mesh()), volume(under.mesh()) > 0], code).toEqual([0, true]);
+      // The cut's moment, once a period (the loop's start is one): every thing whole at its own height, and a ball at its own place across (a flake within its sway).
+      for (const loop of [0, 1 / DROPS.cycles]) for (const [n, pose] of at(loop).entries()) {
+        expect([pose!.size, pose!.y], `${code} ${n}`).toEqual([1, expect.closeTo(U.at[n][1], 6)]);
+        expect(Math.abs(pose!.x - U.at[n][0]), `${code} ${n}`).toBeLessThanOrEqual('flake' in U ? FLAKE.sway : 1e-9);
+      }
+      // It falls the kit's fall and no further, fades at its foot, and with the reduced-motion word a period is twice as long.
+      const top = Math.max(...U.at.map((p) => p[1])), high = U.at.findIndex((p) => p[1] === top), seen = Array.from({ length: 200 }, (_, k) => at(k / 200 / DROPS.cycles)[high]);
+      expect(Math.min(...seen.map((pose) => pose?.y ?? top)), code).toBeGreaterThanOrEqual(top - FALL_SHARE);
+      expect(seen.some((pose) => pose !== null && pose.size < 1 && pose.y < top - FALL_SHARE / 2), code).toBe(true);
+      expect(at(0.5 / DROPS.cycles, true)[high]!.y, code).toBeGreaterThan(at(0.5 / DROPS.cycles)[high]!.y);
+      // A flake turns a sixth of a turn as it falls and sways; a ball does neither; a drop (a row's `drop`, and beside flakes a place with a third word) keeps its lean.
+      const turns = seen.map((pose) => pose?.turn ?? 0), D = (U as { drop?: { lean: number } }).drop;
+      if (D && (!('flake' in U) || U.at[high].length > 2)) expect([...new Set(seen.filter((pose) => pose !== null).map((pose) => pose!.turn))], code).toEqual([D.lean]);
+      else expect(Math.max(...turns), code).toBeCloseTo('flake' in U ? Math.PI / 3 : 0, 1);
+    }
+  });
+  it('keeps sleet\'s balls apart through the whole fall (the lead\'s ruling of Dec 7, 2026, 11:03 AM MT: the list\'s three read as one lump), and lifts the thin glyphs\' line by night alone, exactly 1 from the horizon up and never the drop\'s body (settings: UNDER.I23, NIGHT_LINE)', () => {
+    const U = UNDER.I23, under = piecesOf('I23', SPAN, 'small', 30, 'box')![1];
+    for (let k = 0; k < 400; k += 1) {
+      const live = under.lanes!({ loop: k / 400, px: 30, windMph: 0 } as Moment).filter((pose) => pose !== null && pose.size > 0) as { x: number; y: number; size: number }[];
+      for (const [n, a] of live.entries()) for (const b of live.slice(n + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y), `loop ${k / 400}`).toBeGreaterThan(U.size * (a.size + b.size));
+    }
+    expect([NIGHT_LINE.fullDeg < 0, NIGHT_LINE.times > 1, NIGHT_LINE.of.every((name) => (GLYPH_NAMES as readonly string[]).includes(name)), (NIGHT_LINE.of as readonly string[]).includes('drop')]).toEqual([true, true, true, false]);
+  });
+  it('draws a thing under a cloud by its own kind: heavy rain\'s five are tears leaned as the cut\'s, rain and snow\'s two upright tears stand beside one flake (settings: UNDER.I13, UNDER.I22; the lead\'s ruling of Dec 7, 2026, 11:03 AM MT)', () => {
+    const lanes = (code: string, loop: number) => piecesOf(code, SPAN, 'small', 30, 'box')![1].lanes!({ loop, px: 30, windMph: 0 } as Moment);
+    for (const loop of [0.1, 0.3, 0.7]) {
+      expect(lanes('I13', loop).map((pose) => pose?.turn ?? UNDER.I13.drop.lean)).toEqual(UNDER.I13.at.map(() => UNDER.I13.drop.lean));
+      expect(lanes('I22', loop).slice(0, 2).map((pose) => pose?.turn ?? 0)).toEqual([0, 0]);
+    }
+    expect(UNDER.I22.at.map((place) => (place as readonly unknown[])[2])).toEqual(['drop', 'drop', undefined]);
+  });
   it('makes the list\'s cloud this folder\'s own plate over the picture\'s forms, as wide as the family\'s cloud and on its top, and leaves the ring\'s cloud the family\'s (settings: LIST_CLOUD.outline)', () => {
     const cloudOf = (code: string, where: 'box' | 'ring', scale: Scale, px: number) => piecesOf(code, SPAN, scale, px, where)!.find((one) => one.key === 'cloud')!.mesh();
     const box = (mesh: FamilyMesh) => { let x0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y1 = Math.max(y1, mesh.positions[i + 1]); } return { wide: x1 - x0, top: y1 }; };
-    for (const code of ['I03', 'I09', 'I12', 'I17', 'I27'] as const) {
+    for (const code of ['I03', 'I05', 'I09', 'I11', 'I12', 'I17', 'I20', 'I23', 'I27'] as const) {
       const list = cloudOf(code, 'box', 'small', 30);
       expect(list.indices.length / 3, code).toBe(6 * LIST_CLOUD.outline.steps);
       expect(volume(list), code).toBeGreaterThan(0);

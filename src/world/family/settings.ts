@@ -16,10 +16,6 @@ export const GLASS_FLOOR_RADIUS_M = 0.02;
  * flatRadiusM: the radius a flat face is given, so the glass reads it as a slab's face and not as a ball's.
  * fingerReachM: how far behind a ray, a drop or the bolt the leaving ray is landed on the picture (a starting number:
  *   about ten of the body's own widths, so a clear finger shows the water that stands round it, bent).
- * ballReachM: the same for the sun's ball. A starting number, set near on purpose: at the glass's own 2.5 m the ball
- *   turns over the far sky and the near sea, both dark at the authored moment, and reads near black with one bright
- *   streak (MEASURED on a still, Dec 5, 2026); at 0.3 m it turns over the lit water behind the row, dark above and
- *   bright at its foot, as the ball of icons/platform I01 is.
  */
 /** `edgeCoverPx`: over how many pixels at its outline a small body fades into what is behind it (its own cover; the lead's D127 item 4, the stair-steps). */
 /** glint: the small bodies' own glass highlight (the lead's order of Dec 5, 2026, 10:52 PM MT, item 1: "the small bodies and
@@ -28,7 +24,7 @@ export const GLASS_FLOOR_RADIUS_M = 0.02;
  * gain lower). The line in the glass is agreed with the world's builder (10:56 PM MT); gain 0 is the picture before. */
 // The lead's ruling of Dec 5, 2026, 11:24 PM MT ("on iPhone the warm edge light spreads past the cloud's outline as a soft halo; keep it
 // inside the body's edge"): glintSmall, the glint of a body at the small size, with a lower gain so the edge does not bloom past the outline.
-export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.06, ballReachM: 0.3, edgeCoverPx: 1.5, glint: { gain: 400, tight: 60 }, glintSmall: { gain: 120, tight: 60 } } as const;
+export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.06, edgeCoverPx: 1.5, glint: { gain: 400, tight: 60 }, glintSmall: { gain: 120, tight: 60 } } as const;
 
 /**
  * How a forming body's vapour looks on the family's bodies (the glass's `arrival`, kit/spec/MOTION.md 9.1; fault 115, the lead's order of Dec 6, 2026, 6:51 AM MT: "a flat,
@@ -62,7 +58,14 @@ export type BuiltCode = (typeof BUILT_CODES)[number];
 /** The codes the family builds for a plate besides `BUILT_CODES`. The small things' drawer (src/world/small/) reads `BUILT_CODES` and takes every code in it from the family whole;
  * I09 on the ring and in the lists is the small things' own (its moon with the gleam), so I09 is named here and not there: on a plate it is the family's, elsewhere it stays theirs.
  * I19 (Thunderstorm at night, `THUNDER_NIGHT`) likewise: on a plate the family's, in two draws. I37, I38 and I39 (the half, the gibbous and the full moon, `MOON_BALL`): on a plate the family's, in two draws. */
-export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39'] as const;
+export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10'] as const;
+/**
+ * GROUP 1 OF THE 28 (the lead's ruling of Dec 7, 2026, 10:13 AM MT: "a row of shares each as I03 and I09"): a cloud with one body behind it, all of bodies that stand. A row: the share of the span of the body behind,
+ * then the cloud's. Which body stands behind is the row's place name in `PLACES`: `sun` (I01's sun), `moon` (I06's crescent, its own pearl, not I09's clear one), `back` (I17's dark cloud). FIRST MAKING, by eye and
+ * by measure on the five approved platform pictures at their full 2,816 px (span 860 px: 0.68 of the plate's 1,267; +-10 px): I02 the sun's tips 650 across, the cloud 375 wide; I04 the cloud 955 (over the span: 1
+ * here), the sun's tips 490; I05 the front cloud 960, the back one about 560 (0.62 of the span: 0.5 was a small dark cloud beside the front one, not behind it); I08 the crescent's outer circle 730 across, the cloud 455; I10 the cloud 870, the crescent's circle 450.
+ */
+export const PAIRS: Readonly<Record<string, readonly [number, number]>> = { I02: [0.76, 0.44], I04: [0.52, 1], I05: [0.62, 0.92], I08: [1, 0.53], I10: [0.58, 0.95] };
 export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
 
 /**
@@ -658,6 +661,9 @@ export const KIND_THERMOMETERS: Record<'hot' | 'cold', KindThermometer> = {
 const SHOULDER_SHAPE = { ballShare: 0.3, rayFromShare: 0.325, rayFootShare: 0.035, rayTipShare: 0.15 } as const;
 /** The swirling suns' knot (`sunny`, `hot`, `smoke`): where the core stands, in shares of the ball's radius; no star about it; and the seed bubbles as small plain dots (0.4 of the icon's size, filled, no rim). */
 export const SWIRL_AT = [0.007, 0.027, 0] as const, NO_ARMS = { count: 0, share: 0, turn: 0 } as const, SWIRL_BUBBLES = { size: 0.4, fill: 1, rim: 0 } as const;
+/** The shoulder sun's whole entry, written once: `partly_cloudy`'s own, and `showers`'s but for the row it claims (the lead's word of Dec 7, 2026, 9:49 AM MT: the entry stood twice). It stands here, right
+ * above the table: one name more shifts every short name after it in the built text, and at the shape's side the same line MEASURED 32 B more. */
+const SHOULDER_SUN = { rows: ['partly-cloudy-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK } as const;
 export const KIND_SUNS = {
   // Sunny (the lead's order of Dec 6, 2026, 7:56 PM MT: a flat matte disc): at `glow` 2.5 with the icon's core the whole body stood at one pale gold. Now a deeper orange body (the amber takes more blue, `tint`), smaller in a clearer shell
   // (`bodyShare` 0.42 to 0.48 of a larger ball), a darker skin (`skinTimes` 2 to 4), and a hot core that falls to little at the body's edge (`coreReach` 0.25, `coreLeast` 0.015, `glow` 4): a ball with a hot middle, not a disc.
@@ -693,8 +699,8 @@ export const KIND_SUNS = {
   // Haze (3.13: "a flat, dull peach disc with no swirl"): the amber keeps some blue (peach, not gold), an even low light with no core and no climb. By eye beside the approved Haze.
   haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 3.6, 0.6], glow: 0.32, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 1, rim: 3, ballRim: 4, rimTint: [1, 0.85, 0.65] }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
   // `widthShare` 1.22: the sun is as wide as the stage's box is tall (the box is 0.46 of the sculpture wide, 0.6 of its height tall).
-  partly_cloudy: { rows: ['partly-cloudy-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK },
-  showers: { rows: ['showers-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK },
+  partly_cloudy: SHOULDER_SUN,
+  showers: { ...SHOULDER_SUN, rows: ['showers-sun'] },
 } as const satisfies Record<string, KindSun>;
 
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
@@ -714,6 +720,10 @@ export const CLOUD = {
   /** The lobe builder works in the large cloud's metres (its seam width and steps are absolute), so the icon's cloud is built this wide and scaled down. */
   builtWidthM: 0.6,
   detail: { medium: 12, small: 4 },
+  /** I05's back cloud, half behind the front one: cut less fine, so the two clouds stay inside a medium object's 6,000 triangles (METHOD line 244: at 12 they were 6,760). */
+  backDetail: { medium: 8, small: 4 },
+  /** MOTION 4.5, I05: the back cloud slides 0.015 m each way against the front one, once a loop: this share of I03's slide (0.02 m). */
+  backSlide: 0.75,
   /** Vertices nearer than this, in built metres, are one vertex (the builder gives every triangle its own three). */
   weldM: 2e-5,
   /** The cloud's width as a share of the icon's span, alone and in front of a sun. */
@@ -940,6 +950,12 @@ export const PLACES = {
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
   I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.28, 0] },
+  // Group 1 (`PAIRS`): where the five pictures have them, in the frame I03 stands in (the picture's px from (1410, 772) over 860), moved so each icon stays inside its span. The body behind at I03's depth.
+  I02: { sun: [0, 0.08, -0.12], cloud: [-0.145, -0.045, 0.1] },
+  I04: { sun: [0.2, 0.11, -0.12], cloud: [-0.02, -0.04, 0.1] },
+  I05: { back: [0.17, 0.16, -0.12], cloud: [-0.05, -0.07, 0.1] },
+  I08: { moon: [0.01, 0.07, -0.12], cloud: [0.2, -0.165, 0.1] },
+  I10: { moon: [0.26, 0.2, -0.12], cloud: [-0.03, -0.06, 0.1] },
   // I37, I38, I39: the ball over the plate's middle, as the three pictures have it (`MOON_BALL.at`).
   I37: { moon: MOON_BALL_AT }, I38: { moon: MOON_BALL_AT }, I39: { moon: MOON_BALL_AT },
 } as const;

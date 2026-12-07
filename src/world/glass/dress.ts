@@ -184,7 +184,7 @@ export interface GlassDressOptions {
    * share of the sky's mirror on the body's upper half. `ballRim`, `ballRimThin`: the ball's own bright line, its
    * amount and the power that thins it. Only what the kit says glows may name one (METHOD line 73).
    */
-  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number; coreReach?: number; coreLeast?: number; /** The core off the ball's upright axis: x, y, z in shares of the ball's radius, in the body's own frame (none: on it). */ coreAt?: readonly [number, number, number]; /** The core as a soft star: the count of arms, the share by which the bell's width squared rises and falls round it (under 1; 0 or none: round), and the first arm's turn, radians. */ arms?: { count: number; share: number; turn: number }; /** The swirl about the core (GLASS's FIRE_SWIRL, ./settings.ts; only where a core is named): light added inside the body as fine threads on two layers of spirals, a knot at the core and sparks. `amount`: its light, times the fire's (0 or none: no swirl, and nothing of it is run). `threads`: the count of threads of each layer (0: that layer left out). `white`: the share of the threads' light the body does not colour. `ridge`: the power of a thread's strength along its arm (2: even; 4: a few strong, most faint). `tint`: the threads' own colour, times the fire's (none: 1, 1, 1). */ swirl?: { amount: number; threads: readonly [number, number]; white: number; ridge: number; tint?: readonly [number, number, number] }; /** A line of light along a ray's middle (the family's ask of Dec 7, 2026; the lead's yes of 5:22 AM MT): two numbers of the dress handed to the solid's text as `uFireRayLine`, the line's `amount` and its `thin`. The glass reads neither: what they do is the family's, in its own text of the fire (`fireLight`). None named: 0 and 0. */ rayLine?: { amount: number; thin: number }; /** The ball's wall: its bright line as a band from `in` of the ball's radius to the outline, coming in over `rise`, of the colour `tint`; over the ball's top the inner edge goes out to `topIn` and the amount falls to `top` (none: the soft rise, as before). */ wall?: { in: number; rise: number; topIn: number; top: number; tint: readonly [number, number, number] }; /** The clear glass outside the ball (the rays): the share by which its bright lines fall on the edge away from the sun of light(), across the sight (0 or none: both edges alike). */ raySide?: number; /** And the share by which what is seen through that far edge is darkened to a thin dark line (0 or none). */ rayDark?: number; /** The sky's mirror on the body's face, times this (1 or none: the glass's own). */ /** The inner light falls under its own level too, as a bell this share of the radius wide (0 or none: full under it). */ under?: number; mirror?: number; /** The led light in the clear glass outside the body: the share of it left uncoloured by the body (0 or none: coloured by the body's middle, as before). */ rootPale?: number; /** And the share of it gathered at the outline of the glass outside the ball, a ray's edges and tip (0 or none: even across it, as before). */ rootEdge?: number };
+  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number; coreReach?: number; coreLeast?: number; /** The core off the ball's upright axis: x, y, z in shares of the ball's radius, in the body's own frame (none: on it). */ coreAt?: readonly [number, number, number]; /** The core as a soft star: the count of arms, the share by which the bell's width squared rises and falls round it (under 1; 0 or none: round), and the first arm's turn, radians. */ arms?: { count: number; share: number; turn: number }; /** The swirl about the core (GLASS's FIRE_SWIRL, ./settings.ts; only where a core is named): light added inside the body as fine threads on two layers of spirals, a knot at the core and sparks. `amount`: its light, times the fire's (0 or none: no swirl, and nothing of it is run). `threads`: the count of threads of each layer (0: that layer left out). `white`: the share of the threads' light the body does not colour. `ridge`: the power of a thread's strength along its arm (2: even; 4: a few strong, most faint). `tint`: the threads' own colour, times the fire's (none: 1, 1, 1). */ swirl?: { amount: number; threads: readonly [number, number]; white: number; ridge: number; tint?: readonly [number, number, number] }; /** A line of light along a ray's middle (the family's ask of Dec 7, 2026; the lead's yes of 5:22 AM MT): two numbers of the dress handed to the solid's text as `uFireRayLine`, the line's `amount` and its `thin`. The glass reads neither: what they do is the family's, in its own text of the fire (`fireLight`). None named: 0 and 0. */ rayLine?: { amount: number; thin: number }; /** The ball's wall: its bright line as a band from `in` of the ball's radius to the outline, coming in over `rise`, of the colour `tint`; over the ball's top the inner edge goes out to `topIn` and the amount falls to `top` (none: the soft rise, as before). */ wall?: { in: number; rise: number; topIn: number; top: number; tint: readonly [number, number, number] }; /** The clear glass outside the ball (the rays): the share by which its bright lines fall on the edge away from the sun of light(), across the sight (0 or none: both edges alike). */ raySide?: number; /** Read by no shader since the rays' dark-edge line left the text (the family's number stood at 0 and no kind set it); the name stays until the family drops its setting. */ rayDark?: number; /** The sky's mirror on the body's face, times this (1 or none: the glass's own). */ /** The inner light falls under its own level too, as a bell this share of the radius wide (0 or none: full under it). */ under?: number; mirror?: number; /** The led light in the clear glass outside the body: the share of it left uncoloured by the body (0 or none: coloured by the body's middle, as before). */ rootPale?: number; /** And the share of it gathered at the outline of the glass outside the ball, a ray's edges and tip (0 or none: even across it, as before). */ rootEdge?: number };
   /**
    * A solid only: a body of vapour by formula (METHOD part 2, no march): soft masses in the mesh's own space (x, y, z,
    * soft radius, metres), what a metre of it takes of the light, the noise's tile in metres and how deep it eats (0
@@ -229,8 +229,12 @@ export interface GlassDress {
    * still to be made, so a part hands the answer on as its own "more"; false when all are made, and then a call does
    * nothing. Where no pipeline stands on this renderer yet there is nothing to make a program from: nothing is done
    * and the answer is true.
+   * `pass` (the family's count of Dec 7, 2026, 9:21 AM MT: a dress drawn in one pass alone met two programs no frame
+   * draws): a pass's name as `draw` takes it. The call then meets that pass's material alone (the ring with the glass's)
+   * and answers "more" for that pass alone, so a part that walks the passes its frame draws links nothing else. With no
+   * word, all of them as before.
    */
-  warmBuffers(): boolean;
+  warmBuffers(pass?: string): boolean;
   dispose(): void;
 }
 
@@ -514,18 +518,19 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   }
 
   // The door: how many of the dress's materials it has met, by the pipeline's uniforms they were made from.
-  const warmMet = new WeakMap<Uniforms, number>();
-  function warmBuffers(): boolean {
+  const warmMet = new WeakMap<Uniforms, Set<THREE.ShaderMaterial>>();
+  function warmBuffers(pass?: string): boolean {
     const u = live.get(renderer);
     if (!u) return true;
-    const m = materials(u), list = [m.mirror, m['glass-back'], m.glass, ...(ringPx > 0 ? [ringOf(u)] : [])];
-    const met = warmMet.get(u) ?? 0;
-    if (met >= list.length) return false;
+    const as = pass === GLASS_OVER_PASS ? 'glass' : pass;
+    const m = materials(u), met = warmMet.get(u) ?? new Set<THREE.ShaderMaterial>();
+    const left = GLASS_PASSES.filter((name) => !as || name === as).flatMap((name) => [m[name], ...(name === 'glass' && ringPx > 0 ? [ringOf(u)] : [])]).filter((one) => !met.has(one));
+    if (left.length === 0) return false;
     const keep = { autoClear: renderer.autoClear, start: geometry.drawRange.start, count: geometry.drawRange.count };
     renderer.autoClear = false; geometry.setDrawRange(0, 0);
-    try { object.material = list[met]!; renderer.render(scene, WARM_CAMERA); } finally { geometry.setDrawRange(keep.start, keep.count); renderer.autoClear = keep.autoClear; }
-    warmMet.set(u, met + 1);
-    return met + 1 < list.length;
+    try { object.material = left[0]!; renderer.render(scene, WARM_CAMERA); } finally { geometry.setDrawRange(keep.start, keep.count); renderer.autoClear = keep.autoClear; }
+    warmMet.set(u, met.add(left[0]!));
+    return left.length > 1;
   }
 
   function dispose(): void { geometry.dispose(); for (const m of all) m.dispose(); all.length = 0; }

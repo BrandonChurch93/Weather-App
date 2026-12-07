@@ -158,12 +158,11 @@ export function makeVapourModel(scene: ModelScene) {
   let bump = 0; // the carried read's low part at the last place read
   let ray: Vec3 = [0, 0, -1]; // the ray the march is on (the fine read is taken flat along it)
   let carry: Vec3 = [0, 0, 0]; // how far the flow has brought the body at the last place read
-  let wisp = 0; // the fine read's thread at the last place read, before it is evened
   let lit = 0; // the sun's side at the place the march stands on: the share by which the threads even out there (set by the march)
   function density(p: Vec3, loop: number, loopSeconds: number = VAPOUR.loopSeconds): number {
     formSet(loop);
     const d = hollow(p);
-    fold = 0; crease = 0; bump = 0; carry = [0, 0, 0]; wisp = 0;
+    fold = 0; crease = 0; bump = 0; carry = [0, 0, 0];
     if (d > 0) return 0;
     const even = VAPOUR.litEven > 0 ? Math.max(lit, VAPOUR.allEven) : VAPOUR.allEven; // at rest: the glass is not going
     const pw = wind(p); const n0 = still(pw), pf0 = puff(pw);
@@ -193,7 +192,7 @@ export function makeVapourModel(scene: ModelScene) {
       if (ev > 0) { eat = mixn(eat, VAPOUR.formGap, ev); fil = mixn(fil, VAPOUR.formMilk, ev); }
       const w = 1 - Math.abs(2 * fk - 1);
       const sc = w * VAPOUR.shadeCarry * VAPOUR.bodyCarry; carry = [carry[0] + sc * (q[0] - p[0]), carry[1] + sc * (q[1] - p[1]), carry[2] + sc * (q[2] - p[2])];
-      crease += w * (1 - smoothstep(0, VAPOUR.creaseWide, Math.abs(fine(3) - VAPOUR.creaseAt))) * (1 - thinS); bump += w * cr; wisp += w * fine(2);
+      crease += w * (1 - smoothstep(0, VAPOUR.creaseWide, Math.abs(fine(3) - VAPOUR.creaseAt))) * (1 - thinS); bump += w * cr;
       fold += w * eat;
       dn += w * ramp(b) * (1 - VAPOUR.gapDepth * eat * (1 - VAPOUR.coreKeep * b)) * (VAPOUR.haze + VAPOUR.filGain * fil);
     }
@@ -232,7 +231,7 @@ export function makeVapourModel(scene: ModelScene) {
       const rz0 = Math.abs(ray[2]) < 0.2 ? (ray[2] < 0 ? -0.2 : 0.2) : ray[2], sf0 = VAPOUR.shadeFlat * (C[2] - p[2]) / rz0;
       const pFlat: Vec3 = [p[0] + ray[0] * sf0, p[1] + ray[1] * sf0, p[2] + ray[2] * sf0]; // the long shade is measured flat along the ray (shadeFlat)
       if (VAPOUR.litEven > 0) { const far0 = through(pFlat); lit = VAPOUR.litEven * Math.exp(-far0 * sigma * VAPOUR.shadeMean * Math.pow(far0 / (VAPOUR.shadeLenM * scale), VAPOUR.shadeBow) * VAPOUR.litReach); }
-      const dn = density(p, loop); const foldHere = fold, creaseHere = crease, bumpHere = bump, wispHere = wisp, carryHere = carry;
+      const dn = density(p, loop); const foldHere = fold, creaseHere = crease, bumpHere = bump, carryHere = carry;
       if (dn > VAPOUR.emptyBelow) {
         let far = 0; const ps = pFlat;
         if (blobs.length > 0 && VAPOUR.shadeForm >= 0.5) { // through the mass's own smooth shape: the ring's bodies without their heads, each a soft round cloud, summed
@@ -250,37 +249,6 @@ export function makeVapourModel(scene: ModelScene) {
           if (hh > 0) far = Math.max(far, (Math.sqrt(hh) - b) * Math.min(hh / (Rk * Rk * VAPOUR.shadeGraze + 1e-6), 1));
         }
         far = Math.max(far + VAPOUR.shadeRoughM * scale * (bumpHere - 0.5), 0);
-        // The broad billows: the body lit as a field of round mounds, softly joined, their rims frayed along the fine read.
-        let mound = 1, moundSky = 1;
-        if (VAPOUR.billowM > 0) {
-          const warp = VAPOUR.billowWarp * (bumpHere - 0.5);
-          const ll2 = Math.hypot(ld[0], ld[1], 1e-4), lx = ld[0] / ll2, ly = ld[1] / ll2;
-          let ws = 0, sd = 0, su = 0, hi = 0, sp = 0;
-          // The mounds drift and re-form: two reads of the field, each moved along MOTION 2.4's stream (rising in the
-          // middle, sinking along the walls) by its own phase of the loop, joined so the loop closes; as the shader.
-          const rise = VAPOUR.billowRise * scale * Math.cos(3.14159 * Math.min(Math.max((ps[0] + carryHere[0] - C[0]) / R[0], -1), 1)) * VAPOUR.loopSeconds;
-          for (let k = 0; k <= 1; k++) {
-          const fk = fr(loop + 0.5 * k), wk = 1 - Math.abs(2 * fk - 1);
-          const bgx = (ps[0] + carryHere[0]) / (VAPOUR.billowM * scale) + warp, bgy = (ps[1] + carryHere[1] - rise * (fk - 0.5)) / (VAPOUR.billowM * scale) + warp;
-          const bix = Math.floor(bgx - 0.5), biy = Math.floor(bgy - 0.5);
-          for (let j = 0; j <= 1; j++) for (let i2 = 0; i2 <= 1; i2++) {
-            const cx = bix + i2, cy = biy + j;
-            const mx = cx + 0.5 + (hash2(cx * 1.7 + 3.1, cy * 1.7 + 3.1) - 0.5) * VAPOUR.billowStray, my = cy + 0.5 + (hash2(cx * 2.3 + 7.7, cy * 2.3 + 7.7) - 0.5) * VAPOUR.billowStray;
-            const sz = mixn(VAPOUR.billowSmall, 1, hash2(cx * 3.1 + 1.3, cy * 3.1 + 1.3));
-            const dvx = (bgx - mx) / (sz * VAPOUR.billowR), dvy = (bgy - my) / (sz * VAPOUR.billowR);
-            const z = sz * Math.sqrt(Math.max(1 - dvx * dvx - dvy * dvy, 0)), w = wk * Math.exp(VAPOUR.billowSoft * z) * (1 - smoothstep(VAPOUR.billowWinFrom, 1, Math.abs(bgx - cx - 0.5))) * (1 - smoothstep(VAPOUR.billowWinFrom, 1, Math.abs(bgy - cy - 0.5))); // a cell counts nothing where it leaves the four nearest, as the shader
-            ws += w; sd += w * Math.min(Math.max(dvx * lx + dvy * ly, -1), 1); su += w * Math.min(Math.max(dvy, -1), 1); hi += w * z;
-            // The threads wound round each curl, as the shader winds them.
-            const rr = Math.sqrt(dvx * dvx + dvy * dvy + 1e-8), ang = Math.abs(dvx) + Math.abs(dvy) > 1e-9 ? Math.atan2(dvy, dvx) : 0;
-            sp += w * Math.cos(VAPOUR.billowArms * ang + (VAPOUR.billowWind * rr + 6.2832 * VAPOUR.billowSpin * loop) * (hash2(cx * 4.7 + 2.9, cy * 4.7 + 2.9) > 0.5 ? 1 : -1) + 6.2832 * hash2(cx * 5.3 + 0.7, cy * 5.3 + 0.7)) * smoothstep(0, VAPOUR.billowThreadIn, rr);
-          }
-          }
-          const fray = VAPOUR.billowWisp * (wispHere - 0.5) + VAPOUR.billowThread * sp / ws;
-          const seam = 1 - VAPOUR.billowCrease * (1 - smoothstep(0, VAPOUR.billowCreaseW, hi / ws + VAPOUR.billowWispSeam * fray));
-          far = Math.max(far - VAPOUR.billowFarM * scale * sd / ws, 0);
-          mound = mixn(VAPOUR.billowDark, 1, smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, sd / ws + fray)) * seam;
-          moundSky = mixn(VAPOUR.billowSkyDark, VAPOUR.billowSkyLit, smoothstep(-VAPOUR.billowWrap, VAPOUR.billowFull, su / ws * smoothstep(0, VAPOUR.billowSeamSoft, hi / ws) + fray)) * seam;
-        }
         const tauL = far * sigma * VAPOUR.shadeMean * Math.pow(far / (VAPOUR.shadeLenM * scale), VAPOUR.shadeBow);
         let tau = 0; const sl = VAPOUR.sunStepM;
         if (tauL < VAPOUR.shadeSkip) {
@@ -313,10 +281,7 @@ export function makeVapourModel(scene: ModelScene) {
         const sky = Math.max(Math.pow(Math.min(reach, 1), VAPOUR.skyBow), VAPOUR.skyTop * top, VAPOUR.skyFar * Math.pow(1 - Math.exp(-tauL), VAPOUR.skyFarBow)); // the blue goes with the shade
         const skyLow = kind.skyShade * (VAPOUR.skyCover > 0 ? cutUp : 1);
         const shade = kind.skyGain * VAPOUR.skyBody * (skyLow + (1 - skyLow) * sky) * (1 - kind.darkBase * (1 - h));
-        // The mounds shade every light on the body: by the sun's side where the long shade has not reached, by the upper side where it has.
-        // A mound's shaded side is lit by the mass round it: the sun's own light is put back by the share taken away.
-        const mm = VAPOUR.billowM > 0 ? mixn(moundSky, mound, Math.exp(-tauL)) : 1, creased = 1 - VAPOUR.creaseDepth * creaseHere; // the creases
-        const bounce = Math.pow(Math.max(Math.min(reach, 1), 1e-6), VAPOUR.billowBounceBow);
+        const creased = 1 - VAPOUR.creaseDepth * creaseHere; // the creases
         const a = 1 - Math.exp(-(dn - VAPOUR.emptyBelow) * sigma * ds);
         // The scene's small lights at this place, as the shader reads them in one loop (lightNearWay of the light's
         // text): the lights whole with no cosine, and, each counted by its own strength here, the way they come from
@@ -343,7 +308,7 @@ export function makeVapourModel(scene: ModelScene) {
         }
         for (let c = 0; c < 3; c++) {
           const fill = Lt.zenith[c] * kind.zenithShare * (0.6 + 0.4 * h) * (1 + VAPOUR.zenithFar * farShade) + Lt.horizon[c] * kind.horizonShare + Lt.seaUp[c] * kind.seaShare * (1 - h);
-          col[c] += T * a * ((Lt.sun[c] * reach * (kind.sunGain * phase + kind.sunFloor) + fill * shade) * mm + Math.max(1 - mm, 0) * VAPOUR.billowBounce * (Lt.sun[c] * (kind.sunGain * phase + kind.sunFloor) * bounce + fill * shade) + nearL[c]) * creased * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
+          col[c] += T * a * (Lt.sun[c] * reach * (kind.sunGain * phase + kind.sunFloor) + fill * shade + nearL[c]) * creased * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
         }
         T *= 1 - a;
       }

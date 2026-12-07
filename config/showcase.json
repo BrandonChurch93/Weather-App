@@ -5136,7 +5136,7 @@
           "id": "all",
           "size": "desktop",
           "route": "",
-          "query": "diag=glyphs",
+          "query": "diag=small-glyphs&ui=0&kind=stars",
           "frame": 240,
           "compare": "none",
           "before": [
@@ -5146,8 +5146,7 @@
                 []
               ]
             }
-          ],
-          "notDrawable": "No address draws all 22 glyphs at true size, shown at four times size. Missing: a scene for it in src/scenes/glyphs/ (the stage's folder) on the family's drawers (src/world/family/)."
+          ]
         },
         {
           "shows": "In place on desktop Now",
@@ -5201,7 +5200,7 @@
           "id": "closeup",
           "size": "desktop",
           "route": "",
-          "query": "diag=glyphs&glyph=compass",
+          "query": "diag=small-glyphs&ui=0&kind=stars",
           "frame": 240,
           "key": "free-compass",
           "compare": "look",
@@ -5213,7 +5212,18 @@
               ]
             }
           ],
-          "notDrawable": "No address draws the compass alone. Missing: a scene for it in src/scenes/glyphs/ (the stage's folder) on the family's drawers (src/world/family/)."
+          "regions": [
+            {
+              "name": "compass",
+              "box": [
+                0.1747,
+                0.5606,
+                0.2074,
+                0.6187
+              ],
+              "against": "whole"
+            }
+          ]
         }
       ],
       "clip": {
@@ -5221,7 +5231,7 @@
         "size": "desktop",
         "scale": 1,
         "route": "",
-        "query": "diag=glyphs",
+        "query": "diag=small-glyphs&ui=0&kind=stars",
         "firstFrame": 0,
         "frames": 480,
         "sheetFrames": 16,
@@ -5239,8 +5249,7 @@
               []
             ]
           }
-        ],
-        "notDrawable": "No address draws all 22 glyphs. Missing: a scene for it in src/scenes/glyphs/ (the stage's folder) on the family's drawers (src/world/family/)."
+        ]
       },
       "owner": null
     },
