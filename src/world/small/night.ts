@@ -16,10 +16,10 @@ import { NIGHT_BODIES, type NightBody } from './settings';
 
 const MICRO = 1e6, RAD = Math.PI / 180;
 
-/** A night body's measure in metres from its staged box: a crescent's is its share of the box's height, a star's its share of the lesser of the box's width and height (its box is no square on the stage). */
-export const nightSpanM = (object: WorldObject, body: NightBody): number => {
+/** A night body's measure in metres from its staged box: a crescent's is its share of the box's height; a star's its share of the lesser of the box's width and height (its box is no square on the stage), times its own size where the table names one for its place `index` among the part's objects. */
+export const nightSpanM = (object: WorldObject, body: NightBody, index = 0): number => {
   const w = object.box[0] * object.at.scale[0], h = object.box[1] * object.at.scale[1];
-  return (body.form === 'crescent' ? h : Math.min(w, h)) * body.span;
+  return body.form === 'crescent' ? h * body.span : Math.min(w, h) * body.span * (body.sizes?.[index] ?? 1);
 };
 
 /** A night body's mesh about its own middle at a width in metres. */
@@ -50,8 +50,8 @@ export function createNightDrawer(part: string): PartFactory {
       passes: GLASS_PASSES,
       draw(pass: PartPass) {
         const rows: typeof last = [];
-        for (const object of pass.objects) {
-          const grade = gradeOf(object.arrival), spanM = nightSpanM(object, body);
+        for (const [index, object] of pass.objects.entries()) {
+          const grade = gradeOf(object.arrival), spanM = nightSpanM(object, body, index);
           if (!grade) { rows.push({ id: object.id, drawn: false, spanM, triangles: 0 }); continue; }
           const [x, y, z] = object.at.position, camera = pass.frame.camera;
           const px = (spanM * camera.focalPx) / Math.max(camera.near, Math.hypot(camera.position[0] - x, camera.position[1] - y, camera.position[2] - z));

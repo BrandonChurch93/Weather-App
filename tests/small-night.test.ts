@@ -54,10 +54,17 @@ describe('the small things: the night bodies at the sculpture\'s size', () => {
     for (const part of NIGHT_PARTS) for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       const frame = staged(`/now?kind=${UNIT[part]}`, layout), objects = frame.objects.filter((object) => object.part === part);
       expect(objects.length, `${part} ${layout}`).toBeGreaterThan(0);
-      for (const object of objects) {
-        const body = NIGHT_BODIES[part], spanM = nightSpanM(object, body), { lo, hi } = bounds(nightMesh(body, spanM).positions);
+      for (const [index, object] of objects.entries()) {
+        const body = NIGHT_BODIES[part], spanM = nightSpanM(object, body, index), { lo, hi } = bounds(nightMesh(body, spanM).positions);
         const halfW = (object.box[0] * object.at.scale[0]) / 2, halfH = (object.box[1] * object.at.scale[1]) / 2, room = spanM * ROOM;
-        expect(spanM).toBeCloseTo((body.form === 'crescent' ? halfH * 2 : Math.min(halfW, halfH) * 2) * body.span, 9);
+        if (body.form === 'star') {
+          // A star stands about its box's middle at its own size (the stage's star boxes are all of one size; the picture's stars are not), never over twice its box.
+          expect(spanM).toBeCloseTo(Math.min(halfW, halfH) * 2 * body.span * (body.sizes?.[index] ?? 1), 9);
+          expect(body.middle).toEqual([0, 0]);
+          expect(hi[1] - lo[1], `${part} ${layout} size`).toBeLessThanOrEqual(4 * Math.min(halfW, halfH));
+          continue;
+        }
+        expect(spanM).toBeCloseTo(halfH * 2 * body.span, 9);
         expect(lo[0] + body.middle[0] * spanM, `${part} ${layout} left`).toBeGreaterThanOrEqual(-halfW - room);
         expect(hi[0] + body.middle[0] * spanM, `${part} ${layout} right`).toBeLessThanOrEqual(halfW + room);
         expect(lo[1] + body.middle[1] * spanM, `${part} ${layout} foot`).toBeGreaterThanOrEqual(-halfH - room);
