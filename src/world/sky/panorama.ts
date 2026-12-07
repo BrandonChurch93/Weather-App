@@ -41,6 +41,7 @@ varying vec2 vUv;
 void main(){
   float y = clamp(vUv.y, 0.0, 1.0), r = sqrt(max(1.0 - y * y, 0.0)), a = (vUv.x - 0.5) * 6.28318530718;
   vec3 d = vec3(sin(a) * r, y, cos(a) * r);
+  d = skyTurn(d); // the stage's line into the sky's rest frame (fault 180), as skyBlendWith turns it
   // The one sky of skyBlend but for the sun's disc, which the reader adds where the cloud's cover lets it through.
   vec3 pass;
   gl_FragColor = skyBody(d, 0.0, pass);
@@ -134,7 +135,7 @@ void main(){
 /** The holders the amount's pass reads beside the sky's own: the frame's blocks, their limits and the camera. */
 const SHADE_NAMES = ['uSoftShadeBlocks', 'uSoftShadeBlockShares', 'uSoftShadeBlockCount', 'uSoftShadeLimits', 'uSoftShadeFallPx', 'uSoftShadeDepth', 'uSoftShadePool', 'uSoftShadeRise', 'uSoftShadeCam', 'uSoftShadeTurn'];
 
-const SKY_NAMES = ['uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uAurora', 'uDeckThrough', 'uDeckLit', 'uDeckSeen', 'uDeckRelief', 'uDeckBand', 'uDeckDusk', 'uOzoneSeen', 'uDusk', 'uClearDay', 'uClearDayLow', 'uLoop', 'uNoise'] as const;
+const SKY_NAMES = ['uSkyTurn', 'uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uAurora', 'uDeckThrough', 'uDeckLit', 'uDeckSeen', 'uDeckRelief', 'uDeckBand', 'uDeckDusk', 'uOzoneSeen', 'uDusk', 'uClearDay', 'uClearDayLow', 'uLoop', 'uNoise'] as const;
 
 /** The holders the northern lights' map reads: the loop's share and the noise. */
 const AURORA_NAMES = ['uLoop', 'uNoise'] as const;
