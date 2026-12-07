@@ -4,12 +4,14 @@
 // fixture is served as a capture's page would be, so `openCapture` itself is what is tried: the hook must be in
 // the page before a caller's own `init`, a broken program must stand in `errors` with the driver's words and
 // which program it was, and a good page must leave `errors` empty.
+// The late form (a live page's and the recorder's) is tried the same way: it must ask the driver nothing until
+// `readLinks`, find the same faults then, and count a program the page deleted as gone and not failed.
 // One small browser, about 3 s; under the heavy lock like every run of `npm run test`.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { launch, openCapture } from '../tools/lib/browser.mjs';
-import { LINK_HOOK, MOST_LOG_CHARS, linkHook, readLinks } from '../tools/lib/links.mjs';
+import { LATE_LINK_HOOK, LINK_HOOK, MOST_LOG_CHARS, linkHook, linksFails, linksLine, readLinks } from '../tools/lib/links.mjs';
 
 const GOOD_VERTEX = '#version 300 es\n#define SHADER_NAME fixture good\nin vec2 at;\nout vec2 shade;\nvoid main() { shade = at; gl_Position = vec4(at, 0.0, 1.0); }';
 const GOOD_FRAGMENT = '#version 300 es\nprecision highp float;\nin vec2 shade;\nout vec4 colour;\nvoid main() { colour = vec4(shade, 0.0, 1.0); }';
@@ -33,8 +35,9 @@ const pageOf = (programs) => `<!doctype html><meta charset="utf-8"><canvas id="c
     gl.linkProgram(program);
     return program;
   };
-  for (const [vertex, fragment] of ${JSON.stringify(programs)}) link(vertex, fragment);
+  const made = ${JSON.stringify(programs)}.map(([vertex, fragment]) => link(vertex, fragment));
   window.linkAgain = (vertex, fragment) => { link(vertex, fragment); };
+  window.drop = (which) => gl.deleteProgram(made[which]);
   window.drawn = { ready: Promise.resolve(true) };
 </script>`;
 
@@ -64,8 +67,11 @@ test('a page of good programs: every one counted, none bad, the errors list empt
   await settle(app);
   const links = await app.links();
   assert.equal(links.programs, 1);
+  assert.equal(links.read, 1);
+  assert.equal(links.gone, 0);
   assert.equal(links.lost, 0);
   assert.deepEqual(links.bad, []);
+  assert.equal(linksLine(links), 'programs: 1 read, 0 gone, 0 failed');
   assert.deepEqual(links.texts.map((text) => text.name), ['fixture good']);
   assert.deepEqual(app.errors, []);
   await app.close();
@@ -135,4 +141,73 @@ test('a page without the hook has no list, and the hook put in twice counts once
   await page.goto(`${origin}/?fixture=good`);
   assert.equal((await readLinks(page)).programs, 1);
   await twice.close();
+});
+
+/** Runs after the hook: counts every question put to the driver about a shader or a program. */
+const COUNT_QUESTIONS = `(() => {
+  window.questions = 0;
+  for (const name of ['getProgramParameter', 'getShaderParameter', 'getShaderInfoLog', 'getProgramInfoLog', 'getAttachedShaders', 'getShaderSource', 'isProgram', 'isContextLost']) {
+    const own = WebGL2RenderingContext.prototype[name];
+    WebGL2RenderingContext.prototype[name] = function counted(...all) { window.questions += 1; return own.apply(this, all); };
+  }
+})()`;
+
+/** A page with a hook of its own line and the count of questions, as a live proof would open it. */
+const openOwn = async (hook, fixture) => {
+  const context = await browser.newContext({ viewport: format.viewport });
+  await context.addInitScript(hook);
+  await context.addInitScript(COUNT_QUESTIONS);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto(`${origin}/?fixture=${fixture}`);
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 0)));
+  return { context, page, errors };
+};
+
+test('the late form asks the driver nothing until the read, and the read finds the same faults', async () => {
+  const own = await openOwn(LATE_LINK_HOOK, 'broken');
+  // Three programs linked and noted; not one question put to the driver, and nothing known of them yet.
+  assert.equal(await own.page.evaluate(() => window.questions), 0);
+  assert.deepEqual(await own.page.evaluate(() => [window.__links.programs, window.__links.read, window.__links.bad.length]), [3, 0, 0]);
+  const links = await readLinks(own.page);
+  assert.ok(await own.page.evaluate(() => window.questions) > 0);
+  assert.deepEqual([links.programs, links.read, links.gone, links.lost], [3, 3, 0, 0]);
+  assert.deepEqual(links.bad.map((bad) => [bad.program, bad.name]), [[2, 'fixture twice'], [3, 'fixture unfed']]);
+  assert.match(links.bad[0].words, /shader: program 2 of this page \(fixture twice\), the vertex shader did not compile: .*turned.*redefinition/);
+  assert.equal(linksLine(links), 'programs: 3 read, 0 gone, 2 failed');
+  assert.deepEqual(linksFails(links), links.bad.map((bad) => bad.words));
+  // The late form throws nothing into the page: the proof reads the list.
+  await own.page.evaluate(() => new Promise((done) => setTimeout(done, 0)));
+  assert.deepEqual(own.errors, []);
+  // A second read asks of no program twice; a program linked after it is read by the next.
+  assert.deepEqual((await readLinks(own.page)).read, 3);
+  await own.page.evaluate(([vertex, fragment]) => window.linkAgain(vertex, fragment), [GOOD_VERTEX, GOOD_FRAGMENT]);
+  const again = await readLinks(own.page);
+  assert.deepEqual([again.programs, again.read, again.bad.length, again.texts.length], [4, 4, 2, 3]);
+  await own.context.close();
+});
+
+test('the late form on a good page: all read, none failed; a program deleted before the read is gone, not failed', async () => {
+  const good = await openOwn(LATE_LINK_HOOK, 'good');
+  const links = await readLinks(good.page);
+  assert.equal(linksLine(links), 'programs: 1 read, 0 gone, 0 failed');
+  assert.deepEqual(linksFails(links), []);
+  await good.context.close();
+  // The broken page deletes its first broken program before the proof's end: one fault is left to read.
+  const own = await openOwn(LATE_LINK_HOOK, 'broken');
+  await own.page.evaluate(() => window.drop(1));
+  const left = await readLinks(own.page);
+  assert.deepEqual([left.programs, left.read, left.gone], [3, 2, 1]);
+  assert.deepEqual(left.bad.map((bad) => bad.name), ['fixture unfed']);
+  assert.equal(linksLine(left), 'programs: 2 read, 1 gone, 1 failed');
+  await own.context.close();
+});
+
+test('the plain form asks at the link: the questions are put before any read', async () => {
+  const own = await openOwn(linkHook({ raise: false }), 'good');
+  assert.ok(await own.page.evaluate(() => window.questions) > 0);
+  assert.equal(await own.page.evaluate(() => window.__links.read), 1);
+  assert.equal(linksLine(null), 'programs: the page did not take the hook');
+  await own.context.close();
 });
