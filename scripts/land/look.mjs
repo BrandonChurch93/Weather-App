@@ -128,7 +128,11 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const g = globalThis as any;
   if (!g.__lookEmpty) return __dressGlass(renderer, mesh, opts);
   const gl = renderer.getContext() as any;
-  if (!g.__glMade) { const counts: Record<string, number> = {}; for (const name of __GL) { const own = gl[name].bind(gl); counts[name] = 0; gl[name] = (...given: unknown[]) => { counts[name] += 1; return own(...given); }; } g.__glMade = counts; }
+  if (!g.__glMade) {
+    const counts: Record<string, number> = {}; for (const name of __GL) { const own = gl[name].bind(gl); counts[name] = 0; gl[name] = (...given: unknown[]) => { counts[name] += 1; if (g.__lateRow && name === 'createTexture') g.__lateRow.lateTextures.push('made'); return own(...given); }; } g.__glMade = counts;
+    // What a texture made at a draw after the filling is: the sizes it is given (the calls that size a texture, while a dress draws).
+    for (const name of ['texImage2D', 'texStorage2D', 'texImage3D', 'texStorage3D']) { const own = gl[name].bind(gl); gl[name] = (...given: unknown[]) => { if (g.__lateRow && g.__lateRow.lateTextures.length > 0) g.__lateRow.lateTextures.push(name + ' ' + given.filter((one) => typeof one === 'number').join(',')); return own(...given); }; }
+  }
   const now = (): Record<string, number> => ({ ...g.__glMade, programs: renderer.info.programs?.length ?? 0 });
   const less = (a: Record<string, number>, b: Record<string, number>) => Object.fromEntries(Object.keys(a).map((k) => [k, a[k]! - b[k]!]));
   const arrays = [mesh.positions, mesh.normals, mesh.indices, ...(typeof mesh.radius === 'number' ? [] : [mesh.radius])];
@@ -143,17 +147,18 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const geometry = hold.geometry!;
   for (const name of Object.keys(geometry.attributes)) geometry.attributes[name]!.needsUpdate = true;
   geometry.index!.needsUpdate = true;
-  const row = { vertices: mesh.positions.length / 3, indices: mesh.indices.length, body: opts.body ?? null, doorCalls: calls, doorEnded: !more, madeEmpty: less(afterEmpty, before), draws: 0, madeAtDrawsAfterFill: less(before, before) };
+  const row = { vertices: mesh.positions.length / 3, indices: mesh.indices.length, body: opts.body ?? null, doorCalls: calls, doorEnded: !more, madeEmpty: less(afterEmpty, before), draws: 0, madeAtDrawsAfterFill: less(before, before), lateTextures: [] as string[] };
   (g.__emptyDress ??= []).push(row);
   return { ...dress, draw(...given: Parameters<GlassDress['draw']>) {
-    const from = now(), out = dress.draw(...given), made = less(now(), from);
+    g.__lateRow = row; const from = now(), out = dress.draw(...given), made = less(now(), from); g.__lateRow = null;
     row.draws += 1; for (const k of Object.keys(made)) row.madeAtDrawsAfterFill[k] = (row.madeAtDrawsAfterFill[k] ?? 0) + made[k]!;
     return out;
   } };
 }
 `;
         }
-        if (!id.endsWith('/src/world/index.ts')) return null;
+        // A file of the land's with no trial of its own still carries its named places out (WHERE A CALL OF THE DOOR GAVE WAY).
+        if (!id.endsWith('/src/world/index.ts')) return /\/src\/world\/land\/[a-z-]+\.ts$/.test(id) ? code : null;
         // THE FRAME'S TRIANGLES PART BY PART, for a count alone: what the renderer has drawn more after each drawer's draw.
         for (const [what, by] of [
           ['renderer.info.reset();', 'renderer.info.reset(); globalThis.__partTriangles = {};'],
