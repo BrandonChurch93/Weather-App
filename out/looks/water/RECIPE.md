@@ -1,7 +1,7 @@
 # The water's recipe
 
 Kept by the water's builder (the lead's D301 i). Written Dec 6, 2026, 4:05 PM MT, on the head that carries
-`ice-plate`; brought up to date Dec 6, 2026, 5:08 PM MT, on the head that carries `snow-slush`. Every number here is labelled MEASURED, STATED or UNKNOWN. Where this file and the code differ,
+`ice-plate`; brought up to date Dec 6, 2026, 5:08 PM MT, on the head that carries `snow-slush`, and 6:13 PM MT, on the head that carries `cold-ice-pans`. Every number here is labelled MEASURED, STATED or UNKNOWN. Where this file and the code differ,
 the code wins: the settings carry their own histories in comments.
 
 ## What makes the look
@@ -54,6 +54,18 @@ water read from the mirror target.
    (`fill`, `key`, `albedo`, `pale`), a lit top over a shaded foot (`shade`, `shadeRise`), grain and glints
    (`grainM`, `grain`, `glint`). Its image is the same pad met by the mirrored ray from the water, drawn out
    (`imageTall`, `image`), and the sea round it is darker (`lineDark`, `lineM`).
+8. THE PANS OF ICE (`pans.ts`, `PANS`; the unit `cold`). A thin flat body afloat is the plate of ice made
+   small and many: a fixed list from a hash (`panList`, `seed`, `pans`, `acrossM`, `behindM`, `halfM`), each a
+   wandering outline (`wander`, `lobes`) met twice by the eye's ray, at the sea and at the pan's top
+   (`thickM`), so the near edge shows a wall (`lip`, `wall`). Under a pan the waves' slope is all but put out
+   (`rigid`). The crust is the world's noise read ON the pan, in a frame turned to the line from the eye to
+   the pan's middle and read slower along it (`lumpDeep`): the eye is low, a face is seen a tenth as deep as
+   wide, and noise read square on the water comes out as flat streaks. The low puffs (the noise's red) make
+   the lumps and bite the edge (`patchM`, `bite`, `biteShare`); the cell noise (its green) makes the round
+   glints (`grainM`, `glintFrom`, `glint`). The sea round a pan is darker (`lineDark`, `lineM`). The field
+   lies BEHIND the sculpture (`behindM`), because the close view of `cold` stands 0.55 m from a narrow
+   sculpture and 0.26 m over the sea, and the nearest water it shows is 1.1 m behind the sculpture
+   (MEASURED by a ruled grid drawn in the sea's pass, not kept).
 
 The settings that matter most to the eye: `slopeRms` and `chop` (how rough), `footSoft` and `footTaps` (how
 the sea goes smooth with distance), `columnDim` and `columnTallRad` (how much of a body the water gives back),
@@ -77,6 +89,11 @@ texels held still on the scene).
   against the sea, trial i1).
 - On the pads of slush: the snow at the ice's own gain on the fills (`fill` 5.5, trial s1): grey blue lumps,
   not seen as snow beside the flakes; one size of lump alone (trial s2): smooth domes, no crust.
+- On the pans of ice: the field laid round the sculpture's foot as the pads of slush are (trial p1): under
+  the frame in `cold`'s close view, nothing seen; the crust's noise read square on the water (trials p3 to
+  p5): flat streaks a few px tall; read slower along the world's depth (trial p6): streaks that lean toward
+  the vanishing point off the axis; the wall bitten as deep as the edge (trial p7): teeth hanging under the
+  pan; the frost at the ice plate's gain on the fills (`fill` 3.0, trials p2 to p5): white ovals, fried eggs.
 - Fitting the water to a colour of the sky (the left's cream, D106; the `ice` kind's blue): not done. The
   water takes the frame's light.
 
@@ -90,6 +107,8 @@ texels held still on the scene).
   five pairs, 0.3 percent without the one pair fouled by the builder's own work on the machine (MEASURED;
   level, not a proven zero).
 - The pads of slush: on a screen with no fall of snow, and on the kind `snow` itself: see the head's report
+  (MEASURED there by pairs).
+- The pans of ice: on a screen with no `cold` sculpture, and on the kind `cold` itself: see the head's report
   (MEASURED there by pairs).
 - The water's own share of a frame: UNKNOWN (there is no `pass-times` script).
 
@@ -106,10 +125,21 @@ texels held still on the scene).
   by the ray by formula inside one bounded box of the sea, with its image by the mirrored ray; the same one
   uniform and one set line (the background material's own, so no seam is asked), read from an object the
   scene already stages.
+- A thin flat body AFLOAT, many of them (pans of ice, floes, leaves lying flat) follows `pans.ts`: the list,
+  the two meetings of the ray, and the crust read in the pan's own frame turned to the eye. Before placing
+  any field, find where the unit's close view shows water: draw a ruled grid in the sea's pass once.
+- EVERY guarded piece of a body in the sea is written as a loop of one turn
+  (`for(int once = 0; once < 1 && <the body is here>; once++){ ... }`), not as an `if`: the software renderer
+  the proofs are drawn with runs a guarded block under a mask and pays for it on every screen; it jumps over
+  a loop. The picture does not move (MEASURED by bytes in the head that made the change). Of a graphics card
+  this is STATED only: it skips either way.
+- A rain that does NOT land on the sea (a boxed rain: the rain's births say `atSea` false, as on the Storm page)
+  has no ring and no crown: the pipeline hides both scenes for that frame by one line of the water's, so
+  their triangles are not drawn at all. No copy of the rain's rule: the births are read.
 - A body that STANDS OVER the sea needs nothing: drawn into the mirror by the world, it is read as the
   column. It gets no copy. A light with a foot on the water asks for a bounded read like `bowFoot` or
   `boltFoot`, fed by one uniform.
 - Rain on the sea goes through the rain's `landings`: the rings and the crowns follow with no new code.
 - Import for plain numbers (tests, other seats): `farRead` from `far.ts`, `lightColumn` and `slopeAt` from
   `trains.ts`, `WATER`, `RINGS`, `CROWN`, `HOLLOW` from `settings.ts`, `ICE_PLATE` from `ice.ts`, `SLUSH` and `slushPads`
-  from `slush.ts`.
+  from `slush.ts`, `PANS` and `panList` from `pans.ts`.
