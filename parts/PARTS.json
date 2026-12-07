@@ -286,7 +286,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "The row of platforms (method parts 11 and 1). Built by the family's builder in src/world/family/ (the drawer createPlatformsDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): each plate is one round mesh and one draw of the small bodies' glass, a slab (in by one flat face, across, out by the parallel one), at grade full on Desktop and iPad and light at 48 CSS px and under (D77), with a rolled rim, a dished top and a third of its thickness under water. Its wet top scatters light()'s zenith, horizon and sea by named shares and light()'s nearby lights (a sun's ball standing on it) by PLATE.topNear; no light of its own. Since Dec 6, 2026, 12:45 PM MT its wall holds a few warm points in the glass's body, lit by the sun of light() (PLATE.sparkle): the sources of the water's glints under a plate, whose images the water draws, on Desktop and iPad only (none on a plate whose icon is small, the iPhone's, where they stood as coarse crumbs); they are round dots, not yet the picture's short upright strokes. Hover and pressed brighten its rim from the frame's object (kit/spec/MOTION.md 9.6). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) it rises and tips at half size (MOTION 2.5). No stand-in flag is left for it. Set to built Dec 5, 2026 (the lead's piece 16, D235); where its look still falls short of the approved pictures is written in the builder's reports and goes to the score. Before the family it was one bobbing box a plate in src/world/standin/index.ts."
     },
     {
@@ -294,7 +294,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "The icons the moment shows on the platforms (method part 11). Built by the family's builder in src/world/family/ (the drawer createIconsDrawer in index.ts, the shapes in geometry.ts, the numbers in settings.ts): four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), each piece one round mesh of the small bodies' solid glass. The sun is a ball with one inner light, entered in light() as a nearby light (sunLights) and read there by the cloud's white mass and the plate's top; the drops of a rain icon are one mesh and one draw (the glass's pieces). Besides the four, on plates alone (PLATE_CODES; the hour ring and the lists draw the small things' own): I09, Partly Cloudy Night, the crescent drawn first and a clear cloud before it that is told less than whole so the moon shows through (2 draws, 4,724 triangles; small 820 and 2 draws, a cost against METHOD's table of 1 draw entered by the lead in kit/FAULTS.md). I09 is a look in progress, NOT the approved picture yet (Dec 6, 2026, 11:50 AM MT): the cloud reads as an outline round an empty dark inside, its rim a flat pale band of one width, not a thick rolled rim with the sky's image and fine specks in it, and the moon is still the brightest thing of the icon; the moon is a pale pearl, not clear glass, and carries no warm light where its lower horn meets the cloud; its upper horn is about 7 degrees short of the picture's. A visitor meets it where the row asks I09 (sky code sct at night, src/data/codes.ts). And I19, Thunderstorm at night (THUNDER_NIGHT): the crescent and the bolt one mesh of two pieces under one dress (the glass's pieceLook: the crescent clear, the bolt its pale body), drawn first, then I17's dark cloud (2 draws, 4,748 triangles; small 844 and 2 draws). I19 is a second look, NOT the approved picture yet (Dec 6, 2026, 12:45 PM MT): the smoke (I17's too) is one soft dark knot in clear glass, not the picture's black twisting wisps; the crescent's light within is set by the measure against the picture (Dec 6, 2026, 6:45 PM MT: the picture's crescent's median luma 199 of 255; ours 65 at lightShare 0.03, 104 at 0.1, 128 at 0.2, so 0.2), and by eye it is a flat tan body, smaller beside its cloud than the picture's and half hidden by it, not thick clear glass bright on its rim; no forecast kind of the build's fixed stills gives I19 (kind=thunderstorm is I17 by day and by night), so it is seen only where the row asks it (sky code tsra_sct or tsra_hi at night); the bolt is I17's height and reaches as low as I17's but is a pale blade, not clear glass with bright edges; at night the cloud and the bolt go near black; no lightning (D7, D8), no light of the bolt on the plate and the water, the moon is not seen through the cloud's clear rim, the bolt carries the crescent's rim and inner line for its own. No true stand-in flag is left in src/world/family/settings.ts; kept there by name: STAND_IN_SHOWCASE_CODES (the list of codes used only where the stage passes none; the stage passes one) and STAND_IN_CLOUD_BESIDE_SUN (false). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) no icon hovers (MOTION 7.2). Set to built Dec 5, 2026 (the lead's piece 16, D235); where the look still falls short of the approved pictures (the ball's red and blue, the rays' pale lines, the icons at 48 px and under drawn by src/world/small/) is written in the builder's reports and goes to the score. Before the family it was one turning box over each plate in src/world/standin/index.ts."
     },
     {
@@ -302,7 +302,7 @@
       "unit": "icons",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "BUILT (Dec 6, 2026; it was the stand-in crescent of faults 87 and 92). TODAY's plate at night, when moonRule asks I37, I38 or I39 (the half, the gibbous, the full moon): the family's icons drawer draws the ball moon of icons/platform I37 to I39 (settings.ts, MOON_BALL; index.ts, moonBallPieces): a whole ball of clear glass that bends what lies behind it as a ball does (the sea's line stands turned over in the clear half; its leaving ray lands the glass's own 2.5 m behind it), then on it a pearl half ball a hair larger than the ball (1.02 of its radius: inside the ball the ball's depth hid it whole), its dome turned from the right toward the eye by the code (0 degrees the half, 22 the gibbous, 90 the full), so the line between pearl and clear is the half ball's own edge. Two bodies of the one glass at one place, two draws. The pearl is the moon's own light (a moon is a light, D91): the glass's inner light in NIGHT_MOON.light's colour, one bell high on the lit part (brightest above, falling off below, so the pearl has a ball's form) and the gleam's band crossing it once a loop (MOTION 4.4), held to its fit on the screen at every hour (moonShare); no fill, no lamp, no pass, and it throws nothing on the plate or the sea. I06 is the family's crescent (settings.ts, MOON) and has no row here. LACKS: the ball does not turn (MOTION 4.5: the clear dark half catches a thin rim light as the ball turns); the pearl is matte, with no soft highlight and no warm cast low down as the pictures have, and a little of its light stands in the clear half beside the line; the clear half shows the night's sea turned over, dark and faint beside the pictures' dusk, and mirrors nothing on its front; the full moon is a pearl with no glass seen round it; the turn is cut in three steps, not led by the moon's lit share; in the lists and on the ring the three codes are the small icons' own."
     },
     {
@@ -454,7 +454,7 @@
       "unit": "sunny",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "Sunny's ring of glass rays, and the row that draws the whole sun (its box is the sculpture's). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT): the family's one built sun (the week row's I01: `sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.sunny` in settings.ts (cut four times finer; since Dec 6, 2026, 8:22 PM MT the approved Sunny's proportions: a ball 0.59 of the width, clear rays with a round shoulder standing at the ball's rim, a deeper orange body 0.48 of the ball with a hot core that falls to its edge; no inner light led into the clear glass). One mesh, one dress, one draw in each of the glass's three passes (mirror, glass-back, glass), at grade full; the ring turns as one rigid piece one ray spacing a loop (kit/spec/MOTION.md 3.1). LACKS: the rays are the picture's stout pins in outline, but they still read as bright lines round clear glass with a thin streak on the lit side, where the approved Sunny's are warm gold glass with a bright body, bright on both edges and at the tip; the rays away from light()'s sun are dim; no flare and no glint event (MOTION 3.1); the sun's short bright broken images in the water are the water's. The bright lines of the rim and the rays are warmed by the dress's `rimTint` (`look.rimTint`) to cream, not to the picture's gold, and the shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet."
     },
     {
@@ -462,7 +462,7 @@
       "unit": "sunny",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "Sunny's clear glass ball. It is in the one draw of `sunny-rays` (one body of glass: the ball and its rays) and draws nothing of its own; this row's drawer takes no pass. Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT): the family's one built sun (the week row's I01: `sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.sunny` in settings.ts (cut four times finer; since Dec 6, 2026, 8:22 PM MT the approved Sunny's proportions: a ball 0.59 of the width, clear rays with a round shoulder standing at the ball's rim, a deeper orange body 0.48 of the ball with a hot core that falls to its edge; no inner light led into the clear glass). One mesh, one dress, one draw in each of the glass's three passes (mirror, glass-back, glass), at grade full; the ring turns as one rigid piece one ray spacing a loop (kit/spec/MOTION.md 3.1). LACKS: the ball's rim is one thin line where the approved Sunny's is a thick double ring; the clear shell between the rim and the body shows the dark sky bent where the picture's is bright clear glass; the white light on its top is one small arc (`look.glint`) where the picture has several small stars; four seed bubbles where the picture has many."
     },
     {
@@ -470,7 +470,7 @@
       "unit": "sunny",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "Sunny's fire in the ball. It is in the one draw of `sunny-rays` (the amber body and the one inner light of the family's sun, inside the ball) and draws nothing of its own; this row's drawer takes no pass. Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT): the family's one built sun (the week row's I01: `sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.sunny` in settings.ts (cut four times finer; since Dec 6, 2026, 8:22 PM MT the approved Sunny's proportions: a ball 0.59 of the width, clear rays with a round shoulder standing at the ball's rim, a deeper orange body 0.48 of the ball with a hot core that falls to its edge; no inner light led into the clear glass). One mesh, one dress, one draw in each of the glass's three passes (mirror, glass-back, glass), at grade full; the ring turns as one rigid piece one ray spacing a loop (kit/spec/MOTION.md 3.1). LACKS: the core is a smooth ball, orange at its skin and pale hot in its middle, with a hard edge, where the approved Sunny's is a swirl of bright arms with sparks (the glass has no swirl; its star of arms read as a propeller); its glow does not breathe and does not flow along swirl arms (MOTION 3.1). The body's edge is hard (a ball of amber in the glass): no setting softens it."
     },
     {
@@ -494,7 +494,7 @@
       "unit": "partly_cloudy",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "The glass sun behind the cloud's shoulder (MOTION 3.2). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.partly_cloudy` in settings.ts (a larger ball with short rays, the gold body nearly filling it, in the stage's box behind the cloud's shoulder). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the built cloud in front of it hides what it covers, where the picture's clear glass shows the sun's ball and its left rays through the cloud; the core is an even gold disc where the approved Partly Cloudy's is a swirl; no glint event. The sun stands BEHIND the built cloud's shoulder since tree 34 at 45ec4e3e (the world's built cloud; seen in the family's thirty-eighth sheets, Dec 6, 2026, 4:49 PM MT): the place is the stage's box, the order of drawing the pipeline's, and the family moved nothing. The bright lines of the rim and the rays are warmed by the dress's `rimTint` (`look.rimTint`) to cream, not to the picture's gold, and the shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet. The body's edge is hard (a ball of amber in the glass): no setting softens it."
     },
     {
@@ -534,7 +534,7 @@
       "unit": "showers",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "The glass sun behind the cloud's shoulder (MOTION 3.5, the sun of 3.2). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.showers` in settings.ts (a larger ball with short rays, the gold body nearly filling it, in the stage's box behind the cloud's shoulder). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the built cloud in front of it hides what it covers, where the picture's clear glass shows the sun's ball and its left rays through the cloud; the core is an even gold disc where the approved Showers' is a swirl; it does not light the rain gold by a number of its own (light() does). The sun stands BEHIND the built cloud's shoulder since tree 34 at 45ec4e3e (the world's built cloud; seen in the family's thirty-eighth sheets, Dec 6, 2026, 4:49 PM MT): the place is the stage's box, the order of drawing the pipeline's, and the family moved nothing. The bright lines of the rim and the rays are warmed by the dress's `rimTint` (`look.rimTint`) to cream, not to the picture's gold, and the shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet. The body's edge is hard (a ball of amber in the glass): no setting softens it."
     },
     {
@@ -670,7 +670,7 @@
       "unit": "haze",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "Haze's glass rays, and the row that draws the whole sun (its box is the sculpture's). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.haze` in settings.ts (little amber and an even low light with no core: a flat dull peach disc). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the rays are the picture's stout shouldered pins in outline (the kinds' one shape, since Dec 6, 2026, 8:22 PM MT) but read as bright lines round clear glass, where the approved Haze's are grey glass with a body; no glint event. The bright lines of the rim and the rays are warmed by the dress's `rimTint` (`look.rimTint`) to cream, not to the picture's gold, and the shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet. In this kind's dim air the lines are set low, or the rim read as a white ring."
     },
     {
@@ -678,7 +678,7 @@
       "unit": "haze",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "Haze's sun orb. It is in the one draw of `haze-rays` and draws nothing of its own; this row's drawer takes no pass. Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.haze` in settings.ts (little amber and an even low light with no core: a flat dull peach disc). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the disc does not dim and clear as thicker haze passes it and its edge does not soften and firm (MOTION 3.13); no flare event. The body's edge is hard (a ball of amber in the glass): no setting softens it."
     },
     {
@@ -694,7 +694,7 @@
       "unit": "smoke",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "Smoke's glass rays, and the row that draws the whole sun (its box is the sculpture's). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.smoke` in settings.ts (the amber takes the green too and the light is low: an ember-red body). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the rays are the picture's stout shouldered pins in outline (the kinds' one shape, since Dec 6, 2026, 8:22 PM MT) but read as bright lines round clear glass, where the approved Smoke's are lit red from the core; no flare event. The bright lines of the rim and the rays are warmed by the dress's `rimTint` (`look.rimTint`) to cream, not to the picture's gold, and the shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet. In this kind's dim air the lines are set low, or the rim read as a white ring."
     },
     {
@@ -702,7 +702,7 @@
       "unit": "smoke",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "Smoke's sun orb. It is in the one draw of `smoke-rays` and draws nothing of its own; this row's drawer takes no pass. Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.smoke` in settings.ts (the amber takes the green too and the light is low: an ember-red body). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the core is an even red disc where the approved Smoke's is an ember-red swirl; it does not flow at half speed nor dim to a coal when smoke crosses it (MOTION 3.14). The body's edge is hard (a ball of amber in the glass): no setting softens it."
     },
     {
@@ -774,7 +774,7 @@
       "unit": "hot",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "Hot's 12 glass rays, and the row that draws the whole sun (its box is the sculpture's). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.hot` in settings.ts (Sunny's body wider, its amber taking more green and far more blue: an orange body, gold low in it). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: no glare round the rays (MOTION 3.17: the 12 rays in glare) and no shimmer; the rays are the picture's stout shouldered pins in outline (the kinds' one shape, since Dec 6, 2026, 8:22 PM MT) but read as bright lines round clear glass, where the approved Hot's are warm glass with a body; no flare, no glint event. The bright lines of the rim and the rays are warmed by the dress's `rimTint` (`look.rimTint`) to cream, not to the picture's gold, and the shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet."
     },
     {
@@ -782,7 +782,7 @@
       "unit": "hot",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "Hot's sun orb. It is in the one draw of `hot-rays` (one body of glass: the ball, its fire and its rays) and draws nothing of its own; this row's drawer takes no pass. Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 2: the kinds' suns as settings of the same body): the family's one built sun (`sunMesh` in geometry.ts, `dressOf` in index.ts) at the sculpture's size and place, by the drawer `createKindSunDrawer` in index.ts with the kind's settings `KIND_SUNS.hot` in settings.ts (Sunny's body wider, its amber taking more green and far more blue: an orange body, gold low in it). One mesh, one dress, one draw in each of the glass's three passes, at grade full; the ring turns as one rigid piece one ray spacing a loop. LACKS: the core is an even gold disc with a hard edge where the approved Hot's is a bright gold swirl; the ball's thick double rim; it does not breathe or flow. The body's edge is hard (a ball of amber in the glass): no setting softens it."
     },
     {
@@ -790,7 +790,7 @@
       "unit": "hot",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "The glass thermometer with red liquid about 70% of the way up (MOTION 3.17). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 3): the drawer `createThermometerDrawer` in index.ts, the shape `bulbTubeMesh` in geometry.ts (a bulb under a round-topped tube, closed and round), the numbers `THERMOMETER` and `KIND_THERMOMETERS.hot` in settings.ts. Two meshes of the one shape, two draws in each of the glass's three passes, at grade full: the liquid first (a white body lit by light(), its colour what the liquid takes of it; no light of its own), then the glass round it, less than whole so the liquid shows through. It stands where the stage puts it, as tall as its box, the liquid at the stage's level (`values.levelShare`). LACKS: the liquid is a flat coral red where the approved Hot's is a deep red-orange with a bright core; the glass shows by its bright outlines alone (`KIND_THERMOMETERS.hot.glass`, stronger than the frosted one's since Dec 6, 2026, 6:04 PM MT), with little body of its own (no thick clear wall, no highlight down its side, no bubbles); thinner than the picture's (the stage's box, not moved); no scale marks; the level does not move; no glare, no shimmer round it."
     },
     {
@@ -806,7 +806,7 @@
       "unit": "cold",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "The large glass snow crystal with six arms (MOTION 3.18). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 3): one closed round mesh (`crystalMesh` in geometry.ts: a hub smaller than a spine's foot that only closes the middle, so the six arms meet in a small star and no ball is seen, six spines, on each six pairs of blades leaning 50 degrees outward, each a bar with level sides, a neck where it leaves the arm and a pointed end (thicker since Dec 6, 2026, 8:23 PM MT, the spine too, so the sun's line down each lies in a body), longest about the arm's middle so an arm's outline is a long diamond, the three longest pairs each with a pair of smaller ones; 13,120 triangles; numbers `CRYSTAL` in settings.ts), dressed by the one glass as clear glass, less than whole, with nothing in it and no light of its own (`crystalDress`), drawn by `createCrystalDrawer` in index.ts where the stage puts the kind's sculpture and as tall as its box, one draw a pass, turning in its own plane one arm spacing (60 degrees) a loop, an arm upright at frame 600 (it starts three quarters of a spacing on). LACKS: the picture's facets (ours are smooth round bars; the ridge is the sun's mirrored line down each, not a cut edge); the thin points of the shorter twigs show past the wider blades as thorns; its longest twigs stand nearer the hub than ours; the arms' ends are bare needles past the last twig; the frost at the arms' ends; the star at its middle is the arms' meeting only, not the picture's small bright one; light running out along each arm as it passes upright; the events `glint` and `frost.grow`; the small form's own mesh."
     },
     {
@@ -822,7 +822,7 @@
       "unit": "cold",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "9ce8e0163378c2e0b53be7568489d610d3bb71403b8c90dafd6bf01bdcdcccd2",
+      "sha256": "bf521f52ca1a203edbfd225ff852e29eac5793d670cb8bb4b93f0d5203c733d8",
       "says": "The frosted glass thermometer with blue liquid low in it (MOTION 3.18). Built by the family's builder in src/world/family/ (the lead's D300, Dec 6, 2026, 2:54 PM MT, item 3): the drawer `createThermometerDrawer` in index.ts, the shape `bulbTubeMesh` in geometry.ts (a bulb under a round-topped tube, closed and round), the numbers `THERMOMETER` and `KIND_THERMOMETERS.cold` in settings.ts. Two meshes of the one shape, two draws in each of the glass's three passes, at grade full: the liquid first (a white body lit by light(), its colour what the liquid takes of it; no light of its own), then the glass round it, less than whole so the liquid shows through. It stands where the stage puts it, as tall as its box, the liquid at the stage's level (`values.levelShare`). Its frost is a thin white body cast in the glass itself (`frost`), so the glass reads milky and the liquid still shows. LACKS: the rime. The approved Cold's glass is white with ice needles standing out of it; this one is smooth and only milky (more frost made a white stick that hid the liquid). Also: thinner than the picture's (the stage's box, not moved); no scale marks; the level does not move; no image of it in the water beyond the mirror pass's own."
     },
     {

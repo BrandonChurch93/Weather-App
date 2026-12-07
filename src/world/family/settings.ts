@@ -178,6 +178,28 @@ export const BUDGET = {
   finestPx: 1.5,
 } as const;
 
+/** How finely a plate is turned: the steps round it, over its foot's rounding and over its rolled rim (PLATE's own three numbers where none is given). */
+export interface PlateTurn { readonly steps: number; readonly arcSteps: number; readonly rimSteps: number }
+/** The week row at one layout and level: the plate's turning, and the glass's passes the plates and the icons are drawn in. */
+export interface RowCost { readonly plate: PlateTurn; readonly platePasses: readonly string[]; readonly iconPasses: readonly string[] }
+// The week row's cost on a live page, by the layout and the level (the lead's order of Dec 7, 2026, 12:20 AM MT, fault 163: the row's share is 21% of the cell's
+// triangles and 20% of its calls: iPhone 31,500 and 18 at `low`, 73,500 and 28 at `high`; iPad 52,500 and 24, 126,000 and 36). MEASURED before it, at the draw calls
+// themselves: the plates 96,768 triangles in 21 calls at every level; the icons 13,656 in 33 on iPhone, 80,736 in 33 on iPad.
+// A capture draws the row whole and so does Desktop (`rowCost` gives null): no judged still changes.
+const TURN_FINE: PlateTurn = { steps: 48, arcSteps: 4, rimSteps: 10 }, TURN_LEAN: PlateTurn = { steps: 32, arcSteps: 3, rimSteps: 8 };
+export const ROW_COST: Readonly<Record<string, Readonly<Record<string, RowCost>>>> = {
+  iphone: {
+    low: { plate: TURN_LEAN, platePasses: ['mirror', 'glass-back', 'glass'], iconPasses: ['glass'] },
+    medium: { plate: TURN_LEAN, platePasses: ['mirror', 'glass-back', 'glass'], iconPasses: ['glass-back', 'glass'] },
+    high: { plate: TURN_FINE, platePasses: ['mirror', 'glass-back', 'glass'], iconPasses: ['mirror', 'glass-back', 'glass'] },
+  },
+  ipad: {
+    low: { plate: TURN_LEAN, platePasses: ['mirror', 'glass-back', 'glass'], iconPasses: ['glass'] },
+    medium: { plate: TURN_FINE, platePasses: ['mirror', 'glass-back', 'glass'], iconPasses: ['glass-back', 'glass'] },
+    high: { plate: TURN_FINE, platePasses: ['mirror', 'glass-back', 'glass'], iconPasses: ['mirror', 'glass-back', 'glass'] },
+  },
+};
+
 // The plate. MEASURED by eye on references/approved/icons/platform I01 at its full 2816 px: the plate is 1277 px wide;
 // its rolled rim is about 64 px wide (0.05 of the width) and stands about 15 px (0.012) over the dished top; one fine
 // ring lies about 96 px (0.075) inside the outer edge; about 103 px of its side (0.08) stand over the water. The
