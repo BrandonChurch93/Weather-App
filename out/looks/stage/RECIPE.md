@@ -109,6 +109,31 @@ one, and that query also puts the Map's type over the scene.
 - The length a late land rises over is the motion's own (`LATE_OBJECTS_BEATS`, `src/motion/settings.ts`).
 - Tried and failed: a rest counted in frames (kit/FAULTS.md 128). Cost on a real phone: UNKNOWN.
 
+## The Map's fall goes by Denver's cloud (kit/FAULTS.md 146)
+
+- `src/scenes/map/fall.ts`: `FallHeard` (five states), `fallHeardNext(heard, word)` (what the hearer holds after a
+  frame in which the land said its share), `fallHeardLeft(objects)` (after a frame with no slab), `fallByCloud(object,
+  heard, bars, live)` (a falling part of the world with its three words), and the one cell (`hearFall`,
+  `mapFallHeard`). The hearer (`mapLandGiven`, `came` and `ahead`) writes it; the Map's stage reads it.
+- No number of its own: the birth is `weatherBorn` of `ridersForm(share)` (`land.ts`), the length a moment is kept
+  is `FALL_HELD_BEATS` (`src/scenes/settings.ts`), the rise is `LATE_OBJECTS_BEATS`.
+- A capture frame is as staged whatever the cell holds; a live frame is staged by what was heard the frame before.
+- A strip of it (no late land comes by itself on a capture page): a LOOK-ONLY build, never in a head, with three
+  lines: the stage's `live` also true where `globalThis.__fallLive` is; the hearer's given carries
+  `get comeShare() { return globalThis.__comeShare; }` (the land's own door for a look); `fall.ts` puts `hearFall`
+  and `mapFallHeard` on `globalThis`. The page is `/map?kind=rainbow`; the cell is set before frame 0, then for each
+  frame drawn the share is set and `window.drawn.frame(n)` called (0 for 12 frames, then a rise over 120; every
+  sixth frame is enough).
+- Through a move (a tap from Now) the frame drawn is the mover's fold of the two stagings: a word one side lacks is
+  the side left's until the words change hands. So the hearer is told whether the frame showed the stage's word
+  (`fallSeenIn`), and the stop's moment follows the last frame that did not. In numbers, no picture: the case "A
+  through the move itself" of `tests/map-fall-cloud.test.ts` counts the drops in the air frame by frame.
+- Tried and failed: `born` 0 for the stop (the fold eased it against Now's 1 and thinned the drops in the air by
+  their rank: 976 to 472 in one frame); a stop counted from the slab's first frame (the word was first shown a beat
+  later and took that beat's drops out at once: 787 of 976 in one frame, frame 180 of the move).
+- What the strips cannot show: with the land there the rain at Denver is not seen at all (it lands at the sea's
+  level, under the land's top face); and a move from Now, which no capture page has.
+
 ## How the stage's looks are made
 
 - A still: the built app in capture at one of the three sizes, `window.drawn.frame(n)` or `setAddress` before the

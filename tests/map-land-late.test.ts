@@ -116,13 +116,17 @@ describe('the land that comes late, the stage\'s side', () => {
     }
   });
 
-  it('the share the land says holds for the frame it is said in and no longer', () => {
+  it('the share the land says holds while the slab is in the frames, and is 1 again after a frame with no slab', () => {
     const given = mapLandGiven(config, never);
     expect(given.cameShare()).toBe(1);
     given.came(0.775, map);
     expect(given.cameShare()).toBe(0.775);
     expect(given.riding(riders[0]!).arrival!.share).toBeCloseTo(0.5, 12); // half way from the riders' share to whole
-    given.ahead(map); // the frame is drawn
+    // The frame is drawn. The frame after it is staged by this share (the Map's fall, kit/FAULTS.md 146; the lead's ruling 1 of
+    // Dec 6, 2026, 6:46 PM MT), so it stays while the slab is there.
+    given.ahead(map);
+    expect(given.cameShare()).toBe(0.775);
+    given.ahead(frameOf('/now', false)); // the Map is left
     expect(given.cameShare()).toBe(1);
     expect(given.riding(riders[0]!)).toBe(riders[0]);
   });

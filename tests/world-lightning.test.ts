@@ -4,7 +4,7 @@ import type { WorldEvent } from '../src/core/frame';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
 import * as THREE from 'three';
-import { BOLT, boltGrown, boltLines, boltShare, channelLights, createBolt, crossingAt, forkClearM, strikeFoot } from '../src/world/light/bolt';
+import { BOLT, boltGrown, boltLines, boltShare, channelLights, createBolt, crossingAt, forkClearM, strikeFoot, strikeLights } from '../src/world/light/bolt';
 import { eventsOfFrame } from '../src/motion/events';
 import { LIGHTNING, flashGapBeats, flashTimetable, flashesKept, flashesOf, flashShare, lightningLights, lightningShare, strokesOf, type FlashBody } from '../src/world/light/lightning';
 
@@ -416,5 +416,53 @@ describe('the guard: a flash that starts within 3 beats (or 1.1 s) of the one be
     const { starts, running } = drawnOver(SEED, 'thunderstorm', BEAT_S, true);
     expect(running).toEqual([]);
     expect(starts).toEqual([]);
+  });
+});
+
+// The lead's order of Dec 6, 2026, 7:08 PM MT: the lightning's places of light() are entered for the Storm tower's
+// strike too, with the tower's own boxes as the body, so that vapour marched inside the tower has a heart.
+describe('the Storm tower\'s strike enters light() in the lightning\'s places (MOTION 8.3)', () => {
+  const TOWER_BODY: FlashBody = { middle: [0.3, 1.1, -0.2], widthM: 1.2, heightM: 0.3, waterY: 0.2 };
+  const strikeAt = (frame: number) => flashesOf({ events: [event(LIGHTNING.strike, 2)], motionBars: 2 + frame / 60 / (BEATS_PER_BAR * BEAT_S) }, SEED, BEATS_PER_BAR, BEAT_S);
+
+  it('a strike gives the heart on the body\'s axis, the foot on the level the channel ends on, and the channel\'s own places between them: the Now cloud\'s formulas, no seeded place', () => {
+    const flashes = strikeAt(3), lights = strikeLights(SEED, flashes, TOWER_BODY, 1), h = LIGHTNING.heart;
+    const heart: [number, number, number] = [TOWER_BODY.middle[0] + h.at[0] * TOWER_BODY.widthM, TOWER_BODY.middle[1] + h.at[1] * TOWER_BODY.heightM, TOWER_BODY.middle[2] + h.at[2] * TOWER_BODY.widthM];
+    expect(lights.length).toBe(2 + BOLT.light.places);
+    heart.forEach((v, k) => expect(lights[0].centreM[k]).toBeCloseTo(v, 12)); // the flash's own seeded place is left out
+    expect(lights[0].radiusM).toBeCloseTo(h.radius * TOWER_BODY.widthM, 12);
+    expect(lights[1].centreM[1]).toBeCloseTo(TOWER_BODY.waterY + LIGHTNING.foot.upM, 12);
+    expect(lights[1].centreM[0]).toBeCloseTo(heart[0], 12);
+    // The same lights as the Now cloud's own functions give for a flash that stands on the axis.
+    const onAxis = flashes.map((flash) => ({ ...flash, spot: [0, 0, 0] as [number, number, number], sources: 1 }));
+    expect(lights.slice(0, 2)).toEqual(lightningLights(onAxis, TOWER_BODY, 1));
+    expect(lights.slice(2)).toEqual(channelLights(SEED, 2, heart, [heart[0], TOWER_BODY.waterY, heart[2]], boltShare(flashes[0].strokes, flashes[0].sinceS), boltGrown(flashes[0].sinceS)));
+    for (const light of lights.slice(2)) { expect(light.centreM[1]).toBeLessThan(heart[1]); expect(light.centreM[1]).toBeGreaterThan(TOWER_BODY.waterY); }
+    // The hour's share scales every light alike; none where it is nothing.
+    const half = strikeLights(SEED, flashes, TOWER_BODY, 0.5);
+    half.forEach((light, n) => light.colour.forEach((v, k) => expect(v).toBeCloseTo(lights[n].colour[k] * 0.5, 12)));
+    expect(strikeLights(SEED, flashes, TOWER_BODY, 0)).toEqual([]);
+  });
+
+  it('no strike, no light: a glow alone and a frame with no event enter nothing; the same strike gives the same lights', () => {
+    const glow = flashesOf({ events: [event(LIGHTNING.glow, 2)], motionBars: 2 }, SEED, BEATS_PER_BAR, BEAT_S);
+    expect(glow.length).toBe(1);
+    expect(strikeLights(SEED, glow, TOWER_BODY, 1)).toEqual([]);
+    expect(strikeLights(SEED, [], TOWER_BODY, 1)).toEqual([]);
+    expect(strikeLights(SEED, strikeAt(3), TOWER_BODY, 1)).toEqual(strikeLights(SEED, strikeAt(3), TOWER_BODY, 1));
+  });
+
+  it('the pipeline enters them from the tower\'s own boxes, with no tower nothing, and the Now cloud\'s own lines stand as they were', () => {
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(pipeline).toContain("const TOWER_PART = 'storm-sculpture';");
+    expect(pipeline).toContain("import { towerPieces } from './stage/tower';");
+    expect(pipeline).toContain('bolts.push(...towerLights(frame.objects.filter((object) => object.part === TOWER_PART), flashes, seed, lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value)));');
+    expect(pipeline).toContain('if (!anvil || !column || !at) return [];');
+    expect(pipeline).toContain('return strikeLights(seed, flashes, { middle: [at[0], anvil.lowM + anvil.tallM / 2, at[2]], widthM: anvil.wideM, heightM: anvil.tallM, waterY: column.lowM }, exposureShare);');
+    // After the Now cloud's own lights and before the count the frame opens its places by.
+    const now = pipeline.indexOf('if (strike && from) bolts.push(...channelLights('), tower = pipeline.indexOf('bolts.push(...towerLights('), count = pipeline.indexOf('boltsLit = bolts.length;');
+    expect(now).toBeGreaterThan(-1);
+    expect(tower).toBeGreaterThan(now);
+    expect(count).toBeGreaterThan(tower);
   });
 });
