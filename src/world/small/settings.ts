@@ -557,33 +557,49 @@ export type NightBody = {
  * 2.2, 0.6) because the zenith's at night is the bluest of the three and the pictures' wisp is white; `bright` 80
  * is the clear night's, fitted as its `rim` 60 is to a new moon's fill (the northern lights': above). Masses under 0.05 of the span in a row read as a string of
  * beads (looked at Dec 6, 2026, 5:28 PM MT): fewer and larger, broken by the glass's noise.
+ *
+ * Dec 6, 2026, 6:15 PM MT (the lead's eye of 5:58 PM MT on the first two sheets). LOOKED AT on Desktop Now, frame
+ * 600, view /, each still beside the one before it:
+ * the northern lights' curtains passed through the crescent unbent. The solid's bend was tried first, each alone:
+ * `reachM` 0.03, 20 and 150 (2.5 as the glass has it), `floorM` 0.004, `blur` 0.45. None bent the stripes: the
+ * curtains are sky, read by direction, so only the face's own lean turns them, and a section pressed to 0.7 of
+ * round leans little but at its limbs. So the section is deeper than round, `flat` 1.3 (1.6 read as a chrome
+ * tube): the limbs now draw the curtains' colours in and across, and a dark band of the ground stands low in the
+ * body. The stripes in the body's middle are still straight. Its line thinner and with less light beside it
+ * (`rim` 6, `rimThin` 30, where 2.5 and 10 stood a soft band); its horns thinner at the tip (`horn` 0.02, `cap`
+ * 0.015: the two lines still do not close to one at the upper tip).
+ * The clear night's and the partly cloudy night's crescents: a white thin rim (`rim` 250, `rimThin` 8, `tint`
+ * toward warm white against the fill's blue, the inner line nearer the edge and narrower) where a periwinkle band
+ * stood. At `rimThin` 14 and over the line broke into dots along the upper limb, and at `rim` 400 the outline's
+ * facets stood as dashes: both seen at 4 times. The full moon's ball `rim` 200, `rimThin` 14; the stars' `rim`
+ * 300, `rimThin` 3 (150 and 4 read as dark needles with a hairline; 500 and 2 stood in a wide glow).
  */
 export const NIGHT_BODIES: Readonly<Record<string, NightBody>> = {
-  'northern-lights-crescent': { form: 'crescent', span: 1, middle: [-0.006, -0.003], shape: { tiltDeg: 49.3, thick: 0.16, flat: 0.7, lune: { outer: 0.497, inner: 0.392, offset: 0.217, trim: [1, 0.974], cap: 0.03, horn: 0.035 } }, cut: { steps: 192, sides: 32 },
-    dress: { blur: 0, rim: 2.5, rimThin: 10, tint: [1, 1, 1], edgePx: 1.5, tube: { inShare: 0.22, amount: 0.6, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
+  'northern-lights-crescent': { form: 'crescent', span: 1, middle: [-0.006, -0.003], shape: { tiltDeg: 49.3, thick: 0.16, flat: 1.3, lune: { outer: 0.497, inner: 0.392, offset: 0.217, trim: [1, 0.974], cap: 0.015, horn: 0.02 } }, cut: { steps: 192, sides: 32 },
+    dress: { blur: 0, rim: 6, rimThin: 30, tint: [1, 1, 1], edgePx: 1.5, tube: { inShare: 0.22, amount: 0.6, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
       frost: { at: [[-0.305, -0.047], [-0.274, -0.104], [-0.238, -0.156], [-0.194, -0.203], [-0.139, -0.237], [-0.084, -0.27], [-0.028, -0.302], [0.029, -0.329], [0.093, -0.342], [0.156, -0.354]], mass: 0.05, noise: 1, tile: 0.45, depthAcross: 1.2, bright: 50, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
   'clear-night-crescent': { form: 'crescent', span: 1, middle: [0.034, 0], shape: { tiltDeg: 27.7, thick: 0.15, flat: 0.7, lune: { outer: 0.497, inner: 0.398, offset: 0.216, trim: [0.989, 0.961], cap: 0.03, horn: 0.028 } }, cut: { steps: 192, sides: 32 },
-    dress: { blur: 0, rim: 60, rimThin: 10, tint: [1.5, 1.5, 1.6], edgePx: 1.5, tube: { inShare: 0.22, amount: 3, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
+    dress: { blur: 0, rim: 250, rimThin: 8, tint: [2.5, 2, 1.45], edgePx: 1.5, tube: { inShare: 0.16, amount: 3, wideShare: 0.12 }, glint: { gain: 1, tight: 600 },
       frost: { at: [[-0.34, 0.08], [-0.335, -0.05], [-0.3, -0.15], [-0.25, -0.25], [-0.19, -0.33], [-0.1, -0.39], [0, -0.42], [0.1, -0.42]], mass: 0.075, noise: 1, tile: 0.55, depthAcross: 0.9, bright: 80, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
   'clear-night-small-stars': { form: 'star', span: 1, middle: [0, 0], sizes: [1.51, 1.54, 1.77, 1.18], shape: { points: 4, long: 0.5, short: 0.46, waist: 0.14, depth: 0.16, reach: [0.5, 0.46] },
     dress: { blur: 0, rim: 60, rimThin: 6, tint: [1.5, 1.5, 1.6], edgePx: 1.5, glint: { gain: 1, tight: 600 },
       frost: { at: [[0, 0]], mass: 0.3, noise: 0, tile: 1, depthAcross: 1.5, bright: 30, cover: 0.25, sun: 0.5, fill: [1.2, 1.6, 0.6] } } },
   'partly-cloudy-night-crescent': { form: 'crescent', span: 1, middle: [0.043, -0.001], shape: { tiltDeg: 26.3, thick: 0.15, flat: 0.7, lune: { outer: 0.498, inner: 0.397, offset: 0.223, trim: [0.954, 0.959], cap: 0.03, horn: 0.028 } }, cut: { steps: 192, sides: 32 },
-    dress: { blur: 0, rim: 60, rimThin: 10, tint: [1.5, 1.5, 1.6], edgePx: 1.5, tube: { inShare: 0.22, amount: 3, wideShare: 0.25 }, glint: { gain: 1, tight: 600 },
+    dress: { blur: 0, rim: 250, rimThin: 8, tint: [2.5, 2, 1.45], edgePx: 1.5, tube: { inShare: 0.16, amount: 3, wideShare: 0.12 }, glint: { gain: 1, tight: 600 },
       frost: { at: [[-0.33, 0.1], [-0.33, -0.03], [-0.3, -0.15], [-0.05, -0.4], [0.08, -0.42]], mass: 0.075, noise: 1, tile: 0.55, depthAcross: 0.9, bright: 80, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
   'partly-cloudy-night-small-stars': { form: 'star', span: 1, middle: [0, 0], sizes: [1.4, 1.42, 1.41], shape: { points: 4, long: 0.5, short: 0.46, waist: 0.14, depth: 0.16, reach: [0.5, 0.46] },
     dress: { blur: 0, rim: 60, rimThin: 6, tint: [1.5, 1.5, 1.6], edgePx: 1.5, glint: { gain: 1, tight: 600 },
       frost: { at: [[0, 0]], mass: 0.3, noise: 0, tile: 1, depthAcross: 1.5, bright: 30, cover: 0.25, sun: 0.5, fill: [1.2, 1.6, 0.6] } } },
   'full-moon-sphere': { form: 'ball', span: 1, middle: [0, 0], cut: { steps: 96, rings: 48 },
-    dress: { blur: 0, rim: 60, rimThin: 10, tint: [1.5, 1.5, 1.6], edgePx: 1.5, tube: { inShare: 0.08, amount: 3, wideShare: 0.1 }, glint: { gain: 1, tight: 600 },
+    dress: { blur: 0, rim: 200, rimThin: 14, tint: [2, 1.8, 1.5], edgePx: 1.5, tube: { inShare: 0.08, amount: 3, wideShare: 0.1 }, glint: { gain: 1, tight: 600 },
       frost: { at: [[0.12, -0.27], [-0.12, -0.3], [0.3, -0.08], [0.28, 0.18], [0.08, 0.33], [-0.32, -0.1], [-0.02, -0.08], [-0.3, 0.2], [-0.14, 0.36]], mass: 0.13, noise: 1, tile: 0.3, depthAcross: 2, bright: 80, cover: 0.95, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
   'full-moon-small-stars': { form: 'star', span: 1, middle: [0, 0], sizes: [1.34, 1.41], shape: { points: 4, long: 0.5, short: 0.46, waist: 0.14, depth: 0.16, reach: [0.5, 0.46] },
     dress: { blur: 0, rim: 60, rimThin: 6, tint: [1.5, 1.5, 1.6], edgePx: 1.5, glint: { gain: 1, tight: 600 },
       frost: { at: [[0, 0]], mass: 0.3, noise: 0, tile: 1, depthAcross: 1.5, bright: 30, cover: 0.25, sun: 0.5, fill: [1.2, 1.6, 0.6] } } },
   'stars-star': { form: 'star', span: 1, middle: [0, 0], shape: { points: 8, long: 0.58, short: 0.35, waist: 0.07, depth: 0.1, reach: [0.58, 0.35, 0.5, 0.35], heart: 0.075, taper: { at: 0.12, wide: 0.1, power: 0.7, sides: 16, steps: 24, tip: 0.02 } },
-    dress: { blur: 0.6, rim: 150, rimThin: 4, tint: [1.5, 1.5, 1.6], edgePx: 1.5, glint: { gain: 1, tight: 600 },
+    dress: { blur: 0.6, rim: 300, rimThin: 3, tint: [2, 1.8, 1.5], edgePx: 1.5, glint: { gain: 1, tight: 600 },
       frost: { at: [[0, 0]], mass: 0.05, noise: 0, tile: 1, depthAcross: 2.5, bright: 30, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
   'stars-small-stars': { form: 'star', span: 1, middle: [0, 0], sizes: [1.02, 1.53, 2.06, 1.93], shape: { points: 8, long: 0.58, short: 0.3, waist: 0.07, depth: 0.1, reach: [0.58, 0.3, 0.5, 0.3], heart: 0.08, taper: { at: 0.14, wide: 0.1, power: 0.7, sides: 8, steps: 8 } },
-    dress: { blur: 0, rim: 150, rimThin: 4, tint: [1.5, 1.5, 1.6], edgePx: 1.5, glint: { gain: 1, tight: 600 },
+    dress: { blur: 0, rim: 300, rimThin: 3, tint: [2, 1.8, 1.5], edgePx: 1.5, glint: { gain: 1, tight: 600 },
       frost: { at: [[0, 0]], mass: 0.06, noise: 0, tile: 1, depthAcross: 2.5, bright: 30, cover: 0.8, sun: 0.5, fill: [0.6, 2.2, 0.6] } } },
 };
