@@ -414,10 +414,10 @@ export const MAP_CLOUDS = {
     tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.05, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
     // AT REST (the lead's ruling of Dec 7, 2026, 1:20 AM MT: approved 09 wins at rest): the vapour fills the body low and
     // is as bright as the picture's, lit from the sun's side.
-    milk: { softShare: 0.7, leastShare: 0.12, drawIn: 0.75, depthAcross: 8, cover: 0.8, tileShare: 0.16, noise: 1, bright: 3, sun: 1.2, fill: [0.6, 1.6, 0.4], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 4 },
+    milk: { softShare: 0.7, leastShare: 0.12, drawIn: 0.75, depthAcross: 8, cover: 0.9, tileShare: 0.16, noise: 1, bright: 2.7, sun: 0.9, fill: [1.3, 1.6, 0.9], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 3 },
     // ON THE FRAME THE PART CHANGES: the vapour's level and tone as the sculpture's it is handed from; it comes to `milk`
     // by the share of its way (./clouds.ts, `cloudLight`).
-    milkFrom: { bright: 2.2, cover: 0.7, sun: 0.4, shade: 3, fill: [0.5, 1.5, 0.3] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
+    milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
     glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
   },
   cell: {
