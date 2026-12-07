@@ -106,6 +106,21 @@ if (leanRows) {
 // What was made.
 const dist = join(ROOT, 'dist');
 const problems = [];
+// The library's own notice ships beside the program as a text file (fault 167; kit/spec/DATA.md line 1330; the
+// lead's ruling of Dec 6, 2026, 11:15 PM MT; tools/lib/lean.mjs, `shipAstroNotice`): read from the file the product
+// was built from, so it cannot drift from the installed version. The build FAILS when the library's head comment is
+// not whole, and when the product does not hold the file with that text.
+{
+  const { astroNoticeProblems, shipAstroNotice } = await import('./lib/lean.mjs');
+  try {
+    const shipped = shipAstroNotice(ROOT, dist, Boolean(leanSky));
+    console.log(`notice: ${shipped.file}, ${shipped.bytes} B, the head comment of astronomy-engine ${shipped.version} as it stands in the library; outside the program's count`);
+  } catch (error) {
+    console.error(`the library of the Sun and the Moon cannot be shipped: ${error.message}`);
+    process.exit(1);
+  }
+  problems.push(...astroNoticeProblems(ROOT, dist));
+}
 // Hosts named anywhere in the built text. Named, not called: the proof that capture calls nothing outside is `npm run determinism`.
 const hosts = new Set();
 if (!existsSync(join(dist, 'index.html'))) problems.push('dist/index.html is missing.');
@@ -124,6 +139,9 @@ for (const file of files) {
   }
   if (/perplexity/i.test(text)) problems.push(`${name} carries the maker's name.`);
   if (name.endsWith('.js')) problems.push(...devProblems(name, text));
+  // The config's checker is the build's and the tests' (src/core/config/index.ts, `loadConfig`): the product does
+  // not carry it. Its own words in the built text mean it came back.
+  if (name.endsWith('.js') && text.includes('config/showcase.json failed')) problems.push(`${name} carries the config's checker (src/core/config/validate.ts): the product reads the config the build has checked.`);
   for (const found of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) hosts.add(found[1].toLowerCase());
 }
 if (problems.length > 0) {

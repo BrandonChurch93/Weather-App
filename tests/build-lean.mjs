@@ -17,16 +17,19 @@
 //      the source, which the step never touches; this is the lean text's own reading);
 //   5. the rows of parts/PARTS.json (the second step, the lead's word of Dec 6, 2026, 7:14 PM MT): every row's
 //      name and state stand in the lean build, no row's words or stamp stand in it, and the file in the repo is
-//      the same bytes after the builds as before.
+//      the same bytes after the builds as before;
+//   6. the library's notice (fault 167, the lead's ruling of Dec 6, 2026, 11:15 PM MT): both builds hold
+//      `licences/astronomy-engine.txt` with the library's own head comment letter for letter under our one line
+//      (which says "a changed copy" in the lean build alone), and no script of either holds the notice's words.
 // The stills of 3 are of the build as written against the build with BOTH steps on.
-// It exits 0 when all five hold, 1 otherwise. Stills and a record go to out/work/build-lean/.
+// It exits 0 when all six hold, 1 otherwise. Stills and a record go to out/work/build-lean/.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
-import { PARTS_SHIPPED, leanPieces, leanSource, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
+import { ASTRO_NOTICE_FILE, PARTS_SHIPPED, astroNoticeProblems, leanPieces, leanSource, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
 
 const OUT = join(ROOT, 'out', 'work', 'build-lean');
@@ -227,6 +230,21 @@ lines.push(`4. strict: ${strict.fails[1]} fail, ${strict.warns[1]} warn in ${str
   lines.push(`5. rows: ${partsWhole.parts.length} rows of parts/PARTS.json, each name and state in the lean build, ${shippedWords.length} with their words or stamp in it (${wordsPlain} in the build as written); the file in the repo the same bytes after the builds (${partsAfter.slice(0, 12)}); ${rowsLine ?? 'no line of the build'}`);
 }
 
+// 6. The library's notice beside the program, in both builds.
+{
+  const heads = [];
+  for (const [name, folder, changed, texts] of [['as written', join(OUT, 'plain'), false, built.plain], ['lean', join(ROOT, 'dist'), true, built.lean]]) {
+    for (const problem of astroNoticeProblems(ROOT, folder)) failures.push(`the build ${name}: ${problem}`);
+    const file = join(folder, ASTRO_NOTICE_FILE);
+    const head = existsSync(file) ? readFileSync(file, 'utf8').split('\n')[0] : '';
+    heads.push(head);
+    if (/a changed copy/.test(head) !== changed) failures.push(`the build ${name}: the notice's first line ${changed ? 'does not say' : 'says'} the copy is changed: "${head}"`);
+    if (texts.some((text) => text.includes('Permission is hereby granted'))) failures.push(`the build ${name}: a script holds the notice's words; the notice ships as a text file, outside the program`);
+  }
+  const held = existsSync(join(ROOT, 'dist', ASTRO_NOTICE_FILE)) ? statSync(join(ROOT, 'dist', ASTRO_NOTICE_FILE)).size : 0;
+  lines.push(`6. notice: ${ASTRO_NOTICE_FILE} in both builds, the library's head comment letter for letter, ${held} B in the lean build, in no script; its first line there: "${heads[1]}"`);
+}
+
 writeFileSync(join(OUT, 'record.json'), JSON.stringify({ leanLine, rowsLine, program, sizes: { plain: programOf(plainHost), shaders: programOf(shadersHost), both: program }, hostExit: host.status, addresses: addresses.lean, touched: touched.length, directives, stills, strict, searched, failures }, null, 1));
 if (leanLine) console.log(leanLine);
 for (const line of lines) console.log(line);
@@ -235,4 +253,4 @@ if (failures.length > 0) {
   for (const line of failures) console.error(`- ${line}`);
   process.exit(1);
 }
-console.log(textOnly ? 'build-lean: 1, 2, 4 and 5 hold; the pictures were not compared' : 'build-lean: the lean build draws the same');
+console.log(textOnly ? 'build-lean: 1, 2, 4, 5 and 6 hold; the pictures were not compared' : 'build-lean: the lean build draws the same');
