@@ -14,6 +14,7 @@ import { boltGrown, boltShare, createBolt } from '../light/bolt';
 import { flashesOf, lightningShare, LIGHTNING } from '../light/lightning';
 import { MOTION } from '../shared/motion';
 import { exposureOf } from '../sky';
+import { BODY_PASSES, createVapourBody, type VapourBody } from '../vapour/body';
 import { turned, type ProfilePoint } from './geometry';
 import { TOWER } from './settings';
 
@@ -160,8 +161,8 @@ export function towerLobes(piece: TowerPiece, pieces: readonly TowerPiece[] = [p
   return { lobes: fitByEnds(anvilWritten(piece), smoothM, piece.wideM, piece.lowM), smoothM };
 }
 
-/** How many times fewer a piece's balls are divided: the anvil's, the column's. */
-export type TowerLess = { readonly top: number; readonly tower: number };
+/** How many times fewer a piece's balls are divided: the anvil's, the column's; and whether the sculpture and the rod are drawn in the sea's image. */
+export type TowerLess = { readonly top: number; readonly tower: number; readonly mirror: boolean };
 /**
  * A size's and a level's fewer divisions (fault 144: the Storm frame's triangles): none in capture and at `high`; at
  * `medium` and `low` the size's own row of `TOWER.less`.
@@ -254,8 +255,8 @@ function columnFill(piece: TowerPiece, pieces: readonly TowerPiece[], count: num
 
 /**
  * THE WHOLE TOWER'S CLOUD AS ONE BODY, handed to the vapour's drawer in one call (the vapour's ask of Dec 6, 2026, 7:05 PM
- * MT; the lead's word of 7:08 PM MT; the form sent to the vapour at 7:50 PM MT). Nothing calls it yet: the tower's
- * cloud is still the dress's own `milk`, piece by piece (`towerFill`).
+ * MT; the lead's word of 7:08 PM MT; the form sent to the vapour at 7:50 PM MT). The tower's drawer hands it to the
+ * vapour's body where `TOWER.body.hung` says so; else the cloud is the dress's own `milk`, piece by piece (`towerFill`).
  */
 export interface TowerBody {
   /** Width, height, depth, metres: the anvil's width; from the dish's floor to the anvil's top; the anvil's depth. */
@@ -285,6 +286,8 @@ export function towerBody(pieces: readonly TowerPiece[]): TowerBody | null {
 export function towerDress(piece: TowerPiece, pieces: readonly TowerPiece[] = [piece]): GlassDressOptions {
   const rimTint = [TOWER.linesLevel, TOWER.linesLevel, TOWER.linesLevel] as const;
   if (piece.name === 'base') return { body: 'solid', grade: 'full', floorM: piece.tallM / 2, rimTint, absorbPerM: TOWER.base.absorbPerM, rimFar: TOWER.glass.rimFar, arrival: {} };
+  // The cloud hung as the vapour's one body: a ball is a shell of clear glass, with no cloud and no light of its own.
+  if (TOWER.body.hung) return { body: 'shell', grade: 'full', rimTint, absorbPerM: TOWER.glass.absorbPerM, rimFar: TOWER.glass.rimFar, arrival: {} };
   const set = TOWER.inside, lobes = towerFill(piece, pieces), most = Math.max(...lobes.map((lobe) => lobe[3]));
   const ballM = piece.name === 'top' ? piece.tallM * TOWER.anvil.ballTallShare : piece.wideM * TOWER.column.ballWideShare;
   return {
@@ -325,7 +328,7 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
   let glow: GlassInnerLight[] = [];
   // The lightning inside the tower (MOTION 8.3): the world's own channel, by import, from under the anvil to the dish's floor.
   const bolt = createBolt(), size = new Vector2();
-  let last = { pieces: 0, triangles: 0, draws: 0, bolt: 0 };
+  let last = { pieces: 0, triangles: 0, draws: 0, bolt: 0, cloud: 0 };
   // A piece of balls the door has begun and not ended, by its key; and a piece's balls as written, kept by the door for the
   // piece's other levels (the writing fits the row to its box and is the longest part of a piece's first call).
   const making = new Map<string, TowerMaking>();
@@ -337,7 +340,7 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
     return one;
   };
   const dressed = (key: string, piece: TowerPiece, pieces: readonly TowerPiece[], mesh: GlassMesh) => {
-    const one = { dress: dressGlass(context.renderer, mesh, towerDress(piece, pieces)), triangles: mesh.indices.length / 3, lit: piece.name !== 'base' };
+    const one = { dress: dressGlass(context.renderer, mesh, towerDress(piece, pieces)), triangles: mesh.indices.length / 3, lit: piece.name !== 'base' && !TOWER.body.hung };
     kept.set(key, one);
     making.delete(key);
     return one;
@@ -352,8 +355,10 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
     towerMakingMore(begun, begun.lobes.length);
     return dressed(key, piece, pieces, towerMade(begun));
   };
+  // The whole tower's cloud, the vapour's own body (made at its first draw), where it is hung.
+  let cloud: VapourBody | null = null;
   return {
-    passes: GLASS_PASSES,
+    passes: TOWER.body.hung ? [...new Set<string>([...GLASS_PASSES, ...BODY_PASSES])] as PartDrawer['passes'] : GLASS_PASSES,
     // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16, line 303: slices of at most 50 ms).
     // ONE call makes ONE SLICE of the next piece of `towerWarmed` that is not made yet, from the config alone (the scene's
     // own boxes, src/scenes/storm/sculpture.ts): the dish whole; a piece of balls begun (its balls written, the first made);
@@ -377,7 +382,7 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
       return left > 0;
     },
     draw(pass: PartPass) {
-      if (pass.name === GLASS_PASSES[0]) last = { pieces: 0, triangles: 0, draws: 0, bolt: 0 };
+      if (pass.name === GLASS_PASSES[0]) last = { pieces: 0, triangles: 0, draws: 0, bolt: 0, cloud: 0 };
       const at = pass.objects[0]?.at.position;
       if (!at) return;
       // The sculpture's axis is its objects' own; the pieces' heights are over the water already.
@@ -399,17 +404,26 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
           if (share > 0) glow = [{ at: [0, (topY + footY) / 2, 0], radiusM: over.wideM * TOWER.bolt.glowWideShare, amount: share * TOWER.bolt.glowAmount, along: [0, (topY - footY) / 2, 0] }];
         } else bolt.set(null);
       }
+      // Out of the sea's image at the levels the row says (fault 144, item 1): the cloud, the glass and the bolt alike.
+      // The meshes are made and counted as ever; nothing of the sculpture is drawn there.
+      const shown = pass.name !== 'mirror' || less.mirror;
+      // The cloud inside, hung: the vapour's body in its own two passes, before the glass of the same pass.
+      if (shown && TOWER.body.hung && (BODY_PASSES as readonly string[]).includes(pass.name)) {
+        const given = towerBody(pieces);
+        if (given) { cloud ??= createVapourBody(context, TOWER.body.row); if (cloud.draw(pass, model, given)) last.cloud += 1; }
+      }
+      if (!(GLASS_PASSES as readonly string[]).includes(pass.name)) return;
       for (const piece of pieces) {
         const one = made(piece, pieces, less, all);
         if (one.lit) one.dress.inner(glow);
         // The piece's forming in a move, told anew for each draw: its own arrival, or whole.
         one.dress.arrival(piece.arrival ? piece.arrival.glass : 1, piece.arrival ? piece.arrival.vapour : 1, piece.arrival ? piece.arrival.opacity : 1);
-        if (one.dress.draw(pass, model)) last.draws += 1;
+        if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) { last.pieces += 1; last.triangles += one.triangles; }
       }
-      if (bolt.lit && (pass.name === 'mirror' || pass.name === 'glass')) { bolt.mirrored(pass.name === 'mirror'); context.renderer.render(bolt.scene, pass.camera); last.bolt += 1; }
+      if (shown && bolt.lit && (pass.name === 'mirror' || pass.name === 'glass')) { bolt.mirrored(pass.name === 'mirror'); context.renderer.render(bolt.scene, pass.camera); last.bolt += 1; }
     },
     info: () => ({ stage: 'tower', ...last }),
-    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); making.clear(); written.clear(); bolt.dispose(); },
+    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); making.clear(); written.clear(); bolt.dispose(); cloud?.dispose(); cloud = null; },
   };
 }

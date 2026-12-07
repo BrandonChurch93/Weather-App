@@ -11,10 +11,10 @@
 import { defineScene, type SceneInput, type WorldCamera, type WorldObject } from '../contract';
 import { cameraConfig, frameScale } from '../camera';
 import { fallByCloud, fallUnderCloud, mapFallHeard } from './fall';
-import { mapCamera, mapGround, mapRaised, mapSeenBox, mapSlabBox, mapStagingOf } from './chips';
+import { mapCamera, mapGround, mapRaised, mapSeenBox, mapSlabStaged, mapStagingOf } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { CELL_DEPTH_SHARE, CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_LEFT_M, CLOUD_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_WIDTH_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_PART, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES } from './settings';
+import { CELL_DEPTH_SHARE, CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_LEFT_M, CLOUD_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_WIDTH_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_PART, SLAB_THICK_M, STORM_PLACE_VALUES } from './settings';
 
 const UNIT = 'map';
 
@@ -32,7 +32,7 @@ export default defineScene({
     const layout = format.layout;
     const camera = cameraConfig(config);
     const k = frameScale(config, format);
-    const slab = mapSlabBox(config, mapStagingOf(format, config));
+    const slab = mapSlabStaged(config, mapStagingOf(format, config));
     const cloudWidth = config.world.sculptureWidthM;
     // How high a sculpture's middle stands over its point on the line of sight (`mapRaised`): the cloud's, and a cell's.
     const cloudOver = CLOUD_OVER_SLAB_M + (cloudWidth * CLOUD_HEIGHT_SHARE) / 2;
@@ -44,7 +44,7 @@ export default defineScene({
     const heard = mapFallHeard();
     // The rain stands in its own box under that cloud (`fallUnderCloud`), not in Now's.
     const objects: WorldObject[] = worldOf(input).map((object) => fallByCloud(fallOf(input, object), heard, input.motionBars, !format.capture));
-    objects.push(box(UNIT, 'map.slab', SLAB_PART, [slab.x, SLAB_THICK_M / 2, slab.z], [slab.widthM, SLAB_THICK_M, slab.depthM], { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, address.view) }, [0, SLAB_TURN_DEG, 0]));
+    objects.push(box(UNIT, 'map.slab', SLAB_PART, slab.position, slab.box, { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, address.view) }, slab.rotation));
     // Denver's glass cloud is the Rain layer's (`CLOUD_LAYERS`).
     if (CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', [cloudAt[0], cloudAt[1] + cloudOver, cloudAt[2]], [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
 
