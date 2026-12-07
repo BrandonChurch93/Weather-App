@@ -172,26 +172,63 @@ export function towerLess(format: { layout: string; tier: string }): TowerLess {
   return size[format.tier];
 }
 
-/** A piece's mesh by the world's builder, handed to the one glass: each corner its own vertex, as the builder gives them. */
-export function towerMesh(piece: TowerPiece, pieces: readonly TowerPiece[] = [piece], less: TowerLess = TOWER.less.none): GlassMesh {
-  if (piece.name === 'base') return turned(discProfile(piece), TOWER.base.sides, piece.tallM / 2);
-  const { lobes, smoothM } = towerLobes(piece, pieces);
+/**
+ * A piece's mesh of balls in the making (the door's slices, kit/03-METHOD.md part 16, line 303: at most 50 ms a slice):
+ * the piece's balls as written, the three lists the whole mesh will hand the glass, and how many balls stand in them.
+ */
+export interface TowerMaking { readonly lobes: Lobe[]; readonly smoothM: number; readonly detail: number; readonly corners: number; readonly positions: Float32Array; readonly normals: Float32Array; readonly radius: Float32Array; done: number }
+
+/** One more ball of a making, by the world's builder, into its place in the lists. */
+function ballInto(making: Pick<TowerMaking, 'lobes' | 'smoothM' | 'detail'>, k: number, into: (geometry: ReturnType<typeof buildCloudGeometry>['geometry']) => void): void {
+  const { geometry } = buildCloudGeometry([making.lobes[k]!], making.smoothM, making.detail);
+  into(geometry);
+  geometry.dispose();
+}
+
+/** A piece of balls begun: its first ball is made (it says how many corners a ball has). The dish is no ball: null. */
+export function towerMaking(piece: TowerPiece, pieces: readonly TowerPiece[] = [piece], less: TowerLess = TOWER.less.none, written?: ReturnType<typeof towerLobes>): TowerMaking | null {
+  if (piece.name === 'base') return null;
+  // `written`: the piece's balls where the caller holds them already (they are one list at every level's divisions).
+  const { lobes, smoothM } = written ?? towerLobes(piece, pieces);
   // Each ball its own closed body by the world's builder (which looks out from a body's middle, so a ball is whole to it):
   // the balls stand through one another and the nearest wall is the one seen, so a neck is as deep as two balls cross.
   const detail = Math.max(1, TOWER.detail[piece.name] - less[piece.name]);
-  const one = buildCloudGeometry([lobes[0]!], smoothM, detail), corners = one.geometry.getAttribute('position').count;
-  one.geometry.dispose();
-  const positions = new Float32Array(lobes.length * corners * 3), normals = new Float32Array(lobes.length * corners * 3), radius = new Float32Array(lobes.length * corners);
-  lobes.forEach((lobe, k) => {
-    const { geometry } = buildCloudGeometry([lobe], smoothM, detail);
-    positions.set(geometry.getAttribute('position').array, k * corners * 3);
-    normals.set(geometry.getAttribute('normal').array, k * corners * 3);
-    radius.set(geometry.getAttribute('aRadius').array, k * corners);
-    geometry.dispose();
+  let making: TowerMaking | null = null;
+  ballInto({ lobes, smoothM, detail }, 0, (geometry) => {
+    const corners = geometry.getAttribute('position').count;
+    making = { lobes, smoothM, detail, corners, positions: new Float32Array(lobes.length * corners * 3), normals: new Float32Array(lobes.length * corners * 3), radius: new Float32Array(lobes.length * corners), done: 0 };
+    ballPlaced(making, 0, geometry);
   });
-  const indices = new Uint32Array(radius.length);
+  return making;
+}
+
+function ballPlaced(making: TowerMaking, k: number, geometry: ReturnType<typeof buildCloudGeometry>['geometry']): void {
+  making.positions.set(geometry.getAttribute('position').array, k * making.corners * 3);
+  making.normals.set(geometry.getAttribute('normal').array, k * making.corners * 3);
+  making.radius.set(geometry.getAttribute('aRadius').array, k * making.corners);
+  making.done = k + 1;
+}
+
+/** At most `balls` more balls of a making; says whether the piece is whole. */
+export function towerMakingMore(making: TowerMaking, balls: number): boolean {
+  for (let n = 0; n < balls && making.done < making.lobes.length; n += 1) { const k = making.done; ballInto(making, k, (geometry) => ballPlaced(making, k, geometry)); }
+  return making.done >= making.lobes.length;
+}
+
+/** A whole making as the mesh handed to the one glass: each corner its own vertex, as the builder gives them. */
+export function towerMade(making: TowerMaking): GlassMesh {
+  if (making.done < making.lobes.length) throw new Error(`towerMade: ${making.done} of ${making.lobes.length} balls are made`);
+  const indices = new Uint32Array(making.radius.length);
   for (let k = 0; k < indices.length; k += 1) indices[k] = k;
-  return { positions, normals, indices, radius };
+  return { positions: making.positions, normals: making.normals, indices, radius: making.radius };
+}
+
+/** A piece's mesh by the world's builder, handed to the one glass: the dish turned, a piece of balls made whole at once. */
+export function towerMesh(piece: TowerPiece, pieces: readonly TowerPiece[] = [piece], less: TowerLess = TOWER.less.none): GlassMesh {
+  const making = towerMaking(piece, pieces, less);
+  if (!making) return turned(discProfile(piece), TOWER.base.sides, piece.tallM / 2);
+  towerMakingMore(making, making.lobes.length);
+  return towerMade(making);
 }
 
 /**
@@ -263,13 +300,14 @@ export const towerKey = (pieces: readonly TowerPiece[]): string => pieces.map((p
 export const towerAll = (pieces: readonly TowerPiece[], less: TowerLess): string => `${towerKey(pieces)}/${less.top}${less.tower}`;
 
 /**
- * Every tower the door makes: each layout's pieces (the scene's own boxes) at each level's divisions, one entry a key.
+ * Every tower the door makes: each layout's pieces (the scene's own boxes) at each level's divisions, one entry a key;
+ * `only`: the layout in hand's alone (the world's door hands it, part 16: the warm-up list of the size in hand).
  * Desktop and iPad share a make and every layout's `high` is the whole shape, so the list is shorter than layouts times levels.
  */
-export function towerWarmed(config: AppConfig): { layout: Layout; tier: Level; pieces: readonly TowerPiece[]; less: TowerLess; all: string }[] {
+export function towerWarmed(config: AppConfig, only?: Layout): { layout: Layout; tier: Level; pieces: readonly TowerPiece[]; less: TowerLess; all: string }[] {
   const list: { layout: Layout; tier: Level; pieces: readonly TowerPiece[]; less: TowerLess; all: string }[] = [];
   const seen = new Set<string>();
-  for (const layout of LAYOUTS) {
+  for (const layout of only ? [only] : LAYOUTS) {
     const pieces = towerPieces(stormSculpture(config, layout));
     for (const tier of LEVELS) {
       const less = towerLess({ layout, tier }), all = towerAll(pieces, less);
@@ -288,29 +326,53 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
   // The lightning inside the tower (MOTION 8.3): the world's own channel, by import, from under the anvil to the dish's floor.
   const bolt = createBolt(), size = new Vector2();
   let last = { pieces: 0, triangles: 0, draws: 0, bolt: 0 };
-  /** One piece's dressed mesh at a level's divisions, made once and kept under its key. */
+  // A piece of balls the door has begun and not ended, by its key; and a piece's balls as written, kept by the door for the
+  // piece's other levels (the writing fits the row to its box and is the longest part of a piece's first call).
+  const making = new Map<string, TowerMaking>();
+  const written = new Map<string, ReturnType<typeof towerLobes>>();
+  const writtenOf = (piece: TowerPiece, pieces: readonly TowerPiece[]) => {
+    const key = `${piece.name}@${towerKey(pieces)}`;
+    let one = written.get(key);
+    if (!one) { one = towerLobes(piece, pieces); written.set(key, one); }
+    return one;
+  };
+  const dressed = (key: string, piece: TowerPiece, pieces: readonly TowerPiece[], mesh: GlassMesh) => {
+    const one = { dress: dressGlass(context.renderer, mesh, towerDress(piece, pieces)), triangles: mesh.indices.length / 3, lit: piece.name !== 'base' };
+    kept.set(key, one);
+    making.delete(key);
+    return one;
+  };
+  /** One piece's dressed mesh at a level's divisions, made once and kept under its key; a piece the door began is ended here, not begun again. */
   const made = (piece: TowerPiece, pieces: readonly TowerPiece[], less: TowerLess, all: string) => {
     const key = `${piece.name}@${all}`;
-    let one = kept.get(key);
-    if (!one) {
-      const mesh = towerMesh(piece, pieces, less);
-      one = { dress: dressGlass(context.renderer, mesh, towerDress(piece, pieces)), triangles: mesh.indices.length / 3, lit: piece.name !== 'base' };
-      kept.set(key, one);
-    }
-    return one;
+    const one = kept.get(key);
+    if (one) return one;
+    const begun = making.get(key);
+    if (!begun) return dressed(key, piece, pieces, towerMesh(piece, pieces, less));
+    towerMakingMore(begun, begun.lobes.length);
+    return dressed(key, piece, pieces, towerMade(begun));
   };
   return {
     passes: GLASS_PASSES,
     // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16, line 303: slices of at most 50 ms).
-    // ONE call makes ONE mesh, the next of `towerWarmed` that is not made yet, from the config alone (the scene's own boxes,
-    // src/scenes/storm/sculpture.ts), and says whether more are left: true while one is. So a change of level makes no mesh
-    // in its frame. What is made is the mesh and its dress; the glass's dress draws only in a pipeline's frame, so the GPU's
-    // own buffers of a dress are still made at its first draw until the dress has a door of its own (asked of the glass).
-    warmBuffers(): boolean {
+    // ONE call makes ONE SLICE of the next piece of `towerWarmed` that is not made yet, from the config alone (the scene's
+    // own boxes, src/scenes/storm/sculpture.ts): the dish whole; a piece of balls begun (its balls written, the first made);
+    // or `TOWER.door.balls` more balls of it, with its dress in the call that ends it. It answers true, "more", while a piece is left. `layout`: the size in hand, where the
+    // world hands it; with none, every layout's. So a change of level makes no mesh in its frame. What is made is the mesh
+    // and its dress; the glass's dress draws only in a pipeline's frame, so the GPU's own buffers of a dress are still made
+    // at its first draw until the dress has a door of its own (asked of the glass).
+    warmBuffers(_renderer?: unknown, layout?: Layout): boolean {
       let left = 0, done = false;
-      for (const one of towerWarmed(context.config)) for (const piece of one.pieces) {
-        if (kept.has(`${piece.name}@${one.all}`)) continue;
-        if (done) left += 1; else { made(piece, one.pieces, one.less, one.all); done = true; }
+      for (const one of towerWarmed(context.config, layout)) for (const piece of one.pieces) {
+        const key = `${piece.name}@${one.all}`;
+        if (kept.has(key)) continue;
+        if (done) { left += 1; continue; }
+        done = true;
+        if (piece.name === 'base') { made(piece, one.pieces, one.less, one.all); continue; }
+        // The call that begins a piece writes its balls (or takes them as written for another level) and makes the first.
+        const begun = making.get(key);
+        if (!begun) { making.set(key, towerMaking(piece, one.pieces, one.less, writtenOf(piece, one.pieces))!); left += 1; continue; }
+        if (towerMakingMore(begun, TOWER.door.balls[piece.name])) dressed(key, piece, one.pieces, towerMade(begun)); else left += 1;
       }
       return left > 0;
     },
@@ -348,6 +410,6 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
       if (bolt.lit && (pass.name === 'mirror' || pass.name === 'glass')) { bolt.mirrored(pass.name === 'mirror'); context.renderer.render(bolt.scene, pass.camera); last.bolt += 1; }
     },
     info: () => ({ stage: 'tower', ...last }),
-    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); bolt.dispose(); },
+    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); making.clear(); written.clear(); bolt.dispose(); },
   };
 }
