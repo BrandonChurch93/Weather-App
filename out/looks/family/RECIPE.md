@@ -101,6 +101,7 @@ Cold's crystal (`CRYSTAL`):
 - The default screen, Desktop, one run of 3 frames each: all on 11,886 ms; the icons off 11,466 ms (the seven icons about 420 ms, 3.5%); the plates off 11,821 ms (the seven plates about 65 ms, 0.5%).
 - A thermometer: 2 draws a pass; its cost a frame is not measured (UNKNOWN).
 - The crystal: 13,120 triangles, 1 draw a pass (13,880 before the smaller twigs: fewer steps round a finger, 8 for 10, pay for them).
+- Cold's fixed still with the crystal against the same build with the crystal's draw skipped (a lab line in a side tree, never committed), medians of 3 frames, three alternated pairs, Dec 6, 2026, 6:38 PM MT, this machine's software drawing: Desktop 4,556 against 4,575 ms, 4,704 against 4,479 ms, 4,615 against 4,410 ms (mean 4,625 against 4,488: 137 ms more, 3.0%); iPhone 3,626 against 3,522 ms, 3,601 against 3,547 ms, 3,564 against 3,632 ms (mean 3,597 against 3,567: 30 ms more, 0.8%, inside the spread of the pairs).
 - A ball moon: 2 draws a pass; its cost a frame is not measured (UNKNOWN).
 - On a real graphics card: UNKNOWN.
 
