@@ -1,12 +1,108 @@
-// The pictures the Map alone reads, kept out of the first load: of the showcase day the `temp` and `cloud` pictures of
-// steps 1 to 24 (what a chip shows at a step, 7.6) and the two `rain` pictures its rain headline is judged on (3.11).
-// This list is itself a piece of the site, fetched the first time one of its pictures is asked for; the two rain
-// pictures stay files of their own, as every other picture is.
-const STEPS = import.meta.glob<string>('../../data/showcase/day/fields/forecast/**/{temp,cloud}-f{09,[12][0-9],3[0-2]}.png', { query: '?url', import: 'default' });
-const RAIN = import.meta.glob<string>('../../data/showcase/day/fields/rain/{20260619-004500,20260619-014000}.png', { query: '?url&no-inline', import: 'default' });
+// The pictures the Map alone reads: of the showcase day the `temp` and `cloud` pictures of its later steps (what a chip shows at a step, 7.6) and the two `rain` pictures its rain headline is judged on (3.11): each a file of the site, named by its path from the
+// repo's root and held by its address on the app's own origin. This file is a piece of the site of its own, fetched the
+// first time one of its pictures is asked for, and it is addresses alone, so the build counts it as data.
+// WRITTEN by scripts/values/shipped-pictures.mjs from the folders; no line by hand (tests/values-shipped-pictures.test.ts).
+import p0 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f09.png?url';
+import p1 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f10.png?url';
+import p2 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f11.png?url';
+import p3 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f12.png?url';
+import p4 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f13.png?url';
+import p5 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f14.png?url';
+import p6 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f15.png?url';
+import p7 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f16.png?url';
+import p8 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f17.png?url';
+import p9 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f18.png?url';
+import p10 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f19.png?url';
+import p11 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f20.png?url';
+import p12 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f21.png?url';
+import p13 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f22.png?url';
+import p14 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f23.png?url';
+import p15 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f24.png?url';
+import p16 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f25.png?url';
+import p17 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f26.png?url';
+import p18 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f27.png?url';
+import p19 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f28.png?url';
+import p20 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f29.png?url';
+import p21 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f30.png?url';
+import p22 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f31.png?url';
+import p23 from '../../data/showcase/day/fields/forecast/2026061818/cloud-f32.png?url';
+import p24 from '../../data/showcase/day/fields/forecast/2026061818/temp-f09.png?url';
+import p25 from '../../data/showcase/day/fields/forecast/2026061818/temp-f10.png?url';
+import p26 from '../../data/showcase/day/fields/forecast/2026061818/temp-f11.png?url';
+import p27 from '../../data/showcase/day/fields/forecast/2026061818/temp-f12.png?url';
+import p28 from '../../data/showcase/day/fields/forecast/2026061818/temp-f13.png?url';
+import p29 from '../../data/showcase/day/fields/forecast/2026061818/temp-f14.png?url';
+import p30 from '../../data/showcase/day/fields/forecast/2026061818/temp-f15.png?url';
+import p31 from '../../data/showcase/day/fields/forecast/2026061818/temp-f16.png?url';
+import p32 from '../../data/showcase/day/fields/forecast/2026061818/temp-f17.png?url';
+import p33 from '../../data/showcase/day/fields/forecast/2026061818/temp-f18.png?url';
+import p34 from '../../data/showcase/day/fields/forecast/2026061818/temp-f19.png?url';
+import p35 from '../../data/showcase/day/fields/forecast/2026061818/temp-f20.png?url';
+import p36 from '../../data/showcase/day/fields/forecast/2026061818/temp-f21.png?url';
+import p37 from '../../data/showcase/day/fields/forecast/2026061818/temp-f22.png?url';
+import p38 from '../../data/showcase/day/fields/forecast/2026061818/temp-f23.png?url';
+import p39 from '../../data/showcase/day/fields/forecast/2026061818/temp-f24.png?url';
+import p40 from '../../data/showcase/day/fields/forecast/2026061818/temp-f25.png?url';
+import p41 from '../../data/showcase/day/fields/forecast/2026061818/temp-f26.png?url';
+import p42 from '../../data/showcase/day/fields/forecast/2026061818/temp-f27.png?url';
+import p43 from '../../data/showcase/day/fields/forecast/2026061818/temp-f28.png?url';
+import p44 from '../../data/showcase/day/fields/forecast/2026061818/temp-f29.png?url';
+import p45 from '../../data/showcase/day/fields/forecast/2026061818/temp-f30.png?url';
+import p46 from '../../data/showcase/day/fields/forecast/2026061818/temp-f31.png?url';
+import p47 from '../../data/showcase/day/fields/forecast/2026061818/temp-f32.png?url';
+import p48 from '../../data/showcase/day/fields/rain/20260619-004500.png?url&no-inline';
+import p49 from '../../data/showcase/day/fields/rain/20260619-014000.png?url&no-inline';
 
-/** The address of a later step's `temp` or `cloud` picture or of a rain picture, by its place from this file; null when it is not shipped. */
-export const laterPictureAddress = async (from: string): Promise<string | null> => {
-  const load = STEPS[from] ?? RAIN[from];
-  return load ? load() : null;
+const LIST: Record<string, string> = {
+  'data/showcase/day/fields/forecast/2026061818/cloud-f09.png': p0,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f10.png': p1,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f11.png': p2,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f12.png': p3,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f13.png': p4,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f14.png': p5,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f15.png': p6,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f16.png': p7,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f17.png': p8,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f18.png': p9,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f19.png': p10,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f20.png': p11,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f21.png': p12,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f22.png': p13,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f23.png': p14,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f24.png': p15,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f25.png': p16,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f26.png': p17,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f27.png': p18,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f28.png': p19,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f29.png': p20,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f30.png': p21,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f31.png': p22,
+  'data/showcase/day/fields/forecast/2026061818/cloud-f32.png': p23,
+  'data/showcase/day/fields/forecast/2026061818/temp-f09.png': p24,
+  'data/showcase/day/fields/forecast/2026061818/temp-f10.png': p25,
+  'data/showcase/day/fields/forecast/2026061818/temp-f11.png': p26,
+  'data/showcase/day/fields/forecast/2026061818/temp-f12.png': p27,
+  'data/showcase/day/fields/forecast/2026061818/temp-f13.png': p28,
+  'data/showcase/day/fields/forecast/2026061818/temp-f14.png': p29,
+  'data/showcase/day/fields/forecast/2026061818/temp-f15.png': p30,
+  'data/showcase/day/fields/forecast/2026061818/temp-f16.png': p31,
+  'data/showcase/day/fields/forecast/2026061818/temp-f17.png': p32,
+  'data/showcase/day/fields/forecast/2026061818/temp-f18.png': p33,
+  'data/showcase/day/fields/forecast/2026061818/temp-f19.png': p34,
+  'data/showcase/day/fields/forecast/2026061818/temp-f20.png': p35,
+  'data/showcase/day/fields/forecast/2026061818/temp-f21.png': p36,
+  'data/showcase/day/fields/forecast/2026061818/temp-f22.png': p37,
+  'data/showcase/day/fields/forecast/2026061818/temp-f23.png': p38,
+  'data/showcase/day/fields/forecast/2026061818/temp-f24.png': p39,
+  'data/showcase/day/fields/forecast/2026061818/temp-f25.png': p40,
+  'data/showcase/day/fields/forecast/2026061818/temp-f26.png': p41,
+  'data/showcase/day/fields/forecast/2026061818/temp-f27.png': p42,
+  'data/showcase/day/fields/forecast/2026061818/temp-f28.png': p43,
+  'data/showcase/day/fields/forecast/2026061818/temp-f29.png': p44,
+  'data/showcase/day/fields/forecast/2026061818/temp-f30.png': p45,
+  'data/showcase/day/fields/forecast/2026061818/temp-f31.png': p46,
+  'data/showcase/day/fields/forecast/2026061818/temp-f32.png': p47,
+  'data/showcase/day/fields/rain/20260619-004500.png': p48,
+  'data/showcase/day/fields/rain/20260619-014000.png': p49,
 };
+export default LIST;
