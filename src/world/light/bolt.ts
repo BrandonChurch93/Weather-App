@@ -305,6 +305,28 @@ export function strikeLights(seed: number, flashes: readonly Flash[], body: Flas
   lights.push(...channelLights(seed, strike.startBars, [from[0], from[1], from[2]], [from[0], body.waterY, from[2]], boltShare(strike.strokes, strike.sinceS) * exposureShare, boltGrown(strike.sinceS)));
   return lights;
 }
+/**
+ * The line a flash's light lies along, for a body that shows it as one soft light inside it (the vapour's storm heart;
+ * the lead's ruling of Dec 7, 2026, 3:52 AM MT): its two ends in the world's own frame and the light whole on it, of
+ * the ONE flash that gives the most light now. A strike: the channel's own ends, the heart's place and the level the
+ * channel ends on under it, each read from what lights it (the first place of lightningLights, the body's `waterY`).
+ * A glow: the two ends of its hidden path, about the same place along the flash's heading. `onAxis`: the flash's
+ * seeded place is left out, as a body that draws its channel down its own axis has it (strikeLights). The light whole
+ * is the flash's share of the lightning's colour over the hour's exposure, as its heart's ball carries it. Null where
+ * no flash gives light.
+ */
+export function flashLine(flashes: readonly Flash[], body: FlashBody, exposureShare: number, onAxis = false): { ends: [V3, V3]; whole: V3 } | null {
+  let most: Flash | null = null;
+  for (const flash of flashes) if (flash.share > (most?.share ?? 0)) most = flash;
+  const k = (most?.share ?? 0) * exposureShare;
+  if (!most || k <= 0) return null;
+  const at = lightningLights([{ ...most, share: 1, sources: 1, spot: onAxis ? [0, 0, 0] : most.spot }], body)[0].centreM;
+  const half = (LIGHTNING.path.length * body.widthM) / 2, h = most.heading;
+  return {
+    ends: most.name === LIGHTNING.strike ? [[at[0], at[1], at[2]], [at[0], body.waterY, at[2]]] : [[at[0] - h[0] * half, at[1] - h[1] * half, at[2] - h[2] * half], [at[0] + h[0] * half, at[1] + h[1] * half, at[2] + h[2] * half]],
+    whole: [LIGHTNING.rgb[0] * k, LIGHTNING.rgb[1] * k, LIGHTNING.rgb[2] * k],
+  };
+}
 /** How much of the channel has run from the core toward the water, 0 to 1: half on the strike's first frame, all of it `growS` on. */
 export const boltGrown = (sinceS: number): number => Math.min(1, Math.max(0, 0.5 + sinceS / BOLT.growS));
 

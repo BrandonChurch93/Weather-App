@@ -47,18 +47,25 @@ function ringFrame(layout: Layout, tier: Level | 'final', codes: readonly string
 const shareOf = (layout: Layout, level: Level) => ({ triangles: Math.round(config.tiers.budgets[layout][level].maxTriangles * RING_BUDGET.triangles), calls: Math.round(config.tiers.budgets[layout][level].maxDrawCalls * RING_BUDGET.calls) });
 /** Twelve hours of a clear night, and a day of mixed weather: five of its twelve are a cloud with its weather (two draws). */
 const NIGHT = ['clear-night', 'I06'], MIXED = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I06', 'I25', 'I02', 'I12', 'I06'];
-/** A cloud with its weather is two draws at either size (the cloud; its drops, flakes or bolt). */
-const TWO_DRAWS = ['I03', 'I09', 'I12', 'I17', 'I27'];
+/**
+ * A cloud with its weather that is two draws at either size (the cloud; its moon or bolt): never joined (the lead's
+ * ruling of Dec 7, 2026, 3:19 AM MT: the tree's moon stays at every level; the bolt's white does not live in a join).
+ * `I27` is one draw at every level, `I03` and `I12` at `low` alone (settings: RING_JOIN.upTo; the lead's ruling of
+ * 3:39 AM MT), so above `low` a day of rain or of sun and cloud is two draws an hour still.
+ */
+const TWO_DRAWS = ['I09', 'I17'], TWO_ABOVE_LOW = ['I03', 'I09', 'I12', 'I17'];
 /**
  * NOT HELD, said plainly: twelve hours ALIKE of these codes are over the ring's share at these levels (MEASURED here
- * Dec 7, 2026; the report to the lead names the numbers). `calls`: a day of rain is 27 calls on iPhone (its share at
- * `low` 20, at `medium` 24), 30 on iPad at `low` (26; within `medium`'s 33), 54 on iPad at `high` (40). `triangles`:
- * twelve `I03` at iPad's full size are 146,504 (120,000). The lever left: a cloud and its weather as one draw
- * (./join.ts). A row that comes to be held fails here until it is struck from this table.
+ * Dec 7, 2026, 3:35 AM MT, on the card). `calls`: twelve hours of a cloud in two draws are 27 calls on iPhone (its
+ * share at `low` 20, at `medium` 24), 30 on iPad at `low` (26; within `medium`'s 33), 54 on iPad at `high` (40).
+ * `triangles`: twelve `I03` at iPad's full size are 146,504 (120,000). Held since the join (./join.ts; the lead's
+ * rulings of Dec 7, 2026, 3:19 and 3:39 AM MT): `I27` is one draw at every level (twelve alike: 15 calls on iPhone,
+ * 18 on iPad at `low`, 30 on iPad at `high`), `I03` and `I12` at `low` (15 on iPhone, 18 on iPad). A row that comes to be held fails here until it is
+ * struck from this table.
  */
 const OVER_WHEN_ALIKE: Record<Layout, Record<Level, { calls: readonly string[]; triangles: readonly string[] }>> = {
-  ipad: { high: { calls: TWO_DRAWS, triangles: ['I03'] }, medium: { calls: [], triangles: [] }, low: { calls: TWO_DRAWS, triangles: [] } },
-  iphone: { high: { calls: [], triangles: [] }, medium: { calls: TWO_DRAWS, triangles: [] }, low: { calls: TWO_DRAWS, triangles: [] } },
+  ipad: { high: { calls: TWO_ABOVE_LOW, triangles: ['I03'] }, medium: { calls: [], triangles: [] }, low: { calls: TWO_DRAWS, triangles: [] } },
+  iphone: { high: { calls: [], triangles: [] }, medium: { calls: TWO_ABOVE_LOW, triangles: [] }, low: { calls: TWO_DRAWS, triangles: [] } },
 };
 
 describe('the hour ring holds its share of the frame', () => {

@@ -104,9 +104,12 @@ export interface PartDrawer {
    * after it by the world. A slice is 50 ms at most (part 16): a door with more to make than one slice holds does a
    * slice's worth and answers `true`, "more", and the world meets the same part again on its next call; any other
    * answer, or none, says the part is done for this layout. After a change of layout every part is met again. Not the
-   * land's `warm(frame)`, which is its work ahead in slices.
+   * land's `warm(frame)`, which is its work ahead in slices. `'wait'`: more is left and this call did NO work (the card
+   * is still linking a program it was handed): the caller yields a frame and meets the part again. `frame`: where the
+   * door is asked by name before a frame is drawn (`World.warmPart`), the frame that will be drawn, so a door can make
+   * what THAT frame's objects need and not what the frame last handed needed; absent through `World.warmBuffers`.
    */
-  warmBuffers?(renderer: WebGLRenderer, layout: Layout): boolean | void;
+  warmBuffers?(renderer: WebGLRenderer, layout: Layout, frame?: WorldFrame): boolean | 'wait' | void;
   dispose(): void;
 }
 
@@ -151,8 +154,29 @@ export interface World {
    * drawer alone, which has no pipeline and nothing to warm: its 0 is "no pipeline", not "done".
    */
   warmBuffers(layout?: Layout): number;
+  /**
+   * The names `warmPart` may be asked for before `frame` is drawn, with nothing made (no pipeline need stand): first
+   * always `'pipeline'` (WARM_PIPELINE), then the registered parts the frame's objects name, in the registry's order,
+   * then the registered parts that draw with no object in this frame (`registerPart`'s third word says so for a part).
+   * The stand-in drawer alone: none.
+   */
+  partsOf(frame: WorldFrame): string[];
+  /**
+   * The door behind the preloader, ONE NAMED part a call (the lead's order of Dec 7, 2026, 3:38 AM MT; agreed with the
+   * frame's builder): the part's drawer is made and its door called for the frame's layout, and no other part is met.
+   * `'more'`: the door did a slice and has more; `'wait'`: more is left and the call did no work, yield a frame;
+   * `'done'`: nothing is left, and so for a name with no drawer and a drawer with no door, at once. `'pipeline'` makes
+   * the pipeline of the frame's format with NO draw to the canvas, then links the pipeline's own programs, one a call;
+   * `info().warmReady` is true once it answered `'done'`. A part met here is met for `warmBuffers(layout)` too.
+   * `step`: `'empty'` behind the cover, `'fill'` after the first frame; no door splits its work yet, so a part is met
+   * whole at `'empty'` (or with no step) and `'fill'` answers `'done'` with nothing done.
+   */
+  warmPart(part: string, frame: WorldFrame, step?: 'empty' | 'fill'): 'done' | 'more' | 'wait';
   dispose(): void;
 }
+
+/** The name of the pipeline's own door in `partsOf` and `warmPart`: no part of parts/PARTS.json has it. */
+export const WARM_PIPELINE = 'pipeline';
 
 /** Reads a file of the app's own address by its path under the app's folder (public/): the page's own address, no other host. */
 async function appFile(path: string): Promise<Uint8Array> {
@@ -162,15 +186,18 @@ async function appFile(path: string): Promise<Uint8Array> {
 }
 
 const registry = new Map<string, PartFactory>();
+// The parts that draw with no object of their own in a frame, each by its own rule of the frame (`registerPart`).
+const drawsWithout = new Map<string, (frame: WorldFrame) => boolean>();
 
 /**
  * The door behind the preloader, the world's half, one part a call: the first part of `parts` that is not in `done` is
  * met, its drawer is made (a drawer is made by being asked for) and its `warmBuffers` called with `layout` where it has
  * one. `part`: the part met now (null: none was left, nothing done); `called`: whether its drawer had the door; `more`:
- * whether the door answered `true`, so the part is NOT put in `done` and is met again by the next call; `left`: how
- * many parts of the list are still to be met, that one among them.
+ * whether the door answered `true` or `'wait'`, so the part is NOT put in `done` and is met again by the next call (`wait`
+ * is there, and true, only where the answer was `'wait'`: no work was done); `left`: how many parts of the list are
+ * still to be met, that one among them.
  */
-export function warmNext(renderer: WebGLRenderer, parts: Iterable<string>, drawerOf: (part: string) => PartDrawer | null, done: Set<string>, layout: Layout): { part: string | null; called: boolean; more: boolean; left: number } {
+export function warmNext(renderer: WebGLRenderer, parts: Iterable<string>, drawerOf: (part: string) => PartDrawer | null, done: Set<string>, layout: Layout, frame?: WorldFrame): { part: string | null; called: boolean; more: boolean; left: number; wait?: boolean } {
   let part: string | null = null;
   let left = 0;
   for (const name of parts) {
@@ -181,15 +208,20 @@ export function warmNext(renderer: WebGLRenderer, parts: Iterable<string>, drawe
   done.add(part); // before the door: a door that throws is not met again for ever
   const drawer = drawerOf(part);
   if (!drawer?.warmBuffers) return { part, called: false, more: false, left };
-  const more = drawer.warmBuffers(renderer, layout) === true;
+  const answer = drawer.warmBuffers(renderer, layout, frame), more = answer === true || answer === 'wait';
   if (more) done.delete(part);
-  return { part, called: true, more, left: left + (more ? 1 : 0) };
+  return { part, called: true, more, left: left + (more ? 1 : 0), ...(answer === 'wait' ? { wait: true } : {}) };
 }
 
-/** Gives a part its built drawer. The name is a part name of parts/PARTS.json. Parts are drawn in the order they were registered. */
-export function registerPart(name: string, factory: PartFactory): void {
+/**
+ * Gives a part its built drawer. The name is a part name of parts/PARTS.json. Parts are drawn in the order they were registered.
+ * `without`: for a part that draws with no object of its own (the icons' boxes), whether it draws in this frame; it is asked
+ * before the frame is drawn and before any drawer is made (`partsOf`), so it reads the frame alone and makes nothing.
+ */
+export function registerPart(name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean): void {
   if (registry.has(name)) throw new Error(`The part ${name} already has a drawer.`);
   registry.set(name, factory);
+  if (without) drawsWithout.set(name, without);
 }
 
 /** The parts that have a built drawer. */
@@ -228,6 +260,8 @@ export function createWorld(options: WorldOptions): World {
   // The layout those parts were met for, and the layout of the frame last drawn (null: none yet).
   let warmLayout: Layout | null = null;
   let drawnLayout: Layout | null = null;
+  // Whether the pipeline's own door (`warmPart`, WARM_PIPELINE) answered "done" for the layout the parts are met for.
+  let stood = false;
   const layoutInHand = (named?: Layout): Layout => {
     if (named) return named;
     if (drawnLayout) return drawnLayout;
@@ -337,7 +371,7 @@ export function createWorld(options: WorldOptions): World {
       registered: builtParts(),
       warmed: [...warmed],
       warmLayout,
-      warmReady: pipeline !== null && drawnLayout !== null,
+      warmReady: pipeline !== null && (drawnLayout !== null || stood),
       warmLeft: pipeline ? builtParts().length - (layoutInHand() === warmLayout ? warmMet.size : 0) : 0,
       last,
       pipeline: pipeline ? pipeline.info() : null,
@@ -348,12 +382,33 @@ export function createWorld(options: WorldOptions): World {
     warmBuffers(layout) {
       if (!pipeline) return 0;
       const hand = layoutInHand(layout);
-      if (hand !== warmLayout) { warmMet.clear(); warmed.length = 0; warmLayout = hand; }
+      if (hand !== warmLayout) { warmMet.clear(); warmed.length = 0; warmLayout = hand; stood = false; }
       const target = renderer.getRenderTarget();
       try {
         const now = warmNext(renderer, registry.keys(), drawerOf, warmMet, hand);
         if (now.part !== null && now.called && !warmed.includes(now.part)) warmed.push(now.part);
         return now.left;
+      } finally { renderer.setRenderTarget(target); }
+    },
+    partsOf(frame) {
+      if (!pipeline) return [];
+      const named = new Set(frame.objects.map((object) => object.part)), parts = [...registry.keys()];
+      return [WARM_PIPELINE, ...parts.filter((part) => named.has(part)), ...parts.filter((part) => !named.has(part) && drawsWithout.get(part)?.(frame) === true)];
+    },
+    warmPart(part, frame, step) {
+      if (!pipeline || step === 'fill') return 'done';
+      const hand = frame.format.layout;
+      if (hand !== warmLayout) { warmMet.clear(); warmed.length = 0; warmLayout = hand; stood = false; }
+      const target = renderer.getRenderTarget();
+      try {
+        if (part === WARM_PIPELINE) { stood = !pipeline.warm(frame); return stood ? 'done' : 'more'; }
+        // One name in the list: the same meeting as `warmBuffers(layout)`'s, so a part met here is met there.
+        const one = new Set(warmMet); one.delete(part);
+        const now = warmNext(renderer, [part], drawerOf, one, hand, frame);
+        if (now.more) { warmMet.delete(part); return now.wait ? 'wait' : 'more'; }
+        if (registry.has(part)) warmMet.add(part); // an unknown name is done at once and is no part met
+        if (now.called && !warmed.includes(part)) warmed.push(part);
+        return 'done';
       } finally { renderer.setRenderTarget(target); }
     },
     dispose() {
