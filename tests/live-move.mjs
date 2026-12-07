@@ -60,6 +60,8 @@ const ON_LAND = '[data-part^="chip:"], [data-part^="own:chip-leaving:"], [data-p
 /** The land's part in the world's readout. */
 const LAND = 'map-slab';
 /** A page opened alone at the Map in real time: how long it is watched after the land has come, ms, and how late the land's files are made. */
+/** Fault 176: the share of the move from Now to the Map at which a page's kept land is let through. */
+const LAND_IN_MOVE_AT_SHARE = 0.25;
 /** The most same steps the two pages take until the land stands whole on both (a step draws one frame). */
 const LAND_STEPS_MOST = 60;
 const OPENED_WATCH_MS = 2500;
@@ -96,7 +98,11 @@ const leveled = (url) => (url.includes('mode=capture') || url.includes('level=')
 
 await withApp(async ({ browser, origin }) => {
   const START = new Date('2026-12-04T19:00:00Z');
-  const openLive = async (address) => {
+  /**
+   * A live page at an address, its time stepped by hand. `landKept`: the land's files (`land/`) are kept back until
+   * `letLand()` is called, so that a check says at which point of a move the land's making begins (fault 176).
+   */
+  const openLive = async (address, landKept = false) => {
     const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     const page = await context.newPage();
     // Held (the lead's ruling, Dec 6, 2026, 1:31 AM MT): a line of the gate reaches no outside host, so that its
@@ -104,6 +110,12 @@ await withApp(async ({ browser, origin }) => {
     // that asks another host than its own fails the run at the end. MEASURED before, on live data: 50 asks a run
     // of api.weather.gov and brandonchurch93.github.io.
     await ownHostOnly(page, origin);
+    let letLand = () => undefined;
+    const landLet = new Promise((done) => { letLand = done; });
+    if (landKept) await page.route('**/land/**', async (route) => {
+      await landLet;
+      await route.fallback().catch(() => undefined);
+    });
     const problems = [];
     page.on('console', (message) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
@@ -177,7 +189,12 @@ await withApp(async ({ browser, origin }) => {
         return { stands: part.draws > 0 && (part.share ?? 1) >= 1 && (part.grow ?? 1) >= 1, body: part.draws > 0 ? (part.first === true ? 'first' : 'own') : 'none' };
       }, LAND);
     };
-    return { page, context, problems, step, stands, settle, first, passed: () => passed };
+    /** How the land's read stands in the page's readout: asked for, and come. */
+    const landRead = () => page.evaluate((land) => {
+      const part = window.drawn.info().world?.parts?.[land] ?? null;
+      return { asked: part?.asked === true, read: part?.read === true };
+    }, LAND);
+    return { page, context, problems, step, stands, settle, first, letLand, landRead, passed: () => passed };
   };
   /** How a page's frames were drawn, in words: how many of them had a part in the frame that was not drawn, and which. */
   const withoutWords = (frames) => {
@@ -201,17 +218,36 @@ await withApp(async ({ browser, origin }) => {
   /** One beat of the live page's time, from the page itself (`info().barSeconds`, four beats to a bar). */
   const beatMs = (await live.page.evaluate(() => window.drawn.info().barSeconds)) * 250;
   // Past the opening of a first visit (2 bars), so the move is the only thing that plays.
-  let at = await live.step(beatMs * 10);
-  check(!at.opening && at.move === null, `the live page stands past its opening with no move (bar ${at.bars})`);
+  live.at = await live.step(beatMs * 10);
+  check(!live.at.opening && live.at.move === null, `the live page stands past its opening with no move (bar ${live.at.bars})`);
 
-  const play = async (name, start, route) => {
-    const from = at.route;
+  /**
+   * Plays one move on a live page (`one`, the first page where none is given) and holds its end against the address
+   * alone. `landAtShare`: the page's land was kept back (`openLive`'s `landKept`); it is let through at the first frame
+   * whose move's share has reached it, and the page waits there for the read, so that the land's making begins inside the move.
+   */
+  const play = async (name, start, route, one = live, landAtShare = null) => {
+    const from = one.at.route;
     await start();
     // Half beats while the move runs, 24 at most.
     const frames = [];
+    let landIn = null;
     for (let i = 0; i < 24; i += 1) {
-      frames.push(await live.step(beatMs / 2));
+      frames.push(await one.step(beatMs / 2));
+      const frame = frames[frames.length - 1];
+      if (landAtShare !== null && landIn === null && frame.move !== null && frame.move.share >= landAtShare) {
+        const before = await one.landRead();
+        one.letLand();
+        const wait = await one.settle();
+        landIn = { at: frames.length - 1, share: frame.move.share, before, after: await one.landRead(), ms: wait.ms };
+      }
       if (frames.some((frame) => frame.move !== null) && frames[frames.length - 1].move === null) break;
+    }
+    if (landAtShare !== null) {
+      // Fault 176: the Map's land was built sunk where its making began inside the move from Now to the Map.
+      const next = landIn === null ? null : frames[landIn.at + 1] ?? null;
+      check(landIn !== null && landIn.before.asked && !landIn.before.read, `${name}: the land's files are asked for and kept back until the move's share has reached ${landAtShare} (${landIn === null ? 'never let through' : `share ${landIn.share.toFixed(3)}, asked ${landIn.before.asked}, come ${landIn.before.read}`})`);
+      check(landIn !== null && landIn.after.read && next !== null && next.move !== null, `${name}: the land's read comes inside the move, and the move goes on after it (${landIn === null ? 'no' : `come ${landIn.after.read} after ${landIn.ms} ms, the next frame's share ${next?.move ? next.move.share.toFixed(3) : 'none'}`})`);
     }
     const moving = frames.filter((frame) => frame.move !== null);
     const shares = moving.map((frame) => frame.move.share);
@@ -227,38 +263,38 @@ await withApp(async ({ browser, origin }) => {
     const arriving = moving.filter((frame) => frame.move.share >= 0.5);
     check(leaving.length > 0 && leaving.every((frame) => frame.route === from), `${name}: the interface stands on ${from} in the move's first half (${leaving.length} frames: ${[...new Set(leaving.map((frame) => frame.route))].join(', ')})`);
     check(arriving.length > 0 && arriving.every((frame) => frame.route === route), `${name}: the interface stands on ${route} in its second half (${arriving.length} frames: ${[...new Set(arriving.map((frame) => frame.route))].join(', ')})`);
-    const arrived = await live.step(beatMs / 2);
-    at = arrived;
+    const arrived = await one.step(beatMs / 2);
+    one.at = arrived;
     check(arrived.told === null && arrived.move === null, `${name}: the interface is told no move once it has ended`);
     check(arrived.route === route, `${name}: the interface stands on ${route}`);
     // The same address alone: a live page opened at it, stepped to the same instant.
     const twin = await openLive(arrived.address);
-    const twinFrames = [...twin.first, await twin.step(live.passed() - twin.passed())];
+    const twinFrames = [...twin.first, await twin.step(one.passed() - twin.passed())];
     // Each page waits for what its world asked; then one same step draws both once more, and those pixels are read.
-    const liveWait = await settled(name, 'the live page', live, frames);
+    const liveWait = await settled(name, 'the live page', one, frames);
     const twinWait = await settled(name, 'the twin', twin, twinFrames);
     // The land's bodies are made in frames drawn: both pages take the same short steps until the land stands on both,
     // by the same body (the small first one on both, or the country's own on both).
     let landSteps = 0;
     let land = [];
     for (let stood = false; !stood && landSteps < LAND_STEPS_MOST; landSteps += 1) {
-      land = [await live.stands(beatMs / 4), await twin.stands(beatMs / 4)];
+      land = [await one.stands(beatMs / 4), await twin.stands(beatMs / 4)];
       stood = land.every((one) => one.stands) && land[0].body === land[1].body;
     }
     console.log(`     ${name}: ${landSteps} same steps of a quarter beat until the land stands on both pages by the same body (live: ${land[0]?.body}, alone: ${land[1]?.body})`);
     check(landSteps < LAND_STEPS_MOST, `${name}: the land stands on both pages by the same body within ${LAND_STEPS_MOST} steps (${landSteps})`);
     // The first same step shows each page its land whole, and the chips of a page that had none begin to come from
     // it (1 beat); the second same step ends past that, and is the one read.
-    const whole = [await live.step(beatMs / 2), await twin.step(beatMs / 2)];
-    const read = await live.step(beatMs * 1.5);
+    const whole = [await one.step(beatMs / 2), await twin.step(beatMs / 2)];
+    const read = await one.step(beatMs * 1.5);
     const alone = await twin.step(beatMs * 1.5);
-    at = read;
+    one.at = read;
     check(whole.every((frame) => frame.without.length === 0), `${name}: the step after the wait is drawn with every part in it on both pages`);
     check(read.onLand === alone.onLand && (route !== 'map' || read.onLand > 0), `${name}: the pages read hold the same chips, dots and pointers (${read.onLand} live, ${alone.onLand} alone)`);
     check(read.told === null && read.move === null && read.route === route, `${name}: the live page still stands on ${route} with no move where its pixels are read`);
     check(read.landBody === alone.landBody, `${name}: the frames read show the land by the same body (live: ${read.landBody}, alone: ${alone.landBody})`);
     check(read.without.length === 0 && alone.without.length === 0, `${name}: the frames read are drawn with every part in them (live without ${read.without.join(', ') || 'none'}, alone without ${alone.without.join(', ') || 'none'})`);
-    await live.page.screenshot({ path: join(OUT, `${name}-arrived.png`), type: 'png' });
+    await one.page.screenshot({ path: join(OUT, `${name}-arrived.png`), type: 'png' });
     await twin.page.screenshot({ path: join(OUT, `${name}-alone.png`), type: 'png' });
     check(alone.bars === read.bars && alone.world === read.world && alone.tier === read.tier, `${name}: the twin stands on the same instant (bar ${alone.bars} and ${read.bars}, ${alone.world} and ${read.world}, ${alone.tier})`);
     check(alone.hash === read.hash, `${name}: after the move the pixels are the address alone (${read.hash.slice(0, 12)} live, ${alone.hash.slice(0, 12)} alone)`);
@@ -275,6 +311,17 @@ await withApp(async ({ browser, origin }) => {
   }, KIND), 'tonight');
   for (const problem of live.problems) check(false, problem);
   await live.context.close();
+
+  // ---- Fault 176: the same tap on a page whose land's files come at about a quarter of the move, so that the land's
+  // making begins inside the move from Now to the Map. It ends on the pixels of the Map opened alone, as every move does.
+  {
+    const late = await openLive(`/now?kind=${KIND}`, true);
+    late.at = await late.step(beatMs * 10);
+    check(!late.at.opening && late.at.move === null, `the page whose land is kept back stands past its opening with no move (bar ${late.at.bars})`);
+    await play('tap-map-land-in-the-move', () => late.page.getByRole('button', { name: 'Map', exact: true }).first().evaluate((button) => button.click()), 'map', late, LAND_IN_MOVE_AT_SHARE);
+    for (const problem of late.problems) check(false, problem);
+    await late.context.close();
+  }
 
   // ---- A page opened alone at the Map, in real time, with the frame gate a visitor has (fault 128, B).
   // Each frame the browser shows is read before the page's own tick: what stands then is what the last tick left.
