@@ -147,17 +147,12 @@ float vHash(vec2 p);
 // The eyes (orders of 3:13 and 4:26 AM, Dec 6: the ridges wind round a dark eye; the eye is shade, not a hole; two or
 // three hollows, not one in every curl): settings windEyes names each by its place on the mass (shares of the mass's
 // own half width and half height from its middle), its depth and its hand. Round each the place is turned as in a
-// cell of the lattice (by windEyeTurns at its middle, to nothing at windEyeReach cells), and at its middle every
-// light on the vapour dips by windEye times its depth, over windEyeR of a cell; both lengths times the eye's own size. The body is not thinned there, so
-// nothing behind it shows and the hollow is the body's own colour, darker. Found with the place by vWind; vEyeAt is
-// the eye at the last place the density was read at (the coarse reads on the sun's way ask vWind too, so the march
-// takes it straight after its own read).
-float vWEye = 0.0, vEyeAt = 0.0;
+// cell of the lattice (by windEyeTurns at its middle, to nothing at windEyeReach cells; the length times the eye's
+// own size). The body is not thinned there. THE DIP OUT (ruling of 5:37 AM, Dec 7): no light dips at an eye.
 ${V.windTurns > 0 ? `vec3 vWind(vec3 pl){
   float cm = ${f(V.windM)} * uVMassR.x;
-  vec3 p = pl; vWEye = 0.0;
+  vec3 p = pl;
 ${V.windEyes.map((e) => `  { vec2 co = (pl.xy - uVMassC.xy - vec2(${f(e[0])}, ${f(e[1])}) * uVMassR.xy) / cm; float d2 = dot(co, co) / ${f(e[4] * e[4])}, cw = max(1.0 - d2 / ${f(V.windEyeReach * V.windEyeReach)}, 0.0);
-    vWEye = max(vWEye, ${f(e[2])} * exp(-min(d2 / ${f(V.windEyeR * V.windEyeR)}, 60.0)));
     float th = ${f(V.windEyeTurns * 6.2832 * e[3])} * cw * cw, sn = sin(th), cs = cos(th);
     p += vec3(cs * co.x - sn * co.y - co.x, sn * co.x + cs * co.y - co.y, 0.0) * cm; }
 `).join('')}  vec2 cg = (p.xy - uVMassC.xy) / cm, ci = floor(cg + 0.5);
@@ -200,9 +195,9 @@ float vWisp = 0.0; // the fine read's thread at the last place read, before it i
 float vLong = 0.0; // how long the march's step may be at the last place read: 1 outside the hollow and where the carried body is thin in both phases, 0 where it is thick, graded between
 float vapourDensityL(vec3 pl){
   ${V.wallJoin > 1 ? 'vec2 hw = vHollowW(pl); float d = hw.x, dWall = hw.y;' : 'float d = vHollow(pl), dWall = d;'}
-  vFold = 0.0; vCrease = 0.0; vBump = 0.0; vLong = 1.0; vCarry = vec3(0.0); vWisp = 0.0; vEyeAt = 0.0;
+  vFold = 0.0; vCrease = 0.0; vBump = 0.0; vLong = 1.0; vCarry = vec3(0.0); vWisp = 0.0;
   if(d > 0.0) return 0.0;
-  vec3 pw = vWind(pl); vEyeAt = vWEye;
+  vec3 pw = vWind(pl);
   vec4 s4 = vNoise(vSway(pw) / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)); float n0 = s4.r; float fill = vKind().z;
   // The eddies: standing bends of the place the reads are taken at, at two sizes (the rolls are the third and largest).
   vec3 bend = ${f(V.eddyLargeM)} * (s4.gba - 0.5)${V.eddySmallM > 0 ? ` + ${f(V.eddySmallM)} * (vNoise(pl / uVTile * ${f(V.eddyScale)} + vec3(0.71, 0.29, 0.53)).gba - 0.5)` : ''};
@@ -331,7 +326,7 @@ ${V.litEven > 0 ? `    // The sun's side is one body (the picture's lit left is 
       float ea0 = max(dot(de0, de0), 1e-6), eb0 = dot(oe0, de0), ec0 = dot(oe0, oe0) - 1.0;
       float far0 = max((sqrt(max(eb0 * eb0 - ea0 * ec0, 0.0)) - eb0) / ea0, 0.0);
       vLit = ${f(V.litEven)} * exp(-far0 * sigma * ${f(V.shadeMean)} * safePow(far0 / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)}) * ${f(V.litReach)}); }
-` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump, wisp = vWisp, eyeS = vEyeAt; float here = len;
+` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump, wisp = vWisp; float here = len;
     held += here; s0 += here; len = max(ds, mix(ds, ${f(V.longStepM)}, vLong));
     if(dn > ${f(V.emptyBelow)}){
       if(held >= ${f(V.lightHoldM)}){
@@ -492,8 +487,6 @@ ${V.billowM > 0 ? `      // The mounds shade every light on the body (the sun's,
 #endif
       // The creases: dark lines between the ridges, where the carried read crosses its own middle.
       L *= 1.0 - ${f(V.creaseDepth)} * crease;
-      // The eye of a curl: shade, not a hole.
-      L *= 1.0 - ${f(V.windEye)} * eyeS;
       if(dim < 1.0) L *= dim;
       float a = 1.0 - exp(-(dn - ${f(V.emptyBelow)}) * sigma * here);
       // Where strands lie one behind another the light does not add up without bound: each is lit less by the share

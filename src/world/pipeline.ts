@@ -38,6 +38,7 @@ import { deepShare } from './water/deepLight';
 import { farLiftRise } from './water/farLift';
 import { farPatchAxes } from './water/farPatch';
 import { closeOf, curtainsRead } from './water/curtains';
+import { crownsAt, crownsByLevel, seaLight, SEA_COST } from './water/cost';
 import { glitterRead, glitterSpots, seaDeepTimes, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 import { BOW, GRADE } from './light/settings';
@@ -510,10 +511,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // Rain and crowns: a count's own slot list. A draw holds only the slots in use (`slotInUse`: spread through the loop), in the
   // list's order, and of them only the ones `keep` names; set here, where the layout is known, never by the frame.
   // The list is cut by birth into runs (./weather/flight.ts): one geometry a run, drawn in the list's order.
-  const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number, of: Slots) => boolean = () => true) => {
+  // `parts`: how many runs (the rain's own number where a call names none; the sea's crowns name theirs, ./water/cost.ts).
+  const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number, of: Slots) => boolean = () => true, parts: number = RAIN.flight.parts) => {
     const count = listOf.get(inUse)!, slots = slotsBy.get(count)!; // the count's own list, whichever is in hand
     const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));
-    return flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts, base).map((part) => {
+    return flightParts(ids.map((id) => slots.a[id * 4]), parts, base).map((part) => {
       const g = new THREE.InstancedBufferGeometry();
       g.index = base.index; g.setAttribute('position', base.attributes.position);
       const pick = (from: Float32Array) => { const to = new Float32Array((part.to - part.from) * 4); for (let n = part.from; n < part.to; n++) to.set(from.subarray(ids[n] * 4, ids[n] * 4 + 4), (n - part.from) * 4); return to; };
@@ -548,7 +550,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const ringData = new Float32Array(ringStampsMost(Math.max(...inUseHeld), loopSec, MOTION.S) * RING_STRIDE);
   const ringAttr = new THREE.InstancedBufferAttribute(ringData, RING_STRIDE); ringAttr.setUsage(THREE.DynamicDrawUsage);
   const ringGeo = new THREE.InstancedBufferGeometry();
-  const ringShape = ringStampShape(); // the water's: the stamp's flat ring, so the calm disc inside a ring is not drawn
+  const seaCards = seaLight(layout, capture); // the water's: a live iPad or iPhone draws the stamps and the crowns as cards, the crowns in one run (./water/cost.ts)
+  const ringShape = ringStampShape(seaCards); // the water's: the stamp's flat ring, so the calm disc inside a ring is not drawn
   ringGeo.setIndex(ringShape.index); ringGeo.setAttribute('position', new THREE.BufferAttribute(ringShape.position, 3)); ringGeo.setAttribute('aRing', ringAttr); ringGeo.instanceCount = 0;
   ringMat.uniforms.uRingOut = { value: ringShape.out };
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
@@ -570,7 +573,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const crownMat = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL,
     uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uCrownLife: { value: CROWN.lifeS }, uClose: { value: new THREE.Vector3(camCfg.distanceM, ...WATER.closeNear) }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) }, uCrownNear: { value: 0 }, uBoltFoot: bgMat.uniforms.uBoltFoot } }); // seam (pipeline): the crowns read the bolt's foot
   // The crowns' geometry holds only the drops that raise a crown (CROWN_VERT's own test on `aSlot.w`): about one slot in 15.
-  const crownGeo = byInUse((inUse) => inst(cyl, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3)))));
+  // The water's: on a live page a level draws a share of them, the first of each run's own (./water/cost.ts); a capture draws all.
+  const crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl;
+  const crownGeo = byInUse((inUse) => crownsByLevel(inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined), capture));
   const sCrownBy = byInUse((inUse) => inFlight(crownGeo.get(inUse)!, crownMat, RAIN.hangShownS + fallLeastS(inUse), RAIN.hangShownS + fallMostS(inUse) + CROWN.lifeS / MOTION.S)); // a crown lives from its drop's landing
   // The rain's veil (the rain's lines): its oval column from the sea to the belly, drawn before the streaks' first run, so the marks stand on it.
   const veilMat = mat({ vertexShader: VEIL_VERT, fragmentShader: VEIL_FRAG, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...rainOwn } });
@@ -1030,6 +1035,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     ringRect.x = rainOwn.uPlace.value.x; ringRect.y = rainOwn.uPlace.value.y;
     // The water's: a rain that lands on its box's floor (the rain's births, `atSea` false: the Storm's) lands nowhere on the sea, so it raises no ring and no crown there, and neither scene is drawn (the ring target is still cleared).
     sRing.visible = sCrown.visible = rainBirthsNow.atSea !== false;
+    crownsAt(sCrown, level); // the water's: the crowns this level draws (./water/cost.ts)
     pano.draw(renderer, envU);
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
@@ -1152,7 +1158,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());
     [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, glitterMat, bowMat, copyMat, postMat, rawMat, cutMat, blurMat].forEach((m) => m.dispose());
     if (physMat) physMat.dispose();
-    [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl].forEach((g) => g?.dispose());
+    [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
     noise.dispose();
     bolt.dispose();
     snowCap?.dispose(); backCloud?.dispose();

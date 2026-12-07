@@ -576,6 +576,14 @@ export const SUN = {
   rayLight: 0.03, rayLightReach: 0.4, rayPale: 0.3, rayEdge: 0.5,
   /** The fire off the ball's middle, as a soft star (the lead's seventh order, item 7; the glass's `fire.coreAt`, `fire.arms`, agreed with the world's builder): where the core stands, in shares of the ball's radius, and its arms: the count, the share by which its width rises and falls round it, the first arm's turn in radians. By eye on the approved Sunny icon: the fire right of the middle and a little under it, drawn out down to the right. */
   coreAt: [0.16, -0.1, 0], arms: { count: 2, share: 0.6, turn: 0.9 },
+  /**
+   * The icon's own swirl (the lead's order of Dec 7, 2026, 4:41 AM MT: the row's sun, "numbers through the seam"): the glass's `fire.swirl`, the world's seam, as the swirling suns of
+   * `KIND_SUNS` take it, about their knot (`SWIRL_AT`, no star). An icon is small: a thread finer than about two drawn pixels fades to its mean there (the world's limit), so what reads is
+   * the broad arms and the pale knot, the picture's gold middle. `amount` is in the fire's own light, and the icon's light is high (`glow` 20 where Sunny's is 0.14 with `amount` 16), so
+   * it is small. By eye on rainbow's Now, FRI, at 4x on Desktop and iPhone, frame 600: 0.12 a pale gold middle with broad arms in an amber body; 0.5 a white middle with painted streaks.
+   * A kind's sun that names no swirl of its own (Haze, the suns at a cloud's shoulder) keeps `coreAt` and `arms` above and takes none (`kindSunDress`).
+   */
+  swirl: { amount: 0.12, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] },
 } as const;
 
 /**
@@ -607,7 +615,7 @@ export type KindSun = {
   /** `rayRimThin`, `raySide`, `ballRimThin`: the icon's names (SUN, above), set here for one kind only; unsaid, the icon's. `bubbles`: the seed bubbles' size as a share of the icon's, and their fill and rim (the glass's own names); unsaid, the icon's. */
   look: { rayLight: number; skinTimes: number; rim: number; ballRim: number; blur: number; rimTint?: readonly [number, number, number]; glint?: { readonly gain: number; readonly tight: number }; rayRimThin?: number; raySide?: number; ballRimThin?: number; bubbles?: { readonly size: number; readonly fill: number; readonly rim: number } };
   /** `coreAt`, `arms`, `swirl`: the glass's own names (src/world/glass/dress.ts, `fire`): where the core stands in shares of the ball's radius, its star (count 0: round), and the swirl of threads about it (the world's seam, GLASS's FIRE_SWIRL). */
-  fire?: { reach?: number; low?: number; under?: number; coreReach?: number; coreLeast?: number; climb?: number; dome?: number; mirror?: number; glint?: number; coreAt?: readonly [number, number, number]; arms?: { readonly count: number; readonly share: number; readonly turn: number }; swirl?: { readonly amount: number; readonly threads: readonly [number, number]; readonly white: number; readonly ridge: number; readonly tint?: readonly [number, number, number] } };
+  fire?: { reach?: number; low?: number; under?: number; coreReach?: number; coreLeast?: number; climb?: number; dome?: number; mirror?: number; glint?: number; coreAt?: readonly [number, number, number]; arms?: { readonly count: number; readonly share: number; readonly turn: number }; swirl?: { readonly amount: number; readonly threads: readonly [number, number]; readonly white: number; readonly ridge: number; readonly tint?: readonly [number, number, number] }; /** The ball's wall (the glass's `fire.wall`). */ wall?: { readonly in: number; readonly rise: number; readonly topIn: number; readonly top: number; readonly tint: readonly [number, number, number] } };
 };
 // The lead's order of Dec 6, 2026, 7:56 PM MT (`sunny` the lowest unit: "a flat matte disc with thin hollow rays"; "the ball's share of the span (0.52 to 0.59) is yours"). MEASURED on approved Sunny (2816 px wide): the sun 1,015 px
 // ray tip to ray tip, its ball 622 px across (0.61 of the span), a ray 191 px long from the ball's rim and 49 px across at its widest, which is a round shoulder just over its foot; its sides straight to a blunt point.
@@ -649,7 +657,7 @@ export const KIND_THERMOMETERS: Record<'hot' | 'cold', KindThermometer> = {
 /** The sun behind a cloud's shoulder (`partly_cloudy`, `showers`): a larger ball, short rays, the gold body nearly filling it (their approved pictures). */
 const SHOULDER_SHAPE = { ballShare: 0.3, rayFromShare: 0.325, rayFootShare: 0.035, rayTipShare: 0.15 } as const;
 /** The swirling suns' knot (`sunny`, `hot`, `smoke`): where the core stands, in shares of the ball's radius; no star about it; and the seed bubbles as small plain dots (0.4 of the icon's size, filled, no rim). */
-const SWIRL_AT = [0.007, 0.027, 0] as const, NO_ARMS = { count: 0, share: 0, turn: 0 } as const, SWIRL_BUBBLES = { size: 0.4, fill: 1, rim: 0 } as const;
+export const SWIRL_AT = [0.007, 0.027, 0] as const, NO_ARMS = { count: 0, share: 0, turn: 0 } as const, SWIRL_BUBBLES = { size: 0.4, fill: 1, rim: 0 } as const;
 export const KIND_SUNS = {
   // Sunny (the lead's order of Dec 6, 2026, 7:56 PM MT: a flat matte disc): at `glow` 2.5 with the icon's core the whole body stood at one pale gold. Now a deeper orange body (the amber takes more blue, `tint`), smaller in a clearer shell
   // (`bodyShare` 0.42 to 0.48 of a larger ball), a darker skin (`skinTimes` 2 to 4), and a hot core that falls to little at the body's edge (`coreReach` 0.25, `coreLeast` 0.015, `glow` 4): a ball with a hot middle, not a disc.
@@ -665,7 +673,10 @@ export const KIND_SUNS = {
   // THE RAYS AND THE SHELL (the lead's "solid rays and thick clear shell", 3:38 AM; yes at 4:06 AM as "a step, not the end"): the rays' lines wider and on both edges (`rayRimThin` 1 to 0.6, `raySide` 0.8 to 0.3, `rim` 24 to 16), the
   // ball's own line wider (`ballRim` 14 to 20, `ballRimThin` 4 to 2) and the sky's soft light in the clear glass (`blur` 0.4 to 0.9). MEASURED: the shell's wall 1.19 of the sky beside it (before 1.05; picture 1.41). `rayLight` 0.2 to
   // 0.4 was a flat grey milky ring: not kept.
-  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.2, 1.38, 6.5], glow: 0.14, bodyShare: 0.425, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 16, ballRim: 20, blur: 0.9, skinTimes: 4, glint: { gain: 600, tight: 300 }, rayRimThin: 0.6, raySide: 0.3, ballRimThin: 2, bubbles: SWIRL_BUBBLES }, fire: { coreReach: 0.5, coreLeast: 0.1, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 16, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] } } },
+  // The lead's ruling of Dec 7, 2026, 6:32 AM MT (look C; this one entry written by the builder of the world on the lead's word, the numbers the family's to move): on Sunny the ball's own line was a broad white glowing ring
+  // (`ballRim` 20) where the picture's clear shell carries a warm bright band from 0.90 to 0.99 of the radius, thinning to the outer line alone over the top third (the family's measures of 5:42 AM MT). The glass's `fire.wall`:
+  // the rise cut inside `in` of the radius over `rise`, over the top cut at `topIn` and led down to `top` of its amount, in `tint`; with it `ballRim` 20 to 5.
+  sunny: { rows: ['sunny-rays', 'sunny-orb', 'sunny-core'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.2, 1.38, 6.5], glow: 0.14, bodyShare: 0.425, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 16, ballRim: 5, blur: 0.9, skinTimes: 4, glint: { gain: 600, tight: 300 }, rayRimThin: 0.6, raySide: 0.3, ballRimThin: 2, bubbles: SWIRL_BUBBLES }, fire: { coreReach: 0.5, coreLeast: 0.1, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: { amount: 16, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] }, wall: { in: 0.88, rise: 0.03, topIn: 0.94, top: 0.3, tint: [1, 0.85, 0.8] } } },
   // Hot (kit/spec/MOTION.md 3.17: "a bright gold swirling core", "the 12 rays in glare"): Sunny's body, a tighter core, its body wider and a deeper orange (the amber takes more green and blue; a stronger light, `glow` 3 to 5, read as a white or salmon disc).
   // With the swirl (sheet 49; carried as a DIFFERENCE by the lead's word of 4:06 AM MT): Sunny's threads in yellow on a body that takes far more blue (`tint` [1.1, 1.2, 30]). MEASURED on the sheet: the body's darks keep 82 of blue
   // where the picture has 43, and the sun of light() is a white cap on its top.
