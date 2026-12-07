@@ -62,7 +62,7 @@ describe('the small things: shapes', () => {
   });
   it('the caps on triangles hold (METHOD part 15: a small thing 1,200, an hour sculpture 6,000), and the draw counts are said', () => {
     const counts: string[] = [];
-    for (const [where, scale, px, cap] of [['box', 'small', 30, 1200], ['ring', 'medium', 96, 6000]] as const) for (const code of DRAWN_CODES) {
+    for (const [where, scale, px, cap] of [['box', 'small', 30, 1200], ['ring', 'small', 32, 1200], ['ring', 'medium', 96, 6000]] as const) for (const code of DRAWN_CODES) {
       const pieces = piecesOf(code, SPAN, scale, px, where)!;
       const triangles = pieces.reduce((sum, piece) => sum + piece.mesh().indices.length / 3, 0);
       counts.push(`${where} ${code}: ${triangles} triangles, ${pieces.length} draws`);

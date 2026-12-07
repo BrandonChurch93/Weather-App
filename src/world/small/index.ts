@@ -25,7 +25,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { ARRIVAL, BOX_DISTANCE_M, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { ARRIVAL, BOX_DISTANCE_M, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_STAR_SMALL, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -227,7 +227,7 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
   }
   if (code === 'I07') {
     // The stars are one still body of glass, all of a size; the light at each one's heart rises and falls in its turn (MOTION 4.4 `stars`: the core rises and falls).
-    const shape = where === 'ring' ? STARS.ring : STARS.list, spots = where === 'ring' ? STARS.ringAt : STARS.at, look = where === 'ring' ? RING.sparkle : PEARL;
+    const shape = where === 'ring' ? (scale === 'small' ? RING_STAR_SMALL : STARS.ring) : STARS.list, spots = where === 'ring' ? STARS.ringAt : STARS.at, look = where === 'ring' ? RING.sparkle : PEARL;
     const body = (): FamilyMesh => merge(spots.map((at) => { const one = starMesh(spanM, shape); for (let i = 0; i < one.positions.length; i += 3) { one.positions[i] += at[0] * spanM; one.positions[i + 1] += at[1] * spanM; } return one; }));
     return [lit({ key: 'star', mesh: body, dress: { ...pearlDress(scale, spanM * shape.waist * 2, look, spots.map((at): Point => [at[0] * spanM, at[1] * spanM])), edgeCoverPx: STARS.edgePx }, pose: still() },
       (moment) => spots.map((at, index) => glint(spanM, px, where === 'ring' ? GLEAM.ringStar : GLEAM.star, at[0], at[1], starSwell(index, moment.loop))))];

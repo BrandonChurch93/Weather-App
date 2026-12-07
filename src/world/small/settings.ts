@@ -323,6 +323,12 @@ export const STARS = {
   /** The bead at a star's heart (the picture's: a bright white point, no sun's cream): its own light, none of the sun's. */
   core: { depthAcross: 6, bright: 0.75, cover: 0.9, sun: 0, fill: SILVER.sparkle, blur: 1, rim: 2 },
 } as const;
+/**
+ * The ring's sparkle at the small size (iPhone's hours, 32 px; iPad's at `medium` and `low`): the same shape cut
+ * coarser. Five stars of four spindles were 2,400 triangles at either size, twice a small thing's 1,200 (kit/03-METHOD.md
+ * part 15); a spindle there is about a pixel wide, so four sides and four steps: 1,000.
+ */
+export const RING_STAR_SMALL = { ...STARS.ring, taper: { ...STARS.ring.taper, sides: 4, steps: 4 } } as const;
 /** The cloud with the moon behind (I09): the cloud low and left in front, the crescent high and right behind. */
 export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.31, 0.16, 0.12] as const, cloudSpan: 1.09, slide: 0.3, passes: 1 } as const;
 
