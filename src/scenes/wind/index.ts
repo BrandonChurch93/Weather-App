@@ -5,7 +5,7 @@
 
 import { defineScene } from '../contract';
 import { cameraConfig, screenRest } from '../camera';
-import { at, instrumentCamera, instrumentPlace } from '../instruments';
+import { at, instrumentCamera, instrumentPlace, ringMarks } from '../instruments';
 import { ARROW_HEAD_LENGTH_SHARE, ARROW_HEAD_TIP_SHARE, ARROW_HEAD_WIDTH_SHARE, ARROW_HUB_EAST_SHARE, ARROW_LENGTH_SHARE, ARROW_THICK_SHARE, RING_DEPTH_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 
@@ -16,7 +16,7 @@ const FULL_TURN_DEG = 360;
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'instrument-ring', 'wind-arrow'],
+  parts: ['sky', 'light', 'water', 'instrument-ring', 'wind-arrow', 'pressure-ticks'],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -36,6 +36,8 @@ export default defineScene({
     const thick = ring.widthM * ARROW_THICK_SHARE;
     // The whole arrow's middle is the ring's hub, where the pictures have it (`ARROW_HUB_EAST_SHARE`): west of the outline's middle on Desktop and iPad.
     const hub = at(place, ring.hoverM + point + ring.heightM / 2);
+    // The ring's marks (../instruments.ts, `ringMarks`: the same set as Pressure's), about the ring's own middle.
+    objects.push(...ringMarks(UNIT, ring.widthM, ring.heightM, hub));
     const middle: [number, number, number] = [hub[0] + ring.widthM * ARROW_HUB_EAST_SHARE[layout], hub[1], hub[2]];
     // Its head (the same part): a cone at the end the wind is going to, the last of the arrow's length, its tip on the arrow's end. The shaft
     // ends at the head's base (it ran on to the tip: seen through the glass cone, a stub of it past the point; the lead's fault of Dec 7, 2026,

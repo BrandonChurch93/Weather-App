@@ -46,11 +46,13 @@ export const ROD = {
   /**
    * The parts beside the Storm page's rod that are drawn as rods of their staged boxes (the lead's ruling of Dec 7, 2026,
    * 10:36 AM MT): This Week's pillars (approved 03: seven clear round pillars standing in the sea), Pressure's needle
-   * (approved 06), Wind's arrow, its shaft and its head (approved 04), and Pressure's ticks (approved 06: the marks on
-   * the dial), each tick a rod of its own box: the eleven share one made body and are eleven draws a pass (as ONE mesh
-   * they were one draw and 543 B more of program, MEASURED Dec 7, 2026; the bytes were kept).
+   * (approved 06), Wind's arrow, its shaft and its head (approved 04), and the instrument ring's marks on Wind and on Pressure
+   * (approved 04 and 06; the part keeps the name `pressure-ticks`): all the marks ONE mesh and one draw a pass (./index.ts,
+   * `createMarksDrawer`; the lead's ruling of Dec 7, 2026, 3:34 PM MT, way B. As a rod each they were 138 calls a frame).
    */
   parts: ['pillars', 'pressure-needle', 'wind-arrow', 'pressure-ticks'],
+  /** Faces round a mark of the ring (./geometry.ts, `marksMesh`): the least that reads round; a mark is a hair about 2 CSS px wide. */
+  markSides: 6,
 } as const;
 
 /**
