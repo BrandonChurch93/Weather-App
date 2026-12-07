@@ -17,6 +17,7 @@ import { fitLobes, stretchLobes, buildCloudGeometry, makeSdf, type Lobe } from '
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
 import { GLASS_OVER_PASS, dressGlass, publishGlass, type GlassDress } from './glass/dress';
 import { CAP, capMesh } from './glass/cap';
+import { backDress, backMesh } from './glass/back';
 import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
@@ -141,6 +142,8 @@ export const BUILT_PARTS = {
   'ice-plate': [], // seam (pipeline): the plate of ice is drawn by the sea's own pass (water/ice.ts); it draws nothing of its own
   // The cap of snow on the cloud (glass/cap.ts): a solid body through the glass's own dress, after the cloud in each of its passes.
   'snow-cap': ['mirror', 'glass-back', 'glass'],
+  // The second glass cloud of Cloudy (glass/back.ts): the cloud's own mesh through the glass's own dress, a body with slate masses.
+  'cloudy-back-cloud': ['mirror', 'glass-back', 'glass'],
 } as const satisfies Record<string, readonly PassName[]>;
 export type BuiltPart = keyof typeof BUILT_PARTS;
 /**
@@ -730,6 +733,15 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       r.render(sCloud, seen);
       if (seen !== c) sizedClose();
     }
+    if (part === 'cloudy-back-cloud' && pass.objects.length > 0) {
+      // Dressed once from the cloud's own mesh; drawn at each object's place, as wide as its box (the mesh is built W wide).
+      if (backCloud === undefined) { const g = cloud.geometry; backCloud = dressGlass(r, backMesh(g.getAttribute('position').array, g.getAttribute('normal').array, g.getAttribute('aRadius').array, g.index ? g.index.array : null), backDress(cloudH, cloudCy)); }
+      for (const object of pass.objects) {
+        const share = (object.box[0] * object.at.scale[0]) / W;
+        capModel.makeTranslation(object.at.position[0], object.at.position[1], object.at.position[2]).multiply(capTmp.makeScale(share, share, share)).multiply(capTmp.makeTranslation(0, -cloudCy, 0));
+        backCloud.draw({ name: pass.name, camera: c }, capModel);
+      }
+    }
     if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {
       // Made from the cloud's own mesh on the first frame that carries it; it stands on the cloud as the frame has it
       // (its hover, its turn, and its size about its own low point).
@@ -771,6 +783,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const bolt = createBolt(); // the strike's channel, seen
   let snowCap: GlassDress | null | undefined; // the cap of snow (./glass/cap.ts): undefined until a frame carries it, null where the cloud holds none
   const capModel = new THREE.Matrix4(), capTmp = new THREE.Matrix4();
+  let backCloud: GlassDress | undefined; // the second cloud of Cloudy (./glass/back.ts): undefined until a frame carries it
   function runFrame(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]) {
     const r = renderer;
     const keep = { target: r.getRenderTarget(), autoClear: r.autoClear, infoReset: r.info.autoReset };
@@ -886,7 +899,18 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     copyMat.uniforms.uTex.value = rtBehind.texture; r.setRenderTarget(rtScene); r.clear(true, true, false); r.render(sCopy, cam);
     if (bowBehind) { bowAt(1 - GLASS.bowThrough); r.render(sBow, cam); bowAt(1); } // the rest of the bow, which the glass covers
     call('glass-back', rtBack, true);
-    call('glass', rtScene, false);
+    // The bodies of the glass pass that stand behind the sculpture (GLASS.behindShare) are drawn first, and the scene
+    // as it then stands is copied into the picture behind: every glass reads that one picture, so without the copy
+    // the cloud's clear glass showed the sky where such a body stands, and its depth hid the body. With no such body
+    // nothing is copied and the pass is drawn in its one order, as before.
+    const inGlass = inPass('glass');
+    const farZ = glass === undefined ? 0 : glass.at.position[2] - GLASS.behindShare * glass.box[0] * glass.at.scale[0];
+    const far = glass === undefined ? [] : inGlass.filter((d) => !d.standIn && d.part !== 'glass' && d.part !== 'snow-cap' && d.objects.length > 0 && d.objects.every((object) => object.at.position[2] <= farZ));
+    if (far.length > 0) {
+      call('glass', rtScene, false, far);
+      copyMat.uniforms.uTex.value = rtScene.texture; r.setRenderTarget(rtBehind); r.render(sCopy, cam);
+    }
+    call('glass', rtScene, false, far.length > 0 ? inGlass.filter((d) => !far.includes(d)) : inGlass);
     call('front', rtScene, false);
     // What lies over the scene (the interface's panels): drawn into the scene after the front, before the glow and the
     // post, never into the mirror.
@@ -953,7 +977,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [cloud.geometry, ...rainGeo, ...rainMirrorGeo, ringGeo, ...crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
     bolt.dispose();
-    snowCap?.dispose();
+    snowCap?.dispose(); backCloud?.dispose();
     (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
     pano.dispose();
     publishGlass(renderer, null);
