@@ -16,12 +16,12 @@ import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, 
 import { nightPicture, type NightPicture } from './night';
 import type { GridRectangle } from './projection';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
-import { drawTowns, townSpecks, type TownsDrawn } from './towns';
+import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
 export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
 export { buildLandMesh, buildLandMeshOf, extentOfBox, landBox, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 export { nightLight, nightPicture, type NightPicture } from './night';
-export { drawTowns, shareOf, specksOfTown, townSpecks, townsTurns, type TownSpecks, type TownsDrawn } from './towns';
+export { drawTowns, shareOf, specksOfTown, speckOverCut, townSpecks, townsCutM, townsTurns, TOWNS_HOLD, TOWNS_VERT, type TownSpecks, type TownsDrawn } from './towns';
 export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
 
 /** What the land is given by who registers it (the stage). Nothing here is a number of the land's own. */
@@ -114,6 +114,15 @@ function topPicture(bytes: Uint8Array, width: number, height: number, fine: bool
  * What it has not done when the slab is first handed over is done then, at once.
  */
 export interface LandDrawer extends PartDrawer { warm(frame: WorldFrame): void }
+
+/**
+ * How far under its place the land that comes late stands at `share` of its rise, metres (0 or less): from its highest
+ * point `COME.underM` under the resting water, eased, to its place. At share 0 nothing of it is over the water.
+ */
+export function comeDropM(share: number, highestM: number): number {
+  const come = share * share * (3 - 2 * share);
+  return come < 1 ? -(1 - come) * (highestM + COME.underM) : 0;
+}
 
 /** The drawer of the Map's land. */
 export function landPart(given: LandGiven): (...context: Parameters<PartFactory>) => LandDrawer {
@@ -279,8 +288,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place.
-          const come = share * share * (3 - 2 * share);
-          model.makeTranslation(one.middle[0], come < 1 ? -(1 - come) * (one.land.highest.y + COME.underM) : 0, one.middle[1]);
+          model.makeTranslation(one.middle[0], comeDropM(share, one.land.highest.y), one.middle[1]);
           // A line's width is the screen's (device pixels). A live frame may be drawn coarser than the screen (the level's cap):
           // the width is then told in the frame's own pixels. A capture is drawn at the screen's own ratio. While the lines
           // grow in, both of the line's two widths are drawn in by the same length, so a line begins as none and is never a
@@ -291,7 +299,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // The eye's own pass takes the top and the wall; the pass of what faces away and the water's mirror take the foot and the wall.
           if ((pass.name === FRONT_PASS ? one.front : one.under).draw(pass, model)) draws += 1;
           // The towns' lights lie on the top: in the eye's pass, after the body, grown in with its lines and cut at the water with it.
-          if (pass.name === FRONT_PASS) one.towns?.draw(pass.camera, model, { share: grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : WATER_CUT.levelM, ...(pass.frame.events ? { events: pass.frame.events } : {}), reducedMotion: pass.frame.reducedMotion, motionBars: pass.frame.motionBars });
+          if (pass.name === FRONT_PASS) one.towns?.draw(pass.camera, model, { share: grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(share, WATER_CUT.levelM), ...(pass.frame.events ? { events: pass.frame.events } : {}), reducedMotion: pass.frame.reducedMotion, motionBars: pass.frame.motionBars });
         });
       },
       warm(frame) {
