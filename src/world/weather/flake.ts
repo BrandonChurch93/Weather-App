@@ -1,7 +1,9 @@
 // The snow flake's body: a closed mesh for the glass's dress (src/world/glass/dress.ts). Six arms in one plane, each a
 // long ridged crystal (two four-sided points joined at a waist) with pairs of barbs, and a six-sided plate at the
 // middle. The pieces run into each other at the plate and where a barb leaves its arm; each is closed, its faces flat
-// and turned outward. The small snow between the flakes is round grains; the driven flake is the shutter's fleck.
+// and turned outward. The small snow between the flakes is round grains; the driven flake is the shutter's fleck, a
+// flat round body turned to the eye whose normals are a ball's, so its own cover at the outline (the dress's
+// `edgeCoverPx`) fades it from its middle to nothing at its edge.
 import { SNOW } from './settings';
 
 export interface FlakeMesh { positions: Float32Array; normals: Float32Array; indices: Uint16Array; radius: number; piece?: Float32Array }
@@ -75,15 +77,25 @@ export function grainTriangles(sizeM: number): P[][] {
   });
 }
 
-/** A driven flake as the shutter leaves it: one crystal `sizeM` long along x, `SNOW.driving.wide` of that across and through. */
-export function streakTriangles(sizeM: number): P[][] {
-  const half = (SNOW.driving.wide * sizeM) / 2;
-  return crystal([-sizeM / 2, 0], [sizeM / 2, 0], half, half, 0.5);
+/**
+ * The driven flake's fleck: a flat round body `sizeM` across in its own x and y, `SNOW.driving.sides` sides, a face
+ * to +z and one to -z. Each corner carries the normal a ball has there (the middle looks along z, the edge looks
+ * outward in the plane), so turned to the eye its turn from the sight falls evenly from the middle to the edge
+ * however it is stretched in its plane. Its triangles, each corner with its normal.
+ */
+export function fleckTriangles(sizeM: number): { at: P; normal: P }[][] {
+  const sides = SNOW.driving.sides, out: { at: P; normal: P }[][] = [];
+  const rim = (i: number): { at: P; normal: P } => { const a = (i / sides) * 2 * Math.PI; return { at: [(Math.cos(a) * sizeM) / 2, (Math.sin(a) * sizeM) / 2, 0], normal: [Math.cos(a), Math.sin(a), 0] }; };
+  for (let i = 0; i < sides; i++) {
+    out.push([{ at: [0, 0, 0], normal: [0, 0, 1] }, rim(i), rim(i + 1)], [{ at: [0, 0, 0], normal: [0, 0, -1] }, rim(i + 1), rim(i)]);
+  }
+  return out;
 }
 
 /** `pieces` flakes of one size as one mesh of pieces (GlassMesh.piece): each stands at its own place when drawn. */
-export function flakesMesh(sizeM: number, make: 'large' | 'small' | 'driving', pieces: number): FlakeMesh {
-  const triangles = make === 'driving' ? streakTriangles(sizeM) : make === 'small' ? grainTriangles(sizeM) : flakeTriangles(sizeM, true), each = triangles.length * 3;
+export function flakesMesh(sizeM: number, make: 'large' | 'small' | 'fleck', pieces: number): FlakeMesh {
+  const fleck = make === 'fleck' ? fleckTriangles(sizeM) : null;
+  const triangles: P[][] = fleck ? fleck.map((triangle) => triangle.map((corner) => corner.at)) : make === 'small' ? grainTriangles(sizeM) : flakeTriangles(sizeM, true), each = triangles.length * 3;
   const positions = new Float32Array(each * 3 * pieces), normals = new Float32Array(each * 3 * pieces), piece = new Float32Array(each * pieces), indices = new Uint16Array(each * pieces);
   if (each * pieces > 65535) throw new Error(`flakesMesh: ${each * pieces} corners are more than one mesh holds`);
   for (let p = 0; p < pieces; p++) {
@@ -92,10 +104,10 @@ export function flakesMesh(sizeM: number, make: 'large' | 'small' | 'driving', p
       triangle.forEach((corner, c) => {
         const i = p * each + t * 3 + c;
         positions.set(corner, i * 3);
-        normals.set([n[0] / length, n[1] / length, n[2] / length], i * 3);
+        normals.set(fleck ? fleck[t]![c]!.normal : [n[0] / length, n[1] / length, n[2] / length], i * 3);
         piece[i] = p; indices[i] = i;
       });
     });
   }
-  return { positions, normals, indices, radius: (SNOW.shape.wide * sizeM) / 2, piece };
+  return { positions, normals, indices, radius: ((fleck ? SNOW.driving.wide : SNOW.shape.wide) * sizeM) / 2, piece };
 }

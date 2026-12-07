@@ -24,6 +24,7 @@ import { stormSlabPart } from './land/storm';
 import { createFramePipeline, registerWorldParts } from './pipeline';
 import { registerSmallParts } from './small';
 import { registerWeatherParts } from './weather/parts';
+import { registerVapourParts } from './vapour/parts';
 import { registerStageParts } from './stage';
 
 const RAD = Math.PI / 180;
@@ -93,6 +94,14 @@ export interface PartDrawer {
    * in each of its passes (a pass before this drawer's first is handed the last frame's). An object it does not carry comes back as it is.
    */
   riding?(object: WorldObject): WorldObject;
+  /**
+   * THE DOOR BEHIND THE PRELOADER (kit/03-METHOD.md, part 16: every buffer the card will need is made behind the preloader;
+   * three.js makes a geometry's buffers at its first draw). Called once for every registered part through the world's
+   * `warmBuffers()`, before a frame is shown: a drawer makes here what its first draw would otherwise make in a frame the
+   * visitor sees. It changes nothing a frame shows: what it draws it draws into a target of its own, and the target that
+   * was bound is put back after it by the world. Not the land's `warm(frame)`, which is its work ahead in slices.
+   */
+  warmBuffers?(renderer: WebGLRenderer): void;
   dispose(): void;
 }
 
@@ -123,6 +132,12 @@ export interface World {
    * that depends on when a file came draws, and while `unsettled()` waits for this and draws again (src/capture/drawn.ts).
    */
   settled(): Promise<void>;
+  /**
+   * Behind the preloader, ONE part a call (part 16: the warm-up goes in slices, its bar from a list written ahead, which
+   * is `builtParts()`): the next registered part's drawer is made and its `warmBuffers` (`PartDrawer`) called. Gives how
+   * many parts are left; with none left a call does nothing and gives 0. The stand-in drawer alone has no built part: 0.
+   */
+  warmBuffers(): number;
   dispose(): void;
 }
 
@@ -134,6 +149,27 @@ async function appFile(path: string): Promise<Uint8Array> {
 }
 
 const registry = new Map<string, PartFactory>();
+
+/**
+ * The door behind the preloader, the world's half, one part a call: the first part of `parts` that is not in `done` goes
+ * into it, its drawer is made (a drawer is made by being asked for) and its `warmBuffers` called where it has one.
+ * `part`: the part met now (null: none was left, nothing done); `called`: whether its drawer had the door; `left`: how
+ * many parts of the list are still to be met.
+ */
+export function warmNext(renderer: WebGLRenderer, parts: Iterable<string>, drawerOf: (part: string) => PartDrawer | null, done: Set<string>): { part: string | null; called: boolean; left: number } {
+  let part: string | null = null;
+  let left = 0;
+  for (const name of parts) {
+    if (done.has(name)) continue;
+    if (part === null) part = name; else left += 1;
+  }
+  if (part === null) return { part, called: false, left };
+  done.add(part);
+  const drawer = drawerOf(part);
+  if (!drawer?.warmBuffers) return { part, called: false, left };
+  drawer.warmBuffers(renderer);
+  return { part, called: true, left };
+}
 
 /** Gives a part its built drawer. The name is a part name of parts/PARTS.json. Parts are drawn in the order they were registered. */
 export function registerPart(name: string, factory: PartFactory): void {
@@ -171,6 +207,9 @@ export function createWorld(options: WorldOptions): World {
   // The stand-in drawer alone makes no pipeline: none of its programs or targets is built.
   const pipeline = drawnBy === 'pipeline' ? createFramePipeline(context) : null;
   const built = new Map<string, PartDrawer>();
+  // The door behind the preloader: the parts met by `warmBuffers()`, and those of them whose drawer had the door.
+  const warmMet = new Set<string>();
+  const warmed: string[] = [];
   // `reducedMotion` is the frame's own word as the world received it (law M10), so a check can read what the drawers were handed.
   let last: { unit: string; stagedBy: string; objects: number; reducedMotion: boolean; builtParts: string[]; standInParts: string[]; calls: number; triangles: number } | null = null;
 
@@ -271,12 +310,23 @@ export function createWorld(options: WorldOptions): World {
       world: 'stage',
       drawer: drawnBy,
       registered: builtParts(),
+      warmed: [...warmed],
+      warmLeft: pipeline ? builtParts().length - warmMet.size : 0,
       last,
       pipeline: pipeline ? pipeline.info() : null,
       parts: Object.fromEntries([...built].filter(([, drawer]) => drawer.info !== undefined).map(([part, drawer]) => [part, drawer.info!()])),
     }),
     unsettled: () => waiting.size > 0,
     settled: () => Promise.allSettled([...waiting]).then(() => undefined),
+    warmBuffers() {
+      if (!pipeline) return 0;
+      const target = renderer.getRenderTarget();
+      try {
+        const now = warmNext(renderer, registry.keys(), drawerOf, warmMet);
+        if (now.part !== null && now.called) warmed.push(now.part);
+        return now.left;
+      } finally { renderer.setRenderTarget(target); }
+    },
     dispose() {
       pipeline?.dispose();
       standIn.dispose();
@@ -288,6 +338,7 @@ export function createWorld(options: WorldOptions): World {
 
 // The world's built parts (sky, light, rainbow, glass, water, rain): registered once the registry exists.
 registerWorldParts(registerPart);
+registerVapourParts(registerPart);
 registerWeatherParts(registerPart); // src/world/weather/parts.ts: the weather's built parts (the snow), after the world's
 // THE MAP'S LAND (src/world/land/, the land's builder's), hung in place of the stage's box: the part `map-slab`, laid by the
 // stage's one function (src/scenes/map/land.ts says what it is given). Its files are the app's own (public/land/), read by

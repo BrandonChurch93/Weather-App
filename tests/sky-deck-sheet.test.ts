@@ -113,11 +113,15 @@ describe('the sun through the deck\'s sheet', () => {
     const seen = (share: number, sine: number) => 1 - Math.pow(1 - share, 1 / Math.max(sine, DECK_SHEET.slantLeast));
     for (const share of Object.values(DECK_SHEET.shareByKind)) {
       expect(seen(share, 1)).toBeCloseTo(share, 12);
-      // Under one hundredth at the top of the frame (the sine about a half), over a half at the line.
+      // Under one hundredth at the top of the frame (the sine about a half). At the line a soft pale haze and no
+      // line (the lead's ruling of 7:00 PM MT, Dec 6, 2026, point 3: the pictures have no hard white band): the
+      // sheet is seen there by a share between a twentieth and a third, the same over the lowest slantLeast.
       expect(seen(share, 0.5)).toBeLessThan(0.01);
-      expect(seen(share, 0)).toBeGreaterThan(0.5);
+      expect(seen(share, 0)).toBeGreaterThan(0.05);
+      expect(seen(share, 0)).toBeLessThan(1 / 3);
+      expect(seen(share, DECK_SHEET.slantLeast)).toBe(seen(share, 0));
       let last = seen(share, 0);
-      for (const sine of [0.01, 0.02, 0.05, 0.1, 0.3, 1]) { const now = seen(share, sine); expect(now).toBeLessThan(last); last = now; }
+      for (const sine of [0.05, 0.1, 0.3, 1]) { const now = seen(share, sine); expect(now).toBeLessThan(last); last = now; }
     }
     expect(SKY).toContain(`1.0 - safePow(1.0 - uNightCloud.z, 1.0 / max(up.y, ${String(DECK_SHEET.slantLeast)})`);
   });

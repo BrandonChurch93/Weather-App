@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, CLEAR_DAY, DECK, DECK_SHEET, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, STARS, AURORA, SHORE } from './constants';
+import { AIR, BANK, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, STARS, AURORA, AURORA_MAP, SHORE } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
@@ -96,6 +96,8 @@ uniform vec3 uAurora;
 // The sun through the deck's sheet, a share of the sun where it meets the sky's cloud (air.ts deckThrough).
 uniform float uDeckThrough;
 uniform vec3 uDeckSeen;
+// A day sheet's relief (the hollows' share, the masses' gain, the band's height) and its band's gain (DECK_RELIEF).
+uniform vec3 uDeckRelief, uDeckBand;
 uniform vec3 uDeckDusk;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
@@ -114,6 +116,7 @@ export const SKY = /* glsl */ `${SKY_DECLARE}
 ${SHADE_GLSL}
 const vec3 SKY_RAYLEIGH = ${v3(D.rayleigh)};
 const vec3 SKY_OZONE = ${v3(D.ozone)};
+uniform sampler2D uAuroraMap;
 vec3 skyAurora(vec3 up);
 float skyShore(vec3 up);
 float skyAirMass(float y){ float a = ${f(SHELL)} * max(y, 0.0); return sqrt(a * a + ${f(2 * SHELL + 1)}) - a; }
@@ -579,10 +582,16 @@ float skyDeckHeap(float az, float h, float swing){
   return ${f(DECK_SHUT.mass.share)} * texture(uNoise, vec3(az * ${f(DECK_SHUT.mass.turns / (2 * Math.PI))}, h * ${f(DECK_SHUT.mass.turns * DECK_SHUT.mass.tall / (2 * Math.PI))}, 0.17 + ${f(DECK_SHUT.swing.mass)} * swing)).r
     + ${f(DECK_SHUT.puff.share)} * (texture(uNoise, vec3(az * ${f(DECK_SHUT.puff.turns / (2 * Math.PI))}, h * ${f(DECK_SHUT.puff.turns * DECK_SHUT.puff.tall / (2 * Math.PI))}, 0.41 + ${f(DECK_SHUT.swing.mass)} * swing)).g - 0.5);
 }
-vec3 skyDeckRelief(vec3 up, float soft){
+// The billow of a heaped deck on a sight line: near 0 in a hollow, 1 and over on a lit mass. thick: how far the line
+// stands toward the thick side. form: 0, the storm's one core to one side; 1, the day sheets' two thick sides with
+// an open middle (DECK_RELIEF.form).
+float skyDeckBillow(vec3 up, float soft, float form, out float thick){
   float y = max(up.y, 0.0);
-  float az = safeAtan(up.x, -up.z);
-  float h = log(y + ${f(DECK_SHUT.chart.floor)});
+  // The day sheets' masses are smaller: their chart is read finer (DECK_RELIEF.form.finer, a whole number so the
+  // bearing closes on itself).
+  float finer = mix(1.0, ${f(DECK_RELIEF.form.finer)}, form);
+  float az = safeAtan(up.x, -up.z) * finer;
+  float h = log(y + ${f(DECK_SHUT.chart.floor)}) * finer;
   // The stream that returns each loop (MOTION 2.3): no drift, the field's third coordinate swings once a loop.
   float turn = 6.28318530718 * uLoop;
   float heap = skyDeckHeap(az, h, sin(turn));
@@ -595,15 +604,20 @@ vec3 skyDeckRelief(vec3 up, float soft){
     rise *= 1.0 - over;
   }
   // The storm's own shape (DECK_SHUT.side): thin toward one side of the frame, its thick raining core toward the other.
-  float toCore = dot(safeNormalize2(up.xz), vec2(${f(Math.sin(DECK_SHUT.side.coreDeg * Math.PI / 180))}, ${f(-Math.cos(DECK_SHUT.side.coreDeg * Math.PI / 180))}));
-  float thick = smoothstep(${f(DECK_SHUT.side.across[0])}, ${f(DECK_SHUT.side.across[1])}, toCore);
-  heap += mix(${f(DECK_SHUT.side.heap[0])}, ${f(DECK_SHUT.side.heap[1])}, thick) * (1.0 - soft);
+  vec2 level = safeNormalize2(up.xz);
+  float toCore = mix(dot(level, vec2(${f(Math.sin(DECK_SHUT.side.coreDeg * Math.PI / 180))}, ${f(-Math.cos(DECK_SHUT.side.coreDeg * Math.PI / 180))})), abs(level.x), form);
+  thick = smoothstep(mix(${f(DECK_SHUT.side.across[0])}, ${f(DECK_RELIEF.form.across[0])}, form), mix(${f(DECK_SHUT.side.across[1])}, ${f(DECK_RELIEF.form.across[1])}, form), toCore);
+  heap += mix(mix(${f(DECK_SHUT.side.heap[0])}, ${f(DECK_SHUT.side.heap[1])}, thick), mix(${f(DECK_RELIEF.form.heap[0])}, ${f(DECK_RELIEF.form.heap[1])}, thick), form) * (1.0 - soft);
   float billow = smoothstep(${f(DECK_SHUT.edge[0])}, ${f(DECK_SHUT.edge[1])}, mix(heap, 0.5, soft));
   // The under side is lit: a mass is brighter where the heap rises over it on the chart.
   billow = clamp(billow * (1.0 + ${f(DECK_SHUT.under.gain)} * rise * (1.0 - soft)), 0.0, ${f(DECK_SHUT.under.most)});
   billow *= mix(1.0, ${f(DECK_SHUT.core.share)}, smoothstep(${f(DECK_SHUT.core.from)}, ${f(DECK_SHUT.core.to)}, y));
-  billow = mix(billow, 1.0, ${f(DECK_SHUT.veil.most)} * (1.0 - smoothstep(0.0, ${f(DECK_SHUT.veil.top)}, y)));
-  float low = exp(-y / ${f(DECK_SHUT.side.lowUp)});
+  return mix(billow, 1.0, ${f(DECK_SHUT.veil.most)} * (1.0 - form) * (1.0 - smoothstep(0.0, ${f(DECK_SHUT.veil.top)}, y)));
+}
+vec3 skyDeckRelief(vec3 up, float soft){
+  float thick;
+  float billow = skyDeckBillow(up, soft, 0.0, thick);
+  float low = exp(-max(up.y, 0.0) / ${f(DECK_SHUT.side.lowUp)});
   vec3 side = mix(mix(vec3(${DECK_SHUT.side.thinHigh.map(f).join(', ')}), vec3(${DECK_SHUT.side.thinLow.map(f).join(', ')}), low),
     mix(vec3(${DECK_SHUT.side.coreHigh.map(f).join(', ')}), vec3(${DECK_SHUT.side.coreLow.map(f).join(', ')}), low), thick);
   return mix(vec3(${DECK_SHUT.dark.map(f).join(', ')}), vec3(${DECK_SHUT.light.map(f).join(', ')}), billow) * side;
@@ -621,6 +635,13 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // Where no cloud hides it, the air itself is seen through the same shade and rain.
   air = mix(air, under, shade);
   vec3 sky = mix(air, cloud.rgb, cloud.a);
+  // A day sheet's relief (DECK_RELIEF): the hollows' share and the masses' gain of the sheet as it is seen. Then the
+  // pale band low over the line: a gain by channel, less toward the frame's right; 0 in a kind with none.
+  if(uDeckRelief.y > 0.0){
+    float thick;
+    sky *= mix(uDeckRelief.x, uDeckRelief.y, skyDeckBillow(up, soft, 1.0, thick));
+  }
+  sky *= 1.0 + uDeckBand * exp(-max(up.y, 0.0) / max(uDeckRelief.z, 0.001)) * mix(1.0, ${f(DECK_RELIEF.lean)}, smoothstep(${f(DECK_RELIEF.leanAcross[0])}, ${f(DECK_RELIEF.leanAcross[1])}, up.x));
   // A clear kind (uNightCloud.z 0) has no deck at any hour: its sky is the clear air alone, with none of the shower's
   // cloud, shade or rain on the sight line. Every other kind is the sky as it was, to the bit.
   // A kind of broken cloud (a share between) is seen through its gaps, which close toward the horizon (DECK_SHEET).
@@ -666,38 +687,12 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   if(uAurora.y > 0.0){ float shore = skyShore(up); foot *= shore; night *= shore; }
   return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer)) * foot + night, cloud.a);
 }
-// One curtain of the northern lights (AURORA): an upright sheet on a line north of the eye (away km due north,
-// lean km further for each km east), bent along its length. h: the level direction of the sight line; rise: its
-// rise over its run; north: the cosine of its bearing. The place where the sight line meets the sheet is found by
-// three steps toward it; the height there, over a round earth, gives the colour: nothing under the lower edge, the
-// green from it up and brightest at it, the purple top above where the length has one.
-vec3 skyCurtain(vec2 h, float rise, float north, float away, float lean, float fi){
-  float den = north - lean * h.x;
-  if(den < 0.05) return vec3(0.0);
-  float turn = 6.28318530718 * uLoop, t = away / den, x = h.x * t;
-  for(int k = 0; k < 3; k++){
-    t = (away + ${f(AURORA.bendKm)} * sin(x / ${f(AURORA.bendOverKm)} + fi * 1.7) + ${f(AURORA.foldKm)} * sin(6.28318530718 * x / ${f(AURORA.rayTileKm)} + fi * 2.9 - turn)) / den;
-    x = h.x * t;
-  }
-  float above = t * rise + t * t / ${f(2 * AURORA.earthKm)} - ${f(AURORA.baseKm)};
-  if(above < ${f(-(AURORA.liftKm + AURORA.ragKm) / 2)}) return vec3(0.0); // under the lowest the lower edge can stand: nothing, and nothing read
-  vec2 lump = texture(uNoise, vec3(x / ${f(AURORA.patchTileKm)} + fi * 0.37, fi * 0.21 + 0.1, 0.3)).rg;
-  float fine = texture(uNoise, vec3(x / ${f(AURORA.fineTileKm)} - uLoop + fi * 0.83, fi * 0.29 + 0.2, 0.1)).g;
-  float ray = mix(texture(uNoise, vec3(x / ${f(AURORA.rayTileKm)} - uLoop + fi * 0.61, fi * 0.43 + 0.5, 0.7)).r, fine, ${f(AURORA.fineShare)});
-  above -= ${f(AURORA.liftKm)} * (lump.g - 0.5) + ${f(AURORA.ragKm)} * (fine - 0.5);
-  float lit = smoothstep(${f(AURORA.patch[0])}, ${f(AURORA.patch[1])}, lump.r) * mix(${f(AURORA.rayLeast)}, 1.0, smoothstep(0.3, 0.7, ray));
-  float high = max(above, 0.0);
-  float green = smoothstep(0.0, ${f(AURORA.edgeKm)}, above) * (exp(-high / (${f(AURORA.greenKm)} * (0.5 + ray))) + ${f(AURORA.edgeGain)} * exp(-high / ${f(AURORA.edgeGlowKm)}));
-  float top = smoothstep(${f(AURORA.topKm[0])}, ${f(AURORA.topKm[1])}, above) * exp(-max(above - ${f(AURORA.topKm[1])}, 0.0) / ${f(AURORA.topKm[2])}) * smoothstep(${f(AURORA.topPatch[0])}, ${f(AURORA.topPatch[1])}, lump.g) * (0.5 + ray);
-  return lit * (${v3(AURORA.green)} * green + ${v3(AURORA.top)} * top) * min(1.0 / den, ${f(AURORA.slantMost)}) * smoothstep(0.05, 0.3, den);
-}
-// The curtains together, through the whole air on the sight line.
+// The curtains together, read from their own map (AURORA_MAP; panorama.ts draws it once a frame at its own size, so a
+// pixel of the frame pays one read for them), through the whole air on the sight line.
 vec3 skyAurora(vec3 up){
-  float run = sqrt(max(1.0 - up.y * up.y, 1e-4));
-  vec2 h = up.xz / run;
-  vec3 sum = vec3(0.0);
-${AURORA.farKm.map((km, i) => `  sum += skyCurtain(h, up.y / run, -h.y, ${f(km)}, ${f(AURORA.leanBy[i])}, ${f(i)});`).join('\n')}
-  return uAurora.x * sum * exp(-(SKY_RAYLEIGH * skyAirMass(up.y) + uHaze * skyHazeMass(up.y)));
+  float across = safeAtan(up.x, -up.z) / ${f((2 * AURORA_MAP.spanDeg * Math.PI) / 180)} + 0.5;
+  if(across <= 0.0 || across >= 1.0) return vec3(0.0);
+  return uAurora.x * texture(uAuroraMap, vec2(across, up.y)).rgb * exp(-(SKY_RAYLEIGH * skyAirMass(up.y) + uHaze * skyHazeMass(up.y)));
 }
 // How much of the sky's light the dark shore lets show (SHORE): all of it over the ridge, SHORE.keep of it under.
 float skyShore(vec3 up){
@@ -762,3 +757,43 @@ vec3 skySharp(vec3 d){
   return col;
 }
 `;
+
+// The northern lights' map (AURORA_MAP): the curtains alone, before their strength and the air on the sight line,
+// for every bearing they can stand at and every height. Across is the bearing from north, up is the sine of the
+// height, as in the panorama. The program's body; panorama.ts sets the guarded maths before it.
+export const AURORA_CURTAINS = /* glsl */ `
+uniform float uLoop;
+uniform sampler3D uNoise;
+varying vec2 vUv;
+// One curtain of the northern lights (AURORA): an upright sheet on a line north of the eye (away km due north,
+// lean km further for each km east), bent along its length. h: the level direction of the sight line; rise: its
+// rise over its run; north: the cosine of its bearing. The place where the sight line meets the sheet is found by
+// three steps toward it; the height there, over a round earth, gives the colour: nothing under the lower edge, the
+// green from it up and brightest at it, the purple top above where the length has one.
+vec3 skyCurtain(vec2 h, float rise, float north, float away, float lean, float fi){
+  float den = north - lean * h.x;
+  if(den < 0.05) return vec3(0.0);
+  float turn = 6.28318530718 * uLoop, t = away / den, x = h.x * t;
+  for(int k = 0; k < 3; k++){
+    t = (away + ${f(AURORA.bendKm)} * sin(x / ${f(AURORA.bendOverKm)} + fi * 1.7) + ${f(AURORA.foldKm)} * sin(6.28318530718 * x / ${f(AURORA.rayTileKm)} + fi * 2.9 - turn)) / den;
+    x = h.x * t;
+  }
+  float above = t * rise + t * t / ${f(2 * AURORA.earthKm)} - ${f(AURORA.baseKm)};
+  if(above < ${f(-(AURORA.liftKm + AURORA.ragKm) / 2)}) return vec3(0.0); // under the lowest the lower edge can stand: nothing, and nothing read
+  vec2 lump = texture(uNoise, vec3(x / ${f(AURORA.patchTileKm)} + fi * 0.37, fi * 0.21 + 0.1, 0.3)).rg;
+  float fine = texture(uNoise, vec3(x / ${f(AURORA.fineTileKm)} - uLoop + fi * 0.83, fi * 0.29 + 0.2, 0.1)).g;
+  float ray = mix(texture(uNoise, vec3(x / ${f(AURORA.rayTileKm)} - uLoop + fi * 0.61, fi * 0.43 + 0.5, 0.7)).r, fine, ${f(AURORA.fineShare)});
+  above -= ${f(AURORA.liftKm)} * (lump.g - 0.5) + ${f(AURORA.ragKm)} * (fine - 0.5);
+  float lit = smoothstep(${f(AURORA.patch[0])}, ${f(AURORA.patch[1])}, lump.r) * mix(${f(AURORA.rayLeast)}, 1.0, smoothstep(0.3, 0.7, ray));
+  float high = max(above, 0.0);
+  float green = smoothstep(0.0, ${f(AURORA.edgeKm)}, above) * (exp(-high / (${f(AURORA.greenKm)} * (0.5 + ray))) + ${f(AURORA.edgeGain)} * exp(-high / ${f(AURORA.edgeGlowKm)}));
+  float top = smoothstep(${f(AURORA.topKm[0])}, ${f(AURORA.topKm[1])}, above) * exp(-max(above - ${f(AURORA.topKm[1])}, 0.0) / ${f(AURORA.topKm[2])}) * smoothstep(${f(AURORA.topPatch[0])}, ${f(AURORA.topPatch[1])}, lump.g) * (0.5 + ray);
+  return lit * (${v3(AURORA.green)} * green + ${v3(AURORA.top)} * top) * min(1.0 / den, ${f(AURORA.slantMost)}) * smoothstep(0.05, 0.3, den);
+}
+void main(){
+  float y = clamp(vUv.y, 0.0, 1.0), run = sqrt(max(1.0 - y * y, 1e-4)), b = (vUv.x - 0.5) * ${f((2 * AURORA_MAP.spanDeg * Math.PI) / 180)};
+  vec2 h = vec2(sin(b), -cos(b));
+  vec3 sum = vec3(0.0);
+${AURORA.farKm.map((km, i) => `  sum += skyCurtain(h, y / run, -h.y, ${f(km)}, ${f(AURORA.leanBy[i])}, ${f(i)});`).join('\n')}
+  gl_FragColor = vec4(sum, 1.0);
+}`;
