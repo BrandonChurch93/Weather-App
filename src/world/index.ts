@@ -92,6 +92,14 @@ export interface PartDrawer {
    * in `behind`, which comes after the glass's first pass (`mirror`). An object it does not carry comes back as it is.
    */
   riding?(object: WorldObject): WorldObject;
+  /**
+   * THE DOOR BEHIND THE PRELOADER (kit/03-METHOD.md, part 16: every buffer the card will need is made behind the preloader;
+   * three.js makes a geometry's buffers at its first draw). Called once for every registered part through the world's
+   * `warmBuffers()`, before a frame is shown: a drawer makes here what its first draw would otherwise make in a frame the
+   * visitor sees. It changes nothing a frame shows: what it draws it draws into a target of its own, and the target that
+   * was bound is put back after it by the world. Not the land's `warm(frame)`, which is its work ahead in slices.
+   */
+  warmBuffers?(renderer: WebGLRenderer): void;
   dispose(): void;
 }
 
@@ -122,6 +130,11 @@ export interface World {
    * that depends on when a file came draws, and while `unsettled()` waits for this and draws again (src/capture/drawn.ts).
    */
   settled(): Promise<void>;
+  /**
+   * Behind the preloader: makes the drawer of every registered part and calls its `warmBuffers` (`PartDrawer`), once a part;
+   * a later call reaches only the parts registered since. The stand-in drawer alone has no built part and calls nothing.
+   */
+  warmBuffers(): void;
   dispose(): void;
 }
 
@@ -133,6 +146,24 @@ async function appFile(path: string): Promise<Uint8Array> {
 }
 
 const registry = new Map<string, PartFactory>();
+
+/**
+ * The door behind the preloader, the world's half: the drawer of every part of `parts` is made (a drawer is made by being
+ * asked for) and its `warmBuffers` called, once a part: a part already in `done` is passed over, and every part met goes
+ * into it. Gives the parts whose drawer had the door and was called now, in the list's order.
+ */
+export function warmParts(renderer: WebGLRenderer, parts: Iterable<string>, drawerOf: (part: string) => PartDrawer | null, done: Set<string>): string[] {
+  const now: string[] = [];
+  for (const part of parts) {
+    if (done.has(part)) continue;
+    done.add(part);
+    const drawer = drawerOf(part);
+    if (!drawer?.warmBuffers) continue;
+    drawer.warmBuffers(renderer);
+    now.push(part);
+  }
+  return now;
+}
 
 /** Gives a part its built drawer. The name is a part name of parts/PARTS.json. Parts are drawn in the order they were registered. */
 export function registerPart(name: string, factory: PartFactory): void {
@@ -170,6 +201,9 @@ export function createWorld(options: WorldOptions): World {
   // The stand-in drawer alone makes no pipeline: none of its programs or targets is built.
   const pipeline = drawnBy === 'pipeline' ? createFramePipeline(context) : null;
   const built = new Map<string, PartDrawer>();
+  // The door behind the preloader: the parts met by `warmBuffers()`, and those of them whose drawer had the door.
+  const warmMet = new Set<string>();
+  const warmed: string[] = [];
   // `reducedMotion` is the frame's own word as the world received it (law M10), so a check can read what the drawers were handed.
   let last: { unit: string; stagedBy: string; objects: number; reducedMotion: boolean; builtParts: string[]; standInParts: string[]; calls: number; triangles: number } | null = null;
 
@@ -263,12 +297,18 @@ export function createWorld(options: WorldOptions): World {
       world: 'stage',
       drawer: drawnBy,
       registered: builtParts(),
+      warmed: [...warmed],
       last,
       pipeline: pipeline ? pipeline.info() : null,
       parts: Object.fromEntries([...built].filter(([, drawer]) => drawer.info !== undefined).map(([part, drawer]) => [part, drawer.info!()])),
     }),
     unsettled: () => waiting.size > 0,
     settled: () => Promise.allSettled([...waiting]).then(() => undefined),
+    warmBuffers() {
+      if (!pipeline) return;
+      const target = renderer.getRenderTarget();
+      try { warmed.push(...warmParts(renderer, registry.keys(), drawerOf, warmMet)); } finally { renderer.setRenderTarget(target); }
+    },
     dispose() {
       pipeline?.dispose();
       standIn.dispose();
