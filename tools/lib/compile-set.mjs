@@ -17,6 +17,18 @@ export const LIVE = [
 ];
 
 /**
+ * The live pages opened once, at one size, in both sets: each waits for a text that only a live page links and
+ * that is the same text on every size. `until`: how the text's piece starts (as `shaderPieces` cuts it);
+ * `mostSeconds`: how long the page is given to link it, after which the page fails by its name.
+ */
+export const ONCE = [
+  // The lay-up of a body marched small (src/world/vapour/body.ts, LIFT): a live page alone marches a body small, and
+  // the one body a page draws is the mist round the crescent (`clear-night-mist`, src/scenes/clear_night). MEASURED
+  // Dec 7, 2026, tree 33 at 363cba20: handed to the driver within 59 s of a fresh iPhone page.
+  { name: 'live clear night', size: 'iphone', query: 'kind=clear_night', route: '', until: 'uniformsampler2DuBodyHalf', mostSeconds: 180 },
+];
+
+/**
  * The steps, in order. `address`: the app put there at the frame's motion time. `move`: the instant `beats` into
  * the move between two addresses (`lengthBeats`: the move's length, left out for the table's own). `cue`: an
  * event fired by name on the frame's bar, the address drawn `laterBars` after it.
@@ -44,6 +56,44 @@ export function setOf(kinds) {
   ];
 }
 
+/**
+ * LET OUT OF THE GATE'S SET (the lead's ruling of Dec 7, 2026, 12:48 PM MT: two sets from one list). The whole set
+ * is every step and every live page above; the gate's set is the whole set less the names here, each with the date
+ * and the measure that let it out: a step that linked no text new on any of the three sizes, and a live level
+ * that linked the same texts as the level kept. The whole set proves this list each time it runs (`judge`): a name
+ * let out that links a text no kept step links FAILS BY NAME and goes back in (strike its line here).
+ */
+export const LET_OUT = [
+  { name: 'kind heavy_rain', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 12, 9, 8 s)' },
+  { name: 'kind fog', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
+  { name: 'kind haze', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
+  { name: 'kind smoke', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
+  { name: 'kind dust', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
+  { name: 'kind tornado', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 9 s)' },
+  { name: 'kind hurricane', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 6, 5 s)' },
+  { name: 'screen tonight', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
+  { name: 'screen week', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
+  { name: 'screen humidity', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 4, 4, 4 s)' },
+  { name: 'map temperature', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 7, 5 s)' },
+  { name: 'map wind', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
+  { name: 'map cloud', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 8, 6 s)' },
+  { name: 'warning', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
+  { name: 'places', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 5 s)' },
+  { name: 'places edit', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 5 s)' },
+  { name: 'search', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 4 s)' },
+  { name: 'sources', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
+  { name: 'move now to map', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 14, 12, 11 s)' },
+  { name: 'close view', date: 'Dec 7, 2026', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 20, 10, 8 s)' },
+  { name: 'live medium', date: 'Dec 7, 2026', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 50, 48, 43 s)' },
+  { name: 'live low', date: 'Dec 7, 2026', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 46, 45, 39 s)' },
+];
+
+/** The gate's set of a list of steps or of live pages: those not let out. */
+export function gateOf(list, letOut = LET_OUT) {
+  const out = new Set(letOut.map((entry) => entry.name));
+  return list.filter((one) => !out.has(one.name));
+}
+
 /** How much of a piece that was not reached is quoted. */
 const MOST_PIECE_CHARS = 60;
 
@@ -55,9 +105,14 @@ const MOST_PIECE_CHARS = 60;
  * `partial`: a part of the set was asked, so a text not reached is told and does not fail.
  * `notLinked`: texts entered as not linked by the product, each { file, starts, why }: the file and how the
  *   text's first piece starts (a line number would move with every change of the file).
+ * `letOut`: the names let out of the gate's set (LET_OUT), each { name, date, measure }. Where a page of the run
+ *   walked one (the whole set does), every text it linked new must be a text a kept step or a kept live page
+ *   links, on any size: else the name fails. A page's step says how many texts stood linked after it (`texts`) and
+ *   how many of them were new (`newTexts`); the page's `texts` are in the order they were linked.
+ * `wholeSet`: the whole set was asked on every size, so a name let out that no page walked is a line to strike.
  * Gives the fails (a run with any ends 1), the lines only told, and the counts.
  */
-export function judge({ pages, pieces, partial = false, notLinked = [] }) {
+export function judge({ pages, pieces, partial = false, notLinked = [], letOut = [], wholeSet = false }) {
   const fails = [];
   const told = [];
   const texts = new Map();
@@ -87,6 +142,32 @@ export function judge({ pages, pieces, partial = false, notLinked = [] }) {
   }
   for (const text of partly) told.push(`${text.at}: ${text.reached} of its ${text.pieces} pieces reached the driver; the others are in a branch no page of the set takes, or are cut out of the text as it is put together: ${text.missed.map((piece) => `"${piece.slice(0, MOST_PIECE_CHARS)}"`).join(', ')}`);
   for (const entry of notLinked) if (!partial && !never.some((text) => entered(text) === entry)) fails.push(`${entry.file} (${entry.starts}) is entered in NOT_LINKED and is reached, or is no longer in src/: strike the entry`);
+  // The list of what is let out, proven by what was walked.
+  const out = new Map(letOut.map((entry) => [entry.name, { entry, walked: false, missing: new Map(), pages: [] }]));
+  const kept = new Set();
+  const outLinked = [];
+  for (const page of pages) {
+    const steps = page.steps ?? [];
+    const runs = steps.length > 0
+      ? steps.map((step) => ({ name: step.name, texts: page.texts.slice(step.texts - step.newTexts, step.texts) }))
+      : [{ name: page.size && page.page.startsWith(`${page.size} `) ? page.page.slice(page.size.length + 1) : page.page, texts: page.texts }];
+    for (const run of runs) {
+      const held = out.get(run.name);
+      if (!held) { for (const text of run.texts) kept.add(text.key); continue; }
+      held.walked = true;
+      outLinked.push({ held, page: page.page, texts: run.texts });
+    }
+  }
+  for (const { held, page, texts: linked } of outLinked) {
+    const missing = linked.filter((text) => !kept.has(text.key));
+    if (missing.length === 0) continue;
+    held.pages.push(page);
+    for (const text of missing) held.missing.set(text.key, text.name || text.key);
+  }
+  for (const [name, held] of out) {
+    if (held.missing.size > 0) fails.push(`${name}: LET OUT of the gate's set (${held.entry.date}: ${held.entry.measure}) and it links ${held.missing.size} text${held.missing.size === 1 ? '' : 's'} no kept step links (${[...held.missing.values()].slice(0, 3).join(', ')}${held.missing.size > 3 ? ', ...' : ''}; on ${held.pages.join(', ')}): it goes back into the gate's set, strike its line in LET_OUT (tools/lib/compile-set.mjs)`);
+    else if (wholeSet && !partial && !held.walked) fails.push(`${name} is entered in LET_OUT and is no step and no live page of the set: strike the entry`);
+  }
   return {
     fails, told,
     programs: pages.reduce((sum, page) => sum + page.programs, 0),

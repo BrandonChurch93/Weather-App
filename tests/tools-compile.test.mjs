@@ -13,7 +13,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
-import { LIVE, judge, setOf } from '../tools/lib/compile-set.mjs';
+import { LET_OUT, LIVE, ONCE, gateOf, judge, setOf } from '../tools/lib/compile-set.mjs';
 import { shaderPieces } from '../tools/lib/strict.mjs';
 
 const folder = mkdtempSync(join(tmpdir(), 'compile-fixture-'));
@@ -120,6 +120,59 @@ test('the judgement: a shader text of src/ no page reached fails the whole set, 
   // An entry that is reached after all, or that names no text of src/, must be struck.
   assert.deepEqual(judge({ pages: [pageOf()], pieces, notLinked: [entry] }).fails, ['src/b.ts (a chu) is entered in NOT_LINKED and is reached, or is no longer in src/: strike the entry']);
   assert.equal(judge({ pages, pieces, notLinked: [{ file: 'src/b.ts', starts: 'another', why: 'gone' }] }).fails.length, 2);
+});
+
+test('the two sets: a name let out that links a text no kept step links fails by its name; one that links none, or only texts a kept step links, passes', () => {
+  const text = (key) => ({ key, name: `text ${key}` });
+  const let1 = { name: 'kind haze', date: 'Dec 7, 2026', measure: 'linked no text new on any size' };
+  const let2 = { name: 'live low', date: 'Dec 7, 2026', measure: 'the same texts as live high' };
+  // A capture that walked three steps: the first linked a and b, the second (let out) none, the third c.
+  const capture = (over = {}) => pageOf({ size: 'desktop', programs: 3, texts: [text('a'), text('b'), text('c')], steps: [{ name: 'kind sunny', texts: 2, newTexts: 2 }, { name: 'kind haze', texts: 2, newTexts: 0 }, { name: 'kind rain', texts: 3, newTexts: 1 }], ...over });
+  const live = (name, keys, size = 'desktop') => pageOf({ page: `${size} ${name}`, size, programs: keys.length, texts: keys.map(text), steps: [] });
+  const good = [capture(), live('live high', ['a', 'd']), live('live low', ['a', 'd'])];
+  assert.deepEqual(judge({ pages: good, pieces, letOut: [let1, let2], wholeSet: true }).fails, []);
+  // The step let out now links a text of its own: it fails by its name, with the text and the page.
+  const grown = capture({ programs: 4, texts: [text('a'), text('b'), text('x'), text('c')], steps: [{ name: 'kind sunny', texts: 2, newTexts: 2 }, { name: 'kind haze', texts: 3, newTexts: 1 }, { name: 'kind rain', texts: 4, newTexts: 1 }] });
+  assert.deepEqual(judge({ pages: [grown, good[1], good[2]], pieces, letOut: [let1, let2], wholeSet: true }).fails,
+    ['kind haze: LET OUT of the gate\'s set (Dec 7, 2026: linked no text new on any size) and it links 1 text no kept step links (text x; on desktop capture): it goes back into the gate\'s set, strike its line in LET_OUT (tools/lib/compile-set.mjs)']);
+  // A text a step let out links first is no fault where a kept step links it on another size.
+  const other = pageOf({ page: 'iphone capture', size: 'iphone', programs: 1, texts: [text('x')], steps: [{ name: 'kind sunny', texts: 1, newTexts: 1 }] });
+  assert.deepEqual(judge({ pages: [grown, other, good[1], good[2]], pieces, letOut: [let1, let2], wholeSet: true }).fails, []);
+  // A live level let out that links a text the kept level does not: by its name.
+  const low = judge({ pages: [capture(), live('live high', ['a', 'd']), live('live low', ['a', 'e']), live('live low', ['a', 'f'], 'ipad')], pieces, letOut: [let1, let2], wholeSet: true }).fails;
+  assert.equal(low.length, 1);
+  assert.match(low[0], /^live low: LET OUT of the gate's set \(Dec 7, 2026: the same texts as live high\) and it links 2 texts no kept step links \(text e, text f; on desktop live low, ipad live low\)/);
+  // The whole set walked no step of that name: the line is to be struck. The gate's set walks none of them and says nothing.
+  assert.deepEqual(judge({ pages: good, pieces, letOut: [let1, let2, { name: 'kind gone', date: 'd', measure: 'm' }], wholeSet: true }).fails, ['kind gone is entered in LET_OUT and is no step and no live page of the set: strike the entry']);
+  assert.deepEqual(judge({ pages: [capture({ texts: [text('a'), text('b'), text('c')], steps: [{ name: 'kind sunny', texts: 2, newTexts: 2 }, { name: 'kind rain', texts: 3, newTexts: 1 }] }), good[1]], pieces, letOut: [let1, let2] }).fails, []);
+});
+
+test('the two sets: the list of what is let out names steps and live pages of the set, each with its date and its measure, and the gate\'s set is the rest', () => {
+  const set = setOf(Object.keys(readJson('config/showcase.json').kinds));
+  const names = new Set([...set, ...LIVE].map((one) => one.name));
+  assert.ok(LET_OUT.length > 0);
+  for (const entry of LET_OUT) {
+    assert.ok(names.has(entry.name), entry.name);
+    assert.match(entry.date, /^[A-Z][a-z]{2} \d{1,2}, 20\d\d$/, entry.name);
+    assert.ok(entry.measure.length > 20, entry.name);
+  }
+  assert.equal(new Set(LET_OUT.map((entry) => entry.name)).size, LET_OUT.length);
+  assert.equal(gateOf(set).length + gateOf(LIVE).length, set.length + LIVE.length - LET_OUT.length);
+  // The gate's set keeps one live level and the page with no word of a level.
+  assert.deepEqual(gateOf(LIVE).map((live) => live.name), ['live high', 'live probe']);
+  assert.equal(gateOf(set)[0].name, set[0].name);
+});
+
+test('the pages opened once: each names a size, a text of src/ it waits for and how long, and is no name of the list of what is let out', () => {
+  const pieces = shaderPieces().flatMap((text) => text.pieces);
+  const sizes = Object.keys(readJson('config/showcase.json').sizes);
+  for (const page of ONCE) {
+    assert.ok(sizes.includes(page.size), page.name);
+    assert.ok(pieces.some((piece) => piece.includes(page.until)), `${page.name}: no shader text of src/ holds ${page.until}`);
+    assert.ok(page.mostSeconds > 0 && page.mostSeconds <= 300, page.name);
+    assert.ok(!LET_OUT.some((entry) => entry.name === page.name) && !LIVE.some((live) => live.name === page.name), page.name);
+  }
+  assert.equal(new Set(ONCE.map((page) => page.name)).size, ONCE.length);
 });
 
 test('the set: every kind of the config, the eight screens, the Map\'s layers, Storm, Places, a move, a fade, the close view, a strike; a live page at each level and one with no word', () => {
