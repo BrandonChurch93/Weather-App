@@ -803,14 +803,15 @@ vec3 skySharp(vec3 d){
   // its length and billows over the loop. Thin ice adds the sun's light and hides little of the air behind it.
   // It is the sharp sky's alone, as the stars are: no mirror, no blurred copy and no light reads it. Where type
   // stands there is none of it, by the blocks' own soft falls and the switch's column, as a day sheet's lit masses
-  // (SCREENS 8, legibility over any sky: the calm zones first); asked only on a streak in a frame with a shade.
+  // (SCREENS 8, legibility over any sky: the calm zones first); asked only on a streak in a frame with a block, so
+  // the close view, which has no type, keeps every streak.
   if(uCirrus > 0.0 && d.y > 0.0){
     vec3 up = skyTurn(d);
     vec2 q = mat2(${f(Math.cos(CIRRUS.lieDeg * Math.PI / 180))}, ${f(Math.sin(CIRRUS.lieDeg * Math.PI / 180))}, ${f(Math.sin(CIRRUS.lieDeg * Math.PI / 180))}, ${f(-Math.cos(CIRRUS.lieDeg * Math.PI / 180))}) * up.xz * ${f(CIRRUS.highKm)} / (up.y + ${f(Math.sqrt(CIRRUS.highKm / (2 * AURORA.earthKm)))});
     q.x += (texture(uNoise, vec3(q / ${f(CIRRUS.bend[0])}, 0.5)).r - 0.5) * ${f(CIRRUS.bend[1])};
     float fibre = texture(uNoise, vec3(q / vec2(${CIRRUS.fibre.map(f).join(', ')}), uLoop)).g;
     float wisp = skyStreakTop(q * vec2(${f(CIRRUS.acrossTimes)}, ${f(CIRRUS.alongTimes)}), vec2(0.0, 1.0), fibre * ${f(CIRRUS.thin)}, ${f(CIRRUS.soft)}) * (1.0 - smoothstep(${f(CIRRUS.side[0])}, ${f(CIRRUS.side[1])}, q.x / (length(q) + 1e-3))) * smoothstep(${f(CIRRUS.lowUp[0])}, ${f(CIRRUS.lowUp[1])}, up.y);
-    if(wisp > 0.0 && uSoftShadeDepth > 0.0){
+    if(wisp > 0.0 && uSoftShadeBlockCount > 0){
       vec2 p = ${FRAME_AT};
       float stands = 0.0;
       ${STANDS_BLOCKS}

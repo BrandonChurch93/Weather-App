@@ -57,9 +57,9 @@ describe('the windy day\'s high cloud', () => {
     expect(term).toContain('uLoop)).g');
     expect(term).not.toMatch(/\b(pow|normalize|asin|acos|atan)\(/);
     // Where type stands there is none of it: the shade's own blocks and the switch's column, the same two lines a
-    // day sheet's lit masses read, asked only on a streak in a frame with a shade.
+    // day sheet's lit masses read, asked only on a streak in a frame with a block: the close view keeps every streak.
     const whole = SKY.slice(from, SKY.indexOf('float open = 0.0;', from));
-    expect(whole).toContain('if(wisp > 0.0 && uSoftShadeDepth > 0.0){');
+    expect(whole).toContain('if(wisp > 0.0 && uSoftShadeBlockCount > 0){');
     expect(whole).toContain('if(uSoftShadeBlockCount > 0) stands = softShadeStands(p);');
     expect(whole).toContain('if(uSoftShadeDepth > 0.0 && uSoftShadePool.z > 0.0) stands = max(stands, softShadeNear(');
     expect(whole).toContain('wisp *= 1.0 - stands;');
