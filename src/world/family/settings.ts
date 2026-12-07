@@ -61,8 +61,8 @@ export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
 export type BuiltCode = (typeof BUILT_CODES)[number];
 /** The codes the family builds for a plate besides `BUILT_CODES`. The small things' drawer (src/world/small/) reads `BUILT_CODES` and takes every code in it from the family whole;
  * I09 on the ring and in the lists is the small things' own (its moon with the gleam), so I09 is named here and not there: on a plate it is the family's, elsewhere it stays theirs.
- * I19 (Thunderstorm at night, `THUNDER_NIGHT`) likewise: on a plate the family's, in two draws. */
-export const PLATE_CODES = ['I09', 'I19'] as const;
+ * I19 (Thunderstorm at night, `THUNDER_NIGHT`) likewise: on a plate the family's, in two draws. I37, I38 and I39 (the half, the gibbous and the full moon, `MOON_BALL`): on a plate the family's, in two draws. */
+export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39'] as const;
 export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
 
 /**
@@ -836,6 +836,29 @@ export const THUNDER_NIGHT = {
   looks: { moon: [0, 1], bolt: [1, 1] },
 } as const;
 
+/** Where the three ball moons stand over the plate, in shares of the span from the icon's middle. */
+const MOON_BALL_AT = [0, -0.02, 0] as readonly [number, number, number];
+/**
+ * I37, I38 and I39 (Half moon, Gibbous, Full moon; kit/spec/MOTION.md 4.5; icons/platform I37 to I39): a ball of clear glass with a pearl-white lit part inside it, the two cut apart by a sharp
+ * line. Two bodies of the one glass, two draws: the whole clear ball first, then the pearl, a half ball a hair larger than the ball (`coreShare` 1.02: the glass writes its depth, so a pearl inside the
+ * ball, at 0.93, was hidden whole behind the ball's front face; the first lit still of Dec 6, 2026, 5:44 PM MT) with its dome turned from the right toward the eye by the code's `turnDeg` (0: the half;
+ * 90: the whole disc), so the line between pearl and clear is the half ball's own edge, a straight line on I37 and half an ellipse on I38. The pearl is a body and not the ball's own light alone because
+ * a light within is a soft bell and cannot draw that sharp line. The drawer turns the pearl to the eye from wherever its plate stands (index.ts, `towardEye`): unturned, the half read as a gibbous on
+ * the row's left plates and as a thin half on its right. The pearl is the moon's own light (a moon is a light, D91): the glass's `inner` light in `NIGHT_MOON.light`'s colour, one wide bell over the pearl (`light.radius`, in ball
+ * radii; `light.at`, its middle from the pearl's own, in ball radii: low and to the right, where the pictures' pearls are brightest; `light.amount`: at 1.6 and 0.8 the pearl burned white with a halo
+ * round it, at 0.3 it was a grey disc; three rounds of LAB stills on Desktop's night row, 5:44 to 5:49 PM MT) and the gleam's band (`MOON.gleam`) crossing it once a loop. No fill, no lamp, no pass, and it throws nothing on the plate or the sea.
+ * `radiusShare`: the ball's radius, of the icon's span (MEASURED on the three pictures: the ball about 0.6 of the plate's width across). `roundShare`: the half ball's edge is rounded by this
+ * share of its radius (D113). Starting numbers, by eye on Desktop's night row beside the three pictures.
+ */
+export const MOON_BALL = {
+  row: 'today-night-moon', codes: ['I37', 'I38', 'I39'] as readonly string[],
+  radiusShare: 0.4, coreShare: 1.02, roundShare: 0.05, turnDeg: { I37: 0, I38: 22, I39: 90 } as Readonly<Record<string, number>>,
+  rings: { medium: 14, small: 6 } as Record<'medium' | 'small', number>, steps: { medium: 40, small: 16 } as Record<'medium' | 'small', number>, roundSteps: { medium: 3, small: 1 } as Record<'medium' | 'small', number>,
+  ball: { rim: 30, rimThin: 6 },
+  pearl: { rim: 4, rimThin: 2, blur: 1 },
+  light: { at: [0.2, -0.2] as readonly [number, number], radius: 1.2, amount: 0.55, gleamHalf: 1 },
+};
+
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
 export const PLACES = {
   I01: { sun: [0, 0, 0] },
@@ -850,6 +873,8 @@ export const PLACES = {
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
   I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.28, 0] },
+  // I37, I38, I39: the ball over the plate's middle, as the three pictures have it (`MOON_BALL.at`).
+  I37: { moon: MOON_BALL_AT }, I38: { moon: MOON_BALL_AT }, I39: { moon: MOON_BALL_AT },
 } as const;
 
 /**

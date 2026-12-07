@@ -1,7 +1,7 @@
 // The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
-import { BOLT, CLOUD, CRYSTAL, DROPS, MOON, PLATE, SMALL_GLASS, STARS, SUN } from './settings';
+import { BOLT, CLOUD, CRYSTAL, DROPS, MOON, MOON_BALL, PLATE, SMALL_GLASS, STARS, SUN } from './settings';
 
 export type Scale = 'medium' | 'small';
 
@@ -138,6 +138,21 @@ export function sunBallMesh(widthM: number, scale: Scale, fine = 1, shape: SunSh
   const half: [number, number, number][] = [];
   for (let k = 0; k <= rings; k++) { const t = Math.PI * (k / rings) - Math.PI / 2; half.push([k === 0 || k === rings ? 0 : ball * Math.cos(t), ball * Math.sin(t), ball]); }
   return lathe(half, SUN.steps[scale] * fine);
+}
+
+/**
+ * A half ball, closed (the pearl of I37 to I39): a dome over a flat face, the edge between the two rounded (`MOON_BALL.roundShare`), about the whole ball's middle. Its dome looks right (+x),
+ * turned `turnDeg` about the vertical toward the eye (+z): 0, a half disc on the right; 90, the whole disc.
+ */
+export function halfBallMesh(radiusM: number, turnDeg: number, scale: Scale): FamilyMesh {
+  const R = radiusM, a = R * MOON_BALL.roundShare, c = Math.sqrt(Math.max((R - a) * (R - a) - a * a, 0)), meet = Math.atan2(a, c), flat = SMALL_GLASS.flatRadiusM;
+  const profile: [number, number, number][] = [[0, 0, flat], [c / 2, 0, flat], [c, 0, flat]];
+  for (let s = 1; s <= MOON_BALL.roundSteps[scale]; s++) { const t = -Math.PI / 2 + (meet + Math.PI / 2) * (s / MOON_BALL.roundSteps[scale]); profile.push([c + a * Math.cos(t), a + a * Math.sin(t), a]); }
+  for (let k = 1; k <= MOON_BALL.rings[scale]; k++) { const e = meet + (Math.PI / 2 - meet) * (k / MOON_BALL.rings[scale]); profile.push([k === MOON_BALL.rings[scale] ? 0 : R * Math.cos(e), R * Math.sin(e), R]); }
+  const mesh = lathe(profile, MOON_BALL.steps[scale]), t = (turnDeg * Math.PI) / 180, co = Math.cos(t), si = Math.sin(t);
+  // The lathe's axis (up) laid over to the right, then turned about the vertical toward the eye: two turns, so the faces keep their winding.
+  for (const set of [mesh.positions, mesh.normals]) for (let v = 0; v < set.length; v += 3) { const x = set[v + 1], y = -set[v], z = set[v + 2]; set[v] = x * co - z * si; set[v + 1] = y; set[v + 2] = x * si + z * co; }
+  return mesh;
 }
 
 /** The sun's rays in the plane that faces the camera: clear fingers with round tips, of unequal reach, each slightly bent. One mesh. */
