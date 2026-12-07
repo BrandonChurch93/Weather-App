@@ -86,18 +86,18 @@ describe('the drops in flight', () => {
   // 144's count of runs by level (64, and 32 for a thinned list): one rule for every list, level and size.
   it('cuts a list whose mark is named into runs of at least the setting\'s triangles, at most the runs asked and never none: every kept slot once, in the list\'s order, and no drop of an asked age left out', () => {
     expect(RAIN.flight.parts).toBe(64);
-    const least = RAIN.flight.runTriangles;
-    expect(least).toBeGreaterThan(0);
+    const least = RAIN.flight.runTriangles, leastMarks = RAIN.flight.runMarks;
+    expect(least).toBeGreaterThan(0); expect(leastMarks).toBeGreaterThan(0);
     expect(flightParts(births, parts)).toEqual(runs); // no mark named: the runs asked, to the number
     const kept = (inUse: number) => births.filter((_, id) => slotInUse(id, inUse, count));
     const crowns = births.filter((_, i) => i % 15 === 0);
     // [the list, the triangles of its mark]: the strokes whole and at the shares the levels keep, the crowns, and marks dear enough to reach the most runs
     for (const [list, each] of [[births, 2], [kept(Math.round(count * RAIN.levelCount.low)), 2], [kept(Math.round(count * 0.55)), 2], [kept(Math.round(count * 0.65)), 2], [crowns, 64], [births, 64], [births.slice(0, 40), 2]] as const) {
-      const cut = flightParts(list, parts, each), want = Math.max(1, Math.min(parts, Math.floor((list.length * each) / least)));
+      const cut = flightParts(list, parts, each), want = Math.max(1, Math.min(parts, Math.floor(list.length / Math.max(least / each, leastMarks))));
       expect(cut).toHaveLength(want);
       expect(cut[0].from).toBe(0); expect(cut[cut.length - 1].to).toBe(list.length);
       for (let n = 1; n < cut.length; n++) expect(cut[n].from).toBe(cut[n - 1].to); // every kept slot once, in the list's order
-      if (want > 1) for (const run of cut) expect((run.to - run.from + 1) * each).toBeGreaterThanOrEqual(least); // a run holds the setting's triangles, to one mark's rounding
+      if (want > 1) for (const run of cut) { expect((run.to - run.from + 1) * each).toBeGreaterThanOrEqual(least); expect(run.to - run.from + 1).toBeGreaterThanOrEqual(leastMarks); } // a run holds the setting's triangles and the setting's marks, to one mark's rounding
       expect(flightParts(list, parts, { index: { count: each * 3 }, attributes: {} })).toEqual(cut); // the mark itself says the same as its triangles
       let lost = 0, shownMost = 0;
       for (let step = 0; step < 480; step++) {
@@ -173,7 +173,7 @@ describe('the drops in flight', () => {
         const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));
         const cut = flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts, base);
         // the rule, of the list and of the further lists apart
-        const own = ids.filter((id) => slots.a[id * 4] < 1).length, rule = (n: number) => (n === 0 ? 0 : Math.max(1, Math.min(RAIN.flight.parts, Math.floor((n * markTriangles(base)) / RAIN.flight.runTriangles))));
+        const own = ids.filter((id) => slots.a[id * 4] < 1).length, rule = (n: number) => (n === 0 ? 0 : Math.max(1, Math.min(RAIN.flight.parts, Math.floor(n / Math.max(RAIN.flight.runTriangles / markTriangles(base), RAIN.flight.runMarks)))));
         expect(cut.filter((run) => run.tier === undefined), `${layout} ${inUse}: the list`).toHaveLength(rule(own));
         expect(cut.filter((run) => run.tier !== undefined), `${layout} ${inUse}: the further lists`).toHaveLength(rule(ids.length - own));
         return [cut.filter((run) => run.tier === undefined).length, cut.length];
@@ -187,10 +187,16 @@ describe('the drops in flight', () => {
     }
     // [the strokes' list, all its runs with the pool's, the mirror's list, all, the crowns' list, all], as the setting stands
     expect(got).toEqual({
-      'desktop high': [22, 86, 9, 36, 64, 128], 'desktop medium': [22, 86, 9, 36, 64, 128], 'desktop low': [11, 44, 4, 17, 43, 107],
-      'ipad high': [29, 93, 11, 46, 64, 128], 'ipad medium': [29, 93, 11, 46, 64, 128], 'ipad low': [14, 58, 5, 22, 55, 119],
-      'iphone high': [24, 88, 9, 39, 64, 128], 'iphone medium': [24, 88, 9, 39, 64, 128], 'iphone low': [12, 49, 4, 19, 46, 110],
+      'desktop high': [22, 86, 9, 36, 16, 66], 'desktop medium': [22, 86, 9, 36, 16, 66], 'desktop low': [11, 44, 4, 17, 8, 33],
+      'ipad high': [29, 93, 11, 46, 21, 85], 'ipad medium': [29, 93, 11, 46, 21, 85], 'ipad low': [14, 58, 5, 22, 10, 42],
+      'iphone high': [24, 88, 9, 39, 18, 73], 'iphone medium': [24, 88, 9, 39, 18, 73], 'iphone low': [12, 49, 4, 19, 9, 37],
     });
+    // the lead's ruling of Dec 7, 2026, 6:12 AM MT: no level cuts a list of the crowns into more runs than the tree before the rule made of it,
+    // 64 where the level keeps every drop and 32 at `low` (the list and the further lists each)
+    for (const layout of ['desktop', 'ipad', 'iphone']) for (const [level, most] of [['high', 64], ['medium', 64], ['low', 32]] as const) {
+      const [list, all] = got[`${layout} ${level}`].slice(4);
+      expect(list, `${layout} ${level}: the crowns' list`).toBeLessThanOrEqual(most); expect(all - list, `${layout} ${level}: the crowns' further lists`).toBeLessThanOrEqual(most);
+    }
     for (const layout of ['desktop', 'ipad', 'iphone']) for (const level of ['medium', 'low']) got[`${layout} ${level}`].forEach((n, i) => expect(n, `${layout} ${level}`).toBeLessThanOrEqual(got[`${layout} high`][i]));
   });
 

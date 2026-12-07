@@ -21,7 +21,10 @@ export const markTriangles = (mark: FlightMark): number => Math.floor((mark.inde
  * share of a frame's draws): a run is a draw, and a frame takes every run its window of the loop touches, so a run
  * shorter than that costs a draw to save fewer triangles than the draw is worth. One rule for every list, level
  * and size: a list of few or cheap marks (a level that keeps a share of the drops, the mirror's heavier drops) is
- * cut into few long runs, a list of dear ones (the crowns) into many short ones. The marks are the same marks in the
+ * cut into few long runs, a list of dear ones (the crowns) into many short ones. And a run holds at least
+ * `RAIN.flight.runMarks` marks (the lead's ruling of Dec 7, 2026, 6:12 AM MT): by triangles alone a list of dear
+ * marks at a level that keeps half the drops was cut into more runs than the tree before it made, and a frame
+ * took more draws for the crowns at `low` than it had. The marks are the same marks in the
  * same order whatever the cut. A mark of no triangles (or a list under one run's worth) is one run: never none.
  */
 export function flightParts(births: ArrayLike<number>, parts: number, mark?: FlightMark | number): FlightPart[] {
@@ -37,7 +40,7 @@ export function flightParts(births: ArrayLike<number>, parts: number, mark?: Fli
     const pool = births[start] >= 1;
     let end = start; while (end < births.length && births[end] >= 1 === pool) end++;
     const n = end - start;
-    const k = Math.max(1, Math.floor(Math.min(parts, each === undefined ? Infinity : (n * each) / RAIN.flight.runTriangles)) || 1); // a count that is no number is one run
+    const k = Math.max(1, Math.floor(Math.min(parts, each === undefined ? Infinity : n / Math.max(RAIN.flight.runTriangles / each, RAIN.flight.runMarks))) || 1); // a count that is no number is one run
     for (let p = 0; p < k; p++) {
       const from = start + Math.floor((p * n) / k), to = start + Math.floor(((p + 1) * n) / k);
       if (to <= from) continue;

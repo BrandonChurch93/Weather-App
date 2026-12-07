@@ -423,7 +423,9 @@ export const RAIN = {
   // takes the place of fault 144's count of runs by level): one number for every list, level and size. A frame
   // takes the runs its window touches, about the window's share of them and one more, so short runs spend draws
   // and long ones spend triangles out of flight; this number is where the two meet the fall's share of a frame.
-  flight: { parts: 64, marginShare: 0.0005, runTriangles: 1800 },
+  // `runMarks`: the least marks a run holds (the lead's ruling of Dec 7, 2026, 6:12 AM MT): the crowns, 64 triangles
+  // a mark, were cut by `runTriangles` alone into more runs at `low` than the 32 the tree before it made of them.
+  flight: { parts: 64, marginShare: 0.0005, runTriangles: 1800, runMarks: 144 },
   // The veil (the lead's rulings D78, D107): the air under the cloud is full of drops too small to draw, and it dims
   // what stands behind it by the frame's visibility. Through `path` metres of the rain's oval the share that comes
   // through is exp(-3.912 * path * scale / visibility) (Koschmieder: 2 percent of contrast is left at the
