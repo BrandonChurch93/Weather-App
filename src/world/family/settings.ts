@@ -58,7 +58,7 @@ export type BuiltCode = (typeof BUILT_CODES)[number];
 /** The codes the family builds for a plate besides `BUILT_CODES`. The small things' drawer (src/world/small/) reads `BUILT_CODES` and takes every code in it from the family whole;
  * I09 on the ring and in the lists is the small things' own (its moon with the gleam), so I09 is named here and not there: on a plate it is the family's, elsewhere it stays theirs.
  * I19 (Thunderstorm at night, `THUNDER_NIGHT`) likewise: on a plate the family's, in two draws. I37, I38 and I39 (the half, the gibbous and the full moon, `MOON_BALL`): on a plate the family's, in two draws. */
-export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10'] as const;
+export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10', 'I11', 'I13'] as const;
 /**
  * GROUP 1 OF THE 28 (the lead's ruling of Dec 7, 2026, 10:13 AM MT: "a row of shares each as I03 and I09"): a cloud with one body behind it, all of bodies that stand. A row: the share of the span of the body behind,
  * then the cloud's. Which body stands behind is the row's place name in `PLACES`: `sun` (I01's sun), `moon` (I06's crescent, its own pearl, not I09's clear one), `back` (I17's dark cloud). FIRST MAKING, by eye and
@@ -67,6 +67,21 @@ export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I0
  */
 export const PAIRS: Readonly<Record<string, readonly [number, number]>> = { I02: [0.76, 0.44], I04: [0.52, 1], I05: [0.62, 0.92], I08: [1, 0.53], I10: [0.58, 0.95] };
 export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
+/**
+ * GROUP 2 OF THE 28, THE RAIN FAMILY (the lead's ruling of Dec 7, 2026, 12:47 PM MT, (d): "rows of shares and places"): I12's cloud with other drops under it. A row: its lanes (I12's meaning, `DROPS.lanes`:
+ * x and reach in shares of the span, `start` in cycles after the first lets go, `head` of I12's widest), and what differs from I12: `bead`, round beads of this radius in place of drops (drizzle, MOTION 4.4
+ * `beads`); `leanDeg`, the drops lean this far from upright, their heads to the left ("slanted as drawn"); `bright`, the share of the white cloud's light its vapour returns (heavy rain's dark vapour).
+ * FIRST MAKING, by measure on the approved platform pictures at their full 2,816 px (+-10 px; the cloud 820 px wide in both):
+ *   I11: six beads 77 px across; three with their tops at the cloud's foot, 0.174 left, 0.009 left and 0.171 right of its middle, and three lower, 0.156 to 0.207 of the width under the foot, 0.228 left,
+ *   0.063 left and 0.113 right. Read as three beads that hang and three on their way down: the lower three let go 0.66 to 0.7 of a cycle before the first, so in the pose of the stills they are a third of the way down.
+ *   I13: five drops, their middles 0.206 left, 0.114 left, at the middle, 0.113 right and 0.212 right; 153, 211, 260 (cut by the plate), 196 and 171 px long (I12's longest: 0.33 of the width); heads about 47 px
+ *   across (I12's widest: 78); they lean about 16 degrees, heads to the left. The vapour is dark grey where I12's is pale (`bright` by eye).
+ * The beat is I12's for all (`DROPS.cycles`): the kit's own lane periods wait for the lead's word on I12's (his fault of Dec 7, 2026, 1:14 PM MT, 6).
+ */
+export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start: number; reach: number; head: number }[]; bead?: number; leanDeg?: number; bright?: number }>> = {
+  I11: { lanes: [{ x: -0.009, start: 0, reach: 1, head: 1 }, { x: -0.174, start: 0.1, reach: 1, head: 1 }, { x: 0.171, start: 0.2, reach: 1, head: 1 }, { x: -0.063, start: 0.68, reach: 1, head: 1 }, { x: -0.228, start: 0.66, reach: 1, head: 1 }, { x: 0.113, start: 0.7, reach: 1, head: 1 }], bead: 0.047 },
+  I13: { lanes: [{ x: 0.002, start: 0, reach: 1, head: 0.6 }, { x: -0.114, start: 0.05, reach: 0.81, head: 0.6 }, { x: 0.113, start: 0.1, reach: 0.75, head: 0.6 }, { x: -0.206, start: 0.15, reach: 0.59, head: 0.6 }, { x: 0.212, start: 0.2, reach: 0.66, head: 0.6 }], leanDeg: 16, bright: 0.45 },
+};
 
 /**
  * I07, Stars ("Clear night, moon down"): five stars of clear glass over the plate, each of eight points (four long, four short between them), with a ridge down each point.
@@ -952,6 +967,8 @@ export const PLACES = {
   // its middle 0.28 cloud widths right of and 0.29 up from the cloud's middle. Ours stood 0.30 and 0.33: the moon comes down 0.035 of the span (0.16 to 0.125).
   I09: { moon: [0.24, 0.125, -0.12], cloud: [-0.03, -0.14, 0.1] },
   I12: { cloud: [0, 0.16, 0] },
+  // Group 2 (`RAINS`): the cloud where I12's stands.
+  I11: { cloud: [0, 0.16, 0] }, I13: { cloud: [0, 0.16, 0] },
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
   I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.28, 0] },

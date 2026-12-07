@@ -16,7 +16,7 @@ import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, dropMesh, halfBallMesh,
 import { cloudSlide, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -73,15 +73,19 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   // Group 1 (`PAIRS`): the body behind, by the row's place name (the sun; I06's crescent in I09's lighter mesh; or for I05 the white cloud cut less fine and greyer, `back`), drawn first; then the cloud before it, which takes a sun behind it as light()'s nearby light, as I03's does.
   const pair = PAIRS[code], at = PLACES[code];
   // I05's back cloud: the white cloud cut less fine, its vapour returning a share of the light (`CLOUD.backBright`: grey by day, and by night dark as the row's other clouds are, not a hole).
-  const back = (white: IconPiece): IconPiece => ({ ...white, name: 'back', place: 'back', milk: { ...white.milk!, bright: white.milk!.bright * CLOUD.backBright } });
+  const dim = (white: IconPiece, share: number): IconPiece => ({ ...white, milk: { ...white.milk!, bright: white.milk!.bright * share } });
+  const back = (white: IconPiece): IconPiece => ({ ...dim(white, CLOUD.backBright), name: 'back', place: 'back' });
   if (pair) return ['sun' in at ? sun(pair[0])[0] : 'moon' in at ? moonPiece(spanM * pair[0], scale, NIGHT_CLOUD.moon[scale]) : back(iconPieces('I12', spanM * pair[0], scale, 'one', CLOUD.backDetail[scale])[0]), cloud(pair[1], false, 'sun' in at)];
-  if (code === 'I12') {
-    const drop = (lane: (typeof DROPS.lanes)[number]): FamilyMesh => scale === 'small'
+  // I12, and group 2's rain family (`RAINS`): I12's cloud (its vapour darker by the row's `bright`) with the row's own lanes under it, drops or round beads (the sun's ball cut half as fine).
+  const rain = RAINS[code];
+  if (code === 'I12' || rain) {
+    const lanes = rain?.lanes ?? DROPS.lanes, over = rain?.bright ? dim(cloud(CLOUD.aloneShare), rain.bright) : cloud(CLOUD.aloneShare);
+    const drop = (lane: (typeof lanes)[number]): FamilyMesh => rain?.bead ? sunBallMesh((spanM * rain.bead) / SUN.ballShare, scale, 0.5) : scale === 'small'
       ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
       : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale);
     const worn = { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rim };
-    if (drops === 'one') return [cloud(CLOUD.aloneShare), piece('drops', 'drop', 'solid', null, pieced(DROPS.lanes.map(drop)), worn)];
-    return [cloud(CLOUD.aloneShare), ...DROPS.lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', null, drop(lane), { lane: n, ...worn }))];
+    if (drops === 'one') return [over, piece('drops', 'drop', 'solid', null, pieced(lanes.map(drop)), worn)];
+    return [over, ...lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', null, drop(lane), { lane: n, ...worn }))];
   }
   // The bolt: a thick solid with bright edges and a pale body of its own, even through its whole depth (one soft mass far wider than the bolt), lit by light() as the cloud's vapour is.
   const paleBody = (boltM: number, at: readonly [number, number, number] = [0, 0, 0]): NonNullable<IconPiece['milk']> => ({ masses: [[at[0], at[1], at[2], boltM * BOLT.body.massShare]], depthAcross: BOLT.body.depthAcross, tileM: boltM, noise: 0, bright: BOLT.body.bright, cover: BOLT.body.cover, sun: BOLT.body.sun, fill: BOLT.body.fill });
@@ -393,7 +397,7 @@ const DOOR_CAMERA = new Camera();
 
 export function createIconsDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
-  const model = new Matrix4(), turn = new Matrix4(), lanePlaces = DROPS.lanes.map(() => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()];
+  const model = new Matrix4(), turn = new Matrix4(), lanePlaces = Array.from({ length: Math.max(DROPS.lanes.length, ...Object.values(RAINS).map((row) => row.lanes.length)) }, () => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()];
   const moons = new Map<string, NightMoon>();
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
   // THE DOOR BEHIND THE PRELOADER (kit/03-METHOD.md part 16; the lead's order of Dec 7, 2026, 8:21 and 8:32 AM MT: the door named `small-icons` answered done while four of its programs still linked in the first frame, for it had no
@@ -463,12 +467,14 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
             // All the drops of the icon are one mesh and one draw: a place for each lane in the icon's own space (the glass's `draw(pass, model, places)`); a lane whose drop is not out is hidden by a scale of 0.
             if (!cloud) continue;
             let out = 0;
-            DROPS.lanes.forEach((lane, n) => {
-              const state = dropAt(n, loop);
+            const rain = RAINS[code], lanes = rain?.lanes ?? DROPS.lanes;
+            lanes.forEach((lane, n) => {
+              const state = dropAt(n, loop, lanes);
               if (state.size <= 0) { lanePlaces[n].makeScale(0, 0, 0); return; }
               const dx = lane.x * span, cloudFoot = y + (places.cloud[1] + DROPS.intoCloudShare) * span - cloud.heightM / 2;
               const top = floats ? floats.topY + dx * Math.tan(floats.tipDeg * RAD) : y0 - span;
-              lanePlaces[n].makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * DROPS.heightShare * lane.reach), 0).multiply(turn.makeScale(state.size, state.size, state.size));
+              // A bead is as tall as it is wide; a leaning drop (`leanDeg`) is turned about its own middle.
+              lanePlaces[n].makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * (rain?.bead ? 2 * rain.bead : DROPS.heightShare * lane.reach)), 0).multiply(turn.makeRotationZ((rain?.leanDeg ?? 0) * -RAD)).multiply(turn.makeScale(state.size, state.size, state.size));
               out += 1;
             });
             if (out === 0 && !door) continue;
