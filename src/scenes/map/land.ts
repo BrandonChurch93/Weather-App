@@ -35,7 +35,7 @@ import { parseLandSheet, readingText } from '../../world/land/baked';
 import { LAND_FILES, LAND_READING } from '../../world/land/settings';
 import { rainLandCame } from '../../world/weather/setup';
 import { mapGroundOfPlane, mapStagingOf } from './chips';
-import { fallHeardLeft, fallHeardNext, hearFall, mapFallHeard } from './fall';
+import { fallHeardLeft, fallHeardNext, fallSeenIn, hearFall, mapFallHeard } from './fall';
 import { LAND_AHEAD_REST_BEATS, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, RIDERS_FROM_SHARE, RIDES_THE_SLAB, SLAB_PART, UNDER_SUN_STEP_MS } from './settings';
 
 export { mapFallHeard };
@@ -235,7 +235,7 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
     // riders' weather is born at it, and the frame's own bars.
     came(there, frame) {
       share = there; reduced = frame.reducedMotion; rainLandCame(frame.objects, there);
-      hearFall(fallHeardNext(mapFallHeard(), { share: there, born: there >= 1 || ridersForm(there).weatherBorn, bars: frame.motionBars }));
+      hearFall(fallHeardNext(mapFallHeard(), { share: there, born: there >= 1 || ridersForm(there).weatherBorn, bars: frame.motionBars, seen: fallSeenIn(frame.objects, mapFallHeard()) }));
     },
     cameShare: () => share,
     riding: (object) => ridingAt(object, share),

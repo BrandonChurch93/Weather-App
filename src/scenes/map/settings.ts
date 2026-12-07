@@ -258,6 +258,8 @@ export const SLAB_PART = 'map-slab';
  * heard and never off a clock on the wall:
  *   - THE FIRST LATE WORD'S MOMENT (`stopped.atBars` of `FallHeard`): the bars of the frame in which a land that was whole,
  *     or not yet heard over a fall in the air, first said a share under the birth. The fall's stop counts in beats from it.
+ *     In a move onto the Map it is moved on, frame by frame, for as long as the frame drawn still shows the fall of the screen
+ *     left (the mover's fold hands the stop on only when the words change hands): the stop begins where the eye sees it.
  *   - THE BIRTH'S MOMENT (`started.atBars`): the bars of the frame in which the riders' weather was born. The fall's
  *     beginning counts in beats from it, so the first drops land their fall's time later, also once the land is whole.
  * Each is dropped `FALL_HELD_BEATS` after it, when a frame with no slab is drawn (the Map is left), and when a frame's bars

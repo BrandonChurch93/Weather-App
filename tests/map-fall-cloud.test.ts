@@ -7,9 +7,11 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldFrame, WorldObject } from '../src/core/frame';
 import { BEATS_PER_BAR } from '../src/core/settings';
+import { moveEndBars, moveState, screenMove } from '../src/motion/moves';
 import { LATE_OBJECTS_BEATS } from '../src/motion/settings';
+import { stageMove } from '../src/motion/stageMove';
 import { stageFrame } from '../src/scenes';
-import type { SceneInput } from '../src/scenes/contract';
+import type { SceneInput, Staged } from '../src/scenes/contract';
 import { FALL_NONE, FALL_UNHEARD, FALL_WHOLE, fallHeardNext, hearFall, type FallHeard } from '../src/scenes/map/fall';
 import { mapFallHeard, mapLandGiven, ridersForm, ridingAt } from '../src/scenes/map/land';
 import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, FIRST_PLACE_AT } from '../src/scenes/settings';
@@ -57,6 +59,9 @@ const inTheAir = (frame: WorldFrame): number => {
 };
 const WHOLE_IN_THE_AIR = inTheAir(staged(MAP, 0, false));
 
+/** A frame as the mover's fold takes it. */
+const asStaged = (frame: WorldFrame): Staged => ({ camera: frame.camera, air: frame.air, objects: [...frame.objects] });
+
 const hearer = () => mapLandGiven(config, { file: async () => { throw new Error('no file is read here'); }, shipped: async () => null });
 type Hearer = ReturnType<typeof hearer>;
 
@@ -100,7 +105,7 @@ describe("the Map's fall goes by Denver's cloud", () => {
       const rain = rainOf(row.frame)!, births = birthsOf(row.frame);
       if (n <= birthRow) {
         // Before the birth (and in the one frame staged before the birth was heard): nothing of it.
-        expect(rain.values[BORN_VALUE], `frame ${n}`).toBe(0);
+        expect(rain.values[BORN_VALUE], `frame ${n}`).toBe(whole.values[BORN_VALUE]);
         expect(rain.values[BORN_STOPPED_VALUE], `frame ${n}`).toBe(FALL_HELD_BEATS);
         expect(births.stoppedS, `frame ${n}`).toBeGreaterThanOrEqual(AIR_S);
         expect(veilShare(births), `frame ${n}`).toBe(0);
@@ -149,7 +154,7 @@ describe("the Map's fall goes by Denver's cloud", () => {
       const rain = rainOf(rows[n].frame)!, births = birthsOf(rows[n].frame);
       // Stopped at the first late word's frame, in true beats: every drop born before it is kept, none after.
       const sinceBeats = Math.min((rows[n].bars - rows[0].bars) * BEATS_PER_BAR, FALL_HELD_BEATS);
-      expect(rain.values[BORN_VALUE], `frame ${n}`).toBe(0);
+      expect(rain.values[BORN_VALUE], `frame ${n}`).toBe(whole.values[BORN_VALUE]);
       expect(rain.values[BORN_STOPPED_VALUE] as number, `frame ${n}`).toBeCloseTo(sinceBeats, 9);
       for (const slot of slots) expect(slotBorn(slot, 0.3, LOOP_S, births), `frame ${n}`).toBe(slotAgeS(slot, 0.3, LOOP_S) >= births.stoppedS);
       // What is in the air only lands: the count falls by a few drops a frame, never at once.
@@ -174,6 +179,58 @@ describe("the Map's fall goes by Denver's cloud", () => {
     expect(rainOf(rows[rows.length - 1].frame)).toEqual(whole);
   });
 
+  it("A through the move itself (the mover's fold of Now and the Map, `stageMove`): the fold shows Now's rain until the words change hands, and no frame takes more than a few drops out of the air or puts more than a few in", () => {
+    // `waitFrames`: frames from the slab's first frame to the land's rise. 27: the birth comes after the words changed
+    // hands (the rain stops, lands and begins again). 0 with a rise begun before the Map (`ahead` frames): the birth is
+    // heard while the fold still shows Now's rain, and the rain never stops.
+    const run = (waitFrames: number, riseBeganFramesBefore: number): { air: number[]; states: string[]; stoppedSeen: boolean } => {
+      hearFall(FALL_UNHEARD);
+      const given = hearer();
+      const move = screenMove('now', 'map');
+      const start = 1, end = moveEndBars(move, start);
+      const air: number[] = [], states: string[] = [];
+      let slabFrom: number | null = null, cameAt: number | null = null, stoppedSeen = false;
+      given.ahead(staged(NOW, start - FRAME_BARS, true));
+      for (let n = 0; start + n * FRAME_BARS < end + 2; n += 1) {
+        const bars = start + n * FRAME_BARS;
+        const state = moveState(move, start, bars);
+        const to = staged(MAP, bars, true);
+        const frame: WorldFrame = state.done ? to : { ...to, ...stageMove(asStaged(staged(NOW, bars, true)), asStaged(to), state) };
+        const slab = frame.objects.some((object) => object.part === 'map-slab');
+        if (slab && slabFrom === null) slabFrom = n;
+        if (slabFrom !== null && cameAt === null && n >= slabFrom + waitFrames) cameAt = bars - riseBeganFramesBefore * FRAME_BARS;
+        air.push(inTheAir(frame));
+        states.push(mapFallHeard().is);
+        if (typeof rainOf(frame)?.values[BORN_STOPPED_VALUE] === 'number') stoppedSeen = true;
+        // Nothing of the fall is ever thinned by its count: the stop and the start are in their beats alone.
+        expect(rainOf(frame)!.values[BORN_VALUE], `frame ${n}`).toBe(1);
+        if (slab) given.came(cameAt === null ? 0 : cameShare(bars, cameAt, given.comeBars), frame);
+        given.ahead(frame);
+      }
+      return { air, states, stoppedSeen };
+    };
+    const few = WHOLE_IN_THE_AIR * 0.05;
+    const late = run(27, 0);
+    expect(late.air[0]).toBe(WHOLE_IN_THE_AIR);
+    for (let n = 1; n < late.air.length; n += 1) expect(Math.abs(late.air[n] - late.air[n - 1]), `frame ${n}`).toBeLessThan(few);
+    // It stopped (the word was shown), all of it landed, it began again and is whole at the end.
+    expect(late.stoppedSeen).toBe(true);
+    expect(Math.min(...late.air)).toBe(0);
+    expect(late.states).toContain('started');
+    expect(late.air[late.air.length - 1]).toBe(WHOLE_IN_THE_AIR);
+    expect(mapFallHeard()).toEqual(FALL_WHOLE);
+    // The frames between the last drop landed and the birth hold nothing, and the count only falls before and only rises after.
+    const empty = late.air.indexOf(0), begun = late.states.indexOf('started');
+    for (let n = 1; n <= empty; n += 1) expect(late.air[n], `frame ${n}`).toBeLessThanOrEqual(late.air[n - 1]);
+    for (let n = empty + 1; n < late.air.length; n += 1) expect(late.air[n], `frame ${n}`).toBeGreaterThanOrEqual(late.air[n - 1]);
+    expect(begun).toBeGreaterThan(empty);
+    // A land whose cloud's weather is born before the words change hands: the rain of Now goes on and never stops.
+    const soon = run(0, 100);
+    expect(soon.stoppedSeen).toBe(false);
+    for (const count of soon.air) expect(count).toBe(WHOLE_IN_THE_AIR);
+    expect(mapFallHeard()).toEqual(FALL_WHOLE);
+  });
+
   it("the birth is the cloud's own: the fall begins in the frame after the first in which `ridingAt` says the cloud's weather is born, on every layout", () => {
     for (const size of SIZES) {
       hearFall(FALL_UNHEARD);
@@ -182,7 +239,7 @@ describe("the Map's fall goes by Denver's cloud", () => {
       for (let n = 0; n < 200; n += 1) {
         const bars = 5 + n * FRAME_BARS, share = cameShare(bars, 5 + 10 * FRAME_BARS, given.comeBars), land = n < 10 ? 0 : share;
         const frame = staged(MAP, bars, true, size);
-        const begun = rainOf(frame)!.values[BORN_VALUE] !== 0;
+        const begun = rainOf(frame)!.values[BORN_STOPPED_VALUE] === undefined;
         if (before !== null) expect(begun, `${size} frame ${n}`).toBe(before);
         given.came(land, frame);
         given.ahead(frame);
