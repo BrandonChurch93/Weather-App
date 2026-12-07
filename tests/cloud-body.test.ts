@@ -502,22 +502,23 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     expect(FOG.masses!.length).toBe(BODY_LOBES);
     for (const [x, y, z, r] of bankShape.lobes) {
       expect(Math.abs(y) + r * FOG.flat!).toBeLessThanOrEqual(BOX[1] / 2 + 1e-12);
-      expect(Math.abs(x) + r).toBeLessThanOrEqual(BOX[0] / 2); expect(Math.abs(z) + r).toBeLessThanOrEqual(BOX[2] / 2);
+      expect(Math.abs(x) + r * FOG.long!).toBeLessThanOrEqual(BOX[0] / 2); expect(Math.abs(z) + r).toBeLessThanOrEqual(BOX[2] / 2);
     }
   });
-  it('flat: the masses are round in the march\'s frame and the frame is drawn at that share of its height, so each stands where it was handed', () => {
+  it('flat and long: the masses are round in the march\'s frame and the frame is drawn at that share of its height and that many times its length, so each stands where it was handed', () => {
     expect(scene.flat).toBe(FOG.flat); expect(bodyScene(shape(0.4, 0.1, 0.04), MIST).flat).toBe(1);
+    expect(scene.long).toBe(FOG.long); expect(FOG.long).toBeGreaterThan(1); expect(bodyScene(shape(0.4, 0.1, 0.04), MIST).long).toBe(1);
     bankShape.lobes.forEach((l, i) => {
       expect(scene.lobes[i].y * scene.scale * scene.flat).toBeCloseTo(l[1], 12);
       expect(scene.lobes[i].w * scene.scale).toBeCloseTo(l[3], 12);
-      expect(scene.lobes[i].x * scene.scale + scene.at[0]).toBeCloseTo(l[0], 12);
+      expect(scene.lobes[i].x * scene.scale * scene.long + scene.at[0]).toBeCloseTo(l[0], 12);
     });
   });
   it('the march\'s length: a bank is crossed through its section; a body no longer than its section is deep marches its hull\'s diagonal, as before', () => {
     const s = scene.hull.size;
-    expect(s.x).toBeGreaterThan(3 * Math.hypot(s.y * scene.flat, s.z)); // 3.5 in the stage's true box (it read over 4 while this file's box was a fixed 0.3 m high, lower than the stage's)
+    expect(s.x * scene.long).toBeGreaterThan(3 * Math.hypot(s.y * scene.flat, s.z)); // as drawn: 6.4 sections long in the stage's true box (the first making's, not drawn long, 3.5)
     expect(bodyLen(scene, FOG.section)).toBeCloseTo(FOG.section! * Math.hypot(s.y * scene.flat, s.z) * scene.scale, 12);
-    expect(bodyLen(scene, FOG.section)).toBeLessThan(0.5 * s.length() * scene.scale);
+    expect(bodyLen(scene, FOG.section)).toBeLessThan(0.5 * s.length() * scene.scale); expect(bodyLen(scene, FOG.section)).toBeLessThan(0.25 * Math.hypot(s.x * scene.long, s.y * scene.flat, s.z) * scene.scale); // and of its diagonal as drawn, under a quarter
     expect(FOG.section).toBeGreaterThanOrEqual(1); // never shorter than the way straight through
     expect(bodyLen(scene)).toBe(s.length() * scene.scale); expect(bodyLen(scene, 1e9)).toBe(s.length() * scene.scale);
     // No other row has a section: the mist and the tower march their hull's diagonal, as they did.
@@ -568,14 +569,14 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     // THE STEPPING MASSES (the lead's order of 11:51 AM MT): the outline travels. Each mass goes toward the next one's
     // place and size, whole places a loop (the nearest to the read's own travel, never none), left to right in the stage.
     const spaceM = bankShape.lobes[1][0] - bankShape.lobes[0][0];
-    const places = Math.round(2 * tileM / VAPOUR.baseScale * scene.scale / spaceM); expect(places).toBeGreaterThanOrEqual(1);
+    const places = Math.round(2 * tileM / VAPOUR.baseScale * scene.scale * scene.long / spaceM); expect(places).toBe(2); // drawn long, a length of the read is a place of the row: the read and the outline go at one speed
     for (const [now, loop] of [[half, 0.5], [almost, 0.999], [read(0.3), 0.3]] as const) {
       const f = places * loop % 1;
       now.staged.forEach((at, i) => {
         const on = i < BODY_LOBES - 1 ? f : 0; // the last, of next to no size, stands as it is
-        expect(at[0] - rest.staged[i][0]).toBeCloseTo(on * spaceM, 9); expect(at[1]).toBeCloseTo(rest.staged[i][1], 9); expect(at[2]).toBeCloseTo(rest.staged[i][2], 9);
+        expect(at[0] - rest.staged[i][0]).toBeCloseTo(on * spaceM, 9); expect(at[1]).toBeCloseTo(rest.staged[i][1] + on * ((rest.staged[i + 1] ?? rest.staged[i])[1] - rest.staged[i][1]), 9); expect(at[2]).toBeCloseTo(rest.staged[i][2], 9);
         expect(now.lobes[i].w).toBeCloseTo(rest.lobes[i].w + f * ((rest.lobes[i + 1] ?? rest.lobes[i]).w - rest.lobes[i].w), 12);
-        expect(now.lobes[i].x - rest.lobes[i].x).toBeCloseTo(on * spaceM / scene.scale - now.t, 12);
+        expect(now.lobes[i].x - rest.lobes[i].x).toBeCloseTo(on * spaceM / scene.scale / scene.long - now.t, 12);
       });
     }
     // THE LOOP CLOSES: a step's end is the row at rest, each mass in the next one's place at its size (two of next to
