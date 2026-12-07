@@ -36,7 +36,34 @@ if (what === 'build') {
           if (code.split(warm).length !== 2) throw new Error('the look: the work ahead is not as it was');
           return code.replace(warm, 'if (frame.format.capture) return;\n        if (globalThis.__landWarmEvery > 1 && (globalThis.__landWarmN = (globalThis.__landWarmN ?? 0) + 1) % globalThis.__landWarmEvery !== 0) return;\n        ask();');
         }
+        // THE LEVEL, for a count alone (`level=medium`, `level=low`): a capture is drawn at the app's `final`; a look may ask
+        // for the frame as a level would draw it (the pixels' ratio stays the capture's).
+        if (id.endsWith('/src/capture/drawn.ts')) {
+          const tier = "(address.mode === 'capture' ? 'final' : level)";
+          if (code.split(tier).length !== 2) throw new Error('the look: the level\'s line is not as it was');
+          return code.replace(tier, "(address.mode === 'capture' ? (globalThis.__lookLevel ?? 'final') : level)");
+        }
         if (!id.endsWith('/src/world/index.ts')) return null;
+        // THE FRAME'S TRIANGLES PART BY PART, for a count alone: what the renderer has drawn more after each drawer's draw.
+        for (const [what, by] of [
+          ['renderer.info.reset();', 'renderer.info.reset(); globalThis.__partTriangles = {};'],
+          ['drawer: drawerOf(part)!', 'drawer: __counted(renderer, part, drawerOf(part)!)'],
+          ['drawer: ridden,', "drawer: __counted(renderer, 'stand-ins', ridden),"],
+        ]) {
+          if (code.split(what).length !== 2) throw new Error(`the look: the world's line is not as it was: ${what}`);
+          code = code.replace(what, by);
+        }
+        code += `
+const __countedBy = new Map();
+function __counted(renderer, part, drawer) {
+  let one = __countedBy.get(drawer);
+  if (!one) {
+    one = { ...drawer, draw(pass) { const from = renderer.info.render.triangles; drawer.draw(pass); const all = (globalThis.__partTriangles ??= {}); all[part] = (all[part] ?? 0) + renderer.info.render.triangles - from; } };
+    __countedBy.set(drawer, one);
+  }
+  return one;
+}
+`;
         const hung = "const drawer = landPart(given)(context);";
         if (code.split(hung).length !== 2) throw new Error('the look: the line that hangs the land is not as it was');
         // THE STORM'S PIECE: a look lays its own trials over what the Storm stage gives (`storm={"given":{...}}`).
@@ -79,10 +106,11 @@ if (what === 'build') {
     await app.page.screenshot({ path: out, type: 'png' });
     const info = await app.page.evaluate(() => window.drawn.info());
     const last = info.world.last;
-    const record = { triangles: last.triangles, calls: last.calls, size, frame: n, out, drawThatBuiltTheBodyMs: build, drawAfterMs: first, frameMs: times, asked: await app.page.evaluate(() => window.__land?.asked ?? null), outside: app.outside, errors: app.errors, info };
+    const parts = await app.page.evaluate(() => window.__partTriangles ?? null);
+    const record = { triangles: last.triangles, parts, calls: last.calls, size, frame: n, out, drawThatBuiltTheBodyMs: build, drawAfterMs: first, frameMs: times, asked: await app.page.evaluate(() => window.__land?.asked ?? null), outside: app.outside, errors: app.errors, info };
     writeFileSync(out.replace(/\.png$/, '.json'), JSON.stringify(record, null, 1));
     const sorted = [...times].sort((a, b) => a - b);
-    console.log(JSON.stringify({ triangles: last.triangles, calls: last.calls, size, out, built: build === null ? null : Math.round(build), first: Math.round(first), median: sorted.length ? Math.round(sorted[sorted.length >> 1]) : null, asked: record.asked, errors: app.errors, outside: app.outside.length }));
+    console.log(JSON.stringify({ triangles: last.triangles, parts, calls: last.calls, size, out, built: build === null ? null : Math.round(build), first: Math.round(first), median: sorted.length ? Math.round(sorted[sorted.length >> 1]) : null, asked: record.asked, errors: app.errors, outside: app.outside.length }));
     await app.close();
   });
 } else if (what === 'load') {
