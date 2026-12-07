@@ -28,7 +28,7 @@ import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_
 import { createFrameGate } from './frameGate';
 import { createLevelRule, pickLevel, STAND_IN_LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
 import { runLevelProbe } from './levelProbe';
-import { createHeldClock, createOpeningHold, type HeldClock } from './hold';
+import { createHeldClock, createOpeningHold, liveAdvance, type HeldClock } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { groundOfWorld, KEPT_GROUND } from './ground';
@@ -572,7 +572,11 @@ function start(): void {
     if (!canvas || runtime) return;
     try {
       const capture = address.mode === 'capture';
-      pictureClock = capture ? null : createHeldClock(createLiveClock());
+      // Motion time goes on by the time between two drawn frames, and by no more than the cap (MOTION 2.1). A page
+      // told `gate=off` is a page whose time a check steps: there the step is the check's, and motion is the clock.
+      const wall = capture ? null : createLiveClock();
+      const stepped = (frameGateOf(window.location.href) ?? FRAME_GATE) === 'off';
+      pictureClock = wall === null ? null : createHeldClock(wall, stepped || address.mode === 'autopilot' ? undefined : liveAdvance);
       runtime = createRuntime({
         config,
         canvas,
@@ -580,7 +584,8 @@ function start(): void {
         width: frameWidth(),
         height: frameHeight(),
         devicePixelRatio: window.devicePixelRatio,
-        clock: pictureClock,
+        clock: wall,
+        motionClock: pictureClock,
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
         values: (at, ms) => source.scene(at, ms),
         bars: null,
@@ -1002,6 +1007,7 @@ function start(): void {
         letGo();
       }
       pointerFrame();
+      pictureClock!.frame();
       const at = pictureClock!.seconds();
       drawOne();
       // While the opening runs the page looks at each frame it drew. One that holds a part which cannot draw yet is
