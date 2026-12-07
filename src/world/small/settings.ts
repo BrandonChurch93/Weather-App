@@ -395,6 +395,8 @@ export const SUNSET = {
   absorbTimes: [1, 0.75, 0.9] as const,
 } as const;
 
+/** The ring's share of a frame's limits (`config.tiers.budgets.<layout>.<level>`): a fifth of its triangles, 22% of its draw calls (the lead's budget table by owner, Dec 7, 2026). Read by the ring's own test alone. */
+export const RING_BUDGET = { triangles: 0.2, calls: 0.22 } as const;
 /**
  * THE RING'S SHARE OF THE FRAME (the lead's budget table by owner, Dec 7, 2026, 12:20 AM MT: 20% of a cell's triangles
  * and 22% of its calls; kit/03-METHOD.md, The live picture, the table by size and level). The ring was in three passes
@@ -412,16 +414,17 @@ export const SUNSET = {
  *   image in the water as its fallback: the picture wins on look.
  * - iPhone, out of `glass-back` too: its ring is light glass, and the glass reads the back faces' target on the full
  *   route alone. Not one pixel of the frame differs with the ring out of it.
- * - iPad at `low`: the hours by their small recipes (METHOD part 11's cheaper grade; their width there is 49 px, a
+ * - iPad at `medium` and `low`: the hours by their small recipes (METHOD part 11's cheaper grade; their width there is 49 px, a
  *   pixel over the small things' line), so they are light glass and out of `glass-back`. The tube, its core and the
- *   mark keep the full glass and the back pass.
+ *   mark keep the full glass and the back pass. At `medium` the showcase day's ring was 34 calls of its 33 with the
+ *   hours as at `high`; so it is 20.
  */
 const IN_SCENE = ['glass-back', 'glass'] as const, EYE_ALONE = ['glass'] as const;
 export const RING_SHARE: Readonly<Record<'ipad' | 'iphone', Readonly<Record<'final' | 'high' | 'medium' | 'low', { readonly own: readonly string[]; readonly hours: readonly string[]; readonly small: boolean }>>>> = {
   ipad: {
     final: { own: IN_SCENE, hours: IN_SCENE, small: false },
     high: { own: IN_SCENE, hours: IN_SCENE, small: false },
-    medium: { own: IN_SCENE, hours: IN_SCENE, small: false },
+    medium: { own: IN_SCENE, hours: EYE_ALONE, small: true },
     low: { own: IN_SCENE, hours: EYE_ALONE, small: true },
   },
   iphone: {

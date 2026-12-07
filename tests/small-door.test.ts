@@ -111,6 +111,17 @@ describe('the hour ring behind the preloader (kit/FAULTS.md 162)', () => {
     ring.dispose();
   });
 
+  it('a step of the level makes nothing: the door has the ring at rest at every level (settings: RING_SHARE)', () => {
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const { renderer, count } = card(), ring = createHourRingDrawer({ renderer, config, seed: 1 });
+      const capture = staged(layout), hours = ringOf(capture), at = (tier: 'high' | 'medium' | 'low'): WorldFrame => ({ ...capture, format: { ...capture.format, tier, capture: false } });
+      drawFrame(ring, at('high'), hours);
+      door(ring, renderer, layout, count);
+      for (const tier of ['high', 'medium', 'low', 'high'] as const) expect(made(count, () => drawFrame(ring, at(tier), hours)), `${layout} ${tier}`).toEqual({ programs: 0, buffers: 0 });
+      ring.dispose();
+    }
+  });
+
   it('where no pipeline stands the door does nothing and says more', () => {
     const { renderer, count } = card(), ring = createHourRingDrawer({ renderer, config, seed: 1 });
     publishGlass(renderer, null);
