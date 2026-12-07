@@ -625,7 +625,18 @@ export const VAPOUR = {
   // picture behind 189 ms, at half the steps 147 ms: the cost is by the pixel, not by the step. So a body marches at
   // halfSize's own share of its pass (the cloud's: live at half size, a capture whole) into a small target of its own
   // and is laid up on its hull by the plain smooth read (a body with no wall has no edge to keep: ./body.ts).
-  body: { mirrorSteps: 0.5, leastSteps: 8 },
+  // THE DOOR BEHIND THE PRELOADER (kit/03-METHOD.md part 16; ./body.ts, `warm`). doorWaits: where the browser builds a
+  // program off the main thread, how many calls of the door answer "more" with nothing made while the card builds
+  // it, before the door draws it anyway and so waits for it on the main thread (as a browser with no such way does at
+  // once). A count of calls, not a time: a caller that meets the door again without going back to the browser uses up
+  // the count in no time and is held by nothing; one that calls once a frame gives the card 4 s at 60 frames a second.
+  // mirror: whether a body stands in the mirror, by layout and level (1: it does; 0: it leaves it), the lead's ruling
+  // of 10:48 PM MT, Dec 6, the same rows as the stage's tower and rod: out at `low` on every layout and at `medium` on
+  // iPhone, in at `high`; a capture always has it. A number alone: no text changes and nothing is made at a step.
+  body: {
+    mirrorSteps: 0.5, leastSteps: 8, doorWaits: 240,
+    mirror: { desktop: { high: 1, medium: 1, low: 0 }, ipad: { high: 1, medium: 1, low: 0 }, iphone: { high: 1, medium: 0, low: 0 } },
+  },
   // `masses`: a free body's soft masses in shares of the box its object is handed with (x, y, z of the half width, half
   // height and half depth from the box's middle; the radius of the box's height). A row with none is a body another
   // seat hands its masses to (the Storm tower's).
