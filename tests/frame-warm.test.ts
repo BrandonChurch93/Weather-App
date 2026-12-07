@@ -3,7 +3,7 @@
 // a door that throws is heard once, its part counted as met, and the list goes on. The page's side with the card is
 // tests/warm-door.mjs.
 import { describe, expect, it } from 'vitest';
-import { createWarm, warmLines, warmList, WARM_MOST_CALLS_A_PART } from '../src/app/warm';
+import { createWarm, warmLines, warmList, WARM_MOST_CALLS_A_PART, WARM_MOST_CALLS_KNOWN } from '../src/app/warm';
 
 /** A door as the world's: each call meets the next of `parts` and gives how many are left; a part of `throws` throws after it is counted. */
 function door(parts: readonly string[], throws: readonly string[] = []) {
@@ -139,6 +139,17 @@ describe('the warm-up behind the preloader', () => {
     expect(read.heard).toEqual([`b: its door said "more" ${WARM_MOST_CALLS_A_PART} times; the warm-up ended with 1 parts left`]);
     expect(warm.step()).toBe(false);
     expect(calls).toBe(1 + WARM_MOST_CALLS_A_PART);
+  });
+
+  it('the limit is four times the most calls a door is known to need, and such a door is met whole', () => {
+    expect(WARM_MOST_CALLS_A_PART).toBe(1600);
+    expect(WARM_MOST_CALLS_A_PART).toBeGreaterThanOrEqual(4 * WARM_MOST_CALLS_KNOWN);
+    // The land's door: "more" on every call but its last.
+    let calls = 0;
+    const warm = createWarm(['a', 'slab', 'c'], () => { calls += 1; return calls <= 1 ? 2 : calls <= WARM_MOST_CALLS_KNOWN ? 2 : calls === WARM_MOST_CALLS_KNOWN + 1 ? 1 : 0; }, () => 0);
+    while (warm.step());
+    expect(warm.read()).toMatchObject({ done: 3, ended: true, leftAtEnd: 0, heard: [], gaveUp: null, unmet: null });
+    expect(warm.read().slices.filter((slice) => slice.part === 'slab').length).toBe(WARM_MOST_CALLS_KNOWN);
   });
 
   it('a world that answers none left where parts were never met is not read as done', () => {

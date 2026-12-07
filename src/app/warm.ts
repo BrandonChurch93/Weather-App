@@ -8,10 +8,15 @@
 
 /**
  * The most calls in a row one part's door is given before the warm-up ends without it: a door that says "more" for
- * ever never holds the page. At least four times the most calls any one part needs at one mesh a call (the lead's
- * word of Dec 6, 2026, 9:58 PM MT); the stage states that number, and until it has, this one stands.
+ * ever never holds the page. At least four times the most calls any one part needs (the lead's word of Dec 6, 2026,
+ * 9:58 PM MT): the most is the land's 392, the Map's door on iPhone at one slice of its work a call
+ * (src/world/land/settings.ts, WARM `doorSlices`; STATED by the land), and four times it is 1,568 (the lead's ruling
+ * of Dec 7, 2026, 3:22 AM MT). MEASURED before, Dec 7, 2026: at 240 the warm-up gave up at `storm-slab` (303 calls)
+ * on all three sizes, 19 parts left.
  */
-export const WARM_MOST_CALLS_A_PART = 240;
+export const WARM_MOST_CALLS_A_PART = 1600;
+/** The most calls one part's door is known to need (the land's, as above): the limit is four times it at the least. */
+export const WARM_MOST_CALLS_KNOWN = 392;
 
 /** One slice: the part met, how many parts the world said were left after it, how long it took, and what was heard from a door that threw. */
 export interface WarmSlice {
