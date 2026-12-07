@@ -22,9 +22,10 @@ describe('a body behind the sculpture is seen through its glass', () => {
     const from = pipe.indexOf("    const inGlass = inPass('glass');"), to = pipe.indexOf("    call('front', rtScene, false);");
     expect(from).toBeGreaterThan(0); expect(to).toBeGreaterThan(from);
     const step = pipe.slice(from, to);
-    expect(step).toContain("    if (far.length > 0) {\n      call('glass', rtScene, false, far);\n      copyMat.uniforms.uTex.value = rtScene.texture; r.setRenderTarget(rtBehind); r.render(sCopy, cam);\n    }\n");
+    expect(step).toContain("    if (far.length > 0) {\n      call('glass', rtScene, false, far);\n      r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);\n    }\n");
     expect(step).toContain("    call('glass', rtScene, false, far.length > 0 ? inGlass.filter((d) => !far.includes(d)) : inGlass);\n");
     expect(step.split("call('glass', rtScene, false").length).toBe(3); // the two draws of the pass, no third
-    expect(pipe.split('r.setRenderTarget(rtBehind); r.render(sCopy, cam);').length).toBeGreaterThanOrEqual(2);
+    // the copy after the panels (tests/world-over-pass.test.ts) keeps its own line: this one is written in another order of words
+    expect(pipe.split('copyMat.uniforms.uTex.value = rtScene.texture; r.setRenderTarget(rtBehind); r.render(sCopy, cam);').length).toBe(2);
   });
 });
