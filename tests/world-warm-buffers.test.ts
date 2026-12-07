@@ -93,6 +93,15 @@ describe('the door behind the preloader', () => {
     // Only `true` is "more": a door that answers nothing, or any other thing, is done.
     const odd: PartDrawer = { draw() {}, dispose() {}, warmBuffers: (() => 1) as unknown as PartDrawer['warmBuffers'] };
     expect(warmNext(renderer, ['odd'], () => odd, new Set(), 'desktop')).toEqual({ part: 'odd', called: true, more: false, left: 0 });
+    // 'wait' is "more" with no work done: the part is met again, and the answer says so. The frame handed is the door's third word.
+    const frame = { name: 'the frame to come' } as unknown as Parameters<typeof warmNext>[5];
+    const got: unknown[] = [];
+    const slow: PartDrawer = { draw() {}, dispose() {}, warmBuffers(_renderer, _layout, given) { got.push(given); return got.length < 2 ? 'wait' : undefined; } };
+    const met = new Set<string>();
+    expect(warmNext(renderer, ['slow'], () => slow, met, 'ipad', frame)).toEqual({ part: 'slow', called: true, more: true, left: 1, wait: true });
+    expect([...met]).toEqual([]);
+    expect(warmNext(renderer, ['slow'], () => slow, met, 'ipad')).toEqual({ part: 'slow', called: true, more: false, left: 0 });
+    expect(got).toEqual([frame, undefined]);
   });
 
   it('hands the layout in hand: the one named, else the last frame\'s, else the nearest to the canvas\'s shape; a new layout meets every part again', () => {
@@ -105,11 +114,11 @@ describe('the door behind the preloader', () => {
     const at = src.indexOf('    warmBuffers(layout) {');
     const body = src.slice(at, src.indexOf('    dispose() {', at));
     expect(body).toContain('const hand = layoutInHand(layout);');
-    expect(body).toContain('if (hand !== warmLayout) { warmMet.clear(); warmed.length = 0; warmLayout = hand; }');
+    expect(body).toContain('if (hand !== warmLayout) { warmMet.clear(); warmed.length = 0; warmLayout = hand; stood = false; }');
     // The readout counts every part as left while the layout in hand is not the one the parts were met for.
     expect(src).toContain('warmLeft: pipeline ? builtParts().length - (layoutInHand() === warmLayout ? warmMet.size : 0) : 0,');
     // "No pipeline yet" is told from "done": the readout says whether a frame was drawn, and the face's comment says a 0 counts only then.
-    expect(src).toContain('      warmReady: pipeline !== null && drawnLayout !== null,\n');
+    expect(src).toContain('      warmReady: pipeline !== null && (drawnLayout !== null || stood),\n'); // or the pipeline's own door answered "done" (tests/world-warm-part.test.ts)
     expect(src.slice(src.indexOf('   * Behind the preloader, ONE part a call'), src.indexOf('  warmBuffers(layout?: Layout): number;'))).toContain('A 0 is "nothing left" only where `info().warmReady` is true.');
     // The pick by shape is the pipeline's own, for a frame with no layout named: the three sizes of the config each pick themselves.
     const sizes = JSON.parse(readFileSync(join(__dirname, '..', 'config', 'showcase.json'), 'utf8')).sizes as Record<'desktop' | 'ipad' | 'iphone', { width: number; height: number }>;
@@ -127,7 +136,7 @@ describe('the door behind the preloader', () => {
     expect(body).toContain('return now.left;');
     expect(body).toContain('finally { renderer.setRenderTarget(target); }');
     // The land's drawer keeps its own `warm(frame)` (one slice of its work ahead a call): the door is another name on a part's drawer.
-    expect(src).toContain('  warmBuffers?(renderer: WebGLRenderer, layout: Layout): boolean | void;');
+    expect(src).toContain('  warmBuffers?(renderer: WebGLRenderer, layout: Layout, frame?: WorldFrame, step?: WarmStep): boolean | \'wait\' | void;');
     expect(src).toContain('  warmBuffers(layout?: Layout): number;');
     expect(src).not.toMatch(/\n  warm\?\(/);
   });
