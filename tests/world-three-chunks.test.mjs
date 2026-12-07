@@ -11,28 +11,25 @@ import { join } from 'node:path';
 import { ROOT } from '../tools/lib/facts.mjs';
 import { DROPPED_CHUNKS, LEFT_OUT, THREE_FILE, THREE_PINNED, chunkRows, chunkText, dropChunksText, threeChunks } from '../tools/lib/three-chunks.mjs';
 
-/** The texts the product keeps, in the table's own order: 88 of three's 141. A change of this list is a change of what a visitor's page can draw. */
+/** The texts the product keeps, in the table's own order: 64 of three's 141. A change of this list is a change of what a visitor's page can draw. */
 const KEPT = [
   'alphahash_fragment', 'alphahash_pars_fragment', 'alphamap_fragment', 'alphamap_pars_fragment',
-  'alphatest_fragment', 'alphatest_pars_fragment', 'aomap_fragment', 'aomap_pars_fragment', 'batching_pars_vertex',
-  'batching_vertex', 'begin_vertex', 'beginnormal_vertex', 'bsdfs', 'clipping_planes_fragment',
+  'alphatest_fragment', 'alphatest_pars_fragment', 'aomap_fragment', 'aomap_pars_fragment',
+  'batching_pars_vertex', 'batching_vertex', 'begin_vertex', 'beginnormal_vertex', 'clipping_planes_fragment',
   'clipping_planes_pars_fragment', 'clipping_planes_pars_vertex', 'clipping_planes_vertex', 'color_fragment',
   'color_pars_fragment', 'color_pars_vertex', 'color_vertex', 'common', 'defaultnormal_vertex',
-  'displacementmap_pars_vertex', 'displacementmap_vertex', 'colorspace_fragment', 'colorspace_pars_fragment',
-  'envmap_fragment', 'envmap_common_pars_fragment', 'envmap_pars_fragment', 'envmap_pars_vertex', 'envmap_vertex',
-  'fog_vertex', 'fog_pars_vertex', 'fog_fragment', 'fog_pars_fragment', 'lightmap_pars_fragment',
-  'lights_pars_begin', 'lightprobes_pars_fragment', 'logdepthbuf_fragment', 'logdepthbuf_pars_fragment',
-  'logdepthbuf_pars_vertex', 'logdepthbuf_vertex', 'map_fragment', 'map_pars_fragment', 'morphinstance_vertex',
-  'morphcolor_vertex', 'morphnormal_vertex', 'morphtarget_pars_vertex', 'morphtarget_vertex', 'opaque_fragment',
-  'packing', 'premultiplied_alpha_fragment', 'project_vertex', 'dithering_fragment', 'dithering_pars_fragment',
-  'shadowmap_pars_fragment', 'shadowmap_pars_vertex', 'shadowmap_vertex', 'shadowmask_pars_fragment',
-  'skinbase_vertex', 'skinning_pars_vertex', 'skinning_vertex', 'skinnormal_vertex', 'specularmap_fragment',
-  'specularmap_pars_fragment', 'tonemapping_fragment', 'tonemapping_pars_fragment', 'uv_pars_fragment',
-  'uv_pars_vertex', 'uv_vertex', 'worldpos_vertex', 'background_vert', 'background_frag', 'backgroundCube_vert',
-  'backgroundCube_frag', 'cube_vert', 'cube_frag', 'depth_vert', 'depth_frag', 'distance_vert', 'distance_frag',
-  'equirect_vert', 'equirect_frag', 'meshbasic_vert', 'meshbasic_frag', 'shadow_vert', 'shadow_frag',
+  'colorspace_fragment', 'colorspace_pars_fragment', 'envmap_fragment', 'envmap_common_pars_fragment',
+  'envmap_pars_fragment', 'envmap_pars_vertex', 'envmap_vertex', 'fog_vertex', 'fog_pars_vertex',
+  'fog_fragment', 'fog_pars_fragment', 'lightmap_pars_fragment', 'logdepthbuf_fragment',
+  'logdepthbuf_pars_fragment', 'logdepthbuf_pars_vertex', 'logdepthbuf_vertex', 'map_fragment',
+  'map_pars_fragment', 'morphinstance_vertex', 'morphcolor_vertex', 'morphnormal_vertex',
+  'morphtarget_pars_vertex', 'morphtarget_vertex', 'opaque_fragment', 'premultiplied_alpha_fragment',
+  'project_vertex', 'dithering_fragment', 'dithering_pars_fragment', 'skinbase_vertex', 'skinning_pars_vertex',
+  'skinning_vertex', 'skinnormal_vertex', 'specularmap_fragment', 'specularmap_pars_fragment',
+  'tonemapping_fragment', 'tonemapping_pars_fragment', 'uv_pars_fragment', 'uv_pars_vertex', 'uv_vertex',
+  'worldpos_vertex', 'meshbasic_vert', 'meshbasic_frag',
 ];
-/** three's inner materials, which the step keeps whole: the scene's background, a cube and an equirect map, the depth, the distance and the shadow passes. */
+/** three's inner materials, which the step leaves out whole: the scene's background, a cube and an equirect map, the depth, the distance and the shadow passes. */
 const INNER = ['background', 'backgroundCube', 'cube', 'equirect', 'depth', 'distance', 'shadow'];
 /** The two texts three reads by hand, by name, for every program's first lines. */
 const BY_HAND = ['colorspace_pars_fragment', 'tonemapping_pars_fragment'];
@@ -110,11 +107,14 @@ test('both of those are drawn with three\'s basic pair, and every text that pair
   assert.deepEqual([...reached].filter((name) => dropped.has(name)), []);
 });
 
-test('three\'s inner materials keep every text they reach', () => {
+test('three\'s inner materials are left out whole, both shaders of each, and no file of a visitor\'s page asks three for one', () => {
   for (const inner of INNER) {
     assert.equal((pairs.get(inner) ?? []).length, 2, inner);
-    assert.deepEqual([...reach(pairs.get(inner))].filter((name) => dropped.has(name)), [], inner);
+    assert.deepEqual(pairs.get(inner).filter((name) => !dropped.has(name)), [], inner);
   }
+  // What makes three draw with one: a scene's background or environment, a shadow, a depth or a distance material, a cube map or its camera.
+  const asks = /\.background\b|\.environment\b|\benvMap\b|\bshadowMap\b|\bcastShadow\b|\breceiveShadow\b|\bcustomDepthMaterial\b|\bcustomDistanceMaterial\b|\bMeshDepthMaterial\b|\bMeshDistanceMaterial\b|\bShadowMaterial\b|CubeRenderTarget\b|\bCubeCamera\b|\bPMREMGenerator\b/;
+  for (const file of page) assert.equal(asks.test(file.text), false, `${file.path} asks three for an inner material`);
 });
 
 test('every text the app\'s own shaders include is kept', () => {
@@ -130,15 +130,15 @@ test('the two texts three reads by hand are the only two, and both are kept', ()
   assert.deepEqual(BY_HAND.filter((name) => dropped.has(name)), []);
   // Every other reading by a name not written there: the one place that resolves an include.
   assert.deepEqual([...three.matchAll(/ShaderChunk\[ ?([^'\]]+?) ?\]/g)].map((hit) => hit[1]), ['include']);
-  // Past the materials' table three names a text three times: the physical material's pair (dropped: no page makes
-  // one) and the cube's vertex shader (kept).
+  // Past the materials' table three names a text three times: the physical material's pair and the cube's vertex
+  // shader (its cube maps' own passes). All three are dropped and stop by name: no page makes one.
   const past = three.slice(three.indexOf('\n};', three.indexOf('\nconst ShaderLib = {\n')));
   assert.deepEqual([...new Set([...past.matchAll(/ShaderChunk\.(\w+)/g)].map((hit) => hit[1]))].sort(), ['cube_vert', 'meshphysical_frag', 'meshphysical_vert']);
-  assert.equal(dropped.has('cube_vert'), false);
+  for (const name of ['cube_vert', 'meshphysical_frag', 'meshphysical_vert']) assert.equal(dropped.has(name), true, name);
 });
 
-test('nothing unreached is still shipped: the kept list is what the kept materials, the app\'s shaders and three\'s own hand reach', () => {
-  const kept = reach([...['basic', ...INNER].flatMap((name) => pairs.get(name)), 'common', ...BY_HAND]);
+test('nothing unreached is still shipped: the kept list is what the basic material, the app\'s shaders and three\'s own hand reach', () => {
+  const kept = reach([...pairs.get('basic'), 'common', ...BY_HAND]);
   assert.deepEqual(names.filter((name) => kept.has(name)), KEPT);
 });
 
@@ -169,7 +169,7 @@ test('a page that asked for a text left out would stop by the text\'s name: thre
   // line each that three reads as an include of a name no row has: the same throw, which says the shader's name.
   const lean = dropChunksText(three), after = chunkRows(lean.text).rows, names = new Set(after.map((row) => row.name));
   const stops = after.filter((row) => row.holder === null);
-  assert.equal(stops.length, 18);
+  assert.equal(stops.length, 32);
   for (const row of stops) {
     assert.equal(row.own, true);
     const text = JSON.parse(/: (".+"),?$/.exec(row.line)[1]), read = include.exec(text);
