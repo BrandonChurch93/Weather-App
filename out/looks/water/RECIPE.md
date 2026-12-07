@@ -1,0 +1,94 @@
+# The water's recipe
+
+Kept by the water's builder (the lead's D301 i). Written Dec 6, 2026, 4:05 PM MT, on the head that carries
+`ice-plate`. Every number here is labelled MEASURED, STATED or UNKNOWN. Where this file and the code differ,
+the code wins: the settings carry their own histories in comments.
+
+## What makes the look
+
+One full-frame pass draws the sea with the sky over it: `backgroundFrag` in `src/world/water/shaders.ts`.
+There is no mesh of the sea. A pixel's ray meets the level water, the waves' slope there turns the mirrored
+ray, and the colour is the sky that ray sees, the light that comes up from the deep, and what stands over the
+water read from the mirror target.
+
+1. THE WAVES. `waveTrains` in `trains.ts` makes the wind's wave trains from the seed (`WATER.trains`,
+   `tileM`, `longestM`, `shortestM`, `slopeRms`, `spreadDeg`, `chop`, `crestAcross`). They are summed once
+   into a tiling slope texture at two scales (`seaTileFrag`), every train a whole number of turns in the
+   loop, so the sea loops with no seam. The pass reads the texture at the level of the pixel's footprint,
+   softened along the view alone (`footTaps`, `footSoft`): short crests keep their ends. Under the camera
+   come close the softening and the chop change (`closeSoft`, `closeChop`, `closeSwell`).
+2. THE FAR READ. Where the waves are too small to draw, `farRead` and `FAR_GLSL` in `far.ts` return the mean
+   of the faces seen for the slope that was lost (`lostByLevel`). Its two numbers of the water near the
+   horizon are the sky's (`FAR_WATER` in `src/world/sky/constants.ts`). `farLift.ts`, `farPatch.ts` (the
+   swell patches, gain 0.12, not fitted further by the lead's word) and `join.ts` (the row where the sea
+   joins the horizon; the line after it is the sky's `shadeSceneLine`) finish the far sea.
+3. THE DEEP. `deepLight.ts` and `WATER.deep`: the colour that comes up from the water, by the sun's height.
+   `steepCam`: the relief and the light of the sea under a steep camera (the Map).
+4. WHAT STANDS OVER THE WATER HAS NO COPY IN IT (D88). The mirror target (`mirrorScale`, half size on
+   Desktop and iPad, a third on iPhone) is read three ways, all in the one pass:
+   - the column: `columnTaps` blurred reads along the up-and-down line, dimmed by `columnDim`, so a body is a
+     soft drawn-out light, never a shape (`lightColumn` in `trains.ts` is the same sum in plain numbers);
+   - a plate's own glass keeps a tight image, marked from the plate's own disc and height with no read of the
+     mirror's depth (`plateDiscs` in `stand.ts`, `plateTops` in `plateTop.ts`, `plateMark.ts`,
+     `plateTopShare`, `plateEdge`); the water under a plate is darker (`underDark`) and calmer (`nearCalm`);
+   - a light's foot: the bow's foot (`bowFoot`, one read of the mirror's depth in a box round the foot) and
+     the bolt's foot (`boltFoot`, one tight read only while a strike is lit, only the mirror's brightest
+     light). Each is skipped whole when its uniform's fourth number is 0.
+5. THE RINGS AND THE CROWNS. The rain's own landings (`landings`, `sinceLandS`) are stamped into a slope
+   texture (`ringStamps` in `rings.ts`, `RING_VERT`, `RING_FRAG`, `RINGS`, `HOLLOW`) and the sea reads it
+   with its waves. No second mechanism. A crown is one band per landing (`CROWN_VERT`, `CROWN_FRAG`,
+   `CROWN`), lit by the frame's light, and by the bolt's foot where a strike is lit (`CROWN.nearFoot`).
+6. THE PLATE OF ICE (`ice.ts`, `ICE_PLATE`). A body that lies in the sea is drawn by the sea itself: masks
+   worked where the ray meets the plate's top (`thick` over the water), the waves' slope held (`rigid`), the
+   ice's own colour from the frame's light (`fill`, `key`, `albedo`), frost by the world's noise at two sizes
+   (`grainM`, so no tile's repeat shows), a wall with a dark foot and a bright lip (`wallFoot`, `wallRise`,
+   `lip`), round points on the lip from a whole-number hash (`points`, `pointPx`, `point`) with their images
+   mirrored by formula (`imageTall`, `image`), a water line (`lineDark`) and ripples (`rippleTurns`).
+
+The settings that matter most to the eye: `slopeRms` and `chop` (how rough), `footSoft` and `footTaps` (how
+the sea goes smooth with distance), `columnDim` and `columnTallRad` (how much of a body the water gives back),
+`plateTopShare` (where a plate's image ends), `deep` (the near sea's colour), `mirrorGridShare` (the mirror's
+texels held still on the scene).
+
+## What was tried and failed
+
+- A second swell laid over the trains (trial v1): out by the lead's word; `trains.ts` stays as it reads.
+- Glints as a scatter of drawn dabs (trials k3 and k8): refused, a second mechanism beside the mirror.
+- A wider tight image of bodies (trial t3): ended with no head and no wider column.
+- The bolt's image pushed wider by the waves (trial c2 of b5): thin slivers, not bars. `pushGain` 3 stands
+  as a fit by eye.
+- Solid jets on the crowns (trial r8): refused; the picture's crowns are thrown beads over a low dark
+  splash. The ridges of r8 stand for a later head.
+- The plate's mark from the mirror's depth: stairs at the image's edge (fault 107); replaced by the plate's
+  own disc and height.
+- Many sharp reads for the column (24): a body read as a shape; replaced by a few blurred reads.
+- On the plate of ice: grain and glints from one noise tile (a grid of dots, trial i2); the points' images
+  moved by the waves' slope (wiggling threads, trial i5); the ice with no gain on the sky's fills (not seen
+  against the sea, trial i1).
+- Fitting the water to a colour of the sky (the left's cream, D106; the `ice` kind's blue): not done. The
+  water takes the frame's light.
+
+## Cost
+
+- One frame of Desktop Now at 2816x1584 on the build machine (a software renderer), frames 600 to 607, mean
+  of the last 6: 11.6 to 12.4 s across this day's runs (MEASURED, alternated pairs).
+- The bolt's foot read and the crowns' fall (head `dc4bbb53`): 0.8 percent over its base on Desktop Now,
+  inside the base's own 3 percent spread (MEASURED, four pairs; level, not a proven zero).
+- The plate of ice on a screen with no plate: see the head's report (MEASURED there by pairs).
+- The water's own share of a frame: UNKNOWN (there is no `pass-times` script).
+
+## How another unit takes it
+
+- The sea of any kind is the same pass: a unit adds nothing to have water. What changes by kind is the
+  frame's light (the sky's) and the kind's settings read through uniforms.
+- A body that LIES IN the sea (a plate of ice, a wake, foam) follows `ice.ts`: a file in
+  `src/world/water/` that exports its named settings and its GLSL pieces, joined into `backgroundFrag`
+  behind one uniform whose fourth number is 0 where the body is absent, so every other kind's bytes do not
+  move; one seam in `src/world/pipeline.ts` (the uniform, its one set line from the frame's object, and the
+  part's entry in `BUILT_PARTS` with no pass), granted by the lead; a test that pins the join and the seam.
+- A body that STANDS OVER the sea needs nothing: drawn into the mirror by the world, it is read as the
+  column. It gets no copy. A light with a foot on the water asks for a bounded read like `bowFoot` or
+  `boltFoot`, fed by one uniform.
+- Rain on the sea goes through the rain's `landings`: the rings and the crowns follow with no new code.
+- Import for plain numbers (tests, other seats): `farRead` from `far.ts`, `lightColumn` and `slopeAt` from
+  `trains.ts`, `WATER`, `RINGS`, `CROWN`, `HOLLOW` from `settings.ts`, `ICE_PLATE` from `ice.ts`.

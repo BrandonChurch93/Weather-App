@@ -1,12 +1,14 @@
 // The vapour's density and light in plain numbers: the same sums as the GLSL of ../glass/vapour.ts, line for line,
 // on the vapour's own noise. For the tests, which run without a graphics card. No clock, no random call.
-import { VAPOUR, kindOf } from './settings';
+import { VAPOUR, kindSet } from './settings';
 import { buildVapourNoiseData } from './noise';
 
 export type Vec3 = [number, number, number];
 /** The complementary error function by Winitzki's closed form, as the shader's vErfc. */
 const erfc = (x: number): number => { const t = x * x; const e = Math.sqrt(Math.max(1 - Math.exp(-t * (1.2732395 + 0.147 * t) / (1 + 0.147 * t)), 0)); return 1 - (x < 0 ? -e : e); };
-export interface ModelLight { sun: Vec3; sunDir: Vec3; zenith: Vec3; horizon: Vec3; seaUp: Vec3 }
+/** A small light of light() (its nearby: a flash's source): centre and radius in the model's own space, metres, and its linear colour at its own surface. */
+export interface ModelNear { centreM: Vec3; radiusM: number; colour: Vec3 }
+export interface ModelLight { sun: Vec3; sunDir: Vec3; zenith: Vec3; horizon: Vec3; seaUp: Vec3; /** light()'s nearby lights; left out: none. */ near?: readonly ModelNear[] }
 export interface ModelScene {
   seed: number;
   /** Fitted lobes, object space: x, y, z of the centre and the radius, metres. */
@@ -23,7 +25,7 @@ const hg = (mu: number, g: number) => (1 - g * g) / (12.566 * Math.pow(Math.max(
 export function makeVapourModel(scene: ModelScene) {
   const size = VAPOUR.noise.size;
   const data = buildVapourNoiseData(scene.seed, size);
-  const kind = kindOf(scene.kind);
+  const kind = kindSet(scene.kind); // the kind's whole row, as the uniforms carry it (uVKind, uVGain, uVShade, uVFill, uVLit)
   const W = scene.widthM, H = scene.heightM;
   const C: Vec3 = [VAPOUR.massMid[0] * W, scene.lowM + VAPOUR.massMid[1] * H, VAPOUR.massMid[2] * W];
   const R: Vec3 = [VAPOUR.massHalf[0] * W, VAPOUR.massHalf[1] * H, VAPOUR.massHalf[2] * W];
@@ -222,7 +224,7 @@ export function makeVapourModel(scene: ModelScene) {
     const mu = rd[0] * Lt.sunDir[0] + rd[1] * Lt.sunDir[1] + rd[2] * Lt.sunDir[2];
     const lxy = Math.max(Math.hypot(Lt.sunDir[0], Lt.sunDir[1]), 1e-3), bend = VAPOUR.lightBend;
     const lm: Vec3 = [Lt.sunDir[0] + (Lt.sunDir[0] / lxy - Lt.sunDir[0]) * bend, (Lt.sunDir[1] + (Lt.sunDir[1] / lxy - Lt.sunDir[1]) * bend) * (1 - VAPOUR.lightLevel), Lt.sunDir[2] * (1 - bend)];
-    const ll0 = Math.max(Math.hypot(lm[0], lm[1], lm[2]), 1e-6); const lf: Vec3 = [lm[0] / ll0 - VAPOUR.lightFront * ray[0], lm[1] / ll0 - VAPOUR.lightFront * ray[1], lm[2] / ll0 - VAPOUR.lightFront * ray[2]]; // by a share toward the eye
+    const ll0 = Math.max(Math.hypot(lm[0], lm[1], lm[2]), 1e-6); const lf: Vec3 = [lm[0] / ll0 - kind.lightFront * ray[0], lm[1] / ll0 - kind.lightFront * ray[1], lm[2] / ll0 - kind.lightFront * ray[2]]; // by a share toward the eye
     const ll = Math.max(Math.hypot(lf[0], lf[1], lf[2]), 1e-6); const ld: Vec3 = [lf[0] / ll, lf[1] / ll, lf[2] / ll];
     const phase = (hg(mu, VAPOUR.hgBack) + (hg(mu, VAPOUR.hgForward) - hg(mu, VAPOUR.hgBack)) * VAPOUR.hgForwardShare) * 12.566;
     for (let i = 0; i < 128; i++) {
@@ -310,7 +312,7 @@ export function makeVapourModel(scene: ModelScene) {
           const up = density([p[0], p[1] + VAPOUR.skyUpM, p[2]], loop); carry = carryHere;
           cutUp = mixn(1, VAPOUR.skyOpen * Math.exp(-VAPOUR.skyCover * up), smoothstep(VAPOUR.skyCutFrom, VAPOUR.skyCutTo, tauL));
         }
-        tau = tau * sigma * VAPOUR.shadeDepth + VAPOUR.foldShade * foldHere;
+        tau = tau * sigma * kind.shadeDepth + VAPOUR.foldShade * foldHere;
         const dl = VAPOUR.deepLight, dr = VAPOUR.deepReach;
         const Tl = Math.exp(-tau) + dl * Math.exp(-tau * dr) + dl * dl * Math.exp(-tau * dr * dr);
         const h = Math.min(Math.max((p[1] - C[1]) / (2 * R[1]) + 0.5, 0), 1);
@@ -319,16 +321,53 @@ export function makeVapourModel(scene: ModelScene) {
         const glow = (VAPOUR.skyCover > 0 ? Math.min(VAPOUR.shadeGlow * cutUp, 1) : VAPOUR.shadeGlow) * (VAPOUR.glowFarM > 0 ? Math.exp(-far / (VAPOUR.glowFarM * scale)) : 1); // the glow falls off away from the sun
         const reach = Math.max(Tl * (Math.exp(-tauL) + (1 - Math.exp(-tauL)) * glow), VAPOUR.sunTop * top) * (1 - VAPOUR.sunFarCut * farShade); // the sun's tail in the far shade
         const sky = Math.max(Math.pow(Math.min(reach, 1), VAPOUR.skyBow), VAPOUR.skyTop * top, VAPOUR.skyFar * Math.pow(1 - Math.exp(-tauL), VAPOUR.skyFarBow)); // the blue goes with the shade
-        const skyLow = VAPOUR.skyShade * (VAPOUR.skyCover > 0 ? cutUp : 1);
-        const shade = VAPOUR.skyGain * VAPOUR.skyBody * (skyLow + (1 - skyLow) * sky) * (1 - kind.darkBase * (1 - h));
+        const skyLow = kind.skyShade * (VAPOUR.skyCover > 0 ? cutUp : 1);
+        const shade = kind.skyGain * VAPOUR.skyBody * (skyLow + (1 - skyLow) * sky) * (1 - kind.darkBase * (1 - h));
         // The mounds shade every light on the body: by the sun's side where the long shade has not reached, by the upper side where it has.
         // A mound's shaded side is lit by the mass round it: the sun's own light is put back by the share taken away.
         const mm = VAPOUR.billowM > 0 ? mixn(moundSky, mound, Math.exp(-tauL)) : 1, creased = (1 - VAPOUR.creaseDepth * creaseHere) * (1 - VAPOUR.windEye * eyeS); // the creases, and the eye of a curl: shade, not a hole
         const bounce = Math.pow(Math.max(Math.min(reach, 1), 1e-6), VAPOUR.billowBounceBow);
         const a = 1 - Math.exp(-(dn - VAPOUR.emptyBelow) * sigma * ds);
+        // light()'s nearby lights at this place, as the shader reads them: a side less its opposite on three axes is the
+        // light times the way to it, by channel; its length is the light whole, and the body shades it on the way it
+        // comes from by nearSteps steps of the still body. None where the kind takes none or light() holds none.
+        const nearL: Vec3 = [0, 0, 0];
+        if (kind.near > 0 && Lt.near && Lt.near.length > 0) {
+          const g: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; // by channel: the light times the unit way to it
+          for (const one of Lt.near) {
+            const to: Vec3 = [one.centreM[0] - p[0], one.centreM[1] - p[1], one.centreM[2] - p[2]];
+            const len = Math.hypot(to[0], to[1], to[2]), d = Math.max(len, one.radiusM), w = one.radiusM * one.radiusM / Math.max(d * d, 1e-8);
+            if (len > 1e-9) for (let c = 0; c < 3; c++) for (let k = 0; k < 3; k++) g[c][k] += one.colour[c] * w * to[k] / len;
+          }
+          const Ln: Vec3 = [Math.hypot(g[0][0], g[0][1], g[0][2]), Math.hypot(g[1][0], g[1][1], g[1][2]), Math.hypot(g[2][0], g[2][1], g[2][2])];
+          if (Ln[0] + Ln[1] + Ln[2] > 1e-7) {
+            const way: Vec3 = [g[0][0] + g[1][0] + g[2][0], g[0][1] + g[1][1] + g[2][1], g[0][2] + g[1][2] + g[2][2]];
+            const wl = Math.max(Math.hypot(way[0], way[1], way[2]), 1e-9), sn = VAPOUR.sunStepM; let tn = 0;
+            const gw: Vec3 = [way[0] / wl, way[1] / wl, way[2] / wl];
+            // How far the light is: read again one step to the side, on the face turned to the light and on the face
+            // turned back along the step; the first over the second is the way's length over the step.
+            const ref: Vec3 = Math.abs(gw[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+            const cr: Vec3 = [gw[1] * ref[2] - gw[2] * ref[1], gw[2] * ref[0] - gw[0] * ref[2], gw[0] * ref[1] - gw[1] * ref[0]];
+            const cl = Math.max(Math.hypot(cr[0], cr[1], cr[2]), 1e-9), gt: Vec3 = [cr[0] / cl, cr[1] / cl, cr[2] / cl];
+            const p2: Vec3 = [p[0] + gt[0] * sn, p[1] + gt[1] * sn, p[2] + gt[2] * sn];
+            let nA = 0, nB = 0;
+            for (const one of Lt.near) {
+              const to: Vec3 = [one.centreM[0] - p2[0], one.centreM[1] - p2[1], one.centreM[2] - p2[2]];
+              const len = Math.hypot(to[0], to[1], to[2]), d = Math.max(len, one.radiusM);
+              if (!(len > 1e-9)) continue;
+              const lv = (one.colour[0] + one.colour[1] + one.colour[2]) * (one.radiusM * one.radiusM / Math.max(d * d, 1e-8));
+              nA += lv * Math.max((gw[0] * to[0] + gw[1] * to[1] + gw[2] * to[2]) / len, 0); nB += lv * Math.max(-(gt[0] * to[0] + gt[1] * to[1] + gt[2] * to[2]) / len, 0);
+            }
+            const far = Math.min(sn * nA / Math.max(nB, 1e-9), VAPOUR.nearReachM * scale), sf = far / VAPOUR.nearSteps;
+            for (let j = 0; j < VAPOUR.nearSteps; j++) { const r = sf * (j + 0.5); tn += coarse([p[0] + gw[0] * r, p[1] + gw[1] * r, p[2] + gw[2] * r]) * sf; }
+            const fo = far / R[0], fh = fo / VAPOUR.nearHeart[1], fw = fo / VAPOUR.nearHalo[1]; // the burst's heart and its halo: two bells round the light's own place
+            const through = kind.near * Math.exp(-tn * sigma * VAPOUR.nearShade) * (1 + VAPOUR.nearHeart[0] * Math.exp(-fh * fh) + VAPOUR.nearHalo[0] * Math.exp(-fw * fw));
+            for (let c = 0; c < 3; c++) nearL[c] = Ln[c] * through;
+          }
+        }
         for (let c = 0; c < 3; c++) {
-          const fill = Lt.zenith[c] * VAPOUR.zenithShare * (0.6 + 0.4 * h) * (1 + VAPOUR.zenithFar * farShade) + Lt.horizon[c] * VAPOUR.horizonShare + Lt.seaUp[c] * VAPOUR.seaShare * (1 - h);
-          col[c] += T * a * ((Lt.sun[c] * reach * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) + fill * shade) * mm + Math.max(1 - mm, 0) * VAPOUR.billowBounce * (Lt.sun[c] * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) * bounce + fill * shade)) * creased * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
+          const fill = Lt.zenith[c] * kind.zenithShare * (0.6 + 0.4 * h) * (1 + VAPOUR.zenithFar * farShade) + Lt.horizon[c] * kind.horizonShare + Lt.seaUp[c] * kind.seaShare * (1 - h);
+          col[c] += T * a * ((Lt.sun[c] * reach * (kind.sunGain * phase + kind.sunFloor) + fill * shade) * mm + Math.max(1 - mm, 0) * VAPOUR.billowBounce * (Lt.sun[c] * (kind.sunGain * phase + kind.sunFloor) * bounce + fill * shade) + nearL[c]) * creased * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
         }
         T *= 1 - a;
       }
