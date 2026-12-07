@@ -492,8 +492,9 @@ describe("the vapour's body: out of the mirror where the level wants the card's 
 // the same drawer, drawn flat, crossed and not run along, whose read travels through it by whole lengths a loop.
 describe("the vapour's bank: it stands in its box, is crossed through its section, and its read travels and returns", () => {
   const FOG = VAPOUR.bodies['fog-bank'];
-  // The box as the fog's stage hands it, by its own shares (src/scenes/fog/settings.ts: 8 widths wide, one deep, low).
-  const BOX: [number, number, number] = [4.8, 0.3, 0.6];
+  // The box as the fog's stage hands it (src/scenes/fog/settings.ts as the stage stated it at 12:12 PM MT, Dec 7:
+  // 4.800 m wide, 0.590 m high, 1.200 m deep).
+  const BOX: [number, number, number] = [4.8, 0.59, 1.2];
   const bankShape = bodyShapeOf(object(BOX), FOG.masses!);
   const scene = bodyScene(bankShape, FOG);
   const tileM = VAPOUR.tileM * FOG.tile!;
@@ -514,7 +515,7 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
   });
   it('the march\'s length: a bank is crossed through its section; a body no longer than its section is deep marches its hull\'s diagonal, as before', () => {
     const s = scene.hull.size;
-    expect(s.x).toBeGreaterThan(4 * Math.hypot(s.y * scene.flat, s.z));
+    expect(s.x).toBeGreaterThan(3 * Math.hypot(s.y * scene.flat, s.z)); // 3.5 in the stage's true box (it read over 4 while this file's box was a fixed 0.3 m high, lower than the stage's)
     expect(bodyLen(scene, FOG.section)).toBeCloseTo(FOG.section! * Math.hypot(s.y * scene.flat, s.z) * scene.scale, 12);
     expect(bodyLen(scene, FOG.section)).toBeLessThan(0.5 * s.length() * scene.scale);
     expect(FOG.section).toBeGreaterThanOrEqual(1); // never shorter than the way straight through

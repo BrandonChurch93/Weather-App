@@ -658,10 +658,14 @@ export const VAPOUR = {
     // of heads and not a streak; grain 6 keeps a mass's radius near the depth its edge fades over (formSoftM), so no
     // edge is cut (at 12 the bank was a hard block); tile 0.4 and travel 1: the read 2.5 times finer, one length of it
     // a loop at 3 mph, which is MOTION's "far bank 2% of the frame's width per beat" on Desktop; the masses step 2
-    // places a loop there (2.44 %). Its masses stand INSIDE the box the stage hands, at its top (y 0.4 with the
-    // radius 0.7 of the height at 0.428 of it: the lead's ruling of 10:40 AM MT, Dec 7) and no wider than half its
-    // depth. Eight such masses make a bank shorter than the frame: its two ends show (the box's depth is the stage's).
-    'fog-bank': { free: 1, join: 0.1, steps: 0.5, grain: 6, flat: 0.428, section: 1.25, tile: 0.4, travel: 1, masses: bank(0.11, 0.4, 0.7, 0.04, 0.016) },
+    // places a loop there (2.44 %). Its masses stand INSIDE the box the stage hands (the lead's ruling of 10:40
+    // AM MT, Dec 7) and no wider than half its depth. THE BOX GREW at 1:03 PM MT (the stage's rods' head: up to the
+    // sculpture's top, 0.590 m for 0.354 m, and deeper to the back): the shares that stood (y 0.4, radius 0.7 of the
+    // height) then made a bank 1.67 times as tall, round-headed, behind the cloud's lower half. y -0.16 and radius
+    // 0.42 are the same metres as before: the thin streak under the glass that the motion, the tone and `dense` were
+    // read on. Raised to the cloud's lower third (y 0.56) the glass's own vapour hides it but for two stubs. Eight
+    // such masses make a bank shorter than the frame: its two ends show (the longer bank is the next small head).
+    'fog-bank': { free: 1, join: 0.1, steps: 0.5, grain: 6, flat: 0.428, section: 1.25, tile: 0.4, travel: 1, masses: bank(0.11, -0.16, 0.42, 0.04, 0.016) },
   } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; section?: number; tile?: number; travel?: number; steps?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
