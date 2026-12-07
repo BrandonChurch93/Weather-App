@@ -37,7 +37,15 @@ const SHEETS = ['cloudy', 'rain'];
  * after `de9e8283`.
  */
 const BROKEN = ['partly_cloudy', 'showers'];
-const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN];
+/**
+ * The clear kinds with the band (the lead's rulings of 3:00 and 3:09 AM MT, Dec 7, 2026): the clear kinds whose band on
+ * the line stands at the picture's level since the sky's head of Dec 7. By day with the field off the type proof found
+ * words under 3 to 1 not on a stand-in on that band: `windy` 23 (Desktop 17, iPad 6, iPhone 0) and `cold` 0, counted on
+ * the sky's `f09458d4`; with the field on and iPad's band at its share (`CLEAR_DAY.lowByLayout` of src/world/sky), 0 in
+ * both on the three sizes. `cold` joins with `windy`: it is the same clear air with the same band.
+ */
+const CLEAR = ['windy', 'cold'];
+const BRIGHT = [...SEVEN, ...SHEETS, ...BROKEN, ...CLEAR];
 /** How near two ways to the same number agree. */
 const CLOSE = 1e-12;
 /** The step the field is walked at, CSS px: one pixel and its neighbour. */
@@ -220,7 +228,7 @@ describe('the soft shade: the chunk and its model', () => {
 });
 
 describe('the soft shade: the stage\'s word', () => {
-  it('the rows: the seven kinds of SCREENS 8, the two lit sheets and the two kinds of broken cloud, a fall-off that is a share of the short side, a depth from 0 to 1', () => {
+  it('the rows: the seven kinds of SCREENS 8, the two lit sheets and the two kinds of broken cloud and the two clear kinds with the band, a fall-off that is a share of the short side, a depth from 0 to 1', () => {
     expect([...rows.kinds].sort()).toEqual([...BRIGHT].sort());
     for (const kind of rows.kinds) expect(config.kinds[kind], kind).toBeTruthy();
     expect(rows.fallShare).toBeGreaterThan(0);
