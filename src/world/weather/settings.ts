@@ -155,6 +155,10 @@ export const RAIN = {
   // by seed (`lenBy.share`, still five to one) and the shutter draws less (`shutterShare`, `speckShutter`: a speck is
   // nearer a dot), a speck shows more (`speck`, `layoutSpeck`), a fat drop draws smaller (`bead.draw`, `drawSmall`),
   // and the iPad's threads are the Desktop's length while the iPhone's keep theirs (`layoutLen`).
+  // The iPhone after it (the lead's order of Dec 7, 2026, 6:42 AM MT: its lines and peak toward the picture by the
+  // layout's own numbers; MEASURED the same way on rainbow's iPhone still, frame 240, tree a3090d58): specks 80, lines
+  // 46 and peak 81 against the picture's 88, 62 and 96. With the phone's thread as wide as the tablet's
+  // (`lead.layoutWide`) and its specks showing more (`layoutSpeck`): specks 85, lines 51, peak 90.
   streak: { speckSize: [0.55, 0.9], speckLight: [0.6, 3.0], speckSkew: 2.4, speckDark: { share: 0.35, keep: 0.35 },
     speckShutter: 0.35, speckRound: 1.2, speckTail: 0.4, shutterShare: 0.15, atMm: 1.25, grow: 1.6, most: 2.0, lenM: 0.0155, speck: 0.6, light: 1.0, zenith: 3.2, horizon: 1.35, wide: 1.6,
     // The first look (fault 70: streaks of one length): a streak's length by its own seed, as a share of its size's
@@ -168,7 +172,7 @@ export const RAIN = {
     // slots, frame 600: the approved iPhone holds 19 / 16 / 14 specks under 6 px in its three windows, ours 5 / 5 / 2
     // while the long streaks stood at the picture's count (12 / 11 / 8 against 9 / 10 / 9): the phone's floor is three
     // quarters of the others' in device px, and a speck at it fell under the reader's eye and the viewer's.
-    layoutSpeck: { desktop: 1.0, ipad: 0.7, iphone: 0.7 } },
+    layoutSpeck: { desktop: 1.0, ipad: 0.7, iphone: 0.95 } },
   // The leading mark (the lead's ruling D96): the long bright streak that ends in a bead, 40 to 90 px long and 2 to
   // 3 px wide at 2816. A drop is one from `fromMm`, wholly from `fullMm`. Its width at the bead against the floor;
   // the share of light().sun it takes (a rod of water lit from the side by the low sun; more than a speck's
@@ -302,7 +306,7 @@ export const RAIN = {
     // floor is two pixels of the frame and one of the water's mirror (drawn at half the frame's size), so 6 floors
     // hold that line with its soft edge on both. On the tablet and the phone the whole card is under 6 floors and
     // is not cut at all.
-    layoutWide: { desktop: 1.0, ipad: 0.36, iphone: 0.27 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
+    layoutWide: { desktop: 1.0, ipad: 0.36, iphone: 0.36 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
     // `night` (the lead's order of Dec 6, 10:35 AM MT; the picture's thread by night at three times its size is one
     // unbroken stroke, its lower two thirds wide and bright with a blunt end, thinning and fading to nothing upward,
     // the threads differing much in light, and fewer and thicker than ours were): where the light shows no body a
