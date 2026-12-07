@@ -12,7 +12,7 @@ import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } fro
 import type { PartContext, PartDrawer, PartPass } from '../index';
 import { rodMesh, triangles, type RodShape } from './geometry';
 import { ROD } from './settings';
-import { createTowerDrawer } from './tower';
+import { createTowerDrawer, towerLess } from './tower';
 
 const RAD = Math.PI / 180;
 
@@ -74,17 +74,22 @@ export function createRodDrawer(context: PartContext): PartDrawer {
     // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16, line 303: slices of at most 50 ms).
     // ONE call makes ONE mesh: the rod with no marks (no value has come yet) at the next shape a layout and a level can ask
     // that is not made yet (the layout in hand's, where the world hands it), from the config alone; it answers true, "more",
-    // while one is left. As the tower's: the mesh and its dress
-    // are made here; the GPU's own buffers of a dress are made at its first draw until the glass's dress has a door of its own.
+    // while one is left. As the tower's: the mesh and its dress are made here, and when no mesh is left a call is handed on
+    // to the dress's own door (./tower.ts says how), the shapes' dresses in order.
     warmBuffers(_renderer?: unknown, layout?: Layout): boolean {
       const rod = { box: stormRodBox(context.config), values: {} };
-      const left = rodWarmed(layout).filter((shape) => !kept.has(rodKept(rod, shape)));
-      if (left.length) made(rod, left[0]);
-      return left.length > 1;
+      const shapes = rodWarmed(layout);
+      const left = shapes.find((shape) => !kept.has(rodKept(rod, shape)));
+      // A call that made a mesh is spent: the dresses wait for the next.
+      if (left) { made(rod, left); return true; }
+      for (const shape of shapes) if (kept.get(rodKept(rod, shape))!.dress.warmBuffers()) return true;
+      return false;
     },
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) last = { rods: pass.objects.length, triangles: 0, draws: 0 };
       const shape = rodShape(pass.frame.format);
+      // Out of the sea's image at the levels the tower's row says (fault 144, item 1; TOWER.less): the meshes are still made.
+      const shown = pass.name !== 'mirror' || towerLess(pass.frame.format).mirror;
       for (const rod of pass.objects) {
         // A rod met for the first time (its marks are the storm's own top, told by a value) is made at every level at once,
         // so a change of level makes no mesh in its frame (kit/FAULTS.md 149). A capture has one level and makes its own alone.
@@ -95,7 +100,7 @@ export function createRodDrawer(context: PartContext): PartDrawer {
         // The rod's forming in a move, told anew for each draw: its own arrival, or whole.
         const arrival = rod.arrival;
         one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
-        if (one.dress.draw(pass, model)) last.draws += 1;
+        if (shown && one.dress.draw(pass, model)) last.draws += 1;
         if (pass.name === GLASS_PASSES[0]) last.triangles += one.triangles;
       }
     },

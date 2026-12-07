@@ -33,7 +33,10 @@ labelled MEASURED, STATED or UNKNOWN.
 - `DECK_RELIEF`: a day sheet's relief and its pale band over the line (cloudy, rain, heavy rain; ice has the band
   only). The storm's heap is called with a form of its own: thick sides, an open middle, masses half the size. To
   change the masses' darkness use `dark` and `light` of the kind, the pale strip `band` and `up`, where the sides
-  begin `form.across`. It does not reach the fills.
+  begin `form.across`. It does not reach the fills. `lit` is the gain on a lit mass in the sharp sky where no type
+  stands (1.8 on cloudy, 2.4 on rain; 1: none): it falls to 1 on the shade's blocks, and there the field ends over
+  the band's height, so the band shows where no type is. A stand-in, named as one: the switch's words are no shade
+  block, so the column over the showcase's box counts as standing type until they are.
 - `LOW_GLOW.ownByKind`: a kind's glow with a light of its own (snow): the dawn under the far edge of the deck, a warm
   strip on the horizon at the sun's own bearing. A stand-in, named as one. `light` is its colour and strength,
   `reachDeg` and `heightDeg` its size, `sunDeg` the sun's heights at which it comes and goes. Its mean over the
