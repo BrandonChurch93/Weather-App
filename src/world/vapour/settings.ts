@@ -117,7 +117,7 @@ export const VAPOUR = {
   erodeWisp: 0.5, erodeThread: 0.5, // the shares of the read's two parts: the puffs, and the gaps between the threads
   soft: 0.6, // the body is full from this share up and thins below it as the square: thin veils at its edge
   coarseErode: 0.5, // the six steps toward the light read the still body alone, with this share of the gaps and the fine read at its mean
-  eatLow: 0.33, eatHigh: 0.5, // the read's middle band is drawn out to the whole range
+  eatLow: 0.2, eatHigh: 0.65, // the read's middle band is drawn out to the whole range (0.33 to 0.5 until Dec 7: a narrow band cut the gaps as ribbons with ruled edges, the fur; the wide band leaves soft wide wisps)
   // veilSoft: where the body is thin that band is this much wider at each end (in full at no body, not at all from
   // `soft` up), so the veil is cut softly. A hard cut left islands of vapour in the veil thinner than one step of the
   // march: a ray caught one with a step or with none, and the wisp's edge showed as dots (the stipple).
@@ -164,7 +164,7 @@ export const VAPOUR = {
     [-0.45, -0.3, 0.2, 0.016], [0.38, -0.2, 0.2, -0.014],
     [-0.63, -0.44, 0.13, -0.014], [-0.02, -0.35, 0.17, -0.015], [-0.2, 0.15, 0.15, 0.014], [0.3, 0.44, 0.12, 0.012], [-0.8, 0.0, 0.1, 0.012], [0.73, -0.28, 0.12, 0.012],
   ],
-  windSeconds: 3.5,
+  windSeconds: 2,
   // THE EDDIES (ruling D115). The place every carried read is taken at is bent by standing eddies at two sizes; the
   // rolls above are the third and largest. eddyLargeM: the bend, in metres, from the still low read's other three
   // parts (one tile 0.36 m). eddySmallM, eddyScale: a second, finer bend from one more read of the same texture (one
@@ -177,7 +177,7 @@ export const VAPOUR = {
   // and how far is the one read, taken at the cell's own place), falling to nothing at curlReach cells from it; the
   // middle strays by up to curlStray / 2 cells so the lattice does not show. curlReach + curlStray / 2 stays at or
   // under 0.5, so a cell's turn ends inside the cell. FITTED by eye on the close look.
-  curlM: 0.05, curlTurns: 1.5, curlReach: 0.38, curlStray: 0.24,
+  curlM: 0.05, curlTurns: 0, curlReach: 0.38, curlStray: 0.24,
   bumpCarry: 0.15, // the share of the level's billows (levelBump) taken from the carried read, so the mass's top travels with the body it belongs to (ruling D136 item 5); the rest stands still
   shadeCarry: 1.0, // the share of the body's carrying the shade follows: the six steps toward the light read the body where the flow has brought it (the two phases' weighted mean), so light and shade travel with the body they lie on (ruling D136 item 5)
   bodyCarry: 0.15, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
@@ -471,11 +471,9 @@ export const VAPOUR = {
   // place on the mass (shares of its half width and half height from its middle) round which the lattice's curls
   // die: none inside the inner reach, whole past the outer one (shares of the box's half sizes). The eyes are not calmed.
   windCalm: [-0.7, -0.6, 0.45, 0.8],
-  windM: 0.5, windTurns: 0.7, windSmall: 0.15, windReach: 0.4, windStray: 0.2, windForm: 0.5,
+  windM: 0.5, windTurns: 0.35, windSmall: 0.15, windReach: 0.4, windStray: 0.2, windForm: 0.5,
   windEye: 0.85, windEyeR: 0.1, windEyeReach: 0.36, windEyeTurns: 0.3,
-  windEyes: [
-    [-0.18, -0.48, 1.0, 1, 1.3],
-  ],
+  windEyes: [] as readonly (readonly number[])[],
   // formFlat: how many times thinner than wide a body is in depth (1: a ball): flatter bodies standing before and
   // behind one another (the rings' last number) give the mass a front of its own mounds for the light.
   formFlat: 1.0,
