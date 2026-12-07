@@ -126,4 +126,18 @@ describe('the 22 glyphs', () => {
       expect(Math.hypot(half.at[0] - first.at[0], half.at[1] - first.at[1])).toBeGreaterThan(SPAN * 0.4);
     }
   });
+  it('a glyph\'s clear glass shows no image through it and holds the glyphs\' own line: one blur, one line\'s amount and one thinness for every kind', () => {
+    // Point 6 (the lead's rulings of Dec 6, 2026, 11:54 and 11:59 PM MT and of Dec 7, 12:20 AM MT): a glyph is light glass and shows the sky through it, in scraps under a banded sky; and its bright line beads on a tube three pixels wide, so it is widened, not dimmed out.
+    for (const code of ['wind', 'gauge', 'umbrella', 'eye', 'layers', 'search', 'clock', 'warning']) {
+      // The dress the glyph's first piece (its line body) is drawn in: the joined glyph's one dress, or the piece's own.
+      const first = piecesOf(code, SPAN, 'small', PX)![0], worn = first.join?.dress ?? first.dress;
+      expect(worn.blur, code).toBe(GLYPH.blur);
+      expect(worn.rim, code).toBe(GLYPH.rim);
+      expect(worn.rimThin, code).toBe(GLYPH.rimThin);
+    }
+    expect(GLYPH.blur).toBe(1);
+    expect(GLYPH.rim).toBeGreaterThan(0);
+    // Wider than the clear glass's own line (a power under 1 widens it).
+    expect(GLYPH.rimThin).toBeLessThan(1);
+  });
 });

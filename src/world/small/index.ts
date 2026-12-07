@@ -194,8 +194,8 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   return pieces.map((piece): Piece => { const lights = piece.lights; return lights ? { ...piece, lights: (moment) => lights(moment).map((light) => ({ ...light, amount: light.amount * (moment.ownShare ?? 1) })) } : piece; });
 }
 function piecesMade(code: string, spanM: number, scale: Scale, px: number, where: Where, ownLight: number): Piece[] | null {
-  // The glyphs' own bodies are clear glass with the lit rim (piece 2: the pale body made them flat shapes).
-  const pale: GlassDressOptions = { ...clearDress(scale, spanM), edgeCoverPx: THIN_EDGE_PX };
+  // The glyphs' own bodies are clear glass with the lit rim (piece 2: the pale body made them flat shapes), with the glyphs' own blur and line (settings: GLYPH.blur, GLYPH.rim).
+  const pale: GlassDressOptions = { ...clearDress(scale, spanM), edgeCoverPx: THIN_EDGE_PX, blur: GLYPH.blur, rim: GLYPH.rim, rimThin: GLYPH.rimThin };
   /** Pieces as ONE draw (./join.ts; settings: ONE_DRAW): the one dress they wear (given, or made from the pieces: a piece's own dress with the pale mass of a line added), each piece's look, and the piece the dress was made for, whose middle is the joined body's. */
   const J = ONE_DRAW, joined = (dress: GlassDressOptions | ((pieces: readonly Piece[]) => GlassDressOptions), pieces: readonly Piece[], looks: readonly (readonly [number, number])[], anchor = -1): Piece[] => { const worn = typeof dress === 'function' ? dress(pieces) : dress; return pieces.map((piece, n): Piece => ({ ...piece, join: { dress: worn, look: looks[n], anchor: n === anchor } })); };
   if ((BUILT_CODES as readonly string[]).includes(code)) return familyPieces(code as BuiltCode, spanM, scale, px, where);
@@ -268,14 +268,14 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     })];
   }
   if (code === 'gauge') {
-    return joined({ ...pale, absorbPerM: amberDress(scale, 2 * spanM * GAUGE.needleFoot, GAUGE.amberAcross).absorbPerM, inner: { own: GLYPH.amber } }, [
+    return joined({ ...pale, absorbPerM: amberDress(scale, 2 * spanM * GAUGE.needleFoot, GAUGE.amberAcross).absorbPerM, inner: { own: GAUGE.own } }, [
       { key: 'gauge', mesh: () => gaugeMesh(spanM), dress: pale, pose: still() },
       lit({ key: 'needle', mesh: () => needleMesh(spanM), dress: amberDress(scale, 2 * spanM * GAUGE.needleFoot, GAUGE.amberAcross), pose: (moment) => ({ x: GAUGE.hub[0], y: GAUGE.hub[1], z: GAUGE.hubR, turn: (GAUGE.restDeg + needleDeg(moment.loop, moment.px, moment.reduced)) * RAD, size: 1 }) },
         // The needle is an ember (the lead's ruling of Dec 6, 2026, 8:55 PM MT: the picture's needle is amber): ONE steady light along it at plain motion, so the glyph keeps one motion, the needle's own. With the reduced-motion word the needle is steady and that one light swells once per loop (MOTION 4.5), by no more than a light may (MOTION 5; GLYPH.change).
-        (moment) => [glint(spanM, px, GAUGE.ember, 0, GAUGE.needle / 2, moment.reduced ? 1 - GLYPH.change * (1 - onceALoop(moment.loop)) : 1, [0, 1])]),
+        (moment) => [glint(spanM, px, GAUGE.ember, 0, GAUGE.ember.at, moment.reduced ? 1 - GLYPH.change * (1 - onceALoop(moment.loop)) : 1, [0, 1])]),
       // The band and the hub are clear plates inside their edge lines (./glyphs.ts: gaugePlateMesh), in the gauge's one draw.
       { key: 'gauge-plate', mesh: () => gaugePlateMesh(spanM), dress: pale, pose: still(0, 0, -GLYPH.plate.back) },
-    ], [J.line, J.amber, GAUGE.plateLook]);
+    ], [GAUGE.lineLook, J.amber, GAUGE.plateLook]);
   }
   if (code === 'sunset' || code === 'sunrise') {
     // `sunrise` is the sunset's own bodies with the arrow turned to point up: it lifts and returns (MOTION 4.5) where the sunset's sinks.
