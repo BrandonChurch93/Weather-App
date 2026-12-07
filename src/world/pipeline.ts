@@ -46,8 +46,8 @@ import { POST_FRAG, RAW_FRAG, RAW_VIEW } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
 import { moonInStage, nearUniforms, setNear, sunInStage, type NearLight, type StageMoon } from './light/bodies';
 import { nearBook, ringLightsAsked } from './light/near';
-import { flashesOf, lightningLights, lightningShare, LIGHTNING, type Flash } from './light/lightning';
-import { BOLT, boltGrown, boltShare, channelLights, createBolt, strikeFoot, strikeLights } from './light/bolt';
+import { flashesOf, lightningLights, lightningShare, LIGHTNING, type Flash, type FlashBody } from './light/lightning';
+import { BOLT, boltGrown, boltShare, channelLights, createBolt, flashLine, strikeFoot, strikeLights } from './light/bolt';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
@@ -186,9 +186,13 @@ const TOWER_PART = 'storm-sculpture';
  * tower that lacks one of the two, and with no strike giving light.
  */
 export function towerLights(objects: readonly WorldObject[], flashes: readonly Flash[], seed: number, exposureShare: number): NearLight[] {
+  const body = towerBody(objects);
+  return body ? strikeLights(seed, flashes, body, exposureShare) : [];
+}
+/** The Storm tower as a flash's body (towerLights' own reading): the anvil the cloud, the column's under side the level its channel ends on. Null with no tower or one that lacks either. */
+export function towerBody(objects: readonly WorldObject[]): FlashBody | null {
   const pieces = towerPieces(objects), anvil = pieces.find((piece) => piece.name === 'top'), column = pieces.find((piece) => piece.name === 'tower'), at = objects[0]?.at.position;
-  if (!anvil || !column || !at) return [];
-  return strikeLights(seed, flashes, { middle: [at[0], anvil.lowM + anvil.tallM / 2, at[2]], widthM: anvil.wideM, heightM: anvil.tallM, waterY: column.lowM }, exposureShare);
+  return anvil && column && at ? { middle: [at[0], anvil.lowM + anvil.tallM / 2, at[2]], widthM: anvil.wideM, heightM: anvil.tallM, waterY: column.lowM } : null;
 }
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 
@@ -373,7 +377,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The sky's panorama: drawn once a frame, read by the glass, the vapour, the rain and the crowns as one texture read.
   // The far sky and the sea's own mirror keep the sky by formula, per ray.
   const pano = createPanorama({ halfFloat: floatOk });
-  const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...nearU, ...pano.uniforms };
+  const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...nearU, ...pano.uniforms,
+    // seam (vapour): the line the frame's brightest flash lies along, its two ends in the world's own frame, and the light whole on it; all 0 where no flash gives light (./light/bolt.ts, flashLine). Written in the part `light`; read by a text that declares them.
+    uFlashLine: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uFlashWhole: { value: new THREE.Vector3() } };
   let baseSteps = (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout]) * (capture ? 1 : VAPOUR.levelSteps[level]);
   const model = new THREE.Matrix4();
   const invModel = new THREE.Matrix4();
@@ -984,6 +990,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The Storm tower's strike (MOTION 8.3): its lights enter light() in the lightning's places, with the tower's own boxes as the body (the anvil the cloud the heart stands in, the column's under side the level its channel ends on). None in a frame with no tower.
     bolts.push(...towerLights(frame.objects.filter((object) => object.part === TOWER_PART), flashes, seed, lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value)));
     boltsLit = bolts.length;
+    // seam (vapour): the flash's line, the Now cloud's where it stands, else the tower's own strike down its axis.
+    { const share = lightningShare(exposureOf(LIGHTNING.fitSunDeg), postMat.uniforms.uExposure.value), tower = sculptureHere ? null : towerBody(frame.objects.filter((object) => object.part === TOWER_PART));
+      const line = sculptureHere ? flashLine(flashes, flashBody, share) : tower ? flashLine(flashes.filter((flash) => flash.name === LIGHTNING.strike), tower, share, true) : null;
+      envU.uFlashLine.value[0].fromArray(line ? line.ends[0] : [0, 0, 0]); envU.uFlashLine.value[1].fromArray(line ? line.ends[1] : [0, 0, 0]); envU.uFlashWhole.value.fromArray(line ? line.whole : [0, 0, 0]); }
     cloudWallU.uNearLine.value.set(bolts.length > 0 ? GLASS.nearLine.lines : 0, bolts.length > 0 ? GLASS.nearLine.hoop : 0);
     crownMat.uniforms.uCrownNear.value = bolts.length > 0 ? CROWN.near : 0; // the water's: a flash whitens the crowns' broken water (see CROWN.near); 0 with no flash, so the week's suns leave no trace in them
     // seam (pipeline): the plate of ice for the sea (x, z, its radius in metres, how far it is here; all 0 with no plate).
