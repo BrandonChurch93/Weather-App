@@ -33,10 +33,11 @@
 // that frame comes after 1 s of motion, which on a slow card is many seconds after the file was asked for.
 // A record goes to out/work/live-move/live-move.json with a still of each arrival.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { withApp } from '../tools/lib/browser.mjs';
 import { ROOT } from '../tools/lib/facts.mjs';
+import { CAP_SECONDS, byMotion, ranOut } from './by-motion.mjs';
 import { ownHostHeld, ownHostOnly } from './motion-steps.mjs';
 
 if (process.argv.includes('--build')) {
@@ -62,14 +63,15 @@ const LAND = 'map-slab';
 /** The most same steps the two pages take until the land stands whole on both (a step draws one frame). */
 const LAND_STEPS_MOST = 60;
 const OPENED_WATCH_MS = 2500;
-/** The longest such a page is waited for until its opening is over and its land whole, ms beside the files' lateness: the land's body is made in frames drawn, some twenty of them, and a frame of this rig takes seconds. The wait ends when the land stands. */
-const OPENED_LIMIT_MS = 900000;
+/**
+ * The most beats of the page's motion such a page is waited for until its opening is over and its land whole (`byMotion`
+ * of tests/by-motion.mjs): the opening's 8 beats, and the land's body, made in frames drawn (some 33 of them after its
+ * file is in, 6.6 beats under the cap), with as much again to spare. The wall is read only for a page that draws no frame.
+ */
+const OPENED_MOST_BEATS = 24;
 const OPENED_LATE_MS = [0, 1500, 20000];
-/** How long a page whose land is late is given to begin its hold, ms of the wall: 1 s of motion under the cap, ten frames and more. */
+/** How long a hold that has begun is given to end, and the file to be let through, ms of the wall: both are the wall's own (the longest hold is 4 beats of real time; the file is made late by the wall). */
 const OPENED_HOLD_BY_MS = 300000;
-/** The cap on one live frame's motion, s (src/motion/settings.ts), read from the source so the pin and the page stand on one number. */
-const CAP_SECONDS = Number(/export const LIVE_FRAME_CAP_SECONDS = ([0-9.]+);/.exec(readFileSync(join(ROOT, 'src', 'motion', 'settings.ts'), 'utf8'))?.[1] ?? NaN);
-if (!(CAP_SECONDS > 0)) throw new Error('live-move: LIVE_FRAME_CAP_SECONDS was not found in src/motion/settings.ts');
 /** The kind every address of this run carries: fixed data, so the page asks no host for the weather. */
 const KIND = 'rainbow';
 const failures = [];
@@ -273,7 +275,7 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
-    // The land's files come `lateMs` after the page began to hold for them (or, where it never holds, after OPENED_HOLD_BY_MS).
+    // The land's files come `lateMs` after the page began to hold for them (or, where it never holds, after the wait for the hold has run out).
     let holds = () => undefined;
     const holding = new Promise((done) => { holds = done; });
     let heldSeenAt = null;
@@ -327,14 +329,9 @@ await withApp(async ({ browser, origin }) => {
     await page.evaluate(() => window.drawn.ready);
     let keyed = false;
     if (lateMs > 0) {
-      // The page is asked, not waited on: its frames take seconds, and the lateness is counted from the look that first sees the hold.
-      const began = Date.now();
-      let read = null;
-      while (Date.now() - began < OPENED_HOLD_BY_MS) {
-        read = await page.evaluate(() => (window.drawn.openingHold ? window.drawn.openingHold() : null));
-        if (read === null || read.held || read.heldSeconds > 0 || read.ranOut) break;
-        await new Promise((done) => setTimeout(done, 50));
-      }
+      // The page begins to hold at the frame that first holds the land (beat 2 of the opening): waited for by the page's
+      // motion. The lateness is counted from the look that first sees the hold (or, where it never holds, from the wait's end).
+      await byMotion(page, () => { const read = window.drawn.openingHold ? window.drawn.openingHold() : null; return read === null || read.held || read.heldSeconds > 0 || read.ranOut; });
       heldSeenAt = Date.now();
       holds();
       // The hold is over (the land could draw, or the longest hold ran out), the file has been let through, and two frames more are shown: the key ends the opening.
@@ -356,10 +353,11 @@ await withApp(async ({ browser, origin }) => {
       await page.keyboard.press('Shift');
       keyed = true;
     }
-    // Until the opening is over and the land stands whole with its chips whole on it. The wait counts the page's motion (its opening, the land's share), and the wall only as a limit.
-    const limit = OPENED_LIMIT_MS;
-    const came = await page.waitForFunction((land) => { const info = window.drawn.info(); return (info.opening ?? null) === null && (info.world?.parts?.[land]?.share ?? (info.world?.parts?.[land]?.read === true ? 1 : 0)) >= 1; }, LAND, { timeout: limit }).then(() => true, () => false);
-    const whole = await page.waitForFunction(() => { const last = window.__shown[window.__shown.length - 1]; return Boolean(last) && last.onLand > 0 && last.opacity === 1; }, null, { timeout: limit }).then(() => true, () => false);
+    // Until the opening is over and the land stands whole with its chips whole on it: by the page's motion, not by the wall.
+    const cameBy = await byMotion(page, (land) => { const info = window.drawn.info(); return (info.opening ?? null) === null && (info.world?.parts?.[land]?.share ?? (info.world?.parts?.[land]?.read === true ? 1 : 0)) >= 1; }, LAND, OPENED_MOST_BEATS);
+    const came = cameBy.ok;
+    const wholeBy = await byMotion(page, () => { const last = window.__shown[window.__shown.length - 1]; return Boolean(last) && last.onLand > 0 && last.opacity === 1; });
+    const whole = wholeBy.ok;
     await page.waitForTimeout(OPENED_WATCH_MS);
     const { shown, hold, longest } = await page.evaluate(() => ({ shown: window.__shown, hold: window.drawn.openingHold ? window.drawn.openingHold() : null, longest: window.drawn.info().barSeconds }));
     await page.screenshot({ path: join(OUT, `${name}.png`), type: 'png' });
@@ -391,7 +389,7 @@ await withApp(async ({ browser, origin }) => {
     console.log(`     ${name}: motion time went on by ${Math.round(most * 1000)} ms at the most from one frame to the next over ${steps.length} steps (the cap is ${Math.round(CAP_SECONDS * 1000)} ms), ${back.length} back; the opening ran ${openingFrames} frames${keyed ? ', ended by a key' : ''}; the picture's world time is ${worldBehind} ms behind the wall at the last frame, counted from the second`);
     console.log(`     ${name}: held ${hold ? `${Math.round(hold.heldSeconds * 1000)} ms over ${hold.ticks} ticks for ${JSON.stringify(hold.lacking)}${hold.ranOut ? ', the longest hold ran out' : ''}, the page's clock ${Math.round(hold.behindSeconds * 1000)} ms behind the wall` : 'never (the page has no hold)'}`);
     console.log(`     ${name}: ${frames.length} frames shown: ${blue.length} of the blue alone, ${bare.length} with the blue open and the land's file not come, ${making.length} with the file in and no land drawn yet, ${chipped.length} with a chip seen and the land not whole; ${hidden.length} looks with the page not shown`);
-    check(came, `${name}: the opening ended and the land stands whole (${came ? 'yes' : `not within ${limit / 1000} s`})`);
+    check(came, `${name}: the opening ended and the land stands whole (${came ? `yes, ${cameBy.frames} frames and ${cameBy.beats.toFixed(1)} beats of motion into the wait` : ranOut(cameBy, OPENED_MOST_BEATS)})`);
     check(whole, `${name}: when the land stands the chips come, and stand whole (${last ? `${last.onLand} at opacity ${last.opacity}` : 'none'})`);
     check(hold !== null, `${name}: the page says how its opening was held (\`window.drawn.openingHold()\`)`);
     check(chipped.length === 0, `${name}: no chip, dot or pointer is seen in a frame whose land is not whole or not there (${chipped.length} of ${frames.length} frames shown)`);
