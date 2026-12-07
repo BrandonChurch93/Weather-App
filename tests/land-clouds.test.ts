@@ -21,7 +21,7 @@ describe('the Map\'s glass clouds', () => {
       const [widthM, heightM] = BOXES[kind];
       for (const detail of [10, MAP_CLOUDS.detail, 20]) {
         const mesh = mapCloudMesh(kind, widthM, heightM, detail);
-        expect(mesh.sizeM[0] / widthM, `width at ${detail}`).toBeGreaterThan(0.97);
+        expect(mesh.sizeM[0] / widthM, `width at ${detail}`).toBeGreaterThan(0.99);
         expect(mesh.sizeM[0] / widthM, `width at ${detail}`).toBeLessThan(1.03);
         if (MAP_CLOUDS[kind].height === 'own') {
           // The lobes' own: 0.60 as high as wide, whatever the box's height.
