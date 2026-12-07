@@ -87,10 +87,11 @@ float softShadeNear(float off, float fall){
   return t * t * (${CURVE_A.toFixed(1)} - ${CURVE_B.toFixed(1)} * t);
 }
 float softShadeField(vec2 p){
+  if (uSoftShadeBlockCount == 0 && uSoftShadeKeepCount == 0) return 0.0;
   float block = 0.0;
-  for (int i = 0; i < SHADE_BLOCKS_MOST; i++) { if (i < uSoftShadeBlockCount) block = max(block, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), uSoftShadeFallPx)); }
+  for (int i = 0; i < SHADE_BLOCKS_MOST; i++) { if (i >= uSoftShadeBlockCount) break; block = max(block, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), uSoftShadeFallPx)); }
   float keep = 0.0;
-  for (int i = 0; i < SHADE_KEEPS_MOST; i++) { if (i < uSoftShadeKeepCount) keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i])); }
+  for (int i = 0; i < SHADE_KEEPS_MOST; i++) { if (i >= uSoftShadeKeepCount) break; keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i])); }
   return uSoftShadeDepth * block * (1.0 - keep);
 }
 // The scene's one field. The pool: how far a place stands outside it, CSS px along the line from its centre, 0 inside it.
