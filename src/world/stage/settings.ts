@@ -39,13 +39,18 @@ export const ROD = {
    */
   tipValue: 'tip',
   /**
+   * The value by which the stage asks for a rounder top: the rounding as a share of the rod's radius, in place of
+   * `topRoundShare` (1: a whole dome). This Week's pillars hand 1 (approved 03: each pillar ends in a round dome).
+   */
+  roundValue: 'round',
+  /**
    * The parts beside the Storm page's rod that are drawn as rods of their staged boxes (the lead's ruling of Dec 7, 2026,
    * 10:36 AM MT): This Week's pillars (approved 03: seven clear round pillars standing in the sea), Pressure's needle
-   * (approved 06) and Wind's arrow, its shaft and its head (approved 04).
+   * (approved 06), Wind's arrow, its shaft and its head (approved 04), and Pressure's ticks (approved 06: the marks on
+   * the dial), each tick a rod of its own box: the eleven share one made body and are eleven draws a pass (as ONE mesh
+   * they were one draw and 543 B more of program, MEASURED Dec 7, 2026; the bytes were kept).
    */
-  parts: ['pillars', 'pressure-needle', 'wind-arrow'],
-  /** The part whose staged boxes are drawn as ONE mesh of small marks, one draw a pass (approved 06: the marks on the dial). */
-  marksPart: 'pressure-ticks',
+  parts: ['pillars', 'pressure-needle', 'wind-arrow', 'pressure-ticks'],
 } as const;
 
 /**

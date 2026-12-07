@@ -1,13 +1,9 @@
 // The stage's shapes, made in code: each a closed mesh, outward normals, counter-clockwise faces, in metres about the
 // middle of its box. Each is handed whole to the one glass (src/world/glass/dress.ts).
-import type { WorldObject } from '../../core/frame';
-import { merge } from '../family/geometry';
 import type { GlassMesh } from '../glass/dress';
-import { tube } from '../small/geometry';
 import { ROD } from './settings';
 
 const TURN = 2 * Math.PI;
-const RAD = Math.PI / 180;
 const QUARTER = Math.PI / 2;
 
 /** A point of a profile: its radius from the upright axis and its height, metres. */
@@ -51,12 +47,12 @@ export type RodShape = { readonly sides: number; readonly roundSteps: number; re
 
 /**
  * The rod's profile about the middle of its box: a foot with a rounded edge, the straight rod with a collar at each mark,
- * and a flat top with a rounded edge. `marks` are heights as shares of the rod's height from its foot, rising; a collar is
+ * and a flat top with a rounded edge (`round`: the rounding as a share of the radius; 1, a whole dome). `marks` are heights as shares of the rod's height from its foot, rising; a collar is
  * centred on its mark and held inside the rod's two ends.
  */
-export function rodProfile(radiusM: number, heightM: number, marks: readonly number[], shape: RodShape = ROD): ProfilePoint[] {
+export function rodProfile(radiusM: number, heightM: number, marks: readonly number[], shape: RodShape = ROD, round: number = ROD.topRoundShare): ProfilePoint[] {
   const low = -heightM / 2, high = heightM / 2;
-  const foot = radiusM * ROD.footRoundShare, top = radiusM * ROD.topRoundShare;
+  const foot = radiusM * ROD.footRoundShare, top = radiusM * round;
   const out = radiusM * ROD.collarOutShare, tall = radiusM * ROD.collarTallShare;
   const points: ProfilePoint[] = [[0, low]];
   for (let k = 0; k <= shape.roundSteps; k += 1) {
@@ -74,7 +70,8 @@ export function rodProfile(radiusM: number, heightM: number, marks: readonly num
     }
     reached = middle + tall / 2;
   }
-  for (let k = 0; k <= shape.roundSteps; k += 1) {
+  // A whole dome (`round` 1) ends in the upper pole itself: its last ring would have no radius, and is left out.
+  for (let k = 0; k <= shape.roundSteps - (round < 1 ? 0 : 1); k += 1) {
     const t = (QUARTER * k) / shape.roundSteps;
     const y = high - top + top * Math.sin(t);
     if (y > reached || k > 0) points.push([radiusM - top + top * Math.cos(t), y]);
@@ -84,8 +81,8 @@ export function rodProfile(radiusM: number, heightM: number, marks: readonly num
 }
 
 /** The rod as one closed mesh, in metres about the middle of its box. */
-export function rodMesh(radiusM: number, heightM: number, marks: readonly number[], shape: RodShape = ROD): GlassMesh {
-  return turned(rodProfile(radiusM, heightM, marks, shape), shape.sides, radiusM);
+export function rodMesh(radiusM: number, heightM: number, marks: readonly number[], shape: RodShape = ROD, round?: number): GlassMesh {
+  return turned(rodProfile(radiusM, heightM, marks, shape, round), shape.sides, radiusM);
 }
 
 /**
@@ -96,21 +93,6 @@ export function rodMesh(radiusM: number, heightM: number, marks: readonly number
 export function taperMesh(radiusM: number, heightM: number, tip: number, sides: number): GlassMesh {
   const high = heightM / 2, foot = radiusM * ROD.footRoundShare, top: ProfilePoint[] = tip > 0 ? [[radiusM * tip, high]] : [];
   return turned([[0, -high], [radiusM - foot, -high], [radiusM, foot - high], ...top, [0, high]], sides, radiusM);
-}
-
-/**
- * Small marks that lie in one plane facing the camera, as ONE mesh (one draw): each a round tube along its staged box's
- * length, as thick as the box is wide, turned in the plane by the box's turn about z, its pointed ends at the box's ends.
- * In metres about the middle mark's place. The tube is the small icons' and the joining the family's, read only (the lead's
- * ruling of Dec 7, 2026, 10:51 AM MT).
- */
-export function marksMesh(marks: readonly Pick<WorldObject, 'at' | 'box'>[], sides: number): GlassMesh {
-  const [x, y] = marks[marks.length >> 1].at.position;
-  return merge(marks.map((mark) => {
-    const turn = mark.at.rotation[2] * RAD, radiusM = mark.box[0] / 2, half = mark.box[1] / 2 - radiusM;
-    const px = mark.at.position[0] - x, py = mark.at.position[1] - y, dx = -Math.sin(turn) * half, dy = Math.cos(turn) * half;
-    return tube([[px - dx, py - dy], [px + dx, py + dy]], radiusM, sides);
-  }));
 }
 
 export const triangles = (mesh: GlassMesh): number => mesh.indices.length / 3;

@@ -882,8 +882,10 @@ describe('the stand-in drawer', () => {
     }
     const sculpture = frame.objects.find((object) => object.id === 'now.sculpture')!;
     expect(standInMove(sculpture, LOOP_BARS / 4).lift).toBeGreaterThan(0);
-    const icon = frame.objects.find((object) => object.part === 'small-icons')!;
-    expect(standInMove(icon, 0.5).turn).not.toBe(standInMove(icon, 0).turn);
+    // A part whose stand-in turns: the hours' small sculptures, the one such row still a stand-in (the small icons are built and their
+    // entry is out of the stand-in's table, the lead's ruling of Dec 7, 2026, 10:45 AM MT).
+    const turning = { ...sculpture, part: 'hour-sculptures' };
+    expect(standInMove(turning, 0.5).turn).not.toBe(standInMove(turning, 0).turn);
   });
 
   it('the sky follows the hour: dark at midnight, bright at noon', () => {

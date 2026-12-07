@@ -11,10 +11,11 @@ import type { WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { ARROW_HEAD_TIP_SHARE, NEEDLE_TIP_SHARE } from '../src/scenes/instruments.settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { PILLAR_TOP_ROUND_SHARE } from '../src/scenes/week/settings';
 import { builtParts } from '../src/world';
 import type { GlassMesh } from '../src/world/glass/dress';
 import { rodBody, rodKey } from '../src/world/stage';
-import { marksMesh, rodMesh, taperMesh, triangles } from '../src/world/stage/geometry';
+import { rodMesh, taperMesh, triangles } from '../src/world/stage/geometry';
 import { ROD } from '../src/world/stage/settings';
 
 const config = loadConfig();
@@ -50,8 +51,8 @@ function closedOutward(mesh: GlassMesh): number {
 describe('the rods: their parts', () => {
   it('each has a built drawer, and its row says built and names the drawer\'s file', () => {
     const rows = (JSON.parse(readFileSync(join(__dirname, '..', 'parts/PARTS.json'), 'utf8')) as { parts: { name: string; state: string; file: string }[] }).parts;
-    expect([...ROD.parts, ROD.marksPart]).toEqual(['pillars', 'pressure-needle', 'wind-arrow', 'pressure-ticks']);
-    for (const part of [...ROD.parts, ROD.marksPart]) {
+    expect(ROD.parts).toEqual(['pillars', 'pressure-needle', 'wind-arrow', 'pressure-ticks']);
+    for (const part of ROD.parts) {
       expect(builtParts(), part).toContain(part);
       const row = rows.find((one) => one.name === part);
       expect(row?.state, part).toBe('built');
@@ -67,7 +68,11 @@ describe('the rods: their parts', () => {
       expect(arrow.map((object) => [object.id, object.values[ROD.tipValue]]), layout).toEqual([['wind.arrow', undefined], ['wind.arrow.head', ARROW_HEAD_TIP_SHARE]]);
       const pillars = staged('/week', layout, 'pillars');
       expect(pillars.length, layout).toBe(7);
-      for (const pillar of pillars) expect(pillar.values[ROD.tipValue]).toBeUndefined();
+      for (const pillar of pillars) {
+        expect(pillar.values[ROD.tipValue]).toBeUndefined();
+        expect(pillar.values[ROD.roundValue]).toBe(PILLAR_TOP_ROUND_SHARE);
+      }
+      for (const object of [...needle, ...arrow]) expect(object.values[ROD.roundValue]).toBeUndefined();
     }
   });
 
@@ -75,24 +80,40 @@ describe('the rods: their parts', () => {
     const box = [0.02, 0.2, 0.02] as const;
     expect(rodKey({ box, values: { tip: 0 } })).not.toBe(rodKey({ box, values: {} }));
     expect(rodKey({ box, values: { tip: 0 } })).not.toBe(rodKey({ box, values: { tip: 0.2 } }));
+    expect(rodKey({ box, values: { round: 1 } })).not.toBe(rodKey({ box, values: {} }));
   });
 });
 
 describe('the rods: their bodies', () => {
-  it('a pillar is the rod with no marks, as wide and as tall as its box, on every size', () => {
+  it('a pillar is the rod with no marks under a whole dome, as wide and as tall as its box, on every size and at every shape', () => {
+    expect(PILLAR_TOP_ROUND_SHARE).toBe(1);
     for (const layout of LAYOUTS) {
       for (const pillar of staged('/week', layout, 'pillars')) {
-        const mesh = rodBody(pillar, ROD), P = mesh.positions;
-        expect(triangles(mesh)).toBe(triangles(rodMesh(pillar.box[0] / 2, pillar.box[1], [])));
-        const volume = closedOutward(mesh);
-        let low = Infinity, high = -Infinity, widest = 0;
-        for (let v = 0; v < P.length; v += 3) { low = Math.min(low, P[v + 1]); high = Math.max(high, P[v + 1]); widest = Math.max(widest, Math.hypot(P[v], P[v + 2])); }
-        expect(low).toBeCloseTo(-pillar.box[1] / 2, 6);
-        expect(high).toBeCloseTo(pillar.box[1] / 2, 6);
-        expect(widest).toBeCloseTo(pillar.box[0] / 2, 6);
-        expect(volume).toBeGreaterThan(0);
+        for (const shape of [ROD, ROD.less.fewer, ROD.less.fewest]) {
+          const mesh = rodBody(pillar, shape), P = mesh.positions, radius = pillar.box[0] / 2, top = pillar.box[1] / 2;
+          expect(mesh.positions).toEqual(rodMesh(radius, pillar.box[1], [], shape, 1).positions);
+          const volume = closedOutward(mesh);
+          let low = Infinity, high = -Infinity, widest = 0;
+          for (let v = 0; v < P.length; v += 3) {
+            const r = Math.hypot(P[v], P[v + 2]), over = P[v + 1] - (top - radius);
+            low = Math.min(low, P[v + 1]); high = Math.max(high, P[v + 1]); widest = Math.max(widest, r);
+            // The dome: over the straight rod every point lies on the ball of the rod's own radius.
+            if (over > 1e-7) expect(Math.hypot(r, over)).toBeCloseTo(radius, 6);
+          }
+          expect(low).toBeCloseTo(-top, 6);
+          expect(high).toBeCloseTo(top, 6);
+          expect(widest).toBeCloseTo(radius, 6);
+          // Less than the plain rod of the box by what the dome leaves out, within the faces' flatness.
+          const plain = Math.PI * radius * radius * pillar.box[1], dome = (Math.PI * radius ** 3) / 3;
+          expect(volume).toBeGreaterThan((plain - dome) * 0.93);
+          expect(volume).toBeLessThan(plain - dome);
+        }
       }
     }
+  });
+
+  it('the counts: a pillar whole, fewer and fewest', () => {
+    expect([ROD, ROD.less.fewer, ROD.less.fewest].map((shape) => triangles(rodMesh(0.05, 0.4, [], shape, 1)))).toEqual([880, 336, 160]);
   });
 
   it('the narrowing rod is one closed mesh that looks outward, its foot as wide as its box and its top `tip` of that', () => {
@@ -131,36 +152,29 @@ describe('the rods: their bodies', () => {
 });
 
 describe('the rods: Pressure\'s ticks', () => {
-  it('are ONE closed mesh: a tube a tick from one end of its staged box to the other, about the middle tick', () => {
+  it('are rods: each tick the plain rod of its own box, and the eleven ONE kept body', () => {
     for (const layout of LAYOUTS) {
       const ticks = staged('/pressure', layout, 'pressure-ticks');
       expect(ticks.length, layout).toBe(11);
-      const middle = ticks[ticks.length >> 1];
-      expect(middle.values.deg).toBe(0);
-      for (const sides of [ROD.sides, ROD.less.fewer.sides, ROD.less.fewest.sides]) {
-        const mesh = marksMesh(ticks, sides), P = mesh.positions;
+      expect(new Set(ticks.map((tick) => rodKey(tick))).size, layout).toBe(1);
+      for (const tick of ticks) {
+        expect(tick.values[ROD.tipValue]).toBeUndefined();
+        expect(tick.values[ROD.roundValue]).toBeUndefined();
+      }
+      for (const shape of [ROD, ROD.less.fewer, ROD.less.fewest]) {
+        const tick = ticks[0], mesh = rodBody(tick, shape), P = mesh.positions;
+        expect(mesh.positions).toEqual(rodMesh(tick.box[0] / 2, tick.box[1], [], shape).positions);
         expect(closedOutward(mesh)).toBeGreaterThan(0);
-        // A tube of two rings: a fan at each end and two triangles a side between them.
-        expect(triangles(mesh)).toBe(ticks.length * 4 * sides);
-        // Every point lies in some tick's box, turned as the tick is, and each tick's two ends are met.
-        const RAD = Math.PI / 180;
-        const ends = ticks.map(() => [0, 0]);
-        for (let v = 0; v < P.length; v += 3) {
-          const x = P[v] + middle.at.position[0], y = P[v + 1] + middle.at.position[1];
-          let inside = false;
-          ticks.forEach((tick, index) => {
-            const turn = tick.at.rotation[2] * RAD, dx = x - tick.at.position[0], dy = y - tick.at.position[1];
-            const along = -Math.sin(turn) * dx + Math.cos(turn) * dy, across = Math.cos(turn) * dx + Math.sin(turn) * dy;
-            if (Math.abs(along) <= tick.box[1] / 2 + 1e-6 && Math.abs(across) <= tick.box[0] / 2 + 1e-6 && Math.abs(P[v + 2]) <= tick.box[2] / 2 + 1e-6) {
-              inside = true;
-              if (along > tick.box[1] / 2 - 1e-6) ends[index][1] += 1;
-              if (along < -tick.box[1] / 2 + 1e-6) ends[index][0] += 1;
-            }
-          });
-          expect(inside, `${layout} point ${v / 3}`).toBe(true);
-        }
-        expect(ends, layout).toEqual(ticks.map(() => [1, 1]));
+        let low = Infinity, high = -Infinity, widest = 0;
+        for (let v = 0; v < P.length; v += 3) { low = Math.min(low, P[v + 1]); high = Math.max(high, P[v + 1]); widest = Math.max(widest, Math.hypot(P[v], P[v + 2])); }
+        expect(low).toBeCloseTo(-tick.box[1] / 2, 6);
+        expect(high).toBeCloseTo(tick.box[1] / 2, 6);
+        expect(widest).toBeCloseTo(tick.box[0] / 2, 6);
       }
     }
+  });
+
+  it('the counts: a tick whole, fewer and fewest', () => {
+    expect([ROD, ROD.less.fewer, ROD.less.fewest].map((shape) => triangles(rodMesh(0.01, 0.05, [], shape)))).toEqual([960, 384, 192]);
   });
 });

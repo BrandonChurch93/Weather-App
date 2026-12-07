@@ -10,7 +10,7 @@ import type { WorldObject } from '../../core/frame';
 import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass } from '../index';
-import { marksMesh, rodMesh, taperMesh, triangles, type RodShape } from './geometry';
+import { rodMesh, taperMesh, triangles, type RodShape } from './geometry';
 import { ROD } from './settings';
 import { createTowerDrawer, towerLess } from './tower';
 
@@ -38,16 +38,17 @@ export function rodShape(format: { layout: string; tier: string }): RodShape {
   return low ? ROD.less.fewer : ROD;
 }
 
-/** The key one made rod is kept under: its radius, its height, its marks and its tip. */
-export const rodKey = (object: Pick<WorldObject, 'box' | 'values'>): string => `${object.box[0]}|${object.box[1]}|${marksOf(object).join(',')}|${object.values[ROD.tipValue]}`;
+/** The key one made rod is kept under: its radius, its height, its marks, its tip and its top's rounding. */
+export const rodKey = (object: Pick<WorldObject, 'box' | 'values'>): string => `${object.box[0]}|${object.box[1]}|${marksOf(object).join(',')}|${object.values[ROD.tipValue]}|${object.values[ROD.roundValue]}`;
 
 /**
  * A staged box's body: the rod with its marks, or, where the stage hands a tip (`ROD.tipValue`: the top's radius as a share
- * of the foot's), a rod that narrows to it (a needle; 0: an arrow's head, a cone). As wide and as tall as the box.
+ * of the foot's), a rod that narrows to it (a needle; 0: an arrow's head, a cone); where it hands a rounding (`ROD.roundValue`)
+ * the rod's top is rounded by it (1: a pillar's dome). As wide and as tall as the box.
  */
 export function rodBody(rod: Pick<WorldObject, 'box' | 'values'>, shape: RodShape): GlassMesh {
-  const radiusM = rod.box[0] / 2, tip = rod.values[ROD.tipValue];
-  return typeof tip === 'number' ? taperMesh(radiusM, rod.box[1], tip, shape.sides) : rodMesh(radiusM, rod.box[1], marksOf(rod), shape);
+  const radiusM = rod.box[0] / 2, tip = rod.values[ROD.tipValue], round = rod.values[ROD.roundValue];
+  return typeof tip === 'number' ? taperMesh(radiusM, rod.box[1], tip, shape.sides) : rodMesh(radiusM, rod.box[1], marksOf(rod), shape, typeof round === 'number' ? round : undefined);
 }
 
 /** The key one made rod at one shape is kept under. */
@@ -125,50 +126,6 @@ export function createRodDrawer(context: PartContext, door = true): PartDrawer {
 }
 
 /**
- * The drawer of a part whose staged boxes are small marks in one plane (Pressure's ticks; the lead's rulings of Dec 7, 2026,
- * 10:36 and 10:51 AM MT): all of them ONE mesh (`marksMesh`) and so ONE draw a pass, dressed as the rod is and standing at
- * the middle mark's place. The whole forms as one body about that place, by the middle mark's arrival. A set of marks met
- * for the first time is made at every level at once, as a rod is.
- */
-export function createMarksDrawer(context: PartContext): PartDrawer {
-  const kept = new Map<string, { dress: GlassDress; triangles: number }>();
-  const model = new Matrix4();
-  let last = { rods: 0, triangles: 0, draws: 0 };
-  /** What this frame's marks are kept under: every mark's place, turn and box, told once a frame in its first pass. */
-  let told = '';
-  const made = (marks: readonly WorldObject[], sides: number) => {
-    const key = `${sides}/${told}`;
-    let one = kept.get(key);
-    if (!one) {
-      const mesh = marksMesh(marks, sides);
-      // The reach of the whole about its origin: the forming's core and outline are told by it.
-      let radiusM = 0;
-      for (let v = 0; v < mesh.positions.length; v += 3) radiusM = Math.max(radiusM, Math.hypot(mesh.positions[v], mesh.positions[v + 1]));
-      one = { dress: dressGlass(context.renderer, mesh, { ...rodDress(marks[0].box[0] / 2), arrival: { radiusM } }), triangles: triangles(mesh) };
-      kept.set(key, one);
-    }
-    return one;
-  };
-  return {
-    passes: GLASS_PASSES,
-    draw(pass: PartPass) {
-      const marks = pass.objects, first = pass.name === GLASS_PASSES[0];
-      if (first) last = { rods: marks.length, triangles: 0, draws: 0 };
-      if (!marks.length) return;
-      const format = pass.frame.format, sides = rodShape(format).sides;
-      if (first) told = marks.map((mark) => [...mark.at.position, mark.at.rotation[2], ...mark.box]).join('|');
-      if (!kept.has(`${sides}/${told}`) && (LEVELS as readonly string[]).includes(format.tier)) for (const tier of LEVELS) made(marks, rodShape({ layout: format.layout, tier }).sides);
-      const one = made(marks, sides), middle = marks[marks.length >> 1], arrival = middle.arrival;
-      one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
-      if ((pass.name !== 'mirror' || towerLess(format).mirror) && one.dress.draw(pass, model.makeTranslation(...middle.at.position))) last.draws += 1;
-      if (first) last.triangles = one.triangles;
-    },
-    info: () => ({ stage: 'marks', ...last }),
-    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); },
-  };
-}
-
-/**
  * The stage's built bodies, registered in the order they are drawn in (the lead's word of Dec 6, 2026, 3:29 PM MT: one
  * line in src/world/index.ts, `registerStageParts(registerPart);`).
  */
@@ -176,5 +133,4 @@ export function registerStageParts(register: (part: string, make: (context: Part
   register('storm-sculpture', createTowerDrawer);
   register('rod', createRodDrawer);
   for (const part of ROD.parts) register(part, (context) => createRodDrawer(context, false));
-  register(ROD.marksPart, createMarksDrawer);
 }
