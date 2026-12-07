@@ -38,6 +38,7 @@ import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { createLandFade, landShare, landStrengthStill, partsCanDraw, partsLacking } from '../ui/frame/land';
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
+import { addressDrawn } from '../ui/frame/states';
 import { crossOther } from '../ui/frame/cross';
 import { fadeOther } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
@@ -563,6 +564,10 @@ function start(): void {
         // Which launch this is (never in capture, where the address holds the opening's beat); the screen under Search.
         opening: capture ? null : opening,
         under: (at) => (at.route === 'search' ? store.underAddress() : null),
+        // The address the interface draws for the one asked (src/ui/frame/states.ts, `addressDrawn`; the runtime's
+        // `RuntimeOptions.staged`): under `no-storm` a Storm or Warning address is the Map's, whole (SCREENS 5), so
+        // the stage stands the Map where the frame draws the Map's type, and never a tower with no storm (fault 151).
+        staged: (at) => addressDrawn(at, source.values(at, worldMs())),
         // The interface's panels and icons for a frame staged (D153; the runtime's `RuntimeOptions.face`).
         face: (at, size, instant) => faceFor(at, size, instant),
         // The interface's own hour ring on the frame staged, from the layout's arithmetic and this window's insets (O13, D153; the runtime's `RuntimeOptions.ring`).

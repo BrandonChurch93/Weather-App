@@ -414,6 +414,25 @@ await withApp(async ({ browser, origin }) => {
       record.noStorm = { route: fell.route, lit: fell.lit, back: fell.backPill?.text ?? null, title: fell.title, hash: await quiet.page.evaluate(() => location.hash) };
       if (fell.route !== 'map' || fell.backPill || fell.lit !== 'Map' || !fell.tabPill) failures.push(`kind=fog#/storm on iPhone: the frame stands on ${fell.route}, lit ${fell.lit}, Back pill ${fell.backPill?.text ?? 'none'}; wanted the Map whole`);
       if (!record.noStorm.hash.startsWith('#/storm')) failures.push(`kind=fog#/storm: the address was changed to ${record.noStorm.hash}`);
+      // Fault 151: the STAGE falls back with the frame. The page hands the runtime `staged`, so the picture under
+      // the Map's type is the Map's own: the runtime tells the Map's box (it tells one on the Map's stage alone),
+      // and the still is the Map address's still byte for byte. A Storm address that holds a warned storm (the
+      // shipped day) keeps Storm's stage and Storm's frame.
+      const stageOf = (at) => at.page.evaluate(() => window.drawn.info().mapBox !== null);
+      const fellStill = await quiet.page.screenshot({ type: 'png' });
+      const fellStage = await stageOf(quiet);
+      const map = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone&kind=fog#/map`);
+      const mapStill = await map.page.screenshot({ type: 'png' });
+      const warned = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone#/storm`);
+      const warnedSeen = await warned.page.evaluate(readPage);
+      const warnedStage = await stageOf(warned);
+      record.noStorm.stage = { map: fellStage, sameAsTheMap: fellStill.equals(mapStill), bytes: fellStill.length, warned: { route: warnedSeen.route, map: warnedStage } };
+      if (!fellStage) failures.push('kind=fog#/storm on iPhone: the frame is the Map\'s and the stage is not (the runtime tells no Map box)');
+      if (!fellStill.equals(mapStill)) failures.push(`kind=fog#/storm on iPhone: the still is not the still of kind=fog#/map (${fellStill.length} and ${mapStill.length} bytes)`);
+      if (warnedSeen.route !== 'storm' || warnedStage) failures.push(`#/storm of the shipped day on iPhone: the frame stands on ${warnedSeen.route} and the stage is ${warnedStage ? 'the Map\'s' : 'Storm\'s'}; wanted Storm, whole`);
+      for (const problem of [...quiet.problems, ...map.problems, ...warned.problems]) failures.push(`no storm: ${problem}`);
+      await map.context.close();
+      await warned.context.close();
       await quiet.context.close();
     }
     // The film's names: `ui=0` draws no interface at all; `touch` is told back through `info()`; both leave when the address does.
