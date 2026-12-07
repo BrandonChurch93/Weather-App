@@ -310,6 +310,17 @@ export const DECK_SHEET = {
  * relief of this kind (ice, whose sheet is shut and has the storm's own, DECK_SHUT). band, the gain by channel the
  * sheet takes at the line; up, the sine of the height over which the band falls by e. A kind not named has no
  * relief and no band and is as it was to the bit.
+ * lit (the lead's ruling of 8:55 PM MT, Dec 6, 2026): the gain on a lit mass in the sharp sky where no type stands,
+ * the pictures' level (1.8 on cloudy, 2.4 on rain; 1: none). Where the shade's blocks stand it falls to 1 and the
+ * hollows stay, so each size has its pale gaps where its type is not and a frame with no type has the whole pale
+ * middle. It is read from the shade's own blocks in the sky's program (the chunk's field at the pixel over the frame's
+ * depth), no number from the frame. Over the band's height (up) the sharp sky's field ends toward the line where
+ * no type stands, so the band shows. The panorama, the sea's mirror and the need's pass keep the unlit sheet: the
+ * field is fitted on the sheet the type stands on.
+ * A STAND-IN, named as one: the switch's words (Now, Map, Places) are no shade block, so the program cannot know they
+ * stand there, and with a lit mass behind it "Now" read 2.68 to 1 on cloudy and 2.88 on rain on Desktop (MEASURED by
+ * tests/standin-type.mjs; under 3). No gain mends it (1.5 on cloudy still read 2.81). Until the switch states a
+ * block, the column from the showcase's box up to the frame's top counts as standing type in a frame with a shade.
  * The light that falls on the bodies and the sea is the sheet's own and does not take it; the panorama does, so
  * the sea's mirror and the glass show the masses.
  */
@@ -318,11 +329,11 @@ export const DECK_RELIEF = {
   lean: 0.2,
   leanAcross: [-0.45, 0.35] as readonly [number, number],
   byKind: {
-    cloudy: { dark: 0.6, light: 1, band: [1.0, 0.9, 0.8], up: 0.06 },
-    rain: { dark: 0.6, light: 1, band: [1.2, 1.05, 0.95], up: 0.07 },
-    heavy_rain: { dark: 0.6, light: 1.5, band: [8, 5, 3.5], up: 0.05 },
-    ice: { dark: 0, light: 0, band: [14, 5, 2], up: 0.02 },
-  } as Readonly<Record<string, { dark: number; light: number; band: readonly [number, number, number]; up: number }>>,
+    cloudy: { dark: 0.6, light: 1, lit: 1.8, band: [1.0, 0.9, 0.8], up: 0.06 },
+    rain: { dark: 0.6, light: 1, lit: 2.4, band: [1.2, 1.05, 0.95], up: 0.07 },
+    heavy_rain: { dark: 0.6, light: 1.5, lit: 1, band: [8, 5, 3.5], up: 0.05 },
+    ice: { dark: 0, light: 0, lit: 1, band: [14, 5, 2], up: 0.02 },
+  } as Readonly<Record<string, { dark: number; light: number; lit: number; band: readonly [number, number, number]; up: number }>>,
 } as const;
 
 export const DECK_SHUT = {
