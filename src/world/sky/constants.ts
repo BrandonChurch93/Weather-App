@@ -713,10 +713,20 @@ export const LOW_GLOW = {
   // Snow's left third (see the report of the head).
   ownLiftDeg: 1.15, ownEnd: [0.6, 1.05] as readonly [number, number],
   wideDeg: [15, 9, 13, 22] as readonly [number, number, number, number],
+  // The rows since the lead's ruling of 4:48 AM MT, Dec 7, 2026 (the lilac left of the middle, the type the limit),
+  // FITTED to strips 2% of the frame high over the horizon's row on each layout's approved Now picture, medians,
+  // MEASURED on the stills of the head's report. Desktop: wider, lower and bluer (it was reach 12, height 3.5, tint
+  // 1, 1, 3.2): left of the middle at the line 154, 111, 95 became 171, 126, 124 against the picture's 169, 125, 136,
+  // and the lower height keeps the light under the summary's second line, which stood at 3.31 to 1 and stands at 4.07
+  // (with the old height and the wider reach it fell to 2.92). iPad: wider and lower (it was reach 2.0, height 2.2):
+  // left of the ring at the line 152, 103, 106 became 172, 118, 117 against 198, 142, 145; the reach stops at 3.1
+  // because the hour ring's 8 PM stands on the line there (3.76 to 1; at reach 3.6 it was 3.22), and the same line
+  // of the summary rose from 2.99 to 7.07. iPhone: more of it and less red alone (it was gain 0.16, tint 1, 0.15,
+  // 2.8): the far left at the line 145, 86, 108 became 156, 100, 116 against 163, 97, 123.
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1, 3.2], behindCloud: 1, leftReach: 1 },
-    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, leftReach: 2.5 },
-    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.16, tint: [1, 0.15, 2.8], behindCloud: 0.5, leftReach: 1 },
+    desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1 },
+    ipad: { atDeg: -15, reachDeg: 3.1, heightDeg: 1.5, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, leftReach: 2.5 },
+    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.22, tint: [1, 0.4, 3.3], behindCloud: 0.5, leftReach: 1 },
   } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number }>,
 };
 

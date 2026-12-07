@@ -106,6 +106,11 @@ describe('the authored low glow', () => {
     // and the light is rose, not tan: its green is not turned up over its red.
     expect(LOW_GLOW.byLayout.desktop.behindCloud).toBe(1);
     expect(LOW_GLOW.byLayout.desktop.tint[1]).toBeLessThanOrEqual(LOW_GLOW.byLayout.desktop.tint[0]);
+    // The type is the limit of the fit (the judge on rainbow's Now pages): Desktop's light stays under the summary's
+    // second line (4.07 to 1 at height 2.3; 2.92 at 3.5 with this reach), and iPad's reach stops short of the hour
+    // ring's 8 PM on the line (3.76 to 1 at 3.1; 3.22 at 3.6).
+    expect(LOW_GLOW.byLayout.desktop.heightDeg).toBeLessThanOrEqual(2.5);
+    expect(LOW_GLOW.byLayout.ipad.reachDeg).toBeLessThanOrEqual(3.2);
     setSky(u, stateOf());
     expect(three(u.uLowGlowHide.value)).toEqual([0, 0, 1]);
     const blend = SKY.slice(SKY.indexOf('vec4 skyBody('));
