@@ -350,9 +350,11 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       // sea), by the level sea's own share of the sky seen (1 - the eye's ray's fall), so the far rows take more.
       vec2 toSun = L.sunDir.xz / max(length(L.sunDir.xz), 1e-4);
       float faceSky = max(dot(nR, vec3(toSun.x * ${f(Math.cos((WATER.steepCam.skyDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.steepCam.skyDeg * Math.PI) / 180), 5)}, toSun.y * ${f(Math.cos((WATER.steepCam.skyDeg * Math.PI) / 180), 5)})), 0.0) / ${f(Math.sin((WATER.steepCam.skyDeg * Math.PI) / 180), 5)};
-      float turned = min(safePow((1.0 - max(-d.y, 0.0)) / ${f(WATER.steepCam.skyAt)}, ${f(WATER.steepCam.skyPow, 3)}), ${f(WATER.steepCam.skyMost, 3)}) * safePow(faceSky, ${f(WATER.steepCam.sharp, 3)});
+      float turned = min(safePow((1.0 - max(-d.y, 0.0)) / ${f(WATER.steepCam.skyAt)}, ${f(WATER.steepCam.skyPow, 3)}), ${f(WATER.steepCam.skyMost, 3)}) * (${f(WATER.steepCam.sky[0])} + ${f(WATER.steepCam.sky[1])} * safePow(side, ${f(WATER.steepCam.sidePow[1], 3)}));
       float face = max(dot(nR, L.sunDir), 0.0) / max(L.sunDir.y, ${f(WATER.steepCam.sunLow)}); // 1 on the level sea
-      col += steepCam * (1.0 - m.a) * (L.sun * (uSteepLight.x * safePow(side, ${f(WATER.steepCam.sidePow[0], 3)}) * safePow(face, ${f(WATER.steepCam.sharp, 3)})) + L.zenith * (uSteepLight.y * turned * (${f(WATER.steepCam.sky[0])} + ${f(WATER.steepCam.sky[1])} * safePow(side, ${f(WATER.steepCam.sidePow[1], 3)}))));
+      vec3 sunLit = L.sun * (uSteepLight.x * safePow(side, ${f(WATER.steepCam.sidePow[0], 3)})), skyLit = L.zenith * (uSteepLight.y * turned);
+      float bend = dot(sunLit + skyLit, sunLit + skyLit) * ${f(1 / (WATER.steepCam.knee * WATER.steepCam.knee))}; // by the level sea's light, so the waves keep their relief
+      col += steepCam * (1.0 - m.a) * (sunLit * safePow(face, ${f(WATER.steepCam.sharp, 3)}) + skyLit * safePow(faceSky, ${f(WATER.steepCam.sharp, 3)})) * inversesqrt(sqrt(1.0 + bend * bend));
     }
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
     // The pans of ice (./pans.ts): the crust of frost on each, its bright lip and the water line round it; nothing read with no pans.${PANS_COLOUR_GLSL}    // The pads of slush (./slush.ts): each a low mound of snow afloat, its water line and its image; nothing read with no fall.${SLUSH_COLOUR_GLSL}    // The plate of ice (./ice.ts): its own pale colour over the wet face, and the water line round it.${ICE_PLATE_COLOUR_GLSL}    // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
