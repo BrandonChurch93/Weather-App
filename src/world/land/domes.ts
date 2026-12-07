@@ -17,7 +17,7 @@ import { DOMES } from './settings';
  * under the foot lies `footShare` of the radius under the box, in the plate the jar stands on, with its edge cut by as much.
  */
 export function domeMesh(widthM: number, heightM: number) {
-  const R = widthM / 2, h = heightM / 2, c = R * DOMES.footShare, profile: [number, number, number][] = [[0, -h - c, R], [R - c, -h - c, R], [R, -h, R], [R, h - R - c, R]];
+  const R = widthM / 2, h = heightM / 2, c = R * DOMES.footShare, profile: [number, number, number][] = [[0, -h - c, R], [R - c, -h - c, R], [R, -h, R]];
   for (let s = 0; s < DOMES.arc; s++) { const t = (Math.PI / 2) * (s / DOMES.arc); profile.push([R * Math.cos(t), h - R + R * Math.sin(t), R]); }
   profile.push([0, h, R]);
   return lathe(profile, DOMES.steps);

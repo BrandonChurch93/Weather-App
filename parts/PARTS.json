@@ -446,8 +446,8 @@
       "unit": "places",
       "state": "built",
       "file": "src/world/land/domes.ts",
-      "sha256": "f7c196e1b81c561392dfccb9fad531cb918e5f81590be86458ea4f7bae11345f",
-      "says": "Places' glass bell jars, one a saved place (MOTION 7.5; approved 16). First making, Dec 7, 2026: a jar as wide and as high as the box the stage hands (a foot, a straight wall, a half ball over it), turned by the family's lathe by import and dressed by the glass as a thin clear shell (src/world/glass/dress.ts; nothing of either is copied and no shader text is the jar's), drawn in the sea's image, in the back pass and in the pass over the scene, so what stands inside is seen through it. Not made yet: the fine drops inside the wall, the mist at the foot, the warm lines down both sides as the picture has them. The weather inside is the row dome-weather, the plate under it the row dome-plates."
+      "sha256": "7ccf44483590144eb5fa6266fba7f03c8b62291ee15be4a7ff143ece38ff929f",
+      "says": "Places' glass bell jars, one a saved place (MOTION 7.5; approved 16). First making, Dec 7, 2026: the family's lathe by import, dressed by the glass as a thin clear shell, drawn in the sea's image and in the pass over the scene. Not made yet: the drops inside the wall, the mist at the foot."
     },
     {
       "name": "dome-plates",
