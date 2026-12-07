@@ -1,0 +1,264 @@
+// THE TOWER of the Storm page (settings.ts, TOWER): the sculpture's three pieces of bubbles, each written as lobes, fitted
+// and meshed by the world's own shape (src/world/glass/shape.ts, by import) and dressed by the glass's own dress (by
+// import). The cloud inside is the dress's own body of vapour by formula; the lightning is the world's bolt, by import; its
+// light in the cloud is the dress's own inner light. A first version: what it lacks is said in its row (parts/PARTS.json).
+import { Matrix4, Vector2 } from 'three';
+import type { WorldObject } from '../../core/frame';
+import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight, type GlassMesh } from '../glass/dress';
+import { buildCloudGeometry, fitLobes, stretchLobes, type Lobe } from '../glass/shape';
+import type { PartContext, PartDrawer, PartPass } from '../index';
+import { boltGrown, boltShare, createBolt } from '../light/bolt';
+import { flashesOf, lightningShare, LIGHTNING } from '../light/lightning';
+import { MOTION } from '../shared/motion';
+import { exposureOf } from '../sky';
+import { turned, type ProfilePoint } from './geometry';
+import { TOWER } from './settings';
+
+const TURN = 2 * Math.PI;
+const RAD = Math.PI / 180;
+
+export type TowerPieceName = 'top' | 'tower' | 'base';
+/** A piece's staged box: its width, height and depth, and the height of its under side over the water, metres. */
+export interface TowerPiece { name: TowerPieceName; wideM: number; tallM: number; deepM: number; lowM: number; arrival?: WorldObject['arrival'] }
+
+/** The pieces a frame's objects of the part name, by their boxes. An object that names no piece of the tower is left out. */
+export function towerPieces(objects: readonly WorldObject[]): TowerPiece[] {
+  const pieces: TowerPiece[] = [];
+  for (const object of objects) {
+    const name = object.values[TOWER.pieceValue];
+    if (name !== 'top' && name !== 'tower' && name !== 'base') continue;
+    // The dish alone stands taller than its staged box, upward from the box's under side (TOWER.base.tallShare).
+    pieces.push({ name, wideM: object.box[0], tallM: object.box[1] * (name === 'base' ? TOWER.base.tallShare : 1), deepM: object.box[2], lowM: object.at.position[1] - object.box[1] / 2, ...(object.arrival ? { arrival: object.arrival } : {}) });
+  }
+  return pieces;
+}
+
+/** Points evenly along an oval's line (half axes `a`, `b`), the first on the long axis at +x: `count` of them, and the distance between two. */
+function alongOval(a: number, b: number, count: number): { points: [number, number][]; stepM: number } {
+  const fine = TOWER_OVAL_STEPS, at: [number, number][] = [], run: number[] = [0];
+  for (let k = 0; k <= fine; k += 1) at.push([a * Math.cos((TURN * k) / fine), b * Math.sin((TURN * k) / fine)]);
+  for (let k = 1; k <= fine; k += 1) run.push(run[k - 1]! + Math.hypot(at[k]![0] - at[k - 1]![0], at[k]![1] - at[k - 1]![1]));
+  const whole = run[fine]!, points: [number, number][] = [];
+  for (let n = 0, k = 0; n < count; n += 1) {
+    const want = (whole * n) / count;
+    while (k < fine && run[k + 1]! < want) k += 1;
+    const share = run[k + 1]! > run[k]! ? (want - run[k]!) / (run[k + 1]! - run[k]!) : 0;
+    points.push([at[k]![0] + (at[k + 1]![0] - at[k]![0]) * share, at[k]![1] + (at[k + 1]![1] - at[k]![1]) * share]);
+  }
+  return { points, stepM: whole / count };
+}
+/** How finely an oval's line is measured. */
+const TOWER_OVAL_STEPS = 720;
+
+/** The anvil's balls as written: balls evenly round a level oval, a whole ball at each end of the long axis, and a spine of balls inside, lifted to a low dome. */
+function anvilWritten(piece: TowerPiece): Lobe[] {
+  const set = TOWER.anvil, mid = TOWER.writtenMidM, r = piece.tallM * set.ballTallShare, spacing = r * set.spacingOverBall;
+  const a = Math.max(piece.wideM / 2 - r * set.endShare, r), b = Math.max((piece.deepM / 2) * set.deepShare - r, r / 2);
+  // An even count, so a ball stands at each end of the long axis and the far row stands behind the near one.
+  const rough = alongOval(a, b, 2).stepM * 2, count = Math.max(6, 2 * Math.round(rough / spacing / 2));
+  const { points } = alongOval(a, b, count);
+  const lobes: Lobe[] = [];
+  points.forEach(([x, z], k) => {
+    const end = k === 0 || 2 * k === count, mirror = Math.min(k, count - k);
+    lobes.push([x, mid + (end ? 0 : r * set.rise[mirror % set.rise.length]!), z, end ? r * set.endShare : r * set.swell[mirror % set.swell.length]!]);
+  });
+  const reach = a * set.spineReach, spine = Math.max(1, 2 * Math.round(reach / spacing) + 1);
+  for (let k = 0; k < spine; k += 1) {
+    const share = spine > 1 ? (2 * k) / (spine - 1) - 1 : 0;
+    // The middle of the spine is lifted most: the low dome over the column. No ball of it hangs under the rim's balls.
+    lobes.push([reach * share, mid + r * set.spineLift * (1 - share * share), 0, r * set.spineShare]);
+  }
+  return lobes;
+}
+
+/** The column's balls as written: rings of small balls, one ring over the other, each turned on from the one under it. */
+function columnWritten(piece: TowerPiece): Lobe[] {
+  const set = TOWER.column, wide = piece.wideM, r = wide * set.ballWideShare, out = wide / 2 - r;
+  const low = TOWER.writtenMidM - piece.tallM / 2 + r, step = set.levels > 1 ? (piece.tallM - 2 * r) / (set.levels - 1) : 0;
+  const lobes: Lobe[] = [];
+  for (let level = 0; level < set.levels; level += 1) {
+    const fromTop = set.levels - 1 - level;
+    const size = level < set.foot.length ? set.foot[level]! : fromTop < set.head.length ? set.head[fromTop]! : 1;
+    for (let k = 0; k < set.around; k += 1) {
+      const t = (TURN * k) / set.around + level * set.turnDeg * RAD;
+      // Uneven, as bubbles are: each ball its own size and a little up or down, by its place in the tables. A smaller ball
+      // stands further out by what it lacks, so the column's side stays straight.
+      const place = level * set.swellStride + k, own = r * size * set.swell[place % set.swell.length]!, far = out * size + (r * size - own) * set.sideStraight;
+      const lift = level > 0 && fromTop > 0 ? step * set.lift[place % set.lift.length]! : 0;
+      lobes.push([far * Math.cos(t), low + step * level + lift, far * Math.sin(t), own]);
+    }
+  }
+  return lobes;
+}
+
+/** The base disc's outline about the axis, heights over the water: a dish as wide and as tall as its box, its wall and lip rounded, its floor sunk inside the lip. */
+export function discProfile(piece: TowerPiece): ProfilePoint[] {
+  const set = TOWER.base, top = piece.lowM + piece.tallM, wide = piece.wideM / 2;
+  const points: ProfilePoint[] = [[0, piece.lowM]];
+  // The wall: from the under pole out and up to the lip, widest at the lip, so the wall's face looks down and stands dark.
+  for (let k = 1; k <= set.steps; k += 1) {
+    const t = (-Math.PI / 2) * (1 - k / set.steps);
+    points.push([wide * Math.cos(t) ** set.square, top + piece.tallM * Math.sin(t)]);
+  }
+  // Over the lip the outline turns in and down to the floor.
+  const floor = piece.lowM + piece.tallM * (1 - set.sunkShare);
+  points.push([wide * set.lipShare, top]);
+  points.push([wide * set.floorShare, floor]);
+  points.push([0, floor]);
+  return points;
+}
+
+/**
+ * The world's fit, asked of the balls that reach a body's two sides and its under side alone, and its move and scale then
+ * given to every ball: the fit's cost grows with the count, and only those balls decide it.
+ */
+function fitByEnds(lobes: Lobe[], smoothM: number, wideM: number, lowM: number): Lobe[] {
+  let left = 0, right = 0, under = 0;
+  lobes.forEach((lobe, k) => {
+    if (lobe[0] - lobe[3] < lobes[left]![0] - lobes[left]![3]) left = k;
+    if (lobe[0] + lobe[3] > lobes[right]![0] + lobes[right]![3]) right = k;
+    if (lobe[1] - lobe[3] < lobes[under]![1] - lobes[under]![3]) under = k;
+  });
+  const ends = [...new Set([left, right, under])].map((k) => lobes[k]!);
+  const fit = fitLobes(ends, smoothM, wideM, lowM), was = ends[0]!, now = fit[0]!;
+  const scale = now[3] / was[3], middleX = was[0] - now[0] / scale, lowY = was[1] - (now[1] - lowM) / scale;
+  return lobes.map((lobe): Lobe => [(lobe[0] - middleX) * scale, (lobe[1] - lowY) * scale + lowM, lobe[2] * scale, lobe[3] * scale]);
+}
+
+/**
+ * A piece's lobes in the sculpture's own frame (the axis upright through the origin, heights over the water, metres): written,
+ * then fitted by the world's `fitLobes` to the piece's width and under side, then stood to its height by the world's
+ * `stretchLobes`. `pieces`: the sculpture's pieces, by which the column knows its neighbours.
+ */
+export function towerLobes(piece: TowerPiece, pieces: readonly TowerPiece[] = [piece]): { lobes: Lobe[]; smoothM: number } {
+  const smoothM = TOWER.smoothShare[piece.name === 'tower' ? 'tower' : 'top'] * piece.wideM;
+  if (piece.name === 'tower') {
+    // The column stands on the dish's floor and runs a little into the anvil over it and into the anvil over it (where the frame stages them), and is wider than its box by its bulges.
+    const under = pieces.find((one) => one.name === 'base'), over = pieces.find((one) => one.name === 'top');
+    const lowM = under ? under.lowM + under.tallM * (1 - TOWER.base.sunkShare) : piece.lowM, highM = over ? over.lowM + over.tallM * TOWER.column.intoTop : piece.lowM + piece.tallM;
+    const grown = { ...piece, wideM: piece.wideM * TOWER.column.wideShare, tallM: highM - lowM, lowM };
+    return { lobes: stretchLobes(fitByEnds(columnWritten(grown), smoothM, grown.wideM, grown.lowM), grown.tallM), smoothM };
+  }
+  // The anvil stands on its box's under side; its balls' heights are the box's by the spacing's share.
+  return { lobes: fitByEnds(anvilWritten(piece), smoothM, piece.wideM, piece.lowM), smoothM };
+}
+
+/** How many times fewer a piece's balls are divided: the anvil's, the column's. */
+export type TowerLess = { readonly top: number; readonly tower: number };
+/**
+ * A size's and a level's fewer divisions (fault 144: the Storm frame's triangles): none in capture and at `high`; at `medium`
+ * and `low` a ball that stands under about 40 px wide on that size is divided once less.
+ */
+export function towerLess(format: { layout: string; tier: string }): TowerLess {
+  if (format.tier !== 'medium' && format.tier !== 'low') return TOWER.less.none;
+  return format.layout === 'ipad' ? TOWER.less.ipad : format.layout === 'iphone' ? TOWER.less.iphone : TOWER.less.none;
+}
+
+/** A piece's mesh by the world's builder, handed to the one glass: each corner its own vertex, as the builder gives them. */
+export function towerMesh(piece: TowerPiece, pieces: readonly TowerPiece[] = [piece], less: TowerLess = TOWER.less.none): GlassMesh {
+  if (piece.name === 'base') return turned(discProfile(piece), TOWER.base.sides, piece.tallM / 2);
+  const { lobes, smoothM } = towerLobes(piece, pieces);
+  // Each ball its own closed body by the world's builder (which looks out from a body's middle, so a ball is whole to it):
+  // the balls stand through one another and the nearest wall is the one seen, so a neck is as deep as two balls cross.
+  const detail = Math.max(1, TOWER.detail[piece.name] - less[piece.name]);
+  const one = buildCloudGeometry([lobes[0]!], smoothM, detail), corners = one.geometry.getAttribute('position').count;
+  one.geometry.dispose();
+  const positions = new Float32Array(lobes.length * corners * 3), normals = new Float32Array(lobes.length * corners * 3), radius = new Float32Array(lobes.length * corners);
+  lobes.forEach((lobe, k) => {
+    const { geometry } = buildCloudGeometry([lobe], smoothM, detail);
+    positions.set(geometry.getAttribute('position').array, k * corners * 3);
+    normals.set(geometry.getAttribute('normal').array, k * corners * 3);
+    radius.set(geometry.getAttribute('aRadius').array, k * corners);
+    geometry.dispose();
+  });
+  const indices = new Uint32Array(radius.length);
+  for (let k = 0; k < indices.length; k += 1) indices[k] = k;
+  return { positions, normals, indices, radius };
+}
+
+/**
+ * The cloud inside a piece, as soft masses for the glass's own body of vapour by formula (the dress's `milk`; the vapour's
+ * builder's word of Dec 6, 2026, 4:54 PM MT: this way first, its march when the world grants a second box): a short row of
+ * large masses inside the glass, never the glass's own balls. The anvil's along its length, the column's up its axis.
+ */
+export function towerFill(piece: TowerPiece, pieces: readonly TowerPiece[] = [piece]): [number, number, number, number][] {
+  const set = TOWER.inside;
+  if (piece.name === 'top') {
+    const r = piece.tallM * set.anvil.radiusTallShare, reach = (piece.wideM / 2) * set.anvil.reachShare, y = piece.lowM + piece.tallM / 2;
+    return Array.from({ length: set.anvil.count }, (_, k): [number, number, number, number] => [set.anvil.count > 1 ? reach * ((2 * k) / (set.anvil.count - 1) - 1) : 0, y, 0, r]);
+  }
+  if (piece.name === 'tower') {
+    const over = pieces.find((one) => one.name === 'top');
+    const r = piece.wideM * set.column.radiusWideShare, low = piece.lowM + r * set.column.endShare, high = (over ? over.lowM : piece.lowM + piece.tallM) - r * set.column.endShare;
+    return Array.from({ length: set.column.count }, (_, k): [number, number, number, number] => [0, set.column.count > 1 ? low + ((high - low) * k) / (set.column.count - 1) : (low + high) / 2, 0, r]);
+  }
+  return [];
+}
+
+/** How a piece is dressed: the bubbles solid clear glass at the full grade with the cloud inside as the dress's own body of vapour; the disc clear solid glass, as the rod is. */
+export function towerDress(piece: TowerPiece, pieces: readonly TowerPiece[] = [piece]): GlassDressOptions {
+  const rimTint = [TOWER.linesLevel, TOWER.linesLevel, TOWER.linesLevel] as const;
+  if (piece.name === 'base') return { body: 'solid', grade: 'full', floorM: piece.tallM / 2, rimTint, absorbPerM: TOWER.base.absorbPerM, rimFar: TOWER.glass.rimFar, arrival: {} };
+  const set = TOWER.inside, lobes = towerFill(piece, pieces), most = Math.max(...lobes.map((lobe) => lobe[3]));
+  const ballM = piece.name === 'top' ? piece.tallM * TOWER.anvil.ballTallShare : piece.wideM * TOWER.column.ballWideShare;
+  return {
+    body: 'solid', grade: 'full', floorM: ballM, rimTint, absorbPerM: TOWER.glass.absorbPerM, rimFar: TOWER.glass.rimFar, inner: { own: LIGHTNING.rgb }, arrival: {},
+    milk: { lobes, sigmaPerM: set.depthAcross / (Math.sqrt(Math.PI) * most), tileM: piece.wideM * set.tileShare, noise: set.noise, bright: set.bright, cover: set.cover, sun: set.sun, fill: set.fill, rimSoft: set.rimSoft, facet: set.facet, billow: set.billow, shade: set.shade },
+  };
+}
+
+/** The key one made piece is kept under: its name and its box. */
+export const towerKey = (pieces: readonly TowerPiece[]): string => pieces.map((piece) => `${piece.name}|${piece.wideM}|${piece.tallM}|${piece.deepM}|${piece.lowM}`).join(';');
+
+export function createTowerDrawer(context: PartContext): PartDrawer {
+  const kept = new Map<string, { dress: GlassDress; triangles: number; lit: boolean }>();
+  const model = new Matrix4();
+  let glow: GlassInnerLight[] = [];
+  // The lightning inside the tower (MOTION 8.3): the world's own channel, by import, from under the anvil to the dish's floor.
+  const bolt = createBolt(), size = new Vector2();
+  let last = { pieces: 0, triangles: 0, draws: 0, bolt: 0 };
+  return {
+    passes: GLASS_PASSES,
+    draw(pass: PartPass) {
+      if (pass.name === GLASS_PASSES[0]) last = { pieces: 0, triangles: 0, draws: 0, bolt: 0 };
+      const at = pass.objects[0]?.at.position;
+      if (!at) return;
+      // The sculpture's axis is its objects' own; the pieces' heights are over the water already.
+      model.makeTranslation(at[0], 0, at[2]);
+      const pieces = towerPieces(pass.objects), less = towerLess(pass.frame.format), all = `${towerKey(pieces)}/${less.top}${less.tower}`;
+      // The strike of the frame, if one runs: set once a frame (in the first pass), drawn over the glass and in the sea's image.
+      const over = pieces.find((piece) => piece.name === 'top'), under = pieces.find((piece) => piece.name === 'base');
+      if (pass.name === GLASS_PASSES[0]) {
+        const strike = over && under ? flashesOf(pass.frame, context.seed, MOTION.beatsPerBar, context.config.motion.liveBeatSeconds).find((flash) => flash.name === LIGHTNING.strike) : undefined;
+        const sunDeg = (pass.shared.light as { sunAltitudeDeg?: number } | null)?.sunAltitudeDeg;
+        glow = [];
+        if (strike && over && under && typeof sunDeg === 'number') {
+          const target = context.renderer.getRenderTarget();
+          if (target) size.set(target.width, target.height); else context.renderer.getDrawingBufferSize(size);
+          const fit = exposureOf(LIGHTNING.fitSunDeg), share = boltShare(strike.strokes, strike.sinceS) * lightningShare(fit, exposureOf(sunDeg));
+          const topY = over.lowM + over.tallM * TOWER.bolt.topShare, floorY = under.lowM + under.tallM * (1 - TOWER.base.sunkShare), footY = floorY + (over.lowM - floorY) * TOWER.bolt.footShare;
+          bolt.set({ seed: context.seed, startBars: strike.startBars, top: [at[0], topY, at[2]], foot: [at[0], footY, at[2]], share: share * TOWER.bolt.lineShare, grown: boltGrown(strike.sinceS), exposure: fit, widthPx: size.x, heightPx: size.y });
+          // The channel's light in the cloud round it: one band up the tower's axis, in the pieces' own frame (the axis at x 0, z 0).
+          if (share > 0) glow = [{ at: [0, (topY + footY) / 2, 0], radiusM: over.wideM * TOWER.bolt.glowWideShare, amount: share * TOWER.bolt.glowAmount, along: [0, (topY - footY) / 2, 0] }];
+        } else bolt.set(null);
+      }
+      for (const piece of pieces) {
+        const key = `${piece.name}@${all}`;
+        let one = kept.get(key);
+        if (!one) {
+          const mesh = towerMesh(piece, pieces, less);
+          one = { dress: dressGlass(context.renderer, mesh, towerDress(piece, pieces)), triangles: mesh.indices.length / 3, lit: piece.name !== 'base' };
+          kept.set(key, one);
+        }
+        if (one.lit) one.dress.inner(glow);
+        // The piece's forming in a move, told anew for each draw: its own arrival, or whole.
+        one.dress.arrival(piece.arrival ? piece.arrival.glass : 1, piece.arrival ? piece.arrival.vapour : 1, piece.arrival ? piece.arrival.opacity : 1);
+        if (one.dress.draw(pass, model)) last.draws += 1;
+        if (pass.name === GLASS_PASSES[0]) { last.pieces += 1; last.triangles += one.triangles; }
+      }
+      if (bolt.lit && (pass.name === 'mirror' || pass.name === 'glass')) { bolt.mirrored(pass.name === 'mirror'); context.renderer.render(bolt.scene, pass.camera); last.bolt += 1; }
+    },
+    info: () => ({ stage: 'tower', ...last }),
+    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); bolt.dispose(); },
+  };
+}

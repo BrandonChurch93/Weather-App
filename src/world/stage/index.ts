@@ -2,12 +2,14 @@
 // pages, each made in code (geometry.ts), dressed by the glass's own dress by import and drawn in the glass's passes.
 // The first is THE ROD of the Storm page (kit/spec/MOTION.md 8.3 and 12.8): a clear glass rod as wide and as tall as its
 // staged box, with a collar at each mark the stage hands. What it lacks is said in its row of parts/PARTS.json.
+// The second is THE TOWER of the Storm page (./tower.ts): the sculpture's anvil, column and dish.
 import { Euler, Matrix4 } from 'three';
 import type { WorldObject } from '../../core/frame';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass } from '../index';
 import { rodMesh, triangles } from './geometry';
 import { ROD } from './settings';
+import { createTowerDrawer } from './tower';
 
 const RAD = Math.PI / 180;
 
@@ -60,5 +62,6 @@ export function createRodDrawer(context: PartContext): PartDrawer {
  * line in src/world/index.ts, `registerStageParts(registerPart);`).
  */
 export function registerStageParts(register: (part: string, make: (context: PartContext) => PartDrawer) => void): void {
+  register('storm-sculpture', createTowerDrawer);
   register('rod', createRodDrawer);
 }
