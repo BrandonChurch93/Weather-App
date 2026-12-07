@@ -5,13 +5,13 @@
 import * as THREE from 'three';
 import { COPY_FRAG, FULLSCREEN_VERT, GUARD } from '../shared/glsl';
 import { GRADE } from '../light/settings';
-import { PANORAMA, SHADE_NEED } from './constants';
+import { AURORA_MAP, PANORAMA, SHADE_NEED } from './constants';
 import { SHADE_FIT_GLSL } from './shade';
-import { SKY } from './shaders';
+import { AURORA_CURTAINS, SKY } from './shaders';
 
 export interface SkyPanorama {
   /** Spread these beside the one light's uniforms in every shader that includes ENV_PANO. */
-  readonly uniforms: { uPano: { value: THREE.Texture }; uPanoSoft: { value: THREE.Texture } };
+  readonly uniforms: { uPano: { value: THREE.Texture }; uPanoSoft: { value: THREE.Texture }; uAuroraMap: { value: THREE.Texture } };
   /** Draws the panorama whole, or one of its strips (0 to PANORAMA.strips - 1), then its blurred copy. */
   draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number): void;
   dispose(): void;
@@ -136,6 +136,9 @@ const SHADE_NAMES = ['uSoftShadeBlocks', 'uSoftShadeBlockShares', 'uSoftShadeBlo
 
 const SKY_NAMES = ['uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uAurora', 'uDeckThrough', 'uDeckSeen', 'uDeckDusk', 'uOzoneSeen', 'uDusk', 'uClearDay', 'uClearDayLow', 'uLoop', 'uNoise'] as const;
 
+/** The holders the northern lights' map reads: the loop's share and the noise. */
+const AURORA_NAMES = ['uLoop', 'uNoise'] as const;
+
 export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const type = opts.halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const base = { type, format: THREE.RGBAFormat, depthBuffer: false, colorSpace: THREE.NoColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping } as const;
@@ -147,7 +150,11 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const skyMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: PANO_FRAG, uniforms: {}, depthTest: false, depthWrite: false });
   const copyMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, uniforms: { uTex: { value: sharp.texture } }, depthTest: false, depthWrite: false });
   const sSky = scene(skyMat), sCopy = scene(copyMat);
-  const uniforms = { uPano: { value: sharp.texture as THREE.Texture }, uPanoSoft: { value: soft.texture as THREE.Texture } };
+  // The northern lights' map (AURORA_MAP): drawn only in a frame that has them, before the sky that reads it.
+  const aurora = new THREE.WebGLRenderTarget(AURORA_MAP.width, AURORA_MAP.height, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+  const auroraMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: `${GUARD}${AURORA_CURTAINS}`, uniforms: {}, depthTest: false, depthWrite: false });
+  const sAurora = scene(auroraMat);
+  const uniforms = { uPano: { value: sharp.texture as THREE.Texture }, uPanoSoft: { value: soft.texture as THREE.Texture }, uAuroraMap: { value: aurora.texture as THREE.Texture } };
   // The soft shade's numbers a frame: two texels (the form's four numbers, then the oval's levels and height), read by every layer behind type as they are.
   const need = new THREE.WebGLRenderTarget(2, 1, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
   const needMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: SHADE_NEED_FRAG, uniforms: {}, depthTest: false, depthWrite: false });
@@ -156,6 +163,7 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   function draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number): void {
     // The same holders the world's shaders share, so the panorama is lit by the same sun in the same frame.
     for (const name of SKY_NAMES) if (u[name]) skyMat.uniforms[name] = u[name] as THREE.IUniform;
+    skyMat.uniforms.uAuroraMap = uniforms.uAuroraMap; needMat.uniforms.uAuroraMap = uniforms.uAuroraMap;
     const kept = renderer.getRenderTarget();
     // The soft shade's amount, before the sky that reads it: only in a frame that carries a shade with blocks.
     const depth = u.uSoftShadeDepth?.value, blocks = u.uSoftShadeBlockCount?.value;
@@ -164,6 +172,11 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
       u.uSoftShadeNeed.value = need.texture;
       renderer.setRenderTarget(need); renderer.render(sNeed, cam);
     }
+    const lights = (u.uAurora?.value as { x?: number } | readonly number[] | undefined);
+    if (lights && ((lights as { x?: number }).x ?? (lights as readonly number[])[0]) > 0) {
+      for (const name of AURORA_NAMES) if (u[name]) auroraMat.uniforms[name] = u[name] as THREE.IUniform;
+      renderer.setRenderTarget(aurora); renderer.render(sAurora, cam);
+    }
     if (strip === undefined) sharp.scissorTest = false;
     else { const [x, y, w, h] = panoramaStrip(strip); sharp.scissor.set(x, y, w, h); sharp.scissorTest = true; }
     renderer.setRenderTarget(sharp); renderer.render(sSky, cam);
@@ -171,6 +184,6 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
     renderer.setRenderTarget(kept);
   }
 
-  function dispose(): void { sharp.dispose(); soft.dispose(); need.dispose(); quad.dispose(); skyMat.dispose(); copyMat.dispose(); needMat.dispose(); }
+  function dispose(): void { sharp.dispose(); soft.dispose(); need.dispose(); aurora.dispose(); auroraMat.dispose(); quad.dispose(); skyMat.dispose(); copyMat.dispose(); needMat.dispose(); }
   return { uniforms, draw, dispose };
 }
