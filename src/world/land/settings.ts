@@ -382,7 +382,8 @@ export const STORM_GLASS = {
  * (./clouds.ts, `cloudCome`): `cover`, `fill`, `sun`: the plain vapour that may stand in for a body not yet clear (cover
  * 0: none, the cloud's own vapour is its body); `spread`: how soft the clearing's front is, from where the body faces the
  * eye to its outline; `body`, `lines`, `glow`: the windows of its coming (0 to 1) over which its body clears, its bright
- * lines rise and its light on the land and in itself rises; `rimFrom`: the share of the kind's bright lines a body has
+ * lines rise and its light on the land and in itself rises; `light`: the window over which its vapour comes from
+ * `milkFrom` (the sculpture's level and tone) to `milk`; `rimFrom`: the share of the kind's bright lines a body has
  * before they rise.
  * `cell.inner`: the violet light a cell holds (`lightning.glow`): its colour, its radius as a share of the width, where
  * it stands in the body (shares of the width from the middle) and its amount at rest.
@@ -401,18 +402,23 @@ export const STORM_GLASS = {
 export const MAP_CLOUDS = {
   detail: 14, grade: 'full',
   floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5,
-  arrival: { cover: 0, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 0.7], lines: [0.3, 1], glow: [0, 1], rimFrom: 0.5 } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; rimFrom: number },
+  arrival: { cover: 0, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 0.7], lines: [0.3, 1], glow: [0, 1], light: [0, 1], rimFrom: 0.5 } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; light: readonly [number, number]; rimFrom: number },
   cloud: {
     height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
     // Its lobes: the glass's own cloud (null).
     lobes: null as readonly (readonly [number, number, number, number])[] | null,
     // THE THIRD LOOK (the lead's order of Dec 7, 2026, 12:08 AM MT: toward approved 09's clear glass with a cloud inside,
     // away from the hard white outline): the bright lines low and broad, a clear band of glass inside the outline,
-    // the vapour drawn well in from it and no brighter than the sculpture's, so the cloud the stage carries onto the Map
-    // and this one are one cloud to the eye where the part changes.
+    // so the cloud the stage carries onto the Map and this one are one cloud to the eye where the part changes.
     rim: 25, rimThin: 2, blur: 0.1, glint: { gain: 15, tight: 60 },
     tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.05, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
-    milk: { softShare: 0.6, leastShare: 0.12, drawIn: 0.6, depthAcross: 7, cover: 0.7, tileShare: 0.16, noise: 1, bright: 2.2, sun: 0.4, fill: [0.5, 1.5, 0.3], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 3 },
+    // AT REST (the lead's ruling of Dec 7, 2026, 1:20 AM MT: approved 09 wins at rest): the vapour fills the body low and
+    // is as bright as the picture's, lit from the sun's side; its tone the picture's pink to lavender (the sun's share low,
+    // the zenith's and the sea's fill high: the lead's order of 1:49 AM MT).
+    milk: { softShare: 0.7, leastShare: 0.12, drawIn: 0.75, depthAcross: 8, cover: 0.9, tileShare: 0.16, noise: 1, bright: 3.45, sun: 0.4, fill: [4, 1, 2], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 3 },
+    // ON THE FRAME THE PART CHANGES: the vapour's level and tone as the sculpture's it is handed from; it comes to `milk`
+    // by the share of its way (./clouds.ts, `cloudLight`).
+    milkFrom: { bright: 2.2, cover: 0.55, sun: 0.15, shade: 4, fill: [1.6, 0.6, 0.8] } as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
     glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
   },
   cell: {
@@ -427,6 +433,8 @@ export const MAP_CLOUDS = {
     rim: 10, rimThin: 10, blur: 0.1, glint: { gain: 15, tight: 60 },
     tube: { inShare: 0.3, amount: 0, wideShare: 0.02, bandShare: 0.45, widthShare: 0.03, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
     milk: { softShare: 1.0, leastShare: 0.12, drawIn: 1.0, depthAcross: 12, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 1.2, sun: 0.5, fill: [2.5, 1.0, 0], thinBright: 0.5, rimSoft: 0.12, billow: 6, shade: 8 },
+    // A cell is handed over from no sculpture of its own look: its vapour's light is its own on every frame.
+    milkFrom: null as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
     inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.08, at: [0.04, -0.2, 0.1], amount: 0.3 },
     glow: { to: [2.6, 0.9, 3.0], share: 0.85, radiusShare: 0.35, sideShare: 0.245, nearShare: 0.085 },
     burst: {
