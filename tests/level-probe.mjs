@@ -20,6 +20,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
+import { BEATS_PER_BAR, MOVE_MOST_BEATS, STALL_MS } from './by-motion.mjs';
 
 const OUT = join(ROOT, 'out', 'work', 'level-probe');
 mkdirSync(OUT, { recursive: true });
@@ -113,7 +114,7 @@ await withApp(async ({ browser, origin }) => {
         triangles: info.world?.last?.triangles ?? null, calls: info.world?.last?.calls ?? null,
         pipelines: pipeline ? pipeline.made : null, standIns: info.standIns, hold: window.drawn.openingHold ? window.drawn.openingHold() : null,
         shown: document.getElementById('root').style.visibility !== 'hidden',
-        made: { ...window.__made }, opening: (info.opening ?? null) !== null,
+        made: { ...window.__made }, opening: (info.opening ?? null) !== null, bars: info.motionTime,
       };
     });
     /** Waits until `done(read)` holds; the last read, and whether it held. */
@@ -129,7 +130,34 @@ await withApp(async ({ browser, origin }) => {
       }
       return { last, held, ms: Date.now() - from };
     };
-    return { page, context, problems, address, read, until, close: () => context.close() };
+    /**
+     * The same wait, bound by the page's OWN MOTION and not by the wall: for a wait that is over only when the
+     * opening is (tests/by-motion.mjs has the rule and its reason, fault 139). Live, a frame carries the opening on
+     * by no more than the cap, so its 8 beats are 80 frames at the least, and on a card whose frame takes seconds
+     * that is more minutes of the wall than `WAIT_MS`: MEASURED Dec 7, 2026, on `bd064ccd`, Desktop's Storm drew
+     * 54 frames in 240 s and the wait ran out with the opening still on. It gives up when the page's motion has
+     * gone on by more than `beats` since the wait began, or when the page has drawn no frame for `STALL_MS`.
+     */
+    const untilByMotion = async (done, beats = MOVE_MOST_BEATS) => {
+      const from = Date.now();
+      const first = await read();
+      let last = first;
+      let frameAt = from;
+      let stalled = false;
+      // `done` is asked ONCE of each read, as above.
+      let held = done(last);
+      while (!held) {
+        if ((last.bars - first.bars) * BEATS_PER_BAR > beats) break;
+        if (Date.now() - frameAt > STALL_MS) { stalled = true; break; }
+        await new Promise((resolve) => setTimeout(resolve, ASK_MS));
+        const one = await read();
+        if (one.frames !== last.frames) frameAt = Date.now();
+        last = one;
+        held = done(last);
+      }
+      return { last, held, ms: Date.now() - from, beats: (last.bars - first.bars) * BEATS_PER_BAR, frames: last.frames - first.frames, stalled };
+    };
+    return { page, context, problems, address, read, until, untilByMotion, close: () => context.close() };
   };
 
   if (run === 'page') {
@@ -236,7 +264,7 @@ await withApp(async ({ browser, origin }) => {
       let quiet = { frames: -1, made: null, run: 0 };
       /** Each frame read on the way, with what had been made by then: the record of how the page came to rest. */
       const trail = [];
-      const settled = await app.until((one) => {
+      const settled = await app.untilByMotion((one) => {
         if (one.frames === quiet.frames) return false;
         const now = madeAt(one);
         const same = quiet.made !== null && !one.opening && KINDS.every((kind) => now[kind] === quiet.made[kind]);
@@ -288,7 +316,7 @@ await withApp(async ({ browser, origin }) => {
         const most = { triangles: 0, calls: 0, atTriangles: 0, atCalls: 0, read: 0 };
         let seen = -1;
         let past = 0;
-        const { last, held } = await app.until((one) => {
+        const { last, held } = await app.untilByMotion((one) => {
           if (one.frames === seen || one.triangles === null) return false;
           seen = one.frames;
           most.read += 1;
