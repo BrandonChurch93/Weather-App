@@ -112,15 +112,17 @@ export const GLYPH = {
    */
   sides: 6, amber: [2.4, 0.9, 0.12] as const, change: 0.1, beats: 4, liftPx: 1.5,
   /**
-   * Dec 7, 2026, 12:15 AM MT (the lead's rulings of Dec 6, 11:54 and 11:59 PM MT, point 6: green scraps and beaded lines in the clear plates under northern lights).
+   * Dec 7, 2026, 12:28 AM MT (the lead's rulings of Dec 6, 11:54 and 11:59 PM MT and of Dec 7, 12:20 AM MT, point 6: green scraps and beaded lines in the clear plates under northern lights).
    * `blur`: how much of what is seen through a glyph's glass is the sky's soft light and no image (the glass's `blur`; CLEAR's is 0.3). The cause, read in the glass: a
    * glyph is `light glass` (METHOD part 15), so a ray through it shows the sky in the bent leaving direction and never the ground behind; under a banded sky each
    * pixel of a plate found another band, the scraps. MEASURED on the lab grid, Desktop, frame 600: at 0.6 scraps stand, at 1 a plate is one even tone; dusk no worse.
-   * `rim`: the bright line's amount on the glyphs' dress (CLEAR's is 8). The beads are that line read once a pixel on a tube three pixels wide: the brightest pixel
-   * of the umbrella under northern lights 240 of 255 at 8, 226 at 4, 218 at 3, 205 at 2, and 102 with no bead and a flat matte tube at 0. 2 is the highest of the
-   * lead's three at which no row of beads stands at 4 times size; faint single dots remain.
+   * `rim`, `rimThin`: the bright line's amount and its thinness on the glyphs' dress (CLEAR's are 8 and 1.2). The beads are a line thinner than a pixel, read once a
+   * pixel on a tube three pixels wide. The lead's rule: widen it, do not dim it; the amount where the dusk edge is the picture's. MEASURED in place on Desktop Now
+   * beside approved Desktop 01 (the brightest 3% of the box, the mean of the channels, ours less the picture's; gauge / wind): the tree (8, 1.2) +25.6 / +15.3;
+   * 2 at 1.2: -20.0 / +5.6 (dimmed: the lead's NO); at thinness 0.5: 1 gives -2.6 / +6.6, 1.5 gives +0.9 / +9.6, 2 gives +2.3 / +12.3, 2.5 gives +4.7 / +14.6.
+   * 1 holds the picture's edge within 10 of 255 on both and leaves the fewest beads under northern lights (the umbrella's brightest pixel 202 of 255; 240 in the tree).
    */
-  blur: 1, rim: 2,
+  blur: 1, rim: 1, rimThin: 0.5,
   /** The standing amber light of a glyph's amber body (a needle, the hands, the liquid, the mark): the body is amber glass (`amberAcross`, as the gauge's needle) and holds a light of its own, amber (the first looks, 7:15 to 7:22 PM MT on the lab grid: amber glass with no light was black, clear glass with the light white; amber glass at 1 a dark brown, at 6 cream). */
   ember: { amount: 3, radius: 0.3 }, amberAcross: [0.1, 0.95, 4.0] as const,
   /** The body inside a rim (./glyphs.ts: plateOf): the plate's thickness (a share of the span), how its caps' edges lean, how far behind the rim's middle it stands (so a line on its face, a vein or a hole's rim, stands before it), and its look in the glyph's one draw, a share of the line's pale mass and none of a colour. */
@@ -355,12 +357,12 @@ export const GAUGE = {
   /**
    * Dec 7, 2026, 12:15 AM MT (the lead's eye of Dec 6, 11:15 PM MT on Desktop Now beside approved Desktop 01: our edge lines whiter, our needle amber where the picture's is orange-red, our hub a pale ring).
    * MEASURED in place, one cut for the picture, the tree and this (box 2106,912 to 2186,992; a line is what is not warm and 35 of 255 over the ground; the needle its 8 reddest pixels):
-   * lines: picture 154,139,151; before 195,180,187; now 153,135,145. Needle: picture 196,104,58; before 211,160,106; now 213,115,72.
+   * lines: picture 154,139,151; before 195,180,187; now 169,152,161. Needle: picture 196,104,58; before 211,160,106; now 213,115,72.
    * `lineLook`: the edge lines' look in the gauge's one draw, this share of the dress's pale mass (ONE_DRAW.line gives a line the whole of it) and none of its colour.
    * `own`: the needle's own light (GLYPH.amber is the other amber bodies'), redder; with it the needle's glass takes more of the green (`amberAcross`, 0.95 to 2.2).
-   * `tube` went 0.024 to 0.018 with them: thinner edge lines.
+   * `tube` went 0.024 to 0.018 with them: thinner edge lines. The lines' brightest 3% in place stand 2.6 of 255 under the picture's (the glyphs' line, GLYPH.rim).
    */
-  lineLook: [0.35, 0] as const, own: [2.4, 0.3, 0.04] as const,
+  lineLook: [0.5, 0] as const, own: [2.4, 0.3, 0.04] as const,
   /** The band's look in the gauge's one draw: this share of the dress's pale mass and none of its colour. Less than the other plates' (GLYPH.plate.look): the band is wide, and at that share it stood a grey fill in its place on Desktop Now where the picture's band is clear. */
   plateLook: [0.07, 0] as const,
   /** MOTION 5: ±2 degrees (start), once per 2 beats. Tuned: the tip must travel the 1.5 CSS px of the glyph rules, so the swing is the larger of the two (logged in the report of Dec 5, 2026). */
