@@ -4,12 +4,13 @@
 // glass, ruling D80: true radius, a slab for flat faces, a reach of their own), the clouds as `shell`, at the `full` grade on Desktop and iPad and `light` at 48 CSS px and under (ruling D77), in the passes mirror,
 // glass-back and glass. Its light is the frame's, through the
 // glass. Nothing here keeps anything from one frame to the next but its meshes.
-import { Matrix4 } from 'three';
+import { Camera, Matrix4 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { GLASS } from '../glass/settings';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { setNear, type NearLight } from '../light/bodies';
+import { lightOf } from '../light/frame';
 import { exposureOf } from '../sky/air';
 import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, dropMesh, halfBallMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
 import { cloudSlide, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
@@ -382,21 +383,36 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
   };
 }
 
+/** The door's pass holds a camera no dress reads: the door draws nothing. */
+const DOOR_CAMERA = new Camera();
+
 export function createIconsDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
   const model = new Matrix4(), turn = new Matrix4(), lanePlaces = DROPS.lanes.map(() => new Matrix4()), partPlaces = [new Matrix4(), new Matrix4()];
   const moons = new Map<string, NightMoon>();
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
-  return {
-    passes: GLASS_PASSES,
-    draw(pass: PartPass) {
-      if (pass.name === GLASS_PASSES[0]) clothes.next();
-      writeNear(pass);
+  // THE DOOR BEHIND THE PRELOADER (kit/03-METHOD.md part 16; the lead's order of Dec 7, 2026, 8:21 and 8:32 AM MT: the door named `small-icons` answered done while four of its programs still linked in the first frame, for it had no
+  // door at all). The door walks the frame's icons by the draw's own text (`walk`), so its dresses are the draw's by the one key, and where the draw would draw a dress the door meets the dress's programs instead (the glass's own
+  // door, `dress.warmBuffers(pass)`, one material a call, of the pass the walk stands in alone): it goes on until the renderer's count of programs has risen, and answers "more" then (ONE LINK A CALL: what stands long is a link; the world's word of 8:33 AM MT), or until
+  // every dress has answered that none is left. `door` is null in a draw. The walk of a door skips nothing for an icon that has not come yet (it will), draws nothing and writes no readout.
+  let door: { programs: number; more: boolean } | null = null;
+  const programs = () => context.renderer.info?.programs?.length ?? 0;
+  const put = (dress: GlassDress, pass: PartPass, at: Matrix4, places?: Matrix4[], looks?: Parameters<GlassDress['draw']>[3]): boolean => {
+    if (!door) return dress.draw(pass, at, places, looks);
+    // The dress meets the materials of THIS pass alone (the world's `warmBuffers(pass)`, Dec 7, 2026, 9:26 AM MT: a dress drawn in one pass met two programs no frame draws), two at the most (the glass's and its ring): no more calls
+    // than that, so a dress that says "more" for ever (no uniforms published yet) holds the door open and not the page. The call that answers false has made the pass's last link, so the count is read after it too.
+    for (let n = 0; n < 2 && !door.more; n += 1) { const left = dress.warmBuffers(pass.name); door.more = programs() > door.programs || (left && n === 1); if (!left) break; }
+    return false;
+  };
+  const walk = (pass: PartPass): void => {
+      if (!door) { if (pass.name === GLASS_PASSES[0]) clothes.next(); writeNear(pass); }
       const frame = pass.frame, loop = loopAt(frame.motionBars), readout: typeof last = [];
       // A pass the row's icons are not drawn in at this layout and level (`ROW_COST`): nothing of them, and the readout of the glass pass stands.
       if (rowCost(frame.format)?.iconPasses.includes(pass.name) === false) return;
       const plates = frame.objects.filter((object) => object.part === 'platforms');
       for (const icon of pass.objects) {
+        // A door that has linked its one program makes no more this call: the next icon's dresses are the next call's.
+        if (door?.more) return;
         if (!here(icon)) continue;
         const code = codeOf(icon);
         const make = makeOf(code);
@@ -418,11 +434,11 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
           let made = moons.get(key);
           if (!made) { if (moons.size >= KEPT_STAND_INS) moons.clear(); made = make === 'moon' ? moonBody(span, scale) : make === 'stars' ? starsBody(span, scale) : beadBody(span, scale); moons.set(key, made); }
           const body = made, one = clothes.get(`stand-in|${key}`, () => body.mesh, body.dress);
-          if (one.arrives) one.dress.arrival(...arrivalOf(icon)); else if (glassHere(icon) <= 0) { readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: 0 }); continue; }
+          if (one.arrives) one.dress.arrival(...arrivalOf(icon)); else if (!door && glassHere(icon) <= 0) { readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: 0 }); continue; }
           // The moon's own light (crescent.ts), given anew for each draw at the share the hour's exposure leaves it.
           if (body.lights) one.dress.inner(body.lights(moonShare(pass.shared.light?.sunAltitudeDeg, body.most)));
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation(body.at[0] + leanAcross(icon, body.at[2]), y + body.at[1], body.at[2]));
-          readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: one.dress.draw(pass, model) ? 1 : 0 });
+          readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: put(one.dress, pass, model) ? 1 : 0 });
           continue;
         }
         const pieces = iconPieces(code as PlateCode, span, scale, 'one');
@@ -437,7 +453,7 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
           triangles += one.triangles;
           // The piece's forming, told anew for each icon (one dress may draw several); a dress that names no `arrival` (a shell) waits for the glass.
           // A piece that is less than whole (`opacity`: I09's clear cloud) is told so with its forming: the glass's own third number, times the piece's.
-          if (one.arrives) { const [glass, vapour, opacity] = arrivalOf(icon); one.dress.arrival(glass, vapour, opacity * (piece.opacity ?? 1)); } else if (glassHere(icon) <= 0) continue;
+          if (one.arrives) { const [glass, vapour, opacity] = arrivalOf(icon); one.dress.arrival(glass, vapour, opacity * (piece.opacity ?? 1)); } else if (!door && glassHere(icon) <= 0) continue;
           if (piece.place === 'drop') {
             // All the drops of the icon are one mesh and one draw: a place for each lane in the icon's own space (the glass's `draw(pass, model, places)`); a lane whose drop is not out is hidden by a scale of 0.
             if (!cloud) continue;
@@ -450,9 +466,9 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
               lanePlaces[n].makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * DROPS.heightShare * lane.reach), 0).multiply(turn.makeScale(state.size, state.size, state.size));
               out += 1;
             });
-            if (out === 0) continue;
+            if (out === 0 && !door) continue;
             model.makeTranslation(x, 0, z);
-            if (one.dress.draw(pass, model, lanePlaces)) draws += 1;
+            if (put(one.dress, pass, model, lanePlaces)) draws += 1;
             continue;
           }
           if (piece.parts) {
@@ -461,7 +477,7 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
             const stood = piece.parts.map((part, n) => { const at = places[part.place]; return partPlaces[n].makeTranslation(at[0] * span + leanAcross(icon, at[2] * span), at[1] * span, at[2] * span); });
             if (piece.inner) { const e = stood[0].elements; one.dress.inner(piece.inner.lights(moonShare(pass.shared.light?.sunAltitudeDeg, piece.inner.most), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }).map((light) => ({ ...light, at: [light.at[0] + e[12], light.at[1] + e[13], light.at[2] + e[14]] as [number, number, number] }))); }
             model.makeTranslation(x, y, z);
-            if (one.dress.draw(pass, model, stood, piece.parts.map((part) => part.look))) draws += 1;
+            if (put(one.dress, pass, model, stood, piece.parts.map((part) => part.look))) draws += 1;
             continue;
           }
           const p = places[piece.place];
@@ -472,12 +488,22 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
           if (piece.place === 'sun') model.multiply(turn.makeRotationZ(raysTurn(loop)));
           // A ball moon's pearl looks at the eye from wherever its plate stands in the row, so the half is a half on every plate.
           if (piece.name === 'moon-pearl') model.multiply(turn.makeRotationY(towardEye(frame.camera.position, x, z)));
-          if (one.dress.draw(pass, model)) draws += 1;
+          if (put(one.dress, pass, model)) draws += 1;
         }
         readout.push({ id: icon.id, code, scale, triangles, draws });
       }
-      if (pass.name === 'glass') last = readout;
+      if (pass.name === 'glass' && !door) last = readout;
+  };
+  return {
+    passes: GLASS_PASSES,
+    // Nothing with no frame (no icons to size) and nothing at 'fill' (all is made at 'empty', as the plates' door). The light is the frame's own by the world's one reckoning (`lightOf`), so the sun's dress is the first frame's.
+    warmBuffers(_renderer, _layout, frame, step?: 'empty' | 'fill') {
+      if (!frame || step === 'fill') return false;
+      const objects = frame.objects.filter((object) => object.part === 'small-icons'), shared = { behind: null, mirror: null, light: lightOf(frame) };
+      door = { programs: programs(), more: false };
+      try { for (const name of GLASS_PASSES) if (!door.more) walk({ name, mirrored: name === 'mirror', shared, frame, objects, camera: DOOR_CAMERA }); return door.more; } finally { door = null; }
     },
+    draw: walk,
     info: () => ({ family: 'small-icons', icons: last }),
     dispose: () => { moons.clear(); clothes.dispose(); },
   };
