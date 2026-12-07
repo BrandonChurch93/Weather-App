@@ -584,7 +584,15 @@ export const VAPOUR = {
   // width]. The picture's core is white inside 15 to 40 px of a body 1,250 px wide (0.03 of the width, 0.06 of the half).
   // nearHalo: the same bell wider and lower, the violet halo round the core (the picture's: out to about 130 px, lit
   // smoke to 300 px: 0.2 to 0.5 of the half width).
-  nearSteps: 4, nearShade: 0.15, nearReachM: 0.6, nearHeart: [1000, 0.05] as readonly [number, number], nearHalo: [32, 0.25] as readonly [number, number],
+  // THE ONE REFIT (the lead's ruling of 7:38 PM MT, Dec 6: the white core kept and the heart's light carried down to
+  // the cloud's floor round the bolt's way out, by the ball's reach in the vapour alone). MEASURED on the close view,
+  // frame 1321, luma in rows of 30 px, 400 px wide, from the heart: before (near 0.27, shade 0.15, heart [1000, 0.05],
+  // halo [32, 0.25]) down 121 104 99 105 99 89 75 (the floor), up 123 106 86 67 48; the picture's down 164 167 162
+  // 140 125 134 162, up 157 128 89 65 53. The body over the heart is thick and the body under it thin, so the shade
+  // is what tells down from up: a wider halo carries the light out and a heavier shade holds it from the dense body
+  // above. After: down 128 113 111 128 133 128 96, up 131 114 90 72 55; core 241 (the picture's 236). The kind's
+  // share fell to 0.2 so the vapour's rise stays 5 % on Desktop (4.97 % at frame 1321; kit M10).
+  nearSteps: 4, nearShade: 0.2, nearReachM: 0.6, nearHeart: [2000, 0.06] as readonly [number, number], nearHalo: [45, 0.45] as readonly [number, number],
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
@@ -595,7 +603,7 @@ export const VAPOUR = {
     cloudy: { dense: 1.4, darkBase: 0.35, fill: 1.15, bright: 0.9 },
     rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
     heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
-    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.27 },
+    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
