@@ -25,7 +25,7 @@ import { RAIN } from './weather/settings';
 import { buildSlots, slotInUse, type Slot } from './weather/slots';
 import { flightParts, partInFlight, type FlightPart } from './weather/flight';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
-import { rainUniforms, updateRainUniforms, updateRainWeather } from './weather/setup';
+import { rainCoats, rainUniforms, updateRainUniforms, updateRainWeather } from './weather/setup';
 import { BIRTHS_WHOLE, slotBorn, type RainBirths } from './weather/births';
 import { RINGS, CROWN, HOLLOW, WATER } from './water/settings';
 import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
@@ -55,7 +55,7 @@ import type { Place } from '../data/astro';
 import { mToMiles } from '../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
 import type { WorldFrame, WorldObject } from '../core/frame';
-import { exposureOf, registerSkyParts, setSky, setSkyShade, skyUniforms } from './sky';
+import { exposureOf, registerSkyParts, setSky, setSkyShade, skyRestDeg, skyUniforms } from './sky';
 import { createPanorama } from './sky/panorama';
 import { fireShare, registerFamilyParts, sunLights } from './family';
 import { towerPieces } from './stage/tower';
@@ -139,7 +139,7 @@ export interface Pipeline {
    * own materials is drawn with no triangle into the rings' stamp, where nothing is seen, so the card links its program
    * now and not in the first frame. Answers whether more is left; absent on a pipeline handed by a test.
    */
-  warm?(): boolean;
+  warm?(kind?: string): boolean;
   /** The rings' stamp, where nothing is seen: the target the parts' doors are met with (FramePipeline.doorTarget). */
   doorTarget?: THREE.WebGLRenderTarget;
   dispose(): void;
@@ -680,7 +680,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let lit: FrameLight | null = null; // the frame's light by the one reckoning (./light/frame.ts): what every pass is handed, and what a door asked before the frame reckons for itself
   const black = new THREE.Color(0, 0, 0);
 
-  function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats)) {
+  function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
     envU.uLoop.value = p;
     // The sun and the moon stand where the instant and the place put them (DATA.md section 5).
@@ -691,7 +691,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     sunAt = { altitudeDeg: sun.altitudeDeg, azimuthDeg: sun.azimuthDeg };
     sunDir.set(sun.direction[0], sun.direction[1], sun.direction[2]);
     // The set's own air reaches the sky (D78): its visibility in miles and its kind; the sky's own numbers where the set gives none.
-    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: air.visibilityM == null ? null : mToMiles(air.visibilityM), kind: air.kind ?? null, layout });
+    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: air.visibilityM == null ? null : mToMiles(air.visibilityM), kind: air.kind ?? null, layout, turnDeg: headingDeg - restDeg }); // the sky's turn from the frame's rest heading (fault 180, ./sky skyRestDeg)
     postMat.uniforms.uExposure.value = exposureOf(sun.altitudeDeg);
     // The water's: the deep colour takes the light there is, for every reader of it (see WATER.deepLight). By day it is the fitted colour to the bit.
     envU.uDeep.value.fromArray(WATER.deep).multiplyScalar(deepShare(sun.altitudeDeg, air.kind ?? null, air.visibilityM == null ? null : mToMiles(air.visibilityM)));
@@ -886,7 +886,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       if (pass.name === 'mirror') bowMirrored = true;
       if (behind) bowAt(1);
     }
-    if (part === 'rain' && rainHere) r.render(mirrored ? sRainMirror : sRain, c);
+    if (part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? sRainMirror : sRain, c);
     if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
     if (part === 'water' && pass.name === 'front' && (glitterMat.uniforms.uGlitter.value as THREE.Vector4).w > 0) r.render(sGlitter, c);
     if (part === 'thunderstorm-bolt' && pass.objects.length > 0 && bolt.lit) { bolt.mirrored(pass.name === 'mirror'); r.render(bolt.scene, c); }
@@ -993,7 +993,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // move that brings `rainbow` from another kind, or an opening, with no bow.shoot running yet, is before it.
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
-    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving));
+    state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), skyRestDeg(frame.air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, frame.camera.headingDeg));
     setSkyShade(skyU, frame.shade, rtH, pr, frame.camera, rtW / pr, undefined, frame.air); // the soft shade behind the type: the scene's one field (./shared/shade.ts), filled once a frame
     // The frame's lightning, from its running events: where the cloud stands, by the exposure of the hour. None where no sculpture stands or no flash gives light.
     flashes = flashesOf(frame, seed, MOTION.beatsPerBar, config.motion.liveBeatSeconds);
@@ -1194,7 +1194,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let warmAt = 0;
   const warmGeo = new THREE.BufferGeometry(); warmGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); warmGeo.setDrawRange(0, 0);
   const warmMesh = new THREE.Mesh(warmGeo, copyMat), warmScene = new THREE.Scene(); warmMesh.frustumCulled = false; warmScene.add(warmMesh);
-  function warm(): boolean {
+  function warm(kind?: string): boolean {
+    setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], { kind });
     publishGlass(renderer, glassU);
     // The list: every material made by `mat` but the raw view's (a diagnostic's alone, linked where one asks for it), then the strike's channel's (./light/bolt.ts, linked here and not at the first
     // strike), then the sky's panorama, whose own draw links its programs. The last pass's material is drawn into what was bound at the call, as a frame draws it: a program is linked for the
@@ -1279,7 +1280,7 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
       running.set(context.renderer, now);
       try { now.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
     },
-    warm: (frame) => stand(frame.format).warm?.() === true,
+    warm: (frame) => stand(frame.format).warm?.(frame.air.kind ?? undefined) === true,
     doorTarget: (frame) => stand(frame.format).doorTarget ?? null,
     info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
     dispose() { inner?.dispose(); inner = null; key = ''; },

@@ -36,6 +36,20 @@ export function relevelRain(u: ReturnType<typeof rainUniforms>, o: Pick<RainSetu
   VEIL_BY_LEVEL.set(u, veilByLevel(o.level));
 }
 
+/**
+ * The coats one draw of the rain stands for in a pass (RAIN.oneCoat, fault 185): 1 everywhere but on a live page the
+ * setting names, where the picture behind takes none (0: the pass draws no mark) and the front's one coat counts
+ * for two. Read at each draw, by the level in force, so a step of level takes it and gives it back. A boxed rain
+ * (uBox.z) keeps its coat in every pass: over a land its front coat is cut by the land's depth and the picture
+ * behind is all that shows of it (fault 184). It sets the coat the marks' shaders read (uCoat: the coats past the
+ * first) whenever the pass draws.
+ */
+export function rainCoats(u: Pick<ReturnType<typeof rainUniforms>, 'uCoat' | 'uBox'>, pass: string, layout: keyof typeof RAIN.oneCoat, level: keyof typeof RAIN.oneCoat.iphone, capture: boolean): number {
+  const coats = capture || !RAIN.oneCoat[layout][level] || u.uBox.value.z > 0 ? 1 : pass === 'behind' ? 0 : pass === 'front' ? 2 : 1;
+  if (coats > 0) u.uCoat.value = coats - 1;
+  return coats;
+}
+
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
   const sunK = o.layout ? RAIN.layoutSun[o.layout] : 1, lightK = o.layout ? RAIN.layoutLight[o.layout] : 1, zenith = RAIN.streak.zenith + (o.layout ? RAIN.layoutZenith[o.layout] : 0);
@@ -53,7 +67,7 @@ export function rainUniforms(o: RainSetup) {
     uStreak: { value: new THREE.Vector4(RAIN.streak.grow, RAIN.streak.atMm, RAIN.streak.most, RAIN.streak.lenM * (o.layout ? RAIN.streak.layoutLen[o.layout] : 1)) },
     uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide * (o.layout ? RAIN.lead.layoutWide[o.layout] : 1), RAIN.lead.card) },
     uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun * sunK, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck * (o.layout ? RAIN.streak.layoutSpeck[o.layout] : 1)) },
-    uLand: { value: 1 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
+    uLand: { value: 1 }, uCoat: { value: 0 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
     uBreak: { value: new THREE.Vector4(RAIN.lead.parts.cellFloors, RAIN.lead.parts.most, RAIN.lead.parts.gapLight, RAIN.lead.parts.softFloors) },
     uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
     uSunFill: { value: RAIN.sunFill },
