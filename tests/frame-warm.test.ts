@@ -5,7 +5,7 @@
 // after it, slabs last, and only after a frame that left room. The page's side with the card is tests/warm-door.mjs.
 import { describe, expect, it } from 'vitest';
 import {
-  createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_LIVE_SLICE_SECONDS, WARM_MOST_CALLS_A_PART, WARM_MOST_CALLS_KNOWN, WARM_MOST_WAIT_SECONDS, WARM_PIPELINE, WARM_ROOM_SHARE, WARM_STARVED_FRAMES,
+  createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_LIVE_SLICE_SECONDS, WARM_MOST_CALLS_A_PART, WARM_MOST_CALLS_KNOWN, WARM_MOST_WAIT_SECONDS, WARM_PIPELINE, WARM_ROOM_SHARE, WARM_STARVED_FRAMES, WARM_STEP_TURN_SECONDS,
   type WarmAnswer, type WarmItem, type WarmStep,
 } from '../src/app/warm';
 import { warmOf } from '../src/app/address';
@@ -301,5 +301,11 @@ describe('the warm-up: a slice behind the live page', () => {
     const tick = 1 / 60;
     expect(WARM_LIVE_SLICE_SECONDS).toBeLessThanOrEqual(tick / 4);
     expect(WARM_ROOM_SHARE * tick + 2 * WARM_LIVE_SLICE_SECONDS).toBeLessThanOrEqual(tick);
+  });
+
+  it('a walk at a step of layout takes slices in one turn for the share of a 60 Hz tick a frame\'s own work may take', () => {
+    const tick = 1 / 60;
+    expect(WARM_STEP_TURN_SECONDS).toBeCloseTo(WARM_ROOM_SHARE * tick, 12);
+    expect(frameLeftRoom(WARM_STEP_TURN_SECONDS, tick, 0)).toBe(true);
   });
 });

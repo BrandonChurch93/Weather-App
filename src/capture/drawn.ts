@@ -928,9 +928,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** The frames the doors are handed (`Runtime.warmPart`), each with its parts: the address at rest, whole; then the opening's first frame where one plays. Held while nothing it is made from moves. */
   let warmHeld: { key: string; frames: { frame: WorldFrame; parts: string[] }[] } | null = null;
   const warmFrames = (): { frame: WorldFrame; parts: string[] }[] => {
-    const shown = moverTarget(mover);
     const key = [built, formatAddress(faceAddress()), css.width, css.height, level, worldMs, motionBars, dataOnHand()].join(' ');
     if (warmHeld?.key === key) return warmHeld.frames;
+    // A live page: the layout the mover is told at the next drawn frame. A step of layout walks the doors before that frame.
+    const shown = address.mode === 'capture' ? moverTarget(mover) : { ...moverTarget(mover), layout: shownOf(address).layout };
     const rest: WorldFrame = { ...withFace(stageFrame(inputOf(shown))), reducedMotion: mover.reducedMotion };
     const first = address.mode === 'capture' ? openingRead() : openingForm === null ? null : openingAt({ form: openingForm, beats: 0, dataAtBeats: dataOnHand() ? 0 : null, reducedMotion: mover.reducedMotion });
     const opened: WorldFrame[] = first ? [{ ...rest, objects: openingObjects(rest.objects, first, openingCloud(inputOf(shown))), opening: { blue: first.blue, colour: OPENING_BLUE } } as WorldFrame] : [];

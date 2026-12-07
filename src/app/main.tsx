@@ -46,7 +46,7 @@ import { fadeOther } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
 import { SCREENS } from '../ui/screens/registry';
 import { SHADE_BLOCKS_MOST } from '../world/shared/shade';
-import { createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, type Warm, type WarmItem, type WarmRead } from './warm';
+import { createWarmPlan, frameLeftRoom, sliceDue, warmLines, warmList, warmPlans, WARM_STEP_TURN_SECONDS, type Warm, type WarmItem, type WarmRead } from './warm';
 import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createLocationWatch, type PermissionLike } from './location';
@@ -700,6 +700,14 @@ function start(): void {
     // The address is the one holder of state. Live and autopilot: a change of it (a tap, a link, the
     // review menu) starts its move at the motion time of the frame it lands on (MOTION 9, M11).
     let sizeKey = `${frameWidth()}x${frameHeight()}`;
+    /** What a step of layout does on a live page; written where the tick's own counts are (below). */
+    let layoutStep: () => void = () => undefined;
+    /** A live page takes a size. Past a layout's boundary (R04's give is the runtime's) it is a step of layout. */
+    const sizeTo = (width: number, height: number): void => {
+      const was = live.drawn.info().format.layout;
+      live.resize(width, height, window.devicePixelRatio);
+      if (live.drawn.info().format.layout !== was) layoutStep();
+    };
     if (reducedQuery !== null) {
       live.setReducedMotion(reducedMotion);
       reducedQuery.addEventListener('change', () => {
@@ -715,7 +723,7 @@ function start(): void {
         const key = `${frameWidth()}x${frameHeight()}`;
         if (key !== sizeKey && isSized()) {
           sizeKey = key;
-          live.resize(frameWidth(), frameHeight(), window.devicePixelRatio);
+          sizeTo(frameWidth(), frameHeight());
         }
         live.follow(now);
       }
@@ -757,21 +765,31 @@ function start(): void {
     /** A tick of the display, then a turn: what the page wrote last is painted before `step` runs. A page not shown has no tick: a turn alone. */
     const painted = (step: () => void): void => { if (document.visibilityState === 'visible') requestAnimationFrame(() => turn(step)); else turn(step); };
     /**
-     * A list of the warm-up, one slice a turn of the browser; resolves when the list is over. The bar is painted
-     * before a slice begins wherever its word moved, and a door that says "wait" is asked again after a tick of the
-     * display: the card builds meanwhile.
+     * The first list is walked: `walking`, and the tick draws no frame. `stepWalk`: the walk began at a step of layout
+     * (`layoutStep`, below), so it takes slices in one turn until `WARM_STEP_TURN_SECONDS` are used, the first of
+     * them in the step's own turn: a walk that makes nothing is over before that frame's tick.
      */
-    const warmUp = (list: Warm): Promise<void> => new Promise((resolve) => {
+    let walking = false, stepWalk = false;
+    /**
+     * The first list of the warm-up as it stands (a step of layout writes it again under a walk in hand), one slice a
+     * turn of the browser; resolves when it is over. The bar is painted before a slice begins wherever its word moved,
+     * and a door that says "wait" is asked again after a tick of the display: the card builds meanwhile.
+     */
+    const warmUp = (): Promise<void> => new Promise((resolve) => {
+      walking = true;
+      const now = () => liveClock?.seconds() ?? 0;
       const one = () => {
-        const slice = list.slice();
-        if (slice === null) return resolve();
-        if (slice.said === 'done' && slice.heard === null) preloader.meet(slice.part);
-        (slice.said === 'wait' || preloader.moved() ? painted : turn)(one);
+        for (const until = now() + (stepWalk ? WARM_STEP_TURN_SECONDS : 0); ;) {
+          const slice = warm.cover.slice();
+          if (slice === null) { walking = stepWalk = false; return resolve(); }
+          if (slice.said === 'done' && slice.heard === null) preloader.meet(slice.part);
+          if (slice.said === 'wait' || now() >= until) return (slice.said === 'wait' || preloader.moved() ? painted : turn)(one);
+        }
       };
-      (preloader.moved() ? painted : turn)(one);
+      if (stepWalk) one(); else (preloader.moved() ? painted : turn)(one);
     });
     /** The first list, written and met: before `ready` in capture, behind the cover on a visitor's page. */
-    const warmFirst = (): Promise<void> => { writeWarm(); return warmUp(warm.cover); };
+    const warmFirst = (): Promise<void> => { writeWarm(); return warmUp(); };
     // In capture the first list is met before `ready`: no frame is asked for until every part the address draws has been.
     Promise.all([typeFontReady(), source.load(address)]).then(() => (address.mode === 'capture' ? warmFirst() : undefined)).then(resolveReady, (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
 
@@ -924,7 +942,7 @@ function start(): void {
     }
 
     if (!sized) {
-      window.addEventListener('resize', () => live.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio));
+      window.addEventListener('resize', () => sizeTo(window.innerWidth, window.innerHeight));
     }
 
     /** The probe of the level (src/app/levelProbe.ts): the test scene, off the page, before the first frame; the runtime takes the level picked. */
@@ -1002,7 +1020,8 @@ function start(): void {
         const to = levelRule.drew(liveClock!.seconds());
         if (to !== null) live.setLevel(to);
       }
-      if (!may) {
+      // A walk of the first list at a step of layout: no frame either, so motion time stands (MOTION 2.1, line 111).
+      if (!may || walking) {
         heldTicks += 1;
         requestAnimationFrame(tick);
         return;
@@ -1059,6 +1078,16 @@ function start(): void {
       }
       heldTicks = 0;
       requestAnimationFrame(tick);
+    };
+    // A step of layout (the lead's rulings of Dec 7, 2026, 2:15 and 2:24 PM MT): the two lists are written again for
+    // the new layout, 'pipeline' first as `partsOf` orders it, the old second list dropped, and the first is walked
+    // with no frame drawn. A walk in hand goes on, on the new list. After it the level's rule is told a start of drawing.
+    layoutStep = () => {
+      writeWarm();
+      afterOver = false;
+      if (walking) return;
+      stepWalk = true;
+      void warmUp().then(() => levelRule.starts(liveClock!.seconds()));
     };
     // A tab shown again is a start of drawing: its first seconds are not counted.
     document.addEventListener('visibilitychange', () => {
