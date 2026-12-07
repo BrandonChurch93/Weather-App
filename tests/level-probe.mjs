@@ -155,9 +155,14 @@ await withApp(async ({ browser, origin }) => {
     // One forced step: the page starts at `high` in place of the probe's pick and steps by the rule. On a machine
     // that draws under every floor (this one has no graphics chip) it steps down after the rule's time.
     const app = await openLive('desktop', 'level=from-high', 'storm');
-    const before = await app.until((one) => one.frames >= FRAMES_BEFORE_READ);
-    check(before.held && before.last.level.level === 'high' && before.last.level.stepsOn === true, `${app.address}: the page draws at high and steps by the rule (${before.last.level.level}, steps on ${before.last.level.stepsOn})`);
-    const stepped = await app.until((one) => one.level.steps.length >= 1 && one.tier === one.level.level && one.frames >= before.last.frames + 1);
+    // The read before the step is the last one that saw no step: the page is asked between its frames, so it is of
+    // the last frame drawn at `high`. The read after it is of the first frame drawn at the new level.
+    let before = { last: await app.read(), held: false };
+    const stepped = await app.until((one) => {
+      if (one.level.steps.length === 0) { before = { last: one, held: one.frames >= 1 }; return false; }
+      return one.tier === one.level.level && one.frames >= before.last.frames + 1;
+    });
+    check(before.held && before.last.level.level === 'high' && before.last.level.stepsOn === true && before.last.tier === 'high', `${app.address}: the page draws at high and steps by the rule (${before.last.level.level}, frame ${before.last.frames} at ${before.last.tier}, steps on ${before.last.level.stepsOn})`);
     const step = stepped.last.level.steps[0];
     check(stepped.held && step !== undefined, `${app.address}: the level stepped (${step ? `${step.from} to ${step.to} at ${step.atSeconds.toFixed(1)} s, ${step.rate} frames in the second before` : 'no step'}) and a frame was drawn at it (${stepped.last.tier})`);
     // The read is of ONE step: on a machine so slow that a second step fell before the read, this line says so and the counts below are of both.
