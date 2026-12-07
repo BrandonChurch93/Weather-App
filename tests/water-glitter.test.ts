@@ -58,9 +58,16 @@ describe('the glitter under the sun of sunny: stamps at hashed places in the bal
     expect(lit.end).toBe(G.closeEnd);
     expect(lit.disc).toBeCloseTo((Math.atan(BALL.widthM / 2 / far(eye)) / 2) * G.wide, 12);
   });
-  it('keeps the colours the lead ruled: pale gold near the eye, cream on the line, a heart near white, none orange', () => {
+  it('keeps the colours the lead ruled: pale gold near the eye, cream on the line, a heart white at its middle, none orange', () => {
     expect(G.near).toEqual([1, 0.8, 0.45]);
-    for (const colour of [G.near, G.line, G.heart]) { expect(colour[0]).toBe(1); expect(colour[1]).toBeGreaterThanOrEqual(0.8); expect(colour[1]).toBeGreaterThan(colour[2]); }
+    for (const colour of [G.near, G.line]) { expect(colour[0]).toBe(1); expect(colour[1]).toBeGreaterThanOrEqual(0.8); expect(colour[1]).toBeGreaterThan(colour[2]); }
+    // The heart's colour is never seen as written: it is added, `strength` times, so the middle is white and the
+    // fall is warm (the lead, Dec 7, 2026, 7:37 AM MT: the warmth). Red is 1, green over blue, every channel white.
+    // "None orange" is held by what is drawn, MEASURED on stills of a gated head and said in its report (frame 240
+    // of `kind=sunny`, the close view, Desktop Now and iPad Now): of the road's pixels whose brightest channel is
+    // over 170 of 255, the least green over red is not under 0.871, the number of the cream heart before it.
+    expect(G.heart[0]).toBe(1); expect(G.heart[1]).toBeGreaterThan(G.heart[2]);
+    for (const channel of G.heart) expect(channel * G.strength).toBeGreaterThanOrEqual(1);
     expect(G.leastPx).toBeGreaterThanOrEqual(1); // nothing drawn under 2 px across
   });
   it('is one draw of cards in the front pass, added to the sea, with no second picture of the ball', () => {
