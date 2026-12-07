@@ -15,7 +15,7 @@ import { landReadSteps, landSamplersSteps, loadLandWhole, loadLandSheet, whole, 
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { burstPlace, drawBurst } from './burst';
-import { cloudGlows } from './clouds';
+import { cloudCome, cloudGlows } from './clouds';
 import { doorPiece, warmPicture } from './door';
 import { heldLight, nightPicture, type NightPicture } from './night';
 import { landStands, type LandStanding } from './top';
@@ -384,7 +384,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // toward the eye as the cell's soft light is, there as far as the cell is and as the lines have grown in.
           if (pass.name === FRONT_PASS && one.burst) for (const rider of pass.frame.objects) {
             if (rider.part !== 'storm-cells') continue;
-            const cell = given.riding?.(rider) ?? rider, there = cell.arrival ? cell.arrival.opacity * cell.arrival.vapour : 1;
+            const cell = given.riding?.(rider) ?? rider, come = cloudCome(cell.arrival), there = come.opacity * come.glow;
             if (there <= 0) continue;
             const { x, z, widthM } = burstPlace(cell);
             one.burst(x, z, widthM).draw(pass.camera, model, { share: there * grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(share, WATER_CUT.levelM), reducedMotion: false, motionBars: pass.frame.motionBars });
