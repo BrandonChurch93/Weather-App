@@ -292,4 +292,21 @@ describe('glass dressed on any closed mesh', () => {
     expect(dress).toContain('...(small && opts.arrival ? { smallArrival: true } : {})');
     expect(dress).toContain('own.uSmallArrival = { value: new THREE.Vector4(1, 0, 1, '); // whole until it is told otherwise
   });
+
+  // A shell's forming (the lead's order of Dec 6, 2026, 6:06 PM MT): the large cloud's own text, not a second one.
+  it('hands a shell that names `arrival` the large cloud\'s own forming, and leaves every other shell\'s text as it was', () => {
+    const plain = glassFrag(0, false, 'shell', false, {}), forms = glassFrag(0, false, 'shell', false, { arrival: true });
+    expect(plain).not.toContain('uArrival');
+    expect(forms.split('uniform vec3 uArrival;\n').length).toBe(2);
+    expect(forms).not.toContain('uSmallArrival'); // the small solid's forming is another text
+    // it has no vapour: half formed it is clearing glass alone, the colour times its cover, the cover out
+    expect(forms).toContain('    col = (col * shell + vapourAlone.rgb * (1.0 - shell)) * uArrival.y;\n    cover = (shell + vapourAlone.a * (1.0 - shell)) * uArrival.y;');
+    expect(forms).toContain('  gl_FragColor = vec4(col, cover);\n');
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain("const shellArrives = opts.body === 'shell' && opts.arrival !== undefined;");
+    expect(dress).toContain("...(opts.body === 'shell' && opts.arrival !== undefined ? { arrival: true } : {}),");
+    expect(dress).toContain('if (shellArrives) own.uArrival = { value: new THREE.Vector3(1, 1, opts.arrival?.spread ?? GLASS.arrival.spread) };'); // whole until told
+    expect(dress).toContain('if (shellArrives) { forming.glass = unit(glass); forming.opacity = unit(opacity); (own.uArrival!.value as THREE.Vector3).set(forming.glass, forming.opacity,');
+    expect(GLASS.arrival.spread).toBeGreaterThan(0);
+  });
 });

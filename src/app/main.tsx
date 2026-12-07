@@ -18,20 +18,23 @@ import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type L
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
 import { glassByCanvas, panelsForCanvas, type InterfacePanel, type InterfacePanels } from '../ui/frame/panels';
 import { shadeBlocksOf, type ShadeBlock, type ShadeSide } from '../ui/frame/shade';
+import { hideType, typeRuns, type TypeRun } from '../ui/frame/runs';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
 import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, FIRST_PLACE, type Address, type Touch } from './address';
-import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
+import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
+import { createHeldClock, createOpeningHold, type HeldClock } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
-import type { MoveNow } from '../motion';
+import { beatsOfBars, type MoveNow } from '../motion';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
+import { createLandFade, landShare, landStrengthStill, partsCanDraw, partsLacking } from '../ui/frame/land';
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
 import { crossOther } from '../ui/frame/cross';
 import { fadeOther } from '../ui/frame/fade';
@@ -262,6 +265,23 @@ function start(): void {
     return moved;
   };
   /**
+   * The chips follow the land (src/ui/frame/land.ts; fault 128): how much of what stands on the Map's land the
+   * interface draws, from the land's share on the frame drawn last. Live, the chips come by the type's fade from
+   * the frame the land is whole; in capture a frame is its address and its time alone, so they are whole or not there.
+   */
+  const landFade = createLandFade();
+  // Before a live page has shown a frame nothing says the land is there: nothing that stands on it is drawn.
+  let landNow = address.mode === 'capture' ? 1 : 0;
+  const takeLand = (live: Runtime): boolean => {
+    const info = live.drawn.info();
+    // Live, the opening's first frames on the Map leave the land out (the icon's blue): nothing stands on it there.
+    const share = landShare(info, address.mode !== 'capture' && ((info as { opening?: unknown }).opening ?? null) !== null && shownAddress().route === 'map');
+    const next = address.mode === 'capture' ? landStrengthStill(share) : landFade.read(share, beatsOfBars(info.motionTime));
+    const moved = next !== landNow;
+    landNow = next;
+    return moved;
+  };
+  /**
    * The address the interface draws (D120): the one the picture drawn last stands on. Live, a move's first half
    * stands on the address it leaves and its second on the one it arrives at, as capture's `setMove` does, so the
    * leaving screen is seen leaving; and a newer address waits for its own frame, so page and picture change
@@ -278,6 +298,8 @@ function start(): void {
   // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
   // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
   const liveClock = address.mode === 'capture' ? null : createLiveClock();
+  // The picture's own clock, made with the runtime: it stands still while the page holds its opening (src/app/hold.ts). The one above never does.
+  let pictureClock: HeldClock | null = null;
   // Whether the device gives its position: Live only. A change draws the interface again; the source lists its places again by itself.
   let locationChanged = (): void => undefined;
   const location = liveClock && address.data === 'live' ? createLocationWatch(positionPermission, () => locationChanged()) : null;
@@ -488,6 +510,7 @@ function start(): void {
             touch={runtime ? runtime.drawn.touch : null}
             scroll={panelScroll}
             late={lateNow()}
+            land={landNow}
             other={pageOther(runtime ? runtime.moveNow() : null, shownAddress(), worldMs())}
             bars={config.sizes.iphone.insets}
             kinds={Object.keys(config.kinds)}
@@ -523,6 +546,7 @@ function start(): void {
     if (!canvas || runtime) return;
     try {
       const capture = address.mode === 'capture';
+      pictureClock = capture ? null : createHeldClock(createLiveClock());
       runtime = createRuntime({
         config,
         canvas,
@@ -530,7 +554,7 @@ function start(): void {
         width: frameWidth(),
         height: frameHeight(),
         devicePixelRatio: window.devicePixelRatio,
-        clock: capture ? null : createLiveClock(),
+        clock: pictureClock,
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
         values: (at, ms) => source.scene(at, ms),
         bars: null,
@@ -576,6 +600,16 @@ function start(): void {
       ...({
         interfacePanels: (): InterfacePanels => faceNow(),
       } as object),
+      // For the judge of SCREENS 8 (the lead's rulings of 11:40 AM MT, Dec 6, 2026; src/ui/frame/runs.ts): each run of
+      // type on the page with the tight box of its glyphs and the glass panel it stands on, read off the frame drawn
+      // last; and type hidden for the ground's still, the glyphs gone and their shadow kept. Read the runs first.
+      ...({
+        typeRuns: (): TypeRun[] => {
+          const frame = document.querySelector('[data-frame="app"]');
+          return frame === null ? [] : typeRuns(frame, faceNow().panels.filter((panel) => panel.kind === 'glass' && panel.phase > 0).map((panel) => ({ id: panel.id, rect: panel.rect })));
+        },
+        typeHidden: (hidden: boolean): void => hideType(document, hidden),
+      } as object),
       // Reduced motion told by a check or the film in capture (law M10), where the device's own word is not read: the frame drawn next carries it.
       ...({ setReducedMotion: (reducedMotion: boolean) => live.setReducedMotion(reducedMotion) } as object),
       ...live.drawn,
@@ -596,6 +630,7 @@ function start(): void {
         await source.load(store.address());
         await live.drawn.setAddress(next, worldTime, motionTime);
         takeTime(live);
+        takeLand(live);
         flushSync(render);
       },
       // Any instant of a move: the picture is drawn, then the interface stands on the address the move
@@ -614,6 +649,7 @@ function start(): void {
         const drawn = live.drawn.info().format;
         between = isSized() && left !== null ? { width: drawn.width, height: drawn.height, cameFrom: layoutOf(left.width, left.height) } : null;
         takeTime(live);
+        takeLand(live);
         flushSync(render);
       },
       // In capture the frame's time is what a screen reads: the interface is drawn again for frame n.
@@ -621,6 +657,7 @@ function start(): void {
         between = null;
         await live.drawn.frame(n);
         takeTime(live);
+        takeLand(live);
         flushSync(render);
       },
     };
@@ -788,24 +825,70 @@ function start(): void {
         ended: (fence) => fence === null || gl.isContextLost() || gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED,
         drop: (fence) => gl.deleteSync(fence),
       },
+      // The gate counts in the wall's seconds: the picture's own clock stands still in a hold.
       () => liveClock!.seconds(),
     );
-    Object.assign(window.drawn as object, { frameGate: () => gate.read() });
+    // The opening holds for the scene in view (src/app/hold.ts; fault 128 B). Never under `gate=off`, where every tick
+    // draws, and never in autopilot, whose time is the film's.
+    const hold = createOpeningHold(HOLD_MOST_BEATS * config.motion.liveBeatSeconds, () => liveClock!.seconds(), gate.read().mode === 'off' || address.mode === 'autopilot');
+    const unseen = (hidden: boolean) => { rootElement.style.visibility = hidden ? 'hidden' : ''; };
+    const letGo = () => { pictureClock!.release(); unseen(false); };
+    // A tap or a key ends the opening at once (MOTION 9.3): it ends the hold too.
+    const acted = () => { if (hold.held()) { hold.end(); letGo(); } };
+    window.addEventListener('pointerdown', acted, true);
+    window.addEventListener('keydown', acted, true);
+    Object.assign(window.drawn as object, { frameGate: () => gate.read(), openingHold: () => ({ ...hold.read(), behindSeconds: pictureClock!.behindSeconds() }) });
+    const drawOne = () => {
+      if (address.mode === 'autopilot') live.drawAutopilot();
+      else live.drawLive();
+    };
+    const openingRuns = () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null;
+    /** The picture's clock just before the frame shown last was drawn; null before the first. */
+    let shownAt: number | null = null;
     const tick = () => {
       // Held back: nothing is drawn and no time is read; the next tick asks again.
       if (!gate.mayDraw()) {
         requestAnimationFrame(tick);
         return;
       }
+      // The page holds its opening: nothing is drawn and its clock stands, until what the frame lacked can draw.
+      if (hold.held()) {
+        if (hold.waits(partsCanDraw(live.drawn.info(), hold.read().lacking))) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        letGo();
+      }
       pointerFrame();
-      if (address.mode === 'autopilot') live.drawAutopilot();
-      else live.drawLive();
+      const at = pictureClock!.seconds();
+      drawOne();
+      // While the opening runs the page looks at each frame it drew. One that holds a part which cannot draw yet is
+      // not shown: the picture before it is drawn again in its place, the clock stands there, and the page waits.
+      if (hold.watching() && hold.drew(partsLacking(live.drawn.info()), openingRuns())) {
+        if (shownAt === null) {
+          // The page's first frame: there is no picture before it, so the page is not shown.
+          pictureClock!.hold(at);
+          unseen(true);
+        } else {
+          pictureClock!.hold(shownAt);
+          drawOne();
+          // The picture before lacks it too (a frame so slow that the opening ended inside it): no hold.
+          if (partsLacking(live.drawn.info()).length > 0) { hold.end(); letGo(); }
+        }
+        if (hold.held()) {
+          gate.drew();
+          requestAnimationFrame(tick);
+          return;
+        }
+      }
+      shownAt = at;
       // The store's time follows the injected clock: the interface is drawn again when the frame's times moved,
       // inside the same animation frame as the picture, so the two are shown together. Left to React's own
       // task the interface reached the page one picture late, which on a slow card is seconds (D110, D114).
       takeShown(live);
       mapRested();
-      if (takeTime(live)) flushSync(render);
+      const timeMoved = takeTime(live);
+      if (takeLand(live) || timeMoved) flushSync(render);
       gate.drew();
       requestAnimationFrame(tick);
     };
