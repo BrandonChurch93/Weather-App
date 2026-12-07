@@ -112,6 +112,9 @@ describe("the Moon screen's ball: the lit share of the ball's face", () => {
       expect(pieces.reduce((sum, piece) => sum + triangleCount(piece.mesh), 0)).toBeLessThanOrEqual(120000);
       expect(pieces.reduce((sum, piece) => sum + piece.draws, 0)).toBe(2);
     }
+    // The crescent's cut (`pearlFine` 4, the toothed horn; the lead's fault of Dec 7, 2026, 1:14 PM MT): four times I06's 72 stations and 24 round, so sixteen times its 3,456 triangles.
+    expect(MOON_BALL.screen.pearlFine).toBe(4);
+    expect(triangleCount(moonBallPieces('0.16', SPAN, 'medium')[1].mesh)).toBe(55296);
   });
 });
 
