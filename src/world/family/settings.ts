@@ -689,14 +689,6 @@ export const KIND_SUNS = {
   showers: { rows: ['showers-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK },
 } as const satisfies Record<string, KindSun>;
 
-/**
- * The cloud before the sun was lit warm by a share of light()'s sun of its own (`CLOUD.milk.sunBeside`, `fillBeside`,
- * `sunBesideEven`) until light() carried the sun's ball as a nearby light. It does now (`L.nearby`, the lead's D127 item 6,
- * D199 item 5): the suns are written where light() reads them (`sunLights` in index.ts) and the mass takes them by
- * `CLOUD.milk.near`, so the stand-in is off. Its numbers stay behind this flag for a comparison only.
- */
-export const STAND_IN_CLOUD_BESIDE_SUN = false;
-
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
 // in shares of the cloud's width. MEASURED by eye on icons/platform I12 (the cloud 407 px wide at half size): a low
 // lobe at the left (-0.36, -0.13, radius 0.14), the tall one (-0.09, 0.10, 0.21), a shoulder (0.22, 0.04, 0.14), a low
@@ -741,15 +733,11 @@ export const CLOUD = {
    * - `fill`: the vapour's own shares of light()'s zenith, horizon and sea light (the lead's D145: the cloud over
    *   its sea by channel, the picture's 1.65, 1.81, 1.51; under the large cloud's fill, which is nearly all the blue
    *   zenith, it stood at 1.24, 1.65, 2.02, MEASURED). The horizon's light alone is the near-neutral one.
-   * - `sunBeside`, `fillBeside`: the same for the cloud that stands before the sun (I03): warm by the sun of
-   *   light(). See STAND_IN_CLOUD_BESIDE_SUN.
    * - `near`: the share the white mass takes of light()'s nearby lights (the suns' balls, each the inner light through
    *   the amber, falling by the square of the way from the ball): the warm side of the cloud before the sun, and of
    *   that cloud alone: a neighbour's sun on the rain cloud warmed its lower right, away from the picture (MEASURED).
    *   A starting number, by the Desktop row (D199 item 5).
-   *   The lead's D199 (SAT and WED the right way round: one setting cannot, so the sun's side has its own term):
-   *   `sunBesideEven` is the share of the sun this cloud takes evenly, whatever side light()'s sun stands on, since
-   *   the sun it stands before is its own; at 1 the two days come alike (MEASURED: within 3%, WED still the brighter) but the mass loses its form, so it stands under 1.
+   *   (The stand-in before it, a share of light()'s sun of the cloud's own with an even term, went out on Dec 7, 2026.)
    * - `smokeSoftShare`, `smokeDrawIn`, `smokeDepthAcross`: the thunder cloud's smoke sits in the middle and leaves
    *   clear glass round it (icons/platform I17).
    * - `thinBright`, `smokeThinBright`: the vapour is lit from outside, so it is palest where it is thin and shaded
@@ -785,7 +773,7 @@ export const CLOUD = {
   // round it, so the cloud reads as a vessel"). Four rounds on Desktop at 1.3x beside the approved I19 and I17: the masses drawn further in and smaller (`smokeDrawIn` 0.7 to 0.6, `smokeSoftShare`
   // 0.62 to 0.5; at 0.4 and 0.32 the core was a small knot), denser (`smokeCover` 0.9 to 0.97) and darker with less pale on its thin edge (`smokeBright` 0.118 to 0.03, `smokeThinBright` 9 to 3:
   // with the old two the core was a grey fog on the whole glass). `smokeBillow` 0.5 was tried and showed nothing. What it is not yet: the picture's black twisting wisps; ours is one soft dark knot.
-  milk: { rimShare: 0.0, softShare: 0.62, leastShare: 0.12, drawIn: 0.78, smokeSoftShare: 0.5, smokeDrawIn: 0.6, depthAcross: 1.3, smokeDepthAcross: 4, cover: 0.55, smokeCover: 0.97, tileShare: 0.35, noise: 0.8, bright: 11.0, smokeBright: 0.03, sun: 0.35, fill: [0.3, 1.6, 0.1], sunBeside: 1.5, sunBesideEven: 0.15, near: 0.06, fillBeside: [0.25, 0.8, 0.07], thinBright: 0.3, rimSoft: 0.12, facet: 0, billow: 0.35, shade: 5.0, smokeBillow: 0, smokeThinBright: 3, smokeSun: 0.15, smokeFill: [1.0, 1.6, 0.1] },
+  milk: { rimShare: 0.0, softShare: 0.62, leastShare: 0.12, drawIn: 0.78, smokeSoftShare: 0.5, smokeDrawIn: 0.6, depthAcross: 1.3, smokeDepthAcross: 4, cover: 0.55, smokeCover: 0.97, tileShare: 0.35, noise: 0.8, bright: 11.0, smokeBright: 0.03, sun: 0.35, fill: [0.3, 1.6, 0.1], near: 0.06, thinBright: 0.3, rimSoft: 0.12, facet: 0, billow: 0.35, shade: 5.0, smokeBillow: 0, smokeThinBright: 3, smokeSun: 0.15, smokeFill: [1.0, 1.6, 0.1] },
   /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
   smoothShare: 0.09,
   /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */
