@@ -127,6 +127,44 @@ Cold's crystal (`CRYSTAL`):
 - A look only, the spare tree, never committed (2:08 to 2:17 AM MT): over the coin, eight lights on two spiral arms, and in the fire's text the body colours the fire less where a light stands (`exp(-uAbsorb * (uFireMore.x * fup) / (1.0 + gleamAt(vWp, dg)))`, the world's line, the lights no longer added after the body). At the lights' amounts 1, 3, 8 and 20 the coin pales toward a dull yellow, the pale S again from 3 up; thin bands (0.03 of the ball) read as pale straight bars with kinks, and four arms of two as a pinwheel of bars (thrown away). A thread can be no brighter than the body's own grey light, so it is pale, not gold. Beside it the core at three strengths (glow 0.3, 0.45, 0.7): a lit middle and a darker rim, a pearl, no threads; cream at 0.7. Sheet: `forty-sixth-sunny-look-the-worlds-line-and-the-core-three-strengths-each.jpg`.
 - Ruled Dec 7, 2026, 2:21 AM MT: neither is built; the picture's threads are brighter than the orange beside them, so light is added, never taken. The next look (the spare tree, never committed): a pattern by formula in the fire's own text, where the world says an added term sits (in `fireLight`, after the core's line, as `fire += ...`, the same grey with less of the orange taken, in the body's own frame, a ridge never thinner than the drawn pixel): fine ridges along a spiral about the heart, uneven along the arm by a noise, densest at the heart and fading to the rim, sparks by a fine hash. A numpy model of the formula shows threads; the shader's stills wait for gate 29 to free the one lock.
 
+### Sheet 47: the swirl by formula (a look only, spare tree, nothing committed; Dec 7, 2:22 to 2:58 AM MT)
+
+Ruled on sheet 46: neither the world's line nor the core has the swirl's life. Tried next: a pattern by formula that ADDS light inside `fire`, in `fireLight` after the core's line and before `trans += mix(led, fire, bodyIn)` (the place the world named).
+
+- The place: the point on the sight less the heart (`uFireCoreAt`), turned back into the body's own frame (`* mat3(modelMatrix)`), over the body's radius. The angle is taken once; `log` of the radius gives the spiral.
+- Threads: two layers, N and floor(2.4 N) + 1 threads (the second at 0.6), phase `n * (angle + twist * log r)` with twist 0.25 and 0.35; each thread a narrow bell of width 0.014 of the body, widened to the drawn pixel by `fwidth` and dimmed by the same share so it fades to its mean; each thread's strength a smooth noise along its own arm (3 steps per e-fold of radius), squared; all under a bell of 0.75 of the body, so densest at the heart and fading to the rim.
+- Heart: a bell of 0.12 of the body, 0.8 of the amount.
+- Sparks: a hash on a grid of 24 cells across the body, one in seven cells lit, each a dot no finer than the drawn pixel.
+- Colour: `uFire.rgb * mix(exp(-uAbsorb * (uFireMore.x * fup)), vec3(1.0), 0.7)` times the amount: no colour number of its own.
+- The body under it: `glow 0.2, bodyShare 0.36, fire {coreReach 0.7, coreLeast 0.45, coreAt [-0.06, 0.04, 0]}`; four plain bright bubbles.
+- Cells: best = amount 5, 9 and 22 threads; finer = amount 5, 14 and 34; stronger = amount 9, 9 and 22. Round 1 (amount 2 and 5, width 0.02, the flat coin) was fainter and is not on the sheet.
+- MEASURED: text +536 B gzip (599,175 to 599,711 B on the spare tree's main script, +1,352 B as written), no new uniform in the look (it rides `uFireArms` while the star's share is 0), no new program. Body's box mean on Desktop Now (0.6 of the body wide): picture made small 231 181 124; best 233 177 113; finer 235 180 116; stronger 236 184 122.
+- MEASURED, iPhone capture, frame's whole time by the headless drawer (not the live `low`): look 4,233.0 and 3,962.8 ms, amount 0 on the same build 3,978.3 and 3,868.2 ms; the pairs read +6.4% and +2.4%, and the same build differs from itself by 2.8%, so "within 3%" is not shown by this tool.
+- NOT YET within the world's five limits: the angle has its own guard beside the arms' (limit 4), the hash is by `sin`, the glow's threshold was not tested (limit 2). The soft edge tried (`bodyIn` over the whole radius) leaves a thin olive outline.
+
+The look's text, as it ran (lab numbers baked):
+
+```glsl
+    if(uFireArms.x > 0.0 && uFireArms.y == 0.0){
+      vec3 sd = (fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0) + mat3(modelMatrix) * uFireCoreAt * fRb)) * mat3(modelMatrix);
+      vec2 sq = sd.xy / fRa; float sr = length(sq) + 1e-4; float spx = length(fwidth(sq));
+      float sa = (abs(sq.x) + abs(sq.y) > 1e-6 ? atan(sq.y, sq.x) : 0.0) / 6.2831853; float slr = log(sr); float thr = 0.0;
+      for(int k = 0; k < 2; k++){
+        float n = k == 0 ? floor(uFireArms.z) : floor(floor(uFireArms.z) * 2.4) + 1.0; float tw = k == 0 ? 0.25 : 0.35; float am = k == 0 ? 1.0 : 0.6;
+        float u = n * (sa + tw * slr); float id = mod(floor(u), n); float f = fract(u) - 0.5;
+        float v = slr * 3.0 + id * 7.31; float vi = floor(v); float vf = fract(v); vf = vf * vf * (3.0 - 2.0 * vf);
+        float s = mix(fract(sin(id * 12.9898 + vi * 78.233 + float(k) * 3.7) * 43758.5453), fract(sin(id * 12.9898 + (vi + 1.0) * 78.233 + float(k) * 3.7) * 43758.5453), vf);
+        float w0 = 0.014 * am * n / (6.2831853 * sr); float w = max(w0, n * spx / sr * (0.16 + tw));
+        thr += am * s * s * exp(-f * f / (w * w)) * (w0 / w);
+      }
+      thr *= exp(-sr * sr / (0.75 * 0.75));
+      vec2 sg = sq * 24.0; vec2 sc = floor(sg); float hc = fract(sin(sc.x * 127.1 + sc.y * 311.7) * 43758.5453);
+      vec2 so = fract(sg) - 0.2 - 0.6 * vec2(fract(sin(sc.x * 269.5 + sc.y * 183.3) * 43758.5453), fract(sin(sc.x * 419.2 + sc.y * 371.9) * 43758.5453));
+      float sw = max(0.08, spx * 24.0); float spk = hc > 0.86 ? exp(-dot(so, so) / (sw * sw)) * (hc - 0.86) / (1.0 - 0.86) * (0.08 / sw) : 0.0;
+      fire += uFire.rgb * mix(exp(-uAbsorb * (uFireMore.x * fup)), vec3(1.0), 0.7) * (uFireArms.x * (thr + 0.8 * exp(-sr * sr / (0.12 * 0.12))) + 2.0 * spk);
+    }
+```
+
 ## How another unit takes it
 
 - A crystal for another kind: `crystalMesh(heightM)` from `geometry.ts` and `crystalDress(heightM)` from `index.ts` by import; the numbers are `CRYSTAL`'s. A second size or look needs a setting added there, not a copy.
