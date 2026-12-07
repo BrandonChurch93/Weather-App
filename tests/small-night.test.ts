@@ -14,7 +14,7 @@ import { readJson } from './helpers';
 
 /** kit/03-METHOD.md: the showcase sculpture's budget, and a small body's. */
 const LARGE = { triangles: 120_000 }, SMALL = { triangles: 1_200 };
-const UNIT: Record<string, string> = { 'northern-lights-crescent': 'northern_lights', 'clear-night-crescent': 'clear_night', 'clear-night-small-stars': 'clear_night' };
+const UNIT: Record<string, string> = { 'northern-lights-crescent': 'northern_lights', 'clear-night-crescent': 'clear_night', 'clear-night-small-stars': 'clear_night', 'partly-cloudy-night-crescent': 'partly_cloudy_night', 'partly-cloudy-night-small-stars': 'partly_cloudy_night', 'full-moon-sphere': 'full_moon', 'full-moon-small-stars': 'full_moon', 'stars-star': 'stars', 'stars-small-stars': 'stars' };
 const rows = readJson<{ parts: { name: string; unit: string; state: string; file: string; says: string }[] }>('parts/PARTS.json').parts;
 const bounds = (positions: Float32Array) => { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < positions.length; i++) { lo[i % 3] = Math.min(lo[i % 3], positions[i]); hi[i % 3] = Math.max(hi[i % 3], positions[i]); } return { lo, hi }; };
 
@@ -47,7 +47,7 @@ describe('the small things: the night bodies at the sculpture\'s size', () => {
       expect([...a.positions]).toEqual([...b.positions]);
       expect(openEdges(a), part).toBe(0);
       expect(volume(a), part).toBeGreaterThan(0);
-      expect(a.indices.length / 3, part).toBeLessThanOrEqual(body.form === 'crescent' ? LARGE.triangles : SMALL.triangles);
+      expect(a.indices.length / 3, part).toBeLessThanOrEqual(part.endsWith('small-stars') ? SMALL.triangles : LARGE.triangles);
     }
   });
   it('each staged body stands inside its staged box on the three layouts', () => {
@@ -58,13 +58,13 @@ describe('the small things: the night bodies at the sculpture\'s size', () => {
         const body = NIGHT_BODIES[part], spanM = nightSpanM(object, body, index), { lo, hi } = bounds(nightMesh(body, spanM).positions);
         const halfW = (object.box[0] * object.at.scale[0]) / 2, halfH = (object.box[1] * object.at.scale[1]) / 2, room = spanM * ROOM;
         if (body.form === 'star') {
-          // A star stands about its box's middle at its own size (the stage's star boxes are all of one size; the picture's stars are not), never over twice its box.
+          // A star stands about its box's middle at its own size (the stage's star boxes are all of one size; the picture's stars are not), never over three times its box (the stars' third small star stands 2.4 times its box by its picture).
           expect(spanM).toBeCloseTo(Math.min(halfW, halfH) * 2 * body.span * (body.sizes?.[index] ?? 1), 9);
           expect(body.middle).toEqual([0, 0]);
-          expect(hi[1] - lo[1], `${part} ${layout} size`).toBeLessThanOrEqual(4 * Math.min(halfW, halfH));
+          expect(hi[1] - lo[1], `${part} ${layout} size`).toBeLessThanOrEqual(6 * Math.min(halfW, halfH));
           continue;
         }
-        expect(spanM).toBeCloseTo(halfH * 2 * body.span, 9);
+        expect(spanM).toBeCloseTo((body.form === 'crescent' ? halfH : Math.min(halfW, halfH)) * 2 * body.span, 9);
         expect(lo[0] + body.middle[0] * spanM, `${part} ${layout} left`).toBeGreaterThanOrEqual(-halfW - room);
         expect(hi[0] + body.middle[0] * spanM, `${part} ${layout} right`).toBeLessThanOrEqual(halfW + room);
         expect(lo[1] + body.middle[1] * spanM, `${part} ${layout} foot`).toBeGreaterThanOrEqual(-halfH - room);

@@ -16,9 +16,114 @@ export const ROD = {
   /** Points along a rounding and along a collar's bulge. */
   roundSteps: 5,
   collarSteps: 6,
+  /**
+   * Fewer faces and points where the rod stands narrow (fault 144; ./index.ts, `rodShape`). The three numbers above are
+   * the whole rod: every capture, and Desktop's `high` and `medium`. Read on the tree's stills, the rod is 28 CSS px
+   * wide on Desktop, 24 on iPad and 17 on iPhone; a level caps the pixels to a CSS px (config `tiers.budgets`), so it
+   * stands 56 and 42 px wide on Desktop's `high` and `medium` and 28 at its `low`, 36, 30 and 24 on iPad, 33, 25 and 17
+   * on iPhone. `fewer` is the rod from about 24 to 36 px wide, `fewest` the rod under that.
+   */
+  less: {
+    fewer: { sides: 24, roundSteps: 3, collarSteps: 4 },
+    fewest: { sides: 16, roundSteps: 2, collarSteps: 3 },
+  },
   /** A mark's collar: how far it stands out of the rod and how tall it is, as shares of the rod's radius. */
   collarOutShare: 0.2,
   collarTallShare: 0.32,
   /** The values the stage hands on the object: the marks' heights as shares of the rod's height, from its foot. */
   marksValue: 'marks',
+} as const;
+
+/**
+ * THE TOWER, the Storm page's sculpture (kit/spec/MOTION.md 8.3 and 12.8; approved 13 Storm; the lead's rulings of Dec 6,
+ * 2026, 3:29 and 3:46 PM MT: "its own lobes in `src/world/stage/`, shaped by the world's `fitLobes` and
+ * `buildCloudGeometry` and dressed by `dressGlass`, all by import"; "the anvil as about ten round balls with deep necks
+ * and a full ball at each end; the flare under it; the column to the picture's width"). Three pieces of bubbles, each
+ * fitted to the staged box of its name (the stage's `storm.sculpture.top`, `.tower`, `.base`): an anvil across the top,
+ * a narrow column, a base disc. Each piece is one closed body, whole about its own middle as the world's mesh builder
+ * asks. NOT REGISTERED: a look only until its light stands. Starting numbers, read by eye on Desktop 13 and iPhone 13.
+ */
+export const TOWER = {
+  /** The lightning inside: how far up the anvil's height the channel begins and how far up the column's its foot stands (the picture's ends inside the column, over the dish); `lineShare`: the drawn channel's share of the stroke's own (the picture's forks go soft into the cloud; the heart is the light round it); the soft radius of its light in the cloud, a share of the anvil's width, and its amount at a full stroke (times the lightning's own colour). */
+  bolt: { topShare: 0.35, footShare: 0.08, lineShare: 0.6, glowWideShare: 0.045, glowAmount: 0.6 },
+  /**
+   * THE CLOUD INSIDE: the dress's body of vapour by formula. `anvil`, `column`: the masses' count, their soft radius
+   * (a share of the anvil's height, of the column's width), how far along the anvil's half length the row reaches, and how far
+   * from the column's two ends its first and last stand, in radii. The rest are the dress's `milk` numbers.
+   */
+  inside: {
+    anvil: { count: 5, radiusTallShare: 0.36, reachShare: 0.6 },
+    column: { count: 4, radiusWideShare: 0.4, endShare: 0.75 },
+    depthAcross: 2.5, tileShare: 0.4, noise: 1, bright: 27, cover: 0.94, sun: 0.35, fill: [0.3, 1.6, 0.1], rimSoft: 0.3, facet: 0.6, billow: 1.0, shade: 0.8,
+  },
+  /**
+   * The bubbles' glass (the lead's word of Dec 6, 2026, 5:35 PM MT: clear balls, bright rims, the vapour seen through them):
+   * what a metre of it takes of red, green and blue (thinner than the glass's own, so a ball the cloud does not reach is
+   * clear, not a dark marble), and the sky's line on the side turned from the sun, by `share` this colour at the line's
+   * own brightness (a white line where the dusk sky's is blue).
+   */
+  glass: { absorbPerM: [0.2, 0.12, 0.08], rimFar: { rgb: [1, 1, 1], share: 0.8 } },
+  /**
+   * Fewer divisions a ball at a size's lower levels (fault 144; ./tower.ts, `towerLess`): the anvil's, the column's;
+   * none in capture or at `high`. The tower is drawn in the glass's three passes, so a frame holds three times its
+   * mesh. Read on the stills, a ball of the column stands about 39 CSS px wide on iPad and 19 on iPhone, a ball of the
+   * anvil about 32 on iPhone; a level caps the pixels to a CSS px (config `tiers.budgets`: 1.5 at iPhone's `medium`,
+   * 1 at every `low`). The column's balls are never divided less than once (`tower` 1): as plain icosahedra they
+   * stand apart as hexagons with gaps between (looked at on iPhone, Dec 6, 2026).
+   */
+  less: {
+    none: { top: 0, tower: 0 },
+    desktop: { medium: { top: 0, tower: 0 }, low: { top: 1, tower: 1 } },
+    ipad: { medium: { top: 0, tower: 1 }, low: { top: 1, tower: 1 } },
+    iphone: { medium: { top: 1, tower: 1 }, low: { top: 2, tower: 1 } },
+  },
+  /** The value that names an object's piece (src/scenes/storm/, `piece`). */
+  pieceValue: 'piece',
+  /** How round a join between two lobes of one piece is, as a share of the piece's width (the world's smooth union): small, so a neck stays a neck. */
+  smoothShare: { top: 0.004, tower: 0.004 },
+  /** The mesh's fineness for each piece (the world's builder: an icosahedron this many times divided; 20 x (n + 1) squared triangles). */
+  detail: { top: 3, tower: 2 },
+  /**
+   * The bright lines' own level on this body (the lead's ruling of 4:09 PM MT, Dec 6, 2026: one trial): the glass's
+   * own `rimTint`, by which a dress multiplies its lit rim's light, here one number for the three colours, so the lines
+   * keep the scene's own colour and only stand brighter. No light is added. The picture's column sides are white where
+   * the lines at level 1 are the dusk sky's blue at a low level.
+   */
+  linesLevel: 1.5,
+  /** The height the pieces' lobes are written at before the world's fit, metres: the fit probes a width between 0.2 and 0.6 m up. */
+  writtenMidM: 0.4,
+  /**
+   * The anvil: balls standing round a level oval, evenly along its line, one whole ball at each end of the long axis.
+   * `ballTallShare`: a ball's radius as a share of the piece's height. `spacingOverBall`: the distance from ball to ball
+   * over that radius (it gives the count: about ten are seen along the front on Desktop; the larger, the deeper the
+   * necks). `endShare`: an end ball's radius as a share of the largest (the picture's end balls are the smallest).
+   * `swell`: the balls' sizes in turn from an end (uneven, as bubbles are; the far row the same as the near, so no
+   * scallop of one crosses the other's). `rise`: how far each stands over the middle height, as shares of a ball's
+   * radius, in turn the same way (the picture's top is uneven). `deepShare`: the oval's depth as a share of the staged box's. The spine: balls
+   * along the long axis inside the oval, `spineReach` of the half width, each `spineShare` of a ball, the middle one
+   * lifted `spineLift` of a ball's radius (the low dome over the column); none hangs under the rim's balls.
+   */
+  anvil: { ballTallShare: 0.36, spacingOverBall: 1.0, endShare: 0.9, deepShare: 0.6, swell: [1, 0.84, 1.1, 0.8, 1.06, 0.9, 1.14, 0.86], rise: [0, 0.16, -0.1, 0.22, -0.04, 0.12, -0.14], spineReach: 0.8, spineShare: 1, spineLift: 0.32 },
+  /**
+   * The column: `levels` rings of `around` small balls. `wideShare`: the width of its widest ring over its staged box's (the
+   * box was read at the column's necks, 180 px on Desktop; the picture's column is about 200 px wide, its foot wider). A ball's radius is
+   * `ballWideShare` of the width; each level is turned `turnDeg` on from the one under it. `foot` and `head`: the sizes
+   * of the rings from the foot up and from the anvil down (the flare at the very foot and under the anvil); every other
+   * ring is 1, so the column is straight. `swell` and `lift`: each ball's own size and how far it stands over its ring, as
+   * a share of the distance between rings, in turn round a ring, each ring begun `swellStride` further on in the tables
+   * (uneven, as bubbles are; a fixed table, no chance in it). It stands on the dish's floor and runs `intoTop` of the anvil's height into
+   * the anvil, so the three read as one body. `sideStraight`: the share by which a smaller ball stands further out to keep the
+   * column's side straight (1: a straight side; 0: the side as uneven as the balls).
+   */
+  column: { levels: 10, around: 13, wideShare: 1.38, ballWideShare: 0.112, turnDeg: 13.85, swell: [1, 0.88, 1.1, 0.92, 1.06, 0.86, 1.08], swellStride: 3, lift: [0, 0.16, -0.12, 0.08, -0.18, 0.12, -0.06], foot: [1.25, 1.14, 1.05], head: [1.12, 1.05], sideStraight: 0.4, intoTop: 0.1 },
+  /**
+   * The base: the picture's is a smooth dark dish with a bright lip, not bubbles, so it is turned about the axis
+   * (./geometry.ts, `turned`) as the rod is. `sides` faces round it; `steps` points from its under pole to its lip,
+   * where it is widest, so its wall looks down; `square`: how square the wall is (1 a round bowl, towards 0 a flat plate). Inside the lip (`lipShare`
+   * of the half width) the floor is sunk `sunkShare` of the height and is `floorShare` of the half width across: the
+   * column stands on it, so the dish's upper face is not seen as a strip before the column's foot. `tallShare`: the dish's
+   * height over its staged box's, grown upward from the box's under side (the picture's is 50 px tall on Desktop where the box
+   * is 43). `absorbPerM`: its glass's own colour, what a metre of it takes (the picture's dish is near black with one bright lip).
+   */
+  base: { sides: 48, steps: 10, square: 0.6, lipShare: 0.93, floorShare: 0.86, sunkShare: 0.3, tallShare: 1.25, absorbPerM: [60, 56, 48] },
 } as const;

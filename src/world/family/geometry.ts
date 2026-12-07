@@ -1,7 +1,7 @@
 // The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
-import { BOLT, CLOUD, CRYSTAL, DROPS, MOON, PLATE, SMALL_GLASS, STARS, SUN } from './settings';
+import { BOLT, CLOUD, CRYSTAL, DROPS, MOON, MOON_BALL, PLATE, SMALL_GLASS, STARS, SUN } from './settings';
 
 export type Scale = 'medium' | 'small';
 
@@ -140,6 +140,21 @@ export function sunBallMesh(widthM: number, scale: Scale, fine = 1, shape: SunSh
   return lathe(half, SUN.steps[scale] * fine);
 }
 
+/**
+ * A half ball, closed (the pearl of I37 to I39): a dome over a flat face, the edge between the two rounded (`MOON_BALL.roundShare`), about the whole ball's middle. Its dome looks right (+x),
+ * turned `turnDeg` about the vertical toward the eye (+z): 0, a half disc on the right; 90, the whole disc.
+ */
+export function halfBallMesh(radiusM: number, turnDeg: number, scale: Scale): FamilyMesh {
+  const R = radiusM, a = R * MOON_BALL.roundShare, c = Math.sqrt(Math.max((R - a) * (R - a) - a * a, 0)), meet = Math.atan2(a, c), flat = SMALL_GLASS.flatRadiusM;
+  const profile: [number, number, number][] = [[0, 0, flat], [c / 2, 0, flat], [c, 0, flat]];
+  for (let s = 1; s <= MOON_BALL.roundSteps[scale]; s++) { const t = -Math.PI / 2 + (meet + Math.PI / 2) * (s / MOON_BALL.roundSteps[scale]); profile.push([c + a * Math.cos(t), a + a * Math.sin(t), a]); }
+  for (let k = 1; k <= MOON_BALL.rings[scale]; k++) { const e = meet + (Math.PI / 2 - meet) * (k / MOON_BALL.rings[scale]); profile.push([k === MOON_BALL.rings[scale] ? 0 : R * Math.cos(e), R * Math.sin(e), R]); }
+  const mesh = lathe(profile, MOON_BALL.steps[scale]), t = (turnDeg * Math.PI) / 180, co = Math.cos(t), si = Math.sin(t);
+  // The lathe's axis (up) laid over to the right, then turned about the vertical toward the eye: two turns, so the faces keep their winding.
+  for (const set of [mesh.positions, mesh.normals]) for (let v = 0; v < set.length; v += 3) { const x = set[v + 1], y = -set[v], z = set[v + 2]; set[v] = x * co - z * si; set[v + 1] = y; set[v + 2] = x * si + z * co; }
+  return mesh;
+}
+
 /** The sun's rays in the plane that faces the camera: clear fingers with round tips, of unequal reach, each slightly bent. One mesh. */
 export function sunRaysMesh(widthM: number, scale: Scale, fine = 1, shape: SunShape = {}): FamilyMesh {
   const from = widthM * (shape.rayFromShare ?? SUN.rayFromShare), foot = widthM * (shape.rayFootShare ?? SUN.rayFootShare[scale]), tip = foot * (shape.rayTipShare ?? SUN.rayTipShare);
@@ -219,7 +234,7 @@ export function bulbTubeMesh(footY: number, topY: number, bulbM: number, tubeM: 
 
 /**
  * `cold`'s crystal about its own middle, `heightM` from point to point (settings: CRYSTAL): six arms in the plane that faces the camera, the first straight up,
- * each a spine with twigs in pairs leaning outward (blades: narrow at the root, widest near the middle, a point at the end), and a round hub. Every finger is closed (a cap at its root, hidden in the body it grows from) and round; one mesh, one draw.
+ * each a spine with twigs in pairs leaning outward (blades: narrow at the root, widest near the middle, a point at the end; longest about the arm's middle, the longer ones with a pair of smaller ones), and a small round hub. Every finger is closed (a cap at its root, hidden in the body it grows from) and round; one mesh, one draw.
  */
 export function crystalMesh(heightM: number): FamilyMesh {
   const C = CRYSTAL, L = heightM / 2, parts: FamilyMesh[] = [];
@@ -243,11 +258,11 @@ export function crystalMesh(heightM: number): FamilyMesh {
     return one;
   };
   // A blade along +y from its root: narrow where it leaves the arm, swelling to its widest near the middle, then down to a small round point.
-  const blade = (len: number): FamilyMesh => {
+  const blade = (len: number, steps: number = C.steps, rows: readonly number[] = C.twig.rows): FamilyMesh => {
     const wide = len * C.twig.wideShare, root = wide * C.twig.rootShare, tip = Math.min(L * C.twig.tipShare, root), profile: [number, number, number][] = [[0, 0, root], [root, 0, root]];
-    for (const u of [0.12, 0.28, 0.45, 0.62, 0.78, 0.9]) { const r = Math.max(tip, root * (1 - u) + (wide - root) * Math.pow(Math.sin(Math.PI * u), C.twig.swell)); profile.push([r, len * u, r]); }
+    for (const u of rows) { const r = Math.max(tip, root * (1 - u) + (wide - root) * Math.pow(Math.sin(Math.PI * u), C.twig.swell)); profile.push([r, len * u, r]); }
     profile.push([tip, len - tip, tip], [tip * 0.7, len - tip * 0.3, tip], [0, len, tip]);
-    return lathe(profile, C.steps);
+    return lathe(profile, steps);
   };
   const hub = L * C.hubShare, ball: [number, number, number][] = [];
   for (let k = 0; k <= 6; k++) { const t = -Math.PI / 2 + (Math.PI * k) / 6; ball.push([k === 0 || k === 6 ? 0 : hub * Math.cos(t), hub * Math.sin(t), hub]); }
@@ -256,7 +271,12 @@ export function crystalMesh(heightM: number): FamilyMesh {
   for (let a = 0; a < C.arms; a++) {
     const t = Math.PI / 2 - (TURN * a) / C.arms, c = Math.cos(t), s = Math.sin(t);
     parts.push(stand(finger(L, L * C.spine.footShare, L * C.spine.tipShare, C.spine.taper), 0, 0, t));
-    for (const [at, long] of C.twigs) for (const side of [-1, 1]) parts.push(stand(blade(L * long), c * L * at, s * L * at, t + side * lean));
+    for (const [at, long] of C.twigs) for (const side of [-1, 1]) {
+      const ox = c * L * at, oy = s * L * at, tb = t + side * lean, len = L * long;
+      parts.push(stand(blade(len), ox, oy, tb));
+      // The longer twigs carry a pair of smaller ones, as the picture's side branches do.
+      if (long >= C.sub.from) for (const turn of [-1, 1]) parts.push(stand(blade(len * C.sub.longShare, C.sub.steps, C.sub.rows), ox + Math.cos(tb) * len * C.sub.at, oy + Math.sin(tb) * len * C.sub.at, tb + (turn * C.sub.deg * Math.PI) / 180));
+    }
   }
   return merge(parts);
 }
