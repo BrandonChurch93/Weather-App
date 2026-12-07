@@ -414,3 +414,5 @@ export const CLOUD_LOBES = [
  * 0 than with 0.16, and the lead's word of 4:29 AM MT took the term out with it).
  */
 export const FIRE_SWIRL = { bend: 0.05, waves: 6, twist: [0.25, 0.35], second: 0.6, width: 0.006, cell: 0.22, along: 3, broad: 0.1, arms: [3, 0.15], fade: 0.75, knot: [0.06, 2.5], sparks: { along: 0.3, none: 0.97, size: 0.03, pixel: 0.25, light: 14 } } as const;
+/** The ball's wall by dress (./shaders.ts, uFireWall; the family's measures of the approved Sunny, Dec 7, 2026, 5:42 AM MT: the band is whole below 105 degrees from the top and the outer line alone within 75). `top`: the height round the outline, as a share of the radius, the band thins over. */
+export const FIRE_WALL = { top: [-0.3, 0.6] } as const;
