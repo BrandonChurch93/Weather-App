@@ -5,7 +5,7 @@
 // Every part is a stand-in until its look sample builds it.
 
 import { defineScene } from '../contract';
-import { inSculpture, underSculpture } from '../now/boxes';
+import { behindSculpture, inSculpture, underSculpture } from '../now/boxes';
 import { loopPhase } from '../../motion/clock';
 import { SHARED_PARTS, stageNow } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, SUN, RAIN, RATE_HIGH_MMH } from './settings';
@@ -32,7 +32,7 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'glass', SCULPTURE, { phase: 0 }),
-          inSculpture(ctx, 'now.sun', 'showers-sun', SUN, { phase: 0 }),
+          behindSculpture(ctx, 'now.sun', 'showers-sun', SUN, { phase: 0 }),
           underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH, [BORN]: BORN_FULL }),
         ];
       },

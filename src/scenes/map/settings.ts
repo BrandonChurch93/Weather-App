@@ -58,10 +58,40 @@ export const SLAB_BOX_ORDER = ['west', 'south', 'east', 'north'] as const;
 /** The column where Denver is seen on the reference frame, CSS px: read on iPhone (MOTION 12.7); on the others it follows from the slab's seen box. */
 export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop: null, ipad: null, iphone: 196 };
 
-/** The glass cloud over Denver: how high its box hangs over the slab, and its height and depth as shares of its width. */
+/**
+ * The glass cloud over Denver: how high its box hangs over the slab, and its height and depth as shares of its width.
+ * `CLOUD_HEIGHT_SHARE` is the picture's (the lead's order of Dec 6, 2026, 7:56 PM MT, item d). MEASURED on approved 09 with a 50 px
+ * grid, about 6 px either way: the cloud is 205 by 120 CSS px on Desktop (0.585 as high as wide), 201 by 123 on iPad (0.61) and
+ * 237 by 146 on iPhone (0.615); 0.6 is the three's mean to the second figure. It was 0.45, a starting number. One view cannot tell
+ * height from depth: the picture's cloud is drawn as its face, so the share is given to the height and the depth stays (STATED).
+ * The under face does not move with it (`CLOUD_OVER_SLAB_M`); the box grows upward by 0.09 m.
+ */
 export const CLOUD_OVER_SLAB_M = 0.12;
-export const CLOUD_HEIGHT_SHARE = 0.45;
+export const CLOUD_HEIGHT_SHARE = 0.6;
 export const CLOUD_DEPTH_SHARE = 0.5;
+
+/**
+ * THE MAP'S FALL HAS ITS OWN BOX (the lead's rulings of Dec 6, 2026, 8:10 PM and 8:27 PM MT; kit/spec/MOTION.md 8.2, Rain layer:
+ * "Under each rain cloud, fine rain falls to the slab and makes a moving patch of blue-white light on the glass"). The world's rain
+ * (`FALL_PART`) stood in Now's box at the stage's middle, level 0 to 0.23 m: its foot and its patch were under the land's top
+ * (MEASURED, Desktop, frame 600: no streak and no patch seen). On the Map it stands under Denver's cloud (`fallUnderCloud`, ./fall.ts):
+ * its middle under the cloud's middle, its top the cloud's under face, its foot the land's top, as deep as the cloud.
+ *   - `FALL_WIDTH_SHARE`: the fall's width as a share of the cloud's. MEASURED on approved 09: the streaks are 147 px under a cloud
+ *     of 205 on Desktop (0.72) and 134 under 201 on iPad (0.67); no streak is told on iPhone. 0.74 is the look's number, the one the
+ *     lead took as set: seen x 439 to 601 on Desktop against the picture's 450 to 597.
+ *   - `FALL_FOOT_M`: the land's top where the fall lands, metres over the resting water. A STAND-IN NUMBER: the slab's flat top
+ *     (`SLAB_THICK_M`), with none of the land's relief. It goes when the land hands its top's height at a point by its own function
+ *     (ONE seam, asked of the lead: `landTopM(config, layout, x, z)`). MEASURED: a foot 0.04 and 0.08 m higher changed 723 differing
+ *     px to 692 and 657 on Desktop, so the relief at Denver hides little.
+ *   - `FALL_GAP_VALUE`: the word the rain's drawer reads for a rain boxed between a cloud and a floor (`RAIN.box` of
+ *     src/world/weather/settings.ts; the Storm's curtain says it too). With it the rain keeps its streaks inside the box.
+ * LEFT TO THE RAIN (asked through the lead): a boxed rain draws no patch of light on its floor, its streaks read faint over a
+ * bright land, and `rainHeld` takes the first boxed rain alone. Snow and sleet on the Map still stand in Now's box.
+ */
+export const FALL_PART = 'rain';
+export const FALL_WIDTH_SHARE = 0.74;
+export const FALL_FOOT_M = SLAB_THICK_M;
+export const FALL_GAP_VALUE = 'gapM';
 
 /**
  * The storm cells (SCREENS section 4: one over each warned storm), named stand-ins. Each stands over its storm's own point on the slab,
@@ -83,7 +113,9 @@ export const CLOUD_DEPTH_SHARE = 0.5;
  *     pictures draw the cloud up and to the LEFT of its dot, so the cell hangs over the point of the slab this far toward the stage's
  *     left (west on the frame) of its storm's point. It leaves the cell's middle 7.5 px right of the picture's on Desktop and 6.8 px
  *     left on iPad, 1 to 3 px in height. ONE storm is all the pictures show, so whether every storm's cloud stands so is not known;
- *   - `CELL_HEIGHT_SHARE` is the cloud's own (`CLOUD_HEIGHT_SHARE`: the cell is its relative), and `CELL_DEPTH_SHARE` is what then
+ *   - `CELL_HEIGHT_SHARE` was the cloud's own until Dec 6, 2026, 9 PM MT (0.45: the cell is its relative); the cloud's moved to the
+ *     picture's 0.6 then and the cell keeps the 0.45 its fit was made with, in its box and in its height over its point
+ *     (`cellOver`, ./index.ts), so no cell moved. `CELL_DEPTH_SHARE` is what then
  *     gives a round body that fills the box the height seen under the camera's pitch (0.39 of its width, the two pictures' mean).
  *     One view cannot tell height from depth: the split is STATED. Until Dec 6, 2026, 9:24 AM MT the STAND-IN did not show that
  *     height: it drew a round part flat on its box's upright plane (`SLAB_SHARE` of src/world/standin), seen about 52 px tall on

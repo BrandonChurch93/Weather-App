@@ -21,6 +21,20 @@ export type TowerPieceName = 'top' | 'tower' | 'base';
 /** A piece's staged box: its width, height and depth, and the height of its under side over the water, metres. */
 export interface TowerPiece { name: TowerPieceName; wideM: number; tallM: number; deepM: number; lowM: number; arrival?: WorldObject['arrival'] }
 
+/**
+ * THE STRIKE'S TWO ENDS (a seam the world asked through the lead, Dec 6, 2026, 8:27 PM MT, so its lights and the drawn
+ * channel stand in one place): the heights over the resting water of the top and the foot of the channel this drawer draws,
+ * on the sculpture's axis (the objects' own x and z). The top is `TOWER.bolt.topShare` up the anvil; the foot
+ * `TOWER.bolt.footShare` of the way from the dish's floor up to the anvil's under side. Null where the anvil or the dish is
+ * not staged: no channel is drawn then.
+ */
+export function towerStrikeEnds(pieces: readonly TowerPiece[]): { topY: number; footY: number } | null {
+  const over = pieces.find((piece) => piece.name === 'top'), under = pieces.find((piece) => piece.name === 'base');
+  if (!over || !under) return null;
+  const floorY = under.lowM + under.tallM * (1 - TOWER.base.sunkShare);
+  return { topY: over.lowM + over.tallM * TOWER.bolt.topShare, footY: floorY + (over.lowM - floorY) * TOWER.bolt.footShare };
+}
+
 /** The pieces a frame's objects of the part name, by their boxes. An object that names no piece of the tower is left out. */
 export function towerPieces(objects: readonly WorldObject[]): TowerPiece[] {
   const pieces: TowerPiece[] = [];
@@ -188,12 +202,43 @@ export function towerFill(piece: TowerPiece, pieces: readonly TowerPiece[] = [pi
     const r = piece.tallM * set.anvil.radiusTallShare, reach = (piece.wideM / 2) * set.anvil.reachShare, y = piece.lowM + piece.tallM / 2;
     return Array.from({ length: set.anvil.count }, (_, k): [number, number, number, number] => [set.anvil.count > 1 ? reach * ((2 * k) / (set.anvil.count - 1) - 1) : 0, y, 0, r]);
   }
-  if (piece.name === 'tower') {
-    const over = pieces.find((one) => one.name === 'top');
-    const r = piece.wideM * set.column.radiusWideShare, low = piece.lowM + r * set.column.endShare, high = (over ? over.lowM : piece.lowM + piece.tallM) - r * set.column.endShare;
-    return Array.from({ length: set.column.count }, (_, k): [number, number, number, number] => [0, set.column.count > 1 ? low + ((high - low) * k) / (set.column.count - 1) : (low + high) / 2, 0, r]);
-  }
+  if (piece.name === 'tower') return columnFill(piece, pieces, set.column.count);
   return [];
+}
+/** The column's masses up its axis, `count` of them, from its foot to under the anvil. */
+function columnFill(piece: TowerPiece, pieces: readonly TowerPiece[], count: number): [number, number, number, number][] {
+  const set = TOWER.inside, over = pieces.find((one) => one.name === 'top');
+  const r = piece.wideM * set.column.radiusWideShare, low = piece.lowM + r * set.column.endShare, high = (over ? over.lowM : piece.lowM + piece.tallM) - r * set.column.endShare;
+  return Array.from({ length: count }, (_, k): [number, number, number, number] => [0, count > 1 ? low + ((high - low) * k) / (count - 1) : (low + high) / 2, 0, r]);
+}
+
+/**
+ * THE WHOLE TOWER'S CLOUD AS ONE BODY, handed to the vapour's drawer in one call (the vapour's ask of Dec 6, 2026, 7:05 PM
+ * MT; the lead's word of 7:08 PM MT; the form sent to the vapour at 7:50 PM MT). Nothing calls it yet: the tower's
+ * cloud is still the dress's own `milk`, piece by piece (`towerFill`).
+ */
+export interface TowerBody {
+  /** Width, height, depth, metres: the anvil's width; from the dish's floor to the anvil's top; the anvil's depth. */
+  boxM: readonly [number, number, number];
+  /** The box's under side over the water, metres: the dish's floor, where the column stands. */
+  lowM: number;
+  /** At most 8 soft masses [x, y, z, radius], metres, in the sculpture's own frame (x along the anvil, y over the water, the axis at x 0, z 0): the anvil's from left to right, then the column's from the foot up. */
+  masses: readonly (readonly [number, number, number, number])[];
+  /** The column's arrival as the frame gives it; null: whole. */
+  arrival: { glass: number; vapour: number; opacity: number } | null;
+}
+/** The tower's one body of cloud by its pieces; null where the anvil or the column is not staged. */
+export function towerBody(pieces: readonly TowerPiece[]): TowerBody | null {
+  const over = pieces.find((one) => one.name === 'top'), column = pieces.find((one) => one.name === 'tower'), under = pieces.find((one) => one.name === 'base');
+  if (!over || !column) return null;
+  const lowM = under ? under.lowM + under.tallM * (1 - TOWER.base.sunkShare) : column.lowM;
+  const came = column.arrival;
+  return {
+    boxM: [over.wideM, over.lowM + over.tallM - lowM, over.deepM],
+    lowM,
+    masses: [...towerFill(over, pieces), ...columnFill(column, pieces, TOWER.body.columnCount)],
+    arrival: came ? { glass: came.glass, vapour: came.vapour, opacity: came.opacity } : null,
+  };
 }
 
 /** How a piece is dressed: the bubbles solid clear glass at the full grade with the cloud inside as the dress's own body of vapour; the disc clear solid glass, as the rod is. */
@@ -237,7 +282,7 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
           const target = context.renderer.getRenderTarget();
           if (target) size.set(target.width, target.height); else context.renderer.getDrawingBufferSize(size);
           const fit = exposureOf(LIGHTNING.fitSunDeg), share = boltShare(strike.strokes, strike.sinceS) * lightningShare(fit, exposureOf(sunDeg));
-          const topY = over.lowM + over.tallM * TOWER.bolt.topShare, floorY = under.lowM + under.tallM * (1 - TOWER.base.sunkShare), footY = floorY + (over.lowM - floorY) * TOWER.bolt.footShare;
+          const { topY, footY } = towerStrikeEnds(pieces)!;
           bolt.set({ seed: context.seed, startBars: strike.startBars, top: [at[0], topY, at[2]], foot: [at[0], footY, at[2]], share: share * TOWER.bolt.lineShare, grown: boltGrown(strike.sinceS), exposure: fit, widthPx: size.x, heightPx: size.y });
           // The channel's light in the cloud round it: one band up the tower's axis, in the pieces' own frame (the axis at x 0, z 0).
           if (share > 0) glow = [{ at: [0, (topY + footY) / 2, 0], radiusM: over.wideM * TOWER.bolt.glowWideShare, amount: share * TOWER.bolt.glowAmount, along: [0, (topY - footY) / 2, 0] }];
