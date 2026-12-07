@@ -302,11 +302,10 @@ describe('sky-shade', () => {
     expect(own.length).toBeGreaterThan(500);
     expect(own).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(/);
     // No pixel of the frame is read: the pass reads the lights' texels alone, once, and they the sky's formula and its noise.
-    expect(count(own, 'texture2D(')).toBe(1);
-    expect(own).toContain('texture2D(uSoftShadeLights, ');
-    expect(own).not.toMatch(/texture\(|gl_FragCoord\.y/);
+    expect(own).not.toMatch(/texture\(|texture2D\(|gl_FragCoord\.y/);
+    expect(own).toContain('vec4 texel = texelFetch(uSoftShadeLights, ivec2(i, j), 0);');
     expect(SHADE_LIGHTS_FRAG.slice(SHADE_LIGHTS_FRAG.indexOf('vec3 shadeRay'))).not.toMatch(/texture\(|texture2D\(|\bpow\(|\bnormalize\(|\batan\(/);
-    expect(count(own, 'texelFetch(')).toBe(0);
+    expect(count(own, 'texelFetch(')).toBe(1);
     expect(SHADE_NEED_FRAG).not.toMatch(/uTex|uPano|uScene|uMirror/);
     expect(SHADE_NEED.across).toBeGreaterThanOrEqual(3);
     expect(SHADE_NEED.down).toBeGreaterThanOrEqual(3);

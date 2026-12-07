@@ -117,7 +117,7 @@ vec3 shadeNeedOf(int j){
   if(j < uSoftShadeBlockCount && uSoftShadeLimits[j] > 0.0){
     vec3 worst = vec3(0.0);
     for(int i = 0; i < ${SHADE_LIGHTS.width}; i++){
-      vec4 texel = texture2D(uSoftShadeLights, (vec2(float(i), float(j)) + 0.5) / vec2(${SHADE_LIGHTS.width}.0, ${SHADE_LIGHTS.height}.0));
+      vec4 texel = texelFetch(uSoftShadeLights, ivec2(i, j), 0);
       vec3 lit = texel.rgb * exp2(floor(texel.a * 255.0 + 0.5) - 128.0);
       float seen = shadeSeen(lit);
       if(seen > most){ most = seen; worst = lit; }
