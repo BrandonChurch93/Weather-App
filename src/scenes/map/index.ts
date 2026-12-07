@@ -10,16 +10,17 @@
 
 import { defineScene, type WorldCamera, type WorldObject } from '../contract';
 import { cameraConfig, frameScale } from '../camera';
+import { fallByCloud, mapFallHeard } from './fall';
 import { mapCamera, mapGround, mapRaised, mapSeenBox, mapSlabBox, mapStagingOf } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { CELL_DEPTH_SHARE, CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_LEFT_M, CLOUD_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_WIDTH_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES } from './settings';
+import { CELL_DEPTH_SHARE, CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_LEFT_M, CLOUD_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_WIDTH_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_PART, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES } from './settings';
 
 const UNIT = 'map';
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'map-slab', 'map-clouds', 'storm-cells'],
+  parts: ['sky', 'light', 'water', SLAB_PART, 'map-clouds', 'storm-cells'],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -33,8 +34,11 @@ export default defineScene({
     // Denver's cloud: over the spot the rest camera looks at, raised on its line of sight to `sightM` from the camera.
     const cloudAt = mapRaised(config, staging, [0, SLAB_THICK_M, 0]);
 
-    const objects: WorldObject[] = worldOf(input);
-    objects.push(box(UNIT, 'map.slab', 'map-slab', [slab.x, SLAB_THICK_M / 2, slab.z], [slab.widthM, SLAB_THICK_M, slab.depthM], { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, address.view) }, [0, SLAB_TURN_DEG, 0]));
+    // The world's own, and what falls of it by Denver's cloud (./fall.ts): held back where the land is late until that cloud's
+    // weather is born. A whole land and every capture page: as staged.
+    const heard = mapFallHeard();
+    const objects: WorldObject[] = worldOf(input).map((object) => fallByCloud(object, heard, input.motionBars, !format.capture));
+    objects.push(box(UNIT, 'map.slab', SLAB_PART, [slab.x, SLAB_THICK_M / 2, slab.z], [slab.widthM, SLAB_THICK_M, slab.depthM], { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]), seen: mapSeenBox(config, format, address.view) }, [0, SLAB_TURN_DEG, 0]));
     // Denver's glass cloud is the Rain layer's (`CLOUD_LAYERS`).
     if (CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', [cloudAt[0], cloudAt[1] + cloudOver, cloudAt[2]], [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
 
