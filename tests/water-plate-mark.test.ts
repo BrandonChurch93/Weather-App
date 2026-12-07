@@ -74,9 +74,13 @@ describe('the mark of a plate\'s tight image', () => {
     // own edge is still worked from the disc and the top: where nothing is drawn behind, the read changes nothing.
     expect(src.split('texture2D(uMirrorDepth').length - 1).toBe(2);
     expect(src).toContain('texture2D(uMirrorDepth, buv + mo)');
-    expect(src).toContain('float hitD = texture2D(uMirrorDepth, muv + mo).r;');
-    expect(src).toContain('float thing = step(${f(WATER.plateBehind.beforeBowM)}, (uCamPos.z + level.y * hit - uBowFoot.y) * sign(uCamPos.z - uBowFoot.y));');
-    expect(src).toContain('* (1.0 - thing * smoothstep(${f(WATER.plateBehind.pastRadii[0])} * rad, ${f(WATER.plateBehind.pastRadii[1])} * rad, hit - mid - halfChord)));');
+    // The depth is read in one place of the text, twice by a loop: half a texel of the mirror above and below, since the
+    // colour (smooth) reaches that far past the depth (nearest); the thing is taken where either read sees it.
+    expect(src).toContain('for(int k = -1; k < 2; k += 2){');
+    expect(src).toContain('texture2D(uMirrorDepth, muv + mo + vec2(0.0, float(k) * ${f(WATER.plateBehind.half)} / float(textureSize(uMirror, 0).y))).r');
+    expect(src).toContain('hit = max(hit, hk * step(${f(WATER.plateBehind.beforeBowM)}, (uCamPos.z + level.y * hk - uBowFoot.y) * sign(uCamPos.z - uBowFoot.y)));');
+    expect(src).toContain('* (1.0 - smoothstep(${f(WATER.plateBehind.pastRadii[0])} * rad, ${f(WATER.plateBehind.pastRadii[1])} * rad, hit - mid - halfChord)));');
+    expect(WATER.plateBehind.half).toBe(0.5); // the smooth read's reach past the nearest read's, no more
     // A thing stands on the eye's side of the bow's plane: the bow's own depth-only mark and the cleared depth do not count.
     expect(WATER.plateBehind.beforeBowM).toBeGreaterThan(0);
     expect(WATER.plateBehind.beforeBowM).toBeLessThan(BOW.planeBehindM);

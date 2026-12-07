@@ -550,7 +550,12 @@ export const WATER = {
   // the place is not the plate's image and is read as the column. Where nothing is drawn behind, the mark is as it
   // was: its edge is still worked, not read from texels (fault 107). MEASURED on iPad, `clear_night`, frame 240:
   // 363 pixels moved by more than 4 of 255, all beside the two plates under the ring's foot.
-  plateBehind: { beforeBowM: 0.03, pastRadii: [0.1, 0.3] as [number, number] },
+  // THE PALE ROW (the lead's fault of Dec 7, 2026, 11:08 AM MT, iPhone `rainbow`, under the first plate): the depth
+  // is read at its nearest texel and the mirror's colour smooth, so a thing's colour reaches half a texel of the
+  // mirror past its depth on each side, and the top row of a bright thing behind a plate stayed in the image. The
+  // depth is read twice, `half` of a texel above and below the place, and the thing is taken where either
+  // sees it. One read moved a whole texel only traded the row at the thing's top for one at its foot (MEASURED).
+  plateBehind: { beforeBowM: 0.03, pastRadii: [0.1, 0.3] as [number, number], half: 0.5 },
   // `columnUnderPlate` (D200): the least share of its light the column keeps under a plate's width. The fall of
   // the sky's share toward the frame's foot (`steepFall`) also dims the column, to under a hundredth at the
   // plates' row on Desktop, so nothing of the sun on FRI's plate was left in the water once its sharp copy was

@@ -239,15 +239,20 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       float toWater = uCamPos.y / down * lev; // the level distance at which the ray meets the water
       // The image is the plate's alone, so a THING that stands behind a plate is no part of it (the tick by a plate
       // on iPad at night: see settings, plateBehind). The mark reaches a little past the plate's own outline; there
-      // the mirror held a piece of the hour ring behind it. One read of the mirror's depth, only under a plate's
+      // the mirror held a piece of the hour ring behind it. The mirror's depth is read, only under a plate's
       // width: where a thing is drawn farther than the plate's far side, the place is read as the column. A thing is
       // what stands on the eye's side of the bow's plane: the cleared depth lies far past it, and so does the bow's
       // own depth-only mark (which holds no colour; with it counted, every plate's edge in rainbow was cut to the
       // mirror's texels). Where no thing is drawn the mark is as it was, worked and not read: its edge still has no
       // stairs of the mirror's texels (fault 107).
-      float hitD = texture2D(uMirrorDepth, muv + mo).r;
-      float hit = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - hitD * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6) / max(dot(mdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4) * lev;
-      float thing = step(${f(WATER.plateBehind.beforeBowM)}, (uCamPos.z + level.y * hit - uBowFoot.y) * sign(uCamPos.z - uBowFoot.y));
+      // The depth is read at its nearest texel and the colour smooth, so a thing's colour reaches half a texel past
+      // its depth on each side (the pale row left on iPhone under the first plate in rainbow). The depth is read
+      // twice, half above and below, and the thing is taken where either sees it: hit is its distance, 0 with none.
+      float hit = 0.0;
+      for(int k = -1; k < 2; k += 2){
+        float hk = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - texture2D(uMirrorDepth, muv + mo + vec2(0.0, float(k) * ${f(WATER.plateBehind.half)} / float(textureSize(uMirror, 0).y))).r * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6) / max(dot(mdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4) * lev;
+        hit = max(hit, hk * step(${f(WATER.plateBehind.beforeBowM)}, (uCamPos.z + level.y * hk - uBowFoot.y) * sign(uCamPos.z - uBowFoot.y)));
+      }
       for(int i = 0; i < ${WATER.platesMost}; i++){
         vec2 to = uPlates[i].xy - uCamPos.xz; float rad = uPlates[i].z; float top = max(uPlates[i].w, 1e-6);
         float mid = dot(to, level); float miss = length(to - level * mid);
@@ -256,7 +261,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
         float high = (first - toWater) * down / lev; // how high over the water the mirrored ray enters the disc
         plate = max(plate, step(1e-5, rad) * step(1e-5, uPlates[i].w) * (1.0 - smoothstep(rad, rad * ${f(1 + WATER.plateEdge)}, miss)) * step(first, mid + halfChord + 1e-6)
           * (1.0 - smoothstep(${f(WATER.plateTopShare[0])} * top, ${f(WATER.plateTopShare[1])} * top, high))
-          * (1.0 - thing * smoothstep(${f(WATER.plateBehind.pastRadii[0])} * rad, ${f(WATER.plateBehind.pastRadii[1])} * rad, hit - mid - halfChord)));
+          * (1.0 - smoothstep(${f(WATER.plateBehind.pastRadii[0])} * rad, ${f(WATER.plateBehind.pastRadii[1])} * rad, hit - mid - halfChord)));
       }
     }
     // The bow's foot (D88; see settings, bowFoot): one read of the mirror's depth, only in a box round the foot and
