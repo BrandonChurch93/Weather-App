@@ -300,3 +300,24 @@ describe('the hold on a page whose frames come seconds apart (the lead\'s order 
     expect(run.letGo).toBe(0);
   });
 });
+
+describe('how the hold ended, in a word (`endedBy`; the lead\'s order of Dec 7, 2026, 8:01 AM MT)', () => {
+  it('says land where what it waited for could draw, limit where the longest hold ran out, ended at the visitor\'s tap, and nothing where it never held', () => {
+    expect(page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 3.2, ticks: every(0.25, 60) }).read.endedBy).toBe('land');
+    expect(page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 30, ticks: every(0.25, 80) }).read.endedBy).toBe('limit');
+    expect(page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 30, ticks: every(0.25, 40), tapAt: 2 }).read.endedBy).toBe('ended');
+    expect(page({ limit: 4, turnAt: 1, endsAt: 8, fileAt: 0, ticks: every(0.25, 20) }).read.endedBy).toBeNull();
+  });
+
+  it('says nothing while the page still holds, and ended where the tick ends it because the picture before lacks the part too', () => {
+    expect(slowPage([0, 0, ...Array.from({ length: 40 }, (_, i) => 12.5 * (i + 1))], Infinity).read).toMatchObject({ held: true, endedBy: null });
+    // The tick's own end (`holdsAtFrame`): the frame lacks the part, and so does the picture before it when it is drawn again.
+    let wall = 0;
+    const clock = createHeldClock({ seconds: () => wall });
+    const hold = createOpeningHold(HOLD_MOST_BEATS, () => wall);
+    const tick: HoldTick = { clock, hold, draw: () => undefined, lacking: () => ['map-slab'], openingRuns: () => true, unseen: () => undefined, letGo: () => clock.release() };
+    wall = 1;
+    expect(holdsAtFrame(tick, 1, 0)).toBe(false);
+    expect(hold.read()).toMatchObject({ held: false, ranOut: false, endedBy: 'ended', lacking: ['map-slab'] });
+  });
+});
