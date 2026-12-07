@@ -180,23 +180,29 @@ export const BUDGET = {
 
 /** How finely a plate is turned: the steps round it, over its foot's rounding and over its rolled rim (PLATE's own three numbers where none is given). */
 export interface PlateTurn { readonly steps: number; readonly arcSteps: number; readonly rimSteps: number }
-/** The week row at one layout and level: the plate's turning, and the glass's passes the plates and the icons are drawn in. */
-export interface RowCost { readonly plate: PlateTurn; readonly platePasses: readonly string[]; readonly iconPasses: readonly string[] }
+/** The week row at one layout and level: the plate's turning (none: PLATE's own, the whole plate), and the glass's passes the plates and the icons are drawn in. */
+export interface RowCost { readonly plate?: PlateTurn; readonly platePasses: readonly string[]; readonly iconPasses: readonly string[] }
 // The week row's cost on a live page, by the layout and the level (the lead's order of Dec 7, 2026, 12:20 AM MT, fault 163: the row's share is 21% of the cell's
-// triangles and 20% of its calls: iPhone 31,500 and 18 at `low`, 73,500 and 28 at `high`; iPad 52,500 and 24, 126,000 and 36). MEASURED before it, at the draw calls
-// themselves: the plates 96,768 triangles in 21 calls at every level; the icons 13,656 in 33 on iPhone, 80,736 in 33 on iPad.
+// triangles and 20% of its calls: iPhone 31,500 and 18 at `low`, 73,500 and 28 at `high`; iPad 52,500 and 24, 126,000 and 36).
+// MEASURED before it at the draw calls themselves (`clear_night`): the plates 96,768 triangles in 21 calls at every level; the icons 13,656 in 33 on iPhone, 80,736 in 33 on iPad.
+// FOUND by trial, each lever alone, by the frame's bytes in capture at frame 600 on iPhone and iPad:
+//   `glass-back` gives the row nothing: with it and without it the frame is the same bytes, for the plates and for the icons. So no row of the table names it.
+//   The plates' `mirror` is seen: without it a pale streak lies on a plate's top and a pale column under it. Every row keeps it.
+//   The icons' `mirror` is seen a little: without it a faint warm glow lies in the sea under a sun's plate. It goes where the calls do not hold with it.
+//   One call for the seven plates is not to be had here: the plate's slab reads its own middle and lean from the model's matrix in the glass's own text.
 // A capture draws the row whole and so does Desktop (`rowCost` gives null): no judged still changes.
-const TURN_FINE: PlateTurn = { steps: 48, arcSteps: 4, rimSteps: 10 }, TURN_LEAN: PlateTurn = { steps: 32, arcSteps: 3, rimSteps: 8 };
+const TWO = ['mirror', 'glass'] as const, ONE = ['glass'] as const;
+const TURN_FINE: PlateTurn = { steps: 48, arcSteps: 4, rimSteps: 10 }, TURN_MID: PlateTurn = { steps: 40, arcSteps: 3, rimSteps: 8 }, TURN_LEAN: PlateTurn = { steps: 32, arcSteps: 3, rimSteps: 8 };
 export const ROW_COST: Readonly<Record<string, Readonly<Record<string, RowCost>>>> = {
   iphone: {
-    low: { plate: TURN_LEAN, platePasses: ['mirror', 'glass-back', 'glass'], iconPasses: ['glass'] },
-    medium: { plate: TURN_LEAN, platePasses: ['mirror', 'glass-back', 'glass'], iconPasses: ['glass-back', 'glass'] },
-    high: { plate: TURN_FINE, platePasses: ['mirror', 'glass-back', 'glass'], iconPasses: ['mirror', 'glass-back', 'glass'] },
+    low: { plate: TURN_LEAN, platePasses: TWO, iconPasses: ONE },
+    medium: { plate: TURN_FINE, platePasses: TWO, iconPasses: ONE },
+    high: { platePasses: TWO, iconPasses: ONE },
   },
   ipad: {
-    low: { plate: TURN_LEAN, platePasses: ['mirror', 'glass-back', 'glass'], iconPasses: ['glass'] },
-    medium: { plate: TURN_FINE, platePasses: ['mirror', 'glass-back', 'glass'], iconPasses: ['glass-back', 'glass'] },
-    high: { plate: TURN_FINE, platePasses: ['mirror', 'glass-back', 'glass'], iconPasses: ['mirror', 'glass-back', 'glass'] },
+    low: { plate: TURN_MID, platePasses: TWO, iconPasses: ONE },
+    medium: { plate: TURN_FINE, platePasses: TWO, iconPasses: ONE },
+    high: { platePasses: TWO, iconPasses: TWO },
   },
 };
 

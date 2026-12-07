@@ -41,7 +41,8 @@ describe("cold's crystal", () => {
     const widestRing = (long: number): number => { const wide = L * long * T.wideShare, root = wide * T.rootShare, tip = Math.min(L * T.tipShare, root); return Math.max(root, ...T.rows.map((u) => Math.max(tip, root * (1 - u) + (wide - root) * Math.pow(Math.sin(Math.PI * u), T.swell)))); };
     expect(span(mesh, 2)[1]).toBeCloseTo(CRYSTAL.depthShare * Math.max(L * CRYSTAL.spine.footShare, ...CRYSTAL.twigs.map(([, long]) => widestRing(long))), 8);
     expect(span(mesh, 2)[0]).toBeCloseTo(-span(mesh, 2)[1], 6);
-    expect(triangleCount(mesh)).toBeLessThan(16000);
+    // The crystal's cost, pinned at the number authored (the lead's order of Dec 6, 2026, 7:00 PM MT: closed to cost).
+    expect(triangleCount(mesh)).toBe(13120);
     for (const v of mesh.normals) expect(Number.isFinite(v)).toBe(true);
   });
   it('is the same body turned by an arm spacing: every vertex has its like 60 degrees on', () => {

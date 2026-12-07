@@ -47,6 +47,9 @@ describe("the kinds' suns", () => {
   it('cuts the sculpture finer, to the width asked, as one body', () => {
     const K = KIND_SUNS.sunny, { piece, dress } = kindSunDress('sunny', WIDTH_M);
     expect(triangleCount(piece.mesh)).toBeGreaterThan(triangleCount(sunMesh(WIDTH_M, 'medium')) * K.fine);
+    // The suns' cost, pinned at the numbers authored (the lead's order of Dec 6, 2026, 9:09 PM MT): the four whole suns, and the two that stand at a cloud's shoulder.
+    for (const kind of ['sunny', 'hot', 'smoke', 'haze'] as const) expect(triangleCount(kindSunDress(kind, WIDTH_M).piece.mesh)).toBe(19584);
+    for (const kind of ['partly_cloudy', 'showers'] as const) expect(triangleCount(kindSunDress(kind, WIDTH_M).piece.mesh)).toBe(15744);
     // Ray tip to ray tip is the width asked: the longest ray reaches half of it.
     expect(outline(piece.mesh)).toBeCloseTo(WIDTH_M / 2, 4);
     expect(piece.draws).toBe(1);
