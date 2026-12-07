@@ -4,10 +4,10 @@
 // "half the flakes, no rotation". Driving "when wind is 35 mph or more".
 import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
-import { crystal, flakesMesh, flakeTriangles, grainTriangles, hubTriangles, streakTriangles } from '../src/world/weather/flake';
-import { flakesShown, snowBox } from '../src/world/weather/parts';
+import { crystal, fleckTriangles, flakesMesh, flakeTriangles, grainTriangles, hubTriangles } from '../src/world/weather/flake';
+import { drivingCount, flakesShown, snowBox, snowView } from '../src/world/weather/parts';
 import { SNOW } from '../src/world/weather/settings';
-import { buildFlakes, fallShare, flakeAt, flakeFalls, snowAir, snowCount, snowCountMost, snowLeanTan, type SnowBox } from '../src/world/weather/snow';
+import { buildFlakes, drivingLayer, fallShare, flakeAt, flakeFalls, snowAir, snowCount, snowCountMost, snowFallMS, snowLeanTan, type SnowBox } from '../src/world/weather/snow';
 
 const LOOP_S = 8, S = 0.5;
 const flakes = buildFlakes(7, LOOP_S);
@@ -112,24 +112,96 @@ describe('the snow', () => {
     expect(snowAir({ windFromDeg: 270, windMph: 38 }, 0, null).driving).toBe(false);
     const wide: SnowBox = { x: 0, z: -1, w: 6, d: 1, top: 1.3 }, air = { across: 1, windMph: 38, driving: true };
     const shown = flakesShown(flakes, snow({ windMph: 38 }), true, false, LOOP_S).list;
-    expect(shown.length).toBe(SNOW.driving.count);
-    expect(flakesShown(flakes, snow({ windMph: 38 }), true, true, LOOP_S).list.length).toBe(SNOW.driving.count / 2);
+    // The flecks a layout keeps at a level (the table of draws a frame is law): Desktop's at `high` where none is named, half under reduced motion.
+    expect(shown.length).toBe(SNOW.driving.count.desktop);
+    expect(flakesShown(flakes, snow({ windMph: 38 }), true, true, LOOP_S).list.length).toBe(SNOW.driving.count.desktop / 2);
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      expect(drivingCount(layout, 'final')).toBe(SNOW.driving.count[layout]); expect(drivingCount(layout, 'high')).toBe(SNOW.driving.count[layout]);
+      for (const level of ['medium', 'low'] as const) {
+        expect(drivingCount(layout, level)).toBe(Math.round(SNOW.driving.count[layout] * SNOW.driving.levelCount[level]));
+        expect(flakesShown(flakes, snow({ windMph: 38 }), true, false, LOOP_S, drivingCount(layout, level)).list.length).toBe(drivingCount(layout, level));
+      }
+      expect(drivingCount(layout, 'low')).toBeLessThan(drivingCount(layout, 'medium')); expect(drivingCount(layout, 'medium')).toBeLessThan(drivingCount(layout, 'high'));
+    }
+    expect(SNOW.driving.passes).toEqual(['glass']); // a fleck is drawn in the glass's one pass: not in the mirror, not as a back face
     for (const flake of shown.slice(0, 40)) {
       const a = flakeAt(flake, 0.2, LOOP_S, wide, air, S), b = flakeAt(flake, 0.2 + 1 / (LOOP_S * 60), LOOP_S, wide, air, S);
       expect(Math.abs(a.x)).toBeLessThanOrEqual(3 + 1e-9);
       expect(a.sizeM).toBeGreaterThanOrEqual(SNOW.driving.sizeM[0]); expect(a.sizeM).toBeLessThanOrEqual(SNOW.driving.sizeM[1]);
-      if (b.x > a.x) { // the same crossing: with the wind, and down by 5 to 15 degrees under the level but for its sway
+      if (b.x > a.x) { // the same crossing: with the wind, and down by the named degrees under the level but for its sway
         const speed = (b.x - a.x) * 60;
         expect(speed).toBeGreaterThan(SNOW.driving.speedMS * (38 / 35) * (1 - SNOW.driving.vary) * 0.9);
         expect(speed).toBeLessThan(SNOW.driving.speedMS * (38 / 35) * (1 + SNOW.driving.vary) * 1.1);
       }
-      // Its path in the picture's plane: with the wind, 5 to 15 degrees under the level; its speed the box's width a whole number of times a loop.
+      // Its path in the picture's plane: with the wind, the named degrees under the level; its speed the box's width a whole number of times a loop.
       expect(-a.pathRad * (180 / Math.PI)).toBeGreaterThanOrEqual(SNOW.driving.dropDeg[0] - 1e-9); expect(-a.pathRad * (180 / Math.PI)).toBeLessThanOrEqual(SNOW.driving.dropDeg[1] + 1e-9);
       expect(Number.isInteger(Math.round((a.speedMS * LOOP_S) / wide.w * 1e9) / 1e9)).toBe(true);
       const back = flakeAt(flake, 0.2, LOOP_S, wide, { ...air, across: -1 }, S);
       expect(back.x).toBeCloseTo(-a.x, 9);
       const c = flakeAt(flake, 0, LOOP_S, wide, air, S), d = flakeAt(flake, 1, LOOP_S, wide, air, S);
       expect(d.x).toBeCloseTo(c.x, 9); expect(d.y).toBeCloseTo(c.y, 9); expect(d.z).toBeCloseTo(c.z, 9);
+    }
+  });
+
+  it('flies in six layers about the eye, no wider than the eye sees, far ones slow, and comes in again at the top where it meets the water', () => {
+    const layers = SNOW.driving.layers, set = SNOW.driving.view, RAD = Math.PI / 180;
+    expect(layers.atM.length).toBe(6); // MOTION 3.10: "6 depth layers"
+    for (const list of [layers.share, layers.sharp, layers.opacity, layers.blurM]) expect(list.length).toBe(layers.atM.length);
+    expect(layers.share.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
+    // Each layer holds its share of the list, and of any first part of it.
+    for (const some of [flakes, flakes.slice(0, 300)]) layers.share.forEach((share, k) => expect(Math.abs(some.filter((flake) => drivingLayer(flake) === k).length / some.length - share)).toBeLessThan(0.03));
+    // The blizzard's own box and eye on Desktop, and what its frame sees: half the frame across, its top over the horizon.
+    const wide: SnowBox = { x: 0, z: -0.6, w: 3.6, d: 0.6, top: 0.767 }, eye = [0, 0.098, 1.41] as const, view = [704 / 1046, 492 / 1046, 0] as const;
+    const air = { across: 1, windMph: 38, driving: true, eye, view };
+    // A flake's own distance from the eye, from where it is: its depth less what its scatter has added on its way across.
+    const atM = (now: { x: number; z: number }, flake: (typeof flakes)[number], mid = 0): number => eye[2] - now.z + (now.x - mid) * Math.tan(SNOW.driving.scatterDeg * RAD * flake.scatter);
+    let seen = 0, all = 0;
+    const turn: number[][] = layers.atM.map(() => []);
+    for (const flake of flakes.slice(0, 400)) for (const loop of [0.1, 0.37, 0.81]) {
+      const now = flakeAt(flake, loop, LOOP_S, wide, air, S), k = drivingLayer(flake), m = atM(now, flake), sway = SNOW.sway.perSize * now.sizeM;
+      expect(now.layer).toBe(k);
+      expect(m).toBeGreaterThanOrEqual(layers.atM[k]! * (1 - layers.deep) - 1e-9); expect(m).toBeLessThanOrEqual(layers.atM[k]! * (1 + layers.deep) + 1e-9);
+      // No wider than the eye sees by the margin, never under the water, no higher than the frame's top by the margin.
+      expect(Math.abs(now.x)).toBeLessThanOrEqual(m * view[0] * set.margin + 1e-9);
+      expect(now.y).toBeGreaterThanOrEqual(-sway - 1e-9); expect(now.y).toBeLessThanOrEqual(eye[1] + m * view[1] * set.margin + sway + 1e-9);
+      // It crosses its section a whole number of times a loop.
+      expect(Number.isInteger(Math.round(((now.speedMS * LOOP_S) / Math.min(wide.w * m / (eye[2] - wide.z), 2 * m * view[0] * set.margin)) * 1e6) / 1e6)).toBe(true);
+      turn[k]!.push(now.speedMS / m);
+      all += 1; if (Math.abs(now.x) <= m * view[0] && now.y >= 0 && now.y <= eye[1] + m * view[1]) seen += 1;
+      // The loop closes, and the turn of the view carries the stream with it where the box has the room.
+      const c = flakeAt(flake, 0, LOOP_S, wide, air, S), d = flakeAt(flake, 1, LOOP_S, wide, air, S);
+      expect(d.x).toBeCloseTo(c.x, 9); expect(d.y).toBeCloseTo(c.y, 9); expect(d.z).toBeCloseTo(c.z, 9);
+      const turned = flakeAt(flake, loop, LOOP_S, wide, { ...air, view: [view[0], view[1], Math.tan(5 * RAD)] }, S);
+      expect(turned.x - now.x).toBeCloseTo(-m * Math.tan(5 * RAD), 9); expect(turned.y).toBeCloseTo(now.y, 12);
+    }
+    // Every flake counts: four in five are in the frame at any instant (the margin and the ends take the rest).
+    expect(seen / all).toBeGreaterThan(0.75);
+    // "Far flakes cross the frame slowly because they are far": the nearest layer turns past the eye many times faster than the farthest.
+    const mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / list.length;
+    for (let k = 1; k < turn.length; k++) expect(mean(turn[k]!)).toBeLessThan(mean(turn[k - 1]!));
+    expect(mean(turn[0]!)).toBeGreaterThan(8 * mean(turn[turn.length - 1]!));
+    // A box narrower than the view keeps its stream: no flake past the box's own section at the flake's distance.
+    const narrow: SnowBox = { ...wide, w: 0.36 };
+    for (const flake of flakes.slice(0, 200)) {
+      const now = flakeAt(flake, 0.3, LOOP_S, narrow, air, S);
+      expect(Math.abs(now.x)).toBeLessThanOrEqual((narrow.w / 2) * (atM(now, flake) / (eye[2] - narrow.z)) + 1e-9);
+    }
+    // What a level eye sees of a frame; none where the eye is pitched (the Map).
+    const frame = (pitchDeg: number, horizonY: number | null) => ({ camera: { pitchDeg, horizonY, axisX: 672, focalPx: 1046, yawDeg: 0 }, format: { width: 1408 } }) as unknown as Parameters<typeof snowView>[0];
+    expect(snowView(frame(0, 492))).toEqual([736 / 1046, 492 / 1046, 0]);
+    expect(snowView(frame(60, null))).toBeUndefined(); expect(snowView(frame(60, 492))).toBeUndefined();
+  });
+
+  it('comes down faster as the wind rises past the calm, to the driving snow\'s own way down at 35 mph', () => {
+    const RAD = Math.PI / 180, down = Math.sin(((SNOW.driving.dropDeg[0] + SNOW.driving.dropDeg[1]) / 2) * RAD);
+    for (const flake of flakes.slice(0, 60)) {
+      const own = SNOW.fallMS[0] + (SNOW.fallMS[1] - SNOW.fallMS[0]) * flake.speed01;
+      // Up to the calm wind it is the flake's own speed to the last bit: the snow's picture (6 mph) stands.
+      for (const mph of [0, 3, SNOW.lean.calmMph]) { expect(snowFallMS(flake, mph)).toBe(own); expect(flakeFalls(flake, LOOP_S, box.top, mph)).toEqual(flakeFalls(flake, LOOP_S, box.top)); }
+      // At the driving snow's wind and over it: the stream's speed at that wind, by the sine of its drop.
+      for (const mph of [SNOW.driving.fromMph, 50]) expect(snowFallMS(flake, mph)).toBeCloseTo(SNOW.driving.speedMS * (mph / SNOW.driving.atMph) * (1 + SNOW.driving.vary * flake.vary) * down, 12);
+      // No jump between: a quarter of a mile an hour never moves it by more than the named step.
+      for (let mph = 0; mph < 40; mph += 0.25) expect(Math.abs(snowFallMS(flake, mph + 0.25) - snowFallMS(flake, mph))).toBeLessThan(0.06);
     }
   });
 
@@ -170,9 +242,18 @@ describe('the snow', () => {
     expect(hubTriangles(0.03).length).toBe(12);
     const one = crystal([0, 0], [1, 0], 0.1, 0.05, 0.3);
     expect(one.length).toBe(8);
-    const streak = streakTriangles(0.02), sx = streak.flat().map((p) => p[0]!), sy = streak.flat().map((p) => p[1]!);
-    expect(streak.length).toBe(8); expect(Math.max(...sx) - Math.min(...sx)).toBeCloseTo(0.02, 12); expect(Math.max(...sy) - Math.min(...sy)).toBeCloseTo(0.02 * SNOW.driving.wide, 12);
-    expect(flakesMesh(0.02, 'driving', SNOW.perDraw).indices.length).toBe(24 * SNOW.perDraw);
+    // The driven flake's fleck: a flat round body of the named sides, a face each way, each corner with the normal a ball has there.
+    const fleck = fleckTriangles(0.02), sides = SNOW.driving.sides;
+    expect(fleck.length).toBe(2 * sides);
+    for (const [mid, a, b] of fleck) {
+      expect(mid!.at).toEqual([0, 0, 0]); expect(Math.abs(mid!.normal[2]!)).toBe(1);
+      for (const rim of [a!, b!]) {
+        expect(Math.hypot(rim.at[0]!, rim.at[1]!)).toBeCloseTo(0.01, 12); expect(rim.at[2]).toBe(0);
+        expect(rim.normal[0]!).toBeCloseTo(rim.at[0]! / 0.01, 12); expect(rim.normal[1]!).toBeCloseTo(rim.at[1]! / 0.01, 12); expect(rim.normal[2]).toBe(0);
+      }
+      expect(Math.sign(a!.at[0]! * b!.at[1]! - a!.at[1]! * b!.at[0]!)).toBe(mid!.normal[2]); // the face looks the way its middle does
+    }
+    expect(flakesMesh(0.02, 'fleck', SNOW.perDraw).indices.length).toBe(6 * sides * SNOW.perDraw);
     // A grain: twenty faces each split into four by the named count, closed, every corner half its size from its middle, every face looking out.
     const grain = grainTriangles(0.007), faces = 20 * 4 ** SNOW.shape.grainSplit;
     expect(grain.length).toBe(faces); closed(grain);
