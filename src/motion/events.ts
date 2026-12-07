@@ -148,7 +148,9 @@ const strengthOf = (name: EventName, reducedMotion: boolean): number => (reduced
  */
 export function bowShootAt(move: EventMove, motionBars: MotionBars): RunningEvent | null {
   // A screen change names its two screens in its spec (`screenMove`), and its reduced form keeps them (`reducedMove`).
-  const screens = (move.spec.name === 'screen-to-screen' || move.spec.name === 'reduced-fade') && move.spec.from !== move.spec.to;
+  // Search is a sheet over the screen under it, no screen change: its reduced form is told from a screen's by its name alone.
+  const sheet = move.spec.from === 'search' || move.spec.to === 'search';
+  const screens = (move.spec.name === 'screen-to-screen' || move.spec.name === 'reduced-fade') && move.spec.from !== move.spec.to && !sheet;
   const intoNow = screens && move.spec.to === 'now';
   const outOfNow = screens && move.spec.from === 'now';
   const leadBeats = move.spec.lengthBeats - bowLaunchBeat(move.spec);

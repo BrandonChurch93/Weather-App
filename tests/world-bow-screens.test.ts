@@ -108,6 +108,10 @@ describe('a screen change out of Now thins the bow from its end back to the clou
     quiet(screens('map', 'storm')); // neither end is Now
     quiet({ ...screens('now', 'map'), spec: motion.screenMove('now', 'search') }); // Search lies over Now: the bow stays
     quiet({ ...screens('now', 'map'), spec: motion.MOVES['kind-to-kind'] }); // a kind move with the rainbow at both ends: the bow stays
+    // Search under reduced motion, opened and closed: the fade keeps the sheet's two names, and the bow stays.
+    quiet({ ...screens('now', 'map'), spec: motion.reducedMove(motion.screenMove('now', 'search')), reduced: true });
+    quiet({ ...screens('now', 'map'), spec: motion.reducedMove(motion.screenMove('search', 'now')), reduced: true });
+    quiet({ ...screens('now', 'map'), spec: motion.screenMove('search', 'now') });
     quiet({ ...screens('now', 'map'), spec: motion.MOVES['screen-to-screen'] }); // the table's bare row names no screen
   });
 });
