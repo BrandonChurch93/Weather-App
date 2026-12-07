@@ -37,16 +37,20 @@ export function relevelRain(u: ReturnType<typeof rainUniforms>, o: Pick<RainSetu
 }
 
 /**
- * The coats one draw of the rain stands for in a pass (RAIN.oneCoat, fault 185): 1 everywhere but on a live page the
- * setting names, where the picture behind takes none (0: the pass draws no mark) and the front's one coat counts
- * for two. Read at each draw, by the level in force, so a step of level takes it and gives it back. A boxed rain
- * (uBox.z) keeps its coat in every pass: over a land its front coat is cut by the land's depth and the picture
- * behind is all that shows of it (fault 184). It sets the coat the marks' shaders read (uCoat: the coats past the
- * first) whenever the pass draws.
+ * The coats one draw of the rain stands for in a pass: 1 everywhere, but where every mark is drawn once the picture
+ * behind takes none (0: the pass draws no mark) and the front's one coat counts for two. Once: a rain boxed whole, on
+ * every page and in every capture (uBox.z at 1, fault 184: it is a body of the scene, drawn after the glass at its
+ * own depth, and it stands before the land, so it has no place in the picture behind the land's glass); and a rain
+ * on the live page RAIN.oneCoat names (fault 185), read at each draw by the level in force, so a step of level
+ * takes it and gives it back. It sets the coat every mark and the veil read (uCoat: the coats past the first)
+ * whenever the pass draws. Through a move (uBox.z between) the passes stay and only the marks that have turned to
+ * their own depth are drawn once (uOwn: their coats past the first, none behind and two in front; the shader takes
+ * the mark by its seed).
  */
-export function rainCoats(u: Pick<ReturnType<typeof rainUniforms>, 'uCoat' | 'uBox'>, pass: string, layout: keyof typeof RAIN.oneCoat, level: keyof typeof RAIN.oneCoat.iphone, capture: boolean): number {
-  const coats = capture || !RAIN.oneCoat[layout][level] || u.uBox.value.z > 0 ? 1 : pass === 'behind' ? 0 : pass === 'front' ? 2 : 1;
-  if (coats > 0) u.uCoat.value = coats - 1;
+export function rainCoats(u: Pick<ReturnType<typeof rainUniforms>, 'uCoat' | 'uOwn' | 'uBox'>, pass: string, layout: string, level: string, capture: boolean): number {
+  const share = u.uBox.value.z, once = share >= 1 || (!capture && `${layout} ${level}` === RAIN.oneCoat);
+  const coats = !once ? 1 : pass === 'behind' ? 0 : pass === 'front' ? 2 : 1;
+  if (coats > 0) { u.uCoat.value = coats - 1; u.uOwn.value = once || share <= 0 ? 0 : pass === 'behind' ? -1 : pass === 'front' ? 1 : 0; }
   return coats;
 }
 
@@ -67,7 +71,7 @@ export function rainUniforms(o: RainSetup) {
     uStreak: { value: new THREE.Vector4(RAIN.streak.grow, RAIN.streak.atMm, RAIN.streak.most, RAIN.streak.lenM * (o.layout ? RAIN.streak.layoutLen[o.layout] : 1)) },
     uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide * (o.layout ? RAIN.lead.layoutWide[o.layout] : 1), RAIN.lead.card) },
     uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun * sunK, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck * (o.layout ? RAIN.streak.layoutSpeck[o.layout] : 1)) },
-    uLand: { value: 1 }, uCoat: { value: 0 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
+    uLand: { value: 1 }, uCoat: { value: 0 }, uOwn: { value: 0 }, uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
     uBreak: { value: new THREE.Vector4(RAIN.lead.parts.cellFloors, RAIN.lead.parts.most, RAIN.lead.parts.gapLight, RAIN.lead.parts.softFloors) },
     uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
     uSunFill: { value: RAIN.sunFill },
@@ -104,7 +108,8 @@ export function rainUniforms(o: RainSetup) {
     // Where the rain stands, metres from the sculpture's axis across and in depth (x, z). The pipeline writes it from
     // the frame's rain object; 0 is the axis. The rain, its mirror and the veil read it; the rings and crowns are the water's.
     uPlace: { value: new THREE.Vector2(0, 0) },
-    // The boxed rain (RAIN.box): the fall's height in metres, the floor's height, 1 for a boxed rain, half the box's
+    // The boxed rain (RAIN.box): the fall's height in metres, the floor's height, the share it is boxed by (1 for a
+    // boxed rain whole, between 0 and 1 through a move), half the box's
     // width; and the share of the slots' oval the drops are born across (x, z) with the box's place (x, z). All 0
     // is a rain with no box: it draws as it always did.
     uBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uBoxFoot: { value: new THREE.Vector4(1, 1, 0, 0) },
@@ -155,9 +160,9 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   if (held && air.objects) ON_LAND.set(air.objects, u);
   if (held) {
     const [w, h] = held.rain.box, [x, y, z] = held.rain.at.position, over = held.over?.box ?? held.rain.box;
-    u.uBox.value.set(h, y - h / 2, 1, w / 2);
+    u.uBox.value.set(h, y - h / 2, held.share, w / 2);
     u.uBoxFoot.value.set((RAIN.box.under * over[0]) / RAIN.areaM[0], (RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
-    u.uVeil.value.x = 0; // no column of haze stands in a box a few centimetres high
+    u.uVeil.value.x *= 1 - held.share; // no column of haze stands in a box a few centimetres high: it thins by the share and is none in the box whole
   } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); }
 }
 
@@ -169,14 +174,14 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
  */
 export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: WorldObject | undefined, at: { bars: number; loopSeconds: number; reducedMotion?: boolean }): RainBirths {
   // A rain that states its box is the frame's rain, whichever rain object the caller found first (RAIN.box): the
-  // births are its own, and none of its drops lands at the sea.
+  // births are its own, and boxed whole none of its drops lands at the sea.
   const held = HELD.get(u) ?? null;
   if (held) {
     const boxed = rainBirths(held.rain, at);
     u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), 1 - boxed.countK, boxed.rateK);
     sayListsFalling(boxed.countK);
     sayBoxedAir(boxedAirShare(held.rain.box[1], at.loopSeconds));
-    return { ...boxed, atSea: false };
+    return held.share < 1 ? boxed : { ...boxed, atSea: false }; // through a move the landings at the sea stand until the rain is boxed whole
   }
   const births = rainBirths(rain, at);
   u.uBirths.value.set(Math.min(births.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - births.startedS, 0), 1 - births.countK, births.rateK);
@@ -201,7 +206,7 @@ export function veilPerM(visibilityM: number | null | undefined): number {
 }
 
 /** A rain object that states its box, and the object it hangs from. */
-export interface RainHeld { rain: WorldObject; over: WorldObject | null }
+export interface RainHeld { rain: WorldObject; over: WorldObject | null; share: number }
 
 /**
  * The frame's boxed rain (RAIN.box), or null where the frame holds none. A rain object states its box by carrying
@@ -209,10 +214,12 @@ export interface RainHeld { rain: WorldObject; over: WorldObject | null }
  * face meets the box's top and whose middle is over the box. No id and no size is read: the rule is the two faces.
  */
 export function rainHeld(objects: readonly WorldObject[]): RainHeld | null {
-  const rain = objects.find((o) => o.part === 'rain' && typeof o.values[RAIN.box.states] === 'number');
+  // By how much a rain is boxed: the share it says, or whole where it states its gap and says no share.
+  const shareOf = (o: WorldObject): number => { const said = o.values[RAIN.box.share]; return typeof said === 'number' ? Math.min(Math.max(said, 0), 1) : typeof o.values[RAIN.box.states] === 'number' ? 1 : 0; };
+  const rain = objects.find((o) => o.part === 'rain' && shareOf(o) > 0);
   if (!rain) return null;
   const top = rain.at.position[1] + rain.box[1] / 2;
   const over = objects.find((o) => o !== rain && o.part !== 'rain' && Math.abs(o.at.position[1] - o.box[1] / 2 - top) <= RAIN.box.meetM
     && Math.abs(o.at.position[0] - rain.at.position[0]) <= rain.box[0] / 2 && Math.abs(o.at.position[2] - rain.at.position[2]) <= rain.box[2] / 2) ?? null;
-  return { rain, over };
+  return { rain, over, share: shareOf(rain) };
 }
