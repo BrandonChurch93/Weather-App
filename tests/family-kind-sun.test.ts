@@ -70,12 +70,38 @@ describe("the kinds' suns", () => {
     expect(dress.rim).toBe(K.look.rim);
     expect(dress.blur).toBe(K.look.blur);
     // The seed bubbles ride with the ball's size.
-    expect(dress.bubbles!.at[0][3]).toBeCloseTo(SUN.bubbles.at[0][3] * (piece.acrossM! / 2), 9);
+    expect(dress.bubbles!.at[0][3]).toBeCloseTo(SUN.bubbles.at[0][3] * K.look.bubbles.size * (piece.acrossM! / 2), 9);
+  });
+  it("stands the swirling suns' knot and body where the picture's are, and hands the swirl to the glass's seam", () => {
+    // The lead's pins of Dec 7, 2026, 4:06 AM MT: the knot 0.08 of the body's width and its place (MEASURED on the close view at `coreAt` [0.007, 0.027, 0]: 0.006 right of and 0.047 under the body's middle; the picture 0.005
+    // and 0.043), the body 0.65 of the ball's width on Desktop Now (MEASURED 220 of 340 px at `bodyShare` 0.425). The numbers authored are pinned; the pictures are measured by eye and by the looks, not here.
+    for (const kind of ['sunny', 'hot', 'smoke'] as const) {
+      const K = KIND_SUNS[kind], { piece, dress } = kindSunDress(kind, WIDTH_M), f = dress.fire!;
+      expect(K.fire.coreAt).toEqual([0.007, 0.027, 0]); expect(f.coreAt).toEqual(K.fire.coreAt); expect(f.arms).toEqual({ count: 0, share: 0, turn: 0 });
+      expect(Math.hypot(...K.fire.coreAt)).toBeLessThan(K.bodyShare); // The knot stands inside the body.
+      expect(f.swirl).toEqual(K.fire.swirl); expect(f.swirl!.amount).toBeGreaterThan(0); expect(f.swirl!.threads[0]).toBeLessThan(f.swirl!.threads[1]);
+      for (const c of f.swirl!.tint!) expect(c).toBeLessThanOrEqual(1); // The threads take the fire's own light or less of it: no colour is added by a number over 1.
+      expect(dress.bubbles).toEqual({ ...dressOf(piece, 'medium').bubbles!, at: dress.bubbles!.at, fill: 1, rim: 0 });
+      // The swirl stands inside the core's braces in the seam (no core, no swirl): a swirling kind names a core that falls off.
+      expect(K.fire.coreLeast).toBeLessThan(1);
+    }
+    expect(KIND_SUNS.sunny.bodyShare).toBe(0.425); expect(KIND_SUNS.hot.bodyShare).toBe(0.425); expect(KIND_SUNS.smoke.bodyShare).toBe(0.42);
+    // Haze has no swirl (kit/spec/MOTION.md 3.13), nor have the suns at a cloud's shoulder: they keep the icon's core and its bubbles.
+    for (const kind of ['haze', 'partly_cloudy', 'showers'] as const) {
+      const { piece, dress } = kindSunDress(kind, WIDTH_M);
+      expect(dress.fire!.swirl).toBeUndefined(); expect(dress.fire!.coreAt).toEqual(SUN.coreAt); expect(dress.bubbles).toEqual(dressOf(piece, 'medium').bubbles);
+    }
+    // Sunny's rays and shell (the lead's "solid rays and thick clear shell", yes at 4:06 AM MT as a step): the kind's own names over the icon's, and the icon's own dress untouched by them.
+    const K = KIND_SUNS.sunny, { piece, dress } = kindSunDress('sunny', WIDTH_M), icon = dressOf(iconPieces('I01', 0.05, 'medium', 'one').find((p) => p.fire)!, 'medium');
+    expect([K.look.rayRimThin, K.look.raySide, K.look.ballRimThin, K.look.rim, K.look.ballRim, K.look.blur]).toEqual([0.6, 0.3, 2, 16, 20, 0.9]);
+    expect([piece.rimThin, dress.fire!.raySide, dress.fire!.ballRimThin]).toEqual([0.6, 0.3, 2]);
+    expect([icon.fire!.raySide, icon.fire!.ballRimThin, icon.fire!.swirl, icon.fire!.coreAt]).toEqual([SUN.raySide, SUN.ballRimThin, undefined, SUN.coreAt]);
+    expect(kindSunDress('hot', WIDTH_M).dress.fire!.raySide).toBe(SUN.raySide); expect(kindSunDress('hot', WIDTH_M).piece.rimThin).toBe(SUN.rayRimThin);
   });
   it("gives the sculpture the picture's ball and its rays a round shoulder, the authored numbers pinned", () => {
     const K = KIND_SUNS.sunny;
     expect(K.shape).toEqual({ ballShare: 0.295, rayFromShare: 0.307, rayFootShare: 0.024, rayTipShare: 0.22, rayShoulder: 0.8 });
-    expect([K.tint, K.glow, K.bodyShare, K.look.rim, K.look.blur, K.look.skinTimes, K.look.glint, K.fire]).toEqual([[1, 1.1, 3], 4, 0.48, 24, 0.4, 4, { gain: 600, tight: 300 }, { coreReach: 0.25, coreLeast: 0.015 }]);
+    expect([K.tint, K.glow, K.bodyShare, K.look.rim, K.look.blur, K.look.skinTimes, K.look.glint, K.fire]).toEqual([[1.2, 1.38, 6.5], 0.14, 0.425, 16, 0.9, 4, { gain: 600, tight: 300 }, { coreReach: 0.5, coreLeast: 0.1, coreAt: [0.007, 0.027, 0], arms: { count: 0, share: 0, turn: 0 }, swirl: { amount: 16, threads: [27, 65], white: 0.45, ridge: 4, tint: [1, 0.97, 0.85] } }]);
     expect(kindSunDress('sunny', WIDTH_M).dress.glint).toEqual({ gain: 600, tight: 300 });
     // The top ray stands straight up with no bend: it begins on its own axis at the ball's rim and is widest, the foot's radius, a shoulder's height above that.
     const rays = sunRaysMesh(WIDTH_M, 'medium', K.fine, K.shape), foot = WIDTH_M * K.shape.rayFootShare, from = WIDTH_M * K.shape.rayFromShare;

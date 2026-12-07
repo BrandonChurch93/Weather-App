@@ -1,15 +1,15 @@
 // The drops in flight: a draw takes only the runs of the slot list that hold a drop the frame can show, and never
 // leaves out a run that holds one.
 import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { AppConfig } from '../src/core/config';
 import { GLASS } from '../src/world/glass/settings';
 import type { Lobe } from '../src/world/glass/shape';
 import { MOTION } from '../src/world/shared/motion';
 import { CROWN } from '../src/world/water/settings';
-import { seaLight, SEA_COST } from '../src/world/water/cost';
 import { buildSlots } from '../src/world/weather/slots';
-import { flightParts, partInFlight, sayBoxedAir, sayRunsMost } from '../src/world/weather/flight';
+import { flightParts, markTriangles, partInFlight, runsUnmet, sayBoxedAir, sayListsFalling, type FlightPart } from '../src/world/weather/flight';
 import { parseAddress } from '../src/app/address';
 import type { Layout } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
@@ -23,6 +23,9 @@ const count = 4096, parts = 64;
 const rnd = stream(7, 'rain.flight.test');
 const births = Array.from({ length: count }, (_, i) => Math.fround((i + rnd()) / count));
 const runs = flightParts(births, parts);
+// The door (fault 162): a run's first asking is its first draw and answers yes. The cases below that read the rule
+// alone ask of runs already met, as every frame after a page's first does.
+const meet = (list: readonly FlightPart[]) => { for (const run of list) partInFlight(run, 0, 0, 0); };
 const age = (loop: number, birth: number) => (((loop - birth) % 1) + 1) % 1;
 
 describe('the drops in flight', () => {
@@ -38,6 +41,7 @@ describe('the drops in flight', () => {
   });
 
   it('never leaves out a run that holds a drop of the asked age, at any phase of the loop and round its end', () => {
+    meet(runs);
     let lost = 0;
     for (const [from, to] of [[0, 0.13], [0.11, 0.16], [0.9, 0.99]] as const) {
       for (let step = 0; step < 480; step++) {
@@ -52,6 +56,7 @@ describe('the drops in flight', () => {
   });
 
   it('takes about the asked share of the list and no more than a run at each end', () => {
+    meet(runs);
     for (let step = 0; step < 480; step++) {
       const shown = runs.filter((run) => partInFlight(run, step / 480, 0, 0.13)).length;
       expect(shown).toBeGreaterThanOrEqual(Math.floor(0.13 * parts));
@@ -63,47 +68,84 @@ describe('the drops in flight', () => {
     expect(runs.every((run) => partInFlight(run, 0.37, 0, 1))).toBe(true);
   });
 
-  // Fault 144 (the lead's ruling of Dec 6, 2026, 10:39 PM MT): a list a level has thinned is cut into fewer runs.
-  it('cuts a list that keeps every slot into the runs asked, and a list that keeps a share into the thinned count, said by the slots\' own test', () => {
+  // Fault 162 (the lead's order of Dec 7, 2026, 12:10 AM MT; kit/03-METHOD.md part 16): a run is its own geometry
+  // and a geometry's buffers are made by its first draw. Counted here as the pipeline makes them: a run's buffers
+  // are made on the frame it is first shown.
+  it('meets every run of a list on the list\'s first draw, and makes none after the door says no more: two loops, every frame, the rate rising into the further lists', () => {
+    const pool = [...births, ...births.map((b) => 1 + b), ...births.map((b) => 2 + b)].sort((a, b) => (Math.floor(a) > 0 ? 1 : 0) - (Math.floor(b) > 0 ? 1 : 0) || (a % 1) - (b % 1));
+    const lists = [flightParts(births, parts), flightParts(pool, parts), flightParts(births.filter((_, i) => i % 7 === 0), parts)]; // a list, a list with its pool, a short list (the crowns')
+    expect(lists[1].some((run) => run.tier !== undefined)).toBe(true);
+    const made = new WeakSet<FlightPart>(); let unmade = 0; for (const list of lists) unmade += list.length;
+    // one frame as the pipeline draws it: every run of every list is asked, and a run shown for the first time makes its buffers
+    const frame = (loop: number, from: number, to: number) => { let now = 0; for (const list of lists) for (const run of list) if (partInFlight(run, loop, from, to) && !made.has(run)) { made.add(run); now++; } return now; };
+    for (const list of lists) expect(runsUnmet(list)).toBe(list.length);
+    sayListsFalling(1); // the first frame's rate reaches no further list: their runs are met all the same
+    expect(frame(0.37, 0, 0.13)).toBe(unmade); // the first draw, behind the preloader: every run, once
+    for (const list of lists) expect(runsUnmet(list)).toBe(0); // the door says no more
+    let later = 0, shownMost = 0;
+    for (let n = 1; n <= 2 * 480; n++) {
+      if (n === 300) sayListsFalling(1.5); if (n === 600) sayListsFalling(Infinity); // the rain grows heavy on a page already seen
+      later += frame(0.37 + n / 480, 0, 0.13);
+      shownMost = Math.max(shownMost, lists[0].filter((run) => partInFlight(run, 0.37 + n / 480, 0, 0.13)).length);
+    }
+    expect(later).toBe(0);
+    expect(shownMost).toBeLessThanOrEqual(Math.ceil(0.13 * parts) + 2); // and after the first draw the rule alone answers
+    sayListsFalling(Infinity);
+    // the pipeline asks every run of a scene before each of its draws, on the line this test stands on
+    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('s.onBeforeRender = () => { for (const m of meshes) m.visible = partInFlight(m.geometry.userData.part as FlightPart, envU.uLoop.value, from, to); };');
+  });
+
+  // The fall's share of a frame's draws (the lead's ruling of Dec 7, 2026, 1:07 AM MT). It takes the place of fault
+  // 144's count of runs by level (64, and 32 for a thinned list): one rule for every list, level and size.
+  it('cuts a list whose mark is named into runs of at least the setting\'s triangles, at most the runs asked and never none: every kept slot once, in the list\'s order, and no drop of an asked age left out', () => {
     expect(RAIN.flight.parts).toBe(64);
-    expect(RAIN.flight.partsThinned).toBe(32);
-    for (const layout of ['desktop', 'ipad', 'iphone'] as const) expect(RAIN.layoutCount[layout]).toBeGreaterThanOrEqual(1); // so a list is thinned by its level alone
-    expect(RAIN.levelCount.high).toBe(1); expect(RAIN.levelCount.medium).toBe(1); expect(RAIN.levelCount.low).toBeLessThan(1);
+    const least = RAIN.flight.runTriangles;
+    expect(least).toBeGreaterThan(0);
+    expect(flightParts(births, parts)).toEqual(runs); // no mark named: the runs asked, to the number
     const kept = (inUse: number) => births.filter((_, id) => slotInUse(id, inUse, count));
-    const whole = flightParts(kept(count), RAIN.flight.parts);
-    expect(whole).toEqual(runs); // every slot kept (high, medium): the runs of before, to the number
-    for (const share of [RAIN.levelCount.low, 0.55, 0.65]) { // Desktop, iPhone, iPad at low
-      const list = kept(Math.round(count * share)), thin = flightParts(list, RAIN.flight.parts);
-      expect(thin).toHaveLength(RAIN.flight.partsThinned);
-      expect(thin[0].from).toBe(0); expect(thin[thin.length - 1].to).toBe(list.length);
-      for (let n = 1; n < thin.length; n++) expect(thin[n].from).toBe(thin[n - 1].to); // every kept slot once, in the list's order
-      // each thinned run is two of the list's runs at the asked count, end to end: the same marks in the same order
-      sayRunsMost(Infinity);
-      const fine = flightParts(list, RAIN.flight.parts);
-      expect(fine).toHaveLength(RAIN.flight.parts);
-      for (let n = 0; n < thin.length; n++) { expect(thin[n].from).toBe(fine[2 * n].from); expect(thin[n].to).toBe(fine[2 * n + 1].to); expect(thin[n].first).toBe(fine[2 * n].first); expect(thin[n].last).toBe(fine[2 * n + 1].last); }
-      // and no drop of an asked age is left out, at any phase
+    const crowns = births.filter((_, i) => i % 15 === 0);
+    // [the list, the triangles of its mark]: the strokes whole and at the shares the levels keep, the crowns, and marks dear enough to reach the most runs
+    for (const [list, each] of [[births, 2], [kept(Math.round(count * RAIN.levelCount.low)), 2], [kept(Math.round(count * 0.55)), 2], [kept(Math.round(count * 0.65)), 2], [crowns, 64], [births, 64], [births.slice(0, 40), 2]] as const) {
+      const cut = flightParts(list, parts, each), want = Math.max(1, Math.min(parts, Math.floor((list.length * each) / least)));
+      expect(cut).toHaveLength(want);
+      expect(cut[0].from).toBe(0); expect(cut[cut.length - 1].to).toBe(list.length);
+      for (let n = 1; n < cut.length; n++) expect(cut[n].from).toBe(cut[n - 1].to); // every kept slot once, in the list's order
+      if (want > 1) for (const run of cut) expect((run.to - run.from + 1) * each).toBeGreaterThanOrEqual(least); // a run holds the setting's triangles, to one mark's rounding
+      expect(flightParts(list, parts, { index: { count: each * 3 }, attributes: {} })).toEqual(cut); // the mark itself says the same as its triangles
+      meet(cut);
       let lost = 0, shownMost = 0;
       for (let step = 0; step < 480; step++) {
         const loop = step / 480; let shown = 0;
-        for (const run of thin) {
+        for (const run of cut) {
           if (partInFlight(run, loop, 0, 0.13)) { shown++; continue; }
           for (let i = run.from; i < run.to; i++) { const a = age(loop, list[i]); if (a >= 0 && a <= 0.13) lost++; }
         }
         shownMost = Math.max(shownMost, shown);
       }
       expect(lost).toBe(0);
-      expect(shownMost).toBeLessThanOrEqual(Math.ceil(0.13 * RAIN.flight.partsThinned) + 2); // about half the draws of the whole list's
+      expect(shownMost).toBeLessThanOrEqual(Math.ceil(0.13 * want) + 2); // a frame's draws: the window's share of the runs, and no more than a run at each end
     }
-    sayRunsMost(Infinity);
-    expect(flightParts(births, parts)).toEqual(runs);
+    expect(flightParts([], parts, 2)).toHaveLength(0);
   });
-  // The guard the lead asked for (Dec 6, 2026, 11:12 PM MT): the level is told to the cut by a side fact (the slots'
-  // own test), so the runs by level are pinned through the pipeline's own lines, for its three lists.
-  // The water's seam (the lead's word of Dec 7, 2026, 4:29 AM MT): the pipeline's cut takes its count of runs, and a
-  // live iPad or iPhone draws the crowns as cards in the water's own count (SEA_COST.crownRuns). The fall's own
-  // lists stand as they stood.
-  it('pins the runs by level through the pipeline\'s own path: 64 at high, 64 at medium, 32 at low, for the strokes and the mirror\'s strokes on every size and the crowns where the water does not draw cards; the water\'s count where it does', () => {
+
+  // The lead's condition (d) of Dec 7, 2026, 1:07 AM MT: a mark with no index must not throw at a visitor.
+  it('counts a mark by its index, with no index by its corners, and cuts a mark of no triangles into one run: never a throw, never no run', () => {
+    const plane = new THREE.PlaneGeometry(1, 1), tube = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true); // the pipeline's two marks: a stroke and a crown
+    expect(markTriangles(plane)).toBe(2); expect(markTriangles(tube)).toBe(64);
+    expect(plane.toNonIndexed().index).toBeNull();
+    expect(markTriangles(plane.toNonIndexed())).toBe(2); expect(markTriangles(tube.toNonIndexed())).toBe(64); // by the corners, three a triangle
+    expect(flightParts(births, parts, plane.toNonIndexed())).toEqual(flightParts(births, parts, plane));
+    const none = new THREE.BufferGeometry();
+    expect(markTriangles(none)).toBe(0);
+    expect(flightParts(births, parts, none)).toHaveLength(1); // one run of the whole list
+    expect(flightParts(births, parts, none)[0]).toMatchObject({ from: 0, to: count });
+    expect(flightParts(births, parts, 0)).toHaveLength(1); expect(flightParts(births, parts, Number.NaN)).toHaveLength(1);
+  });
+
+  // The guard the lead asked for (Dec 6, 2026, 11:12 PM MT), kept: the runs by level are pinned through the
+  // pipeline's own lines, for its three lists. The count is now the rule's (the triangles of the list over the
+  // setting), and no level makes more runs than `high` makes (the lead's ruling 2 of that hour).
+  it('pins the runs by level through the pipeline\'s own path, for the strokes, the mirror\'s strokes and the crowns, on every size: the rule\'s count, and at no level more than at high', () => {
     const text = readFileSync('src/world/pipeline.ts', 'utf8'), config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
     // the pipeline's lines this test walks, as they stand: a change of any of them fails here and is read again
     for (const line of [
@@ -116,16 +158,16 @@ describe('the drops in flight', () => {
       'const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));',
       'const count = listOf.get(inUse)!, slots = slotsBy.get(count)!;',
       'const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));',
-      'const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number, of: Slots) => boolean = () => true, parts: number = RAIN.flight.parts) => {',
-      'return flightParts(ids.map((id) => slots.a[id * 4]), parts).map((part) => {',
+      'return flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts, base).map((part) => {',
+      'const unit = new THREE.PlaneGeometry(1, 1);',
+      'const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);',
       'const rainGeo = byInUse((inUse) => inst(unit, inUse));',
       'const rainMirrorGeo = byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm));',
-      'const seaCards = seaLight(layout, capture);',
-      'const crownBase = seaCards ? unit.clone().scale(...SEA_COST.crownCard) : cyl;',
-      'const crownGeo = byInUse((inUse) => crownsByLevel(inst(crownBase, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined), capture));',
+      'const crownGeo = byInUse((inUse) => inst(cyl, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3)))));',
     ]) expect(text, line).toContain(line);
     const loopSec = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds, lobes: Lobe[] = [[0, 0.4, 0, 0.3]];
-    const want = { high: 64, medium: 64, low: 32 } as const;
+    const unit = new THREE.PlaneGeometry(1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
+    const got: Record<string, number[]> = {};
     type Slots = ReturnType<typeof buildSlots>;
     const made = new Map<number, Slots>();
     // a page as it stands (the world's relevel, tree 34196968): it holds the lists of its three levels from the start and
@@ -140,26 +182,30 @@ describe('the drops in flight', () => {
       const listOf = new Map(levelsHeld.map((at) => [countAt(at).inUse, countAt(at).list]));
       const inUseHeld = [...new Set(levelsHeld.map((at) => countAt(at).inUse))];
       const byInUse = <T>(make: (inUse: number) => T) => new Map(inUseHeld.map((inUse) => [inUse, make(inUse)]));
-      const seaCards = seaLight(layout, false); // a live page, as the lists above are a live page's
-      expect(seaCards).toBe(layout !== 'desktop');
-      const inst = (inUse: number, keep: (id: number, of: Slots) => boolean = () => true, parts: number = RAIN.flight.parts) => {
+      const inst = (base: THREE.BufferGeometry, inUse: number, keep: (id: number, of: Slots) => boolean = () => true) => {
         const count = listOf.get(inUse)!, slots = slotsBy.get(count)!;
         const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, inUse, count) && keep(id, slots));
-        return flightParts(ids.map((id) => slots.a[id * 4]), parts);
+        const cut = flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts, base);
+        // the rule, of the list and of the further lists apart
+        const own = ids.filter((id) => slots.a[id * 4] < 1).length, rule = (n: number) => (n === 0 ? 0 : Math.max(1, Math.min(RAIN.flight.parts, Math.floor((n * markTriangles(base)) / RAIN.flight.runTriangles))));
+        expect(cut.filter((run) => run.tier === undefined), `${layout} ${inUse}: the list`).toHaveLength(rule(own));
+        expect(cut.filter((run) => run.tier !== undefined), `${layout} ${inUse}: the further lists`).toHaveLength(rule(ids.length - own));
+        return [cut.filter((run) => run.tier === undefined).length, cut.length];
       };
-      const lists = {
-        strokes: byInUse((inUse) => inst(inUse)),
-        mirror: byInUse((inUse) => inst(inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm)),
-        crowns: byInUse((inUse) => inst(inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))), seaCards ? SEA_COST.crownRuns : undefined)),
-      };
-      for (const level of levelsHeld) for (const [name, by] of Object.entries(lists)) {
-        const runs = by.get(countAt(level).inUse)!; // the scenes a step of level names: the count's own
-        const runsWanted = name === 'crowns' && seaCards ? SEA_COST.crownRuns : want[level]; // the water's cards: its own count, at every level
-        expect(runs.filter((run) => run.tier === undefined), `${layout} ${level} ${name}: the list`).toHaveLength(runsWanted);
-        expect(runs.filter((run) => run.tier !== undefined), `${layout} ${level} ${name}: the further lists`).toHaveLength(runsWanted);
-      }
+      const lists = [
+        byInUse((inUse) => inst(unit, inUse)),
+        byInUse((inUse) => inst(unit, inUse, (id, of) => of.list[id].sizeMm >= RAIN.mirror.fromMm)),
+        byInUse((inUse) => inst(cyl, inUse, (id, of) => of.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))))),
+      ];
+      for (const level of levelsHeld) got[`${layout} ${level}`] = lists.flatMap((by) => by.get(countAt(level).inUse)!); // the scenes a step of level names: the count's own
     }
-    sayRunsMost(Infinity);
+    // [the strokes' list, all its runs with the pool's, the mirror's list, all, the crowns' list, all], as the setting stands
+    expect(got).toEqual({
+      'desktop high': [22, 86, 9, 36, 64, 128], 'desktop medium': [22, 86, 9, 36, 64, 128], 'desktop low': [11, 44, 4, 17, 43, 107],
+      'ipad high': [29, 93, 11, 46, 64, 128], 'ipad medium': [29, 93, 11, 46, 64, 128], 'ipad low': [14, 58, 5, 22, 55, 119],
+      'iphone high': [24, 88, 9, 39, 64, 128], 'iphone medium': [24, 88, 9, 39, 64, 128], 'iphone low': [12, 49, 4, 19, 46, 110],
+    });
+    for (const layout of ['desktop', 'ipad', 'iphone']) for (const level of ['medium', 'low']) got[`${layout} ${level}`].forEach((n, i) => expect(n, `${layout} ${level}`).toBeLessThanOrEqual(got[`${layout} high`][i]));
   });
 
   // FAULT 175 (kit/FAULTS.md; found Dec 7, 2026): the asked ages are the open rain's, from the sculpture's belly to
@@ -167,6 +213,7 @@ describe('the drops in flight', () => {
   // the open rain's longest fall: the drops in its lower part were older than the asked ages and their runs were left
   // out. The stage's boxes are lower now; the rule holds for a box of any height, so the tall one is made here.
   it('never leaves out a run that holds a drop of a boxed rain still over its floor, however high the box (fault 175), and asks no more of an open rain', () => {
+    meet(runs); // the door (fault 162): the rule is read of runs already met
     const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
     const loopS = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds;
     const fallS = (highM: number) => Math.sqrt((2 * highM) / MOTION.g) / MOTION.S;
