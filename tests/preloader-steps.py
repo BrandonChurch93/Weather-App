@@ -54,16 +54,19 @@ for launch in ['opening', 'none']:
     # One strip a launch: a row a layout, five stills, each row the same height.
     row_h, gap, head = 300, 10, 26
     widths = [[round(im.width * row_h / im.height) for im in ims] for _, ims in rows]
-    sheet_w = max(sum(w) + gap * (len(w) + 1) for w in widths)
+    # A still's column is as wide as its label where the still is narrower, so that no label runs into the next.
+    probe = ImageDraw.Draw(Image.new('RGB', (8, 8)))
+    columns = [[max(w, round(probe.textlength(f'{size}: {name}', font=font(13))) + 6) for w, name in zip(ws, NAMES)] for (size, _), ws in zip(rows, widths)]
+    sheet_w = max(sum(c) + gap * (len(c) + 1) for c in columns)
     sheet = Image.new('RGB', (sheet_w, (row_h + head + gap) * len(rows) + gap), BG)
     draw = ImageDraw.Draw(sheet)
     y = gap
-    for (size, ims), ws in zip(rows, widths):
+    for (size, ims), ws, cs in zip(rows, widths, columns):
         x = gap
-        for im, w, name in zip(ims, ws, NAMES):
+        for im, w, column, name in zip(ims, ws, cs, NAMES):
             draw.text((x, y + 4), f'{size}: {name}', fill=INK, font=font(13))
             sheet.paste(im.resize((w, row_h), Image.LANCZOS), (x, y + head))
-            x += w + gap
+            x += column + gap
         y += row_h + head + gap
     scale = min(1, 1200 / max(sheet.size))
     if scale < 1:
