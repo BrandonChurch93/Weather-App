@@ -51,13 +51,24 @@ const SETTLE_LOOK_MS = 50;
 const ON_LAND = '[data-part^="chip:"], [data-part^="own:chip-leaving:"], [data-part^="own:storm-pointer:"], [data-chip-dot]';
 /** The land's part in the world's readout. */
 const LAND = 'map-slab';
-/** A page opened alone at the Map in real time: how long it is watched after the land has come, ms, and how late the land's files are made. */
 /** The most same steps the two pages take until the land stands whole on both (a step draws one frame). */
 const LAND_STEPS_MOST = 60;
+/** A page opened alone at the Map in real time: how long it is watched after the land has come, ms. */
 const OPENED_WATCH_MS = 2500;
 /** The longest such a page is waited for until its opening is over and its land whole, ms beside the files' lateness: the land's body is made in frames drawn, some twenty of them, and a frame of this rig takes seconds. The wait ends when the land stands. */
 const OPENED_LIMIT_MS = 90000;
-const OPENED_LATE_MS = [0, 1500, 7000];
+/**
+ * How late the land's files are made on the three pages, ms. The lateness is counted from the instant the page says its
+ * opening HOLDS, not from the asking: the stage asks for the land's files ahead, in the opening's first frames of the
+ * blue (src/scenes/map/land.ts, the read ahead after `LAND_AHEAD_REST_BEATS` at rest), so a lateness counted from the
+ * asking can be over before the blue opens and then no hold is owed (MEASURED on tree 34 at 91909e10: 0 ms held with
+ * the files 1500 ms late, the file in hand in the first frame that holds the land). Kept back until the hold, a late
+ * page must hold whatever the read ahead does. The last is longer than the longest hold (4 beats) by more than two
+ * frames of this rig, so a frame is drawn between the hold's end and the files.
+ */
+const OPENED_LATE_MS = [0, 1500, 12000];
+/** How often the check looks for the hold's beginning while it keeps the land's files back, ms. */
+const KEPT_BACK_LOOK_MS = 50;
 /** The kind every address of this run carries: fixed data, so the page asks no host for the weather. */
 const KIND = 'rainbow';
 const failures = [];
@@ -261,10 +272,37 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
-    if (lateMs > 0) await page.route('**/land/**', async (route) => {
-      await new Promise((done) => setTimeout(done, lateMs));
-      await route.fallback().catch(() => undefined);
-    });
+    // The land's files are kept back until the page says its opening holds, and `lateMs` more (see OPENED_LATE_MS): one
+    // wait for every file of the land. Nothing of the wall ends it: a page whose opening is over without ever having held
+    // is given its files, and fails below by name.
+    const kept = { asked: false, heldAfterMs: null, neverHeld: false, closed: false };
+    if (lateMs > 0) {
+      const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+      const state = () => page.evaluate(() => {
+        const drawn = window.drawn;
+        const hold = drawn && drawn.openingHold ? drawn.openingHold() : null;
+        const info = drawn && drawn.info ? drawn.info() : null;
+        return { holds: hold !== null && (hold.held || hold.lacking.length > 0), over: info !== null && info.framesDrawn > 0 && (info.opening ?? null) === null };
+      }).catch(() => ({ holds: false, over: false }));
+      let release = null;
+      await page.route('**/land/**', async (route) => {
+        release ??= (async () => {
+          kept.asked = true;
+          const from = Date.now();
+          for (;;) {
+            if (kept.closed) return;
+            const now = await state();
+            if (now.holds) break;
+            if (now.over) { kept.neverHeld = true; return; }
+            await sleep(KEPT_BACK_LOOK_MS);
+          }
+          kept.heldAfterMs = Date.now() - from;
+          await sleep(lateMs);
+        })();
+        await release;
+        await route.fallback().catch(() => undefined);
+      });
+    }
     await page.addInitScript(([onLand, land]) => {
       window.__shown = [];
       // A look before each tick of the page: what the tick before left on the screen.
@@ -329,10 +367,14 @@ await withApp(async ({ browser, origin }) => {
     check(came, `${name}: the opening ended and the land stands whole (${came ? 'yes' : `not within ${limit / 1000} s`})`);
     check(whole, `${name}: when the land stands the chips come, and stand whole (${last ? `${last.onLand} at opacity ${last.opacity}` : 'none'})`);
     check(hold !== null, `${name}: the page says how its opening was held (\`window.drawn.openingHold()\`)`);
+    if (lateMs > 0) {
+      console.log(`     ${name}: the land's files were ${kept.asked ? `asked for and kept back; ${kept.heldAfterMs === null ? 'the page never said it held' : `the page held ${kept.heldAfterMs} ms after the asking, and the files were given ${lateMs} ms after that`}` : 'never asked for'}`);
+      check(kept.asked && !kept.neverHeld && kept.heldAfterMs !== null, `${name}: with the land's files kept back the opening holds (${!kept.asked ? 'the files were never asked for' : kept.neverHeld ? 'the opening was over and the page had never held' : kept.heldAfterMs === null ? 'the page never said it held' : `${kept.heldAfterMs} ms after the files were asked for`})`);
+    }
     check(chipped.length === 0, `${name}: no chip, dot or pointer is seen in a frame whose land is not whole or not there (${chipped.length} of ${frames.length} frames shown)`);
     if (hold !== null && !hold.ranOut) {
       check(bare.length === 0, `${name}: no frame shown has the blue open on a sea whose land's file has not come (${bare.length} of ${frames.length} shown)`);
-      check(hold.heldSeconds * 1000 >= lateMs * 0.8, `${name}: the opening held for the land's file (${Math.round(hold.heldSeconds * 1000)} ms held, the file made ${lateMs} ms late)`);
+      check(hold.heldSeconds * 1000 >= lateMs * 0.8, `${name}: the opening held for the land's file (${Math.round(hold.heldSeconds * 1000)} ms held, the files given ${lateMs} ms after the hold began)`);
     }
     if (hold !== null && hold.ranOut) {
       // The longest hold is 4 beats, a bar of the live page (`info().barSeconds`): the page goes on without the land, with no chip until it comes.
@@ -343,7 +385,8 @@ await withApp(async ({ browser, origin }) => {
     }
     check(lateMs > longest * 1000 ? hold !== null && hold.ranOut : hold !== null && !hold.ranOut, `${name}: ${lateMs > longest * 1000 ? 'the hold ran out' : 'the hold ended on the land'}`);
     for (const problem of problems) check(false, `${name}: ${problem}`);
-    record.opened = [...(record.opened ?? []), { name, lateMs, hold, shown: frames.length, blueAlone: blue.length, openWithoutFile: bare.length, fileInNoLand: making.length, notShown: hidden.length, chipNoLand: chipped.length, atEnd: last, frames }];
+    record.opened = [...(record.opened ?? []), { name, lateMs, kept, hold, shown: frames.length, blueAlone: blue.length, openWithoutFile: bare.length, fileInNoLand: making.length, notShown: hidden.length, chipNoLand: chipped.length, atEnd: last, frames }];
+    kept.closed = true;
     await context.close();
   };
   for (const lateMs of OPENED_LATE_MS) await openedAlone(lateMs);
