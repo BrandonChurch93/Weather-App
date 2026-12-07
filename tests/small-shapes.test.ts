@@ -303,9 +303,10 @@ describe('the small things: shapes', () => {
       expect(Math.min(...seen.map((pose) => pose?.y ?? top)), code).toBeGreaterThanOrEqual(top - FALL_SHARE);
       expect(seen.some((pose) => pose !== null && pose.size < 1 && pose.y < top - FALL_SHARE / 2), code).toBe(true);
       expect(at(0.5 / DROPS.cycles, true)[high]!.y, code).toBeGreaterThan(at(0.5 / DROPS.cycles)[high]!.y);
-      // A flake turns a sixth of a turn as it falls and sways; a ball does neither.
-      const turns = seen.map((pose) => pose?.turn ?? 0);
-      expect(Math.max(...turns), code).toBeCloseTo('flake' in U ? Math.PI / 3 : 0, 1);
+      // A flake turns a sixth of a turn as it falls and sways; a ball does neither; a drop (a row's `drop`, and beside flakes a place with a third word) keeps its lean.
+      const turns = seen.map((pose) => pose?.turn ?? 0), D = (U as { drop?: { lean: number } }).drop;
+      if (D && (!('flake' in U) || U.at[high].length > 2)) expect([...new Set(seen.filter((pose) => pose !== null).map((pose) => pose!.turn))], code).toEqual([D.lean]);
+      else expect(Math.max(...turns), code).toBeCloseTo('flake' in U ? Math.PI / 3 : 0, 1);
     }
   });
   it('keeps sleet\'s balls apart through the whole fall (the lead\'s ruling of Dec 7, 2026, 11:03 AM MT: the list\'s three read as one lump), and lifts the thin glyphs\' line by night alone, exactly 1 from the horizon up and never the drop\'s body (settings: UNDER.I23, NIGHT_LINE)', () => {
@@ -314,7 +315,15 @@ describe('the small things: shapes', () => {
       const live = under.lanes!({ loop: k / 400, px: 30, windMph: 0 } as Moment).filter((pose) => pose !== null && pose.size > 0) as { x: number; y: number; size: number }[];
       for (const [n, a] of live.entries()) for (const b of live.slice(n + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y), `loop ${k / 400}`).toBeGreaterThan(U.size * (a.size + b.size));
     }
-    expect([NIGHT_LINE.fullDeg < 0, NIGHT_LINE.times > 1, (GLYPH_NAMES as readonly string[]).includes(NIGHT_LINE.not)]).toEqual([true, true, true]);
+    expect([NIGHT_LINE.fullDeg < 0, NIGHT_LINE.times > 1, NIGHT_LINE.of.every((name) => (GLYPH_NAMES as readonly string[]).includes(name)), (NIGHT_LINE.of as readonly string[]).includes('drop')]).toEqual([true, true, true, false]);
+  });
+  it('draws a thing under a cloud by its own kind: heavy rain\'s five are tears leaned as the cut\'s, rain and snow\'s two upright tears stand beside one flake (settings: UNDER.I13, UNDER.I22; the lead\'s ruling of Dec 7, 2026, 11:03 AM MT)', () => {
+    const lanes = (code: string, loop: number) => piecesOf(code, SPAN, 'small', 30, 'box')![1].lanes!({ loop, px: 30, windMph: 0 } as Moment);
+    for (const loop of [0.1, 0.3, 0.7]) {
+      expect(lanes('I13', loop).map((pose) => pose?.turn ?? UNDER.I13.drop.lean)).toEqual(UNDER.I13.at.map(() => UNDER.I13.drop.lean));
+      expect(lanes('I22', loop).slice(0, 2).map((pose) => pose?.turn ?? 0)).toEqual([0, 0]);
+    }
+    expect(UNDER.I22.at.map((place) => (place as readonly unknown[])[2])).toEqual(['drop', 'drop', undefined]);
   });
   it('makes the list\'s cloud this folder\'s own plate over the picture\'s forms, as wide as the family\'s cloud and on its top, and leaves the ring\'s cloud the family\'s (settings: LIST_CLOUD.outline)', () => {
     const cloudOf = (code: string, where: 'box' | 'ring', scale: Scale, px: number) => piecesOf(code, SPAN, scale, px, where)!.find((one) => one.key === 'cloud')!.mesh();

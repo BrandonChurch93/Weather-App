@@ -109,10 +109,10 @@ export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: 
  * one bright thing, the line at their edge, falls with light(): on the dark night the twelve pale glyphs' brightest 3% stood at 106 of 255 where the cut's over the same ground stand at 204 (MEASURED by
  * one tool, numpy on the still: Desktop, diag=small-glyphs&ui=0&kind=stars, frame 240, the sun 26.4 degrees under the horizon). So the line's level (the glass's own `rimTimes`, light() alone with a named
  * multiplier, no lamp) is `times` from the sun `fullDeg` under the horizon downward and falls evenly to exactly 1 at the horizon: by day and at dusk nothing changes. At 3, 6 and 12 the level stood at
- * 146, 174 and 199; at 12 the glyph read as a white outline round a dark tube. `not`: the drop, a body and no tube, which took a pale wash over its whole box from 6 on. Not the picture's: the cut's
+ * 146, 174 and 199; at 12 the glyph read as a white outline round a dark tube. `of`: the thirteen glyphs that are thin tubes in the pale dress, and no other (the ruling: the thin tubes alone): the amber glyphs, hail's cloud and the drop (a body and no tube, which took a pale wash over its whole box from 6 on) stay at 1. The search's lens, the gauge's needle and the star's core are ONE draw with their tubes and go with them (the lens's box moved 26.8 to 27.1 at 6: MEASURED). Not the picture's: the cut's
  * tubes are pale silver glass all through and ours stay dark slate; this closes the dimness alone.
  */
-export const NIGHT_LINE = { times: 6, fullDeg: -6, not: 'drop' } as const;
+export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
 /**
  * The other glyphs of kit/spec/MOTION.md 5 (Dec 6, 2026, 7:15 PM MT; the lead's order of 7:00 PM: `glyphs`, plain first). Each is MEASURED by eye on its
  * approved cut-free picture at 512 px, in shares of the span (the box's middle is 0, 0; y up), and drawn plain: where the picture has a thick clear body
@@ -183,7 +183,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I17', 'I20', 'I23', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I22', 'I23', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -371,11 +371,19 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * the ring's flakes were dark threads, with 3 and the bars' mass white).
  * SLEET'S LANES (the lead's ruling of Dec 7, 2026, 11:03 AM MT): the cut's side balls stand 0.17 and 0.14 of the span from the middle one and a ball is 0.172 across, so they clear in the cut only by
  * the middle ball's lower place and touched as it passed the sides' height (the list's three read as one lump). The sides stand 0.19 from the middle here, not the cut's: no two ever touch.
+ * THE DROP KIND AND A KIND A THING (the lead's ruling of Dec 7, 2026, 11:03 AM MT: one trial, I13 and I22). `drop`: a thing is this folder's own tear (`tearMesh`), `tall` of the span, `widest` and `tip`
+ * as `TEAR.list.shape` has them, leaned by `lean`; it falls ever faster, as a ball. Where a row names `flake` too, a thing is a flake unless its place carries a third word. MEASURED by the cuts' tool
+ * (connected parts of alpha 128 and over; heavy rain's rods by alpha 200 under row 300, where they hang joined to the cloud), places times 1.2 as the rows above: Free heavy-rain, five rods about 30 by
+ * 150 px leaned 10.5 degrees, feet to the left (the second 178 px long: ours are all one length); Free rain-snow, drops 60 by 102 px each side of a flake 116 by 131 px. Heavy rain's lanes run at the
+ * family's period as rain's do, not MOTION 4.4's half beat: at this size one thing a lane falls through the whole period, and a half period would make it fall twice as fast (4.4: heavy rain is more
+ * drops more often, not faster ones).
  */
 export const UNDER = {
   I20: { cloud: 0.93, up: 0.24, size: 0.125, at: [[-0.01, -0.38], [-0.25, -0.19], [0.22, -0.19]], flake: true },
   I23: { cloud: 0.98, up: 0.2, size: 0.086, at: [[0.02, -0.41], [-0.17, -0.23], [0.21, -0.23]] },
   I11: { cloud: 1, up: 0.17, size: 0.055, at: [[-0.04, -0.25], [-0.31, -0.24], [0.22, -0.24], [-0.2, -0.42], [0.08, -0.42]] },
+  I13: { cloud: 0.98, up: 0.2, size: 0.035, at: [[-0.286, -0.244], [-0.152, -0.27], [-0.002, -0.244], [0.134, -0.249], [0.27, -0.249]], drop: { tall: 0.36, widest: 0.2, tip: 3, lean: -0.185, rings: 6, steps: 6 } },
+  I22: { cloud: 0.97, up: 0.19, size: 0.14, at: [[-0.28, -0.27, 'drop'], [0.24, -0.27, 'drop'], [-0.02, -0.31]], flake: true, drop: { tall: 0.24, widest: 0.59, tip: 1.3, lean: 0 } },
 } as const;
 export const FLAKE = { tube: 0.08, sway: 0.02 / 0.8 } as const;
 
@@ -503,6 +511,12 @@ export const RING_SHARE: Readonly<Record<'ipad' | 'iphone', Readonly<Record<'fin
     low: { own: EYE_ALONE, hours: EYE_ALONE, small: false },
   },
 };
+/**
+ * THE PASSES THE RING'S DOOR ASKS THE GLASS FOR (the lead's ruling of Dec 7, 2026, 11:23 AM MT; kit/03-METHOD.md line 304): every pass a row above names, on either layout at any level, and no other. The
+ * ring is in no `mirror` at any level or in capture, so a program of that pass can be drawn by no page: it is not made. MEASURED on the test's card: the door made 80 programs, 21 of them the `mirror`
+ * pass's; it makes 59. Both layouts' passes, not the page's own alone: a page changes its layout when its window is widened, and iPad's `glass-back` (3 programs on the card) would then be made in a frame.
+ */
+export const RING_PASSES = IN_SCENE;
 
 /** The ring's own tube and mark (stand-ins): the tube's radius as a share of the ring's, and the mark's bead as a share of its box. */
 export const RING = {
