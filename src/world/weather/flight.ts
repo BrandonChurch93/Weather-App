@@ -57,9 +57,10 @@ export const sayListsFalling = (lists: number): void => { listsFalling = lists; 
 // loop: its hang and its fall through the box's height, with the margin. 0: the frame's rain states no box. Said with
 // the lists, by the same frame update, from the frame alone. THE FAULT IT MENDS (kit/FAULTS.md 175): whoever asks
 // gives the open rain's ages (its longest fall is from the sculpture's belly to the sea), and a box may be higher
-// than that: on the phone's Map the cloud is raised on the line of sight and its rain falls 0.85 m where the open
-// rain's longest fall is 0.47 m. The drops in the lower part of such a box are older than the asked ages, and their
-// runs were left out of the picture. So no asked age ends before a boxed drop lands.
+// than that: when the fault was found the phone's Map held its cloud raised on the line of sight, and its rain fell
+// 0.85 m where the open rain's longest fall is 0.47 m. The drops in the lower part of such a box are older than the
+// asked ages, and their runs were left out of the picture. So no asked age ends before a boxed drop lands, whatever
+// height a stage gives its box.
 let boxedAir = 0;
 export const sayBoxedAir = (share: number): void => { boxedAir = share; };
 

@@ -135,8 +135,9 @@ describe('the drops in flight', () => {
   });
 
   // FAULT 175 (kit/FAULTS.md; found Dec 7, 2026): the asked ages are the open rain's, from the sculpture's belly to
-  // the sea. A boxed rain falls through its own box, and on the phone's Map that box is higher than the open rain's
-  // longest fall: the drops in its lower part are older than the asked ages and their runs were left out.
+  // the sea. A boxed rain falls through its own box, and when the fault was found the phone's Map box was higher than
+  // the open rain's longest fall: the drops in its lower part were older than the asked ages and their runs were left
+  // out. The stage's boxes are lower now; the rule holds for a box of any height, so the tall one is made here.
   it('never leaves out a run that holds a drop of a boxed rain still over its floor, however high the box (fault 175), and asks no more of an open rain', () => {
     const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
     const loopS = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds;
@@ -158,19 +159,23 @@ describe('the drops in flight', () => {
     const air = { visibilityM: 9000, windFromDeg: 270, windMph: 9, headingDeg: 0 };
     const u = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: 2, focalPx: 1000 });
     try {
+      const tallM = 0.847; // the phone's box as it stood when the fault was found (tree e7729486: the cloud raised on the line of sight)
+      expect(tallM).toBeGreaterThan(openHighM);
       for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
-        const map = stage('/map?kind=rain', layout), held = rainHeld(map.objects);
-        expect(held, layout).not.toBeNull();
-        const highM = held!.rain.box[1], airShare = (RAIN.hangShownS + fallS(highM)) / loopS; // a boxed drop is live until it has fallen the box's height (the shaders' own rule)
-        updateRainUniforms(u, { ...air, objects: map.objects });
-        updateRainWeather(u, map.objects.find((object) => object.part === 'rain'), { bars: 0, loopSeconds: loopS });
-        expect(lostAt(airShare), layout).toBe(0); // as the frame's own update says it: nothing left out
-        if (layout === 'iphone') {
-          expect(highM).toBeGreaterThan(openHighM); // the phone's box is the one higher than the open fall
-          sayBoxedAir(0);
-          expect(lostAt(airShare)).toBeGreaterThan(0); // the fault, as it stood: unsaid, drops over the floor are left out
+        const map = stage('/map?kind=rain', layout);
+        // the layout's own box as staged, and the same box with its floor lowered until it is the tall one (its top stays under what it hangs from)
+        for (const tall of [false, true]) {
+          const objects = tall ? map.objects.map((object) => (object.part === 'rain' ? { ...object, box: [object.box[0], tallM, object.box[2]] as typeof object.box, at: { ...object.at, position: [object.at.position[0], object.at.position[1] + object.box[1] / 2 - tallM / 2, object.at.position[2]] as typeof object.at.position } } : object)) : map.objects;
+          const held = rainHeld(objects);
+          expect(held, layout).not.toBeNull();
+          const highM = held!.rain.box[1], airShare = (RAIN.hangShownS + fallS(highM)) / loopS; // a boxed drop is live until it has fallen the box's height (the shaders' own rule)
+          if (tall) expect(highM).toBe(tallM);
+          updateRainUniforms(u, { ...air, objects });
+          updateRainWeather(u, objects.find((object) => object.part === 'rain'), { bars: 0, loopSeconds: loopS });
+          expect(lostAt(airShare), `${layout} ${tall ? 'tall' : 'staged'}`).toBe(0); // as the frame's own update says it: nothing left out
+          expect(boxedAirShare(highM, loopS)).toBeCloseTo(airShare + RAIN.flight.marginShare, 12);
+          if (tall) { sayBoxedAir(0); expect(lostAt(airShare), layout).toBeGreaterThan(0); } // the fault, as it stood: unsaid, drops over the floor are left out
         }
-        expect(boxedAirShare(highM, loopS)).toBeCloseTo(airShare + RAIN.flight.marginShare, 12);
       }
       // an open rain after a boxed one: the frame's update takes the box's word back, and the asked ages alone answer
       const now = stage('/?kind=rain', 'iphone');
