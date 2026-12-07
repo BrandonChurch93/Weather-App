@@ -29,6 +29,9 @@ import { parseAst } from 'rolldown/parseAst';
 
 const WHOLE = /\b(gl_FragColor|gl_Position|gl_PointSize|gl_FragCoord|void\s+main\s*\(|uniform\s+\w+\s+\w+|varying\s+\w+\s+\w+|texture2D\s*\(|precision\s+(highp|mediump|lowp)\s)|\b(float|vec[234]|mat[234])\s+\w+\s*\([^)]*\)\s*\{/;
 const PART = /\b(?:float|int|bool|vec[234]|mat[234])\s+\w+\s*(?:=|;)|^\s*#(?:define|if|ifdef|ifndef|else|elif|endif|include)\b|\bgl_\w+|\b(?:vec[234]|mat[234])\s*\(/m;
+/** The marks of shader text that join with no other character into another mark, and the signs that may. */
+const MARKS_ALONE = ',;(){}[]?:';
+const MARKS_SIGN = '=+-*/<>&|!%^~';
 /** The calls that search a text for words: their first argument is what is searched for. */
 const SEARCHES = new Set(['replace', 'replaceAll', 'split', 'indexOf', 'lastIndexOf', 'includes', 'startsWith', 'endsWith', 'search', 'match', 'matchAll']);
 
@@ -115,11 +118,18 @@ export function searchedOf(source, lang) {
  * pieces comes back, so the literal's `${...}` stay where they are. `searched`: the words a line may be searched
  * for (never taken apart).
  */
-export function leanPieces(pieces, searched = []) {
+export function leanPieces(pieces, searched = [], { marks = false } = {}) {
   const words = searched.filter((word) => word.trim() !== '');
   let open = null; // what note runs on from the piece before: null, 'line' or 'block'
+  let hashOpen = false; // whether the piece before ended inside a line of the preprocessor
   return pieces.map((piece, index) => {
     const last = index === pieces.length - 1;
+    const hashBefore = hashOpen;
+    {
+      const cut = piece.lastIndexOf('\n');
+      const tail = /^[ \t]*#/.test(piece.slice(cut + 1));
+      hashOpen = cut < 0 ? hashBefore || (index === 0 && tail) : tail;
+    }
     // Where each line begins, and the lines left as they are whatever is on them.
     const starts = [0];
     for (let at = piece.indexOf('\n'); at >= 0; at = piece.indexOf('\n', at + 1)) starts.push(at + 1);
@@ -210,6 +220,29 @@ export function leanPieces(pieces, searched = []) {
         for (let i = b; i < row.length; i += 1) stays[row[i]] = false;
         // An empty row between two line ends goes with its own line end; the first and the last row stay.
         if (!first && !final && a === b && !held.has(lineOf(ends[r]))) stays[ends[r]] = false;
+        // THE SPACES BESIDE MARKS (the lead's ruling of Dec 6, 2026, 10:37 PM MT), for the product's build alone
+        // (`marks`). Inside a row, between two characters that both stay: beside a mark that joins with nothing
+        // (MARKS_ALONE) the spaces go; beside one sign (MARKS_SIGN) with a word on the other side they go; between
+        // two words, or between two signs (`a - -b`, `x = -y`, `a / *b`: joined they would read as another mark or
+        // as a note), one stays. Never on a line of the preprocessor (`#define A (b)` is not `#define A(b)`), nor on
+        // the row that follows a `${...}` inside one; the spaces next to a `${...}` stay, as above.
+        if (!marks) return;
+        const kept = row.filter((at) => stays[at] !== false);
+        const firstSeen = kept.find((at) => !blank(at));
+        if (firstSeen === undefined || piece[firstSeen] === '#' || (first && hashBefore)) return;
+        for (let i = 0; i < kept.length;) {
+          if (!blank(kept[i])) { i += 1; continue; }
+          let j = i;
+          while (j < kept.length && blank(kept[j])) j += 1;
+          if (i > 0 && j < kept.length) {
+            const left = piece[kept[i - 1]], right = piece[kept[j]];
+            const alone = MARKS_ALONE.includes(left) || MARKS_ALONE.includes(right);
+            const signs = Number(MARKS_SIGN.includes(left)) + Number(MARKS_SIGN.includes(right));
+            const keep = alone || signs === 1 ? 0 : 1;
+            for (let k = i + keep; k < j; k += 1) stays[kept[k]] = false;
+          }
+          i = j;
+        }
       });
       // A searched word standing over anything taken out or changed holds the lines it stands on.
       let grew = false;
@@ -230,14 +263,14 @@ export function leanPieces(pieces, searched = []) {
 }
 
 /** One file's source with its shader text made lean, or null when nothing changes. `lang`: 'ts' or 'tsx'. */
-export function leanSource(source, lang, searched = []) {
+export function leanSource(source, lang, searched = [], options = {}) {
   if (!source.includes('`')) return null;
   const edits = [];
   let literals = 0;
   for (const template of templatesOf(source, lang)) {
     if (template.kind === null) continue;
     literals += 1;
-    const lean = leanPieces(template.pieces.map((piece) => piece.text), searched);
+    const lean = leanPieces(template.pieces.map((piece) => piece.text), searched, options);
     template.pieces.forEach((piece, index) => {
       if (lean[index] !== piece.text) edits.push({ start: piece.start, end: piece.end, text: lean[index] });
     });
@@ -274,7 +307,7 @@ export function searchedIn(files) {
 }
 
 /** The step, for Vite's build: every .ts and .tsx file under src/ before anything else reads it. `files` as for `searchedIn`. */
-export function leanShaders(root, files) {
+export function leanShaders(root, files, options = { marks: true }) {
   const totals = { files: 0, literals: 0, saved: 0 };
   const searched = searchedIn(files);
   const under = `${root.replace(/\\/g, '/')}/src/`;
@@ -287,7 +320,7 @@ export function leanShaders(root, files) {
     transform(code, id) {
       const path = id.split('?')[0].replace(/\\/g, '/');
       if (!path.startsWith(under) || !/\.tsx?$/.test(path) || /\.(test|d)\.tsx?$/.test(path)) return null;
-      const lean = leanSource(code, path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words);
+      const lean = leanSource(code, path.endsWith('.tsx') ? 'tsx' : 'ts', searched.words, options);
       if (!lean) return null;
       totals.files += 1;
       totals.literals += lean.literals;
@@ -326,6 +359,138 @@ export function leanParts(root) {
       totals.rows = JSON.parse(lean).parts.length;
       totals.saved = code.length - lean.length;
       return { code: lean, map: null };
+    },
+  };
+}
+
+/**
+ * THE SUN'S AND THE MOON'S LIBRARY AS THE PRODUCT SHIPS IT (the lead's ruling of Dec 6, 2026, 10:37 PM MT).
+ * `astronomy-engine` carries the series of seven planets and Pluto's table of states; the app asks it for the Sun
+ * and the Moon alone (src/data/astro/index.ts), and neither reads them: the Sun's place is the Earth's series
+ * turned round, the Moon has its own. In the product's build those eight tables are emptied (each becomes `null`,
+ * so a call that reached one would throw and never answer with a wrong number). Earth's series, the Moon's,
+ * nutation and precession stay whole. The source, the tests and the dev server read the whole library.
+ *
+ * THE GUARDS, all three held by the build (tools/build.mjs) and by tests/tools-lean.test.mjs:
+ * - `astroUse` reads every file under src/: the library is asked for by a plain list of names alone, each one of
+ *   `ASTRO_CALLED` (or `Body`, or a type); `Body` is followed by `.Sun` or `.Moon` or stands as a type, is never
+ *   handed on by an `export`, and nothing is cast to it. Anything else fails the build.
+ * - `leanAstroText` fails when a table is not where it stood, or holds anything but numbers.
+ * - tests/astro-lean.test.mjs runs this step's own output beside the whole library: the ten called functions
+ *   answer number for number.
+ */
+export const ASTRO_FILE = 'node_modules/astronomy-engine/esm/astronomy.js';
+export const ASTRO_BODIES = ['Sun', 'Moon'];
+export const ASTRO_CALLED = ['Equator', 'Horizon', 'Illumination', 'MakeTime', 'MoonPhase', 'Observer', 'SearchAltitude', 'SearchMoonPhase', 'SearchRiseSet', 'SiderealTime'];
+export const ASTRO_EMPTIED = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
+const ASTRO_NAME = /(['"])astronomy-engine\1/g;
+
+/** The place just after the `]` that closes the `[` at `open`; the text between must hold numbers alone. */
+function tableEnd(text, open, what) {
+  let depth = 0;
+  for (let at = open; at < text.length; at += 1) {
+    const char = text[at];
+    if (char === '[') depth += 1;
+    else if (char === ']') { depth -= 1; if (depth === 0) return at + 1; }
+    else if (!/[\s\d.eE+\-,]/.test(char)) throw new Error(`astronomy-engine: ${what} holds "${text.slice(at, at + 20)}", not numbers alone: the library is not the one this step was written for`);
+  }
+  throw new Error(`astronomy-engine: ${what} is never closed`);
+}
+
+/** The library's text with the eight tables emptied: `{ code, saved, tables }`. Throws when one is not found. */
+export function leanAstroText(text) {
+  const cuts = [];
+  const head = text.indexOf('\nconst vsop = {\n');
+  if (head < 0) throw new Error('astronomy-engine: `const vsop = {` is not in the library');
+  const close = text.indexOf('\n};', head);
+  for (const name of ASTRO_EMPTIED) {
+    const mark = `\n    ${name}: [`;
+    const at = text.indexOf(mark, head);
+    if (at < 0 || at > close || text.indexOf(mark, at + 1) >= 0) throw new Error(`astronomy-engine: the series of ${name} is not found once inside \`vsop\``);
+    const open = at + mark.length - 1;
+    cuts.push({ from: open, to: tableEnd(text, open, `the series of ${name}`), name });
+  }
+  if (!text.slice(head, close).includes('\n    Earth: [')) throw new Error('astronomy-engine: the series of Earth is not inside `vsop`');
+  const mark = '\nconst PlutoStateTable = [';
+  const at = text.indexOf(mark);
+  if (at < 0 || text.indexOf(mark, at + 1) >= 0) throw new Error('astronomy-engine: `const PlutoStateTable = [` is not found once');
+  const open = at + mark.length - 1;
+  cuts.push({ from: open, to: tableEnd(text, open, 'the table of Pluto\'s states'), name: 'Pluto' });
+  cuts.sort((a, b) => a.from - b.from);
+  let code = '';
+  let last = 0;
+  for (const cut of cuts) {
+    if (cut.from < last) throw new Error('astronomy-engine: two tables lie over one another');
+    code += `${text.slice(last, cut.from)}null`;
+    last = cut.to;
+  }
+  code += text.slice(last);
+  return { code, saved: text.length - code.length, tables: cuts.map((cut) => cut.name) };
+}
+
+/**
+ * What the files under src/ ask of the library, and every way they step outside the ruled use: `{ files, names,
+ * faults }`. `files`: `[{ path, source }]`. A fault is one line of text; the build fails on any.
+ */
+export function astroUse(files) {
+  const faults = [];
+  const names = new Set();
+  const users = [];
+  for (const file of files) {
+    if (!/\.tsx?$/.test(file.path) || /\.(test|d)\.tsx?$/.test(file.path)) continue;
+    const quoted = [...file.source.matchAll(ASTRO_NAME)].length;
+    if (quoted === 0) continue;
+    users.push(file.path);
+    const lineOf = (at) => file.source.slice(0, at).split('\n').length;
+    const imports = [...file.source.matchAll(/\bimport\s+(type\s+)?([^;'"]*?)\s*from\s*(['"])astronomy-engine\3/g)];
+    if (imports.length !== quoted) faults.push(`${file.path}: the library is named ${quoted} time(s) and asked for by a plain \`import { ... } from\` ${imports.length} time(s): no other way of reaching it is allowed`);
+    const spans = [];
+    for (const found of imports) {
+      spans.push([found.index, found.index + found[0].length]);
+      const list = /^\{([\s\S]*)\}$/.exec(found[2].trim());
+      if (!list) { faults.push(`${file.path}:${lineOf(found.index)}: the library is asked for whole or by a default name ("${found[2].trim().slice(0, 40)}"): a list of names alone is allowed`); continue; }
+      for (const raw of list[1].split(',').map((one) => one.trim()).filter((one) => one !== '')) {
+        const typed = Boolean(found[1]) || /^type\s/.test(raw);
+        const name = raw.replace(/^type\s+/, '');
+        if (/\sas\s/.test(name)) { faults.push(`${file.path}:${lineOf(found.index)}: "${raw}" renames a name of the library`); continue; }
+        if (typed) continue;
+        if (name === 'Body') continue;
+        if (!ASTRO_CALLED.includes(name)) faults.push(`${file.path}:${lineOf(found.index)}: \`${name}\` is not one of the ten functions the emptied library is proven for (${ASTRO_CALLED.join(', ')})`);
+        else names.add(name);
+      }
+    }
+    for (const found of file.source.matchAll(/\bBody\b/g)) {
+      if (spans.some(([from, to]) => found.index >= from && found.index < to)) continue;
+      const before = file.source.slice(Math.max(0, found.index - 40), found.index);
+      const after = file.source.slice(found.index + 4, found.index + 40);
+      const line = `${file.path}:${lineOf(found.index)}`;
+      const member = /^\s*\.\s*(\w+)/.exec(after);
+      if (member) { if (!ASTRO_BODIES.includes(member[1])) faults.push(`${line}: \`Body.${member[1]}\`: the product's library answers for ${ASTRO_BODIES.join(' and ')} alone`); continue; }
+      if (/^\s*\[/.test(after)) { faults.push(`${line}: \`Body[...]\`: a body is named by \`Body.Sun\` or \`Body.Moon\` alone`); continue; }
+      if (/\bas\s+$/.test(before)) { faults.push(`${line}: a value is cast to \`Body\``); continue; }
+      if (/\bexport\b[^;\n]*$/.test(before) && !/\bfunction\b|=>|\(/.test(before.slice(before.lastIndexOf('export')))) { faults.push(`${line}: \`Body\` is handed on by an export`); continue; }
+      if (!/:\s*$/.test(before)) faults.push(`${line}: \`Body\` stands neither before \`.Sun\` or \`.Moon\` nor as a type after a colon`);
+    }
+  }
+  return { files: users, names: [...names].sort(), faults };
+}
+
+/** The step for Vite's build: the library's one file before anything else reads it. */
+export function leanAstro() {
+  // By the file's last names, not under the root: node_modules may be a link to a folder elsewhere.
+  const file = `/${ASTRO_FILE}`;
+  const totals = { tables: 0, saved: 0 };
+  return {
+    name: 'lean-astro',
+    enforce: 'pre',
+    apply: 'build',
+    totals,
+    transform(code, id) {
+      if (!id.split('?')[0].replace(/\\/g, '/').endsWith(file)) return null;
+      const lean = leanAstroText(code);
+      totals.tables = lean.tables.length;
+      totals.saved = lean.saved;
+      return { code: lean.code, map: null };
     },
   };
 }

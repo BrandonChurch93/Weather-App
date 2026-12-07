@@ -178,3 +178,59 @@ test('lean: the product reads parts/PARTS.json in one place, for the fields that
   assert.ok(fields.length > 0);
   for (const field of fields) assert.ok(PARTS_SHIPPED.includes(field), `the product reads \`${field}\` of a row, which is not shipped`);
 });
+
+// THE SPACES BESIDE MARKS (the lead's ruling of Dec 6, 2026, 10:37 PM MT): the second step of the product's build,
+// `leanPieces(..., { marks: true })`. The tests above hold the first step as it was.
+const tight = (text, searched = []) => leanPieces([text], searched, { marks: true })[0];
+
+test('lean marks: the spaces beside a mark go, one stays between two words and between two signs', () => {
+  assert.equal(tight('\n  void main() {\n    gl_FragColor = vec4( a + b , 1.0 ) ;\n    if (x < 1.0 && y >= 2.0) { z = c ? d : e; }\n  }\n'), '\nvoid main(){\ngl_FragColor=vec4(a+b,1.0);\nif(x<1.0&&y>=2.0){z=c?d:e;}\n}\n');
+  // Two words keep one space, the first of theirs; a tab counts as a space.
+  assert.equal(tight('\n  uniform   highp\tfloat  uTime;\n  return  x;\n  else  y = 1.0;\n'), '\nuniform highp\tfloat uTime;\nreturn x;\nelse y=1.0;\n');
+  // Two signs keep one space: joined they would be another mark (`--`, `++`, `=-`) or open a note (`//`, `/*`).
+  assert.equal(tight('\n  float a = b - -c + +d;\n  a = -b;\n  a = b * -c;\n  a = b / /* n */ c;\n  a -= - b;\n'), '\nfloat a=b- -c+ +d;\na= -b;\na=b* -c;\na=b/c;\na-= -b;\n');
+  assert.equal(tight('\n  x = a - - b;\n  y = i++ + j;\n'), '\nx=a- -b;\ny=i++ +j;\n');
+});
+
+test('lean marks: a line of the preprocessor is never touched, nor the row after a ${...} inside one; the spaces beside a ${...} stay', () => {
+  assert.equal(tight('\n  #define A (b + c)\n  #define F(x) ( x * 2.0 )\n  #if defined( USE_X ) && ( Y > 1 )\n  float a = F( 1.0 );\n  #endif\n'), '\n#define A (b + c)\n#define F(x) ( x * 2.0 )\n#if defined( USE_X ) && ( Y > 1 )\nfloat a=F(1.0);\n#endif\n');
+  assert.deepEqual(leanPieces(['\n  #define ', ' NAME (x + 1.0)\n  float a = ', ' + 1.0 ;\n'], [], { marks: true }), ['\n#define ', ' NAME (x + 1.0)\nfloat a= ', ' +1.0;\n']);
+  assert.deepEqual(leanPieces(['\n  #define ', '', ' NAME (x)\n  float a ;\n'], [], { marks: true }), ['\n#define ', '', ' NAME (x)\nfloat a;\n']);
+  assert.deepEqual(leanPieces(['\n  float ', ' = 1.0;\n  vec3 ', ' ;\n'], [], { marks: true }), ['\nfloat ', ' =1.0;\nvec3 ', ' ;\n']);
+});
+
+test('lean marks: a held line stays as written, a searched word is never taken apart, and the text is at rest after one pass', () => {
+  assert.equal(tight('\n  float a = 1.0; // a note\n  vec3 b = vec3( 1.0 );\n', ['a = 1.0']), '\n  float a = 1.0; // a note\nvec3 b=vec3(1.0);\n');
+  assert.equal(tight('\n  see https://api.weather.gov/points/39.7, -105.0\n  #define LONG(a) \\\\\n     (a + 1.0)\n  float c = 1.0 ;\n'), '\n  see https://api.weather.gov/points/39.7, -105.0\n  #define LONG(a) \\\\\n     (a + 1.0)\nfloat c=1.0;\n');
+  const text = '\n  // a\n  float a = 1.0 - -b; // b\n\n  /* c\n d */\n  #define E ( 1 )\n  vec2 f = vec2( a , b ) ;\n\n';
+  assert.equal(tight(tight(text)), tight(text));
+});
+
+test('lean marks: in this repo the second step takes out spaces and tabs alone, no `#` line changes, and the text passes the strict check', () => {
+  const files = sourceFiles().map((file) => ({ path: relative(ROOT, file), source: readFileSync(file, 'utf8') }));
+  const searched = searchedIn(files);
+  let changed = 0;
+  let saved = 0;
+  for (const file of files) {
+    const lang = file.path.endsWith('.tsx') ? 'tsx' : 'ts';
+    // A file the first step leaves as written may still lose spaces to the second.
+    const first = leanSource(file.source, lang, searched.words) ?? { code: file.source };
+    const out = leanSource(file.source, lang, searched.words, { marks: true });
+    if (!out) { assert.equal(first.code, file.source, file.path); continue; }
+    // The same text once every space and tab is out of both: nothing but spaces and tabs went.
+    assert.equal(out.code.replace(/[ \t]/g, ''), first.code.replace(/[ \t]/g, ''), file.path);
+    // Every line of the preprocessor stands as the first step left it.
+    const hashes = (code) => code.split('\n').filter((line) => /^[ \t]*#(define|if|ifdef|ifndef|elif|else|endif|include|undef|extension|version|pragma)\b/.test(line));
+    assert.deepEqual(hashes(out.code), hashes(first.code), file.path);
+    // No two signs were joined: the marks of two characters are as many as before.
+    const joined = (code) => (code.match(/\+\+|--|\/\/|\/\*|\*\/|&&|\|\||[=!<>+\-*/%&|^]=|<<|>>/g) ?? []).length;
+    assert.equal(joined(out.code), joined(first.code), file.path);
+    for (const word of searched.words) assert.equal(out.code.split(word).length, first.code.split(word).length, `${file.path}: ${JSON.stringify(word)}`);
+    const key = (found) => JSON.stringify([found.fails, found.warns, found.shaders.map((shader) => [shader.textures, shader.interpolations])].map((one) => JSON.stringify(one).replace(/:\d+/g, ':L')));
+    assert.equal(key(scanSource(file.path, out.code)), key(scanSource(file.path, file.source)), file.path);
+    assert.equal(leanSource(out.code, lang, searched.words, { marks: true }), null, `${file.path} is at rest after one pass`);
+    if (out.code !== first.code) changed += 1;
+    saved += first.code.length - out.code.length;
+  }
+  assert.ok(changed >= 10 && saved > 10000, `${changed} files, ${saved} characters`);
+});

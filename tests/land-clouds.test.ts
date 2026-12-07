@@ -138,7 +138,7 @@ describe('the Map\'s glass clouds', () => {
     const arrival = (opacity: number, vapour: number): WorldObject['arrival'] => ({ way: 'form', share: 0.5, vapour, glass: 0, opacity, weatherBorn: false });
     expect(cloudGlows([body('map-clouds', 0, 0, 0.6, arrival(0, 1))], UV, SIZE[0], SIZE[1])).toEqual([]);
     expect(cloudGlows([body('map-clouds', 0, 0, 0.6, arrival(1, 0))], UV, SIZE[0], SIZE[1])).toEqual([]);
-    const half = cloudGlows([body('map-clouds', 0, 0, 0.6, arrival(1, 0.5))], UV, SIZE[0], SIZE[1])[0]!;
+    const half = cloudGlows([body('map-clouds', 0, 0, 0.6, arrival(1, 1))], UV, SIZE[0], SIZE[1])[0]!;
     expect(half.share).toBeCloseTo(MAP_CLOUDS.cloud.glow.share / 2, 12);
     expect(half.to).toEqual([...MAP_CLOUDS.cloud.glow.to]);
   });
