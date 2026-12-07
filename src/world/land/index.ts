@@ -4,22 +4,24 @@
 // laying of the stage, and hands it to the world's glass with a `solid` dress, as the family's bodies are handed.
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Matrix4, RGBAFormat, Vector2 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
+import type { InjectedClock } from '../../core/time';
 import type { SubsolarPoint } from '../../data/astro';
 import type { FieldGrid } from '../../data/fields';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartDrawer, PartFactory } from '../index';
+import { sliceBudget } from './budget';
 import { landReadSteps, landSamplersSteps, loadLandWhole, loadLandSheet, whole, type LandBaked, type LandSamplers, type LandSheet, type Steps } from './baked';
 import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { nightPicture, type NightPicture } from './night';
 import type { GridRectangle } from './projection';
 import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, TOWNS, WARM, WATER_CUT } from './settings';
-import { drawTowns, townSpecks, type TownsDrawn } from './towns';
+import { drawTowns, townSpecks, townsCutM, type TownsDrawn } from './towns';
 
 export { loadLand, loadLandWhole, landReadSteps, landSamplers, parseLandSheet, readStep, readingText, whole, type LandBaked, type LandReading, type LandSheet } from './baked';
 export { buildLandMesh, buildLandMeshOf, extentOfBox, landBox, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 export { nightLight, nightPicture, type NightPicture } from './night';
-export { drawTowns, shareOf, specksOfTown, townSpecks, townsTurns, type TownSpecks, type TownsDrawn } from './towns';
+export { drawTowns, shareOf, specksOfTown, speckOverCut, townSpecks, townsCutM, townsTurns, TOWNS_HOLD, TOWNS_VERT, type TownSpecks, type TownsDrawn } from './towns';
 export { gridOfTexel, landGrid, landPlace, planeOfGrid, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
 
 /** What the land is given by who registers it (the stage). Nothing here is a number of the land's own. */
@@ -46,6 +48,8 @@ export interface LandGiven {
    * never late: its frame is drawn again when the land is in (`settled`).
    */
   comeBars?: number;
+  /** The app's one live clock, for the slices' budget of time (./budget.ts); read in live frames alone. None: the slices go by count. */
+  clock?: InjectedClock;
   /**
    * Told once in each frame the land is handed the slab: how much of the land is there, 0 none, 1 the whole, between while
    * it comes. What stands on the land goes by it. In a capture it is 0 or 1 and nothing between.
@@ -111,6 +115,15 @@ function topPicture(bytes: Uint8Array, width: number, height: number, fine: bool
  */
 export interface LandDrawer extends PartDrawer { warm(frame: WorldFrame): void }
 
+/**
+ * How far under its place the land that comes late stands at `share` of its rise, metres (0 or less): from its highest
+ * point `COME.underM` under the resting water, eased, to its place. At share 0 nothing of it is over the water.
+ */
+export function comeDropM(share: number, highestM: number): number {
+  const come = share * share * (3 - 2 * share);
+  return come < 1 ? -(1 - come) * (highestM + COME.underM) : 0;
+}
+
 /** The drawer of the Map's land. */
 export function landPart(given: LandGiven): (...context: Parameters<PartFactory>) => LandDrawer {
   return (context) => {
@@ -135,8 +148,10 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     // The build in hand (one at a time), and the body each of the frame's objects is shown by, set in the frame's first pass.
     let making: { key: string; steps: Steps<Built> } | null = null;
     const shown: (Built | null)[] = [];
-    // The slices a live frame may still do (`WARM.shownSlices` in all: the build's first, the reading's with what is left).
-    let slices = 0;
+    // The slices a live frame may still do (./budget.ts: by the last frame's time, and on a fast frame `WARM.shownSlices` in
+    // all: the build's first, the reading's with what is left), and the frame the budget was begun for.
+    const budget = sliceBudget(given.clock ?? null);
+    let budgetFrame: WorldFrame | null = null;
     const ask = (): void => {
       if (asked) return;
       asked = true;
@@ -215,8 +230,8 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         const wallM = object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2;
         making = { key: want, steps: own ? make(fields, laying.lay, wallM, samplers!, baked!.sheet.country, landBox(baked!), true) : make(fields, laying.lay, wallM, small!, sheet!.country, sheet!.first!.box, false) };
       }
-      let made: Built | null = null;
-      if (live) { for (; slices > 0 && !made; slices--) { const step = making.steps.next(); if (step.done) made = step.value; } }
+      let made = null as Built | null;
+      if (live) { const steps = making.steps; budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
       else made = whole(making.steps);
       if (!made) return stands;
       making = null;
@@ -228,6 +243,8 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
     return {
       passes: GLASS_PASSES,
       draw(pass) {
+        // Every live frame begins the slices' budget, with the slab or without: the last frame's time is this clock's.
+        if (pass.name === GLASS_PASSES[0] && !pass.frame.format.capture) { budget.begin(); budgetFrame = pass.frame; }
         if (pass.objects.length === 0) return;
         if (pass.name === GLASS_PASSES[0]) draws = 0;
         ask();
@@ -235,9 +252,9 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
         const first = pass.name === GLASS_PASSES[0], live = !pass.frame.format.capture;
         if (first) {
           // Which body this frame shows. A capture's is the country's own and nothing else, its reading and its build made on
-          // the spot. A live frame never stops for either: it does `WARM.shownSlices` slices, of the build in hand or else of
+          // the spot. A live frame never stops for either: it does its budget of slices (./budget.ts), of the build in hand or else of
           // the reading, and shows the first body until the country's own is whole.
-          slices = live ? WARM.shownSlices : 0;
+          if (live) budget.allow(WARM.shownSlices);
           if (given.first === 'only') fine = false;
           else if (live) fine = samplers !== null;
           else {
@@ -247,7 +264,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           shown.length = 0;
           if (fields) for (const object of pass.objects) shown.push(bodyFor(pass.frame, object, fields, live));
           // What the build left of the frame's slices goes to the reading.
-          if (given.first !== 'only') for (; slices > 0 && !samplers && baked; slices--) walk();
+          if (live && given.first !== 'only' && baked && !samplers) budget.spend(walk);
           const bars = pass.frame.motionBars, comeBars = given.comeBars ?? 0;
           if (!shown.some((one) => one !== null)) {
             // No land in this frame. In a live frame the land that comes after it comes late, from the beginning.
@@ -271,8 +288,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole;
           // 12, Now to Map: "The slab rises out of the sea as a rigid whole"): from its highest point `COME.underM` under the
           // resting water to its place.
-          const come = share * share * (3 - 2 * share);
-          model.makeTranslation(one.middle[0], come < 1 ? -(1 - come) * (one.land.highest.y + COME.underM) : 0, one.middle[1]);
+          model.makeTranslation(one.middle[0], comeDropM(share, one.land.highest.y), one.middle[1]);
           // A line's width is the screen's (device pixels). A live frame may be drawn coarser than the screen (the level's cap):
           // the width is then told in the frame's own pixels. A capture is drawn at the screen's own ratio. While the lines
           // grow in, both of the line's two widths are drawn in by the same length, so a line begins as none and is never a
@@ -283,18 +299,21 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
           // The eye's own pass takes the top and the wall; the pass of what faces away and the water's mirror take the foot and the wall.
           if ((pass.name === FRONT_PASS ? one.front : one.under).draw(pass, model)) draws += 1;
           // The towns' lights lie on the top: in the eye's pass, after the body, grown in with its lines and cut at the water with it.
-          if (pass.name === FRONT_PASS) one.towns?.draw(pass.camera, model, { share: grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : WATER_CUT.levelM, ...(pass.frame.events ? { events: pass.frame.events } : {}), reducedMotion: pass.frame.reducedMotion, motionBars: pass.frame.motionBars });
+          if (pass.name === FRONT_PASS) one.towns?.draw(pass.camera, model, { share: grow * grow * (3 - 2 * grow), cutM: given.uncut ? -1e9 : townsCutM(share, WATER_CUT.levelM), ...(pass.frame.events ? { events: pass.frame.events } : {}), reducedMotion: pass.frame.reducedMotion, motionBars: pass.frame.motionBars });
         });
       },
       warm(frame) {
         if (frame.format.capture) return;
         ask();
-        walk();
+        // One budget a frame: a frame that showed the slab has begun it, and the work ahead takes what that left.
+        if (budgetFrame !== frame) { budget.begin(); budgetFrame = frame; }
+        budget.allow(WARM.aheadSlices);
+        if (baked && !samplers) budget.spend(walk);
       },
       settled: () => reading, // the world's seam (src/world/index.ts, `PartDrawer.settled`): the one read, come or failed
       info() {
         const one = [...built.values()][0];
-        return { asked, failed, read: baked !== null, firstRead: small !== null, ahead: samplers !== null, first: one ? !one.fine : false, share, grow, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, towns: one?.towns?.towns ?? 0, specks: one?.towns?.specks ?? 0 };
+        return { slices: budget.info(), asked, failed, read: baked !== null, firstRead: small !== null, ahead: samplers !== null, first: one ? !one.fine : false, share, grow, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, towns: one?.towns?.towns ?? 0, specks: one?.towns?.specks ?? 0 };
       },
       dispose() { for (const one of built.values()) scrap(one); built.clear(); },
     };
