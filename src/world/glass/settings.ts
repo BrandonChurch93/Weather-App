@@ -368,7 +368,7 @@ export const GLASS = {
     iphone: { high: [0, 1, 1], medium: [0, 1, 1], low: [2, 1, 3] },
   } as Record<'desktop' | 'ipad' | 'iphone', Record<'high' | 'medium' | 'low', readonly [number, number, number]>>,
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape
-  routes: ['full', 'single', 'light', 'three-transmission'],
+  routes: ['full', 'single', 'light'],
   // The most pieces one dressed mesh may name (GlassMesh.piece): the length of the vertex shader's list of places.
   piecesMost: 8,
   // The most lights of its own one dressed body may be given for a draw (GlassDress.inner): the length of the
