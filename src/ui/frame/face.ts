@@ -122,7 +122,12 @@ export const UNDER_ID = 'under:';
 // reads `panel`), the interface hands the canvas no icon of the screen in view whose centre stands on a glass panel
 // of that screen: today Search's row icons on Desktop and iPad, which stand on its list. The flag is struck, and
 // this filter with it, when the icons are drawn there.
+// ENDED FOR SEARCH'S ROWS ALONE (the lead, Dec 6, 2026, 10:35 PM MT): the canvas draws those over their glass now
+// (`icon('d', 'I07', 'row')` reads `over` true in tests/small-glyphs.test.ts), so the icons that stand on the panels
+// named in `ICONS_DRAWN_OVER` are handed. Every other glass panel of a screen keeps the flag until its glyph is drawn.
 export const STAND_IN_ICONS_ON_PANELS = true;
+/** The glass panels of a screen whose icons the canvas draws over the glass: the flag above no longer holds theirs back. */
+export const ICONS_DRAWN_OVER: readonly string[] = ['search-list', 'search-row-lit'];
 
 type Box = { x: number; y: number; width: number; height: number };
 /** Whether the centre of `rect` stands inside `on`. */
@@ -251,8 +256,8 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   const named = <T extends { rect: Box }>(icon: T): T & { panel?: string } => onPanel(icon, out.panels);
   const below = address.route === 'search' && wide && under !== null ? iconsOf(underPropsOf(props, under)).filter((icon) => !cut(icon.rect)).map((icon) => named({ ...icon, id: `${UNDER_ID}${icon.id}` })) : [];
   // STAND-IN (`icons-on-panels`): an icon of the screen in view whose centre stands on a glass panel of that screen is
-  // not handed while the canvas draws the small icons under the panels.
-  const glass = STAND_IN_ICONS_ON_PANELS && panelsOf ? panelsOf(props).filter((panel) => panel.kind === 'glass').map((panel) => panel.rect) : [];
+  // not handed while the canvas draws the small icons under the panels. Search's list and its lit row are out of it.
+  const glass = STAND_IN_ICONS_ON_PANELS && panelsOf ? panelsOf(props).filter((panel) => panel.kind === 'glass' && !ICONS_DRAWN_OVER.includes(panel.id)).map((panel) => panel.rect) : [];
   const own = iconsOf(props).filter((icon) => !glass.some((rect) => centreIn(icon.rect, rect))).map(named);
   // The numbers' cross of a move (cross.ts): the other side's icons stand with this side's, each by its own share
   // (`phase`, the screens' `partShown` for that side), so an icon goes as its number goes and none changes at a cut.

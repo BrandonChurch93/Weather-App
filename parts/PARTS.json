@@ -167,7 +167,7 @@
       "state": "stand-in",
       "file": "src/ui/frame/face.ts",
       "sha256": "cfccc3db0b05efdfb8f29eaaed942caee1d203b7522b7298ff1f107be69342db",
-      "says": "The interface hands the canvas no small icon of the screen in view whose centre stands on a glass panel of that screen: today Search's row icons on Desktop and iPad, which stand on its list, so the list shows its rows without their icons (on iPhone, Search hands the canvas no glass panel, so nothing is held back there; its plain dark screen covers the canvas as before). It stands because the canvas draws the small icons before the panels, so such an icon would lie under the panel's glass and show as a soft smear through it. Struck, and the filter with it, when the small icons have a pass after the panels' (after `over`)."
+      "says": "The interface hands the canvas no small icon of the screen in view whose centre stands on a glass panel of that screen, Search's list and its lit row apart: the canvas draws the icons of those over their glass now, so Search's rows show their icons on Desktop and iPad (ended for them alone by the lead, Dec 6, 2026, 10:35 PM MT). No other screen hands the canvas a glass panel today, so the filter holds nothing back in any frame; it stands for a panel that comes before its glyph is drawn over glass. Struck, and the filter with it, when every glyph that can stand on a panel is drawn in the pass after the panels'."
     },
     {
       "name": "ring-of-light",
