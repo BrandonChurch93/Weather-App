@@ -21,6 +21,12 @@ export const SCULPTURE_WIDTH_M = 0.318;
 export const LEVEL_SHARE = 0.2;
 
 export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 0.06 };
-export const HALO: InShare = { x: 0, y: 0.62, z: -0.2, w: 1.68, h: 0.04, d: 0.02 };
+/** The ring of light's width as a share of the sculpture's (read on the picture: the ring stands out past the crystal on both sides). */
+export const HALO_WIDTH_SHARE = 1.68;
+/**
+ * The ring's box: a SQUARE centred on the sculpture (the lead's order of Dec 6, 2026, 5:35 PM MT: the ring is the world's bow
+ * drawer in a round pale setting, which asks a square), as tall in metres as it is wide, a little behind the crystal.
+ */
+export const HALO: InShare = { x: 0, y: 0, z: -0.2, w: HALO_WIDTH_SHARE, h: HALO_WIDTH_SHARE / SCULPTURE_HEIGHT_SHARE, d: 0.02 };
 export const THERMOMETER: InShare = { x: 0.64, y: -0.35, z: 0, w: 0.07, h: 0.57, d: 0.07 };
 export const SEA_SMOKE: FarBox = { bearingDeg: 0, lowDeg: 0, highDeg: 2, widthDeg: 100, distanceM: 60, depthShare: 0.02 };
