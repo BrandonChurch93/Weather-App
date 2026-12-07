@@ -88,9 +88,9 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
  * with sun: the sun behind I17's dark cloud and bolt). A row: [the body behind's share of the span (the sun's as `PAIRS` has it, the moon's as I09's `moonShare`), the cloud's width as a share of the span,
  * and, where the three bodies would pass the table's 6,000 triangles (I14: the sun 2,208, three drops 1,080 and the cloud 3,380 are 6,668), how fine the cloud is cut at medium size in place of
  * `CLOUD.detail`'s 12 (10: 2,420 triangles, so 5,708)].
- * THREE BODIES IN THE TABLE'S TWO DRAWS, as I19 has them: the body behind and what hangs under the cloud are one mesh of pieces under the body behind's dress, each piece told its look (`looks`, [share
- * of the dress's pale body, share of its absorb colour]: the sun its amber, a drop clear, the bolt the pale body and no amber); then the cloud. WHAT THE ONE DRESS COSTS: the drops and the bolt take
- * the sun's or the crescent's blur, rim and reach in place of their own (`DROPS`, `BOLT`).
+ * THREE BODIES IN THREE DRAWS, one more than the table's two (the lead's ruling of Dec 7, 2026, 4:18 PM MT: the first making, the body behind and what hangs under the cloud as one mesh under the body
+ * behind's dress, met four programs no other icon has): the body behind is drawn first as a pair's is (`PAIRS`), then I12's cloud and drops or I17's dark cloud and bolt as they stand on their own
+ * plates, each in the dress it has there. No dress of the three's own, so no program of their own.
  * FIRST MAKING, by measure on the three approved platform pictures at their full 2,816 px (+-10 px), the span taken as the icon's own width (cloud's left edge to the body behind's right edge):
  *   I14: span 850; the cloud 814 wide, its middle 0.02 left of the icon's; the sun's ray tips 220 from its middle (0.52 of the span across them), the ball 100; the sun's middle 0.246 right of the
  *   icon's and 0.16 over the cloud's. I15: span 841; the cloud 790 wide, 0.018 left; the crescent's outer circle (through its two horn tips and its left side) 175 in radius (I09's meaning: 0.495),
@@ -100,7 +100,6 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
  * NOT BUILT: the showers' bursts (MOTION 4.5: between bursts one lane rains; the screen's one timetable): all three lanes rain as I12's do. The lightning (as I17).
  */
 export const TRIOS: Readonly<Record<string, readonly [number, number, number?]>> = { I14: [0.52, 0.96, 10], I15: [0.495, 0.94], I18: [0.53, 0.86] };
-export const TRIO_LOOKS = { behind: [0, 1], drop: [0, 0], bolt: [1, 0] } as const;
 
 /**
  * I07, Stars ("Clear night, moon down"): five stars of clear glass over the plate, each of eight points (four long, four short between them), with a ridge down each point.
@@ -989,8 +988,8 @@ export const PLACES = {
   // Group 2 (`RAINS`): the cloud where I12's stands.
   I11: { cloud: [0, 0.16, 0] }, I13: { cloud: [0, 0.16, 0] },
   // Group 2's three of three bodies (`TRIOS`): the body behind at I03's depth; a drop's place is its lane's (`DROPS.lanes`), so `drop` is the icon's middle.
-  I14: { sun: [0.246, 0.31, -0.12], cloud: [-0.02, 0.15, 0], drop: [0, 0, 0] },
-  I15: { moon: [0.292, 0.289, -0.12], cloud: [-0.018, 0.14, 0], drop: [0, 0, 0] },
+  I14: { sun: [0.246, 0.31, -0.12], cloud: [-0.02, 0.15, 0] },
+  I15: { moon: [0.292, 0.289, -0.12], cloud: [-0.018, 0.14, 0] },
   I18: { sun: [0.243, 0.203, -0.12], cloud: [-0.072, 0.117, 0], bolt: [-0.07, -0.28, 0] },
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
