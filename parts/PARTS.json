@@ -398,7 +398,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/clouds.ts",
-      "sha256": "29bf498e411b380caf2e3ead40506830f04a9b440f10d7baccd586e1a990868d",
+      "sha256": "e0baa5dde5256af87fb2603ba7be2cb07f96a3ee18157352c261cbfaf57b6c4a",
       "says": "The glass clouds over the map; the one over the place in view is the showcase (MOTION 8.2, 12.7; approved 09). Built Dec 6, 2026: the world's own glass cloud by import (the glass's lobes, its fit and its builder in src/world/glass/shape.ts, dressed by src/world/glass/dress.ts; nothing of the glass is copied), fitted to the width and the height of the box the stage hands (src/scenes/map/index.ts keeps where it hangs, how large it is and when it is there), leaned back 45 degrees so the pitched view meets its side, with white vapour inside by the land's own numbers (MAP_CLOUDS in src/world/land/settings.ts). One body of 4,500 triangles and one grade at every level of the device. It is drawn in the pass after the scene and its panels (`over-glass`), where the picture behind the glass holds the land; it has no image in the sea. It throws a pale blue light on the land under it, in the land's picture of its light (src/world/land/night.ts). FIRST LOOK, not gated. Not here yet: the rain's moving patch (the light stands still and has no grain), the banks of the Cloud layer, the fog bank off the northwest coast, the late rise with the land for a built rider (the world applies the carriers' riding to stand-ins alone)."
     },
     {
@@ -1070,7 +1070,7 @@
       "unit": "map",
       "state": "built",
       "file": "src/world/land/clouds.ts",
-      "sha256": "29bf498e411b380caf2e3ead40506830f04a9b440f10d7baccd586e1a990868d",
+      "sha256": "e0baa5dde5256af87fb2603ba7be2cb07f96a3ee18157352c261cbfaf57b6c4a",
       "says": "The Map's storm cells, one over each warned storm's place as the values tell it, none where no place is told (SCREENS section 4; MOTION 8.2; approved 09). Built Dec 6, 2026 by the drawer of `map-clouds`: the world's own glass cloud by import, fitted to the stage's box and leaned as the cloud is, in a darker dress (dense dim vapour to the wall) holding a violet light at rest (the glass's own inner light; MAP_CLOUDS.cell in src/world/land/settings.ts), and throwing a violet light on the land under it (src/world/land/night.ts). One body of 4,500 triangles and one grade at every level of the device; drawn in the pass after the scene and its panels. FIRST LOOK, not gated. THE BOLT IN THE CELL IS NOBODY'S YET: its place is left (no stroke is drawn, and the violet light does not swell or strike: `lightning.glow` and `lightning.strike` wait for the screen's one timetable). Not here yet: the rise of the glow on hover, the grain of the light on the land, the late rise with the land for a built rider."
     },
     {

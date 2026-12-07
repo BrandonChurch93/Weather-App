@@ -22,7 +22,7 @@ const RAD = Math.PI / 180;
  * picture behind the glass holds the land (in `glass` it holds the sea alone: the land is glass too, drawn in that pass,
  * and a clear cloud over it showed the dark sea under the land). No image in the sea: a cloud stands over the land.
  */
-const PASSES_OF_A_CLOUD = ['glass-back', GLASS_OVER_PASS as PassName] as const;
+const passesOfACloud = (): readonly [PassName, PassName] => ['glass-back', GLASS_OVER_PASS as PassName];
 
 export type MapCloudKind = 'cloud' | 'cell';
 
@@ -57,16 +57,17 @@ export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonl
   };
 }
 
-/** The drawer of the Map's clouds of one kind: each object of the part is one body, kept by its size and the level. */
+/** The drawer of the Map's clouds of one kind: each object of the part is one body, kept by its size. */
 export function mapCloudPart(kind: MapCloudKind): PartFactory {
   return (context): PartDrawer => {
     const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number }>();
     const model = new Matrix4(), euler = new Euler(), lean = new Matrix4().makeRotationX(-MAP_CLOUDS.leanDeg * RAD);
+    const passes = passesOfACloud();
     let draws = 0, triangles = 0, bodies = 0;
     return {
-      passes: PASSES_OF_A_CLOUD,
+      passes,
       draw(pass) {
-        if (pass.name === PASSES_OF_A_CLOUD[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; }
+        if (pass.name === passes[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; }
         for (const object of pass.objects) {
           const arrival = object.arrival;
           // Not there yet (or gone): nothing of it is drawn.
