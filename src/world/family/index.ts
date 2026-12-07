@@ -16,7 +16,7 @@ import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, dropMesh, crescentForm,
 import { cloudSlide, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARCH_SUN, ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARCH_SUN, ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DOME_PLATES, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -170,6 +170,15 @@ export function plateAt(plate: WorldObject, frame: WorldFrame, count: number): {
   const move = plateMove(upwindSteps(index, count, frame.air.windFromDeg, frame.camera.headingDeg), loopAt(frame.motionBars), widthM, frame.reducedMotion, frame.air.windMph);
   const y = plate.at.position[1] - PLATE.draughtShare * thickM + move.liftM;
   return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg, widthM, thickM, topY: y + plateTop(widthM, thickM).dish, restTopY: y - move.liftM + plateTop(widthM, thickM).dish };
+}
+
+/**
+ * Where a plate that lies still stands (the domes' plates of Places, the stage's row `dome-plates`; the lead's word of Dec 7, 2026, 10:43 AM MT): its own box as the stage set it, with none of the
+ * row's rise, tip or draught. `plateAt`'s own words; `plateAt` keeps its meaning.
+ */
+export function boxPlateAt(plate: WorldObject): ReturnType<typeof plateAt> {
+  const widthM = plate.box[0] * plate.at.scale[0], thickM = plate.box[1] * plate.at.scale[1], [x, y, z] = plate.at.position, topY = y + plateTop(widthM, thickM).dish;
+  return { x, y, z, tipDeg: 0, widthM, thickM, topY, restTopY: topY };
 }
 
 /** How many times a touched object's rim is brighter (kit/spec/MOTION.md 9.6: 1.15 under a pointer). 1 with no touch; never under 1: a hovered rim never goes darker. */
@@ -357,13 +366,15 @@ export function rowCost(format: { layout: string; tier: string; capture: boolean
   return format.capture || format.tier === 'final' ? null : ROW_COST[format.layout]?.[format.tier] ?? null;
 }
 
-export function createPlatesDrawer(context: PartContext): PartDrawer {
+/** `part`: the row whose plates this drawer draws: the week row's (`platforms`, which float by `plateAt` and take the row's cost by level), or the domes' (`DOME_PLATES`, which lie still in their own boxes, `boxPlateAt`). */
+export function createPlatesDrawer(context: PartContext, part = 'platforms'): PartDrawer {
+  const row = part === 'platforms', costOf = (format: WorldFrame['format']) => (row ? rowCost(format) : null);
   const clothes = wardrobe(context);
   const model = new Matrix4(), turn = new Matrix4(), lean = new Matrix4();
   let last = { plates: 0, trianglesEach: 0, drawsEach: 0 };
   // One plate's place and dress in a frame, its rim turned as the row's level says (`ROW_COST`): what the draw takes and what the door makes, by the one key.
   const dressed = (plate: WorldObject, frame: WorldFrame, count: number, turned: PlateTurn) => {
-    const at = plateAt(plate, frame, count);
+    const at = row ? plateAt(plate, frame, count) : boxPlateAt(plate);
     // A plate drawn 48 CSS px wide or less is small and stays at the light grade (ruling D77).
     const far = Math.hypot(frame.camera.position[0] - at.x, frame.camera.position[2] - at.z);
     const scale: Scale = (at.widthM * frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
@@ -379,15 +390,15 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
     // Dec 7, 2026, 4:41 AM MT): everything is made at 'empty' (or with no step named) and NOTHING at 'fill', so the door asked a second time makes no geometry again.
     warmBuffers(_renderer, layout, frame, step?: 'empty' | 'fill') {
       if (!frame || step === 'fill') return false;
-      const plates = frame.objects.filter((object) => object.part === 'platforms');
-      const turns = new Set<PlateTurn>([rowCost(frame.format)?.plate ?? PLATE, ...(frame.format.capture ? [] : Object.values(ROW_COST[layout] ?? {}).map((row) => row.plate ?? PLATE))]);
+      const plates = frame.objects.filter((object) => object.part === part);
+      const turns = new Set<PlateTurn>([costOf(frame.format)?.plate ?? PLATE, ...(frame.format.capture || !row ? [] : Object.values(ROW_COST[layout] ?? {}).map((row) => row.plate ?? PLATE))]);
       for (const turned of turns) for (const plate of plates) if (dressed(plate, frame, plates.length, turned).one.dress.warmBuffers()) return true;
       return false;
     },
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) clothes.next();
       writeNear(pass);
-      const cost = rowCost(pass.frame.format), turned = cost?.plate ?? PLATE;
+      const cost = costOf(pass.frame.format), turned = cost?.plate ?? PLATE;
       if (cost && !cost.platePasses.includes(pass.name)) return;
       const plates = pass.objects.filter(here);
       for (const plate of plates) {
@@ -402,7 +413,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
         last = { plates: plates.length, trianglesEach: one.triangles, drawsEach: 1 };
       }
     },
-    info: () => ({ family: 'platforms', ...last }),
+    info: () => ({ family: part, ...last }),
     dispose: () => clothes.dispose(),
   };
 }
@@ -691,6 +702,8 @@ export function createCrystalDrawer(): PartFactory {
 export function registerFamilyParts(register: (name: string, factory: PartFactory) => void): void {
   register('platforms', createPlatesDrawer);
   register('small-icons', createIconsDrawer);
+  // The domes' plates of Places (the stage's row; the lead's word of Dec 7, 2026, 10:36 AM MT): the row's plate, still, in the stage's box.
+  register(DOME_PLATES, (context) => createPlatesDrawer(context, DOME_PLATES));
   // The Moon screen's ball (the stage's row; a seam the lead granted Dec 7, 2026, 11:22 AM MT): the icons' own drawer and door, asked by the row's name.
   register(MOON_BALL.screen.row, (context) => createIconsDrawer(context, MOON_BALL.screen.row));
   // The Moon screen's stars (the stage's row, one object a star; the same grant): I07's star, one to a box.

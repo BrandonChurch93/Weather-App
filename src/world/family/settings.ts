@@ -81,6 +81,9 @@ export type PlateCode = BuiltCode | (typeof PLATE_CODES)[number];
  * one a star: `rgb` its colour, linear, before exposure, at the moon's fitted sun height (index.ts, moonShare, holds light times exposure there); `radius`: the bell's soft
  * radius, a share of the span; `amount`: how many times `rgb` at the middle (over 1 the middle stands at white and the bell's skirt is the bloom).
  */
+/** THE DOMES' PLATES OF PLACES (the stage's row; approved Desktop 16; the lead's word of Dec 7, 2026, 10:36 AM MT): the week row's plate (`PLATE`), still, as wide and as thick as the stage's box. First making. */
+export const DOME_PLATES = 'dome-plates';
+
 /**
  * THE SUN SCREEN'S SUN ON THE ARCH (the stage's row `arch-sun`; a seam the lead granted Dec 7, 2026, 11:22 AM MT; approved Desktop 7: an amber ball with a ring of pointed rays, lit from
  * within, upright in the arch's plane): I01's sun as wide as the stage's box, tip to tip, with I01's dress and inner light. First making.
