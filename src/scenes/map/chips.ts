@@ -125,8 +125,8 @@ function landScale(config: AppConfig): number {
 
 /**
  * How far the rest camera stands from Denver's spot on the land along its line of sight, metres: `camera.map.<layout>.sightM` over the
- * layout's share (`LAND_ON_STAGE`). `sightM` itself is the camera's distance from Denver's cloud (MOTION 12.7 takes it from the cloud's
- * drawn width), so the cloud stands on the same line, nearer (`mapRaised`).
+ * layout's share (`LAND_ON_STAGE`). `sightM` itself is the distance at which a sculpture of its own size is drawn as wide as the
+ * pictures draw Denver's cloud (MOTION 12.7). The cloud itself hangs at its own seat (`CLOUD_MID_OVER_LAND_M`, ./settings.ts), its own size.
  */
 function landSight(config: AppConfig, layout: Layout): number {
   return cameraConfig(config).map[layout].sightM / LAND_ON_STAGE[layout].widthShare;
@@ -136,19 +136,6 @@ function landSight(config: AppConfig, layout: Layout): number {
 function denverOnStage(layout: Layout): { x: number; z: number } {
   const place = LAND_ON_STAGE[layout];
   return { x: place.denverX / place.widthShare, z: place.denverZ / place.widthShare };
-}
-
-/**
- * A point of the top face raised on the rest camera's line of sight to where a sculpture stands: the sculptures keep their own size
- * and their own distance from the camera (`sightM` for Denver's cloud), so each stands over its point of the land on the line the rest
- * camera sees that point by, the layout's share of the way from the camera. At a share of 1 it is the point itself.
- */
-export function mapRaised(config: AppConfig, layout: Layout, ground: readonly [number, number, number]): [number, number, number] {
-  const share = LAND_ON_STAGE[layout].widthShare;
-  const pitch = cameraConfig(config).map.pitchDeg * RAD;
-  const sight = landSight(config, layout);
-  const camera: [number, number, number] = [0, SLAB_THICK_M + sight * Math.sin(pitch), sight * Math.cos(pitch)];
-  return [camera[0] + (ground[0] - camera[0]) * share, camera[1] + (ground[1] - camera[1]) * share, camera[2] + (ground[2] - camera[2]) * share];
 }
 
 /**
@@ -267,7 +254,7 @@ export function mapViewOf(view: string | null, format: MapFrame, config: AppConf
 
 /**
  * The Map's one camera for a frame and a view. With no view it is the rest camera of MOTION 12.7, looking down at Denver's spot on the
- * slab's top face from `landSight` (`sightM` over the layout's share: `sightM` from Denver's cloud, which stands on the line). With a view it keeps its pitch and its lens, stands nearer or farther along its line of sight as the
+ * slab's top face from `landSight` (`sightM` over the layout's share). With a view it keeps its pitch and its lens, stands nearer or farther along its line of sight as the
  * view is narrower or wider than the opening one, and moves over the slab so that the view's middle is seen at the frame's middle.
  */
 export function mapCamera(config: AppConfig, format: MapFrame, view: string | null): MapCamera {

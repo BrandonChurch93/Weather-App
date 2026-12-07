@@ -8,7 +8,7 @@ import type { AppConfig } from '../src/core/config';
 import type { WorldFrame, WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { BACK_CLOUD } from '../src/scenes/cloudy/settings';
-import { CELL_HEIGHT_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, FALL_FOOT_M, FALL_GAP_VALUE, FALL_WIDTH_SHARE, SLAB_THICK_M } from '../src/scenes/map/settings';
+import { CELL_HEIGHT_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_MID_OVER_LAND_M, FALL_FOOT_M, FALL_GAP_VALUE, FALL_WIDTH_SHARE, SLAB_THICK_M } from '../src/scenes/map/settings';
 import { SUN as PARTLY_SUN, SCULPTURE_WIDTH_M as PARTLY_WIDTH_M } from '../src/scenes/partly_cloudy/settings';
 import { SUN as SHOWERS_SUN } from '../src/scenes/showers/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
@@ -86,7 +86,7 @@ describe('the Map: the rain in its own box under Denver\'s cloud', () => {
       for (const capture of [true, false]) {
         const frame = staged('/map?kind=rainbow', size, capture);
         const rain = one(frame, 'world.rain'), cloud = one(frame, 'map.cloud.denver');
-        const width = config.world.sculptureWidthM;
+        const width = cloud.box[0];
         expect(rain.part).toBe('rain');
         expect(rain.at.position[0]).toBe(cloud.at.position[0]);
         expect(rain.at.position[2]).toBe(cloud.at.position[2]);
@@ -95,7 +95,7 @@ describe('the Map: the rain in its own box under Denver\'s cloud', () => {
         expect(rain.box[0]).toBeCloseTo(width * FALL_WIDTH_SHARE, 12);
         expect(rain.box[2]).toBeCloseTo(width * CLOUD_DEPTH_SHARE, 12);
         expect(rain.values[FALL_GAP_VALUE]).toBeCloseTo(rain.box[1], 12);
-        expect(rain.box[1]).toBeGreaterThan(CLOUD_OVER_SLAB_M - 1e-9);
+        expect(rain.box[1]).toBeCloseTo(SLAB_THICK_M + CLOUD_MID_OVER_LAND_M - cloud.box[1] / 2 - FALL_FOOT_M, 12);
       }
     }
   });

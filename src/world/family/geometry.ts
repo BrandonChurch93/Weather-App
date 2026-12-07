@@ -1,7 +1,7 @@
 // The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
-import { BOLT, CLOUD, CRYSTAL, DROPS, MOON, MOON_BALL, PLATE, SMALL_GLASS, STARS, SUN } from './settings';
+import { BOLT, CLOUD, CRYSTAL, DROPS, MOON, MOON_BALL, PLATE, SMALL_GLASS, STARS, SUN, type PlateTurn } from './settings';
 
 export type Scale = 'medium' | 'small';
 
@@ -75,11 +75,11 @@ export function pieced(meshes: readonly FamilyMesh[]): FamilyMesh {
 }
 
 /** The plate: a clear disc with a wide rolled lip standing over a sunk flat top. Its middle is the origin. */
-export function plateMesh(widthM: number, thickM: number): FamilyMesh {
+export function plateMesh(widthM: number, thickM: number, turned: PlateTurn = PLATE): FamilyMesh {
   const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = (widthM * PLATE.rimWidthShare) / 2, flat = SMALL_GLASS.flatRadiusM;
   const dish = Math.min(widthM * PLATE.dishDepthShare, rr), floor = h - dish;
   const profile: [number, number, number][] = [[0, -h, flat], [(R - a) / 2, -h, flat], [R - a, -h, flat]];
-  for (let s = 1; s <= PLATE.arcSteps; s++) { const t = (Math.PI / 2) * (s / PLATE.arcSteps - 1); profile.push([R - a + a * Math.cos(t), -(h - a) + a * Math.sin(t), a]); }
+  for (let s = 1; s <= turned.arcSteps; s++) { const t = (Math.PI / 2) * (s / turned.arcSteps - 1); profile.push([R - a + a * Math.cos(t), -(h - a) + a * Math.sin(t), a]); }
   // The side wall between the foot's rounding and the rolled rim: a named count of shallow rounds, one over the other (the lead's order of Dec 6, 2026, 4:47 AM MT, A: the picture's wall carries
   // two or three level lines). Each is an arc that turns a named angle up and down from the level, widest at its middle, so the plate's width is unmoved; where two meet the face turns back: a level line.
   // With no rounds the wall is flat glass, seen through as a slab, as before.
@@ -97,8 +97,8 @@ export function plateMesh(widthM: number, thickM: number): FamilyMesh {
   // It turns over past its crown by a named angle and hollows into the dish by a round of its own that ends flat on the floor (no crease); where the dish is too shallow for that round the bead ends on the floor as before.
   const turn = PLATE.lipTurnDeg * (Math.PI / 180), hollow = dish / (1 - Math.sin(turn)) - rr;
   const end = hollow > 0 ? turn : Math.PI - Math.asin(1 - dish / rr);
-  const half = PLATE.rimSteps / 2;
-  for (let s = 0; s <= PLATE.rimSteps; s++) { const t = s <= half ? (Math.PI / 2) * (s / half) : Math.PI / 2 + (end - Math.PI / 2) * ((s - half) / half); profile.push([R - rr + rr * Math.cos(t), h - rr + rr * Math.sin(t), rr]); }
+  const half = turned.rimSteps / 2;
+  for (let s = 0; s <= turned.rimSteps; s++) { const t = s <= half ? (Math.PI / 2) * (s / half) : Math.PI / 2 + (end - Math.PI / 2) * ((s - half) / half); profile.push([R - rr + rr * Math.cos(t), h - rr + rr * Math.sin(t), rr]); }
   if (hollow > 0) {
     const fx = R - rr + (rr + hollow) * Math.cos(turn), fy = floor + hollow;
     // The hollow is no ball: it is the thick plate's own face, seen through as the flat top is.
@@ -107,7 +107,7 @@ export function plateMesh(widthM: number, thickM: number): FamilyMesh {
   // The sunk top: flat from where the lip ends to the middle (no ring on it: the lip's hollow ends where the fine ring stood).
   const flatFrom = R - widthM * PLATE.ringAtShare;
   profile.push([flatFrom, floor, flat], [flatFrom / 2, floor, flat], [0, floor, flat]);
-  return lathe(profile, PLATE.steps);
+  return lathe(profile, turned.steps);
 }
 
 /** How far the plate's top lies over its middle: the icons' stand, the dish's floor and the rim's crown. Metres. */

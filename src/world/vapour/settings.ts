@@ -607,8 +607,10 @@ export const VAPOUR = {
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
-    // with no share of the small lights until the tower's strike is among them (ruling C of 7:08 PM MT: the world's).
-    'storm-tower': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6 },
+    // its share of the small lights with them (`near`, the lead's order of 12:20 AM MT, Dec 7): the tower's strike is
+    // among light()'s nearby lights now (the world's, ../pipeline.ts, strikeLights; ruling C of 7:08 PM MT). No lamp
+    // of the body's own: with no strike in the frame the share reads nothing.
+    'storm-tower': { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2 },
   } as Record<string, VapourKind>,
   defaultKind: 'rainbow',
 

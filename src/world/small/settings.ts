@@ -280,7 +280,7 @@ export const GLEAM = {
   ringMoon: { amount: 5, radius: 0.03, half: 0.2, rim: 0.7, along: 0.5, step: 0.02 },
   /** The bead at the heart of a ring star (the same order): smaller and stronger than the list's. */
   /** Dec 6, 12:20 AM MT order (the bead orange and wide): a light inside a body is the sun's colour, orange at dusk, so the bead is small and faint (10 to 1.2, 0.015 to 0.008) and the white point is the heart's own bright line (`STARS.ring.heart`). */
-  ringStar: { amount: 1.2, radius: 0.008 },
+  ringStar: { amount: 1.2, radius: 0.008, own: [1.3, 1.3, 1.4] as const },
   star: { amount: 0.2, radius: 0.02 },
   cloud: { amount: 0.5, radius: 0.1, half: 0.05 },
   bolt: { amount: 1, radius: 0.12, own: [1.6, 1.6, 2.0] as const },
@@ -323,6 +323,14 @@ export const STARS = {
   /** The bead at a star's heart (the picture's: a bright white point, no sun's cream): its own light, none of the sun's. */
   core: { depthAcross: 6, bright: 0.75, cover: 0.9, sun: 0, fill: SILVER.sparkle, blur: 1, rim: 2 },
 } as const;
+/**
+ * The ring's sparkle at the small size (iPhone's hours, 32 px; iPad's at `medium` and `low`): the same shape with half
+ * the steps along a spindle (its taper is all but straight, power 0.9), the section's six sides kept: the edge's line
+ * hangs on the section. Twelve hours of stars were 34,996 triangles on iPhone, over the ring's share at `low` (30,000).
+ */
+export const RING_STAR_SMALL = { ...STARS.ring, reach: [0.24, 0.13, 0.185, 0.13, 0.24, 0.13, 0.185, 0.13] as const, taper: { ...STARS.ring.taper, steps: 4, tip: 0.35 } } as const;
+/** How the ring's sparkle is dressed at the small size: the pixels its outline fades over, its body and line (RING.sparkle's, with what differs), and the light at its heart. */
+export const RING_STAR_SMALL_LOOK = { edgePx: 3, sparkle: { rim: 5, bright: 0.62 }, tint: [0.85, 1, 1.2] as const, gleam: { amount: 3, radius: 0.014 } } as const;
 /** The cloud with the moon behind (I09): the cloud low and left in front, the crescent high and right behind. */
 export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.31, 0.16, 0.12] as const, cloudSpan: 1.09, slide: 0.3, passes: 1 } as const;
 
