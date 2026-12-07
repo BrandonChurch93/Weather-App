@@ -34,9 +34,10 @@
 //                                          ended, again at rest after the whole opening, again after one step of
 //                                          level down and after the step back up. Exit 0 only when nothing was made
 //                                          on the way; what was is told by the part whose slice made it.
-//   node tests/warm-door.mjs --ready       the four counts when a visitor's page says ready and 9 s later, on the
-//                                          three sizes (rainbow, level=high): ready is said with the cover's list met
-//                                          whole, and nothing is made after it.
+//   node tests/warm-door.mjs --ready [kind]  the four counts when a visitor's page says ready and 9 s later, on the
+//                                          three sizes at level=high and at level=low (rainbow, or the kind named:
+//                                          the lead's word of Dec 7, 2026, 12:03 PM MT): ready is said with the
+//                                          cover's list met whole, and nothing is made after it.
 //   node tests/warm-door.mjs --first [kind]  fault 154 (the lead's word of Dec 7, 2026, 7:16 AM MT): what the FIRST DRAWN
 //                                          FRAME makes on iPhone under one kind (thunderstorm where none is named), on a
 //                                          capture page and on a visitor's page: programs, textures, buffers and targets
@@ -75,6 +76,10 @@ const FIRST_WORD = process.argv.includes('--first') ? process.argv[process.argv.
 const FIRST_KIND = FIRST_WORD && !FIRST_WORD.startsWith('--') ? FIRST_WORD : 'thunderstorm';
 /** `ready`: how long after the page says ready its counts are read again, ms of the machine's own time (the lead's word of Dec 7, 2026, 4:22 AM MT). */
 const READY_AGAIN_MS = 9000;
+/** `--ready`: the levels read on each size, and the kind (the word after `--ready`, rainbow where none is given). */
+const READY_LEVELS = ['high', 'low'];
+const READY_WORD = process.argv[process.argv.indexOf('--ready') + 1];
+const READY_KIND = process.argv.includes('--ready') && READY_WORD && !READY_WORD.startsWith('--') ? READY_WORD : 'rainbow';
 const failures = [];
 const record = { run };
 const check = (ok, text) => {
@@ -427,8 +432,8 @@ await withApp(async ({ browser, origin }) => {
     // ready, +9 programs and +43 buffers nine seconds on): the four counts when the page says ready and 9 s later.
     const less = (a, b) => Object.fromEntries(KINDS.map((key) => [key, a[key] - b[key]]));
     const rows = [];
-    for (const size of SIZES) {
-      const app = await openLive(size, `size=${size}&kind=rainbow&level=high`, 'now');
+    for (const size of SIZES) for (const level of READY_LEVELS) {
+      const app = await openLive(size, `size=${size}&kind=${READY_KIND}&level=${level}`, 'now');
       const where = `${size} ${app.address}`;
       // Ready, as a visitor has it: the page's own promise kept (type and data in hand) and the cover gone.
       await app.page.evaluate(() => window.drawn.ready);
@@ -442,7 +447,7 @@ await withApp(async ({ browser, origin }) => {
       check(a.warm.ended && a.warmReady === true && a.warm.done === a.warm.listed.length, `${where}: ready is said with the cover's list met whole (${a.warm.done} of ${a.warm.listed.length}; the world's warmReady ${a.warmReady})`);
       check(KINDS.every((key) => since[key] === 0), `${where}: nothing was made in the 9 s after ready (${told(since)}; in the second list's slices, by part: ${Object.entries(b.madeAfter).map(([part, made]) => `${part}: ${told(made)}`).join('; ') || 'nothing'}; at a draw: ${told(b.madeLoose)})`);
       check(app.problems.length === 0, `${where}: no error and no call outside (${app.problems[0] ?? 'none'})`);
-      rows.push({ size, address: app.address, atReady: { frames: a.frames, made: a.made, alive: a.alive, warmed: a.warmed, warmLeft: a.warmLeft, warmReady: a.warmReady }, later: { frames: b.frames, made: b.made, alive: b.alive, warmed: b.warmed, warmLeft: b.warmLeft }, since });
+      rows.push({ size, level, kind: READY_KIND, address: app.address, atReady: { frames: a.frames, made: a.made, alive: a.alive, warmed: a.warmed, warmLeft: a.warmLeft, warmReady: a.warmReady }, later: { frames: b.frames, made: b.made, alive: b.alive, warmed: b.warmed, warmLeft: b.warmLeft }, since });
       await app.close();
     }
     record.ready = rows;
