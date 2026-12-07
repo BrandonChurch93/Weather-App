@@ -185,7 +185,7 @@ describe('the glass\'s bright lines', () => {
 
   it('are drawn by a pipeline that is kept through a size move: a new width or height resizes the targets in place', () => {
     const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
-    expect(pipeline).toContain("return [format.layout, format.pixelRatio, format.tier, format.capture].join('|');");
+    expect(pipeline).toContain("return [format.layout, format.capture].join('|');"); // fault 149: a level or a pixel ratio makes no pipeline (tests/world-height.test.ts)
     // Q39: no height of a sculpture is kept from one frame to the next or made for (tests/world-height.test.ts)
     expect(pipeline).not.toContain('glassHeightM');
     expect(pipeline).toContain('inner.resize(f.width, f.height);');
