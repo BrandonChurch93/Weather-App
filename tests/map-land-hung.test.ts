@@ -9,7 +9,7 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { parseFieldsMeta } from '../src/data/fields';
-import { shippedReader } from '../src/data/shipped';
+import shippedList from '../src/data/shippedList';
 import { stageFrame } from '../src/scenes';
 import { mapGround } from '../src/scenes/map/chips';
 import { landCutBy, landGridMark, mapLandGiven } from '../src/scenes/map/land';
@@ -44,7 +44,7 @@ function frameOf(route: string, layout: Layout): WorldFrame {
 describe('the grid the land is hung by', () => {
   it('is a shipped file: the app reads the meta the land\'s sheet names', async () => {
     const cut = landCutBy(sheet());
-    expect(await shippedReader(cut.meta), cut.meta).not.toBeNull();
+    expect(shippedList[cut.meta], cut.meta).toBeTypeOf('string');
   });
 
   it('hashes to the land\'s mark', async () => {
