@@ -10,6 +10,8 @@
 // pads' push against each other (they pass through one another), their ride on the sea's own height (each rides a
 // cycle of its own), the pads seen through the water at their edge, and their images broken by the waves.
 
+import { f, placeHash } from './num';
+
 export const SLUSH = {
   // How many pads lie in the field (READ on approved Snow: about 22 in the frame).
   pads: 24,
@@ -69,18 +71,14 @@ export const SLUSH = {
   seed: 9173,
 } as const;
 
-/** A place's own number, 0 to 1: a whole-number hash (the same on every machine). */
-export function slushHash(n: number): number {
-  let x = n >>> 0;
-  x ^= x >>> 16; x = Math.imul(x, 0x7feb352d) >>> 0; x ^= x >>> 15; x = Math.imul(x, 0x846ca68b) >>> 0; x ^= x >>> 16;
-  return (x >>> 0) / 4294967295;
-}
+/** A place's own number, 0 to 1: the water's one hash (./num.ts). */
+export { placeHash as slushHash } from './num';
 
 /** The pads: for each, its place across and toward the eye (shares of the fall's width), half its width, m, and its phase (0 to 1). */
 export function slushPads(): [number, number, number, number][] {
   const out: [number, number, number, number][] = [];
   for (let i = 0; i < SLUSH.pads; i++) {
-    const h = (k: number) => slushHash(SLUSH.seed + i * 7 + k);
+    const h = (k: number) => placeHash(SLUSH.seed + i * 7 + k);
     const side = 2 * h(1) - 1;
     const x = SLUSH.across * Math.sign(side) * Math.pow(Math.abs(side), SLUSH.gather);
     const z = -SLUSH.depth[0] + (SLUSH.depth[0] + SLUSH.depth[1]) * h(2);
@@ -89,8 +87,6 @@ export function slushPads(): [number, number, number, number][] {
   }
   return out;
 }
-
-const f = (v: number, d = 4) => v.toFixed(d);
 
 /** The pads' list and the meeting of a ray with one pad (functions of the sea's fragment). */
 export const SLUSH_PADS_GLSL = /* glsl */ `

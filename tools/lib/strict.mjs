@@ -128,6 +128,35 @@ export function scanSource(path, source) {
   return { fails, warns, shaders };
 }
 
+/**
+ * Every piece of shader text under src/, for the compile read's count (tools/compile.mjs): each string strict reads
+ * as shader text, where it is, whether it holds a `main`, and its pieces: the text between its `${...}` and its
+ * `#include` lines, comments and all white space out, those of `least` characters and more. A piece is the text
+ * as it must reach the graphics card whatever is put between the pieces, and however the build made it lean
+ * (tools/lib/lean.mjs takes out notes and spaces, never another character).
+ */
+export function shaderPieces(least = 32, files = sourceFiles()) {
+  const found = [];
+  for (const file of files) {
+    const path = relative(ROOT, file);
+    const source = readFileSync(file, 'utf8');
+    const plain = /\.(glsl|vert|frag)$/.test(path);
+    const strings = plain ? [{ text: source, start: 0, interpolations: 0 }] : stringsOf(source, path.endsWith('.tsx') ? 'tsx' : 'ts');
+    for (const string of strings) {
+      if (!plain && !LOOKS_LIKE_GLSL.test(string.text)) continue;
+      // A quoted string's own escapes, and the quotes or backticks round it.
+      let text = plain ? string.text : string.text.slice(1, -1);
+      if (!plain) text = text.replace(/\\n/g, '\n').replace(/\\t/g, ' ').replace(/\\(['"`$\\])/g, '$1');
+      // A piece put in at the end of a note's line (`// the pans: nothing read with no pans.${PANS}   // the plate`) is
+      // still a piece put in: the note ends there, and the two texts on its sides are two pieces, not one.
+      text = text.replace(/^([^\n]*?\/\/[^\n]*?)(\$\{_I_\s*\})(?=[ \t]*(?:\/\/[^\n]*)?$)/gm, '$1\n$2\n');
+      const pieces = withoutComments(text).split(/\$\{_I_\s*\}|^[ \t]*#include[^\n]*$/m).map((piece) => piece.replace(/\s+/g, '')).filter((piece) => piece.length >= least);
+      found.push({ at: `${path}:${lineOf(source, string.start)}`, main: /void\s+main\s*\(/.test(text), fragment: /gl_FragColor|\bout\s+(?:(?:lowp|mediump|highp)\s+)?vec4\b/.test(text), pieces });
+    }
+  }
+  return found;
+}
+
 /** Every file of src/ that can hold shader text, tests left out. */
 export function sourceFiles(folder = join(ROOT, 'src')) {
   const files = [];

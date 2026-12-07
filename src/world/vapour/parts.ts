@@ -1,6 +1,7 @@
 // The vapour's built parts, registered with the world (src/world/index.ts, the one line the lead granted Dec 6, 2026).
 // Each is a body of vapour free of glass, drawn by the vapour's own drawer (./body.ts) inside the box its object is
-// handed with: the mist round the crescent (`clear-night-mist`, kit/spec/MOTION.md 3.21). No lamp, no tint.
+// handed with: the mist round the crescent (`clear-night-mist`, kit/spec/MOTION.md 3.21), the fog's bank (`fog-bank`,
+// 3.12). No lamp, no tint.
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
@@ -23,6 +24,11 @@ export function bodyModel(object: WorldObject, into = new Matrix4()): Matrix4 {
 export function bodyShapeOf(object: WorldObject, masses: readonly BodyLobe[]): BodyShape {
   const w = object.box[0] * object.at.scale[0], h = object.box[1] * object.at.scale[1], d = object.box[2] * object.at.scale[2];
   return { widthM: w, heightM: h, lobes: masses.map(([x, y, z, r]) => [x * w / 2, y * h / 2, z * d / 2, r * h] as const) };
+}
+
+/** The whole lengths of its read a body travels a loop: the row's own at 3 mph, times the wind over 3, whole, from 1 to 3 times. A row with none: none. */
+export function travelOf(travel: number | undefined, windMph: unknown): number {
+  return (travel ?? 0) * Math.min(3, Math.round((windMph as number) / 3) || 1);
 }
 
 /** A drawer of free bodies of one row: one body an object, each in its own box. */
@@ -54,6 +60,9 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
         if (!(one.given.boxM[0] > 0) || !(one.given.boxM[1] > 0)) continue;
         const a = object.arrival;
         one.given.arrival = a ? { glass: a.glass, vapour: a.vapour, opacity: a.opacity } : null;
+        // THE TRAVEL (MOTION 3.12: the layers' speeds are for 3 mph, times the wind over 3, held to 3 times): whole
+        // lengths a loop, so the loop closes; never none, so a bank never only thins in place.
+        one.given.travel = travelOf(row.travel, object.values.windMph);
         one.body.draw(pass, bodyModel(object, model), one.given);
         const info = one.body.info(); triangles += info.triangles; draws += info.draws;
       }
