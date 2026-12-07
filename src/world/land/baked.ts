@@ -57,7 +57,7 @@ function text(value: unknown, what: string): string {
 
 /** Reads `land.json`; throws where a part the land is drawn by is missing. */
 export function parseLandSheet(raw: unknown): LandSheet {
-  if (!isObject(raw) || !isObject(raw.country) || !isObject(raw.height) || !isObject(raw.lines) || !isObject(raw.fine)) throw new Error('land.json: not the land\'s sheet');
+  if (!isObject(raw) || !isObject(raw.country) || !isObject(raw.height) || !isObject(raw.lines) || !isObject(raw.fine)) throw new Error('land.json');
   const { country, height, lines, fine } = raw;
   if (!isObject(lines.coast) || !isObject(lines.state) || !isObject(lines.lake)) throw new Error('land.json: no lines');
   const slices = Array.isArray(fine.slices) ? fine.slices : [];
@@ -101,8 +101,8 @@ export function parseLandSheet(raw: unknown): LandSheet {
 export async function loadLand(read: (path: string) => Promise<Uint8Array>, sheetRead: Promise<LandSheet> = loadLandSheet(read)): Promise<LandBaked> {
   const sheet = await sheetRead;
   const [relief, lines] = await Promise.all([read(LAND_FILES.folder + sheet.country.relief).then(decodePng), read(LAND_FILES.folder + sheet.country.lines).then(decodePng)]);
-  if (relief.width !== sheet.country.width || relief.height !== sheet.country.height || relief.channels !== 2) throw new Error('the land\'s relief is not the picture its sheet names');
-  if (lines.width !== sheet.country.width || lines.height !== sheet.country.height || lines.channels !== 3) throw new Error('the land\'s lines are not the picture its sheet names');
+  if (relief.width !== sheet.country.width || relief.height !== sheet.country.height || relief.channels !== 2) throw new Error('land relief');
+  if (lines.width !== sheet.country.width || lines.height !== sheet.country.height || lines.channels !== 3) throw new Error('land lines');
   return { sheet, relief, lines };
 }
 
