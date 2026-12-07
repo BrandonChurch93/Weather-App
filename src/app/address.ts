@@ -164,6 +164,18 @@ export function frameGateOf(address: string): 'off' | 'wait' | 'auto' | null {
   return word === 'off' || word === 'wait' || word === 'auto' ? word : null;
 }
 
+/**
+ * `level=high`, `level=medium` or `level=low`: the level a live page draws at, for good (no probe, no step).
+ * `level=from-high`, `from-medium` or `from-low`: the level it starts at in place of the probe's pick; it steps by
+ * the rule from there (src/app/level.ts). Null when the address names none: the probe picks. A builder's word.
+ */
+export function levelOf(address: string): { level: 'high' | 'medium' | 'low'; steps: boolean } | null {
+  const word = builderWord(address, 'level');
+  if (word === null) return null;
+  const steps = word.startsWith('from-'), level = steps ? word.slice('from-'.length) : word;
+  return level === 'high' || level === 'medium' || level === 'low' ? { level, steps } : null;
+}
+
 /** A query the Addresses table does not hold, read where a page was opened: before the `#` or after the route inside it. */
 function builderWord(address: string, name: string): string | null {
   const url = new URL(address, 'http://app.invalid/');

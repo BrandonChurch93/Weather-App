@@ -73,6 +73,8 @@ export interface GlassDressOptions {
   rimTint?: readonly [number, number, number];
   /** The lit rim by where the face looks: at `share` 1 the bright lines' light is times the part of the face's outer normal turned to light()'s sun, never under `floor` (so the far side is dim, not gone); at 0 or unset as it was (GLASS.rimFacing). Asked by the small icons' builder for the hour ring's tube, whose lines were equally bright all round. */
   rimFacing?: { share: number; floor: number };
+  /** The lit rim swollen on the side turned to light()'s sun: ONE share (0 or unset: the lines as they were, GLASS.rimLit.share; 1: the whole of GLASS.rimLit, a broad bright band where the face looks to the sun, the far side untouched). Its direction is light()'s own, nothing by vertex; dark where light() is dark. The lead's ruling of Dec 6, 2026, 8:55 PM MT, for the crescents. */
+  rimLit?: number;
   /** The sky's line on the side turned from light()'s sun: by `share` it leaves the sky's own colour for `rgb` at the line's own brightness (a cream line where the sky's would be blue); unset: as it was (GLASS.rimFar). Request Q56, the hour ring's tube. Nothing when light() is dark. */
   rimFar?: { rgb: readonly [number, number, number]; share: number };
   /**
@@ -217,11 +219,23 @@ export interface GlassDress {
    * where this is never called. Throws where the dress named no `arrival`.
    */
   arrival(glass: number, vapour: number, opacity: number): void;
+  /**
+   * THE DRESS'S DOOR BEHIND THE PRELOADER (for a part's own `PartDrawer.warmBuffers`; the lead's order of Dec 6, 2026,
+   * 9:38 PM MT): makes what this dress's first draws would make in a frame the visitor sees, without a frame. A call
+   * makes the mesh's buffers and ONE of the dress's programs (a slice holds one shader, kit/03-METHOD.md part 16), by
+   * a draw of no triangles into what is bound, with nothing cleared: no pixel changes. Answers true while a program is
+   * still to be made, so a part hands the answer on as its own "more"; false when all are made, and then a call does
+   * nothing. Where no pipeline stands on this renderer yet there is nothing to make a program from: nothing is done
+   * and the answer is true.
+   */
+  warmBuffers(): boolean;
   dispose(): void;
 }
 
 type Uniforms = Record<string, THREE.IUniform>;
 const live = new WeakMap<THREE.WebGLRenderer, Uniforms>();
+/** The camera of the door's draws of no triangles: none of its numbers reaches a pixel. */
+const WARM_CAMERA = new THREE.Camera();
 
 /** The pipeline's side: the glass's uniforms of the frame being drawn on this renderer. */
 export function publishGlass(renderer: THREE.WebGLRenderer, uniforms: Uniforms | null): void {
@@ -234,6 +248,11 @@ const GRADE = { full: 0, light: 1, single: 2 } as const;
 
 /** The smooth step's inverse in closed form: a half less the sine of a third of the arc sine of one less twice the share. */
 const PLAIN = { half: 0.5, twice: 2, third: 3 } as const;
+/** The swollen lit rim's uniform for a share (GlassDressOptions.rimLit): the share, the facing it grows over, the part of the lines' power it gives up (GLASS.rimLit). */
+export function rimLitOf(share: number): THREE.Vector4 {
+  return new THREE.Vector4(Math.min(1, Math.max(0, share)), GLASS.rimLit.from, GLASS.rimLit.to, GLASS.rimLit.wide);
+}
+
 /**
  * The share a plain arrival hands the text for a share `x` of the stage (0 to 1): the text's smooth step of it is `x`
  * again (the smooth step's inverse; 0 at 0, a half at a half, 1 at 1), so a plain body's mix is the stage's own number.
@@ -268,6 +287,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   if (opts.sheen !== undefined) own.uSheen = { value: opts.sheen };
   if (opts.rimTint !== undefined) own.uRimTint = { value: new THREE.Vector3(...opts.rimTint) };
   if (opts.rimFacing !== undefined) own.uRimFacing = { value: new THREE.Vector2(opts.rimFacing.share, opts.rimFacing.floor) };
+  if (opts.rimLit !== undefined) own.uRimLit = { value: rimLitOf(opts.rimLit) };
   if (opts.rimFar !== undefined) own.uRimFar = { value: new THREE.Vector4(opts.rimFar.rgb[0], opts.rimFar.rgb[1], opts.rimFar.rgb[2], opts.rimFar.share) };
   if (pieces > 0) own.uPiece = pieceU;
   if (opts.pieceLook) own.uPieceLook = lookU;
@@ -485,6 +505,21 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     lights = list;
   }
 
+  // The door: how many of the dress's materials it has met, by the pipeline's uniforms they were made from.
+  const warmMet = new WeakMap<Uniforms, number>();
+  function warmBuffers(): boolean {
+    const u = live.get(renderer);
+    if (!u) return true;
+    const m = materials(u), list = [m.mirror, m['glass-back'], m.glass, ...(ringPx > 0 ? [ringOf(u)] : [])];
+    const met = warmMet.get(u) ?? 0;
+    if (met >= list.length) return false;
+    const keep = { autoClear: renderer.autoClear, start: geometry.drawRange.start, count: geometry.drawRange.count };
+    renderer.autoClear = false; geometry.setDrawRange(0, 0);
+    try { object.material = list[met]!; renderer.render(scene, WARM_CAMERA); } finally { geometry.setDrawRange(keep.start, keep.count); renderer.autoClear = keep.autoClear; }
+    warmMet.set(u, met + 1);
+    return met + 1 < list.length;
+  }
+
   function dispose(): void { geometry.dispose(); for (const m of all) m.dispose(); all.length = 0; }
   function rimTimes(times: number): void {
     const t = Math.max(1, times);
@@ -502,5 +537,5 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     const share = opts.arrival?.plain ? plainShare : (x: number) => x;
     set.x = share(forming.glass); set.y = share(unit(vapour)); set.z = forming.opacity;
   }
-  return { draw, dispose, inner, rimTimes, arrival };
+  return { draw, dispose, inner, rimTimes, arrival, warmBuffers };
 }
