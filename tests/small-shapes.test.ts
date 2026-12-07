@@ -9,7 +9,7 @@ import { gaugePlateMesh } from '../src/world/small/glyphs';
 import { crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
-import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, RING_JOIN, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -157,18 +157,28 @@ describe('the small things: shapes', () => {
       half.forEach((light, i) => expect(light.amount).toBeCloseTo(lights[i].amount / 2, 9));
     }
     // The hour ring's drops at both its sizes are the same tears at the ring's own sizes, leaning, each with its warm light held to the hour (settings: TEAR.ring).
-    for (const [scale, px] of [['small', 30], ['medium', 96]] as const) {
-      const ring = piecesOf('I12', SPAN, scale, px, 'ring')!.find((piece) => piece.key === 'drops')!, ringMesh = ring.mesh();
+    for (const [scale, px, joined] of [['small', 30, false], ['medium', 96, false], ['small', 30, true], ['medium', 96, true]] as const) { // `joined`: the drops as they stand in one draw with their cloud (settings: RING_JOIN; the lead's ruling of Dec 7, 2026, 3:19 AM MT)
+      const ring = piecesOf('I12', SPAN, scale, px, 'ring', 1, joined)!.find((piece) => piece.key === 'drops')!, ringMesh = ring.mesh();
       const ringTall = DROPS.lanes.map((_, n) => { const ys = [...ringMesh.positions].filter((__, i) => i % 3 === 1 && ringMesh.piece![Math.floor(i / 3)] === n); return (Math.max(...ys) - Math.min(...ys)) / SPAN; });
       ringTall.forEach((h, n) => expect(h).toBeCloseTo(TEAR.ring.height[scale] * TEAR.ring.reach[n], 6));
       expect(ring.dress.inner?.own).toEqual(TEAR.ring.light.own);
       for (let k = 0; k < 40; k++) {
         const moment = { loop: k / 40, px, windMph: 0 } as Moment, poses = ring.lanes!(moment), out = poses.filter((pose) => pose !== null), lights = ring.lights!(moment);
-        expect(lights.length).toBe(2 * out.length);
+        expect(lights.length).toBe((joined ? 1 : 2) * out.length); // two lights a drop (its point and its foot) where it is a draw of its own; one, the point, where it is joined
         expect(lights.length).toBeLessThanOrEqual(GLASS.innerMost);
         out.forEach((pose) => expect(pose!.turn).toBe(TEAR.ring.lean));
         const half = ring.lights!({ ...moment, ownShare: 0.5 } as Moment);
         half.forEach((light, i) => expect(light.amount).toBeCloseTo(lights[i].amount / 2, 9));
+      }
+    }
+  });
+  it('a joined body never holds more lights than the glass\'s most, at any moment of a loop, at either size (settings: RING_JOIN; the most is the glass\'s own number, read)', () => {
+    expect(Object.keys(RING_JOIN.upTo).length).toBeGreaterThan(0);
+    for (const code of Object.keys(RING_JOIN.upTo)) for (const [scale, px] of [['small', 30], ['medium', 96]] as const) {
+      const pieces = piecesOf(code, SPAN, scale, px, 'ring', 1, true)!;
+      for (let k = 0; k < 40; k++) {
+        const moment = { loop: k / 40, px, windMph: 0 } as Moment;
+        expect(pieces.reduce((sum, piece) => sum + (piece.lights ? piece.lights(moment).length : 0), 0), `${code} ${scale} at ${k}`).toBeLessThanOrEqual(GLASS.innerMost);
       }
     }
   });
