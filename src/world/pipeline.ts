@@ -105,6 +105,12 @@ export interface PipelineDrawer {
 export interface FramePipeline {
   /** Draws one frame: every pass in its one order, then the last pass into the target that was bound at the call. */
   run(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]): void;
+  /**
+   * The pipeline's own door behind the preloader (../index.ts, `warmPart`): the pipeline of the frame's format is made
+   * as `run` would make it, with no frame drawn, and ONE of its own programs is linked a call (`Pipeline.warm`).
+   * Answers whether more is left.
+   */
+  warm(frame: WorldFrame): boolean;
   info(): object;
   dispose(): void;
 }
@@ -120,6 +126,12 @@ export interface Pipeline {
   resize(width: number, height: number): void;
   /** The same pipeline at another level or pixel ratio: what they name set again on what stands, nothing made anew. */
   relevel(level: Level, pixelRatio: number): void;
+  /**
+   * The door: the glass's uniforms are handed to the dresses (their own doors need them), and the next of the pipeline's
+   * own materials is drawn with no triangle into the rings' stamp, where nothing is seen, so the card links its program
+   * now and not in the first frame. Answers whether more is left; absent on a pipeline handed by a test.
+   */
+  warm?(): boolean;
   dispose(): void;
   info(): Record<string, unknown>;
   slotList(): Slot[];
@@ -384,7 +396,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uLoopSec: { value: loopSec }, uS: { value: MOTION.S }, uHang: { value: RAIN.hangShownS }, uG: { value: MOTION.g },
     uLeanK: { value: new THREE.Vector2() }, uCount: { value: slotsInUse }, uHover: { value: hover },
   };
-  const mat = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; return m; };
+  const ownMats: THREE.ShaderMaterial[] = []; // every material the pipeline itself makes, in the order made: the door's list (`warm`)
+  const mat = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; ownMats.push(m); return m; };
   const PREMUL_FACTORS = { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
   const PREMUL = { blending: THREE.CustomBlending, ...PREMUL_FACTORS, transparent: true };
   const quad = new THREE.PlaneGeometry(2, 2);
@@ -1132,7 +1145,26 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat())]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; unseen.add(m); }
     renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
   }
-  return { render, runFrame, drawPart, resize, relevel, dispose, info, slotList };
+  let warmAt = 0;
+  const warmGeo = new THREE.BufferGeometry(); warmGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); warmGeo.setDrawRange(0, 0);
+  const warmMesh = new THREE.Mesh(warmGeo, copyMat), warmScene = new THREE.Scene(); warmMesh.frustumCulled = false; warmScene.add(warmMesh);
+  function warm(): boolean {
+    publishGlass(renderer, glassU);
+    // The list: every material made by `mat` but the raw view's (a diagnostic's alone, linked where one asks for it), then the strike's channel's (./light/bolt.ts, linked here and not at the first
+    // strike), then the sky's panorama, whose own draw links its programs. The last pass's material is drawn into what was bound at the call, as a frame draws it: a program is linked for the
+    // target's own colour space, and one linked into a target of ours would be another program than the frame's.
+    const list: THREE.Material[] = ownMats.filter((m) => m !== rawMat);
+    bolt.scene.traverse((one) => { const m = (one as THREE.Mesh).material as THREE.Material | undefined; if (m && !list.includes(m)) list.push(m); });
+    if (warmAt > list.length) return false;
+    const kept = renderer.getRenderTarget(), auto = renderer.autoClear;
+    renderer.autoClear = false; warmAt += 1;
+    try {
+      if (warmAt > list.length) pano.draw(renderer, envU);
+      else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat) renderer.setRenderTarget(rtRings); renderer.render(warmScene, cam); }
+    } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
+    return warmAt <= list.length;
+  }
+  return { render, runFrame, drawPart, resize, relevel, warm, dispose, info, slotList };
 }
 
 // The pipeline in force for a renderer while a frame is being drawn: how a registered drawer reaches the passes.
@@ -1180,23 +1212,28 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
   let inner: Pipeline | null = null;
   let key = '';
   let madeCount = 0; // how many pipelines this seam has made: 1 through a size move, a move of the sculpture's box and a change of route
+  // The pipeline of a frame's format: made where none stands for it, then set to the frame's level and size.
+  const stand = (f: WorldFrame['format']): Pipeline => {
+    const made = madeFor(f), level = f.tier === 'final' ? 'high' : f.tier;
+    if (!inner || made !== key) {
+      inner?.dispose();
+      inner = make({
+        renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
+        layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
+      });
+      key = made; madeCount += 1;
+    }
+    inner.relevel(level, f.pixelRatio);
+    inner.resize(f.width, f.height);
+    return inner;
+  };
   return {
     run(frame, camera, drawers) {
-      const f = frame.format;
-      const made = madeFor(f), level = f.tier === 'final' ? 'high' : f.tier;
-      if (!inner || made !== key) {
-        inner?.dispose();
-        inner = make({
-          renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
-          layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
-        });
-        key = made; madeCount += 1;
-      }
-      inner.relevel(level, f.pixelRatio);
-      inner.resize(f.width, f.height);
-      running.set(context.renderer, inner);
-      try { inner.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
+      const now = stand(frame.format);
+      running.set(context.renderer, now);
+      try { now.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
     },
+    warm: (frame) => stand(frame.format).warm?.() === true,
     info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
     dispose() { inner?.dispose(); inner = null; key = ''; },
   };
