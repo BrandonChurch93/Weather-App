@@ -65,7 +65,7 @@ export const ICE_PLATE = {
 /** The plate's place in the sea's fragment: `ice` (0 to 1, on the plate's top), `iceRim` (on its rim), `iceWall` (on its near wall, `iceUp` from the water line, 0, to its lip, 1) and `iceLine` (the water line), and the slopes held. Laid after the slopes are read. */
 export const ICE_PLATE_SLOPE_GLSL = /* glsl */ `
     float ice = 0.0; float iceRim = 0.0; float iceWall = 0.0; float iceLine = 0.0; float iceUp = 0.0; float iceSea = 0.0; vec2 iceAt = p.xz; vec2 iceImg = p.xz;
-    if(uIcePlate.w > 0.0){
+    if(uIcePlate.w > 0.0){ // a plain if: a loop of one turn was tried here and bought nothing (see out/looks/water/RECIPE.md)
       // Where the eye's ray meets the plate's top, the plate's thickness over the sea.
       float iShift = uIcePlate.z * ${ICE_PLATE.thick.toFixed(4)} * length(d.xz) / max(-d.y, 1e-4);
       iceAt = p.xz - along * iShift;

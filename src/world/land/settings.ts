@@ -11,6 +11,21 @@ export const RELIEF_TIMES = 30;
 export const MESH_STEP_TEXELS = 8;
 
 /**
+ * THE SLAB BY THE LEVEL (kit/03-METHOD.md, the table of levels; `config/showcase.json` `tiers.budgets.maxTriangles`): the
+ * lattice inland of the body a layout's frame draws at a level the device runs at, texels a node. The body is drawn in
+ * three passes (its top and wall once, its foot and wall twice): at 8 that is about 167,000 triangles a frame, over
+ * iPhone `low`'s 150,000 by itself; at 12 about 100,000, at 16 about 71,000, at 24 about 44,000 (MEASURED in a page on
+ * iPhone, Dec 6, 2026; at 24 the frame differs from `high`'s in 1.3% of its pixels by more than 24 of 255, the coast
+ * being cut fine at every step). `MESH_STEP_TEXELS` where the table has room; a capture is drawn as `high`. Each layout's other bodies are made ahead, after the first, in
+ * slices, so a step of level makes nothing (./index.ts). No config key; STARTS of Dec 6, 2026.
+ */
+export const SLAB_STEP = {
+  desktop: { high: MESH_STEP_TEXELS, medium: MESH_STEP_TEXELS, low: MESH_STEP_TEXELS },
+  ipad: { high: MESH_STEP_TEXELS, medium: MESH_STEP_TEXELS, low: 12 },
+  iphone: { high: MESH_STEP_TEXELS, medium: 12, low: 24 },
+} as const;
+
+/**
  * The lattice along the coast: `innerTimes` finer than inland (a power of 2), over the bevel and `bandTexels` further in, so
  * the wall follows the shore's line. `rootTimes` (a power of 2): the widest square of the foot, which is flat, in fine nodes.
  */
@@ -77,6 +92,11 @@ export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.
  * 100 to 215 of 255, MEASURED Dec 6, 2026). `picture`: the picture's size, texels (the country's shape, 2048 to 1206, a
  * thirteenth as fine: the sun's height turns by a degree in about 16 of the country's texels).
  * `lineLeast`: the least share of their own light the lines keep, where the sun's share (the fourth number) is 0.
+ * `held` (kit/FAULTS.md 155; ./night.ts, heldLight): stops of the frame's own sun's height, degrees, and the share of
+ * red, green and blue the whole land's light keeps there, smooth between two stops, whole under the first and the last
+ * one's over it. The colours above are set at the approved moment, the sun 7.5 degrees up at Denver; the frame's light
+ * grows several times over as the sun climbs, and unheld the top stood at 255, 246, 255 of 255 before the grade under
+ * rain at 1:00 PM. The first stop is over that moment's sun, so the approved frame is as it was. No config key.
  * The fourth number is also the sun's share of the place: the glass lets the sun's glint on the relief fall by it, so a crest
  * on the night side catches none (the glass's seam of Dec 6, 2026, 1:09 PM MT).
  * The colours are set with the body's glass (LAND_GLASS) beside approved Desktop 09, Map at 7:42 PM (the look of Dec 6, 2026,
@@ -87,6 +107,7 @@ export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.
 export const NIGHT = {
   bandEndDeg: -9, pinkDeg: 3, dayDeg: 9,
   night: [0.34, 0.68, 0.76, 0.08], line: [0.85, 1.2, 1.3, 0.25], pink: [3.0, 1.4, 1.9, 0.6], day: [2.8, 1.4, 1.9, 1],
+  held: [[12, 1, 1, 1], [30, 0.45, 0.4, 0.3], [60, 0.36, 0.31, 0.22]] as readonly (readonly [number, number, number, number])[],
   picture: [160, 94],
   lineLeast: 0.3,
 } as const;
@@ -142,8 +163,13 @@ export const LAND_GLASS = {
  * `budgetShare` of the last frame's time and never under `budgetFloorMs` (the two slices of a fast frame, MEASURED about
  * 4 ms); at the floor the counts above still rule. `frameMostMs`: the most of a frame's time that is counted where the
  * frame before it was not as long (a page that slept).
+ * THE DOOR BEHIND THE PRELOADER (./door.ts, doorPiece; ./index.ts, ./storm.ts, `warmBuffers`; part 16: a slice of the
+ * warm-up is 50 ms at most): `doorSlices` slices of the land's work in one call of the door, by count. MEASURED in node,
+ * Dec 6, 2026: with 1 the Map's door on iPhone is 392 calls (18 of them the dresses' own), the longest 21 to 23 ms; the
+ * Storm's 303 calls, the longest 28 to 34 ms run alone and 44 to 62 ms beside other test files; with 2 the Storm's
+ * longest call is 50 ms run alone.
  */
-export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250 } as const;
+export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250, doorSlices: 1 } as const;
 
 /**
  * THE BODY'S BUILD IN SLICES (./mesh.ts, `buildLandMeshSteps`, `picturesSteps`; ./index.ts): a live frame does one slice of
@@ -333,3 +359,71 @@ export const STORM_SLAB = {
 export const STORM_GLASS = {
   slabEdge: { share: 0.5, footShare: 0.3, times: 1.5, fill: [11, 0.8, 0] },
   } as const;
+
+/**
+ * THE MAP'S GLASS CLOUDS (./clouds.ts: the parts `map-clouds` and `storm-cells`; kit/spec/MOTION.md 8.2; approved 09: a
+ * clear glass cloud with white vapour inside over Denver, a darker grey one over each warned storm). The body is the
+ * world's own cloud by import (the glass's lobes and its builder), fitted to the box the stage hands; these are its
+ * dress, the land's own numbers. No config key; STARTS of Dec 6, 2026, by a look beside approved 09.
+ * `detail`: how fine the builder cuts the body (20 times the square of one more, triangles: 4,500), and `grade`, the glass's
+ * grade (two surfaces and the picture behind): one body and one grade at every level of the device, since a change of
+ * level may make nothing new (kit/03-METHOD.md part 16).
+ * `cloud`, `cell`: the body and the dress of each. `height`: 'own', the lobes as the glass heaps them (0.60 as high as
+ * wide as built; approved 09's cloud is about 0.6), the box's height not read; 'box', the lobes drawn together to the box's
+ * height; a number, drawn together to that share of the width (approved 09's cell is a flatter body, 0.37 as high as wide:
+ * 0.44 here, by the look beside the picture). `seamShare`: how round a join between two lobes is, a share of the body's
+ * width (the glass's own is 0.05 at this size: under it the lobes stand apart with deep seams, as the picture's).
+ * `leanDeg`: how far the body leans back from upright about its foot, so the pitched view (60 degrees down) meets its side
+ * as the picture's does. `rim`, `rimThin`: the bright lines at the outline and the power that thins them.
+ * `tube`: the clear rim's inner line (`widthShare`, `joinShare`: shares of the body's width). `milk`: the vapour, one
+ * soft mass a lobe, drawn `drawIn` of the way in to the body's middle, `softShare` of its lobe's radius (never under
+ * `leastShare` of the width), the light taken to 1/e `depthAcross` times across the widest; the rest are the glass's own
+ * words (src/world/glass/dress.ts, `milk`). `arrival`: the glass's own forming (vapour, then the glass clearing).
+ * `cell.inner`: the violet light a cell holds (`lightning.glow`): its colour, its radius as a share of the width, where
+ * it stands in the body (shares of the width from the middle) and its amount at rest.
+ * `glow`: the light a body throws on the land under it, in the land's picture of its light (./night.ts): the light it
+ * turns a place's own toward (red, green, blue in the body's own colour's measure, as NIGHT.day) and how far at its middle,
+ * its radius as a share of the body's width, and how far toward the near edge of the place right under the body its middle
+ * lies (a share of the width).
+ * `cell.burst`: the grain of the cell's light on the land (./burst.ts; approved 09: a burst of fine violet points, white at
+ * its middle): `specks` specks within `reachShare` of the cell's width of the place under it (`deepShare`: its depth as a
+ * share of its width; `gather`: over 1, thicker at the middle), each a square `sizeM` from middle to side, the dimmest
+ * `least` of the brightest, dimmer by `fall` at the reach; `cores`: the wide soft ones at the middle (half side as a share
+ * of the cell's width, share of the brightest). `light`, `gain`, `soft`, `core`, `leastPx`: as the towns' (TOWNS).
+ * `liftM`: how far over the top they lie; `sideShare`, `nearShare`: as the glow's (the picture's burst lies by Atlanta, right of
+ * the cell's middle as the eye sees it).
+ */
+export const MAP_CLOUDS = {
+  detail: 14, grade: 'full',
+  floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5,
+  arrival: { cover: 0.28, fill: [12, 0.2, 0], sun: 0.5, spread: 0 },
+  cloud: {
+    height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
+    // Its lobes: the glass's own cloud (null).
+    lobes: null as readonly (readonly [number, number, number, number])[] | null,
+    rim: 260, rimThin: 4, blur: 0.1, glint: { gain: 50, tight: 60 },
+    tube: { inShare: 0.3, amount: 1.4, wideShare: 0.02, bandShare: 0.45, widthShare: 0.035, footShare: 0.6, sideLean: 0.3, joinShare: 0.09 },
+    milk: { softShare: 0.7, leastShare: 0.12, drawIn: 0.75, depthAcross: 4, cover: 0.8, tileShare: 0.16, noise: 1, bright: 7, sun: 0.6, fill: [0.4, 1.6, 0.2], thinBright: 0.3, rimSoft: 0.12, billow: 1, shade: 14 },
+    glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
+  },
+  cell: {
+    height: 0.44 as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,
+    // The cell's own lobes (x, y, z of the centre and the radius, before fitting to its width, the form of the glass's
+    // CLOUD_LOBES): a wide low row with a heap on it, read by eye off approved 09. As many as the glass's cloud has, so
+    // the two kinds are drawn by one program.
+    lobes: [
+      [-0.25, 0.33, 0, 0.045], [-0.15, 0.335, 0.015, 0.065], [-0.04, 0.34, 0.03, 0.075], [0.08, 0.34, 0.03, 0.075], [0.19, 0.335, 0.01, 0.065],
+      [-0.09, 0.41, -0.01, 0.07], [0.02, 0.435, -0.01, 0.075], [0.12, 0.4, -0.01, 0.06],
+    ] as readonly (readonly [number, number, number, number])[] | null,
+    rim: 10, rimThin: 10, blur: 0.1, glint: { gain: 15, tight: 60 },
+    tube: { inShare: 0.3, amount: 0, wideShare: 0.02, bandShare: 0.45, widthShare: 0.03, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
+    milk: { softShare: 1.0, leastShare: 0.12, drawIn: 1.0, depthAcross: 12, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 1.2, sun: 0.5, fill: [2.5, 1.0, 0], thinBright: 0.5, rimSoft: 0.12, billow: 6, shade: 8 },
+    inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.08, at: [0.04, -0.2, 0.1], amount: 0.3 },
+    glow: { to: [2.6, 0.9, 3.0], share: 0.85, radiusShare: 0.35, sideShare: 0.245, nearShare: 0.085 },
+    burst: {
+      specks: 1400, reachShare: 0.22, deepShare: 0.75, gather: 2.2, sizeM: [0.0018, 0.004], least: 0.5, fall: 0.5,
+      cores: [[0.13, 0.2], [0.07, 0.5], [0.035, 1]] as readonly (readonly [number, number])[],
+      light: [0.7, 0.25, 1.0], gain: 10, soft: 0.3, core: [0.5, 1.8], leastPx: 1.2, liftM: 0.002, sideShare: 0.245, nearShare: 0.085,
+    },
+  },
+} as const;

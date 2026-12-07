@@ -20,7 +20,7 @@ describe('the pads of slush in the sea', () => {
     expect(piece.length).toBeGreaterThan(0);
     expect(piece).not.toContain('uMirror'); expect(piece).not.toContain('uRings');
     expect(piece.split('slushMeet(').length - 1).toBe(2); // a pad and its image
-    expect(piece.split('textureLod(uNoise, ').length - 1).toBe(1); // the grain, read once where a pad is met
+    expect(piece.split('textureLod(uNoise, ').length - 1).toBe(2); // the grain, read once where a pad is met, and the break of its image, read once where an image is
   });
 
   it('are laid after the sea\'s colour is whole and before the plate of ice, the horizon\'s row and the far join', () => {
@@ -60,11 +60,12 @@ describe('the pads of slush in the sea', () => {
     expect(Number.isInteger(s.turns)).toBe(true); // whole turns in the loop: the ride closes
     expect(s.halfM[0]).toBeGreaterThan(0); expect(s.halfM[1]).toBeGreaterThan(s.halfM[0]);
     expect(s.tall[0]).toBeGreaterThan(s.bobM); // a pad never sinks whole under the water
-    expect(s.lump + s.lumpFine).toBeLessThan(1); // the outline never closes to nothing
-    for (const share of [s.pale, s.shade, s.lineDark, s.image, s.deep]) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
+    expect((s.lump + s.lumpFine) / 2).toBeLessThan(1); // the outline never closes to nothing (the noise is 0 to 1 about its half)
+    for (const share of [s.pale, s.shade, s.lineDark, s.image, s.deep, s.imageDeep]) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
     expect(s.grain[0]).toBeLessThan(s.grain[1]); expect(s.glintFrom[0]).toBeLessThan(s.glintFrom[1]); expect(s.shadeRise[0]).toBeLessThan(s.shadeRise[1]);
     expect(s.imageTall).toBeGreaterThanOrEqual(1);
     expect(s.luma[0] + s.luma[1] + s.luma[2]).toBeCloseTo(1, 6);
     expect(s.lumpM).not.toBe(s.lumpFineM);
+    expect(s.imageBreak[0]).toBeLessThan(s.imageBreak[1]); expect(s.imageM).toBeGreaterThan(0);
   });
 });

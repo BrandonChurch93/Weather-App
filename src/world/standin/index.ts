@@ -153,6 +153,14 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
     }
     return material;
   };
+  // THE MATERIALS OF A DRAW ARE KEPT AND SET, NOT MADE (fault 161; the lead's order of Dec 6, 2026, 10:57 PM MT). A draw
+  // made a line's material for every box and a copy of a face's material for every body that fades, is dimmed by the
+  // night or is lit by a strike, and freed them all after: with the last of a kind freed its program was freed too, so
+  // every live frame with a stand-in in it compiled a program again. They stand in rows now, taken in the frame's
+  // order from the row's start and made only where a frame needs more than any before it. A row holds one kind: in
+  // three.js a see-through material and a solid one are two programs, as are a face with its own shades and one
+  // without, and a material keeps the program it was first drawn with.
+  const kept = { clearLines: [] as LineBasicMaterial[], solidLines: [] as LineBasicMaterial[], faces: new Map<string, MeshBasicMaterial[]>() };
   let drawn = 0;
 
   return {
@@ -167,8 +175,32 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
       const flag = new Color(STANDINS_COLOUR);
       const sky = skyColour(frame);
       const scene = new Scene();
-      const passing: MeshBasicMaterial[] = [];
-      const lining: LineBasicMaterial[] = [];
+      const taken = { clearLines: 0, solidLines: 0, faces: new Map<string, number>() };
+      // A line's material from its row, set to this colour and share.
+      const lineOf = (colour: Color, opacity: number, clear: boolean): LineBasicMaterial => {
+        const row = clear ? kept.clearLines : kept.solidLines;
+        const n = clear ? taken.clearLines++ : taken.solidLines++;
+        let line = row[n];
+        if (!line) { line = new LineBasicMaterial({ transparent: clear, depthWrite: false }); row.push(line); }
+        line.color.copy(colour);
+        line.opacity = opacity;
+        return line;
+      };
+      // A body's own copy of a face's material for this draw (a fade, the night's dimming, a strike): its colour is the
+      // face's, to be changed by the caller; see-through at the share `here` where the body is not wholly here.
+      const faceOf = (of: MeshBasicMaterial, here: number): MeshBasicMaterial => {
+        const clear = here < 1;
+        const key = `${of.vertexColors ? 'shaded' : 'plain'} ${clear ? 'clear' : 'solid'}`;
+        const row = kept.faces.get(key) ?? [];
+        if (!kept.faces.has(key)) kept.faces.set(key, row);
+        const n = taken.faces.get(key) ?? 0;
+        taken.faces.set(key, n + 1);
+        let face = row[n];
+        if (!face) { face = new MeshBasicMaterial({ vertexColors: of.vertexColors, transparent: clear, depthWrite: !clear }); row.push(face); }
+        face.color.copy(of.color);
+        face.opacity = clear ? here : 1;
+        return face;
+      };
       // The order of drawing is given here, from the frame's own list alone: every solid shape in the list's order, then every solid
       // edge line in the list's order. Left to the renderer, solid things are drawn in the order their materials were made, and a
       // material is made on a page's first draw of a colour and kept, while an edge's is made on every draw: so a page's first draw
@@ -202,27 +234,16 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
         const here = standInHere(object);
         if (here <= 0) continue;
         let material = materialOf(flagged ? flag : new Color(PART_COLOURS[object.part] ?? OTHER_COLOUR), !flagged);
-        if (here < 1) {
-          material = material.clone();
-          material.transparent = true;
-          material.opacity = here;
-          // The vapour state: the same box, paler.
-          if (!flagged) material.color.lerp(new Color(VAPOUR_COLOUR), standInPale(object));
-          material.depthWrite = false;
-          passing.push(material);
-        }
-        if (seen < 1) {
-          material = material.clone();
-          material.color.multiplyScalar(seen);
-          passing.push(material);
-        }
         // A strike: the part is lit by it, as far as a body is lifted and no further. No bolt is drawn: the bar that stood under
         // the box is left out until a sculpture can hold a bolt (the lead's ruling b of Dec 6, 2026, 6:14 AM MT).
-        if (strike > 0 && STRIKE_PARTS.has(object.part) && !flagged) {
-          const lit = material.clone();
-          lit.color.lerp(new Color(STRIKE_COLOUR).multiplyScalar(struck), strike);
-          passing.push(lit);
-          material = lit;
+        const lit = strike > 0 && STRIKE_PARTS.has(object.part) && !flagged;
+        if (here < 1 || seen < 1 || lit) {
+          // The body's own colour for this draw, on one kept material: paler as it fades, dimmed by the night, then lit by the strike.
+          material = faceOf(material, here);
+          // The vapour state: the same box, paler.
+          if (here < 1 && !flagged) material.color.lerp(new Color(VAPOUR_COLOUR), standInPale(object));
+          if (seen < 1) material.color.multiplyScalar(seen);
+          if (lit) material.color.lerp(new Color(STRIKE_COLOUR).multiplyScalar(struck), strike);
         }
         // A cone and a sphere are flattened to the object's own plane like a slab, so the outline seen is the staged one; a ring keeps its depth.
         const shape = SHAPES[object.part];
@@ -231,9 +252,7 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
         const thin = standInThin(object) !== null;
         let mesh: Mesh | LineSegments;
         if (thin) {
-          const line = new LineBasicMaterial({ color: material.color, transparent: true, opacity: here, depthWrite: false });
-          lining.push(line);
-          mesh = new LineSegments(corners, line);
+          mesh = new LineSegments(corners, lineOf(material.color, here, true));
         } else mesh = new Mesh(shape ? shapes[shape] : box, material);
         mesh.position.set(object.at.position[0], object.at.position[1] + lift, object.at.position[2]);
         mesh.rotation.set(object.at.rotation[0] * RAD, object.at.rotation[1] * RAD + turn, object.at.rotation[2] * RAD, 'XYZ');
@@ -242,9 +261,7 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
         placed(mesh);
         // A box's edges are drawn darker than its faces, as far here as the box is; a thin part is its lines already, and a flagged one is flat.
         if (!shape && !flagged && !thin) {
-          const line = new LineBasicMaterial({ color: standInEdge(material.color), transparent: here < 1, opacity: here, depthWrite: false });
-          lining.push(line);
-          const outline = new LineSegments(edges, line);
+          const outline = new LineSegments(edges, lineOf(standInEdge(material.color), here, here < 1));
           outline.position.copy(mesh.position);
           outline.rotation.copy(mesh.rotation);
           outline.scale.copy(mesh.scale);
@@ -253,8 +270,6 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
       }
       for (const outline of outlines) placed(outline);
       renderer.render(scene, camera);
-      for (const material of passing) material.dispose();
-      for (const line of lining) line.dispose();
       drawn = objects.length;
     },
     info: () => ({ standIn: true, drawn }),
@@ -266,6 +281,9 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
       plane.dispose();
       for (const material of materials.values()) material.dispose();
       materials.clear();
+      for (const line of [...kept.clearLines, ...kept.solidLines]) line.dispose();
+      for (const row of kept.faces.values()) for (const face of row) face.dispose();
+      kept.clearLines.length = 0; kept.solidLines.length = 0; kept.faces.clear();
     },
   };
 }

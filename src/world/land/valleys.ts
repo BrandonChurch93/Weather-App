@@ -4,6 +4,7 @@
 // this size: one of its texels is many pixels of the frame near the eye, and a line in it breaks into points there
 // (MEASURED by a look, Dec 6, 2026, 4:30 PM MT). Nothing here reads a file or a clock.
 import { AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, Mesh, OneFactor, Scene, ShaderMaterial, SrcColorFactor, Vector2, Vector4, ZeroFactor, type Camera, type Matrix4, type WebGLRenderer } from 'three';
+import { warmScene } from './door';
 
 /**
  * A line as drawn. `dark` not given: a light, `colour` times `gain` added to the frame. `dark` given: a crack, the frame
@@ -89,6 +90,8 @@ export interface ValleysDrawn {
   pieces: number; triangles: number;
   /** Draws the lines into the pass's frame, after the body. `share`: 0 to 1, how far they have come. */
   draw(camera: Camera, model: Matrix4, share: number): void;
+  /** The door behind the preloader (./door.ts): the body's buffers and its program made now, where nothing is seen; true where they were made by this call. */
+  warm(): boolean;
   dispose(): void;
 }
 
@@ -111,6 +114,7 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
   const scene = new Scene();
   scene.matrixAutoUpdate = false;
   scene.add(body);
+  let warmed = false;
   return {
     pieces: of.pieces, triangles: of.index.length / 3,
     draw(camera, model, share) {
@@ -120,7 +124,14 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
       if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);
       least.set(set.leastPx / size.x, set.leastPx / size.y);
       body.matrix.copy(model); body.matrixWorld.copy(model);
+      warmed = true;
       renderer.render(scene, camera);
+    },
+    warm() {
+      if (!renderer || of.pieces === 0 || warmed) return false;
+      warmed = true;
+      warmScene(renderer, scene);
+      return true;
     },
     dispose() { geometry.dispose(); material.dispose(); },
   };

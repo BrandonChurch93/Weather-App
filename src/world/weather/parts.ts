@@ -24,9 +24,17 @@ export function snowBox(object: WorldObject): SnowBox {
   return { x, z, w: w * sx, d: d * sz, top: y + (h * sy) / 2 };
 }
 
+/**
+ * Whether a driven fleck stands nearer the eye than its own object's box (the eye looks down the z axis): such a fleck
+ * is drawn after the glass (SNOW.driving.nearPass), never before it. The stage may stand the snow's box behind the
+ * sculpture, and the snow is then drawn before the sculpture; a fleck in front of it would write its depth over its
+ * whole outline, also where its cover is nothing, and cut a hole of its own shape in the glass drawn after (fault 156).
+ */
+export function fleckNear(z: number, box: SnowBox): boolean { return z > box.z + box.d / 2; }
+
 /** The flecks of the driving snow a layout keeps in the air at a level (SNOW.driving.count, levelCount; capture's `final` is `high`). */
-export function drivingCount(layout: keyof typeof SNOW.driving.count, tier: 'final' | keyof typeof SNOW.driving.levelCount): number {
-  return Math.round(SNOW.driving.count[layout] * SNOW.driving.levelCount[tier === 'final' ? 'high' : tier]);
+export function drivingCount(layout: keyof typeof SNOW.driving.count, tier: 'final' | keyof typeof SNOW.driving.levelCount.desktop): number {
+  return Math.round(SNOW.driving.count[layout] * SNOW.driving.levelCount[layout][tier === 'final' ? 'high' : tier]);
 }
 
 /**
@@ -57,6 +65,9 @@ export function flakesShown(flakes: readonly Flake[], object: WorldObject, drivi
 type Make = 'large' | 'small' | number;
 const makeSizeM = (make: Make): number => middle(make === 'large' ? SNOW.large.sizeM : make === 'small' ? SNOW.small.sizeM : SNOW.driving.sizeM);
 
+/** The makes in the order they are drawn: the driving snow's layers far to near (a near fleck is laid over a far one and never cuts it), the falling snow's as they stand. */
+const farFirst = (groups: Map<Make, Matrix4[]>): [Make, Matrix4[]][] => [...groups].sort(([a], [b]) => (typeof a === 'number' && typeof b === 'number' ? b - a : 0));
+
 /** The snow's drawer. */
 export function createSnowDrawer(context: PartContext): PartDrawer {
   const loopS = MOTION.loopBars * MOTION.beatsPerBar * context.config.motion.liveBeatSeconds;
@@ -75,11 +86,13 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
     return one;
   };
   // The frame's flakes, placed once a frame (on its first pass) and drawn in each pass from the same places.
-  const groups = new Map<Make, Matrix4[]>();
+  // The flecks nearer the eye than their box are kept apart (fleckNear): they are drawn after the glass.
+  const groups = new Map<Make, Matrix4[]>(), nearGroups = new Map<Make, Matrix4[]>();
   const none = new Matrix4().makeScale(0, 0, 0), model = new Matrix4(), turn = new Matrix4(), toEye = new Vector3(), path = new Vector3(), up = new Vector3();
   let placedFor: WorldFrame | null = null, last = { flakes: 0, shown: 0, draws: 0, driving: false };
   const place = (frame: WorldFrame, objects: readonly WorldObject[]): void => {
     for (const list of groups.values()) list.length = 0;
+    for (const list of nearGroups.values()) list.length = 0;
     let shown = 0, asked = 0, driving = false;
     const loop = (((frame.motionBars / MOTION.loopBars) % 1) + 1) % 1, reduced = frame.reducedMotion === true;
     for (const object of objects) {
@@ -94,11 +107,11 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
         // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
         if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
         const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown;
-        const list = groups.get(make) ?? [];
-        groups.set(make, list);
+        const of = air.driving && fleckNear(now.z, box) ? nearGroups : groups, list = of.get(make) ?? [];
+        of.set(make, list);
         // A driven flake is the fleck the shutter leaves of it (MOTION 3.10): along its path its size and the named share of the way it goes in the shutter's time, across the named share of its size, and round both ways what its layer's lens adds.
         if (air.driving) {
-          const blur = SNOW.driving.layers.blurM[now.layer]! / now.sizeM, across = scale * (SNOW.driving.wide + blur), along = scale * (1 + blur + (now.speedMS * MOTION.shutterS * SNOW.driving.streak) / now.sizeM);
+          const blur = SNOW.driving.layers.blurM[now.layer]! / now.sizeM, across = scale * (SNOW.driving.wide + blur), along = scale * (1 + blur + (now.speedMS * MOTION.shutterS * SNOW.driving.layers.streak[now.layer]!) / now.sizeM);
           // Turned to the eye: its own z along the sight, its x along its path as the eye sees it.
           toEye.set(air.eye[0] - now.x, air.eye[1] - now.y, air.eye[2] - now.z).normalize();
           path.set(Math.cos(now.pathRad), Math.sin(now.pathRad), 0).addScaledVector(toEye, -(Math.cos(now.pathRad) * toEye.x + Math.sin(now.pathRad) * toEye.y)).normalize();
@@ -112,23 +125,25 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
     last = { flakes: asked, shown, draws: 0, driving };
   };
   return {
-    passes: GLASS_PASSES,
+    passes: [...GLASS_PASSES, SNOW.driving.nearPass],
     draw(pass: PartPass) {
       if (pass.objects.length === 0) return;
       if (placedFor !== pass.frame) { place(pass.frame, pass.objects); placedFor = pass.frame; }
+      // The near flecks' pass is the glass's own pass drawn later: the same dress, the same material, over what the glass pass left.
+      const near = pass.name === SNOW.driving.nearPass, as = near ? { name: SNOW.driving.passes[0]!, camera: pass.camera } : pass;
       let draws = 0;
-      for (const [make, places] of groups) {
+      for (const [make, places] of farFirst(near ? nearGroups : groups)) {
         // A fleck is drawn in the glass's one pass (SNOW.driving.passes): a draw holds few of them, and the table of draws is law.
-        if (places.length === 0 || (typeof make === 'number' && !SNOW.driving.passes.includes(pass.name))) continue;
+        if (places.length === 0 || (typeof make === 'number' && !SNOW.driving.passes.includes(as.name))) continue;
         const { dress } = dressOf(make);
         for (let from = 0; from < places.length; from += SNOW.perDraw) {
           const some = places.slice(from, from + SNOW.perDraw);
           while (some.length < SNOW.perDraw) some.push(none);
-          dress.draw(pass, model, some);
+          dress.draw(as, model, some);
           draws += 1;
         }
       }
-      last.draws = draws;
+      last.draws = near ? last.draws + draws : draws; // the frame's last passes: the glass's, then the near flecks'
     },
     info: () => ({ part: 'snow', ...last, trianglesEach: Object.fromEntries([...dresses].map(([make, one]) => [String(make), one.triangles])) }),
     dispose() { for (const one of dresses.values()) one.dress.dispose(); dresses.clear(); },

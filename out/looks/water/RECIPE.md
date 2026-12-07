@@ -1,7 +1,7 @@
 # The water's recipe
 
 Kept by the water's builder (the lead's D301 i). Written Dec 6, 2026, 4:05 PM MT, on the head that carries
-`ice-plate`; brought up to date Dec 6, 2026, 5:08 PM MT, on the head that carries `snow-slush`. Every number here is labelled MEASURED, STATED or UNKNOWN. Where this file and the code differ,
+`ice-plate`; brought up to date Dec 6, 2026, 5:08 PM MT, on the head that carries `snow-slush`, and 6:13 PM MT, on the head that carries `cold-ice-pans`, and 10:00 PM MT, on the head that carries the pads' and the pans' second look. Every number here is labelled MEASURED, STATED or UNKNOWN. Where this file and the code differ,
 the code wins: the settings carry their own histories in comments.
 
 ## What makes the look
@@ -53,7 +53,23 @@ water read from the mirror target.
    `turns`). The snow's colour is the frame's light as the ice takes it, a share of it taken to its own luma
    (`fill`, `key`, `albedo`, `pale`), a lit top over a shaded foot (`shade`, `shadeRise`), grain and glints
    (`grainM`, `grain`, `glint`). Its image is the same pad met by the mirrored ray from the water, drawn out
-   (`imageTall`, `image`), and the sea round it is darker (`lineDark`, `lineM`).
+   (`imageTall`, `image`) and broken into flecks by the world's noise read on the water (`imageM`,
+   `imageDeep`, `imageBreak`), and the sea round it is darker (`lineDark`, `lineM`).
+8. THE PANS OF ICE (`pans.ts`, `PANS`; the unit `cold`). A low heap of clear lumps afloat: a fixed list from
+   a hash (`panList`, `seed`, `pans`, `acrossM`, `behindM`, `halfM`), one of them large and the rest small
+   (`large`, `smallMost`, `sizeFew`), each a wandering outline (`wander`, `lobes`) met ONCE by the eye's ray,
+   at the sea. There is no wall and no lip (the first look had both: wafers). The water shows through a pan
+   and keeps half its waves (`rigid`). The crumbs are the world's noise read ON the pan, in a frame turned to
+   the line from the eye to the pan's middle and read slower along it (`lumpDeep`): the eye is low, a face is
+   seen a tenth as deep as wide, and noise read square on the water comes out as flat streaks. The low puffs
+   (the noise's red) make the lumps and bite the edge ragged (`patchM`, `bite`, `biteShare`); the cell noise
+   (its green) makes the beads of light (`grainM`, `glintFrom`, `bead`). The image lies before the pan, toward
+   the eye, under the pan alone (`image`, `imageM`, `imageSide`), broken into flecks by the same grain read
+   (`imageBreak`), sheared so its rows do not repeat (`grainShear`). The sea round a pan is darker
+   (`lineDark`, `lineM`). The field
+   lies BEHIND the sculpture (`behindM`), because the close view of `cold` stands 0.55 m from a narrow
+   sculpture and 0.26 m over the sea, and the nearest water it shows is 1.1 m behind the sculpture
+   (MEASURED by a ruled grid drawn in the sea's pass, not kept).
 
 The settings that matter most to the eye: `slopeRms` and `chop` (how rough), `footSoft` and `footTaps` (how
 the sea goes smooth with distance), `columnDim` and `columnTallRad` (how much of a body the water gives back),
@@ -76,7 +92,18 @@ texels held still on the scene).
   moved by the waves' slope (wiggling threads, trial i5); the ice with no gain on the sky's fills (not seen
   against the sea, trial i1).
 - On the pads of slush: the snow at the ice's own gain on the fills (`fill` 5.5, trial s1): grey blue lumps,
-  not seen as snow beside the flakes; one size of lump alone (trial s2): smooth domes, no crust.
+  not seen as snow beside the flakes; one size of lump alone (trial s2): smooth domes, no crust; the lumps
+  read finer than a pixel (`lumpM` 0.013): a clean outline, even ovals; the image broken by the sea's slope
+  along the view: the swell is too broad under a pad, the smear stood whole (it is broken by the noise read
+  on the water, `imageM`, `imageDeep`, `imageBreak`).
+- On the pans of ice: the field laid round the sculpture's foot as the pads of slush are (trial p1): under
+  the frame in `cold`'s close view, nothing seen; the crust's noise read square on the water (trials p3 to
+  p5): flat streaks a few px tall; read slower along the world's depth (trial p6): streaks that lean toward
+  the vanishing point off the axis; the wall bitten as deep as the edge (trial p7): teeth hanging under the
+  pan; the frost at the ice plate's gain on the fills (`fill` 3.0, trials p2 to p5): white ovals, fried eggs;
+  a top and a base met apart with a wall between (the first look): wafers with a clean wall, and the dearest
+  piece of the kind's frame; the image's grain read on no pan (the nearest pan's frame was not kept off the
+  pan): all or nothing, a flat smear; the image as wide as its reach all round: a halo, not an image.
 - Fitting the water to a colour of the sky (the left's cream, D106; the `ice` kind's blue): not done. The
   water takes the frame's light.
 
@@ -90,6 +117,8 @@ texels held still on the scene).
   five pairs, 0.3 percent without the one pair fouled by the builder's own work on the machine (MEASURED;
   level, not a proven zero).
 - The pads of slush: on a screen with no fall of snow, and on the kind `snow` itself: see the head's report
+  (MEASURED there by pairs).
+- The pans of ice: on a screen with no `cold` sculpture, and on the kind `cold` itself: see the head's report
   (MEASURED there by pairs).
 - The water's own share of a frame: UNKNOWN (there is no `pass-times` script).
 
@@ -106,10 +135,55 @@ texels held still on the scene).
   by the ray by formula inside one bounded box of the sea, with its image by the mirrored ray; the same one
   uniform and one set line (the background material's own, so no seam is asked), read from an object the
   scene already stages.
+- A thin flat body AFLOAT, many of them (pans of ice, floes, leaves lying flat) follows `pans.ts`: the list,
+  ONE meeting of the ray with the outline, and the crumbs read in the pan's own frame turned to the eye.
+  THE CHEAP OUTLINE: a wandering edge whose waves are whole doublings of the angle (`lobes` 2, 4, 8) needs no
+  arc tangent and no sine in the fragment: the point's own cosine and sine are doubled by products, and each
+  body's phases are written into the list as cosines and sines. Two traps of the shading language met here:
+  `half` is a reserved word (a parameter of that name stops the whole program, and the sea draws BLACK: a
+  black sea means the program did not compile), and a backtick inside a GLSL template string ends the string. Before placing
+  any field, find where the unit's close view shows water: draw a ruled grid in the sea's pass once.
+- The guarded pieces of the bodies in the sea (pans, pads, plate) are plain `if`s. TRIED: loops of one turn
+  (`for(int once = 0; once < 1 && <the body is here>; once++){ ... }`). The picture's bytes were the same and
+  the time was the same (MEASURED on `cold`, four alternated pairs: loops 4.739 s, `if` 4.713 s a frame), so
+  the `if` is back. On the software renderer a guard does not make a body free where it is absent; pair every
+  new body on a screen WITHOUT it before the gate, and make the body itself cheap.
+- A rain that does NOT land on the sea (a boxed rain: the rain's births say `atSea` false, as on the Storm page)
+  has no ring and no crown: the pipeline hides both scenes for that frame by one line of the water's, so
+  their triangles are not drawn at all. No copy of the rain's rule: the births are read.
 - A body that STANDS OVER the sea needs nothing: drawn into the mirror by the world, it is read as the
   column. It gets no copy. A light with a foot on the water asks for a bounded read like `bowFoot` or
   `boltFoot`, fed by one uniform.
 - Rain on the sea goes through the rain's `landings`: the rings and the crowns follow with no new code.
 - Import for plain numbers (tests, other seats): `farRead` from `far.ts`, `lightColumn` and `slopeAt` from
   `trains.ts`, `WATER`, `RINGS`, `CROWN`, `HOLLOW` from `settings.ts`, `ICE_PLATE` from `ice.ts`, `SLUSH` and `slushPads`
-  from `slush.ts`.
+  from `slush.ts`, `PANS` and `panList` from `pans.ts`.
+
+## An image of the sky's own bodies on the sea (the curtains of `northern_lights`)
+
+- The sea gives the sky back, so a body that is IN the sky's panorama (the curtains, the stars' glow) needs no
+  copy and no seam: find first why the sea does not show it. Draw the close-up with the sea's numbers turned one
+  at a time in a scratch tree. For the curtains two numbers hid the image with the camera close: the sky was
+  read at 0.35 of the mirrored ray's height (the dark under the curtains' feet), and the fall toward the
+  frame's foot put the sky's share out a third of the way down.
+- The mend is by KIND and by the camera's NEARNESS, set from the pipeline's own line into the sea's existing
+  uniforms (`curtainsRead` and `closeOf` in `src/world/water/curtains.ts`, `WATER.curtainsImage`): the sea's
+  program is not edited, so every other kind and every screen is equal by bytes without a proof for each, and
+  the cost is none. The kind's name is the sky's own (`AURORA.kind`), held by a test.
+- Left for the second look: the image is flat green crossed by thin dark lines where the picture has broad
+  pale flecks, brightest at the foot; the bright line on the horizon is the far sea's, not the image's.
+
+
+## A straight step in the sea (fault 166)
+
+- A straight upright edge through wavy water is never the waves' and never the sky's (a mirrored ray would bend
+  it): it is a term of the sea's program that changes sign with the pixel's own bearing. Find the column with a
+  count (the step across it larger than both neighbours', by rows), then ask what moves it: here it moved by
+  KIND with the same camera (the kind's heading turns the sun), and stood only on the layouts whose
+  `crestAcross` is not 0.
+- The cause was a side picked by a flip (`x < 0.0 ? -1.0 : 1.0`). Any side taken from a sign is a step where the
+  sign changes. Turn it through nothing over a named width (`WATER.crestTurnDeg`) with a `smoothstep` that gives
+  exactly -1 and 1 outside it, so the sea's bytes outside the strip are the same and need no proof.
+- Prove it by one trial dist outside the branch with the flip left out, before building the mend.
+- On this machine (software) the code under an `if` is run for every pixel and thrown away: an `if`, a box or a
+  shorter list saves no time here. Measure with the text out of the program, not with a uniform switched off.

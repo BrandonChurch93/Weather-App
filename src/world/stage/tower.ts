@@ -3,7 +3,10 @@
 // import). The cloud inside is the dress's own body of vapour by formula; the lightning is the world's bolt, by import; its
 // light in the cloud is the dress's own inner light. A first version: what it lacks is said in its row (parts/PARTS.json).
 import { Matrix4, Vector2 } from 'three';
+import type { AppConfig, Layout, Level } from '../../core/config';
+import { LAYOUTS, LEVELS } from '../../core/config/validate';
 import type { WorldObject } from '../../core/frame';
+import { stormSculpture } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassInnerLight, type GlassMesh } from '../glass/dress';
 import { buildCloudGeometry, fitLobes, stretchLobes, type Lobe } from '../glass/shape';
 import type { PartContext, PartDrawer, PartPass } from '../index';
@@ -20,6 +23,20 @@ const RAD = Math.PI / 180;
 export type TowerPieceName = 'top' | 'tower' | 'base';
 /** A piece's staged box: its width, height and depth, and the height of its under side over the water, metres. */
 export interface TowerPiece { name: TowerPieceName; wideM: number; tallM: number; deepM: number; lowM: number; arrival?: WorldObject['arrival'] }
+
+/**
+ * THE STRIKE'S TWO ENDS (a seam the world asked through the lead, Dec 6, 2026, 8:27 PM MT, so its lights and the drawn
+ * channel stand in one place): the heights over the resting water of the top and the foot of the channel this drawer draws,
+ * on the sculpture's axis (the objects' own x and z). The top is `TOWER.bolt.topShare` up the anvil; the foot
+ * `TOWER.bolt.footShare` of the way from the dish's floor up to the anvil's under side. Null where the anvil or the dish is
+ * not staged: no channel is drawn then.
+ */
+export function towerStrikeEnds(pieces: readonly TowerPiece[]): { topY: number; footY: number } | null {
+  const over = pieces.find((piece) => piece.name === 'top'), under = pieces.find((piece) => piece.name === 'base');
+  if (!over || !under) return null;
+  const floorY = under.lowM + under.tallM * (1 - TOWER.base.sunkShare);
+  return { topY: over.lowM + over.tallM * TOWER.bolt.topShare, footY: floorY + (over.lowM - floorY) * TOWER.bolt.footShare };
+}
 
 /** The pieces a frame's objects of the part name, by their boxes. An object that names no piece of the tower is left out. */
 export function towerPieces(objects: readonly WorldObject[]): TowerPiece[] {
@@ -155,26 +172,63 @@ export function towerLess(format: { layout: string; tier: string }): TowerLess {
   return size[format.tier];
 }
 
-/** A piece's mesh by the world's builder, handed to the one glass: each corner its own vertex, as the builder gives them. */
-export function towerMesh(piece: TowerPiece, pieces: readonly TowerPiece[] = [piece], less: TowerLess = TOWER.less.none): GlassMesh {
-  if (piece.name === 'base') return turned(discProfile(piece), TOWER.base.sides, piece.tallM / 2);
-  const { lobes, smoothM } = towerLobes(piece, pieces);
+/**
+ * A piece's mesh of balls in the making (the door's slices, kit/03-METHOD.md part 16, line 303: at most 50 ms a slice):
+ * the piece's balls as written, the three lists the whole mesh will hand the glass, and how many balls stand in them.
+ */
+export interface TowerMaking { readonly lobes: Lobe[]; readonly smoothM: number; readonly detail: number; readonly corners: number; readonly positions: Float32Array; readonly normals: Float32Array; readonly radius: Float32Array; done: number }
+
+/** One more ball of a making, by the world's builder, into its place in the lists. */
+function ballInto(making: Pick<TowerMaking, 'lobes' | 'smoothM' | 'detail'>, k: number, into: (geometry: ReturnType<typeof buildCloudGeometry>['geometry']) => void): void {
+  const { geometry } = buildCloudGeometry([making.lobes[k]!], making.smoothM, making.detail);
+  into(geometry);
+  geometry.dispose();
+}
+
+/** A piece of balls begun: its first ball is made (it says how many corners a ball has). The dish is no ball: null. */
+export function towerMaking(piece: TowerPiece, pieces: readonly TowerPiece[] = [piece], less: TowerLess = TOWER.less.none, written?: ReturnType<typeof towerLobes>): TowerMaking | null {
+  if (piece.name === 'base') return null;
+  // `written`: the piece's balls where the caller holds them already (they are one list at every level's divisions).
+  const { lobes, smoothM } = written ?? towerLobes(piece, pieces);
   // Each ball its own closed body by the world's builder (which looks out from a body's middle, so a ball is whole to it):
   // the balls stand through one another and the nearest wall is the one seen, so a neck is as deep as two balls cross.
   const detail = Math.max(1, TOWER.detail[piece.name] - less[piece.name]);
-  const one = buildCloudGeometry([lobes[0]!], smoothM, detail), corners = one.geometry.getAttribute('position').count;
-  one.geometry.dispose();
-  const positions = new Float32Array(lobes.length * corners * 3), normals = new Float32Array(lobes.length * corners * 3), radius = new Float32Array(lobes.length * corners);
-  lobes.forEach((lobe, k) => {
-    const { geometry } = buildCloudGeometry([lobe], smoothM, detail);
-    positions.set(geometry.getAttribute('position').array, k * corners * 3);
-    normals.set(geometry.getAttribute('normal').array, k * corners * 3);
-    radius.set(geometry.getAttribute('aRadius').array, k * corners);
-    geometry.dispose();
+  let making: TowerMaking | null = null;
+  ballInto({ lobes, smoothM, detail }, 0, (geometry) => {
+    const corners = geometry.getAttribute('position').count;
+    making = { lobes, smoothM, detail, corners, positions: new Float32Array(lobes.length * corners * 3), normals: new Float32Array(lobes.length * corners * 3), radius: new Float32Array(lobes.length * corners), done: 0 };
+    ballPlaced(making, 0, geometry);
   });
-  const indices = new Uint32Array(radius.length);
+  return making;
+}
+
+function ballPlaced(making: TowerMaking, k: number, geometry: ReturnType<typeof buildCloudGeometry>['geometry']): void {
+  making.positions.set(geometry.getAttribute('position').array, k * making.corners * 3);
+  making.normals.set(geometry.getAttribute('normal').array, k * making.corners * 3);
+  making.radius.set(geometry.getAttribute('aRadius').array, k * making.corners);
+  making.done = k + 1;
+}
+
+/** At most `balls` more balls of a making; says whether the piece is whole. */
+export function towerMakingMore(making: TowerMaking, balls: number): boolean {
+  for (let n = 0; n < balls && making.done < making.lobes.length; n += 1) { const k = making.done; ballInto(making, k, (geometry) => ballPlaced(making, k, geometry)); }
+  return making.done >= making.lobes.length;
+}
+
+/** A whole making as the mesh handed to the one glass: each corner its own vertex, as the builder gives them. */
+export function towerMade(making: TowerMaking): GlassMesh {
+  if (making.done < making.lobes.length) throw new Error(`towerMade: ${making.done} of ${making.lobes.length} balls are made`);
+  const indices = new Uint32Array(making.radius.length);
   for (let k = 0; k < indices.length; k += 1) indices[k] = k;
-  return { positions, normals, indices, radius };
+  return { positions: making.positions, normals: making.normals, indices, radius: making.radius };
+}
+
+/** A piece's mesh by the world's builder, handed to the one glass: the dish turned, a piece of balls made whole at once. */
+export function towerMesh(piece: TowerPiece, pieces: readonly TowerPiece[] = [piece], less: TowerLess = TOWER.less.none): GlassMesh {
+  const making = towerMaking(piece, pieces, less);
+  if (!making) return turned(discProfile(piece), TOWER.base.sides, piece.tallM / 2);
+  towerMakingMore(making, making.lobes.length);
+  return towerMade(making);
 }
 
 /**
@@ -188,12 +242,43 @@ export function towerFill(piece: TowerPiece, pieces: readonly TowerPiece[] = [pi
     const r = piece.tallM * set.anvil.radiusTallShare, reach = (piece.wideM / 2) * set.anvil.reachShare, y = piece.lowM + piece.tallM / 2;
     return Array.from({ length: set.anvil.count }, (_, k): [number, number, number, number] => [set.anvil.count > 1 ? reach * ((2 * k) / (set.anvil.count - 1) - 1) : 0, y, 0, r]);
   }
-  if (piece.name === 'tower') {
-    const over = pieces.find((one) => one.name === 'top');
-    const r = piece.wideM * set.column.radiusWideShare, low = piece.lowM + r * set.column.endShare, high = (over ? over.lowM : piece.lowM + piece.tallM) - r * set.column.endShare;
-    return Array.from({ length: set.column.count }, (_, k): [number, number, number, number] => [0, set.column.count > 1 ? low + ((high - low) * k) / (set.column.count - 1) : (low + high) / 2, 0, r]);
-  }
+  if (piece.name === 'tower') return columnFill(piece, pieces, set.column.count);
   return [];
+}
+/** The column's masses up its axis, `count` of them, from its foot to under the anvil. */
+function columnFill(piece: TowerPiece, pieces: readonly TowerPiece[], count: number): [number, number, number, number][] {
+  const set = TOWER.inside, over = pieces.find((one) => one.name === 'top');
+  const r = piece.wideM * set.column.radiusWideShare, low = piece.lowM + r * set.column.endShare, high = (over ? over.lowM : piece.lowM + piece.tallM) - r * set.column.endShare;
+  return Array.from({ length: count }, (_, k): [number, number, number, number] => [0, count > 1 ? low + ((high - low) * k) / (count - 1) : (low + high) / 2, 0, r]);
+}
+
+/**
+ * THE WHOLE TOWER'S CLOUD AS ONE BODY, handed to the vapour's drawer in one call (the vapour's ask of Dec 6, 2026, 7:05 PM
+ * MT; the lead's word of 7:08 PM MT; the form sent to the vapour at 7:50 PM MT). Nothing calls it yet: the tower's
+ * cloud is still the dress's own `milk`, piece by piece (`towerFill`).
+ */
+export interface TowerBody {
+  /** Width, height, depth, metres: the anvil's width; from the dish's floor to the anvil's top; the anvil's depth. */
+  boxM: readonly [number, number, number];
+  /** The box's under side over the water, metres: the dish's floor, where the column stands. */
+  lowM: number;
+  /** At most 8 soft masses [x, y, z, radius], metres, in the sculpture's own frame (x along the anvil, y over the water, the axis at x 0, z 0): the anvil's from left to right, then the column's from the foot up. */
+  masses: readonly (readonly [number, number, number, number])[];
+  /** The column's arrival as the frame gives it; null: whole. */
+  arrival: { glass: number; vapour: number; opacity: number } | null;
+}
+/** The tower's one body of cloud by its pieces; null where the anvil or the column is not staged. */
+export function towerBody(pieces: readonly TowerPiece[]): TowerBody | null {
+  const over = pieces.find((one) => one.name === 'top'), column = pieces.find((one) => one.name === 'tower'), under = pieces.find((one) => one.name === 'base');
+  if (!over || !column) return null;
+  const lowM = under ? under.lowM + under.tallM * (1 - TOWER.base.sunkShare) : column.lowM;
+  const came = column.arrival;
+  return {
+    boxM: [over.wideM, over.lowM + over.tallM - lowM, over.deepM],
+    lowM,
+    masses: [...towerFill(over, pieces), ...columnFill(column, pieces, TOWER.body.columnCount)],
+    arrival: came ? { glass: came.glass, vapour: came.vapour, opacity: came.opacity } : null,
+  };
 }
 
 /** How a piece is dressed: the bubbles solid clear glass at the full grade with the cloud inside as the dress's own body of vapour; the disc clear solid glass, as the rod is. */
@@ -211,6 +296,29 @@ export function towerDress(piece: TowerPiece, pieces: readonly TowerPiece[] = [p
 /** The key one made piece is kept under: its name and its box. */
 export const towerKey = (pieces: readonly TowerPiece[]): string => pieces.map((piece) => `${piece.name}|${piece.wideM}|${piece.tallM}|${piece.deepM}|${piece.lowM}`).join(';');
 
+/** The tower's key at a level's divisions: what its kept meshes are named by. */
+export const towerAll = (pieces: readonly TowerPiece[], less: TowerLess): string => `${towerKey(pieces)}/${less.top}${less.tower}`;
+
+/**
+ * Every tower the door makes: each layout's pieces (the scene's own boxes) at each level's divisions, one entry a key;
+ * `only`: the layout in hand's alone (the world's door hands it, part 16: the warm-up list of the size in hand).
+ * Desktop and iPad share a make and every layout's `high` is the whole shape, so the list is shorter than layouts times levels.
+ */
+export function towerWarmed(config: AppConfig, only?: Layout): { layout: Layout; tier: Level; pieces: readonly TowerPiece[]; less: TowerLess; all: string }[] {
+  const list: { layout: Layout; tier: Level; pieces: readonly TowerPiece[]; less: TowerLess; all: string }[] = [];
+  const seen = new Set<string>();
+  for (const layout of only ? [only] : LAYOUTS) {
+    const pieces = towerPieces(stormSculpture(config, layout));
+    for (const tier of LEVELS) {
+      const less = towerLess({ layout, tier }), all = towerAll(pieces, less);
+      if (seen.has(all)) continue;
+      seen.add(all);
+      list.push({ layout, tier, pieces, less, all });
+    }
+  }
+  return list;
+}
+
 export function createTowerDrawer(context: PartContext): PartDrawer {
   const kept = new Map<string, { dress: GlassDress; triangles: number; lit: boolean }>();
   const model = new Matrix4();
@@ -218,15 +326,63 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
   // The lightning inside the tower (MOTION 8.3): the world's own channel, by import, from under the anvil to the dish's floor.
   const bolt = createBolt(), size = new Vector2();
   let last = { pieces: 0, triangles: 0, draws: 0, bolt: 0 };
+  // A piece of balls the door has begun and not ended, by its key; and a piece's balls as written, kept by the door for the
+  // piece's other levels (the writing fits the row to its box and is the longest part of a piece's first call).
+  const making = new Map<string, TowerMaking>();
+  const written = new Map<string, ReturnType<typeof towerLobes>>();
+  const writtenOf = (piece: TowerPiece, pieces: readonly TowerPiece[]) => {
+    const key = `${piece.name}@${towerKey(pieces)}`;
+    let one = written.get(key);
+    if (!one) { one = towerLobes(piece, pieces); written.set(key, one); }
+    return one;
+  };
+  const dressed = (key: string, piece: TowerPiece, pieces: readonly TowerPiece[], mesh: GlassMesh) => {
+    const one = { dress: dressGlass(context.renderer, mesh, towerDress(piece, pieces)), triangles: mesh.indices.length / 3, lit: piece.name !== 'base' };
+    kept.set(key, one);
+    making.delete(key);
+    return one;
+  };
+  /** One piece's dressed mesh at a level's divisions, made once and kept under its key; a piece the door began is ended here, not begun again. */
+  const made = (piece: TowerPiece, pieces: readonly TowerPiece[], less: TowerLess, all: string) => {
+    const key = `${piece.name}@${all}`;
+    const one = kept.get(key);
+    if (one) return one;
+    const begun = making.get(key);
+    if (!begun) return dressed(key, piece, pieces, towerMesh(piece, pieces, less));
+    towerMakingMore(begun, begun.lobes.length);
+    return dressed(key, piece, pieces, towerMade(begun));
+  };
   return {
     passes: GLASS_PASSES,
+    // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16, line 303: slices of at most 50 ms).
+    // ONE call makes ONE SLICE of the next piece of `towerWarmed` that is not made yet, from the config alone (the scene's
+    // own boxes, src/scenes/storm/sculpture.ts): the dish whole; a piece of balls begun (its balls written, the first made);
+    // or `TOWER.door.balls` more balls of it, with its dress in the call that ends it. It answers true, "more", while a piece is left. `layout`: the size in hand, where the
+    // world hands it; with none, every layout's. So a change of level makes no mesh in its frame. What is made is the mesh
+    // and its dress; the glass's dress draws only in a pipeline's frame, so the GPU's own buffers of a dress are still made
+    // at its first draw until the dress has a door of its own (asked of the glass).
+    warmBuffers(_renderer?: unknown, layout?: Layout): boolean {
+      let left = 0, done = false;
+      for (const one of towerWarmed(context.config, layout)) for (const piece of one.pieces) {
+        const key = `${piece.name}@${one.all}`;
+        if (kept.has(key)) continue;
+        if (done) { left += 1; continue; }
+        done = true;
+        if (piece.name === 'base') { made(piece, one.pieces, one.less, one.all); continue; }
+        // The call that begins a piece writes its balls (or takes them as written for another level) and makes the first.
+        const begun = making.get(key);
+        if (!begun) { making.set(key, towerMaking(piece, one.pieces, one.less, writtenOf(piece, one.pieces))!); left += 1; continue; }
+        if (towerMakingMore(begun, TOWER.door.balls[piece.name])) dressed(key, piece, one.pieces, towerMade(begun)); else left += 1;
+      }
+      return left > 0;
+    },
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) last = { pieces: 0, triangles: 0, draws: 0, bolt: 0 };
       const at = pass.objects[0]?.at.position;
       if (!at) return;
       // The sculpture's axis is its objects' own; the pieces' heights are over the water already.
       model.makeTranslation(at[0], 0, at[2]);
-      const pieces = towerPieces(pass.objects), less = towerLess(pass.frame.format), all = `${towerKey(pieces)}/${less.top}${less.tower}`;
+      const pieces = towerPieces(pass.objects), less = towerLess(pass.frame.format), all = towerAll(pieces, less);
       // The strike of the frame, if one runs: set once a frame (in the first pass), drawn over the glass and in the sea's image.
       const over = pieces.find((piece) => piece.name === 'top'), under = pieces.find((piece) => piece.name === 'base');
       if (pass.name === GLASS_PASSES[0]) {
@@ -237,20 +393,14 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
           const target = context.renderer.getRenderTarget();
           if (target) size.set(target.width, target.height); else context.renderer.getDrawingBufferSize(size);
           const fit = exposureOf(LIGHTNING.fitSunDeg), share = boltShare(strike.strokes, strike.sinceS) * lightningShare(fit, exposureOf(sunDeg));
-          const topY = over.lowM + over.tallM * TOWER.bolt.topShare, floorY = under.lowM + under.tallM * (1 - TOWER.base.sunkShare), footY = floorY + (over.lowM - floorY) * TOWER.bolt.footShare;
+          const { topY, footY } = towerStrikeEnds(pieces)!;
           bolt.set({ seed: context.seed, startBars: strike.startBars, top: [at[0], topY, at[2]], foot: [at[0], footY, at[2]], share: share * TOWER.bolt.lineShare, grown: boltGrown(strike.sinceS), exposure: fit, widthPx: size.x, heightPx: size.y });
           // The channel's light in the cloud round it: one band up the tower's axis, in the pieces' own frame (the axis at x 0, z 0).
           if (share > 0) glow = [{ at: [0, (topY + footY) / 2, 0], radiusM: over.wideM * TOWER.bolt.glowWideShare, amount: share * TOWER.bolt.glowAmount, along: [0, (topY - footY) / 2, 0] }];
         } else bolt.set(null);
       }
       for (const piece of pieces) {
-        const key = `${piece.name}@${all}`;
-        let one = kept.get(key);
-        if (!one) {
-          const mesh = towerMesh(piece, pieces, less);
-          one = { dress: dressGlass(context.renderer, mesh, towerDress(piece, pieces)), triangles: mesh.indices.length / 3, lit: piece.name !== 'base' };
-          kept.set(key, one);
-        }
+        const one = made(piece, pieces, less, all);
         if (one.lit) one.dress.inner(glow);
         // The piece's forming in a move, told anew for each draw: its own arrival, or whole.
         one.dress.arrival(piece.arrival ? piece.arrival.glass : 1, piece.arrival ? piece.arrival.vapour : 1, piece.arrival ? piece.arrival.opacity : 1);
@@ -260,6 +410,6 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
       if (bolt.lit && (pass.name === 'mirror' || pass.name === 'glass')) { bolt.mirrored(pass.name === 'mirror'); context.renderer.render(bolt.scene, pass.camera); last.bolt += 1; }
     },
     info: () => ({ stage: 'tower', ...last }),
-    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); bolt.dispose(); },
+    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); making.clear(); written.clear(); bolt.dispose(); },
   };
 }

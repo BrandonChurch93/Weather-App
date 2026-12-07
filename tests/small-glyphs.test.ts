@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import type { WorldFrame } from '../src/core/frame';
 import { MOTION } from '../src/world/shared/motion';
-import { boxesOf, draws, piecesOf, type Moment } from '../src/world/small';
+import { GLASS_OVER_PASS } from '../src/world/glass/dress';
+import { boxPasses, boxesOf, draws, piecesOf, type Moment } from '../src/world/small';
 import { swingDeg, turnOf, waveOf } from '../src/world/small/motion';
 import { DRAWN_CODES, FINEST_PX, GLYPH, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, GLYPH_TRAVEL_MOST, HELD_GLYPH_PLACES } from '../src/world/small/settings';
 import { staged } from './camera-shared';
@@ -35,6 +36,24 @@ describe('the 22 glyphs', () => {
   });
   it('`search` and `pin` are held out of the app\'s boxes while their places stand on glass panels; every other glyph is drawn where a box is given', () => {
     for (const name of GLYPH_NAMES) expect(draws(name), name).toBe(!HELD_GLYPH_PLACES.includes(name));
+  });
+  it('a box that names a panel of the interface and is not held is drawn in the pass after the panels, every other in the glass pass; a frame with no such box is in the glass pass alone', () => {
+    expect([...HELD_GLYPH_PLACES]).toEqual(['search', 'pin']);
+    const icon = (id: string, code: string, panel?: string | null) => ({ id, rect: { x: 100, y: 100, width: 30, height: 30 }, code, state: 'rest', phase: 1, ...(panel === undefined ? {} : { panel }) });
+    const frame: WorldFrame = { ...staged('/', 'desktop'), icons: [icon('a', 'search', 'search-field'), icon('b', 'wind'), icon('c', 'pin', null), icon('d', 'I07', 'row')] };
+    expect(boxesOf(frame).map((box) => [box.id, box.over])).toEqual([['b', false], ['d', true]]);
+    expect(boxPasses(boxesOf(frame))).toEqual(['glass', GLASS_OVER_PASS]);
+    // No box on a panel (the held one is no box): the drawer is not in the later pass, so the pipeline copies nothing for it.
+    const plain: WorldFrame = { ...frame, icons: [icon('a', 'search', 'search-field'), icon('b', 'wind'), icon('e', 'I07', null)] };
+    expect(boxPasses(boxesOf(plain))).toEqual(['glass']);
+    expect(boxPasses([])).toEqual(['glass']);
+  });
+  it('a glyph with an amber body keeps its lights to the hour: each light times the hour\'s share', () => {
+    const sum = (code: string, ownShare?: number) => piecesOf(code, SPAN, 'small', PX)!.flatMap((one) => one.lights ? one.lights({ ...at(0.3), ...(ownShare === undefined ? {} : { ownShare }) }) : []).reduce((all, light) => all + light.amount, 0);
+    expect([...GLYPH.hourHeld].sort()).toEqual(['clock', 'compass', 'gauge', 'star', 'thermometer', 'warning']);
+    for (const code of GLYPH.hourHeld) { expect(sum(code), code).toBeGreaterThan(0); expect(sum(code, 0.25), code).toBeCloseTo(sum(code) * 0.25, 9); expect(sum(code, 1), code).toBeCloseTo(sum(code), 9); }
+    // A pale gleam is not held: the wind's and the eye's lights are the same at every hour.
+    for (const code of ['wind', 'eye']) expect(sum(code, 0.25), code).toBeCloseTo(sum(code), 9);
   });
   it('a swing is the kit\'s degrees held to MOTION 5: its tip travels 1.5 CSS px or more and 8% of the glyph or less', () => {
     for (const [name, kitDeg, reach] of [['compass', GLYPH.compass.swingDeg, GLYPH.compass.needle], ['umbrella', GLYPH.umbrella.swingDeg, GLYPH.umbrella.canopyY], ['leaf', GLYPH.leaf.swingDeg, GLYPH.leaf.long]] as const) for (const px of [18, 30, 48]) {
@@ -89,11 +108,12 @@ describe('the 22 glyphs', () => {
     for (const [code, key] of [['star', 'star5'], ['pin', 'pin'], ['warning', 'mark']] as const) for (const reduced of [false, true]) {
       const [low, high] = span((loop) => piece(code, key).lights!(at(loop, reduced))[0].amount);
       expect(low, code).toBeGreaterThan(0);
-      expect((high - low) / (high + low), code).toBeCloseTo(GLYPH.swell, 3);
-      expect(high / low - 1, code).toBeLessThanOrEqual(0.15 * 2);
+      expect((high - low) / high, code).toBeCloseTo(GLYPH.change, 3);
+      expect((high - low) / high, code).toBeLessThanOrEqual(0.15);
     }
     const sun = piecesOf('uv', SPAN, 'small', PX)!.find((one) => one.key !== 'shield')!, [low, high] = span((loop) => sun.lights!(at(loop))[0].amount);
-    expect((high - low) / (high + low)).toBeCloseTo(GLYPH.swell, 3);
+    expect((high - low) / high).toBeCloseTo(GLYPH.change, 3);
+    expect((high - low) / high).toBeLessThanOrEqual(0.15);
     // The sun of `uv` is still: one motion a glyph.
     expect(sun.pose(at(0.3))).toEqual(sun.pose(at(0.7)));
     // The mark's light is at its fullest twice a bar (beats 1 and 3), the others once per 4 beats.

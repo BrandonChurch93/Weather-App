@@ -2,13 +2,14 @@
 // its faces turn outward, and every code this piece draws has its pieces at both scales.
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
-import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, tearMesh, windMesh } from '../src/world/small/geometry';
-import { clearDress, piecesOf, type Moment } from '../src/world/small';
+import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, gaugeOutline, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, tearMesh, windMesh } from '../src/world/small/geometry';
+import { clearDress, drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { iconPieces } from '../src/world/family';
+import { gaugePlateMesh } from '../src/world/small/glyphs';
 import { crescentMake } from '../src/world/small/moon';
 import { DROPS, SMALL_GLASS } from '../src/world/family/settings';
 import { GLASS } from '../src/world/glass/settings';
-import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, EDGE_PX, EDGE_RING_PX, GAUGE, GLEAM, THIN_EDGE_PX, LAB_BOXES, MOON, MOON_SHAPES, LIST_CLOUD, CLEAR_CLOUD, NIGHT_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, TEAR, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -76,16 +77,36 @@ describe('the small things: shapes', () => {
     expect(volume(turned)).toBeGreaterThan(0);
     for (let v = 0; v < moon.positions.length; v += 3) { expect(turned.positions[v]).toBe(-moon.positions[v]); expect(turned.positions[v + 1]).toBe(moon.positions[v + 1]); }
   });
-  it('every hour sculpture is 2 draws or fewer at both scales (METHOD part 15, Medium), and a piece is a draw', () => {
+  it('every hour sculpture is 2 draws or fewer at both scales (METHOD part 15, Medium): a piece is a draw, pieces joined are one together', () => {
     for (const [scale, px] of [['medium', 96], ['small', 40]] as const) for (const code of DRAWN_CODES) {
-      expect(piecesOf(code, SPAN, scale, px, 'ring')!.length, `ring ${scale} ${code}`).toBeLessThanOrEqual(2);
+      expect(drawsOf(piecesOf(code, SPAN, scale, px, 'ring')!), `ring ${scale} ${code}`).toBeLessThanOrEqual(2);
     }
   });
   it('the icon boxes over 1 draw flag themselves, and the flag names the truth: the one-look icons are 1 draw, the two-look ones 2', () => {
     expect(STAND_IN_ICON_BOX_DRAWS).toBe(true);
     const draws = (code: string): number => piecesOf(code, SPAN, 'small', 30)!.length;
     for (const code of ['I01', 'I06', 'I07', 'clear-night', 'wind', 'I25', 'drop']) expect(draws(code), code).toBe(1);
-    for (const code of ['I03', 'I09', 'I12', 'I17', 'I27', 'gauge', 'sunset', 'sunrise']) expect(draws(code), code).toBe(2);
+    for (const code of ['I03', 'I09', 'I12', 'I17', 'I27', 'sunset', 'sunrise']) expect(draws(code), code).toBe(2);
+    // The gauge has three looks: its lines, its amber needle and the clear plate of its band and hub (Dec 6, 2026, 10:40 PM MT).
+    expect(draws('gauge')).toBe(3);
+  });
+  it('the gauge is the picture\'s clear band: a closed outline between its inner and outer radius, the ticks on the band, and the needle\'s one light a thin band along the needle that stops short of the glass beside it', () => {
+    const outline = gaugeOutline(), far = outline.map((p) => Math.hypot(p[0] - GAUGE.at[0], p[1] - GAUGE.at[1]));
+    expect(outline.length).toBe(2 * (GAUGE.steps + 1) + 2 * (GAUGE.capSteps - 1));
+    for (const r of far) { expect(r).toBeGreaterThanOrEqual(GAUGE.inner - 1e-9); expect(r).toBeLessThanOrEqual(GAUGE.outer + 1e-9); }
+    expect(Math.max(...far)).toBeCloseTo(GAUGE.outer, 9);
+    expect(Math.min(...far)).toBeCloseTo(GAUGE.inner, 9);
+    expect(GAUGE.tickFrom).toBeGreaterThan(GAUGE.inner);
+    expect(GAUGE.tickTo).toBeLessThan(GAUGE.outer);
+    expect(openEdges(gaugeMesh(SPAN))).toBe(0);
+    expect(openEdges(gaugePlateMesh(SPAN))).toBe(0);
+    const pieces = piecesOf('gauge', SPAN, 'small', 30)!;
+    expect(pieces.map((piece) => piece.key)).toEqual(['gauge', 'needle', 'gauge-plate']);
+    const [light] = pieces[1].lights!({ loop: 0.3, px: 30, windMph: 9 } as Moment);
+    expect(light.along).toBeDefined();
+    expect(Math.hypot(...light.along!) / SPAN).toBeCloseTo(GAUGE.needle / 2, 9);
+    // Thin: the light's radius is under a fifth of the needle's length, so it lights the needle and not the band (a round light as wide as the needle is long filled the band tan).
+    expect(light.radiusM / SPAN).toBeLessThan(GAUGE.needle / 5);
   });
   it('no light is a bead of glass: every gleam, sliding light and swelling core is a light the body holds for the draw', () => {
     const moment = { loop: 0.3, px: 30, windMph: 9 } as Moment;

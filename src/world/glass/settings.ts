@@ -208,6 +208,13 @@ export const GLASS = {
   // rimFacing: how far the lit rim dims where the face turns from light()'s sun, where a dress names none
   // (GlassDressOptions.rimFacing): share 0 (not at all); the floor is the least it keeps on the far side.
   rimFacing: [0, 0],
+  // rimLit: the lit rim SWELLS on the side turned to light()'s sun, by a dress's one share (GlassDressOptions.rimLit;
+  // `share` here is what a dress that names none has: 0, the lines as they were). On a face whose outer normal's part
+  // toward the sun passes `from` the lines grow, whole at `to`: their power falls by `wide` of itself (a broader
+  // band from the same lobe) and their light is times 1 + `gain`. MEASURED on Clear Night's crescent (Desktop, frame
+  // 240, share 1, Dec 6, 2026, 8:37 PM MT): the left limb's line 19 px wide over 170 of 255 where it was 1 px (the
+  // picture's 35 px is 22 px at our size); the lead's ruling of 8:55 PM MT. Where light() is dark it adds nothing.
+  rimLit: { share: 0, from: 0.45, to: 0.95, wide: 0.8, gain: 12 },
   // rimFar: the sky's line on the side turned from light()'s sun leaves the sky's own colour, by `share`, for `rgb`
   // at the line's own brightness (request Q56 and the big cloud's pale frame). A dress may name its own.
   // A FIRST LOOK, not fitted (Dec 6, 2026): the big cloud's far side goes azure where it stood lavender. MEASURED over

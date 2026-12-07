@@ -584,7 +584,15 @@ export const VAPOUR = {
   // width]. The picture's core is white inside 15 to 40 px of a body 1,250 px wide (0.03 of the width, 0.06 of the half).
   // nearHalo: the same bell wider and lower, the violet halo round the core (the picture's: out to about 130 px, lit
   // smoke to 300 px: 0.2 to 0.5 of the half width).
-  nearSteps: 4, nearShade: 0.15, nearReachM: 0.6, nearHeart: [1000, 0.05] as readonly [number, number], nearHalo: [32, 0.25] as readonly [number, number],
+  // THE ONE REFIT (the lead's ruling of 7:38 PM MT, Dec 6: the white core kept and the heart's light carried down to
+  // the cloud's floor round the bolt's way out, by the ball's reach in the vapour alone). MEASURED on the close view,
+  // frame 1321, luma in rows of 30 px, 400 px wide, from the heart: before (near 0.27, shade 0.15, heart [1000, 0.05],
+  // halo [32, 0.25]) down 121 104 99 105 99 89 75 (the floor), up 123 106 86 67 48; the picture's down 164 167 162
+  // 140 125 134 162, up 157 128 89 65 53. The body over the heart is thick and the body under it thin, so the shade
+  // is what tells down from up: a wider halo carries the light out and a heavier shade holds it from the dense body
+  // above. After: down 128 113 111 128 133 128 96, up 131 114 90 72 55; core 241 (the picture's 236). The kind's
+  // share fell to 0.2 so the vapour's rise stays 5 % on Desktop (4.97 % at frame 1321; kit M10).
+  nearSteps: 4, nearShade: 0.2, nearReachM: 0.6, nearHeart: [2000, 0.06] as readonly [number, number], nearHalo: [45, 0.45] as readonly [number, number],
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
@@ -595,7 +603,7 @@ export const VAPOUR = {
     cloudy: { dense: 1.4, darkBase: 0.35, fill: 1.15, bright: 0.9 },
     rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
     heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
-    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.27 },
+    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
     // The body inside the Storm tower's shells (the lead's order of 7:00 PM MT): the thunderstorm's own numbers to start,
@@ -609,8 +617,26 @@ export const VAPOUR = {
   // body stands as a mass with no glass round it (the text's own forming, 0 a wall's cut edge, 1 the mass free of its
   // glass: it falls to nothing well inside its outline). `join`: how round its masses join, times the largest one's
   // radius. `grain`: how many times finer its read than a body of the cloud's width (1 where left out).
+  // `steps`: the share of the layout's steps its march takes (1 where left out; a thin body needs fewer).
   // mirrorSteps: the share of the march's steps a body takes in the mirror (the cloud's own takes half there).
-  body: { mirrorSteps: 0.5 },
+  // leastSteps: no pass of a body marches with fewer.
+  // THE HALF-SIZE MARCH OF A BODY (the lead's ruling of 8:27 PM MT, Dec 6: a free body costs no more than 3 % of a
+  // frame). MEASURED on the live Desktop page of clear_night (the mist, 2816x1584, 48 steps): the body's draw in the
+  // picture behind 189 ms, at half the steps 147 ms: the cost is by the pixel, not by the step. So a body marches at
+  // halfSize's own share of its pass (the cloud's: live at half size, a capture whole) into a small target of its own
+  // and is laid up on its hull by the plain smooth read (a body with no wall has no edge to keep: ./body.ts).
+  // THE DOOR BEHIND THE PRELOADER (kit/03-METHOD.md part 16; ./body.ts, `warm`). doorWaits: where the browser builds a
+  // program off the main thread, how many calls of the door answer "more" with nothing made while the card builds
+  // it, before the door draws it anyway and so waits for it on the main thread (as a browser with no such way does at
+  // once). A count of calls, not a time: a caller that meets the door again without going back to the browser uses up
+  // the count in no time and is held by nothing; one that calls once a frame gives the card 4 s at 60 frames a second.
+  // mirror: whether a body stands in the mirror, by layout and level (1: it does; 0: it leaves it), the lead's ruling
+  // of 10:48 PM MT, Dec 6, the same rows as the stage's tower and rod: out at `low` on every layout and at `medium` on
+  // iPhone, in at `high`; a capture always has it. A number alone: no text changes and nothing is made at a step.
+  body: {
+    mirrorSteps: 0.5, leastSteps: 8, doorWaits: 240,
+    mirror: { desktop: { high: 1, medium: 1, low: 0 }, ipad: { high: 1, medium: 1, low: 0 }, iphone: { high: 1, medium: 0, low: 0 } },
+  },
   // `masses`: a free body's soft masses in shares of the box its object is handed with (x, y, z of the half width, half
   // height and half depth from the box's middle; the radius of the box's height). A row with none is a body another
   // seat hands its masses to (the Storm tower's).
@@ -620,11 +646,11 @@ export const VAPOUR = {
     // `join` stays small. The march runs inside each mass's ball padded by boundPad joins; where three or more masses
     // meet, the wall's rounder hollow (wallJoin) swells past that pad and the body is cut along a ball: a hard arc
     // with a bright line on it at join 0.6 and 0.25, none at 0.1. Thin `fill` (0.45) shows the rolls as hairlines.
-    'clear-night-mist': { free: 0.75, join: 0.1, masses: [[0.08, -0.4, 0, 0.42], [0.3, -0.45, 0, 0.5], [0.52, -0.4, 0, 0.46], [0.72, -0.3, 0, 0.36], [0.4, 0, 0, 0.36], [0.52, 0.35, 0, 0.3], [0.38, 0.6, 0, 0.22], [0.64, 0.1, 0, 0.28]] },
+    'clear-night-mist': { free: 0.75, join: 0.1, steps: 0.5, masses: [[0.08, -0.4, 0, 0.42], [0.3, -0.45, 0, 0.5], [0.52, -0.4, 0, 0.46], [0.72, -0.3, 0, 0.36], [0.4, 0, 0, 0.36], [0.52, 0.35, 0, 0.3], [0.38, 0.6, 0, 0.22], [0.64, 0.1, 0, 0.28]] },
     // The Storm tower's body: its masses are the stage's (towerBody, src/world/stage/tower.ts), handed with the call. It
     // stands inside glass, so the wall is its edge (free 0). Starting numbers: no picture of it is drawn yet.
     'storm-tower': { free: 0, join: 0.2 },
-  } as Record<string, { free?: number; join?: number; grain?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+  } as Record<string, { free?: number; join?: number; grain?: number; steps?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },

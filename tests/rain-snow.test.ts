@@ -2,10 +2,15 @@
 // of one seeded list and a formula of the share of the loop. "Light 15, moderate 28, heavy 50"; "No two flakes share
 // speed, sway and rotation"; "at least three depths"; "No flake travels in a straight line"; under reduced motion
 // "half the flakes, no rotation". Driving "when wind is 35 mph or more".
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { WorldObject } from '../src/core/frame';
+import { parseAddress } from '../src/app/address';
+import type { AppConfig, Layout } from '../src/core/config';
+import type { WorldFrame, WorldObject } from '../src/core/frame';
+import { stageFrame } from '../src/scenes';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { crystal, fleckTriangles, flakesMesh, flakeTriangles, grainTriangles, hubTriangles } from '../src/world/weather/flake';
-import { drivingCount, flakesShown, snowBox, snowView } from '../src/world/weather/parts';
+import { drivingCount, fleckNear, flakesShown, snowBox, snowView } from '../src/world/weather/parts';
 import { SNOW } from '../src/world/weather/settings';
 import { buildFlakes, drivingLayer, fallShare, flakeAt, flakeFalls, snowAir, snowCount, snowCountMost, snowFallMS, snowLeanTan, type SnowBox } from '../src/world/weather/snow';
 
@@ -13,6 +18,18 @@ const LOOP_S = 8, S = 0.5;
 const flakes = buildFlakes(7, LOOP_S);
 const box: SnowBox = { x: 0, z: 0, w: 0.6, d: 0.3, top: 0.23 };
 const still = { across: 0, windMph: 0, driving: false };
+// The blizzard as the stage stages it (config/showcase.json, the layout's own size): its snow, its box, its air and its eye, as the drawer reads them.
+const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
+const blizzardOf = (layout: Layout) => {
+  const parsed = parseAddress('/?kind=blizzard', config);
+  const frame: WorldFrame = stageFrame({
+    address: parsed, format: { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
+    motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: parsed.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config,
+  });
+  const object = frame.objects.find((o) => o.part === 'snow')!, glass = frame.objects.find((o) => o.part === 'glass')!;
+  const air = { ...snowAir(frame.air, frame.camera.headingDeg, Number(object.values.windMph)), eye: frame.camera.position, view: snowView(frame) };
+  return { frame, object, glass, box: snowBox(object), air };
+};
 const snow = (values: Record<string, unknown>, more: Partial<WorldObject> = {}): WorldObject =>
   ({ id: 'world.snow', part: 'snow', unit: 'm', at: { position: [0, 0.115, 0], rotation: [0, 0, 0], scale: [1, 1, 1] }, box: [0.6, 0.23, 0.3], values, ...more }) as unknown as WorldObject;
 
@@ -118,10 +135,28 @@ describe('the snow', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
       expect(drivingCount(layout, 'final')).toBe(SNOW.driving.count[layout]); expect(drivingCount(layout, 'high')).toBe(SNOW.driving.count[layout]);
       for (const level of ['medium', 'low'] as const) {
-        expect(drivingCount(layout, level)).toBe(Math.round(SNOW.driving.count[layout] * SNOW.driving.levelCount[level]));
+        expect(drivingCount(layout, level)).toBe(Math.round(SNOW.driving.count[layout] * SNOW.driving.levelCount[layout][level]));
         expect(flakesShown(flakes, snow({ windMph: 38 }), true, false, LOOP_S, drivingCount(layout, level)).list.length).toBe(drivingCount(layout, level));
       }
       expect(drivingCount(layout, 'low')).toBeLessThan(drivingCount(layout, 'medium')); expect(drivingCount(layout, 'medium')).toBeLessThan(drivingCount(layout, 'high'));
+    }
+    // The table of draws a frame (config tiers.budgets, maxDrawCalls) is law: the snow's draws (a layer's flecks, SNOW.perDraw a draw) with the
+    // frame's other draws (MEASURED by the page's own counter at frame 240 of Now in the kind blizzard, Dec 6, 2026: 87 on Desktop, 120 on iPad
+    // and iPhone, at every level) are within the table wherever the frame without the snow leaves room; where it leaves none the snow is the least kept.
+    const table = (JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { tiers: { budgets: Record<string, Record<string, { maxDrawCalls: number }>> } }).tiers.budgets;
+    const without = { desktop: 86, ipad: 121, iphone: 121 }; // MEASURED again on the tree at 895695a5, Dec 6, 10 PM MT (87, 120, 120 before it)
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      for (const level of ['high', 'medium', 'low'] as const) {
+        // As the drawer draws them (fault 156): a layer's flecks nearer the eye than the box apart from its others, each lot SNOW.perDraw a draw; the most over the loop.
+        const staged = blizzardOf(layout), list = flakesShown(flakes, staged.object, true, false, LOOP_S, drivingCount(layout, level)).list;
+        const draws = Math.max(...[0, 0.13, 0.37, 0.61, 0.88].map((loop) => {
+          const lots = new Map<string, number>();
+          for (const flake of list) { const lot = `${drivingLayer(flake)} ${fleckNear(flakeAt(flake, loop, LOOP_S, staged.box, staged.air, S).z, staged.box)}`; lots.set(lot, (lots.get(lot) ?? 0) + 1); }
+          return [...lots.values()].reduce((sum, n) => sum + Math.ceil(n / SNOW.perDraw), 0);
+        })), room = table[layout]![level]!.maxDrawCalls - without[layout];
+        if (room > 12) expect(draws).toBeLessThanOrEqual(room);
+        else { expect(draws).toBeLessThanOrEqual(12); expect(drivingCount(layout, level)).toBeGreaterThanOrEqual(36); } // no room: the least that reads as a snowfall
+      }
     }
     expect(SNOW.driving.passes).toEqual(['glass']); // a fleck is drawn in the glass's one pass: not in the mirror, not as a back face
     for (const flake of shown.slice(0, 40)) {
@@ -141,6 +176,31 @@ describe('the snow', () => {
       const c = flakeAt(flake, 0, LOOP_S, wide, air, S), d = flakeAt(flake, 1, LOOP_S, wide, air, S);
       expect(d.x).toBeCloseTo(c.x, 9); expect(d.y).toBeCloseTo(c.y, 9); expect(d.z).toBeCloseTo(c.z, 9);
     }
+  });
+
+  it('draws no fleck before the glass that stands in front of any of it: the near ones go after the glass, far to near (fault 156)', () => {
+    // The fault: the stage stands the blizzard's box behind the sculpture, so the world draws the snow before the cloud;
+    // a fleck in front of the cloud wrote its depth over its whole outline and cut a hole of its shape in the glass.
+    const one: SnowBox = { x: 0, z: -0.6, w: 3.6, d: 0.6, top: 0.767 };
+    expect(fleckNear(-0.3, one)).toBe(false); expect(fleckNear(-0.9, one)).toBe(false); expect(fleckNear(-0.2999, one)).toBe(true); expect(fleckNear(0.5, one)).toBe(true);
+    expect(SNOW.driving.nearPass).toBe('front'); // the pass after the glass's, into the same picture
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const { object, glass, box, air } = blizzardOf(layout);
+      expect(air.driving).toBe(true);
+      // The sculpture's whole body, the stage's own box of it: nothing drawn with the snow's far lot stands in front of its back.
+      const back = glass.at.position[2] - (glass.box[2] * glass.at.scale[2]) / 2;
+      let near = 0, far = 0;
+      for (const flake of flakesShown(flakes, object, true, false, LOOP_S, SNOW.driving.count[layout]).list) for (const loop of [0.05, 0.3, 0.55, 0.8]) {
+        const now = flakeAt(flake, loop, LOOP_S, box, air, S);
+        if (fleckNear(now.z, box)) near++; else { far++; expect(now.z).toBeLessThanOrEqual(back); }
+      }
+      expect(near).toBeGreaterThan(0); expect(far).toBeGreaterThan(0); // both lots hold snow: the far lot is still seen through the glass
+    }
+    // A falling flake (no wind's drive) is never of the near lot: the falling snow is drawn as it was.
+    const code = readFileSync('src/world/weather/parts.ts', 'utf8');
+    expect(code).toContain('const of = air.driving && fleckNear(now.z, box) ? nearGroups : groups');
+    expect(code).toContain('passes: [...GLASS_PASSES, SNOW.driving.nearPass],');
+    expect(code).toContain("(typeof a === 'number' && typeof b === 'number' ? b - a : 0)"); // the layers far to near: the nearest is laid last
   });
 
   it('flies in six layers about the eye, no wider than the eye sees, far ones slow, and comes in again at the top where it meets the water', () => {
@@ -242,17 +302,19 @@ describe('the snow', () => {
     expect(hubTriangles(0.03).length).toBe(12);
     const one = crystal([0, 0], [1, 0], 0.1, 0.05, 0.3);
     expect(one.length).toBe(8);
-    // The driven flake's fleck: a flat round body of the named sides, a face each way, each corner with the normal a ball has there.
+    // The driven flake's fleck: a flat blunt body of the named sides (no point at either end: its outline is the curve whose two shares, each raised to SNOW.driving.blunt, sum to 1), a face each way, each corner with the normal a ball has at its angle.
     const fleck = fleckTriangles(0.02), sides = SNOW.driving.sides;
     expect(fleck.length).toBe(2 * sides);
     for (const [mid, a, b] of fleck) {
       expect(mid!.at).toEqual([0, 0, 0]); expect(Math.abs(mid!.normal[2]!)).toBe(1);
       for (const rim of [a!, b!]) {
-        expect(Math.hypot(rim.at[0]!, rim.at[1]!)).toBeCloseTo(0.01, 12); expect(rim.at[2]).toBe(0);
-        expect(rim.normal[0]!).toBeCloseTo(rim.at[0]! / 0.01, 12); expect(rim.normal[1]!).toBeCloseTo(rim.at[1]! / 0.01, 12); expect(rim.normal[2]).toBe(0);
+        expect(Math.abs(rim.at[0]! / 0.01) ** SNOW.driving.blunt + Math.abs(rim.at[1]! / 0.01) ** SNOW.driving.blunt).toBeCloseTo(1, 9); expect(rim.at[2]).toBe(0);
+        expect(Math.hypot(rim.at[0]!, rim.at[1]!)).toBeGreaterThanOrEqual(0.01 - 1e-12); // never inside the round one: blunter, not smaller
+        expect(Math.hypot(rim.normal[0]!, rim.normal[1]!)).toBeCloseTo(1, 12); expect(Math.sign(rim.normal[0]!) * Math.sign(rim.at[0]!)).toBeGreaterThanOrEqual(0); expect(Math.sign(rim.normal[1]!) * Math.sign(rim.at[1]!)).toBeGreaterThanOrEqual(0); expect(rim.normal[2]).toBe(0);
       }
       expect(Math.sign(a!.at[0]! * b!.at[1]! - a!.at[1]! * b!.at[0]!)).toBe(mid!.normal[2]); // the face looks the way its middle does
     }
+    expect(SNOW.driving.blunt).toBeGreaterThan(2); // 2 is the round one, whose ends are points once it is drawn out along its path
     expect(flakesMesh(0.02, 'fleck', SNOW.perDraw).indices.length).toBe(6 * sides * SNOW.perDraw);
     // A grain: twenty faces each split into four by the named count, closed, every corner half its size from its middle, every face looking out.
     const grain = grainTriangles(0.007), faces = 20 * 4 ** SNOW.shape.grainSplit;

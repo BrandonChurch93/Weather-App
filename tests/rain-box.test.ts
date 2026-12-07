@@ -86,11 +86,14 @@ describe('the boxed rain', () => {
   });
 
   it('a rain with no box draws as it did: nothing of the box is read', () => {
-    for (const [address, layout] of [['/', 'desktop'], ['/', 'iphone'], ['/map', 'desktop'], ['/?kind=thunderstorm', 'desktop']] as [string, Layout][]) {
+    // The Map is not in this list since Dec 6, 2026, 8:10 PM MT (the lead's ruling): its rain states a box of its own under Denver's cloud (tests/stage-boxes-seen.test.ts).
+    // Every row is a frame where an unboxed rain does fall (the lead's ruling of Dec 6, 9:38 PM MT: Week, where none falls, was a weak row).
+    for (const [address, layout] of [['/', 'desktop'], ['/', 'iphone'], ['/?kind=rain', 'ipad'], ['/?kind=thunderstorm', 'desktop']] as [string, Layout][]) {
       const frame = frameOf(address, layout);
       expect(rainHeld(frame.objects), address).toBeNull();
       const a = own(), b = own(); updateRainUniforms(a, { ...air, objects: frame.objects }); updateRainUniforms(b, air);
       const rain = frame.objects.find((o) => o.part === 'rain');
+      expect(rain, address).toBeDefined(); expect(Number(rain?.values.rateMmH), address).toBeGreaterThan(0);
       const with_ = updateRainWeather(a, rain, at), without = updateRainWeather(b, rain, at);
       expect(with_).toEqual(without);
       expect(a.uBox.value.toArray()).toEqual([0, 0, 0, 0]); expect(a.uBoxFoot.value.toArray()).toEqual([1, 1, 0, 0]);

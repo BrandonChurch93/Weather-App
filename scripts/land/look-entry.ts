@@ -73,6 +73,8 @@ const look: Partial<LandGiven> = {
 if (asked.get('standins') === 'off') (globalThis as unknown as { __lookNoStandIns: boolean }).__lookNoStandIns = true;
 if (asked.get('level')) (globalThis as unknown as { __lookLevel: string }).__lookLevel = asked.get('level')!;
 (globalThis as unknown as { __landStorm: unknown }).__landStorm = asked.get('storm') ? JSON.parse(asked.get('storm')!) : {};
+// THE CLOUDS' TRIALS (`clouds={...}`): numbers laid over the settings' (MAP_CLOUDS) by the look's build of src/world/land/clouds.ts.
+(globalThis as unknown as { __cloudLook: unknown }).__cloudLook = asked.get('clouds') ? JSON.parse(asked.get('clouds')!) : undefined;
 // `warm=n`: the work ahead does its slice in one frame of `n` (a frame with a slice beside frames without); `frames=1`: every
 // frame's time by the machine's own clock is left on the page with the slices done by then (scripts/land/slices.mjs).
 (globalThis as unknown as { __landWarmEvery: number }).__landWarmEvery = Number(asked.get('warm') ?? 1);

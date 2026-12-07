@@ -267,6 +267,13 @@ export const WATER = {
   // the screen, and cut the level bands into short crests. Not a law of light: FITTED to approved iPhone 01 Now
   // (tests/water-measure.mjs, nearLeft and nearRight). 0 is the plain mirror.
   crestAcross: { desktop: 0, ipad: 0.6, iphone: 1.0 },
+  // Fault 166 (the lead, Dec 6, 10:58 PM MT; the sky's find): a straight upright step in the sea under the dial on
+  // iPad and iPhone, about 50 levels. The cause: "toward the sun's side" flipped at once at the column under the
+  // sun's bearing, so the crests leaned one way left of it and the other way right of it. `crestTurnDeg`: the side
+  // turns through nothing over this many degrees each way of the sun's bearing (and of the bearing opposite it);
+  // outside that strip it is whole, as it was, and the sea's bytes are the same. In the strip's middle the crests
+  // lie level, as with `crestAcross` 0.
+  crestTurnDeg: 2,
   // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
   // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
   // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the
@@ -636,6 +643,19 @@ export const WATER = {
   // With the same number on the screen itself (no nearness) Desktop's left went cream down to the plates. A film's
   // dive to the close-up passes through the share smoothly (tests/water-close.test.ts: no step over 0.02 in 400).
   skyLow: { desktop: 0.35, ipad: 0.35, iphone: 0.35 }, closeNear: [0.1, 0.3] as [number, number],
+  // THE CURTAINS' IMAGE (the lead's order of Dec 6, 2:55 PM MT: the sea of `northern_lights`, "the curtains'
+  // image"; the picture Showcase Northern Lights: "the green reflection lies on the water in long columns broken
+  // by the swell"). The curtains are the sky's own (its `AURORA`), and the sea already gives the sky back, so no
+  // copy is made and the sea's program is not touched: with the camera close, in the kind whose sky holds the
+  // curtains (`kind`, the sky's `AURORA.kind`, held equal by tests/water-curtains.test.ts), two of the sea's own
+  // numbers turn with the nearness (`curtainsRead` in curtains.ts). `skyLow` 1: the sky is read at the mirrored
+  // ray's own height; at 0.35 the water gave back the dark under the curtains' feet and the sea was navy to the
+  // foot. `fallOver`: the width of the fall toward the frame's foot (steepFall's second number) with the camera
+  // close; at the screen's 0.07 the image went out a third of the way down, where the picture's is brightest at
+  // the foot. MEASURED, the unit's close-up, Desktop, frame 240, mean green of the sea (rows 1290 to 1584) under
+  // the left curtains and the right: 9.5, 12.0 before; 49.7, 62.1 with the read alone; 65.0, 92.5 with both; the
+  // picture's lit sea 86.9. On a screen the nearness is 0, both numbers are the old ones and no byte moves.
+  curtainsImage: { kind: 'northern_lights', skyLow: 1, fallOver: 0.6 },
   // The lead's order of Dec 5, 9:17 PM MT: with the camera close the lit plane "reads as mist lying on water where
   // the approved has waves the whole way back, darker blue between pale crests". With the same nearness the
   // footprint's softening goes from `footSoft` to `closeSoft` (the waves are kept farther back) and the two sets'

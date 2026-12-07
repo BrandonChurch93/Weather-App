@@ -11,13 +11,15 @@
 //
 // WHAT IS REMEMBERED, in the hearer alone (./land.ts, `mapFallHeard`): which of five states the fall is in, and with
 // two of them ONE MOMENT in motion bars read off the frame the hearer heard (never wall time):
-//   - `stopped.atBars`: the frame of the land's first late word, or in a move onto the Map the last frame that still
-//     showed the fall of the screen left (the word is not shown before the move's words change hands). The drops in
-//     the air then finish their fall (MOTION 9.2: "Nothing in the air is removed") and none is born after it.
+//   - `stopped.atBars`: the frame of the land's first late word, or the last frame that still showed a fall the stage
+//     had not said the word on. The drops in the air then finish their fall (MOTION 9.2: "Nothing in the air is
+//     removed") and none is born after it. In a move the screen left says the same word from the frame after
+//     (THE WAY BACK, below), so the stop is seen from then and not first when the move's words change hands.
 //   - `started.atBars`: the frame in which the cloud's weather was born. The first drops leave then and land their
 //     fall's time later; a share alone could not say this once the land is whole.
-// Each is dropped when its use is past (`FALL_HELD_BEATS` after it), when the Map is left, and when a frame's bars
-// are under it (the bars began again or were sought back). A hearer that never heard a share under 1 holds neither.
+// Each is dropped when its use is past (`FALL_HELD_BEATS` after it), when a frame with nothing falling is drawn off
+// the Map, and when a frame's bars are under it (the bars began again or were sought back). Left for a screen with a
+// fall, it goes on to its end there. A hearer that never heard a share under 1 holds neither.
 // A capture page, a judged still and the film have a whole land in every frame: there the fall is as staged.
 //
 // ONE LIVE FRAME LATE: the world reads the frame's rain before the land speaks in that frame (src/world/pipeline.ts),
@@ -26,6 +28,7 @@
 import type { WorldObject } from '../../core/frame';
 import { BEATS_PER_BAR } from '../../core/settings';
 import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, WORLD_ID_START } from '../settings';
+import { CLOUD_DEPTH_SHARE, CLOUD_OVER_SLAB_M, FALL_FOOT_M, FALL_GAP_VALUE, FALL_PART, FALL_WIDTH_SHARE } from './settings';
 
 /**
  * What the hearer holds of the Map's fall.
@@ -59,16 +62,35 @@ const beatsSince = (bars: number, atBars: number): number => (bars - atBars) * B
 /** A falling part of the world: one of the world's own that carries `born` (D48; the rule of `withFallsHeld`, ../index.ts). */
 export const fallsOfWorld = (object: WorldObject): boolean => object.id.startsWith(WORLD_ID_START) && typeof object.values[BORN_VALUE] === 'number';
 
+/**
+ * THE FALL'S OWN BOX ON THE MAP (`FALL_WIDTH_SHARE` of ./settings.ts says the ruling and the measures): the world's rain under
+ * Denver's cloud. `cloudAt`: the cloud's point (`mapRaised` of Denver's spot: the cloud's box hangs `CLOUD_OVER_SLAB_M` over it);
+ * `cloudWidthM`: the cloud's width. The box's middle is under the cloud's, its top the cloud's under face, its foot `FALL_FOOT_M`,
+ * and it carries its own height as the rain's gap. The same object under the same id, so a move holds it as one; any other object
+ * is handed back as it is.
+ */
+export function fallUnderCloud(object: WorldObject, cloudAt: readonly [number, number, number], cloudWidthM: number): WorldObject {
+  if (!fallsOfWorld(object) || object.part !== FALL_PART) return object;
+  const top = cloudAt[1] + CLOUD_OVER_SLAB_M;
+  const high = top - FALL_FOOT_M;
+  return {
+    ...object,
+    at: { ...object.at, position: [cloudAt[0], FALL_FOOT_M + high / 2, cloudAt[2]] },
+    box: [cloudWidthM * FALL_WIDTH_SHARE, high, cloudWidthM * CLOUD_DEPTH_SHARE],
+    values: { ...object.values, [FALL_GAP_VALUE]: high },
+  };
+}
+
 /** What the hearer holds after a frame with the slab in which the land said `word`. */
 export function fallHeardNext(heard: FallHeard, word: LandWord): FallHeard {
   // A frame under the remembered moment: the moment is dropped and the word is heard as a first one.
   const was = (heard.is === 'stopped' || heard.is === 'started') && word.bars < heard.atBars ? FALL_UNHEARD : heard;
   const born = word.share >= 1 || word.born;
-  // THE FRAME DID NOT SHOW WHAT THE STAGE SAID: in a move onto the Map the mover's fold draws the fall of the screen left,
-  // whole, until the words change hands (src/motion/stageMove.ts, `objectBetween`: a word one side lacks is the side
-  // left's until then). To the eye nothing has stopped yet. With the cloud's weather born nothing needs to; else the
-  // stop is this frame's, so the frame in which the word is first shown stops the births one frame back and every drop
-  // in the air lands. A stop counted from the slab's first frame took a beat's drops out of the air at once.
+  // THE FRAME DID NOT SHOW WHAT THE STAGE SAID: a fold's other side lacked the word (src/motion/stageMove.ts,
+  // `objectBetween`: a word one side lacks is the side left's until the words change hands), which is so while nothing
+  // is heard (`unheard` is said on the Map alone). To the eye nothing has stopped yet. With the cloud's weather born
+  // nothing needs to; else the stop is this frame's, so the frame in which the word is first shown stops the births one
+  // frame back and every drop in the air lands. A stop counted from an earlier frame took its drops out of the air at once.
   if (word.seen === false) return born ? FALL_WHOLE : { is: 'stopped', atBars: word.bars };
   if (was.is === 'whole') return born ? was : { is: 'stopped', atBars: word.bars };
   if (was.is === 'unheard') return word.share >= 1 ? FALL_WHOLE : born ? { is: 'started', atBars: word.bars } : FALL_NONE;
@@ -83,10 +105,25 @@ export function fallHeardNext(heard: FallHeard, word: LandWord): FallHeard {
   return beatsSince(word.bars, was.atBars) >= FALL_HELD_BEATS ? FALL_WHOLE : was;
 }
 
-/** What the hearer holds after a frame with no slab (the Map is left): whole where that frame held a fall in the air, else nothing heard. */
-export function fallHeardLeft(objects: readonly WorldObject[]): FallHeard {
-  return objects.some(fallsOfWorld) ? FALL_WHOLE : FALL_UNHEARD;
+/**
+ * What the hearer holds after a frame with no slab (the Map is left). A frame with nothing falling: nothing heard. A frame
+ * with a fall: whole, unless the hearer holds a moment of it (THE WAY BACK, below): then the screen come to has its own cloud
+ * over its fall, whole and with its weather born, and the moment goes on by the Map's own rule under that word
+ * (`fallHeardNext`): what is in the air lands, then the fall begins from its first drops and is whole a hold later.
+ */
+export function fallHeardLeft(objects: readonly WorldObject[], heard: FallHeard = FALL_UNHEARD, bars = 0): FallHeard {
+  if (!objects.some(fallsOfWorld)) return FALL_UNHEARD;
+  return heldMoment(heard) ? fallHeardNext(heard, { share: 1, born: true, bars }) : FALL_WHOLE;
 }
+
+/**
+ * THE WAY BACK (the lead's order of Dec 6, 2026, 7:56 PM MT). THE RULE: while the hearer holds a moment of the fall (a stop,
+ * none born, or a start), every screen's stage says that same word on the world's falls (../index.ts, `withFallsHeld`), so a
+ * fold of the Map and another screen has it on both sides and no word changes hands (src/motion/stageMove.ts: a word one
+ * side lacks is the other's in one frame, which put Now's whole rain in the air at once). `unheard` is not a moment: off the
+ * Map nothing has been said of the land, and a fall is as staged.
+ */
+export const heldMoment = (heard: FallHeard): boolean => heard.is === 'stopped' || heard.is === 'none' || heard.is === 'started';
 
 /**
  * Whether a frame as it was drawn shows what the stage said of the fall under `heard`: every falling part of the world

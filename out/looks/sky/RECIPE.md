@@ -30,6 +30,14 @@ labelled MEASURED, STATED or UNKNOWN.
   bodies and the sea too.
 - `DECK_SHEET.seenByKind`: the sheet as it is seen by day (cloudy, rain, heavy rain): a multiply by channel where
   the sheet is seen, authored as `CLEAR_DAY` is. It does not reach the fills.
+- `DECK_RELIEF`: a day sheet's relief and its pale band over the line (cloudy, rain, heavy rain; ice has the band
+  only). The storm's heap is called with a form of its own: thick sides, an open middle, masses half the size. To
+  change the masses' darkness use `dark` and `light` of the kind, the pale strip `band` and `up`, where the sides
+  begin `form.across`. It does not reach the fills.
+- `LOW_GLOW.ownByKind`: a kind's glow with a light of its own (snow): the dawn under the far edge of the deck, a warm
+  strip on the horizon at the sun's own bearing. A stand-in, named as one. `light` is its colour and strength,
+  `reachDeg` and `heightDeg` its size, `sunDeg` the sun's heights at which it comes and goes. Its mean over the
+  horizon's ring joins the horizon's fill.
 - `DECK_SHUT`: the kinds whose deck is shut all round (the storm, snow, ice). A shut deck has no front: the whole
   way to its cloud lies under it.
 - `AURORA`, `SHORE`: the northern lights' three sheets of rays (heights in km over the Earth, tiles in km, the

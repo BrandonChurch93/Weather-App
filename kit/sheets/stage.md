@@ -1732,8 +1732,120 @@ THE GATE on `5315a282` (the three commits above merged with tree 34's `b8dccfe5`
    | iPad | no approved bytes | `75b9c6c5`; `1b67e590` | `75b9c6c5`; `1b67e590` |
    | iPhone | no approved bytes | `c6cad56a`; `d5b9bc6d` | `c6cad56a`; `d5b9bc6d` |
 
-   Equal on all three. The film's map shot (`tour:map`, frame 3017): both stills were being made when this was stamped (the tool builds the film page in each worktree); the result goes to the lead in a line and into this sheet with the next head. UNKNOWN until then.
+   Equal on all three. The film's map shot (`tour:map`, frame 3017): equal by bytes, sha256 `bf31e84e` on tree 34 `9df4155a` and on `075ed210` (1920x1080 PNG by `tools/film.mjs --stills tour:map`; read at 7:49 PM MT, after the head's push, and sent to the lead in a line).
 
 THE GATE on `075ed210` (the fault's two commits merged with tree 34's `9df4155a` and main's `bfb16f99`): green, `ended 0` read at 7:39 PM MT (begun 7:20:55 PM MT). MEASURED from its log: typecheck clean; 309 test files passed and 1 skipped, 3,523 tests passed, 13 expected to fail, 16 skipped, 35 todo; node tests 86 of 86; `strict: 0 fail, 0 warn in 38 fragment shader texts`; `dist: ok, 696 files, 26466 kB`; determinism pass on the three sizes. An earlier gate on `ed69bbd4` (the first commit alone, tree 34's `626d1a78`) was green too, `ended 0` read at 7:20 PM MT; that head was not pushed, since the move's fault was found while it ran. The tree moved to `a6cffa3d` meanwhile: its merge goes in its own gate.
 
 (d) OF THE LEAD'S 7:00 PM MT, the chip over the strike panel of the Storm sheet: it is in the PAGE, not in the sheet's making. MEASURED by a query of the page's own elements on Desktop: `/storm?kind=thunderstorm` holds a button of the screens' with `data-part` `chip:denver-co` ("Denver", "Thunderstorms") at frame 0 and at frame 1328; `/storm` with no `kind` holds none at either frame. Why the `kind` query brings a Map chip to Storm: UNKNOWN, not read (the screens' ground).
+
+## 46. The boxes set by the pictures; the Map's fall in its own box; the tower's one body of cloud and its strike's two ends; fault 144 counted on Storm (Dec 6, 2026, 9:03 PM MT; the lead's orders of 7:00, 7:08, 7:24, 7:56, 8:10 and 8:27 PM MT; kit/FAULTS.md 144, 146, 149)
+
+WHAT MY OWN EYE FINDS WRONG FIRST: the sun of Partly Cloudy and Showers is still not the picture's sun half behind the high lobe: our cloud's high lobe stands left of the picture's, so the sun is behind the lower right lobe instead. The back cloud of Cloudy is the right size and place now and reads as a dark soft body with no glass rim, and it is not seen through the front cloud's clear glass as the picture's is. On the Map the fall in its own box is faint pale streaks on a pale land with no blue-white light.
+
+1. A FIFTH WAY TO PLACE A BOX ON NOW: `behindSculpture` (`src/scenes/now/boxes.ts`). A box behind the sculpture has its MIDDLE given as seen by the rest camera on the sculpture's plane, in the picture's own shares, and carried back along the camera's line of sight; its SIZE is real, one on every layout (SP35: rigid glass has one size; `tests/camera-rigid-glass.test.ts`). Reason: the three layouts' cameras stand 1.41, 3.00 and 2.78 m off at three heights (MOTION 12.2), so a middle given in metres behind the plane was seen at three places; given as seen it is at the same share on all three, and a camera farther off sees the body a little larger against the sculpture (the sun 0.45 of the width on Desktop, 0.476 on iPad, 0.474 on iPhone; the back cloud 0.70, 0.76, 0.76). `tests/stage-boxes-seen.test.ts` pins it.
+
+2. THE SUN OF PARTLY CLOUDY AND SHOWERS (`SUN` of both kinds' `settings.ts`). MEASURED on `Showcase Partly Cloudy` at 1408 wide, 25 px grid, about 4 px either way; shares of the whole sculpture's box (669 by 452 px):
+
+   | | approved | tree `b7ea4962` | mine |
+   | --- | --- | --- | --- |
+   | The ball across as seen on Desktop, share of the sculpture's width | 0.34 (227 px) | 0.30 (122 of 405 px) | 0.33 |
+   | Ray tip to ray tip | 0.50 (334 px) | 0.50 | 0.55 |
+   | The ball's middle, right of and over the box's middle | 0.228, 0.137 | 0.242, 0.09 (as seen) | 0.12, 0.09 |
+   | The ball behind the cloud | a third to two fifths | its lower left rim | about two fifths (by eye on the still; not counted) |
+   | The box (settings) | none | `InShare` x 0.27, y 0.2, z -0.3, w 0.46, h 0.6, d 0.1 | `BehindShare` x 0.12, y 0.09 (seen), w 0.502, h 0.655 (real; 0.45 by 0.587 as seen on Desktop), behind 0.3, d 0.1 |
+
+   THE ORDER SAID "about twice as wide". The kit stands against twice: the picture's whole sculpture is 669 px wide where the Now box of MOTION 12.2 gives ours 405 (D40), so everything of the picture is 1.65 times ours in px of the frame; in shares of the sculpture the sun was already the picture's size to a tenth. The family's sun holds its look at 1.09 times (SEEN on the three sizes); at twice it was NOT looked at.
+   THE PLACE IS A DECISION: at the picture's own shares the sun stands clear of our cloud (the cloud's high lobe is 0.16 of the width left of the picture's), so it is set where the picture's relation holds as near as the lobes let it. Three places were looked at on Desktop.
+
+3. THE BACK CLOUD OF CLOUDY (`BACK_CLOUD`). MEASURED on `Showcase Cloudy`, 100 px grid, about 8 px either way; shares of the two clouds' box (692 by 415 px):
+
+   | | approved | tree `b7ea4962` | mine |
+   | --- | --- | --- | --- |
+   | The back cloud's width as seen, share of the box's width | about 0.76 (the front cloud's; its left edge is hidden) | 0.51 | 0.70 on Desktop, 0.76 on iPad and iPhone |
+   | Its right edge | on the box's right edge | 0.07 of the width inside it | 0.03 of the width inside it on Desktop, on it on iPad and iPhone |
+   | Its middle over the front cloud's middle, share of the front cloud's height | 0.21 | 0.07 | 0.21 |
+   | In view right of the front cloud's edge, share of its own width | 0.32 | 0.25 of a body two thirds the size | 0.24 on Desktop, 0.26 on iPad and iPhone |
+   | The box (settings) | none | `InShare` x 0.2, y 0.1, z -0.4, w 0.6, h 0.8, d 0.3 | `BehindShare` x 0.12, y 0.07 (seen), w 0.82, h 0.82 (real), behind 0.4, d 0.5 |
+   THE SIZE IS A DECISION: 0.82 real is the largest whose right edge is seen inside the Now box of MOTION 12.2 on all three layouts (D40); the picture's 0.76 as seen on Desktop would be 0.89 real and 9 px outside the box on iPad. The back cloud is the front cloud's own shape; the picture's is a tenth taller.
+   ONE TEST LINE READ ANEW for both: `tests/kinds.test.ts` line 121 projects a piece of the sculpture at its own depth (it was the sculpture's plane for all), so D40's box is held by what the camera sees.
+
+4. SUNNY'S BOX IS NOT WIDENED: THE KIT STANDS AGAINST IT. The order asks the rays' box at the picture's 0.37 of the frame's width. MOTION 12.2's sculpture box on Desktop is 449 to 895 by 122 to 394 (446 by 272 px), and the sun is 0.94 as tall as wide, so the widest sun whose whole height stands inside it is 289 px, 0.205 of the frame (D40; `SCULPTURE_WIDTH_M` 0.389). At 0.37 it would be 490 px tall from row 394 up to row -96, over the header and off the frame. `Showcase Sunny` is a nearer view than the Now screen, as every Showcase picture is. What would give more is the lead's: the sun let over the box's top (to row 60 it is 0.25 of the frame), or a Now camera nearer for that kind (not touched).
+
+5. THE MAP CLOUD'S HEIGHT (`CLOUD_HEIGHT_SHARE` of `src/scenes/map/settings.ts`), MEASURED on approved 09, 50 px grid, about 6 px:
+
+   | | approved | tree | mine |
+   | --- | --- | --- | --- |
+   | Desktop: the cloud, px, and height over width | 205 by 120, 0.585 | box 0.45 | box 0.6 |
+   | iPad | 201 by 123, 0.61 | 0.45 | 0.6 |
+   | iPhone | 237 by 146, 0.615 | 0.45 | 0.6 |
+
+   The under face stays (`CLOUD_OVER_SLAB_M`); the box grows 0.09 m upward. The cells keep 0.45 in their box and in their height over their point (`cellOver` by `CELL_HEIGHT_SHARE`), the number their fit of two pictures was made with: no cell moved. One view cannot tell height from depth: the share is given to the height (STATED).
+
+6. THE MAP'S FALL IN ITS OWN BOX (`fallUnderCloud` of `src/scenes/map/fall.ts`; `FALL_WIDTH_SHARE` 0.74, `FALL_FOOT_M`, `FALL_GAP_VALUE` of `settings.ts`; the lead's rulings of 8:10 and 8:27 PM MT; MOTION 8.2, Rain layer: "Under each rain cloud, fine rain falls to the slab and makes a moving patch of blue-white light on the glass"). The world's rain, under the same id, stands under Denver's cloud: its middle under the cloud's, its top the cloud's under face, its foot the land's top, as deep as the cloud, and it says its height as the rain's own gap (`gapM`), so it is the rain's boxed rain. Staged and as seen (CSS px), the picture beside:
+
+   | | approved 09 | tree (Now's box, level 0 to 0.23 m) | mine |
+   | --- | --- | --- | --- |
+   | Desktop | streaks x 450 to 597, rows 370 to 400; light x 443 to 663, rows 400 to 510 | x 470 to 570, rows 368 to 407; nothing seen in the whole frame | middle 0, 0.176, 0.053; 0.444 by 0.212 by 0.300 m; x 439 to 601, rows 375 to 411 |
+   | iPad | streaks x 363 to 497, rows 403 to 433; light x 350 to 657, rows 420 to 593 | x 389 to 489, rows 390 to 428 | 0, 0.160, 0.035; 0.444 by 0.181 by 0.300; x 361 to 517, rows 396 to 427 |
+   | iPhone | no streak told; light x 136 to 377, rows 423 to 541 | x 152 to 240, rows 402 to 436 | 0, 0.493, 0.420; 0.444 by 0.847 by 0.300; x 100 to 292, rows 401 to 539 |
+
+   `FALL_FOOT_M` IS A STAND-IN NUMBER, named: the slab's flat top, with none of the land's relief, until the land hands its top's height at a point (ONE seam, asked: `landTopM(config, layout, x, z)`). LEFT TO THE RAIN (asked through the lead): a boxed rain draws no light on its floor; the streaks read faint on a bright land (about 15 levels a channel, MEASURED on a look); `rainHeld` takes the first boxed rain alone. Snow and sleet on the Map still stand in Now's box. Fault 146's eleven cases are green on it. A scene may say how it stages a fall (`fallOf` of `SceneDefinition`, `src/scenes/contract.ts`; the Map alone says one): the scene's own staging and the hold of a fall after its weather ends (`withFallsHeld`) both go through it, so a held rain stays in the box it fell in (`tests/rain-hold.test.ts`, unchanged, holds it). Three tests that pinned the Map's rain as Now stages it name the Map's own box now: `tests/stage.test.ts`, `tests/falls-on.test.ts`, `tests/rain-box.test.ts` (the Map's row replaced by Week's).
+   iPHONE'S CLOUD HANGS 0.85 M OVER THE LAND, and the fall with it. What holds it there: the second reading of D149 and D150 (the lead's order of Dec 5, 2026, 7:03 PM MT; `mapRaised`, `LAND_ON_STAGE`): the land is one rigid body at one size, iPhone's picture draws it at 0.7266 of the cloud's scale, so the camera stands `sightM` over 0.7266 from the land and the cloud keeps `sightM` from the camera, raised on the line of sight. To set it by the picture (the cloud's base at row 430, Denver's dot at 438) the cloud must sit on the land and be seen as wide as now: that is a cloud 0.7266 of its size on iPhone (0.436 m), which SP35's one rigid make stands against, or a land drawn at the cloud's scale, which D149 measured the picture against. The lead's to rule.
+
+7. THE TOWER: `towerBody(pieces)` hands the vapour's drawer ONE body (the box from the dish's floor to the anvil's top, at most 8 soft masses: the anvil's five and three of the column's by `TOWER.body.columnCount`, the column's `arrival`); nothing calls it yet. `towerStrikeEnds(pieces)` is the seam the world asked: the top and the foot of the drawn channel, heights over the water on the sculpture's axis; the drawer reads its own ends from it. Every mesh is pinned as closed bodies at each size and level (`tests/stage-tower.test.ts`).
+
+8. FAULT 144, STORM, ONE COUNT (`renderer.info.render` over the frame, `/storm` frame 0, the level forced on a look-only build of `73baed81`; budget of config `tiers.budgets` against counted, triangles and calls):
+
+   | | high | medium | low |
+   | --- | --- | --- | --- |
+   | Desktop | 900,000 and 220: 312,668 and 119 | 600,000 and 180: 303,428 and 119 | 350,000 and 140: 230,782 and 119 |
+   | iPad | 600,000 and 180: 354,456 and 121 | 400,000 and 150: 306,328 and 121 | 250,000 and 120: 237,314 and 119 |
+   | iPhone | 350,000 and 140: 307,994 and 119 | 250,000 and 110: 251,134 and 119, OVER | 150,000 and 90: 219,338 and 119, OVER |
+
+   The tower and the rod are 42,096 triangles and 12 calls of iPhone low's count: with both gone the page is still over. RULED 8:27 PM MT: the dish's low shape on iPhone medium; the three pieces as one mesh once arrived, at every level, if the frame is equal by bytes; the tower and rod out of the mirror only if nothing is seen at 1:1. None of the three is in this head.
+
+9. FAULT 149: the way ruled (D312, 8:55 PM MT) is the world's ONE door `warmBuffers?(renderer)` on `PartDrawer`, called once a part behind the preloader; mine are the bodies for the tower and the rod, every level's meshes made there. Not in this head: no drawer of mine has a door yet.
+
+THE GATE of this head (`5e015ba3`, pushed Dec 6, 2026, 9:29 PM MT), MEASURED: typecheck ok; 324 files passed, 1 skipped; 3,655 tests passed, 13 expected fail, 16 skipped, 35 todo; node 97 of 97; `dist: ok, 696 files, 26258 kB`; determinism pass on the three sizes; `strict: 0 fail, 0 warn` in 39 fragment shader texts. Main gated on `6bf1790c`.
+SEEN on that head's build and said in its report: at `/map?kind=rain` no streak is read at 1:1 on any size (the box is staged; the drawing in it is the rain's, the pale land under a rainy kind the land's or the light's); the sun is hidden by the cloud's pale glass, not seen through it; Cloudy's back cloud is a dark body with no glass shell.
+FAULT 144 on that head, iPhone Storm, the level forced on a look-only build (budget against counted): high 350,000 and 140 against 223,770 and 103; medium 250,000 and 110 against 166,910 and 103; low 150,000 and 90 against 142,154 and 101. The calls are over at low alone. By part at low (each drawer's `info()`): `storm-slab` 29,750 in 3 draws; `storm-sculpture` 13,232 a pass, 9 draws; `rod` 800 a pass, 3 draws; every other part states none.
+
+## 47. Fault 149, the stage's half: the tower's and the rod's doors behind the preloader (Dec 6, 2026, 9:40 PM MT; the lead's orders of 8:27, 8:55 and 9:03 PM MT, D312; kit/03-METHOD.md part 16)
+
+1. THE DOORS. `warmBuffers` on the tower's drawer (`src/world/stage/tower.ts`) and the rod's (`src/world/stage/index.ts`) make, from the config alone, with no frame and no value, every layout's body at every level: six towers (`towerWarmed`: Desktop and iPad share a make, a layout's `high` is the whole shape, Desktop's `medium` is its `high`) and the rod with no marks at its three shapes (`rodWarmed`). The door hands the renderer alone, so all three layouts are made; with the layout it is half (RULED 9:38 PM MT: the door hands the layout, ordered of the world). ONE CALL MAKES ONE MESH (RULED the same hour; METHOD line 303, slices of at most 50 ms): the next that is not made yet, and the door says whether more are left (`true`), so a level drawn meanwhile is not made twice. The world's door meets a part once today; it is ordered to meet a part again while it says more.
+2. ONE PLACE FOR THE BOXES: `src/scenes/storm/sculpture.ts` (`stormSculpture`, `stormRodBox`, `stormRod`). The scene stages from it and the doors read it, so what is made ahead is what a staged frame asks for (`tests/stage-warm.test.ts` holds the keys equal on every layout at every level).
+3. THE ROD'S MARKS come with a value, which the door has not: a rod met for the first time on a live page is made at its layout's three levels at once, so a change of level makes no mesh. A capture has one level and makes its own alone.
+4. WHAT THE DOOR DOES NOT DO: the glass's dress draws only in a pipeline's frame and has no door of its own, so the GPU's own buffers of a dress are made at its first draw. Asked of the glass through the lead. Nothing in the app calls the world's door yet (the frame's line).
+5. MEASURED (a look-only build of this head with the level forced by a switch and every GL make counted on the context; `/storm` frame 0; the door called after the first frame):
+
+   | | iPhone | Desktop |
+   | --- | --- | --- |
+   | The door, all 50 parts' calls (the tower and the rod alone have one) | 417 to 477 ms, 0 GL objects made | 382 to 475 ms, 0 |
+   | A step to `medium`: buffers made, the page whole, and with my two drawers drawing nothing | 134 and 122: mine 12 | 122 and 122: mine 0 |
+   | A step to `low` | 128 and 112: mine 16 | 128 and 112: mine 16 |
+   | A step back to `high` | 122 and 122: mine 0 | 122 and 122: mine 0 |
+   | Textures made a step, the page whole, and without mine | 20 and 19 | 20 and 19 |
+
+   Mine are the dresses' own buffers at a level's first draw: four a dress (the tower's three pieces 12, the rod 4). The one texture a step that is there only while my drawers draw is made by no line of mine (my drawers make no texture): UNKNOWN whose. On Now none is mine: my drawers draw nothing there. In node the six towers are 136,192 triangles and 12.6 MB of mesh arrays in 572 ms.
+6. THE SECOND HEAD OF THE DOORS (Dec 6, 2026, 10:05 PM MT; the lead's rulings of 9:38 and 9:58 PM MT; the world's seam `08348dcb`, merged). Point 1 as it stands now: the door takes THE LAYOUT IN HAND and makes that layout's three levels alone (`towerWarmed(config, layout)`, `rodWarmed(layout)`; with no layout handed, every layout's, as before). ONE CALL MAKES ONE SLICE: the dish whole; a piece of balls begun (its balls written, or taken as written for another level of the same boxes, and its first ball made); or `TOWER.door.balls` more balls of it (12 of the anvil's, 40 of the column's), with the dress in the call that ends it. A piece the door began is ended by a draw that needs it, not begun again. A piece made a slice at a time is the piece made at once, number for number (`tests/stage-warm.test.ts`).
+
+   | The tower's door | one mesh a call (`1c06a7cb`) | a slice a call (this head) |
+   | --- | --- | --- |
+   | Longest call, in the browser (Chromium, the look build, `/storm` after its first frame) | 60.6 ms on iPhone's page, 68.3 ms on Desktop's: OVER line 303's 50 ms | not measured in the browser yet |
+   | Longest call, in node, four rounds, a browser job running beside | 60 to 74 ms | 21 to 48 ms (the call that writes a piece's balls; the others 0 to 13 ms when quiet); the first call of a process, cold, 76 and 112 ms |
+   | Calls, every layout (no layout handed) | 18 | 57 |
+   | Calls with the layout in hand | not there | Desktop 20, iPad 30, iPhone 27 |
+   | Sum, in node, the same rounds | 467 to 545 ms | Desktop 131 to 280 ms, iPad 202 to 288 ms, iPhone 135 to 171 ms; all three 305 to 579 ms |
+
+   The rod's door: 2 calls with the layout in hand (3 with none), each under 1 ms in the browser. THE MOST CALLS any one part of the stage's needs: 30 (the tower, iPad in hand); 57 with no layout handed. A slice's count is a count of balls, never a clock, so a slow machine's slice is longer, and the door's first call is cold where it comes before any frame.
+
+## 48. The way back (Dec 6, 2026, 10:05 PM MT; the lead's order of 7:56 PM MT, item b; fault 146's LEFT (0) and (b) of section 44)
+
+1. THE RULE, one line: while the Map's hearer holds a moment of the fall (a stop, none born, or a start), every screen's stage says that same word on the world's falls, so a fold of the Map and another screen has it on both sides, no word changes hands, and a fall never comes whole in one frame. The mover is not changed (no `seam (motion):` commit was needed).
+2. BEFORE, run in the new test before the mend: leaving the Map for Now with the land not risen put 976 drops of 976 in the air in one frame, the frame the words changed hands (`objectBetween`: a word one side lacks is the other's from then).
+3. HOW. `src/scenes/map/fall.ts`: `heldMoment`; `fallHeardLeft(objects, heard, bars)`: left for a screen with a fall, a held moment goes on by the Map's own rule (`fallHeardNext`) under a whole, born land, since the screen come to has its own cloud over its fall: a stop until its drops have landed, then a start in that frame; a start until the fall is whole (`FALL_HELD_BEATS`). Left for a screen with nothing falling, it is dropped at once, as before. `src/scenes/index.ts`, `withFallsHeld`: says the held moment on every screen's falls (`fallByCloud`, live only; a capture is as staged). `unheard` is not a moment: a first frame on Now rains whole.
+4. THE LATER OF TWO BEGINNINGS (`laterStart`, in `withFallsHeld`): the mover's `weatherStartedBeats` is not written on a fall the birth holds stopped (a stop and a start never ride one object), and of two starts the one fewer beats ago stands. Before, the mover's beats overwrote the birth's.
+5. ONE CONSEQUENCE ON THE WAY ONTO THE MAP, said plainly: Now's side of the fold now says the stop from the frame after the land's first late word, so on a late land Now's rain stops landing from the move's first frames and not first when the words change hands. No frame takes or puts more than a twentieth of the fall (the standing test's line, unchanged). Not looked at in a run: node only.
+6. PINS: `tests/stage-way-back.test.ts` (8 cases: the Map left with nothing born; left inside the rise at six moments, no frame over a twentieth of the fall; the word on both sides of the fold, Storm's too; nothing said off the Map with nothing heard or a whole fall, and capture as staged; a moment left behind ends; the three cases of the later beginning). CHANGED in `tests/map-fall-cloud.test.ts`: after the Map is left for a raining screen the hearer holds the moment (`stopped` at 3, `started` at 4; were `whole`); the case of "another screen as staged whatever the hearer holds" keeps the dry kind and the other layer and drops Now and Storm; three names say the same.
+7. LEFT: the Map left before the land has said any word (`unheard` held on the Map) still hands Now a whole rain at the words' change; the land speaks in the slab's first frame, so this is one frame's case and was not run. Snow and sleet carry the same words; only the rain's births read the beats (section 44, LEFT a).
+

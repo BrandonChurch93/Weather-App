@@ -18,15 +18,26 @@ export const SLUSH = {
   // and from `depth[0]` behind the middle to `depth[1]` before it, toward the eye. READ on approved Snow: most pads
   // within 450 px of the cloud's middle (0.2 m at the picture's 2300 px to the metre), a few out to 1300 px; rows
   // 213 to 313 under the horizon where the fall's own foot is about 230 under it.
-  across: 1.55, gather: 2.2, depth: [0.35, 0.55] as [number, number],
+  // THE SECOND LOOK (the lead's eye of Dec 6, 2026, 6:02 PM MT: ours "sit in ONE tight bunch right under the cloud,
+  // about a dozen even ovals of two sizes; the picture's lie scattered across the whole width of the box, some large
+  // ragged cakes, many small bits and crumbs between, and far ones thin"): `gather` 2.2 to 1.15 and the field
+  // deeper behind (0.35 to 0.6 of the fall's width), so the far pads are seen thin.
+  across: 1.55, gather: 1.15, depth: [0.6, 0.3] as [number, number],
   // A pad: half its width, m (most are small: the size's share is to the power `sizeFew`), its depth along the view
   // as a share of its width, and its height over the water, m: `tall[0]` and `tall[1]` of its half width more.
   // READ on approved Snow: pads 40 to 170 px wide, the one of 110 px 18 px tall.
-  halfM: [0.007, 0.036] as [number, number], sizeFew: 2.2, deep: 0.7, tall: [0.0025, 0.13] as [number, number],
+  // The second look: a few cakes and many crumbs (0.004 to 0.048 m; 0.007 to 0.036 gave two sizes), and taller
+  // (READ again on approved Snow: the cake of 110 px stands 18 px over the water, a third of its half width with
+  // the lumps: `tall[1]` 0.13 to 0.2).
+  halfM: [0.004, 0.048] as [number, number], sizeFew: 2.0, deep: 0.7, tall: [0.0025, 0.2] as [number, number],
   // The lumps: a pad's outline wanders by `lump` of its size, by the world's noise read at `lumpM` metres to a tile
   // on the pad itself (the lumps travel with it), and by `lumpFine` more at `lumpFineM` (the crust's grains: READ on
   // approved Snow, a pad's crest is broken every 5 to 8 px).
-  lump: 0.42, lumpM: 0.013, lumpFine: 0.3, lumpFineM: 0.0043,
+  // The second look ("each is an even low dome with a clean outline and a flat foot; the picture's are crumbling
+  // heaps with a broken top line"): `lump` 0.42 to 0.8 and `lumpFine` 0.3 to 0.5, read coarser (0.013 and 0.0043 m to a
+  // tile broke the line finer than a pixel, which reads as a clean line). Half their sum stays under 1: the
+  // outline never closes to nothing.
+  lump: 0.8, lumpM: 0.04, lumpFine: 0.5, lumpFineM: 0.012,
   // The snow's light: the frame's light as the plate of ice takes it (the sky's two fills times `fill`, the sun
   // times `key` by how far the face is turned to it) times `albedo`; `pale` of it is taken to its own luma (READ on
   // approved Snow: a pad's top 241, 231, 230 over a sea of 67, 87, 117: the snow is whiter than its light).
@@ -42,7 +53,12 @@ export const SLUSH = {
   lineDark: 0.5, lineM: 0.004, lineReach: 4,
   // Its image in the water: the pad again under the water, drawn out `imageTall` times, at `image` of its light at
   // its heart, soft to its edge (the pad is the sea's own drawing, so the mirror target holds nothing of it).
-  imageTall: 3.0, image: 0.25,
+  // The second look ("the image under each is a soft pale smear; the picture's are short bright broken flecks"):
+  // brighter (`image` 0.25 to 0.5) and broken: only where the world's noise, read on the water at `imageM` metres to
+  // a tile across the view and `imageDeep` of that rate along it (the eye is low: the flecks come out about as tall
+  // as wide), is from `imageBreak[0]` to `imageBreak[1]`. TRIED: breaking it by the sea's slope along the view;
+  // the swell is too broad under a pad to break it, and the smear stood whole.
+  imageTall: 5.0, image: 0.5, imageM: 0.014, imageDeep: 0.1, imageSlice: 0.43, imageBreak: [0.5, 0.75] as [number, number],
   // The ride: each pad goes round a circle of `nudgeM` metres and rises and sinks by `bobM`, `turns` whole turns in
   // the loop, from a phase of its own.
   nudgeM: 0.002, bobM: 0.0006, turns: 1,
@@ -104,7 +120,7 @@ float slushMeet(vec3 ro, vec3 rd, vec3 c, vec3 rad, float own, out float way, ou
 
 /** The pads' colour over the sea's. Laid after the sea's colour is whole, before the plate of ice and the far join. */
 export const SLUSH_COLOUR_GLSL = /* glsl */ `
-    if(uSlush.w > 0.0){
+    if(uSlush.w > 0.0){ // a plain if: a loop of one turn was tried here and bought nothing (see out/looks/water/RECIPE.md)
       vec2 sRel = p.xz - uSlush.xy;
       if(abs(sRel.x) < ${f(SLUSH.across)} * uSlush.z + ${f(SLUSH.boundM[0])} && sRel.y > -(${f(SLUSH.depth[0])} * uSlush.z + ${f(SLUSH.boundM[1])}) && sRel.y < ${f(SLUSH.depth[1])} * uSlush.z + ${f(SLUSH.boundM[2])}){
         vec2 sAcross = vec2(-along.y, along.x);
@@ -132,7 +148,10 @@ export const SLUSH_COLOUR_GLSL = /* glsl */ `
         vec3 sFlat = sFill + sL.sun * max(sL.sunDir.y, 0.0);
         sFlat = mix(sFlat, vec3(dot(sFlat, sLuma)), ${f(SLUSH.pale)}) * sTint;
         col *= 1.0 - ${f(SLUSH.lineDark)} * sLine * uSlush.w;
-        col += sFlat * (${f(SLUSH.image)} * smoothstep(0.0, 1.0, sImage) * uSlush.w);
+        if(sImage > 0.0){
+          float sBreak = textureLod(uNoise, vec3(dot(p.xz, sAcross) / ${f(SLUSH.imageM, 5)}, dot(p.xz, along) * ${f(SLUSH.imageDeep / SLUSH.imageM, 4)}, ${f(SLUSH.imageSlice)}), 0.0).r;
+          col += sFlat * (${f(SLUSH.image)} * smoothstep(0.0, 1.0, sImage) * smoothstep(${f(SLUSH.imageBreak[0])}, ${f(SLUSH.imageBreak[1])}, sBreak) * uSlush.w);
+        }
         if(sIn > 0.0){
           vec3 at = uCamPos + d * sBest - sC;
           vec3 sN = safeNormalize(at / (sRad * sRad));
