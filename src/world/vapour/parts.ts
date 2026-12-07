@@ -34,14 +34,22 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
   const givenOf = (object: WorldObject): BodyGiven => { const shape = bodyShapeOf(object, masses); return { boxM: [shape.widthM, shape.heightM, object.box[2] * object.at.scale[2]], masses: shape.lobes }; };
   const model = new Matrix4();
   let last = { bodies: 0, triangles: 0, draws: 0 };
+  // The door's own body, made behind the preloader with no object in hand and handed to the first object drawn.
+  let spare: VapourBody | null = null;
   return {
     passes: BODY_PASSES,
+    // THE DOOR BEHIND THE PRELOADER (../index.ts, `warmBuffers`): one thing a call of what a body's first draw would
+    // make (./body.ts, `warm`): the renderer's two small targets, the march's program, the lay-up's. True: more.
+    warmBuffers(_renderer, layout) {
+      const body = bodies.size > 0 ? bodies.values().next().value!.body : (spare ??= createVapourBody(context, name));
+      return body.warm(layout);
+    },
     draw(pass: PartPass) {
       let triangles = 0, draws = 0;
       for (const object of pass.objects) {
         const key = [...object.box, ...object.at.scale].join(' ');
         let one = bodies.get(object.id);
-        if (!one) { one = { body: createVapourBody(context, name), given: givenOf(object), key }; bodies.set(object.id, one); }
+        if (!one) { one = { body: spare ?? createVapourBody(context, name), given: givenOf(object), key }; spare = null; bodies.set(object.id, one); }
         else if (one.key !== key) { one.given = givenOf(object); one.key = key; }
         if (!(one.given.boxM[0] > 0) || !(one.given.boxM[1] > 0)) continue;
         const a = object.arrival;
@@ -52,7 +60,7 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
       last = { bodies: pass.objects.length, triangles, draws };
     },
     info: () => ({ part: name, ...last }),
-    dispose() { for (const one of bodies.values()) one.body.dispose(); bodies.clear(); },
+    dispose() { for (const one of bodies.values()) one.body.dispose(); bodies.clear(); spare?.dispose(); spare = null; },
   };
 }
 
