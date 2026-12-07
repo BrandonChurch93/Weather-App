@@ -97,15 +97,16 @@ describe('the Map\'s glass clouds', () => {
     expect(glows[0]!.u).toBeCloseTo((-0.6 / 3 + 0.5) * 160, 9);
     expect(glows[0]!.v).toBeCloseTo((0.2 / 2 + 0.5) * 94, 9);
     expect(glows[0]!.radius).toBeCloseTo((MAP_CLOUDS.cloud.glow.radiusShare * 0.6) / (3 / 160), 9);
-    expect(glows[0]!.more).toEqual([...MAP_CLOUDS.cloud.glow.more]);
+    expect(glows[0]!.to).toEqual([...MAP_CLOUDS.cloud.glow.to]);
+    expect(glows[0]!.share).toBe(MAP_CLOUDS.cloud.glow.share);
     expect(glows[1]!.u).toBeCloseTo((0.9 / 3 + 0.5) * 160, 9);
     expect(glows[1]!.v).toBeCloseTo((-0.4 / 2 + 0.5) * 94, 9);
     expect(glows[1]!.radius).toBeCloseTo((MAP_CLOUDS.cell.glow.radiusShare * 0.63) / (3 / 160), 9);
-    // The cloud's is blue, the cell's violet (more red than green, most blue).
-    expect(glows[0]!.more[2]).toBeGreaterThan(glows[0]!.more[1]);
-    expect(glows[0]!.more[1]).toBeGreaterThan(glows[0]!.more[0]);
-    expect(glows[1]!.more[2]).toBeGreaterThan(glows[1]!.more[0]);
-    expect(glows[1]!.more[0]).toBeGreaterThan(glows[1]!.more[1]);
+    // The cloud's is a pale blue (blue over green over red), the cell's violet (blue over red over green).
+    expect(glows[0]!.to[2]).toBeGreaterThan(glows[0]!.to[1]);
+    expect(glows[0]!.to[1]).toBeGreaterThan(glows[0]!.to[0]);
+    expect(glows[1]!.to[2]).toBeGreaterThan(glows[1]!.to[0]);
+    expect(glows[1]!.to[0]).toBeGreaterThan(glows[1]!.to[1]);
   });
 
   it('a body that is not there throws none, and one half there throws half', () => {
@@ -113,22 +114,23 @@ describe('the Map\'s glass clouds', () => {
     expect(cloudGlows([body('map-clouds', 0, 0, 0.6, arrival(0, 1))], UV, SIZE[0], SIZE[1])).toEqual([]);
     expect(cloudGlows([body('map-clouds', 0, 0, 0.6, arrival(1, 0))], UV, SIZE[0], SIZE[1])).toEqual([]);
     const half = cloudGlows([body('map-clouds', 0, 0, 0.6, arrival(1, 0.5))], UV, SIZE[0], SIZE[1])[0]!;
-    half.more.forEach((more, c) => expect(more).toBeCloseTo(MAP_CLOUDS.cloud.glow.more[c]! / 2, 12));
+    expect(half.share).toBeCloseTo(MAP_CLOUDS.cloud.glow.share / 2, 12);
+    expect(half.to).toEqual([...MAP_CLOUDS.cloud.glow.to]);
   });
 
-  it('the land\'s picture of its light with a light thrown on it: the same bytes with none, more at the light\'s middle, the same far from it, never over the most', () => {
+  it('the land\'s picture of its light with a light thrown on it: the same bytes with none, turned toward the light at its middle, the same far from it, never over the most', () => {
     const config = readJson<AppConfig>('config/showcase.json'), under = subsolarPoint(Date.parse(config.showcase.moment));
     const plain = nightPicture(fields.grid, rectangle), lit = nightPicture(fields.grid, rectangle);
     plain.lay(under);
     expect(lit.lay(under, [])).toBe(true);
     expect(Array.from(lit.bytes)).toEqual(Array.from(plain.bytes));
-    const glow = { u: 120.5, v: 60.5, radius: 6, more: [0.4, 0.2, 1.0] as const };
+    const glow = { u: 120.5, v: 60.5, radius: 6, to: [1.0, 2.0, 5.0] as const, share: 0.5 };
     expect(lit.lay(under, [glow])).toBe(true);
     expect(lit.lay(under, [glow])).toBe(false); // the same sun and the same lights: the bytes stand
     const at = (60 * lit.width + 120) * 4;
     for (let c = 0; c < 3; c++) {
       const was = (plain.bytes[at + c]! / 255) * plain.most, now = (lit.bytes[at + c]! / 255) * lit.most;
-      expect(now).toBeCloseTo(Math.min(lit.most, was + glow.more[c]!), 1);
+      expect(now).toBeCloseTo(Math.min(lit.most, was + (glow.to[c]! - was) * glow.share), 1);
       expect(lit.bytes[at + c]!).toBeLessThanOrEqual(255);
     }
     expect(lit.bytes[at + 3]).toBe(plain.bytes[at + 3]); // the lines' light is the place's own

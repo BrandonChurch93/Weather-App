@@ -14,7 +14,7 @@ import { NIGHT } from './settings';
 // The night side's towns are the land's own (`./towns.ts`): warm specks lit by this file's picture, by the share of its
 // lines' light a place keeps. What the row still lacks is said in parts/PARTS.json (`map-night`).
 
-/** Beyond this many squared radii a thrown light adds nothing (under 1 part in 8,000 of its most). */
+/** Beyond this many squared radii a thrown light turns nothing (under 1 part in 8,000 of its most). */
 const GLOW_REACH = 9;
 
 const smooth = (t: number): number => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
@@ -35,8 +35,8 @@ export function nightLight(sunDeg: number, set: typeof NIGHT = NIGHT): [number, 
   return whole(stops[stops.length - 1]![1]);
 }
 
-/** A light thrown on the land: its middle and its radius (where it is 1/e of its most) in the picture's texels, and what it adds at its middle to red, green and blue (in the body's own colour's measure, as `NIGHT.day`). */
-export interface NightGlow { u: number; v: number; radius: number; more: readonly [number, number, number] }
+/** A light thrown on the land: its middle and its radius (where it is 1/e of its most) in the picture's texels, the light it turns a place's own toward (red, green, blue in the body's own colour's measure, as `NIGHT.day`) and how far at its middle (0 none, 1 wholly). */
+export interface NightGlow { u: number; v: number; radius: number; to: readonly [number, number, number]; share: number }
 
 export interface NightPicture {
   width: number; height: number;
@@ -45,8 +45,8 @@ export interface NightPicture {
   most: number;
   /**
    * Lays the picture for a place under the sun; true where the bytes changed. Null: the whole land in the day's light.
-   * `glows`: lights thrown on the land from over it (a cloud's rain light, a cell's violet), added to each place's own
-   * light and held at `most`; none where none is given.
+   * `glows`: lights thrown on the land from over it (a cloud's rain light, a cell's violet), each turning a place's own
+   * light toward its own, held at `most`; none where none is given.
    */
   lay(underSun: SubsolarPoint | null, glows?: readonly NightGlow[]): boolean;
   /** The sun's height at a texel's middle for the place under the sun last laid, degrees; NaN with none laid. */
@@ -66,7 +66,7 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
   const picture: NightPicture = {
     width, height, bytes, most,
     lay(underSun, glows = []) {
-      const thrown = glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.more.map((more) => more.toFixed(3)).join(' ')}`).join('|');
+      const thrown = glows.map((glow) => `${glow.u.toFixed(2)} ${glow.v.toFixed(2)} ${glow.radius.toFixed(2)} ${glow.to.map((to) => to.toFixed(3)).join(' ')} ${glow.share.toFixed(3)}`).join('|');
       const sameSun = laid !== undefined && (laid === null ? underSun === null : underSun !== null && laid.latDeg === underSun.latDeg && laid.lonDeg === underSun.lonDeg);
       if (sameSun && thrown === laidGlows) return false;
       if (!sameSun) {
@@ -82,8 +82,8 @@ export function nightPicture(grid: FieldGrid, rectangle: GridRectangle, set: typ
         for (const glow of glows) {
           const du = (i % width) + 0.5 - glow.u, dv = Math.floor(i / width) + 0.5 - glow.v, far = (du * du + dv * dv) / (glow.radius * glow.radius);
           if (far > GLOW_REACH) continue;
-          const share = Math.exp(-far);
-          red += glow.more[0] * share; green += glow.more[1] * share; blue += glow.more[2] * share;
+          const share = Math.min(1, Math.max(0, glow.share)) * Math.exp(-far);
+          red += (glow.to[0] - red) * share; green += (glow.to[1] - green) * share; blue += (glow.to[2] - blue) * share;
         }
         bytes[i * 4] = Math.round((Math.min(most, red) / most) * 255); bytes[i * 4 + 1] = Math.round((Math.min(most, green) / most) * 255); bytes[i * 4 + 2] = Math.round((Math.min(most, blue) / most) * 255); bytes[i * 4 + 3] = Math.round(Math.min(1, Math.max(0, own[i * 4 + 3]!)) * 255);
       }

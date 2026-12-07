@@ -350,9 +350,10 @@ export const STORM_GLASS = {
  * words (src/world/glass/dress.ts, `milk`). `arrival`: the glass's own forming (vapour, then the glass clearing).
  * `cell.inner`: the violet light a cell holds (`lightning.glow`): its colour, its radius as a share of the width, where
  * it stands in the body (shares of the width from the middle) and its amount at rest.
- * `glow`: the light a body throws on the land under it, in the land's picture of its light (./night.ts): what it adds at
- * its middle to red, green and blue (the body's own colour's measure, as NIGHT.day), its radius as a share of the body's
- * width, and how far toward the near edge of the place right under the body its middle lies (a share of the width).
+ * `glow`: the light a body throws on the land under it, in the land's picture of its light (./night.ts): the light it
+ * turns a place's own toward (red, green, blue in the body's own colour's measure, as NIGHT.day) and how far at its middle,
+ * its radius as a share of the body's width, and how far toward the near edge of the place right under the body its middle
+ * lies (a share of the width).
  */
 export const MAP_CLOUDS = {
   detail: 14, grade: 'full',
@@ -363,13 +364,13 @@ export const MAP_CLOUDS = {
     rim: 140, rimThin: 10, blur: 0.1, glint: { gain: 120, tight: 60 },
     tube: { inShare: 0.3, amount: 0.9, wideShare: 0.02, bandShare: 0.45, widthShare: 0.05, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
     milk: { softShare: 0.6, leastShare: 0.12, drawIn: 0.78, depthAcross: 1.6, cover: 0.75, tileShare: 0.35, noise: 0.8, bright: 12, sun: 0.35, fill: [0.3, 1.6, 0.1], thinBright: 0.3, rimSoft: 0.12, billow: 0.35, shade: 5 },
-    glow: { more: [0.5, 1.5, 3.0], radiusShare: 0.4, nearShare: 0 },
+    glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.4, nearShare: 0 },
   },
   cell: {
     rim: 90, rimThin: 10, blur: 0.1, glint: { gain: 80, tight: 60 },
     tube: { inShare: 0.3, amount: 0.5, wideShare: 0.02, bandShare: 0.45, widthShare: 0.03, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
     milk: { softShare: 0.95, leastShare: 0.12, drawIn: 0.95, depthAcross: 5, cover: 0.995, tileShare: 0.35, noise: 0.8, bright: 0.6, sun: 0.15, fill: [1.0, 0.8, 0.2], thinBright: 1.5, rimSoft: 0.12, billow: 0.5, shade: 3 },
     inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.12, at: [0.06, -0.1, 0.0], amount: 1.5 },
-    glow: { more: [2.4, 0.3, 3.0], radiusShare: 0.3, nearShare: 0 },
+    glow: { to: [2.6, 0.9, 3.0], share: 0.85, radiusShare: 0.3, nearShare: 0 },
   },
 } as const;
