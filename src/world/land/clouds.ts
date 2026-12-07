@@ -16,7 +16,7 @@ import type { PartDrawer, PartFactory, PassName } from '../index';
 import type { NightGlow } from './night';
 import { MAP_CLOUDS } from './settings';
 
-const RAD = Math.PI / 180;
+const RAD = Math.PI / 180, RIM_FROM = MAP_CLOUDS.arrival.rimFrom;
 
 /**
  * The passes a cloud is drawn in: its back faces, then the body in the pass after the scene and its panels, where the
@@ -57,11 +57,33 @@ export function mapCloudDress(kind: MapCloudKind, widthM: number, lobes: readonl
   return {
     body: 'solid', grade: MAP_CLOUDS.grade, floorM: MAP_CLOUDS.floorM, reachM: MAP_CLOUDS.reachM, edgeCoverPx: MAP_CLOUDS.edgeCoverPx,
     arrival: { cover: MAP_CLOUDS.arrival.cover, fill: MAP_CLOUDS.arrival.fill, sun: MAP_CLOUDS.arrival.sun, spread: MAP_CLOUDS.arrival.spread },
-    rim: look.rim, rimThin: look.rimThin, blur: look.blur, glint: { ...look.glint },
+    rim: look.rim * MAP_CLOUDS.arrival.rimFrom, rimThin: look.rimThin, blur: look.blur, glint: { ...look.glint },
     tube: { inShare: T.inShare, amount: T.amount, wideShare: T.wideShare, bandShare: T.bandShare, widthM: widthM * T.widthShare, footShare: T.footShare, sideLean: T.sideLean, lobes: { centreTimes: 1 / M.drawIn, radiusTimes: 1 / M.softShare, joinM: widthM * T.joinShare } },
     milk: { lobes: masses, sigmaPerM: M.depthAcross / (Math.sqrt(Math.PI) * widest), tileM: widthM * M.tileShare, noise: M.noise, bright: M.bright, cover: M.cover, sun: M.sun, fill: M.fill, thinBright: M.thinBright, rimSoft: M.rimSoft, billow: M.billow, shade: M.shade },
     ...(kind === 'cell' ? { inner: { own: MAP_CLOUDS.cell.inner.colour } } : {}),
   };
+}
+
+/**
+ * HOW FAR A BODY HAS COME, by what the stage says of its arrival (the lead's order of Dec 7, 2026, 12:08 AM MT: the rim
+ * and the glow rise over the arrival's share and fall over the leaving's, never in one frame; a forming cloud is never a
+ * flat grey shape). `come`, 0 to 1: the lesser of the mean of the stage's vapour and glass (vapour, then glass: MOTION
+ * 2.4) and the share of its way (a leaving one's left). A body the stage carries whole with a share (the sculpture
+ * handed over to the Map's cloud: vapour 1, glass 1) so comes by its share alone.
+ * `body`: the glass's share handed to the dress. The cloud's own vapour is its body, so it stands in the outline from
+ * the first, clearing from where it faces the eye to its outline (the dress's `spread`). `lines`: the share of its bright
+ * lines. `glow`: of the light it throws on the land and of the light it holds. Each over its own window of `come`
+ * (settings.ts, MAP_CLOUDS.arrival). No arrival: whole.
+ */
+export interface CloudCome { body: number; lines: number; glow: number; opacity: number }
+const WHOLE: CloudCome = { body: 1, lines: 1, glow: 1, opacity: 1 };
+const unit = (x: number): number => Math.min(1, Math.max(0, x));
+export function cloudCome(arrival: WorldObject['arrival']): CloudCome {
+  if (!arrival) return WHOLE;
+  const A = MAP_CLOUDS.arrival, way = arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : 1;
+  const come = Math.min((unit(arrival.vapour) + unit(arrival.glass)) / 2, unit(way));
+  const over = (window: readonly [number, number]): number => { const x = unit((come - window[0]) / (window[1] - window[0])); return x * x * (3 - 2 * x); };
+  return { body: over(A.body), lines: over(A.lines), glow: over(A.glow), opacity: unit(arrival.opacity) };
 }
 
 /** The drawer of the Map's clouds of one kind: each object of the part is one body, kept by its size. */
@@ -76,9 +98,9 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
       draw(pass) {
         if (pass.name === passes[0]) { draws = 0; triangles = 0; bodies = pass.objects.length; }
         for (const object of pass.objects) {
-          const arrival = object.arrival;
+          const come = cloudCome(object.arrival);
           // Not there yet (or gone): nothing of it is drawn.
-          if (arrival && arrival.opacity * Math.max(arrival.vapour, arrival.glass) <= 0) continue;
+          if (come.opacity * come.body <= 0) continue;
           const widthM = object.box[0] * object.at.scale[0], heightM = object.box[1] * object.at.scale[1];
           // One body a size, the same at every level of the device (kit/03-METHOD.md part 16: a change of level makes nothing new).
           const key = `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)}`;
@@ -88,10 +110,13 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
             one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1] };
             kept.set(key, one);
           }
-          if (arrival) one.dress.arrival(arrival.glass, arrival.vapour, arrival.opacity); else one.dress.arrival(1, 1, 1);
+          // The body by its coming; no cover of plain vapour stands in for it (MAP_CLOUDS.arrival.cover). Its bright lines
+          // are dressed at their least (`rimFrom` of the kind's) and raised to the kind's own as it comes.
+          one.dress.arrival(come.body, come.body, come.opacity);
+          one.dress.rimTimes((RIM_FROM + (1 - RIM_FROM) * come.lines) / RIM_FROM);
           if (kind === 'cell') {
             const I = MAP_CLOUDS.cell.inner;
-            one.dress.inner([{ at: [I.at[0] * widthM, I.at[1] * widthM, I.at[2] * widthM], radiusM: I.radiusShare * widthM, amount: I.amount }]);
+            one.dress.inner([{ at: [I.at[0] * widthM, I.at[1] * widthM, I.at[2] * widthM], radiusM: I.radiusShare * widthM, amount: I.amount * come.glow }]);
           }
           // Where the stage hangs it and as the stage turns it. The body stands on the foot of its box (the stage's hang is
           // the clear way under it) and leans back about that foot, the land's own lean, so its side faces the pitched view.
@@ -118,7 +143,7 @@ export function cloudGlows(objects: readonly WorldObject[], uvOfStage: ArrayLike
   for (const object of objects) {
     const kind = object.part === 'map-clouds' ? 'cloud' : object.part === 'storm-cells' ? 'cell' : null;
     if (!kind) continue;
-    const G = MAP_CLOUDS[kind].glow, there = object.arrival ? object.arrival.opacity * object.arrival.vapour : 1;
+    const G = MAP_CLOUDS[kind].glow, come = cloudCome(object.arrival), there = come.opacity * come.glow;
     if (there <= 0) continue;
     const x = object.at.position[0] + G.sideShare * object.box[0] * object.at.scale[0], z = object.at.position[2] + G.nearShare * object.box[0] * object.at.scale[0];
     // A texel is as wide in metres as the matrix's first row says: one over its length times the width.

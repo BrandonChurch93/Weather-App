@@ -10,6 +10,9 @@ const [what, size = 'desktop', frame = '120', out = '/tmp/land-look.png', timed 
 const dist = process.env.WEATHER_DIST;
 if (!dist || resolve(dist).startsWith(resolve('.') + '/')) throw new Error('WEATHER_DIST must name a folder outside the repo');
 
+// What a body hears in a look: the look's own arrival for its id (or for '*'), else the stage's.
+const HAND = (object) => `(((globalThis.__lookArrival ?? {})[${object}.id] ?? (globalThis.__lookArrival ?? {})['*'] ?? ${object}.arrival) || undefined)`;
+
 if (what === 'build') {
   const { build, loadConfigFromFile, mergeConfig } = await import('vite');
   const own = await loadConfigFromFile({ command: 'build', mode: 'production' }, 'vite.config.ts');
@@ -34,6 +37,9 @@ if (what === 'build') {
           timed('const step = steps.next();', 'build');
           const warm = 'if (frame.format.capture) return;\n        ask();';
           if (code.split(warm).length !== 2) throw new Error('the look: the work ahead is not as it was');
+          const burstHears = 'cloudCome(cell.arrival)';
+          if (code.split(burstHears).length !== 2) throw new Error('the look: the burst\'s hearing is not as it was');
+          code = code.replace(burstHears, `cloudCome(${HAND('cell')})`);
           return code.replace(warm, 'if (frame.format.capture) return;\n        if (globalThis.__landWarmEvery > 1 && (globalThis.__landWarmN = (globalThis.__landWarmN ?? 0) + 1) % globalThis.__landWarmEvery !== 0) return;\n        ask();');
         }
         // THE LEVEL, for a count alone (`level=medium`, `level=low`): a capture is drawn at the app's `final`; a look may ask
@@ -46,6 +52,13 @@ if (what === 'build') {
         // THE CLOUDS' TRIALS (`clouds={...}`): a look lays its own numbers over the settings' (MAP_CLOUDS), part by part.
         if (id.endsWith('/src/world/land/clouds.ts')) {
           const settings = "import { MAP_CLOUDS } from './settings';";
+          // WHAT A CLOUD HEARS, for a strip alone: each body's arrival as the stage hands it, left on the page.
+          // and AN ARRIVAL SET BY HAND (`arrive={"<id or *>":{...}}`, or a strip's LOOK_HAND): what a body hears is the look's.
+          const heard = 'cloudCome(object.arrival)';
+          if (code.split(heard).length !== 3) throw new Error('the look: the clouds\' hearing is not as it was');
+          const drawn = `const come = ${heard};`;
+          if (code.split(drawn).length !== 2) throw new Error('the look: the clouds\' hearing line is not as it was');
+          code = code.replace(drawn, `${drawn} (globalThis.__cloudsHeard ??= {})[object.id] = { ...come };`).split(heard).join(`cloudCome(${HAND('object')})`);
           if (code.split(settings).length !== 2) throw new Error('the look: the clouds\' settings line is not as it was');
           return code.replace(settings, `import { MAP_CLOUDS as __MAP_CLOUDS } from './settings';
 const __laid = (own, over) => (over === undefined ? own : own && typeof own === 'object' && !Array.isArray(own) && over && typeof over === 'object' && !Array.isArray(over) ? Object.fromEntries([...new Set([...Object.keys(own), ...Object.keys(over)])].map((key) => [key, __laid(own[key], over[key])])) : over);
@@ -124,6 +137,44 @@ function __counted(renderer, part, drawer) {
     console.log(JSON.stringify({ triangles: last.triangles, parts, calls: last.calls, size, out, built: build === null ? null : Math.round(build), first: Math.round(first), median: sorted.length ? Math.round(sorted[sorted.length >> 1]) : null, asked: record.asked, errors: app.errors, outside: app.outside.length }));
     await app.close();
   });
+} else if (what === 'strip') {
+  // A MOVE'S FRAMES, there and back, not the film: `strip <size> <first> <out folder> <last>` with LOOK_FROM and LOOK_TO
+  // (addresses; '/' to '/map' left out). 12 frames a beat: frame 0 to 47 the move there, 48 to 95 the move back.
+  const { formatFor, openCapture, withApp } = await import('../../tools/lib/browser.mjs');
+  const { readJson } = await import('../../tools/lib/facts.mjs');
+  const { mkdirSync } = await import('node:fs');
+  const config = readJson('config/showcase.json');
+  const from = process.env.LOOK_FROM ?? '/', to = process.env.LOOK_TO ?? '/map', PER = 48;
+  mkdirSync(out, { recursive: true });
+  await withApp(async ({ browser, origin }) => {
+    const app = await openCapture(browser, origin, formatFor(config, size), process.env.LOOK_QUERY ?? '', 'map');
+    // The land's files are asked on the first draw that holds the slab: draw the Map, wait for them.
+    for (let tries = 0; tries < 200; tries++) {
+      await app.page.evaluate(() => window.drawn.frame(600));
+      const part = await app.page.evaluate(() => window.drawn.info().world.parts['map-slab']);
+      if (!part || part.triangles > 0) break;
+      await new Promise((done) => setTimeout(done, 50));
+    }
+    const rows = [];
+    for (let n = Number(frame); n <= Number(timed); n++) {
+      const back = n >= PER, move = back ? { from: to, to: from, startedAtBars: 1 } : { from, to, startedAtBars: 0 };
+      // LOOK_HAND='<id>:<change>:<back>': the body `id` hears the hand-over as ordered of the stage: from frame `change` to
+      // the move's end a whole body forming by a share 0 to 1; on the way back leaving by a share 0 to 1 up to frame `back`.
+      const hand = (process.env.LOOK_HAND ?? '').split(':');
+      const whole = { vapour: 1, glass: 1, opacity: 1, weatherBorn: true };
+      const heard = hand.length !== 3 ? null : n < PER
+        ? (n >= Number(hand[1]) ? { way: 'form', share: (n - Number(hand[1])) / (PER - Number(hand[1])), ...whole } : null)
+        : (n < Number(hand[2]) ? { way: 'unform', share: (n - PER) / (Number(hand[2]) - PER), ...whole } : null);
+      await app.page.evaluate((set) => { window.__cloudsHeard = {}; window.__lookArrival = set ?? undefined; }, heard ? { [hand[0]]: heard } : null);
+      await app.page.evaluate(({ move, bars }) => window.drawn.setMove(move, null, bars), { move, bars: n / PER });
+      await app.page.screenshot({ path: `${out}/f${String(n).padStart(2, '0')}.png`, type: 'png' });
+      const row = await app.page.evaluate(() => ({ heard: window.__cloudsHeard, move: window.drawn.info().move, last: window.drawn.info().world.last }));
+      rows.push({ frame: n, share: row.move?.share ?? null, triangles: row.last.triangles, calls: row.last.calls, heard: row.heard });
+      console.log(JSON.stringify(rows[rows.length - 1]));
+    }
+    writeFileSync(`${out}/strip-${frame}-${timed}.json`, JSON.stringify(rows, null, 1));
+    await app.close();
+  });
 } else if (what === 'load') {
   // What a first load asks for and how many bytes it is handed: `load <size> <route or ''>`.
   const { formatFor, openCapture, withApp } = await import('../../tools/lib/browser.mjs');
@@ -144,4 +195,4 @@ function __counted(renderer, part, drawer) {
     console.log(JSON.stringify({ size, route: route || 'now', files: got.length, bytes: got.reduce((sum, one) => sum + one.bytes, 0), landFiles: land.length, landBytes: land.reduce((sum, one) => sum + one.bytes, 0) }));
     await context.close();
   });
-} else throw new Error('build, draw or load');
+} else throw new Error('build, draw, strip or load');
