@@ -90,14 +90,14 @@ export const ICE_PLATE_SLOPE_GLSL = /* glsl */ `
 /** The plate's edge, m from its middle, in the direction of `q`; a place's own number, 0 to 1 (a whole-number hash: the same on every machine); and the lip's points at `at` (functions of the sea's fragment). */
 export const ICE_PLATE_EDGE_GLSL = /* glsl */ `
 float icePlateEdge(vec2 q){
-  float a = atan(q.y, q.x + (dot(q, q) > 0.0 ? 0.0 : 1.0));
+  float a = safeAtan(q.y, q.x);
   return uIcePlate.z * (1.0 + ${ICE_PLATE.wander.toFixed(4)} * (${ICE_PLATE.shares[0].toFixed(3)} * sin(a * ${ICE_PLATE.lobes[0].toFixed(1)} + ${ICE_PLATE.phases[0].toFixed(3)}) + ${ICE_PLATE.shares[1].toFixed(3)} * sin(a * ${ICE_PLATE.lobes[1].toFixed(1)} + ${ICE_PLATE.phases[1].toFixed(3)}) + ${ICE_PLATE.shares[2].toFixed(3)} * sin(a * ${ICE_PLATE.lobes[2].toFixed(1)} + ${ICE_PLATE.phases[2].toFixed(3)})));
 }
 float iceHash(float n){ uint x = uint(n); x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return float(x) / 4294967295.0; }
 // The lip's points seen at the place 'at' of the plate's top: 'across' and 'down' are a pixel's size there, m, across the view and along it.
 float icePoints(vec2 at, vec2 alongV, float across, float down){
   vec2 q = at - uIcePlate.xy; float n = ${ICE_PLATE.points.toFixed(1)};
-  float k0 = floor((atan(q.y, q.x + (dot(q, q) > 0.0 ? 0.0 : 1.0)) / 6.2831853 + 0.5) * n); float sum = 0.0;
+  float k0 = floor((safeAtan(q.y, q.x) / 6.2831853 + 0.5) * n); float sum = 0.0;
   for(int i = -1; i <= 1; i++){
     float ku = k0 + float(i); float kw = mod(ku + n, n) * 3.0;
     float h1 = iceHash(kw + 1.0); float h2 = iceHash(kw + 2.0); float h3 = iceHash(kw + 3.0);

@@ -6,11 +6,11 @@
 
 import type { MotionBars } from '../core/time';
 import { barsOfBeats, beatsOfBars, eventSchedule, eventsAt, type Beats, type EventInstant, type EventLine, type EventName, type EventState, type Share } from './clock';
-import { EVENT_FORMS, KIND_EVENT_LINES, eventForm } from './eventLines';
+import { EVENT_FORMS, KIND_EVENT_LINES, SCREEN_EVENT_LINES, eventForm } from './eventLines';
 import { bowLaunchBeat, type MoveSpec } from './moves';
 import { BOW_FADE_BEATS, MOVE_MEMORY_BARS, REDUCED_COUNT_SHARE, REDUCED_STRENGTH } from './settings';
 
-export { EVENT_FORMS, KIND_EVENT_LINES, eventForm };
+export { EVENT_FORMS, KIND_EVENT_LINES, SCREEN_EVENT_LINES, eventForm };
 
 /**
  * One cue of the film (kit/spec/FILM.md, the fields `fires`, `on`, `instant`).
@@ -107,6 +107,8 @@ export interface EventsInput {
    */
   cues: readonly FilmCue[] | null;
   reducedMotion: boolean;
+  /** The screen in view where it has lines of its own (`SCREEN_EVENT_LINES`: `map`). Left out or null: the kind's lines alone. */
+  screen?: string | null;
 }
 
 /** The lines of a kind as reduced motion leaves them (2.1): no event that flashes, jumps or gusts; half the count of the rest but `sunbreak`, which stays. */
@@ -116,6 +118,14 @@ export function linesFor(kind: string | null, reducedMotion: boolean): readonly 
   return lines
     .filter((line) => line.name !== 'gust' && line.name !== 'lightning.glow' && line.name !== 'lightning.strike')
     .map((line) => (line.name === 'sunbreak' ? line : { ...line, timesPerSchedule: Math.floor(line.timesPerSchedule * REDUCED_COUNT_SHARE) }));
+}
+/**
+ * A screen's own lines beside the kind's (8.2, the Map's `twinkle`), as reduced motion leaves them: none ("Reduced: no `twinkle`").
+ * They are scheduled as an object of their own (`screen:<name>`), so no start of a kind's schedule moves by them and a kind
+ * whose beats are nearly all taken (`cold`) still has room.
+ */
+export function screenLinesFor(screen: string | null | undefined, reducedMotion: boolean): readonly EventLine[] {
+  return reducedMotion || screen === null || screen === undefined ? [] : SCREEN_EVENT_LINES[screen] ?? [];
 }
 const strengthOf = (name: EventName, reducedMotion: boolean): number => (reducedMotion && name === 'sunbreak' ? REDUCED_STRENGTH : 1);
 
@@ -206,6 +216,11 @@ export function eventsOfFrame(input: EventsInput): RunningEvent[] {
       const schedule = eventSchedule(input.seed, `showcase:${input.kind}`, lines);
       const heldOff = input.moves.map((move) => ({ startBars: move.heldFromBars ?? move.startBars, endBars: move.endBars }));
       for (const one of eventsAt(schedule, input.motionBars, heldOff)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
+    }
+    const screens = screenLinesFor(input.screen, input.reducedMotion);
+    if (screens.length > 0) {
+      const heldOff = input.moves.map((move) => ({ startBars: move.heldFromBars ?? move.startBars, endBars: move.endBars }));
+      for (const one of eventsAt(eventSchedule(input.seed, `screen:${input.screen}`, screens), input.motionBars, heldOff)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
     }
   }
   for (const move of input.moves) {

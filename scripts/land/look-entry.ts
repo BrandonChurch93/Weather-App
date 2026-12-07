@@ -67,3 +67,16 @@ const look: Partial<LandGiven> = {
   ...(asked.get('towns') ? { towns: JSON.parse(asked.get('towns')!) } : {}),
 };
 (globalThis as unknown as { __landLook: Partial<LandGiven> }).__landLook = look;
+// `storm={"given":{"set":{...},"dress":{...},"levelAt":[x,z]}}`: a look's trials laid over what the Storm stage gives the storm's piece.
+// `level=medium` or `level=low`: the frame as that level would draw it (scripts/land/look.mjs, THE LEVEL).
+if (asked.get('level')) (globalThis as unknown as { __lookLevel: string }).__lookLevel = asked.get('level')!;
+(globalThis as unknown as { __landStorm: unknown }).__landStorm = asked.get('storm') ? JSON.parse(asked.get('storm')!) : {};
+// `warm=n`: the work ahead does its slice in one frame of `n` (a frame with a slice beside frames without); `frames=1`: every
+// frame's time by the machine's own clock is left on the page with the slices done by then (scripts/land/slices.mjs).
+(globalThis as unknown as { __landWarmEvery: number }).__landWarmEvery = Number(asked.get('warm') ?? 1);
+if (asked.get('frames')) {
+  const frames: { t: number; slices: number }[] = [];
+  (globalThis as unknown as { __landFrames: typeof frames }).__landFrames = frames;
+  const tick = (): void => { frames.push({ t: performance.now(), slices: ((globalThis as unknown as { __landSlices?: unknown[] }).__landSlices ?? []).length }); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
