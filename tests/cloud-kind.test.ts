@@ -113,9 +113,10 @@ describe('settings by kind: uniforms, one program', () => {
     live.forEach((m) => m.dispose());
   });
 
-  it('the seam is one set line in the pipeline, beside the uniforms\' own, handed the frame', () => {
+  it('the seam is two set lines in the pipeline: the door\'s with the kind, the frame\'s beside the uniforms\' own', () => {
     const text = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
-    expect(text.split('setVapourProgram(').length - 1).toBe(1);
+    expect(text.split('setVapourProgram(').length - 1).toBe(2);
+    expect(text).toContain('  function warm(kind?: string): boolean {\n    setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], { kind });\n');
     expect(text).toContain('    updateVapourUniforms(vapOwn, vapourFrame);\n    setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], vapourFrame);\n');
     expect(text.split('VAPOUR_NEAR').length - 1).toBe(0); // the pipeline names no define of the vapour's
   });
