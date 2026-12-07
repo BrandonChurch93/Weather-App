@@ -19,7 +19,7 @@ import { holderMesh, programName } from '../src/world/small/door';
 import { createIceDrawer } from '../src/world/small/ice';
 import { createNightDrawer, NIGHT_PARTS } from '../src/world/small/night';
 import { lightOf } from '../src/world/light/frame';
-import { DOOR, DRAWN_CODES, ICE, ICON_BOX_PART, MIRRORED, OFF_VIEW, RING, RING_PART_NAME, SMALL_PX } from '../src/world/small/settings';
+import { DOOR, DRAWN_CODES, ICE, ICON_BOX_PART, MIRRORED, OFF_VIEW, RING, RING_PART_NAME, RING_PASSES, RING_SHARE, SMALL_PX } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -123,6 +123,12 @@ describe('the hour ring behind the preloader (kit/FAULTS.md 162)', () => {
       for (const tier of ['high', 'medium', 'low', 'high'] as const) expect(made(count, () => drawFrame(ring, at(tier), hours)), `${layout} ${tier}`).toEqual({ programs: 0, buffers: 0 });
       ring.dispose();
     }
+  });
+
+  it('the door asks the glass for every pass a row of RING_SHARE names on either layout and for no other: no program of the water\'s image, which no page draws the ring in (settings: RING_PASSES; the lead\'s ruling of Dec 7, 2026, 11:23 AM MT)', () => {
+    const named = new Set(Object.values(RING_SHARE).flatMap((levels) => Object.values(levels).flatMap((row) => [...row.own, ...row.hours])));
+    expect([...named].sort()).toEqual([...RING_PASSES].sort());
+    expect(RING_PASSES).not.toContain('mirror');
   });
 
   it('with no frame of hours handed before the door, a step of the level still makes no program on either layout, whatever the day (kit/03-METHOD.md line 304)', () => {
