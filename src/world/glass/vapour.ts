@@ -206,15 +206,16 @@ float vapourDensityL(vec3 pl){
   vec4 s4 = vNoise(vSway(pw) / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)); float n0 = s4.r; float fill = vKind().z;
   // The eddies: standing bends of the place the reads are taken at, at two sizes (the rolls are the third and largest).
   vec3 bend = ${f(V.eddyLargeM)} * (s4.gba - 0.5)${V.eddySmallM > 0 ? ` + ${f(V.eddySmallM)} * (vNoise(pl / uVTile * ${f(V.eddyScale)} + vec3(0.71, 0.29, 0.53)).gba - 0.5)` : ''};
-  // The round eddies (ruling D146): the place is turned about the middle of its own cell of a mid-size lattice, most at
+${V.curlTurns !== 0 ? `  // The round eddies (ruling D146): the place is turned about the middle of its own cell of a mid-size lattice, most at
   // the middle and not at all at the cell's rim, so the carried pattern is wound into a curl where it passes. One read,
-  // at the cell's own place: which way and how far it turns, and where in the cell its middle lies.
+  // at the cell's own place: which way and how far it turns, and where in the cell its middle lies. curlTurns 0 (the
+  // lead's ruling of Dec 7, 4:41 AM MT: the ring gone): no turn, and neither the read nor these lines are in the text.
   vec2 cg = pl.xy / ${f(V.curlM)}, ci = floor(cg + 0.5);
   vec4 cn = vNoise(vec3(ci * 0.173 + 0.31, 0.61));
   vec2 co = cg - ci - (cn.ba - 0.5) * ${f(V.curlStray)};
   float cw = max(1.0 - dot(co, co) / ${f(V.curlReach * V.curlReach)}, 0.0), cth = ${f(V.curlTurns * 12.566)} * (cn.g - 0.5) * cw * cw;
   bend.xy += (vec2(cos(cth) * co.x - sin(cth) * co.y, sin(cth) * co.x + cos(cth) * co.y) - co) * ${f(V.curlM)};
-  float turn = uLoop * ${f(V.phaseTurns)};
+` : ''}  float turn = uLoop * ${f(V.phaseTurns)};
   float f0 = fract(turn + ${f(V.phaseSpread)} * n0);
   float dn = 0.0;${V.formHaze[0] > 0 || V.formEdgeWisp[0] > 0 ? ' float hzKeep = 0.0;' : ''}
   // The glass clouds over (MOTION 9.1): as it goes the gaps, the threads and the creases even out to one milk, each to
