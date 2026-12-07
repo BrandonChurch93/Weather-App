@@ -559,17 +559,6 @@ vec3 skyGlow(vec3 d){
   ra = mix(ra, sqrt(max(ra, 0.0)), step(0.0, az) * step(1.001, uLowGlowHide.z) * smoothstep(${f(LOW_GLOW.endFrom[0])}, ${f(LOW_GLOW.endFrom[1])}, ra));
   float r = length(vec2(ra, el / max(uLowGlow.z, 1e-2)));
   float body = exp(-0.5 * safePow(r, ${f(LOW_GLOW.fall)}));
-  // The bank's far streaks lie dark across the light (D169): long thin bars, steady in time, one every streakEveryDeg
-  // up from streakAtDeg; a slow field bends them along the horizon. Each takes a share of the glow.
-  float bend = texture(uNoise, vec3(az / ${f(LOW_GLOW.streakLongDeg)}, el / ${f(LOW_GLOW.streakTallDeg)}, 0.19)).r - 0.5;
-  float turn = (el - ${f(LOW_GLOW.streakAtDeg)}) / ${f(LOW_GLOW.streakEveryDeg)} + bend * ${f(LOW_GLOW.streakBend)};
-  float bars = smoothstep(${f(LOW_GLOW.streakEdge[0])}, ${f(LOW_GLOW.streakEdge[1])}, cos(6.2831853 * turn)) * smoothstep(-0.5, -0.3, turn);
-  // The bars are broken along the horizon into many short streaks (D190): a second steady field opens gaps in them.
-  bars *= smoothstep(${f(LOW_GLOW.streakBreak[0])}, ${f(LOW_GLOW.streakBreak[1])}, texture(uNoise, vec3(az / ${f(LOW_GLOW.streakBreakDeg)}, el / ${f(LOW_GLOW.streakTallDeg)}, 0.61)).r);
-  // Under and between the bars thin wisps of the same cloud lie across the light, down to the horizon (D190).
-  float wisps = smoothstep(${f(LOW_GLOW.wisp[0])}, ${f(LOW_GLOW.wisp[1])}, texture(uNoise, vec3(az / ${f(LOW_GLOW.wispLongDeg)}, el / ${f(LOW_GLOW.wispTallDeg)}, 0.43)).r);
-  bars = max(bars, wisps * ${f(LOW_GLOW.wispShare)});
-  body *= 1.0 - uLowGlowHide.y * bars;
   // A kind's glow with a light of its own (LOW_GLOW.ownByKind); 0, 0, 0 in every other kind.
   // Its form is a level streak (LOW_GLOW.ownLiftDeg, ownEnd): one height along its length over the line, a soft end;
   // round the same foot the wide part of the same light, a smooth bell (LOW_GLOW.wideDeg).
@@ -669,7 +658,7 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
     float h = (el / max(uHeaps.y, 1e-2) - at.z + (az < 0.0 ? ${f(DAY_HEAPS.sink)} * (az - at.x) : 0.0)) / at.w;
     vec4 field = texture(uNoise, vec3(az, el, 4.0) / ${f(DAY_HEAPS.tileDeg)});
     float over = mix(field.r, field.g, ${f(DAY_HEAPS.fine)}) - mix(${f(DAY_HEAPS.cut[0])}, ${f(DAY_HEAPS.cut[1])}, h) - ${f(DAY_HEAPS.steep)} * max(h - 1.0, 0.0) - ${f(DAY_HEAPS.thin)} * thin - ${f(DAY_HEAPS.foot)} * max(1.0 - h / ${f(DAY_HEAPS.footSoft)}, 0.0);
-    float body = smoothstep(0.0, ${f(DAY_HEAPS.edge)}, over) * (1.0 - step(1.0, thin)) * uHeaps.x;
+    float body = smoothstep(0.0, ${f(DAY_HEAPS.edge)}, over) * uHeaps.x;
     sky = mix(sky, sky * ${f(DAY_HEAPS.grey)} + uSunSeen * ${f(DAY_HEAPS.white)} * mix(${f(DAY_HEAPS.dim)}, 1.0, smoothstep(0.0, ${f(DAY_HEAPS.litUp)}, h) * smoothstep(0.0, ${f(DAY_HEAPS.litIn)}, over)), body);
   }
   // The low veil is thin: it adds the light it throws forward and lets the rest of what lay behind it through. Of

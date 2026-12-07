@@ -71,6 +71,9 @@ describe('the clear day\'s far banks', () => {
     expect(left![2] - DAY_HEAPS.sink * (left![1] - left![0])).toBeGreaterThan(0);
     // The level a head must pass rises from the feet to the tops, so the feet join and only the heads stand apart.
     expect(DAY_HEAPS.cut[0]).toBeLessThan(DAY_HEAPS.cut[1]);
+    // A bank ends by its own field: where the thinning is whole no head passes the feet's level, and no step cuts it.
+    expect(DAY_HEAPS.thin).toBeGreaterThanOrEqual(1 - DAY_HEAPS.cut[0]);
+    expect(SKY).not.toContain('step(1.0, thin)');
     // The field is the sky's own noise: no second texture and no clock.
     expect(SKY.split('uHeaps').length - 1).toBe(6);
     expect(SKY_PARTS['sunny-horizon-cloud']).toBe('DAY_HEAPS');

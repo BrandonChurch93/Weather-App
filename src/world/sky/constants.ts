@@ -617,7 +617,11 @@ export const CLEAR_DAY = {
  * at: the two banks, each by its bearings from the heading (from, to), its feet's height over the line and its
  * highest tops over the feet, degrees; the right bank is the farther, so the lower and the smaller. endDeg: over how
  * many degrees a bank thins out at each end; thin: how much of the field is taken away there, so its last heads
- * stand alone. sink: the left bank is one rope that sinks toward the sun's road, degrees of height a degree of
+ * stand alone. It is no less than the field's most over the feet's level (1 less cut's first number), so a bank
+ * ends by its own field, in a soft tip, and not by a cut (the upright edge at the right bank's tip that the lead's
+ * eye and the builder's found on the head of 3:53 AM MT, Dec 7, 2026; the bearings are 2 to 3 degrees the wider at the
+ * ends that are seen, and the left bank's feet the higher by the sink over those 3 degrees, so the banks stand
+ * where they stood). sink: the left bank is one rope that sinks toward the sun's road, degrees of height a degree of
  * bearing (MEASURED in the picture: feet at 0.078 of the height at the frame's left and 0.049 at x 0.22, tops at
  * 0.112 and 0.067).
  * tileDeg: the field's tile on the chart; fine: the share of the small round heads in it. cut: the
@@ -635,8 +639,8 @@ export const CLEAR_DAY = {
  */
 export const DAY_HEAPS = {
   byKind: { sunny: 1 } as Readonly<Record<string, number>>,
-  at: [[-36, -10, 3.1, 1.5], [20, 37, 1.9, 1.4]] as readonly (readonly [number, number, number, number])[],
-  endDeg: 5, thin: 0.3, tileDeg: 10, fine: 0.35,
+  at: [[-39, -10, 3.3, 1.5], [18, 40, 1.9, 1.4]] as readonly (readonly [number, number, number, number])[],
+  endDeg: 5, thin: 1.2, tileDeg: 10, fine: 0.35,
   cut: [-0.2, 0.62] as readonly [number, number], steep: 1.2, edge: 0.4, foot: 0.6, footSoft: 0.4,
   white: 0.74, grey: 0.3, sink: 0.07, dim: 0.55, litUp: 0.7, litIn: 0.55,
   byLayout: { desktop: [1, -17], ipad: [0.7, 0], iphone: [1, 0] } as Readonly<Record<string, readonly [number, number]>>,
@@ -665,7 +669,7 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 // the share of that sun it adds; tint, AUTHORED by layout (D158): the pictures' glow is rosier than the model's sun,
 // so each channel of the gain is turned by it; behindCloud, the share of the glow that the sky's cloud on the line of
 // sight hides: on Desktop 01 the light lies on the bank itself; on iPad 01 it shows through the bank in part (hidden
-// wholly, the left edge had none of it, D169), and the bank's streaks across it are the bars below. With no layout
+// wholly, the left edge had none of it, D169). With no layout
 // given the glow is off. The glow stands farKm off, so only the cloud nearer than that hides it: the layer's base
 // is nearer than farKm on a sight line from about 2 degrees up, and the hiding comes in from hideFromKm to farKm of
 // that distance (FITTED: with the hiding on the whole height the strip at the horizon lost its light, Desktop 01 at
@@ -682,22 +686,11 @@ export const LOW_GLOW = {
   // endFrom: on the short right side of a light that runs long to the left (iPad 01), the shares of its reach
   // between which the distance along the horizon goes over to its root, so the light thins out over a long way (D190).
   endFrom: [0.5, 1.5] as readonly [number, number],
-  // D261: iPad 01's bars are off (streaks 0): both First look critics read them as dead-straight lines in the haze,
-  // and the bank's bodies with height now cross the glow. The bars' method stays for a layout that sets streaks.
-  // The streaks across the glow (D169), AUTHORED: on iPad 01 dark bars of the bank lie across the light, the first
-  // 2.04 degrees over the horizon and the next 1.6 degrees higher (MEASURED on the picture's left edge: dark at 51 and
-  // 91 px of 834 over the horizon, light at 31, 71 and 111). A bar every streakEveryDeg up from streakAtDeg; a slow
-  // field (tile streakLongDeg along the horizon, streakTallDeg up) bends them by streakBend of a bar's spacing;
-  // streakEdge: the cosine's values between which a bar closes; a layout's streaks is the share of the glow a bar
-  // takes. leftReach: the fall along the horizon to the left of the foot, in reachDeg (iPad 01's light runs on to
-  // the left edge and ends short on the right).
-  streakAtDeg: 2.04, streakEveryDeg: 1.6, streakLongDeg: 30, streakTallDeg: 12, streakBend: 1, streakEdge: [0.2, 0.8] as readonly [number, number],
-  // D190: the bars are broken into short streaks by a steady field of tile streakBreakDeg along the horizon; a bar
-  // stands where that field is over streakBreak[1] and is open under streakBreak[0].
-  streakBreakDeg: 4, streakBreak: [0.35, 0.6] as readonly [number, number],
-  // The wisps: a steady field of tile wispLongDeg along the horizon and wispTallDeg up; a wisp stands where it is over
-  // wisp[1] and takes wispShare of what a bar takes.
-  wispLongDeg: 6.5, wispTallDeg: 6, wisp: [0.45, 0.62] as readonly [number, number], wispShare: 0.5,
+  // leftReach: the fall along the horizon to the left of the foot, in reachDeg (iPad 01's light runs on to the left
+  // edge and ends short on the right).
+  // The bars and wisps that once crossed the glow (D169, D190) are out: every layout had set their share to 0 since
+  // D261 (both First look critics read them as dead-straight lines in the haze), and the bank's bodies with height
+  // cross the glow. Their text multiplied the glow by exactly 1 and read the noise three times a pixel for it.
   // ownByKind: a glow with a light of its own, by kind (the lead's order of 7:00 PM MT, Dec 6, 2026: snow's glow). A
   // STAND-IN, named as one. Showcase Snow has a warm strip on the horizon at the far left, ten minutes before sunrise:
   // the dawn under the far edge of the deck. The model's deck is shut all round and its sun is under the horizon, so no
@@ -720,11 +713,21 @@ export const LOW_GLOW = {
   // Snow's left third (see the report of the head).
   ownLiftDeg: 1.15, ownEnd: [0.6, 1.05] as readonly [number, number],
   wideDeg: [15, 9, 13, 22] as readonly [number, number, number, number],
+  // The rows since the lead's ruling of 4:48 AM MT, Dec 7, 2026 (the lilac left of the middle, the type the limit),
+  // FITTED to strips 2% of the frame high over the horizon's row on each layout's approved Now picture, medians,
+  // MEASURED on the stills of the head's report. Desktop: wider, lower and bluer (it was reach 12, height 3.5, tint
+  // 1, 1, 3.2): left of the middle at the line 154, 111, 95 became 171, 126, 124 against the picture's 169, 125, 136,
+  // and the lower height keeps the light under the summary's second line, which stood at 3.31 to 1 and stands at 4.07
+  // (with the old height and the wider reach it fell to 2.92). iPad: wider and lower (it was reach 2.0, height 2.2):
+  // left of the ring at the line 152, 103, 106 became 172, 118, 117 against 198, 142, 145; the reach stops at 3.1
+  // because the hour ring's 8 PM stands on the line there (3.76 to 1; at reach 3.6 it was 3.22), and the same line
+  // of the summary rose from 2.99 to 7.07. iPhone: more of it and less red alone (it was gain 0.16, tint 1, 0.15,
+  // 2.8): the far left at the line 145, 86, 108 became 156, 100, 116 against 163, 97, 123.
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1, 3.2], behindCloud: 1, streaks: 0, leftReach: 1 },
-    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0, leftReach: 2.5 },
-    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.16, tint: [1, 0.15, 2.8], behindCloud: 0.5, streaks: 0, leftReach: 1 },
-  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; streaks: number; leftReach: number }>,
+    desktop: { atDeg: -34, reachDeg: 18, heightDeg: 2.3, gain: 0.31, tint: [1, 0.85, 6.3], behindCloud: 1, leftReach: 1 },
+    ipad: { atDeg: -15, reachDeg: 3.1, heightDeg: 1.5, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, leftReach: 2.5 },
+    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.22, tint: [1, 0.4, 3.3], behindCloud: 0.5, leftReach: 1 },
+  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; leftReach: number }>,
 };
 
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
