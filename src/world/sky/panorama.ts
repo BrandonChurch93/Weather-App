@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { COPY_FRAG, FULLSCREEN_VERT, GUARD } from '../shared/glsl';
 import { GRADE } from '../light/settings';
+import { SHADE_BLOCKS_MOST, SHADE_GLSL } from '../shared/shade';
 import { AURORA_MAP, PANORAMA, SHADE_NEED } from './constants';
 import { SHADE_FIT_GLSL } from './shade';
 import { AURORA_CURTAINS, SKY } from './shaders';
@@ -65,13 +66,45 @@ void main(){
  * of the blocks, each by how wholly it stands outside the pool (SHADE_FORM.countFrom) and by the field's share at
  * its own height. A block counts by its own share, so nothing of the field starts or ends at one frame.
  */
+const SHADE_CAM = /* glsl */ `
+uniform vec4 uSoftShadeCam;  // the focal length, the axis's column, the axis's row (CSS px of the frame); the frame's exposure
+`;
+/** The places of the blocks the amount's pass reads: a column a place of a block (across by down), a row a block. */
+export const SHADE_LIGHTS = { width: SHADE_NEED.across * SHADE_NEED.down, height: SHADE_BLOCKS_MOST } as const;
+/**
+ * The sky's light at every place of every block, drawn once into SHADE_LIGHTS: the amount's pass reads the texels, so
+ * the sky's text stands in this small program once and not in the amount's loops.
+ */
+export const SHADE_LIGHTS_FRAG = /* glsl */ `${GUARD}${SKY}${SHADE_CAM}
+uniform vec4 uSoftShadeTurn; // the cosine and the sine of the camera's yaw, then of its pitch down
+// The ray of a place of the frame, CSS px from its top left: the camera's own, pitched down and then turned.
+vec3 shadeRay(vec2 p){
+  vec3 c = vec3(p.x - uSoftShadeCam.y, uSoftShadeCam.z - p.y, -uSoftShadeCam.x);
+  c = vec3(c.x, c.y * uSoftShadeTurn.z + c.z * uSoftShadeTurn.w, c.z * uSoftShadeTurn.z - c.y * uSoftShadeTurn.w);
+  return safeNormalize(vec3(c.x * uSoftShadeTurn.x + c.z * uSoftShadeTurn.y, c.y, c.z * uSoftShadeTurn.x - c.x * uSoftShadeTurn.y));
+}
+void main(){
+  int j = int(gl_FragCoord.y);
+  vec3 lit = vec3(0.0);
+  if(j < uSoftShadeBlockCount){
+    vec4 r = uSoftShadeBlocks[j];
+    float a = floor(gl_FragCoord.x / ${SHADE_NEED.down}.0), b = floor(gl_FragCoord.x) - a * ${SHADE_NEED.down}.0;
+    vec3 d = shadeRay(r.xy + r.zw * vec2(a * ${(1 / (SHADE_NEED.across - 1)).toFixed(6)}, b * ${(1 / (SHADE_NEED.down - 1)).toFixed(6)}));
+    // Under the horizon: the sky the sea mirrors there, the sea's share taken as 1.
+    lit = skyBlendWith(vec3(d.x, abs(d.y), d.z), 0.0, 0.0) * uSoftShadeCam.w;
+  }
+  // Written by one scale, so bytes hold it as floats do: the last number is the root of the brightest channel's
+  // share of SHADE_NEED.lightMost, rounded up to a byte's step; the three are the light over that number's own light.
+  float top = ceil(sqrt(min(max(lit.r, max(lit.g, lit.b)) / ${SHADE_NEED.lightMost}.0, 1.0)) * 255.0) / 255.0;
+  gl_FragColor = vec4(lit / max(top * top * ${SHADE_NEED.lightMost}.0, 1e-9), top);
+}`;
+
 export const SHADE_NEED_FRAG = /* glsl */ `
 #include <common>
 #include <tonemapping_pars_fragment>
-${GUARD}${SKY}
+${GUARD}${SHADE_GLSL}${SHADE_CAM}
 uniform float uSoftShadeLimits[SHADE_BLOCKS_MOST];
-uniform vec4 uSoftShadeCam;  // the focal length, the axis's column, the axis's row (CSS px of the frame); the frame's exposure
-uniform vec4 uSoftShadeTurn; // the cosine and the sine of the camera's yaw, then of its pitch down
+uniform sampler2D uSoftShadeLights;
 // The relative luminance the screen shows for a light of the scene: the last pass without its glow and its grain.
 float shadeSeen(vec3 c){
   c = AgXToneMapping(max(c, vec3(0.0)));
@@ -80,23 +113,15 @@ float shadeSeen(vec3 c){
   c = clamp(vec3(safePow(c.r, ${GRADE.contrast.toFixed(4)}), safePow(c.g, ${GRADE.contrast.toFixed(4)}), safePow(c.b, ${GRADE.contrast.toFixed(4)})), vec3(0.0), vec3(1.0));
   return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
-// The ray of a place of the frame, CSS px from its top left: the camera's own, pitched down and then turned.
-vec3 shadeRay(vec2 p){
-  vec3 c = vec3(p.x - uSoftShadeCam.y, uSoftShadeCam.z - p.y, -uSoftShadeCam.x);
-  c = vec3(c.x, c.y * uSoftShadeTurn.z + c.z * uSoftShadeTurn.w, c.z * uSoftShadeTurn.z - c.y * uSoftShadeTurn.w);
-  return safeNormalize(vec3(c.x * uSoftShadeTurn.x + c.z * uSoftShadeTurn.y, c.y, c.z * uSoftShadeTurn.x - c.x * uSoftShadeTurn.y));
-}
 // A block's own need, and its brightest place's luminance before it.
 vec3 shadeNeedOf(int j){
   float need = 0.0, most = 0.0, light = 0.0;
   if(j < uSoftShadeBlockCount && uSoftShadeLimits[j] > 0.0){
-    vec4 r = uSoftShadeBlocks[j];
     vec3 worst = vec3(0.0);
     for(int a = 0; a < ${SHADE_NEED.across}; a++){
       for(int b = 0; b < ${SHADE_NEED.down}; b++){
-        vec3 d = shadeRay(r.xy + r.zw * vec2(float(a) * ${(1 / (SHADE_NEED.across - 1)).toFixed(6)}, float(b) * ${(1 / (SHADE_NEED.down - 1)).toFixed(6)}));
-        // Under the horizon: the sky the sea mirrors there, the sea's share taken as 1.
-        vec3 lit = skyBlendWith(vec3(d.x, abs(d.y), d.z), 0.0, 0.0) * uSoftShadeCam.w;
+        vec4 texel = texture2D(uSoftShadeLights, (vec2(float(a * ${SHADE_NEED.down} + b), float(j)) + 0.5) / vec2(${SHADE_LIGHTS.width}.0, ${SHADE_LIGHTS.height}.0));
+        vec3 lit = texel.rgb * (texel.a * texel.a * ${SHADE_NEED.lightMost}.0);
         float seen = shadeSeen(lit);
         if(seen > most){ most = seen; worst = lit; }
       }
@@ -145,6 +170,7 @@ const AURORA_NAMES = ['uLoop', 'uNoise'] as const;
 // panorama, and a program let go with the old one would be made again, whole, in a drawn frame.
 const auroraMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: `${GUARD}${AURORA_CURTAINS}`, uniforms: {}, depthTest: false, depthWrite: false });
 const needMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: SHADE_NEED_FRAG, uniforms: {}, depthTest: false, depthWrite: false });
+const lightsMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: SHADE_LIGHTS_FRAG, uniforms: {}, depthTest: false, depthWrite: false });
 
 export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const type = opts.halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
@@ -164,22 +190,26 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   // The soft shade's numbers a frame: two texels (the form's four numbers, then the oval's levels and height), read by every layer behind type as they are.
   const need = new THREE.WebGLRenderTarget(2, 1, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
   const sNeed = scene(needMat);
+  // The lights the amount reads (SHADE_LIGHTS), drawn before it.
+  const lit = new THREE.WebGLRenderTarget(SHADE_LIGHTS.width, SHADE_LIGHTS.height, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+  const sLit = scene(lightsMat), litHolder = { value: lit.texture as THREE.Texture };
 
   function draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door = false): void {
     // The same holders the world's shaders share, so the panorama is lit by the same sun in the same frame.
     for (const name of SKY_NAMES) if (u[name]) skyMat.uniforms[name] = u[name] as THREE.IUniform;
-    skyMat.uniforms.uAuroraMap = uniforms.uAuroraMap; needMat.uniforms.uAuroraMap = uniforms.uAuroraMap;
+    skyMat.uniforms.uAuroraMap = uniforms.uAuroraMap; lightsMat.uniforms.uAuroraMap = uniforms.uAuroraMap; needMat.uniforms.uSoftShadeLights = litHolder;
     const kept = renderer.getRenderTarget();
     // The soft shade's amount, before the sky that reads it: only in a frame that carries a shade with blocks.
     const depth = u.uSoftShadeDepth?.value, blocks = u.uSoftShadeBlockCount?.value;
     const shaded = u.uSoftShadeNeed && typeof depth === 'number' && depth > 0 && typeof blocks === 'number' && blocks > 0;
-    for (const name of [...SKY_NAMES, ...SHADE_NAMES]) if (u[name]) needMat.uniforms[name] = u[name] as THREE.IUniform;
+    for (const name of [...SKY_NAMES, ...SHADE_NAMES]) if (u[name]) { lightsMat.uniforms[name] = u[name] as THREE.IUniform; needMat.uniforms[name] = u[name] as THREE.IUniform; }
     for (const name of AURORA_NAMES) if (u[name]) auroraMat.uniforms[name] = u[name] as THREE.IUniform;
-    // The door (../pipeline.ts, `warm`) says it is the door: both passes are drawn once into the two texels, read by
+    // The door (../pipeline.ts, `warm`) says it is the door: the passes are drawn once into their texels, read by
     // nothing until a frame with a shade draws them over, so their programs are made there and not in a frame. A
     // frame's own first call draws neither for the door's sake: where no door was met it makes only what it shows.
     if (shaded || door) {
       if (shaded) u.uSoftShadeNeed!.value = need.texture;
+      renderer.setRenderTarget(lit); renderer.render(sLit, cam);
       renderer.setRenderTarget(need);
       if (door) renderer.render(sAurora, cam);
       renderer.render(sNeed, cam);
@@ -193,6 +223,6 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
     renderer.setRenderTarget(kept);
   }
 
-  function dispose(): void { sharp.dispose(); soft.dispose(); need.dispose(); aurora.dispose(); quad.dispose(); skyMat.dispose(); copyMat.dispose(); }
+  function dispose(): void { sharp.dispose(); soft.dispose(); need.dispose(); lit.dispose(); aurora.dispose(); quad.dispose(); skyMat.dispose(); copyMat.dispose(); }
   return { uniforms, draw, dispose };
 }
