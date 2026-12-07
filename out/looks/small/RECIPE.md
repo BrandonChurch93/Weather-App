@@ -129,3 +129,20 @@ The settings that matter (`CLEAR_CLOUD`):
 - The sparkle (MOTION 3.25 `twinkle`): the six largest grains each catch a light in turn, a formula of the loop, and a `twinkle` of the runtime lights one more; these are the glass's inner lights, which light the grain alone. `ICE.sparkle.lights` 0 and `ICE.twinkle.most` 0 turn them off.
 - What it does not reach: the picture's frost is many hundreds of grains gathered into white drifts and a bright seam on the rim, with rainbow fire; ours is a thin even dust.
 - THE COST (the night rows are closed to cost; tool `out/work/ft3.mjs`, Now at northern lights, frame 600, six reads, capture frames in ms; off = the same head with the crystals' draw returning at once; medians): iPad off 4891, 4706, on 4932, 4820: +0.84%, +2.41%. iPhone off 3903, 3885, on 3956, 3867: +1.36%, -0.48%. Two pairs a screen, a set's own spread about 3%: "about 1%", and it gives back the stand-in box's draw.
+
+## The crystals' drifts, Dec 6, 2026, 10:30 PM MT (the lead's order of 9:58 PM MT, 7)
+
+- THE PICTURE: the frost is gathered, not strewn: a thick white bank on the outer rim low on the left, a long one on the rim under the belly, a thin chain along the inner edge, a few grains toward the lower horn, and a loose sprinkle between.
+- BUILT (`ICE.drift`, `ICE.drifts`; `crystalsOf`): 0.88 of the 600 crystals stand in a drift, each a bell about its own place (`u` from horn to horn, `k` across the body), finer than the loose grains. The count, the mesh and the draw are as they were (7,200 triangles, one draw).
+- THREE STILLS, each nearer (Desktop Now at northern lights, frame 600, `view=now`, beside the showcase's body): (1) the first table: the drifts in the right places and too thin to see; (2) spreads tighter and grains to 0.003 to 0.009 of the span: two drifts read at the body's size; (3) 0.88 in drifts, the banks tighter still: kept.
+- COST, MEASURED (tool `out/work/ft3.mjs`, Now at northern lights, frame 600, six reads, medians in ms; off = `149af16d`, the even dust; on = the drifts; alternated): iPad 4776 and 4778 (+0.03%), 4654 and 4693 (+0.85%); iPhone 3927 and 3944 (+0.45%), 3897 and 3945 (+1.24%). The two "off" runs of iPad differ by 2.6% between themselves, so these are inside the tool's own spread; no pair says it costs less.
+- WHAT MY EYE STILL FINDS WRONG: the picture's banks are solid white foam with a bright seam on the rim and a few clear beads; ours are separate fine grains, dots at four times size. The body under them is a broad pale band where the picture's is clear with a white swirl, so white frost has little to stand against.
+
+## The gauge as a clear band, Dec 6, 2026, 10:45 PM MT (the same order)
+
+- MEASURED on the cut-free picture (512 px): a band of clear glass, outer radius 218 px and inner 131 px about (254, 279), round ends at -31 and 211 degrees; six ticks ON the band at 192, 171, 150, 128, 90 and 40 degrees; a clear hub disc 48 px in radius about (252, 401); the needle 174 px, 33 degrees right of up. Ours stood a thick pale tube with five ticks in the hollow.
+- BUILT: the band's edge and the hub's are thin lines (`gaugeOutline`, `gaugeHub`), the band and the hub clear plates inside them (`gaugePlateMesh`, look `GAUGE.plateLook`), the ticks on the band; one draw, 1,152 triangles of the 1,200 a small thing may have.
+- THE NEEDLE'S LIGHT is now a thin band ALONG the needle (`GAUGE.ember`, `along`): the round light as wide as the needle is long filled the new band tan (first still). Its amount 3 read pale gold, 1.4 gold, 1 amber: kept at 1.
+- IN ITS PLACE (Desktop Now, box 2106,912 to 2186,992 beside approved Desktop 01): the plate at the other plates' share (0.2) stood a grey fill; at 0.07 the band is clear.
+- WHAT MY EYE STILL FINDS WRONG: the edge lines are thicker and whiter than the picture's thin warm ones and step a little; the needle is a flat amber where the picture's is deep orange with a dark core; no thick pillow of glass. On a busy ground (the lab grid at northern lights) the band shows green scraps, as every clear plate does.
+
