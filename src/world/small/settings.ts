@@ -9,6 +9,7 @@
 // or fewer, METHOD part 15's figure for Medium; tests/small-shapes.test.ts holds it).
 // Struck Dec 5, 2026: the reduced-motion constant. The frame's own word (`WorldFrame.reducedMotion`, the stage's) is read:
 // with it the NOW point swells once per loop and every icon keeps its reduced form (`REDUCED`; MOTION 7.1, 4.4, 4.5).
+import type { MoonShape, StarShape } from './geometry';
 /**
  * STAND-IN, flagged, the icon boxes only (part `icon-boxes`, unit `icons`; the lead's ruling of Dec 5, 2026, 1:24 PM MT):
  * METHOD part 15 gives a small thing 1 draw. At 1 draw: I01, I06, I07, `clear-night`, `wind`, I25, `drop`. Over it, at 2
@@ -460,3 +461,48 @@ export const RING = {
    */
   nightOut: { codes: ['I06', 'clear-night', 'I07'], medium: { 11: 1.4, 0: 0.9, 1: 0.45 }, small: { 11: 0.3, 0: 0.1, 1: 0.4 } } as { readonly codes: readonly string[]; readonly medium: Readonly<Record<number, number>>; readonly small: Readonly<Record<number, number>> },
 } as const;
+
+/** One night body at the sculpture's size (./night.ts): see NIGHT_BODIES. */
+export type NightBody = {
+  readonly span: number; readonly middle: readonly [number, number];
+  readonly dress: { readonly blur: number; readonly rim: number; readonly rimThin: number; readonly tube?: { readonly inShare: number; readonly amount: number; readonly wideShare: number }; readonly glint?: { readonly gain: number; readonly tight: number }; readonly tint?: readonly [number, number, number]; readonly edgePx?: number };
+} & ({ readonly form: 'crescent'; readonly shape: MoonShape; readonly cut: { readonly steps: number; readonly sides: number } } | { readonly form: 'star'; readonly shape: StarShape });
+
+/**
+ * The night bodies at the sculpture's size (./night.ts; the lead's plan of the seats, D300, Dec 6, 2026, 2:55 PM MT).
+ * A row a part of parts/PARTS.json. `form`: this folder's crescent of two discs or its star. `span`: the body's
+ * measure as a share of its staged box's height. `middle`: where the body's own middle (a crescent's outer disc's)
+ * stands from the box's middle, shares of the span. `shape`: the mesh's shape (./geometry.ts); a crescent's `lune`
+ * is its outer disc's radius, its inner disc's and how far their middles stand apart, shares of the span, and
+ * `tiltDeg` how far its opening is turned above level to the right. `cut`: the crescent's steps along the body and
+ * round its section. `dress`: the glass at the full grade: `blur` 0 is clear; `rim`, `rimThin` the bright line and
+ * its thinning; `tube` the inner line of a thick clear rim; `glint` the sun of light() mirrored on the face;
+ * `edgePx` the pixels its outline fades over. No body here has a light of its own.
+ *
+ * `northern-lights-crescent`. MEASURED Dec 6, 2026, 4:40 PM MT on the approved picture Showcase Northern Lights at
+ * full size (2816 px wide), points read off a 100 px grid laid over a crop, a circle fitted by least squares
+ * (numpy): the outer outline through 7 points, middle 1438, 711, radius 518 px (the worst point 32 px off: the
+ * picture's body is no true disc, soft); the inner outline through 7 points, middle 1586, 540, radius 408 px (worst
+ * 8 px); the middles 226 px apart, the opening 49.3 degrees above level to the right; the body's box 912 to 1959 by
+ * 226 to 1229 (1047 by 1003 px). The two fitted discs' crescent stands 1.038 of that box's height (the fitted outer
+ * disc tops the picture's body by 33 px), so the three are held to the box's height: 518, 408 and 226 px over
+ * 1003 * 1.038, and the body is set in the box's middle (the lead's D40: the whole height stands inside the Now box).
+ *
+ * `clear-night-crescent`. STATED, not measured here: the measure of the world's builder on the approved picture
+ * Showcase Clear Night at full size (branch `agent/world-moon`, `src/world/sculpture/moon.ts`, read Dec 6, 2026,
+ * 4:15 PM MT and taken by this folder's own hand; nothing of that file is copied): outer radius 436 px, inner
+ * 350 px, the middles 207 px apart, the opening 27.4 degrees above level; the outer disc's middle 0.066 of its
+ * radius right of the box's. The stage's box is 445 CSS px high (src/scenes/clear_night/settings.ts), 890 px, so in
+ * shares of the box's height: 0.49, 0.393, 0.232; the middle 0.032.
+ *
+ * `clear-night-small-stars`: four points (kit/spec/MOTION.md 3.21), a cut gem as wide as its box. Its shape is by
+ * eye; UNKNOWN against the picture until its sheet.
+ */
+export const NIGHT_BODIES: Readonly<Record<string, NightBody>> = {
+  'northern-lights-crescent': { form: 'crescent', span: 1, middle: [-0.006, -0.003], shape: { tiltDeg: 49.3, thick: 0.16, flat: 0.7, lune: { outer: 0.497, inner: 0.392, offset: 0.217 } }, cut: { steps: 96, sides: 32 },
+    dress: { blur: 0, rim: 1, rimThin: 1, tube: { inShare: 0.16, amount: 0.6, wideShare: 0.5 }, glint: { gain: 1, tight: 600 } } },
+  'clear-night-crescent': { form: 'crescent', span: 1, middle: [0.032, 0], shape: { tiltDeg: 27.4, thick: 0.15, flat: 0.7, lune: { outer: 0.49, inner: 0.393, offset: 0.232 } }, cut: { steps: 96, sides: 32 },
+    dress: { blur: 0, rim: 1, rimThin: 1, tube: { inShare: 0.16, amount: 0.6, wideShare: 0.5 }, glint: { gain: 1, tight: 600 } } },
+  'clear-night-small-stars': { form: 'star', span: 1, middle: [0, 0], shape: { points: 4, long: 0.5, short: 0.5, waist: 0.1, depth: 0.14 },
+    dress: { blur: 0, rim: 2, rimThin: 1, glint: { gain: 1, tight: 600 } } },
+};
