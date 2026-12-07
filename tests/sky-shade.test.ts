@@ -15,7 +15,7 @@ import { SKY, exposureOf, setSky, setSkyShade, shadeKindShare, shadeRayOf, skyUn
 import { SHADE_NEED_FRAG } from '../src/world/sky/panorama';
 import { SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE, SHADE_NEED } from '../src/world/sky/constants';
 import { SHADE_FIT_GLSL, shadeBlockAway, shadeFit, shadeFitSides, shadePoolOver } from '../src/world/sky/shade';
-import { SHADE_BLOCKS_MOST, SHADE_GLSL, SIDE_STOPS, shadeCurve, shadeFormOf, shadeOut, shadeOvalAt, shadeSceneAt, shadeSceneLine, shadeStops, shadeUnder, shadeUniforms, shadeUp, type ShadeForm } from '../src/world/shared/shade';
+import { SHADE_BLOCKS_MOST, SHADE_GLSL, SIDE_STOPS, shadeCurve, shadeFormOf, shadeOut, shadeOvalAt, shadeFieldAt, shadeSceneAt, shadeSceneLine, shadeStandsAt, shadeStops, shadeUnder, shadeUniforms, shadeUp, type ShadeForm } from '../src/world/shared/shade';
 import { ENV, ENV_PANO } from '../src/world/light/env';
 import { POST_FRAG } from '../src/world/light/post';
 import { backgroundFrag } from '../src/world/water/shaders';
@@ -69,6 +69,24 @@ describe('sky-shade', () => {
     expect(count(before, 'uSoftShadeFrame')).toBe(1); // its declaration
     expect(count(before, 'softShadeScene(')).toBe(1); // its own line
     expect(count(before, 'uSoftShadeNeed')).toBe(3); // its declaration and the field's two reads
+  });
+
+  it('where the type stands is a function of its own in the chunk, and the older field is made of it, the same to the bit (fault 174\'s seam)', () => {
+    expect(count(SHADE_GLSL, 'float softShadeStands(vec2 p){')).toBe(1);
+    const field = SHADE_GLSL.slice(SHADE_GLSL.indexOf('float softShadeField(vec2 p){'), SHADE_GLSL.indexOf('float softShadeCurve('));
+    expect(field).toContain('float block = softShadeStands(p);');
+    expect(field).toContain('return uSoftShadeDepth * block * (1.0 - keep);');
+    // The blocks are walked once in the chunk, in the function of their own.
+    expect(count(field, 'uSoftShadeBlocks')).toBe(0);
+    expect(count(SHADE_GLSL, 'uSoftShadeBlocks[i]')).toBe(1);
+    // In script the same: with no keep-out the field is the depth times where the type stands, to the bit; on a
+    // keep-out that a block lies on the field is 0 and the type still stands.
+    const open: WorldShade = { ...shade, keep: [] };
+    for (let x = 0; x < 1000; x += 37) for (let y = 0; y < 700; y += 29) expect(shadeFieldAt(open, x, y)).toBe(open.depth * shadeStandsAt(open, x, y));
+    const on: WorldShade = { ...shade, keep: [{ x: 0, y: 0, width: 400, height: 300 }] };
+    expect(shadeFieldAt(on, 100, 100)).toBe(0);
+    expect(shadeStandsAt(on, 100, 100)).toBe(1);
+    expect(shadeStandsAt(null, 100, 100)).toBe(0);
   });
 
   it('the sea is the water\'s to shade (the ruling of 11:40): the sky hands it the field with its own text and shades no part of the sea itself', () => {
