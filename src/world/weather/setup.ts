@@ -2,9 +2,10 @@
 // new named setting of the rain never needs a line of the pipeline.
 import type { WorldObject } from '../../core/frame';
 import { rainBirths, veilShare, type RainBirths } from './births';
-import { sayListsFalling } from './flight';
+import { sayBoxedAir, sayListsFalling } from './flight';
 import * as THREE from 'three';
 import { rainLean, type LeanAir } from './lean';
+import { MOTION } from '../shared/motion';
 import { RAIN } from './settings';
 
 /**
@@ -147,14 +148,24 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
     const boxed = rainBirths(held.rain, at);
     u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), 1 - boxed.countK, boxed.rateK);
     sayListsFalling(boxed.countK);
+    sayBoxedAir(boxedAirShare(held.rain.box[1], at.loopSeconds));
     return { ...boxed, atSea: false };
   }
   const births = rainBirths(rain, at);
   u.uBirths.value.set(Math.min(births.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - births.startedS, 0), 1 - births.countK, births.rateK);
   sayListsFalling(births.countK);
+  sayBoxedAir(0);
   u.uVeil.value.x *= veilShare(births);
   return births;
 }
+
+/**
+ * How long a drop of a boxed rain is in the air, as a share of the loop: its hang under what it hangs from and its
+ * fall through the box's height `highM` (the shaders' own fall: half of g times the square of the shown time at
+ * MOTION.S), with the runs' margin (./flight.ts, fault 175).
+ */
+export const boxedAirShare = (highM: number, loopSeconds: number): number =>
+  (RAIN.hangShownS + Math.sqrt((2 * Math.max(highM, 0)) / MOTION.g) / MOTION.S) / loopSeconds + RAIN.flight.marginShare;
 
 /** The veil's dimming a metre of the sculpture's rain, from the frame's visibility (D78): 3.912 * scale / visibility. */
 export function veilPerM(visibilityM: number | null | undefined): number {

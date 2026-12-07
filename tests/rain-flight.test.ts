@@ -8,7 +8,12 @@ import type { Lobe } from '../src/world/glass/shape';
 import { MOTION } from '../src/world/shared/motion';
 import { CROWN } from '../src/world/water/settings';
 import { buildSlots } from '../src/world/weather/slots';
-import { flightParts, partInFlight, sayRunsMost } from '../src/world/weather/flight';
+import { flightParts, partInFlight, sayBoxedAir, sayRunsMost } from '../src/world/weather/flight';
+import { parseAddress } from '../src/app/address';
+import type { Layout } from '../src/core/config';
+import { stageFrame } from '../src/scenes';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { boxedAirShare, rainHeld, rainUniforms, updateRainUniforms, updateRainWeather } from '../src/world/weather/setup';
 import { RAIN } from '../src/world/weather/settings';
 import { slotInUse } from '../src/world/weather/slots';
 import { stream } from '../src/world/shared/seed';
@@ -127,5 +132,57 @@ describe('the drops in flight', () => {
       }
     }
     sayRunsMost(Infinity);
+  });
+
+  // FAULT 175 (kit/FAULTS.md; found Dec 7, 2026): the asked ages are the open rain's, from the sculpture's belly to
+  // the sea. A boxed rain falls through its own box, and on the phone's Map that box is higher than the open rain's
+  // longest fall: the drops in its lower part are older than the asked ages and their runs were left out.
+  it('never leaves out a run that holds a drop of a boxed rain still over its floor, however high the box (fault 175), and asks no more of an open rain', () => {
+    const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
+    const loopS = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds;
+    const fallS = (highM: number) => Math.sqrt((2 * highM) / MOTION.g) / MOTION.S;
+    const openHighM = 0.474; // the open rain's longest fall on the phone, metres (MEASURED: 0.6216 shown seconds)
+    const from = -RAIN.flight.marginShare, to = (RAIN.hangShownS + fallS(openHighM)) / loopS + RAIN.flight.marginShare; // what the pipeline asks for the strokes
+    const lostAt = (airShare: number) => {
+      let lost = 0;
+      for (let step = 0; step < 480; step++) {
+        const loop = step / 480;
+        for (const run of runs) {
+          if (partInFlight(run, loop, from, to)) continue;
+          for (let i = run.from; i < run.to; i++) { const a = age(loop, births[i]); if (a >= 0 && a <= airShare) lost++; }
+        }
+      }
+      return lost;
+    };
+    const stage = (address: string, layout: Layout) => { const parsed = parseAddress(address, config); return stageFrame({ address: parsed, format: { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null }, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: parsed.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config }); };
+    const air = { visibilityM: 9000, windFromDeg: 270, windMph: 9, headingDeg: 0 };
+    const u = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: 2, focalPx: 1000 });
+    try {
+      for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+        const map = stage('/map?kind=rain', layout), held = rainHeld(map.objects);
+        expect(held, layout).not.toBeNull();
+        const highM = held!.rain.box[1], airShare = (RAIN.hangShownS + fallS(highM)) / loopS; // a boxed drop is live until it has fallen the box's height (the shaders' own rule)
+        updateRainUniforms(u, { ...air, objects: map.objects });
+        updateRainWeather(u, map.objects.find((object) => object.part === 'rain'), { bars: 0, loopSeconds: loopS });
+        expect(lostAt(airShare), layout).toBe(0); // as the frame's own update says it: nothing left out
+        if (layout === 'iphone') {
+          expect(highM).toBeGreaterThan(openHighM); // the phone's box is the one higher than the open fall
+          sayBoxedAir(0);
+          expect(lostAt(airShare)).toBeGreaterThan(0); // the fault, as it stood: unsaid, drops over the floor are left out
+        }
+        expect(boxedAirShare(highM, loopS)).toBeCloseTo(airShare + RAIN.flight.marginShare, 12);
+      }
+      // an open rain after a boxed one: the frame's update takes the box's word back, and the asked ages alone answer
+      const now = stage('/?kind=rain', 'iphone');
+      updateRainUniforms(u, { ...air, objects: now.objects });
+      updateRainWeather(u, now.objects.find((object) => object.part === 'rain'), { bars: 0, loopSeconds: loopS });
+      const shown = (word: number) => { sayBoxedAir(word); let n = 0; for (let step = 0; step < 480; step++) for (const run of runs) if (partInFlight(run, step / 480, from, to)) n++; return n; };
+      let open = 0; for (let step = 0; step < 480; step++) for (const run of runs) if (partInFlight(run, step / 480, from, to)) open++; // as the open frame's update left the word
+      expect(open).toBe(shown(0)); // after the open frame's update the word is 0
+      expect(shown(boxedAirShare(0.85, loopS))).toBeGreaterThan(open); // and a high box does ask for more runs: it is not free
+      const crownFrom = (RAIN.hangShownS + fallS(0.2)) / loopS, crownTo = to + CROWN.lifeS / MOTION.S / loopS; // a crown is asked from its drop's landing: the box's word does not widen it
+      const crowns = (word: number) => { sayBoxedAir(word); let n = 0; for (let step = 0; step < 480; step++) for (const run of runs) if (partInFlight(run, step / 480, crownFrom, crownTo)) n++; return n; };
+      expect(crowns(0.9)).toBe(crowns(0));
+    } finally { sayBoxedAir(0); }
   });
 });
