@@ -165,6 +165,47 @@ The look's text, as it ran (lab numbers baked):
     }
 ```
 
+### Sheet 48: the swirl bent, spread, with its knot and a deeper body; Hot and Smoke with the same body (a look only, spare tree, nothing committed; Dec 7, 3:04 to 3:35 AM MT)
+
+Ruled on sheet 47: a drawn pinwheel of even threads; one more round in this order: (1) the phase bent by a noise, (2) the spread of strength and a small bright knot, (3) orange brown toward the rim, (4) the edge riding the arms.
+
+- (1) The place bent before the angle is taken: each of the two layers adds to the place three slow waves of the other coordinate (amount 0.06 of the body's radius, 6 waves per radius, a third finer one at a fifth of that), each layer with its own offsets, so the layers cross. This is what took the pinwheel away. No hash, no texture: sines of the place.
+- (2) The spread: a thread's strength is its noise to the fourth power times 4 (a few strong, most faint) and a strong thread is up to 2.4 times as wide as a faint one (width 0.014 of the body times 0.6 + 1.4 of the strength, never wider than 0.22 of its own cell). The knot: a bell 0.06 of the body's radius, 2.5 of the amount. MEASURED on the look's close view: the white-gold knot (all channels over 215) is 0.073 of the body's width (the picture's 0.08: 35 x 38 px on a body about 400 px wide, 17 px under and 2 px right of the ball's middle).
+- (3) A broad soft arm under layer one (0.08 of the amount) and the body deeper by its own numbers: `coreReach 0.5, coreLeast 0.1`, and the kind's tint from `[1, 1.1, 3]` to `[1.2, 1.6, 6]`. The tint is what deepens the body between the threads; `coreLeast` alone leaves the foot of the body pale (the body is coloured by its climb from the foot). Light is only added by the swirl's text.
+- (4) The edge riding the arms, tried by hook in `fireShape` in two strengths: a saw blade with olive-black teeth, then soft dark notches. Not better than the circle: it LEFT (the lead's ruling of 3:14 AM MT). The dark comes from what stands behind the body, not from the edge's shape.
+- The white share of the threads is a number by kind (0.7 for Sunny and Hot, 0.15 for Smoke); in the look it rode `uFireArms.y` as a negative number. The amount 8 to 14 by kind.
+- Sunny's final cell: `tint [1.2, 1.6, 6], glow 0.2, bodyShare 0.425` (body 0.65 of the ball's width on Desktop Now, MEASURED 220 of 340 px), `fire {coreReach 0.5, coreLeast 0.1, coreAt [0.045, 0.04, 0]}`, amount 10, 9 and 22 threads, white share 0.7. The knot stood 0.043 of the body's width right and 0.022 under its middle; the picture's is 0.005 right and 0.043 under: `coreAt [-0.004, 0.013, 0]` puts it there (by sum, not yet run).
+- Hot: `glow 0.3`, amount 14, its own tint. Smoke: `tint [3, 10, 24], glow 0.06, coreReach 0.4, coreLeast 0.03`, amount 14, white share 0.15: still far too bright and pink beside the picture's dark ember.
+- MEASURED by the tools on a clean tree at `77b598f9` with this text alone: program 603,501 to 604,254 B (+753 B). No new program, no texture read. Body's box mean on Desktop Now: picture 231 181 124; (1) 235 183 121; (1)+(2) 240 195 137; final 244 185 134.
+- STATED, per pixel of the body: no read of a texture; about 45 statements, the loop of two layers run whole: 19 sines, 2 arctangents, 2 logarithms, 10 exponentials, 4 square roots, one `fwidth`. MEASURED: the body on iPhone Now (capture, pixel ratio 3) is 142 px across, 15,837 px, 0.53% of the frame's pixels.
+
+The look's text, as it ran with every part on (lab numbers baked):
+
+```glsl
+    if(uFireArms.x > 0.0 && uFireArms.y < 0.0){
+      float SHR = -uFireArms.y; float bA = 0.06; float b2 = 1.0; float bBR = 0.08;
+      vec3 sd = (fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0) + mat3(modelMatrix) * uFireCoreAt * fRb)) * mat3(modelMatrix);
+      vec2 sq0 = sd.xy / fRa; float spx = length(fwidth(sq0)); float thr = 0.0;
+      for(int k = 0; k < 2; k++){
+        float c = float(k) * 2.0;
+        vec2 sq = sq0 + bA * (sin(6.0 * sq0.yx + vec2(1.3, 2.9) + c) + 0.5 * sin(6.0 * vec2(2.1, 1.9) * sq0 + vec2(4.1, 0.7) + c) + 0.2 * sin(6.0 * vec2(3.7, 4.3) * sq0.yx + vec2(0.0, 1.9) + c * vec2(3.1, 2.3)));
+        float sr = length(sq) + 1e-4; float sa = (abs(sq.x) + abs(sq.y) > 1e-6 ? atan(sq.y, sq.x) : 0.0) / 6.2831853; float slr = log(sr);
+        float n = k == 0 ? floor(uFireArms.z) : floor(floor(uFireArms.z) * 2.4) + 1.0; float tw = k == 0 ? 0.25 : 0.35; float am = k == 0 ? 1.0 : 0.6;
+        float u = n * (sa + tw * slr); float id = mod(floor(u), n); float f = fract(u) - 0.5;
+        float v = slr * 3.0 + id * 7.31; float vi = floor(v); float vf = fract(v); vf = vf * vf * (3.0 - 2.0 * vf);
+        float s = mix(fract(sin(id * 12.9898 + vi * 78.233 + c * 1.85) * 43758.5453), fract(sin(id * 12.9898 + (vi + 1.0) * 78.233 + c * 1.85) * 43758.5453), vf);
+        float s2 = s * s; s2 = mix(s2, s2 * s2 * 4.0, b2);
+        float w0 = min(0.014 * am * mix(1.0, 0.6 + 1.4 * min(s2, 1.0), b2) * n / (6.2831853 * sr), 0.22); float w = max(w0, n * spx / sr * (0.16 + tw));
+        thr += (am * s2 * exp(-f * f / (w * w)) * (w0 / w) + (k == 0 ? bBR * s * exp(-f * f * 10.0) : 0.0)) * exp(-sr * sr / (0.75 * 0.75));
+      }
+      float sr0 = dot(sq0, sq0);
+      vec2 sg = sq0 * 24.0; vec2 sc = floor(sg); float hc = fract(sin(sc.x * 127.1 + sc.y * 311.7) * 43758.5453);
+      vec2 so = fract(sg) - 0.2 - 0.6 * vec2(fract(sin(sc.x * 269.5 + sc.y * 183.3) * 43758.5453), fract(sin(sc.x * 419.2 + sc.y * 371.9) * 43758.5453));
+      float sw = max(0.08, spx * 24.0); float spk = hc > 0.86 ? exp(-dot(so, so) / (sw * sw)) * (hc - 0.86) / (1.0 - 0.86) * (0.08 / sw) : 0.0;
+      fire += uFire.rgb * mix(exp(-uAbsorb * (uFireMore.x * fup)), vec3(1.0), SHR) * (uFireArms.x * (thr + mix(0.8 * exp(-sr0 / (0.12 * 0.12)), 2.5 * exp(-sr0 / (0.06 * 0.06)), b2)) + 2.0 * spk);
+    }
+```
+
 ## How another unit takes it
 
 - A crystal for another kind: `crystalMesh(heightM)` from `geometry.ts` and `crystalDress(heightM)` from `index.ts` by import; the numbers are `CRYSTAL`'s. A second size or look needs a setting added there, not a copy.
