@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
+import { watchEnd, withEnd } from './browser-ended.mjs';
 import { ROOT } from './facts.mjs';
 import { LINK_HOOK, readLinks } from './links.mjs';
 
@@ -83,9 +84,15 @@ export function serveDist() {
   });
 }
 
+/**
+ * Starts the browser. Every browser started here is watched to its end (tools/lib/browser-ended.mjs): if its
+ * process ends before the tool calls `browser.close()`, how it ended is written to out/work/browser-ended.log and
+ * onto the tool's error stream. Nothing is tried again.
+ */
 export async function launch(flags = LAUNCH_FLAGS) {
   const executablePath = findBrowser();
   const browser = await chromium.launch({ executablePath, headless: true, args: flags });
+  watchEnd(browser, flags);
   return { browser, executablePath, version: browser.version() };
 }
 
@@ -185,12 +192,18 @@ export async function waitReady(page, { seconds = READY_LIMIT_SECONDS, has = nul
   throw red(warm === LATE ? 'the page did not answer when asked for warm() (its thread is held)' : warm.error ? `warm() threw ${String(warm.error).slice(0, 300)}` : warmWords(warm.answer));
 }
 
-/** Runs `work` with a browser and a server, and closes both whatever happens. */
+/**
+ * Runs `work` with a browser and a server, and closes both whatever happens. An error of `work` goes through as
+ * it was thrown, with one line added where the browser ended under it (how: tools/lib/browser-ended.mjs) or where
+ * a page was closed and the browser still ran.
+ */
 export async function withApp(work, flags = LAUNCH_FLAGS) {
   const server = await serveDist();
   const { browser, executablePath, version } = await launch(flags);
   try {
     return await work({ browser, origin: server.origin, executablePath, version });
+  } catch (error) {
+    throw await withEnd(browser, error);
   } finally {
     await browser.close();
     await server.close();
