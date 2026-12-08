@@ -9,6 +9,7 @@ import { inAir, inSculpture, underSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, SPIRAL, FUNNEL, SPRAY, RAIN } from './settings';
 import { BORN, BORN_FULL } from '../now/settings';
+import { FALL_SPANNED, FALL_SPANNED_VALUE } from '../map/settings';
 
 const UNIT = 'tornado';
 
@@ -25,7 +26,9 @@ export default defineScene({
           inSculpture(ctx, 'now.spiral', 'tornado-spiral', SPIRAL, { phase: 0 }),
           underSculpture(ctx, 'world.funnel', 'tornado-funnel', FUNNEL, {}),
           inAir(ctx, 'world.spray', 'tornado-spray', SPRAY, {}),
-          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH, [BORN]: BORN_FULL }),
+          // The fall stays open, so it lands on the sea, and says it is kept across its box (`FALL_SPANNED_VALUE`, ../map/settings.ts):
+          // the rain's drawer draws no drop born outside the box's width and depth.
+          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH, [BORN]: BORN_FULL, [FALL_SPANNED_VALUE]: FALL_SPANNED }),
         ];
       },
     });

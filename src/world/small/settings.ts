@@ -429,7 +429,8 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * tool: the cut's moon's outer limb a circle of 0.212 about (0.280, 0.143), its box x 0.068 to 0.493, y -0.069 to 0.359, its horns' line about 28 degrees off the upright; its cloud x -0.502 to
  * 0.49, y -0.357 to about 0.225. Ours by the meshes' boxes (read in a scratch test, shares of the span): the ring's moon x 0.079 to 0.502, y -0.072 to 0.376; the list's x 0.055 to 0.398, y -0.09
  * to 0.325 (the list's moon is another shape than the ring's, taller than wide, and one row holds one size: it stands about 0.05 left of the cut's); the cloud x -0.515 to 0.495 on the list, -0.501
- * to 0.489 on the ring. The showers' moon (`crescent`) was tried first at the cut's circle: on the ring it wears the list's clear glass and stood darker than the ring's own moons: not taken.
+ * to 0.489 on the ring. `list` (Dec 8, 2026, 5:23 AM MT): the list's moon's own times, x and y, so its box's right, top and foot are the cut's (by the same scratch read at 51 px: x 0.139 to
+ * 0.493, y -0.070 to 0.359; the list's shape is narrower than the cut's, so its left stands 0.07 inside); the lower horn shows beside the cloud now, dark as the rest. The showers' moon (`crescent`) was tried first at the cut's circle: on the ring it wears the list's clear glass and stood darker than the ring's own moons: not taken.
  * LOOKED AT on the full moon's night (`view=now&kind=full_moon&time=23:00`, frame 630, every I39 drawn as the code; Desktop list 51 px, the iPhone ring's middle hour 112 px, beside the cut).
  * NOT the picture's: at that hour the moon is dark glass with a thin line (a moon's own light is shown by the hour's share, ./ownlight.ts; I06 itself draws so on that page) where the cut's is
  * clear glass with a bright warm rim; on the list hardly more than a horn's tip shows over the cloud; the cloud is the matte cloud of the other codes.
@@ -451,7 +452,7 @@ export const SUN_BEHIND = {
   I02: { first: ['I03', 1.34, -0.173, -0.124, -0.02], cloud: 0.627, up: -0.258, x: -0.2 },
   I18: { first: ['I03', 0.78, 0.035, 0.17, -0.095], cloud: 0.83, up: 0.085, x: -0.045, bolt: [0.85, -0.063, -0.327], frost: 0.1 },
   I19: { first: ['crescent', 0.827, 0.254, 0.289, -0.1], cloud: 0.758, up: 0.13, x: -0.079, bolt: [0.92, -0.085, -0.312], frost: 0.1, look: [0.3, 0] },
-  I10: { first: ['I09', 0.62, 0.11, 0.05, -0.174], cloud: 0.99, up: -0.066, x: -0.006 },
+  I10: { first: ['I09', 0.62, 0.11, 0.05, -0.174], cloud: 0.99, up: -0.066, x: -0.006, list: [0.64, 0.196, 0.075] },
   I08: { first: ['I06', 0.96, -0.1, -0.024, -0.1, -20], cloud: 0.62, up: -0.25, x: 0.19, live: true },
 } as const;
 export const UNDER = {
@@ -588,10 +589,11 @@ export const BALL_MOONS = { I39: FULL_MOON, I37: { ...FULL_MOON, size: 1.01, at:
  * FITTED to the cut at 512 px (/tmp/s79/hur4.py: the two arms as discs along their middle lines against the cut's alpha of 128 and over, 3,000 steps of a seeded search, the horn's tip held to the
  * cut's at (-0.27, 0.395); the outline laid over the cut at twice size and LOOKED AT; 1 span 426 px): `at` the middle the arms wind about; `from`, `sweep`: the angle an arm starts at and how far it
  * winds, clockwise, degrees; `r`: its middle line's distance at its start and at its tip, rising as the share of the way to the power `out`; `wide`: its half width at its start, times
- * (1 - u ^ thin[0]) ^ thin[1] along it, and never nearer the middle than `eye`. `flat`: its section pressed toward the camera. `bright`: its frost's own share of light() (FROST.bright otherwise).
+ * (1 - u ^ thin[0]) ^ thin[1] along it, and never nearer the middle than `eye`. `flat`: its section pressed toward the camera. `bright`: its frost's own share of light() (FROST.bright otherwise). `cover`: how much of what lies
+ * behind it its frost hides; `glass`: the lines of the dress that are its own in place of the clear glass's (CLEAR), none for the hurricane.
  * NOT the picture's: a frosted body where the cut's is clear glass with white cloud inside and bright rims; no ring round the eye; no grooves along the arms.
  */
-export const HURRICANE = { at: [-0.007, -0.026], from: 33, sweep: 269, r: [0.17, 0.515], out: 2.5, wide: 0.146, thin: [3.4, 0.9], eye: 0.105, steps: 20, sides: 6, flat: 0.5, bright: 3 } as const;
+export const HURRICANE = { at: [-0.007, -0.026], from: 33, sweep: 269, r: [0.17, 0.515], out: 2.5, wide: 0.146, thin: [3.4, 0.9], eye: 0.105, steps: 20, sides: 6, flat: 0.5, bright: 3, cover: FROST.cover, glass: {} } as const;
 /**
  * Tropical storm (I35, Free tropical-storm; first made Dec 8, 2026, 3:14 AM MT, the seventeenth of the 24 codes). MOTION 4.5, I35, small: spiral turns ("the same wheel, lighter"): the hurricane's
  * making and motion with the cut's own measures: two arms, each more than half a ring round a wide clear eye, ending in a short blunt horn, so the two close a whole ring with a horn at the upper
@@ -599,9 +601,13 @@ export const HURRICANE = { at: [-0.007, -0.026], from: 33, sweep: 269, r: [0.17,
  * FITTED to the cut at 512 px (the two arms as discs along their middle lines against the cut's alpha of 24 and over at 256 px, 900 steps of a seeded search from measures read off the cut's rows:
  * 0.81 of the two shapes' union shared; the outline laid over the cut and LOOKED AT; 1 span 426 px); `thin` is by eye between the fit's (14, 0.32: horns as blunt as the ring is wide, the cut's
  * glow counted in) and a point.
- * NOT the picture's: a frosted body where the cut's is a clear glass ring with bright rims; the horns are the ring's own ends, where the cut's are two leaves laid on the ring with a notch between.
+ * THE LOOK (Dec 8, 2026, 5:05 AM MT; the frost at the hurricane's `bright` 3 and FROST's cover drew a blown white wheel, on the list and on the ring): its frost thin and no brighter than light() (`bright`,
+ * `cover`), the body clearer and its line brighter than the clear glass's (`glass`). By eye, the third of four looked at beside the cut on the showers' day at 13:00, the list at 4 times and the ring
+ * (bright 1 with cover 0.3: a flat white wheel still; cover 0.08: a flat grey blue wheel with no line; then these; `rimThin` 0.7: a white glow round the ring's).
+ * NOT the picture's: a flat pale grey blue body where the cut's is clear glass with bright rims within and a warm light at its right; on the list no bright line at all; the horns are the ring's own
+ * ends, where the cut's are two leaves laid on the ring with a notch between.
  */
-export const TROPICAL = { at: [0.009, 0.003], from: 248, sweep: 232, r: [0.278, 0.518], out: 7.9, wide: 0.087, thin: [10, 0.6], eye: 0.19, steps: 20, sides: 6, flat: 0.5, bright: 3 } as const;
+export const TROPICAL = { at: [0.009, 0.003], from: 248, sweep: 232, r: [0.278, 0.518], out: 7.9, wide: 0.087, thin: [10, 0.6], eye: 0.19, steps: 20, sides: 6, flat: 0.5, bright: 1, cover: 0.08, glass: { blur: 0.12, rim: 30, rimThin: 1.6 } } as const;
 /**
  * Smoke (I29, Free smoke; first made Dec 7, 2026, 10:06 PM MT, the sixth of the 24 codes). MOTION 4.4 `strands`: small, a band of light climbs the strands, 2 climbs a loop, 1 with the reduced-motion
  * word; 4.5, I29: `strands`, 3, across the sun. The family's own sun, still, and before it three frosted strands that wave as they rise, pointed at both ends. ONE draw.
@@ -663,9 +669,13 @@ export const DUST = {
  * LOOKED AT Dec 7, 2026, 8:45 to 8:51 PM MT (Desktop list at 51 px and the iPhone ring at 96 px, `view=now&kind=blizzard&time=13:00`, frame 630): it reads as the cloud, the ribbons and the flakes.
  * NOT the picture's: the ribbons are even pale lines where the cut's are clear ribbons that taper, bright at the rim; the flakes are plain six-armed stars where the cut's arms carry barbs;
  * the left flake touches the ribbons' tails. On the ring joined with look [1, 0] the ribbons read dark with a warm line; with the icicles' look [3, 0] and a mass of their own they read pale.
+ * `mass` (Dec 8, 2026, 5:30 AM MT; the lead's yes of 5:26 AM): on the ring, the radius of that mass in place of RING_JOIN.mass.ribbons (0.33), as the wind and cloud's row has it: with 0.33 the mass
+ * stood in the cloud, which drew blown white. LOOKED AT beside the cut on the iPhone ring (the showers' day, 13:00, frame 630, 96 px): 0.33: the cloud flat white; 0.25: the cloud pale with its own
+ * lights, the flakes and ribbons white; 0.2: the cloud a little clearer, but the left and the lowest flake go grey where they leave the mass. 0.25 is taken. NOT the picture's: the cloud is pale
+ * still where the cut's is clear glass; the upper ribbon's curl, outside the mass, is grey.
  */
 export const BLIZZARD = {
-  cloud: 0.79, up: 0.236, x: -0.106, low: -0.22, tube: 0.025, sides: 4, passes: 8, flakeTube: 0.02,
+  cloud: 0.79, up: 0.236, x: -0.106, low: -0.22, tube: 0.025, sides: 4, passes: 8, flakeTube: 0.02, mass: 0.25,
   ribbons: [
     { tail: [-0.333, -0.014], end: [0.333, -0.207], r0: 0.117, r1: 0.05, up: true },
     { tail: [-0.423, -0.028], end: [0.373, -0.315], r0: 0.07, r1: 0.03, up: false },
@@ -680,10 +690,13 @@ export const BLIZZARD = {
  * MEASURED on the cut at 512 px (rows of alpha 128 and over, and the paths laid over the cut and LOOKED AT; 1 span 426 px, from the icon's middle): the cloud x -0.514 to 0.26, top 0.404, foot about
  * -0.04; the upper ribbon from about (-0.355, -0.02) to its curl about (0.375, 0.015), 0.105 out, reaching x 0.505; the lower from about (-0.25, -0.063) to its curl about (0.225, -0.272), 0.11 out,
  * reaching y -0.404; a ribbon about 0.05 across near its curl.
+ * `mass` (Dec 8, 2026, 5:16 AM MT): on the ring, the radius of the ribbons' own pale mass in the joined draw, in place of RING_JOIN.mass.ribbons (0.33): with that the mass stood in the cloud too, which
+ * drew blown white with a glow about it. LOOKED AT beside the cut on the iPhone ring (the showers' day, 13:00, frame 630): 0.33 with the ribbons' share of it at 1 in place of 3: the cloud white still;
+ * 0.25: its foot white with a glow at the left; 0.2: the cloud clear with its own lights, as the storm's cloud beside it. The upper ribbon's curl, outside the mass, is grey violet and not white.
  * NOT the picture's: even pale lines where the cut's are clear ribbons that taper to their tails, bright at the rim.
  */
 export const WIND_CLOUD = {
-  cloud: 0.775, up: 0.164, x: -0.127, low: -0.3, tube: 0.027, sides: 6, passes: 0, flakeTube: 0,
+  cloud: 0.775, up: 0.164, x: -0.127, low: -0.3, tube: 0.027, sides: 6, passes: 0, flakeTube: 0, mass: 0.2,
   ribbons: [
     { tail: [-0.355, -0.02], end: [0.362, -0.089], r0: 0.105, r1: 0.05, up: true },
     { tail: [-0.25, -0.063], end: [0.251, -0.16], r0: 0.11, r1: 0.05, up: false },

@@ -33,6 +33,7 @@ import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } f
 import { landings, type Landing } from './weather/hits';
 import { lostByLevel, waveTrains } from './water/trains';
 import { glassHere, plateDiscs, slushLies, standDepths } from './water/stand';
+import { footRings } from './water/feet';
 import { plateTops } from './water/plateTop';
 import { mirrorGrid } from './water/mirrorGrid';
 import { deepShare } from './water/deepLight';
@@ -57,7 +58,7 @@ import { mToMiles } from '../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
 import type { WorldFrame, WorldObject } from '../core/frame';
 import { exposureOf, registerSkyParts, setSky, setSkyShade, skyRestDeg, skyUniforms } from './sky';
-import { createPanorama } from './sky/panorama';
+import { createPanorama, PANORAMA_DOOR_SCENES } from './sky/panorama';
 import { fireShare, registerFamilyParts, sunLights } from './family';
 import { towerPieces } from './stage/tower';
 import { rideM } from './land';
@@ -561,6 +562,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   ringGeo.setIndex(ringShape.index); ringGeo.setAttribute('position', new THREE.BufferAttribute(ringShape.position, 3)); ringGeo.setAttribute('aRing', ringAttr); ringGeo.instanceCount = 0;
   ringMat.uniforms.uRingOut = { value: ringShape.out };
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
+  const feetRings = footRings(ringMat, ringGeo, loopSec, MOTION.S, layout), sFeet = single(feetRings.mesh); // the water's: the rings at the feet of what stands in the sea (./water/feet.ts)
   let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;
   // The births of the frame (the rain's own, ./weather/births.ts): whole at rest. A ring is stamped only for a drop
   // that was born; while the births are not whole they change on a frame whose loop share stands, so the stamps are
@@ -568,6 +570,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let rainBirthsNow: RainBirths = BIRTHS_WHOLE;
   const ringsNow = () => {
     const lean = slotU.uLeanK.value, loop = envU.uLoop.value;
+    feetRings.at(loop);
     const moved = hitsLean === null || hitsLean[0] !== lean.x || hitsLean[1] !== lean.y;
     if (moved) { hitsLean = [lean.x, lean.y]; hits = landings(slots.list, { loopS: loopSec, lean: hitsLean, g: MOTION.g, inUse: slotsInUse }); }
     if (!moved && ringsAt === loop && rainBirthsNow === BIRTHS_WHOLE) return;
@@ -814,7 +817,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   }
 
   let sculptureHere = true;
-  let rainHere = true;
+  let rainHere = true, feetHere = false;
   let targetsResized = 0; // the sized targets handed a new size since the pipeline was made (their storage is made again by the card; nothing else is)
   let sizeStale = false; // set by `relevel`: a level's cap changes the drawn size while the frame's size stands
   /**
@@ -879,6 +882,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     }
     if (part === 'rain' && rainHere && rainCoats(rainOwn, pass.name, layout, level, capture) > 0) r.render(mirrored ? sRainMirror : sRain, c);
     if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
+    if (part === 'water' && feetHere && pass.name === 'stamp') r.render(sFeet, c); // the water's: the feet's rings, with a rain or with none
     if (part === 'water' && pass.name === 'front' && (glitterMat.uniforms.uGlitter.value as THREE.Vector4).w > 0) r.render(sGlitter, c);
     if (part === 'thunderstorm-bolt' && pass.objects.length > 0 && bolt.lit) { bolt.mirrored(pass.name === 'mirror'); r.render(bolt.scene, c); }
     if (part === 'glass' && pass.objects.length > 0) {
@@ -972,6 +976,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // sculpture over it is (a kind whose cloud is not this glass, and a move between two kinds: MOTION 9.3, the
     // last of the old weather lands during beats 1 and 2; the weather never stops in the air).
     rainHere = frame.objects.some((object) => object.part === 'rain');
+    feetHere = feetRings.stand(frame.objects); // the water's: read once a frame
     // The touch on the sculpture (MOTION 9.6), as the runtime hands it on the object: its rise is in the pose already;
     // the rim's brightness and the ring of light are drawn here. The ring's middle is the point touched, or the
     // sculpture's own middle where no point is given; its reach is a named share of the sculpture's seen width.
@@ -1200,6 +1205,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       noise.dispose();
       bolt.dispose();
       snowCap?.dispose(); backCloud?.dispose(); funnel?.dispose(); spiral?.dispose();
+      feetRings.dispose(); // the water's
       (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
       pano.dispose();
       publishGlass(renderer, null); // in the first step: the next pipeline publishes its own at its door and its frame
@@ -1227,18 +1233,18 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], { kind });
     publishGlass(renderer, glassU);
     // The list: every material made by `mat` but the raw view's (a diagnostic's alone, linked where one asks for it), then the strike's channel's (./light/bolt.ts, linked here and not at the first
-    // strike), then the sky's panorama, whose own draw links its programs. The last pass's material is drawn into what was bound at the call, as a frame draws it: a program is linked for the
+    // strike), then the sky's panorama, one scene a call (PANORAMA_DOOR_SCENES), whose own draw links its programs. The last pass's material is drawn into what was bound at the call, as a frame draws it: a program is linked for the
     // target's own colour space, and one linked into a target of ours would be another program than the frame's.
     const list: THREE.Material[] = ownMats.filter((m) => m !== rawMat);
     bolt.scene.traverse((one) => { const m = (one as THREE.Mesh).material as THREE.Material | undefined; if (m && !list.includes(m)) list.push(m); });
-    if (warmAt > list.length) return false;
+    if (warmAt >= list.length + PANORAMA_DOOR_SCENES) return false;
     const kept = renderer.getRenderTarget(), auto = renderer.autoClear;
     renderer.autoClear = false; warmAt += 1;
     try {
-      if (warmAt > list.length) pano.draw(renderer, envU, undefined, true);
+      if (warmAt > list.length) pano.draw(renderer, envU, undefined, warmAt - list.length);
       else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat) renderer.setRenderTarget(rtRings); renderer.render(warmScene, cam); }
     } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
-    return warmAt <= list.length;
+    return warmAt < list.length + PANORAMA_DOOR_SCENES;
   }
   return { render, runFrame, drawPart, resize, relevel, warm, doorTarget: rtRings, dispose, info, slotList };
 }
@@ -1313,7 +1319,10 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
       running.set(context.renderer, now);
       try { now.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
     },
-    warm: (frame) => stand(frame.format).warm?.(frame.air.kind ?? undefined) === true,
+    // The door's call that stands the pipeline is spent by that (live, `make` links the copy's program in its unseen
+    // draw): it answers "more" and draws nothing else, so no call of the door links two programs (the lead's ruling
+    // of Dec 7, 2026, 7:52 PM MT).
+    warm: (frame) => { const before = madeCount, now = stand(frame.format); return madeCount > before || now.warm?.(frame.air.kind ?? undefined) === true; },
     doorTarget: (frame) => stand(frame.format).doorTarget ?? null,
     info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
     dispose() { drop(); inner?.dispose(); inner = null; key = ''; },
