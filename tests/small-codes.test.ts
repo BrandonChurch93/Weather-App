@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { AURORA, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, UNDER } from '../src/world/small/settings';
+import { AURORA, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, TORNADO, UNDER } from '../src/world/small/settings';
 import { triangleCount } from '../src/world/family/geometry';
 import { MOON as BALL_MOON } from '../src/world/family/settings';
 import { moonGleam } from '../src/world/family/motion';
@@ -100,6 +100,30 @@ describe('the small things: the later codes', () => {
     for (const loop of [0, 0.21, 0.5]) expect(lights(loop + 1 / AURORA.passes)).toEqual(lights(loop));
     expect(lights(0.21 + 1 / REDUCED.ribbonPasses, true)).toEqual(lights(0.21, true));
     for (const loop of [0.1, 0.37, 0.9]) expect(curtain.pose(moment(loop))).toEqual(curtain.pose(moment(0)));
+  });
+  it('I33 Tornado: the cloudy hour\'s cloud, and under and behind it the funnel and its rings as ONE mesh that never moves; a light crosses each ring in turn, `turns` a loop (MOTION 4.5, small: funnel turns), the reduced-motion word\'s passes with that word; ONE draw on the ring, the list\'s 2 said; the loop closes', () => {
+    const T = TORNADO;
+    for (const where of ['box', 'ring'] as const) {
+      const made = piecesOf('I33', SPAN, 'small', PX, where)!, [cloud, funnel] = made;
+      expect([made.map((one) => one.key), drawsOf(made)], where).toEqual([['cloud', 'bars'], where === 'ring' ? 1 : 2]);
+      // The funnel: `sides` faces round along its middle line with a point at each end, and each ring a bar of `ringSides` faces; with the cloud within the table's 1,200 triangles.
+      expect(triangleCount(funnel.mesh())).toBe(T.sides * 2 * T.funnel.length + T.rings.length * T.ringSides * 4);
+      expect(made.reduce((sum, one) => sum + triangleCount(one.mesh()), 0)).toBeLessThanOrEqual(1200);
+      // It hangs behind the cloud and never moves.
+      expect(funnel.pose(moment(0))).toMatchObject({ x: 0, y: T.low, z: T.behind });
+      expect(funnel.pose(moment(0))!.z).toBeLessThan(cloud.pose(moment(0))!.z);
+      for (const loop of [0.1, 0.37, 0.9]) expect(funnel.pose(moment(loop))).toEqual(funnel.pose(moment(0)));
+      // A light to a ring; it crosses, and comes round once a turn.
+      const lights = (loop: number, reduced = false) => rounded(funnel.lights!(moment(loop, reduced)));
+      expect(lights(0.3).length, where).toBe(T.rings.length);
+      expect(lights(0.21 + 0.5 / T.turns)).not.toEqual(lights(0.21));
+      for (const loop of [0, 0.21, 0.5]) expect(lights(loop + 1 / T.turns)).toEqual(lights(loop));
+      expect(lights(0.21 + 1 / REDUCED.ribbonPasses, true)).toEqual(lights(0.21, true));
+    }
+    // The funnel narrows to its tail, and its rings with it, from the top down.
+    expect(T.wide[0]).toBeGreaterThan(T.wide[1]);
+    for (const [n, ring] of T.rings.entries()) if (n) expect([ring[1] < T.rings[n - 1][1], ring[2] < T.rings[n - 1][2]], `ring ${n}`).toEqual([true, true]);
+    expect(STAND_IN_ICON_BOX_DRAWS).toBe(true);
   });
   it('I29 Smoke is ONE draw on the list and on the ring: the sun stands still, the three strands stand before it and never move, and a light climbs each, 2 climbs a loop (MOTION 4.4 `strands`), 1 with the reduced-motion word; the loop closes', () => {
     for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I29', SPAN, 'small', PX, where)!), where).toBe(1);

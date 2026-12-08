@@ -25,7 +25,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, HAZE, DUST, SMOKE, HURRICANE, FULL_MOON, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, HAZE, DUST, SMOKE, HURRICANE, FULL_MOON, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -564,6 +564,15 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     const made: Piece[] = [
       ...cloudAlone(spanM, scale, px, where, B.cloud, B.up, true, B.x),
       lit({ key: 'ribbons', mesh: () => merge([...paths, ...B.flakes.flatMap((f) => [30, 90, 150].map((deg): Point[] => [-1, 1].map((way): Point => [f[0] + way * f[2] * Math.cos(deg * RAD), f[1] + way * f[2] * Math.sin(deg * RAD)])))].map((path, n) => tube(path.map((p): Point => [p[0] * spanM, (p[1] - B.low) * spanM]), spanM * (n < paths.length ? B.tube : B.flakeTube), B.sides))), dress: pale, pose: still(0, B.low) }, runs(paths, () => B.passes, B.low)),
+    ];
+    return where === 'ring' ? withCloud(made, spanM, scale) : made;
+  }
+  if (code === 'I33') {
+    // Tornado (settings: TORNADO; MOTION 4.5, I33, small: funnel turns): the cloud, and under it the funnel and its rings as one mesh; a light crosses each ring in turn, the funnel's turning; on the ring ONE draw with the cloud, as the blizzard's ribbons are.
+    const T = TORNADO, rings = T.rings.map((r): Point[] => [[r[0] - r[2], r[1]], [r[0] + r[2], r[1]]]), under = (path: readonly (readonly number[])[]): Point[] => path.map((p): Point => [p[0] * spanM, (p[1] - T.low) * spanM]);
+    const made: Piece[] = [
+      ...cloudAlone(spanM, scale, px, where, T.cloud, T.up, true, T.x),
+      lit({ key: 'bars', mesh: () => merge([taperTube(under(T.funnel), (u) => spanM * (T.wide[1] + (T.wide[0] - T.wide[1]) * (1 - u) ** 2), T.sides, T.flat), ...rings.map((ring) => tube(under(ring), spanM * T.tube, T.ringSides))]), dress: pale, pose: still(0, T.low, T.behind) }, runs(rings, () => T.turns, T.low)),
     ];
     return where === 'ring' ? withCloud(made, spanM, scale) : made;
   }
