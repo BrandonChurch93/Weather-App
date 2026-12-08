@@ -18,7 +18,7 @@ import { corners, seenBox, seenBy } from '../src/scenes/closeup';
 import type { Staged } from '../src/scenes/contract';
 import { FALL_WHOLE, hearFall } from '../src/scenes/map/fall';
 import { mapLandGiven } from '../src/scenes/map/land';
-import { CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, MAP_HEADING_DEG, RIDES_THE_SLAB, SLAB_THICK_M } from '../src/scenes/map/settings';
+import { CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, FALL_FOOT_M, FALL_TOWARD_EYE_M, MAP_HEADING_DEG, RIDES_THE_SLAB, SLAB_THICK_M } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { cameShare } from '../src/world/land';
 import { readJson } from './helpers';
@@ -42,7 +42,7 @@ const OTHER_HOUR = '13:00';
  */
 const PATCH_ROW: Record<Layout, number> = { desktop: 447, ipad: 490, iphone: 474 };
 /**
- * How far over the patch's middle row the fall's foot has its middle, px, least and most. One seat on three layouts: 2.0 under
+ * How far over the patch's middle row the land under the cloud's middle is seen (the fall's foot, until its floor rose), px, least and most. One seat on three layouts: 2.0 under
  * on Desktop (449.0), 1.4 over on iPhone (472.6), and 20.3 over on iPad (469.7), which is said in the sheet's "Differs".
  */
 const FOOT_OVER_PATCH_PX: Record<Layout, readonly [number, number]> = { desktop: [-4, 4], ipad: [16, 24], iphone: [-4, 4] };
@@ -88,16 +88,19 @@ describe('the Map\'s own heading (kit/FAULTS.md 172)', () => {
 });
 
 describe('the seat of Denver\'s cloud and of the rain under it (kit/FAULTS.md 160, 129)', () => {
-  it('the cloud hangs at the two named numbers on every layout, and the fall\'s foot is seen on the rows approved 09 has the patch', () => {
+  it('the cloud hangs at the two named numbers on every layout, and the land under it is seen on the rows approved 09 has the patch', () => {
     for (const layout of LAYOUTS) {
       const frame = staged(MAP, 0, layout, true);
       const cloud = frame.objects.find((one) => one.id === CLOUD)!, rain = frame.objects.find((one) => one.id === RAIN)!;
       expect(cloud.at.position, layout).toEqual([0, SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M]);
-      // The fall is under the cloud's middle, its top the cloud's under face, its foot on the land.
+      // The fall is under the cloud's middle across and `FALL_TOWARD_EYE_M` toward the eye of it, its top the cloud's under face, its
+      // floor in the air over the land (the lead's ruling of Dec 7, 2026, 7:13 PM MT: THE FALL'S BOX BY THE PICTURE, src/scenes/map/settings.ts).
       expect(rain.at.position[0], layout).toBeCloseTo(cloud.at.position[0], 9);
-      expect(rain.at.position[2], layout).toBeCloseTo(cloud.at.position[2], 9);
+      expect(rain.at.position[2], layout).toBeCloseTo(cloud.at.position[2] + FALL_TOWARD_EYE_M, 9);
       expect(rain.at.position[1] + rain.box![1] / 2, layout).toBeCloseTo(cloud.at.position[1] - cloud.box![1] / 2, 9);
-      const foot = seenBy(frame.camera, frame.format, [rain.at.position[0], rain.at.position[1] - rain.box![1] / 2, rain.at.position[2]]);
+      expect(rain.at.position[1] - rain.box![1] / 2, layout).toBeGreaterThan(FALL_FOOT_M);
+      // The land's top under the cloud's middle (where the box's foot stood until that ruling: the same point, the same rows).
+      const foot = seenBy(frame.camera, frame.format, [cloud.at.position[0], FALL_FOOT_M, cloud.at.position[2]]);
       const over = PATCH_ROW[layout] - foot.y;
       expect(over, `${layout} foot row ${foot.y.toFixed(1)}`).toBeGreaterThan(FOOT_OVER_PATCH_PX[layout][0]);
       expect(over, `${layout} foot row ${foot.y.toFixed(1)}`).toBeLessThan(FOOT_OVER_PATCH_PX[layout][1]);

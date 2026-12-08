@@ -185,17 +185,29 @@ texels held still on the scene).
   pale flecks, brightest at the foot; the bright line on the horizon is the far sea's, not the image's.
 
 
-## A straight step in the sea (fault 166)
+## A straight step in the sea, and a fan of rays (fault 166, the fan)
 
 - A straight upright edge through wavy water is never the waves' and never the sky's (a mirrored ray would bend
   it): it is a term of the sea's program that changes sign with the pixel's own bearing. Find the column with a
   count (the step across it larger than both neighbours', by rows), then ask what moves it: here it moved by
   KIND with the same camera (the kind's heading turns the sun), and stood only on the layouts whose
   `crestAcross` is not 0.
-- The cause was a side picked by a flip (`x < 0.0 ? -1.0 : 1.0`). Any side taken from a sign is a step where the
-  sign changes. Turn it through nothing over a named width (`WATER.crestTurnDeg`) with a `smoothstep` that gives
-  exactly -1 and 1 outside it, so the sea's bytes outside the strip are the same and need no proof.
-- Prove it by one trial dist outside the branch with the flip left out, before building the mend.
+- The first cause was a side picked by a flip of the sun's bearing (`x < 0.0 ? -1.0 : 1.0`), mended by a turn
+  through nothing over 2 degrees. That hid the step and left the true fault: THE FAN, rays from the dial toward
+  the eye over half the sea (all of it under fog at noon). The short crests' turn has a right side and a wrong
+  one, and it is the WAVES' (the side on which a face's turn across the view adds to its turn along it); on the
+  other side the two cancel and the crests smear into rays. The sun stood on the right side under rainbow alone.
+- So: a side is never taken from the sun, or from any sign that moves with the kind or the pixel. It is one sign
+  made once from the wave list's own heading (`crestSide` in `src/world/pipeline.ts`), carried by the two
+  shares' uniforms, the same over the whole screen. No sign changes on the screen, so no seam can stand.
+- The wave list is made ONCE, from rainbow's wind and heading (`src/world/pipeline.ts`, `windTo`): the waves run
+  the same way across the screen under every kind. A kind's own wind turns nothing in the sea.
+- Prove a cause by a trial that can tell. Leaving the sun's line out was equal by hash under fog and read as
+  "not the cause": without the line the turn is to the right, where fog's sun already put it. The trials that
+  told: fog with the turn forced left (the fan gone), rainbow with it forced right (the fan there).
+- What to look at after such a mend: every kind whose sun stood on the other side moves (iPhone fog 37% of px,
+  cloudy, rain and sunny 20%); rainbow's judged stills stay equal by hash, but for one pixel by one level in the
+  iPhone Map's foot row, where the steep camera's lowest rows reach past the sun's bearing.
 - On this machine (software) the code under an `if` is run for every pixel and thrown away: an `if`, a box or a
   shorter list saves no time here. Measure with the text out of the program, not with a uniform switched off.
 
@@ -342,6 +354,44 @@ texels held still on the scene).
   A fourth power under the root gives a sharper turn than a square: the square bent the dusk before it held the day.
 - Do not: lower the gains instead (the dusk fit goes with them), or key it on the hour or the sun's height (it does
   nothing for a low sun on a hot evening).
-- Still unlike a picture: a day's sea is a neutral grey with no blue in it, and the light falls evenly where the
-  approved dusk falls from the upper left to the lower right. No approved Map by day exists to fit either to.
+- The hue by day (`WATER.steepCam.hue`): what the knee keeps is tinted by the sea's own deep colour (`uDeep`), by as
+  much as the knee folded away, so a noon's sea is a slate blue and a dusk's keeps its rose. Scale the deep colour
+  by its green to a share under 1 of the grey it replaces: the ground is then never lighter and no ratio falls.
+  MEASURED: two tints scaled lighter than the grey (the first two trials) cost up to 0.13 of the lowest ratio.
+- Do not: fit a blue of your own, or read Now's sea colour off a picture: the deep colour already follows the hour.
+- The hue's share is by layout (`WATER.steepCam.hueBy`, baked in each layout's text, no uniform): a layout whose
+  steep light is the dimmer (iPhone's `light`) has less of it bent by the knee, so the same share leaves its sea
+  grey beside the others. Fit the share, not the light: MEASURED on iPhone's Map under cloudy, blue over red in
+  the sea's box 1.30 at 2.4, 1.39 at 3.2, 1.46 at 4 (Desktop's and iPad's 1.46), lightness 0.1613 to 0.1605, and
+  no run of words under 3 to 1 at any. The far third of iPhone's sea stays grey at every share (the light there
+  is too weak for the knee to bend, and the hue goes by what the knee bends): a carried difference.
+- Still unlike a picture: the Map's sea by day is Now's hue at the Map's lightness, not Now's sea, and the light
+  falls evenly where the approved dusk falls from the upper left to the lower right. No approved Map by day exists
+  to fit either to.
 - Cost, MEASURED: see the head's report (under 100 B in the program).
+
+## A lattice of dots on a calm sea (fault 153: `fog` at noon on iPhone)
+
+- What was wrong: in the mid sea of iPhone a regular grid of dots (the band's highest peak has a period
+  of about 12 px, MEASURED), most plain on a grey calm sea.
+- What it is, as far as the trials go (the cause is not proven): the grid of the level the fine set is read at. The
+  reads lie along the view, so the waves left near that level's limit are softened along the view and stand whole
+  across it. What it is NOT (each MEASURED, a trial): the base texture's texels (`tilePx` 512 left it as it was), or
+  the fine set crossing the swell's rows (said by the water before the trials, and wrong).
+- What mends it (`WATER.footAcross`): with four reads the inner two and the outer two are moved to either side of
+  the line, 1.5 texels of the level read apart. No read is added.
+- The order of the sides matters: inner against outer (+ - - +) leaves the mean on the line. Side by side in turn
+  (- + - +) leans the mean to a diagonal, and with two reads it combs the sea into slanted streaks (MEASURED on
+  iPad, a trial). With two reads the form written gives 0 for both, and the shader keeps the old read there
+  (`#if FOOTB > 2`): Desktop and iPad do not move and compile the old text, so they pay nothing by construction.
+  A frame's time does not settle a cost this small: two alternated pairs at 2816x1584 stood 1.0 percent apart
+  without the switch (12.27 s tree, 12.39 s) and 1.2 percent apart with it (12.46 s, 12.60 s), on text that is the
+  same. Do not read a difference under about 1.5 percent out of four runs.
+- How to set it: draw `kind=fog&time=12:00` on iPhone, frame 240, and read the band of 4 to 12 px in a window of
+  the mid sea with no icon in it (x 480 to 880, y 1780 to 1880): the highest peak over the band's median. 15 before;
+  4 at 1 texel, 2 at 1.5, 4 at 2, 15 again at 3 (which fits a lattice about 3 texels of the level across; that
+  is read from where the peak comes back, not measured).
+- Do not: lengthen `shortestM` of the fine set instead (the dots go and the sea turns to combed streaks), or
+  move the long set's reads too (nothing gained, MEASURED).
+- Still unlike a picture: faint level ripples stay in the mid sea; they are the waves, not the grid.
+- Cost, MEASURED: see the head's report (under 100 B in the program; the same count of reads).

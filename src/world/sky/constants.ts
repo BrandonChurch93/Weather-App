@@ -647,6 +647,74 @@ export const DAY_HEAPS = {
 };
 
 /**
+ * The windy day's high cloud (the row windy-high-cloud; MOTION 3.16: streaks of high cloud in a blue sky, which
+ * billow along their length). One thin layer of ice cloud highKm up, met once where the sight line crosses it
+ * (STATED: cirrus is made of ice crystals and stands at 9.5 km on average in the temperate zone,
+ * https://en.wikipedia.org/wiki/Cirrus_cloud). byKind: how much of it a kind has; it comes and goes with the clear
+ * day's blue, so there is none at dusk and none at night. lieDeg: the bearing of the streaks' long way, degrees
+ * right of the frame's rest heading. AUTHORED from the approved Showcase Windy, whose streaks fan up and to the left
+ * out of the line right of the middle; the wind that lays them is the high air's, which the data does not carry,
+ * and not the wind at the sea. The streaks stand where the deck's own streak field (skyStreakTop) says, read
+ * acrossTimes and alongTimes as large as there, so each is narrow and many times as long; soft: how far that field
+ * is drawn toward its mean, so a streak's side is a soft one; thin: the share of the fibres' field that tears it.
+ * fibre: the tile, km across and along, of the field of fibres that combs a streak along its length and billows
+ * over the loop; fibreLeast: the share of a streak left between its fibres. bend: the tile in km of the slow field
+ * that bows the streaks, and the km it moves them across their lie, so none is a ruled line. side: the sine of the
+ * bearing from the lie between which the streaks thin out to none, so the sky over the picture's right stays clear.
+ * lowUp: the sines of the height between which the streaks come out of the low air. white: the light a streak
+ * adds, as a share of the sun's seen light; thin ice throws the sun's light on and hides little of the air behind.
+ * Where type stands in the frame there is no streak (the shade's own blocks, shaders.ts), so the sky behind a word
+ * is the clear day's blue. All but highKm FITTED by eye to the approved picture.
+ */
+export const CIRRUS = {
+  byKind: { windy: 1 } as Readonly<Record<string, number>>,
+  highKm: 9.5, lieDeg: 42, acrossTimes: 0.33, alongTimes: 0.14, soft: 0.6, thin: 0.7,
+  fibre: [5, 250] as readonly [number, number], fibreLeast: 0.3, bend: [60, 4] as readonly [number, number],
+  side: [-0.85, -0.3] as readonly [number, number], lowUp: [0.05, 0.3] as readonly [number, number], white: 0.7,
+};
+
+/**
+ * The night's broken cloud (PARTS row partly-cloudy-night-sky-cloud): small cloud low and far off in the night sky of
+ * `partly_cloudy_night`, seen from the side over the sea's line, as the approved Showcase Partly Cloudy Night shows it.
+ * byKind: how much of it a kind has; the night's own share brings it in and there is none by day. farKm: how far off
+ * the cloud stands; a place in it is a turn round the horizon and a height in km over the eye at that distance, the
+ * round earth counted. round: whole tiles round the horizon of the slow field that says where the cloud gathers and
+ * of the finer field of the pieces, whole so the round has no seam; tallKm: their tiles' heights in km; at: where in
+ * its tile the slow field is read, which puts the large gathering at the left of the view and loose pieces at
+ * the right. gather, gatherFrom: how strongly the slow field over its level adds to a piece and under it takes
+ * from it, so a gathering closes into one mass and the sky between gatherings stays clear and the stars show. fine:
+ * the levels of the sum from a piece's thin side to its body. baseKm, topKm: the heights between which the cloud
+ * comes in and goes out, inside METHOD part 4's 1.5 to 4 km; at farKm it stands from 3.8 to 10.2 degrees up, the
+ * height of the picture's pieces, clear of the sea's line and under the tabs of Desktop Now (19 degrees up: MEASURED
+ * by a marker round on the built page). It runs behind the two lowest rows of Desktop Now's hours (from 6 degrees up). lit: the light a piece sends, by channel: a
+ * pale blue grey, the moon's light on it from behind the eye;
+ * rim: how many times that a piece's upper side sends more, the silver top, and dim: the share its under side
+ * keeps. The upper side is where the piece thins toward the height: stepKm is the step up over which that is read and
+ * gain how fast the light follows it. It is the upper side because the moon stands over the cloud behind the eye: at
+ * the row's instant 18.9 degrees up at azimuth 272 with the view's heading 92 (MEASURED by astronomy-engine,
+ * https://github.com/cosinekitty/astronomy ), and MOTION 2.3 has the heading put the real moon behind the camera in
+ * the clear kinds. thick, core: a gathering's deep middle keeps less of the light, by thick at the sum's level
+ * core, so the large mass reads dim and its edge bright.
+ * swell: how far the pieces' field moves through its depth and back in a loop, half a small cell of the noise (12
+ * cells to the tile, src/world/shared/noise.ts), so a piece keeps its place and its edges and inner shading change
+ * and come home with the loop (MOTION 2.3's table, sky cloud in motion time: billows, no drift).
+ * A piece hides the stars and the night's ground behind it by its own share. A STAND-IN, named as one: how much of
+ * it there is is the kind's, not the data's cloud cover (METHOD part 4, law M7: the frame's air does not hand the
+ * cover to the sky yet); its light is authored, since the night's ground carries no moon's light (NIGHT); the lit
+ * side is the upper side always, not the side toward where the moon stands at another instant, since the stage does
+ * not hand the sky the moon's place; and the dim middle is authored, not a shade reckoned through the cloud. All
+ * but the heights' limits FITTED by eye to the approved picture and to the lead's order of 10:43 PM MT, Dec 7, 2026
+ * (dim and large low at the left, clear of the tabs on Desktop Now) and of 1:00 AM MT, Dec 8 (the right pieces up at
+ * the picture's 4 to 10 degrees, clear of the line; the left mass dim all through; the edges firmer).
+ */
+export const NIGHT_BROKEN = {
+  byKind: { partly_cloudy_night: 1 } as Readonly<Record<string, number>>,
+  farKm: 22, round: [2, 12] as readonly [number, number], tallKm: [12, 3] as readonly [number, number], at: [0.22, 0.083] as readonly [number, number], gather: 3.5, gatherFrom: 0.6,
+  fine: [0.62, 0.7] as readonly [number, number], baseKm: [1.5, 2] as readonly [number, number], topKm: [3.4, 4] as readonly [number, number],
+  lit: [0.012, 0.02, 0.031] as readonly [number, number, number], rim: 0.6, dim: 0.5, stepKm: 0.8, gain: 2.5, thick: 0.85, core: 1.05, swell: 1 / 24,
+};
+
+/**
  * Exposure as a fixed curve of the sun's height (METHOD part 4, LOOK 5): [degrees, exposure], joined by straight lines.
  * The row nearest the showcase moment (7.5 degrees) is set beside the pictures. The last row is FITTED to the approved
  * Showcase Sunny (sun 73.7 degrees up, exposure 0.48 by this curve): the clear day's left sky a quarter of the way down

@@ -2,6 +2,7 @@
 // own colour alone, flat and near black). The term is gated by the camera's own pitch and is skipped whole under
 // a level camera, so no pixel of Now moves. In numbers and in the shader's text; the hashes are the record of the
 // proof by bytes (a test cannot draw: they were read from the drawn frames, see NOW_BYTES).
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import config from '../config/showcase.json';
 import { backgroundFrag } from '../src/world/water/shaders';
@@ -91,7 +92,7 @@ describe('water-steep-camera', () => {
     const block = src.slice(from, to);
     // The bend's measure holds no face of a wave (`face`, `faceSky`): every facet of one place is scaled alike.
     expect(block).toContain(`float bend = dot(sunLit + skyLit, sunLit + skyLit) * ${(1 / (S.knee * S.knee)).toFixed(4)};`);
-    expect(block).toContain('* inversesqrt(sqrt(1.0 + bend * bend));'); // never under 1 inside the root
+    expect(block).toContain('bend = inversesqrt(sqrt(1.0 + bend * bend));'); // never under 1 inside the root
     const lit = block.slice(block.indexOf('vec3 sunLit = '), block.indexOf('float bend = '));
     expect(lit.includes('face')).toBe(false);
     // In numbers: the light that leaves, for a light `x` that comes (both as the length of the colour).
@@ -100,6 +101,34 @@ describe('water-steep-camera', () => {
     expect(out(DAY_LIGHT) / DAY_LIGHT).toBeLessThan(DAY_KEEPS); // an overcast noon is bent
     for (let x = 0.01; x < 8; x += 0.01) expect(out(x + 0.01)).toBeGreaterThan(out(x)); // a brighter light is never drawn darker
     expect(S.knee).toBeGreaterThan(0);
+  });
+
+  it('the light the knee keeps takes the deep sea\'s hue by day, never lighter than the grey, and a dusk keeps its own', () => {
+    const from = src.indexOf('if(steepCam > 0.0){'), to = src.indexOf('col *= 1.0 - min(hollowAt, uHollowMost);');
+    const block = src.slice(from, to);
+    const green = S.hue;
+    // The hue's share is by layout, baked in each layout's text (the lead's ruling of Dec 7, 10:11 PM MT: iPhone's
+    // sea stood grey beside Desktop's and iPad's at their number); the text with no layout named is Desktop's.
+    expect(block).toContain(`* bend * mix(vec3(1.0), uDeep * (${green.toFixed(2)} / max(uDeep.g, 1e-4)), min((1.0 - bend) * ${S.hueBy.desktop.toFixed(2)}, 1.0));`);
+    for (const layout of LAYOUTS) {
+      expect(backgroundFrag(WATER.trains, WATER.footTaps[layout], S.hueBy[layout])).toContain(`min((1.0 - bend) * ${S.hueBy[layout].toFixed(2)}, 1.0));`);
+    }
+    expect(readFileSync('src/world/pipeline.ts', 'utf8')).toContain('backgroundFrag(seaLevels, WATER.footTaps[layout], WATER.steepCam.hueBy[layout])');
+    expect(S.hueBy).toEqual({ desktop: 2.4, ipad: 2.4, iphone: 4 });
+    expect(block.split('uDeep').length - 1).toBe(2); // the one colour Now's sea is built on, no fitted blue
+    // The deep colour scaled to that green is no lighter than the grey it replaces (relative luminance, white 1).
+    const [r, g, b] = WATER.deep.map((c) => (c * green) / WATER.deep[1]);
+    expect(0.2126 * r + 0.7152 * g + 0.0722 * b).toBeLessThanOrEqual(1);
+    expect(b).toBeGreaterThan(r); // a blue, as the deep sea is
+    // In numbers: the hue's share for a light of length `x` (see the knee's test).
+    const kept = (x: number): number => Math.pow(1 + Math.pow((x * x) / (S.knee * S.knee), 2), -0.25);
+    for (const layout of LAYOUTS) {
+      const by = S.hueBy[layout];
+      const share = (x: number): number => Math.min((1 - kept(x)) * by, 1);
+      expect(share(DUSK_LIGHT)).toBeLessThan(0.05); // rainbow's dusk Map keeps its rose
+      expect(share(DAY_LIGHT)).toBe(1); // an overcast noon is the deep sea's hue whole
+      for (let x = 0.01; x < 8; x += 0.01) expect(share(x + 0.01)).toBeGreaterThanOrEqual(share(x));
+    }
   });
 
   it('the record of the proof by bytes: Now is the same with the term as without it, on the three sizes', () => {
