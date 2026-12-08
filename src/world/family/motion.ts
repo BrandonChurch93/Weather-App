@@ -66,10 +66,10 @@ export const boltPulse = (loop: number): number => fract(BOLT.pulsesPerLoop * lo
 /**
  * One drop of a lane (METHOD part 11: drops that fall and return). `fall` is 0 under the cloud and 1 on the plate;
  * `size` is its share of full size. It swells under the cloud, falls ever faster, lies on the plate and sinks into the
- * bead of water there, and is back under the cloud as the next cycle starts.
+ * bead of water there, and is back under the cloud as the next cycle starts. `lanes`: the icon's own lanes (group 2, `RAINS`); left out, I12's.
  */
-export function dropAt(lane: number, loop: number): { fall: number; size: number } {
-  const u = fract(DROPS.cycles * loop - DROPS.lanes[lane].start);
+export function dropAt(lane: number, loop: number, lanes: readonly { start: number }[] = DROPS.lanes): { fall: number; size: number } {
+  const u = fract(DROPS.cycles * loop - lanes[lane].start);
   const ease = (x: number) => x * x * (3 - 2 * x);
   if (u < DROPS.swellShare) return { fall: 0, size: ease(u / DROPS.swellShare) };
   // It hangs, whole, under the cloud: the picture's pose.

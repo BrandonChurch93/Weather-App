@@ -94,9 +94,14 @@ function signPath(): Point[] {
 export const markMesh = (spanM: number): FamilyMesh => { const W = GLYPH.warning; return merge([line(spanM, seg([0, W.bar[0]], [0, W.bar[1]]), W.barTube), moved(ball(W.dot * spanM, 8, 6), 0, W.dotY * spanM)]); };
 /** `thermometer`: the family's bulb and tube. */
 export const thermometerMesh = (spanM: number): FamilyMesh => { const T = GLYPH.thermometer; return bulbTubeMesh(T.foot * spanM, T.top * spanM, T.bulb * spanM, T.tube * spanM, T.steps, T.rings); };
-/** The thermometer's liquid: the ball in the bulb, and the column above it about its own foot (the bulb's middle). */
-export const liquidBallMesh = (spanM: number): FamilyMesh => ball(GLYPH.thermometer.liquidBulb * spanM, 10, 6);
-export const liquidColumnMesh = (spanM: number): FamilyMesh => { const T = GLYPH.thermometer; return line(spanM, seg([0, 0], [0, T.level - (T.foot + T.bulb)]), T.liquidTube); };
+/** The thermometer's liquid: the ball in the bulb, and the column above it about its own foot (the bulb's middle). `T`: another thermometer's numbers (settings: COLD.thermo); left out, the glyph's. */
+export const liquidBallMesh = (spanM: number, T: Thermo = GLYPH.thermometer): FamilyMesh => ball(T.liquidBulb * spanM, 10, 6);
+export const liquidColumnMesh = (spanM: number, T: Thermo = GLYPH.thermometer): FamilyMesh => line(spanM, seg([0, 0], [0, T.level - (T.foot + T.bulb)]), T.liquidTube);
+/** A thermometer as a body inside a rim (an icon's, at a list's size, where the bulb and tube above read as a white bar): its outline, the bulb's round and the tube's round top, drawn in by the rim's line `r`; the rim along it, and the clear plate inside. */
+const thermoPath = (T: Thermo, r: number): Point[] => { const b = T.bulb - r, t = T.tube - r, a = Math.acos(t / b) / RAD; return [...arc([0, T.foot + T.bulb], b, b, 180 - a, 360 + a, T.steps), ...arc([0, T.top - T.tube], t, t, 0, 180, T.rings)]; };
+export const thermoRimMesh = (spanM: number, T: Thermo, r: number): FamilyMesh => { const path = thermoPath(T, r); return line(spanM, [...path, path[0]], r); };
+export const thermoPlateMesh = (spanM: number, T: Thermo, r: number): FamilyMesh => plateOf(spanM, thermoPath(T, r));
+export type Thermo = { foot: number; top: number; bulb: number; tube: number; steps: number; rings: number; liquidBulb: number; liquidTube: number; level: number };
 /** `umbrella` about its handle's foot (settings: GLYPH.umbrella.pivot): the canopy's arc, its scalloped edge, two ribs, the shaft and the hook. */
 export function umbrellaMesh(spanM: number): FamilyMesh {
   const U = GLYPH.umbrella, edgeY = U.canopyY - U.canopy * 0.85, wide = (2 * U.canopy) / U.scallops, parts: FamilyMesh[] = [line(spanM, arc([0, edgeY], U.canopy, U.canopy * 0.85, 0, 180, U.steps), U.tube)];
