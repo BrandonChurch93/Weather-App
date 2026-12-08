@@ -172,7 +172,7 @@ export interface GlassDressOptions {
   /** A small solid's seed bubbles, cast in the glass and fixed in it (the family's; shaders.ts, SMALL_BUBBLES): up to four, each a point in the body's own frame and a radius, metres; `gain` the whole amount, `fill` and `rim` the faint face and the brighter outline, `tight` the hard point's tightness. Unset: none, and the text is as before. */
   bubbles?: { at: readonly (readonly [number, number, number, number])[]; gain: number; fill: number; rim: number; tight: number };
   /** A small solid with a body, no fire: the inner line of a thick clear rim (a tube): how far in from the outline it stands and how wide it is, shares of the face's radius, and its amount in the lit rim's own measure. Unset: none. */
-  tube?: { inShare: number; amount: number; wideShare: number; bandShare?: number; /** The rim's width in metres, the same all round (0 or none: `inShare` of each face's radius, as before). */ widthM?: number; /** With `widthM`: the share of it on the faces that look down (1 or none: the same). */ footShare?: number; /** With `widthM`: the width leans by this share with the side a face looks to (wider to +x; 0 or none: the same). */ sideLean?: number; /** With `widthM` and a `milk`: the lobes the hollow is drawn in from are the masses' middles times `centreTimes` and their soft radii times `radiusTimes`, joined roundly over `joinM` metres. */ lobes?: { centreTimes: number; radiusTimes: number; joinM: number } };
+  tube?: { sunShare?: number; inShare: number; amount: number; wideShare: number; bandShare?: number; /** The rim's width in metres, the same all round (0 or none: `inShare` of each face's radius, as before). */ widthM?: number; /** With `widthM`: the share of it on the faces that look down (1 or none: the same). */ footShare?: number; /** With `widthM`: the width leans by this share with the side a face looks to (wider to +x; 0 or none: the same). */ sideLean?: number; /** With `widthM` and a `milk`: the lobes the hollow is drawn in from are the masses' middles times `centreTimes` and their soft radii times `radiusTimes`, joined roundly over `joinM` metres. */ lobes?: { centreTimes: number; radiusTimes: number; joinM: number } };
   /**
    * A solid only: a fire. The mesh's own origin is the middle of a clear ball of `radiusM`; inside it a coloured body
    * (`bodyShare` of the radius; the glass's own colour is reckoned along the way through it alone) with a skin
@@ -358,6 +358,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uBodyRead = { value: new THREE.Vector4(opts.blur ?? 0, GLASS.bodyLod, opts.rim ?? 1, opts.fire?.dome ?? 0) };
     own.uBodyThin = { value: opts.rimThin ?? 1 };
     own.uBodyTube = { value: new THREE.Vector4(opts.tube?.inShare ?? 0, opts.tube?.amount ?? 0, opts.tube?.wideShare ?? 1, opts.tube?.bandShare ?? 0) };
+    own.uTubeSun = { value: opts.tube?.sunShare ?? 1 };
     own.uBodyForm = { value: new THREE.Vector4(opts.milk?.billow ?? 0, opts.milk && opts.tube?.lobes ? opts.tube.widthM ?? 0 : 0, opts.tube?.footShare ?? 1, opts.tube?.sideLean ?? 0) };
     if (opts.milk) own.uBodyLobe = { value: new THREE.Vector4(opts.tube?.lobes?.centreTimes ?? 1, opts.tube?.lobes?.radiusTimes ?? 1, opts.tube?.lobes?.joinM ?? 1, opts.milk.shade ?? 0) };
     if (opts.fire) {

@@ -87,19 +87,20 @@ describe('the door of a cell\'s burst', () => {
     await drawer.settled!();
     const before = made.towns, warmedBefore = made.townsWarmed;
     through(drawer);
-    expect(made.towns - before).toBe(1);
-    expect(made.townsWarmed - warmedBefore).toBe(1);
+    // The body's towns and the towns' holder of one speck (src/world/land/door.ts, HOLDER), each met once.
+    expect(made.towns - before).toBe(2);
+    expect(made.townsWarmed - warmedBefore).toBe(2);
     // The same door with the frame named: the one cell's burst, made and warmed in one call more.
     const frame = { objects: [slab, cell] };
     expect(through(drawer, frame)).toBe(2);
-    expect(made.towns - before).toBe(2);
-    expect(made.townsWarmed - warmedBefore).toBe(2);
+    expect(made.towns - before).toBe(3);
+    expect(made.townsWarmed - warmedBefore).toBe(3);
     expect(through(drawer, frame)).toBe(1);
     // The first frame that shows the cell draws the towns and the burst, and makes nothing.
     const drawnBefore = made.townsDrawn;
     for (const name of ['glass-back', 'glass', 'glass-over']) drawer.draw({ name, objects: [slab], camera: {}, frame: { format: { capture: false, pixelRatio: 1, layout: 'none', tier: 'high' }, motionBars: 10, reducedMotion: false, objects: frame.objects } } as never);
     expect(made.townsDrawn - drawnBefore).toBe(2);
-    expect(made.towns - before).toBe(2);
-    expect(made.townsWarmed - warmedBefore).toBe(2);
+    expect(made.towns - before).toBe(3);
+    expect(made.townsWarmed - warmedBefore).toBe(3);
   }, 120_000);
 });

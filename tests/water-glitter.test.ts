@@ -75,7 +75,8 @@ describe('the glitter under the sun of sunny: stamps at hashed places in the bal
     expect(pipeline.split('sGlitter').length - 1).toBe(2); // made once, drawn once
     expect(pipeline.split('glitterRead(').length - 1).toBe(1);
     expect(pipeline.split('glitterGeo.instanceCount = SUNNY_GLITTER.count;').length - 1).toBe(1);
-    for (const freed of ['crownMat, glitterMat, bowMat', 'ringGeo, glitterGeo, quad']) expect(pipeline.split(freed).length - 1).toBe(1);
+    // Freed with the pipeline: the geometry in its list, the material by the pipeline's own maker `mat`, whose every material the last step lets go (tests/world-height.test.ts).
+    for (const freed of ['const glitterMat = mat({', 'ringGeo, glitterGeo, quad', 'ownMats.forEach((m) => m.dispose());']) expect(pipeline.split(freed).length - 1).toBe(1);
     // The stamp reads the sea's slope texture and nothing of the scene: no mirror, no sky, no body.
     expect(GLITTER_VERT.match(/uniform sampler2D \w+/g)).toEqual(['uniform sampler2D uSea']);
     expect(GLITTER_FRAG).not.toContain('sampler2D');
