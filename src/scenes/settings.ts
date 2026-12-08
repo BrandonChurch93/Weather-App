@@ -118,6 +118,18 @@ export const HOVER_OWN_PARTS: readonly string[] = ['glass'];
  * `MOTION.hoverShare` in src/world/pipeline.ts, a number without a name there), so a hero at start 0 rises in step with a cloud.
  */
 export const HOVER_START = 0.13;
+/**
+ * PIECES THE KIT SETS APART (MOTION 2.4, line 264: "each piece has its own phase, so the gaps between them open and close a
+ * little"), as the value `phase` on the part, in loops after its sculpture's start.
+ * A QUARTER: cloud and sun (3.2, line 344), crescent and cloud (3.23, line 659).
+ */
+export const HOVER_QUARTER = 0.25;
+/** Two clouds: half a loop apart, the back one at 0.7 of the front one's rise (3.3, line 358). */
+export const HOVER_BACK_CLOUD = { phase: 0.5, riseShare: 0.7 } as const;
+/** A thermometer beside its sun or its crystal: half a loop from it, where the gap opens and closes most (line 264 names no number: a start). */
+export const HOVER_THERMOMETER = 0.5;
+/** The small stars, each on its own phase (3.21, line 629): spread evenly over the loop, none on its sculpture's own start. */
+export const starHoverStart = (index: number, count: number): number => (index + 0.5) / count;
 
 /** The screen under Search when the address names none: Search loaded by its address alone stands over Now (SCREENS 15). */
 export const SEARCH_STANDS_OVER: Route = 'now';

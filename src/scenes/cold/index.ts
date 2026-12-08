@@ -7,6 +7,7 @@
 import { defineScene } from '../contract';
 import { farAway, inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
+import { HOVER_THERMOMETER } from '../settings';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, HALO, THERMOMETER, SEA_SMOKE, LEVEL_SHARE } from './settings';
 
 const UNIT = 'cold';
@@ -23,7 +24,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'cold-crystal', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.halo', 'cold-halo', HALO, { phase: 0 }),
-          inSculpture(ctx, 'now.thermometer', 'cold-thermometer', THERMOMETER, { levelShare: LEVEL_SHARE }),
+          inSculpture(ctx, 'now.thermometer', 'cold-thermometer', THERMOMETER, { levelShare: LEVEL_SHARE, phase: HOVER_THERMOMETER }),
           farAway(ctx, 'world.sea-smoke', 'cold-sea-smoke', SEA_SMOKE, {}),
         ];
       },

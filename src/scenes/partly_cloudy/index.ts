@@ -7,7 +7,8 @@
 import { defineScene } from '../contract';
 import { behindSculpture, inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
-import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, SUN, SUN_HOVER_START } from './settings';
+import { HOVER_QUARTER } from '../settings';
+import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, SUN } from './settings';
 
 const UNIT = 'partly_cloudy';
 
@@ -22,7 +23,7 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'glass', SCULPTURE, { phase: 0 }),
-          behindSculpture(ctx, 'now.sun', 'partly-cloudy-sun', SUN, { phase: SUN_HOVER_START }),
+          behindSculpture(ctx, 'now.sun', 'partly-cloudy-sun', SUN, { phase: HOVER_QUARTER }),
         ];
       },
     });
