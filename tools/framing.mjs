@@ -62,6 +62,7 @@ import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'n
 import { join } from 'node:path';
 import { createServer } from 'vite';
 import { launch } from './lib/browser.mjs';
+import { labelOf, markLine, treeMark } from './lib/build-mark.mjs';
 import { readJson, ROOT } from './lib/facts.mjs';
 import { heroBox, landSeen, objectCorners } from './lib/framing-box.mjs';
 import { cutAtFrame, NO_HERO, SCREENS } from './lib/framing-screens.mjs';
@@ -110,6 +111,13 @@ const LAYOUTS = ['desktop', 'ipad', 'iphone'];
 const FOLDER_WORD = { desktop: 'Desktop', ipad: 'iPad', iphone: 'iPhone' };
 
 const config = readJson('config/showcase.json');
+/**
+ * The tool is served no build: it stages from the tree's own src/ and config through Vite. Its mark is the tree's (tools/lib/build-mark.mjs
+ * `treeMark`): printed, written to out/work/framing-build.json with `--all`, and in each sheet's label. The commit is said only where the
+ * tree's code, config and tools/ (the tool's own lines set the boxes) are as HEAD has them.
+ */
+const build = treeMark(ROOT, ['tools']);
+console.log(markLine(build));
 const args = process.argv.slice(2);
 const all = args.includes('--all');
 const byObject = args.includes('--objects');
@@ -387,6 +395,7 @@ try {
     const out = join(ROOT, 'out', 'work');
     mkdirSync(out, { recursive: true });
     writeFileSync(join(out, 'framing.json'), `${JSON.stringify(rows, null, 1)}\n`);
+    writeFileSync(join(out, 'framing-build.json'), `${JSON.stringify(build, null, 1)}\n`);
     for (const layout of LAYOUTS) {
       const size = config.sizes[layout];
       const w = Math.floor(SHEET_PX / SHEET_ACROSS[layout]);
@@ -402,7 +411,7 @@ try {
           ? `<div style="position:absolute;left:${found[side] * k}px;top:${held.y0 * k}px;width:1px;height:${(held.y1 - held.y0) * k}px;background:${colour}"></div>`
           : `<div style="position:absolute;left:${held.x0 * k}px;top:${found[side] * k}px;width:${(held.x1 - held.x0) * k}px;height:1px;background:${colour}"></div>`)).join('');
       };
-      const html = rows.filter((row) => row.layout === layout).map((row) => `<div style="position:relative;width:${w}px;height:${h}px;float:left;overflow:hidden"><img src="${pictures[`${layout} ${row.n}`]}" style="width:${w}px;height:${h}px;display:block">${rect(row.config.box, '#ff0')}${line(row.config.horizonY, '#ff0')}${sidesOf(row, '#f0f')}${line(row.counted.horizon, '#f0f')}${rect(row.standIn.box, '#0f0')}${line(row.standIn.horizonY, '#0f0')}<div style="position:absolute;left:0;bottom:0;width:100%;height:${LABEL_PX}px;background:#000;color:#fff;font:9px/${LABEL_PX}px sans-serif;padding-left:2px">${row.n} ${row.screen}</div></div>`).join('') + `<div style="clear:both;height:${LABEL_PX}px;background:#000;color:#fff;font:9px/${LABEL_PX}px sans-serif;padding-left:2px">${layout}: yellow the config, magenta the count on the picture (the horizon, and the sides of the hero's box that are firm or marked by hand; a weak side is not drawn), green the stand-in</div>`;
+      const html = rows.filter((row) => row.layout === layout).map((row) => `<div style="position:relative;width:${w}px;height:${h}px;float:left;overflow:hidden"><img src="${pictures[`${layout} ${row.n}`]}" style="width:${w}px;height:${h}px;display:block">${rect(row.config.box, '#ff0')}${line(row.config.horizonY, '#ff0')}${sidesOf(row, '#f0f')}${line(row.counted.horizon, '#f0f')}${rect(row.standIn.box, '#0f0')}${line(row.standIn.horizonY, '#0f0')}<div style="position:absolute;left:0;bottom:0;width:100%;height:${LABEL_PX}px;background:#000;color:#fff;font:9px/${LABEL_PX}px sans-serif;padding-left:2px">${row.n} ${row.screen}</div></div>`).join('') + `<div style="clear:both;height:${LABEL_PX}px;background:#000;color:#fff;font:9px/${LABEL_PX}px sans-serif;padding-left:2px">${layout}: yellow the config, magenta the count on the picture (the horizon, and the sides of the hero's box that are firm or marked by hand; a weak side is not drawn), green the stand-in; staged from ${labelOf(build)}</div>`;
       const count = rows.filter((row) => row.layout === layout).length;
       await page.setViewportSize({ width: w * SHEET_ACROSS[layout], height: h * Math.ceil(count / SHEET_ACROSS[layout]) + LABEL_PX });
       await page.setContent(`<body style="margin:0;background:#000">${html}</body>`, { waitUntil: 'load' });
@@ -414,9 +423,10 @@ try {
         if (statSync(file).size <= MOST_BYTES || quality <= 40) break;
         quality -= 5;
       }
-      console.log(`${file} ${statSync(file).size} bytes, quality ${quality}`);
+      console.log(`${file} ${statSync(file).size} bytes, quality ${quality}; its label says: staged from ${labelOf(build)}`);
     }
     console.log(join(out, 'framing.json'));
+    console.log(join(out, 'framing-build.json'));
   }
   await context.close();
 } finally {

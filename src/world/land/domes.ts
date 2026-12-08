@@ -4,7 +4,7 @@
 // copied and no text of its own is drawn here.
 // WHAT IS THE STAGE'S: where a jar stands, how wide and how high its box is. A jar fills its box.
 // NOT HERE: the drops inside the wall and the mist at the foot (not made yet), the weather inside (`dome-weather`), the
-// plate under it (`dome-plates`, the family's).
+// plate under it (`dome-plates`, ./dome-plates.ts: the family's plate maker by import).
 import { Matrix4 } from 'three';
 import { dressGlass, GLASS_OVER_PASS, type GlassDress } from '../glass/dress';
 import { lathe } from '../family/geometry';

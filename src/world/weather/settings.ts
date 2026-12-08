@@ -54,7 +54,14 @@ export const RAIN = {
   // are finer and stand closer than ours: `fine`, the share of the floor's width its marks are drawn at, by the
   // eased share; `wide`, the share of the width under what it hangs from that its drops are born across (0.75 of
   // `under`: 0.6 of the cloud's width), so the same drops stand closer and none more is drawn.
-  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 } },
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 } },
+  // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
+  // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the
+  // share of the heavier drops that fall as beads there (under 0: none). `speck`: the light of a mark with no streak
+  // (0: the small drops show nothing, the threads alone are seen). `foot`: the foot of a thread as a multiple of its
+  // line, from and to (1: no wedge at its end). `light`: the share of the mark's light and cover that is left
+  // (0.1 and 0.05 stood beside the picture; at 0.05 the feet were lost. Fitted again when the sky under Tornado moves).
+  funnel: { part: 'tornado-funnel', beads: -1, speck: [0, 0], foot: [1, 1], light: 0.1 },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
@@ -703,14 +710,17 @@ export const EMBERS = {
  * the eye sees (1: even round the pillar; higher: into its left and right rims, few across its face); `soft`: the
  * width of a speck's soft round fall, in its own widths. `sizeM`: a speck's width, least to most, `light`: its light,
  * faintest to brightest, by the same seed (the larger the brighter) and `skew`: how far that seed leans to the small
- * and faint. `ends`: the share of the climb over which it comes and goes. `stride`, `pillar`: the golden steps that
+ * and faint. A speck narrower than a pixel of the screen is drawn one pixel wide with its light taken down by the
+ * square of its share of that pixel (BUBBLE_VERT), so where a pixel is wider than `sizeM` (0.7 to 0.8 mm at the
+ * pillars' depth on the three layouts) the smaller speck reads as the fainter one: a dust.
+ * `ends`: the share of the climb over which it comes and goes. `stride`, `pillar`: the golden steps that
  * part one birth from the next and one pillar from its neighbour. `key`: the share of light()'s sun a speck gives
  * back where it stands to the sun's side of its pillar; `fill`, `far`: on the other side, the share of light()'s
  * zenith and the share of that sun's share (warm too, only less). `lift`: how far toward the eye a speck is drawn, in
  * pillar's widths, so it clears its own pillar's glass and is still hidden by what stands nearer.
  */
 export const BUBBLES = {
-  perM: 3200, pool: 1320, most: 7000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
-  climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0005, 0.0012] as const, light: [0.08, 1] as const, skew: 5,
+  perM: 6400, pool: 2640, most: 14000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
+  climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0003, 0.00072] as const, light: [0.08, 1] as const, skew: 5,
   ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front', of: 'pillars',
 };

@@ -1,7 +1,7 @@
 // The rain's own set-up: every uniform of the rain's material that is the rain's alone, behind one call, so that a
 // new named setting of the rain never needs a line of the pipeline.
 import type { WorldObject } from '../../core/frame';
-import { rainBirths, veilShare, type RainBirths } from './births';
+import { num, rainBirths, veilShare, type RainBirths } from './births';
 import { sayBoxedAir, sayListsFalling } from './flight';
 import * as THREE from 'three';
 import { rainLean, type LeanAir } from './lean';
@@ -108,6 +108,8 @@ export function rainUniforms(o: RainSetup) {
     // Where the rain stands, metres from the sculpture's axis across and in depth (x, z). The pipeline writes it from
     // the frame's rain object; 0 is the axis. The rain, its mirror and the veil read it; the rings and crowns are the water's.
     uPlace: { value: new THREE.Vector2(0, 0) },
+    // The span (RAIN.box.spans): one over half the box's width and depth, times the share said; 0 keeps every drop.
+    uKept: { value: new THREE.Vector2(0, 0) },
     // The boxed rain (RAIN.box): the fall's height in metres, the floor's height, the share it is boxed by (1 for a
     // boxed rain whole, between 0 and 1 through a move), half the box's
     // width; and the share of the slots' oval the drops are born across (x, z) with the box's place (x, z). All 0
@@ -149,14 +151,24 @@ export function rainLandCame(objects: readonly WorldObject[], share: number): bo
 
 /** Writes the frame's air into the rain's uniforms: the lean, from the wind and the heading (MOTION 2.3, M7). */
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
-  const lean = rainLean(air);
+  // Under a funnel (RAIN.funnel) the wind's speed sets the size of the lean and its direction is in toward the funnel
+  // (the lead's ruling of Dec 8, 2026, 3:57 AM MT; MOTION line 600): the across-screen share is the funnel's side of
+  // the rain's place. The marks there are the threads alone: no bead, no speck, no wedge at a thread's foot.
+  const open = air.objects?.find((o) => o.part === 'rain'), funnel = air.objects?.find((o) => o.part === RAIN.funnel.part), lean = rainLean(air);
+  if (open && funnel) { const dx = funnel.at.position[0] - open.at.position[0]; lean[0] = dx / (Math.hypot(dx, funnel.at.position[2] - open.at.position[2]) || 1); }
   u.uLeanK.value.set(lean[0], lean[1]);
   u.uVeil.value.x = veilPerM(air.visibilityM) * (VEIL_BY_LEVEL.get(u) ?? 1);
+  const [speck, foot] = funnel ? [RAIN.funnel.speck, RAIN.funnel.foot] : [RAIN.streak.speckLight, RAIN.lead.foot.wide];
+  u.uBeadOwn.value = funnel ? RAIN.funnel.beads : RAIN.bead.apart;
+  u.uSpeck.value.z = speck[0]; u.uSpeck.value.w = speck[1]; u.uFoot.value.y = foot[0]; u.uFoot.value.z = foot[1];
+  // An open rain kept across its box (RAIN.box.spans): the drops born outside the box's width and depth are not drawn.
+  const spanned = 2 * (num(open?.values[RAIN.box.spans]) ?? 0), box = open?.box ?? [1, 1, 1];
+  u.uKept.value.set(spanned / box[0], spanned / box[2]);
   // The boxed rain (RAIN.box), from the frame's objects where the caller hands them: its box and what it hangs from.
   const held = air.objects ? rainHeld(air.objects) : null;
   HELD.set(u, held);
   // Whole until the land says otherwise in this frame (`rainLandCame`): a frame whose land says nothing draws as it always did.
-  u.uLand.value = 1;
+  u.uLand.value = funnel ? RAIN.funnel.light : 1;
   if (held && air.objects) ON_LAND.set(air.objects, u);
   if (held) {
     const [w, h, deep] = held.rain.box, [x, y, z] = held.rain.at.position, over = held.over?.box ?? held.rain.box;
@@ -187,7 +199,7 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
     sayBoxedAir(boxedAirShare(held.rain.box[1], at.loopSeconds));
     return held.share < 1 ? boxed : { ...boxed, atSea: false }; // through a move the landings at the sea stand until the rain is boxed whole
   }
-  const births = rainBirths(rain, at);
+  const whole = rainBirths(rain, at), births = u.uKept.value.x > 0 ? { ...whole, kept: u.uKept.value } : whole;
   u.uBirths.value.set(Math.min(births.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - births.startedS, 0), 1 - births.countK, births.rateK);
   sayListsFalling(births.countK);
   sayBoxedAir(0);

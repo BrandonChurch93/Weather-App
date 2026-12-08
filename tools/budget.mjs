@@ -7,6 +7,7 @@
 // PNG, as a recorder pays for it. Written to out/work/budget.json.
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp, LAUNCH_FLAGS } from './lib/browser.mjs';
+import { mustBeWhole } from './lib/build-mark.mjs';
 import { machine, readJson } from './lib/facts.mjs';
 import { WORK, arg, recordOf, writeJson } from './lib/record.mjs';
 
@@ -40,6 +41,8 @@ const result = await withApp(async ({ browser, origin, executablePath, version }
       withPngSeconds.push(Number(process.hrtime.bigint() - start) / 1e9);
     }
     const info = await app.page.evaluate(() => window.drawn.info());
+    // The mark of the build the page was served (tools/lib/build-mark.mjs): the run ends by one that is not whole.
+    const build = mustBeWhole(await app.mark(info));
     await app.close();
     const fps = config.film.fps;
     out.sizes[size] = {
@@ -50,7 +53,7 @@ const result = await withApp(async ({ browser, origin, executablePath, version }
       // What one minute of film at film.fps would take to record at this size, in hours.
       hoursPerFilmMinute: (median(withPngSeconds) * fps * 60) / 3600,
       world: info.world,
-      record: recordOf(info),
+      record: recordOf(info, { build }),
     };
     console.log(`${size} ${out.sizes[size].pixels}: ${median(frameSeconds).toFixed(3)} s a frame, ${median(withPngSeconds).toFixed(3)} s with its PNG (median of ${runs}); a minute of film at ${fps} fps: ${out.sizes[size].hoursPerFilmMinute.toFixed(2)} h`);
   }

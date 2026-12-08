@@ -5,8 +5,13 @@
 // slab's own metres, and the tool takes them through the staged slab and the staged camera.
 //
 // This file keeps that json from rotting. It recomputes the points from the land's own data, by the land's own way:
-//   - the outline: `public/land/lines.png`, the coast's channel, a texel is land where it reads more than the middle
-//     (`land.json`, `lines.coast`); the texels of land that touch a texel of sea, each at its own middle;
+//   - the outline is THE DRAWN BODY's (the lead's mend of Dec 8, 2026, 9:36 AM MT, from the land's reading): the page cuts
+//     the body on the softened coast, `public/land/read/coasts.png` (`land.json`, `read.coast`: two bytes a texel, the high
+//     first, on its offset and step), and a texel is body where that reads over 0. The raw outline of `lines.png` is NOT
+//     the drawn one: it carries the Florida Keys, which the softened coast drops, so the land's foot was boxed on Key West
+//     where nothing is drawn. The texels of the body that touch a texel outside it, each at its own middle;
+//     A LIMIT: the body is read here as whole texels, each at its middle; the page's mesh cuts along the 0 line between
+//     texels, so a point of the json may stand up to about half a texel from the edge that is drawn;
 //   - a texel to the fields' grid (`gridOfTexel` over the rectangle the land's pictures cover), then the stage's ONE function
 //     (`mapLandLay`, src/scenes/map/land.ts) to the stage's metres;
 //   - at two levels: the slab's top face and its foot, which is the resting water (the near wall's foot as it is seen);
@@ -21,7 +26,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { mapLandGiven, mapLandLay } from '../src/scenes/map/land';
-import { loadLand } from '../src/world/land/index';
+import { loadLandWhole } from '../src/world/land/index';
 import { gridOfTexel } from '../src/world/land/projection';
 import { LAND_FILES } from '../src/world/land/settings';
 // @ts-expect-error a plain Node module of the helper commands
@@ -50,15 +55,19 @@ const whole = {} as Record<Layout, Sides>;
 /** The extreme points, recomputed: in the slab's own metres, each with the sides it sets. */
 let recomputed: LandPoint[] = [];
 let outlineTexels = 0;
+/** Every texel of the drawn body's outline at the slab's two levels, in the slab's own metres as the json writes them, by layout. */
+const drawn = {} as Record<Layout, Set<string>>;
 
 beforeAll(async () => {
-  const land = await loadLand(publicFile);
+  const land = await loadLandWhole(publicFile);
   const given = mapLandGiven(config, { file: publicFile, shipped: repoFile });
   await given.read(LAND_FILES.sheet);
   const { grid, rectangle } = given.fields({} as WorldFrame)!;
   const { width, height } = land.sheet.country;
-  const { channel, middle } = land.sheet.lines.coast;
-  const isLand = (u: number, v: number): boolean => u >= 0 && v >= 0 && u < width && v < height && land.lines.data[(v * width + u) * 3 + channel]! > middle;
+  if (!land.read) throw new Error("the land's reading (public/land/read/) was not loaded: the drawn body cannot be told");
+  const coasts = land.read.coasts.data;
+  const { offsetTexels, stepTexels } = land.sheet.read!.coast;
+  const isLand = (u: number, v: number): boolean => u >= 0 && v >= 0 && u < width && v < height && offsetTexels + stepTexels * (coasts[(v * width + u) * 2]! * 256 + coasts[(v * width + u) * 2 + 1]!) > 0;
   const outline: { x: number; y: number }[] = [];
   for (let v = 0; v < height; v += 1) for (let u = 0; u < width; u += 1) {
     if (!isLand(u, v) || (isLand(u - 1, v) && isLand(u + 1, v) && isLand(u, v - 1) && isLand(u, v + 1))) continue;
@@ -75,6 +84,7 @@ beforeAll(async () => {
     const turn = slab.at.rotation[1] * DEG;
     const box: Sides = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
     const far = {} as Record<(typeof SIDES)[number], [number, number, number]>;
+    drawn[layout] = new Set<string>();
     for (const point of outline) {
       const [x, z] = lay(point.x, point.y);
       for (const up of [half, -half]) {
@@ -82,6 +92,7 @@ beforeAll(async () => {
         // The stage's metres to the slab's own: from its middle, turned back about the upright.
         const [dx, dz] = [x - slab.at.position[0], z - slab.at.position[2]];
         const own: [number, number, number] = [dx * Math.cos(turn) - dz * Math.sin(turn), up, dx * Math.sin(turn) + dz * Math.cos(turn)];
+        drawn[layout].add(own.map(round).join(' '));
         if (px < box.x0) { box.x0 = px; far.x0 = own; }
         if (px > box.x1) { box.x1 = px; far.x1 = own; }
         if (py < box.y0) { box.y0 = py; far.y0 = own; }
@@ -102,7 +113,7 @@ beforeAll(async () => {
   if (process.env.FRAMING_LAND_WRITE === '1') {
     const sheet = {
       note: "The land's extreme points on the Map, for the measuring tool's rows 09 to 12 (tools/framing.mjs; the lead's ruling of Dec 8, 2026, 8:46 AM MT). Not shipped. Written by tests/tools-framing-land.test.ts with FRAMING_LAND_WRITE=1 and held by the same file: it recomputes them from the land's data.",
-      from: "public/land/lines.png, the coast's channel, more than its middle is land; the outline's texels laid by mapLandLay (src/scenes/map/land.ts) at the slab's top face and at its foot, the resting water",
+      from: "public/land/read/coasts.png, the softened coast the page cuts the body on: over 0 is the drawn body; the outline's texels laid by mapLandLay (src/scenes/map/land.ts) at the slab's top face and at its foot, the resting water",
       frame: "metres from the middle of the staged box map.slab, in its own turned frame: [east along its width, up, toward the camera across its depth]",
       sets: 'the sides of the land\'s box each point sets as the staged camera sees it: "<layout> <side>"',
       points: recomputed,
@@ -125,7 +136,16 @@ describe("the framing tool's land on the Map", () => {
     }
   });
 
-  it("the json's points are the land's extreme points, recomputed from the land's own outline", () => {
+  it('each point of the json lies on the body the page draws: a texel of the softened coast\'s outline, at the top face or the foot', () => {
+    const held = (JSON.parse(readFileSync(JSON_FILE, 'utf8')) as { points: LandPoint[] }).points;
+    expect(held.length).toBeGreaterThan(0);
+    for (const point of held) for (const set of point.sets) {
+      const layout = set.split(' ')[0] as Layout;
+      expect(drawn[layout].has(point.at.join(' ')), `[${point.at.join(', ')}] (${set}) is not on the drawn body's outline`).toBe(true);
+    }
+  });
+
+  it("the json's points are the land's extreme points, recomputed from the drawn body's outline", () => {
     expect(outlineTexels).toBeGreaterThan(5000);
     const held = (JSON.parse(readFileSync(JSON_FILE, 'utf8')) as { points: LandPoint[] }).points;
     expect(held).toEqual(recomputed);
