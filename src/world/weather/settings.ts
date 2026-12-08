@@ -710,14 +710,17 @@ export const EMBERS = {
  * the eye sees (1: even round the pillar; higher: into its left and right rims, few across its face); `soft`: the
  * width of a speck's soft round fall, in its own widths. `sizeM`: a speck's width, least to most, `light`: its light,
  * faintest to brightest, by the same seed (the larger the brighter) and `skew`: how far that seed leans to the small
- * and faint. `ends`: the share of the climb over which it comes and goes. `stride`, `pillar`: the golden steps that
+ * and faint. A speck narrower than a pixel of the screen is drawn one pixel wide with its light taken down by the
+ * square of its share of that pixel (BUBBLE_VERT), so where a pixel is wider than `sizeM` (0.7 to 0.8 mm at the
+ * pillars' depth on the three layouts) the smaller speck reads as the fainter one: a dust.
+ * `ends`: the share of the climb over which it comes and goes. `stride`, `pillar`: the golden steps that
  * part one birth from the next and one pillar from its neighbour. `key`: the share of light()'s sun a speck gives
  * back where it stands to the sun's side of its pillar; `fill`, `far`: on the other side, the share of light()'s
  * zenith and the share of that sun's share (warm too, only less). `lift`: how far toward the eye a speck is drawn, in
  * pillar's widths, so it clears its own pillar's glass and is still hidden by what stands nearer.
  */
 export const BUBBLES = {
-  perM: 3200, pool: 1320, most: 7000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
-  climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0005, 0.0012] as const, light: [0.08, 1] as const, skew: 5,
+  perM: 6400, pool: 2640, most: 14000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
+  climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0003, 0.00072] as const, light: [0.08, 1] as const, skew: 5,
   ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front', of: 'pillars',
 };
