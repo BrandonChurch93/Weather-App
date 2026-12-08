@@ -395,3 +395,30 @@ texels held still on the scene).
   move the long set's reads too (nothing gained, MEASURED).
 - Still unlike a picture: faint level ripples stay in the mid sea; they are the waves, not the grid.
 - Cost, MEASURED: see the head's report (under 100 B in the program; the same count of reads).
+
+## What lies in the sea across a change of kind (the glitter, the pans, the pads of slush)
+
+Written Dec 8, 2026, 12:58 AM MT, on the head that carries it (the lead's rulings of Dec 7, 11:29 PM, and Dec 8, 12:22 AM MT).
+
+- The kit's row (kit/spec/MOTION.md, "Kind to kind"), by the lead's reading: the sea state crosses over the whole
+  bar; the glitter is the image of its light's source and goes and comes with it; the pads lie under a fall and the
+  pans about a crystal, the kind's weather: the old lands in beats 1 and 2, the new begins on beat 3.
+- The stage's `opacity` alone is NOT how far a thing is there: it stays 1 while a thing forms, unforms or clouds
+  over. What the sea holds of a sculpture goes by `glassHere` (`src/world/water/stand.ts`): the fade times the
+  glass, 1 at rest. Read so, the glitter goes over the orb's own half beat and the pans as the crystal clouds over.
+- A fall says its own going and coming in two words (`bornStoppedBeats`, `bornStartedBeats`, the stage's): the
+  pads lie by them (`slushLies`, `STAND.fallBeats`, held equal to the stage's hold of a stopped fall by the test),
+  at nothing on the frame the stage lets the held fall go. The Map's live stop and start of the fall write the
+  same two words, so the pads follow them with no change of kind; on the way to the Map that share is times the
+  share by the land's rise (`afloat`, the world's), each going to nothing without a step.
+- MEASURED on the mover's frames, 60 a second, 240 a move (`tests/water-kind-cross.test.ts`): no share of the
+  three moves by more than 0.05 in a frame. Before: the glitter stepped at frames 60 and 121, the pans at 120, the
+  pads at 75 and 120. At rest every share is 1: no still at rest moves (proved by hash on the head).
+- THE SEA STATE BY KIND (the deep colour's times and the cosine the sky's share falls over, for `sunny`; the low
+  sky's read for `northern_lights`) moved whole on the one frame the word changes hands (frame 120 of 240; the near
+  sea on Desktop by 29.5 to 37.1 levels in that frame, MEASURED; the lead's fault of Dec 8, 1:03 AM MT). It is now
+  crossed by the air's own share between the two kinds (`acrossKinds` in `curtains.ts`, the motion's `kindFrom`,
+  `kindTo`, `kindShare`), in the two set lines of the pipeline; no shader text. A new number of the sea by kind goes
+  through `acrossKinds` the same way, never straight from `frame.air.kind`.
+- NOT yet so: the deep's share by the kind's own air (`deepShare`, set with the frame's state) is held until the
+  sky's crossing is built, so that the deep is not built twice.

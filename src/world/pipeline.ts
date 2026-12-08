@@ -37,7 +37,7 @@ import { mirrorGrid } from './water/mirrorGrid';
 import { deepShare } from './water/deepLight';
 import { farLiftRise } from './water/farLift';
 import { farPatchAxes } from './water/farPatch';
-import { closeOf, curtainsRead } from './water/curtains';
+import { acrossKinds, closeOf, curtainsRead } from './water/curtains';
 import { crownsAt, crownsByLevel, seaLight, SEA_COST } from './water/cost';
 import { glitterRead, glitterSpots, seaDeepTimes, GLITTER_FRAG, GLITTER_VERT, SUNNY_GLITTER } from './water/sunny';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
@@ -1014,9 +1014,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     { const fall = frame.air.kind === 'snow' ? frame.objects.find((object) => object.part === 'snow') : undefined; bgMat.uniforms.uSlush.value.set(fall ? fall.at.position[0] : 0, fall ? fall.at.position[2] : 0, fall ? fall.box[0] * fall.at.scale[0] : 0, fall ? afloat * (fall.arrival ? fall.arrival.opacity : 1) * slushLies(fall.values) : 0); }
     // The water's: the pans of ice for the sea, about the sculpture's place (its x and z, how far it is here as glass: the pans go and come with the crystal's clouding over and clearing; all 0 in every kind but `cold`; see ./water/pans.ts).
     { const crystal = frame.air.kind === 'cold' ? frame.objects.find((object) => object.part === 'cold-crystal') : undefined; bgMat.uniforms.uPans.value.set(crystal ? crystal.at.position[0] : 0, crystal ? crystal.at.position[2] : 0, crystal ? afloat * glassHere(crystal) : 0); }
-    { const read = curtainsRead(frame.air.kind, layout, closeOf(cam.position.x, cam.position.z, camCfg.distanceM)); bgMat.uniforms.uSkyLow.value = read.skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = read.fallOver; } // the water's: the curtains' image on the sea with the camera close (see WATER.curtainsImage)
+    { const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), [skyLow, fallOver] = acrossKinds(frame.air, (kind) => { const read = curtainsRead(kind, layout, close); return [read.skyLow, read.fallOver]; }); bgMat.uniforms.uSkyLow.value = skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = fallOver; } // the water's: the curtains' image on the sea with the camera close (see WATER.curtainsImage)
     bgMat.uniforms.uStreak.value = rainHere ? WATER.streak.keep : 0; // the water's: the crowns' images with the camera close, in a rain alone (./water/settings.ts, streak)
-    { const times = seaDeepTimes(frame.air.kind), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
+    { const times = acrossKinds(frame.air, seaDeepTimes), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
     { const ball = frame.objects.find((object) => object.part === SUNNY_GLITTER.ball); // the water's: the glitter under the sun's sculpture, by kind (see ./water/sunny.ts); a read alone of the ball's place, width and glass
       const close = closeOf(cam.position.x, cam.position.z, camCfg.distanceM), chop = bgMat.uniforms.uChop.value as THREE.Vector2, closeChop = bgMat.uniforms.uCloseChop.value as THREE.Vector2;
       const lit = glitterRead(frame.air.kind, close, [cam.position.x, cam.position.y, cam.position.z], ball ? { centre: ball.at.position, widthM: ball.box[0] * ball.at.scale[0] } : null, ball ? glassHere(ball) : 0);
