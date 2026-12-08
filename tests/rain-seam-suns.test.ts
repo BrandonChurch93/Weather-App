@@ -93,11 +93,11 @@ describe('the seam: the week\'s suns enter at every frame\'s start', () => {
 
   it('the pipeline enters the suns at the frame\'s start under no condition, once, after the book is opened and before the first pass', () => {
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
-    const suns = "\n    setNear(nearDesks.deskOf('platforms'), sunLights(frame, fireShare(sunAt.altitudeDeg)));\n";
+    const suns = "\n    setNear(nearDesks.deskOf('platforms'), sunLights(frame, byAlt(fireShare)));\n";
     const at = pipeline.indexOf(suns);
     expect(at).toBeGreaterThan(pipeline.indexOf('nearDesks.open({ ring: ringLightsAsked('));
     expect(at).toBeLessThan(pipeline.indexOf('ringsNow(); call(\'stamp\', rtRings, true);'));
-    expect(pipeline.match(/sunLights\(frame, fireShare\(sunAt\.altitudeDeg\)\)/g)).toHaveLength(1);
+    expect(pipeline.match(/sunLights\(frame, byAlt\(fireShare\)\)/g)).toHaveLength(1);
     // the line before it is a whole statement of its own (the flash's entry): the suns' entry hangs under no `if`
     expect(pipeline.slice(0, at)).toMatch(/if \(bolts\.length > 0\) setNear\(nearDesks\.deskOf\('light'\), bolts\);$/);
     expect(pipeline).not.toMatch(/if \(bolts\.length > 0\) \{[^}\n]*sunLights/);
