@@ -34,10 +34,11 @@ const stage = (bars: number) => (state: motion.Shown, falls?: motion.FallWords):
 };
 const part = (objects: readonly WorldObject[], name: string): WorldObject | undefined => objects.find((object) => object.part === name);
 /** The three shares of one frame, as the pipeline's lines read them (no slab staged: afloat 1). */
-const shares = (staged: Staged): { glitter: number } => {
-  const kind = staged.air.kind, ball = part(staged.objects, SUNNY_GLITTER.ball);
+const shares = (staged: Staged): { glitter: number; pans: number } => {
+  const kind = staged.air.kind, ball = part(staged.objects, SUNNY_GLITTER.ball), crystal = part(staged.objects, 'cold-crystal');
   return {
     glitter: kind === SUNNY_SEA.kind && ball ? stand.glassHere(ball) : 0,
+    pans: kind === 'cold' && crystal ? stand.glassHere(crystal) : 0,
   };
 };
 const framesOf = (from: string, to: string): Staged[] => {
@@ -51,8 +52,9 @@ const framesOf = (from: string, to: string): Staged[] => {
 };
 
 describe('the sea across a change of kind', () => {
-  const PAIRS: [string, string, 'glitter'][] = [
+  const PAIRS: [string, string, 'glitter' | 'pans'][] = [
     ['sunny', 'cloudy', 'glitter'], ['sunny', 'clear_night', 'glitter'], ['sunny', 'rain', 'glitter'],
+    ['cold', 'cloudy', 'pans'], ['cold', 'snow', 'pans'], ['cold', 'sunny', 'pans'],
   ];
   for (const [kind, other, name] of PAIRS) {
     for (const [from, to] of [[kind, other], [other, kind]]) {
@@ -69,6 +71,7 @@ describe('the sea across a change of kind', () => {
 
   it("the pipeline's three lines read the shares as this test does, each once", () => {
     expect(pipeline.split('ball ? glassHere(ball) : 0').length - 1).toBe(1);
+    expect(pipeline.split('crystal ? afloat * glassHere(crystal) : 0').length - 1).toBe(1);
   });
 
   it('a thing at rest is whole (no still at rest moves)', () => {
