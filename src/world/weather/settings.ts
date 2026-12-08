@@ -524,9 +524,10 @@ export const SNOW = {
    * sizes on the frame is the fall its share is read by. `px`: a reach under the first, CSS px, keeps the flake whole on type,
    * from the second it gives way whole. One pair for every layout (the lead's ruling of Dec 8, 2026, 11:17 AM MT: 6 and 12): on
    * Blizzard at frames 0, 240, 480 and 600 the type's judge reads no run over its limit with it on the three sizes, and the
-   * small far flecks still cross the type, so no box is cut in the stream.
+   * small far flecks still cross the type, so no box is cut in the stream. `fleck`: a driven fleck that keeps this share or less is
+   * not drawn (the lead's ruling of Dec 8, 2026, 1:28 PM MT: scaled down under it, a fleck drew as a bright point beside the type).
    */
-  type: { reach: 2, px: [6, 12] as const },
+  type: { reach: 2, px: [6, 12] as const, fleck: 0.5 },
   /**
    * Tip to tip. MOTION 3.9's starting numbers are 8 to 15 mm and 2 to 4 mm; the picture's large flakes measure 27 to
    * 38 mm against its cloud taken as 0.6 m wide and its small ones 4 to 9 mm, and the picture is followed.
