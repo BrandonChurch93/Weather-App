@@ -1,0 +1,16 @@
+#!/bin/bash
+# take (46): the values' gated head 7102e0c1 (the whole list, 5,535 B back) into tree 34 after take 45, only when quick check 155 has ended green with its node tests; then quick check 156
+cd /home/user/workspace/wt/try || exit 1
+for i in $(seq 1 720); do rg -q "^NODE_CHUNKS_EXIT" /tmp/q34-qc155.log 2>/dev/null && break; [ -f /tmp/take45.log ] && rg -q "not made" /tmp/take45.log && break; sleep 5; done
+flock /tmp/heavy.lock true
+if ! (rg -q "^TSC_EXIT 0" /tmp/q34-qc155.log && rg -q "^VITEST_EXIT 0" /tmp/q34-qc155.log && rg -q "^END" /tmp/q34-qc155.log && rg -q "^NODE_CHUNKS_EXIT 0" /tmp/q34-qc155.log); then echo "QC155 NOT GREEN at $(TZ=America/Boise date +%H:%M:%S): take 46 not made" > /tmp/take46.log; exit 1; fi
+if [ -f /tmp/t46.stop ]; then echo "STOPPED by the lead: take 46 not made" > /tmp/take46.log; exit 1; fi
+B=$(rg "^HEAD_AFTER" /tmp/take45.log | cut -d' ' -f2)
+if [ -z "$B" ] || [ "$(git rev-parse --short=8 HEAD)" != "$B" ]; then echo "HEAD moved: take 46 not made" > /tmp/take46.log; exit 1; fi
+/tmp/take34.sh 7102e0c1 t46 "Take (46) into tree 34: the values' gated head 7102e0c1 (the whole list: one list of the shipped sets' files asked first after the program, the sets' 384 files shipped as their JSON as written and no longer pieces of the program; MEASURED by the values on tree bf4bc95c: program 591,544 B to 586,009 B, 5,535 B less; dist 540 files to 400; Now's first frame asks 72 to 82 requests, 7,872 B more by gzip level 9 of the different files, 1,054,691 B more as written; eight stills at frame 240 and nine first frames equal by hash, 0 errors; gate 30 whole and green 3:06:18 to 4:26:17 PM MT: typecheck 0, 386 files passed, node tests 149 of 149, determinism pass, strict 403 files 0 fail 0 warn; the built entry's proof ALL HOLD; no shader text changed; found by it and not in this head: the reader asks two small files again, 9 requests, its mend follows as its own head; the seam in vite.config.ts line 92 by the frame's yes; the merge moves twelve files of src/data, tests, scripts/values, parts/PARTS.json and vite.config.ts)" > /tmp/take46.log 2>&1
+H=$(git rev-parse --short=8 HEAD)
+echo "HEAD_AFTER $H" >> /tmp/take46.log
+if [ "$H" = "$B" ]; then exit 1; fi
+SMALL=$(ls tests/small-*.test.ts | tr '\n' ' ')
+flock /tmp/heavy.lock /tmp/qc34n.sh $H qc156 "tests/cloud-body.test.ts tests/water-plate-mark.test.ts tests/standin-thin.test.ts tests/standin-kept-materials.test.ts tests/places-cells.test.ts tests/values-place-by-id.test.ts tests/values-shipped-list.test.ts tests/source.test.ts tests/map-land-hung.test.ts tests/values-shipped-pictures.test.ts $(ls tests/world-warm-*.test.ts tests/world-light-of*.test.ts tests/wind-*.test.ts tests/moon-*.test.ts tests/instrument*.test.ts tests/rain-*.test.ts tests/stage-*.test.ts tests/stage.test.ts tests/water-*.test.ts tests/vapour-*.test.ts tests/cloud-*.test.ts tests/family-*.test.ts tests/motion*.test.ts 2>/dev/null | sort -u | tr '\n' ' ') $SMALL"
+(cd /tmp/qc33 && flock /tmp/heavy.lock node --test tests/world-three-chunks.test.mjs tests/tools-compile.test.mjs tests/tools-links.test.mjs tests/tools-ready.test.mjs > /tmp/q34-qc156-node.log 2>&1; echo "NODE_CHUNKS_EXIT $? $(rg '^# (tests|pass|fail)' /tmp/q34-qc156-node.log | tr '\n' ' ')" >> /tmp/q34-qc156.log)

@@ -1,0 +1,16 @@
+#!/bin/bash
+# take (48): the vapour's merged head f31dab34 (fog's longer bank) into tree 34 after take 47, quick check 157 green; then quick check 158
+cd /home/user/workspace/wt/try || exit 1
+for i in $(seq 1 720); do rg -q "^NODE_CHUNKS_EXIT" /tmp/q34-qc157.log 2>/dev/null && break; [ -f /tmp/take47.log ] && rg -q "not made" /tmp/take47.log && break; sleep 5; done
+flock /tmp/heavy.lock true
+if ! (rg -q "^TSC_EXIT 0" /tmp/q34-qc157.log && rg -q "^VITEST_EXIT 0" /tmp/q34-qc157.log && rg -q "^END" /tmp/q34-qc157.log && rg -q "^NODE_CHUNKS_EXIT 0" /tmp/q34-qc157.log); then echo "QC156 NOT GREEN at $(TZ=America/Boise date +%H:%M:%S): take 48 not made" > /tmp/take48.log; exit 1; fi
+if [ -f /tmp/t48.stop ]; then echo "STOPPED by the lead: take 48 not made" > /tmp/take48.log; exit 1; fi
+B=$(rg "^HEAD_AFTER" /tmp/take47.log | cut -d' ' -f2)
+if [ -z "$B" ] || [ "$(git rev-parse --short=8 HEAD)" != "$B" ]; then echo "HEAD moved: take 48 not made" > /tmp/take48.log; exit 1; fi
+/tmp/take34.sh f31dab34 t48 "Take (48) into tree 34: the vapour's merged head f31dab34 (fog's longer bank: the gated 4a5843c5 with tree 73af8933 and main 42f92d5d merged in, nothing else; MEASURED by the vapour: the gate on 4a5843c5 3:33:37 to 4:02:00 PM MT; on f31dab34 typecheck 0, the stand-ins and every cloud file 71 pass and 5 todo, build 0, program 591,744 B against 591,679 B on tree 73af8933 by its build, 65 B more; the whole compile set exit 0 on its second run: 16 pages, 602 programs linked, 150 program texts, 0 failed, 91 of 92 shader texts reached whole, the one not reached src/world/glass/shaders.ts:539 entered in NOT_LINKED by its own seat, 1587 s; its first run ended exit 1 after 283 s with the page closed in the Desktop capture's walk, cause UNKNOWN, a fault of the tool or the machine to enter; the six stills that must not move equal by hash to tree 73af8933 at frame 240; fog on three sizes unchanged from the gated head; trailers 18 commits 0 bad and a clean dry merge with 9d3d734d by the lead; still differs from approved Fog by the lead's eye: a thin dark lens with a firm level foot for a wide soft streak)" > /tmp/take48.log 2>&1
+H=$(git rev-parse --short=8 HEAD)
+echo "HEAD_AFTER $H" >> /tmp/take48.log
+if [ "$H" = "$B" ]; then exit 1; fi
+SMALL=$(ls tests/small-*.test.ts | tr '\n' ' ')
+flock /tmp/heavy.lock /tmp/qc34n.sh $H qc158 "tests/cloud-body.test.ts tests/water-plate-mark.test.ts tests/standin-thin.test.ts tests/standin-kept-materials.test.ts tests/places-cells.test.ts tests/values-place-by-id.test.ts tests/values-shipped-list.test.ts tests/source.test.ts tests/map-land-hung.test.ts tests/values-shipped-pictures.test.ts $(ls tests/world-warm-*.test.ts tests/world-light-of*.test.ts tests/wind-*.test.ts tests/moon-*.test.ts tests/instrument*.test.ts tests/rain-*.test.ts tests/stage-*.test.ts tests/stage.test.ts tests/water-*.test.ts tests/vapour-*.test.ts tests/cloud-*.test.ts tests/family-*.test.ts tests/motion*.test.ts 2>/dev/null | sort -u | tr '\n' ' ') $SMALL"
+(cd /tmp/qc33 && flock /tmp/heavy.lock node --test tests/world-three-chunks.test.mjs tests/tools-compile.test.mjs tests/tools-links.test.mjs tests/tools-ready.test.mjs > /tmp/q34-qc158-node.log 2>&1; echo "NODE_CHUNKS_EXIT $? $(rg '^# (tests|pass|fail)' /tmp/q34-qc158-node.log | tr '\n' ' ')" >> /tmp/q34-qc158.log)

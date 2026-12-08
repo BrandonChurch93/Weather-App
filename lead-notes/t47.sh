@@ -1,0 +1,16 @@
+#!/bin/bash
+# take (47): the rain's gated head 290bea39 with its looks 2f7f0dcc (Smoke's embers) into tree 34 after take 46, quick check 156 green; then quick check 157
+cd /home/user/workspace/wt/try || exit 1
+for i in $(seq 1 720); do rg -q "^NODE_CHUNKS_EXIT" /tmp/q34-qc156.log 2>/dev/null && break; [ -f /tmp/take46.log ] && rg -q "not made" /tmp/take46.log && break; sleep 5; done
+flock /tmp/heavy.lock true
+if ! (rg -q "^TSC_EXIT 0" /tmp/q34-qc156.log && rg -q "^VITEST_EXIT 0" /tmp/q34-qc156.log && rg -q "^END" /tmp/q34-qc156.log && rg -q "^NODE_CHUNKS_EXIT 0" /tmp/q34-qc156.log); then echo "QC156 NOT GREEN at $(TZ=America/Boise date +%H:%M:%S): take 47 not made" > /tmp/take47.log; exit 1; fi
+if [ -f /tmp/t47.stop ]; then echo "STOPPED by the lead: take 47 not made" > /tmp/take47.log; exit 1; fi
+B=$(rg "^HEAD_AFTER" /tmp/take46.log | cut -d' ' -f2)
+if [ -z "$B" ] || [ "$(git rev-parse --short=8 HEAD)" != "$B" ]; then echo "HEAD moved: take 47 not made" > /tmp/take47.log; exit 1; fi
+/tmp/take34.sh 2f7f0dcc t47 "Take (47) into tree 34: the rain's gated head 290bea39 with its looks 2f7f0dcc (Smoke's embers, a first making: crumbs of the smoke sun's own coal in the family's dress, one draw an ember, 20 at high and 6 at low, no shader text, nothing in light(); the stand-in row smoke-embers retired; MEASURED by the rain on tree f3723f83: gate 78 in one chain 3:21:41 to 5:02:27 PM MT: tsc 0, build 0, determinism pass in 974 s, 386 files passed, 1 skipped, 4,083 tests; program 591,585 B to 592,256 B, 671 B more, under the 800 B ceiling; whole compile 660 programs linked, 0 failed, its 3 fails the let-out names mended since by take (44) and counted green by the lead's word of 4:19 PM; six proof stills equal by hash, smoke's frame 240 differs as meant; smoke's Now in the raw view equal by hash at frames 120 and 600; new test tests/rain-embers.test.ts, 6 tests, no standing test line changed; still differs from Showcase Smoke by the rain's eye and the lead's: orange hard-edged specks of 5 to 7 px for soft red points with a pale core and a red halo)" > /tmp/take47.log 2>&1
+H=$(git rev-parse --short=8 HEAD)
+echo "HEAD_AFTER $H" >> /tmp/take47.log
+if [ "$H" = "$B" ]; then exit 1; fi
+SMALL=$(ls tests/small-*.test.ts | tr '\n' ' ')
+flock /tmp/heavy.lock /tmp/qc34n.sh $H qc157 "tests/cloud-body.test.ts tests/water-plate-mark.test.ts tests/standin-thin.test.ts tests/standin-kept-materials.test.ts tests/places-cells.test.ts tests/values-place-by-id.test.ts tests/values-shipped-list.test.ts tests/source.test.ts tests/map-land-hung.test.ts tests/values-shipped-pictures.test.ts $(ls tests/world-warm-*.test.ts tests/world-light-of*.test.ts tests/wind-*.test.ts tests/moon-*.test.ts tests/instrument*.test.ts tests/rain-*.test.ts tests/stage-*.test.ts tests/stage.test.ts tests/water-*.test.ts tests/vapour-*.test.ts tests/cloud-*.test.ts tests/family-*.test.ts tests/motion*.test.ts 2>/dev/null | sort -u | tr '\n' ' ') $SMALL"
+(cd /tmp/qc33 && flock /tmp/heavy.lock node --test tests/world-three-chunks.test.mjs tests/tools-compile.test.mjs tests/tools-links.test.mjs tests/tools-ready.test.mjs > /tmp/q34-qc157-node.log 2>&1; echo "NODE_CHUNKS_EXIT $? $(rg '^# (tests|pass|fail)' /tmp/q34-qc157-node.log | tr '\n' ' ')" >> /tmp/q34-qc157.log)
