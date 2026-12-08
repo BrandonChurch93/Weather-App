@@ -16,7 +16,7 @@ import { stageMove } from '../src/motion/stageMove';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
 import { FALL_WHOLE, hearFall } from '../src/scenes/map/fall';
-import { FALL_BOXED, FALL_BOXED_VALUE, FALL_GAP_VALUE, FALL_OPEN } from '../src/scenes/map/settings';
+import { FALL_BOXED, FALL_BOXED_VALUE, FALL_GAP_VALUE, FALL_OPEN, FALL_TOWARD_EYE_M } from '../src/scenes/map/settings';
 import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FIRST_PLACE_AT } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
@@ -124,10 +124,15 @@ describe('the carry\'s fall through the move', () => {
           expect(rain.values[BORN_VALUE], at).toBe(1);
           expect(rain.values[BORN_STOPPED_VALUE], at).toBeUndefined();
           expect(rain.values[BORN_STARTED_VALUE], at).toBeUndefined();
-          // Under the cloud's under face: its top meets it, its middle is under the cloud's, and it is no wider.
+          // Under the cloud's under face: its top meets it, its middle is under the cloud's across, and it is no wider. In depth its
+          // middle goes from under the cloud's (Now) to `FALL_TOWARD_EYE_M` toward the eye of it (the Map; the lead's ruling of
+          // Dec 7, 2026, 7:13 PM MT), never further, and the cloud's middle stays over its box, so the rain finds its cloud.
           expect(topOf(rain), at).toBeCloseTo(lowOf(cloud), 9);
           expect(rain.at.position[0], at).toBeCloseTo(cloud.at.position[0], 9);
-          expect(rain.at.position[2], at).toBeCloseTo(cloud.at.position[2], 9);
+          const toEye = rain.at.position[2] - cloud.at.position[2];
+          expect(toEye, at).toBeGreaterThanOrEqual(-NEAR);
+          expect(toEye, at).toBeLessThanOrEqual(FALL_TOWARD_EYE_M + NEAR);
+          expect(toEye, at).toBeLessThan((rain.box[2] * rain.at.scale[2]) / 2);
           expect(rain.box[0], at).toBeLessThanOrEqual(cloud.box[0] * cloud.at.scale[0]);
           // The word: a number on every frame, between its ends, one way, no step.
           const word = rain.values[FALL_BOXED_VALUE] as number;
