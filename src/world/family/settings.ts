@@ -879,9 +879,9 @@ export const CLOUD = {
   // with little left between the two lines (`amount` 0.6 to 1.5, `wideShare` 0.02 to 0.04, `bandShare` 0.45 to 0.1). The small scale's two are not moved.
   // `smokeWidthShare` (the ruling's term 1): the storm's dark cloud keeps the width its wall had (the picture's MON is 5 | 6 px, U4 drew it 12 | 10); the cream and the rest are the white cloud's.
   tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smokeWidthShare: 0.032, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
-  /** The wall's colour (U4): the picture's cream by the three settings the glass already has. `tint`: the bright lines' colour (the glass's `rimTint`); `facing`: the share of the rim that follows the
-   * face's turn and its floor (`rimFacing`); `farShare`: the far wall in the same cream, whole (`rimFar`). The cloud's alone: the glass's own, and the big cloud's, are not moved. */
-  wall: { tint: [1, 0.86, 0.7], facing: { share: 0.4, floor: 0.6 }, farShare: 1 },
+  /** The wall's colour (U4): the picture's cream by the three settings the glass already has. `rimTint`: the bright lines' colour; `rimFacing`: the share of the rim that follows the
+   * face's turn and its floor; `rimFar`: the far wall in the same cream, whole. Named as the glass names them: the dress takes the row as it is. The cloud's alone: the glass's own, and the big cloud's, are not moved. */
+  wall: { rimTint: [1, 0.86, 0.7], rimFacing: { share: 0.4, floor: 0.6 }, rimFar: { rgb: [1, 0.86, 0.7], share: 1 } },
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the

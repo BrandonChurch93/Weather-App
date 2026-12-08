@@ -12,10 +12,10 @@ const cloudOf = (code: Parameters<typeof iconPieces>[0], scale: 'medium' | 'smal
 
 describe('family-wall: the cloud\'s wall in the picture\'s cream', () => {
   it('the three settings are the cloud\'s own, handed to the one glass by its dress at both scales', () => {
-    expect(CLOUD.wall).toEqual({ tint: [1, 0.86, 0.7], facing: { share: 0.4, floor: 0.6 }, farShare: 1 });
+    expect(CLOUD.wall).toEqual({ rimTint: [1, 0.86, 0.7], rimFacing: { share: 0.4, floor: 0.6 }, rimFar: { rgb: [1, 0.86, 0.7], share: 1 } });
     for (const scale of ['medium', 'small'] as const) for (const code of ['I12', 'I03', 'I17'] as const) {
       const dress = dressOf(cloudOf(code, scale), scale);
-      expect([dress.rimTint, dress.rimFacing, dress.rimFar], `${code} ${scale}`).toEqual([CLOUD.wall.tint, CLOUD.wall.facing, { rgb: CLOUD.wall.tint, share: CLOUD.wall.farShare }]);
+      expect([dress.rimTint, dress.rimFacing, dress.rimFar], `${code} ${scale}`).toEqual([CLOUD.wall.rimTint, CLOUD.wall.rimFacing, CLOUD.wall.rimFar]);
     }
   });
   it('no other body takes them: the sun, the drops and the bolt keep the glass\'s own, and the glass\'s own are not moved', () => {

@@ -47,8 +47,8 @@ export interface IconPiece {
   sheen?: number;
   /** A solid: a glint of its own in place of its size's (the Moon screen's ball, `MOON_BALL.screen.ball`). */
   glint?: { gain: number; tight: number };
-  /** The cloud's wall (`CLOUD.wall`): the glass's `rimTint`, `rimFacing` and `rimFar`, by the dress. */
-  wall?: { tint: readonly [number, number, number]; facing: { share: number; floor: number }; farShare: number };
+  /** The cloud's wall (`CLOUD.wall`): the glass's `rimTint`, `rimFacing` and `rimFar`, handed to the dress as they are. */
+  wall?: Pick<GlassDressOptions, 'rimTint' | 'rimFacing' | 'rimFar'>;
   /** A solid with a body: the share of its read that keeps no image, its bright lines' amount, whether it carries the sun's fire (a ball `acrossM` wide about its origin), and the balls of its white body with its brightness. */
   blur?: number; rim?: number; rimThin?: number; tube?: { sunShare?: number; inShare: number; amount: number; wideShare: number; bandShare?: number; widthM?: number; footShare?: number; sideLean?: number; lobes?: { centreTimes: number; radiusTimes: number; joinM: number } }; fire?: boolean; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; thinBright?: number; rimSoft?: number; facet?: number; sunEven?: number; near?: number; billow?: number; shade?: number };
 }
@@ -155,15 +155,14 @@ export function dressOf(piece: IconPiece, scale: Scale, fire = 1, mirror = false
   if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
   if (piece.sheen !== undefined) solid.sheen = piece.sheen;
   if (piece.tube !== undefined) solid.tube = piece.tube;
-  // The cloud's wall in its own cream (`CLOUD.wall`): the glass's three settings, no text of its own.
-  if (piece.wall) { solid.rimTint = piece.wall.tint; solid.rimFacing = piece.wall.facing; solid.rimFar = { rgb: piece.wall.tint, share: piece.wall.farShare }; }
   if (piece.inner !== undefined) solid.inner = { own: piece.inner.own };
   if (piece.parts !== undefined) solid.pieceLook = true;
   if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow * fire * led.glow, SUN.glow * fire * led.glow, SUN.glow * fire * led.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach * led.glowReach, root: SUN.rayLight * led.rayLight, rootReach: SUN.rayLightReach * led.rayLightReach, rootPale: SUN.rayPale, rootEdge: SUN.rayEdge, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, raySide: SUN.raySide, mirror: SUN.ballMirror, under: SUN.glowUnder, coreReach: SUN.coreReach, coreLeast: SUN.coreLeast, coreAt: SWIRL_AT, arms: NO_ARMS, swirl: SUN.swirl };
   // The ball's seed bubbles: cast in the glass at shares of the ball's radius, drawn by the glass's own `bubbles`.
   if (piece.fire && piece.acrossM) { const r = piece.acrossM / 2; solid.bubbles = { at: SUN.bubbles.at.map((b) => [b[0] * r, b[1] * r, b[2] * r, b[3] * r] as const), gain: SUN.bubbles.gain, fill: SUN.bubbles.fill, rim: SUN.bubbles.rim, tight: SUN.bubbles.tight }; }
   if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun, ...(piece.milk.fill ? { fill: piece.milk.fill } : {}), ...(piece.milk.thinBright ? { thinBright: piece.milk.thinBright } : {}), ...(piece.milk.rimSoft ? { rimSoft: piece.milk.rimSoft } : {}), ...(piece.milk.facet ? { facet: piece.milk.facet } : {}), ...(piece.milk.sunEven ? { sunEven: piece.milk.sunEven } : {}), ...(piece.milk.near ? { near: piece.milk.near } : {}), ...(piece.milk.billow ? { billow: piece.milk.billow } : {}), ...(piece.milk.shade ? { shade: piece.milk.shade } : {}) };
-  return solid;
+  // The cloud's wall in its own cream (`CLOUD.wall`): the glass's three settings by their own names, no text of its own.
+  return { ...solid, ...piece.wall };
 }
 
 /** The lit share a code names, where the code is the Moon screen's ball's (a number, see `codeOf`); not a number for every other code. */
