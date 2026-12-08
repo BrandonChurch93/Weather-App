@@ -62,8 +62,17 @@ const WAIT_MS = 300000;
 const ASK_MS = 50;
 /** src/app/warm.ts, `WARM_LIVE_SLICE_SECONDS`, in ms: what a slice behind the live page should cost on a card. Logged against, never asserted. */
 const LIVE_SLICE_MS = 4;
-/** The film's frames a capture page goes on to after its first, until one draws a part its first list did not hold. */
-const FILM_ON = [500, 900, 1300, 1700, 2100];
+/**
+ * The scenes a capture page of `/now` goes on to after its first frame (the runtime's `setAddress`: an address, the
+ * address's own world time, a motion time in bars), each a screen that draws parts the first list of `/now` does not
+ * hold. `checked`: its three lines are checks. Not checked: a READING beside them, logged (the lead's word of Dec 7,
+ * 2026, 7:52 PM MT: `/map` joins the check when its pixels are equal on the three sizes). MEASURED Dec 7, 2026: the
+ * film's own frames never left the first scene on this page (no cue sheet is set, so `frame(n)` only moves the bar:
+ * frames 0 to 2400 by hundreds drew the same six parts, all listed), so the five frames this once walked proved nothing.
+ */
+const NEXT_SCENES = [{ address: '/storm', checked: true }, { address: '/map', checked: false }];
+/** The motion time the next scene is put at, bars: the same on the page going on and on the fresh one. */
+const NEXT_BARS = 8;
 /** `made-early`: the frames drawn at rest on a screen of the walk before its counts are read. */
 const FRAMES_AT_REST = 3;
 const WALK = ['now', 'map', 'storm', 'places'];
@@ -301,34 +310,38 @@ await withApp(async ({ browser, origin }) => {
         record[`capture-whole-${size}`] = lean(one);
         await app.close();
       }
-      // A capture page that goes on to another scene (the film): the first frame that shows a part its list did not
-      // hold draws it whole. Its pixels are those of a fresh page that met every part first and drew that frame alone.
-      {
-        const app = await openCapture(browser, origin, format, '', '', countMade);
+      // A capture page that goes on to another scene: the frame that first shows parts its list did not hold draws
+      // them whole. Its pixels are those of a fresh page that met every part first and drew that frame alone.
+      for (const next of NEXT_SCENES) {
+        const say = next.checked ? check : (ok, text) => console.log(`     READ, not a check yet (${ok ? 'holds' : 'DOES NOT HOLD'}): ${text}`);
+        const app = await openCapture(browser, origin, format, '', 'now', countMade);
         const first = await app.page.evaluate(readPage);
         await app.page.evaluate(() => window.drawn.frame(0));
-        let on = null;
-        for (const frame of FILM_ON) {
-          await app.page.evaluate((n) => window.drawn.frame(n), frame);
-          const now = await app.page.evaluate(readPage);
-          const fresh = (now.drew ?? []).filter((part) => !first.warm.listed.includes(part));
-          if (fresh.length > 0) { on = { frame, fresh, hash: await app.page.evaluate(() => window.drawn.pixelHash()), made: now.madeLoose }; break; }
+        const goOn = ({ address, bars }) => window.drawn.setAddress(address, null, bars).then(() => window.drawn.pixelHash());
+        const going = await app.page.evaluate(goOn, { address: next.address, bars: NEXT_BARS });
+        const now = await app.page.evaluate(readPage);
+        const fresh = (now.drew ?? []).filter((part) => !first.warm.listed.includes(part));
+        const where = `capture ${size}, going on from /now to ${next.address}`;
+        say(fresh.length > 0, `${where}: the next scene draws a part the first list did not hold (${fresh.join(', ') || 'none'}; ${(now.drew ?? []).length} parts drawn, ${first.warm.listed.length} listed)`);
+        const whole = await openCapture(browser, origin, format, 'warm=whole', 'now', countMade);
+        const alone = await whole.page.evaluate(goOn, { address: next.address, bars: NEXT_BARS });
+        say(alone === going, `${where}: the frame has the pixels of a fresh page that met every part first (${going.slice(0, 12)} going on, ${alone.slice(0, 12)} fresh and whole)`);
+        console.log(`     MADE at first use on the way to ${next.address}: ${told(now.madeLoose)}`);
+        if (alone !== going) {
+          // The pair of stills, for the eye: the page going on, and the fresh one.
+          const at = (name) => join(ROOT, 'out', 'work', 'warm-door', `next-${size}-${next.address.slice(1)}-${name}.png`);
+          mkdirSync(join(ROOT, 'out', 'work', 'warm-door'), { recursive: true });
+          await app.page.screenshot({ path: at('going') });
+          await whole.page.screenshot({ path: at('fresh') });
+          console.log(`     the pair of stills: ${at('going')}, ${at('fresh')}`);
         }
-        const where = `capture ${size}, the film`;
-        check(on !== null, `${where}: a later frame draws a part the first list did not hold (${on ? `frame ${on.frame}: ${on.fresh.join(', ')}` : `none of frames ${FILM_ON.join(', ')} did`})`);
-        if (on !== null) {
-          const whole = await openCapture(browser, origin, format, 'warm=whole', '', countMade);
-          await whole.page.evaluate((n) => window.drawn.frame(n), on.frame);
-          const hash = await whole.page.evaluate(() => window.drawn.pixelHash());
-          check(hash === on.hash, `${where}: frame ${on.frame}, the first to show ${on.fresh.join(', ')}, has the pixels of a fresh page that met every part first (${on.hash.slice(0, 12)} going on, ${hash.slice(0, 12)} fresh and whole)`);
-          console.log(`     MADE at first use on the way to frame ${on.frame}: ${told(on.made)}`);
-          check(whole.outside.length === 0 && whole.errors.length === 0, `${where}, fresh and whole: no error and no call outside (${whole.errors[0] ?? whole.outside[0] ?? 'none'})`);
-          await whole.close();
-        }
-        check(app.outside.length === 0 && app.errors.length === 0, `${where}: no error and no call outside (${app.errors[0] ?? app.outside[0] ?? 'none'})`);
-        record[`film-${size}`] = { listed: first.warm.listed, on };
+        say(whole.outside.length === 0 && whole.errors.length === 0, `${where}, fresh and whole: no error and no call outside (${whole.errors[0] ?? whole.outside[0] ?? 'none'})`);
+        say(app.outside.length === 0 && app.errors.length === 0, `${where}: no error and no call outside (${app.errors[0] ?? app.outside[0] ?? 'none'})`);
+        record[`next-${size}-${next.address.slice(1)}`] = { listed: first.warm.listed, drew: now.drew, fresh, going, alone, made: now.madeLoose };
+        await whole.close();
         await app.close();
       }
+
       // In capture with the stand-in drawer: the world has no door to meet, nothing is listed, no slice runs.
       if (size === 'desktop') {
         const app = await openCapture(browser, origin, format, 'drawer=standins', 'now', countMade);
