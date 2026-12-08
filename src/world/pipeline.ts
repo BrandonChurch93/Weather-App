@@ -391,7 +391,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The sky's panorama: drawn once a frame, read by the glass, the vapour, the rain and the crowns as one texture read.
   // The far sky and the sea's own mirror keep the sky by formula, per ray.
   const pano = createPanorama({ halfFloat: floatOk });
-  const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...nearU, ...pano.uniforms,
+  const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uVLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...nearU, ...pano.uniforms,
     // seam (vapour): the line the frame's brightest flash lies along, its two ends in the world's own frame, and the light whole on it; all 0 where no flash gives light (./light/bolt.ts, flashLine). Written in the part `light`; read by a text that declares them.
     uFlashLine: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uFlashWhole: { value: new THREE.Vector3() } };
   let baseSteps = (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout]) * (capture ? 1 : VAPOUR.levelSteps[level]);
@@ -672,7 +672,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
 
   function state(bars: number, worldMs: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats), restDeg: number = headingDeg) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
-    envU.uLoop.value = p;
+    envU.uVLoop.value = envU.uLoop.value = p;
     // The sun and the moon stand where the instant and the place put them (DATA.md section 5).
     const ms = worldMs ?? momentMin * 60000;
     lit = lightOf({ worldMs: ms, place: at, camera: { headingDeg } });
@@ -977,6 +977,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
     const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
     state(frame.motionBars, frame.worldMs, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving), skyRestDeg(frame.air, (name) => (config.kinds as Record<string, { headingDeg?: number } | undefined>)[name]?.headingDeg, frame.camera.headingDeg));
+    // seam (vapour), by the lead's ruling of Dec 7, 2026, 2:24 PM MT: the vapour's own share of its loop. As uLoop at
+    // full motion; under the reduced word (law M10) at half rate, closing over two loops.
+    if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;
     setSkyShade(skyU, frame.shade, rtH, pr, frame.camera, rtW / pr, undefined, frame.air); // the soft shade behind the type: the scene's one field (./shared/shade.ts), filled once a frame
     // The frame's lightning, from its running events: where the cloud stands, by the exposure of the hour. None where no sculpture stands or no flash gives light.
     flashes = flashesOf(frame, seed, MOTION.beatsPerBar, config.motion.liveBeatSeconds);

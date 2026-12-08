@@ -294,7 +294,8 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // moved against the body by `travel` lengths of the still read's tile a loop, and the masses and the mass's box
       // are moved with it: the body holds its place and its shape in the world and its read passes through it. Every
       // read's tile divides the still read's, so at the loop's end the picture is the one it began with.
-      const loop = +(frame.uLoop?.value as number) || 0, t = bodyTravel(given.travel ?? 0, loop, made.own.uVTile.value as number);
+      // The share is the vapour's own (uVLoop: the loop's at full motion, half rate over two loops under the reduced word), so the travel and the stepping masses take the reduced form with the text.
+      const loop = +(frame.uVLoop?.value as number) || 0, t = bodyTravel(given.travel ?? 0, loop, made.own.uVTile.value as number);
       // The read travels left to right (MOTION 3.12): the march's frame goes the other way, and the masses and the mass's box with it.
       inv.elements[12] -= t; (made.own.uVMassC.value as THREE.Vector3).x = -t;
       made.own.uVTravel.value = +!!given.travel; // and its heads go with the read: no round of their own (../glass/vapour.ts, vSway)
