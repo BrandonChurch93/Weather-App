@@ -20,6 +20,10 @@
 // extreme points live beside the tool (tools/lib/framing-land.json, the slab's own metres; nothing of them is in the page) and
 // are placed by the staged slab and seen by the staged camera (`landBox`). tests/tools-framing-land.test.ts recomputes them
 // from the land's data.
+// The Map's BAR is one picture, Map Rain (row 09, the config's; the lead's ruling of Dec 8, 2026, 12:24 PM MT): the four Map
+// pictures do not hold the land at one place, so under each of rows 10 to 12 a NOTE says that picture's own firm sides minus
+// Map Rain's (the row keeps them as `minusBar`), and under the last the spread of the four. A note is never a failure
+// (tools/lib/framing-bar.mjs).
 //
 // HOW IT COUNTS, and what that is worth (the counting and its settings are tools/lib/framing-count.mjs).
 // - The picture is drawn at the reference frame's size in CSS px, so every
@@ -78,6 +82,7 @@ import { readJson, ROOT } from './lib/facts.mjs';
 import { heroBox, landSeen, objectCorners } from './lib/framing-box.mjs';
 import { countPixels, setOf } from './lib/framing-count.mjs';
 import { cutAtFrame, NO_HERO, SCREENS } from './lib/framing-screens.mjs';
+import { MAP_BAR_ROW, barNote, minusBar, spreadNote } from './lib/framing-bar.mjs';
 
 const WEAK_AGREE = 0.35;
 /** The crop for marking a side by hand: CROP_MARGIN_PX each way across the config's side and CROP_ALONG_PX each way along it, drawn CROP_TIMES larger, a ruler line every GRID_PX and a figure every GRID_LABEL_PX (CSS px of the reference frame). */
@@ -286,6 +291,16 @@ try {
     rows.push(row);
     const show = (b) => (b ? `${b.x0 ?? '?'}..${b.x1 ?? '?'} x ${b.y0 ?? '?'}..${b.y1 ?? '?'}` : 'none');
     console.log(`${layout} ${String(screen.n).padStart(2, '0')} ${screen.label}: horizon config ${held.horizonY ?? 'none'}, picture ${picture.horizon ?? 'none'} (${picture.horizonHow}), stand-in ${frame.camera.horizonY ?? 'none'}, stand-in minus picture ${row.standInMinusPicture.horizon ?? 'n/a'} | box config ${show(held.box)}, picture ${show(picture.box)}, stand-in ${show(row.standIn.box)}, stand-in minus picture ${row.standInMinusPicture.box ? show(row.standInMinusPicture.box) : 'n/a'}, stand-in minus config ${row.standInMinusConfig.box ? show(row.standInMinusConfig.box) : 'n/a'} (tolerance ${round(tol) ?? 'n/a'})`);
+    if (screen.land) {
+      // The Map's bar is one picture, Map Rain (tools/lib/framing-bar.mjs): the other three are said against it, as a note.
+      const bar = rows.find((one) => one.layout === layout && one.n === MAP_BAR_ROW);
+      if (bar && bar !== row && minusBar(row, bar)) {
+        row.minusBar = minusBar(row, bar);
+        console.log(barNote(row, bar));
+      }
+      const maps = rows.filter((one) => one.layout === layout && SCREENS.some((other) => other.land && other.n === one.n));
+      if (bar && maps.length > 1 && maps.some((one) => one.counted.box) && maps.length === jobs.filter((job) => job.layout === layout && job.screen.land).length) console.log(spreadNote(maps));
+    }
     if (byObject) {
       // The stand-in's box by object: every staged object the pattern takes, its own box, its box minus the config's, and
       // the sides of the whole stand-in's box that it sets (so an excess or a lack is named by the object that makes it).
