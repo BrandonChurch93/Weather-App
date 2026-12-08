@@ -44,7 +44,12 @@
 //   px of that one climb or fall. (Until Dec 8, 2026 it was the steepest step
 //   of the reach: on glass that is the wall's inner edge, a few px inside the
 //   hero's own side. tests/tools-framing-finder.test.mjs holds it on approved
-//   iPhone 08.) Where nothing steps so, the steepest place stands. A side
+//   iPhone 08.) Where nothing steps so, the steepest place stands. A LABEL OF
+//   THE INTERFACE is left out first: a pill (two thin flat lines of light,
+//   one under the other, a flat fill inside) is no part of the hero, and what
+//   lies in its box is not counted (until Dec 8, 2026 a city's pill past the
+//   Map's slab was read as the slab's side); a row says how many were left
+//   out (`labelsLeftOut`). A side
 //   is the outermost such place over the rows (or columns) of the box (the
 //   OUTER_SHARE percentile, so a few stray lines do not set it), in edge
 //   coordinates: the first hero pixel on the left and top, one past the last
@@ -258,6 +263,7 @@ try {
         picture.box[sideName] = mark[sideName] ?? counted.box[sideName].at;
         picture.boxHow[sideName] = mark[sideName] !== undefined ? 'hand' : counted.box[sideName].why;
       }
+      picture.labelsLeftOut = counted.labels.length;
     }
     const tol = held.box ? tolerance(held.box) : null;
     const minus = (a, b) => (a === null || a === undefined || b === null || b === undefined ? null : round(a - b));
