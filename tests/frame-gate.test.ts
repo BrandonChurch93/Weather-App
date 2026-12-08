@@ -51,15 +51,43 @@ describe('the frame gate', () => {
     expect(got.drawn.length).toBeLessThanOrEqual(20);
   });
 
-  it('`auto` on a slow card: at most the first frames queue, then it holds as `wait` does', () => {
+  it('`auto` on a slow card: no frame queues, from the first; it holds as `wait` does', () => {
     const got = run('auto', 0.5, every(1 / 60, 600));
-    // Until a frame has stood longer than the bound the ticks draw (three here; a browser lets fewer through).
-    expect(got.drawn.slice(0, 3)).toEqual([0, 1 / 60, 2 / 60]);
-    expect(got.drawn[3]).toBeGreaterThan(1.4);
-    expect(Math.max(...got.shownAfter.slice(3))).toBeCloseTo(0.5, 9);
-    expect(got.mostInFlight).toBe(2);
+    // Until one frame has been measured `auto` is `wait`: the second frame is drawn when the first has ended.
+    expect(got.drawn[0]).toBe(0);
+    expect(got.drawn[1]).toBeCloseTo(0.5, 9);
+    expect(Math.max(...got.shownAfter)).toBeCloseTo(0.5, 9);
+    expect(got.mostInFlight).toBe(0);
     expect(got.read.tookSeconds).toBeGreaterThan(FRAME_GATE_SLOW_SECONDS);
     expect(got.read.held).toBeGreaterThan(500);
+  });
+
+  it('`auto`, until one frame has been measured, acts as `wait`: no second frame while the first is in flight', () => {
+    // The gate's start (the lead's order of Dec 7, 2026, 8:33 AM MT). At the second tick no frame has been measured
+    // and the first frame's fence, set at the end of its own long draw, has stood a few ms: neither of `auto`'s two
+    // reasons to hold could be true there on any card, so two heavy frames were in flight at once at the start.
+    let now = 0;
+    let endsAt = 0;
+    const gate = createFrameGate<number>('auto', FRAME_GATE_SLOW_SECONDS, { set: () => endsAt, ended: (at) => now >= at, drop: () => undefined }, () => now);
+    const tick = (at: number, frameSeconds: number): boolean => {
+      now = at;
+      if (!gate.mayDraw()) return false;
+      endsAt = now + frameSeconds;
+      gate.drew();
+      return true;
+    };
+    expect(tick(0, 6)).toBe(true); // the first frame: six seconds on the card
+    expect(tick(0.004, 6)).toBe(false); // the next tick, at once after it: held, where it drew before
+    expect(gate.read()).toEqual({ mode: 'auto', inFlight: 1, tookSeconds: null, held: 1 });
+    expect(tick(0.02, 6)).toBe(false);
+    expect(tick(5.99, 6)).toBe(false);
+    expect(gate.read().inFlight).toBe(1);
+    expect(tick(6, 0.004)).toBe(true); // the first is seen ended: the second frame is drawn at that tick
+    expect(gate.read().tookSeconds).toBeCloseTo(6, 6);
+    // On a card that keeps up the first frame has ended by the next tick: nothing is held, at the start or after.
+    const quick = run('auto', 0.004, every(1 / 60, 4));
+    expect(quick.drawn).toEqual(every(1 / 60, 4));
+    expect(quick.read.held).toBe(0);
   });
 
   it('`auto` on a card that keeps up holds no tick back', () => {
@@ -92,7 +120,7 @@ describe('the frame gate', () => {
       return true;
     };
     expect(tick(0, 3)).toBe(true); // a first frame that compiles for three seconds
-    expect(tick(0.016, 0.004)).toBe(true); // not measured yet
+    expect(tick(0.016, 0.004)).toBe(false); // not measured yet: as `wait`
     expect(tick(3, 0.004)).toBe(true); // the first is seen ended: slow, so the gate holds from here
     expect(tick(3.001, 0.004)).toBe(false);
     expect(tick(3.016, 0.004)).toBe(true); // that one took 16 ms: the gate lets go
