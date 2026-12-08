@@ -53,6 +53,15 @@ describe('Tornado\'s funnel and spiral', () => {
     for (const dress of [funnelDress(0.09, 0.3), spiralDress(0.263)]) expect(dress).toMatchObject({ body: 'solid', noDepth: true, rim: 0, blur: 0 });
   });
 
+  it('the spiral is cut by the cloud\'s own glass: its card covers the cloud, stands a cloud\'s height behind its masses, and is drawn only where a body wrote its depth before it; the funnel is not', () => {
+    expect(spiralDress(0.263).inside).toBe(true);
+    expect(funnelDress(0.09, 0.3).inside).toBeUndefined();
+    expect(read('src/world/glass/dress.ts')).toContain('if (opts.inside) m.depthFunc = THREE.GreaterDepth;');
+    expect(pipeline).toContain('const wide = 2 * cloudH;');
+    expect(pipeline).toContain('makeRotationZ(-turn / 2)), [capLean.makeTranslation(0, 0, -cloudH)]);');
+    expect(TORNADO.spiral).not.toHaveProperty('card');
+  });
+
   it('the spiral is drawn last in the glass pass, after the scene with the cloud in it is copied behind', () => {
     const copy = pipeline.indexOf('r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);\n      call(\'glass\', rtScene, false, near);');
     expect(copy).toBeGreaterThan(pipeline.indexOf('call(\'glass\', rtScene, false, far.length + near.length > 0 ? inGlass.filter((d) => !far.includes(d) && !near.includes(d)) : inGlass);'));

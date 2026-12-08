@@ -18,8 +18,8 @@ export const TORNADO = {
   // The spiral: its radius, a share of the cloud's height, and how many times as wide as high it lies; two arms of
   // masses: a mass's step of turn in radians, the first one's distance from the middle and the step of it, its soft
   // radius and the step of that, shares of the radius; the heart's masses at the middle, how many and their soft radius
-  // from the least to the most, shares of the radius; its card's width in radii.
-  spiral: { radius: 0.4, wide: 2, masses: 24, turn: 0.215, from: 0.12, out: 0.025, soft: 0.06, softer: 0.004, heart: [12, 0.02, 0.1], card: 2.8 },
+  // from the least to the most, shares of the radius. Its card is the draw's (two heights of the cloud, behind it).
+  spiral: { radius: 0.4, wide: 2, masses: 24, turn: 0.215, from: 0.12, out: 0.025, soft: 0.06, softer: 0.004, heart: [12, 0.02, 0.1] },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
@@ -52,5 +52,5 @@ export function funnelDress(widthM: number, heightM: number): GlassDressOptions 
 /** How the spiral is dressed for a cloud `heightM` high: the masses of its two arms, half a turn apart, each arm winding out from the middle. */
 export function spiralDress(heightM: number): GlassDressOptions {
   const s = TORNADO.spiral, R = s.radius * heightM;
-  return { body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, milk: { lobes: [...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm + s.turn * k), R * (s.from + s.out * k) * Math.sin(arm + s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms } };
+  return { body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, milk: { lobes: [...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm + s.turn * k), R * (s.from + s.out * k) * Math.sin(arm + s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms } };
 }

@@ -910,9 +910,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         const k = TORNADO.funnel.lean;
         funnel.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.set(1, k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)).multiply(capTmp.makeRotationY(a)), [capTmp.makeRotationY(-a).multiply(capLean.set(1, -k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1))]);
       } else {
-        const wide = TORNADO.spiral.card * TORNADO.spiral.radius * cloudH;
+        const wide = 2 * cloudH; // the card covers the cloud whole and stands a cloud's height behind the masses: the cloud's own depth cuts the spiral (the dress's `inside`)
         spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH));
-        spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.makeScale(TORNADO.spiral.wide, 1, 1)).multiply(capTmp.makeRotationZ(-turn / 2)));
+        spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.makeScale(TORNADO.spiral.wide, 1, 1)).multiply(capTmp.makeRotationZ(-turn / 2)), [capLean.makeTranslation(0, 0, -cloudH)]);
       }
     }
     if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {

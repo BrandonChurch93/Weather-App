@@ -169,6 +169,8 @@ export interface GlassDressOptions {
   blur?: number;
   /** True: the body writes no depth, so nothing drawn after it is hidden by it (a card of clear glass that carries masses alone, ./tornado.ts: what is drawn later behind its clear part is still seen). */
   noDepth?: boolean;
+  /** True: the body is drawn only where a body that wrote its depth stands before it (a card that stands behind the large cloud's glass shows its masses within the cloud's outline alone, ./tornado.ts). */
+  inside?: boolean;
   /** A solid only: the bright lines' amount on this body (the lit rim); 1 where none is given. */
   rim?: number;
   /** A solid with a body only: the power that thins its bright lines toward the outline (1: as the glass has them). */
@@ -439,7 +441,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const cut: Uniforms | null = opts.waterCut ? { uWaterCut: { value: new THREE.Vector2(opts.waterCut.levelM, opts.waterCut.softPx) } } : null;
   const made = new WeakMap<Uniforms, Record<GlassPass, THREE.ShaderMaterial>>();
   const all: THREE.ShaderMaterial[] = [];
-  const mk = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; if (opts.noDepth) m.depthWrite = false; all.push(m); return m; };
+  const mk = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; if (opts.noDepth) m.depthWrite = false; if (opts.inside) m.depthFunc = THREE.GreaterDepth; all.push(m); return m; };
   const materials = (u: Uniforms) => {
     let m = made.get(u);
     if (!m) {
