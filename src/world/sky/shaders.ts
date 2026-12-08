@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, STARS, AURORA, AURORA_MAP, SHORE } from './constants';
+import { AIR, BANK, DAY_HEAPS, CIRRUS, CLEAR_DAY, DECK, DECK_RELIEF, DECK_SHEET, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, NIGHT_BROKEN, STARS, AURORA, AURORA_MAP, SHORE } from './constants';
 import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
@@ -107,6 +107,8 @@ uniform float uDusk;
 uniform vec3 uClearDay, uClearDayLow, uHeaps;
 // How much of the high cloud's streaks the kind has now (CIRRUS).
 uniform float uCirrus;
+// How much of the night's broken cloud the kind has (NIGHT_BROKEN).
+uniform float uNightBroken;
 uniform vec3 uZenithLight, uHorizonLight, uSeaUp;
 uniform float uLoop;
 uniform sampler3D uNoise;
@@ -819,6 +821,17 @@ vec3 skySharp(vec3 d){
       wisp *= 1.0 - stands;
     }
     col += uSunSeen * (${f(CIRRUS.white)} * uCirrus * wisp * mix(${f(CIRRUS.fibreLeast)}, 1.0, fibre));
+  }
+  // The night's broken cloud (NIGHT_BROKEN): small cloud in one thin layer, met once where the sight line crosses
+  // it; q is that place in km. The slow field says where the cloud gathers and stands still; the finer field tears
+  // it into small soft pieces and billows over the loop. A piece hides the stars and the night's ground by its own
+  // share, the night's own share bringing it in, and sends its pale light in their place, a little more at its
+  // thin side. The sharp sky's alone, as the stars are.
+  if(uNightBroken > 0.0 && d.y > 0.0){
+    vec3 up = skyTurn(d);
+    vec2 q = up.xz * ${f(NIGHT_BROKEN.baseKm)} / (up.y + ${f(Math.sqrt(NIGHT_BROKEN.baseKm / (2 * AURORA.earthKm)))});
+    float shred = smoothstep(${f(NIGHT_BROKEN.cut[0])}, ${f(NIGHT_BROKEN.cut[1])}, texture(uNoise, vec3(q / vec2(${NIGHT_BROKEN.tileKm.map(f).join(', ')}), 0.5)).r) * smoothstep(${f(NIGHT_BROKEN.fine[0])}, ${f(NIGHT_BROKEN.fine[1])}, texture(uNoise, vec3(q / vec2(${NIGHT_BROKEN.fineKm.map(f).join(', ')}), uLoop)).g) * smoothstep(${f(NIGHT_BROKEN.lowUp[0])}, ${f(NIGHT_BROKEN.lowUp[1])}, up.y);
+    col = mix(col, vec3(${NIGHT_BROKEN.lit.map(f).join(', ')}) * (1.0 + ${f(NIGHT_BROKEN.rim)} * (1.0 - shred)), shred * uNightBroken * skyNightOwn());
   }
   float open = 0.0;
   if(uDeckRelief.z > 0.0){

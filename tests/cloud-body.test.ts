@@ -676,4 +676,30 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     const coarse = makeVapourModel({ seed: 20261207, lobes, lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'fog-bank' });
     expect(scene.lobes.some((l) => Math.abs(coarse.density([l.x, l.y, l.z], 0.25) - rest.density([l.x, l.y, l.z], 0.25)) > 1e-3)).toBe(true);
   });
+  it('the bank\'s left chain is whole at every quarter of the loop: a travelling body\'s form stands, it does not go round and open a dip (the lead\'s ruling of 9:58 PM MT, Dec 7)', () => {
+    // The dip: along the left chain, how far the thinnest place lies under the lesser of the fullest place to its left and
+    // the fullest to its right, as a share of that lesser one. The masses and the read are placed as the drawer places them.
+    const ls = scene.lobes.map((l) => l.clone());
+    const y0 = scene.hull.middle.y - scene.hull.size.y / 2, hy = scene.hull.size.y, hz = scene.hull.size.z, NX = 41, NY = 8, NZ = 6;
+    const dipAt = (loop: number): number => {
+      const t = bodyTravel(FOG.travel!, loop, tileM), f = t && (Math.round(t / loop / (ls[1].x - ls[0].x)) || 1) * loop % 1;
+      const lobes = ls.map((l, i) => { const v = new THREE.Vector4().lerpVectors(l, ls[i + 1] || l, f); v.x -= t; return v.toArray(); });
+      const model = makeVapourModel({ seed: 20261207, lobes, lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'fog-bank', tileM, travelM: -t });
+      const thick: number[] = [];
+      for (let k = 0; k < NX; k += 1) {
+        const x = (-1.9 + 1.9 * k / (NX - 1) - scene.at[0]) / (scene.scale * scene.long) - t;
+        let sum = 0;
+        for (let j = 0; j < NY; j += 1) for (let i = 0; i < NZ; i += 1) sum += model.density([x, y0 + hy * (j + 0.5) / NY, -hz / 2 + hz * (i + 0.5) / NZ], loop);
+        thick.push(sum);
+      }
+      const even = thick.map((_, k) => (thick[Math.max(0, k - 1)] + thick[k] + thick[Math.min(NX - 1, k + 1)]) / 3), floor = 0.2 * even[NX - 1];
+      let dip = 0;
+      for (let k = 1; k < NX - 1; k += 1) { const peak = Math.min(Math.max(...even.slice(0, k)), Math.max(...even.slice(k + 1))); if (peak >= floor) dip = Math.max(dip, (peak - even[k]) / peak); }
+      return dip;
+    };
+    const dips = [0, 0.25, 0.5, 0.75].map(dipAt);
+    expect(dips.map((d) => +d.toFixed(2)).join(' ')).toBe(dips.map((d) => +Math.min(d, 0.3).toFixed(2)).join(' '));
+    // The march holds the same word as the model: the form's ring is read at the half loop where the body's read travels.
+    expect(VAPOUR_TEXT).toContain('* mix(uVLoop * 1.0, 0.5, uVTravel)) / ');
+  });
 });
