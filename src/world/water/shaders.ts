@@ -27,6 +27,13 @@ void main(){
   gl_FragColor = vec4(a, b) * ${f(WATER.tileGain, 2)} + 0.5;
 }`; }
 
+/**
+ * The side the short crests turn to (see settings, crestAcross), 1 or -1, from the heading the wave list runs toward
+ * (`windToRad` as ./trains.ts takes it: 0 away from the eye, positive to screen right). It is the side on which a
+ * face's turn across the view adds to its turn along it for the wind's own waves; on the other side the two cancel.
+ */
+export const crestSide = (windToRad: number): number => (Math.sin(windToRad) * Math.cos(windToRad) < 0 ? -1 : 1);
+
 export function backgroundFrag(levels: number, footTaps: readonly number[] = WATER.footTaps.desktop): string { return /* glsl */ `
 #define NL ${levels}
 #define TAPS ${WATER.columnTaps}
@@ -122,11 +129,10 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
 #endif
     vec2 chop = mix(uChop, uCloseChop, close); // see settings, closeChop
     vec2 sl = (slA * (chop.x / float(FOOTA)) + slB * (chop.y / float(FOOTB))) / ${f(WATER.tileGain, 2)};
-    // D227, the short crests (see settings, crestAcross): a face turned across the view, toward the sun's side, shows
-    // as one turned away from the eye by uCrest of that turn. The wind's waves alone: the rings stay round.
-    // The side turns through nothing over crestTurnDeg each way of the sun's bearing (see settings; fault 166): where
-    // it flipped at once the crests leaned one way left of the sun's column and the other way right of it, a step.
-    vec2 acrossV = vec2(-along.y, along.x); acrossV *= 2.0 * smoothstep(-${f(Math.sin((WATER.crestTurnDeg * Math.PI) / 180), 5)}, ${f(Math.sin((WATER.crestTurnDeg * Math.PI) / 180), 5)}, dot(safeNormalize2(uSunDir.xz), acrossV)) - 1.0;
+    // D227, the short crests (see settings, crestAcross): a face turned across the view shows as one turned away
+    // from the eye by uCrest of that turn. The wind's waves alone: the rings stay round. The side of the turn is
+    // the waves' own, the sign of uCrest (crestSide, below), one for the whole screen: never the sun's (the fan).
+    vec2 acrossV = vec2(-along.y, along.x);
     // The swell with the camera close (see settings, closeSwell): the long set read once more, uSwell.x times
     // longer, turned by its own angle and moved by its own offset so its crests are not the long set's, by the same
     // nearness. On a screen it is not read.

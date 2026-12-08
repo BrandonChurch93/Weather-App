@@ -274,18 +274,20 @@ export const WATER = {
   // (the sky changes with height), so every wave that shows is a level band the width of the frame, whatever the
   // wind: the lead's eye on iPhone, "long level pink streaks on a flat dark sheet, where the picture is a heaving
   // swell with short crests and dark hollows". The picture's sea is drawn as from higher up, where a face turned
-  // across the view shows too. `crestAcross`: the share of a face's turn across the view, toward the sun's side,
-  // that is read as a turn away from the eye, by layout; so the waves that run across the view show, slanted on
-  // the screen, and cut the level bands into short crests. Not a law of light: FITTED to approved iPhone 01 Now
-  // (tests/water-measure.mjs, nearLeft and nearRight). 0 is the plain mirror.
+  // across the view shows too. `crestAcross`: the share of a face's turn across the view that is read as a turn
+  // away from the eye, by layout; so the waves that run across the view show, slanted on the screen, and cut the
+  // level bands into short crests. Not a law of light: FITTED to approved iPhone 01 Now (tests/water-measure.mjs,
+  // nearLeft and nearRight). 0 is the plain mirror.
+  // The side of the turn is the waves' own (`crestSide` in ./shaders.ts: one sign, made once from the heading the
+  // wave list runs toward, the same over the whole screen and under every kind). Until Dec 7 it was the sun's side.
+  // Fault 166 (the lead, Dec 6, 10:58 PM MT; the sky's find): a straight upright step under the dial on iPad and
+  // iPhone, about 50 levels, where the sun's side changed at the column under the sun's bearing; mended then by a
+  // turn through nothing over 2 degrees. THE FAN (the lead, Dec 7; rays from the dial toward the eye on iPhone and
+  // iPad): on the side where the turn ran against the waves' own run the two turns cancelled and the crests smeared
+  // into rays; under rainbow the sun stands left and all was well, under the noon kinds it stands behind the camera
+  // and the right half was a fan. MEASURED (iPhone Now, frame 240): fog with the turn forced left, the fan gone;
+  // rainbow with it forced right, the fan there. A side taken from the sun is right under one sun only.
   crestAcross: { desktop: 0, ipad: 0.6, iphone: 1.0 },
-  // Fault 166 (the lead, Dec 6, 10:58 PM MT; the sky's find): a straight upright step in the sea under the dial on
-  // iPad and iPhone, about 50 levels. The cause: "toward the sun's side" flipped at once at the column under the
-  // sun's bearing, so the crests leaned one way left of it and the other way right of it. `crestTurnDeg`: the side
-  // turns through nothing over this many degrees each way of the sun's bearing (and of the bearing opposite it);
-  // outside that strip it is whole, as it was, and the sea's bytes are the same. In the strip's middle the crests
-  // lie level, as with `crestAcross` 0.
-  crestTurnDeg: 2,
   // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
   // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
   // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the
