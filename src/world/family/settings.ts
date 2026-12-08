@@ -939,6 +939,24 @@ export const MOON_BALL = {
   // By eye on the night row beside the three pictures (Dec 6, 2026, 6:46 PM MT): the wide low bell ([0.2, -0.2], radius 1.2, amount 0.55) was a flat matte grey disc. A tighter one high on the lit part gives the
   // pearl a ball's form, brightest above and falling off below. Toward the clear half ([-0.25, 0.25]) the light stood as a grey haze in the clear glass; at radius 0.55 with amount 1.2 a hard lit ball with a black foot.
   light: { at: [0.2, 0.25] as readonly [number, number], radius: 0.8, amount: 0.85, gleamHalf: 1 },
+  /**
+   * THE MOON SCREEN'S BALL (the stage's row `moon-ball`; a seam the lead granted Dec 7, 2026, 11:22 AM MT; kit/spec/MOTION.md 6.5; approved Desktop 8, iPad 8, iPhone 8): the same clear ball as wide as its
+   * box, cut `fine` times finer (a large body of METHOD's table, hundreds of px across), and in it the lit part at the day's own share of the ball's face by area, on the right of a moon that
+   * grows and on the left of one that wanes: under `half`, I06's crescent between its outline and the terminator's half ellipse (geometry.ts, `crescentForm`); from `half` up the half ball,
+   * turned (as I37 to I39; a crescent that near the half has a line for its ellipse). `share`: the lit part's radius, of the ball's, so the clear wall is seen round it. `nearer`: the lit part
+   * is drawn nearer the eye along the eye's own line, smaller by as much: it is seen where it stands in the ball and the ball's front face, which writes its depth, does
+   * not hide it. A half ball by this many ball radii (over the ball's depth at the half ball's outline, 0.1); a crescent by `nearerFlat` and by the ball's depth at its inner edge (index.ts, `moonBallPieces`), so the stage's stars, half a ball's width nearer the eye than the ball's middle, stand before it while the moon is under 35 percent lit (a waning crescent of 36 to 47 percent reaches a star's place and stands before it: not mended). `least`: under this lit share nothing is lit and the ball is clear (a new moon, and a ball with no value). Starting numbers, first making.
+   * `ball`, `glass`: the ball's and the crescent's own glass at this size, by eye in five LAB stills of Desktop's Moon screen beside approved Desktop 8 (Dec 7, 2026, 12:50 to 12:56 PM MT). The first drawing wore
+   * the plates' dress (the small bodies' glint, gain 400, tight 60; the ball's rim 30, thinned by 6; I06's crescent): on a ball 830 px across the low sun's glint was a burning orange band a tenth of the ball
+   * wide down the whole left limb with a halo outside the outline, and the same line stood down the crescent's inner edge (rim at 0 and reach at 0.3 each left the band as it was: it was the glint). `glint`: at
+   * gain 40, tight 60 a soft warm arc and no burn; at 100 and 400 a short hot point with a small halo; between them. `rim`, `rimThin`: the outline as a fine line (the picture's). The crescent: no image
+   * through it (`blur` 1: the picture's is a solid pearl), its outline and its inner line quieter (`rim`, `tubeAmount`; at I06's 10 and 4 it stood as a sheet with two edges), its light whole.
+   * `pearlFine`: the crescent cut this many times finer than I06's (the lead's fault of Dec 7, 2026, 1:14 PM MT, the toothed top horn at three times the size): I06's cut is a plate icon's (72 stations by
+   * 24 round, for a body 100 px across); 990 px across, the outline's pale line and its cover stepped from one facet to the next and stood as teeth along the horn. Six LAB stills of Desktop's Moon screen
+   * (2:11 to 2:28 PM MT): the cover alone at 0, 0.5, 1.5 and 3 px left the teeth (at 3 the inner edge took dark notches); at 4 times the cut (288 by 96; 55,296 triangles where 3,456 stood, in the
+   * one draw) the line is even. The steps of one pixel that remain are the page's own. 2 and 3 were not drawn.
+   */
+  screen: { row: 'moon-ball', fine: 6, pearlFine: 4, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 60, tight: 150 } }, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
 };
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
