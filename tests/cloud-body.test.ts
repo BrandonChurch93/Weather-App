@@ -573,7 +573,7 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     expect(FOG.section).toBeGreaterThanOrEqual(1); // never shorter than the way straight through
     expect(bodyLen(scene)).toBe(s.length() * scene.scale); expect(bodyLen(scene, 1e9)).toBe(s.length() * scene.scale);
     // No other row has a section: the mist and the tower march their hull's diagonal, as they did.
-    for (const [name, row] of Object.entries(VAPOUR.bodies)) if (name !== 'fog-bank') expect(row.section, name).toBeUndefined();
+    for (const [name, row] of Object.entries(VAPOUR.bodies)) if (!row.long) expect(row.section, name).toBeUndefined(); // a row drawn long is a bank and is crossed as the fog's is (the hot haze and the cold sea smoke, Dec 8)
     const mist = bodyScene(shape(0.4, 0.1, 0.04), MIST);
     expect(bodyLen(mist, MIST.section)).toBe(mist.hull.size.length() * mist.scale);
   });
@@ -701,5 +701,74 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     expect(dips.map((d) => +d.toFixed(2)).join(' ')).toBe(dips.map((d) => +Math.min(d, 0.3).toFixed(2)).join(' '));
     // The march holds the same word as the model: the form's ring is read at the half loop where the body's read travels.
     expect(VAPOUR_TEXT).toContain('* mix(uVLoop * 1.0, 0.5, uVTravel)) / ');
+  });
+});
+
+// THE HAZE OFF THE HOT SEA AND THE SMOKE OFF THE COLD ONE (MOTION 3.17, 3.18; the lead's order of Dec 8, 2026: one head): two rows of
+// the same drawer and the same text, made as the fog's bank is: heaps on the floor of the box handed, joined, crossed, travelling.
+describe("the vapour's haze off the hot sea and smoke off the cold one: rows of heaps on the floor of the box handed", () => {
+  // The boxes as the stage hands them on Desktop Now (src/scenes/hot/settings.ts HAZE through inAir: 4 sculpture widths wide, a tenth of the
+  // sculpture's top high, 1 width deep; src/scenes/cold/settings.ts SEA_SMOKE through farAway: 100 degrees wide and 2 degrees high at 60 m,
+  // 0.02 of that deep), and each again at three times its size, so that no number here is a size of a box's own. The second keeps the
+  // first's form: a row's `long` is fitted to the form of the box it is handed, and a box of another form asks another (as the fog's).
+  const BOXES: Record<string, [number, number, number][]> = { 'hot-haze': [[1.54, 0.06, 0.385], [4.62, 0.18, 1.155]], 'cold-sea-smoke': [[143.01, 2.095, 1.2], [429.03, 6.285, 3.6]] };
+  const names = Object.keys(BOXES);
+  it('each is a row with a kind of its own and is registered as a part by its own name', () => {
+    const made: string[] = [];
+    registerVapourParts((name) => { made.push(name); });
+    for (const name of names) { expect(VAPOUR.bodies[name]?.masses, name).toBeDefined(); expect(VAPOUR.kinds[name], name).toBeDefined(); expect(made, name).toContain(name); }
+  });
+  it('every heap stands on the floor of the box handed and whole inside it across and in height, as it is drawn; the row begins and ends with a heap of next to no size and its places are evenly apart, so its masses step', () => {
+    for (const name of names) for (const box of BOXES[name]) {
+      const row = VAPOUR.bodies[name], lobes = bodyShapeOf(object(box), row.masses!).lobes;
+      expect(lobes.length, name).toBe(BODY_LOBES);
+      lobes.forEach(([x, y, , r], i) => {
+        if (i % (BODY_LOBES - 1)) expect(y - r * (row.flat ?? 1), name).toBeCloseTo(-box[1] / 2, 9); // the six that are the body; the two of no size stand at the box's middle height, as the bank's
+        expect(y + r * (row.flat ?? 1), name).toBeLessThanOrEqual(box[1] / 2 + 1e-9);
+        expect(Math.abs(x) + r * (row.long ?? 1), name).toBeLessThanOrEqual(box[0] / 2);
+        if (i > 0) expect(x - lobes[i - 1][0], name).toBeCloseTo(lobes[1][0] - lobes[0][0], 9);
+      });
+      const radii = lobes.map((l) => l[3]), full = radii.slice(1, -1);
+      expect(radii[0], name).toBeLessThan(0.01 * Math.max(...full)); expect(radii[BODY_LOBES - 1], name).toBeLessThan(0.01 * Math.max(...full));
+      // The row's top is uneven: the heaps are not of one height, and the least is no stub.
+      expect(Math.min(...full), name).toBeLessThan(0.85 * Math.max(...full)); expect(Math.min(...full), name).toBeGreaterThan(0.5 * Math.max(...full));
+      // As drawn, each heap reaches past the middle of the next: the row is one body, not a row of lenses apart.
+      for (let i = 1; i < BODY_LOBES - 2; i += 1) expect((radii[i] + radii[i + 1]) * row.long!, name).toBeGreaterThan(lobes[i + 1][0] - lobes[i][0]);
+    }
+  });
+  it('each is crossed through its section, travels by whole lengths a loop and marches small on a live page; neither is a lamp and neither has a dark foot', () => {
+    for (const name of names) {
+      const row = VAPOUR.bodies[name], scene = bodyScene(bodyShapeOf(object(BOXES[name][0]), row.masses!), row);
+      expect(bodyLen(scene, row.section), name).toBeLessThan(bodyLen(scene));
+      expect(Number.isInteger(row.travel), name).toBe(true); expect(travelOf(row.travel, undefined), name).toBe(row.travel); expect(row.travel, name).toBeGreaterThan(0);
+      expect(row.small, name).toBeLessThan(1); expect(row.free, name).toBe(1);
+      expect(kindSet(name).near, name).toBe(0); expect(kindSet(name).darkBase, name).toBe(0);
+    }
+  });
+  it('the model sees each row: inside a heap there is vapour, one whole length of travel on it is the same, and a ray through a heap\'s upper part is covered no more than by the fog\'s bank in its place and less in three heaps or more, by the kind\'s own density', () => {
+    const L = { sun: [1, 1, 1], sunDir: [0.57, 0.6, 0.56], zenith: [0.3, 0.3, 0.3], horizon: [0.3, 0.3, 0.3], seaUp: [0.1, 0.1, 0.1] } as Parameters<ReturnType<typeof makeVapourModel>['march']>[5];
+    for (const name of names) {
+      const row = VAPOUR.bodies[name], scene = bodyScene(bodyShapeOf(object(BOXES[name][0]), row.masses!), row), tileM = VAPOUR.tileM * row.tile!;
+      const lobes = scene.lobes.map((l) => l.toArray());
+      const at = (kind: string, travelM = 0) => makeVapourModel({ seed: 20261208, lobes: lobes.map(([x, y, z, r]) => [x + travelM, y, z, r]), lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind, tileM, travelM });
+      const own = at(name), bank = at('fog-bank'), length = bodyTravel(1, 1, tileM), whole = at(name, length);
+      let stood = 0, thinner = 0;
+      for (const l of scene.lobes.slice(1, -1)) {
+        for (const [dx, dy] of [[0, 0], [0.3, 0.2], [-0.4, -0.3]]) {
+          const p: [number, number, number] = [l.x + dx * l.w, l.y + dy * l.w, l.z], d = own.density(p, 0.25);
+          if (d > 0) stood += 1;
+          expect(whole.density([p[0] + length, p[1], p[2]], 0.25), name).toBeCloseTo(d, 6);
+        }
+      }
+      // The marches after the readings: a march sets the face's depth by its steps (./model.ts, the rings' mend), and a reading after it is that march's.
+      // Each ray crosses its heap's upper part (0.8 of its radius up), where neither kind is full: through a heap's middle both cover wholly and say nothing.
+      for (const l of scene.lobes.slice(1, -1)) {
+        const from: [number, number, number] = [l.x, l.y + 0.8 * l.w, l.z + l.w];
+        const mine = own.march(from, [0, 0, -1], 24, 0.5, 0.25, L)[3], banks = bank.march(from, [0, 0, -1], 24, 0.5, 0.25, L)[3];
+        expect(mine, name).toBeLessThanOrEqual(banks);
+        if (mine > 0 && mine < 0.85 * banks) thinner += 1;
+      }
+      expect(stood, name).toBeGreaterThanOrEqual(6); expect(thinner, name).toBeGreaterThanOrEqual(3);
+    }
   });
 });

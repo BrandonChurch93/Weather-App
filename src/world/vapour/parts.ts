@@ -1,7 +1,7 @@
 // The vapour's built parts, registered with the world (src/world/index.ts, the one line the lead granted Dec 6, 2026).
 // Each is a body of vapour free of glass, drawn by the vapour's own drawer (./body.ts) inside the box its object is
 // handed with: the mist round the crescent (`clear-night-mist`, kit/spec/MOTION.md 3.21), the fog's bank (`fog-bank`,
-// 3.12). No lamp, no tint.
+// 3.12), the haze off the hot sea (`hot-haze`, 3.17), the smoke off the cold one (`cold-sea-smoke`, 3.18). No lamp, no tint.
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import type { WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
