@@ -986,6 +986,12 @@ export const MOON_BALL = {
   // By eye on the night row beside the three pictures (Dec 6, 2026, 6:46 PM MT): the wide low bell ([0.2, -0.2], radius 1.2, amount 0.55) was a flat matte grey disc. A tighter one high on the lit part gives the
   // pearl a ball's form, brightest above and falling off below. Toward the clear half ([-0.25, 0.25]) the light stood as a grey haze in the clear glass; at radius 0.55 with amount 1.2 a hard lit ball with a black foot.
   light: { at: [0.2, 0.25] as readonly [number, number], radius: 0.8, amount: 0.85, gleamHalf: 1 },
+  // AT THE SMALL SIZE (an icon's span 48 CSS px or less: the hour ring, the list, the iPhone's week row; never the Moon screen's ball), by the lead's ruling of Dec 8, 2026, 3:41 AM MT beside the cut
+  // (approved Free full-moon, its face (232, 225, 225)): the bell above left the full moon's left third dark at a few px (it read as a phase) and the face grey, (198, 197, 195) on the iPhone ring. The bell as
+  // wide as the pearl, brighter, in a rose of its own in place of the moon's light: (229, 222, 222) on the ring, (235, 228, 228) on the Desktop list, red over green by the cut's 7. The list reads 6 over
+  // the ring at any one setting, so the pair sits 3 under and 3 over the cut; the amount moves the face, the colour its tint (at 1.3 the list stood (236, 230, 230), at 1.0 the ring (224, 216, 216)).
+  // At bell 1.4 the wall was lost; a tan (0.40, 0.30, 0.21) at the old amount read tan; with blue under green, cream (229, 223, 217). No cloud at this size (ruled): round lights read as spots, lines as bands.
+  small: { rgb: [0.45, 0.34, 0.34] as readonly [number, number, number], radius: 1, amount: 1.25 },
   /**
    * THE MOON SCREEN'S BALL (the stage's row `moon-ball`; a seam the lead granted Dec 7, 2026, 11:22 AM MT; kit/spec/MOTION.md 6.5; approved Desktop 8, iPad 8, iPhone 8): the same clear ball as wide as its
    * box, cut `fine` times finer (a large body of METHOD's table, hundreds of px across), and in it the lit part at the day's own share of the ball's face by area, on the right of a moon that
