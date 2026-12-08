@@ -198,7 +198,7 @@ describe('the snow', () => {
     }
     // A falling flake (no wind's drive) is never of the near lot: the falling snow is drawn as it was.
     const code = readFileSync('src/world/weather/parts.ts', 'utf8');
-    expect(code).toContain('const of = air.driving && fleckNear(now.z, box) ? nearGroups : groups');
+    expect(code).toContain('const of = air.driving && (inBox || fleckNear(now.z, box)) ? nearGroups : groups'); // and every fleck of a driven snow in a box (the Map): it stands under the cloud's glass and before it
     expect(code).toContain('passes: [...GLASS_PASSES, SNOW.driving.nearPass],');
     expect(code).toContain("(typeof a === 'number' && typeof b === 'number' ? b - a : 0)"); // the layers far to near: the nearest is laid last
   });
@@ -252,6 +252,63 @@ describe('the snow', () => {
     expect(snowView(frame(60, null))).toBeUndefined(); expect(snowView(frame(60, 492))).toBeUndefined();
   });
 
+  it('in a box under a cloud (the Map) falls from the box\'s top to its floor at 35 degrees in the world, born over the upwind share alone: no fleck past either end', () => {
+    const set = SNOW.driving.boxed, RAD = Math.PI / 180;
+    expect(set.dropDeg).toBe(35); expect(set.size).toBe(0.277); expect(set.times).toEqual({ high: 2, medium: 2, low: 1 });
+    // The open stream's drop is its own and stays (the lead's ruling of Dec 7, 2026, 11:17 PM MT).
+    expect(SNOW.driving.dropDeg).toEqual([10, 22]);
+    // The count by the snow's word, so many times at a level: 168 at high and medium, 84 at low, half under reduced motion.
+    const word = snow({ windMph: 38, snowWord: 'moderate' }), most = snowCount('moderate') * (1 + SNOW.smallPer);
+    expect(most).toBe(84);
+    expect(flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.high).list.length).toBe(168);
+    expect(flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.medium).list.length).toBe(168);
+    expect(flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.low).list.length).toBe(84);
+    expect(flakesShown(flakes, word, false, true, LOOP_S, undefined, set.times.high).list.length).toBe(84);
+    const list = flakesShown(flakes, word, false, false, LOOP_S, undefined, set.times.high).list;
+    // The Map's box as the stage stands it under Denver's cloud, by layout (src/scenes/map/settings.ts: 0.444 m wide, 0.075 m deep, its height 0.1147, 0.0999, 0.0814 m).
+    for (const [high, share] of [[0.1147, 0.631], [0.0999, 0.679], [0.0814, 0.738]] as const) {
+      const here: SnowBox = { x: 0.1, z: 0.21, w: 0.444, d: 0.075, top: 0.44, h: high }, run = high / Math.tan(set.dropDeg * RAD);
+      // The upwind share of the top the births stand over: more than half on every size.
+      expect((here.w - run) / here.w).toBeCloseTo(share, 3); expect((here.w - run) / here.w).toBeGreaterThan(0.5);
+      for (const side of [1, -1]) {
+        const air = { across: side, windMph: 38, driving: true, eye: [0, 1, 2] as const };
+        let least = Infinity, mostX = -Infinity, low = Infinity, top = -Infinity, bornLeast = Infinity, bornMost = -Infinity, deep = 0, off = 0;
+        for (const flake of list) for (let step = 0; step < 61; step++) {
+          const now = flakeAt(flake, step / 61, LOOP_S, here, air, S, false, true), u = (here.top - now.y) / high, from = (now.x - here.x) * side - run * u;
+          least = Math.min(least, (now.x - here.x) * side); mostX = Math.max(mostX, (now.x - here.x) * side); low = Math.min(low, now.y); top = Math.max(top, now.y);
+          bornLeast = Math.min(bornLeast, from); bornMost = Math.max(bornMost, from); deep = Math.max(deep, Math.abs(now.z - here.z));
+          if (Math.abs(now.pathRad - Math.atan2(-Math.tan(set.dropDeg * RAD), side)) > 1e-12 || !(now.grown >= 0 && now.grown <= 1)) off += 1;
+        }
+        // Born over the upwind share of the top and nowhere else, and down its path at the box's drop, with the wind.
+        expect(bornLeast).toBeGreaterThanOrEqual(-here.w / 2 - 1e-9); expect(bornMost).toBeLessThanOrEqual(here.w / 2 - run + 1e-9);
+        expect(bornLeast).toBeLessThan(-here.w / 2 + 0.01); expect(bornMost).toBeGreaterThan(here.w / 2 - run - 0.01);
+        expect(off).toBe(0);
+        expect(deep).toBeLessThan(here.d / 2 + (run * Math.tan(SNOW.driving.scatterDeg * RAD)) / 2 + 1e-9);
+        // No fleck past either end of the box, none over its top or under its floor; the fall fills the box to both ends.
+        expect(least).toBeGreaterThanOrEqual(-here.w / 2 - 1e-9); expect(mostX).toBeLessThanOrEqual(here.w / 2 + 1e-9);
+        expect(least).toBeLessThan(-here.w / 2 + 0.01); expect(mostX).toBeGreaterThan(here.w / 2 - 0.01);
+        expect(low).toBeGreaterThanOrEqual(here.top - high - 1e-9); expect(top).toBeLessThanOrEqual(here.top + 1e-9);
+      }
+    }
+    // It travels: a sixtieth of a second on, a fleck in the air has gone along its path by its speed.
+    const here: SnowBox = { x: 0, z: 0, w: 0.444, d: 0.075, top: 0.44, h: 0.1147 }, air = { across: 1, windMph: 35, driving: true };
+    const flake = list[5]!, at = (loop: number) => flakeAt(flake, loop, LOOP_S, here, air, S, false, true);
+    const loop0 = [...Array(4000).keys()].map((n) => n / 4000).find((loop) => { const a = at(loop), b = at(loop + 1 / (60 * LOOP_S)); return b.y < a.y && a.grown > 0.9 && b.grown > 0.9; })!;
+    const a = at(loop0), b = at(loop0 + 1 / (60 * LOOP_S));
+    expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(a.speedMS / 60, 6);
+    expect((a.y - b.y) / (b.x - a.x)).toBeCloseTo(Math.tan(set.dropDeg * RAD), 6);
+    expect(a.speedMS).toBeGreaterThan(SNOW.driving.speedMS * (1 - SNOW.driving.vary) * 0.9); expect(a.speedMS).toBeLessThan(SNOW.driving.speedMS * (1 + SNOW.driving.vary) * 1.1);
+    // The same again a loop on, and the open stream untouched where no box is said.
+    const again = at(loop0 + 1);
+    expect(again.x).toBeCloseTo(a.x, 9); expect(again.y).toBeCloseTo(a.y, 9); expect(again.z).toBeCloseTo(a.z, 9); expect(again.grown).toBeCloseTo(a.grown, 9);
+    expect(flakeAt(flake, 0.3, LOOP_S, here, air, S)).toEqual(flakeAt(flake, 0.3, LOOP_S, { ...here, h: undefined }, air, S, false, false));
+    // The drawer: the box's share by the carry's own word, the open stream beside it through a move, each by its share; a fleck in its box is drawn after the glass.
+    const drawer = readFileSync('src/world/weather/parts.ts', 'utf8');
+    expect(drawer).toContain('const boxed = air.driving ? (num(object.values[RAIN.box.share]) ?? 0) : 0');
+    expect(drawer).toContain('for (const inBox of boxed > 0 ? (boxed < 1 ? [false, true] : [true]) : [false])');
+    expect(drawer).toContain('(inBox ? set.size * boxed : 1 - boxed)');
+  });
+
   it('comes down faster as the wind rises past the calm, to the driving snow\'s own way down at 35 mph', () => {
     const RAD = Math.PI / 180, down = Math.sin(((SNOW.driving.dropDeg[0] + SNOW.driving.dropDeg[1]) / 2) * RAD);
     for (const flake of flakes.slice(0, 60)) {
@@ -273,8 +330,8 @@ describe('the snow', () => {
     expect(shares.reduce((sum, share) => sum + share, 0) / shares.length).toBeCloseTo(0.5, 1);
   });
 
-  it('reads its box from the frame\'s object: the middle, the width and depth, the top over the water', () => {
-    expect(snowBox(snow({}))).toEqual({ x: 0, z: 0, w: 0.6, d: 0.3, top: 0.23 });
+  it('reads its box from the frame\'s object: the middle, the width and depth, the top over the water, its height', () => {
+    expect(snowBox(snow({}))).toEqual({ x: 0, z: 0, w: 0.6, d: 0.3, top: 0.23, h: 0.23 });
     const moved = snowBox(snow({}, { at: { position: [0.1, 0.65, -1], rotation: [0, 0, 0], scale: [1, 1, 1] }, box: [6, 1.3, 1] } as Partial<WorldObject>));
     expect(moved.x).toBe(0.1); expect(moved.z).toBe(-1); expect(moved.w).toBe(6); expect(moved.d).toBe(1); expect(moved.top).toBeCloseTo(1.3, 12);
   });

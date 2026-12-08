@@ -72,7 +72,7 @@ export function fallShare(own: number, n: number): number {
 }
 
 /** The box the snow falls in: its middle across and in depth, its width and depth, and its top over the resting water, metres. */
-export interface SnowBox { x: number; z: number; w: number; d: number; top: number }
+export interface SnowBox { x: number; z: number; w: number; d: number; top: number; /** Its height, metres, where it stands in the air (a driven snow in a box falls from the box's top to its floor): with none, down to the resting water. */ h?: number }
 /**
  * The air as the snow reads it: the across-screen share of the wind (signed, positive to screen right), the wind in
  * mph, and whether the snow drives. `eye`: where the eye stands, metres (x, y, z), for the driving snow's layers; with
@@ -138,12 +138,25 @@ export function flakeFalls(flake: Flake, loopS: number, topM: number, windMph = 
  * by the wind, swaying. Driving: across the box with the wind, dropping and scattering. Under reduced motion it does
  * not spin.
  */
-export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox, air: SnowAir, S: number, reduced = false): FlakeNow {
+export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox, air: SnowAir, S: number, reduced = false, inBox = false): FlakeNow {
   const sizeM = air.driving ? mix(SNOW.driving.sizeM, flake.size01) : flake.sizeM;
   const sway = SNOW.sway.perSize * sizeM * Math.sin(TURN * (flake.swayTurns * loop + flake.swayPhase));
   const turn = flake.turn0 + (reduced ? 0 : TURN * flake.spinTurns * loop);
   const rock = SNOW.rock.deg * RAD * Math.sin(TURN * (flake.rockTurns * loop + flake.rockPhase));
   let falls: number, x: number, y: number, z: number, low: number;
+  const speed = SNOW.driving.speedMS * (air.windMph / SNOW.driving.atMph) * (1 + SNOW.driving.vary * flake.vary), side = air.across < 0 ? -1 : 1;
+  if (air.driving && inBox) {
+    // The driven snow in a box under a cloud (SNOW.driving.boxed): born across the upwind share of the box's top, it goes
+    // down its path at the box's own drop to the box's floor, so no fleck passes the box's downwind end.
+    const set = SNOW.driving.boxed, high = box.h ?? box.top, tanDrop = Math.tan(set.dropDeg * RAD), run = Math.min(high / tanDrop, box.w), way = Math.hypot(run, high);
+    falls = Math.max(1, Math.round((loopS * speed) / way));
+    const total = loop * falls + flake.phase, n = Math.floor(total) % falls, u = total - Math.floor(total);
+    x = box.x + side * ((fallShare(flake.own, 2 * n) - 0.5) * (box.w - run) + run * (u - 0.5));
+    y = box.top - high * u;
+    z = box.z + (fallShare(flake.own, 2 * n + 1) - 0.5) * box.d + run * Math.tan(SNOW.driving.scatterDeg * RAD * flake.scatter) * (u - 0.5);
+    low = smooth(u / SNOW.driving.view.ends) * smooth((1 - u) / SNOW.driving.view.ends);
+    return { x, y, z, turn, rock, roll: flake.roll, sizeM, grown: low, ageS: (u * loopS) / falls, speedMS: (way * falls) / loopS, pathRad: Math.atan2(-tanDrop, side), layer: drivingLayer(flake) };
+  }
   if (air.driving) {
     // Its layer: how far from the eye it flies, and what share that is of the box's own distance (1 with no eye: the box's own section and depth).
     const layer = drivingLayer(flake), layers = SNOW.driving.layers, eye = air.eye, view = air.view, set = SNOW.driving.view;
@@ -157,10 +170,9 @@ export function flakeAt(flake: Flake, loop: number, loopS: number, box: SnowBox,
       midX += Math.min(Math.max(eye[0] - atM * view[2] - box.x, -room), room);
       wide = Math.min(wide, seen); top = Math.min(top, eyeY + atM * view[1] * set.margin);
     }
-    const speed = SNOW.driving.speedMS * (air.windMph / SNOW.driving.atMph) * (1 + SNOW.driving.vary * flake.vary);
     falls = Math.max(1, Math.round((loopS * speed) / wide));
     const total = loop * falls + flake.phase, n = Math.floor(total) % falls, u = total - Math.floor(total);
-    const side = air.across < 0 ? -1 : 1, dropM = wide * tanDrop;
+    const dropM = wide * tanDrop;
     x = midX + side * wide * (u - 0.5);
     // Down its path from its own row of this crossing; under the water it is the next flake in at the top, on the same path.
     const row = fallShare(flake.own, 2 * n) * top - dropM * u;

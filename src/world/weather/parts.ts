@@ -15,7 +15,7 @@ import { ICE_PLATE } from '../water/ice';
 import { num, poolK, rainBirths, rateK } from './births';
 import { flakesMesh } from './flake';
 import { beadAt, buildIceBeads, buildIceFall, iceAt, type IceBody, type IcePlate, type IceSlot } from './ice';
-import { BUBBLES, EMBERS, ICE, SNOW } from './settings';
+import { BUBBLES, EMBERS, ICE, RAIN, SNOW } from './settings';
 import { BUBBLE_FRAG, BUBBLE_VERT } from './shaders';
 import { slotInUse, slotsAlone, type SlotAlone } from './slots';
 import { buildFlakes, flakeAt, mix, smooth, snowAir, snowCount, type Flake, type SnowBox } from './snow';
@@ -25,7 +25,7 @@ const middle = (range: readonly [number, number]): number => (range[0] + range[1
 /** The box a snow object gives: its middle across and in depth, its width and depth, its top over the resting water. */
 export function snowBox(object: WorldObject): SnowBox {
   const [x, y, z] = object.at.position, [w, h, d] = object.box, [sx, sy, sz] = object.at.scale;
-  return { x, z, w: w * sx, d: d * sz, top: y + (h * sy) / 2 };
+  return { x, z, w: w * sx, d: d * sz, top: y + (h * sy) / 2, h: h * sy };
 }
 
 /**
@@ -55,8 +55,8 @@ export function snowView(frame: WorldFrame): readonly [number, number, number] |
  * Which flakes of the list a frame shows (MOTION 3.9, Data and Reduced motion; 9.1, 9.2 by the rain's own reader of
  * the births, ./births.ts): the count by the snow's word, halved under reduced motion, times the object's `born`.
  */
-export function flakesShown(flakes: readonly Flake[], object: WorldObject, driving: boolean, reduced: boolean, loopS: number, flecks: number = drivingCount('desktop', 'high')): { list: Flake[]; stoppedS: number; startedS: number } {
-  const births = rainBirths(object, { loopSeconds: loopS }), k = Math.min(births.countK, 1) * (reduced ? SNOW.reduced.countK : 1);
+export function flakesShown(flakes: readonly Flake[], object: WorldObject, driving: boolean, reduced: boolean, loopS: number, flecks: number = drivingCount('desktop', 'high'), times = 1): { list: Flake[]; stoppedS: number; startedS: number } {
+  const births = rainBirths(object, { loopSeconds: loopS }), k = Math.min(births.countK, 1) * (reduced ? SNOW.reduced.countK : 1) * times;
   const word = typeof object.values.snowWord === 'string' ? object.values.snowWord : null;
   const large = flakes.filter((flake) => flake.large), small = flakes.filter((flake) => !flake.large);
   const list = driving
@@ -103,27 +103,33 @@ export function createSnowDrawer(context: PartContext): PartDrawer {
       const box = snowBox(object);
       if (!(box.top > 0) || !(box.w > 0)) continue;
       const air = { ...snowAir(frame.air, frame.camera.headingDeg, num(object.values.windMph)), eye: frame.camera.position, view: snowView(frame) };
-      const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving, reduced, loopS, drivingCount(frame.format.layout, frame.format.tier));
+      // A driven snow the stage stands in a box under a cloud (its share by the carry's word, RAIN.box.share): the box's own
+      // fall by the snow's word, and through a move the open stream beside it, each by its share of the whole.
+      const boxed = air.driving ? (num(object.values[RAIN.box.share]) ?? 0) : 0, tier = frame.format.tier, set = SNOW.driving.boxed;
       driving = driving || air.driving;
-      asked += list.length;
-      for (const flake of list) {
-        const now = flakeAt(flake, loop, loopS, box, air, MOTION.S, reduced);
-        // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
-        if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
-        const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown;
-        const of = air.driving && fleckNear(now.z, box) ? nearGroups : groups, list = of.get(make) ?? [];
-        of.set(make, list);
-        // A driven flake is the fleck the shutter leaves of it (MOTION 3.10): along its path its size and the named share of the way it goes in the shutter's time, across the named share of its size, and round both ways what its layer's lens adds.
-        if (air.driving) {
-          const blur = SNOW.driving.layers.blurM[now.layer]! / now.sizeM, across = scale * (SNOW.driving.wide + blur), along = scale * (1 + blur + (now.speedMS * MOTION.shutterS * SNOW.driving.layers.streak[now.layer]!) / now.sizeM);
-          // Turned to the eye: its own z along the sight, its x along its path as the eye sees it.
-          toEye.set(air.eye[0] - now.x, air.eye[1] - now.y, air.eye[2] - now.z).normalize();
-          path.set(Math.cos(now.pathRad), Math.sin(now.pathRad), 0).addScaledVector(toEye, -(Math.cos(now.pathRad) * toEye.x + Math.sin(now.pathRad) * toEye.y)).normalize();
-          up.crossVectors(toEye, path);
-          list.push(new Matrix4().makeBasis(path.multiplyScalar(along), up.multiplyScalar(across), toEye.multiplyScalar(across)).setPosition(now.x, now.y, now.z));
+      for (const inBox of boxed > 0 ? (boxed < 1 ? [false, true] : [true]) : [false]) {
+        const { list, stoppedS, startedS } = flakesShown(flakes, object, air.driving && !inBox, reduced, loopS, drivingCount(frame.format.layout, tier), inBox ? set.times[tier === 'final' ? 'high' : tier] : 1);
+        asked += list.length;
+        for (const flake of list) {
+          const now = flakeAt(flake, loop, loopS, box, air, MOTION.S, reduced, inBox);
+          // Born while the births went on (MOTION 9.1, 9.2): a flake in the air finishes its fall, none is born after the stop or before the start.
+          if (now.ageS < Math.min(stoppedS, loopS) || now.ageS > startedS || !(now.grown > 0)) continue;
+          const make: Make = air.driving ? now.layer : flake.large ? 'large' : 'small', scale = (now.sizeM / makeSizeM(make)) * now.grown * (inBox ? set.size * boxed : 1 - boxed);
+          // In its box a fleck stands under the cloud's glass and before it: all of them are drawn after the glass, as the near ones are.
+          const of = air.driving && (inBox || fleckNear(now.z, box)) ? nearGroups : groups, list = of.get(make) ?? [];
+          of.set(make, list);
+          // A driven flake is the fleck the shutter leaves of it (MOTION 3.10): along its path its size and the named share of the way it goes in the shutter's time, across the named share of its size, and round both ways what its layer's lens adds.
+          if (air.driving) {
+            const blur = SNOW.driving.layers.blurM[now.layer]! / now.sizeM, across = scale * (SNOW.driving.wide + blur), along = scale * (1 + blur + (now.speedMS * MOTION.shutterS * SNOW.driving.layers.streak[now.layer]!) / now.sizeM);
+            // Turned to the eye: its own z along the sight, its x along its path as the eye sees it.
+            toEye.set(air.eye[0] - now.x, air.eye[1] - now.y, air.eye[2] - now.z).normalize();
+            path.set(Math.cos(now.pathRad), Math.sin(now.pathRad), 0).addScaledVector(toEye, -(Math.cos(now.pathRad) * toEye.x + Math.sin(now.pathRad) * toEye.y)).normalize();
+            up.crossVectors(toEye, path);
+            list.push(new Matrix4().makeBasis(path.multiplyScalar(along), up.multiplyScalar(across), toEye.multiplyScalar(across)).setPosition(now.x, now.y, now.z));
+          }
+          else list.push(new Matrix4().makeTranslation(now.x, now.y, now.z).multiply(turn.makeRotationY(now.turn)).multiply(turn.makeRotationZ(now.roll + now.rock)).multiply(turn.makeScale(scale, scale, scale)));
+          shown += 1;
         }
-        else list.push(new Matrix4().makeTranslation(now.x, now.y, now.z).multiply(turn.makeRotationY(now.turn)).multiply(turn.makeRotationZ(now.roll + now.rock)).multiply(turn.makeScale(scale, scale, scale)));
-        shown += 1;
       }
     }
     last = { flakes: asked, shown, draws: 0, driving };
