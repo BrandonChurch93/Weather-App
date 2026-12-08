@@ -1,7 +1,8 @@
 // cloud-steady (kit/03-METHOD.md part 2): two draws of one frame are identical; nothing is reseeded, nothing reads a clock.
 import { describe, expect, it } from 'vitest';
 import { VAPOUR as GLSL, VAPOUR_FRAG } from '../src/world/glass/vapour';
-import { VAPOUR } from '../src/world/vapour/settings';
+import { VAPOUR, vapourFace } from '../src/world/vapour/settings';
+import { setVapourProgram, vapourSteps, vapourUniforms } from '../src/world/vapour/index';
 import { buildVapourNoiseData } from '../src/world/vapour/noise';
 import { MOTION } from '../src/world/shared/motion';
 import { box, lightOfTheMoment, model, SEED, SOURCES } from './cloud-shared';
@@ -91,6 +92,34 @@ describe('cloud-steady', () => {
     expect(k.thunderstorm.darkBase).toBeGreaterThan(k.rainbow.darkBase);
     expect(k.fair.dense).toBeLessThan(k.rainbow.dense);
     expect(k.fair.bright).toBeGreaterThan(k.rainbow.bright);
+  });
+  it('the face and the step (the rings\' mend, the lead\'s 2:32 AM MT, Dec 8): where a frame marches fewer steps than capture the body\'s face in depth widens by the ratio of the two counts, so its ramp spans as many steps as capture\'s and never fewer; nothing at capture\'s count; the shader and the model both read it', () => {
+    const ramp = VAPOUR.depthOut - VAPOUR.depthIn, cap = VAPOUR.steps.capture;
+    expect(vapourFace(cap)).toBe(0);
+    expect(vapourFace(2 * cap)).toBe(0); // more steps than capture: never narrower than the settings' own ramp
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const level of ['high', 'medium', 'low'] as const) {
+      const steps = vapourSteps(layout, level, false);
+      expect(steps, layout + ' ' + level).toBeLessThan(cap);
+      expect((ramp + 2 * vapourFace(steps)) * steps, layout + ' ' + level).toBeCloseTo(ramp * cap, 9); // the ramp in steps, as capture's
+    }
+    // One value for every material of a frame, set by the frame's own count: by the count asked (the free body) and by the first material's (the pipeline).
+    const ctx = { seed: SEED, widthM: box.x1 - box.x0, lowM: box.y0, heightM: box.y1 - box.y0, kind: 'rainbow' };
+    const a = vapourUniforms(ctx), b = vapourUniforms(ctx, { noise: a.uVapourNoise, blue: a.uVBlue });
+    expect(a.uVFace).toBe(b.uVFace);
+    vapourSteps('iphone', 'low', false); expect(a.uVFace.value).toBe(vapourFace(10));
+    vapourSteps('iphone', 'low', true); expect(a.uVFace.value).toBe(0);
+    setVapourProgram([{ uniforms: { uVSteps: { value: 16 } }, defines: {} } as never], { kind: 'rainbow' }); expect(a.uVFace.value).toBe(vapourFace(16));
+    vapourSteps('desktop', 'high', true); expect(a.uVFace.value).toBe(0);
+    // The shader: one uniform, on both ends of the face's ramp, about its own middle.
+    expect(GLSL.split('uLobeK, uVFace;').length - 1).toBe(1);
+    expect(GLSL).toContain('smoothstep(' + VAPOUR.depthIn.toFixed(1) + ' - uVFace, ' + VAPOUR.depthOut.toFixed(2) + ' + uVFace, abs(u.z)');
+    // The model sees it: at 24 steps a ray through the body is not the ray of a model whose capture count is 24 (no widening), and at capture's count nothing moves.
+    const m = model(), L = lightOfTheMoment(), ro: [number, number, number] = [m.middle[0], m.middle[1], box.z1];
+    const steps = VAPOUR.steps as { capture: number };
+    const low = m.march(ro, [0, 0, -1], 24, 0.5, 0, L), whole = m.march(ro, [0, 0, -1], cap, 0.5, 0, L);
+    steps.capture = 24;
+    try { expect(m.march(ro, [0, 0, -1], 24, 0.5, 0, L)).not.toEqual(low); } finally { steps.capture = cap; }
+    expect(m.march(ro, [0, 0, -1], cap, 0.5, 0, L)).toEqual(whole);
   });
   it.todo('drawn: two draws of one frame are the same picture (npm run determinism draws the app\'s frames twice; a check of the cloud\'s own box waits for a test that draws on a graphics card)');
 });
