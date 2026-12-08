@@ -1,10 +1,14 @@
 // The two bodies of Tornado (MOTION 3.19): the dark funnel under the cloud (the row `tornado-funnel`) and the spiral
-// of light arms about a bright heart, before the cloud (the row `tornado-spiral`). Each is masses by formula (`milk`)
-// seen through a card of clear glass, through the glass's own dress (./dress.ts), lit by the one sun and the sky of
-// light() like every other body: no lamp. The arms keep a share of that light by colour (`tint`), and add none.
+// inside the cloud, a dark body with violet arms about a bright heart (the row `tornado-spiral`). Each is masses by
+// formula (`milk`) seen through a card of clear glass, through the glass's own dress (./dress.ts), lit by the one sun
+// and the sky of light() like every other body: no lamp. The spiral is ONE dress: its first masses are the dark body
+// and only cover; the arms and the heart keep a share of the light by colour (`tint`), many times as much near the
+// middle (`lit`), so the violet stands only near the heart (the lead's rulings of Dec 8, 2026, 3:20 and 5:26 AM MT).
+// A difference against MOTION 3.19, entered by the lead: the lamp the kit names at the centre and its 5 percent
+// wander are not built; neither are the picture's grey streaks and fine threads.
 // First makings, plain: the funnel turns whole turns a loop about its own leaning axis and the spiral half a turn
-// (its two arms are alike, so half a turn closes), and nothing more (no sway, no wander of the foot, no band that
-// runs faster at the waist, no wisp). The heart is the arms' own masses, close: no light of its own.
+// (its two arms are alike and its dark body is a ring about the middle, so half a turn closes), and nothing more (no
+// sway, no wander of the foot, no band that runs faster at the waist, no wisp).
 import type { GlassDressOptions, GlassMesh } from './dress';
 
 export const TORNADO = {
@@ -15,17 +19,23 @@ export const TORNADO = {
   // foot, a share of the height (the draw leans the masses, not the card); its card's width and height, shares of the
   // box's (wider and higher than the masses, so none is cut at its edge; the cloud hides what stands over the box).
   funnel: { foot: 0.225, waist: 0.23, top: 0.29, waistAt: 0.35, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [2.8, 1.2] },
-  // The spiral: its radius, a share of the cloud's height, and how many times as wide as high it lies; two arms of
+  // The spiral: its radius, a share of the cloud's height; how high it lies for its width (the eye looks down on it)
+  // and how far it is turned in the sight's plane, radians (the picture's: the long axis falls to the right); where
+  // its heart stands from the cloud's middle, shares of the sculpture's width and of the cloud's height; two arms of
   // masses: a mass's step of turn in radians, the first one's distance from the middle and the step of it, its soft
-  // radius and the step of that, shares of the radius; the heart's masses at the middle, how many and their soft radius
-  // from the least to the most, shares of the radius. Its card is the draw's (two heights of the cloud, behind it).
-  spiral: { radius: 0.4, wide: 2, masses: 24, turn: 0.215, from: 0.12, out: 0.025, soft: 0.06, softer: 0.004, heart: [12, 0.02, 0.1] },
+  // radius and the step of that, shares of the radius; the dark body: how many masses ring the middle one, the ring's
+  // radius and a mass's soft radius, shares of the radius; the heart's masses at the middle, how many and their soft
+  // radius from the least to the most, shares of the radius; `lit`: how many times the light the arms and the heart
+  // keep at the middle, red, green and blue, and the length over which that falls to its half, a share of the cloud's
+  // height. Its card is the draw's (four heights of the cloud, behind it).
+  spiral: { radius: 0.45, flat: 0.59, tilt: -0.33, at: [-0.016, -0.167], masses: 24, turn: 0.25, from: 0.05, out: 0.03, soft: 0.03, softer: 0.0035, body: [6, 0.8, 0.7], heart: [5, 0.02, 0.09], lit: [112, 51, 68, 0.046] },
   // What a metre of a mass takes of the light, the noise's tile and its depth, the most a mass covers, its brightness,
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
-  // what the arms keep of the light by colour; `thinBright` under nought darkens a thin mass, so the arms end soft.
+  // what its masses keep of the light by colour, the dark body's all of it; `litPerM`: what a metre of the arms' and
+  // the heart's masses takes of the heart's share (`spiral.lit`).
   air: { sigmaPerM: 160, tileM: 0.02, noise: 0.6, cover: 0.97, bright: 0.018, sun: 0.2, fill: [0.5, 3, 0], thinBright: 0 },
-  arms: { sigmaPerM: 22, tileM: 0.03, noise: 0, cover: 0.97, bright: 30, sun: 0.1, sunEven: 1, fill: [3, 0, 0], thinBright: -0.95, tint: [1, 0.6, 0.68] },
+  arms: { sigmaPerM: 5, tileM: 0.03, noise: 0, cover: 0.97, bright: 0.36, sun: 0.1, sunEven: 1, fill: [3, 0, 0], thinBright: 0, tint: [1, 0.8, 0.5], litPerM: 30 },
 } as const;
 
 /**
@@ -49,8 +59,8 @@ export function funnelDress(widthM: number, heightM: number): GlassDressOptions 
   }), ...TORNADO.air } };
 }
 
-/** How the spiral is dressed for a cloud `heightM` high: the masses of its two arms, half a turn apart, each arm winding out from the middle clockwise as the eye sees it (the picture's winding). */
+/** How the spiral is dressed for a cloud `heightM` high: the dark body's masses first (one at the middle and a ring about it; they only cover), then the heart's, then the masses of its two arms, half a turn apart, each arm winding out from the middle clockwise as the eye sees it (the picture's winding). */
 export function spiralDress(heightM: number): GlassDressOptions {
   const s = TORNADO.spiral, R = s.radius * heightM;
-  return { body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, milk: { lobes: [...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm - s.turn * k), R * (s.from + s.out * k) * Math.sin(arm - s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms } };
+  return { body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, milk: { lobes: [[0, 0, 0, R * s.body[2]] as const, ...shares(s.body[0]).map((_, k) => [R * s.body[1] * Math.cos(k * 2 * Math.PI / s.body[0]), R * s.body[1] * Math.sin(k * 2 * Math.PI / s.body[0]), 0, R * s.body[2]] as const), ...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm - s.turn * k), R * (s.from + s.out * k) * Math.sin(arm - s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms, heart: [s.lit[0], s.lit[1], s.lit[2], s.lit[3] * heightM], unlit: s.body[0] + 1 } };
 }
