@@ -28,9 +28,17 @@
 // And the whole folder, every file of the build by the same rule of bytes, is JUDGED against perf.loadedMb of
 // each size: where the folder is under the limit nothing a page asks later can pass it.
 //
-// The software card's page asks the same files as a real one, so the bytes are true here; its seconds are not,
-// and none are printed. On that card a page takes about four minutes (MEASURED Dec 7, 2026: its first frame and
-// then its opening), the twelve about 45: weigh a page or a size at a call so the lock is given back between,
+// The later mark is waited for by the page's own beats, not by the wall: a live frame carries the opening on by
+// no more than its cap, so the opening's 8 beats are 80 frames at the least, and on a card whose frame takes
+// seconds that is minutes (MEASURED Dec 7, 2026, on the software card: Desktop Storm's opening ended 273.1 s
+// after the page began, at frame 86; Desktop Now's at 230.0 s; iPad Storm's at 235.6 s). The wait gives up when
+// the opening has run past twice its own length in beats, when the page has drawn no frame for `--stall-seconds`
+// (180), or at the wall's cap `--later-seconds` (900), and the line says which.
+//
+// The software card's page asks the same files as a real one, so the bytes are true here. Its seconds are this
+// card's alone: the line prints them beside each mark, in the page's own clock from its start, and judges none.
+// On that card a page takes about four to five minutes, the twelve about 50: weigh a page or a size at a call so
+// the lock is given back between,
 // `for size in desktop ipad iphone; do flock /tmp/heavy.lock npm run weigh -- --sizes $size; done`, and then
 // `npm run weigh` prints all twelve lines from the kept records. A page's record is kept in out/work/weigh/ by
 // the hash of the built app and is not drawn again until the build changes (`--fresh` draws it anyway), so a run
@@ -54,10 +62,18 @@ export const PAGES = [
 ];
 /** How often the page reads its marks, milliseconds. */
 const MARK_EVERY_MS = 50;
-/** The most a page is given: to its first frame, from there to the later mark, and to the second list's end. */
+/**
+ * The most a page is given: to its first frame; from there to the later mark, the wall's cap on a wait that is
+ * bound by the page's own beats; with no frame drawn; and to the second list's end.
+ */
 const FIRST_SECONDS = Number(arg('first-seconds', 240));
-const LATER_SECONDS = Number(arg('later-seconds', 240));
+const LATER_SECONDS = Number(arg('later-seconds', 900));
+const STALL_SECONDS = Number(arg('stall-seconds', 180));
 const WHOLE_SECONDS = Number(arg('whole-seconds', 1500));
+/** The opening is given up when it has run this many times its own length in beats and has not ended. */
+const MOST_OF_LENGTH = 2;
+/** How often the tool asks the page for its marks while it waits on the later one, milliseconds. */
+const ASK_MS = 250;
 /** After a mark, how long the tool waits with no request in flight before it reads, and the most it waits. */
 const QUIET_MS = 500;
 const MOST_QUIET_MS = 15000;
@@ -82,18 +98,24 @@ const fileOf = (path) => {
 
 /** Runs in the page before any of its own: the marks, in the page's clock. */
 const MARKS = `(() => {
-  const marks = window.__weigh = { first: null, later: null, laterBy: null, whole: null, preloader: false };
+  const marks = window.__weigh = { first: null, later: null, laterBy: null, whole: null, preloader: false, firstSeconds: null, laterSeconds: null, laterFrame: null, frames: 0, frameSeconds: 0, beats: null, lengthBeats: null };
   const read = () => {
     try {
       const drawn = window.drawn;
       const info = drawn && typeof drawn.info === 'function' ? drawn.info() : null;
+      const seconds = performance.now() / 1000;
       const now = performance.timeOrigin + performance.now();
-      if (info && marks.first === null && info.framesDrawn >= 1) marks.first = now;
+      if (info && info.framesDrawn !== marks.frames) { marks.frames = info.framesDrawn; marks.frameSeconds = seconds; }
+      if (info && info.opening && typeof info.opening.beats === 'number') marks.beats = info.opening.beats;
+      if (info && info.opening && typeof info.opening.lengthBeats === 'number') marks.lengthBeats = info.opening.lengthBeats;
+      if (info && marks.first === null && info.framesDrawn >= 1) { marks.first = now; marks.firstSeconds = seconds; }
+      const was = marks.later;
       if (drawn && typeof drawn.preloader === 'function') {
         marks.preloader = true;
         const cover = drawn.preloader();
         if (marks.first !== null && marks.later === null && cover && cover.ended === true && cover.coverMet === true) { marks.later = now; marks.laterBy = 'cover'; }
       } else if (info && marks.first !== null && marks.later === null && info.opening === null) { marks.later = now; marks.laterBy = 'opening'; }
+      if (was === null && marks.later !== null) { marks.laterSeconds = seconds; marks.laterFrame = marks.frames; }
       if (marks.whole === null && drawn && typeof drawn.warm === 'function') { const warm = drawn.warm(); if (warm && warm.after && warm.after.ended === true) marks.whole = now; }
     } catch (error) { marks.error = String(error); }
   };
@@ -122,11 +144,25 @@ async function weighPage(browser, origin, size, page) {
   context.on('requestfailed', done);
   const address = `/index.html?data=showcase&size=${size}${page.route ? `#/${page.route}` : ''}`;
   const mark = (name, seconds) => tab.waitForFunction((which) => window.__weigh && window.__weigh[which] !== null, name, { timeout: seconds * 1000, polling: 100 }).then(() => true, () => false);
+  // The later mark, by the page's own beats: over when the mark is set; given up, with the reason, when the opening
+  // has run past its own length, when no frame has been drawn for the stall, or at the wall's cap.
+  const later = async () => {
+    const from = Date.now();
+    for (;;) {
+      const now = await tab.evaluate(() => ({ ...window.__weigh, seconds: performance.now() / 1000 }));
+      if (now.later !== null) return null;
+      const at = `${now.beats === null ? '' : `at beat ${now.beats.toFixed(1)}${now.lengthBeats === null ? '' : ` of ${now.lengthBeats}`}, `}frame ${now.frames}, ${now.seconds.toFixed(1)} s`;
+      if (now.beats !== null && now.lengthBeats !== null && now.beats > now.lengthBeats * MOST_OF_LENGTH) return `${at}: its beats ran past ${MOST_OF_LENGTH} times its length`;
+      if (now.seconds - now.frameSeconds > STALL_SECONDS) return `${at}: the page drew no frame for ${STALL_SECONDS} s`;
+      if (Date.now() - from > LATER_SECONDS * 1000) return `${at}: the wall's cap of ${LATER_SECONDS} s`;
+      await new Promise((wait) => setTimeout(wait, ASK_MS));
+    }
+  };
   const quiet = async () => { const from = Date.now(); while ((flying > 0 || Date.now() - lastMove < QUIET_MS) && Date.now() - from < MOST_QUIET_MS) await new Promise((wait) => setTimeout(wait, 100)); };
   try {
     await tab.goto(`${origin}${address}`, { waitUntil: 'load' });
     const drew = await mark('first', FIRST_SECONDS);
-    if (drew) await mark('later', LATER_SECONDS);
+    const gaveUp = drew ? await later() : null;
     if (drew && whole) await mark('whole', WHOLE_SECONDS);
     await quiet();
     const marks = await tab.evaluate(() => window.__weigh);
@@ -135,6 +171,7 @@ async function weighPage(browser, origin, size, page) {
     const laterBy = marks.later !== null ? marks.laterBy : marks.preloader ? 'cover' : null;
     return {
       page: page.title, size, address, preloader: marks.preloader, laterBy, markError: marks.error ?? null,
+      seconds: { first: marks.firstSeconds, later: marks.laterSeconds, laterFrame: marks.laterFrame }, gaveUp,
       heard: requests.length, first: askedBy(requests, weights, marks.first), later: askedBy(requests, weights, marks.later), whole: whole ? askedBy(requests, weights, marks.whole) : null,
       firstNames: requests.filter((request) => marks.first !== null && request.at <= marks.first).map((request) => `${request.method} ${request.name}`),
       outside, errors,
@@ -147,7 +184,7 @@ async function weighPage(browser, origin, size, page) {
 /** Where the records are kept; `--record` names another folder (the tool's own test does). */
 const folderOf = arg('record') ? arg('record') : join(WORK, 'weigh');
 mkdirSync(folderOf, { recursive: true });
-const key = sha256(JSON.stringify({ dist: distHash(), flags: LAUNCH_FLAGS, marks: MARKS, whole, seconds: [FIRST_SECONDS, LATER_SECONDS, WHOLE_SECONDS] }));
+const key = sha256(JSON.stringify({ dist: distHash(), flags: LAUNCH_FLAGS, marks: MARKS, whole, seconds: [FIRST_SECONDS, LATER_SECONDS, STALL_SECONDS, WHOLE_SECONDS, MOST_OF_LENGTH] }));
 const reads = [];
 let drawn = 0;
 for (const size of sizes) {

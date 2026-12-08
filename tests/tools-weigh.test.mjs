@@ -1,7 +1,8 @@
 // The weigh (tools/weigh.mjs, the kit's `bundle` check): the sums and the judgement, pure; and the tool itself on
 // two small built pages, where a file asked before the first frame counts toward it and one asked after does not,
-// and a limit crossed ends 1 by the page's name.
-// The two runs of the tool open a headless browser: run this file under the lock,
+// and a limit crossed ends 1 by the page's name; the later mark is waited for by the page's own frames and beats,
+// and a page that stops drawing is given up by name of the reason.
+// The three runs of the tool open a headless browser: run this file under the lock,
 // `flock /tmp/heavy.lock node --test tests/tools-weigh.test.mjs`.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -82,6 +83,17 @@ test('the judgement: the cover\'s end is judged against the size\'s loaded limit
   assert.deepEqual(judgePage({ ...base, folder: small, later: null, laterBy: 'cover' }).fails, ['iphone Map: the preloader\'s cover did not end with its list met in the time given']);
   assert.deepEqual(judgePage({ ...base, folder: small, later: small, laterBy: 'opening', outside: ['https://api.example/v1'] }).fails, ['iphone Map: the page asked outside its own origin: https://api.example/v1']);
   assert.deepEqual(judgePage({ ...base, folder: small, first: null }).fails, ['iphone Map: no first frame was drawn in the time given, so nothing could be weighed']);
+  // The seconds of the marks are printed as this card's, beside each mark, and judged by nothing.
+  const timed = judgePage({ ...base, folder: small, later: small, laterBy: 'opening', seconds: { first: 8.168, later: 273.142, laterFrame: 86 } });
+  assert.deepEqual(timed.fails, []);
+  assert.match(timed.line, /to the first frame \(8\.2 s on this card\) 2 requests/);
+  assert.match(timed.line, /to the opening's end \(273\.1 s on this card, frame 86\) 2 requests/);
+  // A wait given up says why, in the line; an opening not over fails nothing, a cover not ended fails by the reason.
+  const stuck = 'at beat 3.1 of 8, frame 40, 912.0 s: the wall\'s cap of 900 s';
+  const open = judgePage({ ...base, folder: small, later: null, laterBy: null, gaveUp: stuck });
+  assert.deepEqual(open.fails, []);
+  assert.match(open.line, /to the opening's end: the opening was not over \(at beat 3\.1 of 8, frame 40, 912\.0 s: the wall's cap of 900 s\), nothing printed\./);
+  assert.deepEqual(judgePage({ ...base, folder: small, later: null, laterBy: 'cover', gaveUp: stuck }).fails, [`iphone Map: the preloader's cover did not end with its list met (${stuck})`]);
   // The second list's end, where it was waited for, is printed.
   assert.match(judgePage({ ...base, folder: small, later: small, laterBy: 'cover', whole: big }).line, /to the second list's end 9 requests for 2 files, .*, printed\./);
 });
@@ -89,8 +101,9 @@ test('the judgement: the cover\'s end is judged against the size\'s loaded limit
 // The fixture's built page: a live page's `window.drawn.info()`. It asks before.json and its pad, draws its first
 // frame, asks after.json, ends its opening, and asks late.json after that (the tool has read by then or has not:
 // either way it is in no sum).
-const page = (pad) => `<!doctype html><meta charset="utf-8"><script>
-  const state = { frames: 0, opening: { name: 'opening' } };
+// `stuck`: the page draws its first frame and then no other, its opening at beat 1 of 8 for ever.
+const page = (pad, stuck = false) => `<!doctype html><meta charset="utf-8"><script>
+  const state = { frames: 0, opening: { name: 'opening', beats: 1, lengthBeats: 8 } };
   window.drawn = { info: () => ({ framesDrawn: state.frames, opening: state.opening }) };
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   (async () => {
@@ -98,21 +111,22 @@ const page = (pad) => `<!doctype html><meta charset="utf-8"><script>
     await ask('/sets/before.json'); await ask('/${pad}');
     await wait(300); state.frames = 1; await wait(600);
     await ask('/sets/after.json');
-    await wait(300); state.opening = null; await wait(600);
+    if (${stuck}) return;
+    await wait(300); state.frames = 4; state.opening = null; await wait(600);
     await ask('/sets/late.json');
   })();
 </script>`;
-const build = (name, pad, bytes) => {
+const build = (name, pad, bytes, stuck = false) => {
   const dist = join(folder, name);
   mkdirSync(join(dist, 'sets'), { recursive: true });
-  writeFileSync(join(dist, 'index.html'), page(pad));
+  writeFileSync(join(dist, 'index.html'), page(pad, stuck));
   for (const set of ['before', 'after', 'late']) writeFileSync(join(dist, 'sets', `${set}.json`), JSON.stringify({ set, rows: Array.from({ length: 200 }, (_, row) => row) }));
   writeFileSync(join(dist, pad), bytes);
   return dist;
 };
-const run = (name, dist) => {
+const run = (name, dist, more = []) => {
   const record = join(folder, `${name}-record`);
-  const done = spawnSync(process.execPath, [join(ROOT, 'tools', 'weigh.mjs'), '--only', 'now', '--sizes', 'desktop', '--record', record, '--first-seconds', '60', '--later-seconds', '60'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, WEATHER_DIST: dist } });
+  const done = spawnSync(process.execPath, [join(ROOT, 'tools', 'weigh.mjs'), '--only', 'now', '--sizes', 'desktop', '--record', record, '--first-seconds', '60', '--later-seconds', '60', ...more], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, WEATHER_DIST: dist } });
   return { status: done.status, out: done.stdout, stderr: done.stderr, record: done.status === null ? null : JSON.parse(readFileSync(join(record, 'weigh.json'), 'utf8')) };
 };
 
@@ -126,8 +140,9 @@ test('the tool on a built page: a file asked before the first frame counts towar
   assert.equal(read.later.files, 4);
   assert.ok(read.heard >= 4, 'after.json was heard, and is in neither sum of the first frame');
   assert.ok(read.first.written > 3 * MB && read.first.sent < 10000, JSON.stringify(read.first));
-  assert.match(good.out, /^weigh desktop Now \(\/index\.html\?data=showcase&size=desktop\): to the first frame 3 requests for 3 files, .* over it as written and under it as a host sends, which is what is judged, so it passes/m);
-  assert.match(good.out, /PRINTED AND NOT JUDGED/);
+  assert.ok(read.seconds.first > 0 && read.seconds.later > read.seconds.first && read.seconds.laterFrame === 4 && read.gaveUp === null, JSON.stringify(read.seconds));
+  assert.match(good.out, /^weigh desktop Now \(\/index\.html\?data=showcase&size=desktop\): to the first frame \(\d+\.\d s on this card\) 3 requests for 3 files, .* over it as written and under it as a host sends, which is what is judged, so it passes/m);
+  assert.match(good.out, /to the opening's end \(\d+\.\d s on this card, frame 4\) 4 requests for 4 files, .* PRINTED AND NOT JUDGED/);
   assert.match(good.out, /the whole folder, the most a page can ever ask: 5 files/);
   assert.match(good.out, /0 fail$/m);
 });
@@ -137,4 +152,15 @@ test('the tool on a built page whose first frame asks 3 MB a host sends as writt
   assert.equal(over.status, 1, over.stderr + over.out);
   assert.match(over.out, /^FAIL {2}desktop Now: what it asks to its first frame is [\d,]+ B as a host sends, over perf\.firstPaintMb 2\.5 MB \(2,621,440 B\) by [\d,]+ B$/m);
   assert.equal(over.record.fails.length, 1);
+});
+
+test('the tool on a built page that stops drawing with its opening on: the wait is given up by the page\'s own frames, the line says where and why, and the first frame is still judged: exit 0', () => {
+  const stuck = run('stuck', build('stuck', 'pad.txt', Buffer.from('a'.repeat(1000)), true), ['--stall-seconds', '2']);
+  assert.equal(stuck.status, 0, stuck.stderr + stuck.out);
+  const read = stuck.record.reads[0];
+  assert.equal(read.first.files, 3);
+  assert.equal(read.later, null);
+  assert.match(read.gaveUp, /^at beat 1\.0 of 8, frame 1, \d+\.\d s: the page drew no frame for 2 s$/);
+  assert.match(stuck.out, /to the opening's end: the opening was not over \(at beat 1\.0 of 8, frame 1, \d+\.\d s: the page drew no frame for 2 s\), nothing printed\./);
+  assert.match(stuck.out, /0 fail$/m);
 });

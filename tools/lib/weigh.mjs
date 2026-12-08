@@ -50,13 +50,17 @@ const largestWords = (sum) => sum.largest.map((file) => `${file.name} ${B(file.w
  * printed, not judged) or null (the mark did not come in time). `whole`: to the end of the second list, where it
  * was waited for (printed). `folder`: every file of the build, the most a page can ever ask (judged against the
  * same loaded limit). `outside`: the addresses asked outside the page's own origin; `errors`: the page's own.
+ * `seconds`: { first, later, laterFrame }, the marks in the page's own clock from its start, printed as this
+ * card's and never judged; `gaveUp`: why the wait for the later mark ended without it, in the tool's words.
  * A page over a limit as written and under it as a host sends passes, and its line says so in plain words.
  * Gives { fails, line }.
  */
-export function judgePage({ page, size, address, first, later = null, laterBy = null, whole = null, folder, firstPaintMb, loadedMb, outside = [], errors = [] }) {
+export function judgePage({ page, size, address, first, later = null, laterBy = null, whole = null, folder, firstPaintMb, loadedMb, outside = [], errors = [], seconds = null, gaveUp = null }) {
   const fails = [];
   const who = `${size} ${page}`;
   const parts = [];
+  const on = (value, frame = null) => (typeof value === 'number' ? ` (${value.toFixed(1)} s on this card${frame === null ? '' : `, frame ${frame}`})` : '');
+  const why = gaveUp ? ` (${gaveUp})` : ' in the time given';
   const against = (sum, limitMb, name, what) => {
     const limit = limitMb * MB;
     if (sum.sent > limit) { fails.push(`${who}: ${what} is ${B(sum.sent)} as a host sends, over ${name} ${limitMb} MB (${B(limit)}) by ${B(sum.sent - limit)}`); return `OVER ${name} ${limitMb} MB`; }
@@ -66,15 +70,15 @@ export function judgePage({ page, size, address, first, later = null, laterBy = 
     fails.push(`${who}: no first frame was drawn in the time given, so nothing could be weighed`);
     parts.push('to the first frame: NO FRAME DRAWN');
   } else {
-    parts.push(`to the first frame ${first.requests} requests for ${first.files} files, ${three(first)}, ${against(first, firstPaintMb, 'perf.firstPaintMb', 'what it asks to its first frame')}; largest: ${largestWords(first)}`);
+    parts.push(`to the first frame${on(seconds?.first)} ${first.requests} requests for ${first.files} files, ${three(first)}, ${against(first, firstPaintMb, 'perf.firstPaintMb', 'what it asks to its first frame')}; largest: ${largestWords(first)}`);
   }
   if (laterBy === 'cover' && later !== null) {
-    parts.push(`to the cover's end (the preloader's list met) ${later.requests} requests for ${later.files} files, ${three(later)}, ${against(later, loadedMb, 'perf.loadedMb', 'what it asks to the cover\'s end')}`);
+    parts.push(`to the cover's end (the preloader's list met)${on(seconds?.later, seconds?.laterFrame ?? null)} ${later.requests} requests for ${later.files} files, ${three(later)}, ${against(later, loadedMb, 'perf.loadedMb', 'what it asks to the cover\'s end')}`);
   } else if (laterBy === 'opening' && later !== null) {
-    parts.push(`to the opening's end ${later.requests} requests for ${later.files} files, ${three(later)}, PRINTED AND NOT JUDGED: this tree has no preloader, the cover's mark waits for the frame's head`);
+    parts.push(`to the opening's end${on(seconds?.later, seconds?.laterFrame ?? null)} ${later.requests} requests for ${later.files} files, ${three(later)}, PRINTED AND NOT JUDGED: this tree has no preloader, the cover's mark waits for the frame's head`);
   } else if (first !== null) {
-    if (laterBy === 'cover') fails.push(`${who}: the preloader's cover did not end with its list met in the time given`);
-    parts.push(laterBy === 'cover' ? 'to the cover\'s end: THE COVER DID NOT END in the time given' : 'to the opening\'s end: the opening was not over in the time given, nothing printed');
+    if (laterBy === 'cover') fails.push(`${who}: the preloader's cover did not end with its list met${why}`);
+    parts.push(laterBy === 'cover' ? `to the cover's end: THE COVER DID NOT END${why}` : `to the opening's end: the opening was not over${why}, nothing printed`);
   }
   if (whole !== null) parts.push(`to the second list's end ${whole.requests} requests for ${whole.files} files, ${three(whole)}, printed`);
   parts.push(`the whole folder, the most a page can ever ask: ${folder.files} files, ${three(folder)}, ${against(folder, loadedMb, 'perf.loadedMb', 'the whole folder')}`);
