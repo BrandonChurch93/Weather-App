@@ -6,8 +6,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { WorldObject } from '../src/core/frame';
+import { BEATS_PER_BAR } from '../src/core/settings';
 import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
+import { FALL_NONE, FALL_WHOLE, fallByCloud, type FallHeard } from '../src/scenes/map/fall';
 import type { Staged } from '../src/scenes/contract';
 import { FALL_HELD_BEATS, FIRST_PLACE_AT } from '../src/scenes/settings';
 import * as stand from '../src/world/water/stand';
@@ -84,6 +86,26 @@ describe('the sea across a change of kind', () => {
     expect(stand.slushLies({ born: 0, bornStoppedBeats: 2 * FALL_HELD_BEATS })).toBe(0); // snow to blizzard: the fall is held to the hand-over
     expect(stand.slushLies({ born: 1, bornStartedBeats: 0 })).toBe(0);
     expect(stand.slushLies({ born: 1, bornStartedBeats: 6 })).toBe(1); // the word stays the motion's FALL_AFTER_BEATS past the move
+  });
+
+  // The lead's ruling of Dec 8, 2026, 12:22 AM MT: the Map's live stop and start of the fall are not gated on a change
+  // of kind. The two words are written here as the Map's hearer writes them (src/scenes/map/fall.ts, `fallByCloud`).
+  it("the Map's hearer stops and starts the fall with no change of kind: the slush steps on no frame", () => {
+    const fall = part(stage(START_BARS)(shown('snow')).objects, 'snow')!;
+    const hold = Math.ceil(FALL_HELD_BEATS / BEATS_PER_BAR / FRAME_BARS), GAP = 10; // frames: the stage's hold, and a wait past it
+    const bars = (f: number): number => START_BARS + f * FRAME_BARS;
+    // whole; the land's first late word at frame 1; nothing left in the air; the cloud's weather born; whole again
+    const heard = (f: number): FallHeard => (f < 1 ? FALL_WHOLE : f <= hold + GAP ? { is: 'stopped', atBars: bars(1) } : f <= hold + 2 * GAP ? FALL_NONE
+      : f <= 2 * (hold + GAP) + GAP ? { is: 'started', atBars: bars(hold + 2 * GAP + 1) } : FALL_WHOLE);
+    const read = Array.from({ length: 2 * (hold + GAP) + 2 * GAP }, (_, f) => stand.slushLies(fallByCloud(fall, heard(f), bars(f), true).values));
+    expect(read[0]).toBe(1);
+    expect(read[hold + GAP]).toBe(0);
+    expect(read[hold + 2 * GAP]).toBe(0);
+    expect(read[read.length - 1]).toBe(1);
+    let most = 0, at = 0;
+    for (let f = 1; f < read.length; f += 1) if (Math.abs(read[f] - read[f - 1]) > most) { most = Math.abs(read[f] - read[f - 1]); at = f; }
+    expect(most, `frame ${at}: ${read[at - 1]} to ${read[at]}`).toBeLessThanOrEqual(STEP_MOST);
+    expect(most).toBeGreaterThan(0);
   });
 
   it('a thing at rest is whole, and a fall with neither word lies whole (no still at rest moves)', () => {
