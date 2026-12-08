@@ -524,3 +524,33 @@ void main(){
   gl_FragColor = vec4(col * cover, cover * uVeilSoft.w);
   ${COAT('uCoat')}
 }`;
+
+// The bubbles' text: a small round a speck (one triangle about it), turned to the eye. Its width is the speck's own in
+// metres, carried to the frame's pixels by the camera and the frame's height (uRT, the glass's), so it is one speck on
+// every size; under one pixel it is drawn one pixel wide with its share of the light, and it falls off round and soft
+// to nothing at its own width times the soft fall's. Its light is light()'s sun where the speck stands to the sun's
+// side of its pillar; on the other side light()'s zenith with a lesser share of that sun. It adds light and hides nothing.
+export const BUBBLE_VERT = /* glsl */ `${GUARD}${ENV_PANO}
+attribute vec3 aAt; // the speck's place
+attribute vec4 aBub; // from the pillar's axis across and in depth, width in metres, light
+uniform vec4 uBub; // the lift toward the eye in metres, the zenith's share, the sun's share, the soft fall's width in speck's widths
+uniform float uFar; // the sun's share on the wall away from the sun
+uniform vec2 uRT;
+varying vec3 vBub; varying vec2 vAt;
+void main(){
+  vec4 at = viewMatrix * vec4(aAt, 1.0);
+  float px = aBub.z * uRT.y * projectionMatrix[1][1] * 0.5 / max(-at.z, 1e-4);
+  at.xyz *= 1.0 - uBub.x / max(length(at.xyz), 1e-4);
+  gl_Position = projectionMatrix * at;
+  gl_Position.xy += position.xy * (max(px, 1.0) * uBub.w + 1.0) / uRT * gl_Position.w;
+  Light L = light(aAt, vec3(aBub.x, 0.0, aBub.y));
+  float lit = step(0.0, dot(aBub.xy, L.sunDir.xz));
+  vBub = mix(L.zenith * uBub.y + L.sun * uFar, L.sun * uBub.z, lit) * aBub.w * min(px * px, 1.0);
+  vAt = position.xy;
+}`;
+export const BUBBLE_FRAG = /* glsl */ `
+varying vec3 vBub; varying vec2 vAt;
+void main(){
+  float fall = max(1.0 - dot(vAt, vAt), 0.0);
+  gl_FragColor = vec4(vBub * fall * fall, 0.0);
+}`;
