@@ -1,10 +1,10 @@
 #!/bin/bash
-# Join 32: fills the message, merges the checked tree 34 (f11b8066) into main, pushes, copies dist.
+# Join 32: fills the message, merges the checked tree 34 (d8cffe97) into main, pushes, copies dist.
 # Run only when every line of verify.log and live-move.log is 0 and the chain ended CHAIN34_DONE.
-# args: END (h:mm:ss, the chain's last line) TRAILER (the trailer script's line, without its first word)
+# args: END (h:mm:ss, the chain's last line) TRAILER (the trailer script's line, without its first word) COMPILE (the tools' one line of the whole compile set)
 set -e
-END="$1"; TRAILER="$2"; test -n "$TRAILER"
-TREE=f11b8066
+END="$1"; TRAILER="$2"; COMPILE="$3"; test -n "$TRAILER"; test -n "$COMPILE"
+TREE=d8cffe97
 cd /home/user/workspace/Weather-App
 git fetch -q origin
 # the shared pictures are rewritten in place by the share step: take the committed ones back
@@ -12,17 +12,17 @@ git checkout -q -- out/status
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
 test -z "$(git status --porcelain)"
 MAIN="$(git rev-parse --short=8 HEAD)"
-FULL="$(git rev-parse f11b8066^{commit})"  # the checked tree by its own hash: origin/lead/tree34 may have moved on with the second cut
+FULL="$(git rev-parse d8cffe97^{commit})"  # the checked tree by its own hash: origin/lead/tree34 may have moved on with the second cut
 test "$(git rev-parse --short=8 $FULL)" = "$TREE"
 test "$(git -C /home/user/workspace/wt/int rev-parse --short=8 HEAD)" = "$TREE"
 test -z "$(git -C /home/user/workspace/wt/int status --porcelain --untracked-files=no)"
 # main since the thirty-first join holds records only
 test -z "$(git diff --name-only 54777995 HEAD -- . ':!kit' ':!out/rounds' ':!out/status')"
-python3 - "$END" "$MAIN" "$TRAILER" <<'PY'
+python3 - "$END" "$MAIN" "$TRAILER" "$COMPILE" <<'PY'
 import sys
-END,MAIN,TRAILER=sys.argv[1:4]
-s=open('/tmp/join32.msg.tpl',encoding='utf8').read()
-rep={'@@END@@':(END,1),'@@MAIN@@':(MAIN,2),'@@TRAILER@@':(TRAILER,1)}
+END,MAIN,TRAILER,COMPILE=sys.argv[1:5]
+s=open('/tmp/join32.msg.tpl2',encoding='utf8').read()
+rep={'@@END@@':(END,1),'@@MAIN@@':(MAIN,2),'@@TRAILER@@':(TRAILER,1),'@@COMPILE@@':(COMPILE,1)}
 for k,(v,n) in rep.items():
     assert s.count(k)==n,k
     s=s.replace(k,v)
