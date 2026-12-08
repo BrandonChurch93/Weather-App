@@ -63,7 +63,7 @@ const setKind = (name: string | undefined, u: VapourUniforms): void => {
 export function vapourUniforms(ctx: VapourContext, made?: { noise: THREE.IUniform; blue: THREE.IUniform }): VapourUniforms {
   const { widthM: W, lowM, heightM: H } = ctx;
   const u: VapourUniforms = {
-    uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVKind: { value: new THREE.Vector4() },
+    uVapourNoise: made ? made.noise : { value: buildVapourNoise(ctx.seed) }, uVBlue: made ? made.blue : { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVTravel: { value: 0 }, uVKind: { value: new THREE.Vector4() },
     uVFill: { value: new THREE.Vector4() }, uVLit: { value: new THREE.Vector2() },
     uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },

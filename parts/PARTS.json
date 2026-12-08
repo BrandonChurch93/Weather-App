@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "202bd8d5066a414434fab102e27e7118b2dd2458c3b73069b7ed4c553b5ed820",
+      "sha256": "09e834bef14760e5d3affdf89e0079cdb6a37a0ddd346a502b9fbc4c57d8638c",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "08263353fbdc3525993a9c3f21ac0a530f89f23a54d0c69154206459b768f7d4",
+      "sha256": "7f1f6334c9a57f872e815da5bc8a733381a6dd220fb616c1e7a69c8107db056a",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "12d8caa235c85dab6e4fe3c47e6ef5034af62cae51f03b76e468ca7bf4824302",
+      "sha256": "78d835f46e519398356c1381c94606f9b58b1334eb605114a15d51222c223a8a",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -238,7 +238,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/vapour.ts",
-      "sha256": "c6f766ca71f7b7aa7a365c0e0cb95086bf03308944c866ca3b5dfda06b9c086e",
+      "sha256": "7a6f4336ada8a3570c1c2002fd28dad2386b8c78fe46d36fb930ea6a62e2d987",
       "says": "The cloud inside the glass (method part 2). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). A cloud body marched inside the glass pass (this file; its numbers, noise and plain-number model are src/world/vapour/). At the plain level, by the world's own list (STATED): value and cell noise, not the Perlin-Worley recipe. Not built: half-size vapour on iPad and iPhone. Its cost in `capture` is over the 1,500 ms line (open item). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -358,7 +358,7 @@
       "unit": "week",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "d89795294fc05273d64915e3206c1b04a84351ed5921aeeeeffcec695d4df902",
+      "sha256": "01b5cea99871fc4e1202b54c6afd9dfd141adbeb862c769f550b6df56476b3b1",
       "says": "This week's seven glass pillars standing in the sea (MOTION 7.4; approved 03). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of 10:36 AM MT): each day's staged box is drawn by the rod's own drawer (createRodDrawer in index.ts, registered for this part by ROD.parts) as the rod with no marks, one closed round mesh as wide and as tall as the box (0.1 m wide, the heights in the order of the showcase highs), a flat top and a foot with rounded edges, dressed as the rod is (clear solid glass at the full grade bent by its own radius) and drawn in the glass's three passes, forming in a move by its own arrival. 960 triangles a pillar in capture on every size; on Desktop 960 at high and medium and 384 at low; on iPad and iPhone 384 at high and medium and 192 at low (ROD.less, as the rod). It was a stand-in (one still box a day in src/world/standin/index.ts) until then. What it lacks: the picture's pillars end in a full round dome and this top is flat with a small rounding; the heights are the showcase's own order and not the days' highs; no light of its own, no rising in the move beyond the forming (MOTION 7.4); a pillar is made when it is first met, at its layout's three levels in that frame, not behind the preloader."
     },
     {
@@ -438,7 +438,7 @@
       "unit": "storm",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "d89795294fc05273d64915e3206c1b04a84351ed5921aeeeeffcec695d4df902",
+      "sha256": "01b5cea99871fc4e1202b54c6afd9dfd141adbeb862c769f550b6df56476b3b1",
       "says": "The Storm page's glass measuring rod (MOTION 8.3, 12.8). Built, plain first, by the stage's builder in src/world/stage/ on Dec 6, 2026 (the drawer createRodDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): one closed round mesh as wide and as tall as its staged box (0.027 m by 0.48 m), a flat top and a foot with rounded edges, a thin collar at each mark the stage hands (the round heights under the storm's top and the top itself, the rule the page's type is placed by), dressed by the glass's own dress as clear solid glass at the full grade bent by its own radius, drawn in the glass's three passes, and in two where the sculpture's row keeps it out of the sea's image (TOWER.less, mirror; fault 144, item 1), forming in a move by its own arrival. At a size's lower levels it has fewer faces round and fewer points a rounding (ROD.less; fault 144): 3,680 triangles in capture on every size; on Desktop 3,680 at high and medium and 1,536 at low; on iPad and iPhone 1,536 at high and medium and 800 at low, so a live high on iPad and iPhone draws the fewer rod where capture draws the whole one (accepted by the lead, Dec 6, 2026, 7:00 PM MT). It was a stand-in (one still box in src/world/standin/index.ts) until then. What it lacks, by the lead's eye on approved 13 (Dec 6, 2026, 3:29 PM MT): it is darker and heavier than the picture's clear rod; its cap is plain; it has no climbing point of light (MOTION 8.3, Ambient: the point that climbs its marks once a loop); it has no lit mark level with the storm's top; the rod with no marks is made at the three levels of the layout in hand in the drawer's door behind the preloader (warmBuffers, the world's seam; fault 149), ONE mesh a call, which the app does not call yet, and a rod whose marks come with a value is made at its layout's three levels in its first frame, so a change of level makes no mesh; when no mesh is left a call of the door is handed on to each dress's own door (the glass's warmBuffers), so the GPU's buffers and programs of a dress are made behind the preloader too."
     },
     {
@@ -638,7 +638,7 @@
       "unit": "ice",
       "state": "built",
       "file": "src/world/weather/parts.ts",
-      "sha256": "9bc3e455df6b4297c198cc559beca82e1eed8b6a08c855c7030e0b7a1d8619e1",
+      "sha256": "02f20bc779ac90fb2ed06d0d4e471f8c331b4f8b027d8e119445686b5536fb0d",
       "says": "The sleet and drips, 2.5 mm/h counted together (MOTION 3.11), and the beads that lie on the plate of ice. Built Dec 6, 2026 (D300), plain first: drawn by its own drawer (this file, registered with the world by `registerWeatherParts`), every drip, drop and pellet a slot of one seeded list and a formula of the share of the loop (ice.ts): a drip's bead swells at the top of the object's box, falls from rest and leaves a flat mark on the plate that dulls over 2 beats; a drop of the freezing rain falls again and again at about 2.1 m/s real as the fleck the shutter leaves and is gone where it lands; a pellet falls at 2.1 m/s real as such a fleck, bounces 2 to 4 times, each lower (the first 30% of its fall), skitters, lies 2 to 4 beats and melts; under reduced motion the drips and drops stay and half the pellets fall with one bounce. 80 together at 2.5 mm/h by eye on the picture, 40% of them pellets, 15% drips and the rest drops, by the rain's own count at any other rate. Small round bodies through the glass's own dress, the drips, marks and beads glass with a thin body of the snow's frost (clear glass alone reads as a dark hole on this kind's dark sky), the pellets and drops the snow's frost whole, lit by light() alone: no lamp, no tint. The plate's place is read from the frame's `ice-plate` object as the sea's pass reads it, its top by the water's own named thickness; with no plate in the frame the beads are not drawn and what falls is gone at the water. It was a stand-in (one plain box in src/world/standin/index.ts) until then. It still lacks: the drips born at the icicles' own tips (they hang in the object's box, the icicles being a stand-in); the films of water down the icicles; the star's shape (a flat round mark); the lean by the wind (the picture's streaks lean about 15 degrees); the drops as thin as the picture's (about 2 px by 70 at 2816) and as many (about 40 in its close-up's lower middle); a lit side, a dark side and a glint on each bead as the picture's clear beads have; the rings and dimples of what meets the open water; the beads and pellets riding the plate on the swell (the plate lies still); the kind's own mix (freezing rain alone, sleet 70%); the events `drip` and `twinkle`; the drips' speed by the temperature. First-version work for the look rounds by the judged stills."
     },
     {
@@ -724,10 +724,10 @@
     {
       "name": "smoke-embers",
       "unit": "smoke",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The 20 to 40 embers in the air (MOTION 3.14). Stand-in: one low box of air on the water, behind the orb."
+      "state": "built",
+      "file": "src/world/weather/parts.ts",
+      "sha256": "02f20bc779ac90fb2ed06d0d4e471f8c331b4f8b027d8e119445686b5536fb0d",
+      "says": "The 20 to 40 embers in the air (MOTION 3.14). Built Dec 7, 2026 (D300), plain first: drawn by its own drawer (this file, registered with the world by `registerWeatherParts`), every ember a slot of one seeded list and a formula of the share of the loop (`emberAt`): born again and again in the stage's box no lower than a fifth of its height, rising at 0.32 to 0.6 m/s, carried by the wind's across share and swinging in two rates, so its path is never a straight line; living 1 to 3 s, its width flickering and going out over the last three tenths of its life. 24 slots at high, 16 at medium, 8 at low, half under reduced motion. Each is a crumb of the smoke sun's own coal: a small ball through the family's exported dress of that sun (`kindSunDress`, the lead's ruling of Dec 7, 2026, 1:05 PM MT), so its colour and its light are the sun's; no colour number, no lamp, no shader text of its own, and nothing entered in light() (reckoned: an ember gives the water and the orb under one level of 255). One draw an ember, because the dress reckons its coal from the body's own origin. It was a stand-in (one low box of air on the water in src/world/standin/index.ts) until then. It still lacks: the picture's soft red point with a pale hot core and a red halo (ours is a round orange grain with a darker rim); the picture's red-pink (ours is the swirl's orange); the largest drawn out along their motion; the `gust` event's streaks; a mirror image in the orb's face and the water; a dying ember's dimming (it only narrows). First-version work for the look rounds by the judged stills."
     },
     {
       "name": "dust-streams",
@@ -1030,7 +1030,7 @@
       "unit": "snow",
       "state": "built",
       "file": "src/world/weather/parts.ts",
-      "sha256": "9bc3e455df6b4297c198cc559beca82e1eed8b6a08c855c7030e0b7a1d8619e1",
+      "sha256": "02f20bc779ac90fb2ed06d0d4e471f8c331b4f8b027d8e119445686b5536fb0d",
       "says": "The falling snow of `snow` and `blizzard`: one thing under one id, `world.snow` (the lead's ruling D48); what differs between the kinds (the snow's word, the wind, the share of the frame) is in its values and its box. Built Dec 6, 2026 (D300), plain first: drawn by its own drawer (this file, registered with the world by `registerWeatherParts`), every flake a slot of one seeded list and a formula of the share of the loop (snow.ts; MOTION 3.9, 3.10), its body a closed six-armed crystal with a plate at its middle, the small snow round grains (flake.ts), drawn through the glass's own dress with a frosted body, lit by light() alone: no lamp, no tint. The count goes by the snow's word (15, 28, 50 large flakes and two small to each), half under reduced motion with no spin; each flake has its own steady speed, sway, rock and spin, at three depths or more; the births follow the object's `born` and its arrival as the rain's do. From 35 mph of the object's own wind it is the driving snow (rebuilt Dec 6, 7 PM MT; softened 9 PM MT by the lead's eye: a near fleck is a blunt soft oval about three times as long as wide with no point at either end, whole only toward its middle, and a far one a soft dot): soft flecks, each the mark the shutter leaves of a flake, turned to the eye, in six layers from 0.7 m to 9 m from the eye (near ones large, blurred and fast across the frame, far ones small and slow), across what the eye sees of the box's section and no wider, dropping 10 to 22 degrees with the wind (the approved Blizzard's streaks measure 18 to 20), each coming in again at the top where it meets the water; 1000 on Desktop, 400 on iPad, 112 on iPhone at `high`; at `medium` and `low` 700 and 400 on Desktop, 200 and 40 on iPad, 56 and 39 on iPhone, by the table of draws a frame (MEASURED by the page's own counter, Dec 6, 10 PM MT: Desktop 215, 177, 139 of 220, 180, 140; iPad 174, 150 of 180, 150; iPhone 139 of 140 at `high`; on iPad at `low` and iPhone at `medium` and `low` the frame without the snow is over the table, 121 of 120, 110 and 90, and the snow keeps the least there) (a fleck is a piece of the glass's dress, eight to a draw, drawn in the glass's one pass and not in the water's mirror; since fault 156, Dec 6, 10 PM MT, a fleck nearer the eye than the object's box is drawn after the glass, in the pass `front`, and the layers far to near: drawn before the cloud it cut a hole of its own shape in the glass). Between 6 and 35 mph a falling flake's speed down goes smoothly to the driving snow's own, as its lean does. It was a stand-in (one plain box in src/world/standin/index.ts) until then. Not built: the landing (dimple, ring, the flake lying on the water, soaking and sinking); flakes born at the cloud's real underside (they grow in at the top of the object's box); the flake's white (since the look of Dec 6, 4:30 PM MT the large flake is a thick ridged crystal with five pairs of barbs and a plate at its middle, its ridges' two sides lit apart, and the small snow is round grains; by eye it is still pale periwinkle with a faint glow where the approved Snow's is white frost: the frost takes the fill of light() alone, which under this kind's sky is blue, and the sun's share under the cover adds next to nothing; whiter needs a whiter fill from the sky, not a tint here); the picture's finest lace (hair-thin side needles) and its soft out-of-focus flakes; the lean by the kit's law whole (a named share of it up to 6 mph by the lead's ruling of 4:27 PM MT, then smoothly to the driving snow's path at 35 mph); the event bursts. Of the driving snow: no veils (denser and thinner bands), no flow round the cloud, no eddy, no gusts, no rime, no spindrift, no flake in the water's mirror; on iPad and iPhone the count the table of draws leaves is under the picture's density (the frame without the snow draws about 120 of iPhone's 140 already); the middle flecks are short soft lozenges where the picture's are thin even dashes two to three times as long; a fleck returns far more light than a white body can (MEASURED Dec 6, 9 PM MT in the raw frame: its middle shows about 5 where a white card in the same light of light() shows 0.12 to 0.2, by the frost's `fill` of 9 of the zenith's and 70 of the horizon's light times `bright` 0.5), so it reads white on this kind's dark sky; a true white under this sky would be a dim grey. That gain is the standing fault of the flake's light, the falling snow's too. First-version work for the look rounds by the judged stills."
     },
     {
@@ -1046,7 +1046,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "7b0ed389a6e3a8102fb30ea0dc48d30df86f2f1b7228abf4389ca7ad27334865",
+      "sha256": "0d3dab783df1c92811998e83a6c4c220e58a0b9d203d77b5f108b661e1a0c65d",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
@@ -1070,7 +1070,7 @@
       "unit": "wind",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "d89795294fc05273d64915e3206c1b04a84351ed5921aeeeeffcec695d4df902",
+      "sha256": "01b5cea99871fc4e1202b54c6afd9dfd141adbeb862c769f550b6df56476b3b1",
       "says": "Wind's arrow that points where the wind is going (SCREENS section 4; approved 04). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of 10:36 AM MT): the two staged boxes are drawn by the rod's own drawer (createRodDrawer in index.ts, registered for this part by ROD.parts): the shaft as the rod with no marks and the head as a rod that narrows to a point (taperMesh in geometry.ts; the stage's value `tip` of 0, ARROW_HEAD_TIP_SHARE), a turned cone, each turned to the wind's bearing by its box's own turn, dressed as the rod is and drawn in the glass's three passes, forming in a move by its own arrival. 960 triangles the shaft and 160 the head in capture; 384 and 96, then 192 and 64 at the lesser levels (the rod's sides). It was a stand-in (one bar through the ring's middle in src/world/standin/index.ts) until then. What it lacks: the picture's round hub and tail; the shaft's ends are the rod's flat ends; no swing of its own beyond the stage's bearing; made when first met, not behind the preloader."
     },
     {
@@ -1078,7 +1078,7 @@
       "unit": "pressure",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "d89795294fc05273d64915e3206c1b04a84351ed5921aeeeeffcec695d4df902",
+      "sha256": "01b5cea99871fc4e1202b54c6afd9dfd141adbeb862c769f550b6df56476b3b1",
       "says": "Pressure's needle (SCREENS section 4, R20; approved 06). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of 10:36 AM MT): the staged box is drawn by the rod's own drawer (createRodDrawer in index.ts, registered for this part by ROD.parts) as a rod that narrows (taperMesh in geometry.ts) from the ring's middle outward to 0.2 of its foot's radius (the stage's value `tip`, NEEDLE_TIP_SHARE), turned to R20's angle by the box's own turn, dressed as the rod is and drawn in the glass's three passes, forming in a move by its own arrival. 240 triangles in capture; 144 and 96 at the lesser levels (the rod's sides). It was a stand-in (one bar from the ring's middle in src/world/standin/index.ts) until then. What it lacks: the picture's round hub at the ring's middle (later, by the lead's word); no swing or settle of its own beyond the stage's angle; made when first met, not behind the preloader."
     },
     {
@@ -1086,8 +1086,8 @@
       "unit": "pressure",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "d89795294fc05273d64915e3206c1b04a84351ed5921aeeeeffcec695d4df902",
-      "says": "Pressure's tick marks (SCREENS section 4, R20; approved 06). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's rulings of 10:36 and 10:51 AM MT): all the staged boxes, one for each quarter inch, are ONE mesh and ONE draw a pass (createMarksDrawer in index.ts, marksMesh in geometry.ts): each a round tube from one end of its box to the other, as thick as the box is wide, by the small icons' `tube` and the family's `merge`, both by import and read only. Dressed as the rod is, standing at the middle mark's place, forming in a move as one body by the middle mark's arrival. 1,760 triangles in capture (11 marks, 40 sides); 1,056 and 704 at the lesser levels (the rod's sides). It was a stand-in (one small bar a mark in src/world/standin/index.ts) until then. What it lacks: the picture's longer marks at the whole inches; no light of its own; made when first met, at its layout's three levels in that frame, not behind the preloader."
+      "sha256": "01b5cea99871fc4e1202b54c6afd9dfd141adbeb862c769f550b6df56476b3b1",
+      "says": "The instrument ring's marks on Wind and on Pressure (SCREENS section 4, R20; approved 04 and 06): the part keeps the name `pressure-ticks` for now (the lead's ruling of Dec 7, 2026, 3:34 PM MT, way B; a rename is the lead's). Built, plain first, by the stage's builder in src/world/stage/: 56 hair marks, one each 6 degrees but the four quarters where the ring's pointed marks stand, each fifth longer, staged as ONE set under one set of names on both screens (ringMarks in src/scenes/instruments.ts), so a change between the two screens holds them whole. All of them are ONE mesh and ONE draw a pass (createMarksDrawer in index.ts, marksMesh in geometry.ts), made once for the page and the same at every level: each mark a plain round bar of six faces from one end of its box to the other, by the stage's own taperMesh, dressed as the rod is (clear solid glass, bent by its own radius) and forming as one body. LEFT: the marks are clear glass and read darker than the pictures' bright hairs; the points of light that slide round the marks (MOTION 5) are not made; on Desktop and iPad the pictures' ring is seen turned and the stand-in ring faces the eye, so the marks stand on a true circle; the body is made when first met, in that frame, not behind the preloader."
     },
     {
       "name": "moon-stars",

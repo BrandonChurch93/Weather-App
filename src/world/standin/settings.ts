@@ -20,7 +20,6 @@ export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
   'fog-bank': 'still',
   'haze-band': 'still',
   'smoke-billows': 'still',
-  'smoke-embers': 'still',
   'dust-air': 'still',
   'windy-high-cloud': 'still',
   'hot-haze': 'still',
@@ -54,7 +53,6 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'fog-bank': 0xb0b8c0,
   'haze-band': 0x9a8a60,
   'smoke-billows': 0x5a4030,
-  'smoke-embers': 0xd06030,
   'dust-streams': 0xd9e4ee,
   'dust-heap': 0x8a6a40,
   'dust-air': 0xb08a5a,
@@ -166,7 +164,6 @@ export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
   'hot-haze': 0.25,
   'fog-bank': 0.25,
   'dust-air': 0.25,
-  'smoke-embers': 0.25,
   // The blizzard's plume is blown east of the sculpture, across the hours' first column on Desktop ("2 PM" to "5 PM" at 1.09 to 1 by night).
   'blizzard-plume': 0.25,
   // The ice's fall is the column under the sculpture, as the snow's is: the ring's NOW label stands before it on iPad and iPhone.

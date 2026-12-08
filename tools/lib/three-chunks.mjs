@@ -2,8 +2,10 @@
 // of Dec 7, 2026, 10:13 and 11:03 AM MT; tests/world-three-chunks.test.mjs is its proof). three keeps every material's
 // shader in one table of named texts, `ShaderChunk`, and looks a text up by name when a program is made, so no build
 // can tell which are never asked for: all 141 are shipped. A visitor's page makes shader materials of its own and, in
-// the stand-ins' file alone, the basic and the line material; the names below are the texts that neither those nor
-// three's own inner materials (the background's, the cube's, the depth's, the distance's, the shadow's) reach.
+// the stand-ins' file alone, the basic and the line material; the names below are the texts those do not reach. Among
+// them since the lead's ruling of Dec 7, 2026, 2:15 PM MT: three's own inner materials (the scene's background, a
+// cube and an equirect map, the depth, the distance and the shadow passes) and the texts they alone include. No page
+// gives a scene a background, casts a shadow or makes a cube map, so three never draws with one of them.
 //
 // The step takes each named row out of the table. The text behind a row is then read by nothing and the bundler
 // leaves it out. A page that still asked for one would stop by the text's name and draw nothing without it: a shader
@@ -23,8 +25,8 @@ export const THREE_PINNED = '0.187.0';
 export const THREE_FILE = '/three/build/three.module.js';
 
 /**
- * The rows left out of the table. Kept, and so not here: every text the basic material's two shaders include, three's
- * inner materials' and theirs, `common` and `tonemapping_pars_fragment` (the app's own shaders include them), and the
+ * The rows left out of the table. Kept, and so not here: every text the basic material's two shaders include,
+ * `common` and `tonemapping_pars_fragment` (the app's own shaders include them), and the
  * two names three reads by hand for every program's first lines, `colorspace_pars_fragment` and
  * `tonemapping_pars_fragment`: nothing includes the first, and without it no program of any material compiles.
  */
@@ -44,6 +46,12 @@ export const DROPPED_CHUNKS = Object.freeze([
   'linedashed_frag', 'linedashed_vert', 'meshlambert_frag', 'meshlambert_vert', 'meshmatcap_frag', 'meshmatcap_vert',
   'meshnormal_frag', 'meshnormal_vert', 'meshphong_frag', 'meshphong_vert', 'meshphysical_frag', 'meshphysical_vert',
   'meshtoon_frag', 'meshtoon_vert', 'points_frag', 'points_vert', 'sprite_frag', 'sprite_vert',
+  // The two shaders of each of three's inner materials: the scene's background, a cube and an equirect map, the depth, the distance and the shadow passes.
+  'background_frag', 'background_vert', 'backgroundCube_frag', 'backgroundCube_vert', 'cube_frag', 'cube_vert',
+  'depth_frag', 'depth_vert', 'distance_frag', 'distance_vert', 'equirect_frag', 'equirect_vert', 'shadow_frag', 'shadow_vert',
+  // What only those include.
+  'bsdfs', 'displacementmap_pars_vertex', 'displacementmap_vertex', 'lightprobes_pars_fragment', 'lights_pars_begin', 'packing',
+  'shadowmap_pars_fragment', 'shadowmap_pars_vertex', 'shadowmap_vertex', 'shadowmask_pars_fragment',
 ]);
 
 const TABLE_HEAD = '\nconst ShaderChunk = {\n';

@@ -308,8 +308,8 @@ texels held still on the scene).
   row stayed in the image. The depth is read twice, half a texel above and below (`plateBehind.half`), and
   the thing is taken where either read sees it. Do NOT move the one read a whole texel instead: it trades the row
   at the thing's top for a dimmer one at its foot (MEASURED, a trial).
-- Left: on iPad two small cream dabs stay under the first plate in `rainbow`. The depth there is the plate's own at
-  both reads, so no read of the depth takes them; which draw writes them is UNKNOWN.
+- On iPad two small cream dabs stay under the first plate in `rainbow`: they are the plate's own glints in its
+  own image (`plateImageGlint`), by design (the lead, Dec 7, 2:05 PM MT). No number moves for them.
 
 ## A small bright thing's image in the sea with the camera close (the flecks under a crown)
 
@@ -328,3 +328,20 @@ texels held still on the scene).
 - Still unlike the picture: the flecks are wider than its thin columns and stand a little clear of the crown's
   foot; cream where the picture is peach (the crown's colour is the rain's light).
 - Cost, MEASURED: 156 B in the program; on Now no read is made.
+
+## A sea under a steep camera by day (the Map's words on a bright sea)
+
+- What was wrong: the sea under the Map's camera was fitted at dusk (approved Desktop 09) and takes the stage's own
+  light, so by day it stood three times brighter and the white words on it fell under 3 to 1.
+- What makes it (`WATER.steepCam.knee`): the steep light is bent by its own strength. A weak light (dusk) passes
+  nearly whole, a strong one (noon) is held near the knee. No hour and no kind is in it, so it follows any stage.
+- Measure the bend by the light a LEVEL sea would take at that place, not by the pixel's own light. Bent each by
+  its own light, the brightest facets lose the most and the waves stand as a flat grey card (MEASURED, a trial).
+- How to set the knee: draw the Map at dusk and at an overcast noon, read the upper left box (median relative
+  luminance), and lower the knee until the noon's words hold 3 to 1 while the dusk's box stays where it was.
+  A fourth power under the root gives a sharper turn than a square: the square bent the dusk before it held the day.
+- Do not: lower the gains instead (the dusk fit goes with them), or key it on the hour or the sun's height (it does
+  nothing for a low sun on a hot evening).
+- Still unlike a picture: a day's sea is a neutral grey with no blue in it, and the light falls evenly where the
+  approved dusk falls from the upper left to the lower right. No approved Map by day exists to fit either to.
+- Cost, MEASURED: see the head's report (under 100 B in the program).
