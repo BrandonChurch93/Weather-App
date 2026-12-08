@@ -59,6 +59,9 @@ import { exposureOf, registerSkyParts, setSky, setSkyShade, skyRestDeg, skyUnifo
 import { createPanorama } from './sky/panorama';
 import { fireShare, registerFamilyParts, sunLights } from './family';
 import { towerPieces } from './stage/tower';
+import { rideM } from './land';
+import { OVER_BOX_KEY, UNDER_SEA_M } from '../motion/settings';
+import { SLAB_PART } from '../scenes/map/settings';
 
 export type Layout = 'desktop' | 'ipad' | 'iphone';
 export type Level = 'high' | 'medium' | 'low';
@@ -142,7 +145,8 @@ export interface Pipeline {
   warm?(kind?: string): boolean;
   /** The rings' stamp, where nothing is seen: the target the parts' doors are met with (FramePipeline.doorTarget). */
   doorTarget?: THREE.WebGLRenderTarget;
-  dispose(): void;
+  /** Lets everything go. `false`: the targets and the publish alone, the first of two steps; `true`: the rest, the last. */
+  dispose(last?: boolean): void;
   info(): Record<string, unknown>;
   slotList(): Slot[];
 }
@@ -1003,10 +1007,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     crownMat.uniforms.uCrownNear.value = bolts.length > 0 ? CROWN.near : 0; // the water's: a flash whitens the crowns' broken water (see CROWN.near); 0 with no flash, so the week's suns leave no trace in them
     // seam (pipeline): the plate of ice for the sea (x, z, its radius in metres, how far it is here; all 0 with no plate).
     { const ice = frame.objects.find((object) => object.part === 'ice-plate'); bgMat.uniforms.uIcePlate.value.set(ice ? ice.at.position[0] : 0, ice ? ice.at.position[2] : 0, ice ? 0.5 * ice.box[0] * ice.at.scale[0] : 0, ice ? (ice.arrival ? ice.arrival.opacity * ice.arrival.glass : 1) : 0); } // times `glass`: a plate that leaves or comes in a move (to the Map and back, where it is not staged) thins with its forming; `opacity` alone stays 1 in it
+    // seam (water): the pads and the pans leave the sea as the Map's slab rises through it (the lead's ruling of Dec 7, 2026: squared). Whole with no slab staged and on a move's first frame, where the land's highest point stands as far under the sea as a sunk thing does (the motion's UNDER_SEA_M under, by the slab's own `landHighM` over its top); at nothing when that point meets the water.
+    const slab = frame.objects.find((object) => object.part === SLAB_PART), afloat = slab ? Math.min(1, Math.max(0, -(rideM(slab, 0) + (+(slab.values[OVER_BOX_KEY] as number) || 0)) / UNDER_SEA_M)) ** 2 : 1;
     // The water's: the pads of slush for the sea, under the fall of snow (the x and z of its middle, its width in metres, how far it is here; all 0 with no fall and in every kind but `snow`: a blizzard's sea holds none; see ./water/slush.ts).
-    { const fall = frame.air.kind === 'snow' ? frame.objects.find((object) => object.part === 'snow') : undefined; bgMat.uniforms.uSlush.value.set(fall ? fall.at.position[0] : 0, fall ? fall.at.position[2] : 0, fall ? fall.box[0] * fall.at.scale[0] : 0, fall ? (fall.arrival ? fall.arrival.opacity : 1) : 0); }
+    { const fall = frame.air.kind === 'snow' ? frame.objects.find((object) => object.part === 'snow') : undefined; bgMat.uniforms.uSlush.value.set(fall ? fall.at.position[0] : 0, fall ? fall.at.position[2] : 0, fall ? fall.box[0] * fall.at.scale[0] : 0, fall ? afloat * (fall.arrival ? fall.arrival.opacity : 1) : 0); }
     // The water's: the pans of ice for the sea, about the sculpture's place (its x and z, how far it is here; all 0 in every kind but `cold`; see ./water/pans.ts).
-    { const crystal = frame.air.kind === 'cold' ? frame.objects.find((object) => object.part === 'cold-crystal') : undefined; bgMat.uniforms.uPans.value.set(crystal ? crystal.at.position[0] : 0, crystal ? crystal.at.position[2] : 0, crystal ? (crystal.arrival ? crystal.arrival.opacity : 1) : 0); }
+    { const crystal = frame.air.kind === 'cold' ? frame.objects.find((object) => object.part === 'cold-crystal') : undefined; bgMat.uniforms.uPans.value.set(crystal ? crystal.at.position[0] : 0, crystal ? crystal.at.position[2] : 0, crystal ? afloat * (crystal.arrival ? crystal.arrival.opacity : 1) : 0); }
     { const read = curtainsRead(frame.air.kind, layout, closeOf(cam.position.x, cam.position.z, camCfg.distanceM)); bgMat.uniforms.uSkyLow.value = read.skyLow; (bgMat.uniforms.uSteep.value as THREE.Vector2).y = read.fallOver; } // the water's: the curtains' image on the sea with the camera close (see WATER.curtainsImage)
     bgMat.uniforms.uStreak.value = rainHere ? WATER.streak.keep : 0; // the water's: the crowns' images with the camera close, in a rain alone (./water/settings.ts, streak)
     { const times = seaDeepTimes(frame.air.kind), deep = envU.uDeep.value; (bgMat.uniforms.uDeep.value as THREE.Vector3).set(deep.x * times[0], deep.y * times[1], deep.z * times[2]); } // the water's: the sea's own deep colour by kind, on the sea's own uniform; the sky's and the bodies' is not moved (see ./water/sunny.ts)
@@ -1147,17 +1153,22 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // Readout for the tests of MOTION 2.1: the slot list as numbers.
   function slotList(): Slot[] { return slots.list; }
 
-  function dispose() {
-    [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat()].forEach((t) => t.dispose());
-    [rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());
-    [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, glitterMat, bowMat, copyMat, postMat, rawMat, cutMat, blurMat].forEach((m) => m.dispose());
-    [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
-    noise.dispose();
-    bolt.dispose();
-    snowCap?.dispose(); backCloud?.dispose();
-    (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
-    pano.dispose();
-    publishGlass(renderer, null);
+  // In two steps where the seam asks (a step of layout): first everything but the materials (the targets, which follow
+  // the layout, the buffers, the pictures, the parts' and the sky's own, and the publish); last the materials alone
+  // (every one `mat` made), at the step after or with the seam, so the card finds every text the next pipeline shares
+  // standing and links none of them again. With no word: both at once.
+  function dispose(last?: boolean) {
+    if (last !== true) {
+      [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat(), rtVapourHalf, rtVapourKey].forEach((t) => t?.dispose());
+      [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
+      noise.dispose();
+      bolt.dispose();
+      snowCap?.dispose(); backCloud?.dispose();
+      (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
+      pano.dispose();
+      publishGlass(renderer, null); // in the first step: the next pipeline publishes its own at its door and its frame
+    }
+    if (last !== false) ownMats.forEach((m) => m.dispose());
   }
   // What a step of level or a change of weather would otherwise hand the card in a frame goes with the pipeline: the
   // coarser mesh, every run of the fall and the water's glitter (drawn only under a sun's ball) and its rings (stamped only where rain lands), each drawn once where nothing is seen (the rings' stamp, cleared after and
@@ -1240,11 +1251,15 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
   let inner: Pipeline | null = null;
   let key = '';
   let madeCount = 0; // how many pipelines this seam has made: 1 through a size move, a move of the sculpture's box and a change of route
+  // The pipeline a step of layout left: all but its materials is let go before the next is made, its materials at the
+  // step after or with the seam, so every text the two share stays linked through the step.
+  let old: Pipeline | null = null;
+  const drop = (): void => { old?.dispose(true); old = null; };
   // The pipeline of a frame's format: made where none stands for it, then set to the frame's level and size.
   const stand = (f: WorldFrame['format']): Pipeline => {
     const made = madeFor(f), level = f.tier === 'final' ? 'high' : f.tier;
     if (!inner || made !== key) {
-      inner?.dispose();
+      drop(); inner?.dispose(false); old = inner;
       inner = make({
         renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
         layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
@@ -1264,7 +1279,7 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
     warm: (frame) => stand(frame.format).warm?.(frame.air.kind ?? undefined) === true,
     doorTarget: (frame) => stand(frame.format).doorTarget ?? null,
     info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
-    dispose() { inner?.dispose(); inner = null; key = ''; },
+    dispose() { drop(); inner?.dispose(); inner = null; key = ''; },
   };
 }
 
