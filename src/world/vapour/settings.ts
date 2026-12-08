@@ -252,6 +252,13 @@ export const VAPOUR = {
   // middle, right; mean R G B): the picture 175 142 140, 109 93 102, 40 66 97; before 197 166 152, 110 96 113,
   // 50 59 94; now 178 147 136, 110 94 109, 47 58 93. The boxes and what each number moves: out/looks/vapour/RECIPE.md.
   sunStepM: 0.02, deepLight: 0.12, deepReach: 0.25, skyShade: 0.02, shadeDepth: 0.9, foldShade: 1.8,
+  // slopeShade, slopeShadeM: FITTED by eye on the look sample's close view and on Now's cloud on the three sizes (the
+  // lead's ruling of 12:45 PM MT, Dec 8, 2026, turn 4 of five looked at). The six steps toward the light read the still
+  // body, which is smooth, so the carried mounds had no side of their own and the body stood as one cream mass. The
+  // carried read's low part is read once more, slopeShadeM toward the light (at massRefM; it goes with the handed half
+  // width), and its rise there is a further depth of shade, its fall that much less: a mound is lit on the light's side
+  // and shaded on the other. 2 on the eaten read's slope barely showed; 5 there drew hard grey strokes (refused).
+  slopeShade: 8.0, slopeShadeM: 0.03,
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 5 on the thin body, so the side away from the light is in shade though the body is seen through
  

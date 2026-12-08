@@ -14,7 +14,7 @@ import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, World
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
-  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
+  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyEnds, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
   lateMet, lateNumbers, lateStaged, lateState, type FallWords, type Late, type LateNumbers,
   FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
@@ -817,7 +817,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const shade = shadeInMove(arrived.shade ?? aloneOf(mover.shown).shade, arrived.format, staged, moverNumber(mover, motionBars, (shown) => shadeDepthAt(inputOf(shown), worldMs - worldStartNow() + worldStartOf(shown.address))));
     // The frame's layout in a move is the layout of the instant (D58, R04), as `info().layout` says it: the world sizes its work by it,
     // so the start of a move between two sizes is the left address drawn alone and its end the arrived one.
-    return { ...arrived, format: { ...arrived.format, layout: layout() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow(), shade };
+    return { ...arrived, format: { ...arrived.format, layout: layout() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow(), skyEnds: skyEndsNow(), shade };
   };
   /**
    * The leaving end of a cross-over (O27; kit/spec/MOTION.md, lines 1129 and 1130), whole: its place, its instant, its heading and
@@ -834,6 +834,25 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     try {
       const left = stageShown(sky.from);
       return { place: left.place, worldMs: leftMs, headingDeg: left.camera.headingDeg, air: left.air, share: sky.share };
+    } finally {
+      worldMs = world;
+    }
+  };
+  /**
+   * The two ends of a cross-over of the sky (`WorldSkyEnds`, src/core/frame.ts), each whole as it stands drawn alone at this frame's
+   * two times, at its own instant: as far past its own start as the frame's instant is past the frame's. Null outside such a move.
+   */
+  const skyEndsNow = (): WorldFrame['skyEnds'] => {
+    const sky = moverSkyEnds(mover, motionBars);
+    if (sky === null) return null;
+    const world = worldMs, past = world - worldStartNow();
+    const endOf = (shown: Shown) => {
+      worldMs = past + worldStartOf(shown.address);
+      const end = stageShown(shown);
+      return { place: end.place, worldMs, headingDeg: end.camera.headingDeg, air: end.air };
+    };
+    try {
+      return { from: endOf(sky.from), to: endOf(sky.to), share: sky.share, startBars: sky.startBars };
     } finally {
       worldMs = world;
     }

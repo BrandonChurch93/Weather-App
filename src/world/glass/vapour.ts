@@ -188,11 +188,15 @@ float vFold = 0.0; // the eaten share at the last place read: the fold between t
 vec3 vRay = vec3(0.0, 0.0, -1.0); // the ray the march is on, the sculpture's own space (the fine read is taken flat along it)
 float vBump = 0.0; // the carried read's low part at the last place read
 float vCrease = 0.0; // the creases at the last place read: 1 on a crease's line, 0 off it
+vec3 vSunWay = vec3(0.0); // the way to the light the march shades by (set by the march; none before it, so no slope)
+float vSlope = 0.0; // how much the carried read's low part rises toward the light at the last place read: over 0 where more body stands on the light's side
 float vLit = 0.0; // the sun's side at the place the march stands on (set by the march before each read): the share by which the threads even out to one body there
 float vLong = 0.0; // how long the march's step may be at the last place read: 1 outside the hollow and where the carried body is thin in both phases, 0 where it is thick, graded between
+// The carried read at a place the flow has brought back (the body's lanes, threads and low part travel with it).
+vec4 vCarried(vec3 at){ return vNoise(at * vec3(1.0, 1.0, ${f(1 / V.depthStretch)}) / uVTile * ${f(V.carryScale)}); }
 float vapourDensityL(vec3 pl){
   ${V.wallJoin > 1 ? 'vec2 hw = vHollowW(pl); float d = hw.x, dWall = hw.y;' : 'float d = vHollow(pl), dWall = d;'}
-  vFold = 0.0; vCrease = 0.0; vBump = 0.0; vLong = 1.0; vCarry = vec3(0.0);
+  vFold = 0.0; vCrease = 0.0; vBump = 0.0; vLong = 1.0; vCarry = vec3(0.0); vSlope = 0.0;
   if(d > 0.0) return 0.0;
   vec3 pw = vWind(pl);
   vec4 s4 = vNoise(vSway(pw) / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)); float n0 = s4.r; float fill = vKind().z;
@@ -212,7 +216,13 @@ float vapourDensityL(vec3 pl){
     // the creases are drawn sharp, not summed to cotton through the depth (and not fanned, as a read stretched along
     // z was).
     float rz = abs(vRay.z) < 0.2 ? (vRay.z < 0.0 ? -0.2 : 0.2) : vRay.z; vec3 flatWay = vRay * ((uVMassC.z - pl.z) / rz);
-    vec4 c = vNoise((q + ${f(V.carryFlat)} * flatWay) * vec3(1.0, 1.0, ${f(1 / V.depthStretch)}) / uVTile * ${f(V.carryScale)});
+    vec3 qc = q + ${f(V.carryFlat)} * flatWay; vec4 c = vCarried(qc);
+    // The slope toward the light (the lead's ruling of 12:45 PM MT, Dec 8, 2026): the same read a short way toward
+    // the light, less the read here. The mounds of the carried body get a lit side and a shaded side of their own.
+    // The glass's body alone: a body free of glass (a bank, a haze, a mist) is even, reads nothing here and pays nothing.
+    #ifndef VAPOUR_FREE
+    vSlope += (1.0 - abs(2.0 * fk - 1.0)) * (vCarried(qc + vSunWay * (${f(V.slopeShadeM)} * uVMassR.x / ${f(V.massRefM)})).r - c.r);
+    #endif
     // The level's billows travel with the body: a share of the bump is the carried read's own low part.
     float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) + ${f(V.windForm)} * (pw - pl) - uVMassC) / uVMassR, mix(n0, c.r, ${f(V.bumpCarry)}), fill, s4.g);
     // Short steps through the veil where the march is drawn at half size (ruling D146): the drawer of the small
@@ -307,7 +317,7 @@ ${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec
   float s0 = ds * max(ceil(tIn / ds - jitter), 0.0), len = ds; tOut = min(tOut, uVLen - 0.5 * ds);
   // The shade toward the light is found by its six steps and then held for lightHoldM of the ray: the still body it
   // is counted through is smooth over far more than that.
-  float tau6 = 0.0, tauL = 0.0, held = 1e3, cutUp = 1.0; vec3 ln = safeNormalize(ll); vRay = dl / sqrt(dd);
+  float tau6 = 0.0, tauL = 0.0, held = 1e3, cutUp = 1.0; vec3 ln = safeNormalize(ll); vRay = dl / sqrt(dd); vSunWay = ln;
   // The clouded glass is no lamp: with its gaps and creases closed the milk would stand brighter than the mass did, so
   // its light is held down by a share as the glass goes.
   float dim = 1.0 - ${f(V.formDim)} * vGone();
@@ -323,7 +333,7 @@ ${V.litEven > 0 ? `    // The sun's side is one body (the picture's lit left is 
       float ea0 = max(dot(de0, de0), 1e-6), eb0 = dot(oe0, de0), ec0 = dot(oe0, oe0) - 1.0;
       float far0 = max((sqrt(max(eb0 * eb0 - ea0 * ec0, 0.0)) - eb0) / ea0, 0.0);
       vLit = ${f(V.litEven)} * exp(-far0 * sigma * ${f(V.shadeMean)} * safePow(far0 / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)}) * ${f(V.litReach)}); }
-` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump; float here = len;
+` : ''}    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump, slope = vSlope; float here = len;
     held += here; s0 += here; len = max(ds, mix(ds, ${f(V.longStepM)}, vLong));
     if(dn > ${f(V.emptyBelow)}){
       if(held >= ${f(V.lightHoldM)}){
@@ -387,7 +397,7 @@ ${V.skyCover > 0 ? `        // The sky's light in the shade is cut by the cover 
           cutUp = mix(1.0, ${f(V.skyOpen)} * exp(-${f(V.skyCover)} * up), smoothstep(${f(V.skyCutFrom)}, ${f(V.skyCutTo)}, tauL));
         }
 ` : ''}      }
-      float tau = tau6 * sigma * fk.w + ${f(V.foldShade)} * fold;
+      float tau = max(tau6 * sigma * fk.w + ${f(V.foldShade)} * fold + ${f(V.slopeShade)} * slope, 0.0);
       // Light scattered many times: two further terms, each a share of the one before and dying that much slower.
       float Tl = exp(-tau) + uVDeep.x * exp(-tau * uVDeep.y) + uVDeep.x * uVDeep.x * exp(-tau * uVDeep.y * uVDeep.y);
       // The fill: the zenith from above, the sea's light from below, the horizon all round; less of it in the shade

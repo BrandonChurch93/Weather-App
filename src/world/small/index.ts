@@ -25,7 +25,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { MOON_LINE, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -81,7 +81,7 @@ const crossingOn = (path: readonly Point[], loop: number, passes: number, lag = 
 /** The cloud's sliding light (MOTION 4.4): a soft light inside the cloud that crosses it once a loop. */
 const cloudLight = (spanM: number, px: number) => (moment: Moment): GlassInnerLight[] => {
   const c = crossingOn([[-NIGHT_CLOUD.slide, 0], [NIGHT_CLOUD.slide, 0]], moment.loop, NIGHT_CLOUD.passes);
-  return c.size > 0 ? [glint(spanM, px, GLEAM.cloud, c.at[0], c.at[1], c.size, c.way)] : [];
+  return c.size > 0 ? [glint(spanM, px, { ...GLEAM.cloud, amount: GLEAM.cloud.amount * (1 + (NIGHT_CLOUD.night - 1) * byNight(moment.sunDeg)) }, c.at[0], c.at[1], c.size, c.way)] : []; // by night at its named share (settings: NIGHT_CLOUD.night)
 };
 
 /** The list's cloud holds still lights low in its glass (settings: GLEAM.listCloudGlow), lights of the gleam's own path in a colour of their own, held to the hour; `slide`: the cloud's sliding light with them, in the same colour. */
@@ -566,8 +566,11 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     ];
     return where === 'ring' ? withCloud(made, spanM, scale) : made;
   }
-  // The showers' moon (settings: SHOWER_MOON): the cut's crescent, the list's clear glass with its lit rim at every place.
-  if (code === 'crescent') return [{ key: 'moon', ...crescentBody(spanM, scale, 'box', SHOWER_MOON.size, SHOWER_MOON), pose: still() }];
+  // The showers' moon (settings: SHOWER_MOON): the cut's crescent, the list's clear glass with its lit rim at every place, its bright line wider and warm (settings: RIM_LIGHT.behind).
+  if (code === 'crescent') {
+    const made = crescentBody(spanM, scale, 'box', SHOWER_MOON.size, SHOWER_MOON);
+    return [{ key: 'moon', mesh: made.mesh, dress: { ...made.dress, rimThin: RIM_LIGHT.behind.rimThin, rimTint: RIM_LIGHT.behind.tint }, pose: still() }];
+  }
   if (code === 'bow') {
     // The bow of Rain and rainbow (settings: BOW; the showers' row names it its `first`): arcs side by side as one mesh in one warm glass.
     const B = BOW;
