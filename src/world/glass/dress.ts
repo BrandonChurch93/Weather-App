@@ -172,7 +172,7 @@ export interface GlassDressOptions {
   /** A small solid's seed bubbles, cast in the glass and fixed in it (the family's; shaders.ts, SMALL_BUBBLES): up to four, each a point in the body's own frame and a radius, metres; `gain` the whole amount, `fill` and `rim` the faint face and the brighter outline, `tight` the hard point's tightness. Unset: none, and the text is as before. */
   bubbles?: { at: readonly (readonly [number, number, number, number])[]; gain: number; fill: number; rim: number; tight: number };
   /** A small solid with a body, no fire: the inner line of a thick clear rim (a tube): how far in from the outline it stands and how wide it is, shares of the face's radius, and its amount in the lit rim's own measure. Unset: none. */
-  tube?: { inShare: number; amount: number; wideShare: number; bandShare?: number; /** The rim's width in metres, the same all round (0 or none: `inShare` of each face's radius, as before). */ widthM?: number; /** With `widthM`: the share of it on the faces that look down (1 or none: the same). */ footShare?: number; /** With `widthM`: the width leans by this share with the side a face looks to (wider to +x; 0 or none: the same). */ sideLean?: number; /** With `widthM` and a `milk`: the lobes the hollow is drawn in from are the masses' middles times `centreTimes` and their soft radii times `radiusTimes`, joined roundly over `joinM` metres. */ lobes?: { centreTimes: number; radiusTimes: number; joinM: number } };
+  tube?: { sunShare?: number; inShare: number; amount: number; wideShare: number; bandShare?: number; /** The rim's width in metres, the same all round (0 or none: `inShare` of each face's radius, as before). */ widthM?: number; /** With `widthM`: the share of it on the faces that look down (1 or none: the same). */ footShare?: number; /** With `widthM`: the width leans by this share with the side a face looks to (wider to +x; 0 or none: the same). */ sideLean?: number; /** With `widthM` and a `milk`: the lobes the hollow is drawn in from are the masses' middles times `centreTimes` and their soft radii times `radiusTimes`, joined roundly over `joinM` metres. */ lobes?: { centreTimes: number; radiusTimes: number; joinM: number } };
   /**
    * A solid only: a fire. The mesh's own origin is the middle of a clear ball of `radiusM`; inside it a coloured body
    * (`bodyShare` of the radius; the glass's own colour is reckoned along the way through it alone) with a skin
@@ -221,6 +221,8 @@ export interface GlassDress {
   arrival(glass: number, vapour: number, opacity: number): void;
   /** The vapour's light for the draws that follow (until it is called again): the milk's `bright`, `cover`, `sun`, `shade` and `fill`, each as the dress names it. Nothing on a body with no milk. */
   milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number]): void;
+  /** The fire's light for the draws that follow (until it is called again), as a share of the light the dress was made with (`fire.rgb`): one dress serves every level of a sun's fire. Never called: as dressed. Nothing on a body with no fire. */
+  fireLight(share: number): void;
   /**
    * THE DRESS'S DOOR BEHIND THE PRELOADER (for a part's own `PartDrawer.warmBuffers`; the lead's order of Dec 6, 2026,
    * 9:38 PM MT): makes what this dress's first draws would make in a frame the visitor sees, without a frame. A call
@@ -272,18 +274,31 @@ export function plainShare(x: number): number {
   return PLAIN.half - Math.sin(Math.asin(1 - PLAIN.twice * x) / PLAIN.third);
 }
 
+/**
+ * One geometry to a mesh OBJECT, however many dresses it wears (seam (world), the lead's ruling of Dec 7, 2026,
+ * 10:57 PM MT, on the small icons' reading: a thing forming through its levels wears a dress a level, and each dress
+ * made the same four or five buffers again at its first draw, in sight). The card takes a mesh's buffers once; the
+ * geometry is ended with the mesh's last dress. Every pass of a dress draws this one geometry and writes nothing into
+ * it but the door's range, given back inside the same call. A mesh's arrays are not replaced or rewritten while a
+ * dress of it stands; a copy of equal numbers is another mesh and shares nothing.
+ */
+const SHARED = new WeakMap<GlassMesh, { geometry: THREE.BufferGeometry; dresses: number }>();
+
 export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts: GlassDressOptions): GlassDress {
   const count = mesh.positions.length / 3;
-  const radius = typeof mesh.radius === 'number' ? new Float32Array(count).fill(mesh.radius) : mesh.radius;
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
-  geometry.setAttribute('aRadius', new THREE.BufferAttribute(radius, 1));
-  geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+  const kept = SHARED.get(mesh) ?? { geometry: new THREE.BufferGeometry(), dresses: 0 }, geometry = kept.geometry;
+  kept.dresses += 1;
+  if (kept.dresses === 1) {
+    SHARED.set(mesh, kept);
+    geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
+    geometry.setAttribute('aRadius', new THREE.BufferAttribute(typeof mesh.radius === 'number' ? new Float32Array(count).fill(mesh.radius) : mesh.radius, 1));
+    geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+    if (mesh.piece) geometry.setAttribute('aPiece', new THREE.BufferAttribute(mesh.piece, 1));
+  }
   // One mesh with moved pieces: the vertex's piece, and a place for each of them (the whole list, unmoved until drawn).
   const pieces = mesh.piece ? pieceCount(mesh.piece, count) : 0;
   const pieceU = { value: Array.from({ length: GLASS.piecesMost }, () => new THREE.Matrix4()) };
-  if (mesh.piece) geometry.setAttribute('aPiece', new THREE.BufferAttribute(mesh.piece, 1));
   if (opts.pieceLook && pieces === 0) throw new Error('dressGlass: `pieceLook` is for a mesh of pieces (GlassMesh.piece)');
   const lookU = { value: Array.from({ length: GLASS.piecesMost }, () => new THREE.Vector2(1, 1)) };
   const pieced: THREE.ShaderMaterialParameters = pieces > 0 ? { defines: { GLASS_PIECES: GLASS.piecesMost } } : {};
@@ -360,6 +375,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uBodyRead = { value: new THREE.Vector4(opts.blur ?? 0, GLASS.bodyLod, opts.rim ?? 1, opts.fire?.dome ?? 0) };
     own.uBodyThin = { value: opts.rimThin ?? 1 };
     own.uBodyTube = { value: new THREE.Vector4(opts.tube?.inShare ?? 0, opts.tube?.amount ?? 0, opts.tube?.wideShare ?? 1, opts.tube?.bandShare ?? 0) };
+    own.uTubeSun = { value: opts.tube?.sunShare ?? 1 };
     own.uBodyForm = { value: new THREE.Vector4(opts.milk?.billow ?? 0, opts.milk && opts.tube?.lobes ? opts.tube.widthM ?? 0 : 0, opts.tube?.footShare ?? 1, opts.tube?.sideLean ?? 0) };
     if (opts.milk) own.uBodyLobe = { value: new THREE.Vector4(opts.tube?.lobes?.centreTimes ?? 1, opts.tube?.lobes?.radiusTimes ?? 1, opts.tube?.lobes?.joinM ?? 1, opts.milk.shade ?? 0) };
     if (opts.fire) {
@@ -536,7 +552,8 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     return true;
   }
 
-  function dispose(): void { geometry.dispose(); for (const m of all) m.dispose(); all.length = 0; }
+  let gone = false; // a dress let go twice gives its share of the geometry back once
+  function dispose(): void { if (!gone && (kept.dresses -= 1) === 0) { SHARED.delete(mesh); geometry.dispose(); } gone = true; for (const m of all) m.dispose(); all.length = 0; }
   function rimTimes(times: number): void {
     const t = Math.max(1, times);
     if (own.uBodyRead) (own.uBodyRead.value as THREE.Vector4).z = (opts.rim ?? 1) * t;
@@ -558,5 +575,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     (own.uMilk.value as THREE.Vector4).w = bright; (own.uMilkLook!.value as THREE.Vector4).x = cover; (own.uMilkLook!.value as THREE.Vector4).y = sun;
     (own.uBodyLobe!.value as THREE.Vector4).w = shade; const to = own.uMilkFill!.value as THREE.Vector4; to.x = fill[0]; to.y = fill[1]; to.z = fill[2];
   }
-  return { draw, dispose, inner, rimTimes, arrival, milkLight, warmBuffers };
+  function fireLight(share: number): void {
+    if (!opts.fire) return;
+    const to = own.uFire!.value as THREE.Vector4, rgb = opts.fire.rgb; to.x = rgb[0] * share; to.y = rgb[1] * share; to.z = rgb[2] * share;
+  }
+  return { draw, dispose, inner, rimTimes, arrival, milkLight, fireLight, warmBuffers };
 }

@@ -76,6 +76,18 @@ export function shadeOf(input: SceneInput, kind: string | null, staged: { camera
 }
 
 /**
+ * The shade of a frame in a move (kit/spec/MOTION.md, D58, R04 and law M11: the start of a move is the left address drawn alone,
+ * its end the arrived one, and nothing steps between). `shade` is the arrived state's as staged: its fall-off is the frame's own
+ * and its blocks are laid on after (`shadeWithBlocks`). `staged` is the mover's fold of this frame: the keep-out is the sculpture's
+ * seen box as it stands at this instant under this instant's camera, so it is the left's on the first frame, the arrived's on the
+ * last and goes with the glass between. `depth` is the two ends' depths carried by the mover as any number of a state is.
+ */
+export function shadeInMove(shade: WorldShade | null | undefined, format: WorldFormat, staged: { camera: WorldCamera; objects: readonly WorldObject[] }, depth: number): WorldShade | null | undefined {
+  if (!shade) return shade;
+  return { ...shade, keep: shadeKeep(staged.camera, format, staged.objects), depth };
+}
+
+/**
  * A staged frame's shade with the interface's text blocks laid on it (the lead's order of 5:49 AM MT, Dec 6, 2026). The runtime
  * stages a frame before it asks the interface for its face, so the staged shade carries no block; the face's own list
  * (`Face.shadeBlocks` of src/capture/drawn.ts) is laid on here, where the panels and the icons are laid on the frame. Nothing else of

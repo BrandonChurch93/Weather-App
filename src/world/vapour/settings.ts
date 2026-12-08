@@ -577,6 +577,14 @@ export const VAPOUR = {
     rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
     heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
     thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6, near: 0.2 },
+    // Tornado's cloud (the lead's word of 8:31 PM MT, Dec 7: its OWN row; with none it took rainbow's pale body, and
+    // approved Tornado's is dark). Thunderstorm's body with no share of the small lights, and `bright` set by one
+    // sheet on Desktop Now, frame 240, against the picture's rings about its heart (the lead's measure, medians sRGB:
+    // (33, 37, 53) at 110 to 160 px, (18, 24, 31) at 160 to 220; the vapour at its far left (23, 35, 34)). MEASURED,
+    // the body's middle in rings of the same share of the cloud's width: 0.18 (12, 27, 44); 0.25 (17, 33, 53); 0.35
+    // (24, 41, 62). 0.25 taken. The blue where the picture is green-grey is the frame's own light: no tint here.
+    // Hurricane takes no row until its glass stands (a row moves no pixel there).
+    tornado: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.25 },
     // The free bodies (./body.ts), each by its own name: starting numbers until its look is set against its picture.
     'clear-night-mist': { dense: 0.3, darkBase: 0, fill: 0.85, bright: 3 },
     // The fog's bank. THE AIM, MEASURED on approved Fog (Dec 7, levels as a share of the air's 227): the streak 0.70 to
@@ -662,13 +670,29 @@ export const VAPOUR = {
     // the row, so the read and the outline go at one speed: MOTION's "far bank 2% of the frame's width per beat" on
     // Desktop. Its masses stand INSIDE the box the stage hands, as they are drawn (the lead's ruling of 10:40 AM MT,
     // Dec 7), in shares of it: the box as it stood at 1:03 PM MT (4.800 by 0.590 by 1.200 m, up to the sculpture's top).
-    'fog-bank': { free: 1, join: 0.1, steps: 0.5, grain: 6, flat: 0.428, long: 2.25, section: 1.25, tile: 0.275, travel: 1, masses: bank(0.275, 0.56, 0.46, -0.03, 0.1, 0.055) },
-  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; section?: number; tile?: number; travel?: number; steps?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+    // small 0.6 (the lead's order of 4:28 PM MT, Dec 7: the bank's live cost under 3 % of a frame on all three sizes): the
+    // share of the half size the row's march is drawn at on a live page; a capture marches whole all the same, so no
+    // capture still and no film frame moves by it. The cost is by the pixel, not by the step (above; MEASURED again on
+    // tree d8cffe97, the body's two draws each timed by a one-pixel read before and after, live at level low: Desktop
+    // 12 steps 100.5 ms, forced to 8: 77.2, to 4: 55.7 ms of a frame of about 2,100 ms, so no count of steps the
+    // settings allow brings it under 3 %; iPad 50.9 ms at its 8). At 0.6: iPhone low 5.6 + 1.2 ms (0.82 %; was
+    // 1.57 %), iPad 20.2 + 3.8 ms (1.43 %; was 3.02 %), Desktop 39.6 + 5.0 ms (2.11 %; was 5.04 %). At 0.7 Desktop
+    // stood at 2.79 %. What the eye pays: the fringe's fine speckle is laid up softer and the lens's lumps a little rounder.
+    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 6, flat: 0.428, long: 2.25, section: 1.25, tile: 0.275, travel: 1, masses: bank(0.275, 0.56, 0.46, -0.03, 0.1, 0.055) },
+  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
 
 };
+
+/**
+ * THE FACE AND THE STEP. How far the body's face in depth is widened either side of its ramp (shares of the mass's half
+ * depth) where a frame marches fewer steps than capture: the ramp's own width times the ratio of capture's steps to the
+ * frame's, less the ramp itself, halved. 0 at capture's count, so capture draws as it drew. By the step's length alone:
+ * no number per kind. The shader reads it as uVFace (../glass/vapour.ts), the model as its own march's count (model.ts).
+ */
+export const vapourFace = (steps: number): number => 0.5 * (VAPOUR.depthOut - VAPOUR.depthIn) * Math.max(VAPOUR.steps.capture / steps - 1, 0);
 
 export function kindOf(name: string | undefined): VapourKind {
   return VAPOUR.kinds[name ?? VAPOUR.defaultKind] ?? VAPOUR.kinds[VAPOUR.defaultKind];

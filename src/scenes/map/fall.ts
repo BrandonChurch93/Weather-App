@@ -25,10 +25,11 @@
 // ONE LIVE FRAME LATE: the world reads the frame's rain before the land speaks in that frame (src/world/pipeline.ts),
 // so a frame is staged by what the hearer heard in the frame before it.
 
-import type { WorldObject } from '../../core/frame';
+import type { WorldAir, WorldObject } from '../../core/frame';
 import { BEATS_PER_BAR } from '../../core/settings';
 import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, BORN_VALUE, FALL_HELD_BEATS, WORLD_ID_START } from '../settings';
-import { CLOUD_DEPTH_SHARE, FALL_BOXED, FALL_BOXED_VALUE, FALL_DRIVEN_VALUE, FALL_FOOT_M, FALL_GAP_VALUE, FALL_OPEN, FALL_PARTS, FALL_WIDTH_SHARE } from './settings';
+import type { Layout } from '../../core/config';
+import { FALL_BOXED, FALL_BOXED_VALUE, FALL_DEPTH_M, FALL_DRIVEN_VALUE, FALL_FOOT_M, FALL_GAP_VALUE, FALL_HEIGHT_SHARE, FALL_OPEN, FALL_PARTS, FALL_TOWARD_EYE_M, FALL_WIDTH_SHARE, MAP_WIND_MPH } from './settings';
 
 /**
  * What the hearer holds of the Map's fall.
@@ -63,21 +64,31 @@ const beatsSince = (bars: number, atBars: number): number => (bars - atBars) * B
 export const fallsOfWorld = (object: WorldObject): boolean => object.id.startsWith(WORLD_ID_START) && typeof object.values[BORN_VALUE] === 'number';
 
 /**
- * THE FALL'S OWN BOX ON THE MAP (`FALL_WIDTH_SHARE` of ./settings.ts says the ruling and the measures): the world's rain, snow
- * or sleet (`FALL_PARTS`) under Denver's cloud; a driven fall (`FALL_DRIVEN_VALUE`) hangs from no cloud and is handed back as it is. `under`: the middle of the cloud's under face; `cloudWidthM`: the cloud's width. The box's middle is under the
- * cloud's, its top the cloud's under face, its foot `FALL_FOOT_M`,
- * and it carries its own height as the rain's gap. The same object under the same id, so a move holds it as one; any other object
+ * THE FALL'S OWN BOX ON THE MAP (`FALL_WIDTH_SHARE` and THE FALL'S BOX BY THE PICTURE of ./settings.ts say the rulings and the measures): the world's rain, snow
+ * or sleet (`FALL_PARTS`) under Denver's cloud; a driven fall (`FALL_DRIVEN_VALUE`) hangs from no cloud and is handed back as it is. `under`: the middle of the cloud's under face; `cloudWidthM`: the cloud's width. The box's top is the
+ * cloud's under face; its height is the layout's share (`FALL_HEIGHT_SHARE`) of the gap down to `FALL_FOOT_M`, so its floor stands over the land; it is `FALL_DEPTH_M` deep and
+ * its middle stands `FALL_TOWARD_EYE_M` toward the eye of the cloud's; and it carries its own height as the rain's gap. The same object under the same id, so a move holds it as one; any other object
  * is handed back as it is.
  */
-export function fallUnderCloud(object: WorldObject, under: readonly [number, number, number], cloudWidthM: number): WorldObject {
+export function fallUnderCloud(object: WorldObject, under: readonly [number, number, number], cloudWidthM: number, layout: Layout): WorldObject {
   if (!fallsOfWorld(object) || !FALL_PARTS.includes(object.part) || typeof object.values[FALL_DRIVEN_VALUE] === 'number') return object;
-  const high = under[1] - FALL_FOOT_M;
+  const high = (under[1] - FALL_FOOT_M) * FALL_HEIGHT_SHARE[layout];
   return {
     ...object,
-    at: { ...object.at, position: [under[0], FALL_FOOT_M + high / 2, under[2]] },
-    box: [cloudWidthM * FALL_WIDTH_SHARE, high, cloudWidthM * CLOUD_DEPTH_SHARE],
+    at: { ...object.at, position: [under[0], under[1] - high / 2, under[2] + FALL_TOWARD_EYE_M] },
+    box: [cloudWidthM * FALL_WIDTH_SHARE, high, FALL_DEPTH_M],
     values: { ...object.values, [FALL_GAP_VALUE]: high, [FALL_BOXED_VALUE]: FALL_BOXED },
   };
+}
+
+/**
+ * THE MAP'S AIR (`MAP_WIND_MPH` of ./settings.ts says the ruling): the kind's air with the wind's speed still, so what falls under Denver's cloud is plumb; the
+ * direction, the gusts and every other word as the kind has them. A frame that holds a driven fall (`FALL_DRIVEN_VALUE`: the blizzard's snow, which hangs from no cloud
+ * and keeps the box its kind staged) keeps the kind's air whole: its stream travels by the frame's wind (src/world/weather/snow.ts, the driven flake's speed).
+ */
+export function mapAir(air: WorldAir, objects: readonly WorldObject[]): WorldAir {
+  const driven = objects.some((object) => fallsOfWorld(object) && FALL_PARTS.includes(object.part) && typeof object.values[FALL_DRIVEN_VALUE] === 'number');
+  return driven ? air : { ...air, windMph: MAP_WIND_MPH };
 }
 
 /**

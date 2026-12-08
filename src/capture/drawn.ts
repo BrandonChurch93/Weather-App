@@ -14,7 +14,7 @@ import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, World
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
-  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverPlace, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
+  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
   lateMet, lateNumbers, lateStaged, lateState, type FallWords, type Late, type LateNumbers,
   FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
@@ -26,7 +26,7 @@ import {
 import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, type MapLens, type MapViewAt } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
-import { openingCloud, shadeWithBlocks, stageFrame } from '../scenes';
+import { openingCloud, shadeDepthAt, shadeInMove, shadeWithBlocks, stageFrame } from '../scenes';
 import { mapPointOf, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
@@ -755,7 +755,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       { camera: valued.camera, air: valued.air, objects: [...valued.objects] },
       late.state,
     );
-    return { ...valued, camera: staged.camera, air: staged.air, objects: staged.objects };
+    // The shade of the arrival is the shade of the instant, as in a move (src/scenes/shade.ts, `shadeInMove`): its depth from the state
+    // without its values to the valued state's, by the place a number goes across one move (`numberPlace`).
+    const from = late.without.shade?.depth ?? 0, to = valued.shade?.depth ?? 0;
+    return { ...valued, camera: staged.camera, air: staged.air, objects: staged.objects, shade: shadeInMove(valued.shade ?? late.without.shade, valued.format, staged, from + (to - from) * numberPlace(late.state)) };
   };
 
   /**
@@ -774,17 +777,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const arrived = stageShown(moverTarget(mover));
     // The place of the frame in a move is the place of the instant (M11; `moverPlace`): the sun and the light stand by it, so the start of a
     // move between two places is the left address drawn alone, and nothing of the light steps on its first frame.
-    const places = new Map<Shown, WorldFrame['place']>();
-    const placeOf = (shown: Shown): WorldFrame['place'] => {
-      const known = places.get(shown);
+    const alone = new Map<Shown, WorldFrame>();
+    const aloneOf = (shown: Shown): WorldFrame => {
+      const known = alone.get(shown);
       if (known) return known;
-      const place = stageShown(shown).place;
-      places.set(shown, place);
-      return place;
+      const frame = stageShown(shown);
+      alone.set(shown, frame);
+      return frame;
     };
+    const placeOf = (shown: Shown): WorldFrame['place'] => aloneOf(shown).place;
+    // The shade of the frame in a move is the shade of the instant (src/scenes/shade.ts, `shadeInMove`): its keep-out by the camera and the
+    // glass as the mover folds them, its depth each end's at that end's own instant (the frame's less the start the mover carries) and
+    // carried as a number is, so the start is the left address's own shade and nothing steps, through a night of the glide or not.
+    // Where the arrived state carries none, the state shown's stands in for its blocks and its fall-off, and the depth goes to 0.
+    const shade = shadeInMove(arrived.shade ?? aloneOf(mover.shown).shade, arrived.format, staged, moverNumber(mover, motionBars, (shown) => shadeDepthAt(inputOf(shown), worldMs - worldStartNow() + worldStartOf(shown.address))));
     // The frame's layout in a move is the layout of the instant (D58, R04), as `info().layout` says it: the world sizes its work by it,
     // so the start of a move between two sizes is the left address drawn alone and its end the arrived one.
-    return { ...arrived, format: { ...arrived.format, layout: layout() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow() };
+    return { ...arrived, format: { ...arrived.format, layout: layout() }, place: moverPlace(mover, motionBars, placeOf), camera: staged.camera, air: staged.air, objects: staged.objects, skyFrom: skyFromNow(), shade };
   };
   /**
    * The leaving end of a cross-over (O27; kit/spec/MOTION.md, lines 1129 and 1130), whole: its place, its instant, its heading and

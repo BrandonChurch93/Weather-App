@@ -48,7 +48,13 @@ export const RAIN = {
   // Storm's box (0.036 m high) and is a short dash under the Map's cloud (a box 0.37 m high, seen from far). So every
   // drop of a box higher than the first number, in metres, draws a run of water behind it as long as the second
   // number's share of the height past it, by the eased share; a box no higher (the Storm's) draws as it did.
-  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.1, 0.65] },
+  // The first number stands just over the Storm's box, and the run is the whole height past it (the lead's ruling of
+  // Dec 7, 2026, 6:37 PM MT, on the lab cell beside approved 09: a fine upright curtain of hairs from the cloud's
+  // base, each from the base to its drop). `far`: the same high box is seen from far, and the picture's hairs there
+  // are finer and stand closer than ours: `fine`, the share of the floor's width its marks are drawn at, by the
+  // eased share; `wide`, the share of the width under what it hangs from that its drops are born across (0.75 of
+  // `under`: 0.6 of the cloud's width), so the same drops stand closer and none more is drawn.
+  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 } },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
@@ -63,8 +69,10 @@ export const RAIN = {
   // The lean (kit/spec/MOTION.md 2.3, Lean of rain; 3.6; 3.0): it comes from the frame's wind and the camera's
   // heading by the law in ./lean.ts, never fitted to a picture. The wind at the sculpture as a share of the reading's
   // wind (3.6: 9 mph is 2.7 m/s at the sculpture), the terminal speed of a drop of D mm in still air as
-  // a - b * exp(-c * D) m/s (2.2), the wind under which nothing leans (3.0), and the cap in degrees (2.3).
-  windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanMostDeg: 60,
+  // a - b * exp(-c * D) m/s (2.2), the wind under which nothing leans (3.0), the wind from which the lean is the
+  // law's whole (between the two it comes in by a smooth step, so no drop snaps upright where the wind crosses the
+  // calm: the lead's ruling of Dec 7, 2026, 9:15 PM MT), and the cap in degrees (2.3).
+  windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanWholeMph: 5, leanMostDeg: 60,
   // MOTION 2.1, iPhone: the kit leaves the phone's count open (Q11 of the rainbow sheet: UNKNOWN, starting at half
   // of Desktop's, set by what the phone can hold) and the picture shows a curtain, so the count is set by the
   // picture as far as cost allows (the lead's order, piece 7): this share of Desktop's marks. Only the drops in
@@ -666,4 +674,31 @@ export const EMBERS = {
   lifeS: [1, 3] as const, riseMS: [0.32, 0.6] as const, driftMS: 0.5, stride: 0.618, bornOver: 0.2,
   wander: { m: 0.04, hz: 0.6, deep: 1.7 }, flicker: { share: 0.4, hz: 5 }, dieShare: 0.3,
   sunM: 0.046, perMm: 0.0085, edgeCoverPx: 2.5, passes: ['glass'] as const,
+};
+
+/**
+ * The pillars' bubbles (the part of this name, This Week: kit/spec/MOTION.md 7.4, "Bubbles rise inside each pillar",
+ * "A bubble climbs in 3 beats"; approved 03: fine bright specks, thick along both walls and into the dome, of unequal
+ * light, warm by the lit wall and less warm by the other). Each is one small soft round of light drawn after the
+ * glass, lit by light() alone. `of`: the part whose staged objects hold them (the stage's pillars: the specks have no
+ * object of their own and go wherever a pillar goes). `perM`: specks for a metre of a pillar's height (a taller day
+ * holds more); `pool`: the seeded slots a pillar reads, `most`: the specks the one buffer holds; `reducedK`: the share
+ * of them under reduced motion (the tube's "Bubbles at half count", MOTION 7.3, read for the pillars as well).
+ * `climbBeats`: the beats of one climb, foot to the dome's crown; a slot is born as many times a loop as whole climbs
+ * fit in it, so the loop closes. `slow`: how the climb slows toward the crown (1: even; higher: the specks gather
+ * under it). `wall`: how the specks crowd to the wall of the round section (2: even over the section; higher: to the
+ * wall), `inner`: the wall's own radius as a share of the pillar's; `rim`: how they crowd round it to the two walls
+ * the eye sees (1: even round the pillar; higher: into its left and right rims, few across its face); `soft`: the
+ * width of a speck's soft round fall, in its own widths. `sizeM`: a speck's width, least to most, `light`: its light,
+ * faintest to brightest, by the same seed (the larger the brighter) and `skew`: how far that seed leans to the small
+ * and faint. `ends`: the share of the climb over which it comes and goes. `stride`, `pillar`: the golden steps that
+ * part one birth from the next and one pillar from its neighbour. `key`: the share of light()'s sun a speck gives
+ * back where it stands to the sun's side of its pillar; `fill`, `far`: on the other side, the share of light()'s
+ * zenith and the share of that sun's share (warm too, only less). `lift`: how far toward the eye a speck is drawn, in
+ * pillar's widths, so it clears its own pillar's glass and is still hidden by what stands nearer.
+ */
+export const BUBBLES = {
+  perM: 3200, pool: 1320, most: 7000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
+  climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0005, 0.0012] as const, light: [0.08, 1] as const, skew: 5,
+  ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front', of: 'pillars',
 };

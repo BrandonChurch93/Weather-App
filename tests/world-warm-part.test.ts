@@ -168,7 +168,8 @@ describe('the door by name', () => {
     // Every coarser mesh and every run of the fall is met once behind the preloader, so a step of level makes no buffer.
     // The water's glitter is drawn only while a ball lights it: its spots are met here too, so a change of weather to Sunny makes no buffer.
     // The water's rings are stamped only where rain lands: in a kind with no rain their three buffers were made in the first frame of the first rain the reader moves to (the water's ask, Dec 7, 2026, 7:28 AM MT).
-    expect(block).toContain('for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo])');
+    expect(block).toContain('for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo, ...bolt.scene.children.map((one) => (one as THREE.Mesh).geometry)])');
+    // The strike's channel and its foot's glare are met here too: the first strike made 18 buffers in sight (the frame's count, Dec 7, 2026).
     // Met, not filled: a mesh drawn whole by its raw positions fills the stamp (about 790 of them: 30 s on a software card).
     expect(block).toContain('m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }');
     // The frame's own draws find every mesh whole again.
