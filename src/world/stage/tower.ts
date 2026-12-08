@@ -39,12 +39,16 @@ export function towerStrikeEnds(pieces: readonly TowerPiece[]): { topY: number; 
   return { topY: over.lowM + over.tallM * TOWER.bolt.topShare, footY: floorY + (over.lowM - floorY) * TOWER.bolt.footShare };
 }
 
-/** The pieces a frame's objects of the part name, by their boxes. An object that names no piece of the tower is left out. */
+/**
+ * The pieces a frame's objects of the part name, by their boxes. An object that names no piece of the tower is left out, and
+ * so is one that names a piece already taken: ONE make a frame, the first handed (the scene names the two makes apart, so a
+ * step of size hands the one leaving, then the one arriving).
+ */
 export function towerPieces(objects: readonly WorldObject[]): TowerPiece[] {
   const pieces: TowerPiece[] = [];
   for (const object of objects) {
     const name = object.values[TOWER.pieceValue];
-    if (name !== 'top' && name !== 'tower' && name !== 'base') continue;
+    if (name !== 'top' && name !== 'tower' && name !== 'base' || pieces.some((piece) => piece.name === name)) continue;
     // The dish alone stands taller than its staged box, upward from the box's under side (TOWER.base.tallShare).
     pieces.push({ name, wideM: object.box[0], tallM: object.box[1] * (name === 'base' ? TOWER.base.tallShare : 1), deepM: object.box[2], lowM: object.at.position[1] - object.box[1] / 2, ...(object.arrival ? { arrival: object.arrival } : {}) });
   }
@@ -357,6 +361,13 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
   };
   // The whole tower's cloud, the vapour's own body (made at its first draw), where it is hung.
   let cloud: VapourBody | null = null;
+  // THROUGH A STEP OF SIZE (the lead's ruling of Dec 7, 2026, 11:29 PM MT; MEASURED on live Storm, Dec 8, 2026: 12 buffers
+  // and 3 kept meshes more in every frame of the step). `hand`: the size in hand's own make, from the config alone. `drawn`:
+  // the key each make was last drawn under on its own size. A frame that hands another size's make (the one leaving) draws it
+  // under that key, so the size in hand's divisions make no mesh of it; and it is the frame that makes the size in hand's
+  // own make and sends it through its dress's door, so the frames in which that make arrives make nothing.
+  let hand: { layout: Layout; pieces: TowerPiece[]; key: string } | null = null;
+  const drawn = new Map<string, string>();
   return {
     passes: TOWER.body.hung ? [...new Set<string>([...GLASS_PASSES, ...BODY_PASSES])] as PartDrawer['passes'] : GLASS_PASSES,
     // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16, line 303: slices of at most 50 ms).
@@ -394,7 +405,11 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
       if (!at) return;
       // The sculpture's axis is its objects' own; the pieces' heights are over the water already.
       model.makeTranslation(at[0], 0, at[2]);
-      const pieces = towerPieces(pass.objects), less = towerLess(pass.frame.format), all = towerAll(pieces, less);
+      const pieces = towerPieces(pass.objects), less = towerLess(pass.frame.format), key = towerKey(pieces), layout = pass.frame.format.layout as Layout;
+      if (hand?.layout !== layout) { const mine = towerPieces(stormSculpture(context.config, layout)); hand = { layout, pieces: mine, key: towerKey(mine) }; }
+      const own = towerAll(hand.pieces, less), all = key === hand.key ? own : drawn.get(key) ?? towerAll(pieces, less);
+      if (key === hand.key) drawn.set(key, all);
+      else for (const piece of hand.pieces) if (!kept.has(`${piece.name}@${own}`)) made(piece, hand.pieces, less, own).dress.warmBuffers();
       // The strike of the frame, if one runs: set once a frame (in the first pass), drawn over the glass and in the sea's image.
       const over = pieces.find((piece) => piece.name === 'top'), under = pieces.find((piece) => piece.name === 'base');
       if (pass.name === GLASS_PASSES[0]) {
@@ -431,6 +446,6 @@ export function createTowerDrawer(context: PartContext): PartDrawer {
       if (shown && bolt.lit && (pass.name === 'mirror' || pass.name === 'glass')) { bolt.mirrored(pass.name === 'mirror'); context.renderer.render(bolt.scene, pass.camera); last.bolt += 1; }
     },
     info: () => ({ stage: 'tower', ...last }),
-    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); making.clear(); written.clear(); bolt.dispose(); cloud?.dispose(); cloud = null; },
+    dispose() { for (const one of kept.values()) one.dress.dispose(); kept.clear(); making.clear(); written.clear(); drawn.clear(); bolt.dispose(); cloud?.dispose(); cloud = null; },
   };
 }
