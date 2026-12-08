@@ -1261,7 +1261,10 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
       running.set(context.renderer, now);
       try { now.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
     },
-    warm: (frame) => stand(frame.format).warm?.(frame.air.kind ?? undefined) === true,
+    // The door's call that stands the pipeline is spent by that (live, `make` links the copy's program in its unseen
+    // draw): it answers "more" and draws nothing else, so no call of the door links two programs (the lead's ruling
+    // of Dec 7, 2026, 7:52 PM MT).
+    warm: (frame) => { const before = madeCount, now = stand(frame.format); return madeCount > before || now.warm?.(frame.air.kind ?? undefined) === true; },
     doorTarget: (frame) => stand(frame.format).doorTarget ?? null,
     info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
     dispose() { inner?.dispose(); inner = null; key = ''; },
