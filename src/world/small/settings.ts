@@ -152,7 +152,7 @@ export const GLYPH = {
    * orange glow as wide as its box, where at dusk (cloudy, 7:42 PM) its light stays in its body. The exposure rises as the sun sinks (./ownlight.ts), so their lights
    * are held to the hour as the suns' fire is: each light times the hour's share (`Moment.ownShare`).
    */
-  hourHeld: ['compass', 'gauge', 'thermometer', 'warning', 'clock', 'star'],
+  hourHeld: ['compass', 'gauge', 'thermometer', 'warning', 'clock', 'star', 'I32'],
   plate: { depth: 0.04, bevel: 0.3, back: 0.03, look: [0.2, 0] as const },
   star: { points: 5, reach: 0.48, waist: 0.21, tube: 0.04, at: [0, -0.03] as const, core: { amount: 2, radius: 0.09 } },
   bolt: { height: 0.88, tube: 0.035, from: [0.1, 0.42] as const, mid: [-0.02, 0.02] as const, to: [-0.08, -0.44] as const, beats: 2, light: { amount: 0.5, radius: 0.08, half: 0.08 }, glow: { amount: 0.5, radius: 0.2 } },
@@ -183,7 +183,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I22', 'I23', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I22', 'I23', 'I27', 'I32', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -405,6 +405,19 @@ export const UNDER = {
   I13: { cloud: 0.98, up: 0.2, size: 0.035, at: [[-0.286, -0.252, 0.331], [-0.152, -0.453, 0.406], [-0.002, -0.297, 0.319], [0.134, -0.244, 0.345], [0.27, -0.381, 0.345]], drop: { lean: -0.185, rod: 0.035, sides: 6, beat: 0.5 } },
   I22: { cloud: 0.97, up: 0.19, size: 0.14, at: [[-0.28, -0.27, 'drop'], [0.24, -0.3, 'drop'], [-0.02, -0.48]], flake: true, drop: { tall: 0.24, widest: 0.59, tip: 1.3, lean: 0 } },
 } as const;
+/**
+ * Cold (I32, Free cold; first made Dec 7, 2026, 8:17 to 8:30 PM MT: the first of the 24 codes this folder did not make, the lead's order of 8:08 PM MT, 4; the commonest of them in the shipped sets' hours and days).
+ * MOTION 4.5, I32, small: the crystal turns. ONE draw: this folder's crystal glyph beside a thermometer, a clear plate inside a rim (./glyphs.ts: thermoRimMesh, thermoPlateMesh; the glyphs' body inside a rim), its liquid of the glyph's make, blue and low.
+ * MEASURED on the cut at 512 px with the tool of `CLOUDY` (bodies of alpha 128 and over; 1 span 426 px; from the icon's middle): the crystal 316 by 338 px, its middle 0.147 left; the thermometer 101 px
+ * across at its bulb, 64 at its tube, from 0.413 under the middle to 0.415 over it, its middle 0.38 right; the blue liquid (about 53, 165, 255) a ball 48 px across low in the bulb and a column 17 px wide
+ * whose top stands 0.01 under the icon's middle. `crystal.share`: the glyph's crystal (0.96 of its span tall) at the cut's height. `crystal.sides`: its arms' sides, 4 for the glyph's 5, so the whole icon stays under the small thing's 1,200 triangles (METHOD part 15; COUNTED: the crystal 948 at 5 sides and 768 at 4, the rim 192, the plate and the liquid under 220 together). `thermo.steps`, `thermo.rings`: the steps round the bulb and round the tube's top. `rim`: the rim's line, its radius as a share of the span. `liquid`: the blue glass by its depth across (as GLYPH.amberAcross is the
+ * amber's); `own`, `ember`: the liquid's standing light, its colour and its look (as GLYPH.amber and GLYPH.ember; held to the hour, GLYPH.hourHeld), smaller than the glyph's so it stays in the thermometer.
+ * LOOKED AT at 8x beside the cut on the Desktop list (view=now, kind=cold, 13:00, frame 600), four looks: (1) the glyph's bulb and tube (the family's) read as a white bar at 51 px, and its liquid, set before the
+ * glass, stood 2.6 px right of the tube, the box far off the camera's axis; set in the glass it was hidden whole. (2) The plate inside a rim: the liquid stands in the tube, MEASURED 0 px off. (3), (4) the
+ * blue: `liquid` [4, 0.95, 0.1] with `own` [0.25, 0.62, 1] at 1.5 was grey blue; [8, 1.6, 0.1] with [0.15, 0.55, 1] at 2 nearer; these the nearest. STILL NOT THE CUT'S: the liquid is paler than the cut's
+ * strong blue, the crystal is pale glass where the cut's is clear inside a rim, and the cut's ticks are not made.
+ */
+export const COLD = { crystal: { share: 0.83, at: [-0.147, 0], sides: 4 }, thermo: { x: 0.38, foot: -0.413, top: 0.415, bulb: 0.118, tube: 0.075, steps: 10, rings: 4, liquidBulb: 0.056, liquidTube: 0.02, level: -0.01 }, rim: 0.022, liquid: [12, 2, 0.05], own: [0.02, 0.4, 1], ember: { amount: 3, radius: 0.12 } } as const;
 /** THE HANG's numbers in the rows over this line (Dec 7, 2026; the lead's rulings of 4:31 and 5:46 PM MT): `FLAKE.from` and `UNDER.I11.from`, where a flake and a bead let go (TEAR.from's doc). Snow's side lanes stand wider than the cut's (-0.25 to -0.32, 0.22 to 0.3) so two flakes never touch, the flake's size the cut's (at -0.3 and 0.28 the list's left and middle flake stood 1 clear px apart as they fell level and read as joined at 1:1; MEASURED at frames 600 and 610 of the snow page's list: 2 clear px now; the lead's ruling of Dec 7, 2026, 8:08 PM MT, 3); its middle flake rests at -0.39 for the cut's -0.38, so no instant shows one whole flake alone. Drizzle's two lower beads stand 0.02 and 0.01 further out (-0.2 to -0.18, 0.08 to 0.09) so two beads never touch. The mix's flake rests at -0.48 for the cut's -0.46: the instants with one whole thing fall from 8 frames of 60 to 4. */
 export const FLAKE = { tube: 0.08, sway: 0.02 / 0.8, from: 0.23 } as const;
 

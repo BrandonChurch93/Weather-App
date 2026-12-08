@@ -21,11 +21,11 @@ import { against, joinMeshes, lightIn } from './join';
 import { createNightDrawer, NIGHT_PARTS } from './night';
 import { createIceDrawer } from './ice';
 import { doorPass, FILL, holderMesh, programName, type Wear } from './door';
-import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
+import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, thermoPlateMesh, thermoRimMesh, type Thermo, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -384,15 +384,16 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     const crawl = crosses(G.bolt.light, [G.bolt.from, G.bolt.mid, G.bolt.to], (MOTION.loopBars * MOTION.beatsPerBar) / G.bolt.beats);
     return joined({ ...pale, inner: {} }, [lit({ key: 'glyph-bolt', mesh: () => glyphBoltMesh(spanM), dress: pale, pose: still() }, (moment) => (moment.reduced ? [glint(spanM, px, G.bolt.glow, 0, 0, onceALoop(moment.loop))] : crawl(moment))), plate('bolt-plate', () => boltPlateMesh(spanM))], [J.line, G.plate.look]);
   }
-  if (code === 'crystal') {
-    // The crystal turns as one piece, 60 degrees a loop: six arms alike, so the loop closes. With the reduced-motion word it is still and a gleam runs out along the arms once per loop (MOTION 5).
-    const C = G.crystal;
-    return [lit({ key: 'crystal', mesh: () => snowMesh(spanM), dress: pale, pose: (moment) => at(0, 0, 0, moment.reduced ? 0 : moment.loop * C.turnDeg) }, (moment) => {
+  // The crystal turns as one piece, 60 degrees a loop: six arms alike, so the loop closes. With the reduced-motion word it is still and a gleam runs out along the arms once per loop (MOTION 5). `share`, `x`, `y`, `sides`: its share of the span, its middle and its arms' sides, where it is a part of an icon (Cold); left out, the glyph.
+  const crystal = (share = 1, x = 0, y = 0, sides: number = G.crystal.sides): Piece => {
+    const C = G.crystal, sM = spanM * share;
+    return lit({ key: 'crystal', mesh: () => snowMesh(sM, { ...C, sides }), dress: pale, pose: (moment) => at(x, y, 0, moment.reduced ? 0 : moment.loop * C.turnDeg) }, (moment) => {
       if (!moment.reduced) return [];
       const c = crossing(moment.loop, 1);
-      return Array.from({ length: C.arms }, (_, k) => { const t = Math.PI / 2 + (TURN * k) / C.arms; return glint(spanM, px, C.gleam, Math.cos(t) * C.reach * c.along, Math.sin(t) * C.reach * c.along, c.size); });
-    })];
-  }
+      return Array.from({ length: C.arms }, (_, k) => { const t = Math.PI / 2 + (TURN * k) / C.arms; return glint(sM, px * share, C.gleam, Math.cos(t) * C.reach * c.along, Math.sin(t) * C.reach * c.along, c.size); });
+    });
+  };
+  if (code === 'crystal') return [crystal()];
   if (code === 'compass') {
     // The needle swings about its heading once a loop; with the reduced-motion word it is steady and its tip glows once per loop (MOTION 5). No wind direction reaches a glyph: the heading is the picture's (settings: GLYPH).
     const C = G.compass;
@@ -417,13 +418,16 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
       lit({ key: 'mark', mesh: () => markMesh(spanM), dress: amber(W.barTube), pose: still(0, 0, W.tube) }, (moment) => [glint(spanM, px, W.light, 0, (W.bar[0] + W.dotY) / 2, swell(moment, W.beats))], G.amber),
     ], [J.line, J.amber]);
   }
-  if (code === 'thermometer') {
-    // The top of the amber liquid rises and falls 1.5 px once per 4 beats; with the reduced-motion word it is still and glows once per loop (MOTION 5). No temperature reaches a glyph: the level is the picture's.
-    const T = G.thermometer, bulbY = T.foot + T.bulb;
-    return joined({ ...pale, absorbPerM: amber(T.liquidBulb).absorbPerM, inner: { own: G.amber } }, [
-      { key: 'thermometer', mesh: () => thermometerMesh(spanM), dress: pale, pose: still() },
-      lit({ key: 'liquid', mesh: () => pieced([liquidBallMesh(spanM), liquidColumnMesh(spanM)]), dress: amber(T.liquidBulb), pose: still(), lanes: (moment) => [at(0, bulbY, T.bulb), at(0, bulbY + (moment.reduced ? 0 : (G.liftPx / moment.px / 2) * waveOf(moment.loop, G.beats)), T.bulb)] }, (moment) => [ember(0, bulbY), ember(0, (bulbY + T.level) / 2), ...(moment.reduced ? [glint(spanM, px, T.glow, 0, bulbY, onceALoop(moment.loop))] : [])], G.amber),
-    ], [J.line, J.amber]);
+  // A thermometer's liquid, the ball and the column over it, `x` from the icon's middle and `z` before the glass. `glyph`: the top of the amber liquid rises and falls 1.5 px once per 4 beats; with the reduced-motion word it is still and glows once per loop (MOTION 5). No temperature reaches a glyph: the level is the picture's. `light`: the liquid's standing light.
+  const liquid = (T: Thermo, x: number, z: number, worn: GlassDressOptions, light: Glint, glyph: boolean): Piece => {
+    const bulbY = T.foot + T.bulb;
+    return lit({ key: 'liquid', mesh: () => pieced([liquidBallMesh(spanM, T), liquidColumnMesh(spanM, T)]), dress: worn, pose: still(), lanes: (moment) => [at(x, bulbY, z), at(x, bulbY + (!glyph || moment.reduced ? 0 : (G.liftPx / moment.px / 2) * waveOf(moment.loop, G.beats)), z)] }, (moment) => [glint(spanM, px, light, x, bulbY, 1), glint(spanM, px, light, x, (bulbY + T.level) / 2, 1), ...(glyph && moment.reduced ? [glint(spanM, px, G.thermometer.glow, x, bulbY, onceALoop(moment.loop))] : [])], G.amber);
+  };
+  if (code === 'thermometer') { const T = G.thermometer; return joined({ ...pale, absorbPerM: amber(T.liquidBulb).absorbPerM, inner: { own: G.amber } }, [{ key: 'thermometer', mesh: () => thermometerMesh(spanM), dress: pale, pose: still() }, liquid(T, 0, T.bulb, amber(T.liquidBulb), G.ember, true)], [J.line, J.amber]); }
+  // Cold (settings: COLD; MOTION 4.5, I32, small: the crystal turns): the crystal beside a thermometer, a clear body inside a rim, whose liquid is blue and stands low. ONE draw.
+  if (code === 'I32') {
+    const K = COLD, T = K.thermo, blue = amberDress(scale, 2 * spanM * T.liquidBulb, K.liquid);
+    return joined({ ...pale, absorbPerM: blue.absorbPerM, inner: { own: K.own } }, [crystal(K.crystal.share, K.crystal.at[0], K.crystal.at[1], K.crystal.sides), { key: 'thermometer', mesh: () => thermoRimMesh(spanM, T, K.rim), dress: pale, pose: still(T.x) }, plate('thermometer-plate', () => thermoPlateMesh(spanM, T, K.rim), still(T.x)), liquid(T, T.x, 0, blue, K.ember, false)], [J.line, J.line, G.plate.look, J.amber]);
   }
   if (code === 'umbrella') {
     // The umbrella tips about its handle once a loop; with the reduced-motion word it is still and a gleam crosses the canopy once per loop (MOTION 5).
