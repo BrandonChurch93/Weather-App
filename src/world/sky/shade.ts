@@ -7,6 +7,13 @@
 import type { FrameRect, WorldShade } from '../../core/frame';
 import { KEPT_LEAST, SIDE_STOPS, shadeCurve, shadeOut, shadeUp, type ShadeForm } from '../shared/shade';
 import { SHADE_FORM } from './constants';
+import showcase from '../../../config/showcase.json';
+
+/**
+ * The shade's depth by day (config look.shade.depthMost, the stage's: src/scenes/shade.ts). The oval's needs are whole
+ * at it and go with the frame's depth under it; never 0 here, so a config with no depth by day divides by no nought.
+ */
+const DAY_DEPTH = Math.max(showcase.look.shade.depthMost, 1e-6);
 
 const f = (n: number): string => n.toFixed(6);
 
@@ -84,6 +91,9 @@ float shadePoolOver(float needs[SHADE_BLOCKS_MOST], float lights[SHADE_BLOCKS_MO
 vec4 shadeFitSides(float needs[SHADE_BLOCKS_MOST], float lights[SHADE_BLOCKS_MOST], out vec4 more){
   float left = 0.0, right = 0.0, fallLeft = 1.0, fallRight = 1.0, overLeft = 0.0, overRight = 0.0;
   for(int j = 0; j < SHADE_BLOCKS_MOST; j++){
+    // A need goes with the frame's depth as a share of the day's own (DAY_DEPTH): whole by day, and it leaves with
+    // the day in a move into a night and at dusk, as a need that ends does, by no step.
+    needs[j] *= min(uSoftShadeDepth / ${f(DAY_DEPTH)}, 1.0);
     if(j < uSoftShadeBlockCount && needs[j] > 0.0){
       vec4 r = uSoftShadeBlocks[j];
       float off = clamp(uSoftShadePool.x, r.x, r.x + r.z) - uSoftShadePool.x;
@@ -152,7 +162,7 @@ export function shadeFit(shade: WorldShade, form: ShadeForm, needs: readonly num
 export function shadeFitSides(shade: WorldShade, form: ShadeForm, needs: readonly number[], lights: readonly number[] = []): { left: number; right: number; leftFallPx: number; rightFallPx: number; overLeft: number; overRight: number; ovalPx: number } {
   let left = 0, right = 0, fallLeft = 1, fallRight = 1, overLeft = 0, overRight = 0;
   shade.blocks.forEach((block, j) => {
-    const need = needs[j] ?? 0;
+    const need = (needs[j] ?? 0) * Math.min(shade.depth / DAY_DEPTH, 1);
     if (!(need > 0)) return;
     const r = block.rect;
     const off = Math.min(Math.max(form.x, r.x), r.x + r.width) - form.x;

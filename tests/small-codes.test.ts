@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { AURORA, BALL_MOONS, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, TROPICAL, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, TORNADO, UNDER, WIND_CLOUD } from '../src/world/small/settings';
+import { AURORA, BALL_MOONS, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, TROPICAL, ICICLES, ON_SIGHT, REDUCED, RING_JOIN, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, TORNADO, UNDER, WIND_CLOUD } from '../src/world/small/settings';
 import { triangleCount } from '../src/world/family/geometry';
 import { MOON as BALL_MOON } from '../src/world/family/settings';
 import { moonGleam } from '../src/world/family/motion';
@@ -165,6 +165,10 @@ describe('the small things: the later codes', () => {
     expect(WIND_CLOUD.x < 0 && WIND_CLOUD.up > 0 && WIND_CLOUD.low < 0).toBe(true);
     expect(triangleCount(ribbons.mesh()) <= 1200).toBe(true);
     expect([drawsOf(piecesOf('I26', SPAN, 'small', PX, 'ring')!), drawsOf(piecesOf('I26', SPAN, 'small', PX)!)]).toEqual([1, 2]);
+    // On the ring the ribbons' own pale mass in the joined draw is the row's, smaller than the table's (so it stands under the cloud and not in it); the blizzard's is its own row's the same way.
+    const lastMass = (code: string): number => { const lobes = piecesOf(code, SPAN, 'small', PX, 'ring')![0].join!.dress.milk!.lobes; return lobes[lobes.length - 1][3] / SPAN; };
+    expect([lastMass('I26'), lastMass('I21')]).toEqual([expect.closeTo(WIND_CLOUD.mass, 9), expect.closeTo(BLIZZARD.mass, 9)]);
+    expect([WIND_CLOUD.mass < RING_JOIN.mass.ribbons, BLIZZARD.mass < RING_JOIN.mass.ribbons]).toEqual([true, true]);
   });
   it('I37 Half moon and I38 Gibbous: rows of BALL_MOONS: TWO draws, the clear ball in the family\'s own dress and before it the family\'s pearl for the code, turned to the eye, with the moon\'s own light; they stand still and the gleam crosses once a loop (MOTION 4.5), kept with the reduced-motion word', () => {
     for (const code of ['I37', 'I38'] as const) {
@@ -209,6 +213,11 @@ describe('the small things: the later codes', () => {
     let nearest = Infinity; for (let k = 0; k < spots.length; k += 3) nearest = Math.min(nearest, Math.hypot(spots[k], spots[k + 1]) / SPAN);
     expect(nearest).toBeGreaterThan(TROPICAL.eye - 1e-6);
     expect(TROPICAL.eye).toBeGreaterThan(HURRICANE.eye);
+    // "Lighter": its frost is thinner and no brighter than the hurricane's, by its own row, and its body's line is its row's; the hurricane keeps the frost's cover and the clear glass's lines.
+    const worn = spiral.dress, storm = piece('I34', 'spiral').dress;
+    expect([worn.milk!.bright, worn.milk!.cover, worn.blur, worn.rim, worn.rimThin]).toEqual([TROPICAL.bright, TROPICAL.cover, TROPICAL.glass.blur, TROPICAL.glass.rim, TROPICAL.glass.rimThin]);
+    expect([storm.milk!.bright, storm.milk!.cover]).toEqual([HURRICANE.bright, HURRICANE.cover]);
+    expect(worn.milk!.cover < storm.milk!.cover && worn.milk!.bright <= storm.milk!.bright && worn.rim! > storm.rim!).toBe(true);
   });
   it('I39 Full moon is ONE draw, a clear ball and before it the family\'s pearl with the moon\'s own light: it stands still and the gleam crosses it once a loop (MOTION 4.5), kept and half as bright with the reduced-motion word', () => {
     for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I39', SPAN, 'small', PX, where)!), where).toBe(1);
@@ -291,10 +300,12 @@ describe('the small things: the later codes', () => {
   });
   it('I10 Mostly cloudy night: a row of SUN_BEHIND whose `first` is the moon of the moon and cloud hour, at rest behind the cloudy hour\'s cloud, each at the row\'s size and place; the light slides in the cloud (MOTION 4.5, small); no piece of its own; 2 draws on the list and on the ring', () => {
     for (const code of ['I10'] as const) for (const where of ['box', 'ring'] as const) {
-      const B = SUN_BEHIND[code], [of, times, x, y, z] = B.first;
+      // The list's moon is another shape than the ring's (settings: MOON_SHAPES.box), so the row gives it a size and a place of its own (`list`), from the same cut; the ring's are the row's first.
+      const B = SUN_BEHIND[code], of = B.first[0], z = B.first[4], [times, x, y] = where === 'box' ? B.list : [B.first[1], B.first[2], B.first[3]];
       const made = piecesOf(code, SPAN, 'small', PX, where)!, [moon, cloud] = made, own = piecesOf(of, SPAN * times, 'small', PX, where)![0], rest = own.pose(moment(0))!;
       expect(made.map((one) => one.key), code).toEqual([own.key, 'cloud']);
       expect(own.key.startsWith('moon')).toBe(true);
+      expect(B.list as readonly number[]).not.toEqual(B.first.slice(1, 4));
       expect(moon.mesh().positions).toEqual(own.mesh().positions);
       expect(moon.dress).toEqual(own.dress);
       for (const loop of [0, 0.3, 0.8]) expect(moon.pose(moment(loop))).toEqual({ ...rest, x: rest.x * times + x, y: rest.y * times + y, z: rest.z * times + z });
