@@ -144,18 +144,23 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     const mPerPx = radius / seen.radiusPx;
     const centre: Vec3 = [(seen.x - rest.axisX) * mPerPx, rest.heightM + (rest.horizonY - seen.y) * mPerPx, rest.distanceM - camera.focalPx[layout] * mPerPx];
     const box: Vec3 = [radius * RING_HOUR_BOX[0], radius * RING_HOUR_BOX[1], radius * RING_HOUR_BOX[2]];
+    // The ring's own instant, offset and values where the runtime hands them (`SceneInput.ring`: one end's at a time through a move
+    // from one kind to another); else the frame's.
+    const ringMs = input.ring?.worldMs ?? input.worldMs;
+    const ringOffset = input.ring?.utcOffsetMinutes ?? input.place.utcOffsetMinutes;
+    const ringValues = input.ring ? input.ring.values : input.values;
     for (let hour = 0; hour < RING_HOURS; hour += 1) {
       const turnDeg = (WHOLE_TURN_DEG * hour) / RING_HOURS;
       const position: Vec3 = [centre[0] + radius * Math.sin(turnDeg * RAD), centre[1] + radius * Math.cos(turnDeg * RAD), centre[2]];
       // The box is the small sculpture's: upright, facing the camera, not turned with the ring (settings.ts, `RING_HOUR_BOX`).
       // The hour that stands at this clock position, and its icon's code from `hour[k].icon` (null with no value).
-      const { hoursAhead, k } = ringHourAt(input.worldMs, input.place.utcOffsetMinutes, hour);
-      objects.push(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS, hoursAhead, k, code: iconCodeOf(input.values, `hour[${k}].icon`) }));
+      const { hoursAhead, k } = ringHourAt(ringMs, ringOffset, hour);
+      objects.push(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS, hoursAhead, k, code: iconCodeOf(ringValues, `hour[${k}].icon`) }));
     }
     // The mark, the ring's hand: at the clock position of the hour the pointer or the film touches (`hourTouched`, an hour of the
     // place's local day), or of the time now when none is touched. It is staged after the twelve hours, under the ring's own part.
     const touched = input.hourTouched ?? null;
-    const hourOfDay = touched === null ? hourOfLocalDay(input.worldMs, input.place.utcOffsetMinutes) : touched;
+    const hourOfDay = touched === null ? hourOfLocalDay(ringMs, ringOffset) : touched;
     const clockDeg = clockDegOfHour(hourOfDay);
     const markBox: Vec3 = [radius * RING_MARK_BOX[0], radius * RING_MARK_BOX[1], radius * RING_MARK_BOX[2]];
     objects.push(place(RING_MARK_ID, 'hour-ring', [centre[0] + radius * Math.sin(clockDeg * RAD), centre[1] + radius * Math.cos(clockDeg * RAD), centre[2]], markBox, { mark: true, touched: touched !== null, hourOfDay, clockDeg }, [0, 0, -clockDeg]));
