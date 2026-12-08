@@ -21,13 +21,13 @@ const places = async () => JSON.parse(readFileSync('data/places/places.json', 'u
 const REFERENCE = config.sizes.desktop;
 const RIGHT = ['own:trace', 'own:hours', 'hour:', 'reading:'];
 
-async function rightBlocks(frame: FrameLayout): Promise<ScreenPart[]> {
-  const address = parseAddress('http://app.invalid/index.html?mode=capture&size=desktop#/', config);
+async function rightBlocks(frame: FrameLayout, route: 'now' | 'map' = 'now', starts: readonly string[] = RIGHT): Promise<ScreenPart[]> {
+  const address = parseAddress(`http://app.invalid/index.html?mode=capture&size=desktop#/${route === 'map' ? 'map' : ''}`, config);
   const source = createSource(config, address, { places });
   await source.load(address);
   const values = source.values(address, Date.parse(config.showcase.moment)) as unknown as Values;
   const props = screenPropsOf({ frame, address, nav: { go: () => undefined, set: () => undefined } as unknown as Navigation, values, motionBars: 0, worldMinutes: 600, reducedMotion: false, moving: null, opening: null, hours: null, timeBar: null, touch: null, scroll: null });
-  return (SCREENS as unknown as Record<string, ScreenDefinition>).now!.parts(props).filter((part) => RIGHT.some((start) => part.name.startsWith(start)));
+  return (SCREENS as unknown as Record<string, ScreenDefinition>)[route]!.parts(props).filter((part) => starts.some((start) => part.name.startsWith(start)));
 }
 /** A part's box as the page places it: its left, top and right edge, CSS px of the frame. */
 function boxOf(part: ScreenPart, frame: FrameLayout): { left: number; top: number; right: number } {
@@ -62,5 +62,29 @@ describe('Now on Desktop: the hour list and the readings are the right block', (
       const box = boxOf(part, frame);
       expect([part.name, box.left, box.top]).toEqual([part.name, expect.closeTo(part.at.x * frame.s, 6), expect.closeTo(part.at.y * frame.s, 6)]);
     }
+  });
+});
+
+// The Map's time bar is the right block of Desktop 09 to 12 (the lead's ruling of Dec 8, 2026, 2:55 PM MT): x 540 to
+// 1358 of 1408, its right edge 50 px from the frame's, its foot 50 px over the frame's.
+describe('the Map on Desktop: the time bar is a right block', () => {
+  it('on the reference frame its right edge is 50 px from the frame\'s', async () => {
+    const frame = frameLayout(REFERENCE.width, REFERENCE.height);
+    const parts = await rightBlocks(frame, 'map', ['time-']);
+    expect(parts.map((part) => part.name)).toEqual(['time-bar']);
+    expect(boxOf(parts[0]!, frame).right).toBeCloseTo(REFERENCE.width - 50, 6);
+  });
+
+  it.each([[3440, 1440, 0], [5120, 1440, 832], [1920, 900, 0]])('%i x %i: it stands 50 s from the interface\'s right edge, at its own width (the interface begins %i px in)', async (W, H, inset) => {
+    const frame = frameLayout(W, H);
+    const [bar] = await rightBlocks(frame, 'map', ['time-']);
+    const box = boxOf(bar!, frame);
+    expect([W - inset - box.right, box.right - box.left]).toEqual([expect.closeTo(50 * frame.s, 6), expect.closeTo(818 * frame.s, 6)]);
+  });
+
+  it.each([[1408, 792], [1920, 1080], [2560, 1440], [1408, 1440]])('%i x %i: on a frame no wider than the scaled reference it does not move across', async (W, H) => {
+    const frame = frameLayout(W, H);
+    const [bar] = await rightBlocks(frame, 'map', ['time-']);
+    expect(boxOf(bar!, frame).left).toBeCloseTo(540 * frame.s, 6);
   });
 });
