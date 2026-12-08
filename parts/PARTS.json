@@ -862,7 +862,7 @@
       "unit": "tornado",
       "state": "built",
       "file": "src/scenes/tornado/index.ts",
-      "sha256": "b270e576bc667bb0a0858f7c7c56fa7686e77b7994e1c5e2c3824f4dbb1052ae",
+      "sha256": "8a77d17557f4e42aea3f64998f050f703feaa2632ce08d5557e11934d845721f",
       "says": "The wide flat glass cloud (MOTION 3.19). No longer a part of its own since Dec 6, 2026 (the lead's order of 2:55 PM MT and leave of 3:29 PM MT): it is the built part `glass` with `glass-cloud` inside it, staged by this file as the object `now.sculpture` at the kind's own place and width (src/world/glass/size.ts), and no drawer and no scene names `tornado-cloud`. The row is kept because nothing is removed from the register (kit/05-ARCHITECTURE.md). Plain: what is drawn is the form of `rainbow`'s glass, scaled whole by the width of the stage's box. It still lacks: the wide flat form of the picture (what is drawn is not wide and flat); the dark turning vapour (the vapour's builder sets its fill). The unit `tornado` is not built."
     },
     {
