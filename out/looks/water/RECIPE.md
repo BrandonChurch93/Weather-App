@@ -358,7 +358,9 @@ texels held still on the scene).
   the line, 1.5 texels of the level read apart. No read is added.
 - The order of the sides matters: inner against outer (+ - - +) leaves the mean on the line. Side by side in turn
   (- + - +) leans the mean to a diagonal, and with two reads it combs the sea into slanted streaks (MEASURED on
-  iPad, a trial). With two reads the form written gives 0 for both: Desktop and iPad do not move.
+  iPad, a trial). With two reads the form written gives 0 for both, and the shader keeps the old read there
+  (`#if FOOTB > 2`): Desktop and iPad do not move and pay nothing. Without the switch Desktop's frame at 2816x1584
+  was 1.0 percent slower (MEASURED, two alternated pairs: 12.27 s tree, 12.39 s).
 - How to set it: draw `kind=fog&time=12:00` on iPhone, frame 240, and read the band of 4 to 12 px in a window of
   the mid sea with no icon in it (x 480 to 880, y 1780 to 1880): the highest peak over the band's median. 15 before;
   4 at 1 texel, 2 at 1.5, 4 at 2, 15 again at 3 (which fits a lattice about 3 texels of the level across; that
@@ -366,4 +368,4 @@ texels held still on the scene).
 - Do not: lengthen `shortestM` of the fine set instead (the dots go and the sea turns to combed streaks), or
   move the long set's reads too (nothing gained, MEASURED).
 - Still unlike a picture: faint level ripples stay in the mid sea; they are the waves, not the grid.
-- Cost, MEASURED: see the head's report (about 50 B in the program; the same count of reads).
+- Cost, MEASURED: see the head's report (under 100 B in the program; the same count of reads).

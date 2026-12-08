@@ -112,8 +112,14 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
     float tapB = clamp(log2(max(reach / float(FOOTB) / uTile.w, 1.0)), 0.0, top);
     vec2 slA = vec2(0.0), slB = vec2(0.0);
     for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * uTile.x, tapA).rg - 0.5;
-    vec2 zig = vec2(-along.y, along.x) * (uTile.w * exp2(tapB) * ${f(WATER.footAcross, 2)}); // see settings, footAcross
+    // The fine set's inner and outer reads stand to either side of the line (see settings, footAcross). With two
+    // reads both sides are 0, so the old read stands there and such a layout pays nothing for it.
+#if FOOTB > 2
+    vec2 zig = vec2(-along.y, along.x) * (uTile.w * exp2(tapB) * ${f(WATER.footAcross, 2)});
     for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach) + zig * (abs(float(j) - 0.5 * float(FOOTB - 1)) - 0.25 * float(FOOTB))) * uTile.y, tapB).ba - 0.5;
+#else
+    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach)) * uTile.y, tapB).ba - 0.5;
+#endif
     vec2 chop = mix(uChop, uCloseChop, close); // see settings, closeChop
     vec2 sl = (slA * (chop.x / float(FOOTA)) + slB * (chop.y / float(FOOTB))) / ${f(WATER.tileGain, 2)};
     // D227, the short crests (see settings, crestAcross): a face turned across the view, toward the sun's side, shows

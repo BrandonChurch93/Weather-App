@@ -467,7 +467,9 @@ export const WATER = {
   // Fault 153: with four reads the fine set's inner two and outer two stand this many texels of the level read
   // apart across the view. The level's own grid showed as a lattice of dots in the mid sea of iPhone (fog at noon
   // most plainly): the waves that are left near a level's limit, softened along the view and not across it. With
-  // two reads the two sides fall on one line and nothing moves (Desktop and iPad stay as they were, to the bit).
+  // two reads both sides are 0, so the shader keeps the old read there (`#if FOOTB > 2`): Desktop and iPad stay
+  // as they were, to the bit, and pay nothing (written without the switch, Desktop's frame was 1.0 percent
+  // slower, MEASURED on two alternated pairs at 2816x1584).
   // MEASURED on iPhone, fog at noon, frame 240, the band of 4 to 12 px in the mid sea: its highest peak over its
   // median 15 before, 2 at 1.5; 4 at 1 and at 2, 15 again at 3.
   footAcross: 1.5,

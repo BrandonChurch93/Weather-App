@@ -10,6 +10,7 @@ const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
 // 2 at 1.5, 4 at 2, and stood at 15 again at 3. The bounds are the two that left a peak of 4.
 const ACROSS_LEAST = 1, ACROSS_MOST = 2;
 // The share of `footAcross` a read is moved by, as the shader writes it.
+const PAIR = 2; // with two reads both sides are 0: the shader leaves the text out there (#if FOOTB > 2)
 const side = (j: number, reads: number): number => Math.abs(j - 0.5 * (reads - 1)) - 0.25 * reads;
 
 describe('water-foot-across', () => {
@@ -24,7 +25,7 @@ describe('water-foot-across', () => {
       const sides = Array.from({ length: reads }, (_, j) => side(j, reads));
       expect(sides.reduce((a, b) => a + b, 0)).toBe(0);
       sides.forEach((s, j) => expect(s).toBe(sides[reads - 1 - j])); // the same either end: no lean to a diagonal
-      if (reads === WATER.footTaps.desktop[1]) sides.forEach((s) => expect(s).toBe(0));
+      if (reads === PAIR) sides.forEach((s) => expect(s).toBe(0));
     }
     const four = WATER.footTaps.iphone[1];
     expect(Array.from({ length: four }, (_, j) => side(j, four))).toEqual([0.5, -0.5, -0.5, 0.5]);
@@ -36,5 +37,11 @@ describe('water-foot-across', () => {
     once(`vec2 zig = vec2(-along.y, along.x) * (uTile.w * exp2(tapB) * ${WATER.footAcross.toFixed(2)});`);
     once(' + zig * (abs(float(j) - 0.5 * float(FOOTB - 1)) - 0.25 * float(FOOTB))) * uTile.y, tapB).ba - 0.5;');
     expect(src.split('zig').length - 1).toBe(2);
+    // A layout of two reads keeps the old read, text for text: both forms stand under one switch on the count.
+    const from = src.indexOf('#if FOOTB > 2\n'), other = src.indexOf('#else\n', from), end = src.indexOf('#endif\n', other);
+    expect(from).toBeGreaterThan(0); expect(other).toBeGreaterThan(from); expect(end).toBeGreaterThan(other);
+    expect(src.slice(from, other)).toContain('zig');
+    expect(src.slice(other, end).trim()).toBe('#else\n    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach)) * uTile.y, tapB).ba - 0.5;');
+    expect(WATER.footTaps.desktop[1]).toBe(2); expect(WATER.footTaps.ipad[1]).toBe(2);
   });
 });
