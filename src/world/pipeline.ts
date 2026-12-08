@@ -56,7 +56,7 @@ import { mToMiles } from '../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
 import type { WorldFrame, WorldObject } from '../core/frame';
 import { exposureOf, registerSkyParts, setSky, setSkyShade, skyRestDeg, skyUniforms } from './sky';
-import { createPanorama } from './sky/panorama';
+import { createPanorama, PANORAMA_DOOR_SCENES } from './sky/panorama';
 import { fireShare, registerFamilyParts, sunLights } from './family';
 import { towerPieces } from './stage/tower';
 
@@ -1179,18 +1179,18 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], { kind });
     publishGlass(renderer, glassU);
     // The list: every material made by `mat` but the raw view's (a diagnostic's alone, linked where one asks for it), then the strike's channel's (./light/bolt.ts, linked here and not at the first
-    // strike), then the sky's panorama, whose own draw links its programs. The last pass's material is drawn into what was bound at the call, as a frame draws it: a program is linked for the
+    // strike), then the sky's panorama, one scene a call (PANORAMA_DOOR_SCENES), whose own draw links its programs. The last pass's material is drawn into what was bound at the call, as a frame draws it: a program is linked for the
     // target's own colour space, and one linked into a target of ours would be another program than the frame's.
     const list: THREE.Material[] = ownMats.filter((m) => m !== rawMat);
     bolt.scene.traverse((one) => { const m = (one as THREE.Mesh).material as THREE.Material | undefined; if (m && !list.includes(m)) list.push(m); });
-    if (warmAt > list.length) return false;
+    if (warmAt >= list.length + PANORAMA_DOOR_SCENES) return false;
     const kept = renderer.getRenderTarget(), auto = renderer.autoClear;
     renderer.autoClear = false; warmAt += 1;
     try {
-      if (warmAt > list.length) pano.draw(renderer, envU, undefined, true);
+      if (warmAt > list.length) pano.draw(renderer, envU, undefined, warmAt - list.length);
       else { warmMesh.material = list[warmAt - 1] as THREE.ShaderMaterial; if (warmMesh.material !== postMat) renderer.setRenderTarget(rtRings); renderer.render(warmScene, cam); }
     } finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }
-    return warmAt <= list.length;
+    return warmAt < list.length + PANORAMA_DOOR_SCENES;
   }
   return { render, runFrame, drawPart, resize, relevel, warm, doorTarget: rtRings, dispose, info, slotList };
 }
