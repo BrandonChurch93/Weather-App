@@ -52,6 +52,7 @@ import { join } from 'node:path';
 import { createServer } from 'vite';
 import { launch } from './lib/browser.mjs';
 import { readJson, ROOT } from './lib/facts.mjs';
+import { SCREENS } from './lib/framing-screens.mjs';
 
 const HORIZON_REACH_PX = 40;
 const WEAK_AGREE = 0.35;
@@ -94,24 +95,6 @@ const HAND_MARKS = {
   '4 iphone': { y0: 369 },
 };
 
-const SCREENS = [
-  { n: 1, label: 'Now', route: '/now', key: 'now', hero: /^now\.sculpture$/ },
-  { n: 2, label: 'Tonight', route: '/tonight', key: 'tonight', hero: /^tonight\.(ribbon|hour)\./ },
-  { n: 3, label: 'This Week', route: '/week', key: 'week', hero: /^week\.pillar\.\d+$/ },
-  { n: 4, label: 'Wind', route: '/wind', key: 'wind', hero: /^wind\.ring$/ },
-  { n: 5, label: 'Humidity', route: '/humidity', key: 'humidity', hero: /^humidity\.drop$/ },
-  { n: 6, label: 'Pressure', route: '/pressure', key: 'pressure', hero: /^pressure\.ring$/ },
-  { n: 7, label: 'Sun', route: '/sun', key: 'sun', hero: /^sun\.arch\./ },
-  { n: 8, label: 'Moon', route: '/moon', key: 'moon', hero: /^moon\.ball$/ },
-  { n: 9, label: 'Map Rain', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 10, label: 'Map Temperature', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 11, label: 'Map Wind', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 12, label: 'Map Cloud', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 13, label: 'Storm', route: '/storm', key: 'storm', hero: /^storm\.sculpture$/ },
-  { n: 14, label: 'Warning', route: '/warning', key: 'storm', hero: /^storm\.sculpture$/ },
-  { n: 15, label: 'Search', route: '/search', key: 'now', hero: /^now\.sculpture$/ },
-  { n: 16, label: 'Places', route: '/places', key: 'places', hero: /^places\.(plate|dome)\./ },
-];
 const LAYOUTS = ['desktop', 'ipad', 'iphone'];
 const FOLDER_WORD = { desktop: 'Desktop', ipad: 'iPad', iphone: 'iPhone' };
 

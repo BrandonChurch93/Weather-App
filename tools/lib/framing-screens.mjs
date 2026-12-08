@@ -1,0 +1,32 @@
+// The 16 screens of the camera solver's measuring tool (tools/framing.mjs; kit/spec/MOTION.md section 12), in a file of
+// their own so that a test can read the list the tool reads (tests/tools-framing.test.ts): each screen's number in
+// references/approved/screens/, its label, its route, the key the config holds its rest under (`now`, or a key of
+// `camera.screens`), and `hero`, the pattern of the staged ids whose boxes are the hero's stand-in.
+// A pattern that matches no staged object measures nothing of the stand-in's box: the test asks each pattern to match
+// at least one staged id on each of the three layouts.
+export const SCREENS = [
+  { n: 1, label: 'Now', route: '/now', key: 'now', hero: /^now\.sculpture$/ },
+  { n: 2, label: 'Tonight', route: '/tonight', key: 'tonight', hero: /^tonight\.(ribbon|hour)\./ },
+  { n: 3, label: 'This Week', route: '/week', key: 'week', hero: /^week\.pillar\.\d+$/ },
+  { n: 4, label: 'Wind', route: '/wind', key: 'wind', hero: /^wind\.ring$/ },
+  { n: 5, label: 'Humidity', route: '/humidity', key: 'humidity', hero: /^humidity\.drop$/ },
+  { n: 6, label: 'Pressure', route: '/pressure', key: 'pressure', hero: /^pressure\.ring$/ },
+  { n: 7, label: 'Sun', route: '/sun', key: 'sun', hero: /^sun\.arch\./ },
+  { n: 8, label: 'Moon', route: '/moon', key: 'moon', hero: /^moon\.ball$/ },
+  { n: 9, label: 'Map Rain', route: '/map', key: 'map', hero: /^map\.slab$/ },
+  { n: 10, label: 'Map Temperature', route: '/map', key: 'map', hero: /^map\.slab$/ },
+  { n: 11, label: 'Map Wind', route: '/map', key: 'map', hero: /^map\.slab$/ },
+  { n: 12, label: 'Map Cloud', route: '/map', key: 'map', hero: /^map\.slab$/ },
+  { n: 13, label: 'Storm', route: '/storm', key: 'storm', hero: /^storm\.sculpture$/ },
+  { n: 14, label: 'Warning', route: '/warning', key: 'storm', hero: /^storm\.sculpture$/ },
+  { n: 15, label: 'Search', route: '/search', key: 'now', hero: /^now\.sculpture$/ },
+  { n: 16, label: 'Places', route: '/places', key: 'places', hero: /^places\.(plate|dome)\./ },
+];
+
+/**
+ * A screen on a layout where no hero is staged, by rule, each with its reason (`<screen number> <layout>`). Search on iPhone is a
+ * plain dark screen with no scene (kit/spec/SCREENS.md, screen 15, the row Behind; tests/camera-framing.test.ts holds the same line).
+ */
+export const NO_HERO = {
+  '15 iphone': 'Search on iPhone has no scene (kit/spec/SCREENS.md, screen 15, the row Behind): no hero is staged',
+};
