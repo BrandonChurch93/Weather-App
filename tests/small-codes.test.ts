@@ -209,6 +209,11 @@ describe('the small things: the later codes', () => {
     let nearest = Infinity; for (let k = 0; k < spots.length; k += 3) nearest = Math.min(nearest, Math.hypot(spots[k], spots[k + 1]) / SPAN);
     expect(nearest).toBeGreaterThan(TROPICAL.eye - 1e-6);
     expect(TROPICAL.eye).toBeGreaterThan(HURRICANE.eye);
+    // "Lighter": its frost is thinner and no brighter than the hurricane's, by its own row, and its body's line is its row's; the hurricane keeps the frost's cover and the clear glass's lines.
+    const worn = spiral.dress, storm = piece('I34', 'spiral').dress;
+    expect([worn.milk!.bright, worn.milk!.cover, worn.blur, worn.rim, worn.rimThin]).toEqual([TROPICAL.bright, TROPICAL.cover, TROPICAL.glass.blur, TROPICAL.glass.rim, TROPICAL.glass.rimThin]);
+    expect([storm.milk!.bright, storm.milk!.cover]).toEqual([HURRICANE.bright, HURRICANE.cover]);
+    expect(worn.milk!.cover < storm.milk!.cover && worn.milk!.bright <= storm.milk!.bright && worn.rim! > storm.rim!).toBe(true);
   });
   it('I39 Full moon is ONE draw, a clear ball and before it the family\'s pearl with the moon\'s own light: it stands still and the gleam crosses it once a loop (MOTION 4.5), kept and half as bright with the reduced-motion word', () => {
     for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I39', SPAN, 'small', PX, where)!), where).toBe(1);

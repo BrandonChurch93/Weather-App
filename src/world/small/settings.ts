@@ -588,10 +588,11 @@ export const BALL_MOONS = { I39: FULL_MOON, I37: { ...FULL_MOON, size: 1.01, at:
  * FITTED to the cut at 512 px (/tmp/s79/hur4.py: the two arms as discs along their middle lines against the cut's alpha of 128 and over, 3,000 steps of a seeded search, the horn's tip held to the
  * cut's at (-0.27, 0.395); the outline laid over the cut at twice size and LOOKED AT; 1 span 426 px): `at` the middle the arms wind about; `from`, `sweep`: the angle an arm starts at and how far it
  * winds, clockwise, degrees; `r`: its middle line's distance at its start and at its tip, rising as the share of the way to the power `out`; `wide`: its half width at its start, times
- * (1 - u ^ thin[0]) ^ thin[1] along it, and never nearer the middle than `eye`. `flat`: its section pressed toward the camera. `bright`: its frost's own share of light() (FROST.bright otherwise).
+ * (1 - u ^ thin[0]) ^ thin[1] along it, and never nearer the middle than `eye`. `flat`: its section pressed toward the camera. `bright`: its frost's own share of light() (FROST.bright otherwise). `cover`: how much of what lies
+ * behind it its frost hides; `glass`: the lines of the dress that are its own in place of the clear glass's (CLEAR), none for the hurricane.
  * NOT the picture's: a frosted body where the cut's is clear glass with white cloud inside and bright rims; no ring round the eye; no grooves along the arms.
  */
-export const HURRICANE = { at: [-0.007, -0.026], from: 33, sweep: 269, r: [0.17, 0.515], out: 2.5, wide: 0.146, thin: [3.4, 0.9], eye: 0.105, steps: 20, sides: 6, flat: 0.5, bright: 3 } as const;
+export const HURRICANE = { at: [-0.007, -0.026], from: 33, sweep: 269, r: [0.17, 0.515], out: 2.5, wide: 0.146, thin: [3.4, 0.9], eye: 0.105, steps: 20, sides: 6, flat: 0.5, bright: 3, cover: FROST.cover, glass: {} } as const;
 /**
  * Tropical storm (I35, Free tropical-storm; first made Dec 8, 2026, 3:14 AM MT, the seventeenth of the 24 codes). MOTION 4.5, I35, small: spiral turns ("the same wheel, lighter"): the hurricane's
  * making and motion with the cut's own measures: two arms, each more than half a ring round a wide clear eye, ending in a short blunt horn, so the two close a whole ring with a horn at the upper
@@ -599,9 +600,13 @@ export const HURRICANE = { at: [-0.007, -0.026], from: 33, sweep: 269, r: [0.17,
  * FITTED to the cut at 512 px (the two arms as discs along their middle lines against the cut's alpha of 24 and over at 256 px, 900 steps of a seeded search from measures read off the cut's rows:
  * 0.81 of the two shapes' union shared; the outline laid over the cut and LOOKED AT; 1 span 426 px); `thin` is by eye between the fit's (14, 0.32: horns as blunt as the ring is wide, the cut's
  * glow counted in) and a point.
- * NOT the picture's: a frosted body where the cut's is a clear glass ring with bright rims; the horns are the ring's own ends, where the cut's are two leaves laid on the ring with a notch between.
+ * THE LOOK (Dec 8, 2026, 5:05 AM MT; the frost at the hurricane's `bright` 3 and FROST's cover drew a blown white wheel, on the list and on the ring): its frost thin and no brighter than light() (`bright`,
+ * `cover`), the body clearer and its line brighter than the clear glass's (`glass`). By eye, the third of four looked at beside the cut on the showers' day at 13:00, the list at 4 times and the ring
+ * (bright 1 with cover 0.3: a flat white wheel still; cover 0.08: a flat grey blue wheel with no line; then these; `rimThin` 0.7: a white glow round the ring's).
+ * NOT the picture's: a flat pale grey blue body where the cut's is clear glass with bright rims within and a warm light at its right; on the list no bright line at all; the horns are the ring's own
+ * ends, where the cut's are two leaves laid on the ring with a notch between.
  */
-export const TROPICAL = { at: [0.009, 0.003], from: 248, sweep: 232, r: [0.278, 0.518], out: 7.9, wide: 0.087, thin: [10, 0.6], eye: 0.19, steps: 20, sides: 6, flat: 0.5, bright: 3 } as const;
+export const TROPICAL = { at: [0.009, 0.003], from: 248, sweep: 232, r: [0.278, 0.518], out: 7.9, wide: 0.087, thin: [10, 0.6], eye: 0.19, steps: 20, sides: 6, flat: 0.5, bright: 1, cover: 0.08, glass: { blur: 0.12, rim: 30, rimThin: 1.6 } } as const;
 /**
  * Smoke (I29, Free smoke; first made Dec 7, 2026, 10:06 PM MT, the sixth of the 24 codes). MOTION 4.4 `strands`: small, a band of light climbs the strands, 2 climbs a loop, 1 with the reduced-motion
  * word; 4.5, I29: `strands`, 3, across the sun. The family's own sun, still, and before it three frosted strands that wave as they rise, pointed at both ends. ONE draw.
