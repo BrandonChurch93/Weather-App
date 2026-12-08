@@ -13,6 +13,8 @@
 //   box; a part that states neither is not handed (`unboxed` names them, and a test counts them);
 // - a part with `block: false`, a part whose middle lies on a glass panel of the same frame, and a part that has
 //   not begun to arrive (share 0) are left out;
+// - the tab pill's three words are one block, the pill's own rectangle (fault 165: the one control whose glass does
+//   not hold its type over the sky's lit masses);
 // - under Search's plain dark screen (iPhone) the canvas is not seen and nothing is handed.
 // Each block carries the share its type is seen at (the opening's arrival times the screens' own word in a move),
 // so the shade comes and goes with the type. Parts that tile one box are one block (the four readings, the week
@@ -23,7 +25,7 @@
 import type { MoveNow } from '../../motion';
 import type { FrameLayout, OpeningView, Place, ScreenPart, ScreenProps } from '../screens/contract';
 import { partShown } from '../screens/shared/move';
-import { SHADE_LIMIT_WHITE } from './ink';
+import { SHADE_LIMIT_WHITE, limitUnder } from './ink';
 import { arrivedShare } from './opening';
 import { searchCoversCanvas, type InterfacePanel } from './panels';
 
@@ -184,5 +186,15 @@ export function shadeBlocksOf(own: ShadeSide, other: ShadeSide | null, panels: r
       entries.push({ rect, limit: part.block ? (part.block.limit ?? SHADE_LIMIT_WHITE) : SHADE_LIMIT_WHITE, share: Math.min(1, share), side: index });
     }
   });
+  // THE SWITCH'S THREE WORDS (fault 165; the lead's order of Dec 6, 2026, 10:58 PM MT). The tab pill stands on glass
+  // and was no block by the rule above; over the sky's lit masses its glass does not hold the words (Now read 2.68
+  // to 1 on cloudy, STATED by the sky). So the pill is a block by its own rectangle, which the three words span, at
+  // the limit of the words' own inks (the table of ink.ts) and at the share the pill has arrived by (its panel's
+  // `phase`). The lit fill is not one more block: it lies inside the pill. Under Search's dim the pill and the
+  // scene are darkened by the same share, so the ratio is the same and the block stands.
+  for (const panel of panels) {
+    if (panel.kind !== 'glass' || !(panel.phase > 0) || !(panel.id === 'tab-pill' || panel.id.endsWith(':tab-pill'))) continue;
+    entries.push({ rect: { x: panel.rect.x, y: panel.rect.y, width: panel.rect.width, height: panel.rect.height }, limit: limitUnder('tabWord', 'tabWord.lit'), share: Math.min(1, panel.phase), side: 0 });
+  }
   return within(tiled(entries), most).map((entry) => (entry.share < 1 ? { rect: entry.rect, limit: entry.limit, share: entry.share } : { rect: entry.rect, limit: entry.limit }));
 }

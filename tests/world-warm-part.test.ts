@@ -140,7 +140,8 @@ describe('the door by name', () => {
   it('the pipeline\'s own door stands the pipeline with no frame drawn and links one program a call by a draw of no triangle, the bound target and the clear put back', () => {
     const src = readFileSync('src/world/pipeline.ts', 'utf8');
     // The frame's pipeline: the same standing (make, level, size) for the door and for a frame; the door draws no frame.
-    expect(src).toContain('    warm: (frame) => stand(frame.format).warm?.(frame.air.kind ?? undefined) === true,'); // the door is handed the frame's kind
+    // The door is handed the frame's kind; the call that stood the pipeline answers "more" and draws nothing else (the lead's ruling of Dec 7, 2026, 7:52 PM MT).
+    expect(src).toContain('    warm: (frame) => { const before = madeCount, now = stand(frame.format); return madeCount > before || now.warm?.(frame.air.kind ?? undefined) === true; },');
     // The kind's define is set before a program is linked, so a kind that takes the flash links none again in the first drawn frame.
     expect(src).toContain('  function warm(kind?: string): boolean {\n    setVapourProgram([glassMat, halfMarchMat, halfKeyMat, glassMirrorMat, vapMat], { kind });\n');
     expect(src).toContain('      const now = stand(frame.format);\n      running.set(context.renderer, now);');
@@ -152,12 +153,12 @@ describe('the door by name', () => {
     expect(src).toContain('ownMats.push(m); return m; };');
     expect(body).toContain('const list: THREE.Material[] = ownMats.filter((m) => m !== rawMat);');
     expect(body).toContain('bolt.scene.traverse(');
-    expect(body).toContain('if (warmAt > list.length) pano.draw(renderer, envU, undefined, true);');
+    expect(body).toContain('if (warmAt > list.length) pano.draw(renderer, envU, undefined, warmAt - list.length);');
     // The last pass\'s program is linked into what was bound at the call (the frame links it for that target\'s colour space): every other into a target of ours.
     expect(body).toContain('if (warmMesh.material !== postMat) renderer.setRenderTarget(rtRings); renderer.render(warmScene, cam);');
     expect(body).toContain('renderer.autoClear = false; warmAt += 1;');
     expect(body).toContain('finally { renderer.setRenderTarget(kept); renderer.autoClear = auto; }');
-    expect(body).toContain('return warmAt <= list.length;');
+    expect(body).toContain('return warmAt < list.length + PANORAMA_DOOR_SCENES;');
   });
 
   it('hands the card every held mesh, the finest too, by a draw of no triangle each, and gives the range back (fault 181)', () => {

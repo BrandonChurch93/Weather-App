@@ -11,7 +11,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { AURORA_MAP, PANORAMA } from '../src/world/sky/constants';
-import { SHADE_LIGHTS, SHADE_LIGHTS_FRAG, SHADE_NEED_FRAG, createPanorama } from '../src/world/sky/panorama';
+import { PANORAMA_DOOR_SCENES, SHADE_LIGHTS, SHADE_LIGHTS_FRAG, SHADE_NEED_FRAG, createPanorama } from '../src/world/sky/panorama';
+import type { SkyPanorama } from '../src/world/sky/panorama';
 
 /** A renderer that draws nothing and writes down what it was asked to draw, and where. */
 function written(fullFloat = false) {
@@ -26,11 +27,16 @@ function written(fullFloat = false) {
   return { renderer, drawn };
 }
 
+/** The door as the pipeline walks it (src/world/pipeline.ts, `warm`): one scene a call, each of them once. */
+function door(pano: SkyPanorama, renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }> = {}): void {
+  for (let n = 1; n <= PANORAMA_DOOR_SCENES; n++) pano.draw(renderer, u, undefined, n);
+}
+
 describe('the sky meets every program of its own at the door', () => {
   it('draws the amount pass and the map pass at the door\'s call, with no shade and no lights in the frame', () => {
     const { renderer, drawn } = written();
     const pano = createPanorama({ halfFloat: false });
-    pano.draw(renderer, {}, undefined, true);
+    door(pano, renderer);
     const texts = new Set(drawn.map((one) => one.text));
     expect(drawn.length).toBe(5);
     expect(texts.size).toBe(5);
@@ -44,6 +50,30 @@ describe('the sky meets every program of its own at the door', () => {
     pano.dispose();
   });
 
+  it('draws one scene a call at the door, five calls in all, and gives back what was bound each time (the lead\'s ruling of 7:52 PM MT, Dec 7, 2026)', () => {
+    const { renderer, drawn } = written();
+    const pano = createPanorama({ halfFloat: false });
+    const bound = new THREE.WebGLRenderTarget(7, 3);
+    // With lights in the frame the fourth call draws the map itself before the sky: the map's program was made by the second.
+    for (const [u, most] of [[{}, 1], [{ uAurora: { value: { x: 1 } } }, 2]] as const) {
+      const texts: string[][] = [];
+      for (let n = 1; n <= PANORAMA_DOOR_SCENES; n++) {
+        drawn.length = 0;
+        renderer.setRenderTarget(bound);
+        pano.draw(renderer, u, undefined, n);
+        expect(renderer.getRenderTarget()).toBe(bound);
+        texts.push(drawn.map((one) => one.text));
+      }
+      expect(texts.map((one) => one.length)).toEqual([1, 1, 1, most, 1]);
+      // Each call draws one text no earlier call drew, and five in all.
+      const seen = new Set<string>();
+      for (const one of texts) { expect(one.filter((text) => !seen.has(text)).length).toBe(1); for (const text of one) seen.add(text); }
+      expect(seen.size).toBe(PANORAMA_DOOR_SCENES);
+    }
+    bound.dispose();
+    pano.dispose();
+  });
+
   it('draws neither in a frame that has no shade and no lights, the first frame as any later one, door met or not', () => {
     const { renderer, drawn } = written();
     const pano = createPanorama({ halfFloat: false });
@@ -51,7 +81,7 @@ describe('the sky meets every program of its own at the door', () => {
     expect(drawn.length).toBe(2);
     expect([drawn[0]!.width, drawn[0]!.height]).toEqual([PANORAMA.width, PANORAMA.height]);
     drawn.length = 0;
-    pano.draw(renderer, {}, undefined, true);
+    door(pano, renderer);
     const first = drawn.map((one) => one.text);
     drawn.length = 0;
     pano.draw(renderer, {});
@@ -88,7 +118,7 @@ describe('the sky meets every program of its own at the door', () => {
         extensions: { has: () => false },
       } as unknown as THREE.WebGLRenderer;
       const pano = createPanorama({ halfFloat: false });
-      pano.draw(renderer, {}, undefined, true);
+      door(pano, renderer);
       seen.push(two);
       let gone = 0;
       for (const one of two) one.addEventListener('dispose', () => { gone += 1; });
@@ -108,7 +138,7 @@ describe('the sky meets every program of its own at the door', () => {
       [false, false, THREE.UnsignedByteType, THREE.UnsignedByteType],
     ] as const) {
       const { renderer, drawn } = written(fullFloat);
-      createPanorama({ halfFloat }).draw(renderer, {}, undefined, true);
+      door(createPanorama({ halfFloat }), renderer);
       expect(drawn[0]!.text).toBe(SHADE_LIGHTS_FRAG);
       expect(drawn.map((one) => one.type)).toEqual([lights, rest, rest, rest, rest]);
     }

@@ -138,9 +138,16 @@ describe('the type blocks of a frame', () => {
     expect(shadeBlocksOf(made(parts), null, [{ ...glass, phase: 0 }], SHADE_BLOCKS_MOST)).toHaveLength(2);
   });
 
-  it('the tab pill is no block: it stands on glass in every layout (the lead, 5:59 AM MT, Dec 6, 2026)', () => {
+  it('the tab pill is one block, its own rectangle at its words\' limit (fault 165; the lead, 10:58 PM MT, Dec 6, 2026; before: no block)', () => {
     const pill: InterfacePanel = { id: 'tab-pill', rect: { x: 500, y: 20, width: 300, height: 44 }, radius: 22, kind: 'glass', brightness: 1, state: 'rest', phase: 1 };
-    expect(shadeBlocksOf(made([]), null, [pill], SHADE_BLOCKS_MOST)).toEqual([]);
+    expect(shadeBlocksOf(made([]), null, [pill], SHADE_BLOCKS_MOST)).toEqual([{ rect: { x: 500, y: 20, width: 300, height: 44 }, limit: limitUnder('tabWord', 'tabWord.lit') }]);
+    expect(limitUnder('tabWord', 'tabWord.lit')).toBe(SHADE_LIMIT_WHITE);
+    // Arriving, it carries its share; not yet there, or another glass panel, it is none.
+    expect(shadeBlocksOf(made([]), null, [{ ...pill, phase: 0.4 }], SHADE_BLOCKS_MOST)).toEqual([{ rect: { x: 500, y: 20, width: 300, height: 44 }, limit: SHADE_LIMIT_WHITE, share: 0.4 }]);
+    expect(shadeBlocksOf(made([]), null, [{ ...pill, phase: 0 }], SHADE_BLOCKS_MOST)).toEqual([]);
+    expect(shadeBlocksOf(made([]), null, [{ ...pill, id: 'search-pill' }], SHADE_BLOCKS_MOST)).toEqual([]);
+    // A part whose middle lies on the pill is still left out: the pill's block holds it.
+    expect(shadeBlocksOf(made([part('own:word', 520, 30, 60, 20)]), null, [pill], SHADE_BLOCKS_MOST)).toHaveLength(1);
   });
 
   it('in the opening a part not yet arrived is left out, one arriving carries its share, and the place stands whole', () => {
@@ -206,22 +213,28 @@ describe('the type blocks of the real screens', () => {
       [1058, 150, 300, 366],
       // The seven days, 120 wide, from 152 to 1255.4.
       [152, 696, 1103.4, 48],
+      // The tab pill (fault 165).
+      [588.5, 50, 231, 44],
     ]);
     // Each carries the strictest row of its own inks (SCREENS 8, the ink's table): the place's date is the body's 76%;
     // the hours hold a chance of rain in #9ad6ff; the week row here writes none, and its lows are the second line's 74%.
-    expect(got.map((block) => block.limit)).toEqual([limitUnder('title', 'body', 'heroNumeral', 'condition', FEELS_LINE_INK.white), limitUnder('chanceOfRain'), limitUnder('label', 'value', 'secondLine')]);
-    expect(got.map((block) => block.limit)).toEqual([0.115, 0.099, 0.109]);
+    expect(got.map((block) => block.limit)).toEqual([limitUnder('title', 'body', 'heroNumeral', 'condition', FEELS_LINE_INK.white), limitUnder('chanceOfRain'), limitUnder('label', 'value', 'secondLine'), limitUnder('tabWord', 'tabWord.lit')]);
+    expect(got.map((block) => block.limit)).toEqual([0.115, 0.099, 0.109, 0.183]);
     for (const block of got) expect(Object.keys(block).sort()).toEqual(['limit', 'rect']);
   });
 
-  it('iPad Now: the place over the hero, each of the ring\'s twelve labels and the word NOW apart, the readings, the week row; 16, none made one for the most', () => {
+  it('iPad Now: the place over the hero, the ring\'s twelve labels and the word NOW, the readings, the week row and the tab pill; 17 for a most of 16, so the pill and the label nearest under it are one', () => {
     const props = propsOf('#/', 'ipad', showcase);
     const got = blocksOf(props);
     expect(got.map((block) => round(block.rect))).toEqual([
       [32.5, 40, 265.8, 371],
       // The twelve from 8 PM: the first carries its chance of rain, a third line. MEASURED on the build, each box
       // holds the label as drawn within 0.2 px at its sides and stands 3.5 px under its foot.
-      [363.3, 466.6, 32.5, 60], [336.8, 350, 32.5, 41], [362.1, 226.6, 41, 41], [450, 131.9, 41, 41], [576, 103, 42, 41], [707.3, 130.9, 33.5, 41],
+      [363.3, 466.6, 32.5, 60], [336.8, 350, 32.5, 41], [362.1, 226.6, 41, 41], [450, 131.9, 41, 41],
+      // The label at the ring's head (576, 103, 42 by 41) and the tab pill (481.5, 44, 231 by 44; fault 165), 15 px
+      // apart: the nearest two of the 17, made one for the most.
+      [481.5, 44, 231, 100],
+      [707.3, 130.9, 33.5, 41],
       [796.7, 225.6, 33.5, 41], [823.3, 350, 33.5, 41], [795.7, 475.1, 33.5, 41], [706.3, 568.8, 33.5, 41], [580.3, 589, 33.5, 41], [459.3, 559.8, 33.5, 41],
       // The word NOW by the lit mark.
       [477.8, 462.2, 32.7, 16],
@@ -229,8 +242,11 @@ describe('the type blocks of the real screens', () => {
       [137.2, 752, 930, 48],
     ]);
     expect(got.length).toBeLessThanOrEqual(SHADE_BLOCKS_MOST);
-    // The same list with no most: nothing was made one to fit.
-    expect(shadeBlocksOf({ props, parts: partsOf(props) }, null, interfacePanels(props.address, props.frame, null, wide).panels, 99)).toEqual(got);
+    // The same list with no most: 17, the label and the pill apart.
+    const all = shadeBlocksOf({ props, parts: partsOf(props) }, null, interfacePanels(props.address, props.frame, null, wide).panels, 99);
+    expect(all).toHaveLength(SHADE_BLOCKS_MOST + 1);
+    expect(all.map((block) => round(block.rect))).toContainEqual([576, 103, 42, 41]);
+    expect(round(all[all.length - 1]!.rect)).toEqual([481.5, 44, 231, 44]);
   });
 
   it('iPhone Now: the place over the hero, the readings beside it, the ring\'s six labels and the word NOW, the week row', () => {
@@ -243,6 +259,8 @@ describe('the type blocks of the real screens', () => {
       [34.1, 519.9, 29.8, 60], [29.7, 357.6, 37.5, 41], [177.3, 284, 38.5, 41], [325.2, 360.1, 30.7, 41], [324.2, 525.9, 30.7, 41], [181.2, 601.5, 30.7, 41],
       [118.7, 509, 30, 16],
       [17.5, 717, 366.6, 52],
+      // The tab pill (fault 165).
+      [81, 786, 231, 44],
     ]);
   });
 

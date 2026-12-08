@@ -16,9 +16,10 @@
 //      together at run time is put together the same;
 //   4. the strict check: the same counts on the source and on the lean text of every file (npm run strict reads
 //      the source, which the step never touches; this is the lean text's own reading);
-//   5. the rows of parts/PARTS.json (the second step, the lead's word of Dec 6, 2026, 7:14 PM MT): every row's
-//      name and state stand in the lean build, no row's words or stamp stand in it, and the file in the repo is
-//      the same bytes after the builds as before;
+//   5. the rows of parts/PARTS.json (the second step, the lead's word of Dec 6, 2026, 7:14 PM MT; the stand-in
+//      rows alone since the ruling of Dec 7, 2026, 10:43 AM MT): every stand-in row's name and state stand in the
+//      lean build, the build says that many rows, no row's words or stamp stand in it, and the file in the repo
+//      is the same bytes after the builds as before;
 //   6. the library's notice (fault 167, the lead's ruling of Dec 6, 2026, 11:15 PM MT): both builds hold
 //      `licences/astronomy-engine.txt` with the library's own head comment letter for letter under our one line
 //      (which says "a changed copy" in the lean build alone), and no script of either holds the notice's words.
@@ -30,7 +31,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { join, relative } from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
-import { ASTRO_NOTICE_FILE, PARTS_SHIPPED, astroNoticeProblems, leanPieces, leanSource, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
+import { ASTRO_NOTICE_FILE, PARTS_ROWS_STATE, PARTS_SHIPPED, astroNoticeProblems, leanPieces, leanSource, searchedIn, shaderKind } from '../tools/lib/lean.mjs';
 import { scanSource, sourceFiles } from '../tools/lib/strict.mjs';
 import { DROPPED_CHUNKS, LEFT_OUT, chunkRows, chunkText } from '../tools/lib/three-chunks.mjs';
 
@@ -135,11 +136,12 @@ const touched = [...strings.plain].filter(([text, count]) => (strings.lean.get(t
 // names of the build's own files are not strings of the product's and are counted apart.
 const ownNames = new Set(readdirSync(join(OUT, 'plain', 'assets')));
 const named = touched.filter((text) => ownNames.has(text.split('/').pop()));
-// The second step leaves out what the rows of parts/PARTS.json hold beside their name and state: each such
-// string may be missing as often as the rows held it, and no oftener.
+// The second step leaves out what the rows of parts/PARTS.json hold beside their name and state, and every row
+// that is not a stand-in whole (the lead's ruling of Dec 7, 2026, 10:43 AM MT): each such string may be missing as
+// often as the rows held it, and no oftener.
 const partsWhole = JSON.parse(readFileSync(partsFile, 'utf8'));
 const left = new Map();
-for (const row of partsWhole.parts) for (const [key, value] of Object.entries(row)) if (!PARTS_SHIPPED.includes(key) && typeof value === 'string') left.set(value, (left.get(value) ?? 0) + 1);
+for (const row of partsWhole.parts) for (const [key, value] of Object.entries(row)) if ((!PARTS_SHIPPED.includes(key) || row.state !== PARTS_ROWS_STATE) && typeof value === 'string') left.set(value, (left.get(value) ?? 0) + 1);
 if (typeof partsWhole.note === 'string') left.set(partsWhole.note, (left.get(partsWhole.note) ?? 0) + 1);
 const ofRows = touched.filter((text) => left.has(text) && strings.plain.get(text) - (strings.lean.get(text) ?? 0) <= left.get(text));
 // The third step leaves out the shader texts of three that no material of the app reaches (tools/lib/three-chunks.mjs,
@@ -235,14 +237,17 @@ lines.push(`4. strict: ${strict.fails[1]} fail, ${strict.warns[1]} warn in ${str
 
 // 5. The rows of parts/PARTS.json in the lean build, and the file in the repo.
 {
-  const missing = partsWhole.parts.filter((row) => PARTS_SHIPPED.some((key) => !strings.lean.has(row[key])));
+  const standIns = partsWhole.parts.filter((row) => row.state === PARTS_ROWS_STATE);
+  const missing = standIns.filter((row) => PARTS_SHIPPED.some((key) => !strings.lean.has(row[key])));
+  const said = Number(/^lean: (\d+) rows/.exec(rowsLine ?? '')?.[1]);
+  if (said !== standIns.length) failures.push(`the build says it shipped ${said} rows of parts/PARTS.json; the stand-ins are ${standIns.length} of ${partsWhole.parts.length}`);
   const shippedWords = partsWhole.parts.filter((row) => strings.lean.has(row.says) || strings.lean.has(row.sha256));
   const wordsPlain = partsWhole.parts.filter((row) => strings.plain.has(row.says)).length;
-  if (missing.length > 0) failures.push(`${missing.length} row(s) of parts/PARTS.json lack their name or state in the lean build, the first ${missing[0].name}`);
+  if (missing.length > 0) failures.push(`${missing.length} stand-in row(s) of parts/PARTS.json lack their name or state in the lean build, the first ${missing[0].name}`);
   if (shippedWords.length > 0) failures.push(`${shippedWords.length} row(s) of parts/PARTS.json have their words or stamp in the lean build, the first ${shippedWords[0].name}`);
   const partsAfter = sha(readFileSync(partsFile));
   if (partsAfter !== partsBefore) failures.push('parts/PARTS.json in the repo was changed by the builds');
-  lines.push(`5. rows: ${partsWhole.parts.length} rows of parts/PARTS.json, each name and state in the lean build, ${shippedWords.length} with their words or stamp in it (${wordsPlain} in the build as written); the file in the repo the same bytes after the builds (${partsAfter.slice(0, 12)}); ${rowsLine ?? 'no line of the build'}`);
+  lines.push(`5. rows: ${partsWhole.parts.length} rows of parts/PARTS.json, the ${standIns.length} stand-ins alone shipped, each name and state in the lean build, ${shippedWords.length} with their words or stamp in it (${wordsPlain} in the build as written); the file in the repo the same bytes after the builds (${partsAfter.slice(0, 12)}); ${rowsLine ?? 'no line of the build'}`);
 }
 
 // 6. The library's notice beside the program, in both builds.

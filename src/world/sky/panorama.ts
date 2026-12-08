@@ -14,8 +14,12 @@ export interface SkyPanorama {
   /** Spread these beside the one light's uniforms in every shader that includes ENV_PANO. */
   readonly uniforms: { uPano: { value: THREE.Texture }; uPanoSoft: { value: THREE.Texture }; uAuroraMap: { value: THREE.Texture } };
   /** Draws the panorama whole, or one of its strips (0 to PANORAMA.strips - 1), then its blurred copy. */
-  /** `door` is the pipeline's door (../pipeline.ts, `warm`): it draws the two passes a frame may never need, so their programs are made there. */
-  draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door?: boolean): void;
+  /**
+   * `door` is the pipeline's door (../pipeline.ts, `warm`), one scene a call, 1 to PANORAMA_DOOR_SCENES: the lights'
+   * pass, the map's and the amount's (a frame may never need them, so their programs are made there), the sky, its
+   * soft copy. A door asks the card for one program a call at the most (the lead's ruling of Dec 7, 2026, 7:52 PM MT).
+   */
+  draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door?: number): void;
   dispose(): void;
 }
 
@@ -169,6 +173,9 @@ const needMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragme
 // The lights' pass reads by the amount's own holders: the one set serves both.
 const lightsMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: SHADE_LIGHTS_FRAG, uniforms: needMat.uniforms, depthTest: false, depthWrite: false });
 
+/** The scenes the door draws, one a call (`draw`, `door`). */
+export const PANORAMA_DOOR_SCENES = 5;
+
 export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const type = opts.halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const base = { type, format: THREE.RGBAFormat, depthBuffer: false, colorSpace: THREE.NoColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping } as const;
@@ -191,7 +198,9 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const lit = new THREE.WebGLRenderTarget(SHADE_LIGHTS.width, SHADE_LIGHTS.height, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
   const sLit = scene(lightsMat), litHolder = { value: lit.texture as THREE.Texture };
 
-  function draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door = false): void {
+  function draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door?: number): void {
+    /** A frame draws every scene it has; the door's call draws the one it names. */
+    const at = (n: number): boolean => door === undefined || door === n;
     // The same holders the world's shaders share, so the panorama is lit by the same sun in the same frame.
     for (const name of SKY_NAMES) if (u[name]) skyMat.uniforms[name] = u[name] as THREE.IUniform;
     skyMat.uniforms.uAuroraMap = uniforms.uAuroraMap; needMat.uniforms.uAuroraMap = uniforms.uAuroraMap; needMat.uniforms.uSoftShadeLights = litHolder;
@@ -204,22 +213,25 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
     // The door (../pipeline.ts, `warm`) says it is the door: the passes are drawn once into their texels, read by
     // nothing until a frame with a shade draws them over, so their programs are made there and not in a frame. A
     // frame's own first call draws neither for the door's sake: where no door was met it makes only what it shows.
-    if (shaded || door) {
-      if (shaded) u.uSoftShadeNeed!.value = need.texture;
-      // A full float where the card draws to one: the light to the last bit, as the amount reckoned it in its own
-      // loops (a half float holds eleven bits of it, and the amount's last bit moved a level of a rainy frame).
-      if (renderer.extensions.has('EXT_color_buffer_float')) lit.texture.type = THREE.FloatType;
-      renderer.setRenderTarget(lit); renderer.render(sLit, cam);
-      renderer.setRenderTarget(need);
-      if (door) renderer.render(sAurora, cam);
-      renderer.render(sNeed, cam);
+    if (shaded || door !== undefined) {
+      if (shaded && (at(1) || at(3))) u.uSoftShadeNeed!.value = need.texture;
+      if (at(1)) {
+        // A full float where the card draws to one: the light to the last bit, as the amount reckoned it in its own
+        // loops (a half float holds eleven bits of it, and the amount's last bit moved a level of a rainy frame).
+        if (renderer.extensions.has('EXT_color_buffer_float')) lit.texture.type = THREE.FloatType;
+        renderer.setRenderTarget(lit); renderer.render(sLit, cam);
+      }
+      if (door === 2) { renderer.setRenderTarget(need); renderer.render(sAurora, cam); }
+      if (at(3)) { renderer.setRenderTarget(need); renderer.render(sNeed, cam); }
     }
-    const lights = (u.uAurora?.value as { x?: number } | readonly number[] | undefined);
-    if (lights && ((lights as { x?: number }).x ?? (lights as readonly number[])[0]) > 0) { renderer.setRenderTarget(aurora); renderer.render(sAurora, cam); }
-    if (strip === undefined) sharp.scissorTest = false;
-    else { const [x, y, w, h] = panoramaStrip(strip); sharp.scissor.set(x, y, w, h); sharp.scissorTest = true; }
-    renderer.setRenderTarget(sharp); renderer.render(sSky, cam);
-    renderer.setRenderTarget(soft); renderer.render(sCopy, cam);
+    if (at(4)) {
+      const lights = (u.uAurora?.value as { x?: number } | readonly number[] | undefined);
+      if (lights && ((lights as { x?: number }).x ?? (lights as readonly number[])[0]) > 0) { renderer.setRenderTarget(aurora); renderer.render(sAurora, cam); }
+      if (strip === undefined) sharp.scissorTest = false;
+      else { const [x, y, w, h] = panoramaStrip(strip); sharp.scissor.set(x, y, w, h); sharp.scissorTest = true; }
+      renderer.setRenderTarget(sharp); renderer.render(sSky, cam);
+    }
+    if (at(5)) { renderer.setRenderTarget(soft); renderer.render(sCopy, cam); }
     renderer.setRenderTarget(kept);
   }
 
