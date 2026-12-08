@@ -198,7 +198,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/app/hold.ts",
-      "sha256": "a03ee42ad73afecff9800430e5d6f738b06d1b6cfaea96355c8020504aa67e51",
+      "sha256": "2274090cdef8ef2f32ba996400a9d4649cd2dc5f32c833903b412da6d53b2e91",
       "says": "Live, the page's own motion clock, over the one live clock (src/app/hold.ts). It goes on at each frame drawn by the real time since the frame before and by no more than 0.1 s (kit/spec/MOTION.md 2.1, A page that was not being drawn; fault 139): after a hidden tab, a sleep or a frame that ran long, motion goes on from where it stopped and nothing jumps. It stands still while a page opened at the Map holds its opening for the land, for 4 beats at the most (fault 128 B), and goes on from where it stood. World time is not read from it: the runtime reads it for motion alone (the seam's `motionClock`, src/capture/drawn.ts). NOT CAPPED AND NOT HELD: a page told `gate=off` (a builder's word, src/app/address.ts), which is a page whose time a check steps, so a real-time page with `gate=off` jumps as before the cap; and autopilot, whose time is the film's frame number. Pinned by tests/frame-hold.test.ts and, on a page in real time, by tests/live-move.mjs."
     },
     {
