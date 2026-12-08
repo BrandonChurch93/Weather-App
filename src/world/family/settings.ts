@@ -1008,12 +1008,14 @@ export const MOON_BALL = {
    * 24 round, for a body 100 px across); 990 px across, the outline's pale line and its cover stepped from one facet to the next and stood as teeth along the horn. Six LAB stills of Desktop's Moon screen
    * (2:11 to 2:28 PM MT): the cover alone at 0, 0.5, 1.5 and 3 px left the teeth (at 3 the inner edge took dark notches); at 4 times the cut (288 by 96; 55,296 triangles where 3,456 stood, in the
    * one draw) the line is even. The steps of one pixel that remain are the page's own. 2 and 3 were not drawn.
+   * `places`: where the screen's ball stands in the stage's box: at its middle (the lead's ruling of Dec 8, 2026, 9:12 AM MT). It has no code of its own and took the half moon's place of a plate icon
+   * (`PLACES.I37`, 0.02 of the span under the box's middle: 0.0132 m of the stage's 0.66), and stood 11 px under the staged outline and under approved 08 (the tools' outline box). The plate icons keep theirs.
    * `pearlLess`: THE PEARL BY LEVEL (the lead's fault and order of Dec 7, 2026, 5:49 and 6:07 PM MT: the Moon screen on iPhone at low drew 227,858 triangles where the kit's table has 150,000; "the fewest
    * that holds the horns at that size's own pixels"): the cut at a layout's lower levels, where the page draws fewer pixels (the level's pixel ratio: 1 at low, 1.25 or 1.5 at medium); a level not named,
    * `high`, `final` and a capture are whole (`pearlFine`), so no still moves. By the stations a pixel: whole on Desktop's still is 288 stations round a crescent 990 px across, one every 5.4 px, the cut
    * found even; each row keeps a station every 5.4 px or nearer at its own pixels (iPhone's ball 220, 330 px; iPad's about 415, 520 px; Desktop's 495, 740 px across at low, medium).
    */
-  screen: { row: 'moon-ball', fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 60, tight: 150 } }, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
+  screen: { row: 'moon-ball', places: { moon: [0, 0, 0] } as Readonly<Record<string, readonly [number, number, number]>>, fine: 6, pearlFine: 4, pearlLess: { iphone: { low: 1, medium: 2 }, ipad: { low: 2, medium: 3 }, desktop: { low: 2, medium: 3 } } as Readonly<Record<string, Readonly<Record<string, number>>>>, share: 0.995, nearer: 0.15, nearerFlat: 0.02, least: 0.005, half: 0.47, ball: { rim: 6, rimThin: 12, glint: { gain: 60, tight: 150 } }, glass: { lightShare: 1, blur: 1, rim: 6, sheen: 1, tubeAmount: 1 } },
 };
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
