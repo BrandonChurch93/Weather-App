@@ -443,7 +443,7 @@ export const MAP_CLOUDS = {
     glow: { to: [1.5, 2.5, 3.0], share: 0.75, radiusShare: 0.5, sideShare: 0, nearShare: 0.25 },
   },
   cell: {
-    height: 0.372 as 'own' | 'box' | number, seamShare: 0.03, leanDeg: 45, sheen: 0.5, groups: { count: 3, lap: 0 },
+    height: 0.372 as 'own' | 'box' | number, seamShare: 0.03, leanDeg: 45, sheen: 0.5, groups: { count: 3, lap: 0.25 },
     // The cell's own lobes (x, y, z of the centre and the radius, before fitting to its width, the form of the glass's
     // CLOUD_LOBES): a wide low row, the near studs, a heap and its top, read by eye off approved 09. More than the
     // glass's cloud has, so the cell is drawn by a program of its own, made at its door.
@@ -459,7 +459,7 @@ export const MAP_CLOUDS = {
     ] as readonly (readonly [number, number, number, number])[] | null,
     rim: 14, rimThin: 2, blur: 0.1, glint: { gain: 15, tight: 60 },
     tube: { inShare: 0.3, amount: 1.5, wideShare: 0.015, bandShare: 0.1, widthShare: 0.012, footShare: 0.6, sideLean: 0, joinShare: 0.04 },
-    milk: { softShare: 0.97, leastShare: 0.02, drawIn: 1.0, depthAcross: 24, cover: 0.995, tileShare: 0.12, noise: 0.9, bright: 1.1, sun: 0.28, fill: [8, 1.0, 0], thinBright: 0.5, rimSoft: 0.05, billow: 8, shade: 6, facet: 0.25 },
+    milk: { softShare: 0.85, leastShare: 0.02, drawIn: 1.0, depthAcross: 24, cover: 0.995, tileShare: 0.12, noise: 0.9, bright: 1.1, sun: 0.28, fill: [8, 1.0, 0], thinBright: 0.5, rimSoft: 0.05, billow: 8, shade: 6, facet: 0.25 },
     // A cell is handed over from no sculpture of its own look: its vapour's light is its own on every frame.
     milkFrom: null as { bright: number; cover: number; sun: number; shade: number; fill: readonly [number, number, number] } | null,
     inner: { colour: [0.62, 0.32, 1.0], radiusShare: 0.08, at: [0.04, -0.2, 0.1], amount: 0.9 },
