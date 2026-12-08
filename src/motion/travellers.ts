@@ -57,7 +57,10 @@ export const MAKES: readonly MakePair[] = [
  * The least glass a make holds while it clouds over and clears into the other (the lead's ruling of Dec 8, 2026, 9:12 AM MT, on
  * the lab's sheet of four looks at shares 0.40, 0.50 and 0.60): with the glass gone whole the two makes met as flat vapour with
  * no form; held at this least the tower keeps a body with a lit side through the hand-over. An assumption by his eye: no
- * approved picture shows a step of size.
+ * approved picture shows a step of size. IT DEPARTS FROM THE KIT, and is entered among the assumptions (his word of 9:46 AM MT):
+ * kit/spec/MOTION.md 12.8 (SP33) says the sculpture "clouds over and clears into the other make, as in a change of kind
+ * (9.3)", and 9.3's glass clouds over whole. The tower keeps half its glass through a change of make because its vapour body is
+ * not built and the whole clouding read as flat paper; the least falls when the tower's body is built.
  */
 export const MAKES_GLASS_LEAST = 0.5;
 export const CHOSEN: readonly ChosenPair[] = [
