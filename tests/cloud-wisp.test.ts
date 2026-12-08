@@ -180,7 +180,7 @@ describe("the pillars' wisp", () => {
     expect(SHEET_VERT).toContain('vUv = vec3(uv.x * 2.0 - 1.0, uv.y, (modelMatrix * vec4(position, 1.0)).y / length(modelMatrix[0].xyz));');
     expect(SHEET_VERT.match(/uniform /g)?.length).toBe(1);
     expect(SHEET_VERT).not.toMatch(/under|viewMatrix/);
-    expect(SHEET_FRAG).toContain(`a * uBright * clamp(vUv.z / ${S.seaFade}, 0.0, 1.0));`);
+    expect(SHEET_FRAG).toContain(`a * uBright * smoothstep(0.0, ${S.seaFade}, vUv.z));`); // a soft toe: on the screen a straight share's last row stood 90 levels over the sea (MEASURED, Desktop, beat 2.14)
     expect(SHEET_FRAG).not.toMatch(/modelMatrix|viewMatrix/);
     expect(SHEET_FRAG.match(/uniform /g)?.length).toBe(4); expect(SHEET_FRAG).toContain('varying vec3 vUv;'); // no new uniform: the frame's noise, the sheet's three words, its card, the frame's two lights
     const sunk = (share: number) => withPillars(week, (o) => ({ ...o, at: { ...o.at, position: [o.at.position[0], o.at.position[1] - share * sized(o).h, o.at.position[2]] } }));
@@ -196,6 +196,7 @@ describe("the pillars' wisp", () => {
         expect(reachM).toBeCloseTo(0.004, 12);
         expect(wispOverSea(card, -0.5, -0.5)).toBeCloseTo(0, 12); expect(wispOverSea(card, 0.5, -0.5)).toBeCloseTo(0, 12);
         expect(wispOverSea(card, 0, -0.5 + reachM / 2 / tallM)).toBeCloseTo(0.5, 9);
+        expect(wispOverSea(card, 0, -0.5 + reachM / 4 / tallM)).toBeCloseTo(0.15625, 9); // the toe: a quarter of the reach keeps under a sixth of the light
         expect(wispOverSea(card, 0, -0.5 + reachM / tallM)).toBeCloseTo(1, 9); expect(wispOverSea(card, 0.5, 0.5)).toBe(1);
       });
     }

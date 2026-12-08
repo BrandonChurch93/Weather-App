@@ -74,17 +74,19 @@ void main(){
   vec2 s = (d - ${f(S.reach)} * (${f(S.sway)} * sin(2.0 * t + vec2(0.0, 2.1) + uSeed * 7.0) + ${f(S.curl)} * (n.ga - 0.5))) / (${f(S.strand)} * (1.0 + ${f(S.spread)} * g));
   s *= s;
   float a = exp2(-(${f(S.fallAcross)} * d * d + ${f(S.fallField)} * (1.0 - exp(-min(s.x, s.y))) + ${f(S.thinning)} * g + ${f(S.fallEnds)} * (smoothstep(${f(1 - S.fade - 0.1)}, 1.0, v) + 1.0 - smoothstep(0.0, ${f(S.fade)}, v)) + ${f(S.fallSide)} * smoothstep(0.5, 1.0, abs(u))));
-  gl_FragColor = vec4(${f(S.level)} * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), ${f(S.skyShare)})), a * uBright * clamp(vUv.z / ${f(S.seaFade)}, 0.0, 1.0));
+  gl_FragColor = vec4(${f(S.level)} * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), ${f(S.skyShare)})), a * uBright * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
 }`;
 
 /**
  * THE SEA'S FADE in plain numbers, line for line with the two texts, for the tests and the proofs: the share of its light
  * a point of the unit card (`x`, `y` from -0.5 to 0.5) keeps under the card's model, by its height over the sea (the
- * world's level 0) in the card's own widths. None at the sea and under it, all of it from `seaFade` widths up.
+ * world's level 0) in the card's own widths. None at the sea and under it, all of it from `seaFade` widths up, by a soft
+ * step: a straight share left the last row of the screen 90 levels over the sea, a line still (MEASURED, Desktop, beat 2.14).
  */
 export function wispOverSea(card: Matrix4, x: number, y: number): number {
   const over = new Vector3(x, y, 0).applyMatrix4(card).y / new Vector3().setFromMatrixColumn(card, 0).length();
-  return Math.min(Math.max(over / S.seaFade, 0), 1);
+  const t = Math.min(Math.max(over / S.seaFade, 0), 1);
+  return t * t * (3 - 2 * t);
 }
 
 /** The frame's pillars: the objects the wisps stand in. */
