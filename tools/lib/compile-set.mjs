@@ -56,6 +56,59 @@ export function setOf(kinds) {
   ];
 }
 
+/**
+ * The pixel ratio the capture walk is drawn at (the lead's ruling of Dec 8, 2026, 11:25 AM MT). The read asks the
+ * driver what it said of each program and reads no pixel, and on the software card the pixels are what a step
+ * costs; so the walk is drawn at 1, not at the size's own 2 or 3. The viewport is the size's own: the layout, the
+ * level and the doors are as on the size. Proven by `sameLinked` on the whole set (`--same-as-full`).
+ */
+export const CAPTURE_PIXEL_RATIO = 1;
+
+/** The format the capture walk is opened with: the size's own (tools/lib/browser.mjs, `formatFor`) at `CAPTURE_PIXEL_RATIO`, or as it is where full pixels are asked for. */
+export function captureFormat(format, { fullPixels = false } = {}) {
+  return fullPixels ? format : { ...format, scale: CAPTURE_PIXEL_RATIO };
+}
+
+/**
+ * Whether the pages drawn at pixel ratio 1 linked the same texts as the same pages at full pixels: by name and by
+ * count, page by page (a text's name is its `#define SHADER_NAME`; two texts of one name count twice).
+ * `{ same, fails, told, pages, notCompared }`: a page of both whose count or whose names differ fails by its name
+ * and the text's; a page drawn at full pixels only fails; one drawn at ratio 1 only (a live page: it was at 1
+ * before) is listed in `notCompared`. Told and not failed: a step of the walk whose count so far differs, and for
+ * each page how many of its texts are the same text to the letter (`sameKeys`, by the hash of the two sources).
+ * No page of both is no proof.
+ */
+export function sameLinked(one, full) {
+  const fails = [];
+  const told = [];
+  const pages = [];
+  const notCompared = [];
+  const count = (texts) => {
+    const names = new Map();
+    for (const text of texts) names.set(text.name, (names.get(text.name) ?? 0) + 1);
+    return names;
+  };
+  for (const page of one) {
+    const other = full.find((entry) => entry.page === page.page);
+    if (!other) { notCompared.push(page.page); continue; }
+    const mine = count(page.texts);
+    const theirs = count(other.texts);
+    if (page.texts.length !== other.texts.length) fails.push(`${page.page}: ${page.texts.length} texts at pixel ratio 1, ${other.texts.length} at full pixels`);
+    for (const name of [...new Set([...mine.keys(), ...theirs.keys()])].sort()) {
+      if ((mine.get(name) ?? 0) !== (theirs.get(name) ?? 0)) fails.push(`${page.page}: "${name}" linked ${mine.get(name) ?? 0} time(s) at pixel ratio 1, ${theirs.get(name) ?? 0} at full pixels`);
+    }
+    for (const step of page.steps ?? []) {
+      const same = (other.steps ?? []).find((entry) => entry.name === step.name);
+      if (same && (same.programs !== step.programs || same.texts !== step.texts)) told.push(`${page.page}: step ${step.name} linked ${step.programs} program(s), ${step.texts} text(s) so far at pixel ratio 1; ${same.programs} and ${same.texts} at full pixels`);
+    }
+    const keys = new Set(other.texts.map((text) => text.key));
+    pages.push({ page: page.page, texts: page.texts.length, textsFull: other.texts.length, names: mine.size, sameKeys: page.texts.filter((text) => keys.has(text.key)).length });
+  }
+  for (const page of full) if (!one.some((entry) => entry.page === page.page)) fails.push(`${page.page}: drawn at full pixels and not at pixel ratio 1`);
+  if (pages.length === 0 && fails.length === 0) fails.push('no page was drawn both ways: nothing is proven');
+  return { same: fails.length === 0, fails, told, pages, notCompared };
+}
+
 /** The aim for the gate's set on this machine, seconds (the lead's ruling of Dec 7, 2026: an aim, not a limit). */
 export const GATE_AIM_SECONDS = 1200;
 
