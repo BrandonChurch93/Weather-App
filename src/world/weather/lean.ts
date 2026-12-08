@@ -4,8 +4,8 @@
 // gone sideways is wind * T - q * ln(1 + wind * T / q). On screen the tangent is that way over the fall, times the
 // across-screen share of the wind, -sin(wind-from - heading), positive to screen right. Under RAIN.calmMph nothing leans;
 // from there to RAIN.leanWholeMph the wind the law reads comes in by a smooth step, and from there on it is the law's whole.
+import { MathUtils } from 'three';
 import { RAIN } from './settings';
-import { smooth } from './snow';
 
 /** The frame's air as the lean reads it. A number that is absent is null: then nothing leans. */
 export interface LeanAir { windFromDeg: number | null; windMph: number | null; headingDeg: number | null }
@@ -14,7 +14,7 @@ export interface LeanAir { windFromDeg: number | null; windMph: number | null; h
 export function rainLean(air: LeanAir): [number, number] {
   if (air.windMph === null || air.windFromDeg === null || air.headingDeg === null || air.windMph < RAIN.calmMph) return [0, 0];
   const share = -Math.sin(((air.windFromDeg - air.headingDeg) * Math.PI) / 180);
-  return [share, air.windMph * 0.44704 * RAIN.windAtSculpture * smooth((air.windMph - RAIN.calmMph) / (RAIN.leanWholeMph - RAIN.calmMph))];
+  return [share, air.windMph * 0.44704 * RAIN.windAtSculpture * MathUtils.smoothstep(air.windMph, RAIN.calmMph, RAIN.leanWholeMph)];
 }
 
 /** The terminal speed of a drop of `sizeMm` in still air, m/s (MOTION 2.2). */
