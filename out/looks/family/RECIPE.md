@@ -337,7 +337,7 @@ Measured on the close view, frame 600, inside the body: the share of pixels at l
 - It also moves the family's own week row on iPhone (TODAY's plate at night, the small scale): one colour with the ring's moon on the same page. Desktop's and iPad's rows are medium and do not move (iPad's still: the same pixels as the tree's).
 - Still wrong beside the cut: no wall (the cut's thick clear rim with a warm glint; ours a flat disc on my plate, a dashed outline on the ring and the list, the small icons' differ); no cloud in the face; a soft pale halo round each ball, which on the Desktop list joins into one pale upright band behind the column; the list's ball an oval with corners.
 
-## The Moon page's ball at the middle of its box (sheet 70, Dec 8, 2026, 10:30 AM MT)
+## The Moon page's ball at the middle of its box (sheet 70, Dec 8, 2026, 10:22 AM MT)
 
 - The lead's ruling of Dec 8, 2026, 9:12 AM MT: the ball stood 11 px low on Desktop and iPad beside the staged outline (the tools' ball box). It took the plate moon's place (`PLACES.I37`, 0.02 of its width down), which is right on a plate and wrong on the screen.
 - What it is: `MOON_BALL.screen.places` = `{ moon: [0, 0, 0] }`, read by the drawer for a code with no place of its own (the Moon screen's ball). The plate icons keep theirs. The hover (4.8 px a loop, the kit's) stays.
