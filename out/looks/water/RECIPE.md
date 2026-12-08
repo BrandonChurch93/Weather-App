@@ -342,8 +342,14 @@ texels held still on the scene).
   A fourth power under the root gives a sharper turn than a square: the square bent the dusk before it held the day.
 - Do not: lower the gains instead (the dusk fit goes with them), or key it on the hour or the sun's height (it does
   nothing for a low sun on a hot evening).
-- Still unlike a picture: a day's sea is a neutral grey with no blue in it, and the light falls evenly where the
-  approved dusk falls from the upper left to the lower right. No approved Map by day exists to fit either to.
+- The hue by day (`WATER.steepCam.hue`): what the knee keeps is tinted by the sea's own deep colour (`uDeep`), by as
+  much as the knee folded away, so a noon's sea is a slate blue and a dusk's keeps its rose. Scale the deep colour
+  by its green to a share under 1 of the grey it replaces: the ground is then never lighter and no ratio falls.
+  MEASURED: two tints scaled lighter than the grey (the first two trials) cost up to 0.13 of the lowest ratio.
+- Do not: fit a blue of your own, or read Now's sea colour off a picture: the deep colour already follows the hour.
+- Still unlike a picture: the Map's sea by day is Now's hue at the Map's lightness, not Now's sea, and the light
+  falls evenly where the approved dusk falls from the upper left to the lower right. No approved Map by day exists
+  to fit either to.
 - Cost, MEASURED: see the head's report (under 100 B in the program).
 
 ## A lattice of dots on a calm sea (fault 153: `fog` at noon on iPhone)
