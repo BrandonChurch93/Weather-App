@@ -287,7 +287,8 @@ describe('the small things: shapes', () => {
   });
   it('makes snow (I20), sleet (I23) and drizzle (I11) the rain hour\'s cloud with the cut\'s things under it, ONE draw on the ring and two in the list as the fog is: each thing a lane that falls and fades, and once a period all stand as the cut has them (settings: UNDER; MOTION 4.4 `flakes`, `pellets`, `beads`)', () => {
     for (const [code, U] of Object.entries(UNDER)) for (const [where, scale, px] of [['box', 'small', 30], ['ring', 'small', 30], ['ring', 'medium', 96]] as const) {
-      const own = piecesOf(code, SPAN, scale, px, where)!, rain = piecesOf('I12', SPAN * U.cloud, scale, px, where)!.find((one) => one.key === 'cloud')!, under = own[1];
+      // (A row that names `first` has that piece before its cloud, a draw of its own: tests/small-codes.test.ts reads it; here the cloud and the things alone.)
+      const own = piecesOf(code, SPAN, scale, px, where)!.slice('first' in U ? 1 : 0), rain = piecesOf('I12', SPAN * U.cloud, scale, px, where)!.find((one) => one.key === 'cloud')!, under = own[1];
       const at = (loop: number, reduced = false) => under.lanes!({ loop, px, windMph: 0, reduced } as Moment), cloudAt = own[0].pose({ loop: 0, px, windMph: 0 } as Moment)!;
       expect([own.map((one) => one.key), drawsOf(own), isStandIn(code)], code).toEqual([['cloud', 'under'], where === 'ring' ? 1 : 2, false]);
       // The cloud is the rain hour's at the cut's width and height; at the small scale the whole thing keeps the table's count for a Small thing (kit/03-METHOD.md: 1,200 triangles).
@@ -296,7 +297,9 @@ describe('the small things: shapes', () => {
       expect([openEdges(under.mesh()), volume(under.mesh()) > 0], code).toEqual([0, true]);
       // The cut's moment, once a period (the loop's start is one): every thing whole at its own height, and a ball at its own place across (a flake within its sway).
       for (const loop of [0, 1 / (MOTION.loopBars * MOTION.beatsPerBar)]) for (const [n, pose] of at(loop).entries()) {
-        expect([pose!.size, pose!.y], `${code} ${n}`).toEqual([1, expect.closeTo(U.at[n][1], 6)]);
+        // (A tear's third number is its own size, in times the row's: the showers' three drops are the cut's three sizes; a rod's is its length.)
+        const times = (U.at[n] as readonly (number | string)[])[2];
+        expect([pose!.size, pose!.y], `${code} ${n}`).toEqual(['drop' in U && !('rod' in U.drop) && typeof times === 'number' ? times : 1, expect.closeTo(U.at[n][1], 6)]);
         // (A leaned drop has slid along its lean by then: heavy rain's rods, MOTION 4.5.)
         const slid = 'drop' in U && !('flake' in U) ? (Math.max(...U.at.map((place) => place[1])) - U.at[n][1]) * Math.tan(U.drop.lean) : 0;
         expect(Math.abs(pose!.x - U.at[n][0] - slid), `${code} ${n}`).toBeLessThanOrEqual('flake' in U ? FLAKE.sway : 1e-9);

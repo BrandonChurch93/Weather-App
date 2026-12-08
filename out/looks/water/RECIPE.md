@@ -185,17 +185,29 @@ texels held still on the scene).
   pale flecks, brightest at the foot; the bright line on the horizon is the far sea's, not the image's.
 
 
-## A straight step in the sea (fault 166)
+## A straight step in the sea, and a fan of rays (fault 166, the fan)
 
 - A straight upright edge through wavy water is never the waves' and never the sky's (a mirrored ray would bend
   it): it is a term of the sea's program that changes sign with the pixel's own bearing. Find the column with a
   count (the step across it larger than both neighbours', by rows), then ask what moves it: here it moved by
   KIND with the same camera (the kind's heading turns the sun), and stood only on the layouts whose
   `crestAcross` is not 0.
-- The cause was a side picked by a flip (`x < 0.0 ? -1.0 : 1.0`). Any side taken from a sign is a step where the
-  sign changes. Turn it through nothing over a named width (`WATER.crestTurnDeg`) with a `smoothstep` that gives
-  exactly -1 and 1 outside it, so the sea's bytes outside the strip are the same and need no proof.
-- Prove it by one trial dist outside the branch with the flip left out, before building the mend.
+- The first cause was a side picked by a flip of the sun's bearing (`x < 0.0 ? -1.0 : 1.0`), mended by a turn
+  through nothing over 2 degrees. That hid the step and left the true fault: THE FAN, rays from the dial toward
+  the eye over half the sea (all of it under fog at noon). The short crests' turn has a right side and a wrong
+  one, and it is the WAVES' (the side on which a face's turn across the view adds to its turn along it); on the
+  other side the two cancel and the crests smear into rays. The sun stood on the right side under rainbow alone.
+- So: a side is never taken from the sun, or from any sign that moves with the kind or the pixel. It is one sign
+  made once from the wave list's own heading (`crestSide` in `src/world/pipeline.ts`), carried by the two
+  shares' uniforms, the same over the whole screen. No sign changes on the screen, so no seam can stand.
+- The wave list is made ONCE, from rainbow's wind and heading (`src/world/pipeline.ts`, `windTo`): the waves run
+  the same way across the screen under every kind. A kind's own wind turns nothing in the sea.
+- Prove a cause by a trial that can tell. Leaving the sun's line out was equal by hash under fog and read as
+  "not the cause": without the line the turn is to the right, where fog's sun already put it. The trials that
+  told: fog with the turn forced left (the fan gone), rainbow with it forced right (the fan there).
+- What to look at after such a mend: every kind whose sun stood on the other side moves (iPhone fog 37% of px,
+  cloudy, rain and sunny 20%); rainbow's judged stills stay equal by hash, but for one pixel by one level in the
+  iPhone Map's foot row, where the steep camera's lowest rows reach past the sun's bearing.
 - On this machine (software) the code under an `if` is run for every pixel and thrown away: an `if`, a box or a
   shorter list saves no time here. Measure with the text out of the program, not with a uniform switched off.
 
@@ -347,6 +359,12 @@ texels held still on the scene).
   by its green to a share under 1 of the grey it replaces: the ground is then never lighter and no ratio falls.
   MEASURED: two tints scaled lighter than the grey (the first two trials) cost up to 0.13 of the lowest ratio.
 - Do not: fit a blue of your own, or read Now's sea colour off a picture: the deep colour already follows the hour.
+- The hue's share is by layout (`WATER.steepCam.hueBy`, baked in each layout's text, no uniform): a layout whose
+  steep light is the dimmer (iPhone's `light`) has less of it bent by the knee, so the same share leaves its sea
+  grey beside the others. Fit the share, not the light: MEASURED on iPhone's Map under cloudy, blue over red in
+  the sea's box 1.30 at 2.4, 1.39 at 3.2, 1.46 at 4 (Desktop's and iPad's 1.46), lightness 0.1613 to 0.1605, and
+  no run of words under 3 to 1 at any. The far third of iPhone's sea stays grey at every share (the light there
+  is too weak for the knee to bend, and the hue goes by what the knee bends): a carried difference.
 - Still unlike a picture: the Map's sea by day is Now's hue at the Map's lightness, not Now's sea, and the light
   falls evenly where the approved dusk falls from the upper left to the lower right. No approved Map by day exists
   to fit either to.

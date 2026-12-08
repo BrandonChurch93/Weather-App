@@ -5,7 +5,7 @@
 // three steps of its hours.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { test } from 'node:test';
@@ -16,8 +16,49 @@ const FILM_BUILD = join(ROOT, 'out', 'work', 'film-build');
 const FRAMES = [3120, 3200, 3280];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.bin': 'application/octet-stream' };
 
-test('the map shot reads its own hour at each step: three frames, three stamps, no move held', { timeout: 240000 }, async () => {
-  execFileSync('node', ['tools/film.mjs', '--build-only', '--standins'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+// The film's tests that build the film's page write one folder (out/work/film-build), and each opens a browser. Node
+// runs the test files side by side, so they take turns: the turn is a folder, made whole or not at all, with the
+// holder's process number in it. A turn left by a run that died (no such process) is taken over.
+const TURN = join(ROOT, 'out', 'work', 'film-tests.turn');
+function takeTurn() {
+  mkdirSync(join(ROOT, 'out', 'work'), { recursive: true });
+  for (;;) {
+    try {
+      mkdirSync(TURN);
+      writeFileSync(join(TURN, 'pid'), String(process.pid));
+      return;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
+    let held = true;
+    try {
+      const holder = Number(readFileSync(join(TURN, 'pid'), 'utf8'));
+      try { process.kill(holder, 0); } catch (error) { held = error.code !== 'ESRCH'; }
+    } catch {
+      // No number in it yet (the holder is writing it), or the turn was just given back: look again.
+      try { held = Date.now() - statSync(TURN).mtimeMs < 10000; } catch { continue; }
+    }
+    if (held) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500);
+    else {
+      // One taker only: the dead turn is moved aside in one step, and the one whose move went through removes it.
+      const aside = `${TURN}.${process.pid}`;
+      try { renameSync(TURN, aside); rmSync(aside, { recursive: true, force: true }); } catch { /* another took it over */ }
+    }
+  }
+}
+const giveTurn = () => rmSync(TURN, { recursive: true, force: true });
+
+test('the map shot reads its own hour at each step: three frames, three stamps, no move held', { timeout: 600000 }, async () => {
+  takeTurn();
+  try {
+    execFileSync('node', ['tools/film.mjs', '--build-only', '--standins'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+    await mapSteps();
+  } finally {
+    giveTurn();
+  }
+});
+
+async function mapSteps() {
   const server = createServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
     let file = join(FILM_BUILD, path);
@@ -66,4 +107,4 @@ test('the map shot reads its own hour at each step: three frames, three stamps, 
     await browser.close();
     server.close();
   }
-});
+}
