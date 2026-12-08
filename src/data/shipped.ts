@@ -16,14 +16,24 @@ export const kindFolder = (kind: string): string => `${SHOWCASE_ROOT}/kinds/${ki
 // so the program carries no name of a set's file; it is asked for once, when the page begins (`browserOptions`, ./browser.ts).
 const listed = async (): Promise<Record<string, string>> => (await import('./shippedList')).default;
 
-/** Reads one shipped file by its path from the repo's root, from the app's own origin; a file that is not shipped is absent. */
-export const shippedReader: ReadJson = async (address) => {
+/**
+ * Reads one shipped file by its path from the repo's root, from the app's own origin; a file that is not shipped is absent.
+ * A file asked for again is answered by its first ask (`held`, by its address), as a piece of the program was: one request a
+ * file. An ask that failed is let go, so the next one asks the host again.
+ */
+export const shippedReader = ((held: Record<string, Promise<unknown> | undefined>): ReadJson => async (address) => {
   const at = (await listed())[address];
   if (at === undefined) return null;
-  const reply = await fetch(at);
-  if (!reply.ok) throw new Error(`${address}: ${reply.status}`);
-  return reply.json();
-};
+  return (held[at] ??= fetch(at)
+    .then((reply) => {
+      if (!reply.ok) throw new Error(`${address}: ${reply.status}`);
+      return reply.json();
+    })
+    .catch((error: unknown) => {
+      held[at] = undefined;
+      throw error;
+    }));
+})({});
 
 /** The kinds that have a set of their own. */
 export async function shippedKinds(): Promise<string[]> {
