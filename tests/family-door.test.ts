@@ -18,7 +18,7 @@ vi.mock('../src/world/glass/dress', async (original) => {
       const one = { triangles: mesh.indices.length / 3, draws: 0, warmed: 0, asked: new Set<string>(), drawnIn: new Set<string>() };
       dressed.push(one);
       const warmBuffers = (pass?: string) => { if (pass) { one.asked.add(pass); return false; } if (one.warmed >= PROGRAMS) return false; one.warmed += 1; return one.warmed < PROGRAMS; };
-      return { draw: (pass: { name: string }) => { one.draws += 1; one.drawnIn.add(pass.name); return true; }, inner() {}, rimTimes() {}, arrival() {}, milkLight() {}, warmBuffers, dispose() {} };
+      return { draw: (pass: { name: string }) => { one.draws += 1; one.drawnIn.add(pass.name); return true; }, inner() {}, rimTimes() {}, arrival() {}, milkLight() {}, fireLight() {}, warmBuffers, dispose() {} };
     },
   };
 });
