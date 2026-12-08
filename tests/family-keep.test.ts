@@ -13,7 +13,7 @@ vi.mock('../src/world/glass/dress', async (original) => {
     ...real,
     dressGlass: () => {
       dresses.made += 1;
-      return { draw: () => true, inner() {}, rimTimes() {}, arrival() {}, milkLight() {}, warmBuffers: () => false, dispose() { dresses.gone += 1; } };
+      return { draw: () => true, inner() {}, rimTimes() {}, arrival() {}, milkLight() {}, fireLight() {}, warmBuffers: () => false, dispose() { dresses.gone += 1; } };
     },
   };
 });

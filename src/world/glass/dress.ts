@@ -227,6 +227,8 @@ export interface GlassDress {
   arrival(glass: number, vapour: number, opacity: number): void;
   /** The vapour's light for the draws that follow (until it is called again): the milk's `bright`, `cover`, `sun`, `shade` and `fill`, each as the dress names it. Nothing on a body with no milk. */
   milkLight(bright: number, cover: number, sun: number, shade: number, fill: readonly [number, number, number]): void;
+  /** The fire's light for the draws that follow (until it is called again), as a share of the light the dress was made with (`fire.rgb`): one dress serves every level of a sun's fire. Never called: as dressed. Nothing on a body with no fire. */
+  fireLight(share: number): void;
   /**
    * THE DRESS'S DOOR BEHIND THE PRELOADER (for a part's own `PartDrawer.warmBuffers`; the lead's order of Dec 6, 2026,
    * 9:38 PM MT): makes what this dress's first draws would make in a frame the visitor sees, without a frame. A call
@@ -583,5 +585,9 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     (own.uMilk.value as THREE.Vector4).w = bright; (own.uMilkLook!.value as THREE.Vector4).x = cover; (own.uMilkLook!.value as THREE.Vector4).y = sun;
     (own.uBodyLobe!.value as THREE.Vector4).w = shade; const to = own.uMilkFill!.value as THREE.Vector4; to.x = fill[0]; to.y = fill[1]; to.z = fill[2];
   }
-  return { draw, dispose, inner, rimTimes, arrival, milkLight, warmBuffers };
+  function fireLight(share: number): void {
+    if (!opts.fire) return;
+    const to = own.uFire!.value as THREE.Vector4, rgb = opts.fire.rgb; to.x = rgb[0] * share; to.y = rgb[1] * share; to.z = rgb[2] * share;
+  }
+  return { draw, dispose, inner, rimTimes, arrival, milkLight, fireLight, warmBuffers };
 }
