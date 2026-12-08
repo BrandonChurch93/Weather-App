@@ -32,6 +32,8 @@ export const SHEET = {
   half: 0.4, thin: 3, least: 0.55,
   /** The share of the card over which the foot comes in and the top goes out (the pattern's period is the card less this share). */
   fade: 0.25,
+  /** THE SEA'S FADE: the height over the sea, in the card's own widths, over which the wisp's light comes in; none at the sea's level and under it. */
+  seaFade: 0.05,
   /** The foot: under this share of the card the centre line stills by `still`. */
   pool: 0.35, still: 0.7,
   /** The cover at its densest: the sky reads through all of it. */
@@ -49,15 +51,17 @@ export const SHEET = {
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 const S = SHEET;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
-export const SHEET_VERT = /* glsl */ `varying vec2 vUv; uniform float uNear;
+export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
 void main(){
-  vUv = vec2(uv.x * 2.0 - 1.0, uv.y);
+  // THE SEA'S FADE: beside the card's two places goes the point's height over the sea (the world's level 0) in the
+  // card's own widths (its model's first column), so the fade is the same share of the pillar on every layout.
+  vUv = vec3(uv.x * 2.0 - 1.0, uv.y, (modelMatrix * vec4(position, 1.0)).y / length(modelMatrix[0].xyz));
   vec4 m = modelViewMatrix * vec4(position, 1.0);
   m.xyz *= 1.0 - uNear / length(m.xyz);
   gl_Position = projectionMatrix * m;
 }`;
 export const SHEET_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright; uniform vec4 uCard; uniform vec3 uSunCol, uHorizonLight;
+varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright; uniform vec4 uCard; uniform vec3 uSunCol, uHorizonLight;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
   float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
@@ -70,8 +74,20 @@ void main(){
   vec2 s = (d - ${f(S.reach)} * (${f(S.sway)} * sin(2.0 * t + vec2(0.0, 2.1) + uSeed * 7.0) + ${f(S.curl)} * (n.ga - 0.5))) / (${f(S.strand)} * (1.0 + ${f(S.spread)} * g));
   s *= s;
   float a = exp2(-(${f(S.fallAcross)} * d * d + ${f(S.fallField)} * (1.0 - exp(-min(s.x, s.y))) + ${f(S.thinning)} * g + ${f(S.fallEnds)} * (smoothstep(${f(1 - S.fade - 0.1)}, 1.0, v) + 1.0 - smoothstep(0.0, ${f(S.fade)}, v)) + ${f(S.fallSide)} * smoothstep(0.5, 1.0, abs(u))));
-  gl_FragColor = vec4(${f(S.level)} * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), ${f(S.skyShare)})), a * uBright);
+  gl_FragColor = vec4(${f(S.level)} * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), ${f(S.skyShare)})), a * uBright * smoothstep(0.0, ${f(S.seaFade)}, vUv.z));
 }`;
+
+/**
+ * THE SEA'S FADE in plain numbers, line for line with the two texts, for the tests and the proofs: the share of its light
+ * a point of the unit card (`x`, `y` from -0.5 to 0.5) keeps under the card's model, by its height over the sea (the
+ * world's level 0) in the card's own widths. None at the sea and under it, all of it from `seaFade` widths up, by a soft
+ * step: a straight share left the last row of the screen 90 levels over the sea, a line still (MEASURED, Desktop, beat 2.14).
+ */
+export function wispOverSea(card: Matrix4, x: number, y: number): number {
+  const over = new Vector3(x, y, 0).applyMatrix4(card).y / new Vector3().setFromMatrixColumn(card, 0).length();
+  const t = Math.min(Math.max(over / S.seaFade, 0), 1);
+  return t * t * (3 - 2 * t);
+}
 
 /** The frame's pillars: the objects the wisps stand in. */
 export const wispPillars = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === S.of);
