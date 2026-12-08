@@ -18,13 +18,17 @@ after(() => rmSync(folder, { recursive: true, force: true }));
 mkdirSync(join(folder, 'dist'));
 writeFileSync(join(folder, 'dist', 'index.html'), '<!doctype html><meta charset="utf-8"><title>a page</title>');
 
+// A browser that is killed leaves its profile folder behind in the system's scratch: the tools here are given this
+// test's own folder for it, so it goes when the test does.
+const scratch = join(folder, 'scratch');
+mkdirSync(scratch);
 const lib = (name) => pathToFileURL(join(ROOT, 'tools', 'lib', name)).href;
 /** A small tool of its own process, with its own log: what it prints, how it ended, and the log it left. */
 const tool = (name, body) => {
   const file = join(folder, `${name}.mjs`);
   const log = join(folder, `${name}.log`);
   writeFileSync(file, `import { launch, withApp } from '${lib('browser.mjs')}';\nimport { endedOf, pidOf } from '${lib('browser-ended.mjs')}';\n${body}\n`);
-  const done = spawnSync(process.execPath, [file], { cwd: ROOT, encoding: 'utf8', timeout: 120000, env: { ...process.env, WEATHER_DIST: join(folder, 'dist'), WEATHER_ENDED_LOG: log } });
+  const done = spawnSync(process.execPath, [file], { cwd: ROOT, encoding: 'utf8', timeout: 120000, env: { ...process.env, WEATHER_DIST: join(folder, 'dist'), WEATHER_ENDED_LOG: log, TMPDIR: scratch } });
   return { status: done.status, out: done.stdout, err: done.stderr, log: existsSync(log) ? readFileSync(log, 'utf8') : null };
 };
 const blocks = (log) => (log === null ? 0 : log.split('\n').filter((line) => line.startsWith('== ')).length);

@@ -272,18 +272,31 @@ export function plainShare(x: number): number {
   return PLAIN.half - Math.sin(Math.asin(1 - PLAIN.twice * x) / PLAIN.third);
 }
 
+/**
+ * One geometry to a mesh OBJECT, however many dresses it wears (seam (world), the lead's ruling of Dec 7, 2026,
+ * 10:57 PM MT, on the small icons' reading: a thing forming through its levels wears a dress a level, and each dress
+ * made the same four or five buffers again at its first draw, in sight). The card takes a mesh's buffers once; the
+ * geometry is ended with the mesh's last dress. Every pass of a dress draws this one geometry and writes nothing into
+ * it but the door's range, given back inside the same call. A mesh's arrays are not replaced or rewritten while a
+ * dress of it stands; a copy of equal numbers is another mesh and shares nothing.
+ */
+const SHARED = new WeakMap<GlassMesh, { geometry: THREE.BufferGeometry; dresses: number }>();
+
 export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts: GlassDressOptions): GlassDress {
   const count = mesh.positions.length / 3;
-  const radius = typeof mesh.radius === 'number' ? new Float32Array(count).fill(mesh.radius) : mesh.radius;
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
-  geometry.setAttribute('aRadius', new THREE.BufferAttribute(radius, 1));
-  geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+  const kept = SHARED.get(mesh) ?? { geometry: new THREE.BufferGeometry(), dresses: 0 }, geometry = kept.geometry;
+  kept.dresses += 1;
+  if (kept.dresses === 1) {
+    SHARED.set(mesh, kept);
+    geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
+    geometry.setAttribute('aRadius', new THREE.BufferAttribute(typeof mesh.radius === 'number' ? new Float32Array(count).fill(mesh.radius) : mesh.radius, 1));
+    geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+    if (mesh.piece) geometry.setAttribute('aPiece', new THREE.BufferAttribute(mesh.piece, 1));
+  }
   // One mesh with moved pieces: the vertex's piece, and a place for each of them (the whole list, unmoved until drawn).
   const pieces = mesh.piece ? pieceCount(mesh.piece, count) : 0;
   const pieceU = { value: Array.from({ length: GLASS.piecesMost }, () => new THREE.Matrix4()) };
-  if (mesh.piece) geometry.setAttribute('aPiece', new THREE.BufferAttribute(mesh.piece, 1));
   if (opts.pieceLook && pieces === 0) throw new Error('dressGlass: `pieceLook` is for a mesh of pieces (GlassMesh.piece)');
   const lookU = { value: Array.from({ length: GLASS.piecesMost }, () => new THREE.Vector2(1, 1)) };
   const pieced: THREE.ShaderMaterialParameters = pieces > 0 ? { defines: { GLASS_PIECES: GLASS.piecesMost } } : {};
@@ -537,7 +550,8 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     return left.length > 1;
   }
 
-  function dispose(): void { geometry.dispose(); for (const m of all) m.dispose(); all.length = 0; }
+  let gone = false; // a dress let go twice gives its share of the geometry back once
+  function dispose(): void { if (!gone && (kept.dresses -= 1) === 0) { SHARED.delete(mesh); geometry.dispose(); } gone = true; for (const m of all) m.dispose(); all.length = 0; }
   function rimTimes(times: number): void {
     const t = Math.max(1, times);
     if (own.uBodyRead) (own.uBodyRead.value as THREE.Vector4).z = (opts.rim ?? 1) * t;

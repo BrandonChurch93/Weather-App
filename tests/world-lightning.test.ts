@@ -295,6 +295,35 @@ describe('the channel (METHOD part 6, the bolt; D3)', () => {
     bolt.dispose();
   });
 
+  // The lead's ruling of Dec 7, 2026, 10:18 PM MT, on the frame's count of 18 buffers at the first strike: each lit
+  // frame set five new attributes (the key holds the strike's top, which rides the hover) and ended none of the old.
+  it('a strike makes no buffer: the channel\'s five are made once at the most a strike can ask, filled in place, and only what was written is drawn', () => {
+    const bolt = createBolt();
+    const geometry = (bolt.scene.children[0] as THREE.Mesh).geometry;
+    const names = ['position', 'aDir', 'aLook', 'aPart'], held = [...names.map((name) => geometry.getAttribute(name)), geometry.index] as THREE.BufferAttribute[];
+    const most = (1 + BOLT.forks[1]) * ((1 << BOLT.splits) + 1) * 4;
+    expect(held.map((one) => one.count)).toEqual([most, most, most, most, most * 3]);
+    const strike = { seed: SEED, startBars: 5.5, top: TOP, foot: FOOT, share: 1, grown: 1, exposure: 1, widthPx: 2816, heightPx: 1584 };
+    const versions = () => held.map((one) => one.version);
+    const before = versions();
+    bolt.set(strike);
+    const pieces = (lines: ReturnType<typeof boltLines>) => lines.reduce((sum, line) => sum + (line.points.length - 1) * 2 * 6, 0);
+    expect(geometry.drawRange).toEqual({ start: 0, count: pieces(boltLines(SEED, 5.5, TOP, FOOT)) });
+    expect(versions()).toEqual(before.map((v) => v + 1));
+    // The hover moves the top on every lit frame: built again, into the same five.
+    const moved: [number, number, number] = [TOP[0], TOP[1] + 0.003, TOP[2]];
+    bolt.set({ ...strike, top: moved });
+    for (let i = 0; i < held.length; i++) expect([...names.map((name) => geometry.getAttribute(name)), geometry.index][i]).toBe(held[i]);
+    expect(versions()).toEqual(before.map((v) => v + 2));
+    expect(geometry.drawRange.count).toBe(pieces(boltLines(SEED, 5.5, moved, FOOT)));
+    // No strike of the seeds tried asks for more than the buffers hold (a longer list would throw in the fill).
+    for (let n = 0; n < 200; n++) expect(pieces(boltLines(SEED + n, n * 0.25, TOP, FOOT))).toBeLessThanOrEqual(most * 3);
+    expect(BOLT.crown.drawn).toBe(false); // drawn, its lines are counted in `most` by the drawer; this test's count is the channel's and forks' alone
+    // The pipeline hands both of the strike's meshes to the card at its making (tests/world-warm-part.test.ts pins the line).
+    expect(readFileSync('src/world/light/bolt.ts', 'utf8')).not.toContain('new THREE.Float32BufferAttribute(position');
+    bolt.dispose();
+  });
+
   // The lead's order of Dec 6, 2026, 10:05 AM MT, c: a bright splash at the foot and a long image down the water.
   it('the glare at the foot is lit only once the channel has reached the water, and the mirror\'s pass alone takes the wider, brighter image', () => {
     const bolt = createBolt();

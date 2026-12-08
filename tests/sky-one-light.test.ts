@@ -49,7 +49,7 @@ describe('one-light', () => {
     // The sun through the deck's sheet is a share of the one light's own sun at the layer, one number by the kind and
     // the sun's height (tests/sky-deck-sheet.test.ts).
     // The sky's turn is the cosine and the sine of one angle, no colour (tests/sky-turn.test.ts).
-    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uSkyTurn' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckLit' && name !== 'uDeckDusk' && name !== 'uDeckSeen' && name !== 'uDeckRelief' && name !== 'uDeckBand' && name !== 'uHeaps' && name !== 'uCirrus' && !name.startsWith('uClearDay')));
+    const u = Object.fromEntries(Object.entries(all).filter(([name]) => !name.startsWith('uSoftShade') && name !== 'uSkyFrame' && name !== 'uSkyTurn' && name !== 'uOzoneSeen' && name !== 'uDusk' && name !== 'uDeckThrough' && name !== 'uDeckLit' && name !== 'uDeckDusk' && name !== 'uDeckSeen' && name !== 'uDeckRelief' && name !== 'uDeckBand' && name !== 'uHeaps' && name !== 'uCirrus' && name !== 'uNightBroken' && !name.startsWith('uClearDay')));
     expect(Object.keys(u).sort()).toEqual(['uAurora', 'uBreakDir', 'uBreakShape', 'uHaze', 'uHazeOwn', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLowGlowOwn', 'uLowGlowWide', 'uNightCloud', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
     setSky(all, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {
