@@ -183,7 +183,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'I16', 'I31', 'I04', 'I02', 'I36', 'I33', 'I35', 'I18', 'I19', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'I16', 'I31', 'I04', 'I02', 'I36', 'I33', 'I35', 'I18', 'I19', 'I26', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -644,6 +644,23 @@ export const BLIZZARD = {
     { tail: [0.045, -0.284], end: [0.162, -0.35], r0: 0.052, r1: 0.02, up: false },
   ],
   flakes: [[-0.277, -0.178, 0.087], [-0.038, -0.315, 0.1], [0.169, -0.08, 0.078]],
+} as const;
+/**
+ * Wind and cloud (I26, Free wind-cloud; first made Dec 8, 2026, 3:34 AM MT, the twentieth of the 24 codes). MOTION 4.5, I26: `ribbons`; small: light runs along the ribbons. The blizzard's making
+ * with a row of its own and the same names: a cloud up and to the left, and from under it two ribbons that lean down to the right, the upper curled up at the right, the lower curled down; no flake.
+ * `passes` 0: by the wind, as the windy hour's (./motion.ts: ribbonPasses). The ribbons are ONE mesh in the glyphs' pale glass: two draws in the list; on the ring ONE with the cloud.
+ * MEASURED on the cut at 512 px (rows of alpha 128 and over, and the paths laid over the cut and LOOKED AT; 1 span 426 px, from the icon's middle): the cloud x -0.514 to 0.26, top 0.404, foot about
+ * -0.04; the upper ribbon from about (-0.355, -0.02) to its curl about (0.375, 0.015), 0.105 out, reaching x 0.505; the lower from about (-0.25, -0.063) to its curl about (0.225, -0.272), 0.11 out,
+ * reaching y -0.404; a ribbon about 0.05 across near its curl.
+ * NOT the picture's: even pale lines where the cut's are clear ribbons that taper to their tails, bright at the rim.
+ */
+export const WIND_CLOUD = {
+  cloud: 0.775, up: 0.164, x: -0.127, low: -0.3, tube: 0.027, sides: 6, passes: 0, flakeTube: 0,
+  ribbons: [
+    { tail: [-0.355, -0.02], end: [0.362, -0.089], r0: 0.105, r1: 0.05, up: true },
+    { tail: [-0.25, -0.063], end: [0.251, -0.16], r0: 0.11, r1: 0.05, up: false },
+  ],
+  flakes: [],
 } as const;
 /** THE HANG's numbers in the rows over this line (Dec 7, 2026; the lead's rulings of 4:31 and 5:46 PM MT): `FLAKE.from` and `UNDER.I11.from`, where a flake and a bead let go (TEAR.from's doc). Snow's side lanes stand wider than the cut's (-0.25 to -0.32, 0.22 to 0.3) so two flakes never touch, the flake's size the cut's (at -0.3 and 0.28 the list's left and middle flake stood 1 clear px apart as they fell level and read as joined at 1:1; MEASURED at frames 600 and 610 of the snow page's list: 2 clear px now; the lead's ruling of Dec 7, 2026, 8:08 PM MT, 3); its middle flake rests at -0.39 for the cut's -0.38, so no instant shows one whole flake alone. Drizzle's two lower beads stand 0.02 and 0.01 further out (-0.2 to -0.18, 0.08 to 0.09) so two beads never touch. The mix's flake rests at -0.48 for the cut's -0.46: the instants with one whole thing fall from 8 frames of 60 to 4. */
 export const FLAKE = { tube: 0.08, sway: 0.02 / 0.8, from: 0.23 } as const;

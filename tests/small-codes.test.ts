@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { AURORA, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, TROPICAL, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, TORNADO, UNDER } from '../src/world/small/settings';
+import { AURORA, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, TROPICAL, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, TORNADO, UNDER, WIND_CLOUD } from '../src/world/small/settings';
 import { triangleCount } from '../src/world/family/geometry';
 import { MOON as BALL_MOON } from '../src/world/family/settings';
 import { moonGleam } from '../src/world/family/motion';
@@ -147,6 +147,24 @@ describe('the small things: the later codes', () => {
     const mesh = spiral.mesh(), spots = mesh.positions, half = spots.length / 2;
     expect(triangleCount(mesh) <= 1200).toBe(true);
     for (let k = 0; k < half; k += 3) expect([spots[half + k] + spots[k], spots[half + k + 1] + spots[k + 1], spots[half + k + 2] - spots[k + 2]].map((v) => Math.abs(v) < 1e-9), `point ${k / 3}`).toEqual([true, true, true]);
+  });
+  it('I26 Wind and cloud: the blizzard\'s making with its own row: the cloud and ONE mesh of two ribbons, no flake; a light runs along each ribbon, its passes the wind\'s as the windy hour\'s (MOTION 4.5), the reduced-motion word\'s with that word; ONE draw on the ring, two in the list', () => {
+    const ribbons = piece('I26', 'ribbons'), windy = piece('I25', 'ribbons'), round = (lights: readonly { at: readonly number[]; amount: number }[]) => lights.map((light) => [...light.at, light.amount].map((v) => Math.round(v * 1e9) / 1e9));
+    const lights = (loop: number, reduced = false) => round(ribbons.lights!(moment(loop, reduced)));
+    expect([WIND_CLOUD.ribbons.length, WIND_CLOUD.flakes.length, WIND_CLOUD.passes, lights(0.3).length]).toEqual([2, 0, 0, 2]);
+    // The passes are the wind's: the lights close at the same share of the loop as the windy hour's do, and the loop closes.
+    let passes = 64; while (passes > 1 && JSON.stringify(round(windy.lights!(moment(0.21 + 1 / passes)))) !== JSON.stringify(round(windy.lights!(moment(0.21))))) passes -= 1;
+    expect(passes).toBeGreaterThan(1);
+    expect(lights(0.21 + 1 / passes)).toEqual(lights(0.21));
+    expect(lights(0.21 + 0.5 / passes)).not.toEqual(lights(0.21));
+    expect(lights(1)).toEqual(lights(0));
+    expect(lights(0.21 + 1 / REDUCED.ribbonPasses, true)).toEqual(lights(0.21, true));
+    for (const loop of [0.1, 0.37, 0.9]) expect(ribbons.pose(moment(loop))).toEqual(ribbons.pose(moment(0)));
+    // The upper ribbon curls up and the lower down, both at the right, under a cloud that stands up and to the left.
+    expect(WIND_CLOUD.ribbons.map((r) => [r.up, r.end[0] > r.tail[0]])).toEqual([[true, true], [false, true]]);
+    expect(WIND_CLOUD.x < 0 && WIND_CLOUD.up > 0 && WIND_CLOUD.low < 0).toBe(true);
+    expect(triangleCount(ribbons.mesh()) <= 1200).toBe(true);
+    expect([drawsOf(piecesOf('I26', SPAN, 'small', PX, 'ring')!), drawsOf(piecesOf('I26', SPAN, 'small', PX)!)]).toEqual([1, 2]);
   });
   it('I35 Tropical storm is the hurricane\'s wheel with its own measures (MOTION 4.5, "the same wheel, lighter"): ONE draw of ONE mesh of two arms round a clear eye wider than the hurricane\'s, half a turn a loop, still with the reduced-motion word', () => {
     for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I35', SPAN, 'small', PX, where)!), where).toBe(1);
