@@ -116,7 +116,6 @@ test('the gate asks it: `npm run gate -- --phase 2 --owed` prints what this head
   // Read in the gate's own lines first: a gate that does not know the word would run whole.
   assert.match(text, /from '\.\/lib\/owed\.mjs'/, 'tools/gate.mjs does not read tools/lib/owed.mjs');
   assert.match(text, /flag\('owed'\)/, "tools/gate.mjs does not know `--owed`");
-  assert.match(text, /say\('NOT OWED'/, 'tools/gate.mjs prints no NOT OWED line');
   assert.match(text, /gateCountLine\(phase, lines\)/, "the gate's count line is not the one that counts a script not owed apart");
   const { owedNow, owedLine } = await lib();
   const done = spawnSync(process.execPath, [join(ROOT, 'tools', 'gate.mjs'), '--phase', '2', '--owed'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
@@ -127,4 +126,46 @@ test('the gate asks it: `npm run gate -- --phase 2 --owed` prints what this head
   const other = spawnSync(process.execPath, [join(ROOT, 'tools', 'gate.mjs'), '--phase', '2', '--owed', '--base', 'origin/lead/none'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
   assert.equal(other.status, 0, other.stderr + other.stdout);
   assert.match(other.stdout, /^OWED +.*: owed: the base could not be read \(origin\/lead\/none is no commit of this tree\), so it is run\n$/);
+});
+
+// The lines that run an owed script inside Phase 2 are one function, `owedGateLines`, and the gate calls it with its own runner
+// (the lead's term of Dec 8, 2026, 9:54 AM MT: they run for real before a take). Here it runs two stand-in scripts for real.
+test('the gate\'s lines for an owed script, run for real on stand-ins: PASS with its last line, FAIL with its exit, and the three that run nothing', async () => {
+  const { owedGateLines } = await lib();
+  const scripts = join(folder, 'stand-ins');
+  mkdirSync(join(scripts, 'tests'), { recursive: true });
+  writeFileSync(join(scripts, 'tests', 'pass.mjs'), "console.log('ok   a line');\nconsole.log('stand-in: 3 ok, 0 failed');\n");
+  writeFileSync(join(scripts, 'tests', 'fail.mjs'), "console.log('stand-in: 2 ok, 1 failed');\nprocess.exit(1);\n");
+  const ran = [];
+  const doors = {
+    there: (file) => existsSync(join(scripts, file)), built: true, noBuild: 'npm run build failed',
+    lastLine: (text) => text.trim().split('\n').slice(-1)[0],
+    run: (file) => { ran.push(file); const out = spawnSync(process.execPath, [join(scripts, file)], { encoding: 'utf8' }); return { status: out.status, text: out.stdout, seconds: '1 s' }; },
+  };
+  const owed = (file, isOwed = true) => ({ file, what: 'a stand-in', owed: isOwed, note: isOwed ? 'owed: 1 of 2 paths' : 'none of 2 paths' });
+  assert.deepEqual(owedGateLines([owed('tests/pass.mjs'), owed('tests/fail.mjs'), owed('tests/gone.mjs'), owed('tests/pass.mjs', false)], doors), [
+    ['PASS', 'a stand-in (node tests/pass.mjs)', 'owed: 1 of 2 paths; stand-in: 3 ok, 0 failed, 1 s'],
+    ['FAIL', 'a stand-in (node tests/fail.mjs)', 'owed: 1 of 2 paths; exit 1: stand-in: 2 ok, 1 failed, 1 s'],
+    ['FAIL', 'a stand-in (node tests/gone.mjs)', 'owed: 1 of 2 paths; tests/gone.mjs is not on this tree'],
+    ['NOT OWED', 'a stand-in (node tests/pass.mjs)', 'none of 2 paths'],
+  ]);
+  assert.deepEqual(ran, ['tests/pass.mjs', 'tests/fail.mjs']);
+  assert.deepEqual(owedGateLines([owed('tests/pass.mjs')], { ...doors, built: false }), [['FAIL', 'a stand-in (node tests/pass.mjs)', 'owed: 1 of 2 paths; not run: npm run build failed']]);
+  assert.deepEqual(ran, ['tests/pass.mjs', 'tests/fail.mjs'], 'a script was run with no build');
+});
+
+test('the gate runs the owed scripts alone by `--owed --run`, through the same lines as the whole gate, and ends on its count line', async (t) => {
+  const text = readFileSync(join(ROOT, 'tools', 'gate.mjs'), 'utf8');
+  assert.match(text, /owedGateLines\(/, 'tools/gate.mjs does not make its owed lines by owedGateLines');
+  assert.match(text, /flag\('run'\)/, 'tools/gate.mjs does not know `--owed --run`');
+  assert.equal((text.match(/ of owedLines\(/g) ?? []).length, 2, 'the door and the whole gate do not share one maker of the owed lines');
+  const { owedNow, owedLine } = await lib();
+  const now = owedNow(ROOT);
+  if (now.some((line) => line.owed)) return t.skip(`this head owes a script (${owedLine(now[0])}): the door would run it whole, under the lock`);
+  // This head owes nothing: the door runs through the gate's own lines and runs no script.
+  const done = spawnSync(process.execPath, [join(ROOT, 'tools', 'gate.mjs'), '--phase', '2', '--owed', '--run'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
+  assert.equal(done.status, 0, done.stderr + done.stdout);
+  const lines = done.stdout.trim().split('\n');
+  assert.equal(lines[0], owedLine(now[0]));
+  assert.equal(lines[lines.length - 1], 'Phase 2 gate: 0 pass, 0 fail, 0 by hand, 1 not owed');
 });

@@ -52,6 +52,23 @@ export function owedNow(root, ref = GATE_BASE_REF) {
   return OWED_BY_PATHS.map((script) => owedBy(script, changed));
 }
 
+/**
+ * The gate's lines for the scripts, each `[state, name, note]`, by one maker for the whole gate and for `--owed --run`:
+ * NOT OWED with its reason; FAIL where an owed script is not on the tree or there is no build (`noBuild` says why); else the
+ * script is RUN (`run(file)` gives `{ status, text, seconds }`) and the line is PASS or FAIL with the owed note, the
+ * script's own last line and its seconds.
+ */
+export function owedGateLines(owed, { there, built, noBuild, run, lastLine }) {
+  return owed.map(({ file, what, owed: isOwed, note }) => {
+    const name = `${what} (node ${file})`;
+    if (!isOwed) return ['NOT OWED', name, note];
+    if (!there(file)) return ['FAIL', name, `${note}; ${file} is not on this tree`];
+    if (!built) return ['FAIL', name, `${note}; not run: ${noBuild}`];
+    const one = run(file);
+    return [one.status === 0 ? 'PASS' : 'FAIL', name, `${note}; ${one.status === 0 ? '' : `exit ${one.status}: `}${lastLine(one.text)}, ${one.seconds}`];
+  });
+}
+
 /** A line as `--owed` prints it, in the gate's own form. */
 export const owedLine = (line) => `${(line.owed ? 'OWED' : 'NOT OWED').padEnd(8)} ${line.what} (node ${line.file}): ${line.note}`;
 

@@ -1,5 +1,6 @@
 // npm run gate -- --phase 0   (or --phase 1, or --phase 2 [--long] [--no-lock] [--base <ref>])
 // npm run gate -- --phase 2 --owed [--base <ref>]   what this head's changed paths owe (tools/lib/owed.mjs); nothing is run
+// npm run gate -- --phase 2 --owed --run [--no-lock] [--base <ref>]   the owed scripts alone, on the build that stands, by the whole gate's own lines
 // One pass or fail line for each line of a phase's gate (kit/08-BUILD-ORDER.md)
 // that a script can check. A line only a person or the log can settle is
 // printed as BY HAND and never counted as a pass. The script decides nothing.
@@ -11,7 +12,7 @@ import { ROOT, gatherFacts, loadSource, readJson, sha256 } from './lib/facts.mjs
 import { arg, flag } from './lib/record.mjs';
 import { MOVE_PARTS, movePartsLine } from './lib/move-parts.mjs';
 import { roundLine } from './lib/rounds.mjs';
-import { GATE_BASE_REF, gateCountLine, owedLine, owedNow } from './lib/owed.mjs';
+import { GATE_BASE_REF, gateCountLine, owedGateLines, owedLine, owedNow } from './lib/owed.mjs';
 
 const phase = Number(arg('phase', '0'));
 const lines = [];
@@ -27,7 +28,7 @@ if (phase !== 0 && phase !== 1 && phase !== 2) {
   console.error(`Only the gates of Phase 0, Phase 1 and Phase 2 are written so far. Asked for: ${phase}`);
   process.exit(2);
 }
-if (phase === 2 && flag('owed')) {
+if (phase === 2 && flag('owed') && !flag('run')) {
   for (const line of owedNow(ROOT, arg('base', GATE_BASE_REF))) console.log(owedLine(line));
   process.exit(0);
 }
@@ -260,6 +261,13 @@ async function phaseTwo() {
   const lastLine = (text) => (text.trim().split('\n').slice(-1)[0] || '').slice(0, 200);
   const passed = (text) => (/Tests\s+.*?(\d+) passed/.exec(text) || [])[1];
   const there = (file) => existsSync(join(ROOT, file));
+  // The scripts owed by the head's changed paths (tools/lib/owed.mjs), by one maker for the whole gate and for this door.
+  const owedLines = (isBuilt, noBuild) => owedGateLines(owedNow(ROOT, arg('base', GATE_BASE_REF)), { there, built: isBuilt, noBuild, run: (file) => timed(() => heavy(file)), lastLine });
+  // `--owed --run`: the owed scripts alone, on the build that stands (nothing is built here), and the count line.
+  if (flag('owed')) {
+    for (const line of owedLines(there('dist/index.html'), 'dist/ is not built (npm run build)')) say(...line);
+    return;
+  }
 
   // 1. The five tests of kit/spec/MOTION.md 12.15, each by its own file, so each has its own line.
   for (const name of ['level-horizon', 'framing', 'rigid-glass', 'heading', 'comfort']) {
@@ -331,15 +339,7 @@ async function phaseTwo() {
   }
   // The live scripts owed only where the head's changed paths touch what they prove (tools/lib/owed.mjs): the line says the
   // base and the count of changed paths; one not owed is printed NOT OWED with its reason; where the paths tell nothing it is run.
-  for (const { file, what, owed, note } of owedNow(ROOT, arg('base', GATE_BASE_REF))) {
-    if (!owed) say('NOT OWED', `${what} (node ${file})`, note);
-    else if (!there(file)) say('FAIL', `${what} (node ${file})`, `${note}; ${file} is not on this tree`);
-    else if (!built) say('FAIL', `${what} (node ${file})`, `${note}; not run: npm run build failed`);
-    else {
-      const one = timed(() => heavy(file));
-      say(one.status === 0 ? 'PASS' : 'FAIL', `${what} (node ${file})`, `${note}; ${one.status === 0 ? '' : `exit ${one.status}: `}${lastLine(one.text)}, ${one.seconds}`);
-    }
-  }
+  for (const line of owedLines(built, 'npm run build failed')) say(...line);
   // The long form: tests/motion-move.mjs in its two parts, part 1 then part 2, each under the file's own limit; both
   // must end 0. The line quotes each part's own count line and their sum (tools/lib/move-parts.mjs).
   if (!long) say('BY HAND', 'the pixel proof of a move', 'not run: `node tests/motion-move.mjs --part 1` and `--part 2` are the long form, run by `--long`');
