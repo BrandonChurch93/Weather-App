@@ -13,7 +13,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
-import { EXIT_LIST_STALE, GATE_AIM_SECONDS, LET_OUT, LIVE, ONCE, TAKE_SUBJECT, aimWords, endOf, gateOf, judge, provenWords, setOf, takeOf } from '../tools/lib/compile-set.mjs';
+import { CAPTURE_PIXEL_RATIO, EXIT_LIST_STALE, GATE_AIM_SECONDS, LET_OUT, LIVE, ONCE, TAKE_SUBJECT, aimWords, captureFormat, endOf, gateOf, judge, provenWords, sameLinked, setOf, takeOf } from '../tools/lib/compile-set.mjs';
 import { shaderPieces } from '../tools/lib/strict.mjs';
 
 const folder = mkdtempSync(join(tmpdir(), 'compile-fixture-'));
@@ -300,4 +300,76 @@ test('the shader texts of src/: every text strict counts as a fragment shader wi
   assert.ok(found.length > 0);
   // Every text with a main has a piece to be found by: none slips the count for being short.
   assert.deepEqual(found.filter((text) => text.main && text.pieces.length === 0).map((text) => text.at), []);
+});
+
+// THE CAPTURE WALK'S PIXELS (the lead's ruling of Dec 8, 2026, 11:25 AM MT: way 2, on its proof). The read asks the
+// driver what it said of each program; it reads no pixel. So the walk is drawn at pixel ratio 1, and the proof that
+// this loses nothing is `sameLinked`: each page's linked texts the same, to the letter, as at the size's own pixels.
+test('the capture walk is opened at pixel ratio 1 whatever the size\'s own, its viewport and query kept; at full pixels it is the size\'s own', () => {
+  assert.equal(CAPTURE_PIXEL_RATIO, 1);
+  const iphone = { name: 'iphone', query: 'size=iphone', viewport: { width: 390, height: 844 }, scale: 3 };
+  assert.deepEqual(captureFormat(iphone), { name: 'iphone', query: 'size=iphone', viewport: { width: 390, height: 844 }, scale: 1 });
+  assert.deepEqual(captureFormat(iphone, { fullPixels: true }), iphone);
+  assert.equal(iphone.scale, 3, 'the size\'s own format is left as it was');
+});
+
+const linkedPage = (page, names, steps = []) => ({ page, programs: names.length, texts: names.map((name, at) => ({ key: `${name}-${at}`, name })), steps });
+
+test('the same linked texts: two runs whose pages hold the same texts (by the hash of their two sources), in any order, are the same', () => {
+  const full = [linkedPage('desktop capture', ['sky', 'water', 'water', 'glass'])];
+  const one = [{ ...full[0], texts: [...full[0].texts].reverse() }];
+  const read = sameLinked(one, full);
+  assert.equal(read.same, true);
+  assert.deepEqual(read.fails, []);
+  assert.deepEqual(read.pages, [{ page: 'desktop capture', texts: 4, textsFull: 4, names: 3, sameKeys: 4 }]);
+});
+
+// MEASURED Dec 8, 2026 on the tree at b67b543b: the built app's shaders carry no SHADER_NAME, so every text's name is ''
+// and "the same by name and count" says only the count. The text itself is the proof: the hash of its two sources.
+test('the same linked texts: the same count of the same names is NOT the same where a text differs to the letter; it fails by its page and the text\'s hash', () => {
+  const full = [{ page: 'iphone capture', programs: 2, texts: [{ key: 'fragment:aa vertex:bb', name: '' }, { key: 'fragment:cc vertex:bb', name: '' }], steps: [] }];
+  const one = [{ page: 'iphone capture', programs: 2, texts: [{ key: 'fragment:aa vertex:bb', name: '' }, { key: 'fragment:dd vertex:bb', name: '' }], steps: [] }];
+  const read = sameLinked(one, full);
+  assert.equal(read.same, false);
+  assert.deepEqual(read.fails, [
+    'iphone capture: a text linked at pixel ratio 1 and not at full pixels: fragment:dd vertex:bb (no name)',
+    'iphone capture: a text linked at full pixels and not at pixel ratio 1: fragment:cc vertex:bb (no name)',
+  ]);
+  assert.deepEqual(read.pages, [{ page: 'iphone capture', texts: 2, textsFull: 2, names: 1, sameKeys: 1 }]);
+});
+
+test('the same linked texts: a text linked at full pixels and not at ratio 1 fails by its page and its name, and so does one linked once where twice', () => {
+  const full = [linkedPage('ipad capture', ['sky', 'water', 'water', 'bloom'])];
+  const read = sameLinked([linkedPage('ipad capture', ['sky', 'water'])], full);
+  assert.equal(read.same, false);
+  assert.deepEqual(read.fails, [
+    'ipad capture: 2 texts at pixel ratio 1, 4 at full pixels',
+    'ipad capture: "bloom" linked 0 time(s) at pixel ratio 1, 1 at full pixels',
+    'ipad capture: "water" linked 1 time(s) at pixel ratio 1, 2 at full pixels',
+    'ipad capture: a text linked at full pixels and not at pixel ratio 1: water-2 (water)',
+    'ipad capture: a text linked at full pixels and not at pixel ratio 1: bloom-3 (bloom)',
+  ]);
+});
+
+test('the same linked texts: a text linked at ratio 1 only fails as well; a page drawn at full pixels and not at ratio 1 fails; one not drawn at full pixels is told, not failed', () => {
+  const read = sameLinked([linkedPage('iphone capture', ['sky', 'mist']), linkedPage('iphone live', ['sky'])], [linkedPage('iphone capture', ['sky']), linkedPage('desktop capture', ['sky'])]);
+  assert.equal(read.same, false);
+  assert.deepEqual(read.fails, [
+    'iphone capture: 2 texts at pixel ratio 1, 1 at full pixels',
+    'iphone capture: "mist" linked 1 time(s) at pixel ratio 1, 0 at full pixels',
+    'iphone capture: a text linked at pixel ratio 1 and not at full pixels: mist-1 (mist)',
+    'desktop capture: drawn at full pixels and not at pixel ratio 1',
+  ]);
+  assert.deepEqual(read.notCompared, ['iphone live']);
+});
+
+test('the same linked texts: a step that linked another count at ratio 1 is told by its name, and no page compared is no proof', () => {
+  const full = [linkedPage('desktop capture', ['sky', 'water'], [{ name: 'now', programs: 1, texts: 1 }, { name: 'map', programs: 2, texts: 2 }])];
+  const one = [linkedPage('desktop capture', ['sky', 'water'], [{ name: 'now', programs: 2, texts: 2 }, { name: 'map', programs: 2, texts: 2 }])];
+  const read = sameLinked(one, full);
+  assert.equal(read.same, true, 'the page\'s texts are the same by name and count');
+  assert.deepEqual(read.told, ['desktop capture: step now linked 2 program(s), 2 text(s) so far at pixel ratio 1; 1 and 1 at full pixels']);
+  const none = sameLinked([linkedPage('iphone live', ['sky'])], []);
+  assert.equal(none.same, false);
+  assert.deepEqual(none.fails, ['no page was drawn both ways: nothing is proven']);
 });

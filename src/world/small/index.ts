@@ -15,7 +15,7 @@ import { dropMesh, merge, pieced, ringMesh, triangleCount, type FamilyMesh, type
 import { dropAt, raysTurn } from '../family/motion';
 import { MOTION } from '../shared/motion';
 import { BUILT_CODES, DROPS, MOON as BALL_MOON, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
-import { ownLightLevel, ownShareOf } from './ownlight';
+import { byNight, ownLightLevel, ownShareOf } from './ownlight';
 import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { against, joinMeshes, lightIn } from './join';
 import { createNightDrawer, NIGHT_PARTS } from './night';
@@ -25,7 +25,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { MOON_LINE, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { MOON_LINE, RIM_LIGHT, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -81,18 +81,18 @@ const crossingOn = (path: readonly Point[], loop: number, passes: number, lag = 
 /** The cloud's sliding light (MOTION 4.4): a soft light inside the cloud that crosses it once a loop. */
 const cloudLight = (spanM: number, px: number) => (moment: Moment): GlassInnerLight[] => {
   const c = crossingOn([[-NIGHT_CLOUD.slide, 0], [NIGHT_CLOUD.slide, 0]], moment.loop, NIGHT_CLOUD.passes);
-  return c.size > 0 ? [glint(spanM, px, GLEAM.cloud, c.at[0], c.at[1], c.size, c.way)] : [];
+  return c.size > 0 ? [glint(spanM, px, { ...GLEAM.cloud, amount: GLEAM.cloud.amount * (1 + (NIGHT_CLOUD.night - 1) * byNight(moment.sunDeg)) }, c.at[0], c.at[1], c.size, c.way)] : []; // by night at its named share (settings: NIGHT_CLOUD.night)
 };
 
 /** The list's cloud holds still lights low in its glass (settings: GLEAM.listCloudGlow), lights of the gleam's own path in a colour of their own, held to the hour; `slide`: the cloud's sliding light with them, in the same colour. */
-type StillLight = { at: readonly [number, number]; amount: number; radius: number; half?: number; up?: boolean };
+type StillLight = { at: readonly [number, number]; amount: number; radius: number; half?: number; up?: boolean; /** The share of it that stands by night (settings: NIGHT_LINE's ramp); unset: all of it. */ night?: number };
 function listCloudLit(piece: Piece, mesh: FamilyMesh, spanM: number, px: number, slide = false, table: readonly StillLight[] = GLEAM.listCloudGlow.lights): Piece {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
   const wide = (x1 - x0) / spanM, cx = (x0 + x1) / 2 / spanM, cy = (y0 + y1) / 2 / spanM, sliding = cloudLight(spanM, px);
   return lit(piece, (moment) => {
     const share = moment.ownShare ?? 1;
-    return [...table.map((light) => glint(spanM, px, { amount: light.amount, radius: light.radius * wide, ...(light.half !== undefined ? { half: light.half * wide } : {}) }, cx + light.at[0] * wide, cy + light.at[1] * wide, share, light.up ? [0, 1] : [1, 0])),
+    return [...table.map((light) => glint(spanM, px, { amount: light.amount * (1 + ((light.night ?? 1) - 1) * byNight(moment.sunDeg)), radius: light.radius * wide, ...(light.half !== undefined ? { half: light.half * wide } : {}) }, cx + light.at[0] * wide, cy + light.at[1] * wide, share, light.up ? [0, 1] : [1, 0])),
       ...(slide ? sliding(moment).map((light) => ({ ...light, amount: light.amount * share })) : [])];
   }, GLEAM.listMoon.own);
 }
@@ -237,10 +237,10 @@ function sunWithCloud(pieces: Piece[], sun: number, spanM: number, scale: Scale)
 /** Where a small thing is drawn: in an icon box of the interface, or on the hour ring (whose moons are pearl and whose stars are long sparkles, as iPad 01 and iPhone 01 show them). */
 export type Where = 'box' | 'ring' | 'title';
 
-/** How many times the glass's own line stands for a code at a height of the sun (settings: NIGHT_LINE for the thin glyphs, MOON_LINE for the night moon on the ring and in the list); 0: the line is left alone. */
+/** How many times the glass's own line stands for a code at a height of the sun (settings: NIGHT_LINE for the thin glyphs, MOON_LINE for the night moon on the ring and in the list and for the crescent behind a cloud, whose row names its one draw); 0: the line is left alone. */
 export function nightLine(code: string, where: Where, sunDeg?: number): number {
-  const most = (NIGHT_LINE.of as readonly string[]).includes(code) ? NIGHT_LINE.times : code === 'I06' && where !== 'title' ? (where === 'ring' ? MOON_LINE.ring : MOON_LINE.list) : 0;
-  return most && 1 + (most - 1) * (Math.min(1, Math.max(0, (sunDeg as number) / NIGHT_LINE.fullDeg)) || 0);
+  const most = (NIGHT_LINE.of as readonly string[]).includes(code) ? NIGHT_LINE.times : code in MOON_LINE.behind ? MOON_LINE.list : code === 'I06' && where !== 'title' ? (where === 'ring' ? MOON_LINE.ring : MOON_LINE.list) : 0;
+  return most && 1 + (most - 1) * byNight(sunDeg);
 }
 
 /** The pieces of one small thing, by its code or its glyph's name; null where this piece draws none. `px`: its span in CSS px. */
@@ -566,8 +566,11 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     ];
     return where === 'ring' ? withCloud(made, spanM, scale) : made;
   }
-  // The showers' moon (settings: SHOWER_MOON): the cut's crescent, the list's clear glass with its lit rim at every place.
-  if (code === 'crescent') return [{ key: 'moon', ...crescentBody(spanM, scale, 'box', SHOWER_MOON.size, SHOWER_MOON), pose: still() }];
+  // The showers' moon (settings: SHOWER_MOON): the cut's crescent, the list's clear glass with its lit rim at every place, its bright line wider and warm (settings: RIM_LIGHT.behind).
+  if (code === 'crescent') {
+    const made = crescentBody(spanM, scale, 'box', SHOWER_MOON.size, SHOWER_MOON);
+    return [{ key: 'moon', mesh: made.mesh, dress: { ...made.dress, rimThin: RIM_LIGHT.behind.rimThin, rimTint: RIM_LIGHT.behind.tint }, pose: still() }];
+  }
   if (code === 'bow') {
     // The bow of Rain and rainbow (settings: BOW; the showers' row names it its `first`): arcs side by side as one mesh in one warm glass.
     const B = BOW;
@@ -757,7 +760,7 @@ function workshop(context: PartContext) {
       const worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, grade, spanM, held), dressed = worn.map((one) => wear(`${sized}|${one.key}${gradeKey(grade)}`, one.mesh, one.dress));
       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
       // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
-      const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) for (const one of dressed) one?.dress.rimTimes(times);
+      const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) dressed.forEach((one, n) => { if ((MOON_LINE.behind[code] ?? worn[n].key) === worn[n].key) one?.dress.rimTimes(times); });
       const start = startOf(context.seed, id), loop = loopOf(pass.frame.motionBars, start), fixed = loopOf(TEAR.still, start);
       const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg), sunDeg: pass.shared.light?.sunAltitudeDeg };
       let triangles = 0, draws = 0;

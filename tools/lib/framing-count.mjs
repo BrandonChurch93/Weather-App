@@ -9,7 +9,7 @@
 //   set             the tool's settings (SET below)
 //
 // It gives `{ horizon: { row, left, right, agree } | null, box: { x0, x1, y0, y1, reach } | null }`, each side
-// `{ at, why, lines }`.
+// `{ at, why, lines }`, and `labels`: the boxes `{ x0, x1, y0, y1 }` of the interface's labels left out of the count.
 
 /** How far the horizon may lie from the config's row, CSS px. */
 const HORIZON_REACH_PX = 40;
@@ -31,14 +31,44 @@ const LEAST_LINES = 5;
 /** A step of the picture is the hero's outline when it is at least this share of the steepest step within the blur's reach of the stretch's end. */
 const OUTLINE_SHARE = 1 / 3;
 
+/**
+ * A LABEL OF THE INTERFACE is no part of the hero (a city's pill on the Map stands out past the slab over the sea, and its
+ * text joined the slab's stretch: the pill's end was read as the slab's side, firm). A pill is known by what no drawn body
+ * has: two thin lines of light, each flat along its row (its rim, above and below), one under the other and reaching much the same columns, with a
+ * flat fill just inside each. A line is thin where it stands over the rows above and below it by the loud step; flat where it holds
+ * within LABEL_FLAT of 255 over LABEL_LINE_PX or more; the two lie LABEL_LEAST_PX to LABEL_MOST_PX apart. Its box is the
+ * two lines' reach and half its height more each way (the round ends). What lies in a label's box is not counted.
+ * MEASURED on approved Desktop 12, "Miami 10%": the rim 86 of 255 over 66 px at row 627 and 44 at row 650, the fill 10.
+ */
+const LABEL_LINE_PX = 30;
+const LABEL_FLAT = 3;
+const LABEL_LEAST_PX = 14;
+const LABEL_MOST_PX = 44;
+/** The share of the longer rim that the two rims must hold in common. */
+const LABEL_SHARE = 0.6;
+
+/**
+ * A TOP IS READ DOWN ITS COLUMN TOO. A pixel is loud against its own row made soft, and the top of a ball lies ALONG its
+ * row: rim beside rim, nothing loud, so the top was found from inside, by what the glass shows (our drawn Desktop Moon: 219
+ * for a rim that begins at 207). So for a top, a pixel is also loud against its own COLUMN made soft over the same px.
+ * A LINE OF THE WORLD is no top: a row loud down its columns in WORLD_SHARE or more of the columns of the grown box that
+ * lie beside the config's box (the horizon, a bank of cloud) stays quiet, and so does every row where fewer than
+ * WORLD_LEAST_PX such columns lie beside the box (a hero as wide as the frame is read as before).
+ * THE FOOT is not read so: a hero stands in its own shadow and reflection, which are loud down a column. MEASURED on the 44
+ * approved pictures with a box, the foot read down its column: iPad 09 Map Rain 708 to 720 (the config's 711), iPad 10 700
+ * to 718, Desktop 01 415 to 430 (394), iPhone 14 445 firm to 563 weak (509). The foot's limit stands.
+ */
+const WORLD_SHARE = 0.25;
+const WORLD_LEAST_PX = 8;
+
 /** The settings the counting is run with; `horizonPx` is the config's tolerance of the horizon (config.framing.horizonPx). */
-export const setOf = (horizonPx) => ({ horizonReach: HORIZON_REACH_PX, horizonPx, edgeShare: EDGE_REACH_SHARE, edgeLeast: EDGE_REACH_LEAST_PX, blur: BLUR_PX, run: RUN_PX, quiet: QUIET_PX, contrastStep: CONTRAST_STEP, firmTimes: FIRM_TIMES, firmPx: FIRM_PX, outerShare: OUTER_SHARE, leastLines: LEAST_LINES, outlineShare: OUTLINE_SHARE });
+export const setOf = (horizonPx) => ({ horizonReach: HORIZON_REACH_PX, horizonPx, edgeShare: EDGE_REACH_SHARE, edgeLeast: EDGE_REACH_LEAST_PX, blur: BLUR_PX, run: RUN_PX, quiet: QUIET_PX, contrastStep: CONTRAST_STEP, firmTimes: FIRM_TIMES, firmPx: FIRM_PX, labelLine: LABEL_LINE_PX, labelFlat: LABEL_FLAT, labelLeast: LABEL_LEAST_PX, labelMost: LABEL_MOST_PX, labelShare: LABEL_SHARE, outerShare: OUTER_SHARE, leastLines: LEAST_LINES, outlineShare: OUTLINE_SHARE, worldShare: WORLD_SHARE, worldLeast: WORLD_LEAST_PX });
 
 export function countPixels({ data, width, height, seed, box, set }) {
   const at = (x, y) => { const i = (y * width + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
   const light = (x, y) => { const [r, g, b] = at(x, y); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const median = (list) => { const sorted = [...list].sort((a, b) => a - b); return sorted.length ? sorted[Math.floor(sorted.length / 2)] : null; };
-  const out = { horizon: null, box: null };
+  const out = { horizon: null, box: null, labels: [] };
 
   if (seed !== null) {
     const rows = [];
@@ -77,6 +107,63 @@ export function countPixels({ data, width, height, seed, box, set }) {
         for (let i = 0; i < 3; i += 1) most = Math.max(most, Math.abs(p[i] - (sums[i][to] - sums[i][from]) / (to - from)));
         contrast[(y - gy0) * gw + (x - gx0)] = most;
         raw[(y - gy0) * gw + (x - gx0)] = light(x, y);
+      }
+    }
+    // The same down each column of the grown box (A TOP IS READ DOWN ITS COLUMN TOO, above), and the world's lines made quiet.
+    const down = new Float32Array(gw * gh);
+    for (let x = gx0; x < gx1; x += 1) {
+      const sums = [new Float64Array(height + 1), new Float64Array(height + 1), new Float64Array(height + 1)];
+      for (let y = 0; y < height; y += 1) { const p = at(x, y); for (let i = 0; i < 3; i += 1) sums[i][y + 1] = sums[i][y] + p[i]; }
+      for (let y = gy0; y < gy1; y += 1) {
+        const from = Math.max(0, y - set.blur); const to = Math.min(height, y + set.blur + 1);
+        const p = at(x, y);
+        let most = 0;
+        for (let i = 0; i < 3; i += 1) most = Math.max(most, Math.abs(p[i] - (sums[i][to] - sums[i][from]) / (to - from)));
+        down[(y - gy0) * gw + (x - gx0)] = most;
+      }
+    }
+    for (let y = gy0; y < gy1; y += 1) {
+      let loud = 0; let beside = 0;
+      for (let x = gx0; x < gx1; x += 1) { if (x >= bx0 && x < bx1) continue; beside += 1; if (down[(y - gy0) * gw + (x - gx0)] > set.contrastStep / set.firmTimes) loud += 1; }
+      if (beside < set.worldLeast || loud >= beside * set.worldShare) for (let x = gx0; x < gx1; x += 1) down[(y - gy0) * gw + (x - gx0)] = 0;
+    }
+    // The labels of the interface in the grown box's rows (LABEL_LINE_PX above): found, named, and made quiet.
+    {
+      const thin = (x, y) => { const v = light(x, y); return v - Math.min(light(x, y - 1), light(x, y - 2)) >= set.contrastStep && v - Math.min(light(x, y + 1), light(x, y + 2)) >= set.contrastStep; };
+      const lines = [];
+      for (let y = Math.max(2, gy0); y < Math.min(height - 2, gy1); y += 1) {
+        for (let x = 0; x < width;) {
+          if (!thin(x, y)) { x += 1; continue; }
+          const first = light(x, y);
+          let end = x + 1;
+          while (end < width && Math.abs(light(end, y) - first) <= set.labelFlat && thin(end, y)) end += 1;
+          if (end - x >= set.labelLine) { lines.push({ y, x0: x, x1: end }); x = end; } else x += 1;
+        }
+      }
+      // Whether the row is one flat fill between two columns: nine px in ten within the flat of the row's middle value.
+      const fill = (y, x0, x1) => {
+        const row = []; for (let x = x0; x < x1; x += 1) row.push(light(x, y));
+        const middle = median(row);
+        return row.filter((v) => Math.abs(v - middle) <= set.labelFlat).length >= 0.9 * row.length;
+      };
+      for (const top of lines) {
+        for (const foot of lines) {
+          const tall = foot.y - top.y;
+          if (tall < set.labelLeast || tall > set.labelMost) continue;
+          // One pill's two rims reach much the same columns (less where the land shows through one of them); the foot of
+          // one label over the top of a far longer one (a city's pill over the time bar) does not.
+          const x0 = Math.max(top.x0, foot.x0); const x1 = Math.min(top.x1, foot.x1);
+          if (x1 - x0 < set.labelShare * Math.max(top.x1 - top.x0, foot.x1 - foot.x0)) continue;
+          if (!fill(top.y + 3, x0, x1) || !fill(foot.y - 3, x0, x1)) continue;
+          const round = Math.ceil(tall / 2);
+          const label = { x0: Math.max(0, Math.min(top.x0, foot.x0) - round), x1: Math.min(width, Math.max(top.x1, foot.x1) + round), y0: top.y, y1: foot.y + 1 };
+          // A rim two rows thick is found twice: the same label is named once, by its outermost lines.
+          const same = out.labels.find((one) => one.x0 < label.x1 && label.x0 < one.x1 && one.y0 < label.y1 && label.y0 < one.y1);
+          if (same) { same.x0 = Math.min(same.x0, label.x0); same.x1 = Math.max(same.x1, label.x1); same.y0 = Math.min(same.y0, label.y0); same.y1 = Math.max(same.y1, label.y1); } else out.labels.push(label);
+        }
+      }
+      for (const label of out.labels) {
+        for (let y = Math.max(gy0, label.y0 - 1); y < Math.min(gy1, label.y1 + 1); y += 1) for (let x = Math.max(gx0, label.x0 - 1); x < Math.min(gx1, label.x1 + 1); x += 1) { contrast[(y - gy0) * gw + (x - gx0)] = 0; down[(y - gy0) * gw + (x - gx0)] = 0; }
       }
     }
     // One line (a row or a column of the grown box): the stretch of loud pixels that touches the box, [first, one past last], or null.
@@ -124,7 +211,10 @@ export function countPixels({ data, width, height, seed, box, set }) {
       }
       for (let x = Math.max(bx0, gx0); x < Math.min(bx1, gx1); x += 1) {
         const found = stretch((i) => contrast[i * gw + (x - gx0)], (i) => raw[i * gw + (x - gx0)], gh, by0 - gy0, by1 - gy0, step);
-        if (found) { tops.push(found[0] + gy0); bottoms.push(found[1] + gy0); }
+        if (found) bottoms.push(found[1] + gy0);
+        // The top: loud against its row or its column.
+        const top = stretch((i) => Math.max(contrast[i * gw + (x - gx0)], down[i * gw + (x - gx0)]), (i) => raw[i * gw + (x - gx0)], gh, by0 - gy0, by1 - gy0, step);
+        if (top) tops.push(top[0] + gy0);
       }
       const outer = (list, dir) => { if (list.length < set.leastLines) return null; const sorted = [...list].sort((a, b) => (a - b) * dir); return sorted[Math.floor(sorted.length * set.outerShare)]; };
       return { x0: outer(lefts, 1), x1: outer(rights, -1), y0: outer(tops, 1), y1: outer(bottoms, -1), lines: { x0: lefts.length, x1: rights.length, y0: tops.length, y1: bottoms.length } };

@@ -2,6 +2,7 @@
 // ../vapour/noise.ts; the same density and light in plain numbers, for the tests, is ../vapour/model.ts.
 // Guarded maths only: no bare pow, normalize, asin, acos or atan (kit/03-METHOD.md, part 16).
 import { GUARD } from '../shared/glsl';
+import { SHADE_GLSL, shadeSceneLine } from '../shared/shade';
 import { ENV_PANO } from '../light/env';
 import { VAPOUR as V } from '../vapour/settings';
 
@@ -443,9 +444,30 @@ ${V.zenithFar > 0 ? `      fill += Lt.zenith * (fk.x * ${f(V.zenithFar)}) * mix(
 
 export const VAPOUR_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}${VAPOUR}
+#ifdef VAPOUR_FREE
+${SHADE_GLSL}
+uniform float uVField;
+#endif
 varying vec3 vWp, vN; varying float vR;
 uniform float uVSteps;
 void main(){
   vec3 V = safeNormalize(vWp - cameraPosition);
   gl_FragColor = marchVapour(vWp, V, uVSteps, ign(gl_FragCoord.xy));
+#ifdef VAPOUR_FREE
+  // A body that stands free of glass is a layer behind type (kit/spec/SCREENS.md 8): under type it gives up light as the
+  // sky behind it does, by the scene's one line, on its own colour (the march's answer is its colour times its cover).
+  // In the frame's own picture alone (uVField): the mirror's copy is shaded by the water's line.
+  // THE LIFT UNDER TYPE (the lead's ruling of 8:46 AM MT, Dec 8, 2026): the body's lift over the sky behind it falls with
+  // the field's need at its place, to nought at its side's whole need: its cover times one less the field there over the
+  // field far out on the same line from the showcase's middle, taken upward (both read with no ceiling: a light over
+  // every level). The same line, so the two sides' blend is the place's own; upward, so the far place is never under the sea.
+  if(uVField > 0.0 && uSoftShadeDepth > 0.0 && gl_FragColor.a > 0.0){
+    vec3 own = gl_FragColor.rgb / gl_FragColor.a;
+    ${shadeSceneLine('own')}
+    vec2 at = vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4);
+    vec2 away = at - uSoftShadePool.xy;
+    float need = softShadeScene(at, 1e9) / max(softShadeScene(uSoftShadePool.xy + vec2(away.x, -abs(away.y) - 1.0) * 1e6, 1e9), 1e-6);
+    gl_FragColor = vec4(own, 1.0) * gl_FragColor.a * (1.0 - min(need, 1.0));
+  }
+#endif
 }`;
