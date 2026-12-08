@@ -1,0 +1,140 @@
+// The weigh (tools/weigh.mjs, the kit's `bundle` check): the sums and the judgement, pure; and the tool itself on
+// two small built pages, where a file asked before the first frame counts toward it and one asked after does not,
+// and a limit crossed ends 1 by the page's name.
+// The two runs of the tool open a headless browser: run this file under the lock,
+// `flock /tmp/heavy.lock node --test tests/tools-weigh.test.mjs`.
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ROOT } from '../tools/lib/facts.mjs';
+import { MB, askedBy, isText, judgePage, sumOf, weighFile } from '../tools/lib/weigh.mjs';
+
+const folder = mkdtempSync(join(tmpdir(), 'weigh-fixture-'));
+after(() => rmSync(folder, { recursive: true, force: true }));
+
+test('a file\'s weight: a text kind is judged by gzip level 9 of the file alone, every other kind as written; both are kept', () => {
+  for (const name of ['a.js', 'a.mjs', 'a.css', 'index.html', 'sets/a.json', 'a.svg', 'a.txt', 'a.js.map']) assert.ok(isText(name), name);
+  for (const name of ['a.png', 'a.woff2', 'a.wasm', 'a.bin', 'a.jpg', 'noext']) assert.ok(!isText(name), name);
+  const text = weighFile('a.json', Buffer.from('a'.repeat(10000)));
+  assert.equal(text.written, 10000);
+  assert.ok(text.gzip < 100);
+  assert.equal(text.sent, text.gzip);
+  const picture = weighFile('a.png', Buffer.from('a'.repeat(10000)));
+  assert.equal(picture.gzip, text.gzip);
+  assert.equal(picture.sent, 10000);
+});
+
+const file = (name, written, gzip) => ({ name, written, gzip, sent: isText(name) ? gzip : written });
+
+test('the sum: a file asked twice is weighed once, and the five that send most are named', () => {
+  const sum = sumOf([file('a.js', 100, 40), file('b.png', 300, 290), file('a.js', 100, 40), file('c.json', 50, 20)]);
+  assert.deepEqual({ files: sum.files, written: sum.written, gzip: sum.gzip, sent: sum.sent }, { files: 3, written: 450, gzip: 350, sent: 360 });
+  assert.deepEqual(sum.largest.map((one) => one.name), ['b.png', 'a.js', 'c.json']);
+});
+
+test('what a page asked up to a mark: a request begun after it is not counted, a HEAD brings no body, no mark gives null', () => {
+  const weights = new Map([file('index.html', 600, 380), file('a.json', 1000, 300), file('b.png', 5000, 4990), file('late.json', 9000, 2000)].map((one) => [one.name, one]));
+  const requests = [
+    { name: 'index.html', method: 'GET', at: 10 }, { name: 'a.json', method: 'GET', at: 20 }, { name: 'index.html', method: 'HEAD', at: 25 },
+    { name: 'b.png', method: 'GET', at: 31 }, { name: 'late.json', method: 'GET', at: 90 },
+  ];
+  const first = askedBy(requests, weights, 30);
+  assert.deepEqual({ requests: first.requests, files: first.files, written: first.written, sent: first.sent }, { requests: 3, files: 2, written: 1600, sent: 680 });
+  const later = askedBy(requests, weights, 50);
+  assert.deepEqual({ requests: later.requests, files: later.files, sent: later.sent }, { requests: 4, files: 3, sent: 5680 });
+  assert.equal(askedBy(requests, weights, null), null);
+});
+
+test('the judgement: a first frame over the limit as a host sends it fails by the page\'s name; over as written and under as sent passes and says so', () => {
+  const small = { requests: 3, ...sumOf([file('index.html', 600, 380), file('a.json', 1000, 300)]) };
+  const folderSum = sumOf([file('index.html', 600, 380), file('a.json', 1000, 300), file('b.png', 5000, 4990)]);
+  const base = { page: 'Now', size: 'iphone', address: '/?data=showcase&size=iphone', folder: folderSum, firstPaintMb: 2.5, loadedMb: 20 };
+  const good = judgePage({ ...base, first: small, later: small, laterBy: 'opening' });
+  assert.deepEqual(good.fails, []);
+  assert.match(good.line, /^weigh iphone Now \(\/\?data=showcase&size=iphone\): to the first frame 3 requests for 2 files, 1,600 B as written, 680 B by gzip, 680 B as a host sends, 0% of perf\.firstPaintMb 2\.5 MB; largest: index\.html 600 B as written, 380 B by gzip; a\.json 1,000 B as written, 300 B by gzip\./);
+  assert.match(good.line, /to the opening's end 3 requests for 2 files, .* PRINTED AND NOT JUDGED: this tree has no preloader, the cover's mark waits for the frame's head\./);
+  assert.match(good.line, /the whole folder, the most a page can ever ask: 3 files, 6,600 B as written, 5,670 B by gzip, 5,680 B as a host sends, 0% of perf\.loadedMb 20 MB$/);
+  // A picture of 3 MB before the first frame: over, by name, with the bytes over.
+  const heavy = { requests: 2, ...sumOf([file('index.html', 600, 380), file('pad.png', 3 * MB, 3 * MB)]) };
+  const over = judgePage({ ...base, first: heavy, later: heavy, laterBy: 'opening' });
+  assert.deepEqual(over.fails, ['iphone Now: what it asks to its first frame is 3,146,108 B as a host sends, over perf.firstPaintMb 2.5 MB (2,621,440 B) by 524,668 B']);
+  assert.match(over.line, /OVER perf\.firstPaintMb 2\.5 MB/);
+  // A text of 3 MB that a host sends in 3 kB: over as written, under as sent; it passes and says so.
+  const words = { requests: 2, ...sumOf([file('index.html', 600, 380), file('pad.txt', 3 * MB, 3000)]) };
+  const passes = judgePage({ ...base, first: words, later: words, laterBy: 'opening' });
+  assert.deepEqual(passes.fails, []);
+  assert.match(passes.line, /0% of perf\.firstPaintMb 2\.5 MB: over it as written and under it as a host sends, which is what is judged, so it passes/);
+});
+
+test('the judgement: the cover\'s end is judged against the size\'s loaded limit; the opening\'s end is not; the whole folder is; a call outside and no first frame fail', () => {
+  const small = { requests: 2, ...sumOf([file('index.html', 600, 380)]) };
+  const big = { requests: 9, ...sumOf([file('index.html', 600, 380), file('land.png', 21 * MB, 21 * MB)]) };
+  const base = { page: 'Map', size: 'iphone', address: '/?data=showcase&size=iphone#/map', firstPaintMb: 2.5, loadedMb: 20, first: small };
+  assert.deepEqual(judgePage({ ...base, folder: small, later: big, laterBy: 'opening' }).fails, []);
+  assert.deepEqual(judgePage({ ...base, folder: small, later: big, laterBy: 'cover' }).fails, ['iphone Map: what it asks to the cover\'s end is 22,020,476 B as a host sends, over perf.loadedMb 20 MB (20,971,520 B) by 1,048,956 B']);
+  assert.deepEqual(judgePage({ ...base, folder: big, later: small, laterBy: 'cover' }).fails, ['iphone Map: the whole folder is 22,020,476 B as a host sends, over perf.loadedMb 20 MB (20,971,520 B) by 1,048,956 B']);
+  assert.deepEqual(judgePage({ ...base, folder: big, loadedMb: 30, later: small, laterBy: 'cover' }).fails, []);
+  // The cover never ended; a call outside; a page that drew nothing.
+  assert.deepEqual(judgePage({ ...base, folder: small, later: null, laterBy: 'cover' }).fails, ['iphone Map: the preloader\'s cover did not end with its list met in the time given']);
+  assert.deepEqual(judgePage({ ...base, folder: small, later: small, laterBy: 'opening', outside: ['https://api.example/v1'] }).fails, ['iphone Map: the page asked outside its own origin: https://api.example/v1']);
+  assert.deepEqual(judgePage({ ...base, folder: small, first: null }).fails, ['iphone Map: no first frame was drawn in the time given, so nothing could be weighed']);
+  // The second list's end, where it was waited for, is printed.
+  assert.match(judgePage({ ...base, folder: small, later: small, laterBy: 'cover', whole: big }).line, /to the second list's end 9 requests for 2 files, .*, printed\./);
+});
+
+// The fixture's built page: a live page's `window.drawn.info()`. It asks before.json and its pad, draws its first
+// frame, asks after.json, ends its opening, and asks late.json after that (the tool has read by then or has not:
+// either way it is in no sum).
+const page = (pad) => `<!doctype html><meta charset="utf-8"><script>
+  const state = { frames: 0, opening: { name: 'opening' } };
+  window.drawn = { info: () => ({ framesDrawn: state.frames, opening: state.opening }) };
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  (async () => {
+    const ask = async (path) => (await fetch(path)).arrayBuffer();
+    await ask('/sets/before.json'); await ask('/${pad}');
+    await wait(300); state.frames = 1; await wait(600);
+    await ask('/sets/after.json');
+    await wait(300); state.opening = null; await wait(600);
+    await ask('/sets/late.json');
+  })();
+</script>`;
+const build = (name, pad, bytes) => {
+  const dist = join(folder, name);
+  mkdirSync(join(dist, 'sets'), { recursive: true });
+  writeFileSync(join(dist, 'index.html'), page(pad));
+  for (const set of ['before', 'after', 'late']) writeFileSync(join(dist, 'sets', `${set}.json`), JSON.stringify({ set, rows: Array.from({ length: 200 }, (_, row) => row) }));
+  writeFileSync(join(dist, pad), bytes);
+  return dist;
+};
+const run = (name, dist) => {
+  const record = join(folder, `${name}-record`);
+  const done = spawnSync(process.execPath, [join(ROOT, 'tools', 'weigh.mjs'), '--only', 'now', '--sizes', 'desktop', '--record', record, '--first-seconds', '60', '--later-seconds', '60'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, WEATHER_DIST: dist } });
+  return { status: done.status, out: done.stdout, stderr: done.stderr, record: done.status === null ? null : JSON.parse(readFileSync(join(record, 'weigh.json'), 'utf8')) };
+};
+
+test('the tool on a built page: a file asked before the first frame counts toward it, one asked after does not; a text over as written and under as sent passes: exit 0', () => {
+  const good = run('good', build('good', 'pad.txt', Buffer.from('a'.repeat(3 * MB))));
+  assert.equal(good.status, 0, good.stderr + good.out);
+  const read = good.record.reads[0];
+  assert.deepEqual(read.firstNames, ['GET index.html', 'GET sets/before.json', 'GET pad.txt']);
+  assert.equal(read.first.files, 3);
+  assert.equal(read.laterBy, 'opening');
+  assert.equal(read.later.files, 4);
+  assert.ok(read.heard >= 4, 'after.json was heard, and is in neither sum of the first frame');
+  assert.ok(read.first.written > 3 * MB && read.first.sent < 10000, JSON.stringify(read.first));
+  assert.match(good.out, /^weigh desktop Now \(\/index\.html\?data=showcase&size=desktop\): to the first frame 3 requests for 3 files, .* over it as written and under it as a host sends, which is what is judged, so it passes/m);
+  assert.match(good.out, /PRINTED AND NOT JUDGED/);
+  assert.match(good.out, /the whole folder, the most a page can ever ask: 5 files/);
+  assert.match(good.out, /0 fail$/m);
+});
+
+test('the tool on a built page whose first frame asks 3 MB a host sends as written: exit 1, by the page\'s name', () => {
+  const over = run('over', build('over', 'pad.bin', randomBytes(3 * MB)));
+  assert.equal(over.status, 1, over.stderr + over.out);
+  assert.match(over.out, /^FAIL {2}desktop Now: what it asks to its first frame is [\d,]+ B as a host sends, over perf\.firstPaintMb 2\.5 MB \(2,621,440 B\) by [\d,]+ B$/m);
+  assert.equal(over.record.fails.length, 1);
+});
