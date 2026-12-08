@@ -222,14 +222,23 @@ export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Sh
 export function moverNumber(mover: Mover, nowBars: MotionBars, of: (shown: Shown) => number, crossOver = false): number {
   let value = of(mover.shown);
   for (const leg of mover.legs) {
-    const state = legState(leg, nowBars);
-    const sky = state.travels.find((one) => one.name === 'sky' || one.name === 'sky-light-water');
-    const begun = state.running || state.done;
-    const place = state.done ? 1 : state.move === 'reduced-fade' ? (state.share > 0 ? 1 : 0) : crossOver && skyCrosses(state.move) ? (begun ? 1 : 0) : sky?.place ?? travelPlace(state);
+    const place = numberPlace(legState(leg, nowBars), crossOver);
     const to = of(leg.to);
     value = value === to ? value : value + (to - value) * place;
   }
   return value;
+}
+
+/**
+ * How far a number of the state has gone across one move, 0 to 1, as `moverNumber` carries it: 1 when the move is done; under a
+ * reduced fade 1 once its share is over 0; with `crossOver`, in a move whose sky crosses over, 1 from its first frame; else the
+ * sky's traveller's place, and where the move has no such traveller the travel's own place. Said once, here, for every caller
+ * that carries a number across a move it holds the state of (the late values' arrival, src/capture/drawn.ts).
+ */
+export function numberPlace(state: MoveState, crossOver = false): number {
+  const sky = state.travels.find((one) => one.name === 'sky' || one.name === 'sky-light-water');
+  const begun = state.running || state.done;
+  return state.done ? 1 : state.move === 'reduced-fade' ? (state.share > 0 ? 1 : 0) : crossOver && skyCrosses(state.move) ? (begun ? 1 : 0) : sky?.place ?? travelPlace(state);
 }
 
 /** A number of the sky (the start of its instant) through the moves: as `moverNumber`, and where the cross-over is handed (O27) it is the arriving end's from the first frame of a move whose sky crosses over. */
