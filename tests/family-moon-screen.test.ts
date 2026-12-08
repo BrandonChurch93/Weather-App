@@ -1,0 +1,171 @@
+// THE MOON SCREEN'S BALL (the stage's row `moon-ball`; a seam the lead granted Dec 7, 2026, 11:22 AM MT; kit/spec/MOTION.md 6.5): the family's clear ball with the lit part inside it at the
+// day's own share, drawn by the icons' own drawer and met by its door, asked by the row's name. MOTION 6.5's test: "The lit share of the ball's face equals the moon's lit share within
+// 2 points at 0%, 21%, 50% and 100%", on the right when waxing and on the left when waning.
+import type { WebGLRenderer } from 'three';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const dressed: { draws: number; asked: Set<string> }[] = [];
+vi.mock('../src/world/glass/dress', async (original) => {
+  const real = await original<typeof import('../src/world/glass/dress')>();
+  return {
+    ...real,
+    // A dress that writes down that it was made, how often it was drawn and by which pass's name the door asked it: no GL is needed to count.
+    dressGlass: () => {
+      const one = { draws: 0, asked: new Set<string>() };
+      dressed.push(one);
+      return { draw: () => { one.draws += 1; return true; }, inner() {}, rimTimes() {}, arrival() {}, milkLight() {}, warmBuffers: (pass?: string) => { if (pass) one.asked.add(pass); return false; }, dispose() {} };
+    },
+  };
+});
+
+import { parseAddress } from '../src/app/address';
+import { loadConfig } from '../src/core/config';
+import type { WorldObject } from '../src/core/frame';
+import { stageFrame } from '../src/scenes';
+import type { SceneValues } from '../src/scenes/contract';
+import { MOON_STARS_NEARER_SHARE } from '../src/scenes/instruments.settings';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import type { PartFactory, PartPass } from '../src/world';
+import { GLASS_PASSES } from '../src/world/glass/dress';
+import { nearUniforms } from '../src/world/light/bodies';
+import { codeOf, createIconsDrawer, iconPieces, makeOf, moonBallPieces, moonLit, registerFamilyParts, type IconPiece } from '../src/world/family/index';
+import { triangleCount, type FamilyMesh } from '../src/world/family/geometry';
+import { MOON_BALL, type PlateCode } from '../src/world/family/settings';
+
+const config = loadConfig();
+const renderer = {} as unknown as WebGLRenderer;
+const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
+const valuesOf = (raws: Record<string, unknown>): SceneValues => new Map(Object.entries(raws).map(([name, raw]) => [name, { raw }])) as unknown as SceneValues;
+
+function staged(layout: (typeof LAYOUTS)[number], values: SceneValues | null) {
+  const address = parseAddress('/moon?mode=capture', config);
+  const format = { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null };
+  return stageFrame({ address, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: values as never, config });
+}
+const ballOf = (frame: ReturnType<typeof staged>): WorldObject => frame.objects.filter((object) => object.part === 'moon-ball')[0];
+
+/** The share of a disc of radius `R` about the mesh's middle that the mesh covers as seen from the front (down z), and the mean x of what it covers, in radii: by a grid of `N` by `N` cells. */
+function faceOf(mesh: FamilyMesh, R: number, N = 360): { share: number; meanX: number } {
+  const hit = new Uint8Array(N * N), P = mesh.positions, cell = (2 * R) / N;
+  for (let t = 0; t < mesh.indices.length; t += 3) {
+    const [ax, ay, bx, by, cx, cy] = [0, 1, 2].flatMap((k) => [P[mesh.indices[t + k] * 3], P[mesh.indices[t + k] * 3 + 1]]);
+    const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+    if (Math.abs(area) < 1e-18) continue;
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx, cx) + R) / cell)), i1 = Math.min(N - 1, Math.floor((Math.max(ax, bx, cx) + R) / cell));
+    const j0 = Math.max(0, Math.floor((Math.min(ay, by, cy) + R) / cell)), j1 = Math.min(N - 1, Math.floor((Math.max(ay, by, cy) + R) / cell));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = -R + (i + 0.5) * cell, y = -R + (j + 0.5) * cell;
+      const u = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / area, v = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / area;
+      if (u >= 0 && v >= 0 && u + v <= 1) hit[j * N + i] = 1;
+    }
+  }
+  let cells = 0, sumX = 0;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (hit[j * N + i]) { cells += 1; sumX += -R + (i + 0.5) * cell; }
+  return { share: (cells * cell * cell) / (Math.PI * R * R), meanX: cells ? sumX / cells / R : 0 };
+}
+const SPAN = 0.5, R = SPAN / 2;
+const litPart = (code: string): IconPiece | undefined => moonBallPieces(code, SPAN, 'medium')[1];
+
+describe("the Moon screen's ball: the lit share of the ball's face", () => {
+  it('the code of the row\'s object is its lit share as a number, under 0 for a moon that wanes, 0 with no value; no code of the icons\' is a number', () => {
+    for (const layout of LAYOUTS) {
+      expect(codeOf(ballOf(staged(layout, null))), layout).toBe('0');
+      expect(codeOf(ballOf(staged(layout, valuesOf({ 'moon.lit': 16, 'moon.phase': true })))), layout).toBe('0.16');
+      expect(codeOf(ballOf(staged(layout, valuesOf({ 'moon.lit': 16, 'moon.phase': false })))), layout).toBe('-0.16');
+      expect(codeOf(ballOf(staged(layout, valuesOf({ 'moon.lit': 100, 'moon.phase': true })))), layout).toBe('1');
+    }
+    for (let n = 1; n <= 39; n++) expect(moonLit(`I${String(n).padStart(2, '0')}`)).toBeNaN();
+    for (const name of ['', 'wind', 'drop', 'clear-night', 'moonrise']) expect(moonLit(name)).toBeNaN();
+    expect(makeOf('0.16')).toBe('built');
+    expect(makeOf('')).toBeNull();
+  });
+
+  it('MOTION 6.5: the lit share of the face is the moon\'s within 2 points at 0%, 21%, 50% and 100%, and between', () => {
+    // 0%: the clear ball alone, one piece; nothing is lit. With no value too (the code is 0).
+    expect(moonBallPieces('0', SPAN, 'medium').map((piece) => piece.name)).toEqual(['moon-ball']);
+    for (const lit of [0.05, 0.16, 0.21, 0.35, 0.46, 0.5, 0.65, 0.8, 1]) for (const sign of [1, -1]) {
+      const pieces = moonBallPieces(`${sign * lit}`, SPAN, 'medium');
+      expect(pieces.map((piece) => piece.name), `${sign * lit}`).toEqual(['moon-ball', 'moon-pearl']);
+      const face = faceOf(pieces[1].mesh, R);
+      expect(Math.abs(face.share - lit), `${sign * lit}: ${face.share}`).toBeLessThan(0.02);
+      // On the right of a moon that grows, on the left of one that wanes (the whole face has no side).
+      if (lit < 1) expect(Math.sign(face.meanX), `${sign * lit}`).toBe(sign);
+    }
+  });
+
+  it('the ball fills its box; the lit part stays inside the ball\'s outline and is drawn nearer the eye than the ball\'s front face; a plate\'s ball moon is drawn where it stands', () => {
+    const [ball, pearl] = moonBallPieces('0.16', SPAN, 'medium');
+    let far = 0, farLit = 0;
+    for (let v = 0; v < ball.mesh.positions.length; v += 3) far = Math.max(far, Math.hypot(ball.mesh.positions[v], ball.mesh.positions[v + 1], ball.mesh.positions[v + 2]));
+    for (let v = 0; v < pearl.mesh.positions.length; v += 3) farLit = Math.max(farLit, Math.hypot(pearl.mesh.positions[v], pearl.mesh.positions[v + 1]));
+    expect(far).toBeCloseTo(R, 6);
+    expect(farLit).toBeLessThanOrEqual(R * MOON_BALL.screen.share + 1e-6);
+    expect(MOON_BALL.screen.share).toBeLessThan(1);
+    // A crescent, flat in the ball's middle plane, comes nearer than the ball's front face stands at its inner edge; a half ball, a hair smaller than the ball, by more than the ball's depth at the half ball's outline.
+    for (const lit of [0.05, 0.16, 0.3, 0.46]) expect(litPart(`${lit}`)?.nearerM, `${lit}`).toBeGreaterThan(R * Math.sqrt(1 - (1 - 2 * lit) ** 2));
+    for (const lit of [0.5, 0.8, 1]) expect(litPart(`${lit}`)?.nearerM, `${lit}`).toBeGreaterThan(R * Math.sqrt(1 - MOON_BALL.screen.share ** 2));
+    // And under the stage's stars, which stand half a ball's width nearer the eye than the ball's middle, while the moon is under 35 percent lit.
+    for (const lit of [0.05, 0.16, 0.3, 0.8, 1]) expect(litPart(`${lit}`)?.nearerM, `${lit}`).toBeLessThan(2 * R * MOON_STARS_NEARER_SHARE);
+    for (const code of MOON_BALL.codes) for (const piece of iconPieces(code as PlateCode, SPAN, 'medium')) expect(piece.nearerM ?? 0, code).toBe(0);
+    // A large body of METHOD's table (120,000 triangles, 12 draws): two draws.
+    for (const lit of ['0.16', '0.8']) {
+      const pieces = moonBallPieces(lit, SPAN, 'medium');
+      expect(pieces.reduce((sum, piece) => sum + triangleCount(piece.mesh), 0)).toBeLessThanOrEqual(120000);
+      expect(pieces.reduce((sum, piece) => sum + piece.draws, 0)).toBe(2);
+    }
+    // The crescent's cut (`pearlFine` 4, the toothed horn; the lead's fault of Dec 7, 2026, 1:14 PM MT): four times I06's 72 stations and 24 round, so sixteen times its 3,456 triangles.
+    expect(MOON_BALL.screen.pearlFine).toBe(4);
+    expect(triangleCount(moonBallPieces('0.16', SPAN, 'medium')[1].mesh)).toBe(55296);
+  });
+});
+
+describe("the Moon screen's ball: the icons' own drawer and door, asked by the row's name", () => {
+  beforeEach(() => { dressed.length = 0; });
+
+  it('the family answers the row', () => {
+    const rows = new Map<string, PartFactory>();
+    registerFamilyParts((name, factory) => rows.set(name, factory));
+    expect(rows.has(MOON_BALL.screen.row)).toBe(true);
+    expect(MOON_BALL.screen.row).toBe('moon-ball');
+  });
+
+  it('it draws the ball and its lit part in each of the glass\'s passes, on every layout; with no value the ball alone', () => {
+    for (const layout of LAYOUTS) for (const [values, pieces] of [[valuesOf({ 'moon.lit': 16, 'moon.phase': true }), 2], [null, 1]] as const) {
+      dressed.length = 0;
+      const one = createIconsDrawer({ renderer } as unknown as Parameters<typeof createIconsDrawer>[0], MOON_BALL.screen.row), frame = staged(layout, values);
+      const objects = frame.objects.filter((object) => object.part === 'moon-ball');
+      expect(objects).toHaveLength(1);
+      for (const name of GLASS_PASSES) one.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame, objects, camera: {} as never } as PartPass);
+      expect(dressed.length, layout).toBe(pieces);
+      for (const dress of dressed) expect(dress.draws, layout).toBe(GLASS_PASSES.length);
+      expect((one.info!() as { family: string; icons: { draws: number }[] }).icons.map((icon) => icon.draws), layout).toEqual([pieces]);
+    }
+  });
+
+  it('the door makes the frame\'s dresses and asks each by the pass\'s name; the draw after it makes none; the icons\' drawer of the week row does not answer the ball', () => {
+    const one = createIconsDrawer({ renderer } as unknown as Parameters<typeof createIconsDrawer>[0], MOON_BALL.screen.row), frame = staged('iphone', valuesOf({ 'moon.lit': 16, 'moon.phase': true }));
+    let calls = 1;
+    while (one.warmBuffers!(renderer, 'iphone', frame) === true) { calls += 1; if (calls > 50) throw new Error('the door never ends'); }
+    expect(dressed.length).toBe(2);
+    for (const dress of dressed) { expect([...dress.asked].sort()).toEqual([...GLASS_PASSES].sort()); expect(dress.draws).toBe(0); }
+    const objects = frame.objects.filter((object) => object.part === 'moon-ball');
+    for (const name of GLASS_PASSES) one.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame, objects, camera: {} as never } as PartPass);
+    expect(dressed.length).toBe(2);
+    const row = createIconsDrawer({ renderer } as unknown as Parameters<typeof createIconsDrawer>[0]);
+    expect(row.warmBuffers!(renderer, 'iphone', frame)).toBe(false);
+    expect(dressed.length).toBe(2);
+  });
+
+  // The fault the ball's first gate found (Dec 7, 2026, 3:50 PM MT): the pipeline hands a row of no group of the small lights the real places of every group, and the ball's drawer
+  // wrote the week row's suns there on every page, over the hour ring's and the bolt's lights (iPad's and iPhone's stills of four kinds moved; Desktop's did not).
+  it('the ball\'s drawer writes none of the scene\'s small lights, with the ball in the frame and without; the week row\'s drawer writes its own', () => {
+    const frame = staged('iphone', valuesOf({ 'moon.lit': 16, 'moon.phase': true })), ball = frame.objects.filter((object) => object.part === 'moon-ball');
+    for (const [part, objects, writes] of [[MOON_BALL.screen.row, ball, false], [MOON_BALL.screen.row, [], false], ['small-icons', [], true]] as const) {
+      const near = nearUniforms();
+      near.uGlowAt.value.fill(7); near.uGlowCol.value.fill(7);
+      const one = createIconsDrawer({ renderer } as unknown as Parameters<typeof createIconsDrawer>[0], part);
+      for (const name of GLASS_PASSES) one.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null, near }, frame, objects, camera: {} as never } as PartPass);
+      expect([...near.uGlowAt.value, ...near.uGlowCol.value].every((v) => v === 7), part).toBe(!writes);
+    }
+  });
+});
