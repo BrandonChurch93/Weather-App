@@ -871,7 +871,8 @@ export const CLOUD = {
   // The lead's order eight, item 3 ("an outline with a faint grey mist and no body; the picture's a glass body with lit white heads inside"): the rim wider and brighter (`widthShare` 0.022 to 0.032, `amount` 0.4 to 0.6; at 0.045 and 0.8 it was a flat lavender band), the mass covers more and is brighter (`milk.cover` 0.36 to 0.55, `milk.bright` 8 to 11; at 0.7 and 14 iPhone's clouds were white putty). By eye on Desktop and iPhone at full size.
   // U4 (the ruling above): the wall as wide on the left as on the right (`widthShare` 0.032 to 0.045, `sideLean` 0.3 to 0), thin under the foot (`footShare` 0.6 to 0.1), its line stronger and broader
   // with little left between the two lines (`amount` 0.6 to 1.5, `wideShare` 0.02 to 0.04, `bandShare` 0.45 to 0.1). The small scale's two are not moved.
-  tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
+  // `smokeWidthShare` (the ruling's term 1): the storm's dark cloud keeps the width its wall had (the picture's MON is 5 | 6 px, U4 drew it 12 | 10); the cream and the rest are the white cloud's.
+  tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smokeWidthShare: 0.032, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
   /** The wall's colour (U4): the picture's cream by the three settings the glass already has. `tint`: the bright lines' colour (the glass's `rimTint`); `facing`: the share of the rim that follows the
    * face's turn and its floor (`rimFacing`); `farShare`: the far wall in the same cream, whole (`rimFar`). The cloud's alone: the glass's own, and the big cloud's, are not moved. */
   wall: { tint: [1, 0.86, 0.7], facing: { share: 0.4, floor: 0.6 }, farShare: 1 },

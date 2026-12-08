@@ -34,6 +34,13 @@ describe('family-wall: the cloud\'s wall in the picture\'s cream', () => {
     expect([cloud.rim, cloud.rimThin, cloud.glint]).toEqual([CLOUD.rim, CLOUD.rimThin, CLOUD.glint]);
     expect(cloudOf('I12', 'small').glint).toEqual(CLOUD.glint);
   });
+  it('the storm\'s dark cloud keeps the width its wall had (the ruling\'s term 1: the picture\'s is 5 | 6 px, thinner than the white cloud\'s); the cream and the rest of the wall are the white cloud\'s', () => {
+    expect(CLOUD.tube.smokeWidthShare).toBe(0.032);
+    const storm = cloudOf('I17', 'medium'), white = cloudOf('I12', 'medium');
+    expect(storm.tube!.widthM! / white.tube!.widthM!).toBeCloseTo(CLOUD.tube.smokeWidthShare / CLOUD.tube.widthShare, 12);
+    expect({ ...storm.tube, widthM: 0, lobes: 0 }).toEqual({ ...white.tube, widthM: 0, lobes: 0 });
+    expect(cloudOf('I17', 'small').tube!.widthM).toBeCloseTo(cloudOf('I12', 'small').tube!.widthM!, 12);
+  });
   it('I09\'s clear cloud keeps the wall it was fitted with (not drawn with the new one): its numbers are held whole', () => {
     for (const scale of ['medium', 'small'] as const) {
       const cloud = iconPieces('I09', SPAN, scale, 'one').find((piece) => piece.name === 'cloud')!, dress = dressOf(cloud, scale), W = NIGHT_CLOUD.wall, C = NIGHT_CLOUD.clear;
