@@ -194,6 +194,11 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
   });
   return joined ? withCloud(made, spanM, scale) : made;
 }
+/** A piece made at `times` the span, set in a wider icon: `x`, `y` (shares of that icon's span) from where its own icon had it. It stands as at its loop's start: the icon's one motion is another piece's. */
+const set = (piece: Piece, times: number, x: number, y: number): Piece => {
+  const rest = (moment: Moment): Moment => ({ ...moment, loop: 0 }), { lights } = piece;
+  return { ...piece, pose: (moment) => { const q = piece.pose(rest(moment)); return q && { ...q, x: q.x * times + x, y: q.y * times + y, z: q.z * times }; }, ...(lights ? { lights: (moment) => lights(rest(moment)) } : {}) };
+};
 /** The family's rain cloud alone at this size (hail's, the cloudy hour's): its own piece in its own dress, `times` the span and `up` shares of the span higher. `whole`: the cloud is the whole icon, so `up` is from the icon's middle, not from the rain hour's place, and the light slides in it (MOTION 4.5, I05). */
 const cloudAlone = (spanM: number, scale: Scale, px: number, where: Where, times: number, up: number, whole = false, x = 0): Piece[] => familyPieces('I12', spanM * times, scale, px, where, false, whole).filter((piece) => piece.key === 'cloud').map((piece): Piece => ({ ...piece, pose: (moment) => { const q = piece.pose(moment); return q && { ...q, x: q.x * times + x, y: (whole ? 0 : q.y * times) + up }; } }));
 /**
@@ -500,18 +505,20 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
       } },
     ], [J.whole, H.ballLook], 0);
   }
-  const U = (UNDER as Readonly<Record<string, { cloud: number; up: number; size: number; from?: number; at: readonly (readonly [number, number, (string | number)?])[]; flake?: boolean; drop?: { tall?: number; lean: number; widest?: number; tip?: number; rod?: number; sides?: number; beat?: number } }>>)[code];
+  const U = (UNDER as Readonly<Record<string, { cloud: number; up: number; x?: number; first?: readonly [string, number, number, number]; size: number; from?: number; at: readonly (readonly [number, number, (string | number)?])[]; flake?: boolean; drop?: { tall?: number; lean: number; widest?: number; tip?: number; rings?: number; steps?: number; rod?: number; sides?: number; beat?: number } }>>)[code];
   if (U) {
     // A cloud with small things falling under it (settings: UNDER; MOTION 4.4 `flakes`, `pellets`, `beads` at the small size), made as the fog is: the rain hour's cloud at the cut's size and height with the light sliding in it, and the cut's things as one mesh in the frosted glass of thin pieces; on the ring the two are ONE draw, the things in the cloud's own glass, pale by a mass of their own where the cut has them (`withCloud`, settings: RING_JOIN). Each thing is a lane: it comes in at the highest thing's height and falls the kit's fall from there, fading at its foot, begun so far into its period that once a period all stand as the cut has them. A ball falls ever faster, as a drop; a flake at a steady speed, with the sway and a sixth of a turn. A row whose `drop` names `beat` runs its lanes at that period (MOTION 4.5: heavy rain's half beat), not the family's; a `rod` there is a capsule (`tube`), not a tear.
     const top = Math.max(...U.at.map((p) => p[1])), flake = U.flake ? FLAKE.tube / G.crystal.reach : 1, D = U.drop, isDrop = (p: readonly [number, number, (string | number)?]): boolean => D !== undefined && (!U.flake || p[2] !== undefined), per = D?.beat ? (MOTION.loopBars * MOTION.beatsPerBar) / (D.beat * DROPS.cycles * TEAR.times) : 0;
     const made: Piece[] = [
-      ...cloudAlone(spanM, scale, px, where, U.cloud, U.up, true),
+      ...cloudAlone(spanM, scale, px, where, U.cloud, U.up, true, U.x),
       { key: 'under', mesh: () => pieced(U.at.map((p) => (D && isDrop(p) ? (D.rod ? tube([[0, spanM * (D.rod - (p[2] as number) / 2)], [0, spanM * ((p[2] as number) / 2 - D.rod)]], spanM * D.rod, D.sides!) : tearMesh(spanM * D.tall!, { ...TEAR.list.shape, ...D })) : U.flake ? snowMesh((spanM * U.size) / G.crystal.reach, { ...G.crystal, tube: FLAKE.tube, twigs: [] }) : ball(U.size * spanM, 8, 6)))), dress: frostWide(scale, spanM, 2 * U.size * flake * spanM), pose: still(), lanes: (moment) => U.at.map((p) => {
         const [x, y] = p, f = U.flake === true && !isDrop(p), from = per ? TEAR.appear : f ? FLAKE.from : U.from ?? TEAR.from, gone = (top - y) / FALL_SHARE, rest = f ? gone : Math.sqrt(gone), state = tearAt(0, per ? moment.loop * per : moment.lane ?? moment.loop, moment.reduced === true, { apart: 0, from, phase: from + (1 - from) * rest, rest: per ? 0 : rest }), fall = f ? Math.sqrt(state.fall) : state.fall, size = floored(state.size * fadeAtFoot(fall), per ? Infinity : (D && isDrop(p) ? D.tall! * D.widest! : 2 * U.size) * px);
         return size > 0 ? { x: x + (f ? FLAKE.sway * Math.sin(TURN * fall) : D && isDrop(p) ? FALL_SHARE * fall * Math.tan(D.lean) : 0), y: top - FALL_SHARE * fall, z: 0, turn: f ? (TURN / 6) * fall : D && isDrop(p) ? D.lean : 0, size } : null;
       }) },
     ];
-    return where === 'ring' ? withCloud(made, spanM, scale) : made;
+    const both = where === 'ring' ? withCloud(made, spanM, scale) : made, F = U.first;
+    // A row that names `first` (showers: the sun of the sun and cloud hour) has that code's first piece behind its cloud, a draw of its own, at rest.
+    return F ? [set(piecesMade(F[0], spanM * F[1], scale, px, where, ownLight, false)![0], F[1], F[2], F[3]), ...both] : both;
   }
   if (code === 'I24') {
     // Freezing rain (settings: ICICLES; MOTION 4.5, I24, small: one bead runs down the icicles in turn): the cloud, and under it five icicles and the bead as one mesh; on the ring ONE draw with the cloud.
@@ -577,10 +584,10 @@ interface Readout { id: string; code: string; drawn: boolean; scale: Scale | nul
 interface Worn { key: string; mesh: () => FamilyMesh; dress: () => GlassDressOptions; /** Its mesh names pieces (the glass's `GlassMesh.piece`): a joined body's does, and a mesh of lanes. */ pieced: boolean }
 function wornBy(pieces: readonly Piece[], code: string, ownShare: number, mirrored: boolean, grade: Grade, spanM: number, held: number): Worn[] {
   const fit = (worn: GlassDressOptions): GlassDressOptions => arrivalDress(mirrored ? mirrorDress(worn) : worn, grade, spanM, held);
-  const joint = pieces[0]?.join;
-  // ONE DRAW of all its pieces (./join.ts): one mesh, one dress.
-  if (joint) return [{ key: 'joined', mesh: () => { const whole = joinMeshes(pieces.map((piece) => piece.mesh())).mesh; return mirrored ? mirrorMesh(whole) : whole; }, dress: () => fit(heldFire({ ...joint.dress, pieceLook: true }, code, ownShare)), pieced: true }];
-  return pieces.map((piece) => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), dress: () => fit(heldFire(piece.dress, code, ownShare)), pieced: piece.lanes !== undefined }));
+  const group = pieces.filter((piece) => piece.join), joint = group[0]?.join;
+  // Each piece that stands alone is a draw of its own, in its order; then ONE DRAW of all the pieces that are joined (./join.ts): one mesh, one dress.
+  const worn = pieces.filter((piece) => !piece.join).map((piece): Worn => ({ key: piece.key, mesh: () => (mirrored ? mirrorMesh(piece.mesh()) : piece.mesh()), dress: () => fit(heldFire(piece.dress, code, ownShare)), pieced: piece.lanes !== undefined }));
+  return joint ? [...worn, { key: 'joined', mesh: () => { const whole = joinMeshes(group.map((piece) => piece.mesh())).mesh; return mirrored ? mirrorMesh(whole) : whole; }, dress: () => fit(heldFire({ ...joint.dress, pieceLook: true }, code, ownShare)), pieced: true }] : worn;
 }
 /** Every dress a code can wear at a size, as the door needs them (./door.ts): the recipe at the door's own width for that size, whole or clouded over. Null: a code this folder draws nothing for. */
 export function wearOf(code: string, scale: Scale, where: Where, mirrored: boolean, grade: Grade, joined = false): Wear[] | null {
@@ -708,25 +715,8 @@ function workshop(context: PartContext) {
       const lean = sightLean(code, base.elements, pass.camera.matrixWorld.elements, spanM);
       const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0) + lean[0] * pose.z, pose.y * spanM + lean[1] * pose.z, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
       const sided = (lights: GlassInnerLight[]): GlassInnerLight[] => (mirrored ? lights.map((light) => ({ ...light, at: [-light.at[0], light.at[1], light.at[2]] as const, ...(light.along ? { along: [-light.along[0], light.along[1], light.along[2]] as const } : {}) })) : lights);
-      const joint = pieces[0]?.join;
-      if (joint) {
-        // ONE DRAW of all its pieces (./join.ts): one mesh, one dress, a place and a look for each piece; the lights of every piece are the body's.
-        const one = dressed[0]!;
-        const anchor = pieces.find((piece) => piece.join?.anchor)?.pose(moment) ?? null, poses: (Pose | null)[] = [], looks: (readonly [number, number])[] = [], lights: GlassInnerLight[] = [];
-        for (const piece of pieces) {
-          const own = piece.lanes ? piece.lanes(moment) : [piece.pose(moment)];
-          for (const pose of own) { poses.push(against(pose, anchor)); looks.push(piece.join?.look ?? joint.look); }
-          if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
-          if (piece.lights && (piece.lanes || own[0])) for (const light of piece.lights(moment)) lights.push(lightIn(light, piece.lanes ? null : against(own[0], anchor), anchor, spanM));
-        }
-        if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) ? lights : lights.map((light) => ({ ...light, amount: light.amount * shares.glass }))));
-        let places = lanes.get(poses.length), out = 0;
-        if (!places) { places = poses.map(() => new Matrix4()); lanes.set(poses.length, places); }
-        poses.forEach((pose, n) => { if (pose && pose.size > 0) { stand(places![n], pose, !anchor); out += 1; } else places![n].makeScale(0, 0, 0); });
-        if (out > 0) { triangles += one.triangles; if (one.dress.draw(pass, anchor ? model.multiplyMatrices(base, stand(local, { ...anchor, turn: 0, size: 1 })) : base, places, looks)) draws += 1; }
-        return { id, code, drawn: true, scale, px, triangles, draws, ...shares };
-      }
-      pieces.forEach((piece, n) => {
+      const alone = pieces.filter((piece) => !piece.join), joint = pieces.find((piece) => piece.join)?.join;
+      alone.forEach((piece, n) => {
         const one = dressed[n]!;
         // The body's own lights for this draw, in its own space (a mirrored body's change sides with it).
         // In a move they go with the glass alone: a body that only thins keeps them, for without them the glass stands darker than the sky behind it.
@@ -749,6 +739,22 @@ function workshop(context: PartContext) {
         triangles += one.triangles;
         if (one.dress.draw(pass, model)) draws += 1;
       });
+      if (joint) {
+        // ONE DRAW of all the pieces that are joined (./join.ts), after those that stand alone: one mesh, one dress, a place and a look for each piece; the lights of every piece are the body's.
+        const one = dressed[alone.length]!;
+        const anchor = pieces.find((piece) => piece.join?.anchor)?.pose(moment) ?? null, poses: (Pose | null)[] = [], looks: (readonly [number, number])[] = [], lights: GlassInnerLight[] = [];
+        for (const piece of pieces) if (piece.join) {
+          const own = piece.lanes ? piece.lanes(moment) : [piece.pose(moment)];
+          for (const pose of own) { poses.push(against(pose, anchor)); looks.push(piece.join?.look ?? joint.look); }
+          if (piece.seeThrough !== undefined && joint.dress.arrival) one.dress.arrival(1, 1, piece.seeThrough);
+          if (piece.lights && (piece.lanes || own[0])) for (const light of piece.lights(moment)) lights.push(lightIn(light, piece.lanes ? null : against(own[0], anchor), anchor, spanM));
+        }
+        if (joint.dress.inner) one.dress.inner(sided(isWhole(grade) ? lights : lights.map((light) => ({ ...light, amount: light.amount * shares.glass }))));
+        let places = lanes.get(poses.length), out = 0;
+        if (!places) { places = poses.map(() => new Matrix4()); lanes.set(poses.length, places); }
+        poses.forEach((pose, n) => { if (pose && pose.size > 0) { stand(places![n], pose, !anchor); out += 1; } else places![n].makeScale(0, 0, 0); });
+        if (out > 0) { triangles += one.triangles; if (one.dress.draw(pass, anchor ? model.multiplyMatrices(base, stand(local, { ...anchor, turn: 0, size: 1 })) : base, places, looks)) draws += 1; }
+      }
       return { id, code, drawn: true, scale, px, triangles, draws, ...shares };
     },
     plain(pass: PartPass, key: string, make: () => FamilyMesh, dress: GlassDressOptions, at: Matrix4): void {
