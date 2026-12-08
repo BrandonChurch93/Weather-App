@@ -2,8 +2,10 @@
 // their own so that a test can read the list the tool reads (tests/tools-framing.test.ts): each screen's number in
 // references/approved/screens/, its label, its route, the key the config holds its rest under (`now`, or a key of
 // `camera.screens`), and `hero`, the pattern of the staged ids whose boxes are the hero's stand-in.
-// A pattern that matches no staged object measures nothing of the stand-in's box: the test asks each pattern to match
-// at least one staged id on each of the three layouts.
+// A pattern that matches no staged object measures nothing of the stand-in's box: the tool names it and ends with exit 3,
+// and the test asks each pattern to match at least one staged id on each of the three layouts.
+// Storm's hero is its sculpture's pieces, `storm.sculpture.<part>`, and on iPhone `storm.sculpture.iphone.<part>` where the
+// stage gives that make its own ids (the pattern the camera's tests take).
 export const SCREENS = [
   { n: 1, label: 'Now', route: '/now', key: 'now', hero: /^now\.sculpture$/ },
   { n: 2, label: 'Tonight', route: '/tonight', key: 'tonight', hero: /^tonight\.(ribbon|hour)\./ },
@@ -17,8 +19,8 @@ export const SCREENS = [
   { n: 10, label: 'Map Temperature', route: '/map', key: 'map', hero: /^map\.slab$/ },
   { n: 11, label: 'Map Wind', route: '/map', key: 'map', hero: /^map\.slab$/ },
   { n: 12, label: 'Map Cloud', route: '/map', key: 'map', hero: /^map\.slab$/ },
-  { n: 13, label: 'Storm', route: '/storm', key: 'storm', hero: /^storm\.sculpture$/ },
-  { n: 14, label: 'Warning', route: '/warning', key: 'storm', hero: /^storm\.sculpture$/ },
+  { n: 13, label: 'Storm', route: '/storm', key: 'storm', hero: /^storm\.sculpture\.(iphone\.)?\w+$/ },
+  { n: 14, label: 'Warning', route: '/warning', key: 'storm', hero: /^storm\.sculpture\.(iphone\.)?\w+$/ },
   { n: 15, label: 'Search', route: '/search', key: 'now', hero: /^now\.sculpture$/ },
   { n: 16, label: 'Places', route: '/places', key: 'places', hero: /^places\.(plate|dome)\./ },
 ];
