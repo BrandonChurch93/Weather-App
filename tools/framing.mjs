@@ -21,7 +21,7 @@
 // are placed by the staged slab and seen by the staged camera (`landBox`). tests/tools-framing-land.test.ts recomputes them
 // from the land's data.
 //
-// HOW IT COUNTS, and what that is worth.
+// HOW IT COUNTS, and what that is worth (the counting and its settings are tools/lib/framing-count.mjs).
 // - The picture is drawn at the reference frame's size in CSS px, so every
 //   figure is in the units of section 12.
 // - Horizon: in every second column, the row with the largest step of
@@ -38,7 +38,13 @@
 //   stretch counts when it is at least RUN_PX long and touches the config's
 //   box. From the box it grows outward and stops at the first quiet QUIET_PX.
 //   The blur spreads an edge over its own width, so each end of a stretch is
-//   then put on the picture's steepest step within BLUR_PX inside it. A side
+//   then put on the hero's own outline within BLUR_PX inside it: counted from
+//   the sky, the first place where the picture steps by the loud step and by
+//   at least OUTLINE_SHARE of the steepest step of that reach, at the steepest
+//   px of that one climb or fall. (Until Dec 8, 2026 it was the steepest step
+//   of the reach: on glass that is the wall's inner edge, a few px inside the
+//   hero's own side. tests/tools-framing-finder.test.mjs holds it on approved
+//   iPhone 08.) Where nothing steps so, the steepest place stands. A side
 //   is the outermost such place over the rows (or columns) of the box (the
 //   OUTER_SHARE percentile, so a few stray lines do not set it), in edge
 //   coordinates: the first hero pixel on the left and top, one past the last
@@ -65,25 +71,10 @@ import { launch } from './lib/browser.mjs';
 import { labelOf, markLine, treeMark } from './lib/build-mark.mjs';
 import { readJson, ROOT } from './lib/facts.mjs';
 import { heroBox, landSeen, objectCorners } from './lib/framing-box.mjs';
+import { countPixels, setOf } from './lib/framing-count.mjs';
 import { cutAtFrame, NO_HERO, SCREENS } from './lib/framing-screens.mjs';
 
-const HORIZON_REACH_PX = 40;
 const WEAK_AGREE = 0.35;
-/** How far a side may grow past the config's box: a share of the box's width, and at least this many px. */
-const EDGE_REACH_SHARE = 0.2;
-const EDGE_REACH_LEAST_PX = 24;
-/** The blur of a row that stands for its sky and sea: this many px each way, CSS px. */
-const BLUR_PX = 12;
-/** The lead's rule: a run of at least 12 px, stopped at the first quiet 6 px. */
-const RUN_PX = 12;
-const QUIET_PX = 6;
-/** A colour channel's step (of 255) over the row's sky that counts as loud, and the factor it is tried larger and smaller by. */
-const CONTRAST_STEP = 12;
-const FIRM_TIMES = 1.5;
-/** CSS px: how far a firm side may move between the three steps. */
-const FIRM_PX = 2;
-const OUTER_SHARE = 0.03;
-const LEAST_LINES = 5;
 /** The crop for marking a side by hand: CROP_MARGIN_PX each way across the config's side and CROP_ALONG_PX each way along it, drawn CROP_TIMES larger, a ruler line every GRID_PX and a figure every GRID_LABEL_PX (CSS px of the reference frame). */
 const CROP_MARGIN_PX = 40;
 const CROP_ALONG_PX = 80;
@@ -166,8 +157,11 @@ function standInBox(frame, screen, size) {
   return screen.cut ? cutAtFrame(box, size) : box;
 }
 
-/** Runs in the page: counts pixels on one picture drawn at the frame's size. */
-function countInPage({ url, width, height, seed, box, set }) {
+/**
+ * Runs in the page: draws one picture at the frame's size and counts its pixels. The counting is tools/lib/framing-count.mjs,
+ * handed over as its own text (`count`), so a test runs the same lines in Node with no page.
+ */
+function countInPage({ url, width, height, seed, box, set, count }) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onerror = () => reject(new Error('picture did not load'));
@@ -178,94 +172,7 @@ function countInPage({ url, width, height, seed, box, set }) {
       context.imageSmoothingQuality = 'high';
       context.drawImage(image, 0, 0, width, height);
       const data = context.getImageData(0, 0, width, height).data;
-      const at = (x, y) => { const i = (y * width + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
-      const light = (x, y) => { const [r, g, b] = at(x, y); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-      const median = (list) => { const sorted = [...list].sort((a, b) => a - b); return sorted.length ? sorted[Math.floor(sorted.length / 2)] : null; };
-      const out = { horizon: null, box: null };
-
-      if (seed !== null) {
-        const rows = [];
-        for (let x = 0; x < width; x += 2) {
-          let best = -1; let bestRow = null;
-          for (let y = Math.max(3, Math.round(seed) - set.horizonReach); y <= Math.min(height - 4, Math.round(seed) + set.horizonReach); y += 1) {
-            const step = Math.abs(light(x, y) + light(x, y + 1) + light(x, y + 2) - light(x, y - 1) - light(x, y - 2) - light(x, y - 3));
-            if (step > best) { best = step; bestRow = y; }
-          }
-          rows.push({ x, row: bestRow });
-        }
-        const row = median(rows.map((one) => one.row));
-        out.horizon = {
-          row,
-          left: median(rows.filter((one) => one.x < width / 4).map((one) => one.row)),
-          right: median(rows.filter((one) => one.x >= (3 * width) / 4).map((one) => one.row)),
-          agree: rows.filter((one) => Math.abs(one.row - row) <= set.horizonPx).length / rows.length,
-        };
-      }
-
-      if (box) {
-        const reach = Math.max(set.edgeLeast, Math.round(set.edgeShare * (box.x1 - box.x0)));
-        const bx0 = Math.round(box.x0); const bx1 = Math.round(box.x1); const by0 = Math.round(box.y0); const by1 = Math.round(box.y1);
-        const gx0 = Math.max(0, bx0 - reach); const gx1 = Math.min(width, bx1 + reach); const gy0 = Math.max(0, by0 - reach); const gy1 = Math.min(height, by1 + reach);
-        const gw = gx1 - gx0; const gh = gy1 - gy0;
-        // The local contrast of every pixel of the grown box: its colour against a copy of its own row blurred over set.blur px each way.
-        const contrast = new Float32Array(gw * gh);
-        const raw = new Float32Array(gw * gh);
-        for (let y = gy0; y < gy1; y += 1) {
-          const sums = [new Float64Array(width + 1), new Float64Array(width + 1), new Float64Array(width + 1)];
-          for (let x = 0; x < width; x += 1) { const p = at(x, y); for (let i = 0; i < 3; i += 1) sums[i][x + 1] = sums[i][x] + p[i]; }
-          for (let x = gx0; x < gx1; x += 1) {
-            const from = Math.max(0, x - set.blur); const to = Math.min(width, x + set.blur + 1);
-            const p = at(x, y);
-            let most = 0;
-            for (let i = 0; i < 3; i += 1) most = Math.max(most, Math.abs(p[i] - (sums[i][to] - sums[i][from]) / (to - from)));
-            contrast[(y - gy0) * gw + (x - gx0)] = most;
-            raw[(y - gy0) * gw + (x - gx0)] = light(x, y);
-          }
-        }
-        // One line (a row or a column of the grown box): the stretch of loud pixels that touches the box, [first, one past last], or null.
-        // A blur spreads an edge over its own width, so each end is then put on the steepest step of the picture within set.blur px inside it.
-        const stretch = (read, light1, length, b0, b1, step) => {
-          let first = null; let last = null; let start = null; let quiet = 0; let end = null;
-          const close = () => { if (start !== null && end - start >= set.run && end > b0 && start < b1) { if (first === null || start < first) first = start; if (last === null || end > last) last = end; } start = null; };
-          for (let i = 0; i < length; i += 1) {
-            if (read(i) > step) { if (start === null) start = i; end = i + 1; quiet = 0; } else if (start !== null) { quiet += 1; if (quiet >= set.quiet) close(); }
-          }
-          close();
-          if (first === null) return null;
-          const steepest = (from, to) => { let best = -1; let where = from; for (let i = Math.max(1, from); i <= Math.min(length - 1, to); i += 1) { const d = Math.abs(light1(i) - light1(i - 1)); if (d > best) { best = d; where = i; } } return where; };
-          return [first === 0 ? 0 : steepest(first, first + set.blur), last === length ? length : steepest(last - set.blur, last)];
-        };
-        const skyless = new Uint8Array(gh);
-        const measure = (step) => {
-          const lefts = []; const rights = []; const tops = []; const bottoms = [];
-          for (let y = Math.max(by0, gy0); y < Math.min(by1, gy1); y += 1) {
-            if (skyless[y - gy0]) continue;
-            const found = stretch((i) => contrast[(y - gy0) * gw + i], (i) => raw[(y - gy0) * gw + i], gw, bx0 - gx0, bx1 - gx0, step);
-            if (found) { lefts.push(found[0] + gx0); rights.push(found[1] + gx0); }
-          }
-          for (let x = Math.max(bx0, gx0); x < Math.min(bx1, gx1); x += 1) {
-            const found = stretch((i) => contrast[i * gw + (x - gx0)], (i) => raw[i * gw + (x - gx0)], gh, by0 - gy0, by1 - gy0, step);
-            if (found) { tops.push(found[0] + gy0); bottoms.push(found[1] + gy0); }
-          }
-          const outer = (list, dir) => { if (list.length < set.leastLines) return null; const sorted = [...list].sort((a, b) => (a - b) * dir); return sorted[Math.floor(sorted.length * set.outerShare)]; };
-          return { x0: outer(lefts, 1), x1: outer(rights, -1), y0: outer(tops, 1), y1: outer(bottoms, -1), lines: { x0: lefts.length, x1: rights.length, y0: tops.length, y1: bottoms.length } };
-        };
-        const tries = [measure(set.contrastStep / set.firmTimes), measure(set.contrastStep), measure(set.contrastStep * set.firmTimes)];
-        const skylessRows = skyless.reduce((a, b) => a + b, 0);
-        const side = (name, limit, frameLimit) => {
-          const places = tries.map((one) => one[name]);
-          const at2 = places[1];
-          const lines = tries[1].lines[name];
-          if (at2 === null) return { at: null, why: skylessRows > gh / 2 ? 'weak: no sky beside the hero in its rows' : 'weak: too few lines found a run', lines };
-          if (at2 === frameLimit) return { at: at2, why: 'weak: cut by the frame', lines };
-          if (at2 === limit) return { at: at2, why: 'weak: did not stop inside the reach', lines };
-          const moved = places.some((p) => p === null) ? Infinity : Math.max(...places) - Math.min(...places);
-          if (moved > set.firmPx) return { at: at2, why: `weak: moves ${Number.isFinite(moved) ? moved : 'out of sight'} px with the step`, lines };
-          return { at: at2, why: 'firm', lines };
-        };
-        out.box = { x0: side('x0', gx0, 0), x1: side('x1', gx1, width), y0: side('y0', gy0, 0), y1: side('y1', gy1, height), reach };
-      }
-      resolve(out);
+      resolve(new Function(`return (${count})`)()({ data, width, height, seed, box, set }));
     };
     image.src = url;
   });
@@ -302,7 +209,7 @@ try {
     pictures[`${layout} ${screen.n}`] = url;
     const counted = await page.evaluate(countInPage, {
       url, width: size.width, height: size.height, seed: held.horizonY, box: held.box,
-      set: { horizonReach: HORIZON_REACH_PX, horizonPx: config.framing.horizonPx, edgeShare: EDGE_REACH_SHARE, edgeLeast: EDGE_REACH_LEAST_PX, blur: BLUR_PX, run: RUN_PX, quiet: QUIET_PX, contrastStep: CONTRAST_STEP, firmTimes: FIRM_TIMES, firmPx: FIRM_PX, outerShare: OUTER_SHARE, leastLines: LEAST_LINES },
+      set: setOf(config.framing.horizonPx), count: countPixels.toString(),
     });
     if (crop && held.box && ['x0', 'x1', 'y0', 'y1'].includes(crop.side)) {
       const upright = crop.side[0] === 'x';
