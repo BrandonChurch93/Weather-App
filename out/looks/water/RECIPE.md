@@ -38,6 +38,17 @@ water read from the mirror target.
    texture (`ringStamps` in `rings.ts`, `RING_VERT`, `RING_FRAG`, `RINGS`, `HOLLOW`) and the sea reads it
    with its waves. No second mechanism. A crown is one band per landing (`CROWN_VERT`, `CROWN_FRAG`,
    `CROWN`), lit by the frame's light, and by the bolt's foot where a strike is lit (`CROWN.nearFoot`).
+   THE RINGS AT THE FEET (`feet.ts`, `FEET`; the lead's ruling of Dec 7, 9:24 PM MT and Dec 8, 12:22 AM MT).
+   What stands in the sea (the parts named in `FEET.parts`, today the week's seven pillars) sends rings from
+   its foot by one more stamp of the same ring maker: its material, its shape, the same slope texture, drawn
+   in the stamp pass by a flag read once a frame (`feetHere`, beside `rainHere`; the seam is the world's).
+   Two packets a beat at each foot (`perLoop` 16 a loop), each of 2 broad soft crests `crestGapM` 0.07 m
+   apart; `heightM` 0.0055, 0.013, 0.009 and `reachM` 0.2, 0.2, 0.12 m on Desktop, iPad and iPhone, fitted to
+   approved 03; a hollow about the rim that never fills (`dark`: 0.06 m, depth 0.6). The feet's places are read
+   off the frame's objects, never kept; the stamps close on the loop and use no clock. A frame with no feet
+   draws nothing more. To make it again: put a part's name in `FEET.parts`; its box gives the foot's place and
+   rim. Carried as differences: the picture's three or four rings for our two; the bright lip where the water
+   climbs the glass; the dark shelf under the row is the week's, not the rings'.
 6. THE PLATE OF ICE (`ice.ts`, `ICE_PLATE`). A body that lies in the sea is drawn by the sea itself: masks
    worked where the ray meets the plate's top (`thick` over the water), the waves' slope held (`rigid`), the
    ice's own colour from the frame's light (`fill`, `key`, `albedo`), frost by the world's noise at two sizes
