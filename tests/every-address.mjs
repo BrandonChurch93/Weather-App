@@ -406,9 +406,10 @@ await withApp(async ({ browser, origin }) => {
     // Fault 154's tail (the lead's ruling of Dec 7, 2026, 12:40 PM MT): while no door is walked behind a cover the
     // first frame makes everything in one draw, and this live page holds the thread until it has. MEASURED on the
     // build machine (it draws in software): about 34 s on tree e85ebaf9, 11 s on gate 2's build (tree a3090d58), 3 s
-    // with the caller of the doors in. The wait was 60 s on the head without the caller; the caller is in this head
-    // (src/app/warm.ts and main.tsx walk the doors behind the cover), so the wait is 30 s again, and the seconds are
-    // printed, so the next growth is seen before it is red.
+    // with the caller of the doors in. The wait was 60 s for the gate on tree e85ebaf9; with the sky's door head in
+    // the tree (take 41, c035bead) it is 30 s again by the lead's ruling, and with the caller of the doors in this
+    // head (src/app/warm.ts and main.tsx walk the doors behind the cover) it stays 30 s; the seconds are printed, so
+    // the next growth is seen before it is red.
     const askedAt = Date.now();
     await page.goto(`${origin}${leveled('/index.html#/map')}`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 30000 });
