@@ -19,19 +19,12 @@ import type { MoonShape, StarShape } from './geometry';
  */
 export const STAND_IN_ICON_BOX_DRAWS = true;
 /**
- * STAND-IN, flagged (part `icon-codes-not-made`, unit `icons`; the lead's order of Dec 6, 2026, 12:44 AM MT): an hour
- * whose icon code this folder does not make showed nothing, in the hours' list and on the hour ring (sunny by day gave
- * six suns and gaps; fog's, the blizzard's and a cloudy night's lists stood empty). The kit's rule is that a thing not
- * yet built shows a named stand-in, never nothing. So every icon code (`ICON_CODE`: I01 to I39, the codes of
- * src/data/codes.ts) that is not in `DRAWN_CODES` draws ONE body, the same for all of them: a plain bead of this
- * folder's pale glass (`NOT_MADE`), still, with no light of its own, in one draw. It says nothing of the weather; each
- * drawer's info() lists the codes it stood for (`standIns`). Struck code by code as each is made.
+ * The stand-in for the icon codes not made (part `icon-codes-not-made`, unit `icons`; the lead's order of Dec 6, 2026, 12:44 AM MT: one plain bead of pale glass for every code this folder did not
+ * make) ENDED Dec 8, 2026, 4:08 AM MT with the last of the 24 codes (I08): every icon code of src/data/codes.ts (I01 to I39) is in `DRAWN_CODES` and has a make of its own. Its flag, its bead
+ * and its path are out of the code (tests/small-standin.test.ts holds that every code the data layer names is made); a name that is no made code draws nothing.
  */
-export const STAND_IN_CODES_NOT_MADE = true;
 /** What an icon code looks like (kit/spec/SCREENS.md: icons are named by icon code, I01 to I39, glyphs by a name). */
 export const ICON_CODE = /^I\d\d$/;
-/** The stand-in bead: its radius as a share of the span, and its faces round and up. */
-export const NOT_MADE = { radius: 0.28, round: 16, up: 8 } as const;
 /** The reduced forms of MOTION 4.4, 4.5 and 7.1 (M10), where the tables give a number: the bars slide half the distance, the moon's gleam is half as bright, the ribbons' light makes 1 pass a loop, and the still needle's tip and the still half sun show a light once per loop. */
 export const REDUCED = { barsShare: 0.5, gleamShare: 0.5, ribbonPasses: 1, tip: { amount: 0.8, radius: 0.03 }, dome: { amount: 0.5, radius: 0.12 } } as const;
 
@@ -51,15 +44,14 @@ export const KEPT_PX_STEP = 0.5;
 /**
  * The door behind the preloader (./door.ts; kit/FAULTS.md 162). A program does not read a body's width, so the door asks a
  * code's dresses at one width for each size: `smallPx` (under SMALL_PX) and `mediumPx` (over it), `metresAPx` the span
- * that goes with a px there (any; no text reads it). `iconCodes`: how many icon codes there are to look through for one
- * this folder does not make (src/data/codes.ts numbers them I01 on). `titleCodes`: the codes the Moon page's title
+ * that goes with a px there (any; no text reads it). `titleCodes`: the codes the Moon page's title
  * glyph is drawn from, mirrored (./index.ts: the shape `title`). `ringM`: a radius for the ring's own bodies' dresses,
  * the stage's own today; the test holds that the tube's bend at the stage's radius is over the glass's floor, so no
  * text reads it. `looks`: how many of the dresses a drawer can ever wear the door looks at in one call where it has
  * nothing to make (a look builds no mesh). `through`: how much of a body stands in the door's draw of it not whole (any
  * share under 1: no pixel is drawn).
  */
-export const DOOR = { smallPx: 30, mediumPx: 64, metresAPx: 0.001, iconCodes: 40, titleCodes: ['clear-night', 'I06'], ringM: 0.22, looks: 16, through: 0.5 } as const;
+export const DOOR = { smallPx: 30, mediumPx: 64, metresAPx: 0.001, titleCodes: ['clear-night', 'I06'], ringM: 0.22, looks: 16, through: 0.5 } as const;
 /** MOTION 5: a glyph's moving part travels no more than this share of its width. */
 export const GLYPH_TRAVEL_MOST = 0.08;
 /** MOTION 4.2: the square stands for 0.80 m; a thing falls 0.23 m under the cloud and fades over the last fifth. */
@@ -183,7 +175,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'I16', 'I31', 'I04', 'I02', 'I36', 'I33', 'I35', 'I18', 'I19', 'I26', 'I37', 'I38', 'I10', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'I16', 'I31', 'I04', 'I02', 'I36', 'I33', 'I35', 'I18', 'I19', 'I26', 'I37', 'I38', 'I10', 'I08', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -441,6 +433,15 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * LOOKED AT on the full moon's night (`view=now&kind=full_moon&time=23:00`, frame 630, every I39 drawn as the code; Desktop list 51 px, the iPhone ring's middle hour 112 px, beside the cut).
  * NOT the picture's: at that hour the moon is dark glass with a thin line (a moon's own light is shown by the hour's share, ./ownlight.ts; I06 itself draws so on that page) where the cut's is
  * clear glass with a bright warm rim; on the list hardly more than a horn's tip shows over the cloud; the cloud is the matte cloud of the other codes.
+ * Mostly clear night (I08, Free mostly-clear-night; first made Dec 8, 2026, 3:55 to 4:10 AM MT, the last of the 24; MOTION 4.5, small: gleam crosses; "Moon first, a cloud passing by"): the
+ * clear night's own moon (I06's first piece, `live`: its gleam crosses as in its own hour, and the cloud's light stands), turned by the row's sixth number, degrees, about its own middle, behind
+ * the cloudy hour's cloud, small and low to the right. MEASURED with the same tool: the cut's crescent's outer limb a circle of 0.437 about (-0.051, -0.003), its box x -0.491 to about 0.17, y
+ * -0.439 to 0.441, its horns' line about 2 degrees off the upright (the clear night's own cut: 16; ours 16 on the list and 28 on the ring: so the turn, -20); its cloud x -0.12 to 0.50, y -0.42
+ * to -0.07. Ours by the meshes' boxes: the list's moon x -0.507 to 0.243, y -0.483 to 0.526; the ring's x -0.462 to 0.181, y -0.401 to 0.354 (the list's moon is 1.3 times the ring's in its
+ * box, as the pictures have the clear night's, and one row holds one size: the list's stands 0.13 taller than the cut's, the ring's 0.12 shorter); the cloud x -0.129 to 0.504, y -0.413 to -0.049
+ * on the list. LOOKED AT as I10, two rounds (unturned: the lower horn ran right under the cloud; turned: the cloud sits in the crescent's hollow as on the cut).
+ * NOT the picture's: the moon at that hour is dark glass with a thin line and a pale gleam where the cut's is clear glass with a bright warm rim; the cloud is the matte cloud, drawn after the
+ * moon, so the horn behind it does not show through as on the cut.
  * MEASURED with the same tool (alpha 128 and over by rows 24 px apart, and circles through the outline by RANSAC at 1.5 px for the moon; 1 span 426 px, from the icon's middle): thunder-sun's cloud
  * x -0.46 to 0.37, top 0.33, foot -0.16; its sun's ball about (0.168, 0.248), radius 0.16; its bolt x -0.176 to 0.05, y -0.16 to -0.514. thunder-night's cloud x -0.458 to 0.30, top about 0.35,
  * foot -0.09; its moon's outer limb a circle of 0.224 about (0.254, 0.289), the inner 0.168 to 0.180 about (0.39, 0.32); its bolt x -0.188 to 0.021 at its widest, down to -0.514.
@@ -451,6 +452,7 @@ export const SUN_BEHIND = {
   I18: { first: ['I03', 0.78, 0.035, 0.17, -0.095], cloud: 0.83, up: 0.085, x: -0.045, bolt: [0.85, -0.063, -0.327], frost: 0.1 },
   I19: { first: ['crescent', 0.827, 0.254, 0.289, -0.1], cloud: 0.758, up: 0.13, x: -0.079, bolt: [0.92, -0.085, -0.312], frost: 0.1, look: [0.3, 0] },
   I10: { first: ['I09', 0.62, 0.11, 0.05, -0.174], cloud: 0.99, up: -0.066, x: -0.006 },
+  I08: { first: ['I06', 0.96, -0.1, -0.024, -0.1, -20], cloud: 0.62, up: -0.25, x: 0.19, live: true },
 } as const;
 export const UNDER = {
   I20: { cloud: 0.93, up: 0.24, size: 0.125, at: [[-0.01, -0.39], [-0.32, -0.19], [0.3, -0.29]], flake: true },
@@ -538,7 +540,7 @@ export const ICICLES = { cloud: 0.96, up: 0.25, at: [[-0.254, 0.04, 0.524], [-0.
  * 0.2 of the span behind its cloud toward the frame's middle, and under it; on the sight line 62, its top 0.235 of the span up against the cut's 0.25 (MEASURED on the Desktop's list, frame 630).
  * Since Dec 8, 2026, 3:30 AM MT the two storms with a body behind the cloud as well (I18, I19): the same making.
  */
-export const ON_SIGHT = ['I28', 'I29', 'I39', 'I04', 'I02', 'I14', 'I15', 'I16', 'I18', 'I19', 'I37', 'I38', 'I10'] as const;
+export const ON_SIGHT = ['I28', 'I29', 'I39', 'I04', 'I02', 'I14', 'I15', 'I16', 'I18', 'I19', 'I37', 'I38', 'I10', 'I08'] as const;
 export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34, bars: [{ x: 0, y: -0.08, half: 0.514, tube: 0.075 }, { x: 0.176, y: -0.317, half: 0.232, tube: 0.056 }] } as const;
 /**
  * Full moon (I39, Free full-moon; first made Dec 7, 2026, 10:07 PM MT, the eighth of the 24 codes, the first of the eight plate codes). The FAMILY's own make, by its yes of Dec 7, 2026, 8:19 PM MT
