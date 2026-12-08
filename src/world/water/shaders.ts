@@ -112,7 +112,14 @@ ${PANS_LIST_GLSL}${SLUSH_PADS_GLSL}${ICE_PLATE_EDGE_GLSL}void main(){
     float tapB = clamp(log2(max(reach / float(FOOTB) / uTile.w, 1.0)), 0.0, top);
     vec2 slA = vec2(0.0), slB = vec2(0.0);
     for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * uTile.x, tapA).rg - 0.5;
+    // The fine set's inner and outer reads stand to either side of the line (see settings, footAcross). With two
+    // reads both sides are 0, so the old read stands there and such a layout pays nothing for it.
+#if FOOTB > 2
+    vec2 zig = vec2(-along.y, along.x) * (uTile.w * exp2(tapB) * ${f(WATER.footAcross, 2)});
+    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach) + zig * (abs(float(j) - 0.5 * float(FOOTB - 1)) - 0.25 * float(FOOTB))) * uTile.y, tapB).ba - 0.5;
+#else
     for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach)) * uTile.y, tapB).ba - 0.5;
+#endif
     vec2 chop = mix(uChop, uCloseChop, close); // see settings, closeChop
     vec2 sl = (slA * (chop.x / float(FOOTA)) + slB * (chop.y / float(FOOTB))) / ${f(WATER.tileGain, 2)};
     // D227, the short crests (see settings, crestAcross): a face turned across the view, toward the sun's side, shows
@@ -354,7 +361,8 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       float face = max(dot(nR, L.sunDir), 0.0) / max(L.sunDir.y, ${f(WATER.steepCam.sunLow)}); // 1 on the level sea
       vec3 sunLit = L.sun * (uSteepLight.x * safePow(side, ${f(WATER.steepCam.sidePow[0], 3)})), skyLit = L.zenith * (uSteepLight.y * turned);
       float bend = dot(sunLit + skyLit, sunLit + skyLit) * ${f(1 / (WATER.steepCam.knee * WATER.steepCam.knee))}; // by the level sea's light, so the waves keep their relief
-      col += steepCam * (1.0 - m.a) * (sunLit * safePow(face, ${f(WATER.steepCam.sharp, 3)}) + skyLit * safePow(faceSky, ${f(WATER.steepCam.sharp, 3)})) * inversesqrt(sqrt(1.0 + bend * bend));
+      bend = inversesqrt(sqrt(1.0 + bend * bend)); // what the knee keeps; what it folds away takes the deep sea's hue
+      col += steepCam * (1.0 - m.a) * (sunLit * safePow(face, ${f(WATER.steepCam.sharp, 3)}) + skyLit * safePow(faceSky, ${f(WATER.steepCam.sharp, 3)})) * bend * mix(vec3(1.0), uDeep * (${f(WATER.steepCam.hue[0], 2)} / max(uDeep.g, 1e-4)), min((1.0 - bend) * ${f(WATER.steepCam.hue[1], 2)}, 1.0));
     }
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
     // The pans of ice (./pans.ts): the crust of frost on each, its bright lip and the water line round it; nothing read with no pans.${PANS_COLOUR_GLSL}    // The pads of slush (./slush.ts): each a low mound of snow afloat, its water line and its image; nothing read with no fall.${SLUSH_COLOUR_GLSL}    // The plate of ice (./ice.ts): its own pale colour over the wet face, and the water line round it.${ICE_PLATE_COLOUR_GLSL}    // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
