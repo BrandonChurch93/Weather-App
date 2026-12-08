@@ -118,9 +118,15 @@ test('the gate asks it: `npm run gate -- --phase 2 --owed` prints what this head
   assert.match(text, /flag\('owed'\)/, "tools/gate.mjs does not know `--owed`");
   assert.match(text, /gateCountLine\(phase, lines\)/, "the gate's count line is not the one that counts a script not owed apart");
   const { owedNow, owedLine } = await lib();
+  // The tree is read on both sides of the gate's own reading: in a whole gate other tests write files into the tree while
+  // this one runs, and a file that lands between two readings changes the count of paths (seen once, Dec 8, 2026: the gate
+  // said 43 paths, the reading after it 45). The gate's words must be those of the tree as it stood before or after.
+  const words = () => `${owedNow(ROOT).map(owedLine).join('\n')}\n`;
+  const before = words();
   const done = spawnSync(process.execPath, [join(ROOT, 'tools', 'gate.mjs'), '--phase', '2', '--owed'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
+  const after = words();
   assert.equal(done.status, 0, done.stderr + done.stdout);
-  assert.equal(done.stdout, `${owedNow(ROOT).map(owedLine).join('\n')}\n`);
+  assert.ok(done.stdout === before || done.stdout === after, `the gate's words are neither the tree's before nor after:\n${done.stdout}\nbefore:\n${before}\nafter:\n${after}`);
   assert.match(done.stdout, /^(OWED|NOT OWED) +a tap or a key in the opening, and under the cover \(node tests\/opening-tap\.mjs\): /);
   // Another base by word.
   const other = spawnSync(process.execPath, [join(ROOT, 'tools', 'gate.mjs'), '--phase', '2', '--owed', '--base', 'origin/lead/none'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
