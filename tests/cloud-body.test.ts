@@ -573,7 +573,7 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
     expect(FOG.section).toBeGreaterThanOrEqual(1); // never shorter than the way straight through
     expect(bodyLen(scene)).toBe(s.length() * scene.scale); expect(bodyLen(scene, 1e9)).toBe(s.length() * scene.scale);
     // No other row has a section: the mist and the tower march their hull's diagonal, as they did.
-    for (const [name, row] of Object.entries(VAPOUR.bodies)) if (!row.long) expect(row.section, name).toBeUndefined(); // a row drawn long is a bank and is crossed as the fog's is (the hot haze and the cold sea smoke, Dec 8)
+    for (const [name, row] of Object.entries(VAPOUR.bodies)) if (!row.long && !row.across) expect(row.section, name).toBeUndefined(); // a row drawn long is a bank and is crossed as the fog's is (the hot haze and the cold sea smoke, Dec 8: long by their box's form, `across`)
     const mist = bodyScene(shape(0.4, 0.1, 0.04), MIST);
     expect(bodyLen(mist, MIST.section)).toBe(mist.hull.size.length() * mist.scale);
   });
@@ -709,9 +709,10 @@ describe("the vapour's bank: it stands in its box, is crossed through its sectio
 describe("the vapour's haze off the hot sea and smoke off the cold one: rows of heaps on the floor of the box handed", () => {
   // The boxes as the stage hands them on Desktop Now (src/scenes/hot/settings.ts HAZE through inAir: 4 sculpture widths wide, a tenth of the
   // sculpture's top high, 1 width deep; src/scenes/cold/settings.ts SEA_SMOKE through farAway: 100 degrees wide and 2 degrees high at 60 m,
-  // 0.02 of that deep), and each again at three times its size, so that no number here is a size of a box's own. The second keeps the
-  // first's form: a row's `long` is fitted to the form of the box it is handed, and a box of another form asks another (as the fog's).
-  const BOXES: Record<string, [number, number, number][]> = { 'hot-haze': [[1.54, 0.06, 0.385], [4.62, 0.18, 1.155]], 'cold-sea-smoke': [[143.01, 2.095, 1.2], [429.03, 6.285, 3.6]] };
+  // 0.02 of that deep), then the boxes the lead ruled on Dec 8, 2026, 5:22 AM MT (hot 100 degrees by 2.48 at 20 m, cold 100 by 3.8 at 60 m),
+  // then a box of ANOTHER FORM altogether (15 and 12 times as wide as high, against 26 to 68): a row follows any box, because its fineness
+  // and its length are reckoned from the box's own form (`high`, `across`; the lead's order of 5:27 AM), and no number here is a box's own.
+  const BOXES: Record<string, [number, number, number][]> = { 'hot-haze': [[1.54, 0.06, 0.385], [47.67, 0.866, 1.2], [3, 0.2, 1]], 'cold-sea-smoke': [[143.01, 2.095, 1.2], [143.01, 3.985, 3.6], [60, 5, 4]] };
   const names = Object.keys(BOXES);
   it('each is a row with a kind of its own and is registered as a part by its own name', () => {
     const made: string[] = [];
@@ -720,12 +721,12 @@ describe("the vapour's haze off the hot sea and smoke off the cold one: rows of 
   });
   it('every heap stands on the floor of the box handed and whole inside it across and in height, as it is drawn; the row begins and ends with a heap of next to no size and its places are evenly apart, so its masses step', () => {
     for (const name of names) for (const box of BOXES[name]) {
-      const row = VAPOUR.bodies[name], lobes = bodyShapeOf(object(box), row.masses!).lobes;
+      const row = VAPOUR.bodies[name], made = bodyShapeOf(object(box), row.masses!), lobes = made.lobes, drawn = bodyScene(made, row);
       expect(lobes.length, name).toBe(BODY_LOBES);
       lobes.forEach(([x, y, , r], i) => {
         if (i % (BODY_LOBES - 1)) expect(y - r * (row.flat ?? 1), name).toBeCloseTo(-box[1] / 2, 9); // the six that are the body; the two of no size stand at the box's middle height, as the bank's
         expect(y + r * (row.flat ?? 1), name).toBeLessThanOrEqual(box[1] / 2 + 1e-9);
-        expect(Math.abs(x) + r * (row.long ?? 1), name).toBeLessThanOrEqual(box[0] / 2);
+        expect(Math.abs(x) + r * drawn.long, name).toBeLessThanOrEqual(box[0] / 2);
         if (i > 0) expect(x - lobes[i - 1][0], name).toBeCloseTo(lobes[1][0] - lobes[0][0], 9);
       });
       const radii = lobes.map((l) => l[3]), full = radii.slice(1, -1);
@@ -733,7 +734,27 @@ describe("the vapour's haze off the hot sea and smoke off the cold one: rows of 
       // The row's top is uneven: the heaps are not of one height, and the least is no stub.
       expect(Math.min(...full), name).toBeLessThan(0.85 * Math.max(...full)); expect(Math.min(...full), name).toBeGreaterThan(0.5 * Math.max(...full));
       // As drawn, each heap reaches past the middle of the next: the row is one body, not a row of lenses apart.
-      for (let i = 1; i < BODY_LOBES - 2; i += 1) expect((radii[i] + radii[i + 1]) * row.long!, name).toBeGreaterThan(lobes[i + 1][0] - lobes[i][0]);
+      for (let i = 1; i < BODY_LOBES - 2; i += 1) expect((radii[i] + radii[i + 1]) * drawn.long, name).toBeGreaterThan(lobes[i + 1][0] - lobes[i][0]);
+    }
+  });
+  it('a row follows any box: its read is as fine against the body\'s height and its heaps reach the same share of the width in a box of every form, and on the boxes first handed it is the row fitted by hand (3752aad1) within a hundredth', () => {
+    const FITTED: Record<string, [number, number]> = { 'hot-haze': [12, 7], 'cold-sea-smoke': [40, 16] }; // `grain` and `long` as fitted by eye to the first boxes
+    for (const name of names) {
+      const row = VAPOUR.bodies[name], scenes = BOXES[name].map((box) => bodyScene(bodyShapeOf(object(box), row.masses!), row));
+      expect(row.high, name).toBeGreaterThan(0); expect(row.across, name).toBeGreaterThan(0); expect(row.grain, name).toBeUndefined(); expect(row.long, name).toBeUndefined();
+      scenes.forEach((scene, i) => {
+        const [w, h] = BOXES[name][i];
+        expect(h / scene.scale, name).toBeCloseTo(row.high!, 12); // the box's height is `high` metres of the march, whatever its width
+        expect(scene.long * h / w, name).toBeCloseTo(row.across!, 12); // a heap as high as the box reaches `across` of its width each way
+        expect(scene.widthM, name).toBeCloseTo(scenes[0].widthM, 9); expect(scene.heightM, name).toBeCloseTo(scenes[0].heightM, 9); // so the march sees one body, the same across and in height, in a box of every form
+        expect(scene.long, name).toBeGreaterThan(1);
+      });
+      const [w, h] = BOXES[name][0], [grain, long] = FITTED[name], old = bodyScene(bodyShapeOf(object(BOXES[name][0]), row.masses!), { ...row, high: undefined, across: undefined, grain, long });
+      expect(Math.abs(scenes[0].scale / old.scale - 1), name).toBeLessThan(0.01); expect(Math.abs(scenes[0].long / old.long - 1), name).toBeLessThan(0.01);
+      expect(old.scale, name).toBeCloseTo(w / 0.6 / grain, 12); expect(h, name).toBeGreaterThan(0);
+      // The two forms the lead has ruled and a third: the read's tile is the same share of the row's spacing in each (a length of the read, a place of the row).
+      const tiles = scenes.map((scene, i) => VAPOUR.tileM * row.tile! * scene.scale * scene.long / BOXES[name][i][0]);
+      for (const t of tiles) expect(t / tiles[0], name).toBeCloseTo(1, 9);
     }
   });
   it('each is crossed through its section, travels by whole lengths a loop and marches small on a live page; neither is a lamp and neither has a dark foot', () => {

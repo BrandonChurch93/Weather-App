@@ -174,7 +174,7 @@ describe("the family's door behind the preloader: the week row's icons", () => {
 // and 1 program in its frame (MEASURED on 06f978e8; 0, 0, 0 with the frame's caller merged in a lab). The caller is the frame's commit d4034c89 (fault 154's head: "the caller of the world's doors by name"), held by
 // origin/agent/frame-layout-read alone when this was written. THIS LINE IS AN EXPECTED FAIL: it turns red when that commit lands on the tree. Then take `.fails` off this line and the fault is closed.
 describe('fault 1: the live page asks the doors by name before its first frame', () => {
-  it.fails('a line of src/app calls the world\'s door by name (turns when the frame\'s commit d4034c89, fault 154\'s head, lands)', () => {
+  it('a line of src/app calls the world\'s door by name (turns when the frame\'s commit d4034c89, fault 154\'s head, lands)', () => {
     const app = readdirSync('src/app').filter((name) => /\.tsx?$/.test(name)).map((name) => readFileSync(`src/app/${name}`, 'utf8')).join('\n');
     expect(app).toMatch(/\.warmPart\(/);
   });
