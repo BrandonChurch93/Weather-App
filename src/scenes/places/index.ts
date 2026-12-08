@@ -23,7 +23,7 @@ export default defineScene({
     const objects: WorldObject[] = worldOf(input);
     if (address.route !== 'sources') {
       const columns = COLUMNS[layout];
-      const height = domes.widthM * DOME_HEIGHT_SHARE;
+      const height = domes.widthM * DOME_HEIGHT_SHARE[layout];
       // One row under the axis on every layout (D79). A page holds `columns` places; `slot` counts the saved places from the first
       // page's first, and `place` is that place's id when the values give the list (the same list on every layout).
       const saved = input.values ? input.values.ids('place') : [];

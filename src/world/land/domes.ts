@@ -30,11 +30,18 @@ export function domeMesh(widthM: number, heightM: number) {
  */
 const PASSES: readonly PassName[] = ['mirror', GLASS_OVER_PASS as PassName];
 
-/** The drawer of the jars: one body, drawn once for each object of the part (every jar is the stage's one size). */
+/**
+ * The drawer of the jars: one body a height, drawn once for each object of the part. The stage's jar is lower on iPhone
+ * (its low make), and a window that crosses to it keeps the taller body beside the new one.
+ */
 export const domesPart: PartFactory = (context): PartDrawer => {
-  let dress: GlassDress | undefined;
+  const dresses = new Map<number, GlassDress>();
   const model = new Matrix4();
-  const bodyOf = (jar: WorldObject): GlassDress => (dress ??= dressGlass(context.renderer, domeMesh(jar.box[0], jar.box[1]), { body: 'shell', grade: DOMES.grade, wall: DOMES.wall }));
+  const bodyOf = (jar: WorldObject): GlassDress => {
+    let dress = dresses.get(jar.box[1]);
+    if (!dress) dresses.set(jar.box[1], (dress = dressGlass(context.renderer, domeMesh(jar.box[0], jar.box[1]), { body: 'shell', grade: DOMES.grade, wall: DOMES.wall })));
+    return dress;
+  };
   return {
     passes: PASSES,
     draw(pass) { for (const jar of pass.objects) bodyOf(jar).draw(pass, model.makeTranslation(...jar.at.position)); },
@@ -44,6 +51,6 @@ export const domesPart: PartFactory = (context): PartDrawer => {
       const jar = frame?.objects.find((object) => object.part === 'domes');
       return jar !== undefined && bodyOf(jar).warmBuffers();
     },
-    dispose() { dress?.dispose(); dress = undefined; },
+    dispose() { for (const dress of dresses.values()) dress.dispose(); dresses.clear(); },
   };
 };
