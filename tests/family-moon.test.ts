@@ -59,7 +59,7 @@ describe('the family: the half, the gibbous and the full moon on TODAY\'s plate 
       expect(clear.body).toBe('solid'); expect(clear.inner).toBeUndefined(); expect(clear.milk).toBeUndefined(); expect(clear.fire).toBeUndefined(); expect(clear.grade).toBe(GRADE[scale]);
       // The clear ball bends what lies behind it as a ball does (the sea's line turned over in the dark half): its leaving ray lands the glass's own reach for a small ball behind it, not a finger's.
       expect(clear.reachM).toBe(2.5); expect(clear.reachM).toBe(GLASS.smallReachM); expect(clear.blur).toBeUndefined();
-      expect(lit.inner).toEqual({ own: NIGHT_MOON.light.rgb }); expect(lit.milk).toBeUndefined(); expect(lit.fire).toBeUndefined(); expect(lit.grade).toBe(GRADE[scale]);
+      expect(lit.inner).toEqual({ own: scale === 'small' ? MOON_BALL.small.rgb : NIGHT_MOON.light.rgb }); expect(lit.milk).toBeUndefined(); expect(lit.fire).toBeUndefined(); expect(lit.grade).toBe(GRADE[scale]);
     }
   });
   it('the pearl is the right half on I37, more than half on I38 and the whole disc on I39, the same every time', () => {
@@ -90,6 +90,31 @@ describe('the family: the half, the gibbous and the full moon on TODAY\'s plate 
       expect(at(0.5).amount).toBeCloseTo(MOON_BALL.light.amount * MOON.gleam.gain, 9);
       // Under reduced motion the gleam is kept, half as bright (MOTION 2.5).
       expect(pearl.inner!.lights(1, { at: 0.5, share: MOON.gleam.reducedShare })[1].amount).toBeCloseTo(at(0.5).amount * MOON.gleam.reducedShare, 9);
+    }
+  });
+  it('at the small size the pearl is the cut\'s rose and whole: a wider, brighter bell in a warmer colour (the lead, Dec 8, 2026, 3:41 AM MT); the medium\'s and the Moon screen\'s stand', () => {
+    // By measure on the built page beside the cut (approved Free full-moon, face (232, 225, 225)): the iPhone ring's face (229, 222, 222), the Desktop list's (235, 228, 228).
+    expect(MOON_BALL.small).toEqual({ rgb: [0.45, 0.34, 0.34], radius: 1, amount: 1.25 });
+    const [red, green, blue] = MOON_BALL.small.rgb;
+    expect(red).toBeGreaterThan(green); expect(green).toBe(blue);
+    for (const code of MOON_BALL.codes) {
+      const core = SPAN * MOON_BALL.radiusShare * MOON_BALL.coreShare, small = moonBallPieces(code, SPAN, 'small')[1], medium = moonBallPieces(code, SPAN, 'medium')[1];
+      expect(small.inner!.own).toEqual([0.45, 0.34, 0.34]); expect(medium.inner!.own).toEqual(NIGHT_MOON.light.rgb);
+      const [bell] = small.inner!.lights(1), [was] = medium.inner!.lights(1);
+      expect(small.inner!.lights(1)).toHaveLength(1);
+      // The bell as wide as the pearl (at 0.8 the left third fell dark and the full moon read as a phase), brighter; at the place it had.
+      expect(bell.radiusM).toBeCloseTo(core, 9); expect(bell.amount).toBe(1.25); expect(bell.at).toEqual(was.at);
+      expect(was.radiusM).toBeCloseTo(core * MOON_BALL.light.radius, 9); expect(was.amount).toBe(MOON_BALL.light.amount);
+      // The gleam's band keeps the amount it had at either size (by the brighter bell's it whitened the list's face past the cut's).
+      const gleam = small.inner!.lights(1, { at: 0.5, share: 1 })[1];
+      expect(gleam.amount).toBeCloseTo(MOON_BALL.light.amount * MOON.gleam.gain, 9); expect(gleam).toEqual(medium.inner!.lights(1, { at: 0.5, share: 1 })[1]); expect(small.inner!.most).toBe(NIGHT_MOON.light.most);
+      // No cloud at this size (ruled): one bell and the gleam's band, nothing more.
+      expect(small.inner!.lights(1, { at: 0.5, share: 1 })).toHaveLength(2);
+    }
+    // The Moon screen's lit part (a code that is a number) keeps the moon's own colour and bell at either scale.
+    for (const scale of ['medium', 'small'] as const) {
+      const screen = moonBallPieces('1', SPAN, scale)[1];
+      expect(screen.inner!.own).toEqual(NIGHT_MOON.light.rgb); expect(screen.inner!.lights(1)[0].amount).toBe(MOON_BALL.light.amount);
     }
   });
   it('the pearl is turned to the eye from wherever its plate stands', () => {
