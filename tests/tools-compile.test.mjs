@@ -13,7 +13,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
-import { GATE_AIM_SECONDS, LET_OUT, LIVE, ONCE, aimWords, gateOf, judge, setOf } from '../tools/lib/compile-set.mjs';
+import { EXIT_LIST_STALE, GATE_AIM_SECONDS, LET_OUT, LIVE, ONCE, aimWords, endOf, gateOf, judge, provenWords, setOf } from '../tools/lib/compile-set.mjs';
 import { shaderPieces } from '../tools/lib/strict.mjs';
 
 const folder = mkdtempSync(join(tmpdir(), 'compile-fixture-'));
@@ -147,6 +147,43 @@ test('the two sets: a name let out that links a text no kept step links fails by
   assert.deepEqual(judge({ pages: [capture({ texts: [text('a'), text('b'), text('c')], steps: [{ name: 'kind sunny', texts: 2, newTexts: 2 }, { name: 'kind rain', texts: 3, newTexts: 1 }] }), good[1]], pieces, letOut: [let1, let2] }).fails, []);
 });
 
+test('the two sets: a run whose only fails are names of the list ends 2 and says THE LIST IS STALE; a failed program ends 1; green ends 0', () => {
+  const text = (key) => ({ key, name: `text ${key}` });
+  const haze = { name: 'kind haze', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on any size' };
+  const gone = { name: 'kind gone', date: 'Dec 7, 2026', proven: '3ef31b1e', measure: 'linked no text new on any size' };
+  const steps = (grown) => [{ name: 'kind sunny', texts: 1, newTexts: 1 }, { name: 'kind haze', texts: grown ? 2 : 1, newTexts: grown ? 1 : 0 }];
+  const capture = (grown, over = {}) => pageOf({ size: 'desktop', programs: 2, texts: grown ? [text('a'), text('x')] : [text('a')], steps: steps(grown), ...over });
+  assert.equal(EXIT_LIST_STALE, 2);
+  const green = judge({ pages: [capture(false)], pieces, letOut: [haze], wholeSet: true });
+  assert.deepEqual(green.stale, []);
+  assert.deepEqual(endOf(green), { exit: 0, words: '' });
+  // The list alone: a name that links a text of its own, and a name that is no step of the set.
+  const list = judge({ pages: [capture(true)], pieces, letOut: [haze, gone], wholeSet: true });
+  assert.deepEqual(list.stale, ['kind haze', 'kind gone']);
+  assert.equal(list.fails.length, 2);
+  assert.deepEqual(endOf(list), { exit: 2, words: '; THE LIST IS STALE: kind haze, kind gone' });
+  // A failed program with it: 1, and the list is still named.
+  const both = judge({ pages: [capture(true, { bad: [{ words: 'the program did not link' }] })], pieces, letOut: [haze], wholeSet: true });
+  assert.deepEqual(endOf(both), { exit: 1, words: '; a program, a page or a text failed, and the list is stale too: kind haze' });
+  // A failed program alone: 1, no word of the list.
+  const program = judge({ pages: [capture(false, { bad: [{ words: 'the program did not link' }] })], pieces, letOut: [haze], wholeSet: true });
+  assert.deepEqual(endOf(program), { exit: 1, words: '' });
+});
+
+test('the two sets: each name let out carries the tree it was last proven on, and the line says how many takes this tree stands past it', () => {
+  const entry = (name, proven) => ({ name, date: 'Dec 7, 2026', proven, measure: 'm' });
+  const two = [entry('kind fog', '3ef31b1e'), entry('kind haze', '3ef31b1e')];
+  assert.equal(provenWords(two, () => []), 'the list: 2 names let out; all 2 proven at 3ef31b1e, the take this tree stands on');
+  assert.equal(provenWords(two, () => ['36', '37']), 'the list: 2 names let out; all 2 last proven at 3ef31b1e, 2 takes behind this tree (36, 37): UNKNOWN on this tree until the whole set runs on it');
+  assert.equal(provenWords(two, () => null), 'the list: 2 names let out; all 2 last proven at 3ef31b1e; the takes since are UNKNOWN here (this history does not hold 3ef31b1e)');
+  // Names proven on two trees are told apart, by name.
+  const mixed = [...two, entry('warning', 'a98bf4d9')];
+  assert.equal(provenWords(mixed, (tree) => (tree === 'a98bf4d9' ? [] : ['36'])),
+    'the list: 3 names let out; 2 (kind fog, kind haze) last proven at 3ef31b1e, 1 take behind this tree (36): UNKNOWN on this tree until the whole set runs on it; 1 (warning) proven at a98bf4d9, the take this tree stands on');
+  assert.equal(provenWords([{ name: 'kind fog', date: 'd', measure: 'm' }], () => []), 'the list: 1 name let out; all 1 carry no tree: UNKNOWN');
+  assert.equal(provenWords([], () => []), 'the list of what is let out is empty');
+});
+
 test('the two sets: the list of what is let out names steps and live pages of the set, each with its date and its measure, and the gate\'s set is the rest', () => {
   const set = setOf(Object.keys(readJson('config/showcase.json').kinds));
   const names = new Set([...set, ...LIVE].map((one) => one.name));
@@ -155,6 +192,7 @@ test('the two sets: the list of what is let out names steps and live pages of th
     assert.ok(names.has(entry.name), entry.name);
     assert.match(entry.date, /^[A-Z][a-z]{2} \d{1,2}, 20\d\d$/, entry.name);
     assert.ok(entry.measure.length > 20, entry.name);
+    assert.match(entry.proven, /^[0-9a-f]{8}$/, entry.name);
   }
   assert.equal(new Set(LET_OUT.map((entry) => entry.name)).size, LET_OUT.length);
   assert.equal(gateOf(set).length + gateOf(LIVE).length, set.length + LIVE.length - LET_OUT.length);
