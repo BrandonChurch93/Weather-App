@@ -177,7 +177,7 @@ export const BUILT_PARTS = {
   // The second glass cloud of Cloudy (glass/back.ts): the cloud's own mesh through the glass's own dress, a body with slate masses.
   'cloudy-back-cloud': ['mirror', 'glass-back', 'glass'],
   // The two bodies of Tornado (glass/tornado.ts): the funnel under the cloud and the spiral before it, through the glass's own dress.
-  'tornado-spiral': ['mirror', 'glass-back', 'glass'],
+  'tornado-spiral': ['glass'], // a card that faces the eye has no back wall, and the sea shows no image of it
   'tornado-funnel': ['mirror', 'glass-back', 'glass'],
 } as const satisfies Record<string, readonly PassName[]>;
 export type BuiltPart = keyof typeof BUILT_PARTS;
@@ -1117,14 +1117,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       call('glass', rtScene, false, far);
       r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);
     }
-    // The spiral of Tornado stands before the cloud's face and shows it between its arms: it is drawn last, and the
-    // scene as it then stands, the cloud in it, is copied into the picture behind first.
+    // The spiral of Tornado stands before the cloud's face and shows it between its arms, and is cut by the cloud's own
+    // depth (the dress's `inside`): it is drawn straight after the cloud, while no other body of the pass has written
+    // a depth, and the scene as it then stands, the cloud in it, is copied into the picture behind first.
     const near = inGlass.filter((d) => d.part === 'tornado-spiral' && d.objects.length > 0);
-    call('glass', rtScene, false, far.length + near.length > 0 ? inGlass.filter((d) => !far.includes(d) && !near.includes(d)) : inGlass);
+    const others = far.length + near.length > 0 ? inGlass.filter((d) => !far.includes(d) && !near.includes(d)) : inGlass;
     if (near.length > 0) {
+      call('glass', rtScene, false, others.filter((d) => d.part === 'glass'));
       r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);
       call('glass', rtScene, false, near);
     }
+    call('glass', rtScene, false, near.length > 0 ? others.filter((d) => d.part !== 'glass') : others);
     call('front', rtScene, false);
     // What lies over the scene (the interface's panels): drawn into the scene after the front, before the glow and the
     // post, never into the mirror.

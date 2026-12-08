@@ -14,7 +14,7 @@ describe('Tornado\'s funnel and spiral', () => {
   it('both rows are built by the glass\'s own file and no table of the stand-in names them', () => {
     for (const name of ['tornado-funnel', 'tornado-spiral']) {
       expect(rows.find((row) => row.name === name)).toMatchObject({ state: 'built', file: 'src/world/glass/tornado.ts' });
-      expect(pipeline).toContain(`'${name}': ['mirror', 'glass-back', 'glass'],`);
+      expect(pipeline).toContain(`'${name}': ${name === 'tornado-spiral' ? "['glass']," : "['mirror', 'glass-back', 'glass'],"}`);
       expect(read('src/world/standin/settings.ts')).not.toContain(name);
     }
   });
@@ -62,9 +62,12 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(TORNADO.spiral).not.toHaveProperty('card');
   });
 
-  it('the spiral is drawn last in the glass pass, after the scene with the cloud in it is copied behind', () => {
-    const copy = pipeline.indexOf('r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);\n      call(\'glass\', rtScene, false, near);');
-    expect(copy).toBeGreaterThan(pipeline.indexOf('call(\'glass\', rtScene, false, far.length + near.length > 0 ? inGlass.filter((d) => !far.includes(d) && !near.includes(d)) : inGlass);'));
-    expect(pipeline.indexOf('call(\'glass\', rtScene, false, far.length + near.length > 0 ? inGlass.filter((d) => !far.includes(d) && !near.includes(d)) : inGlass);')).toBeGreaterThan(0);
+  it('the spiral is drawn straight after the cloud in the glass pass, after the scene with the cloud in it is copied behind and before any other body of the pass, so only the cloud\'s depth cuts it', () => {
+    const cloud = pipeline.indexOf("call('glass', rtScene, false, others.filter((d) => d.part === 'glass'));");
+    const copy = pipeline.indexOf("r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);\n      call('glass', rtScene, false, near);");
+    const after = pipeline.indexOf("call('glass', rtScene, false, near.length > 0 ? others.filter((d) => d.part !== 'glass') : others);");
+    expect(cloud).toBeGreaterThan(0);
+    expect(copy).toBeGreaterThan(cloud);
+    expect(after).toBeGreaterThan(copy);
   });
 });
