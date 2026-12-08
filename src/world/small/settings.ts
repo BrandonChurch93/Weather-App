@@ -443,6 +443,12 @@ export const ICICLES = { cloud: 0.96, up: 0.25, at: [[-0.254, 0.04, 0.524], [-0.
  * NOT the picture's: the sun is darker and browner than the cut's bright orange (the kit's half core); the bars are flat pale grey where the cut's are frosted and take the sun's warmth where they
  * cross it; on the ring the bars' ends are six-sided points, as the fog's.
  */
+/**
+ * The codes whose pieces' depth runs along the line of sight through the icon's middle (./index.ts: sightLean), not along the camera's own axis. FOUND Dec 7, 2026, 9:06 PM MT on the Desktop's
+ * list (51 px, the box about 20 degrees right of the camera's axis): the haze's bars, 0.34 of the span before the sun's middle, stood 6.4 px right of their place on the cut (MEASURED at 8 times size, the
+ * upper bar's left end). Every other code stands as it stood: its places were fitted with the camera's own axis.
+ */
+export const ON_SIGHT = ['I28'] as const;
 export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34, bars: [{ x: 0, y: -0.08, half: 0.514, tube: 0.075 }, { x: 0.176, y: -0.317, half: 0.232, tube: 0.056 }] } as const;
 /**
  * Blizzard (I21, Free blizzard; first made Dec 7, 2026, 8:40 to 8:52 PM MT, the third of the 24 codes). MOTION 4.5, I21: `ribbons`, 8 passes per loop; small: light runs along the ribbons.

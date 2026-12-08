@@ -25,7 +25,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, HAZE, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, HAZE, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -531,6 +531,16 @@ export function boxInView(frame: WorldFrame, rect: { x: number; y: number; width
   return { view: [((rect.x + rect.width / 2 - c.axisX) * d) / c.focalPx, ((horizonY - rect.y - rect.height / 2) * d) / c.focalPx, -d], spanM: (px * d) / c.focalPx, px };
 }
 
+/**
+ * How far a piece of a code named in ON_SIGHT (settings) leans, metres across and up for each share of the span it stands before its icon's middle: what carries its depth along the line of sight
+ * through that middle and not along the camera's own axis, so a bar set before a ball is seen before it wherever the box lies in the frame. `base`, `eye`: the icon's matrix and the camera's. Any other code: none.
+ */
+export function sightLean(code: string, base: ArrayLike<number>, eye: ArrayLike<number>, spanM: number): [number, number] {
+  const toEye = (k: number): number => (eye[12] - base[12]) * base[k] + (eye[13] - base[13]) * base[k + 1] + (eye[14] - base[14]) * base[k + 2];
+  const lean = (ON_SIGHT as readonly string[]).includes(code) ? spanM / toEye(8) : 0;
+  return [lean * toEye(0), lean * toEye(4)];
+}
+
 /** `glass` and `here`: the grades it was drawn at, as shares (1 and 1 at rest; less while it arrives or leaves in a move). */
 interface Readout { id: string; code: string; drawn: boolean; scale: Scale | null; px: number; triangles: number; draws: number; glass: number; here: number }
 
@@ -669,7 +679,8 @@ function workshop(context: PartContext) {
       const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg) };
       let triangles = 0, draws = 0;
       const shift = mirrored ? TITLE_GLYPH.left * boxM : 0;
-      const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0), pose.y * spanM, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
+      const lean = sightLean(code, base.elements, pass.camera.matrixWorld.elements, spanM);
+      const stand = (into: Matrix4, pose: Pose, shifted = true): Matrix4 => into.makeTranslation(side * pose.x * spanM - (shifted ? shift : 0) + lean[0] * pose.z, pose.y * spanM + lean[1] * pose.z, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
       const sided = (lights: GlassInnerLight[]): GlassInnerLight[] => (mirrored ? lights.map((light) => ({ ...light, at: [-light.at[0], light.at[1], light.at[2]] as const, ...(light.along ? { along: [-light.along[0], light.along[1], light.along[2]] as const } : {}) })) : lights);
       const joint = pieces[0]?.join;
       if (joint) {
