@@ -18,6 +18,7 @@ import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
 import { GLASS_OVER_PASS, dressGlass, publishGlass, rimLitOf, type GlassDress } from './glass/dress';
 import { CAP, capMesh } from './glass/cap';
 import { backDress, backMesh } from './glass/back';
+import { TORNADO, card, funnelDress, spiralDress } from './glass/tornado';
 import { sculptureSize, sizeCamera, sizeNear, toFrame } from './glass/size';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
@@ -176,6 +177,9 @@ export const BUILT_PARTS = {
   'snow-cap': ['mirror', 'glass-back', 'glass'],
   // The second glass cloud of Cloudy (glass/back.ts): the cloud's own mesh through the glass's own dress, a body with slate masses.
   'cloudy-back-cloud': ['mirror', 'glass-back', 'glass'],
+  // The two bodies of Tornado (glass/tornado.ts): the funnel under the cloud and the spiral before it, through the glass's own dress.
+  'tornado-spiral': ['glass'], // a card that faces the eye has no back wall, and the sea shows no image of it
+  'tornado-funnel': ['mirror', 'glass-back', 'glass'],
 } as const satisfies Record<string, readonly PassName[]>;
 export type BuiltPart = keyof typeof BUILT_PARTS;
 /**
@@ -899,6 +903,23 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
         backCloud.draw({ name: pass.name, camera: c }, capModel);
       }
     }
+    if ((part === 'tornado-funnel' || part === 'tornado-spiral') && pass.objects.length > 0) {
+      // Each is dressed once, for the first frame that carries it. The funnel turns whole turns a loop about its upright axis, its near face
+      // from left to right (twice; once where motion is reduced), and its card is turned back to face the eye; the spiral turns one arm
+      // spacing a loop (half a turn: its two arms are alike; half of that where motion is reduced, by the vapour's loop), its lower edge
+      // from left to right and its arms trailing, before the cloud's face.
+      const object = pass.objects[0], at = object.at.position, turn = 2 * Math.PI * envU.uLoop.value;
+      if (part === 'tornado-funnel') {
+        funnel ??= dressGlass(r, card(object.box[0] * TORNADO.funnel.card[0], object.box[1] * TORNADO.funnel.card[1]), funnelDress(object.box[0], object.box[1]));
+        const a = turn * (pass.frame.reducedMotion === true ? 1 : TORNADO.funnel.turns);
+        const k = TORNADO.funnel.lean;
+        funnel.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.set(1, k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)).multiply(capTmp.makeRotationY(a)), [capTmp.makeRotationY(-a).multiply(capLean.set(1, -k, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1))]);
+      } else {
+        const wide = 2 * cloudH; // the card covers the cloud whole and stands a cloud's height behind the masses: the cloud's own depth cuts the spiral (the dress's `inside`)
+        spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH));
+        spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.makeScale(TORNADO.spiral.wide, 1, 1)).multiply(capTmp.makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);
+      }
+    }
     if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {
       // Made from the cloud's own mesh on the first frame that carries it; it stands on the cloud as the frame has it
       // (its hover, its turn, and its size about its own low point).
@@ -939,8 +960,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const flashAt = new THREE.Vector3();
   const bolt = createBolt(); // the strike's channel, seen
   let snowCap: GlassDress | null | undefined; // the cap of snow (./glass/cap.ts): undefined until a frame carries it, null where the cloud holds none
-  const capModel = new THREE.Matrix4(), capTmp = new THREE.Matrix4();
+  const capModel = new THREE.Matrix4(), capTmp = new THREE.Matrix4(), capLean = new THREE.Matrix4();
   let backCloud: GlassDress | undefined; // the second cloud of Cloudy (./glass/back.ts): undefined until a frame carries it
+  let funnel: GlassDress | undefined, spiral: GlassDress | undefined; // the two bodies of Tornado (./glass/tornado.ts): undefined until a frame carries them
   function runFrame(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]) {
     const r = renderer;
     const keep = { target: r.getRenderTarget(), autoClear: r.autoClear, infoReset: r.info.autoReset };
@@ -1101,7 +1123,17 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       call('glass', rtScene, false, far);
       r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);
     }
-    call('glass', rtScene, false, far.length > 0 ? inGlass.filter((d) => !far.includes(d)) : inGlass);
+    // The spiral of Tornado stands before the cloud's face and shows it between its arms, and is cut by the cloud's own
+    // depth (the dress's `inside`): it is drawn straight after the cloud, while no other body of the pass has written
+    // a depth, and the scene as it then stands, the cloud in it, is copied into the picture behind first.
+    const near = inGlass.filter((d) => d.part === 'tornado-spiral' && d.objects.length > 0);
+    const others = far.length + near.length > 0 ? inGlass.filter((d) => !far.includes(d) && !near.includes(d)) : inGlass;
+    if (near.length > 0) {
+      call('glass', rtScene, false, others.filter((d) => d.part === 'glass'));
+      r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);
+      call('glass', rtScene, false, near);
+    }
+    call('glass', rtScene, false, near.length > 0 ? others.filter((d) => d.part !== 'glass') : others);
     call('front', rtScene, false);
     // What lies over the scene (the interface's panels): drawn into the scene after the front, before the glow and the
     // post, never into the mirror.
@@ -1172,7 +1204,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
       noise.dispose();
       bolt.dispose();
-      snowCap?.dispose(); backCloud?.dispose();
+      snowCap?.dispose(); backCloud?.dispose(); funnel?.dispose(); spiral?.dispose();
       feetRings.dispose(); // the water's
       (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
       pano.dispose();
