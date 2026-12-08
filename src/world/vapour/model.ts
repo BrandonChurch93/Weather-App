@@ -1,6 +1,6 @@
 // The vapour's density and light in plain numbers: the same sums as the GLSL of ../glass/vapour.ts, line for line,
 // on the vapour's own noise. For the tests, which run without a graphics card. No clock, no random call.
-import { VAPOUR, kindSet } from './settings';
+import { VAPOUR, kindSet, vapourFace } from './settings';
 import { buildVapourNoiseData } from './noise';
 
 export type Vec3 = [number, number, number];
@@ -143,12 +143,13 @@ export function makeVapourModel(scene: ModelScene) {
     hzS = 0;
     return Math.max(VAPOUR.formVeil, val);
   };
+  let face = 0; // the face's widening for the march's own step count (vapourFace): set by the march, 0 at capture's count
   const body = (u: Vec3, n0: number, pf: number): number => {
     const level = VAPOUR.levelMid - VAPOUR.levelSlope * u[0] + VAPOUR.levelBump * (n0 - 0.5);
     const right = 1 + (VAPOUR.rightShare - 1) * smoothstep(VAPOUR.rightFrom, VAPOUR.rightTo, u[0]);
     const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right;
     const veil = VAPOUR.veil * (1 - smoothstep(Math.max(level, VAPOUR.veilFoot), VAPOUR.veilTop, u[1])) * (1 + (right - 1) * VAPOUR.veilRight);
-    const deep = VAPOUR.depthOut > 0 ? 1 - smoothstep(VAPOUR.depthIn, VAPOUR.depthOut, Math.abs(u[2]) + VAPOUR.depthBump * (n0 - 0.5) - VAPOUR.depthHead * head(pf)) : 1; // one cloud in depth: its front is its own, not each lobe's bulge
+    const deep = VAPOUR.depthOut > 0 ? 1 - smoothstep(VAPOUR.depthIn - face, VAPOUR.depthOut + face, Math.abs(u[2]) + VAPOUR.depthBump * (n0 - 0.5) - VAPOUR.depthHead * head(pf)) : 1; // one cloud in depth: its front is its own, not each lobe's bulge
     return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill * deep, 0), 1) * form(u, n0, pf);
   };
   /** The whole density at a place (object space, metres) at a share of the loop. */
@@ -208,6 +209,7 @@ export function makeVapourModel(scene: ModelScene) {
   /** The march: premultiplied colour and cover along one ray (object space; the model stands at rest). */
   function march(ro: Vec3, rd: Vec3, steps: number, jitter: number, loop: number, Lt: ModelLight): [number, number, number, number] {
     const sigma = VAPOUR.sigmaPerM * kind.dense, ds = VAPOUR.marchLenM / steps;
+    face = vapourFace(steps);
     const col = [0, 0, 0]; let T = 1; { const rl = Math.hypot(rd[0], rd[1], rd[2]) || 1; ray = [rd[0] / rl, rd[1] / rl, rd[2] / rl]; }
     const mu = rd[0] * Lt.sunDir[0] + rd[1] * Lt.sunDir[1] + rd[2] * Lt.sunDir[2];
     const lxy = Math.max(Math.hypot(Lt.sunDir[0], Lt.sunDir[1]), 1e-3), bend = VAPOUR.lightBend;

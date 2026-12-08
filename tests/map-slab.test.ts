@@ -10,7 +10,7 @@ import { mapCamera, mapGround, mapSlabBox } from '../src/scenes/map/chips';
 import { CLOUD_HEIGHT_SHARE, CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, SLAB_THICK_M, SLAB_TURN_DEG } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { slabLie, slabOf as stormSlab } from '../src/scenes/storm';
-import { CURTAIN_RATE_KIND, SCULPTURE_BOXES, SCULPTURE_MAKE_IPHONE, SCULPTURE_MAKE_WIDE, SLAB_DEPTH_FITTED_ON, SLAB_DEPTH_M, SLAB_DEPTH_STEP_M, SLAB_ROWS } from '../src/scenes/storm/settings';
+import { CURTAIN_RATE_KIND, SCULPTURE_BOXES, SCULPTURE_ID, SCULPTURE_MAKE_IPHONE, SCULPTURE_MAKE_WIDE, SLAB_DEPTH_FITTED_ON, SLAB_DEPTH_M, SLAB_DEPTH_STEP_M, SLAB_ROWS } from '../src/scenes/storm/settings';
 import { readJson } from './helpers';
 
 const config = readJson('config/showcase.json') as AppConfig;
@@ -304,7 +304,7 @@ describe('the slab of Storm and of the storm warning', () => {
       for (const layout of LAYOUTS) {
         const frame = stormFrame(route, layout);
         const pieces = frame.objects.filter((object) => object.part === 'storm-sculpture');
-        expect(pieces.map((object) => object.id), `${route} ${layout}`).toEqual(SCULPTURE_BOXES[layout].map((one) => `storm.sculpture.${one.name}`));
+        expect(pieces.map((object) => object.id), `${route} ${layout}`).toEqual(SCULPTURE_BOXES[layout].map((one) => `${SCULPTURE_ID[layout]}.${one.name}`));
         const heroes = cameraConfig(config).heroes as unknown as { storm: { widthM: number | Record<Layout, number>; heightM: number; hoverM: number } };
         const wide = typeof heroes.storm.widthM === 'number' ? heroes.storm.widthM : heroes.storm.widthM[layout];
         pieces.forEach((piece, at) => {

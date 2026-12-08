@@ -686,6 +686,14 @@ export const VAPOUR = {
 
 };
 
+/**
+ * THE FACE AND THE STEP. How far the body's face in depth is widened either side of its ramp (shares of the mass's half
+ * depth) where a frame marches fewer steps than capture: the ramp's own width times the ratio of capture's steps to the
+ * frame's, less the ramp itself, halved. 0 at capture's count, so capture draws as it drew. By the step's length alone:
+ * no number per kind. The shader reads it as uVFace (../glass/vapour.ts), the model as its own march's count (model.ts).
+ */
+export const vapourFace = (steps: number): number => 0.5 * (VAPOUR.depthOut - VAPOUR.depthIn) * Math.max(VAPOUR.steps.capture / steps - 1, 0);
+
 export function kindOf(name: string | undefined): VapourKind {
   return VAPOUR.kinds[name ?? VAPOUR.defaultKind] ?? VAPOUR.kinds[VAPOUR.defaultKind];
 }

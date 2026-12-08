@@ -72,7 +72,8 @@ export const ROD = {
  * 2026, 3:29 and 3:46 PM MT: "its own lobes in `src/world/stage/`, shaped by the world's `fitLobes` and
  * `buildCloudGeometry` and dressed by `dressGlass`, all by import"; "the anvil as about ten round balls with deep necks
  * and a full ball at each end; the flare under it; the column to the picture's width"). Three pieces of bubbles, each
- * fitted to the staged box of its name (the stage's `storm.sculpture.top`, `.tower`, `.base`): an anvil across the top,
+ * fitted to the staged box of its name (the stage's `storm.sculpture.top`, `.tower`, `.base`; iPhone's make under
+ * `storm.sculpture.iphone`, src/scenes/storm/settings.ts `SCULPTURE_ID`): an anvil across the top,
  * a narrow column, a base disc. Each piece is one closed body, whole about its own middle as the world's mesh builder
  * asks. NOT REGISTERED: a look only until its light stands. Starting numbers, read by eye on Desktop 13 and iPhone 13.
  */

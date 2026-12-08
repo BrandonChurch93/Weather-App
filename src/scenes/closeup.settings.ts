@@ -27,7 +27,8 @@ export const CLOSEUP_SUBJECTS: Readonly<Record<string, CloseupSubject>> = {
   pressure: { ids: /^pressure\.(ring|needle)$/ },
   sun: { ids: /^sun\.arch\./ },
   moon: { ids: /^moon\.ball$/ },
-  storm: { ids: /^storm\.sculpture\.\w+$/ },
+  // The three boxes of either make (src/scenes/storm/settings.ts, `SCULPTURE_ID`: iPhone's are named apart).
+  storm: { ids: /^storm\.sculpture\.(iphone\.)?\w+$/ },
   places: { ids: /^places\.dome\.\d+$/, nearest: 1 },
 };
 
