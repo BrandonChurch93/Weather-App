@@ -454,7 +454,7 @@
       "unit": "places",
       "state": "built",
       "file": "src/world/land/dome-plates.ts",
-      "sha256": "fc0698b985c8649e960d47f35df08f232a6959d9cf4c0e3b7e419a745db29202",
+      "sha256": "86b4705cb00fc46038be1ec3b700dc246430a3e64486e6da3a6e402c74721d65",
       "says": "The glass plate under each dome (MOTION 7.5; approved 16). Built Dec 8, 2026: the family's plate maker by import (`createPlatesDrawer` of src/world/family/index.ts, asked by this part's name), turned as a thin plate (`PLATE_THIN`) and drawn whole at every level; no mesh, dress or text of its own. It stands still: no lift and no tip (\"Domes do not `hover`\"). The stage's: where it lies, its box, its share under the water."
     },
     {

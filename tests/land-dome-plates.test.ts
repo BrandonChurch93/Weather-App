@@ -1,7 +1,8 @@
 // The plates under the jars of Places (src/world/land/dome-plates.ts; kit/spec/MOTION.md 7.5, approved 16): the family's
 // plate maker by import, asked by the part's name. Held here: where a jar's plate lies (the stage's box, lowered by the
 // stage's share, still at every motion time: "Domes do not `hover`"), its top by the thin plate's roll, that the part
-// has a drawer which draws one whole thin plate a place, and that the file makes no form, dress or text of its own.
+// has a drawer which draws the layout's steps a place (two on Desktop and iPad, one on iPhone), and that the file makes
+// no form, dress or text of its own.
 // The plates' drawer by another row's name is the family's to hold (tests/family-plates-row.test.ts).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
@@ -39,7 +40,7 @@ function staged(layout: (typeof LAYOUTS)[number], tier = 'high', motionBars = 0)
 }
 
 describe('the plates under the jars of Places', () => {
-  it('the base is two steps in the stage\'s box: the foot under, the narrower step on it, each lowered by the stage\'s share, with no tip; each top is the thin plate\'s', () => {
+  it('the base is the layout\'s steps in the stage\'s box: on Desktop and iPad the foot under and the narrower step seated on its floor, on iPhone the foot alone, each lowered by the stage\'s share, with no tip; each top is the thin plate\'s', () => {
     for (const layout of LAYOUTS) {
       const frame = staged(layout), plates = frame.objects.filter((object) => object.part === DOME_PLATES);
       expect(plates.length, layout).toBeGreaterThan(0);
@@ -54,13 +55,20 @@ describe('the plates under the jars of Places', () => {
           expect(at.topY).toBeGreaterThan(at.y);
           expect(at.topY).toBeLessThanOrEqual(at.y + at.thickM / 2);
         }
-        // The two fill the box's height between them, the step on the foot, and the foot fills its width.
-        expect([foot.widthM, step.widthM]).toEqual([widthM, widthM * DOME_BASE.stepWidthShare]);
-        expect(foot.thickM + step.thickM).toBeCloseTo(thickM, 12);
-        expect(step.thickM).toBeCloseTo(thickM * DOME_BASE.stepThickShare, 12);
         expect(foot.y - foot.thickM / 2).toBeCloseTo(sunk - thickM / 2, 12);
+        if (DOME_BASE.steps[layout] === 1) {
+          // One step: the foot alone fills the box.
+          expect([foot.widthM, foot.thickM]).toEqual([widthM, thickM]);
+          continue;
+        }
+        // Two steps: the foot fills the box's width and its own share of the height; the step's top is the box's.
+        expect([foot.widthM, step.widthM]).toEqual([widthM, widthM * DOME_BASE.stepWidthShare]);
+        expect(foot.thickM).toBeCloseTo(thickM * (1 - DOME_BASE.stepThickShare), 12);
         expect(step.y + step.thickM / 2).toBeCloseTo(sunk + thickM / 2, 12);
-        expect(step.y - step.thickM / 2).toBeCloseTo(foot.y + foot.thickM / 2, 12);
+        // The step is seated: it stands on the foot's dished floor, under the level of the foot's lip, with no air between.
+        const floor = foot.y + plateTop(foot.widthM, foot.thickM, PLATE_THIN.rimMostThickShare).floor;
+        expect(step.y - step.thickM / 2).toBeCloseTo(floor, 12);
+        expect(floor).toBeLessThan(foot.y + foot.thickM / 2);
       }
     }
   });
@@ -76,7 +84,7 @@ describe('the plates under the jars of Places', () => {
     }
   });
 
-  it('the part has a drawer: two whole thin plates a place at every level, the foot and the step, each drawn in the glass\'s passes', () => {
+  it('the part has a drawer: the layout\'s steps a place at every level, whole thin plates, each drawn in the glass\'s passes, and the readout counts them', () => {
     expect(builtParts()).toContain(DOME_PLATES);
     for (const layout of LAYOUTS) for (const tier of ['low', 'medium', 'high']) {
       const frame = staged(layout, tier), objects = frame.objects.filter((object) => object.part === DOME_PLATES);
@@ -84,13 +92,13 @@ describe('the plates under the jars of Places', () => {
       dressed.length = 0;
       const drawer = domePlatesPart({ renderer: {} } as unknown as Parameters<typeof domePlatesPart>[0]);
       for (const name of GLASS_PASSES) drawer.draw({ name, mirrored: false, shared: { behind: null, mirror: null, light: null, near }, frame, objects, camera: {} as never } as unknown as PartPass);
-      const [w, t] = [objects[0]!.box[0], objects[0]!.box[1]];
-      const steps = [plateMesh(w, t * (1 - DOME_BASE.stepThickShare), PLATE_THIN), plateMesh(w * DOME_BASE.stepWidthShare, t * DOME_BASE.stepThickShare, PLATE_THIN)].map((mesh) => mesh.indices.length / 3);
-      // The readout is the foot's (the family's own words); the step is a second plate of the same turn.
-      expect(drawer.info!(), `${layout} ${tier}`).toEqual({ family: DOME_PLATES, plates: objects.length, trianglesEach: steps[0], drawsEach: 1 });
+      const count = DOME_BASE.steps[layout];
+      const steps = [false, true].slice(0, count).map((upper) => domePlateAt(upper)(objects[0]!, frame, objects.length)).map((at) => plateMesh(at.widthM, at.thickM, PLATE_THIN).indices.length / 3);
+      // The readout counts what is drawn: the layout's steps for each place, each a plate of the same turn.
+      expect(drawer.info!(), `${layout} ${tier}`).toEqual({ family: DOME_PLATES, plates: count * objects.length, trianglesEach: steps[0], drawsEach: 1 });
       // Plates of one size share one dress: one for the feet, one for the steps; every plate is drawn in each of the glass's passes.
       expect(dressed.map((one) => one.triangles).sort()).toEqual([...steps].sort());
-      expect(dressed.reduce((sum, one) => sum + one.draws, 0)).toBe(2 * objects.length * GLASS_PASSES.length);
+      expect(dressed.reduce((sum, one) => sum + one.draws, 0)).toBe(count * objects.length * GLASS_PASSES.length);
       drawer.dispose?.();
     }
   });

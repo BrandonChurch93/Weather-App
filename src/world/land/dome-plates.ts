@@ -15,18 +15,40 @@ import type { PartDrawer, PartFactory } from '../index';
 /** The part's name: the stage's row. */
 export const DOME_PLATES = 'dome-plates';
 
-/** The base in two steps (approved 16: a poured base, a low step under the jar's foot): the foot and the narrower step on it, each a thin plate of the family's. Shares of the stage's box: the step's width, and its part of the thickness. */
-export const DOME_BASE = { stepWidthShare: 0.9, stepThickShare: 0.4 } as const;
+/**
+ * The base's steps (approved 16: a poured base, a low step under the jar's foot; the lead's rulings of Dec 8, 2026, 3:20 AM and
+ * 3:37 AM MT, on the cell beside the picture): two on Desktop and iPad, the foot and the narrower step on it; one on iPhone,
+ * the foot alone as the whole box. Each is a thin plate of the family's. Shares of the stage's box: the step's width, and its
+ * part of the thickness.
+ */
+export const DOME_BASE = { steps: { desktop: 2, ipad: 2, iphone: 1 }, stepWidthShare: 0.9, stepThickShare: 0.4 } as const;
 
-/** Where one step of a jar's base lies in a frame: in the stage's box, lowered by the stage's share of its thickness; no lift, no tip. */
-export const domePlateAt = (upper: boolean): typeof plateAt => (plate) => {
-  const wide = plate.box[0] * plate.at.scale[0], thick = plate.box[1] * plate.at.scale[1], thickM = thick * (upper ? DOME_BASE.stepThickShare : 1 - DOME_BASE.stepThickShare), widthM = wide * (upper ? DOME_BASE.stepWidthShare : 1);
+/**
+ * Where one step of a jar's base lies in a frame: in the stage's box, lowered by the stage's share of its thickness; no lift,
+ * no tip. The step is SEATED: it stands on the foot's dished floor, not on the level of the foot's lip, so it is as much
+ * thicker downward as that dish is deep and no air lies under it; its top is the box's.
+ */
+export const domePlateAt = (upper: boolean): typeof plateAt => (plate, frame) => {
+  const wide = plate.box[0] * plate.at.scale[0], thick = plate.box[1] * plate.at.scale[1];
+  const footM = DOME_BASE.steps[frame.format.layout] > 1 ? thick * (1 - DOME_BASE.stepThickShare) : thick;
+  const thickM = upper ? thick - footM / 2 - plateTop(wide, footM, PLATE_THIN.rimMostThickShare).floor : footM, widthM = wide * (upper ? DOME_BASE.stepWidthShare : 1);
   const y = plate.at.position[1] - (PLATE_PART_DRAUGHT_SHARE[DOME_PLATES] ?? 0) * thick + ((upper ? 1 : -1) * (thick - thickM)) / 2, topY = y + plateTop(widthM, thickM, PLATE_THIN.rimMostThickShare).dish;
   return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: 0, widthM, thickM, topY, restTopY: topY };
 };
 
-/** The drawer of the jars' plates: the family's, twice, with this part's name and each step's still place. */
+/** The drawer of the jars' plates: the family's, once for each step, with this part's name and each step's still place. Its readout counts the plates drawn: the layout's steps for each place. */
 export const domePlatesPart: PartFactory = (context) => {
   const [foot, step] = [false, true].map((upper) => createPlatesDrawer(context, DOME_PLATES, domePlateAt(upper))) as [PartDrawer, PartDrawer];
-  return { ...foot, draw(pass) { foot.draw(pass); step.draw(pass); }, warmBuffers: (...door) => foot.warmBuffers!(...door) || step.warmBuffers!(...door), dispose() { foot.dispose(); step.dispose(); } };
+  let steps = 1;
+  return {
+    ...foot,
+    draw(pass) {
+      steps = DOME_BASE.steps[pass.frame.format.layout];
+      foot.draw(pass);
+      if (steps > 1) step.draw(pass);
+    },
+    warmBuffers: (renderer, layout, ...door) => foot.warmBuffers!(renderer, layout, ...door) || (DOME_BASE.steps[layout] > 1 && step.warmBuffers!(renderer, layout, ...door)),
+    info: () => { const one = foot.info!() as { plates: number }; return { ...one, plates: one.plates * steps }; },
+    dispose() { foot.dispose(); step.dispose(); },
+  };
 };
