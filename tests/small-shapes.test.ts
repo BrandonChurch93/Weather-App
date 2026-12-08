@@ -280,8 +280,9 @@ describe('the small things: shapes', () => {
     }
     const amounts = (sunDeg?: number): number[] => piecesOf('I12', SPAN, 'medium', 96, 'ring')!.find((one) => one.key === 'cloud')!.lights!({ loop: 0.3, px: 96, windMph: 0, sunDeg } as Moment).map((light) => light.amount);
     for (const sunDeg of [0, 0.01, 30, undefined]) expect(amounts(sunDeg), `${sunDeg}`).toEqual(CLEAR_CLOUD.ring.glints.map((light) => light.amount));
-    expect(amounts(-20)).toEqual(CLEAR_CLOUD.ring.glints.map((light) => light.amount * (light.night ?? 1)));
-    expect(amounts(NIGHT_LINE.fullDeg / 2)).toEqual(CLEAR_CLOUD.ring.glints.map((light) => light.amount * (1 + ((light.night ?? 1) - 1) / 2)));
+    // (To nine places: a share that is not 0 or 1 does not multiply out to the last bit.)
+    for (const [k, amount] of amounts(-20).entries()) expect(amount).toBeCloseTo(pins[k].amount * (pins[k].night ?? 1), 9);
+    for (const [k, amount] of amounts(NIGHT_LINE.fullDeg / 2).entries()) expect(amount).toBeCloseTo(pins[k].amount * (1 + ((pins[k].night ?? 1) - 1) / 2), 9);
   });
   it('slides the list cloud\'s band across the cloud once a loop, never twice (MOTION 4.4), behind the still lights', () => {
     expect(NIGHT_CLOUD.passes).toBe(1);
