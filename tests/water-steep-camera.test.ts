@@ -7,12 +7,24 @@ import { describe, expect, it } from 'vitest';
 import config from '../config/showcase.json';
 import { backgroundFrag } from '../src/world/water/shaders';
 import { WATER } from '../src/world/water/settings';
+import { parseAddress } from '../src/app/address';
+import * as motion from '../src/motion';
+import { stageFrame } from '../src/scenes';
+import type { Staged } from '../src/scenes/contract';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { config as loaded } from './camera-shared';
 
 const LAYOUTS = ['desktop', 'ipad', 'iphone'] as const;
 const sinDeg = (deg: number): number => Math.sin((deg * Math.PI) / 180);
 const LEVEL_MARGIN_DEG = 8; // the gate opens at least this far over the steepest a hand may turn a level camera
 const RELIEF_MOST = 16; // a slope gain over this draws the trains as hard lines (12 on the long set stood as rows)
 const LIGHT_MOST = 2;
+// The low read (the lead's ruling of Dec 8, 2:10 AM MT): on the way from Now to the Map the sea stood near black
+// while the camera had already tilted over it (MEASURED Dec 8 on Desktop, the open sea's box at share 0.4 of the
+// way: cloudy 14.7 of 255 with the light from 20 deg and whole by 45, 62.5 from 16 and whole by 30; the camera's
+// pitch there 21.12 deg, and 30.00 at half the way, the same on the three sizes). The steep light stands at this
+// share of its whole or more by `share` of the way, and is whole by `wholeBy` of it.
+const LOW_READ = { share: 0.4, least: 0.25, wholeBy: 0.5, whole: 0.99, startBars: 15 };
 const IPHONE_SUN_MOST = 0.2; // iPhone's pictures hold no rose, and the headline's type stands on this sea
 // The knee (the lead's ruling of Dec 7, 12:20 PM MT: one number that bends the steep light by its own strength, so
 // the Map's words hold 3 to 1 by day, with rainbow's dusk box within 0.005 of its 0.100). The lengths of the level
@@ -42,6 +54,31 @@ describe('water-steep-camera', () => {
     expect(S.fromDeg).toBeGreaterThanOrEqual(config.camera.turn.maxRiseDeg + LEVEL_MARGIN_DEG);
     expect(S.byDeg).toBeGreaterThan(S.fromDeg);
     expect(S.byDeg).toBeLessThanOrEqual(config.camera.map.pitchDeg);
+  });
+
+  it('the low read: the steep light has begun by share 0.4 of the way from Now to the Map and is whole by half of it', () => {
+    const gate = (pitchDeg: number): number => { const t = Math.min(Math.max((sinDeg(pitchDeg) - sinDeg(S.fromDeg)) / (sinDeg(S.byDeg) - sinDeg(S.fromDeg)), 0), 1); return t * t * (3 - 2 * t); };
+    for (const layout of LAYOUTS) {
+      const size = config.sizes[layout];
+      const stage = (bars: number) => (state: motion.Shown): Staged => {
+        const frame = stageFrame({
+          address: state.address, format: { layout, width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
+          motionBars: bars, worldMs: Date.parse(config.showcase.moment), place: { id: 'denver-co', ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null, config: loaded,
+        });
+        return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
+      };
+      const shown = (path: string): motion.Shown => ({ address: parseAddress(`${path}?mode=capture`, loaded), layout });
+      let mover = motion.moverOfMove(shown('/'), shown('/map'), LOW_READ.startBars);
+      const end = motion.moveEndBars(mover.legs[0].move, LOW_READ.startBars);
+      const pitchAt = (share: number): number => {
+        const bars = LOW_READ.startBars + share * (end - LOW_READ.startBars);
+        mover = motion.moverSettle(mover, bars);
+        return (motion.moverStages(mover, bars) ? motion.moverStaged(mover, bars, stage(bars)) : stage(bars)(mover.shown)).camera.pitchDeg;
+      };
+      expect(gate(pitchAt(0)), layout).toBe(0); // Now's own camera: shut
+      expect(gate(pitchAt(LOW_READ.share)), layout).toBeGreaterThanOrEqual(LOW_READ.least);
+      expect(gate(pitchAt(LOW_READ.wholeBy)), layout).toBeGreaterThan(LOW_READ.whole);
+    }
   });
 
   it('the term is skipped whole when the gate is 0, and adds to the colour nowhere else', () => {
