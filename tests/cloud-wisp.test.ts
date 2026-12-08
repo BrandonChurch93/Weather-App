@@ -15,7 +15,7 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { publishGlass } from '../src/world/glass/dress';
 import type { PartFactory, PartPass } from '../src/world/index';
 import { registerVapourParts } from '../src/world/vapour/parts';
-import { createWispSheetDrawer, SHEET, SHEET_FRAG, SHEET_VERT, wispPillars } from '../src/world/vapour/sheet';
+import { createWispSheetDrawer, SHEET, SHEET_FRAG, SHEET_VERT, wispPillars, wispOverSea } from '../src/world/vapour/sheet';
 
 const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
 const S = SHEET, text = readFileSync('src/world/vapour/sheet.ts', 'utf8');
@@ -172,6 +172,46 @@ describe("the pillars' wisp", () => {
     expect(less.uniforms().uLoop).toBe(less.frame.uLoop);
     expect(SHEET_FRAG + SHEET_VERT).not.toMatch(/reduced/i);
     expect(drawer.match(/reducedMotion/g)?.length).toBe(1);
+  });
+
+  it("fades into the sea: a point of the card keeps a share of its light by its height over the sea in the card's own widths, none at the sea and under it, all of it from the fade's reach up; no point is moved (the lead's ruling of 11:17 AM MT, Dec 8, 2026)", () => {
+    // The texts: the world's height by the card's own model over its own width, carried to the fragment beside the card's
+    // two places; one factor on the cover; no new uniform; the card stands where it stood (a hard end read as a cut picture).
+    expect(SHEET_VERT).toContain('vUv = vec3(uv.x * 2.0 - 1.0, uv.y, (modelMatrix * vec4(position, 1.0)).y / length(modelMatrix[0].xyz));');
+    expect(SHEET_VERT.match(/uniform /g)?.length).toBe(1);
+    expect(SHEET_VERT).not.toMatch(/under|viewMatrix/);
+    expect(SHEET_FRAG).toContain(`a * uBright * smoothstep(0.0, ${S.seaFade}, vUv.z));`); // a soft toe: on the screen a straight share's last row stood 90 levels over the sea (MEASURED, Desktop, beat 2.14)
+    expect(SHEET_FRAG).not.toMatch(/modelMatrix|viewMatrix/);
+    expect(SHEET_FRAG.match(/uniform /g)?.length).toBe(4); expect(SHEET_FRAG).toContain('varying vec3 vUv;'); // no new uniform: the frame's noise, the sheet's three words, its card, the frame's two lights
+    const sunk = (share: number) => withPillars(week, (o) => ({ ...o, at: { ...o.at, position: [o.at.position[0], o.at.position[1] - share * sized(o).h, o.at.position[2]] } }));
+    const cardOf = (ask: { matrix: number[] }) => new Matrix4().fromArray(ask.matrix);
+    // The reach is the wisp's own measure: a share of the card's width, so the same share of the pillar on every layout
+    // and the same on every pillar of the row, the tallest and the shortest (4 mm of the world; about 6 px of a Desktop still).
+    expect(S.seaFade).toBe(0.05);
+    // At rest every pillar's foot is on the sea: the card's foot row has no light, a point the reach over it and the top all of it, in the frame's picture and in the mirror's.
+    for (const pass of ['front', 'mirror'] as const) {
+      const rest = stand(); rest.draw(week, pass);
+      rest.asks.forEach((ask, i) => {
+        const card = cardOf(ask), tallM = ask.matrix[5]!, reachM = S.seaFade * S.wide * sized(pillars[i]!).w;
+        expect(reachM).toBeCloseTo(0.004, 12);
+        expect(wispOverSea(card, -0.5, -0.5)).toBeCloseTo(0, 12); expect(wispOverSea(card, 0.5, -0.5)).toBeCloseTo(0, 12);
+        expect(wispOverSea(card, 0, -0.5 + reachM / 2 / tallM)).toBeCloseTo(0.5, 9);
+        expect(wispOverSea(card, 0, -0.5 + reachM / 4 / tallM)).toBeCloseTo(0.15625, 9); // the toe: a quarter of the reach keeps under a sixth of the light
+        expect(wispOverSea(card, 0, -0.5 + reachM / tallM)).toBeCloseTo(1, 9); expect(wispOverSea(card, 0.5, 0.5)).toBe(1);
+      });
+    }
+    // A pillar half risen: nothing under the sea's line and nothing on it, half at half the reach over it, all from the
+    // reach up; the reach is the same metres as at rest, so the fade does not stretch with the card.
+    const half = stand(); half.draw(sunk(0.5));
+    half.asks.forEach((ask, i) => {
+      const card = cardOf(ask), { h, w } = sized(pillars[i]!), tallM = ask.matrix[5]!, seaY = -0.5 + (h / 2) / tallM, reach = S.seaFade * S.wide * w / tallM;
+      expect(new Vector3(0, seaY, 0).applyMatrix4(card).y).toBeCloseTo(0, 12);
+      expect(wispOverSea(card, 0, -0.5)).toBe(0); expect(wispOverSea(card, 0, seaY - 0.01)).toBe(0); expect(wispOverSea(card, 0, seaY)).toBeCloseTo(0, 9);
+      expect(wispOverSea(card, 0, seaY + reach / 2)).toBeCloseTo(0.5, 9); expect(wispOverSea(card, 0, seaY + reach)).toBeCloseTo(1, 9); expect(wispOverSea(card, 0, 0.5)).toBe(1);
+    });
+    // A pillar wholly under the sea: no light at any point of its card, so no pixel of it in either picture.
+    const under = stand(); under.draw(sunk(1.01));
+    for (const ask of under.asks) for (const [x, y] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5], [0, 0]] as const) expect(wispOverSea(cardOf(ask), x, y)).toBe(0);
   });
 
   it('fades with its pillar: no wisp where the glass has not come, a share of it in a fade', () => {
