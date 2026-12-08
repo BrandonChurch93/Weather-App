@@ -176,16 +176,14 @@ test('the guard\'s table: by the cell\'s name and the size; one side guarded lea
     assert.deepEqual(sides(layout, day, 'picture'), [false, true], `${layout} ${day} picture`);
     assert.deepEqual(sides(layout, day, 'ours'), [layout === 'ipad', true], `${layout} ${day} ours`);
   }
-  // The suns: read on Desktop, and FRI on iPad; not on iPhone, nor SUN of the picture on iPad.
-  for (const whose of ['picture', 'ours']) {
-    assert.deepEqual(sides('desktop', 'FRI', whose), [false, false]);
-    assert.deepEqual(sides('desktop', 'SUN', whose), [false, false]);
-    assert.deepEqual(sides('ipad', 'FRI', whose), [false, false]);
-    assert.deepEqual(sides('iphone', 'FRI', whose), [true, true]);
-    assert.deepEqual(sides('iphone', 'SUN', whose), [true, true]);
+  // The suns: on no size, neither picture (named to the lead on Dec 8, 2026, 2:43 PM MT). The rows the ruler reads are
+  // the widest, not the ball's middle: the picture's Desktop FRI was read 20 to 46 px under its centre (rows 1201 to
+  // 1227 for a centre at 1181) and ours through its centre, so "19 | 20 for 3 | 4" was a ring crossed aslant, where a
+  // hand reads from the centre a rim line of about 4.5 px for about 3.
+  for (const layout of ['desktop', 'ipad', 'iphone']) for (const day of ['FRI', 'SUN']) for (const whose of ['picture', 'ours']) {
+    assert.deepEqual(sides(layout, day, whose), [true, true], `${layout} ${day} ${whose}`);
+    assert.match(guardOf(layout, day, whose).left, /a sun: .*centre/, `${layout} ${day} ${whose}`);
   }
-  assert.deepEqual(sides('ipad', 'SUN', 'picture'), [true, true]);
-  assert.deepEqual(sides('ipad', 'SUN', 'ours'), [false, false]);
   assert.throws(() => guardOf('desktop', 'THU', 'ours'), /no day THU/);
   assert.throws(() => guardOf('watch', 'FRI', 'ours'), /no layout watch/);
   assert.equal(DAYS.length, 7);

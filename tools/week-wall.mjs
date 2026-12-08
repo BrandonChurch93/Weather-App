@@ -10,7 +10,7 @@
 // each cell of ours and on each line (the drops are a loop: frame 0 shows one under TODAY's cloud, frame 600 three).
 // The still is one of `npm run still -- --size <layout>` (Now is the page with no route), of the approved picture's own
 // pixel size. In Node on the two files and one python step for the sheets: no browser, no build, no lock.
-// THE GUARD: a side the ruler does not read as a hand does (a small sun, the sun's side of a cloud, the storm) prints
+// THE GUARD: a side the ruler does not read as a hand does (a sun on any size, the sun's side of a cloud, the storm) prints
 // NOT READ and why, never a number, by a table of the cell's name and the size (NOT_READ in the library).
 // It judges nothing: exit 0 measured (a cell not read says so on its line), 2 a bad call.
 import { execFileSync } from 'node:child_process';

@@ -31,7 +31,8 @@
 // It judges nothing. A cell where no body stands out (a dark cloud on a dark sea) says so and gives no number.
 // WHERE IT MISREADS, seen on the stills of tree db66466d (Dec 8, 2026), and the ticks over each cell show it:
 // - THE STORM (MON): a dark cloud on a dark sea with a rainbow behind it. Ours is read short or not at all.
-// - A SUN: its "wall" is the clear shell about the amber core, or the edge of a ray that the rows read cross.
+// - A SUN: its "wall" is the clear shell about the amber core, or the edge of a ray that the rows read cross. NOT A
+//   READING on any size (the guard, below): the widest rows are not the ball's middle, so the shell is crossed aslant.
 // - A SUN BEHIND A CLOUD: the side toward the sun is read where cloud and sun meet, or on the sun.
 // - A shade as dark as the sea and wider than GAP_SHARE of the cell still ends the body before its rim.
 // What it reads as a hand does: the clouds (TODAY, TUE, and the cloud's free side on SAT and WED), within 1 px of the
@@ -165,14 +166,14 @@ export function wallOf(picture, cell, times) {
 /**
  * THE GUARD (the lead's ruling of Dec 8, 2026, 2:18 PM MT): a side the ruler does not read as a hand does prints NOT READ,
  * never a number. Decided by THE CELL'S NAME AND THE SIZE alone, never by a rule of brightness: the table is what was
- * found on the approved pictures of Now and on our stills of tree db66466d, each line with the hand's reading that
- * showed it. It holds for the week the showcase shows (TODAY rain, FRI sun, SAT a sun behind a cloud, SUN sun, MON
+ * found on the approved pictures of Now and on our stills of trees db66466d and 71aeffb0, each line with the hand's
+ * reading that showed it. It holds for the week the showcase shows (TODAY rain, FRI sun, SAT a sun behind a cloud, SUN sun, MON
  * storm, TUE rain, WED a sun behind a cloud); a week of other weather, or icons drawn anew, wants the table read again.
  * A side not named here is read. `all` is every size.
  */
 const STORM = 'the storm: a dark cloud on a dark sea with a rainbow behind it; ours is read short or not at all, the picture\'s was never read by a hand';
 const SUN_SIDE = 'the sun\'s side: read where cloud and sun meet, or on the sun';
-const SMALL_SUN = 'a small sun: the rows read cross its rays, and its shell of two thin lines is read to the first';
+const SUN = 'a sun: the rows read are its widest, not its ball\'s centre, so its ring is crossed aslant and reads wide, and on the small sizes they cross its rays; read by hand from the centre';
 const IN_CLOUD = 'ours on iPad: the body\'s end was read inside the cloud';
 const BOTH = (why) => ({ left: why, right: why });
 export const NOT_READ = {
@@ -180,21 +181,21 @@ export const NOT_READ = {
     MON: { picture: BOTH(STORM), ours: BOTH(STORM) },
     SAT: { picture: { right: SUN_SIDE }, ours: { right: SUN_SIDE } },
     WED: { picture: { right: SUN_SIDE }, ours: { right: SUN_SIDE } },
+    // The suns, every size, both pictures. Desktop FRI on tree 71aeffb0, frame 600: the picture was read on rows 1201 to
+    // 1227 for a ball's centre at row 1181, ours on rows 1178 to 1204 for a centre at 1188.6, and the ruler said 19 | 20
+    // for 3 | 4 where a hand reads, straight out from the centre, a rim line of about 4.5 px for about 3. iPad: the
+    // picture's SUN read 4 | 6 on a body of 78 px where its FRI, the same sun, read 20 | 18 on 105. iPhone FRI: the
+    // picture 3 | 9, ours 5 | 10 on rows across the rays (74 px wide for a ball of about 56).
+    FRI: { picture: BOTH(SUN), ours: BOTH(SUN) },
+    SUN: { picture: BOTH(SUN), ours: BOTH(SUN) },
   },
   desktop: {},
   ipad: {
-    // The picture's SUN read 4 | 6 on a body of 78 px where its FRI, the same sun, read 20 | 18 on 105.
-    SUN: { picture: BOTH(SMALL_SUN) },
     // Ours read 110 and 115 px wide where Desktop's, to scale, give 126 and 125: the left end stood in the cloud.
     SAT: { ours: { left: IN_CLOUD } },
     WED: { ours: { left: IN_CLOUD } },
   },
-  iphone: {
-    // FRI: the picture 3 | 9 for a shell of 10 and 10 to 12 by hand; ours 5 | 10 on rows across the rays (74 px wide for
-    // a ball of about 55). SUN: the picture 9 | 5, ours 74 px wide again.
-    FRI: { picture: BOTH(SMALL_SUN), ours: BOTH(SMALL_SUN) },
-    SUN: { picture: BOTH(SMALL_SUN), ours: BOTH(SMALL_SUN) },
-  },
+  iphone: {},
 };
 
 /** The guard of one cell: `{ left, right }`, each the reason that side is not read, or null. `whose`: 'picture' or 'ours'. */
