@@ -23,8 +23,9 @@ describe('a body behind the sculpture is seen through its glass', () => {
     expect(from).toBeGreaterThan(0); expect(to).toBeGreaterThan(from);
     const step = pipe.slice(from, to);
     expect(step).toContain("    if (far.length > 0) {\n      call('glass', rtScene, false, far);\n      r.setRenderTarget(rtBehind); copyMat.uniforms.uTex.value = rtScene.texture; r.render(sCopy, cam);\n    }\n");
-    expect(step).toContain("    call('glass', rtScene, false, far.length + near.length > 0 ? inGlass.filter((d) => !far.includes(d) && !near.includes(d)) : inGlass);\n");
-    expect(step.split("call('glass', rtScene, false").length).toBe(4); // the two draws of the pass and Tornado's spiral last (tests/world-tornado.test.ts), no fourth
+    expect(step).toContain("    const others = far.length + near.length > 0 ? inGlass.filter((d) => !far.includes(d) && !near.includes(d)) : inGlass;\n");
+    expect(step).toContain("    call('glass', rtScene, false, near.length > 0 ? others.filter((d) => d.part !== 'glass') : others);\n");
+    expect(step.split("call('glass', rtScene, false").length).toBe(5); // the two draws of the pass, and on Tornado the cloud alone and the spiral between them (tests/world-tornado.test.ts), no fifth
     // the copy after the panels (tests/world-over-pass.test.ts) keeps its own line: this one is written in another order of words
     expect(pipe.split('copyMat.uniforms.uTex.value = rtScene.texture; r.setRenderTarget(rtBehind); r.render(sCopy, cam);').length).toBe(2);
   });
