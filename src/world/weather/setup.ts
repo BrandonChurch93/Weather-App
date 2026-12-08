@@ -159,9 +159,13 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   u.uLand.value = 1;
   if (held && air.objects) ON_LAND.set(air.objects, u);
   if (held) {
-    const [w, h] = held.rain.box, [x, y, z] = held.rain.at.position, over = held.over?.box ?? held.rain.box;
+    const [w, h, deep] = held.rain.box, [x, y, z] = held.rain.at.position, over = held.over?.box ?? held.rain.box;
     u.uBox.value.set(h, y - h / 2, held.share, w / 2);
-    u.uBoxFoot.value.set((RAIN.box.under * over[0]) / RAIN.areaM[0], (RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
+    // The depth the drops are born across (the lead's rulings of Dec 7, 2026, 3:48 PM and 5:56 PM MT, on the stage's
+    // measure of the Map): the fall's own box's where a stage gives it one less deep than the share under what it
+    // hangs from, as the side's clip keeps a drop in the box's own width; a box as deep or deeper, or a fall with
+    // nothing over it, is born as it was.
+    u.uBoxFoot.value.set((RAIN.box.under * over[0]) / RAIN.areaM[0], Math.min(deep, RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
     u.uVeil.value.x *= 1 - held.share; // no column of haze stands in a box a few centimetres high: it thins by the share and is none in the box whole
   } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); }
 }
