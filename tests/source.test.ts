@@ -46,8 +46,8 @@ describe('the source: the showcase day', () => {
 });
 
 describe('the source: the 25 kinds', () => {
-  it('has a shipped set for every kind of the config', () => {
-    expect(shippedKinds()).toEqual(Object.keys(config.kinds).sort());
+  it('has a shipped set for every kind of the config', async () => {
+    expect(await shippedKinds()).toEqual(Object.keys(config.kinds).sort());
   });
   it.each(Object.keys(config.kinds))('%s gives its own set', async (kind) => {
     const address = at(`/?mode=capture&kind=${kind}`);

@@ -1,7 +1,7 @@
 // The sets that ship with the app (kit/spec/DATA.md 1.4: in Showcase mode the
-// module reads only files of the app's own origin). Each file is a piece of
-// the site of its own, fetched when a set is first asked for, so the first
-// paint carries none of them and no host but the app's own is ever called.
+// module reads only files of the app's own origin). Each file is a file of the
+// site of its own, fetched when a set is first asked for, so the first paint
+// carries none of them and no host but the app's own is ever called.
 // `data/recorded/` is never named here: recorded days are left out of dist/.
 
 import type { ReadJson } from './load';
@@ -11,19 +11,24 @@ export const SHOWCASE_ROOT = 'data/showcase';
 export const SHOWCASE_DAY = `${SHOWCASE_ROOT}/day`;
 export const kindFolder = (kind: string): string => `${SHOWCASE_ROOT}/kinds/${kind}`;
 
-const FROM_HERE = '../../';
-const SHIPPED = import.meta.glob<unknown>(['../../data/showcase/day/**/*.json', '../../data/showcase/kinds/**/*.json'], { import: 'default' });
+// THE SETS' OWN LIST (`shippedList.ts`, written from the folders by scripts/values/shipped-pictures.mjs): the address on the app's own
+// origin of every file of a shipped set, by its path from the repo's root. It is a piece of the site of its own that is literals alone,
+// so the program carries no name of a set's file; it is asked for once, when the page begins (`browserOptions`, ./browser.ts).
+const listed = async (): Promise<Record<string, string>> => (await import('./shippedList')).default;
 
-/** Reads one shipped file by its path from the repo's root; a file that is not shipped is absent. */
+/** Reads one shipped file by its path from the repo's root, from the app's own origin; a file that is not shipped is absent. */
 export const shippedReader: ReadJson = async (address) => {
-  const load = SHIPPED[`${FROM_HERE}${address}`];
-  return load ? load() : null;
+  const at = (await listed())[address];
+  if (at === undefined) return null;
+  const reply = await fetch(at);
+  if (!reply.ok) throw new Error(`${address}: ${reply.status}`);
+  return reply.json();
 };
 
 /** The kinds that have a set of their own. */
-export function shippedKinds(): string[] {
+export async function shippedKinds(): Promise<string[]> {
   const kinds = new Set<string>();
-  for (const file of Object.keys(SHIPPED)) {
+  for (const file of Object.keys(await listed())) {
     const found = /\/kinds\/([^/]+)\/manifest\.json$/.exec(file);
     if (found) kinds.add(found[1]!);
   }
