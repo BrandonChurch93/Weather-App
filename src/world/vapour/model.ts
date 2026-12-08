@@ -275,7 +275,7 @@ export function makeVapourModel(scene: ModelScene) {
           const up = density([p[0], p[1] + VAPOUR.skyUpM, p[2]], loop); carry = carryHere;
           cutUp = mixn(1, VAPOUR.skyOpen * Math.exp(-VAPOUR.skyCover * up), smoothstep(VAPOUR.skyCutFrom, VAPOUR.skyCutTo, tauL));
         }
-        tau = Math.max(tau * sigma * kind.shadeDepth + VAPOUR.foldShade * foldHere + VAPOUR.slopeShade * slopeHere, 0);
+        tau = Math.max(tau * sigma * kind.shadeDepth + VAPOUR.foldShade * foldHere + kind.slope * slopeHere, 0);
         const dl = VAPOUR.deepLight, dr = VAPOUR.deepReach;
         const Tl = Math.exp(-tau) + dl * Math.exp(-tau * dr) + dl * dl * Math.exp(-tau * dr * dr);
         const h = Math.min(Math.max((p[1] - C[1]) / (2 * R[1]) + 0.5, 0), 1);
