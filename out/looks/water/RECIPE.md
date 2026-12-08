@@ -428,5 +428,11 @@ Written Dec 8, 2026, 12:58 AM MT, on the head that carries it (the lead's ruling
   crossed by the air's own share between the two kinds (`acrossKinds` in `curtains.ts`, the motion's `kindFrom`,
   `kindTo`, `kindShare`), in the two set lines of the pipeline; no shader text. A new number of the sea by kind goes
   through `acrossKinds` the same way, never straight from `frame.air.kind`.
+- What is left on the picture, MEASURED Dec 8 on the head (Desktop Now, the two near-sea boxes, luma of 255 moved
+  on frame 120): sunny to cloudy 11.9 and 8.9, sunny to rain 4.2 and 0.6, cloudy to sunny 11.9 and 8.9; 1.0 or
+  less on every other frame read. It is not the sea's: the sky and the frame's light change whole on that frame
+  (the sky's box by 16.0, 13.2 and 14.8 there, 0.04 or less elsewhere) and the sea is their image. From cloudy to
+  northern_lights the boxes read the same with the cross and without it; the sky's box moves 83.7 and then 40.6.
+  The sea leads the sky by half a bar until the sky crosses: it is not chased here (D88: no second read of a sky).
 - NOT yet so: the deep's share by the kind's own air (`deepShare`, set with the frame's state) is held until the
   sky's crossing is built, so that the deep is not built twice.
