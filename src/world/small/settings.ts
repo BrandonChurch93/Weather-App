@@ -531,8 +531,11 @@ export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34,
  * The band is on the body for 51% of the loop, the family's for 56%.
  * NOT the picture's: the wall is lit by the pearl's own wide light as far as that reaches (one dress holds one set of lights), so it is paler toward the upper right and greyer low and left; the
  * pearl is not turned to the eye from where its box stands (the family's `towardEye`: this folder's pose has no such turn), so on the list it stands about a pixel off the wall's middle.
+ * `before` 0.3 to 0.17 (the lead's ruling of Dec 8, 2026, 2:10 AM MT, the sunk pearl): at 0.3 the pearl's middle stood outside the wall (whose radius is 0.234 of the span) and a ring of dark dots
+ * stood inside the wall where the two meet, jumping from frame to frame on the ring. MEASURED on frames 630 to 637 of the full moon's night (pixels under 80, and pixels that jump by over 40, in the
+ * ball; the ring's middle hour on iPhone, the list's 2 AM row on Desktop): 0.3: ring 489 and 31, list 147 and 0; 0.17: ring 2 and 11, list 20 and 0; at 0.1 none, and the pearl's outline is lost.
  */
-export const FULL_MOON = { size: 0.969, at: [-0.006, 0.012], wall: 0.468, steps: 28, rings: 10, before: 0.3, look: [0, 0], bandWide: 2, bandOff: 0.48 } as const;
+export const FULL_MOON = { size: 0.969, at: [-0.006, 0.012], wall: 0.468, steps: 28, rings: 10, before: 0.17, look: [0, 0], bandWide: 2, bandOff: 0.48 } as const;
 /**
  * Hurricane (I34, Free hurricane; first made Dec 7, 2026, 10:04 PM MT, the seventh of the 24 codes). MOTION 4.4 `spiral`: the spiral turns as one rigid piece, counter-clockwise, half a turn a
  * loop; it has two arms, so half a turn closes the loop; with the reduced-motion word it stops turning. 4.5, I34, small: spiral turns. Two arms, each a tube that winds out from beside the eye
