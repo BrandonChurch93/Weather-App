@@ -59,6 +59,10 @@ const LIVE_FRAMES = 6;
  * reached after all fails the run until the entry is struck.
  */
 const NOT_LINKED = [
+  {
+    file: 'src/world/glass/shaders.ts', starts: 'gl_FragColor.rgb=mix(gl_FragColor.rgb,uSlabTopLine.rgb*uSlabTopWhite.x,slabTopLineAt',
+    why: 'a slab\'s top with no light of its own: both makers of a slab\'s top hand the light (the Map\'s land, src/scenes/map/land.ts, whose `underSun` is never null; Storm\'s slab, src/world/land/storm.ts), so no address asks for this line. By reading, Dec 7, 2026; told to the lead as text the product ships and never links.',
+  },
 ];
 
 const SET = setOf(KINDS);
