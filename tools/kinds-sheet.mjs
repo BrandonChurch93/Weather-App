@@ -15,6 +15,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from './lib/browser.mjs';
+import { markLine, mustBeWhole } from './lib/build-mark.mjs';
 import { readJson, ROOT } from './lib/facts.mjs';
 
 /** Each kind's approved picture and what was read on it: the sculpture's box [x0, x1, y0, y1] and the horizon row, CSS px of 1408 by 792. */
@@ -105,6 +106,7 @@ writeFileSync(join(out, 'offsets.json'), `${JSON.stringify(rows, null, 1)}\n`);
 await withApp(async ({ browser, origin }) => {
   const stills = {};
   let errors = 0;
+  let build = null;
   for (const size of ['desktop', 'ipad', 'iphone']) {
     const format = formatFor(config, size);
     for (const kind of kinds) {
@@ -112,9 +114,14 @@ await withApp(async ({ browser, origin }) => {
       await app.page.evaluate((n) => window.drawn.frame(n), 0);
       stills[`${size} ${kind}`] = `data:image/png;base64,${(await app.page.screenshot({ type: 'png' })).toString('base64')}`;
       errors += app.errors.length;
+      // The mark of the build each page was served (tools/lib/build-mark.mjs): the run ends by one that is not whole; the last is written to out/work/kinds-sheet-build.json (the sheets' own folder is the repo's, and a mark names this machine's folders).
+      build = mustBeWhole(await app.mark(await app.page.evaluate(() => window.drawn.info())));
       await app.close();
     }
   }
+  mkdirSync(join(ROOT, 'out', 'work'), { recursive: true });
+  writeFileSync(join(ROOT, 'out', 'work', 'kinds-sheet-build.json'), `${JSON.stringify(build, null, 1)}\n`);
+  console.log(markLine(build));
   if (errors > 0) throw new Error(`${errors} page errors while drawing the kinds`);
 
   async function save(name, width, height, html) {

@@ -7,6 +7,7 @@ import { extname, join, normalize, relative } from 'node:path';
 import { formatFor, launch, openCapture, waitReady, withApp, LAUNCH_FLAGS, READY_LIMIT_SECONDS } from './browser.mjs';
 import { ROOT, sha256 } from './facts.mjs';
 import { recordOf, writeJson } from './record.mjs';
+import { mustBeWhole } from './build-mark.mjs';
 import { FILM_ADDRESS, FILM_BUILD, builtHashOf, filmHash, partOf, reusable, reuseKey, stepAt } from './judged.mjs';
 
 /** Exit code of a run that stopped at its limit with frames still owed. */
@@ -158,6 +159,9 @@ export async function drawFrames(config, jobs, { minutes, fresh = false, say = c
       const seconds = Number(process.hrtime.bigint() - started) / 1e9;
       const fileSha256 = sha256(readFileSync(job.png));
       const asks = { size: job.draw.size, scale: job.draw.scale, route: job.draw.route, query: job.draw.query, before: job.draw.before ?? [], frame: job.frame };
+      // The mark of the build the page was served (./build-mark.mjs): in the record, and the run ends by one that is not whole.
+      // The film's page is another build with its own mark (`filmBuild`); it has no `mark()`.
+      const build = app.mark ? await app.mark(info) : null;
       // The record holds nothing that differs between two runs of the same input: the seconds go to the log.
       writeJson(job.record, recordOf(info, {
         what: job.what, file: relative(ROOT, job.png), fileSha256, pixelSha256, reuseKey: job.key, distHash: builtHashOf(job.draw),
@@ -167,7 +171,9 @@ export async function drawFrames(config, jobs, { minutes, fresh = false, say = c
         // The events running in the frame and those its drawers were handed: the proof that a cued event (a `before` step) played.
         events: info.events ?? [], eventsDrawn: info.eventsDrawn ?? [],
         ...job.extra, browser: { executablePath, version, flags: LAUNCH_FLAGS }, outsideCalls: app.outside.length, pageErrors: app.errors.length,
+        ...(build ? { build } : {}),
       }));
+      if (build) mustBeWhole(build);
       drawn += 1;
       const filmWords = film ? `, info().film ${JSON.stringify(info.film)}, screenshot ${fileSha256.slice(0, 12)}` : `, pixels ${pixelSha256.slice(0, 12)}`;
       const format = formatFor(config, job.draw.size);
