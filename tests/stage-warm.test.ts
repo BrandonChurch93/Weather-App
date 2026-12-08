@@ -38,9 +38,9 @@ import { LAYOUTS, LEVELS } from '../src/core/config/validate';
 import { stageFrame } from '../src/scenes';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { stormRodBox, stormSculpture } from '../src/scenes/storm/sculpture';
-import type { PartPass } from '../src/world';
+import type { PartContext, PartDrawer, PartPass, WarmStep } from '../src/world';
 import { GLASS_PASSES } from '../src/world/glass/dress';
-import { createRodDrawer, rodKept, rodShape, rodWarmed } from '../src/world/stage';
+import { createRodDrawer, registerStageParts, rodKept, rodShape, rodWarmed } from '../src/world/stage';
 import { TOWER } from '../src/world/stage/settings';
 import { createTowerDrawer, towerAll, towerLess, towerLobes, towerMade, towerMaking, towerMakingMore, towerMesh, towerPieces, towerWarmed, type TowerPiece } from '../src/world/stage/tower';
 
@@ -303,6 +303,95 @@ describe('the stage behind the preloader: the rod', () => {
     const frame = staged('desktop', 'final');
     drawAll(drawer, frame, 'rod');
     expect(dressed.length).toBe(frame.objects.filter((object) => object.part === 'rod').length);
+    drawer.dispose();
+  });
+});
+
+// THE PILLARS' DOOR (the lead's order of Dec 8, 2026, 2:10 AM MT; MEASURED by the world on live This Week: the pillars' 56
+// buffers and their program were made in a shown frame, the door of their drawer made nothing). A rod of the stage that is
+// not the Storm page's is told by its staged object, so its door is met BY NAME with the frame that will be drawn
+// (`World.warmPart`) and makes that frame's own rods of its part, at every shape of the layout in hand, one mesh a call.
+describe('the stage behind the preloader: the pillars', () => {
+  /** The drawer of a part as the stage registers it (src/world/stage/index.ts, `registerStageParts`). */
+  function registered(part: string): PartDrawer {
+    const makes = new Map<string, (context: PartContext) => PartDrawer>();
+    registerStageParts((name, make) => makes.set(name, make));
+    return makes.get(part)!({ renderer, config, seed: 1 });
+  }
+  function week(layout: Layout, tier: Tier) {
+    const address = parseAddress(tier === 'final' ? '/week?mode=capture' : '/week', config);
+    const format = { layout, width: config.sizes[layout].width, height: config.sizes[layout].height, pixelRatio: 1, tier, capture: tier === 'final', diagnostic: null };
+    return stageFrame({ address, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config });
+  }
+  type Named = { warmBuffers?(renderer: WebGLRenderer, layout: Layout, frame?: unknown, step?: WarmStep): boolean | 'wait' | void };
+  /** The door met by name with the frame that will be drawn, while it says more is left; gives the calls made. At most one dress a call. */
+  function warmNamed(drawer: PartDrawer, layout: Layout, frame: unknown, step?: WarmStep): number {
+    let calls = 0, more = true;
+    while (more) {
+      const before = dressed.length;
+      more = (drawer as Named).warmBuffers!(renderer, layout, frame, step) === true;
+      calls += 1;
+      expect(dressed.length - before).toBeLessThanOrEqual(1);
+      if (calls > 400) throw new Error('The door never ends.');
+    }
+    return calls;
+  }
+
+  it('named with the frame that will be drawn, the door makes every pillar of it at every shape of the layout in hand, one mesh a call; a draw at any level then makes none', () => {
+    for (const layout of LAYOUTS) {
+      dressed.length = 0;
+      const drawer = registered('pillars'), frame = week(layout, 'high');
+      const pillars = frame.objects.filter((object) => object.part === 'pillars');
+      expect(pillars.length, layout).toBe(7);
+      const keys = new Set(pillars.flatMap((rod) => rodWarmed(layout).map((shape) => rodKept(rod, shape))));
+      expect(keys.size, layout).toBeGreaterThanOrEqual(rodWarmed(layout).length);
+      const calls = warmNamed(drawer, layout, frame, 'empty');
+      expect(dressed.length, layout).toBe(keys.size);
+      expect(calls, layout).toBe(keys.size + dressCalls(keys.size));
+      expect(dressed.every((one) => one.triangles > 0 && one.warmed === PROGRAMS), layout).toBe(true);
+      for (const tier of LEVELS) drawAll(drawer, week(layout, tier), 'pillars');
+      expect(dressed.length, layout).toBe(keys.size);
+      expect(dressed.every((one) => one.draws > 0), layout).toBe(true);
+      // Met again it makes nothing and says none is left; and so at the step after the cover.
+      expect((drawer as Named).warmBuffers!(renderer, layout, frame, 'empty'), layout).toBe(false);
+      expect((drawer as Named).warmBuffers!(renderer, layout, frame, 'fill'), layout).toBe(false);
+      expect(dressed.length, layout).toBe(keys.size);
+      drawer.dispose();
+    }
+  });
+
+  it('the door makes nothing where no frame is named, at the step after the cover, and of a frame that holds no pillar', () => {
+    dressed.length = 0;
+    const drawer = registered('pillars');
+    expect((drawer as Named).warmBuffers!(renderer, 'desktop')).toBe(false);
+    expect((drawer as Named).warmBuffers!(renderer, 'desktop', week('desktop', 'high'), 'fill')).toBe(false);
+    expect((drawer as Named).warmBuffers!(renderer, 'desktop', staged('desktop', 'high'), 'empty')).toBe(false);
+    expect(dressed.length).toBe(0);
+    drawer.dispose();
+  });
+
+  it('the needle and the arrow have the same door: their frame\'s own body is made behind the cover', () => {
+    for (const [part, path] of [['pressure-needle', '/pressure'], ['wind-arrow', '/wind']] as const) {
+      dressed.length = 0;
+      const drawer = registered(part), address = parseAddress(path, config);
+      const format = { layout: 'desktop', width: config.sizes.desktop.width, height: config.sizes.desktop.height, pixelRatio: 1, tier: 'high', capture: false, diagnostic: null };
+      const frame = stageFrame({ address, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config });
+      const rods = frame.objects.filter((object) => object.part === part);
+      expect(rods.length, part).toBeGreaterThan(0);
+      const keys = new Set(rods.flatMap((rod) => rodWarmed('desktop').map((shape) => rodKept(rod, shape))));
+      warmNamed(drawer, 'desktop', frame, 'empty');
+      expect(dressed.length, part).toBe(keys.size);
+      drawAll(drawer, frame, part);
+      expect(dressed.length, part).toBe(keys.size);
+      drawer.dispose();
+    }
+  });
+
+  it('the Storm page\'s rod keeps its own door: from the config alone, with or without a frame named', () => {
+    dressed.length = 0;
+    const drawer = registered('rod');
+    warmNamed(drawer, 'desktop', staged('desktop', 'high'), 'empty');
+    expect(dressed.length).toBe(rodWarmed('desktop').length);
     drawer.dispose();
   });
 });
