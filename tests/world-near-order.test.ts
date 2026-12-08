@@ -108,10 +108,16 @@ describe('the small lights enter in a stated order', () => {
     expect(places(real)).toEqual(filled([MARK, moved, ...SUNS.slice(0, SUNS_PLACED)]));
   });
 
-  it('a part of no group is handed the real lights to read; the ring asks for a place a mark and one for its runner while it stands', () => {
+  it('a part of no group is handed the real lights to read and stops by its name on a write; the ring asks for a place a mark and one for its runner while it stands', () => {
     const real = nearUniforms(), book = nearBook(real);
-    expect(book.deskOf('panels')).toBe(real);
-    expect(book.deskOf(null)).toBe(real);
+    book.open({}); setNear(book.deskOf('platforms'), SUNS);
+    const face = book.deskOf('panels');
+    expect([...face.uGlowAt.value]).toEqual(real.uGlowAt.value); expect([...face.uGlowCol.value]).toEqual(real.uGlowCol.value); // the read: the real places, as they stand
+    expect(face.uGlowAt.value.some((value) => value !== 0)).toBe(true);
+    const before = places(real);
+    expect(() => setNear(face, [])).toThrow('near: the part panels has no group in NEAR_ORDER and writes no light'); // the stop, by the part's name
+    expect(() => { book.deskOf(null).uGlowCol.value[0] = 1; }).toThrow('near: the part null has no group in NEAR_ORDER and writes no light');
+    expect(places(real)).toEqual(before); // and nothing was written
     const object = (values: WorldObject['values']) => ({ values }) as WorldObject;
     expect(ringLightsAsked([])).toBe(0);
     expect(ringLightsAsked([object({ hour: 1 }), object({ mark: true })])).toBe(0); // one hour: no ring stands
