@@ -10,6 +10,8 @@
 //     first, on its offset and step), and a texel is body where that reads over 0. The raw outline of `lines.png` is NOT
 //     the drawn one: it carries the Florida Keys, which the softened coast drops, so the land's foot was boxed on Key West
 //     where nothing is drawn. The texels of the body that touch a texel outside it, each at its own middle;
+//     A LIMIT: the body is read here as whole texels, each at its middle; the page's mesh cuts along the 0 line between
+//     texels, so a point of the json may stand up to about half a texel from the edge that is drawn;
 //   - a texel to the fields' grid (`gridOfTexel` over the rectangle the land's pictures cover), then the stage's ONE function
 //     (`mapLandLay`, src/scenes/map/land.ts) to the stage's metres;
 //   - at two levels: the slab's top face and its foot, which is the resting water (the near wall's foot as it is seen);
