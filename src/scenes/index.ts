@@ -16,7 +16,7 @@ import { fallsOn } from './shared';
 import { fallByCloud, fallOpen, heldMoment, mapFallHeard } from './map/fall';
 import { shadeOf } from './shade';
 import { seeStormPlace } from './storm/place';
-export { shadeWithBlocks } from './shade';
+export { shadeInMove, shadeWithBlocks } from './shade';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
