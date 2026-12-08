@@ -3,6 +3,9 @@
 //   node tests/type-ground.mjs                      (uses dist/, or the build WEATHER_DIST names)
 //   node tests/type-ground.mjs --route=now --kinds=fog,sunny --layouts=iphone --part=own:now-mark
 //   node tests/type-ground.mjs --route=map --query=time=12:00 --text=Phoenix
+//   node tests/type-ground.mjs --screens --hours=12:00 --layouts=desktop      (the other 15 screens, in one call)
+//   node tests/type-ground.mjs --routes=week,map?layer=wind --hours=06:00,23:00
+//   node tests/type-ground.mjs --moves=ring                                   (the middle of 25 moves between two kinds)
 // Each case is drawn in capture at frame 600. The page hands its runs of type (`window.drawn.typeRuns()`: the tight
 // box, the ink, the limit of the ink's row, and the glass panel a run stands on). Then the type is hidden
 // (`window.drawn.typeHidden(true)`: the glyphs gone, their shadow kept, every panel still drawn) and the second
@@ -15,9 +18,19 @@
 // Stills go to out/work/type-ground/ with a record, type-ground.json.
 //
 // Defaults: Now on each of the 25 kinds at the three frames (the 75 frames of the spec's test).
+//
+// The test's other two parts (kit/spec/SCREENS.md line 803; the lead's rulings of Dec 8, 2026, 12:59 AM MT), each a list in one call:
+//   --screens          the other 15 screens (`SCREENS_15`: the kit's screens 2 to 16, the Map's four layers each by its address);
+//   --routes=a,b       a list of one's own, each a route with or without its query (`map?layer=wind`);
+//   --hours=a,b        each of those at each hour (`time=<hour>` in the address); none named: the address's own hour;
+//   --moves=ring       Now in the middle of a move between two kinds, drawn by `window.drawn.setMove` at half its length on the
+//                      bar frame 600 stands on: each kind to the next in config.kinds' order and the last to the first (25 moves);
+//   --moves=a>b,c>d    moves of one's own.
+// A list replaces `--route` and `--kinds`; `--layouts`, `--part`, `--text`, `--query` and the rest hold as before.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
+import { contrastOf } from '../tools/lib/contrast.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 
 const config = readJson('config/showcase.json');
@@ -31,6 +44,21 @@ const PERCENTILE = 0.95;
 const INK_STEP = 24;
 const route = arg('route') ?? 'now';
 const kinds = arg('kinds') === 'none' ? [null] : (arg('kinds')?.split(',') ?? (route === 'now' ? Object.keys(config.kinds) : [null]));
+/** The other 15 screens of SCREENS section 4 (2 to 16), each by its address: the Map is one route with four layers, rain its own. */
+const SCREENS_15 = ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'map?layer=temperature', 'map?layer=wind', 'map?layer=cloud', 'storm', 'warning', 'search', 'places'];
+const routeList = process.argv.includes('--screens') ? SCREENS_15 : (arg('routes')?.split(',') ?? null);
+const hours = arg('hours')?.split(',') ?? [null];
+/** A move between two kinds is 1 bar (kit/spec/MOTION.md, 9.3); it is drawn at half of it, on the bar the frame read stands on. */
+const KIND_MOVE_BARS = 1;
+const MOVE_SHARE = 0.5;
+const allKinds = Object.keys(config.kinds);
+const moveList = arg('moves') === 'ring' ? allKinds.map((kind, index) => [kind, allKinds[(index + 1) % allKinds.length]]) : (arg('moves')?.split(',').map((pair) => pair.split('>')) ?? null);
+/** The cases of one layout: `{ route, kind, query, to }`; `to` is the kind a move arrives at, null for an address at rest. */
+const cases = moveList
+  ? moveList.map(([from, to]) => ({ route: 'now', kind: from, query: null, to }))
+  : routeList
+    ? routeList.flatMap((one) => hours.map((hour) => ({ route: one.split('?')[0], kind: null, query: [one.split('?')[1], hour ? `time=${hour}` : null].filter(Boolean).join('&') || null, to: null })))
+    : kinds.map((kind) => ({ route, kind, query: null, to: null }));
 const layouts = arg('layouts')?.split(',') ?? ['desktop', 'ipad', 'iphone'];
 const extra = arg('query');
 const onlyPart = arg('part');
@@ -41,8 +69,14 @@ const quiet = process.argv.includes('--failing');
 const cssFile = arg('css');
 const css = cssFile ? readFileSync(cssFile, 'utf8') : null;
 const tag = arg('tag');
-/** The ratio of an ink over a ground, both relative luminance: an ink of a share of white is mixed with its ground first. */
-const ratioOf = (share, ground) => (share + (1 - share) * ground + 0.05) / (ground + 0.05);
+/**
+ * The ratio printed beside a line, of an ink that is a share of white over a ground of that relative luminance: the ink
+ * mixed with its ground in sRGB, as a browser draws it and as the kit's limits are worked (tools/lib/contrast.mjs; the
+ * lead's ruling of 3:44 AM MT, Dec 8, 2026). Until then this line mixed the two luminances, which printed every ink
+ * under white too high (4.59 to 1 where the browser's mix gives 4.36). It is the print only: no run is judged by it;
+ * a run is judged by its ground against the limit of its ink's row, as before.
+ */
+const ratioOf = (share, ground) => contrastOf(share, ground);
 
 /** In a blank page: per box, the percentile of the ground's luminance, and the box of the ink between the two stills. */
 const read = async ({ ground, type, boxes, scale, percentile, step }) => {
@@ -97,14 +131,23 @@ await withApp(async ({ browser, origin }) => {
   const bench = await browser.newPage();
   for (const layout of layouts) {
     const format = formatFor(config, layout);
-    for (const kind of kinds) {
-      const query = [kind ? `kind=${kind}` : null, extra].filter(Boolean).join('&');
-      const name = `${layout} ${route}${kind ? ` ${kind}` : ''}${extra ? ` ${extra}` : ''}`;
-      const file = `${layout}-${route}${kind ? `-${kind}` : ''}${extra ? `-${extra.replace(/[^a-z0-9]+/gi, '_')}` : ''}${tag ? `-${tag}` : ''}`;
+    for (const { route, kind, query: own, to } of cases) {
+      const words = [own, extra].filter(Boolean).join('&');
+      const query = [kind ? `kind=${kind}` : null, words].filter(Boolean).join('&');
+      const name = `${layout} ${route}${kind ? ` ${kind}` : ''}${to ? ` to ${to}` : ''}${words ? ` ${words}` : ''}`;
+      const file = `${layout}-${route}${kind ? `-${kind}` : ''}${to ? `-to-${to}` : ''}${words ? `-${words.replace(/[^a-z0-9]+/gi, '_')}` : ''}${tag ? `-${tag}` : ''}`;
       const app = await openCapture(browser, origin, format, query, route);
       try {
         if (css) await app.page.addStyleTag({ content: css });
         await app.page.evaluate((k) => window.drawn.frame(k), FRAME);
+        if (to) {
+          // The middle of the move: the same bar as the frame just drawn, the move begun half its length before it.
+          const address = (one) => `/now?${[`kind=${one}`, words, format.query].filter(Boolean).join('&')}`;
+          await app.page.evaluate(async ([from, there, length, share]) => {
+            const bars = window.drawn.info().motionTime;
+            await window.drawn.setMove({ from, to: there, startedAtBars: bars - share * length, lengthBeats: null, beatsToNextCue: 4, what: 'address' }, null, bars);
+          }, [address(kind), address(to), KIND_MOVE_BARS, MOVE_SHARE]);
+        }
         const all = await app.page.evaluate(() => window.drawn.typeRuns());
         const type = await app.page.screenshot({ path: join(OUT, `${file}-type.png`) });
         await app.page.evaluate(() => window.drawn.typeHidden(true));
@@ -121,7 +164,7 @@ await withApp(async ({ browser, origin }) => {
           const edges = ink === null ? null : [run.rect.x - ink.x, run.rect.y - ink.y, ink.x + ink.width - (run.rect.x + run.rect.width), ink.y + ink.height - (run.rect.y + run.rect.height)];
           const outside = edges === null ? null : Math.max(...edges);
           const inside = edges === null ? null : Math.max(...edges.map((edge) => -edge));
-          rows.push({ layout, route, kind, query: extra, part: run.part, text: run.text, ink: run.ink, share: run.share, limit: run.limit, on: run.ground, panel: run.panel, rect: run.rect, line: run.line, ground: light, mean, within, inkBox: ink, outside, inside });
+          rows.push({ layout, route, kind, to, query: words || null, part: run.part, text: run.text, ink: run.ink, share: run.share, limit: run.limit, on: run.ground, panel: run.panel, rect: run.rect, line: run.line, ground: light, mean, within, inkBox: ink, outside, inside });
           const said = `${name.padEnd(26)} ${(run.part ?? '-').slice(0, 18).padEnd(18)} ${run.text.slice(0, 22).padEnd(22)} ink ${String(typeof run.ink === 'number' ? run.ink.toFixed(2) : run.ink).padEnd(7)} on ${run.ground.padEnd(5)} ground ${light.toFixed(3)} of ${run.limit.toFixed(3)}${within ? '' : '  OVER'}  ${typeof run.ink === 'number' ? `${ratioOf(run.ink * run.share, light).toFixed(2)} to 1` : ''}${prove && edges ? `  box out ${outside.toFixed(1)} in ${inside.toFixed(1)}` : ''}`;
           if (!quiet || !within) console.log(said);
           if (!within) faults.push(`${name}: "${run.text}" (${run.part ?? 'no part'}, on ${run.ground}${run.panel ? ` ${run.panel}` : ''}) stands on ${light.toFixed(3)}, over its ink's ${run.limit}`);
