@@ -300,10 +300,12 @@ describe('the small things: the later codes', () => {
   });
   it('I10 Mostly cloudy night: a row of SUN_BEHIND whose `first` is the moon of the moon and cloud hour, at rest behind the cloudy hour\'s cloud, each at the row\'s size and place; the light slides in the cloud (MOTION 4.5, small); no piece of its own; 2 draws on the list and on the ring', () => {
     for (const code of ['I10'] as const) for (const where of ['box', 'ring'] as const) {
-      const B = SUN_BEHIND[code], [of, times, x, y, z] = B.first;
+      // The list's moon is another shape than the ring's (settings: MOON_SHAPES.box), so the row gives it a size and a place of its own (`list`), from the same cut; the ring's are the row's first.
+      const B = SUN_BEHIND[code], of = B.first[0], z = B.first[4], [times, x, y] = where === 'box' ? B.list : [B.first[1], B.first[2], B.first[3]];
       const made = piecesOf(code, SPAN, 'small', PX, where)!, [moon, cloud] = made, own = piecesOf(of, SPAN * times, 'small', PX, where)![0], rest = own.pose(moment(0))!;
       expect(made.map((one) => one.key), code).toEqual([own.key, 'cloud']);
       expect(own.key.startsWith('moon')).toBe(true);
+      expect(B.list as readonly number[]).not.toEqual(B.first.slice(1, 4));
       expect(moon.mesh().positions).toEqual(own.mesh().positions);
       expect(moon.dress).toEqual(own.dress);
       for (const loop of [0, 0.3, 0.8]) expect(moon.pose(moment(loop))).toEqual({ ...rest, x: rest.x * times + x, y: rest.y * times + y, z: rest.z * times + z });

@@ -526,9 +526,9 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
   // Mostly cloudy and Mostly sunny (settings: SUN_BEHIND): the sun of the sun and cloud hour behind the cloudy hour's cloud, each at the cut's size and place; the light slides in the cloud.
   // The night's two and the two storms are rows of the same table: a row's `live` first piece keeps its own motion (Mostly clear night: the moon's gleam crosses) and its `bolt` is the thunder hour's own bolt
   // (times, x, y) with its swelling glow under the cloud; in either the cloud's light stands still, the icon's one motion being the other piece's.
-  const B = (SUN_BEHIND as Readonly<Record<string, { first: readonly [string, number, number, number, number, number?]; cloud: number; up: number; x: number; live?: boolean; bolt?: readonly [number, number, number]; frost?: number; look?: readonly [number, number] }>>)[code];
+  const B = (SUN_BEHIND as Readonly<Record<string, { first: readonly [string, number, number, number, number, number?]; cloud: number; up: number; x: number; live?: boolean; bolt?: readonly [number, number, number]; frost?: number; look?: readonly [number, number]; list?: readonly [number, number, number] }>>)[code];
   if (B) {
-    const bolt = B.bolt, first = behind(B.first, B.live), cloud = cloudAlone(spanM, scale, px, where, B.cloud, B.up, true, B.x, !B.live && !bolt);
+    const bolt = B.bolt, L = where === 'box' ? B.list : undefined, first = behind(L ? [B.first[0], ...L, B.first[4], B.first[5]] : B.first, B.live), cloud = cloudAlone(spanM, scale, px, where, B.cloud, B.up, true, B.x, !B.live && !bolt);
     // A storm's bolt wears the glass of the body behind its cloud (ONE draw of the two, after the cloud's), a line of that glass with the bolt's own light.
     return bolt ? [...cloud, ...joined({ ...first.dress, inner: { own: GLEAM.bolt.own }, milk: frostWide(scale, spanM, spanM * B.frost!).milk }, [first, ...familyPieces('I17', spanM * bolt[0], scale, px, where).filter((piece) => piece.key === 'bolt').map((piece): Piece => ({ ...piece, pose: still(bolt[1], bolt[2]) }))], [B.look ?? J.amber, J.line], 0)] : [first, ...cloud];
   }

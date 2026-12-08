@@ -429,7 +429,8 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * tool: the cut's moon's outer limb a circle of 0.212 about (0.280, 0.143), its box x 0.068 to 0.493, y -0.069 to 0.359, its horns' line about 28 degrees off the upright; its cloud x -0.502 to
  * 0.49, y -0.357 to about 0.225. Ours by the meshes' boxes (read in a scratch test, shares of the span): the ring's moon x 0.079 to 0.502, y -0.072 to 0.376; the list's x 0.055 to 0.398, y -0.09
  * to 0.325 (the list's moon is another shape than the ring's, taller than wide, and one row holds one size: it stands about 0.05 left of the cut's); the cloud x -0.515 to 0.495 on the list, -0.501
- * to 0.489 on the ring. The showers' moon (`crescent`) was tried first at the cut's circle: on the ring it wears the list's clear glass and stood darker than the ring's own moons: not taken.
+ * to 0.489 on the ring. `list` (Dec 8, 2026, 5:23 AM MT): the list's moon's own times, x and y, so its box's right, top and foot are the cut's (by the same scratch read at 51 px: x 0.139 to
+ * 0.493, y -0.070 to 0.359; the list's shape is narrower than the cut's, so its left stands 0.07 inside); the lower horn shows beside the cloud now, dark as the rest. The showers' moon (`crescent`) was tried first at the cut's circle: on the ring it wears the list's clear glass and stood darker than the ring's own moons: not taken.
  * LOOKED AT on the full moon's night (`view=now&kind=full_moon&time=23:00`, frame 630, every I39 drawn as the code; Desktop list 51 px, the iPhone ring's middle hour 112 px, beside the cut).
  * NOT the picture's: at that hour the moon is dark glass with a thin line (a moon's own light is shown by the hour's share, ./ownlight.ts; I06 itself draws so on that page) where the cut's is
  * clear glass with a bright warm rim; on the list hardly more than a horn's tip shows over the cloud; the cloud is the matte cloud of the other codes.
@@ -451,7 +452,7 @@ export const SUN_BEHIND = {
   I02: { first: ['I03', 1.34, -0.173, -0.124, -0.02], cloud: 0.627, up: -0.258, x: -0.2 },
   I18: { first: ['I03', 0.78, 0.035, 0.17, -0.095], cloud: 0.83, up: 0.085, x: -0.045, bolt: [0.85, -0.063, -0.327], frost: 0.1 },
   I19: { first: ['crescent', 0.827, 0.254, 0.289, -0.1], cloud: 0.758, up: 0.13, x: -0.079, bolt: [0.92, -0.085, -0.312], frost: 0.1, look: [0.3, 0] },
-  I10: { first: ['I09', 0.62, 0.11, 0.05, -0.174], cloud: 0.99, up: -0.066, x: -0.006 },
+  I10: { first: ['I09', 0.62, 0.11, 0.05, -0.174], cloud: 0.99, up: -0.066, x: -0.006, list: [0.64, 0.196, 0.075] },
   I08: { first: ['I06', 0.96, -0.1, -0.024, -0.1, -20], cloud: 0.62, up: -0.25, x: 0.19, live: true },
 } as const;
 export const UNDER = {
