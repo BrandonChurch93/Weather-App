@@ -372,7 +372,7 @@ await withApp(async ({ browser, origin }) => {
             most = Math.max(most, opacity);
           }
           window.__shown.push({
-            at: performance.now(), frames: info.framesDrawn, seen: document.getElementById('root').style.visibility !== 'hidden', held: hold ? hold.held : null,
+            at: performance.now(), frames: info.framesDrawn, seen: document.getElementById('root').style.visibility !== 'hidden', held: hold ? hold.held : null, ended: hold ? (hold.endedBy ?? null) !== null : null,
             // The blue has begun to open on the sky and the water (or the opening is over).
             open: opening === null || opening.sky > 0, beats: opening ? opening.beats : null, lengthBeats: opening ? opening.lengthBeats : null,
             // Motion time in bars and world time, of the frame drawn last.
@@ -455,16 +455,27 @@ await withApp(async ({ browser, origin }) => {
     check(whole, `${name}: when the land stands the chips come, and stand whole (${last ? `${last.onLand} at opacity ${last.opacity}` : 'none'})`);
     check(hold !== null, `${name}: the page says how its opening was held (\`window.drawn.openingHold()\`)`);
     check(chipped.length === 0, `${name}: no chip, dot or pointer is seen in a frame whose land is not whole or not there (${chipped.length} of ${frames.length} frames shown)`);
-    if (hold !== null && !hold.ranOut) {
+    // How the hold ended, in the page's own word (`endedBy` of src/app/hold.ts): on the land, at the longest hold, or ended at once by the page
+    // itself (the picture before the frame lacked the land too). `!ranOut` alone was true of the last as of the first (the lead's order of Dec 7, 2026, 8:01 AM MT).
+    if (lateMs > 0) check(hold !== null && (hold.endedBy === 'land' || hold.endedBy === 'limit'), `${name}: the hold ended on the land or at the longest hold, not at once by the page itself (it says: ${hold ? hold.endedBy ?? 'never held' : 'no hold'})`);
+    if (hold !== null && hold.endedBy === 'land') {
       check(bare.length === 0, `${name}: no frame shown has the blue open on a sea whose land's file has not come (${bare.length} of ${frames.length} shown)`);
       check(hold.heldSeconds * 1000 >= lateMs * 0.8, `${name}: the opening held for the land's file (${Math.round(hold.heldSeconds * 1000)} ms held, the file let through ${lateMs} ms after the page was seen to hold)`);
     }
-    if (hold !== null && hold.ranOut) {
+    if (hold !== null && hold.endedBy === 'limit') {
       // The longest hold is 4 beats, a bar of the live page (`info().barSeconds`): the page goes on without the land, with no chip until it comes.
       // A hold ends at a tick of the page, and a page that draws a frame takes no tick: it goes on at its first tick after the longest hold.
       const busiest = shown.reduce((most, one, at) => (at === 0 ? 0 : Math.max(most, one.at - shown[at - 1].at)), 0) / 1000;
       check(hold.heldSeconds >= longest && hold.heldSeconds <= longest + busiest + 0.5, `${name}: the page goes on without the land at its first tick after the longest hold (${hold.heldSeconds.toFixed(2)} s held, ${longest} s the longest, ${busiest.toFixed(2)} s the page's longest time between two ticks)`);
-      check(bare.length > 0, `${name}: from then it shows the sea without the land until the land has come (${bare.length} frames)`);
+      // The frames shown between the hold's end and the file's coming are the ones that can show the sea without the land. A page whose frame
+      // takes seconds may show none there (the file is in before its next frame is shown): nothing to show is not a failure (the lead's order of
+      // Dec 7, 2026, 8:01 AM MT). A quick page must show some, as before; and on every page no such frame is shown before the hold's end.
+      const between = frames.filter((one) => one.ended === true && one.canDraw === false);
+      const openBetween = between.filter((one) => one.open && one.inFrame);
+      // A quick page: the file came more than three of the page's longest times between two ticks after the hold's end, so it drew frames there.
+      const gapMs = lateMs - hold.heldSeconds * 1000;
+      const quick = gapMs > 3 * busiest * 1000;
+      check(bare.length === openBetween.length && (!quick || bare.length > 0), `${name}: from then it shows the sea without the land until the land has come, and never before (${bare.length} frames with the blue open and no land, ${openBetween.length} of them after the hold's end; ${between.length} frames were shown between the hold's end and the file's coming, ${Math.round(gapMs)} ms apart${quick ? '' : ': a page this slow may have none to show'})`);
     }
     check(steps.length > 0 && over.length === 0, `${name}: no frame's motion time is more than the cap past the frame before (${over.length} of ${steps.length} steps over ${Math.round(CAP_SECONDS * 1000)} ms${over.length > 0 ? `: ${over.slice(0, 4).map((one) => `frame ${one.frames} by ${Math.round(one.by * 1000)} ms`).join(', ')}` : ''})`);
     check(back.length <= 1 && back.every((one) => -one.by <= CAP_SECONDS + 1e-6) && (back.length === 0 || (hold !== null && hold.heldSeconds > 0)), `${name}: motion time never goes back but by the hold's one step to the picture before (${back.length} back${back.length > 0 ? `, by ${Math.round(-back[0].by * 1000)} ms` : ''})`);

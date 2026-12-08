@@ -454,21 +454,14 @@ export const VAPOUR = {
   // hand and between windSmall and 1 of that, falling to nothing at windReach cells from the middle, which strays by
   // up to windStray / 2 cells. windReach + windStray / 2 stays at or under 0.5. windTurns 0: no curls, and no cost.
   // A curl's strength is windSmall up to 1 by the SQUARE of its cell's number, so most are weak and a few strong.
-  // THE EYES (order of 4:26 AM, Dec 6: the eye as shade; two or three hollows on the lit side, not one in every
-  // curl; the picture has a large one under the big curl at the lower middle and a smaller one above it). windEyes:
-  // one row an eye: its place as shares of the mass's own half width and half height from the mass's middle (right
-  // and up), its depth (1 the deepest; asked by nothing since the dip went), its hand with its share of windEyeTurns
-  // (1 or -1, or less) and its size (1: windEyeReach as it stands; the smaller eye is under 1). Round each the place
-  // is turned as in a cell of the lattice (windEyeTurns turns at its middle, to nothing at windEyeReach cells). The
-  // body is not thinned there. THE DIP OUT (ruling of 5:37 AM, Dec 7; windEye 0.85 and windEyeR 0.1 as they last
-  // stood): no light dips at an eye; the turn stays until the curl's look is tried.
+  // THE EYES OUT (the lead's ruling of Dec 7, 2026, 4:28 PM MT): windEyes (a named place of the mass the read was
+  // turned round, with windEyeReach 0.36 and windEyeTurns 0.3) is gone with its lines in the text and in the model.
+  // The list had been empty since the ruling of 4:41 AM MT, Dec 7, so no shader carried a line of it.
   // windCalm (order of 5:14 AM, Dec 6: the ring lines low left go with the lattice curls there, fewer or none): a
   // place on the mass (shares of its half width and half height from its middle) round which the lattice's curls
-  // die: none inside the inner reach, whole past the outer one (shares of the box's half sizes). The eyes are not calmed.
+  // die: none inside the inner reach, whole past the outer one (shares of the box's half sizes).
   windCalm: [-0.7, -0.6, 0.45, 0.8],
   windM: 0.5, windTurns: 0.35, windSmall: 0.15, windReach: 0.4, windStray: 0.2, windForm: 0.5,
-  windEyeReach: 0.36, windEyeTurns: 0.3,
-  windEyes: [] as readonly (readonly number[])[],
   // formFlat: how many times thinner than wide a body is in depth (1: a ball): flatter bodies standing before and
   // behind one another (the rings' last number) give the mass a front of its own mounds for the light.
   formFlat: 1.0,
