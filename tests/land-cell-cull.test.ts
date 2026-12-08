@@ -19,7 +19,7 @@ const body = (part: string, x: number, z = 0): WorldObject => ({ id: `${part}.${
 const camera = new PerspectiveCamera(40, 1179 / 2556, 0.1, 100);
 camera.position.set(0, 0.3, 3); camera.updateMatrixWorld();
 const drawsOf = (kind: 'cloud' | 'cell', object: WorldObject, seen: object | null): { draws: number; triangles: number; bodies: number } => {
-  const drawer = mapCloudPart(kind)({ renderer: {}, config: {}, seed: 1 } as never);
+  const drawer = mapCloudPart(kind)({ renderer: { getRenderTarget: () => null, getDrawingBufferSize: <T>(into: T): T => into, render: () => undefined }, config: {}, seed: 1 } as never);
   for (const name of drawer.passes!) drawer.draw({ name, objects: [object], ...(seen ? { camera: seen } : {}) } as never);
   return drawer.info!() as { draws: number; triangles: number; bodies: number };
 };
@@ -27,10 +27,12 @@ const drawsOf = (kind: 'cloud' | 'cell', object: WorldObject, seen: object | nul
 describe('a cloud off the frame is not drawn', () => {
   for (const kind of ['cloud', 'cell'] as const) {
     const part = kind === 'cell' ? 'storm-cells' : 'map-clouds';
+    // A draw a pass for the body, and for a cell its bolt's two (the channel and the light at its foot).
+    const whole = kind === 'cell' ? 4 : 2;
     it(`${part}: in the frame it takes a draw a pass; wholly beyond a side, or behind the eye, it takes none`, () => {
       // The frame is about 0.5 m to a side at the stage's middle: a body 0.6 m wide at 0 is in it, at 0.7 it reaches in.
-      expect(drawsOf(kind, body(part, 0), camera).draws).toBe(2);
-      expect(drawsOf(kind, body(part, 0.7), camera).draws).toBe(2);
+      expect(drawsOf(kind, body(part, 0), camera).draws).toBe(whole);
+      expect(drawsOf(kind, body(part, 0.7), camera).draws).toBe(whole);
       for (const far of [body(part, 3), body(part, -3), body(part, 0, 6)]) {
         const info = drawsOf(kind, far, camera);
         expect([info.draws, info.triangles]).toEqual([0, 0]);
@@ -40,7 +42,7 @@ describe('a cloud off the frame is not drawn', () => {
     });
 
     it(`${part}: a pass that hands no camera draws it as before`, () => {
-      expect(drawsOf(kind, body(part, 3), null).draws).toBe(2);
+      expect(drawsOf(kind, body(part, 3), null).draws).toBe(whole);
     });
   }
 
