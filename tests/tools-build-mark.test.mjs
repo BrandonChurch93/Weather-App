@@ -262,7 +262,25 @@ test("npm run framing -- --all is served no build (it stages from the tree's own
     const sheet = lines.find((line) => line.startsWith(join(ROOT, 'out', 'work', `framing-${layout}.jpg`)));
     assert.ok(sheet, `no line for framing-${layout}.jpg`);
     assert.ok(sheet.endsWith(`; its label says: staged from ${labelOf(own)}`), sheet);
+    // The sheet's page says its own weight and how long it took to load, against the tool's own limit.
+    const page = sheet.match(/; its page of (\d+) bytes loaded in ([\d.]+) s \(the limit is 180 s\); its label says: /);
+    assert.ok(page, sheet);
+    assert.ok(Number(page[1]) < 8e6, `the sheet's page weighs ${page[1]} bytes: it holds whole pictures again`);
+    assert.ok(Number(page[2]) < 180, sheet);
   }
+});
+
+// The rain's gate 88b, Dec 8, 2026, 12:26 PM MT: `page.setContent: Timeout 30000ms exceeded` at the sheet's page, twice on one
+// head. The page held every approved picture of a size whole, as text (Desktop: 16 pictures, 64 MB of files, 86 MB of text in
+// one message to the browser), under the browser's own limit of 30 s, on a machine five gates share. Mended in the tool, not
+// here: the sheet is built of small copies made where each picture is counted, and its wait is the tool's own.
+test("framing's sheet is a page of small copies under the tool's own limit, not every whole picture under the browser's 30 s", () => {
+  const text = readFileSync(join(ROOT, 'tools', 'framing.mjs'), 'utf8');
+  assert.match(text, /const SHEET_WAIT_MS = 180000;/);
+  const sheet = text.slice(text.indexOf('if (all) {'));
+  assert.match(sheet, /await page\.setContent\(body, \{ waitUntil: 'load', timeout: SHEET_WAIT_MS \}\)/);
+  assert.doesNotMatch(sheet, /pictures\[/, 'the sheet is built of whole pictures');
+  assert.match(sheet, /<img src="\$\{thumbs\[/);
 });
 
 test('the judged pictures (tools/lib/draw.mjs) carry the mark in each record, and a dist built again between two of their pages ends the run 1', () => {
