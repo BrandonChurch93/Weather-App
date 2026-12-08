@@ -10,7 +10,7 @@ const SPAN = 0.05;
 
 describe('family-night-cloud: I09, the moon behind the cloud', () => {
   it('is the family\'s on a plate and is not handed to the small things\' drawer, whose own I09 stands on the ring and in the lists', () => {
-    expect(PLATE_CODES).toEqual(['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10']);
+    expect(PLATE_CODES).toEqual(['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10', 'I11', 'I13']);
     expect(makeOf('I09')).toBe('built');
     // The small things' drawer takes every code of BUILT_CODES from the family whole (src/world/small/index.ts): I09 is not among them.
     expect((BUILT_CODES as readonly string[]).includes('I09')).toBe(false);

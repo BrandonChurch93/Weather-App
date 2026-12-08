@@ -5,6 +5,7 @@
 // `data/recorded/` is never named here: recorded days are left out of dist/.
 
 import type { ReadJson } from './load';
+import type { Places } from './places';
 
 /** Where the shipped sets sit, as a set folder is named everywhere else. */
 export const SHOWCASE_ROOT = 'data/showcase';
@@ -45,7 +46,7 @@ export async function shippedKinds(): Promise<string[]> {
   return [...kinds].sort();
 }
 
-// PLACES, the baked place list (section 9): one piece of the site, fetched the first time a storm or a search asks for it.
+// PLACES, the baked place list (section 9): one piece of the site, fetched the first time Search, Places, a recorded day's storm or Live asks for it.
 const PLACES = import.meta.glob<unknown>('../../data/places/places.json', { import: 'default' });
 
 /** The baked place list as shipped, or null while the build holds none. */
@@ -53,6 +54,9 @@ export const shippedPlaces = async (): Promise<unknown | null> => {
   const load = Object.values(PLACES)[0];
   return load ? load() : null;
 };
+
+/** The shipped sets' towns (`shippedTowns.ts`, written by scripts/values/shipped-towns.mjs): what a shipped set asks of the place list, a piece of its own. */
+export const shippedTowns = async (): Promise<Places> => (await import('./shippedTowns')).default;
 
 // The state lines the regions of 7.5 are judged by (U.S. Census Bureau, 1 : 20,000,000): one piece of the site, fetched the first time the map's words ask for it.
 const STATE_LINES = import.meta.glob<unknown>('../../pipeline/showcase/states.json', { import: 'default' });
