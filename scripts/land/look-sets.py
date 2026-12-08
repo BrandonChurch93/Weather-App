@@ -15,7 +15,7 @@ def two(stored):
 country = read16(SRC + '/relief.png').astype(np.float32)
 fine = np.zeros((FH, FW), np.float32)
 for s in f['slices']:
-    c, r = s['column'], s['row']; fine[r * SH:(r + 1) * SH, c * SW:(c + 1) * SW] = read16(os.path.join(SRC, s['file']))
+    c, r = s['column'], s['row']; fine[r * SH:(r + 1) * SH, c * SW:(c + 1) * SW] = read16(os.path.join('scripts/land', s['file']))
 lines = Image.open(SRC + '/lines.png').convert('RGB')
 def put(name, stored, note):
     h, w = stored.shape; k = w / W; out = f'{OUT}/{name}/land'; os.makedirs(out, exist_ok=True)
