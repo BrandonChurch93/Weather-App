@@ -54,7 +54,14 @@ export const RAIN = {
   // are finer and stand closer than ours: `fine`, the share of the floor's width its marks are drawn at, by the
   // eased share; `wide`, the share of the width under what it hangs from that its drops are born across (0.75 of
   // `under`: 0.6 of the cloud's width), so the same drops stand closer and none more is drawn.
-  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 } },
+  box: { states: 'gapM', share: 'boxed', spans: 'spanned', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 } },
+  // The fall under a funnel (the lead's ruling of Dec 8, 2026, 3:57 AM MT, on the picture Showcase Tornado: fine dim
+  // long threads, no bead heads, the foot in toward the funnel). `part`: what the rain leans in toward. `beads`: the
+  // share of the heavier drops that fall as beads there (under 0: none). `speck`: the light of a mark with no streak
+  // (0: the small drops show nothing, the threads alone are seen). `foot`: the foot of a thread as a multiple of its
+  // line, from and to (1: no wedge at its end). `light`: the share of the mark's light and cover that is left
+  // (0.1 and 0.05 stood beside the picture; at 0.05 the feet were lost. Fitted again when the sky under Tornado moves).
+  funnel: { part: 'tornado-funnel', beads: -1, speck: [0, 0], foot: [1, 1], light: 0.1 },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
