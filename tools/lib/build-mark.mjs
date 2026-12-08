@@ -11,6 +11,8 @@
 //     commit is null, and `why` says which of the three failed. public/ and data/ are in no hash: the commit is not proved for them;
 //   - within one run (one process): whether this page's index.html and code hash are the first page's (`sameAsFirst`).
 //
+// A tool that is served no build and reads the tree's own files (tools/framing.mjs) says the tree's mark (`treeMark`).
+// `labelOf(mark)` is the mark in a few words for a sheet's label.
 // `whole` is true where nothing above is missing or odd; `faults` says each thing that is, in words.
 // A seat reads a mark with `npm run build-mark -- <the still's json> [--dist <folder>]` (tools/build-mark.mjs).
 import { execFileSync } from 'node:child_process';
@@ -49,27 +51,61 @@ const git = (folder, ...words) => {
   try { return execFileSync('git', ['-C', folder, ...words], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; }
 };
 
+/** A git tree's own facts where `folder` is its top: its head, its code and config hashes as its files stand, and how many of those files are not as HEAD has them. Null where it is not a tree's top. */
+function treeFacts(folder, also = []) {
+  const top = git(folder, 'rev-parse', '--show-toplevel');
+  if (top === null || realpathSync(top) !== realpathSync(folder)) return null;
+  const head = git(folder, 'rev-parse', 'HEAD');
+  const status = git(folder, 'status', '--porcelain', '--', ...CODE_FILES, CONFIG_FILE, ...also);
+  const statusLines = status === null ? null : status.split('\n').filter(Boolean).length;
+  const codeHash = treeCodeHash(folder);
+  const configHash = existsSync(join(folder, CONFIG_FILE)) ? sha256(readFileSync(join(folder, CONFIG_FILE))) : null;
+  return { folder, head, statusLines, codeHash, configHash };
+}
+
+/** Why a tree's head is not said as the commit of what was read from its files; none where it may be said. */
+function notClean(facts, also = []) {
+  const why = [];
+  if (facts.head === null) why.push('the tree has no head');
+  if (facts.statusLines === null) why.push("the tree's status could not be read");
+  else if (facts.statusLines > 0) why.push(`${facts.statusLines} of the tree's ${also.length ? `code, config and ${also.join(', ')}` : 'code and config'} files are not as HEAD has them (git status)`);
+  return why;
+}
+
 /**
  * What the dist's folder says of its tree. Null where its parent is not a git tree's top. `commit` is the head only where the
  * build is proved to be its code and config (`page`: the page's own `{ code, config }` hashes); else null, and `why` says why.
  */
 export function treeOf(dist, page) {
-  const folder = dirname(dist);
-  const top = git(folder, 'rev-parse', '--show-toplevel');
-  if (top === null || realpathSync(top) !== realpathSync(folder)) return null;
-  const head = git(folder, 'rev-parse', 'HEAD');
-  const status = git(folder, 'status', '--porcelain', '--', ...CODE_FILES, CONFIG_FILE);
-  const statusLines = status === null ? null : status.split('\n').filter(Boolean).length;
-  const codeHash = treeCodeHash(folder);
-  const configHash = existsSync(join(folder, CONFIG_FILE)) ? sha256(readFileSync(join(folder, CONFIG_FILE))) : null;
+  const facts = treeFacts(dirname(dist));
+  if (facts === null) return null;
   const why = [];
-  if (head === null) why.push('the tree has no head');
   if (!page?.code) why.push('the page gave no code hash');
-  else if (codeHash !== page.code) why.push(`the tree's code as it stands hashes to ${String(codeHash).slice(0, 12)}, the page's build to ${page.code.slice(0, 12)}: the dist was not built from these files`);
-  if (page?.config && configHash !== page.config) why.push(`the tree's config hashes to ${String(configHash).slice(0, 12)}, the page's build to ${page.config.slice(0, 12)}`);
-  if (statusLines === null) why.push("the tree's status could not be read");
-  else if (statusLines > 0) why.push(`${statusLines} of the tree's code and config files are not as HEAD has them (git status)`);
-  return { folder, head, statusLines, codeHash, configHash, commit: why.length === 0 ? head : null, why: why.length === 0 ? null : why.join('; ') };
+  else if (facts.codeHash !== page.code) why.push(`the tree's code as it stands hashes to ${String(facts.codeHash).slice(0, 12)}, the page's build to ${page.code.slice(0, 12)}: the dist was not built from these files`);
+  if (page?.config && facts.configHash !== page.config) why.push(`the tree's config hashes to ${String(facts.configHash).slice(0, 12)}, the page's build to ${page.config.slice(0, 12)}`);
+  why.unshift(...notClean(facts).filter((words) => /no head/.test(words)));
+  why.push(...notClean(facts).filter((words) => !/no head/.test(words)));
+  return { ...facts, commit: why.length === 0 ? facts.head : null, why: why.length === 0 ? null : why.join('; ') };
+}
+
+/**
+ * The mark of a tool that is served NO build and reads the tree's own files (tools/framing.mjs stages from src/ and the
+ * config through Vite): the tree's code and config hashes as its files stand, and its head as the commit only where those
+ * files are clean against HEAD. `also` names more of the tree that the tool's figures come from (framing: `tools`, its own
+ * lines); they are not in the hashes, and a change in them withholds the commit. `staged: true` tells it from a page's mark;
+ * `dist` and `index` are null.
+ */
+export function treeMark(root, also = []) {
+  const facts = treeFacts(root, also);
+  const why = facts === null ? ["the folder is not a git tree's top"] : notClean(facts, also);
+  const codeHash = facts?.codeHash ?? treeCodeHash(root);
+  const configHash = facts?.configHash ?? (existsSync(join(root, CONFIG_FILE)) ? sha256(readFileSync(join(root, CONFIG_FILE))) : null);
+  const faults = codeHash === null ? ["the tree's code files are not all there"] : [];
+  return {
+    staged: true, dist: null, index: null, scripts: [], codeHash, configHash,
+    tree: facts === null ? null : { ...facts, commit: why.length === 0 ? facts.head : null, why: why.length === 0 ? null : why.join('; ') },
+    commit: facts !== null && why.length === 0 ? facts.head : null, sameAsFirst: null, whole: faults.length === 0, faults,
+  };
 }
 
 /** The first page's mark of this run (this process), to say a later page was served another build. */
@@ -92,20 +128,22 @@ export function watchBuild(page, origin, dist) {
       const file = join(dist, normalize(path));
       return file.startsWith(dist) && existsSync(file) && statSync(file).isFile() ? sha256(readFileSync(file)) : null;
     };
-    const read = async ({ type, response }) => {
-      const path = decodeURIComponent(new URL(response.url()).pathname);
-      try {
-        const body = await response.body();
-        const sum = sha256(body);
-        // The server gives the app for every path that is not a file (the host's own way): a document is index.html.
-        const held = type === 'document' ? inFolder('index.html') : inFolder(path);
-        return { path, sha256: sum, bytes: body.length, inFolder: held === sum };
-      } catch (error) {
-        return { path, sha256: null, bytes: null, inFolder: null, notRead: String(error).split('\n')[0].slice(0, 200) };
-      }
+    // What the page received does not change: each response's bytes are read from the browser and hashed once, at the first
+    // mark that asks. What the folder holds is read again at every mark.
+    const received = (one) => {
+      one.received ??= one.response.body().then((body) => ({ sha256: sha256(body), bytes: body.length }), (error) => ({ notRead: String(error).split('\n')[0].slice(0, 200) }));
+      return one.received;
+    };
+    const read = async (one) => {
+      const path = decodeURIComponent(new URL(one.response.url()).pathname);
+      const got = await received(one);
+      if (got.notRead) return { path, sha256: null, bytes: null, inFolder: null, notRead: got.notRead };
+      // The server gives the app for every path that is not a file (the host's own way): a document is index.html.
+      const held = one.type === 'document' ? inFolder('index.html') : inFolder(path);
+      return { path, sha256: got.sha256, bytes: got.bytes, inFolder: held === got.sha256 };
     };
     const documents = [], scripts = [];
-    for (const one of kept) (one.type === 'document' ? documents : scripts).push(await read(one));
+    for (const one of [...kept]) (one.type === 'document' ? documents : scripts).push(await read(one));
     const index = documents[0] ?? null;
     if (!index) faults.push('the page received no document from the build');
     if (documents.length > 1 && documents.some((one) => one.sha256 !== index.sha256)) faults.push(`the page received ${documents.length} documents and they are not one: ${documents.map((one) => String(one.sha256).slice(0, 12)).join(', ')}`);
@@ -158,8 +196,15 @@ export function folderMark(dist) {
   return { dist, index: { sha256: sha256(html), bytes: html.length }, scripts, tree: tree ? { folder: tree.folder, head: tree.head, statusLines: tree.statusLines, codeHash: tree.codeHash, configHash: tree.configHash } : null };
 }
 
+/** A mark in a few words, for a sheet's label: the code hash and the commit, and NOT WHOLE where it is not. */
+export function labelOf(mark) {
+  if (!mark) return 'no build\'s mark';
+  return `code ${String(mark.codeHash).slice(0, 12)}, ${mark.commit ? `commit ${mark.commit.slice(0, 8)}` : 'no commit said'}${mark.whole ? '' : ', NOT WHOLE'}`;
+}
+
 /** One line of a mark, for a tool's own print. */
 export function markLine(mark) {
+  if (mark.staged) return `staged from the tree's own files, no build served: code ${String(mark.codeHash).slice(0, 12)}, config ${String(mark.configHash).slice(0, 12)}, of ${mark.tree?.folder ?? 'a folder that is no git tree'}; ${mark.commit ? `commit ${mark.commit.slice(0, 8)}` : `no commit said (${mark.tree ? mark.tree.why : "the folder is not a git tree's top"})`}${mark.whole ? '' : `; NOT WHOLE: ${mark.faults.join(' | ')}`}`;
   const commit = mark.commit ? `commit ${mark.commit.slice(0, 8)}` : `no commit said (${mark.tree ? mark.tree.why : "the folder's parent is not a git tree's top"})`;
   return `build: index.html ${mark.index ? `${mark.index.sha256.slice(0, 16)} (${mark.index.bytes} B as received)` : 'not received'}, ${mark.scripts.length} scripts, code ${String(mark.codeHash).slice(0, 12)}, of ${mark.dist}; ${commit}${mark.whole ? '' : `; NOT WHOLE: ${mark.faults.join(' | ')}`}`;
 }
