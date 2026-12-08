@@ -16,6 +16,10 @@
 // measured and written.
 // A hero that is a ball (the Moon's, `ball: true` in tools/lib/framing-screens.mjs) is boxed by its outline as the staged camera
 // sees it, not by its box at its centre's depth (tools/lib/framing-box.mjs, `ballBox`): in perspective the outline is the wider.
+// The Map's hero (rows 09 to 12, `land: true`) is boxed by the land the staged slab holds, not by the slab's rectangle: the land's
+// extreme points live beside the tool (tools/lib/framing-land.json, the slab's own metres; nothing of them is in the page) and
+// are placed by the staged slab and seen by the staged camera (`landBox`). tests/tools-framing-land.test.ts recomputes them
+// from the land's data.
 //
 // HOW IT COUNTS, and what that is worth.
 // - The picture is drawn at the reference frame's size in CSS px, so every
@@ -59,7 +63,7 @@ import { join } from 'node:path';
 import { createServer } from 'vite';
 import { launch } from './lib/browser.mjs';
 import { readJson, ROOT } from './lib/facts.mjs';
-import { heroBox, objectCorners } from './lib/framing-box.mjs';
+import { heroBox, landSeen, objectCorners } from './lib/framing-box.mjs';
 import { cutAtFrame, NO_HERO, SCREENS } from './lib/framing-screens.mjs';
 
 const HORIZON_REACH_PX = 40;
@@ -366,12 +370,13 @@ try {
       // the sides of the whole stand-in's box that it sets (so an excess or a lack is named by the object that makes it).
       const heroes = heroBoxes(frame, screen, size);
       row.standIn.objects = heroes.map((hero) => ({ id: hero.id, corners: objectCorners(frame.camera, hero.object, size).map(([x, y]) => [round(x), round(y)]), box: { x0: round(hero.box.x0), x1: round(hero.box.x1), y0: round(hero.box.y0), y1: round(hero.box.y1) }, positionM: hero.object.at.position, sizeM: hero.object.box.map((side, i) => side * hero.object.at.scale[i]), rotationDeg: hero.object.at.rotation }));
-      console.log(`  pattern ${String(screen.hero)}: ${heroes.length} of the ${frame.objects.length} staged objects${screen.cut ? `, their box cut at the frame (${size.width} x ${size.height}); each object's own box below is whole` : ''}; config's box ${show(held.box)}, tolerance ${round(tol) ?? 'none'}`);
+      console.log(`  pattern ${String(screen.hero)}: ${heroes.length} of the ${frame.objects.length} staged objects${screen.cut ? `, their box cut at the frame (${size.width} x ${size.height}); each object's own box below is whole` : ''}${screen.land ? "; the box is the land's that the staged slab holds (tools/lib/framing-land.json), the corners are the staged rectangle's own" : ''}; config's box ${show(held.box)}, tolerance ${round(tol) ?? 'none'}`);
       for (const hero of row.standIn.objects) {
         const sets = standIn ? ['x0', 'x1', 'y0', 'y1'].filter((sideName) => Math.abs(hero.box[sideName] - round(standIn[sideName])) < 0.05) : [];
         const off = sides(hero.box, held.box);
         console.log(`  ${hero.id}: box ${show(hero.box)}; minus config ${off ? `x0 ${off.x0}, x1 ${off.x1}, y0 ${off.y0}, y1 ${off.y1}` : 'n/a'}; at ${hero.positionM.map((n) => Math.round(n * 1000) / 1000).join(', ')} m, ${hero.sizeM.map((n) => Math.round(n * 1000) / 1000).join(' x ')} m${hero.rotationDeg.some((turn) => turn !== 0) ? `, turned ${hero.rotationDeg.join(', ')} deg` : ''}${sets.length ? `; SETS ${sets.join(', ')} of the stand-in's box` : ''}`);
         if (byCorner) console.log(`    corners (x, then y, then z, the low side first): ${hero.corners.map(([x, y]) => `${x},${y}`).join('  ')}`);
+        if (byCorner && screen.land) console.log(`    the land's extreme points (tools/lib/framing-land.json, in its order): ${landSeen(frame.camera, heroes.find((one) => one.id === hero.id).object, size).map(([x, y]) => `${round(x)},${round(y)}`).join('  ')}`);
       }
       const others = frame.objects.filter((object) => !screen.hero.test(object.id)).map((object) => object.id);
       console.log(`  not taken: ${others.length ? others.join(', ') : 'none'}`);

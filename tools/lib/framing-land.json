@@ -1,0 +1,40 @@
+{
+  "note": "The land's extreme points on the Map, for the measuring tool's rows 09 to 12 (tools/framing.mjs; the lead's ruling of Dec 8, 2026, 8:46 AM MT). Not shipped. Written by tests/tools-framing-land.test.ts with FRAMING_LAND_WRITE=1 and held by the same file: it recomputes them from the land's data.",
+  "from": "public/land/lines.png, the coast's channel, more than its middle is land; the outline's texels laid by mapLandLay (src/scenes/map/land.ts) at the slab's top face and at its foot, the resting water",
+  "frame": "metres from the middle of the staged box map.slab, in its own turned frame: [east along its width, up, toward the camera across its depth]",
+  "sets": "the sides of the land's box each point sets as the staged camera sees it: \"<layout> <side>\"",
+  "points": [
+    {
+      "sets": [
+        "desktop x0",
+        "ipad x0",
+        "iphone x0"
+      ],
+      "at": [-1.5809, 0.035, -0.1843]
+    },
+    {
+      "sets": [
+        "desktop y0",
+        "ipad y0",
+        "iphone y0"
+      ],
+      "at": [-1.279, 0.035, -0.7186]
+    },
+    {
+      "sets": [
+        "desktop y1",
+        "ipad y1",
+        "iphone y1"
+      ],
+      "at": [0.9693, -0.035, 0.6878]
+    },
+    {
+      "sets": [
+        "desktop x1",
+        "ipad x1",
+        "iphone x1"
+      ],
+      "at": [1.5767, 0.035, -0.5813]
+    }
+  ]
+}
