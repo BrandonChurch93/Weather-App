@@ -212,8 +212,8 @@ let made: AppConfig | undefined;
  * close view: the format asks for it, and its lens does move) and with no config.
  */
 export function restPx(frame: WorldFrame, widthM: number, x: number, z: number): number {
-  const { camera, format } = frame, all = made && !format.diagnostic ? cameraConfig(made) : null, distanceM = all ? (all.screens[frame.stagedBy] ?? all.now)[format.layout].distanceM : null;
-  const [cx, , cz] = distanceM == null ? camera.position : [0, 0, distanceM];
+  const { camera, format } = frame, distanceM = made && !format.diagnostic && (cameraConfig(made).screens[frame.stagedBy] ?? cameraConfig(made).now)[format.layout].distanceM;
+  const [cx, , cz] = distanceM ? [0, 0, distanceM] : camera.position;
   return (widthM * camera.focalPx) / Math.hypot(cx - x, cz - z);
 }
 const scaleAt = (frame: WorldFrame, widthM: number, x: number, z: number): Scale => (restPx(frame, widthM, x, z) <= BUDGET.smallPx ? 'small' : 'medium');
