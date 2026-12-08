@@ -69,8 +69,10 @@ export const RAIN = {
   // The lean (kit/spec/MOTION.md 2.3, Lean of rain; 3.6; 3.0): it comes from the frame's wind and the camera's
   // heading by the law in ./lean.ts, never fitted to a picture. The wind at the sculpture as a share of the reading's
   // wind (3.6: 9 mph is 2.7 m/s at the sculpture), the terminal speed of a drop of D mm in still air as
-  // a - b * exp(-c * D) m/s (2.2), the wind under which nothing leans (3.0), and the cap in degrees (2.3).
-  windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanMostDeg: 60,
+  // a - b * exp(-c * D) m/s (2.2), the wind under which nothing leans (3.0), the wind from which the lean is the
+  // law's whole (between the two it comes in by a smooth step, so no drop snaps upright where the wind crosses the
+  // calm: the lead's ruling of Dec 7, 2026, 9:15 PM MT), and the cap in degrees (2.3).
+  windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanWholeMph: 5, leanMostDeg: 60,
   // MOTION 2.1, iPhone: the kit leaves the phone's count open (Q11 of the rainbow sheet: UNKNOWN, starting at half
   // of Desktop's, set by what the phone can hold) and the picture shows a curtain, so the count is set by the
   // picture as far as cost allows (the lead's order, piece 7): this share of Desktop's marks. Only the drops in
