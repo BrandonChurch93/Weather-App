@@ -94,3 +94,46 @@ describe('the clock `time=` names', () => {
     expect(setValues(raw, 'showcase', { clockMs: null }).places).toEqual(own.places);
   });
 });
+
+// The fault of Dec 8, 2026 (the small icons' sheet, `view=now&kind=showers&time=23:00` and `time=20:30`, frame 630):
+// under `time=` an hour kept the sun or the moon of the set's own hour while its label was the clock's, and NOW kept
+// the set's. The clock that names an hour names its day or night (kit/spec/DATA.md 10.10: "the sun and moon follow,
+// while the weather stays the set's"). Showers: I14 is the day's icon, I15 the night's.
+describe('the sun or the moon of an icon follows the clock that names its hour', () => {
+  const DAY = 'I14', NIGHT = 'I15', HOURS = 14;
+  const read = async (query: string) => {
+    const get = await through(`/?mode=capture&view=now&kind=showers${query}`);
+    return { get, row: Array.from({ length: HOURS }, (_, k) => `${get(`hour[${k}].label`)?.text} ${get(`hour[${k}].icon`)?.raw}`) };
+  };
+  const hours = (names: readonly string[], icon: string): string[] => names.map((name) => `${name} ${icon}`);
+
+  it('with no `time=` the set\'s own hours are as they were: the sun to 8 PM, the moon from 9 PM', async () => {
+    const { get, row } = await read('');
+    expect(get('now.icon')?.raw).toBe(DAY);
+    expect(row).toEqual([`NOW ${DAY}`, ...hours(['1 PM', '2 PM', '3 PM', '4 PM', '5 PM', '6 PM', '7 PM', '8 PM'], DAY), ...hours(['9 PM', '10 PM', '11 PM', '12 AM', '1 AM'], NIGHT)]);
+  });
+
+  // BEFORE: `now.icon`, `now.condition` and `hour[0].icon` I14 (the sun at 11 PM). The kind is the set's and stays.
+  it('`time=23:00`: NOW carries the moon and the kind stays showers', async () => {
+    const { get } = await read('&time=23:00');
+    expect(get('now.icon')?.raw).toBe(NIGHT);
+    expect(get('hour[0].icon')?.raw).toBe(NIGHT);
+    expect(get('now.condition')?.raw).toBe(NIGHT);
+    expect(get('now.condition')?.text).toBe('Showers');
+    expect(get('now.kind')?.raw).toBe('showers');
+  });
+
+  // BEFORE: 11 PM to 6 AM I14 (suns through the night); 7 AM to 11 AM I15 (moons in the morning).
+  it('`time=23:00`: 11 PM to 5 AM carry the moon, 6 AM to 11 AM the sun', async () => {
+    const { row } = await read('&time=23:00');
+    expect(row.slice(1)).toEqual([...hours(['11 PM', '12 AM', '1 AM', '2 AM', '3 AM', '4 AM', '5 AM'], NIGHT), ...hours(['6 AM', '7 AM', '8 AM', '9 AM', '10 AM', '11 AM'], DAY)]);
+  });
+
+  // BEFORE: 8 PM to 3 AM I14; 4 AM to 8 AM I15. NOW was I14 and stays: at 8:30 PM on the set's date the sun is up.
+  it('`time=20:30`: NOW and 8 PM carry the sun, 9 PM to 5 AM the moon, 6 AM to 8 AM the sun', async () => {
+    const { get, row } = await read('&time=20:30');
+    expect(get('sun.next')?.raw).toBe('sunset');
+    expect(get('now.icon')?.raw).toBe(DAY);
+    expect(row).toEqual([`NOW ${DAY}`, `8 PM ${DAY}`, ...hours(['9 PM', '10 PM', '11 PM', '12 AM', '1 AM', '2 AM', '3 AM', '4 AM', '5 AM'], NIGHT), ...hours(['6 AM', '7 AM', '8 AM'], DAY)]);
+  });
+});
