@@ -3,10 +3,11 @@
 // handed with: the mist round the crescent (`clear-night-mist`, kit/spec/MOTION.md 3.21), the fog's bank (`fog-bank`,
 // 3.12), the haze off the hot sea (`hot-haze`, 3.17), the smoke off the cold one (`cold-sea-smoke`, 3.18). No lamp, no tint.
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
-import type { WorldObject } from '../../core/frame';
+import type { WorldFrame, WorldObject } from '../../core/frame';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { BODY_PASSES, createVapourBody, type BodyGiven, type BodyLobe, type BodyShape, type VapourBody } from './body';
 import { VAPOUR } from './settings';
+import { createWispSheetDrawer, wispPillars } from './sheet';
 
 const RAD = Math.PI / 180;
 
@@ -74,6 +75,8 @@ export function createFreeBodyDrawer(context: PartContext, name: string): PartDr
 }
 
 /** Gives the vapour's built parts their drawers. */
-export function registerVapourParts(register: (name: string, factory: PartFactory) => void): void {
+export function registerVapourParts(register: (name: string, factory: PartFactory, without?: (frame: WorldFrame) => boolean) => void): void {
   for (const name of Object.keys(VAPOUR.bodies)) if (VAPOUR.bodies[name].masses) register(name, (context) => createFreeBodyDrawer(context, name));
+  // The pillars' wisp has no object of its own: it stands in the frame's pillars and draws wherever one is staged.
+  register('pillar-wisp', createWispSheetDrawer, (frame) => wispPillars(frame).length > 0);
 }
