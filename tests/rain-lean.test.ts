@@ -44,6 +44,16 @@ describe('the lean of the rain', () => {
     expect(deg(leanTan(0.5, FALL, rainLean({ ...moment, windFromDeg: 242, windMph: 60 }), G))).toBeLessThanOrEqual(RAIN.leanMostDeg + 1e-9);
   });
 
+  it('comes in by a smooth step from the calm to RAIN.leanWholeMph: no snap where the wind crosses the calm, and the law whole from there on', () => {
+    const whole = (mph: number) => mph * 0.44704 * RAIN.windAtSculpture, wind = (mph: number) => rainLean({ ...moment, windMph: mph })[1];
+    expect(RAIN.leanWholeMph).toBeGreaterThan(RAIN.calmMph);
+    expect(wind(RAIN.calmMph)).toBe(0);
+    expect(deg(leanTan(1.2, FALL, rainLean({ ...moment, windMph: RAIN.calmMph + 0.01 }), G))).toBeLessThan(0.01);
+    for (const mph of [RAIN.leanWholeMph, kind.windMph, 17]) expect(wind(mph)).toBe(whole(mph));
+    let last = 0;
+    for (let mph = RAIN.calmMph; mph <= RAIN.leanWholeMph; mph += 0.25) { const now = wind(mph); expect(now).toBeGreaterThanOrEqual(last); expect(now).toBeLessThanOrEqual(whole(mph)); last = now; }
+  });
+
   it('reaches the shader from the frame\'s air: the holder the slots read is written each frame, and the law is in the slots\' text', () => {
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 1, focalPx: 1000 });
     expect(u.uLeanK.value.x).toBe(0);
