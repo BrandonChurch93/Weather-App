@@ -183,7 +183,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'I16', 'I31', 'I04', 'I02', 'I36', 'I33', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'I16', 'I31', 'I04', 'I02', 'I36', 'I33', 'I35', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -547,6 +547,16 @@ export const FULL_MOON = { size: 0.969, at: [-0.006, 0.012], wall: 0.468, steps:
  * NOT the picture's: a frosted body where the cut's is clear glass with white cloud inside and bright rims; no ring round the eye; no grooves along the arms.
  */
 export const HURRICANE = { at: [-0.007, -0.026], from: 33, sweep: 269, r: [0.17, 0.515], out: 2.5, wide: 0.146, thin: [3.4, 0.9], eye: 0.105, steps: 20, sides: 6, flat: 0.5, bright: 3 } as const;
+/**
+ * Tropical storm (I35, Free tropical-storm; first made Dec 8, 2026, 3:14 AM MT, the seventeenth of the 24 codes). MOTION 4.5, I35, small: spiral turns ("the same wheel, lighter"): the hurricane's
+ * making and motion with the cut's own measures: two arms, each more than half a ring round a wide clear eye, ending in a short blunt horn, so the two close a whole ring with a horn at the upper
+ * right and one at the lower left. The same names as `HURRICANE`. ONE mesh in frosted glass, ONE draw.
+ * FITTED to the cut at 512 px (the two arms as discs along their middle lines against the cut's alpha of 24 and over at 256 px, 900 steps of a seeded search from measures read off the cut's rows:
+ * 0.81 of the two shapes' union shared; the outline laid over the cut and LOOKED AT; 1 span 426 px); `thin` is by eye between the fit's (14, 0.32: horns as blunt as the ring is wide, the cut's
+ * glow counted in) and a point.
+ * NOT the picture's: a frosted body where the cut's is a clear glass ring with bright rims; the horns are the ring's own ends, where the cut's are two leaves laid on the ring with a notch between.
+ */
+export const TROPICAL = { at: [0.009, 0.003], from: 248, sweep: 232, r: [0.278, 0.518], out: 7.9, wide: 0.087, thin: [10, 0.6], eye: 0.19, steps: 20, sides: 6, flat: 0.5, bright: 3 } as const;
 /**
  * Smoke (I29, Free smoke; first made Dec 7, 2026, 10:06 PM MT, the sixth of the 24 codes). MOTION 4.4 `strands`: small, a band of light climbs the strands, 2 climbs a loop, 1 with the reduced-motion
  * word; 4.5, I29: `strands`, 3, across the sun. The family's own sun, still, and before it three frosted strands that wave as they rise, pointed at both ends. ONE draw.

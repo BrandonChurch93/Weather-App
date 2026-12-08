@@ -53,7 +53,7 @@ describe('the small things: shapes', () => {
       // At 48 CSS px and under the glass is light (ruling D77).
       for (const piece of pieces!) expect(piece.dress.grade).toBe(scale === 'small' ? 'light' : 'full');
     }
-    expect(piecesOf('I35', SPAN, 'small', 30)?.map((piece) => piece.key)).toEqual(['not-made']);
+    expect(piecesOf('I19', SPAN, 'small', 30)?.map((piece) => piece.key)).toEqual(['not-made']);
     expect(piecesOf('no-such-glyph', SPAN, 'small', 20)).toBeNull();
   });
   it('the ten boxes of Desktop Now are small, and every one has a code this piece draws', () => {

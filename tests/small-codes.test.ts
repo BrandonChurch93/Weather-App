@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { AURORA, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, TORNADO, UNDER } from '../src/world/small/settings';
+import { AURORA, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, TROPICAL, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, TORNADO, UNDER } from '../src/world/small/settings';
 import { triangleCount } from '../src/world/family/geometry';
 import { MOON as BALL_MOON } from '../src/world/family/settings';
 import { moonGleam } from '../src/world/family/motion';
@@ -147,6 +147,19 @@ describe('the small things: the later codes', () => {
     const mesh = spiral.mesh(), spots = mesh.positions, half = spots.length / 2;
     expect(triangleCount(mesh) <= 1200).toBe(true);
     for (let k = 0; k < half; k += 3) expect([spots[half + k] + spots[k], spots[half + k + 1] + spots[k + 1], spots[half + k + 2] - spots[k + 2]].map((v) => Math.abs(v) < 1e-9), `point ${k / 3}`).toEqual([true, true, true]);
+  });
+  it('I35 Tropical storm is the hurricane\'s wheel with its own measures (MOTION 4.5, "the same wheel, lighter"): ONE draw of ONE mesh of two arms round a clear eye wider than the hurricane\'s, half a turn a loop, still with the reduced-motion word', () => {
+    for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I35', SPAN, 'small', PX, where)!), where).toBe(1);
+    const spiral = piece('I35', 'spiral'), turn = (loop: number, reduced = false) => spiral.pose(moment(loop, reduced))!.turn;
+    expect([turn(0), turn(0.25), turn(1), turn(0.4, true)]).toEqual([0, expect.closeTo(Math.PI / 4, 9), expect.closeTo(Math.PI, 9), 0]);
+    expect([spiral.pose(moment(0.3))!.x, spiral.pose(moment(0.3))!.y]).toEqual([...TROPICAL.at]);
+    const mesh = spiral.mesh(), spots = mesh.positions, half = spots.length / 2;
+    expect(triangleCount(mesh) <= 1200).toBe(true);
+    for (let k = 0; k < half; k += 3) expect([spots[half + k] + spots[k], spots[half + k + 1] + spots[k + 1], spots[half + k + 2] - spots[k + 2]].map((v) => Math.abs(v) < 1e-9), `point ${k / 3}`).toEqual([true, true, true]);
+    // The eye stays clear: no point of the body stands nearer its middle than the eye's radius (less the tube's own flattening, none in the plane), and the eye is wider than the hurricane's.
+    let nearest = Infinity; for (let k = 0; k < spots.length; k += 3) nearest = Math.min(nearest, Math.hypot(spots[k], spots[k + 1]) / SPAN);
+    expect(nearest).toBeGreaterThan(TROPICAL.eye - 1e-6);
+    expect(TROPICAL.eye).toBeGreaterThan(HURRICANE.eye);
   });
   it('I39 Full moon is ONE draw, a clear ball and before it the family\'s pearl with the moon\'s own light: it stands still and the gleam crosses it once a loop (MOTION 4.5), kept and half as bright with the reduced-motion word', () => {
     for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I39', SPAN, 'small', PX, where)!), where).toBe(1);
