@@ -126,6 +126,8 @@ export interface RainAir extends LeanAir { visibilityM?: number | null; objects?
 // The frame's boxed rain, handed from the air's writer to the births' reader of the same frame: written every frame
 // before it is read, so it is this frame's and never an earlier one's. Not a clock and not a memory.
 const HELD = new WeakMap<object, RainHeld | null>();
+/** Whether the frame's fall stands under a funnel with the hour ring over its foot (RAIN.funnel.ringed). */
+const RINGED = new WeakMap<object, boolean>();
 
 // The frame's boxed rain by the frame's own list of objects: so whoever knows the land's share of a frame finds that
 // frame's rain and no other. Written every frame before it is read; not a clock and not a memory.
@@ -168,7 +170,9 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
   const held = air.objects ? rainHeld(air.objects) : null;
   HELD.set(u, held);
   // Whole until the land says otherwise in this frame (`rainLandCame`): a frame whose land says nothing draws as it always did.
-  u.uLand.value = funnel ? RAIN.funnel.light : 1;
+  const ringed = !!funnel && !!air.objects?.some((o) => o.part === RAIN.funnel.ringed.part);
+  RINGED.set(u, ringed);
+  u.uLand.value = funnel ? (ringed ? RAIN.funnel.ringed.light : RAIN.funnel.light) : 1;
   if (held && air.objects) ON_LAND.set(air.objects, u);
   if (held) {
     const [w, h, deep] = held.rain.box, [x, y, z] = held.rain.at.position, over = held.over?.box ?? held.rain.box;
@@ -204,7 +208,7 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
   sayListsFalling(births.countK);
   sayBoxedAir(0);
   u.uVeil.value.x *= veilShare(births);
-  return births;
+  return RINGED.get(u) ? { ...births, atSea: false } : births;
 }
 
 /**

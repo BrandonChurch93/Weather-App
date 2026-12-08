@@ -84,6 +84,30 @@ describe('the fall under a funnel', () => {
     expect(RAIN_VERT).toContain('uBeadOwn);');
   });
 
+  // Under the hour ring (iPad and iPhone; the lead's ruling of Dec 8, 2026, 1:28 PM MT, way B): the fall's foot stands under the
+  // ring's band, so nothing lands at the sea there (no ring on the water, no crown) and the threads are lit by the ring's own share.
+  it('under the hour ring lands nothing at the sea and lights its threads by the ring\'s share; with no ring, and under a ring with no funnel, it is the rain it was', () => {
+    const ring = object(RAIN.funnel.ringed.part, [0.2, 0.1, 0.3], [0.3, 0.3, 0.01]);
+    expect(RAIN.funnel.ringed.part).toBe('hour-ring');
+    expect(RAIN.funnel.ringed.light).toBeGreaterThan(RAIN.funnel.light); expect(RAIN.funnel.ringed.light).toBeLessThan(0.7); // brighter than the open fall's, still under the first look's
+    const u = own(), bare = own();
+    updateRainUniforms(u, { ...air, objects: [fall(), funnel(), ring] }); updateRainUniforms(bare, { ...air, objects: [fall(), funnel()] });
+    expect(u.uLand.value).toBe(RAIN.funnel.ringed.light); expect(bare.uLand.value).toBe(RAIN.funnel.light);
+    const under = updateRainWeather(u, fall(), at), open = updateRainWeather(bare, fall(), at);
+    expect(under.atSea).toBe(false); expect(open.atSea).toBeUndefined();
+    expect({ ...under, atSea: undefined }).toEqual({ ...open, atSea: undefined }); // the births are the same births: the span, the rate, the count
+    u.uLand.value = bare.uLand.value;
+    expect(JSON.stringify(u)).toBe(JSON.stringify(bare)); // and no other uniform hears the ring
+    // A ring with no funnel (every other kind on iPad and iPhone): the rain it always was, number for number.
+    const plain = own(), ringed = own();
+    updateRainUniforms(plain, { ...air, objects: [fall({})] }); updateRainUniforms(ringed, { ...air, objects: [fall({}), ring] });
+    expect(JSON.stringify(ringed)).toBe(JSON.stringify(plain));
+    expect(updateRainWeather(ringed, fall({}), at)).toEqual(BIRTHS_WHOLE);
+    // The frame after the ring has gone holds nothing of it.
+    updateRainUniforms(u, { ...air, objects: [fall(), funnel()] });
+    expect(u.uLand.value).toBe(RAIN.funnel.light); expect(updateRainWeather(u, fall(), at).atSea).toBeUndefined();
+  });
+
   it('keeps an open rain across the box the stage states, by the word it says, and every other rain whole', () => {
     const u = own();
     updateRainUniforms(u, { ...air, objects: [fall(), funnel()] });

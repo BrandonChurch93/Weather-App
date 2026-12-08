@@ -61,7 +61,9 @@ export const RAIN = {
   // (0: the small drops show nothing, the threads alone are seen). `foot`: the foot of a thread as a multiple of its
   // line, from and to (1: no wedge at its end). `light`: the share of the mark's light and cover that is left
   // (0.1 and 0.05 stood beside the picture; at 0.05 the feet were lost. Fitted again when the sky under Tornado moves).
-  funnel: { part: 'tornado-funnel', beads: -1, speck: [0, 0], foot: [1, 1], light: 0.1 },
+  // `ringed`: where the hour ring stands in the frame (iPad and iPhone) the fall's foot is under the ring's band: no
+  // landing at the sea is drawn there (no ring on the water, no crown), and the threads' light is this.
+  funnel: { part: 'tornado-funnel', beads: -1, speck: [0, 0], foot: [1, 1], light: 0.1, ringed: { part: 'hour-ring', light: 0.35 } },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
