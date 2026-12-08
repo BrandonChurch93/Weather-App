@@ -16,7 +16,7 @@ import { boltMesh, bulbTubeMesh, cloudMesh, crystalMesh, dropMesh, crescentForm,
 import { cloudSlide, crystalTurn, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
-import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
+import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, CRYSTAL, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, MOON_BALL, NIGHT_CLOUD, NO_ARMS, PAIRS, PLACES, PLATE_CODES, PLATE, RAINS, SMALL_GLASS, STARS, THUNDER_NIGHT, TRIOS, STAND_IN_SHOWCASE_CODES, SUN, SUN_MIRROR, SWIRL_AT, KIND_SUNS, KIND_THERMOMETERS, THERMOMETER, type KindSun, type KindThermometer, type PlateCode, type PlateTurn, ROW_COST, type RowCost } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -60,9 +60,9 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
   // The cloud: a solid of clear glass with a white body inside, summed by formula through its own balls (the thunder cloud's is dark).
   // `clear` (I09, `NIGHT_CLOUD.clear`): the cloud as clear glass with a thick rim and next to no white body, less than whole so the moon drawn before it shows through.
-  const cloud = (share: number, smoke = false, beside = false, clear?: typeof NIGHT_CLOUD.clear) => {
+  const cloud = (share: number, smoke = false, beside = false, clear?: typeof NIGHT_CLOUD.clear, detail = cloudDetail) => {
     // The cloud before the sun takes the sun's ball as light()'s nearby light (`CLOUD.milk.near`).
-    const mesh = cloudMesh(spanM * share, scale, cloudDetail);
+    const mesh = cloudMesh(spanM * share, scale, detail);
     // Each soft mass of the vapour: drawn in from its lobe's middle, with a soft radius that leaves the clear rim all round.
     const W = spanM * share, M = CLOUD.milk;
     const drawIn = smoke ? M.smokeDrawIn : M.drawIn;
@@ -82,15 +82,18 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   const back = (white: IconPiece): IconPiece => ({ ...dim(white, CLOUD.backBright), name: 'back', place: 'back' });
   if (pair) return ['sun' in at ? sun(pair[0])[0] : 'moon' in at ? moonPiece(spanM * pair[0], scale, NIGHT_CLOUD.moon[scale]) : back(iconPieces('I12', spanM * pair[0], scale, 'one', CLOUD.backDetail[scale])[0]), cloud(pair[1], false, 'sun' in at)];
   // I12, and group 2's rain family (`RAINS`): I12's cloud (its vapour darker by the row's `bright`) with the row's own lanes under it, drops or round beads (the sun's ball cut half as fine).
-  const rain = RAINS[code];
-  if (code === 'I12' || rain) {
-    const lanes = rain?.lanes ?? DROPS.lanes, over = rain?.bright ? dim(cloud(CLOUD.aloneShare), rain.bright) : cloud(CLOUD.aloneShare);
+  // Group 2's three of three bodies (`TRIOS`): the body behind (the sun; I06's crescent in I09's lighter mesh), drawn first as a pair's is, then I12's cloud and drops or I17's dark cloud and bolt as they
+  // stand on their own plates, the cloud at the row's width (and I14's cut less fine). Three draws in the dresses that stand: no dress of its own.
+  const rain = RAINS[code], trio = TRIOS[code], sunny = 'sun' in at, wide = trio ? trio[1] : CLOUD.aloneShare, cut = scale === 'medium' ? trio?.[2] : undefined;
+  const behind = !trio ? [] : [sunny ? sun(trio[0])[0] : moonPiece(spanM * trio[0], scale, NIGHT_CLOUD.moon[scale])];
+  if (code === 'I12' || rain || (trio && !('bolt' in at))) {
+    const lanes = rain?.lanes ?? DROPS.lanes, white = cloud(wide, false, sunny, undefined, cut), over = rain?.bright ? dim(white, rain.bright) : white;
     const drop = (lane: (typeof lanes)[number]): FamilyMesh => rain?.bead ? sunBallMesh((spanM * rain.bead) / SUN.ballShare, scale, 0.5) : scale === 'small'
       ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
       : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale);
     const worn = { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: rain ? DROPS.rain.rim : DROPS.rim, ...(rain && { rimThin: DROPS.rain.rimThin, acrossM: spanM * DROPS.rain.across }) }, tint: Tint = rain ? 'smoke' : null;
-    if (drops === 'one') return [over, piece('drops', 'drop', 'solid', tint, pieced(lanes.map(drop)), worn)];
-    return [over, ...lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', tint, drop(lane), { lane: n, ...worn }))];
+    if (drops === 'one') return [...behind, over, piece('drops', 'drop', 'solid', tint, pieced(lanes.map(drop)), worn)];
+    return [...behind, over, ...lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', tint, drop(lane), { lane: n, ...worn }))];
   }
   // The bolt: a thick solid with bright edges and a pale body of its own, even through its whole depth (one soft mass far wider than the bolt), lit by light() as the cloud's vapour is.
   const paleBody = (boltM: number, at: readonly [number, number, number] = [0, 0, 0]): NonNullable<IconPiece['milk']> => ({ masses: [[at[0], at[1], at[2], boltM * BOLT.body.massShare]], depthAcross: BOLT.body.depthAcross, tileM: boltM, noise: 0, bright: BOLT.body.bright, cover: BOLT.body.cover, sun: BOLT.body.sun, fill: BOLT.body.fill });
@@ -101,7 +104,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
     return [{ ...moon, name: 'moon-bolt', mesh: pieced([moon.mesh, boltMesh(boltM)]), parts: [{ place: 'moon', look: THUNDER_NIGHT.looks.moon }, { place: 'bolt', look: THUNDER_NIGHT.looks.bolt }], milk: paleBody(boltM, [at[0] * spanM, at[1] * spanM, at[2] * spanM]) }, cloud(THUNDER_NIGHT.cloudShare, true)];
   }
   const boltM = spanM * BOLT.heightShare;
-  return [cloud(CLOUD.aloneShare, true), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, milk: paleBody(boltM) })];
+  return [...behind, cloud(wide, true, false, undefined, cut), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, milk: paleBody(boltM) })];
 }
 
 /** What the glass is told of a piece: its body, its grade by size (ruling D77), a shell's wall, and for a solid the small bodies' glass (D80): its true radius, its reach, its slab and its tint along the chord. */
