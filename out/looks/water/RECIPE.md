@@ -521,3 +521,32 @@ Written Dec 8, 2026, 12:58 AM MT, on the head that carries it (the lead's ruling
 - Still wrong beside the picture: no fine dense ripple to the line; the plates' images soft where the picture's
   are sharp; no rings round the plates; Desktop's left of the plates 5.4 over; iPhone's picture falls from 47.7 at
   the left strip to 22.5 at the right and ours from 33.1 to 27.8.
+
+## A flat strip of green and rose under the line (northern lights K, fault 4; Dec 8, 2026)
+
+- What was wrong: under the curtains a flat strip about 25 rows deep lay under the horizon, with a hard top and
+  foot: "one row of the sky stretched across the frame". Rose on Desktop and iPhone, dim on iPad.
+- What it is: the night's dark band under the line (`WATER.farLift`). The band reads the sky higher than the
+  mirrored ray. Under a clear night that is dark sky and the band is dark, as it should be. Under the curtains it is
+  one bright row of them.
+- What mends it: the band's rise falls to nothing under the curtains, by kind (`WATER.curtainsImage.farLift`, 0;
+  `curtainsRead` in `curtains.ts` gives 1 for every other kind). The pipeline's one line of `curtainsRead` takes it
+  after the frame's state has set the rise by the sun's height, and crosses it between two kinds with the air's own
+  share (`acrossKinds`), so no frame steps. No shader text moves and no line of the world's.
+- To see it: `node tests/type-ground.mjs --layouts=desktop,ipad,iphone --route=now --kinds=northern_lights
+  --frame=240`, the stills in `out/work/type-ground/`, the 25 rows under the line (Desktop row 984, iPad 982,
+  iPhone 1497) against the sea 60 to 300 rows under it. The case: `tests/water-curtains.test.ts` and the two pairs
+  `clear_night` and `northern_lights` in `tests/water-kind-cross.test.ts`.
+- MEASURED, frame 240, mean of the band (x 5 to 95 percent) before / after, and the sea under it: Desktop 67, 82,
+  77 / 15, 50, 42 over a sea of 42, 67, 58; iPhone 71, 61, 79 / 56, 109, 70 over 58, 99, 74; iPad 11, 30, 43 / 10,
+  28, 43 over 16, 38, 43 (its strip was dim and hardly moves). Before is the sea of tree 709f7946.
+- Across a change (clear night into northern lights, Desktop, shares 0.25, 0.46, 0.54, 0.75, 0.96, 0.999 of the
+  bar): the band's green reads 59, 94, 96, 79, 51, 50. No step between two stills (at most 1.4 levels for each 0.01
+  of the bar). Still wrong: in the middle of the change the strip stands, at part strength, and is gone by the end;
+  both kinds' numbers are right at rest and the cross between them is a straight line.
+- Do not: take the kind inside `farLiftRise` and hand it in from the frame's state. It works, but it turns two
+  lines of the world's for nothing.
+- Still unlike the picture: Desktop's band is now darker than the sea under it (50 against 67 in green); iPhone's
+  sea is a bright green field edge to edge where the picture's is dim; iPad's cut shows little green.
+- Bytes: see the head's report (a pair of one worktree).
+
