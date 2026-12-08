@@ -8663,7 +8663,11 @@
       },
       "ball": {
         "widthM": 0.648,
-        "hoverM": 0.084
+        "hoverM": {
+          "desktop": 0.084,
+          "ipad": 0.089,
+          "iphone": 0.084
+        }
       },
       "domes": {
         "widthM": 0.84,

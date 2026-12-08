@@ -44,7 +44,7 @@ export interface HeroesConfig {
   drop: { widthM: number; heightM: number; hoverM: Record<Layout, number> };
   archWide: { widthM: number; heightM: number; layouts: Layout[] };
   archNarrow: { widthM: number; heightM: number; layouts: Layout[] };
-  ball: { widthM: number; hoverM: number };
+  ball: { widthM: number; hoverM: Record<Layout, number> };
   domes: { widthM: number; plateWidthM: number };
   storm: { widthM: PerLayout<number>; heightM: number; hoverM: number };
   rod: { heightM: number };
