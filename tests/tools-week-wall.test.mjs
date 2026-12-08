@@ -3,7 +3,9 @@
 // the seven icons over the plates of Now, the picture's cell and ours read THE SAME WAY, three numbers a cell: the wall's
 // width on the left, on the right, and the body's middle colour. In Node on the files, no browser, no lock.
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { ROOT } from '../tools/lib/facts.mjs';
@@ -217,16 +219,81 @@ test('the seven cells of a layout, guarded, and their one line: the means are ta
 
 // THE FRAME, ruled by the lead on Dec 8, 2026, 2:31 PM MT: the row's drops are a loop (frame 0 shows one drop under
 // TODAY's cloud, frame 600 three), so every sheet names its frame in each cell's label, and so does each line.
-test('the frame of ours is read in the still\'s record and said on every line; a record that names none says UNKNOWN, never 0', async () => {
-  const { frameOf, frameWords, lineOf } = await lib();
+// TWO FRAMES, ordered by the lead on Dec 8, 2026, 2:55 PM MT: the camera breathes (kit MOTION 12.10: 2 mm aside, 1 mm in
+// height, once a loop of 480 frames), so at frame 600 everything stands the breath's full side, about 6 px of the picture
+// on Desktop: what is read ACROSS is read on a still where the side is 0 (frame 240), what is read in HEIGHT on one where
+// the height's part is 0 (frame 600), and every line says both frames.
+test('the frame of a still is read in its record; a record that names none says UNKNOWN, never 0; every line says the frame for across and the frame for height', async () => {
+  const { frameOf, frameWords, framesWords, lineOf } = await lib();
   assert.equal(frameOf({ frame: 600 }), 600);
   assert.equal(frameOf({ frame: 0 }), 0);
   for (const none of [null, undefined, {}, { frame: '600' }, { frame: -1 }, { frame: 1.5 }]) assert.equal(frameOf(none), null, JSON.stringify(none));
   assert.equal(frameWords(600), 'frame 600');
   assert.equal(frameWords(0), 'frame 0');
   assert.equal(frameWords(null), 'frame UNKNOWN');
+  assert.equal(framesWords({ across: 240, height: 600 }), 'across frame 240, height frame 600');
+  assert.equal(framesWords({ across: null, height: 600 }), 'across frame UNKNOWN, height frame 600');
   const lost = { found: false, why: 'no body stands out of the sea in the cell', left: null, right: null, middle: null, body: null, rows: null, walls: null };
-  assert.equal(lineOf('MON', lost, lost, 600), 'MON: PICTURE NOT READ: no body stands out of the sea in the cell | OURS, frame 600, NOT READ: no body stands out of the sea in the cell');
-  assert.match(lineOf('MON', lost, lost, null), / \| OURS, frame UNKNOWN, NOT READ: /);
-  assert.match(lineOf('MON', lost, lost), / \| OURS NOT READ: /, 'no frame given: the line as it was');
+  assert.equal(lineOf('MON', lost, lost, { across: 240, height: 600 }), 'MON: PICTURE NOT READ: no body stands out of the sea in the cell | OURS, across frame 240, height frame 600, NOT READ: no body stands out of the sea in the cell');
+  assert.match(lineOf('MON', lost, lost, { across: null, height: null }), / \| OURS, across frame UNKNOWN, height frame UNKNOWN, NOT READ: /);
+  assert.match(lineOf('MON', lost, lost), / \| OURS NOT READ: /, 'no frames given: the line as it was');
+});
+
+test('the camera\'s breath at a still, by the bars in its record: frame 600 stands its full side and no height, frames 0 and 240 no side and its full height', async () => {
+  const { breathOf, notFor } = await lib();
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} for ${b}`);
+  // A still's record: 240 frames a bar, so frame 600 is 2.5 bars, a quarter of the loop of 2 bars.
+  near(breathOf({ frame: 600, motionTime: 2.5 }).side, 1); near(breathOf({ frame: 600, motionTime: 2.5 }).height, 0);
+  near(breathOf({ frame: 0, motionTime: 0 }).side, 0); near(breathOf({ frame: 0, motionTime: 0 }).height, 1);
+  near(breathOf({ frame: 240, motionTime: 1 }).side, 0); near(breathOf({ frame: 240, motionTime: 1 }).height, -1);
+  near(breathOf({ frame: 360, motionTime: 1.5 }).side, -1); near(breathOf({ frame: 360, motionTime: 1.5 }).height, 0);
+  for (const none of [null, {}, { frame: 600 }, { motionTime: '2.5' }, { motionTime: -1 }]) assert.equal(breathOf(none), null, JSON.stringify(none));
+  // A still serves ACROSS where the side is 0, HEIGHT where the height's part is 0; else the ruler says why, with the frame.
+  assert.equal(notFor('across', { frame: 240, motionTime: 1 }), null);
+  assert.equal(notFor('across', { frame: 0, motionTime: 0 }), null);
+  assert.equal(notFor('height', { frame: 600, motionTime: 2.5 }), null);
+  assert.equal(notFor('height', { frame: 360, motionTime: 1.5 }), null);
+  assert.match(notFor('across', { frame: 600, motionTime: 2.5 }), /^frame 600 is no frame for ACROSS: the camera's breath stands 1\.00 of its side there/);
+  assert.match(notFor('height', { frame: 240, motionTime: 1 }), /^frame 240 is no frame for HEIGHT: the camera's breath stands -1\.00 of its height there/);
+  assert.match(notFor('across', { frame: 60, motionTime: 0.25 }), /stands 0\.71 of its side/);
+  assert.match(notFor('across', { frame: 300, motionTime: 1.25 }), /stands -0\.71 of its side/);
+  assert.match(notFor('across', {}), /^frame UNKNOWN: its record holds no bars, so whether the camera's breath is at rest ACROSS is UNKNOWN/);
+  assert.throws(() => notFor('aslant', {}), /across or height/);
+});
+
+test('two stills, one read: the walls, the body\'s ends and the middle are the ACROSS still\'s, the rows are the HEIGHT still\'s', async () => {
+  const { wallOf, twoOf, lineOf } = await lib();
+  const lower = (x, y) => body(9, 2)(x, y - 4);   // the same body 4 px lower: the height still's
+  const across = wallOf(made(300, 180, body(9, 2)), CELL, 1);
+  const height = wallOf(made(300, 180, lower), CELL, 1);
+  const two = twoOf(across, height);
+  assert.deepEqual([two.left, two.right], [across.left, across.right]);
+  assert.deepEqual(two.body, across.body);
+  assert.deepEqual(two.rows, height.rows, 'the rows said are the height still\'s');
+  assert.deepEqual(two.rowsAcross, across.rows, 'the rows the walls were read on are kept for the ticks');
+  assert.equal(two.rows[0] - across.rows[0], 4);
+  // The height still's cell not read: the rows are not a number, the across numbers stand.
+  const lost = wallOf(made(300, 180, () => SEA), CELL, 1);
+  const half = twoOf(across, lost);
+  assert.equal(half.rows, null);
+  assert.equal(half.left, 9);
+  assert.match(lineOf('TODAY', across, half, { across: 240, height: 600 }), /OURS, across frame 240, height frame 600, wall left 9 px .* body 120 px wide, rows NOT READ \(no body stands out of the sea in the cell\)$/);
+  // The across still's cell not read: nothing of it is a number.
+  assert.equal(twoOf(lost, height).found, false);
+});
+
+test('the tool takes two stills and refuses a still at a frame where the camera\'s breath is not at rest for what it is read for', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'week-wall-'));
+  const still = (name, frame) => { writeFileSync(join(dir, `${name}.png`), 'not read before the frames are'); writeFileSync(join(dir, `${name}.json`), JSON.stringify({ frame, motionTime: frame / 240, codeHash: 'c0de' })); return join(dir, `${name}.png`); };
+  const run = (...args) => spawnSync(process.execPath, [join(ROOT, 'tools', 'week-wall.mjs'), ...args], { encoding: 'utf8' });
+  const one = run('desktop', still('a', 240));
+  assert.equal(one.status, 2);
+  assert.match(one.stderr, /usage: npm run week-wall -- <layout> <across-still\.png> <height-still\.png>/);
+  const aside = run('desktop', still('b', 600), still('c', 600));
+  assert.equal(aside.status, 2);
+  assert.match(aside.stderr, /frame 600 is no frame for ACROSS/);
+  const high = run('desktop', still('d', 240), still('e', 240));
+  assert.equal(high.status, 2);
+  assert.match(high.stderr, /frame 240 is no frame for HEIGHT/);
+  rmSync(dir, { recursive: true });
 });
