@@ -38,6 +38,10 @@ water read from the mirror target.
    texture (`ringStamps` in `rings.ts`, `RING_VERT`, `RING_FRAG`, `RINGS`, `HOLLOW`) and the sea reads it
    with its waves. No second mechanism. A crown is one band per landing (`CROWN_VERT`, `CROWN_FRAG`,
    `CROWN`), lit by the frame's light, and by the bolt's foot where a strike is lit (`CROWN.nearFoot`).
+   The crowns' light follows the rain's (the lead's ruling of Dec 8, 6:05 AM MT): `CROWN_FRAG` multiplies its
+   colour and cover by `uLand`, the rain's own share of its light (`rainOwn.uLand`, the same object the marks
+   are multiplied by; the water sets nothing). It is 1 where a rain keeps its light, so a crown is never brighter
+   than the fall that raised it; the rain dims its fall and its crowns in one place.
    THE RINGS AT THE FEET (`feet.ts`, `FEET`; the lead's ruling of Dec 7, 9:24 PM MT and Dec 8, 12:22 AM MT).
    What stands in the sea (the parts named in `FEET.parts`, today the week's seven pillars) sends rings from
    its foot by one more stamp of the same ring maker: its material, its shape, the same slope texture, drawn

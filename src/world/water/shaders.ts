@@ -480,6 +480,7 @@ export const CROWN_FRAG = /* glsl */ `
 ${GUARD}${ENV}
 varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall; varying vec3 vSpread; // how far the parts stand spread with the camera close (see settings, CROWN.close): 1 on a screen
 uniform float uCrownNear; // the share of light()'s nearby lights the broken water shows: CROWN.near while a flash runs, 0 otherwise
+uniform float uLand; // the rain's own share of its light (./weather/setup.ts), the one the marks are multiplied by: 1 where a rain keeps its light, so a crown is never brighter than the fall that raised it
 uniform vec4 uBoltFoot; // the bolt's foot on the water: its x and z, the glare's reach, m, and 1 while the channel is lit (0: none)
 void main(){
   if(vBurst.w < -1e-3) discard; // the back half of the ring of faces lies behind the card
@@ -545,5 +546,5 @@ void main(){
   if(uBoltFoot.w > 0.0) nearFall = mix(1.0, nearFall, smoothstep(${f(CROWN.nearFoot.reach[0])}, ${f(CROWN.nearFoot.reach[1])}, length(vWp.xz - uBoltFoot.xy) / max(uBoltFoot.z, 1e-4)));
   col += crownLight.nearby * uCrownNear * nearFall;
   float a = vFall.y * clamp(beads, 0.0, 0.95);
-  gl_FragColor = vec4(col * a, a);
+  gl_FragColor = vec4(col * a, a) * uLand;
 }`;
