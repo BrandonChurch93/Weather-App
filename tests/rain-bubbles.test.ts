@@ -4,7 +4,7 @@
 // the rain's own and one draw, no points object; no speck where the pillar's glass is not; the colour from light()'s
 // sun and zenith alone; the births even through the loop; no image in the sea; half the count under reduced motion.
 import { readFileSync } from 'node:fs';
-import type { Camera, WebGLRenderer } from 'three';
+import type { Camera, InstancedBufferGeometry, Mesh, Scene, WebGLRenderer } from 'three';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
@@ -160,26 +160,44 @@ describe("the pillars' bubbles", () => {
   });
 
   it('draw nothing on a frame that holds no pillar (another screen, the opening before they arrive), and once where pillars stand', () => {
-    // The drawer itself, on a renderer that only counts what it is asked to draw; the frame's light as the pipeline publishes it.
-    let renders = 0;
-    const renderer = { render: () => { renders += 1; } } as unknown as WebGLRenderer;
+    // The drawer itself, on a renderer that only counts what it is asked to draw and how many specks the ask holds; the
+    // frame's light as the pipeline publishes it.
+    const asked: number[] = [];
+    const renderer = { render: (scene: Scene) => { asked.push(((scene.children[0] as Mesh).geometry as InstancedBufferGeometry).instanceCount); } } as unknown as WebGLRenderer;
     const specks = createBubblesDrawer({ renderer, config, seed: config.seed }), told = () => specks.info!() as { part: string; shown: number; draws: number };
     const passOf = (frame: ReturnType<typeof frameOf>): PartPass => ({ name: B.pass, frame, objects: [], camera: {} as Camera }) as unknown as PartPass;
     const now = frameOf('now'), week = frameOf('week');
     expect(now.objects.filter((object) => object.part === B.of)).toEqual([]);
+    // No frame being drawn yet (no light published): nothing, and nothing made.
+    specks.draw(passOf(week));
+    expect(asked).toEqual([]);
     publishGlass(renderer, {});
+    // THE FIRST FRAME OF ALL makes the program (the page draws it behind the preloader): one ask with NO speck in it, which
+    // three sends no draw for. MEASURED on a live page of the head without it (Dec 8, 2026, iPhone, This week): the
+    // program was linked on the frame where the pillars arrived, 8 programs after the first shown frame for the tree's 7.
     specks.draw(passOf(now));
-    expect(renders).toBe(0); expect(told()).toEqual({ part: 'pillar-bubbles', shown: 0, draws: 0 });
+    expect(asked).toEqual([0]); expect(told()).toEqual({ part: 'pillar-bubbles', shown: 0, draws: 0 });
+    // After it a frame that holds no pillar asks for nothing at all.
+    specks.draw(passOf(now));
+    expect(asked).toEqual([0]); expect(told()).toEqual({ part: 'pillar-bubbles', shown: 0, draws: 0 });
     // Pillars that have not arrived (their glass share 0) are no pillars to the specks.
     specks.draw(passOf({ ...week, objects: week.objects.map((object) => (object.part === B.of ? { ...object, arrival: { ...(object.arrival ?? {}), glass: 0, opacity: 1 } } : object)) } as typeof week));
-    expect(renders).toBe(0); expect(told()).toMatchObject({ shown: 0, draws: 0 });
+    expect(asked).toEqual([0]); expect(told()).toMatchObject({ shown: 0, draws: 0 });
     specks.draw(passOf(week));
-    expect(renders).toBe(1); expect(told().draws).toBe(1); expect(told().shown).toBeGreaterThan(3000);
+    expect(asked.length).toBe(2); expect(asked[1]).toBeGreaterThan(3000); expect(told().draws).toBe(1); expect(told().shown).toBe(asked[1]);
     // And no frame being drawn (no light published): nothing.
     publishGlass(renderer, null);
     specks.draw(passOf(week));
-    expect(renders).toBe(1);
+    expect(asked.length).toBe(2);
     specks.dispose();
+    // A drawer whose first frame holds the pillars makes its program by that one draw: no ask with no speck before it.
+    const direct: number[] = [], other = { render: (scene: Scene) => { direct.push(((scene.children[0] as Mesh).geometry as InstancedBufferGeometry).instanceCount); } } as unknown as WebGLRenderer;
+    const straight = createBubblesDrawer({ renderer: other, config, seed: config.seed });
+    publishGlass(other, {});
+    straight.draw(passOf(week)); straight.draw(passOf(now));
+    expect(direct.length).toBe(1); expect(direct[0]).toBeGreaterThan(3000);
+    publishGlass(other, null);
+    straight.dispose();
   });
 
   it('take their colour from light()\'s sun and zenith alone: the lit wall the sun\'s, the other the zenith\'s with a lesser share of the sun', () => {

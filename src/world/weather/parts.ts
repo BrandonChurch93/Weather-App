@@ -285,7 +285,7 @@ export function createBubblesDrawer(context: PartContext): PartDrawer {
   const material = new ShaderMaterial({ uniforms: { uBub: { value: own }, uFar: { value: B.key * B.far } }, vertexShader: BUBBLE_VERT, fragmentShader: BUBBLE_FRAG, transparent: true, depthWrite: false, premultipliedAlpha: true });
   const specks = new Mesh(geometry, material), scene = new Scene(), door = new Camera();
   specks.frustumCulled = false; scene.add(specks); geometry.instanceCount = 0;
-  let held: object | null = null, shown = 0;
+  let held: object | null = null, shown = 0, made = false;
   // The frame's own light, sky and size: the glass's very uniforms, read and never written (glassOfFrame).
   const lit = (): boolean => {
     const frame = glassOfFrame(context.renderer);
@@ -308,16 +308,18 @@ export function createBubblesDrawer(context: PartContext): PartDrawer {
         }
       });
       geometry.attributes.aAt!.needsUpdate = true; geometry.attributes.aBub!.needsUpdate = true; geometry.instanceCount = shown = n;
-      // A frame with no speck (no pillar in it, or none arrived) draws nothing.
-      if (n) context.renderer.render(scene, pass.camera);
+      // A frame with no speck (no pillar in it, or none arrived) draws nothing. The first frame of all asks the renderer once
+      // even so, with no speck in the geometry (no draw reaches the card): the program is made by that call, behind the
+      // preloader, and none on the frame where the pillars arrive.
+      if (n || !made) { context.renderer.render(scene, pass.camera); made = true; }
     },
     info: () => ({ part: 'pillar-bubbles', shown, draws: shown ? 1 : 0 }),
     warmBuffers(renderer, _layout, _frame, step) {
-      if (step === 'fill' || held) return false;
+      if (step === 'fill' || made) return false;
       if (!lit()) return true;
       const auto = renderer.autoClear;
       renderer.autoClear = false;
-      try { renderer.render(scene, door); } finally { renderer.autoClear = auto; }
+      try { renderer.render(scene, door); made = true; } finally { renderer.autoClear = auto; }
       return false;
     },
     dispose() { geometry.dispose(); material.dispose(); },
