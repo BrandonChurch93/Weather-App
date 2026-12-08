@@ -9,7 +9,7 @@ import type { WorldObject } from '../src/core/frame';
 import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
-import { FIRST_PLACE_AT } from '../src/scenes/settings';
+import { FALL_HELD_BEATS, FIRST_PLACE_AT } from '../src/scenes/settings';
 import * as stand from '../src/world/water/stand';
 import { SUNNY_GLITTER, SUNNY_SEA } from '../src/world/water/sunny';
 import { config } from './camera-shared';
@@ -34,11 +34,12 @@ const stage = (bars: number) => (state: motion.Shown, falls?: motion.FallWords):
 };
 const part = (objects: readonly WorldObject[], name: string): WorldObject | undefined => objects.find((object) => object.part === name);
 /** The three shares of one frame, as the pipeline's lines read them (no slab staged: afloat 1). */
-const shares = (staged: Staged): { glitter: number; pans: number } => {
-  const kind = staged.air.kind, ball = part(staged.objects, SUNNY_GLITTER.ball), crystal = part(staged.objects, 'cold-crystal');
+const shares = (staged: Staged): { glitter: number; pans: number; slush: number } => {
+  const kind = staged.air.kind, ball = part(staged.objects, SUNNY_GLITTER.ball), crystal = part(staged.objects, 'cold-crystal'), fall = part(staged.objects, 'snow');
   return {
     glitter: kind === SUNNY_SEA.kind && ball ? stand.glassHere(ball) : 0,
     pans: kind === 'cold' && crystal ? stand.glassHere(crystal) : 0,
+    slush: kind === 'snow' && fall ? (fall.arrival ? fall.arrival.opacity : 1) * stand.slushLies(fall.values) : 0,
   };
 };
 const framesOf = (from: string, to: string): Staged[] => {
@@ -52,9 +53,10 @@ const framesOf = (from: string, to: string): Staged[] => {
 };
 
 describe('the sea across a change of kind', () => {
-  const PAIRS: [string, string, 'glitter' | 'pans'][] = [
+  const PAIRS: [string, string, 'glitter' | 'pans' | 'slush'][] = [
     ['sunny', 'cloudy', 'glitter'], ['sunny', 'clear_night', 'glitter'], ['sunny', 'rain', 'glitter'],
     ['cold', 'cloudy', 'pans'], ['cold', 'snow', 'pans'], ['cold', 'sunny', 'pans'],
+    ['snow', 'cloudy', 'slush'], ['snow', 'rain', 'slush'], ['snow', 'blizzard', 'slush'], ['snow', 'cold', 'slush'],
   ];
   for (const [kind, other, name] of PAIRS) {
     for (const [from, to] of [[kind, other], [other, kind]]) {
@@ -72,9 +74,20 @@ describe('the sea across a change of kind', () => {
   it("the pipeline's three lines read the shares as this test does, each once", () => {
     expect(pipeline.split('ball ? glassHere(ball) : 0').length - 1).toBe(1);
     expect(pipeline.split('crystal ? afloat * glassHere(crystal) : 0').length - 1).toBe(1);
+    expect(pipeline.split('fall ? afloat * (fall.arrival ? fall.arrival.opacity : 1) * slushLies(fall.values) : 0').length - 1).toBe(1);
   });
 
-  it('a thing at rest is whole (no still at rest moves)', () => {
+  it("the slush's beats are the stage's hold of a stopped fall: at nothing on the frame the held fall goes", () => {
+    expect(stand.STAND.fallBeats).toBe(FALL_HELD_BEATS);
+    expect(stand.slushLies({ born: 0, bornStoppedBeats: 0 })).toBe(1);
+    expect(stand.slushLies({ born: 0, bornStoppedBeats: FALL_HELD_BEATS })).toBe(0);
+    expect(stand.slushLies({ born: 0, bornStoppedBeats: 2 * FALL_HELD_BEATS })).toBe(0); // snow to blizzard: the fall is held to the hand-over
+    expect(stand.slushLies({ born: 1, bornStartedBeats: 0 })).toBe(0);
+    expect(stand.slushLies({ born: 1, bornStartedBeats: 6 })).toBe(1); // the word stays the motion's FALL_AFTER_BEATS past the move
+  });
+
+  it('a thing at rest is whole, and a fall with neither word lies whole (no still at rest moves)', () => {
     expect(stand.glassHere({})).toBe(1);
+    expect(stand.slushLies({ born: 1 })).toBe(1);
   });
 });
