@@ -74,9 +74,12 @@ export function pieced(meshes: readonly FamilyMesh[]): FamilyMesh {
   return { ...out, piece };
 }
 
+/** The rolled rim's radius: half the rim's width; where a row names it (`PlateTurn.rimMostThickShare`), never more than that share of the plate's own thickness. With none the number is the first, to the bit. Metres. */
+const rimRoll = (widthM: number, thickM: number, most = Infinity): number => Math.min((widthM * PLATE.rimWidthShare) / 2, thickM * most);
+
 /** The plate: a clear disc with a wide rolled lip standing over a sunk flat top. Its middle is the origin. */
 export function plateMesh(widthM: number, thickM: number, turned: PlateTurn = PLATE): FamilyMesh {
-  const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = (widthM * PLATE.rimWidthShare) / 2, flat = SMALL_GLASS.flatRadiusM;
+  const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = rimRoll(widthM, thickM, turned.rimMostThickShare), flat = SMALL_GLASS.flatRadiusM;
   const dish = Math.min(widthM * PLATE.dishDepthShare, rr), floor = h - dish;
   const profile: [number, number, number][] = [[0, -h, flat], [(R - a) / 2, -h, flat], [R - a, -h, flat]];
   for (let s = 1; s <= turned.arcSteps; s++) { const t = (Math.PI / 2) * (s / turned.arcSteps - 1); profile.push([R - a + a * Math.cos(t), -(h - a) + a * Math.sin(t), a]); }
@@ -110,10 +113,10 @@ export function plateMesh(widthM: number, thickM: number, turned: PlateTurn = PL
   return lathe(profile, turned.steps);
 }
 
-/** How far the plate's top lies over its middle: the icons' stand, the dish's floor and the rim's crown. Metres. */
-export const plateTop = (widthM: number, thickM: number): { dish: number; floor: number; lip: number } => ({
+/** How far the plate's top lies over its middle: the icons' stand, the dish's floor and the rim's crown. `most`: the row's cap on the roll (`PlateTurn.rimMostThickShare`; none: the Week's). Metres. */
+export const plateTop = (widthM: number, thickM: number, most?: number): { dish: number; floor: number; lip: number } => ({
   // `dish`: where the icons stand (a named share under the crown, unmoved by the dish's depth); `floor`: the dished top's own floor.
-  dish: thickM / 2 - Math.min(widthM * PLATE.standDepthShare, (widthM * PLATE.rimWidthShare) / 2), floor: thickM / 2 - Math.min(widthM * PLATE.dishDepthShare, (widthM * PLATE.rimWidthShare) / 2), lip: thickM / 2,
+  dish: thickM / 2 - Math.min(widthM * PLATE.standDepthShare, rimRoll(widthM, thickM, most)), floor: thickM / 2 - Math.min(widthM * PLATE.dishDepthShare, rimRoll(widthM, thickM, most)), lip: thickM / 2,
 });
 
 /** A closed ring (a torus) in the plane that faces the camera. */
