@@ -25,7 +25,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, HAZE, DUST, SMOKE, HURRICANE, FULL_MOON, BOW, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, HAZE, DUST, SMOKE, HURRICANE, FULL_MOON, BOW, HOT, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -426,11 +426,21 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     const bulbY = T.foot + T.bulb;
     return lit({ key: 'liquid', mesh: () => pieced([liquidBallMesh(spanM, T), liquidColumnMesh(spanM, T)]), dress: worn, pose: still(), lanes: (moment) => [at(x, bulbY, z), at(x, bulbY + (!glyph || moment.reduced ? 0 : (G.liftPx / moment.px / 2) * waveOf(moment.loop, G.beats)), z)] }, (moment) => [glint(spanM, px, light, x, bulbY, 1), glint(spanM, px, light, x, (bulbY + T.level) / 2, 1), ...(glyph && moment.reduced ? [glint(spanM, px, G.thermometer.glow, x, bulbY, onceALoop(moment.loop))] : [])], G.amber);
   };
+  // The thermometer of Cold and of Hot: its rim, the clear body inside it and its liquid, each at the row's place; three pieces of a joined draw.
+  const thermo = (K: typeof COLD | typeof HOT, worn: GlassDressOptions): Piece[] => { const T = K.thermo; return [{ key: 'thermometer', mesh: () => thermoRimMesh(spanM, T, K.rim), dress: pale, pose: still(T.x) }, plate('thermometer-plate', () => thermoPlateMesh(spanM, T, K.rim), still(T.x)), liquid(T, T.x, 0, worn, K.ember, false)]; };
   if (code === 'thermometer') { const T = G.thermometer; return joined({ ...pale, absorbPerM: amber(T.liquidBulb).absorbPerM, inner: { own: G.amber } }, [{ key: 'thermometer', mesh: () => thermometerMesh(spanM), dress: pale, pose: still() }, liquid(T, 0, T.bulb, amber(T.liquidBulb), G.ember, true)], [J.line, J.amber]); }
   // Cold (settings: COLD; MOTION 4.5, I32, small: the crystal turns): the crystal beside a thermometer, a clear body inside a rim, whose liquid is blue and stands low. ONE draw.
   if (code === 'I32') {
     const K = COLD, T = K.thermo, blue = amberDress(scale, 2 * spanM * T.liquidBulb, K.liquid);
-    return joined({ ...pale, absorbPerM: blue.absorbPerM, inner: { own: K.own } }, [crystal(K.crystal.share, K.crystal.at[0], K.crystal.at[1], K.crystal.sides), { key: 'thermometer', mesh: () => thermoRimMesh(spanM, T, K.rim), dress: pale, pose: still(T.x) }, plate('thermometer-plate', () => thermoPlateMesh(spanM, T, K.rim), still(T.x)), liquid(T, T.x, 0, blue, K.ember, false)], [J.line, J.line, G.plate.look, J.amber]);
+    return joined({ ...pale, absorbPerM: blue.absorbPerM, inner: { own: K.own } }, [crystal(K.crystal.share, K.crystal.at[0], K.crystal.at[1], K.crystal.sides), ...thermo(K, blue)], [J.line, J.line, G.plate.look, J.amber]);
+  }
+  if (code === 'I31') {
+    // Hot (settings: HOT; MOTION 4.5, I31, small: rays turn): the family's own sun, its rays turning as its own code's do, and beside it Cold's thermometer with its liquid high, clear with a red light of its own. ONE draw.
+    const H = HOT;
+    return joined((pieces) => ({ ...pieces[0].dress, inner: { own: H.own } }), [
+      ...familyPieces('I01', spanM * H.sun, scale, px, where).map((piece): Piece => ({ ...piece, pose: (moment) => { const q = piece.pose(moment); return q && { ...q, x: H.sunAt[0], y: H.sunAt[1] }; } })),
+      ...thermo(H, pale),
+    ], [J.amber, J.line, G.plate.look, J.amber], 0);
   }
   if (code === 'I28') {
     // Haze (settings: HAZE; MOTION 4.5, I28, small: bars slide): the family's own sun, still, its fire at half strength, and before it two frosted bars that slide, each opposite to the other. ONE draw.

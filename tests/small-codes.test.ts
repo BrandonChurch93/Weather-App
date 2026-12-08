@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HURRICANE, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, UNDER } from '../src/world/small/settings';
+import { BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, UNDER } from '../src/world/small/settings';
 import { triangleCount } from '../src/world/family/geometry';
 import { MOON as BALL_MOON } from '../src/world/family/settings';
 import { moonGleam } from '../src/world/family/motion';
@@ -153,5 +153,18 @@ describe('the small things: the later codes', () => {
       expect([sun.join, made[1].join !== undefined, under.join !== undefined]).toEqual([undefined, where === 'ring', where === 'ring']);
     }
     expect(STAND_IN_ICON_BOX_DRAWS).toBe(true);
+  });
+  it('I31 Hot is ONE draw on the list and on the ring: the family\'s sun, its rays turning as its own code\'s do (MOTION 4.5, small: rays turn), set where the cut has it, and the thermometer beside it, whose liquid stands high; within the table\'s 1,200 triangles', () => {
+    for (const where of ['box', 'ring'] as const) {
+      const made = piecesOf('I31', SPAN, 'small', PX, where)!, sun = made[0], own = piecesOf('I01', SPAN * HOT.sun, 'small', PX, where)![0], liquid = made.find((one) => one.key === 'liquid')!;
+      expect([drawsOf(made), made.map((one) => one.key)]).toEqual([1, [own.key, 'thermometer', 'thermometer-plate', 'liquid']]);
+      // The sun is its own code's at every moment, the reduced-motion word's too, but for its place; so its rays turn and the loop closes as there.
+      for (const at of [moment(0), moment(0.3), moment(0.8), moment(1), moment(0.3, true)]) expect(sun.pose(at)).toEqual({ ...own.pose(at)!, x: HOT.sunAt[0], y: HOT.sunAt[1] });
+      expect(sun.pose(moment(0.3))!.turn).not.toBe(sun.pose(moment(0))!.turn);
+      for (const loop of [0.1, 0.37, 0.9]) expect(liquid.lanes!(moment(loop))).toEqual(liquid.lanes!(moment(0)));
+      // The liquid's top stands over the icon's middle (the cut's), where Cold's stands under it.
+      expect([HOT.thermo.level > 0, COLD.thermo.level < 0]).toEqual([true, true]);
+      expect(made.reduce((sum, one) => sum + triangleCount(one.mesh()), 0)).toBeLessThanOrEqual(1200);
+    }
   });
 });
