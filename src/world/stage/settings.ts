@@ -184,3 +184,16 @@ export const TOWER = {
    */
   base: { sides: 48, steps: 10, square: 0.6, lipShare: 0.93, floorShare: 0.86, sunkShare: 0.3, tallShare: 1.25, absorbPerM: [60, 56, 48] },
 } as const;
+
+/**
+ * The instrument ring of Wind and Pressure as glass (approved 04 and 06: a clear hoop turned a little about its upright, a
+ * pointed mark out of it and one into it at each quarter; the lead's ruling of Dec 7, 2026, about 9:54 PM MT, row 1). The hoop
+ * is a circle as tall as the staged box, turned about its upright until it is as wide as the box. `tubeShare`: the tube's
+ * width across, a share of the box's height; `sides`, `tubeSides`: the faces round the hoop and round its tube. `point`: a
+ * pointed mark's length and its foot's radius (the outer mark's, the inner's), shares of the box's height, its faces, and how
+ * far its foot stands inside the tube, a share of the tube's radius. Its dress is the pillars' (`ROD.domed`), as it stands.
+ */
+export const RING = {
+  tubeShare: 0.055, sides: 96, tubeSides: 16,
+  point: { lengthShare: 0.065, radiusShare: [0.025, 0.013], sides: 12, seatShare: 0.5 },
+} as const;
