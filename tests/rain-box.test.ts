@@ -123,6 +123,26 @@ describe('the boxed rain', () => {
     expect(RAIN_VERT).not.toMatch(/mix\([^;]*boxedBy/); // no mix() by the share: a driver may write it as a + (b - a) * t, which is not b at 1
   });
 
+  // A TRIAL (the lead's ruling of Dec 7, 2026, 3:48 PM MT, the stage's measure on the Map): the depth of birth.
+  it('is born across its own box\'s depth where a stage gives it one less deep than the share under what it hangs from, else as it was', () => {
+    const base = { id: 'a.thing', part: 'x', unit: 'u', at: { position: [0.2, 0.5, -0.1], rotation: [0, 0, 0], scale: 1 }, box: [0.1, 0.2, 0.06], values: {} } as unknown as WorldObject;
+    const mk = (deep: number): WorldObject => ({ id: 'a.rain', part: 'rain', unit: 'u', at: { position: [0.2, 0.3, -0.1], rotation: [0, 0, 0], scale: 1 }, box: [0.14, 0.2, deep], values: { [RAIN.box.states]: 0.2 } }) as unknown as WorldObject;
+    const bornDeep = (objects: WorldObject[]) => { const u = own(); updateRainUniforms(u, { ...air, objects }); return u.uBoxFoot.value.y * RAIN.areaM[1]; };
+    const asItWas = RAIN.box.under * base.box[2];
+    expect(bornDeep([base, mk(0.02)])).toBeCloseTo(0.02, 6); // a box given, less deep: its depth is read
+    expect(bornDeep([base, mk(0.01)])).toBeCloseTo(0.01, 6);
+    for (const deep of [asItWas, 0.06, 0.08, 0.3]) expect(bornDeep([base, mk(deep)]), `${deep}`).toBeCloseTo(asItWas, 6); // as deep or deeper: under what it hangs from, as it was
+    expect(bornDeep([mk(0.08)])).toBeCloseTo(RAIN.box.under * 0.08, 6); // nothing over it: the share of its own box, as it was
+    // The width is not read from the fall's own box by this: the share under what it hangs from, whatever the depth.
+    for (const deep of [0.01, 0.3]) { const u = own(); updateRainUniforms(u, { ...air, objects: [base, mk(deep)] }); expect(u.uBoxFoot.value.x * RAIN.areaM[0]).toBeCloseTo(RAIN.box.under * base.box[0], 6); }
+    // No page of the tree moves by it: Storm's and Warning's curtain and the Map's fall are born as deep as they were.
+    for (const [address, layout] of [...STORMS, ...LAYOUTS.map((l): [string, Layout] => ['/map?kind=rain', l])]) {
+      const frame = frameOf(address, layout), held = rainHeld(frame.objects);
+      expect(held?.over, `${address} ${layout}`).toBeTruthy();
+      expect(bornDeep([...frame.objects]), `${address} ${layout}`).toBeCloseTo(RAIN.box.under * held!.over!.box[2], 6);
+    }
+  });
+
   it('a rain with no box draws as it did: nothing of the box is read', () => {
     // The Map is not in this list since Dec 6, 2026, 8:10 PM MT (the lead's ruling): its rain states a box of its own under Denver's cloud (tests/stage-boxes-seen.test.ts).
     // Every row is a frame where an unboxed rain does fall (the lead's ruling of Dec 6, 9:38 PM MT: Week, where none falls, was a weak row).
