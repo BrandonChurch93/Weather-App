@@ -49,8 +49,8 @@ export function funnelDress(widthM: number, heightM: number): GlassDressOptions 
   }), ...TORNADO.air } };
 }
 
-/** How the spiral is dressed for a cloud `heightM` high: the masses of its two arms, half a turn apart, each arm winding out from the middle. */
+/** How the spiral is dressed for a cloud `heightM` high: the masses of its two arms, half a turn apart, each arm winding out from the middle clockwise as the eye sees it (the picture's winding). */
 export function spiralDress(heightM: number): GlassDressOptions {
   const s = TORNADO.spiral, R = s.radius * heightM;
-  return { body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, milk: { lobes: [...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm + s.turn * k), R * (s.from + s.out * k) * Math.sin(arm + s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms } };
+  return { body: 'solid', grade: 'full', rim: 0, blur: 0, reachM: 0, absorbPerM: [0, 0, 0], noDepth: true, inside: true, milk: { lobes: [...shares(s.heart[0]).map((t) => [0, 0, 0, R * (s.heart[1] + (s.heart[2] - s.heart[1]) * t)] as const), ...[0, Math.PI].flatMap((arm) => shares(s.masses).map((_, k) => [R * (s.from + s.out * k) * Math.cos(arm - s.turn * k), R * (s.from + s.out * k) * Math.sin(arm - s.turn * k), 0, R * (s.soft + s.softer * k)] as const))], ...TORNADO.arms } };
 }

@@ -27,7 +27,13 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(milk.lobes).toHaveLength(TORNADO.spiral.heart[0] + 2 * TORNADO.spiral.masses);
     expect(milk.noise).toBe(0);
     for (const share of milk.tint!) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
-    expect(pipeline).toContain('makeRotationZ(-turn / 2)');
+    // The picture's winding and the kit's sense (MOTION 3.19; the lead's ruling of Dec 8, 2026, 3:20 AM MT): an arm
+    // winds outward clockwise as the eye sees it (its second mass stands below the first's line), and the whole turns
+    // the other way round, its lower edge from left to right, so the arms trail; half the rate where motion is reduced.
+    const second = milk.lobes[TORNADO.spiral.heart[0] + 1]!;
+    expect(second[0]).toBeGreaterThan(0);
+    expect(second[1]).toBeLessThan(0);
+    expect(pipeline).toContain('makeRotationZ(Math.PI * envU.uVLoop.value)');
   });
 
   it('the funnel\'s masses stand inside its card, turn whole turns a loop, and narrow to the foot', () => {
@@ -58,7 +64,7 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(funnelDress(0.09, 0.3).inside).toBeUndefined();
     expect(read('src/world/glass/dress.ts')).toContain('if (opts.inside) m.depthFunc = THREE.GreaterDepth;');
     expect(pipeline).toContain('const wide = 2 * cloudH;');
-    expect(pipeline).toContain('makeRotationZ(-turn / 2)), [capLean.makeTranslation(0, 0, -cloudH)]);');
+    expect(pipeline).toContain('makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);');
     expect(TORNADO.spiral).not.toHaveProperty('card');
   });
 

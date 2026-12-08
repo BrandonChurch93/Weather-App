@@ -902,7 +902,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if ((part === 'tornado-funnel' || part === 'tornado-spiral') && pass.objects.length > 0) {
       // Each is dressed once, for the first frame that carries it. The funnel turns whole turns a loop about its upright axis, its near face
       // from left to right (twice; once where motion is reduced), and its card is turned back to face the eye; the spiral turns one arm
-      // spacing a loop (half a turn: its two arms are alike), its arms trailing, before the cloud's face.
+      // spacing a loop (half a turn: its two arms are alike; half of that where motion is reduced, by the vapour's loop), its lower edge
+      // from left to right and its arms trailing, before the cloud's face.
       const object = pass.objects[0], at = object.at.position, turn = 2 * Math.PI * envU.uLoop.value;
       if (part === 'tornado-funnel') {
         funnel ??= dressGlass(r, card(object.box[0] * TORNADO.funnel.card[0], object.box[1] * TORNADO.funnel.card[1]), funnelDress(object.box[0], object.box[1]));
@@ -912,7 +913,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       } else {
         const wide = 2 * cloudH; // the card covers the cloud whole and stands a cloud's height behind the masses: the cloud's own depth cuts the spiral (the dress's `inside`)
         spiral ??= dressGlass(r, card(wide, wide), spiralDress(cloudH));
-        spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.makeScale(TORNADO.spiral.wide, 1, 1)).multiply(capTmp.makeRotationZ(-turn / 2)), [capLean.makeTranslation(0, 0, -cloudH)]);
+        spiral.draw({ name: pass.name, camera: c }, capModel.makeTranslation(at[0], at[1], at[2]).multiply(capTmp.makeScale(TORNADO.spiral.wide, 1, 1)).multiply(capTmp.makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);
       }
     }
     if (part === 'snow-cap' && pass.objects.length > 0 && sculptureHere) {
