@@ -25,7 +25,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, bandAcross, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { MOON_LINE, STORM_BOLT, ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, COLD, ICICLES, BLIZZARD, WIND_CLOUD, HAZE, DUST, SMOKE, HURRICANE, TROPICAL, BALL_MOONS, BOW, SHOWER_MOON, HOT, SUN_BEHIND, AURORA, TORNADO, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -236,6 +236,12 @@ function sunWithCloud(pieces: Piece[], sun: number, spanM: number, scale: Scale)
 
 /** Where a small thing is drawn: in an icon box of the interface, or on the hour ring (whose moons are pearl and whose stars are long sparkles, as iPad 01 and iPhone 01 show them). */
 export type Where = 'box' | 'ring' | 'title';
+
+/** How many times the glass's own line stands for a code at a height of the sun (settings: NIGHT_LINE for the thin glyphs, MOON_LINE for the night moon on the ring and in the list); 0: the line is left alone. */
+export function nightLine(code: string, where: Where, sunDeg?: number): number {
+  const most = (NIGHT_LINE.of as readonly string[]).includes(code) ? NIGHT_LINE.times : code === 'I06' && where !== 'title' ? (where === 'ring' ? MOON_LINE.ring : MOON_LINE.list) : 0;
+  return most && 1 + (most - 1) * (Math.min(1, Math.max(0, (sunDeg as number) / NIGHT_LINE.fullDeg)) || 0);
+}
 
 /** The pieces of one small thing, by its code or its glyph's name; null where this piece draws none. `px`: its span in CSS px. */
 export function piecesOf(code: string, spanM: number, scale: Scale, px: number, where: Where = 'box', ownLight = 1, joined = false): Piece[] | null {
@@ -750,8 +756,8 @@ function workshop(context: PartContext) {
       // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
       const worn = wornBy(pieces, code, own / OWN_LIGHT.levels, mirrored, grade, spanM, held), dressed = worn.map((one) => wear(`${sized}|${one.key}${gradeKey(grade)}`, one.mesh, one.dress));
       if (dry) return { id, code, drawn: false, scale, px, triangles: 0, draws: 0, ...shares };
-      // The thin glyphs' line by night (settings: NIGHT_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
-      if ((NIGHT_LINE.of as readonly string[]).includes(code)) { const times = 1 + (NIGHT_LINE.times - 1) * (Math.min(1, Math.max(0, (pass.shared.light?.sunAltitudeDeg as number) / NIGHT_LINE.fullDeg)) || 0); for (const one of dressed) one?.dress.rimTimes(times); }
+      // The line by night (settings: NIGHT_LINE, MOON_LINE): the glass's own line times a number of the sun's height, exactly 1 from the horizon up.
+      const times = nightLine(code, mirrored ? 'title' : where, pass.shared.light?.sunAltitudeDeg as number); if (times) for (const one of dressed) one?.dress.rimTimes(times);
       const start = startOf(context.seed, id), loop = loopOf(pass.frame.motionBars, start), fixed = loopOf(TEAR.still, start);
       const moment: Moment = { loop, lane: loop - fixed + fixed / TEAR.times, px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion, ownShare: ownShareOf(pass.shared.light?.sunAltitudeDeg), sunDeg: pass.shared.light?.sunAltitudeDeg };
       let triangles = 0, draws = 0;

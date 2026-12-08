@@ -104,6 +104,15 @@ export const MOONRISE = { moon: { share: 0.72, at: [0, 0.13, 0] as const, look: 
  * 146, 174 and 199; at 12 the glyph read as a white outline round a dark tube. `of`: the thirteen glyphs that are thin tubes in the pale dress, and no other (the ruling: the thin tubes alone): the amber glyphs, hail's cloud and the drop (a body and no tube, which took a pale wash over its whole box from 6 on) stay at 1. The search's lens, the gauge's needle and the star's core are ONE draw with their tubes and go with them (the lens's box moved 26.8 to 27.1 at 6: MEASURED). Not the picture's: the cut's
  * tubes are pale silver glass all through and ours stay dark slate; this closes the dimness alone.
  */
+/**
+ * THE NIGHT MOON'S OWN LINE (the lead's ruling of Dec 8, 2026, 7:36 AM MT; the fault of the dark night moons: I06, Clear night, dark on dark where the Free clear-night cut is a lit outline). The glass's own
+ * line (`rimTimes`, as NIGHT_LINE's: light() alone with a named multiplier, no lamp, no light added, no shader text) is this many times from the sun `NIGHT_LINE.fullDeg` under the horizon downward and
+ * falls evenly to exactly 1 at the horizon; the ring's moon and the list's each its own number, since the list's dress answers far less (MEASURED, one tool, numpy on the still: iPhone ring and Desktop
+ * list, `view=now&kind=full_moon&time=23:00`, frame 630, pixels over 200 of 255 in the moon's box: the ring at 1, 3, 6, 10 and 12: 11, 60, 197, 331 and 399, the body washing pale from 10 on, the cut at
+ * the same size 435 to 483; the list at 1, 6, 24 and 72: 0, 0, 14 and 32, the cut 102). I06 alone, on the ring and in the list: the title's moon and every other code stay as they stood.
+ * Not the picture's: the line is cold (201,204,219 where the cut's is 233,210,196) and its two limbs are equal where the cut's outer limb is the brighter.
+ */
+export const MOON_LINE = { ring: 6, list: 72 } as const;
 export const NIGHT_LINE = { times: 6, fullDeg: -6, of: ['wind', 'gauge', 'umbrella', 'eye', 'leaf', 'moonrise', 'moonset', 'crystal', 'bolt', 'pin', 'star', 'layers', 'search'] } as const;
 /**
  * The other glyphs of kit/spec/MOTION.md 5 (Dec 6, 2026, 7:15 PM MT; the lead's order of 7:00 PM: `glyphs`, plain first). Each is MEASURED by eye on its
