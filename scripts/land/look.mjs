@@ -103,7 +103,7 @@ const MAP_CLOUDS = __laid(__MAP_CLOUDS, globalThis.__cloudLook);`);
           for (const [what, by] of [
             ['          const steps = making.steps;', "          const steps = making.steps; globalThis.__doorStage = 'body';"],
             ['if (warmPicture(renderer ?? null, picture)) return true;', "if (warmPicture(renderer ?? null, picture)) { globalThis.__doorStage = 'picture'; return true; }"],
-            ['if (lines.valleys.warm() || lines.glints.warm()) return true;', "if (lines.valleys.warm() || lines.glints.warm()) { globalThis.__doorStage = 'lines'; return true; }"],
+            ['if (one.valleys.warm() || one.glints.warm()) return true;', "if (one.valleys.warm() || one.glints.warm()) { globalThis.__doorStage = 'lines'; return true; }"],
             ['if (one.edgeLine.warm() || one.sparks.warm()) return true;', "if (one.edgeLine.warm() || one.sparks.warm()) { globalThis.__doorStage = 'edge and sparks'; return true; }"],
             ['return one.front.warmBuffers() || one.under.warmBuffers();', "globalThis.__doorStage = 'dress'; return one.front.warmBuffers() || one.under.warmBuffers();"],
           ]) {
