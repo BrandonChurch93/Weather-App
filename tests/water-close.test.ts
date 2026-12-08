@@ -51,13 +51,34 @@ describe('water-close', () => {
     for (const g of WATER.closeChop) { expect(g).toBeGreaterThan(0); expect(g).toBeLessThan(6); }
   });
 
-  it('the short crests turn to the sun\'s side through nothing, never by a flip (fault 166)', () => {
+  it('the short crests turn to the waves\' own side, one sign for the whole screen, never the sun\'s (fault 166, the fan)', () => {
     const src = backgroundFrag(WATER.trains);
-    const edge = Math.sin((WATER.crestTurnDeg * Math.PI) / 180).toFixed(5);
-    expect(src).toContain(`acrossV *= 2.0 * smoothstep(-${edge}, ${edge}, dot(safeNormalize2(uSunDir.xz), acrossV)) - 1.0;`);
-    expect(src).not.toContain('acrossV *= (dot(uSunDir.xz, acrossV) < 0.0 ? -1.0 : 1.0);');
-    // A few degrees: wide enough that the turn is no step, narrow enough that the strip is no calm lane.
-    expect(WATER.crestTurnDeg).toBeGreaterThanOrEqual(1); expect(WATER.crestTurnDeg).toBeLessThanOrEqual(6);
+    // The across line is the view's own, turned by nothing: no sign is taken from the sun, so no column of the
+    // screen is a seam (fault 166) and no half of it turns against the waves (the fan).
+    const from = src.indexOf('vec2 acrossV = vec2(-along.y, along.x);'), to = src.indexOf('sl += along * (mix(uCrest, uCloseCrest, close) * dot(sl, acrossV));');
+    expect(from).toBeGreaterThan(0); expect(to).toBeGreaterThan(from);
+    expect(src.split('acrossV').length - 1).toBe(2); // made once, read once: nothing turns it between
+    expect(src).not.toContain('acrossV *=');
+    expect(src.slice(from, to)).not.toContain('uSunDir');
+    // The sign is made once, on the water's own line of the pipeline, from the wave list's own heading: 1 or -1 for
+    // every heading, and the side on which the turn across adds to the turn along.
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    const made = /const crestSide = (.+?); \/\/ the water's/.exec(pipeline)?.[1] ?? '';
+    expect(made).toBe('Math.sin(windTo) * Math.cos(windTo) < 0 ? -1 : 1');
+    const crestSide = (windTo: number): number => (Math.sin(windTo) * Math.cos(windTo) < 0 ? -1 : 1); // the line pinned above
+    for (let deg = -180; deg <= 180; deg += 1) {
+      const a = (deg * Math.PI) / 180, side = crestSide(a);
+      expect(Math.abs(side)).toBe(1);
+      expect(Math.abs(Math.cos(a) + side * Math.sin(a))).toBeGreaterThanOrEqual(Math.abs(Math.cos(a) - side * Math.sin(a)) - 1e-12);
+    }
+    // The showcase's waves (rainbow's wind and heading: the wave list is made once from them) turn to the left.
+    const kind = config.kinds.rainbow;
+    expect(crestSide(((kind.windFromDeg + 180 - kind.headingDeg) * Math.PI) / 180)).toBe(-1);
+    // Both shares carry it.
+    expect(pipeline).toContain('uCrest: { value: WATER.crestAcross[layout] * crestSide }');
+    expect(pipeline).toContain('uCloseCrest: { value: WATER.closeCrest * crestSide }');
+    expect(pipeline.indexOf('const crestSide =')).toBeGreaterThan(pipeline.indexOf('const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);'));
+    expect(pipeline).toContain('const trains = waveTrains(windTo,');
   });
 
   it('the swell and the short crests with the camera close are read by the same nearness and not on a screen', () => {
