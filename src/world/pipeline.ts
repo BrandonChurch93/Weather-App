@@ -25,7 +25,7 @@ import { RAIN } from './weather/settings';
 import { buildSlots, slotInUse, type Slot } from './weather/slots';
 import { flightParts, partInFlight, type FlightPart } from './weather/flight';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
-import { rainCoats, rainUniforms, updateRainUniforms, updateRainWeather } from './weather/setup';
+import { rainCoats, rainUniforms, relevelRain, updateRainUniforms, updateRainWeather } from './weather/setup';
 import { BIRTHS_WHOLE, slotBorn, type RainBirths } from './weather/births';
 import { RINGS, CROWN, HOLLOW, WATER } from './water/settings';
 import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
@@ -853,6 +853,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     slotCount = countAt(level).list; slots = slotsBy.get(slotCount)!; // the level's own list: its drops are no other list's
     slotsInUse = countAt(level).inUse; slotU.uCount.value = slotsInUse; hitsLean = null; // the landings are the count's own
     sRain = sRainBy.get(slotsInUse)!; sRainMirror = sRainMirrorBy.get(slotsInUse)!; sCrown = sCrownBy.get(slotsInUse)!;
+    relevelRain(rainOwn, { minDrawPx: config.camera.minDrawPx, pixelRatio: pr, layout, level }); // the rain's: the floor of a mark and the veil's multiple, as a pipeline made at this level and pixel ratio has them
     baseSteps = stepsAt(level);
     glassU.uVSteps.value = vapMat.uniforms.uVSteps.value = baseSteps; glassMirrorMat.uniforms.uVSteps.value = Math.max(8, Math.round(baseSteps / 2));
   }
