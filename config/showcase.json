@@ -9372,6 +9372,9 @@
         "windy",
         "cold"
       ],
+      "nightKinds": [
+        "northern_lights"
+      ],
       "depthMost": 0.5,
       "wholeSunDeg": 3
     }
