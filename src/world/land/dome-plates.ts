@@ -6,10 +6,11 @@
 // resting water (`PLATE_PART_DRAUGHT_SHARE`, src/scenes/plates.ts). A plate fills its box.
 // WHAT IS HERE: a jar's plate stands still. It does not ride the swell and does not tip (MOTION 7.5, Ambient: "Domes
 // do not `hover`"), since the jar on it is staged at rest.
-import { createPlatesDrawer, type plateAt } from '../family';
+import { createPlatesDrawer, type plateAt, type PlatesCost } from '../family';
 import { plateTop } from '../family/geometry';
 import { PLATE_THIN } from '../family/settings';
 import { PLATE_PART_DRAUGHT_SHARE } from '../../scenes/plates';
+import type { GlassPass } from '../glass/dress';
 import type { PartDrawer, PartFactory } from '../index';
 
 /** The part's name: the stage's row. */
@@ -36,9 +37,23 @@ export const domePlateAt = (upper: boolean): typeof plateAt => (plate, frame) =>
   return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: 0, widthM, thickM, topY, restTopY: topY };
 };
 
+/**
+ * WHAT THE BASE COSTS AT A LEVEL (the lead's rulings of Dec 8, 2026, 3:20 AM and 3:37 AM MT; the family's seam, `PlatesCost`).
+ * The rim's turn: the family's whole thin one at high, fewer steps at medium and at low. The passes: the glass-back is OUT on
+ * every layout and level, which is a look and not a cut for cost (with it the base reads as a hollow dish; the picture's is
+ * solid); the mirror is out at low. A capture and a film are drawn as high.
+ */
+const SEEN = ['mirror', 'glass'] as const satisfies readonly GlassPass[];
+export const DOME_COST = {
+  high: { platePasses: SEEN },
+  medium: { plate: { steps: 48, arcSteps: 4, rimSteps: 10 }, platePasses: SEEN },
+  low: { plate: { steps: 40, arcSteps: 3, rimSteps: 8 }, platePasses: [SEEN[1]] },
+} as const;
+export const domeCost: PlatesCost = ({ tier, capture }) => DOME_COST[capture || tier === 'final' ? 'high' : tier];
+
 /** The drawer of the jars' plates: the family's, once for each step, with this part's name and each step's still place. Its readout counts the plates drawn: the layout's steps for each place. */
 export const domePlatesPart: PartFactory = (context) => {
-  const [foot, step] = [false, true].map((upper) => createPlatesDrawer(context, DOME_PLATES, domePlateAt(upper))) as [PartDrawer, PartDrawer];
+  const [foot, step] = [false, true].map((upper) => createPlatesDrawer(context, DOME_PLATES, domePlateAt(upper), domeCost)) as [PartDrawer, PartDrawer];
   let steps = 1;
   return {
     ...foot,

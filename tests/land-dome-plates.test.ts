@@ -27,7 +27,7 @@ import { builtParts, type PartPass } from '../src/world';
 import { plateMesh, plateTop } from '../src/world/family/geometry';
 import { PLATE_THIN } from '../src/world/family/settings';
 import { GLASS_PASSES } from '../src/world/glass/dress';
-import { DOME_BASE, DOME_PLATES, domePlateAt, domePlatesPart } from '../src/world/land/dome-plates';
+import { DOME_BASE, DOME_COST, DOME_PLATES, domeCost, domePlateAt, domePlatesPart } from '../src/world/land/dome-plates';
 import { nearUniforms } from '../src/world/light/bodies';
 
 const config = loadConfig();
@@ -84,30 +84,43 @@ describe('the plates under the jars of Places', () => {
     }
   });
 
-  it('the part has a drawer: the layout\'s steps a place at every level, whole thin plates, each drawn in the glass\'s passes, and the readout counts them', () => {
+  it('the part has a drawer: the layout\'s steps a place, thin plates turned as the level says and drawn in the level\'s passes (never the glass-back; no mirror at low), and the readout counts them', () => {
     expect(builtParts()).toContain(DOME_PLATES);
-    for (const layout of LAYOUTS) for (const tier of ['low', 'medium', 'high']) {
+    for (const layout of LAYOUTS) for (const tier of ['low', 'medium', 'high'] as const) {
       const frame = staged(layout, tier), objects = frame.objects.filter((object) => object.part === DOME_PLATES);
       const near = nearUniforms();
       dressed.length = 0;
       const drawer = domePlatesPart({ renderer: {} } as unknown as Parameters<typeof domePlatesPart>[0]);
       for (const name of GLASS_PASSES) drawer.draw({ name, mirrored: false, shared: { behind: null, mirror: null, light: null, near }, frame, objects, camera: {} as never } as unknown as PartPass);
       const count = DOME_BASE.steps[layout];
-      const steps = [false, true].slice(0, count).map((upper) => domePlateAt(upper)(objects[0]!, frame, objects.length)).map((at) => plateMesh(at.widthM, at.thickM, PLATE_THIN).indices.length / 3);
+      const cost = DOME_COST[tier];
+      const steps = [false, true].slice(0, count).map((upper) => domePlateAt(upper)(objects[0]!, frame, objects.length)).map((at) => plateMesh(at.widthM, at.thickM, { ...PLATE_THIN, ...('plate' in cost ? cost.plate : {}) }).indices.length / 3);
       // The readout counts what is drawn: the layout's steps for each place, each a plate of the same turn.
       expect(drawer.info!(), `${layout} ${tier}`).toEqual({ family: DOME_PLATES, plates: count * objects.length, trianglesEach: steps[0], drawsEach: 1 });
-      // Plates of one size share one dress: one for the feet, one for the steps; every plate is drawn in each of the glass's passes.
+      // Plates of one size share one dress: one for the feet, one for the steps; every plate is drawn in each of the level's passes.
       expect(dressed.map((one) => one.triangles).sort()).toEqual([...steps].sort());
-      expect(dressed.reduce((sum, one) => sum + one.draws, 0)).toBe(count * objects.length * GLASS_PASSES.length);
+      expect(dressed.reduce((sum, one) => sum + one.draws, 0)).toBe(count * objects.length * cost.platePasses.length);
       drawer.dispose?.();
     }
   });
 
+  it('the level\'s cost: the whole turn at high, 48/4/10 at medium, 40/3/8 at low; the glass-back in no level, the mirror out at low; a capture and a film as high', () => {
+    expect(DOME_COST.high).toEqual({ platePasses: ['mirror', 'glass'] });
+    expect(DOME_COST.medium).toEqual({ plate: { steps: 48, arcSteps: 4, rimSteps: 10 }, platePasses: ['mirror', 'glass'] });
+    expect(DOME_COST.low).toEqual({ plate: { steps: 40, arcSteps: 3, rimSteps: 8 }, platePasses: ['glass'] });
+    for (const row of Object.values(DOME_COST)) for (const pass of row.platePasses) expect(GLASS_PASSES).toContain(pass);
+    const format = staged('desktop').format;
+    // The same object for the same level each time: the door asks at every level and dresses each turn once.
+    for (const tier of ['low', 'medium', 'high'] as const) expect(domeCost({ ...format, tier })).toBe(DOME_COST[tier]);
+    expect(domeCost({ ...format, tier: 'final' })).toBe(DOME_COST.high);
+    expect(domeCost({ ...format, tier: 'low', capture: true })).toBe(DOME_COST.high);
+  });
+
   it('the file holds no form, dress or text of its own: the family\'s maker by import, the stage\'s share by import', () => {
     const text = readFileSync('src/world/land/dome-plates.ts', 'utf8');
-    expect(text).toMatch(/import \{ createPlatesDrawer, type plateAt \} from '\.\.\/family'/);
+    expect(text).toMatch(/import \{ createPlatesDrawer, type plateAt, type PlatesCost \} from '\.\.\/family'/);
     expect(text).toMatch(/import \{ PLATE_PART_DRAUGHT_SHARE \} from '\.\.\/\.\.\/scenes\/plates'/);
-    expect(text).toMatch(/createPlatesDrawer\(context, DOME_PLATES, domePlateAt\(upper\)\)/);
+    expect(text).toMatch(/createPlatesDrawer\(context, DOME_PLATES, domePlateAt\(upper\), domeCost\)/);
     expect(text).not.toMatch(/glsl|gl_Position|gl_FragColor|ShaderMaterial|dressGlass|lathe|plateMesh|BufferGeometry|new Mesh/);
   });
 });
