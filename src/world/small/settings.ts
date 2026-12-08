@@ -669,9 +669,13 @@ export const DUST = {
  * LOOKED AT Dec 7, 2026, 8:45 to 8:51 PM MT (Desktop list at 51 px and the iPhone ring at 96 px, `view=now&kind=blizzard&time=13:00`, frame 630): it reads as the cloud, the ribbons and the flakes.
  * NOT the picture's: the ribbons are even pale lines where the cut's are clear ribbons that taper, bright at the rim; the flakes are plain six-armed stars where the cut's arms carry barbs;
  * the left flake touches the ribbons' tails. On the ring joined with look [1, 0] the ribbons read dark with a warm line; with the icicles' look [3, 0] and a mass of their own they read pale.
+ * `mass` (Dec 8, 2026, 5:30 AM MT; the lead's yes of 5:26 AM): on the ring, the radius of that mass in place of RING_JOIN.mass.ribbons (0.33), as the wind and cloud's row has it: with 0.33 the mass
+ * stood in the cloud, which drew blown white. LOOKED AT beside the cut on the iPhone ring (the showers' day, 13:00, frame 630, 96 px): 0.33: the cloud flat white; 0.25: the cloud pale with its own
+ * lights, the flakes and ribbons white; 0.2: the cloud a little clearer, but the left and the lowest flake go grey where they leave the mass. 0.25 is taken. NOT the picture's: the cloud is pale
+ * still where the cut's is clear glass; the upper ribbon's curl, outside the mass, is grey.
  */
 export const BLIZZARD = {
-  cloud: 0.79, up: 0.236, x: -0.106, low: -0.22, tube: 0.025, sides: 4, passes: 8, flakeTube: 0.02,
+  cloud: 0.79, up: 0.236, x: -0.106, low: -0.22, tube: 0.025, sides: 4, passes: 8, flakeTube: 0.02, mass: 0.25,
   ribbons: [
     { tail: [-0.333, -0.014], end: [0.333, -0.207], r0: 0.117, r1: 0.05, up: true },
     { tail: [-0.423, -0.028], end: [0.373, -0.315], r0: 0.07, r1: 0.03, up: false },

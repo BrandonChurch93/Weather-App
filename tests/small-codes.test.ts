@@ -165,10 +165,10 @@ describe('the small things: the later codes', () => {
     expect(WIND_CLOUD.x < 0 && WIND_CLOUD.up > 0 && WIND_CLOUD.low < 0).toBe(true);
     expect(triangleCount(ribbons.mesh()) <= 1200).toBe(true);
     expect([drawsOf(piecesOf('I26', SPAN, 'small', PX, 'ring')!), drawsOf(piecesOf('I26', SPAN, 'small', PX)!)]).toEqual([1, 2]);
-    // On the ring the ribbons' own pale mass in the joined draw is the row's, smaller than the table's (so it stands under the cloud and not in it); the blizzard's stays the table's.
+    // On the ring the ribbons' own pale mass in the joined draw is the row's, smaller than the table's (so it stands under the cloud and not in it); the blizzard's is its own row's the same way.
     const lastMass = (code: string): number => { const lobes = piecesOf(code, SPAN, 'small', PX, 'ring')![0].join!.dress.milk!.lobes; return lobes[lobes.length - 1][3] / SPAN; };
-    expect([lastMass('I26'), lastMass('I21')]).toEqual([expect.closeTo(WIND_CLOUD.mass, 9), expect.closeTo(RING_JOIN.mass.ribbons, 9)]);
-    expect(WIND_CLOUD.mass).toBeLessThan(RING_JOIN.mass.ribbons);
+    expect([lastMass('I26'), lastMass('I21')]).toEqual([expect.closeTo(WIND_CLOUD.mass, 9), expect.closeTo(BLIZZARD.mass, 9)]);
+    expect([WIND_CLOUD.mass < RING_JOIN.mass.ribbons, BLIZZARD.mass < RING_JOIN.mass.ribbons]).toEqual([true, true]);
   });
   it('I37 Half moon and I38 Gibbous: rows of BALL_MOONS: TWO draws, the clear ball in the family\'s own dress and before it the family\'s pearl for the code, turned to the eye, with the moon\'s own light; they stand still and the gleam crosses once a loop (MOTION 4.5), kept with the reduced-motion word', () => {
     for (const code of ['I37', 'I38'] as const) {
