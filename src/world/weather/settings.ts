@@ -643,3 +643,27 @@ export const ICE = {
   /** Bodies in one draw: the glass's pieces of one mesh (GLASS.piecesMost). */
   perDraw: 8,
 };
+
+/**
+ * Smoke's embers (MOTION 3.14: "20 to 40 embers in the air, rising and drifting at 0.3 to 1.0 m/s, each living 1 to
+ * 3 s", "half the embers" under reduced motion; "embers rise, wander, flicker and die" and "do not rise in straight
+ * lines"). Each is a crumb of the smoke sun's own coal: a small glass ball through the family's own dress of that sun
+ * (METHOD line 73), so its colour and its light are the sun's and none of these numbers is a colour. `count`: slots a
+ * level; `reducedK`: the share kept under reduced motion; `slots`: the slots' law (./slots.ts, slotsAlone), its
+ * `crownShare` here only how far apart the sizes stand; `lifeS`, `riseMS`: the kit's lives and the rise; `driftMS`:
+ * how fast the wind's across share carries them; `stride`: how far across the box each next birth of a slot stands;
+ * `bornOver`: the lowest share of the box's height an ember is born at, so that none stands so near the water that it
+ * would light it by a level of 255 (reckoned Dec 7, 2026: under one level, so none is entered in light()); `wander`:
+ * the path's swing, its rate and how much faster it swings in depth; `flicker`: the share of its width an ember loses
+ * and how often; `dieShare`: the last share of its life over which it goes out; `sunM`: the width asked of the
+ * family's sun, wide enough that the widest grain lies whole inside that sun's coal (a grain is the sun's ball made
+ * smaller about its middle, so a grain is coal all through); `perMm`: a grain's width for a slot's size (the widest
+ * about 10 px on Desktop, the least over 2 px before it dies); `edgeCoverPx`: its soft outline; `passes`: where it is
+ * drawn.
+ */
+export const EMBERS = {
+  count: { high: 24, medium: 16, low: 8 }, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
+  lifeS: [1, 3] as const, riseMS: [0.32, 0.6] as const, driftMS: 0.5, stride: 0.618, bornOver: 0.2,
+  wander: { m: 0.04, hz: 0.6, deep: 1.7 }, flicker: { share: 0.4, hz: 5 }, dieShare: 0.3,
+  sunM: 0.046, perMm: 0.0085, edgeCoverPx: 2.5, passes: ['glass'] as const,
+};
