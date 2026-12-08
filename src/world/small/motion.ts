@@ -20,6 +20,9 @@ export function crossing(loop: number, passes: number, lag = 0): { along: number
   return { along, size: Math.sqrt(Math.max(0, Math.sin(Math.PI * along))) };
 }
 
+/** Where a band of light that crosses a body once a loop stands on its way across (0 to 1), from `off` of the way before the body to `off` past it: at the loop's two ends it is off the body. */
+export const bandAcross = (loop: number, off: number): number => fract(loop) * (1 + 2 * off) - off;
+
 /** The passes a loop of the light in the wind ribbons, by the wind (MOTION 4.4 `ribbons`). */
 export function ribbonPasses(windMph: number | null): number {
   if (windMph === null) return WIND.noWindPasses;
