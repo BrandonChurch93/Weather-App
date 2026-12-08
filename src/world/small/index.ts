@@ -23,9 +23,9 @@ import { createIceDrawer } from './ice';
 import { doorPass, FILL, holderMesh, programName, type Wear } from './door';
 import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, layerMesh, leafMesh, leafPlateMesh, liquidBallMesh, liquidColumnMesh, thermoPlateMesh, thermoRimMesh, type Thermo, markMesh, rimMesh, shieldMesh, signMesh, snowMesh, star5Mesh, starPlateMesh, plateOf, boltPlateMesh, shieldPlateMesh, gaugePlateMesh, layerPlateMesh, eyePlateMesh, canopyPlateMesh, lensPlateMesh, thermometerMesh, umbrellaMesh } from './glyphs';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
-import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, taperTube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, HAZE, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, HAZE, DUST, ON_SIGHT, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -434,6 +434,11 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
       ...familyPieces('I01', spanM * H.sun, scale, px, where).map((piece): Piece => ({ ...piece, pose: still(...H.sunAt) })),
       { key: 'bars', mesh: () => pieced(H.bars.map((bar) => fogBarMesh(spanM, bar.half, bar.tube))), dress: pale, pose: still(), lanes: (moment) => H.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: H.before, turn: 0, size: 1 })) },
     ], [J.amber, J.line], 0);
+  }
+  if (code === 'I30') {
+    // Dust (settings: DUST; MOTION 4.5, I30, small: light runs along the ribbons): four ribbons of amber glass, thin at the tail, as ONE mesh and ONE draw; a light runs along each, the wind's passes.
+    const D = DUST, paths: Point[][] = [...D.ribbons.map((r) => [...r.lead, ...ribbonPath(0, r)]), [...D.short]];
+    return [lit({ key: 'ribbons', mesh: () => merge(paths.map((path) => taperTube(path.map((p): Point => [p[0] * spanM, p[1] * spanM]), (u) => spanM * (D.thin + (D.tube - D.thin) * Math.min(1, u * D.grow)), D.sides, 1))), dress: { ...pale, absorbPerM: amberDress(scale, 2 * spanM * D.tube, D.amber).absorbPerM }, pose: still() }, (moment) => [...runs(paths, () => ribbonPasses(moment.windMph))(moment), ...D.embers.map((at) => ember(...at))], G.amber)];
   }
   if (code === 'umbrella') {
     // The umbrella tips about its handle once a loop; with the reduced-motion word it is still and a gleam crosses the canopy once per loop (MOTION 5).

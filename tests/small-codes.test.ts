@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { BLIZZARD, COLD, FOG, GLYPH, HAZE, ICICLES, REDUCED } from '../src/world/small/settings';
+import { BLIZZARD, COLD, DUST, FOG, GLYPH, HAZE, ICICLES, REDUCED } from '../src/world/small/settings';
+import { triangleCount } from '../src/world/family/geometry';
+import { ribbonPasses } from '../src/world/small/motion';
 
 const SPAN = 0.02, PX = 25.5, BEATS = MOTION.loopBars * MOTION.beatsPerBar;
 const moment = (loop: number, reduced = false): Moment => ({ loop, px: PX, windMph: null, reduced });
@@ -64,5 +66,18 @@ describe('the small things: the later codes', () => {
     expect(slide(0.25, true)[0]).toBeCloseTo(FOG.slide * REDUCED.barsShare, 9);
     // The bars stand before the sun's ball, and only their x moves.
     for (const pose of bars.lanes!(moment(0.3))) expect([pose!.z, pose!.turn, pose!.size]).toEqual([HAZE.before, 0, 1]);
+  });
+  const rounded = (lights: readonly { at: readonly number[]; amount: number }[]) => lights.map((light) => [...light.at, light.amount].map((v) => Math.round(v * 1e9) / 1e9));
+  it('I30 Dust is ONE draw of ONE mesh that never moves; a light runs along each of its four ribbons, the wind\'s passes a loop (MOTION 4.5), the reduced-motion word\'s passes with that word; two embers stand; the loop closes', () => {
+    for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I30', SPAN, 'small', PX, where)!), where).toBe(1);
+    const ribbons = piece('I30', 'ribbons'), lights = (loop: number, reduced = false) => rounded(ribbons.lights!(moment(loop, reduced))), passes = ribbonPasses(null), count = DUST.ribbons.length + 1;
+    expect([lights(0.3).length, triangleCount(ribbons.mesh()) <= 1200]).toEqual([count + DUST.embers.length, true]);
+    for (const loop of [0, 0.21, 0.5]) expect(lights(loop + 1 / passes)).toEqual(lights(loop));
+    expect(lights(0.21 + 0.5 / passes).slice(0, count)).not.toEqual(lights(0.21).slice(0, count));
+    expect(lights(1)).toEqual(lights(0));
+    expect(lights(0.21 + 1 / REDUCED.ribbonPasses, true)).toEqual(lights(0.21, true));
+    // The embers stand: the same at every share of the loop.
+    expect(lights(0.6).slice(count)).toEqual(lights(0.1).slice(count));
+    for (const loop of [0.1, 0.37, 0.9]) expect(ribbons.pose(moment(loop))).toEqual(ribbons.pose(moment(0)));
   });
 });

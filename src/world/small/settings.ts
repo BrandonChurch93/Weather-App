@@ -152,7 +152,7 @@ export const GLYPH = {
    * orange glow as wide as its box, where at dusk (cloudy, 7:42 PM) its light stays in its body. The exposure rises as the sun sinks (./ownlight.ts), so their lights
    * are held to the hour as the suns' fire is: each light times the hour's share (`Moment.ownShare`).
    */
-  hourHeld: ['compass', 'gauge', 'thermometer', 'warning', 'clock', 'star', 'I32'],
+  hourHeld: ['compass', 'gauge', 'thermometer', 'warning', 'clock', 'star', 'I32', 'I30'],
   plate: { depth: 0.04, bevel: 0.3, back: 0.03, look: [0.2, 0] as const },
   star: { points: 5, reach: 0.48, waist: 0.21, tube: 0.04, at: [0, -0.03] as const, core: { amount: 2, radius: 0.09 } },
   bolt: { height: 0.88, tube: 0.035, from: [0.1, 0.42] as const, mid: [-0.02, 0.02] as const, to: [-0.08, -0.44] as const, beats: 2, light: { amount: 0.5, radius: 0.08, half: 0.08 }, glow: { amount: 0.5, radius: 0.2 } },
@@ -183,7 +183,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I32', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I30', 'I32', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -450,6 +450,26 @@ export const ICICLES = { cloud: 0.96, up: 0.25, at: [[-0.254, 0.04, 0.524], [-0.
  */
 export const ON_SIGHT = ['I28'] as const;
 export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34, bars: [{ x: 0, y: -0.08, half: 0.514, tube: 0.075 }, { x: 0.176, y: -0.317, half: 0.232, tube: 0.056 }] } as const;
+/**
+ * Dust (I30, Free dust; first made Dec 7, 2026, 9:56 PM MT, the fifth of the 24 codes). MOTION 4.4 `grains`: as `ribbons`; 4.5, I30, small: light runs along the ribbons, the wind's passes.
+ * Four amber ribbons that lean down to the right; three end in a curl that winds up (./geometry.ts: ribbonPath, the wind's make with a leaning run), the third after a level `lead`, and the
+ * `short` one runs into the third. Each is thin at its tail (`thin`) and grows to `tube` over its first `1 / grow` of the way. ONE mesh in amber glass, ONE draw. `amber`: what the glass takes across a
+ * ribbon (as GLYPH.amberAcross is the glyphs'; with theirs the ribbons were a dark brown at 51 px). `embers`: two standing lights in the glyphs' amber (GLYPH.ember, GLYPH.amber), [x, y, size], held to
+ * the hour with the running lights (GLYPH.hourHeld).
+ * MEASURED on the cut at 512 px (the paths laid over the cut as a red outline at twice size, /tmp/s79/dust.py; 1 span 426 px, from the icon's middle): the tails at x -0.49 to -0.47, y 0.27, 0.14,
+ * 0.04 and -0.1; the curls about (0.165, 0.265), (0.39, 0.03) and (0.325, -0.265), 0.115 out.
+ * NOT the picture's: a flat amber with no bright line along each ribbon's upper side; straight leaning runs where the cut's sag; no grains inside or beside the ribbons (the cut's are under a pixel
+ * at 51 px); the third ribbon is two straight runs where the cut's is one S.
+ */
+export const DUST = {
+  tube: 0.045, thin: 0.022, grow: 5, sides: 6, amber: [0.05, 0.8, 3], embers: [[-0.15, 0.1, 0.45], [0.15, -0.1, 0.45]],
+  ribbons: [
+    { lead: [], tail: [-0.49, 0.27], end: [0.17, 0.185], r0: 0.075, r1: 0.06, up: true },
+    { lead: [], tail: [-0.48, 0.14], end: [0.375, -0.045], r0: 0.075, r1: 0.06, up: true },
+    { lead: [[-0.47, 0.04]], tail: [-0.25, 0.01], end: [0.29, -0.33], r0: 0.075, r1: 0.06, up: true },
+  ],
+  short: [[-0.47, -0.1], [-0.2, -0.11], [0.02, -0.24]],
+} as const;
 /**
  * Blizzard (I21, Free blizzard; first made Dec 7, 2026, 8:40 to 8:52 PM MT, the third of the 24 codes). MOTION 4.5, I21: `ribbons`, 8 passes per loop; small: light runs along the ribbons.
  * A smaller cloud up and to the left, three wind ribbons that lean down to the right from under it and curl (./geometry.ts: ribbonPath, the wind's make with a leaning run), and three flakes, each
