@@ -662,8 +662,16 @@ export const VAPOUR = {
     // the row, so the read and the outline go at one speed: MOTION's "far bank 2% of the frame's width per beat" on
     // Desktop. Its masses stand INSIDE the box the stage hands, as they are drawn (the lead's ruling of 10:40 AM MT,
     // Dec 7), in shares of it: the box as it stood at 1:03 PM MT (4.800 by 0.590 by 1.200 m, up to the sculpture's top).
-    'fog-bank': { free: 1, join: 0.1, steps: 0.5, grain: 6, flat: 0.428, long: 2.25, section: 1.25, tile: 0.275, travel: 1, masses: bank(0.275, 0.56, 0.46, -0.03, 0.1, 0.055) },
-  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; section?: number; tile?: number; travel?: number; steps?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
+    // small 0.6 (the lead's order of 4:28 PM MT, Dec 7: the bank's live cost under 3 % of a frame on all three sizes): the
+    // share of the half size the row's march is drawn at on a live page; a capture marches whole all the same, so no
+    // capture still and no film frame moves by it. The cost is by the pixel, not by the step (above; MEASURED again on
+    // tree d8cffe97, the body's two draws each timed by a one-pixel read before and after, live at level low: Desktop
+    // 12 steps 100.5 ms, forced to 8: 77.2, to 4: 55.7 ms of a frame of about 2,100 ms, so no count of steps the
+    // settings allow brings it under 3 %; iPad 50.9 ms at its 8). At 0.6: iPhone low 5.6 + 1.2 ms (0.82 %; was
+    // 1.57 %), iPad 20.2 + 3.8 ms (1.43 %; was 3.02 %), Desktop 39.6 + 5.0 ms (2.11 %; was 5.04 %). At 0.7 Desktop
+    // stood at 2.79 %. What the eye pays: the fringe's fine speckle is laid up softer and the lens's lumps a little rounder.
+    'fog-bank': { free: 1, join: 0.1, steps: 0.5, small: 0.6, grain: 6, flat: 0.428, long: 2.25, section: 1.25, tile: 0.275, travel: 1, masses: bank(0.275, 0.56, 0.46, -0.03, 0.1, 0.055) },
+  } as Record<string, { free?: number; join?: number; grain?: number; flat?: number; long?: number; section?: number; tile?: number; travel?: number; steps?: number; small?: number; masses?: readonly (readonly [number, number, number, number])[] }>,
 
   // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
   noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
