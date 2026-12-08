@@ -95,7 +95,9 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     let late = false, cameAt: number | null = null, share = 0, draws = 0;
     // A STEP OF SIZE (the lead's ruling of Dec 8, 2026, 2:34 AM MT: the rise, not the cross; kit/spec/MOTION.md 12.12,
     // "Rigid glass keeps its size"). `seat`: the frame's own box, where a body is drawn. `gone`: the body of the layout
-    // before, kept while the arriving one rises: it sinks as that one comes and is let go when the rise is over.
+    // before, kept while the arriving one rises: it stands whole at its height until that one stands whole, and is let go
+    // then (the lead's rule B of Dec 8, 2026, 4:32 AM MT, on the live strip: with the kept one sinking the land left the
+    // tower in the middle of the rise). Its lines go as the arriving one's come.
     let seat: PieceBox | null = null, gone: Built | null = null;
     // The level of the frame last drawn (a capture is drawn as `high`).
     let levelNow: Level = 'high';
@@ -105,11 +107,11 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     const linePx = new Vector2(line[4], line[5]);
     const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.valleys.dispose(); one.glints.dispose(); one.edgeLine.dispose(); one.sparks.dispose(); for (const picture of one.top) picture.dispose(); };
     /** A body made stands in the last one's place: a making of it is over, whoever held it. */
-    const stand = (key: string, body: Built, sink = false): void => {
+    const stand = (key: string, body: Built, keep = false): void => {
       if (making?.key === key) making = null;
       if (doorMaking?.key === key) doorMaking = null;
       if (gone) scrap(gone);
-      gone = sink && built ? built.body : null;
+      gone = keep && built ? built.body : null;
       // The arriving body comes as a late one does (`cameShare`): from under the water, from the frame it first draws in.
       if (gone) { late = true; cameAt = null; }
       else if (built) scrap(built.body);
@@ -257,9 +259,9 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         const at = seat, format = pass.frame.format, perDevice = format.capture || typeof window === 'undefined' ? 1 : Math.min(1, format.pixelRatio / window.devicePixelRatio);
         linePx.set(line[4]! * perDevice, line[5]! * perDevice);
         const eye = pass.name === GLASS_PASSES[GLASS_PASSES.length - 1];
-        /** A body in the frame, `by` of it over the water: carried with the frame's slab as a rigid whole (kit/spec/MOTION.md 2.4: glass moves only as a whole), its place and its turn, its own size. */
-        const carry = (one: Built, by: number): void => {
-          const come = by * by * (3 - 2 * by);
+        /** A body in the frame, `by` of it over the water and its lines come as far as `lines`: carried with the frame's slab as a rigid whole (kit/spec/MOTION.md 2.4: glass moves only as a whole), its place and its turn, its own size. */
+        const carry = (one: Built, by: number, lines = by): void => {
+          const come = lines * lines * (3 - 2 * lines);
           model.makeRotationY(((at.turnDeg - one.box.turnDeg) * Math.PI) / 180).setPosition(at.centre[0], comeDropM(by, one.land.highest.y), at.centre[1]);
           if ((eye ? one.front : one.under).draw(pass, model)) draws += 1;
           // The valleys' lines lie on the top: in the eye's pass, after the body, come as far as it has.
@@ -272,7 +274,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
             if (shedNow.glints) one.sparks.draw(pass.camera, model, come);
           }
         };
-        if (gone) carry(gone, 1 - share);
+        if (gone) carry(gone, 1, 1 - share);
         carry(built.body, share);
       },
       // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16; the world's seam,

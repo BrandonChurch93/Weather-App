@@ -4,8 +4,8 @@
 //   - a box in a move begins no body of its own: the one body made is the arriving layout's, for its box AT REST, and
 //     it is made while the slab moves, in no more frames than a slab at rest takes;
 //   - the body kept from the layout before is carried with the frame's slab, rigid (its place and its turn, its own
-//     size), until the arriving one stands; that one then rises out of the water as the kept one sinks, and the kept
-//     one is let go when the rise is over.
+//     size), until the arriving one stands; that one then rises out of the water while the kept one stands whole at
+//     its height (the lead's rule B of Dec 8, 2026, 4:32 AM MT), and the kept one is let go when the rise is over.
 // The glass is not drawn here: its dress is stood in for by one that writes down where it was drawn.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -104,7 +104,7 @@ describe('the Storm\'s slab at a step of size', () => {
     expect(made.dresses - before).toBe(2);
   }, 120_000);
 
-  it('the body kept from the layout before is carried with the frame\'s slab, rigid, until the arriving one stands; that one rises as the kept one sinks, and the kept one is then let go', async () => {
+  it('the body kept from the layout before is carried with the frame\'s slab, rigid, until the arriving one stands; that one rises while the kept one stands at its height, and the kept one is then let go', async () => {
     const step = stage();
     await step.first();
     const kept = [made.dresses - 1, made.dresses], let0 = made.gone.length;
@@ -129,10 +129,10 @@ describe('the Storm\'s slab at a step of size', () => {
     expect(old.every((one) => one.at[1] === 0)).toBe(true);
     expect(arriving.every((one) => one.at[1]! < 0)).toBe(true);
     expect(made.gone.length).toBe(let0);
-    // Half way: both in the frame, the arriving one higher than it was, the kept one under its place; both at the frame's slab.
+    // Half way: both in the frame, the arriving one higher than it was, the kept one at its height until the arriving one is whole; both at the frame's slab.
     for (let n = 1; n < COME_BARS / BARS_A_FRAME / 2; n += 1) drawn = step.frame('ipad', REST.ipad!);
     expect(drawn.length).toBe(6);
-    expect(drawn.filter((one) => kept.includes(one.dress)).every((one) => one.at[1]! < 0)).toBe(true);
+    expect(drawn.filter((one) => kept.includes(one.dress)).every((one) => one.at[1] === 0)).toBe(true);
     expect(drawn.filter((one) => !kept.includes(one.dress)).every((one) => one.at[1]! < 0 && one.at[1]! > arriving[0]!.at[1]! && one.turnDeg === 0)).toBe(true);
     expect(drawn.every((one) => one.at[0] === REST.ipad!.at.position[0] && one.at[2] === REST.ipad!.at.position[2])).toBe(true);
     // The rise over: the arriving body alone, in its place, and the kept one's two dresses let go.
