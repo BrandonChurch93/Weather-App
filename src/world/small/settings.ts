@@ -152,7 +152,7 @@ export const GLYPH = {
    * orange glow as wide as its box, where at dusk (cloudy, 7:42 PM) its light stays in its body. The exposure rises as the sun sinks (./ownlight.ts), so their lights
    * are held to the hour as the suns' fire is: each light times the hour's share (`Moment.ownShare`).
    */
-  hourHeld: ['compass', 'gauge', 'thermometer', 'warning', 'clock', 'star'],
+  hourHeld: ['compass', 'gauge', 'thermometer', 'warning', 'clock', 'star', 'I32'],
   plate: { depth: 0.04, bevel: 0.3, back: 0.03, look: [0.2, 0] as const },
   star: { points: 5, reach: 0.48, waist: 0.21, tube: 0.04, at: [0, -0.03] as const, core: { amount: 2, radius: 0.09 } },
   bolt: { height: 0.88, tube: 0.035, from: [0.1, 0.42] as const, mid: [-0.02, 0.02] as const, to: [-0.08, -0.44] as const, beats: 2, light: { amount: 0.5, radius: 0.08, half: 0.08 }, glow: { amount: 0.5, radius: 0.2 } },
@@ -183,7 +183,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I22', 'I23', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I32', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -232,7 +232,7 @@ export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, b
  * steps it is drawn in under that height.
  */
 /** `codes` (the lead's order of Dec 6, 2026, 2:46 AM MT: on Clear Night at 11 PM the hour ring's five suns burned white with a wide orange glow): every code that holds a fire, the whole suns with the half ones; tests/small-ownlight.test.ts holds the list to the makes. */
-export const OWN_LIGHT = { fitSunDeg: 7.5, levels: 32, codes: ['I01', 'I03', 'sunset', 'sunrise', 'uv'] } as const;
+export const OWN_LIGHT = { fitSunDeg: 7.5, levels: 32, codes: ['I01', 'I03', 'I28', 'sunset', 'sunrise', 'uv'] } as const;
 export const TITLE_GLYPH = { share: 0.9, left: 0.3 } as const;
 /** The small things' lit rim all round (D215 items 1 and 2). The glass's own lines stand only on the side that looks to the sun or the sky, and at the outline, where the dress's fade ends; the picture's small glass has a pale rim all round and a clear, darker middle. So the rim is the body's own milk: small soft masses standing in a row just inside the outline, each lit from its own middle (so evenly, whatever side the sun stands on), and none in the middle. `inset`: how far inside the outline the row stands; `mass`: a mass's soft radius; on the moon both are shares of the crescent's half width at its middle and `outer`, `inner` count the masses along the two outlines; on a body read from its mesh (`bins` masses round it) they are shares of its width. The cloud is a filled body instead (D232: a dark middle read as a face): `body` sets its masses in an even field `step` of the width apart, none nearer the outline than `inset`, lit evenly (`sunEven`) and the brighter where the body is thin (`thinBright`), so the middle is pale and the rim brighter; `lean` is the direction the masses grow smaller toward and by how much across the width (paler upper left, a soft darker band low). */
 export const RIM_LIGHT = {
@@ -399,13 +399,80 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * 0.195 of a drop's, so no two of a row are ever small together. `x` is the cut's.
  */
 export const UNDER = {
-  I20: { cloud: 0.93, up: 0.24, size: 0.125, at: [[-0.01, -0.39], [-0.3, -0.19], [0.28, -0.29]], flake: true },
+  I20: { cloud: 0.93, up: 0.24, size: 0.125, at: [[-0.01, -0.39], [-0.32, -0.19], [0.3, -0.29]], flake: true },
   I23: { cloud: 0.98, up: 0.2, size: 0.086, at: [[0.02, -0.41], [-0.17, -0.23], [0.21, -0.28]] },
   I11: { cloud: 1, up: 0.17, size: 0.055, from: 0.39, at: [[-0.04, -0.254], [-0.31, -0.24], [0.22, -0.297], [-0.18, -0.368], [0.09, -0.467]] },
   I13: { cloud: 0.98, up: 0.2, size: 0.035, at: [[-0.286, -0.252, 0.331], [-0.152, -0.453, 0.406], [-0.002, -0.297, 0.319], [0.134, -0.244, 0.345], [0.27, -0.381, 0.345]], drop: { lean: -0.185, rod: 0.035, sides: 6, beat: 0.5 } },
   I22: { cloud: 0.97, up: 0.19, size: 0.14, at: [[-0.28, -0.27, 'drop'], [0.24, -0.3, 'drop'], [-0.02, -0.48]], flake: true, drop: { tall: 0.24, widest: 0.59, tip: 1.3, lean: 0 } },
 } as const;
-/** THE HANG's numbers in the rows over this line (Dec 7, 2026; the lead's rulings of 4:31 and 5:46 PM MT): `FLAKE.from` and `UNDER.I11.from`, where a flake and a bead let go (TEAR.from's doc). Snow's side lanes stand wider than the cut's (-0.25 to -0.3, 0.22 to 0.28) so two flakes never touch, the flake's size the cut's; its middle flake rests at -0.39 for the cut's -0.38, so no instant shows one whole flake alone. Drizzle's two lower beads stand 0.02 and 0.01 further out (-0.2 to -0.18, 0.08 to 0.09) so two beads never touch. The mix's flake rests at -0.48 for the cut's -0.46: the instants with one whole thing fall from 8 frames of 60 to 4. */
+/**
+ * Cold (I32, Free cold; first made Dec 7, 2026, 8:17 to 8:30 PM MT: the first of the 24 codes this folder did not make, the lead's order of 8:08 PM MT, 4; the commonest of them in the shipped sets' hours and days).
+ * MOTION 4.5, I32, small: the crystal turns. ONE draw: this folder's crystal glyph beside a thermometer, a clear plate inside a rim (./glyphs.ts: thermoRimMesh, thermoPlateMesh; the glyphs' body inside a rim), its liquid of the glyph's make, blue and low.
+ * MEASURED on the cut at 512 px with the tool of `CLOUDY` (bodies of alpha 128 and over; 1 span 426 px; from the icon's middle): the crystal 316 by 338 px, its middle 0.147 left; the thermometer 101 px
+ * across at its bulb, 64 at its tube, from 0.413 under the middle to 0.415 over it, its middle 0.38 right; the blue liquid (about 53, 165, 255) a ball 48 px across low in the bulb and a column 17 px wide
+ * whose top stands 0.01 under the icon's middle. `crystal.share`: the glyph's crystal (0.96 of its span tall) at the cut's height. `crystal.sides`: its arms' sides, 4 for the glyph's 5, so the whole icon stays under the small thing's 1,200 triangles (METHOD part 15; COUNTED: the crystal 948 at 5 sides and 768 at 4, the rim 192, the plate and the liquid under 220 together). `thermo.steps`, `thermo.rings`: the steps round the bulb and round the tube's top. `rim`: the rim's line, its radius as a share of the span. `liquid`: the blue glass by its depth across (as GLYPH.amberAcross is the
+ * amber's); `own`, `ember`: the liquid's standing light, its colour and its look (as GLYPH.amber and GLYPH.ember; held to the hour, GLYPH.hourHeld), smaller than the glyph's so it stays in the thermometer.
+ * LOOKED AT at 8x beside the cut on the Desktop list (view=now, kind=cold, 13:00, frame 600), four looks: (1) the glyph's bulb and tube (the family's) read as a white bar at 51 px, and its liquid, set before the
+ * glass, stood 2.6 px right of the tube, the box far off the camera's axis; set in the glass it was hidden whole. (2) The plate inside a rim: the liquid stands in the tube, MEASURED 0 px off. (3), (4) the
+ * blue: `liquid` [4, 0.95, 0.1] with `own` [0.25, 0.62, 1] at 1.5 was grey blue; [8, 1.6, 0.1] with [0.15, 0.55, 1] at 2 nearer; these the nearest. STILL NOT THE CUT'S: the liquid is paler than the cut's
+ * strong blue, the crystal is pale glass where the cut's is clear inside a rim, and the cut's ticks are not made.
+ */
+export const COLD = { crystal: { share: 0.83, at: [-0.147, 0], sides: 4 }, thermo: { x: 0.38, foot: -0.413, top: 0.415, bulb: 0.118, tube: 0.075, steps: 10, rings: 4, liquidBulb: 0.056, liquidTube: 0.02, level: -0.01 }, rim: 0.022, liquid: [12, 2, 0.05], own: [0.02, 0.4, 1], ember: { amount: 3, radius: 0.12 } } as const;
+/**
+ * Freezing rain (I24, Free freezing-rain; first made Dec 7, 2026, 8:33 to 8:37 PM MT, the second of the 24 codes). MOTION 4.5, I24: `icicles`, 5 as drawn; small: one bead runs down the icicles in turn.
+ * The rain hour's cloud with five icicles hung from its foot, made as UNDER's rows are (the things one mesh in the frosted glass of thin pieces; ONE draw with the cloud on the ring), but they do not
+ * fall: an icicle is this folder's tear turned point down (`shape`: `widest` of its length across near its round head, which stands in the cloud's foot), and the one moving thing is a bead, a ball
+ * `bead` of the span in radius, set `before` the icicle: it swells in at an icicle's head, runs to its tip through a beat and fades there (./motion.ts: turnOf, fadeAtFoot), one icicle a beat in
+ * turn, one per 2 beats with the reduced-motion word (as hail's balls).
+ * MEASURED on the cut at 512 px (rows of alpha 128 and over under the cloud's foot at row 262, each icicle's two rim lines followed down; 1 span 426 px, from the icon's middle): the five stand
+ * 0.254 and 0.134 left, 0.005 left, 0.148 and 0.275 right; 32, 30, 40, 35 and 29 px across at the foot; their tips 0.484, 0.362, 0.507, 0.423 and 0.338 under the middle; the cloud 409 px wide, its
+ * middle 0.249 over the icon's. `at`: an icicle's x, its head's height and its length.
+ * LOOKED AT at 8x beside the cut (Desktop list and iPhone ring, view=now, kind=ice, 13:00, frames 600 and 630), two looks: (1) heads at the middle's height, `tip` 4: on the list a gap of 2 px stood
+ * between the cloud's foot and the icicles (the list's cloud is this folder's own and its foot stands higher than the ring's), and an icicle was a head with a hairline under it. (2) Heads 0.04 higher
+ * with the tips where the cut has them, `tip` 2, `widest` 0.18: they hang from the foot on both. STILL NOT THE CUT'S: the icicles are frosted white where the cut's are clear ice with a warm rim, and
+ * on the list (3 to 5 px across) their edges are uneven at 8x.
+ */
+export const ICICLES = { cloud: 0.96, up: 0.25, at: [[-0.254, 0.04, 0.524], [-0.134, 0.04, 0.402], [-0.005, 0.04, 0.547], [0.148, 0.04, 0.463], [0.275, 0.04, 0.378]], shape: { widest: 0.18, tip: 2, rings: 5, steps: 6 }, bead: 0.035, before: 0.03 } as const;
+/**
+ * Haze (I28, Free haze; first made Dec 7, 2026, 9:04 PM MT, the fourth of the 24 codes). MOTION 4.5, I28: `bars`, 2, across the sun; `core`, at half strength behind the bars; small: bars slide.
+ * The family's own sun, still, and before it two frosted bars as the fog's (./geometry.ts: fogBarMesh), each sliding opposite to the other (./motion.ts: barSlide). ONE draw.
+ * MEASURED on the cut at 512 px (alpha along six spokes between the rays, and by eye over a 64 px grid; 1 span 426 px, from the icon's middle): the ball 111 px in radius about (252, 250), where
+ * Free sun's is 128 px: `sun`, the family's sun at 0.87 of the span; the upper bar from x 37 to 475, 64 px thick, its middle at (256, 290); the lower from x 232 to 430, 48 px thick, at (331, 391).
+ * `core`: the share of the sun's own fire kept (the kit's half); `before`: how far before the sun's middle the bars stand, a share of the span (the ball's radius and a bar's).
+ * LOOKED AT Dec 7, 2026, 9:05 to 9:08 PM MT (Desktop list at 51 px and the iPhone ring at 96 px, `view=now&kind=haze&time=13:00`, frame 630): it reads as a sun behind two bars at both.
+ * NOT the picture's: the sun is darker and browner than the cut's bright orange (the kit's half core); the bars are flat pale grey where the cut's are frosted and take the sun's warmth where they
+ * cross it; on the ring the bars' ends are six-sided points, as the fog's.
+ */
+/**
+ * The codes whose pieces' depth runs along the line of sight through the icon's middle (./index.ts: sightLean), not along the camera's own axis. FOUND Dec 7, 2026, 9:06 PM MT on the Desktop's
+ * list (51 px, the box about 20 degrees right of the camera's axis): the haze's bars, 0.34 of the span before the sun's middle, stood 6.4 px right of their place on the cut (MEASURED at 8 times size, the
+ * upper bar's left end). Every other code stands as it stood: its places were fitted with the camera's own axis.
+ */
+export const ON_SIGHT = ['I28'] as const;
+export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34, bars: [{ x: 0, y: -0.08, half: 0.514, tube: 0.075 }, { x: 0.176, y: -0.317, half: 0.232, tube: 0.056 }] } as const;
+/**
+ * Blizzard (I21, Free blizzard; first made Dec 7, 2026, 8:40 to 8:52 PM MT, the third of the 24 codes). MOTION 4.5, I21: `ribbons`, 8 passes per loop; small: light runs along the ribbons.
+ * A smaller cloud up and to the left, three wind ribbons that lean down to the right from under it and curl (./geometry.ts: ribbonPath, the wind's make with a leaning run), and three flakes, each
+ * three thin tubes across one another. The ribbons and the flakes are ONE mesh in the glyphs' pale glass, so the icon is two draws. The flakes rest: the small size has the ribbons' light alone.
+ * MEASURED on the cut at 512 px (bodies of alpha 128 and over, and by eye over a 64 px grid; 1 span 426 px, from the icon's middle): the cloud 337 px wide, its middle 0.106 left and 0.236 up; the
+ * upper ribbon from (114, 262) down to about (398, 344), curled up round about (412, 296), 50 px out; the middle one from (76, 268) to about (415, 390), curled down, 30 px; the short one from
+ * (275, 377) to (325, 405), curled down, 22 px; the flakes 74, 86 and 66 px across at (138, 332), (240, 390) and (328, 290).
+ * `tube`, `sides`: a ribbon's radius and its sides (4, and the flakes' tubes 4, so the whole icon stays under the small thing's 1,200 triangles); `flakes`: x, y and reach; `flakeTube`: an arm's radius.
+ * `low`: where the ribbons' piece stands under the icon's middle, so on the ring, where the piece joins the cloud's draw, its pale mass (RING_JOIN.mass.ribbons) lies under the cloud and not in it.
+ * LOOKED AT Dec 7, 2026, 8:45 to 8:51 PM MT (Desktop list at 51 px and the iPhone ring at 96 px, `view=now&kind=blizzard&time=13:00`, frame 630): it reads as the cloud, the ribbons and the flakes.
+ * NOT the picture's: the ribbons are even pale lines where the cut's are clear ribbons that taper, bright at the rim; the flakes are plain six-armed stars where the cut's arms carry barbs;
+ * the left flake touches the ribbons' tails. On the ring joined with look [1, 0] the ribbons read dark with a warm line; with the icicles' look [3, 0] and a mass of their own they read pale.
+ */
+export const BLIZZARD = {
+  cloud: 0.79, up: 0.236, x: -0.106, low: -0.22, tube: 0.025, sides: 4, passes: 8, flakeTube: 0.02,
+  ribbons: [
+    { tail: [-0.333, -0.014], end: [0.333, -0.207], r0: 0.117, r1: 0.05, up: true },
+    { tail: [-0.423, -0.028], end: [0.373, -0.315], r0: 0.07, r1: 0.03, up: false },
+    { tail: [0.045, -0.284], end: [0.162, -0.35], r0: 0.052, r1: 0.02, up: false },
+  ],
+  flakes: [[-0.277, -0.178, 0.087], [-0.038, -0.315, 0.1], [0.169, -0.08, 0.078]],
+} as const;
+/** THE HANG's numbers in the rows over this line (Dec 7, 2026; the lead's rulings of 4:31 and 5:46 PM MT): `FLAKE.from` and `UNDER.I11.from`, where a flake and a bead let go (TEAR.from's doc). Snow's side lanes stand wider than the cut's (-0.25 to -0.32, 0.22 to 0.3) so two flakes never touch, the flake's size the cut's (at -0.3 and 0.28 the list's left and middle flake stood 1 clear px apart as they fell level and read as joined at 1:1; MEASURED at frames 600 and 610 of the snow page's list: 2 clear px now; the lead's ruling of Dec 7, 2026, 8:08 PM MT, 3); its middle flake rests at -0.39 for the cut's -0.38, so no instant shows one whole flake alone. Drizzle's two lower beads stand 0.02 and 0.01 further out (-0.2 to -0.18, 0.08 to 0.09) so two beads never touch. The mix's flake rests at -0.48 for the cut's -0.46: the instants with one whole thing fall from 8 frames of 60 to 4. */
 export const FLAKE = { tube: 0.08, sway: 0.02 / 0.8, from: 0.23 } as const;
 
 /** The thunder cloud's bolt at list size (I17): its glow swells and falls once per 2 beats, no strike (MOTION 4.4 `bolt`). The bead's share of the span, its least size and how much it swells. */
@@ -491,7 +558,7 @@ export const RING_JOIN: {
   readonly sun: Readonly<Record<'small' | 'medium', { readonly rim: number; readonly rimThin: number; readonly reach: boolean; readonly foot: readonly (readonly [number, number, number])[] }>> & { readonly sunLook: readonly [number, number]; readonly cloudLook: readonly [number, number] };
 } = {
   order: ['low', 'medium', 'high', 'final'], upTo: { I27: 'final', I03: 'low', I12: 'low' },
-  looks: { drops: [0, 0], bars: [1, 0], under: [3, 0] }, mass: { bars: 0.2, under: 0.2 },
+  looks: { drops: [0, 0], bars: [1, 0], under: [3, 0], ribbons: [3, 0] }, mass: { bars: 0.2, under: 0.2, ribbons: 0.33 },
   /** The sun with its cloud (I03): the joined body is the sun's; by size, `rim`, `rimThin`: its bright lines (at the small size the cloud's own, at the larger between the sun's and the cloud's) and `reach`: what is behind is read as far off as the cloud reads it (the cloud's `reachM`), so the small cloud's foot line stands white; `foot`: pale masses low in the small cloud (x, y, radius in its own space, shares of the span), where the cloud's clear base stood grey (the glass draws a body with a fire without a hollow); the sun's share of the pale masses and of the amber, and the cloud's. */
   sun: { small: { rim: 30, rimThin: 4, reach: true, foot: [[-0.2, -0.21, 0.075], [-0.07, -0.21, 0.075], [0.06, -0.21, 0.075], [0.19, -0.21, 0.075]] }, medium: { rim: 12, rimThin: 2, reach: false, foot: [] }, sunLook: [0, 1], cloudLook: [1, 0] },
 };
