@@ -185,10 +185,11 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const sAurora = scene(auroraMat);
   const uniforms = { uPano: { value: sharp.texture as THREE.Texture }, uPanoSoft: { value: soft.texture as THREE.Texture }, uAuroraMap: { value: aurora.texture as THREE.Texture } };
   // The soft shade's numbers a frame: two texels (the form's four numbers, then the oval's levels and height), read by every layer behind type as they are.
-  const need = new THREE.WebGLRenderTarget(2, 1, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+  const texels = { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false } as const;
+  const need = new THREE.WebGLRenderTarget(2, 1, texels);
   const sNeed = scene(needMat);
   // The lights the amount reads (SHADE_LIGHTS), drawn before it.
-  const lit = new THREE.WebGLRenderTarget(SHADE_LIGHTS.width, SHADE_LIGHTS.height, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+  const lit = new THREE.WebGLRenderTarget(SHADE_LIGHTS.width, SHADE_LIGHTS.height, texels);
   const sLit = scene(lightsMat), litHolder = { value: lit.texture as THREE.Texture };
 
   function draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door = false): void {
@@ -206,6 +207,9 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
     // frame's own first call draws neither for the door's sake: where no door was met it makes only what it shows.
     if (shaded || door) {
       if (shaded) u.uSoftShadeNeed!.value = need.texture;
+      // A full float where the card draws to one: the light to the last bit, as the amount reckoned it in its own
+      // loops (a half float holds eleven bits of it, and the amount's last bit moved a level of a rainy frame).
+      if (renderer.extensions.has('EXT_color_buffer_float')) lit.texture.type = THREE.FloatType;
       renderer.setRenderTarget(lit); renderer.render(sLit, cam);
       renderer.setRenderTarget(need);
       if (door) renderer.render(sAurora, cam);

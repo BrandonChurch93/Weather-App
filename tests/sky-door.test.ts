@@ -14,13 +14,14 @@ import { AURORA_MAP, PANORAMA } from '../src/world/sky/constants';
 import { SHADE_LIGHTS, SHADE_LIGHTS_FRAG, SHADE_NEED_FRAG, createPanorama } from '../src/world/sky/panorama';
 
 /** A renderer that draws nothing and writes down what it was asked to draw, and where. */
-function written() {
-  const drawn: { text: string; width: number; height: number }[] = [];
+function written(fullFloat = false) {
+  const drawn: { text: string; width: number; height: number; type: THREE.TextureDataType | undefined }[] = [];
   let into: THREE.WebGLRenderTarget | null = null;
   const renderer = {
     getRenderTarget: () => into,
     setRenderTarget: (target: THREE.WebGLRenderTarget | null) => { into = target; },
-    render: (scene: THREE.Scene) => { drawn.push({ text: ((scene.children[0] as THREE.Mesh).material as THREE.ShaderMaterial).fragmentShader, width: into?.width ?? 0, height: into?.height ?? 0 }); },
+    render: (scene: THREE.Scene) => { drawn.push({ text: ((scene.children[0] as THREE.Mesh).material as THREE.ShaderMaterial).fragmentShader, width: into?.width ?? 0, height: into?.height ?? 0, type: into?.texture.type }); },
+    extensions: { has: (name: string) => fullFloat && name === 'EXT_color_buffer_float' },
   } as unknown as THREE.WebGLRenderer;
   return { renderer, drawn };
 }
@@ -84,6 +85,7 @@ describe('the sky meets every program of its own at the door', () => {
         getRenderTarget: () => into,
         setRenderTarget: (target: THREE.WebGLRenderTarget | null) => { into = target; },
         render: (scene: THREE.Scene) => { if (into?.width === 2 || into?.width === SHADE_LIGHTS.width) two.push((scene.children[0] as THREE.Mesh).material as THREE.Material); },
+        extensions: { has: () => false },
       } as unknown as THREE.WebGLRenderer;
       const pano = createPanorama({ halfFloat: false });
       pano.draw(renderer, {}, undefined, true);
@@ -97,6 +99,19 @@ describe('the sky meets every program of its own at the door', () => {
     expect(seen[1]![0]).toBe(seen[0]![0]);
     expect(seen[1]![1]).toBe(seen[0]![1]);
     expect(seen[1]![2]).toBe(seen[0]![2]);
+  });
+
+  it('holds the lights in a full float where the card draws to one, and in the page\'s type where it does not; no other target changes its type', () => {
+    for (const [fullFloat, halfFloat, lights, rest] of [
+      [true, true, THREE.FloatType, THREE.HalfFloatType],
+      [false, true, THREE.HalfFloatType, THREE.HalfFloatType],
+      [false, false, THREE.UnsignedByteType, THREE.UnsignedByteType],
+    ] as const) {
+      const { renderer, drawn } = written(fullFloat);
+      createPanorama({ halfFloat }).draw(renderer, {}, undefined, true);
+      expect(drawn[0]!.text).toBe(SHADE_LIGHTS_FRAG);
+      expect(drawn.map((one) => one.type)).toEqual([lights, rest, rest, rest, rest]);
+    }
   });
 
   it('writes a light over a power of two with the power beside it, so a target of bytes holds it as one of floats does: read back from bytes a light comes within one part in 250, however bright or dim', () => {
