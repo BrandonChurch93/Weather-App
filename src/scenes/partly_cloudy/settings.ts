@@ -40,3 +40,6 @@ export const SCULPTURE: InShare = { x: -0.08, y: -0.14, z: 0, w: 0.84, h: 0.72, 
  * MOTION 12.2 gives ours 405 (D40). In shares of the sculpture ours was the picture's size to a tenth.
  */
 export const SUN: BehindShare = { x: 0.12, y: 0.09, w: 0.502, h: 0.655, behind: 0.3, d: 0.1 };
+
+/** The sun's `hover` starts a quarter loop from the cloud's, in loops (kit/spec/MOTION.md 3.2, line 344: "cloud and sun `hover` a quarter loop apart"). */
+export const SUN_HOVER_START = 0.25;

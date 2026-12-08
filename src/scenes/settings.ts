@@ -103,6 +103,22 @@ export const NO_SCENE_KEEPS_WORLD: boolean = true;
 /** The start of the id of every object of the world itself (D47). */
 export const WORLD_ID_START = 'world.';
 
+/**
+ * `hover` at the stage's seat (./hover.ts; kit/spec/MOTION.md 2.4, line 261; the lead's ruling of Dec 8, 2026, 4:18 PM MT). The
+ * share of a piece's height it rises by is the one every group reads (`MOTION.hoverShare`, src/world/shared/motion.ts).
+ */
+/** The start of the id of everything Now stages of its own; a kind's hero parts are among them. */
+export const HOVER_ID_START = 'now.';
+/** Now's own parts that are no hero's: the hour ring, the plates and their icons (the icons' wave is the family's, MOTION 7.2). */
+export const HOVER_NOT_PARTS: readonly string[] = ['hour-ring', 'platforms', 'small-icons'];
+/** A part that keeps its own lines for its rise and is not moved by the stage: the world's cloud (src/world/pipeline.ts). */
+export const HOVER_OWN_PARTS: readonly string[] = ['glass'];
+/**
+ * Where in the loop the rise of a part at start 0 begins, in loops: the world's cloud's own start (the 0.13 written beside
+ * `MOTION.hoverShare` in src/world/pipeline.ts, a number without a name there), so a hero at start 0 rises in step with a cloud.
+ */
+export const HOVER_START = 0.13;
+
 /** The screen under Search when the address names none: Search loaded by its address alone stands over Now (SCREENS 15). */
 export const SEARCH_STANDS_OVER: Route = 'now';
 

@@ -7,6 +7,7 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldFrame, WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
+import { hoverRest } from '../src/scenes/hover';
 import { BACK_CLOUD } from '../src/scenes/cloudy/settings';
 import { CELL_HEIGHT_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_MID_OVER_LAND_M, FALL_DEPTH_M, FALL_FOOT_M, FALL_GAP_VALUE, FALL_HEIGHT_SHARE, FALL_TOWARD_EYE_M, FALL_WIDTH_SHARE, MAP_WIND_MPH, SLAB_THICK_M } from '../src/scenes/map/settings';
 import { SUN as PARTLY_SUN, SCULPTURE_WIDTH_M as PARTLY_WIDTH_M } from '../src/scenes/partly_cloudy/settings';
@@ -25,7 +26,8 @@ function staged(address: string, size: (typeof SIZES)[number], capture = true): 
   const format = { layout: size, width: config.sizes[size].width, height: config.sizes[size].height, pixelRatio: 1, tier: 'final', capture, diagnostic: null };
   return stageFrame({ address: parsed, format: format as never, motionBars: 0, worldMs: Date.parse(config.showcase.moment), place: { id: parsed.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -360 }, values: null as never, config });
 }
-const one = (frame: WorldFrame, id: string): WorldObject => frame.objects.find((object) => object.id === id)!;
+// THE REST SEAT (src/scenes/hover.ts; the lead's ruling of Dec 8, 2026, 4:18 PM MT, point 1 (f)): a box is measured with the heroes' rise taken off.
+const one = (frame: WorldFrame, id: string): WorldObject => hoverRest(frame.objects, frame.motionBars).find((object) => object.id === id)!;
 
 /** A staged box as the Now rest camera sees it on the sculpture's plane: its middle and its size, metres there. */
 function seenOnPlane(frame: WorldFrame, object: WorldObject): { x: number; y: number; w: number; h: number } {
