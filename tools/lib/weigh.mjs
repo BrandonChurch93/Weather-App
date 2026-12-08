@@ -45,17 +45,24 @@ const largestWords = (sum) => sum.largest.map((file) => `${file.name} ${B(file.w
 
 /**
  * The judgement of one page. `first`: what it asked to its first frame (null: no frame was drawn in time).
+ * `cover`: a cover stood over the page at its first paint (index.html's `#pre`, src/app/preloader.ts). Then the
+ * visitor's first paint is the cover's (the lead's ruling of Dec 8, 2026, 8:12 AM MT: kit/03-METHOD.md line 365
+ * names two marks with two limits, the first paint and the end of the preloader): `paint`, what the page had asked
+ * when the cover was first painted, is JUDGED against the first paint's limit (null: the paint was not read, which
+ * fails), and `first`, what it asked behind the cover to the world's first frame, is JUDGED against the size's
+ * loaded limit and printed once more as a line of its own, `behind`, with how many times the first paint's limit
+ * it is. With no cover the first paint is the world's first frame, judged against the first paint's limit.
  * `later`: what it asked to the later mark, `laterBy` 'cover' (the preloader's cover has gone and its list is
  * met: judged against the size's loaded limit), 'opening' (no preloader on this tree: the opening is over;
  * printed, not judged) or null (the mark did not come in time). `whole`: to the end of the second list, where it
  * was waited for (printed). `folder`: every file of the build, the most a page can ever ask (judged against the
  * same loaded limit). `outside`: the addresses asked outside the page's own origin; `errors`: the page's own.
- * `seconds`: { first, later, laterFrame }, the marks in the page's own clock from its start, printed as this
+ * `seconds`: { paint, first, later, laterFrame }, the marks in the page's own clock from its start, printed as this
  * card's and never judged; `gaveUp`: why the wait for the later mark ended without it, in the tool's words.
  * A page over a limit as written and under it as a host sends passes, and its line says so in plain words.
- * Gives { fails, line }.
+ * Gives { fails, line, behind }: `behind` is null where no cover stood or a mark is missing.
  */
-export function judgePage({ page, size, address, first, later = null, laterBy = null, whole = null, folder, firstPaintMb, loadedMb, outside = [], errors = [], seconds = null, gaveUp = null }) {
+export function judgePage({ page, size, address, first, paint = null, cover = false, later = null, laterBy = null, whole = null, folder, firstPaintMb, loadedMb, outside = [], errors = [], seconds = null, gaveUp = null }) {
   const fails = [];
   const who = `${size} ${page}`;
   const parts = [];
@@ -66,7 +73,22 @@ export function judgePage({ page, size, address, first, later = null, laterBy = 
     if (sum.sent > limit) { fails.push(`${who}: ${what} is ${B(sum.sent)} as a host sends, over ${name} ${limitMb} MB (${B(limit)}) by ${B(sum.sent - limit)}`); return `OVER ${name} ${limitMb} MB`; }
     return `${share(sum.sent, limit)} of ${name} ${limitMb} MB${sum.written > limit ? `: over it as written and under it as a host sends, which is what is judged, so it passes` : ''}`;
   };
-  if (first === null) {
+  let behind = null;
+  if (cover) {
+    if (paint === null) {
+      fails.push(`${who}: the cover stood and its first paint could not be read, so the first paint could not be weighed`);
+      parts.push('to the first paint (the cover\'s): THE PAINT WAS NOT READ');
+    } else {
+      parts.push(`to the first paint (the cover's${typeof seconds?.paint === 'number' ? `, ${seconds.paint.toFixed(1)} s on this card` : ''}) ${paint.requests} requests for ${paint.files} files, ${three(paint)}, ${against(paint, firstPaintMb, 'perf.firstPaintMb', 'what it asks to its first paint (the cover\'s)')}; largest: ${largestWords(paint)}`);
+    }
+    if (first === null) {
+      fails.push(`${who}: no first frame was drawn in the time given, so nothing could be weighed`);
+      parts.push('behind the cover, to the world\'s first frame: NO FRAME DRAWN');
+    } else {
+      parts.push(`behind the cover, to the world's first frame${on(seconds?.first)} ${first.requests} requests for ${first.files} files, ${three(first)}, ${against(first, loadedMb, 'perf.loadedMb', 'what it asks behind the cover to the world\'s first frame')}; largest: ${largestWords(first)}`);
+      if (paint !== null) behind = `weigh ${who} behind the cover: ${B(first.sent)} as a host sends (${B(first.written)} as written) asked before the world's first frame, ${(first.sent / (firstPaintMb * MB)).toFixed(2)} times perf.firstPaintMb ${firstPaintMb} MB; of it ${B(first.sent - paint.sent)} as a host sends (${B(first.written - paint.written)} as written) in ${first.files - paint.files} files asked after the cover's paint. Printed beside the first paint, not judged by its limit: what judges it is perf.loadedMb ${loadedMb} MB`;
+    }
+  } else if (first === null) {
     fails.push(`${who}: no first frame was drawn in the time given, so nothing could be weighed`);
     parts.push('to the first frame: NO FRAME DRAWN');
   } else {
@@ -84,5 +106,5 @@ export function judgePage({ page, size, address, first, later = null, laterBy = 
   parts.push(`the whole folder, the most a page can ever ask: ${folder.files} files, ${three(folder)}, ${against(folder, loadedMb, 'perf.loadedMb', 'the whole folder')}`);
   for (const url of outside) fails.push(`${who}: the page asked outside its own origin: ${url}`);
   for (const error of errors) fails.push(`${who}: the page threw ${error}`);
-  return { fails, line: `weigh ${who} (${address}): ${parts.join('. ')}` };
+  return { fails, line: `weigh ${who} (${address}): ${parts.join('. ')}`, behind };
 }

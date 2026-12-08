@@ -330,7 +330,8 @@ describe("the vapour's bodies: the rows", () => {
   it('each body with masses of its own is registered as a part by its own name, once', () => {
     const names: string[] = [];
     registerVapourParts((name) => { names.push(name); });
-    expect(names).toEqual(Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses));
+    // The bodies' rows in their order, then the one part of the vapour's that is no body: the pillars' wisp (./cloud-wisp.test.ts).
+    expect(names).toEqual([...Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses), 'pillar-wisp']);
     expect(names).toContain('clear-night-mist');
   });
 });

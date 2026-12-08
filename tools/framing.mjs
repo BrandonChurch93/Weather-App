@@ -1,5 +1,7 @@
 // npm run framing -- --all            every screen on the three reference frames
 // npm run framing -- <screen> <layout>   one, for example `week ipad`
+// npm run framing -- <screen> <layout> --objects   and the stand-in's box by object: each staged object the
+//                                       hero's pattern takes, its own box beside the config's, the sides it sets
 //
 // The camera solver's measuring tool (kit/spec/MOTION.md section 12). For a
 // screen and a layout it reads the approved picture in
@@ -12,6 +14,8 @@
 // Exit 0: measured. Exit 2: a bad call. Exit 3: a screen's hero pattern (tools/lib/framing-screens.mjs) matches no staged
 // object, so nothing of its stand-in's box was measured; each is named on a line that begins NO HERO, the rest is still
 // measured and written.
+// A hero that is a ball (the Moon's, `ball: true` in tools/lib/framing-screens.mjs) is boxed by its outline as the staged camera
+// sees it, not by its box at its centre's depth (tools/lib/framing-box.mjs, `ballBox`): in perspective the outline is the wider.
 //
 // HOW IT COUNTS, and what that is worth.
 // - The picture is drawn at the reference frame's size in CSS px, so every
@@ -55,7 +59,8 @@ import { join } from 'node:path';
 import { createServer } from 'vite';
 import { launch } from './lib/browser.mjs';
 import { readJson, ROOT } from './lib/facts.mjs';
-import { NO_HERO, SCREENS } from './lib/framing-screens.mjs';
+import { heroBox, objectCorners } from './lib/framing-box.mjs';
+import { cutAtFrame, NO_HERO, SCREENS } from './lib/framing-screens.mjs';
 
 const HORIZON_REACH_PX = 40;
 const WEAK_AGREE = 0.35;
@@ -84,7 +89,6 @@ const SHEET_PX = 1200;
 const SHEET_ACROSS = { desktop: 4, ipad: 4, iphone: 8 };
 const MOST_BYTES = 400000;
 const LABEL_PX = 12;
-const DEG = Math.PI / 180;
 /**
  * Sides marked by hand on a 4x crop with a ruler grid, where counting is weak:
  * `<screen number> <layout>` to `{ x0?, x1?, y0?, y1?, horizon? }`. Read to
@@ -104,11 +108,13 @@ const FOLDER_WORD = { desktop: 'Desktop', ipad: 'iPad', iphone: 'iPhone' };
 const config = readJson('config/showcase.json');
 const args = process.argv.slice(2);
 const all = args.includes('--all');
+const byObject = args.includes('--objects');
+const byCorner = args.includes('--corners');
 const wanted = args.filter((arg) => !arg.startsWith('--'));
 const cropArg = args.find((arg) => arg.startsWith('--crop='));
 const crop = cropArg ? { side: cropArg.slice(7).split(',')[0], along: cropArg.includes(',') ? Number(cropArg.split(',')[1]) : null } : null;
 if (!all && wanted.length !== 2) {
-  console.error('usage: npm run framing -- --all | <screen> <layout> [--crop=<x0|x1|y0|y1>[,<px along the side>]]');
+  console.error('usage: npm run framing -- --all | <screen> <layout> [--objects [--corners]] [--crop=<x0|x1|y0|y1>[,<px along the side>]]');
   process.exit(2);
 }
 
@@ -129,46 +135,23 @@ function pictureFile(screen, layout) {
   return join(folder, name);
 }
 
-/** The corners of a staged box in the world: scale, then the turn (degrees, order XYZ as the stand-in's drawer applies it), then the place. */
-function corners(object) {
-  const [w, h, d] = object.box.map((side, i) => side * object.at.scale[i]);
-  const [rx, ry, rz] = object.at.rotation.map((turn) => turn * DEG);
-  const out = [];
-  for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) for (const sz of [-0.5, 0.5]) {
-    let [x, y, z] = [sx * w, sy * h, sz * d];
-    [x, y] = [x * Math.cos(rz) - y * Math.sin(rz), x * Math.sin(rz) + y * Math.cos(rz)];
-    [x, z] = [x * Math.cos(ry) + z * Math.sin(ry), -x * Math.sin(ry) + z * Math.cos(ry)];
-    [y, z] = [y * Math.cos(rx) - z * Math.sin(rx), y * Math.sin(rx) + z * Math.cos(rx)];
-    out.push([x + object.at.position[0], y + object.at.position[1], z + object.at.position[2]]);
-  }
-  return out;
+/** The staged objects the screen's pattern takes as the hero, each with its own box (`--objects` prints them). */
+function heroBoxes(frame, screen, size) {
+  return frame.objects.filter((object) => screen.hero.test(object.id)).map((object) => ({ id: object.id, object, box: heroBox(frame.camera, object, size, screen) }));
 }
 
-/** The hero's box as the staged camera sees it, CSS px. Under a level camera each box is taken at its own plane (its centre's depth), as section 12 solves a box; under a camera that looks down every corner is seen in true perspective about the frame's middle row. */
+/**
+ * The hero's box as the staged camera sees it, CSS px: the box around the boxes of every object the pattern takes; where the
+ * screen's hero is cut by the frame in the kit's own words (`cut`, tools/lib/framing-screens.mjs: Tonight's ribbon), cut at the frame.
+ */
 function standInBox(frame, screen, size) {
-  const { camera } = frame;
-  const heroes = frame.objects.filter((object) => screen.hero.test(object.id));
+  const heroes = heroBoxes(frame, screen, size);
   if (heroes.length === 0) return null;
   const box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
-  const pitch = camera.pitchDeg * DEG;
   for (const hero of heroes) {
-    const plane = camera.position[2] - hero.at.position[2];
-    for (const [x, y, z] of corners(hero)) {
-      let px; let py;
-      if (camera.pitchDeg === 0 && camera.horizonY !== null) {
-        px = camera.axisX + (camera.focalPx * (x - camera.position[0])) / plane;
-        py = camera.horizonY - (camera.focalPx * (y - camera.position[1])) / plane;
-      } else {
-        const v = [x - camera.position[0], y - camera.position[1], z - camera.position[2]];
-        const depth = -v[1] * Math.sin(pitch) - v[2] * Math.cos(pitch);
-        const up = v[1] * Math.cos(pitch) - v[2] * Math.sin(pitch);
-        px = camera.axisX + (camera.focalPx * v[0]) / depth;
-        py = (camera.horizonY ?? size.height / 2) - (camera.focalPx * up) / depth;
-      }
-      box.x0 = Math.min(box.x0, px); box.x1 = Math.max(box.x1, px); box.y0 = Math.min(box.y0, py); box.y1 = Math.max(box.y1, py);
-    }
+    box.x0 = Math.min(box.x0, hero.box.x0); box.x1 = Math.max(box.x1, hero.box.x1); box.y0 = Math.min(box.y0, hero.box.y0); box.y1 = Math.max(box.y1, hero.box.y1);
   }
-  return box;
+  return screen.cut ? cutAtFrame(box, size) : box;
 }
 
 /** Runs in the page: counts pixels on one picture drawn at the frame's size. */
@@ -378,6 +361,21 @@ try {
     rows.push(row);
     const show = (b) => (b ? `${b.x0 ?? '?'}..${b.x1 ?? '?'} x ${b.y0 ?? '?'}..${b.y1 ?? '?'}` : 'none');
     console.log(`${layout} ${String(screen.n).padStart(2, '0')} ${screen.label}: horizon config ${held.horizonY ?? 'none'}, picture ${picture.horizon ?? 'none'} (${picture.horizonHow}), stand-in ${frame.camera.horizonY ?? 'none'}, stand-in minus picture ${row.standInMinusPicture.horizon ?? 'n/a'} | box config ${show(held.box)}, picture ${show(picture.box)}, stand-in ${show(row.standIn.box)}, stand-in minus picture ${row.standInMinusPicture.box ? show(row.standInMinusPicture.box) : 'n/a'}, stand-in minus config ${row.standInMinusConfig.box ? show(row.standInMinusConfig.box) : 'n/a'} (tolerance ${round(tol) ?? 'n/a'})`);
+    if (byObject) {
+      // The stand-in's box by object: every staged object the pattern takes, its own box, its box minus the config's, and
+      // the sides of the whole stand-in's box that it sets (so an excess or a lack is named by the object that makes it).
+      const heroes = heroBoxes(frame, screen, size);
+      row.standIn.objects = heroes.map((hero) => ({ id: hero.id, corners: objectCorners(frame.camera, hero.object, size).map(([x, y]) => [round(x), round(y)]), box: { x0: round(hero.box.x0), x1: round(hero.box.x1), y0: round(hero.box.y0), y1: round(hero.box.y1) }, positionM: hero.object.at.position, sizeM: hero.object.box.map((side, i) => side * hero.object.at.scale[i]), rotationDeg: hero.object.at.rotation }));
+      console.log(`  pattern ${String(screen.hero)}: ${heroes.length} of the ${frame.objects.length} staged objects${screen.cut ? `, their box cut at the frame (${size.width} x ${size.height}); each object's own box below is whole` : ''}; config's box ${show(held.box)}, tolerance ${round(tol) ?? 'none'}`);
+      for (const hero of row.standIn.objects) {
+        const sets = standIn ? ['x0', 'x1', 'y0', 'y1'].filter((sideName) => Math.abs(hero.box[sideName] - round(standIn[sideName])) < 0.05) : [];
+        const off = sides(hero.box, held.box);
+        console.log(`  ${hero.id}: box ${show(hero.box)}; minus config ${off ? `x0 ${off.x0}, x1 ${off.x1}, y0 ${off.y0}, y1 ${off.y1}` : 'n/a'}; at ${hero.positionM.map((n) => Math.round(n * 1000) / 1000).join(', ')} m, ${hero.sizeM.map((n) => Math.round(n * 1000) / 1000).join(' x ')} m${hero.rotationDeg.some((turn) => turn !== 0) ? `, turned ${hero.rotationDeg.join(', ')} deg` : ''}${sets.length ? `; SETS ${sets.join(', ')} of the stand-in's box` : ''}`);
+        if (byCorner) console.log(`    corners (x, then y, then z, the low side first): ${hero.corners.map(([x, y]) => `${x},${y}`).join('  ')}`);
+      }
+      const others = frame.objects.filter((object) => !screen.hero.test(object.id)).map((object) => object.id);
+      console.log(`  not taken: ${others.length ? others.join(', ') : 'none'}`);
+    }
   }
 
   if (all) {
