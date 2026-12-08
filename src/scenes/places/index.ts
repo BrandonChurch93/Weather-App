@@ -5,7 +5,7 @@
 
 import { defineScene, type WorldObject } from '../contract';
 import type { WorldFormat, WorldPlaces } from '../../core/frame';
-import { cameraConfig, frameScale, restCamera, screenRest } from '../camera';
+import { cameraConfig, fitFraming, restCamera, screenRest } from '../camera';
 import { KIND_VALUE } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 import { BASE_OVER_CELL_PX, COLUMNS, DOME_FALL_DEPTH_SHARE, DOME_FALL_WIDTH_SHARE, DOME_HEIGHT_SHARE, DOME_WEATHER_DEPTH_SHARE, DOME_WEATHER_HEIGHT_SHARE, DOME_WEATHER_MIDDLE_SHARE, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
@@ -31,9 +31,10 @@ export default defineScene({
       // above its cells' top row, and each jar stands on its cell's middle column. The glass keeps its metres. With no such word
       // the row is the config's, to the bit.
       const cells = cellsOnFrame(format);
-      const k = frameScale(config, format);
+      // A px of the frame is taken back to the reference frame's through the fitted framing, as the camera lays it (MOTION 12.11).
+      const fit = fitFraming(config, format);
       const focalPx = cameraConfig(config).focalPx[layout];
-      const topRow = cells ? Math.min(...cells.map((cell) => cell.y)) / k - BASE_OVER_CELL_PX : null;
+      const topRow = cells ? (Math.min(...cells.map((cell) => cell.y)) - fit.shiftY) / fit.scale - BASE_OVER_CELL_PX : null;
       const z = topRow !== null && topRow > rest.horizonY ? Math.min(0, rest.distanceM - domes.plateWidthM / 2 - (focalPx * rest.heightM) / (topRow - rest.horizonY)) : 0;
       for (let row = 0; row < ROWS[layout]; row += 1) {
         for (let column = 0; column < columns; column += 1) {
@@ -43,7 +44,7 @@ export default defineScene({
           const held = saved[slot] ? input.values?.get(`place[${saved[slot]}].${KIND_VALUE}`)?.raw : null;
           const kind = typeof held === 'string' ? held : null;
           const cell = cells && saved[slot] ? cells.find((one) => one.id === saved[slot]) : undefined;
-          const x = cell ? (((cell.x + cell.width / 2) / k - rest.axisX) * (rest.distanceM - z)) / focalPx : (column - (columns - 1) / 2) * PITCH_M[layout];
+          const x = cell ? (((cell.x + cell.width / 2 - fit.shiftX) / fit.scale - rest.axisX) * (rest.distanceM - z)) / focalPx : (column - (columns - 1) / 2) * PITCH_M[layout];
           objects.push(box(UNIT, `places.plate.${index}`, 'dome-plates', [x, PLATE_THICK_M / 2, z], [domes.plateWidthM, PLATE_THICK_M, domes.plateWidthM], { index, row, slot }));
           objects.push(box(UNIT, `places.dome.${index}`, 'domes', [x, PLATE_THICK_M + height / 2, z], [domes.widthM, height, domes.widthM], { index, row, slot, place: saved[slot] ?? null, kind }));
           // The weather inside the dome, a named stand-in in two boxes (settings.ts says what their `kind` is): the body in

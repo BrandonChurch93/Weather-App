@@ -70,9 +70,22 @@ export function frameScale(config: AppConfig, format: WorldFormat): number {
   return format.width / config.sizes[format.layout].width;
 }
 
+/** The hold of the iPhone layout's scale (kit/spec/SCREENS.md R03, line 48: "held between 1.00 and 1.60"; the interface's own pair is `LAYOUT_RULES.iphone`). */
+export const IPHONE_SCALE_HELD = { low: 1, high: 1.6 };
+
+/**
+ * The scale s the camera follows (kit/spec/MOTION.md 12.11): the lesser of the frame's width and height over the layout's
+ * reference frame's, the iPhone layout's held. The interface lays its type by the same number (SCREENS R03).
+ */
+export function fitScale(config: AppConfig, format: WorldFormat): number {
+  const size = config.sizes[format.layout];
+  const s = Math.min(format.width / size.width, format.height / size.height);
+  return format.layout === 'iphone' ? Math.min(IPHONE_SCALE_HELD.high, Math.max(IPHONE_SCALE_HELD.low, s)) : s;
+}
+
 /**
  * How the reference frame's px lie on this frame: a px of the frame is a px of the reference frame times `scale`, plus
- * the shift. With no word of a ring it is the frame's width over the reference frame's and no shift.
+ * the shift. With no word of a ring it is the fitted framing (`fitFraming`).
  */
 export interface Framing {
   scale: number;
@@ -80,12 +93,28 @@ export interface Framing {
   shiftY: number;
 }
 
+/** A half: the share of the extra room that stands on each side of the scaled reference. */
+const HALF = 0.5;
+
+/**
+ * The fitted framing on this frame (MOTION 12.11): the lens follows s, and the scaled reference stands in the frame's middle, so
+ * the room the frame has over it lies half on each side. SCREENS R03 (line 53): "Each block stays fixed to the corner or edge it is
+ * nearest in the reference ... The 3D objects stay centred in the room left between the blocks": that room's middle moves by half
+ * the extra room, and the horizon's row and the axis's column keep their places about it. More sky and water are seen and nothing
+ * is stretched. On a reference frame the scale is 1 and both shifts are nothing.
+ */
+export function fitFraming(config: AppConfig, format: WorldFormat): Framing {
+  const size = config.sizes[format.layout];
+  const scale = fitScale(config, format);
+  return { scale, shiftX: (format.width - size.width * scale) * HALF, shiftY: (format.height - size.height * scale) * HALF };
+}
+
 /** The ring's circle on this frame, CSS px of the frame, and whether the frame said it itself. Null on a layout with no ring. */
 export function ringOnFrame(config: AppConfig, format: WorldFormat): { x: number; y: number; radiusPx: number; given: boolean } | null {
   const seen = cameraConfig(config).ring[format.layout].seen;
   if (!seen) return null;
-  const k = frameScale(config, format);
-  const own = { x: seen.x * k, y: seen.y * k, radiusPx: seen.radiusPx * k, given: false };
+  const fit = fitFraming(config, format);
+  const own = { x: seen.x * fit.scale + fit.shiftX, y: seen.y * fit.scale + fit.shiftY, radiusPx: seen.radiusPx * fit.scale, given: false };
   const ring = format.ring ?? null;
   if (ring === null || !(Number.isFinite(ring.x) && Number.isFinite(ring.y) && Number.isFinite(ring.radiusPx) && ring.radiusPx > 0)) return own;
   // The same circle as the config's own: nothing to move, and not one bit of the frame changes.
@@ -97,30 +126,29 @@ export function ringOnFrame(config: AppConfig, format: WorldFormat): { x: number
  * The framing of a screen that holds the hour ring (O13, D153): where the frame says the interface's ring stands
  * (`format.ring`), the reference picture is laid on the frame so the world's ring is that circle, its middle on the
  * ring's middle and its radius the ring's. Nothing staged moves: the ring, the sculpture and the plates keep their
- * metres, and the camera's lens and axis take the framing. Without that word, or on a layout with no ring, the
- * frame's width decides, as on the three reference frames.
+ * metres, and the camera's lens and axis take the framing. Without that word, or on a layout with no ring, it is the
+ * fitted framing, as on the three reference frames.
  */
 export function ringFraming(config: AppConfig, format: WorldFormat): Framing {
-  const k = frameScale(config, format);
   const on = ringOnFrame(config, format);
   const seen = cameraConfig(config).ring[format.layout].seen;
-  if (!on || !on.given || !seen) return { scale: k, shiftX: 0, shiftY: 0 };
+  if (!on || !on.given || !seen) return fitFraming(config, format);
   const scale = on.radiusPx / seen.radiusPx;
   return { scale, shiftX: on.x - seen.x * scale, shiftY: on.y - seen.y * scale };
 }
 
-/** The level camera at a rest value, standing on +z and looking along -z. A screen with the hour ring hands its `ringFraming`. */
+/** The level camera at a rest value, standing on +z and looking along -z. A screen with the hour ring hands its `ringFraming`; every other takes the fitted framing. */
 export function restCamera(config: AppConfig, format: WorldFormat, rest: RestValue, headingDeg: number, framing: Framing | null = null): WorldCamera {
   const camera = cameraConfig(config);
-  const k = framing ? framing.scale : frameScale(config, format);
+  const { scale: k, shiftX, shiftY } = framing ?? fitFraming(config, format);
   return {
     position: [0, rest.heightM, rest.distanceM],
     yawDeg: 0,
     pitchDeg: 0,
     headingDeg,
     focalPx: camera.focalPx[format.layout] * k,
-    axisX: framing && framing.shiftX !== 0 ? rest.axisX * k + framing.shiftX : rest.axisX * k,
-    horizonY: framing && framing.shiftY !== 0 ? rest.horizonY * k + framing.shiftY : rest.horizonY * k,
+    axisX: rest.axisX * k + shiftX,
+    horizonY: rest.horizonY * k + shiftY,
     near: CAMERA_NEAR_M,
     far: CAMERA_FAR_M,
     farSoftPx: camera.farSoftPx[format.layout] * k,

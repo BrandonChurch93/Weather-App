@@ -20,6 +20,25 @@ export const SUNNY_SEA = {
   fallOverTimes: 2.4,
 } as const;
 
+// The sea of `rainbow` (the lead, Dec 8, 2026, 11:46 AM and 12:19 PM MT, on the look sample beside approved
+// Desktop 01 and iPhone 01). MEASURED at 2816x1584, frame 240, the sea in the gaps of the plates' row: the picture
+// 22, 37, 63 (level 35.2 of 255), ours 21, 24, 42 (25.3): dark and grey, where the frame's foot under the week row
+// stood at the picture's own level (13.7 against 13.8). Two numbers of this kind's own, by layout, set into the
+// sea's own uniforms and no other's. iPad takes none (the lead: two of its three measures went away from its
+// picture).
+export const RAINBOW_SEA = {
+  kind: 'rainbow',
+  // The sky's share on the sea falls toward the frame's foot over this many times the layout's own cosine, so the
+  // near sea among the plates gives back the low sky's band.
+  fallOverTimes: { desktop: 1.4, ipad: 1, iphone: 1.4 },
+  // The deep colour's lift toward blue, by channel, as a share of the sea's own deep colour ADDED to it by the
+  // sky's own share (`steep` in ./shaders.ts): whole where the sea gives the whole sky back, nothing at the
+  // frame's foot, so the foot keeps the picture's level. The red is taken from (never to nothing: over -1).
+  deepFarTimes: { desktop: [-0.35, 0.7, 1.0] as Vec3, ipad: [0, 0, 0] as Vec3, iphone: [-0.35, 0.7, 1.0] as Vec3 },
+} as const;
+
+type Layout = keyof typeof RAINBOW_SEA.fallOverTimes;
+
 const OWN: Vec3 = [1, 1, 1];
 
 /** The sea's deep colour by kind, times the sea's own by channel: 1, 1, 1 for every kind but `sunny`. */
@@ -27,9 +46,14 @@ export function seaDeepTimes(kind: string | null): Vec3 {
   return kind === SUNNY_SEA.kind ? SUNNY_SEA.deepTimes : OWN;
 }
 
-/** The cosine the sky's share falls over toward the frame's foot, by kind, times the layout's own: 1 for every kind but `sunny`. */
-export function seaFallOverTimes(kind: string | null): number {
-  return kind === SUNNY_SEA.kind ? SUNNY_SEA.fallOverTimes : 1;
+/** The cosine the sky's share falls over toward the frame's foot, by kind, times the layout's own: 1 for every kind but `sunny` and, by layout, `rainbow`. */
+export function seaFallOverTimes(kind: string | null, layout: Layout): number {
+  return kind === SUNNY_SEA.kind ? SUNNY_SEA.fallOverTimes : kind === RAINBOW_SEA.kind ? RAINBOW_SEA.fallOverTimes[layout] : 1;
+}
+
+/** The deep colour's lift by the sky's own share, by kind and layout, as a share of the sea's own by channel: 0, 0, 0 for every kind but `rainbow`. */
+export function seaDeepFarTimes(kind: string | null, layout: Layout): Vec3 {
+  return kind === RAINBOW_SEA.kind ? RAINBOW_SEA.deepFarTimes[layout] : RAINBOW_SEA.deepFarTimes.ipad;
 }
 
 // THE GLITTER under the sun's sculpture (the lead, Dec 7, 12:59 AM and 2:45 AM MT, way C). The sky's sun of this
