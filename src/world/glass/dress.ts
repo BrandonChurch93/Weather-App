@@ -225,10 +225,12 @@ export interface GlassDress {
    * THE DRESS'S DOOR BEHIND THE PRELOADER (for a part's own `PartDrawer.warmBuffers`; the lead's order of Dec 6, 2026,
    * 9:38 PM MT): makes what this dress's first draws would make in a frame the visitor sees, without a frame. A call
    * makes the mesh's buffers and ONE of the dress's programs (a slice holds one shader, kit/03-METHOD.md part 16), by
-   * a draw of no triangles into what is bound, with nothing cleared: no pixel changes. Answers true while a program is
-   * still to be made, so a part hands the answer on as its own "more"; false when all are made, and then a call does
-   * nothing. Where no pipeline stands on this renderer yet there is nothing to make a program from: nothing is done
-   * and the answer is true.
+   * a draw of no triangles into what is bound, with nothing cleared: no pixel changes. Answers whether it DREW (the
+   * lead's ruling of Dec 7, 2026, 7:52 PM MT): true after a draw, so a part hands the answer on as its own "more" and
+   * a loop over several dresses stops at the first that drew (one program a call of the part's door); false when
+   * nothing was left, and then the call did nothing. A dress's last program costs one empty call more. Where no
+   * pipeline stands on this renderer yet there is nothing to make a program from: nothing is done and the answer is
+   * true.
    * `pass` (the family's count of Dec 7, 2026, 9:21 AM MT: a dress drawn in one pass alone met two programs no frame
    * draws): a pass's name as `draw` takes it. The call then meets that pass's material alone (the ring with the glass's)
    * and answers "more" for that pass alone, so a part that walks the passes its frame draws links nothing else. With no
@@ -531,7 +533,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     renderer.autoClear = false; geometry.setDrawRange(0, 0);
     try { object.material = left[0]!; renderer.render(scene, WARM_CAMERA); } finally { geometry.setDrawRange(keep.start, keep.count); renderer.autoClear = keep.autoClear; }
     warmMet.set(u, met.add(left[0]!));
-    return left.length > 1;
+    return true;
   }
 
   function dispose(): void { geometry.dispose(); for (const m of all) m.dispose(); all.length = 0; }
