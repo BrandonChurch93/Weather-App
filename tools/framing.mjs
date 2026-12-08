@@ -20,6 +20,10 @@
 // extreme points live beside the tool (tools/lib/framing-land.json, the slab's own metres; nothing of them is in the page) and
 // are placed by the staged slab and seen by the staged camera (`landBox`). tests/tools-framing-land.test.ts recomputes them
 // from the land's data.
+// The Map's BAR is one picture, Map Rain (row 09, the config's; the lead's ruling of Dec 8, 2026, 12:24 PM MT): the four Map
+// pictures do not hold the land at one place, so under each of rows 10 to 12 a NOTE says that picture's own firm sides minus
+// Map Rain's (the row keeps them as `minusBar`), and under the last the spread of the four. A note is never a failure
+// (tools/lib/framing-bar.mjs).
 //
 // HOW IT COUNTS, and what that is worth (the counting and its settings are tools/lib/framing-count.mjs).
 // - The picture is drawn at the reference frame's size in CSS px, so every
@@ -44,7 +48,12 @@
 //   px of that one climb or fall. (Until Dec 8, 2026 it was the steepest step
 //   of the reach: on glass that is the wall's inner edge, a few px inside the
 //   hero's own side. tests/tools-framing-finder.test.mjs holds it on approved
-//   iPhone 08.) Where nothing steps so, the steepest place stands. A side
+//   iPhone 08.) Where nothing steps so, the steepest place stands. A LABEL OF
+//   THE INTERFACE is left out first: a pill (two thin flat lines of light,
+//   one under the other, a flat fill inside) is no part of the hero, and what
+//   lies in its box is not counted (until Dec 8, 2026 a city's pill past the
+//   Map's slab was read as the slab's side); a row says how many were left
+//   out (`labelsLeftOut`). A side
 //   is the outermost such place over the rows (or columns) of the box (the
 //   OUTER_SHARE percentile, so a few stray lines do not set it), in edge
 //   coordinates: the first hero pixel on the left and top, one past the last
@@ -73,6 +82,7 @@ import { readJson, ROOT } from './lib/facts.mjs';
 import { heroBox, landSeen, objectCorners } from './lib/framing-box.mjs';
 import { countPixels, setOf } from './lib/framing-count.mjs';
 import { cutAtFrame, NO_HERO, SCREENS } from './lib/framing-screens.mjs';
+import { MAP_BAR_ROW, barNote, minusBar, spreadNote } from './lib/framing-bar.mjs';
 
 const WEAK_AGREE = 0.35;
 /** The crop for marking a side by hand: CROP_MARGIN_PX each way across the config's side and CROP_ALONG_PX each way along it, drawn CROP_TIMES larger, a ruler line every GRID_PX and a figure every GRID_LABEL_PX (CSS px of the reference frame). */
@@ -84,6 +94,9 @@ const GRID_LABEL_PX = 50;
 const SHEET_PX = 1200;
 const SHEET_ACROSS = { desktop: 4, ipad: 4, iphone: 8 };
 const MOST_BYTES = 400000;
+// The sheet's page waits for its pictures under the tool's own limit, not the browser's 30 s: on a machine that gates share,
+// a page can take several times its quiet seconds. Each sheet's line says how long its page took.
+const SHEET_WAIT_MS = 180000;
 const LABEL_PX = 12;
 /**
  * Sides marked by hand on a 4x crop with a ruler grid, where counting is weak:
@@ -161,7 +174,7 @@ function standInBox(frame, screen, size) {
  * Runs in the page: draws one picture at the frame's size and counts its pixels. The counting is tools/lib/framing-count.mjs,
  * handed over as its own text (`count`), so a test runs the same lines in Node with no page.
  */
-function countInPage({ url, width, height, seed, box, set, count }) {
+function countInPage({ url, width, height, seed, box, set, count, thumb }) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onerror = () => reject(new Error('picture did not load'));
@@ -172,7 +185,19 @@ function countInPage({ url, width, height, seed, box, set, count }) {
       context.imageSmoothingQuality = 'high';
       context.drawImage(image, 0, 0, width, height);
       const data = context.getImageData(0, 0, width, height).data;
-      resolve(new Function(`return (${count})`)()({ data, width, height, seed, box, set }));
+      const counted = new Function(`return (${count})`)()({ data, width, height, seed, box, set });
+      // A small copy of the picture for the sheet, made here where the picture is already open: the sheet's page then holds
+      // sixteen small pictures, not sixteen whole ones as text.
+      let small = null;
+      if (thumb) {
+        const copy = document.createElement('canvas');
+        copy.width = thumb.width; copy.height = thumb.height;
+        const pen = copy.getContext('2d');
+        pen.imageSmoothingQuality = 'high';
+        pen.drawImage(image, 0, 0, thumb.width, thumb.height);
+        small = copy.toDataURL('image/png');
+      }
+      resolve({ counted, small });
     };
     image.src = url;
   });
@@ -199,18 +224,20 @@ try {
   const context = await browser.newContext({ viewport: { width: SHEET_PX, height: 900 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   await page.setContent('<body></body>');
-  const pictures = {};
+  // The sheet's small copies, by layout and row; and the size of one cell of a layout's sheet, in the sheet's own px.
+  const thumbs = {};
+  const sheetCell = (layout) => { const width = Math.floor(SHEET_PX / SHEET_ACROSS[layout]); return { width, height: Math.round(config.sizes[layout].height * (width / config.sizes[layout].width)) }; };
 
   for (const { screen, layout } of jobs) {
     const size = config.sizes[layout];
     const held = configOf(screen, layout);
     const file = pictureFile(screen, layout);
     const url = dataUrl(file);
-    pictures[`${layout} ${screen.n}`] = url;
-    const counted = await page.evaluate(countInPage, {
+    const { counted, small } = await page.evaluate(countInPage, {
       url, width: size.width, height: size.height, seed: held.horizonY, box: held.box,
-      set: setOf(config.framing.horizonPx), count: countPixels.toString(),
+      set: setOf(config.framing.horizonPx), count: countPixels.toString(), thumb: all ? sheetCell(layout) : null,
     });
+    thumbs[`${layout} ${screen.n}`] = small;
     if (crop && held.box && ['x0', 'x1', 'y0', 'y1'].includes(crop.side)) {
       const upright = crop.side[0] === 'x';
       const across = held.box[crop.side];
@@ -258,6 +285,7 @@ try {
         picture.box[sideName] = mark[sideName] ?? counted.box[sideName].at;
         picture.boxHow[sideName] = mark[sideName] !== undefined ? 'hand' : counted.box[sideName].why;
       }
+      picture.labelsLeftOut = counted.labels.length;
     }
     const tol = held.box ? tolerance(held.box) : null;
     const minus = (a, b) => (a === null || a === undefined || b === null || b === undefined ? null : round(a - b));
@@ -280,6 +308,16 @@ try {
     rows.push(row);
     const show = (b) => (b ? `${b.x0 ?? '?'}..${b.x1 ?? '?'} x ${b.y0 ?? '?'}..${b.y1 ?? '?'}` : 'none');
     console.log(`${layout} ${String(screen.n).padStart(2, '0')} ${screen.label}: horizon config ${held.horizonY ?? 'none'}, picture ${picture.horizon ?? 'none'} (${picture.horizonHow}), stand-in ${frame.camera.horizonY ?? 'none'}, stand-in minus picture ${row.standInMinusPicture.horizon ?? 'n/a'} | box config ${show(held.box)}, picture ${show(picture.box)}, stand-in ${show(row.standIn.box)}, stand-in minus picture ${row.standInMinusPicture.box ? show(row.standInMinusPicture.box) : 'n/a'}, stand-in minus config ${row.standInMinusConfig.box ? show(row.standInMinusConfig.box) : 'n/a'} (tolerance ${round(tol) ?? 'n/a'})`);
+    if (screen.land) {
+      // The Map's bar is one picture, Map Rain (tools/lib/framing-bar.mjs): the other three are said against it, as a note.
+      const bar = rows.find((one) => one.layout === layout && one.n === MAP_BAR_ROW);
+      if (bar && bar !== row && minusBar(row, bar)) {
+        row.minusBar = minusBar(row, bar);
+        console.log(barNote(row, bar));
+      }
+      const maps = rows.filter((one) => one.layout === layout && SCREENS.some((other) => other.land && other.n === one.n));
+      if (bar && maps.length > 1 && maps.some((one) => one.counted.box) && maps.length === jobs.filter((job) => job.layout === layout && job.screen.land).length) console.log(spreadNote(maps));
+    }
     if (byObject) {
       // The stand-in's box by object: every staged object the pattern takes, its own box, its box minus the config's, and
       // the sides of the whole stand-in's box that it sets (so an excess or a lack is named by the object that makes it).
@@ -305,9 +343,8 @@ try {
     writeFileSync(join(out, 'framing-build.json'), `${JSON.stringify(build, null, 1)}\n`);
     for (const layout of LAYOUTS) {
       const size = config.sizes[layout];
-      const w = Math.floor(SHEET_PX / SHEET_ACROSS[layout]);
+      const { width: w, height: h } = sheetCell(layout);
       const k = w / size.width;
-      const h = Math.round(size.height * k);
       const rect = (b, colour) => (b && b.x0 !== null && b.x1 !== null && b.y0 !== null && b.y1 !== null ? `<div style="position:absolute;left:${b.x0 * k}px;top:${b.y0 * k}px;width:${(b.x1 - b.x0) * k}px;height:${(b.y1 - b.y0) * k}px;box-sizing:border-box;border:1px solid ${colour}"></div>` : '');
       const line = (y, colour) => (y === null || y === undefined ? '' : `<div style="position:absolute;left:0;top:${y * k}px;width:100%;height:1px;background:${colour}"></div>`);
       // The counted sides that may be trusted, each as a line the length of the config's box.
@@ -318,11 +355,14 @@ try {
           ? `<div style="position:absolute;left:${found[side] * k}px;top:${held.y0 * k}px;width:1px;height:${(held.y1 - held.y0) * k}px;background:${colour}"></div>`
           : `<div style="position:absolute;left:${held.x0 * k}px;top:${found[side] * k}px;width:${(held.x1 - held.x0) * k}px;height:1px;background:${colour}"></div>`)).join('');
       };
-      const html = rows.filter((row) => row.layout === layout).map((row) => `<div style="position:relative;width:${w}px;height:${h}px;float:left;overflow:hidden"><img src="${pictures[`${layout} ${row.n}`]}" style="width:${w}px;height:${h}px;display:block">${rect(row.config.box, '#ff0')}${line(row.config.horizonY, '#ff0')}${sidesOf(row, '#f0f')}${line(row.counted.horizon, '#f0f')}${rect(row.standIn.box, '#0f0')}${line(row.standIn.horizonY, '#0f0')}<div style="position:absolute;left:0;bottom:0;width:100%;height:${LABEL_PX}px;background:#000;color:#fff;font:9px/${LABEL_PX}px sans-serif;padding-left:2px">${row.n} ${row.screen}</div></div>`).join('') + `<div style="clear:both;height:${LABEL_PX}px;background:#000;color:#fff;font:9px/${LABEL_PX}px sans-serif;padding-left:2px">${layout}: yellow the config, magenta the count on the picture (the horizon, and the sides of the hero's box that are firm or marked by hand; a weak side is not drawn), green the stand-in; staged from ${labelOf(build)}</div>`;
+      const html = rows.filter((row) => row.layout === layout).map((row) => `<div style="position:relative;width:${w}px;height:${h}px;float:left;overflow:hidden"><img src="${thumbs[`${layout} ${row.n}`]}" style="width:${w}px;height:${h}px;display:block">${rect(row.config.box, '#ff0')}${line(row.config.horizonY, '#ff0')}${sidesOf(row, '#f0f')}${line(row.counted.horizon, '#f0f')}${rect(row.standIn.box, '#0f0')}${line(row.standIn.horizonY, '#0f0')}<div style="position:absolute;left:0;bottom:0;width:100%;height:${LABEL_PX}px;background:#000;color:#fff;font:9px/${LABEL_PX}px sans-serif;padding-left:2px">${row.n} ${row.screen}</div></div>`).join('') + `<div style="clear:both;height:${LABEL_PX}px;background:#000;color:#fff;font:9px/${LABEL_PX}px sans-serif;padding-left:2px">${layout}: yellow the config, magenta the count on the picture (the horizon, and the sides of the hero's box that are firm or marked by hand; a weak side is not drawn), green the stand-in; staged from ${labelOf(build)}</div>`;
       const count = rows.filter((row) => row.layout === layout).length;
       await page.setViewportSize({ width: w * SHEET_ACROSS[layout], height: h * Math.ceil(count / SHEET_ACROSS[layout]) + LABEL_PX });
-      await page.setContent(`<body style="margin:0;background:#000">${html}</body>`, { waitUntil: 'load' });
+      const body = `<body style="margin:0;background:#000">${html}</body>`;
+      const began = Date.now();
+      await page.setContent(body, { waitUntil: 'load', timeout: SHEET_WAIT_MS });
       await page.evaluate(() => Promise.all([...document.images].map((image) => image.decode().catch(() => null))));
+      const loaded = `its page of ${body.length} bytes loaded in ${((Date.now() - began) / 1000).toFixed(1)} s (the limit is ${SHEET_WAIT_MS / 1000} s)`;
       const file = join(out, `framing-${layout}.jpg`);
       let quality = 85;
       for (;;) {
@@ -330,7 +370,7 @@ try {
         if (statSync(file).size <= MOST_BYTES || quality <= 40) break;
         quality -= 5;
       }
-      console.log(`${file} ${statSync(file).size} bytes, quality ${quality}; its label says: staged from ${labelOf(build)}`);
+      console.log(`${file} ${statSync(file).size} bytes, quality ${quality}; ${loaded}; its label says: staged from ${labelOf(build)}`);
     }
     console.log(join(out, 'framing.json'));
     console.log(join(out, 'framing-build.json'));
