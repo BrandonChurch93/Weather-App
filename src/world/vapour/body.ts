@@ -208,8 +208,8 @@ function smallsFreed(renderer: object, user: object): void {
 
 const smallOf = (w: number, h: number): THREE.WebGLRenderTarget => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, colorSpace: THREE.NoColorSpace });
 /** The march's material: ONE way of making it, so the door's and a draw's are the same program to three.js (same texts, same defines, same words). */
-const marchOf = (uniforms: Record<string, THREE.IUniform>, near: boolean): THREE.ShaderMaterial => {
-  const m = new THREE.ShaderMaterial({ vertexShader: GLASS_VERT, fragmentShader: VAPOUR_FRAG, uniforms, side: THREE.FrontSide, depthTest: false, depthWrite: false, ...PREMUL, defines: near ? { VAPOUR_NEAR: 1 } : {} });
+const marchOf = (uniforms: Record<string, THREE.IUniform>, near: boolean, free = false): THREE.ShaderMaterial => {
+  const m = new THREE.ShaderMaterial({ vertexShader: GLASS_VERT, fragmentShader: VAPOUR_FRAG, uniforms, side: THREE.FrontSide, depthTest: false, depthWrite: false, ...PREMUL, defines: { ...(near ? { VAPOUR_NEAR: 1 } : {}), ...(free ? { VAPOUR_FREE: 1 } : {}) } });
   m.toneMapped = false; return m;
 };
 /** The small targets that stand at their present size by a draw's or the door's own making (the door makes none twice). */
@@ -273,7 +273,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     const near = kindSet(name).near > 0;
     // ONE material for both passes, so the march's long text is ONE program a body's kind (a material a side was two).
     // The pass's own words (its steps, its model) are set at each draw.
-    const march = marchOf(bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: stepsOf(steps, 1) }), near);
+    const march = marchOf({ ...bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: stepsOf(steps, 1) }), uSoftShadeFrame: { value: [0, 1] }, uVField: { value: 0 } }, near, !!row.free);
     return { frame, own, march, of: shape.lobes.flatMap((l) => [...l]).concat(shape.widthM, shape.heightM), hull, frameOf, scale: scene.scale, ls: scene.lobes.map((l) => l.clone()) };
   };
 
@@ -322,6 +322,12 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // the other way round); three.js then winds the front the other way for it, and the text and the program stay one.
       mesh.material = m; mesh.matrix.multiplyMatrices(whole, made.hull); if (pass.name === 'mirror') mesh.matrix.multiply(HULL_FLIP); mesh.matrixWorld.copy(mesh.matrix);
       const share = bodyHalfShare(format.layout, format.capture, floatOk, row.small);
+      // A free body under type (the lead's rulings of 8:46 and 10:42 AM MT, Dec 8, 2026): the scene's field is read at the
+      // pixel of the picture the march is drawn into: the frame's own numbers where it is marched whole, the small
+      // target's where at half size. The frame's holder is read here and never written; the mirror's pass reads none.
+      const fieldOf = frame.uSoftShadeFrame?.value as number[] | undefined, field = m.uniforms.uSoftShadeFrame.value as number[];
+      m.uniforms.uVField.value = pass.name === 'behind' && fieldOf ? 1 : 0;
+      if (fieldOf) { field[0] = fieldOf[0]; field[1] = fieldOf[1]; }
       if (share < 1) {
         // The half-size march: the same hull, camera and text into the small target (cleared to nothing, so the
         // march's own answer stands in it), then the hull once more in the pass's picture, reading it. The pass's
@@ -329,6 +335,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
         const into = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel(), auto = renderer.autoClear;
         renderer.getCurrentViewport(view);
         const [w, h] = bodyHalfPx(view.z, view.w, share);
+        if (fieldOf) { field[0] = h; field[1] = fieldOf[1] * h / view.w; }
         if (!half) half = { targets: smallsOf(renderer, self), up: lift() };
         let small = half.targets.get(keyOf(pass.name));
         if (!small) { small = smallOf(w, h); half.targets.set(keyOf(pass.name), small); STORED.add(small); }
@@ -378,7 +385,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       // The door's material of the march is kept to the body's end: three.js frees a program with its last material.
       const which = warmed.march !== 'done' ? 'march' : share < 1 && warmed.lay !== 'done' ? 'lay' : null;
       if (!which) return false;
-      const material = which === 'march' ? (doorMarch ??= marchOf({}, kindSet(name).near > 0)) : half!.up;
+      const material = which === 'march' ? (doorMarch ??= marchOf({}, kindSet(name).near > 0, !!row.free)) : half!.up;
       const program = (): DoorProgram | undefined => (renderer.properties.get(material) as { currentProgram?: DoorProgram }).currentProgram;
       const calls = warmed[which] as number;
       if (calls > 0 && program() && !program()!.isReady() && calls <= VAPOUR.body.doorWaits) { warmed[which] = calls + 1; return true; }

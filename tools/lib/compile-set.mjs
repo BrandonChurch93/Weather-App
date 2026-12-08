@@ -162,22 +162,27 @@ export function aimWords(seconds, { wholeSet = false, partial = false } = {}) {
 // 0 failed", no FAIL line, no name of the list told. The tool named 25c5f514, the last take in that head's history, and
 // the lead ruled the write when the head stood whole in the tree (take 98, bc189c09). So `proven` here says: walked on
 // take 93 and the world's head over it; the takes past 93 are counted behind it by the tool until a whole set runs again.
+// PROVEN AGAIN, Dec 8, 2026, 2:06 PM MT, by the tools' whole set on the tree itself: `npm run compile -- --whole` in a
+// clean worktree at 1c3c5613 (tree 34, take 143; 0 lines of git status at its start and its end), exit 0: "16 pages
+// (3 sizes drawn now), 2190 programs linked, 181 program texts, 0 failed; shader texts of src/: 98 of 99 reached whole,
+// 0 in part, 1 not reached; 0 fail, 989 s", no FAIL line, no name of the list told. 1c3c5613 holds the tool that ran
+// the set (take 143), so `proven` says that tip (the lead's ruling of 12:48 PM); the takes past 143 are counted behind it.
 export const LET_OUT = [
-  { name: 'kind fog', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
-  { name: 'kind hurricane', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 6, 5 s)' },
-  { name: 'screen tonight', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
-  { name: 'screen humidity', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 4, 4, 4 s)' },
-  { name: 'map temperature', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 7, 5 s)' },
-  { name: 'map wind', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
-  { name: 'map cloud', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 8, 6 s)' },
-  { name: 'warning', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
-  { name: 'places edit', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 5 s)' },
-  { name: 'search', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 4 s)' },
-  { name: 'sources', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
-  { name: 'move now to map', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 14, 12, 11 s)' },
-  { name: 'close view', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 20, 10, 8 s)' },
-  { name: 'live medium', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 50, 48, 43 s)' },
-  { name: 'live low', date: 'Dec 7, 2026', proven: '25c5f514', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 46, 45, 39 s)' },
+  { name: 'kind fog', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 11, 9, 7 s)' },
+  { name: 'kind hurricane', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 6, 5 s)' },
+  { name: 'screen tonight', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 4 s)' },
+  { name: 'screen humidity', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 4, 4, 4 s)' },
+  { name: 'map temperature', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 7, 5 s)' },
+  { name: 'map wind', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
+  { name: 'map cloud', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 7, 8, 6 s)' },
+  { name: 'warning', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 8, 8, 6 s)' },
+  { name: 'places edit', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 5, 5, 5 s)' },
+  { name: 'search', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 13, 10, 4 s)' },
+  { name: 'sources', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 6, 5, 4 s)' },
+  { name: 'move now to map', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 14, 12, 11 s)' },
+  { name: 'close view', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked no text new on Desktop, iPad or iPhone in the whole set on tree 34 at 363cba20 (its step: 20, 10, 8 s)' },
+  { name: 'live medium', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 50, 48, 43 s)' },
+  { name: 'live low', date: 'Dec 7, 2026', proven: '1c3c5613', measure: 'linked the same 23, 23, 23 texts as live high in its first six frames on Desktop, iPad and iPhone in the whole set on tree 34 at 363cba20 (its page: 46, 45, 39 s)' },
 ];
 
 /** The gate's set of a list of steps or of live pages: those not let out. */

@@ -61,9 +61,9 @@ test("approved iPhone 08: the Moon's box is the ball's own outline on all four s
   near(sides(counted), { x0: 86, x1: 304, y0: 370.5, y1: 588.9 }, 1, 'approved iPhone 08');
 });
 
-// The made ball's left and right only. Its wall is lit evenly, so its top and foot have no step along their own rows and are
-// found by what the glass shows inside (the tool's own words of a flat top or foot): 75 and 225 for 70 and 230. That limit
-// stands, and is not this test's.
+// The made ball's left and right. Its wall is lit evenly, so its top and foot have no step along their own rows and were
+// found by what the glass shows inside: 75 and 225 for 70 and 230. THE TOP is mended (below: a top is read down its column);
+// the foot's limit stands, and is not this test's.
 const leftAndRight = (counted, what) => {
   for (const side of ['x0', 'x1']) {
     assert.ok(Math.abs(counted.box[side].at - BALL_BOX[side]) <= 1, `${what}: ${side} is counted ${counted.box[side].at}, the ball's own is ${BALL_BOX[side]} (within 1 px)`);
@@ -74,6 +74,35 @@ const leftAndRight = (counted, what) => {
 test("a made ball with a wall: its left and right are put on the ball's own edge, where the sky ends, though the wall's inner edge is the steeper step", () => {
   leftAndRight(countPixels({ ...made(300, 300, (x, y) => ball(x, y)), seed: null, box: BALL_BOX, set }), 'the made ball');
 });
+
+// THE TOP OF A BALL (Dec 8, 2026, 12:55 PM MT, found on our own drawn Moon: the finder said its Desktop top at 219, where
+// the ball's rim begins at 207). A pixel was loud against its own ROW made soft, and the top of a ball lies along its row:
+// rim beside rim, nothing loud, so the top was found 5 to 12 px inside, by what the glass shows. A top is now read down its
+// COLUMN too. A line of the world (the horizon: loud down its column all along the row, beside the hero as over it) is no
+// top of a hero and stays quiet.
+test("a made ball with a wall: its top is put on the ball's own edge, firm, though its rim is lit evenly along its row", () => {
+  const counted = countPixels({ ...made(300, 300, (x, y) => ball(x, y)), seed: null, box: BALL_BOX, set });
+  assert.ok(Math.abs(counted.box.y0.at - BALL_BOX.y0) <= 1, `the top is counted ${counted.box.y0.at}, the ball's own is ${BALL_BOX.y0} (within 1 px)`);
+  assert.equal(counted.box.y0.why, 'firm');
+  leftAndRight(counted, 'the made ball');
+});
+
+test("a line of the world a little over the ball (a horizon across the whole picture) is not the ball's top", () => {
+  // The sky steps 40 of 255 at row 58, across every column; the ball's top is at 70.
+  const counted = countPixels({ ...made(300, 300, (x, y) => ball(x, y, (sx, sy) => (sy < 58 ? 70 : null))), seed: null, box: BALL_BOX, set });
+  assert.ok(Math.abs(counted.box.y0.at - BALL_BOX.y0) <= 1, `the top is counted ${counted.box.y0.at}, the ball's own is ${BALL_BOX.y0} (within 1 px), the world's line is at 58`);
+  leftAndRight(counted, 'the made ball under a horizon');
+});
+
+// Read by hand on the approved pictures, the mean of the 21 middle columns of the ball: the sky to row 189 and the rim's
+// first row 190 on Desktop (the config's box says 190), the sky to 195 and the rim from 196 on iPad (the config's says 195).
+for (const [layout, top] of [['desktop', 190], ['ipad', 196]]) {
+  test(`approved ${WORD[layout]} 08: the Moon's top is the rim's first row (${top}), firm`, () => {
+    const counted = countPixels({ ...approved(8, layout), seed: null, box: config.camera.screens.moon[layout].box, set });
+    assert.ok(Math.abs(counted.box.y0.at - top) <= 1, `the top is counted ${counted.box.y0.at} (${counted.box.y0.why}), the rim's first row is ${top}`);
+    assert.equal(counted.box.y0.why, 'firm');
+  });
+}
 
 test('a few stars in the sky beside the ball set no side of it', () => {
   const stars = [[62, 150], [58, 121], [241, 170], [64, 180], [238, 131]];
