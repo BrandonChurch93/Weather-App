@@ -8,7 +8,7 @@
 //   3. the source reads a shipped set by the towns and never asks for the whole list on Now, Storm or the Map; Search asks
 //      for the whole list once, however much is typed, and Places asks for it once; a list handed in is the list for all.
 // What the BUILT page asks for is proved on the build: tests/values-built-towns.mjs.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error a plain Node module, the script that writes the file
@@ -138,6 +138,19 @@ describe('the source: a shipped set asks for the towns, and Search and Places fo
       await settle();
       expect(asked.list, route).toBe(1);
     }
+  });
+  it('a picture two readers of a shipped set ask for (the wind\'s: the storm\'s wind and the map\'s words) is asked of the host once', async () => {
+    const pictures: string[] = [];
+    const shippedBytes = async (address: string): Promise<Uint8Array | null> => {
+      pictures.push(address);
+      return existsSync(join(ROOT, address)) ? new Uint8Array(readFileSync(join(ROOT, address))) : null;
+    };
+    const now = at('/?mode=capture');
+    const source = createSource(config, now, { shippedBytes });
+    await source.load(now);
+    expect(source.values(now, INSTANT).get('storm.wind' as never) ?? source.values(at('/storm?mode=capture&place=atlanta-ga'), INSTANT).get('storm.wind' as never)).toBeDefined();
+    expect(pictures.filter((address) => /\/wind[^/]*\.png$/.test(address)).length).toBeGreaterThan(0);
+    expect(pictures.filter((address, n) => pictures.indexOf(address) !== n)).toEqual([]);
   });
   it('a list handed in is the list for a shipped set too: the towns are not asked for', async () => {
     let given = 0;
