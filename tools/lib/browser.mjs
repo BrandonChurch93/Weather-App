@@ -3,8 +3,9 @@
 import { existsSync, readdirSync, createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
-import { extname, join, normalize, resolve } from 'node:path';
+import { extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { chromium } from 'playwright-core';
+import { noteAsked, runName } from './asked.mjs';
 import { watchEnd, withEnd } from './browser-ended.mjs';
 import { watchBuild } from './build-mark.mjs';
 import { ROOT } from './facts.mjs';
@@ -67,13 +68,32 @@ const TYPES = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm',
 };
 
+// What this process's servers of dist/ sent, by path alone, for the log of what the build's pages asked (./asked.mjs,
+// `npm run unasked`): written once, when the process ends, under the run's own words; a run that ends red is entered
+// with its exit code, so a walk that failed is never read as the whole walk. A run stopped by a signal writes nothing.
+const asked = new Set();
+const missing = new Set();
+let noted = false;
+function noteAtEnd() {
+  if (noted) return;
+  noted = true;
+  process.once('exit', (code) => noteAsked(DIST, asked, missing, { run: code === 0 ? runName() : `${runName()} (exit ${code})` }));
+}
+
 /** Serves dist/ on this machine only. Every path that is not a file gets the app, as the host will do. */
 export function serveDist() {
   if (!existsSync(join(DIST, 'index.html'))) throw new Error('dist/ is not built. Run `npm run build` first.');
+  noteAtEnd();
   const server = createServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
     let file = join(DIST, path);
-    if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html');
+    if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) {
+      // A path with a file's ending that the folder does not hold: a page asking for a file that is not shipped.
+      // (/favicon.ico is the browser's own ask where a page names no icon, not a page's.)
+      if (extname(path) !== '' && path !== `${sep}favicon.ico`) missing.add(path.split(sep).join('/').replace(/^\/+/, ''));
+      file = join(DIST, 'index.html');
+    }
+    asked.add(relative(DIST, file).split(sep).join('/'));
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
     createReadStream(file).pipe(response);
   });

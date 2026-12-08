@@ -8,7 +8,7 @@ import type { MotionBars } from '../core/time';
 import { barsOfBeats, beatsOfBars, eventSchedule, eventsAt, type Beats, type EventInstant, type EventLine, type EventName, type EventState, type Share } from './clock';
 import { EVENT_FORMS, KIND_EVENT_LINES, SCREEN_EVENT_LINES, eventForm } from './eventLines';
 import { bowLaunchBeat, type MoveSpec } from './moves';
-import { BOW_FADE_BEATS, MOVE_MEMORY_BARS, REDUCED_COUNT_SHARE, REDUCED_STRENGTH } from './settings';
+import { BOW_FADE_BEATS, MOVE_MEMORY_BARS, OLD_GOES, REDUCED_COUNT_SHARE, REDUCED_STRENGTH } from './settings';
 
 export { EVENT_FORMS, KIND_EVENT_LINES, SCREEN_EVENT_LINES, eventForm };
 
@@ -144,7 +144,11 @@ const strengthOf = (name: EventName, reducedMotion: boolean): number => (reduced
  * out of Now takes the bow away: the event is `leaving`, its share running
  * over the move's first beats (as many as the launch stands before a move's
  * end) and held whole from there to the move's end, so no bow stands over
- * the screen that arrives.
+ * the screen that arrives. A change of kind or of place away from `rainbow`
+ * takes it away the same way (3.6: it leaves by thinning away from its end),
+ * over the travel in which the old sculpture goes (`OLD_GOES`: the move's
+ * first beat on every spec), so no bow stands once its cloud is vapour.
+ * Under reduced motion neither gives an event: the move's fade takes the bow.
  */
 export function bowShootAt(move: EventMove, motionBars: MotionBars): RunningEvent | null {
   // A screen change names its two screens in its spec (`screenMove`), and its reduced form keeps them (`reducedMove`).
@@ -154,9 +158,12 @@ export function bowShootAt(move: EventMove, motionBars: MotionBars): RunningEven
   const intoNow = screens && move.spec.to === 'now';
   const outOfNow = screens && move.spec.from === 'now';
   const leadBeats = move.spec.lengthBeats - bowLaunchBeat(move.spec);
-  if (outOfNow) {
+  // A move that changes the kind or the place away from `rainbow` takes the bow away too, over the travel in which the old sculpture goes.
+  const oldGoes = screens ? undefined : move.spec.travels.find((one) => OLD_GOES.includes(one.name));
+  const kindOut = oldGoes !== undefined && move.fromKind === 'rainbow' && move.toKind !== 'rainbow';
+  if (outOfNow || kindOut) {
     if (move.fromKind !== 'rainbow' || move.reduced || motionBars < move.startBars || motionBars >= move.endBars) return null;
-    const share: Share = Math.min((motionBars - move.startBars) / barsOfBeats(leadBeats), 1);
+    const share: Share = Math.min((motionBars - move.startBars) / barsOfBeats(kindOut ? oldGoes.toBeat : leadBeats), 1);
     return { name: 'bow.shoot', share, startBars: move.startBars, strength: 1, by: 'move', fade: false, on: 'rainbow', leaving: true };
   }
   if (move.toKind !== 'rainbow' || (move.fromKind === 'rainbow' && !intoNow)) return null;

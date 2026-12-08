@@ -246,7 +246,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/weather/shaders.ts",
-      "sha256": "862104b2ff3c8a3525ff5d39245ced8f440915dacb38ad63818b93707979c9f6",
+      "sha256": "327795d80b0526adcf3c3ac70e858a3a7b1acdffdbf98252fbdb43bf80fb185b",
       "says": "The rain model (method part 5). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). Every drop is a slot of one seeded list and a formula of the share of the loop (this file, slots.ts, flight.ts), leaned by the wind (lean.ts); its landings (hits.ts) are the ones the water's rings and crowns start from; a veil of fine rain hangs under the cloud. Not built: beads that gather on the underside before a drop lets go. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -462,7 +462,7 @@
       "unit": "places",
       "state": "built",
       "file": "src/world/land/domes.ts",
-      "sha256": "63b9c79cbcd6fc92bcf2d7a212fb5bbd125c7a9d5cf082a1ae2562f28c7717e4",
+      "sha256": "6ee93e7ef003b0e51cd76245835f2acce8c7df3ca990cf8908d09c970f9ae80c",
       "says": "Places' glass bell jars, one a saved place (MOTION 7.5; approved 16). First making, Dec 7, 2026: the family's lathe by import, dressed by the glass as a thin clear shell, drawn in the sea's image and in the pass over the scene. Not made yet: the drops inside the wall, the mist at the foot."
     },
     {
@@ -670,7 +670,7 @@
       "unit": "snow",
       "state": "built",
       "file": "src/world/water/slush.ts",
-      "sha256": "9c7a11258248cfe4791db4bd3e3648d373ea0212bc811712d182914453ac42bc",
+      "sha256": "d7d9cd1fbbe62c29a801966659d42d4e53a2ed4279c5dcd4ce0fe6de26221985",
       "says": "The pads of slush afloat on the water under the snow (MOTION 3.9: \"pads of slush on blue twilight water\", which \"ride the swell and nudge each other\"). Built, at the plain level, by the water's builder (the lead's word of Dec 6, 2026, 4:52 PM MT: drawn in the sea's pass like the plate, a row of their own, by the picture Snow). It was never a stand-in: nothing stood for it before. The pads are drawn by the sea's own pass (`backgroundFrag` in src/world/water/shaders.ts, with this file's two pieces), with no pass, no target and no body of their own; the pipeline hands the field's place by one uniform (`uSlush`: the x and z of the fall of snow the scene already stages, its width and how far it is here), set in the kind `snow` alone, so a blizzard's sea and every other kind's hold none and their bytes do not move. What is drawn: 24 pads from a whole-number hash (no clock, no random number), most under the cloud and a few far out to the sides; each a low mound met by the eye's own ray, its outline broken by the world's noise at two sizes (a crust of grains), a lit top over a shaded foot, grain and glints, a darker water line, its image drawn out in the water under it, and a ride of its own in whole turns of the loop. What it lacks: a flake that lands and sinks into a pad (the rain's landings are not read); the pads' push against each other (they pass through one another); their ride on the sea's own height (each rides a cycle of its own); the pads seen through the water at their edge; their images broken by the waves; the picture's warm white (the snow takes the frame's light, a share of it taken to its own luma, and the `snow` frame is a deep blue where the picture is a blue dusk: the colour rides the sky's `snow` row and the level `fill` wants one refit when that sky moves); the nearest pads out of focus as in the picture. Pinned by tests/water-slush.test.ts."
     },
     {
