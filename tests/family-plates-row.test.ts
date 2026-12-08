@@ -109,6 +109,38 @@ describe('the plates\' drawer asked by another row\'s name', () => {
     expect(one.info!()).toEqual({ family: ROW, plates: 2, trianglesEach: dressed[0].triangles, drawsEach: 1 });
   });
 
+  it('a caller names its row\'s turn and passes by the frame\'s format (the land\'s dome base, a seam the lead granted Dec 8, 2026, 3:41 and 3:57 AM MT): the drawer turns and draws by it, a thin plate\'s cap kept, and the door dresses the layout\'s every level', () => {
+    const TWO = ['mirror', 'glass'], LAND: Record<string, { plate?: { steps: number; arcSteps: number; rimSteps: number }; platePasses: readonly string[] }> = { high: { platePasses: TWO }, medium: { plate: { steps: 48, arcSteps: 4, rimSteps: 10 }, platePasses: TWO }, low: { plate: { steps: 40, arcSteps: 3, rimSteps: 8 }, platePasses: ['glass'] } };
+    const asked: string[] = [];
+    const costOf = (format: { layout: string; tier: string; capture: boolean }) => { asked.push(`${format.layout}|${format.tier}|${format.capture}`); return format.capture ? LAND.high : LAND[format.tier] ?? LAND.high; };
+    const low = staged(), one = createPlatesDrawer({ renderer } as unknown as Parameters<typeof createPlatesDrawer>[0], ROW, plateAt, costOf);
+    const objects = low.objects.filter((object) => object.part === ROW), near = nearUniforms(), first = plateAt(objects[0], low, objects.length);
+    const walk = (frame: typeof low) => { for (const name of GLASS_PASSES) one.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null, near }, frame, objects, camera: {} as never } as unknown as PartPass); };
+    const at = (tier: string, capture = false) => ({ ...low, format: { ...low.format, tier, capture } }) as typeof low;
+    const turned = (turn: object) => plateMesh(first.widthM, first.thickM, { ...PLATE_THIN, ...turn }).indices.length / 3;
+    // THE DOOR: the frame's own turn first, then the layout's low, medium and high: three turns of the one size of plate, three dresses, asked by the layout the door is handed.
+    expect(one.warmBuffers!(renderer, 'iphone', low)).toBe(false);
+    expect(asked).toEqual(['iphone|low|false', 'iphone|low|false', 'iphone|medium|false', 'iphone|high|false']);
+    expect(dressed.map((dress) => dress.triangles)).toEqual([turned(LAND.low.plate!), turned(LAND.medium.plate!), turned(PLATE_THIN)]);
+    expect(turned(LAND.low.plate!)).toBeLessThan(turned(LAND.medium.plate!)); expect(turned(LAND.medium.plate!)).toBeLessThan(turned(PLATE_THIN));
+    // A turn the caller names keeps the row's cap: the roll at a third of the thickness at every level, never the Week's half rim.
+    for (const dress of dressed) { expect(rollsAt(dress.mesh, first.thickM / 3)).toBe(true); expect(rollsAt(dress.mesh, (first.widthM * PLATE.rimWidthShare) / 2)).toBe(false); }
+    // Asked a second time at 'fill' it makes nothing; and no draw at any level makes a dress: a step of level makes no mesh.
+    expect(one.warmBuffers!(renderer, 'iphone', low, 'fill')).toBe(false);
+    // LOW: the 40 step turn, in the glass pass alone (the mirror out).
+    walk(low);
+    expect(dressed.map((dress) => [dress.draws, [...dress.drawnIn].sort()])).toEqual([[objects.length, ['glass']], [0, []], [0, []]]);
+    // MEDIUM: the 48 step turn, in the mirror and the glass. HIGH: the whole thin turn, in the mirror and the glass. Never the glass's back at any level.
+    walk(at('medium')); walk(at('high'));
+    expect(dressed.map((dress) => [dress.draws, [...dress.drawnIn].sort()])).toEqual([[objects.length, ['glass']], [2 * objects.length, ['glass', 'mirror']], [2 * objects.length, ['glass', 'mirror']]]);
+    // A CAPTURE asks the caller too (the Week's row is whole there by its own table; this row by its caller's word): the high row.
+    asked.length = 0; walk(at('low', true));
+    expect(new Set(asked)).toEqual(new Set(['iphone|low|true']));
+    expect(dressed).toHaveLength(3); expect(dressed[2].draws).toBe(4 * objects.length); expect(dressed[0].draws).toBe(objects.length);
+    for (const dress of dressed) expect(dress.drawnIn.has('glass-back')).toBe(false);
+    expect(GLASS_PASSES as readonly string[]).toContain('glass-back');
+  });
+
   it('the Week\'s own drawer is as it was: its row\'s name and its row\'s cost', () => {
     const frame = staged(), one = createPlatesDrawer({ renderer } as unknown as Parameters<typeof createPlatesDrawer>[0]);
     const objects = frame.objects.filter((object) => object.part === 'platforms'), near = nearUniforms();
