@@ -17,10 +17,11 @@ const OWNS: readonly GlassOwn[] = [
 const ROUTES = [0, 1, 2];
 const BODIES = ['solid', 'shell'] as const;
 
-/** The three places the top's picture stands in a text: its uniforms, the normal's block, the line. */
+/** The four places the top's picture stands in a text: its uniforms, the normal's block, the light's lines, the line. */
 const without = (text: string): string => text
   .replace(/uniform sampler2D uSlabTopNormal[^\n]*\n/, '')
   .replace(/  \{\n    vec2 stUv[\s\S]*?\n  \}\n/, '')
+  .replace(/uniform sampler2D uSlabTopLight[^\n]*\n|  sunNow \*= texture2D\(uSlabTopLight[^\n]*\n|  vec4 stLight = [^\n]*\n  gl_FragColor\.rgb \*= stLight[^\n]*\n/g, '')
   .replace(/  gl_FragColor\.rgb = mix\(gl_FragColor\.rgb, uSlabTopLine[^\n]*\n/, '');
 
 describe('the land\'s seam in the glass: a slab\'s top by picture', () => {
@@ -33,9 +34,9 @@ describe('the land\'s seam in the glass: a slab\'s top by picture', () => {
     for (const split of [false, true]) expect(glassFrag(0, split, 'shell', true, { outlinePx: 1.5, arrival: true })).not.toMatch(/SlabTop|slabTop/);
   });
 
-  it('a body with a picture has the same text and three places more: the uniforms, the normal, the line', () => {
+  it('a body with a picture has the same text and four places more: the uniforms, the normal, the light, the line', () => {
     for (const route of ROUTES) for (const body of BODIES) for (const own of OWNS) {
-      const plain = glassFrag(route, false, body, false, own), pictured = glassFrag(route, false, body, false, { ...own, slabTop: true });
+      const plain = glassFrag(route, false, body, false, own), pictured = glassFrag(route, false, body, false, { ...own, slabTop: true, slabLight: true });
       expect(pictured).not.toBe(plain);
       expect(without(pictured)).toBe(plain);
       expect(pictured.match(/uSlabTopNormal/g)?.length).toBe(2);   // declared once, read once
@@ -70,7 +71,7 @@ describe('the land\'s seam in the glass: a slab\'s top by picture', () => {
   });
 
   it('the line is laid last, over the body\'s colour, and the normal stands before anything reads it', () => {
-    const text = glassFrag(0, false, 'solid', false, { small: true, slabTop: true });
+    const text = glassFrag(0, false, 'solid', false, { small: true, slabTop: true, slabLight: true });
     const main = text.lastIndexOf('void main(){'), normal = text.indexOf('uSlabTopNormal, stUv', main), fresnel = text.indexOf('float ci = max(dot(-V, N), 0.0);', main), line = text.indexOf('uSlabTopLine.rgb', main), out = text.lastIndexOf('gl_FragColor = vec4(col');
     expect(main).toBeGreaterThan(0);
     expect(normal).toBeGreaterThan(main);
