@@ -1,0 +1,68 @@
+// The codes this folder made after the first fifteen (the lead's order of Dec 7, 2026, 8:08 PM MT, 4): each code's one motion at the small size (kit/spec/MOTION.md 4.5) and its count of draws.
+import { describe, expect, it } from 'vitest';
+import { drawsOf, piecesOf, type Moment } from '../src/world/small';
+import { MOTION } from '../src/world/shared/motion';
+import { BLIZZARD, COLD, FOG, GLYPH, HAZE, ICICLES, REDUCED } from '../src/world/small/settings';
+
+const SPAN = 0.02, PX = 25.5, BEATS = MOTION.loopBars * MOTION.beatsPerBar;
+const moment = (loop: number, reduced = false): Moment => ({ loop, px: PX, windMph: null, reduced });
+const piece = (code: string, key: string, where: 'box' | 'ring' = 'box') => piecesOf(code, SPAN, 'small', PX, where)!.find((one) => one.key === key)!;
+
+describe('the small things: the later codes', () => {
+  it('I32 Cold is ONE draw and its one motion is the crystal\'s turn (MOTION 4.5): a sixth of a turn a loop, so the loop closes; still with the reduced-motion word; the liquid stands', () => {
+    expect(drawsOf(piecesOf('I32', SPAN, 'small', PX)!)).toBe(1);
+    const crystal = piece('I32', 'crystal'), liquid = piece('I32', 'liquid');
+    expect([crystal.pose(moment(0))!.turn, crystal.pose(moment(0.5))!.turn, crystal.pose(moment(1))!.turn]).toEqual([0, expect.closeTo(Math.PI / 6, 9), expect.closeTo((2 * Math.PI) / GLYPH.crystal.arms, 9)]);
+    expect(crystal.pose(moment(0.5, true))!.turn).toBe(0);
+    expect([crystal.pose(moment(0.3))!.x, crystal.pose(moment(0.3))!.y]).toEqual([...COLD.crystal.at]);
+    for (const loop of [0.1, 0.37, 0.9]) expect(liquid.lanes!(moment(loop))).toEqual(liquid.lanes!(moment(0)));
+  });
+  it('I24 Freezing rain: five icicles that never move, point down, and ONE bead that runs down them in turn, one icicle a beat (MOTION 4.5), one per 2 beats with the reduced-motion word; the loop closes', () => {
+    const under = piece('I24', 'under'), lanes = (loop: number, reduced = false) => under.lanes!(moment(loop, reduced)), count = ICICLES.at.length;
+    expect([count, lanes(0).length]).toEqual([5, 6]);
+    const frames = BEATS * 60, on: number[] = [];
+    for (let k = 0; k < frames; k++) {
+      const all = lanes(k / frames), bead = all[count];
+      expect(all.slice(0, count)).toEqual(lanes(0).slice(0, count));
+      if (!bead) continue;
+      // The bead stands on its beat's icicle, between that icicle's head and its tip, and nearer the tip the later in the beat.
+      const n = Math.floor(k / 60) % count, [x, head, tall] = ICICLES.at[n];
+      expect([bead.x, bead.y <= head, bead.y >= head - tall], `frame ${k}`).toEqual([x, true, true]);
+      on.push(n);
+    }
+    for (const pose of lanes(0).slice(0, count)) expect(pose!.turn).toBeCloseTo(Math.PI, 9);
+    // Every icicle has the bead in its beats of the loop, and the bead is whole in the middle of a beat.
+    expect([...new Set(on)].sort()).toEqual([0, 1, 2, 3, 4]);
+    expect(lanes(0.5 / BEATS)[count]!.size).toBe(1);
+    // With the reduced-motion word: one beat with the bead, the next without.
+    expect([lanes(0.5 / BEATS, true)[count] !== null, lanes(1.5 / BEATS, true)[count]]).toEqual([true, null]);
+    // On the ring the cloud and its icicles are ONE draw; on the list two.
+    expect([drawsOf(piecesOf('I24', SPAN, 'small', PX, 'ring')!), drawsOf(piecesOf('I24', SPAN, 'small', PX)!)]).toEqual([1, 2]);
+  });
+  it('I21 Blizzard: the cloud and ONE mesh of three ribbons and three flakes that never move; a light runs along each ribbon, 8 passes a loop (MOTION 4.5), the reduced-motion word\'s passes with that word; the loop closes', () => {
+    const ribbons = piece('I21', 'ribbons'), round = (lights: readonly { at: readonly number[]; amount: number }[]) => lights.map((light) => [...light.at, light.amount].map((v) => Math.round(v * 1e9) / 1e9));
+    const lights = (loop: number, reduced = false) => round(ribbons.lights!(moment(loop, reduced)));
+    expect(lights(0.3).length).toBe(BLIZZARD.ribbons.length);
+    // A pass is an eighth of the loop: the lights stand where they stood a pass before, and not where they stood half a pass before; so the loop closes too.
+    for (const loop of [0, 0.21, 0.5]) expect(lights(loop + 1 / BLIZZARD.passes)).toEqual(lights(loop));
+    expect(lights(0.21 + 0.5 / BLIZZARD.passes)).not.toEqual(lights(0.21));
+    expect(lights(1)).toEqual(lights(0));
+    expect(lights(0.21 + 1 / REDUCED.ribbonPasses, true)).toEqual(lights(0.21, true));
+    expect(lights(0.21 + 1 / BLIZZARD.passes, true)).not.toEqual(lights(0.21, true));
+    // The ribbons and the flakes rest: the piece stands in one place at every share of the loop.
+    for (const loop of [0.1, 0.37, 0.9]) expect(ribbons.pose(moment(loop))).toEqual(ribbons.pose(moment(0)));
+    // On the ring the cloud and what is under it are ONE draw; on the list two.
+    expect([drawsOf(piecesOf('I21', SPAN, 'small', PX, 'ring')!), drawsOf(piecesOf('I21', SPAN, 'small', PX)!)]).toEqual([1, 2]);
+  });
+  it('I28 Haze is ONE draw on the list and on the ring: the sun stands still and the two bars before it slide, each opposite to the other, once a loop (MOTION 4.5); half as far with the reduced-motion word; the loop closes', () => {
+    for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I28', SPAN, 'small', PX, where)!), where).toBe(1);
+    const sun = piece('I28', 'sun'), bars = piece('I28', 'bars'), slide = (loop: number, reduced = false) => bars.lanes!(moment(loop, reduced)).map((pose, n) => pose!.x - HAZE.bars[n].x);
+    for (const loop of [0.1, 0.25, 0.9]) expect(sun.pose(moment(loop))).toEqual({ x: HAZE.sunAt[0], y: HAZE.sunAt[1], z: 0, turn: 0, size: 1 });
+    // At a quarter of the loop each bar is at its farthest, the fog's own reach (MOTION 4.4 `bars`), one right and one left; at the loop's ends they are at rest.
+    expect(slide(0.25).map((v) => Math.round(v * 1e9) / 1e9)).toEqual([FOG.slide, -FOG.slide]);
+    for (const loop of [0, 0.5, 1]) for (const v of slide(loop)) expect(v).toBeCloseTo(0, 9);
+    expect(slide(0.25, true)[0]).toBeCloseTo(FOG.slide * REDUCED.barsShare, 9);
+    // The bars stand before the sun's ball, and only their x moves.
+    for (const pose of bars.lanes!(moment(0.3))) expect([pose!.z, pose!.turn, pose!.size]).toEqual([HAZE.before, 0, 1]);
+  });
+});
