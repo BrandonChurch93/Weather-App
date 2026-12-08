@@ -14,7 +14,7 @@ import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, World
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
-  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverPlace, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
+  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, numberPlace, moverPlace, moverSkyFrom, moverSkyNumber, moverStaged, moverStages, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
   lateMet, lateNumbers, lateStaged, lateState, type FallWords, type Late, type LateNumbers,
   FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
@@ -739,7 +739,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       { camera: valued.camera, air: valued.air, objects: [...valued.objects] },
       late.state,
     );
-    return { ...valued, camera: staged.camera, air: staged.air, objects: staged.objects };
+    // The shade of the arrival is the shade of the instant, as in a move (src/scenes/shade.ts, `shadeInMove`): its depth from the state
+    // without its values to the valued state's, by the place a number goes across one move (`numberPlace`).
+    const from = late.without.shade?.depth ?? 0, to = valued.shade?.depth ?? 0;
+    return { ...valued, camera: staged.camera, air: staged.air, objects: staged.objects, shade: shadeInMove(valued.shade ?? late.without.shade, valued.format, staged, from + (to - from) * numberPlace(late.state)) };
   };
 
   /**
