@@ -5,16 +5,25 @@
 // The proof, on the three sizes: the judged still of `week` (config `units[].stills`), drawn as the judged list says, then on the
 // same page the same route under each view of `VIEWS`, then the plain address again: its bytes are the judged still's.
 // Then, on Desktop, a close view and a plain address on one used page, twice (This Week and Now), each against a fresh page.
-// Not an empty proof: each view named draws other bytes than the screen on at least one size, and `closeup` does on Desktop.
+// Not an empty proof: `closeup` draws other bytes than the screen on Desktop. The stand-ins' half is read on a unit that stages a
+// stand-in (`STAGES`), and the file asks the count itself: on that unit's judged Desktop still it reads what the stand-in drawer
+// is handed (the objects of the parts `info().world.last.standInParts` names, which are the list src/world/index.ts hands the
+// drawer), and it FAILS when that is none or when the flagged view draws the screen's own bytes there; the line names the unit and
+// the count. The lead's ruling of Dec 7, 2026, 11:27 PM MT: on This Week the drawer is handed nothing, the flagged view drew
+// the screen's own bytes on all three sizes, and the guard had gone empty unseen. `readout('standins')` is not that count: it is
+// the fixed list of the parts that may be stood in for.
 //
 // Run alone, after a build:  npm run -s build && node tests/address-view.mjs
-// Six pages: three of eight draws, two of one and one of four. MEASURED Dec 6, 2026: see the sheet's section 33. Limit 8 minutes.
+// Seven pages: three of eight draws, one of five, two of one and one of four. MEASURED Dec 7, 2026, 2 cores and SwiftShader:
+// 324.0 s (the six pages of Dec 6, 2026: the sheet's section 33). Limit 8 minutes.
 // Exit 0: every size holds; 1: one does not.
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
 
 const LIMIT_MINUTES = 8;
 const UNIT = 'week';
+/** The unit the stand-ins' half of the guard is read on, on Desktop: one that still stages a stand-in. When it stages none the file fails and says so. */
+const STAGES = 'dust';
 const SIZES = ['desktop', 'ipad', 'iphone'];
 /** The views named in an address between two plain ones: the close view (the film's close shots) and the stand-ins' flagged view. */
 const VIEWS = ['closeup', 'standins'];
@@ -26,20 +35,29 @@ const AFTER_CLOSE = ['/week?size=desktop', '/now?size=desktop'];
 const BAR_READ = 25;
 
 const config = readJson('config/showcase.json');
-const unitOf = (node) => {
-  if (Array.isArray(node)) { for (const one of node) { const found = unitOf(one); if (found) return found; } return null; }
+const unitOf = (node, id) => {
+  if (Array.isArray(node)) { for (const one of node) { const found = unitOf(one, id); if (found) return found; } return null; }
   if (node === null || typeof node !== 'object') return null;
-  if (node.id === UNIT && Array.isArray(node.stills)) return node;
-  for (const key of Object.keys(node)) { const found = unitOf(node[key]); if (found) return found; }
+  if (node.id === id && Array.isArray(node.stills)) return node;
+  for (const key of Object.keys(node)) { const found = unitOf(node[key], id); if (found) return found; }
   return null;
 };
-const unit = unitOf(config);
+const unit = unitOf(config, UNIT);
+const stages = unitOf(config, STAGES);
 const began = Date.now();
 const limit = setTimeout(() => { console.log(`OVER THE LIMIT of ${LIMIT_MINUTES} minutes`); process.exit(3); }, LIMIT_MINUTES * 60 * 1000);
 const draw = async ([address, bars]) => { await window.drawn.setAddress(address, null, bars); return window.drawn.pixelHash(); };
+/** In the page: the objects of the frame drawn last that the stand-in drawer was handed, each as `id (part)`, and the count of all the frame's objects. */
+const handed = (bars) => {
+  const parts = window.drawn.info().world?.last?.standInParts ?? [];
+  const objects = window.drawn.readout('objects', bars);
+  return { handed: objects.filter((one) => parts.includes(one.part)).map((one) => `${one.id} (${one.part})`), objects: objects.length };
+};
 
 let failed = 0;
 const differs = Object.fromEntries(VIEWS.map((view) => [view, []]));
+/** What the stand-ins' half read on `STAGES`: null until its page is drawn. */
+let flagged = null;
 await withApp(async ({ browser, origin }) => {
   for (const size of SIZES) {
     const still = unit.stills.find((one) => one.id === size);
@@ -64,6 +82,32 @@ await withApp(async ({ browser, origin }) => {
     console.log(`${holds ? 'ok  ' : 'FAIL'} ${UNIT} ${size}: judged still ${judged.hash.slice(0, 8)} (frame ${still.frame}, ${judged.bars} bars), the plain address ${first.slice(0, 8)}, ${told.join(', ')}, frame ${still.frame} again ${again.slice(0, 8)}, page errors ${app.errors.length}`);
     await app.close();
   }
+  // The stand-ins' half, on the unit that stages one: its judged Desktop still, what the stand-in drawer is handed on it, then on the
+  // same page the plain address, the flagged view and the plain address again.
+  {
+    const still = stages?.stills.find((one) => one.id === CLOSE_ON) ?? null;
+    if (still === null) {
+      failed += 1;
+      console.log(`FAIL ${STAGES} ${CLOSE_ON}: no judged still of that name in config/showcase.json`);
+    } else {
+      const app = await openCapture(browser, origin, formatFor(config, still.size), still.query ?? '', still.route ?? '');
+      for (const step of still.before ?? []) await app.page.evaluate(([call, args]) => window.drawn[call](...args), [step.call, step.args]);
+      const judged = await app.page.evaluate(async (n) => { await window.drawn.frame(n); return { hash: await window.drawn.pixelHash(), bars: window.drawn.info().motionTime }; }, still.frame);
+      const count = await app.page.evaluate(handed, judged.bars);
+      const plain = `/${still.route || 'now'}?${[still.query, `size=${still.size}`].filter(Boolean).join('&')}`;
+      const hash = (words) => app.page.evaluate(draw, [`${plain}${words}`, judged.bars]);
+      const first = await hash('');
+      const under = await hash('&diag=standins');
+      const underCount = await app.page.evaluate(handed, judged.bars);
+      const after = await hash('');
+      const again = await app.page.evaluate(async (n) => { await window.drawn.frame(n); return window.drawn.pixelHash(); }, still.frame);
+      const holds = first === judged.hash && after === judged.hash && again === judged.hash && app.errors.length === 0;
+      if (!holds) failed += 1;
+      console.log(`${holds ? 'ok  ' : 'FAIL'} ${STAGES} ${CLOSE_ON}: judged still ${judged.hash.slice(0, 8)} (frame ${still.frame}, ${judged.bars} bars), the plain address ${plain} ${first.slice(0, 8)}, under standins ${under.slice(0, 8)}, plain after it ${after.slice(0, 8)}, frame ${still.frame} again ${again.slice(0, 8)}, page errors ${app.errors.length}`);
+      flagged = { ...count, under: underCount.handed.length, differs: under !== judged.hash, frame: still.frame };
+      await app.close();
+    }
+  }
   // The film's measure (the lead's order of Dec 6, 2026, 6:51 AM MT): the recording page draws close views before its first shot, and
   // every plain Desktop frame after them kept the close view. So: on one used page a close view and then a plain address, twice
   // (This Week, then Desktop Now), each byte for byte the same address on a page of its own that never drew a close view.
@@ -86,10 +130,18 @@ await withApp(async ({ browser, origin }) => {
   await used.close();
 });
 clearTimeout(limit);
-for (const view of VIEWS) {
-  const empty = differs[view].length === 0 || (view === 'closeup' && !differs[view].includes(CLOSE_ON));
+{
+  const empty = !differs.closeup.includes(CLOSE_ON);
   if (empty) failed += 1;
-  console.log(`${empty ? 'FAIL' : 'ok  '} diag=${view} draws other bytes than the screen on: ${differs[view].join(', ') || 'no size'}`);
+  console.log(`${empty ? 'FAIL' : 'ok  '} diag=closeup draws other bytes than the screen of ${UNIT} on: ${differs.closeup.join(', ') || 'no size'}`);
+}
+{
+  // Not asked of This Week: the count is asked of the unit named, and none handed is a failure said with the unit and the count.
+  const empty = flagged === null || flagged.handed.length === 0 || flagged.under === 0 || !flagged.differs;
+  if (empty) failed += 1;
+  console.log(flagged === null
+    ? `FAIL diag=standins on ${STAGES} ${CLOSE_ON}: not read`
+    : `${empty ? 'FAIL' : 'ok  '} diag=standins on ${STAGES} ${CLOSE_ON} (frame ${flagged.frame}): the stand-in drawer is handed ${flagged.handed.length} of ${flagged.objects} objects${flagged.handed.length > 0 ? ` (${flagged.handed.join(', ')})` : ''}, ${flagged.under} under the flagged view, which draws ${flagged.differs ? 'other bytes than the screen' : 'THE SCREEN\'S OWN BYTES'}${flagged.handed.length === 0 ? `: ${STAGES} stages no stand-in, the guard is empty` : ''}`);
 }
 console.log(failed === 0 ? `PASSED in ${((Date.now() - began) / 1000).toFixed(1)} s` : `${failed} do not hold`);
 process.exit(failed === 0 ? 0 : 1);
