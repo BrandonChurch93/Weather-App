@@ -142,7 +142,8 @@ export interface Pipeline {
   warm?(kind?: string): boolean;
   /** The rings' stamp, where nothing is seen: the target the parts' doors are met with (FramePipeline.doorTarget). */
   doorTarget?: THREE.WebGLRenderTarget;
-  dispose(): void;
+  /** Lets everything go. `false`: the targets and the publish alone, the first of two steps; `true`: the rest, the last. */
+  dispose(last?: boolean): void;
   info(): Record<string, unknown>;
   slotList(): Slot[];
 }
@@ -1144,17 +1145,22 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // Readout for the tests of MOTION 2.1: the slot list as numbers.
   function slotList(): Slot[] { return slots.list; }
 
-  function dispose() {
-    [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat()].forEach((t) => t.dispose());
-    [rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());
-    [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, glitterMat, bowMat, copyMat, postMat, rawMat, cutMat, blurMat].forEach((m) => m.dispose());
-    [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
-    noise.dispose();
-    bolt.dispose();
-    snowCap?.dispose(); backCloud?.dispose();
-    (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
-    pano.dispose();
-    publishGlass(renderer, null);
+  // In two steps where the seam asks (a step of layout): first everything but the materials (the targets, which follow
+  // the layout, the buffers, the pictures, the parts' and the sky's own, and the publish); last the materials alone
+  // (every one `mat` made), at the step after or with the seam, so the card finds every text the next pipeline shares
+  // standing and links none of them again. With no word: both at once.
+  function dispose(last?: boolean) {
+    if (last !== true) {
+      [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat(), rtVapourHalf, rtVapourKey].forEach((t) => t?.dispose());
+      [...[...cloudBy.values()].map((m) => m.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), ringGeo, glitterGeo, quad, unit, cyl, crownBase].forEach((g) => g?.dispose());
+      noise.dispose();
+      bolt.dispose();
+      snowCap?.dispose(); backCloud?.dispose();
+      (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
+      pano.dispose();
+      publishGlass(renderer, null); // in the first step: the next pipeline publishes its own at its door and its frame
+    }
+    if (last !== false) ownMats.forEach((m) => m.dispose());
   }
   // What a step of level or a change of weather would otherwise hand the card in a frame goes with the pipeline: the
   // coarser mesh, every run of the fall and the water's glitter (drawn only under a sun's ball) and its rings (stamped only where rain lands), each drawn once where nothing is seen (the rings' stamp, cleared after and
@@ -1237,11 +1243,15 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
   let inner: Pipeline | null = null;
   let key = '';
   let madeCount = 0; // how many pipelines this seam has made: 1 through a size move, a move of the sculpture's box and a change of route
+  // The pipeline a step of layout left: all but its materials is let go before the next is made, its materials at the
+  // step after or with the seam, so every text the two share stays linked through the step.
+  let old: Pipeline | null = null;
+  const drop = (): void => { old?.dispose(true); old = null; };
   // The pipeline of a frame's format: made where none stands for it, then set to the frame's level and size.
   const stand = (f: WorldFrame['format']): Pipeline => {
     const made = madeFor(f), level = f.tier === 'final' ? 'high' : f.tier;
     if (!inner || made !== key) {
-      inner?.dispose();
+      drop(); inner?.dispose(false); old = inner;
       inner = make({
         renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
         layout: f.layout, level, capture: f.capture, heightM: fitStartHeightM(context.config as unknown as PipelineConfig),
@@ -1261,7 +1271,7 @@ export function createFramePipeline(context: PartContext, make: (opts: PipelineO
     warm: (frame) => stand(frame.format).warm?.(frame.air.kind ?? undefined) === true,
     doorTarget: (frame) => stand(frame.format).doorTarget ?? null,
     info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
-    dispose() { inner?.dispose(); inner = null; key = ''; },
+    dispose() { drop(); inner?.dispose(); inner = null; key = ''; },
   };
 }
 
