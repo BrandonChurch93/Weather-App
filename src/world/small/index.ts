@@ -25,7 +25,7 @@ import { compassNeedleMesh, eyeMesh, glyphBoltMesh, hailBallMesh, handMesh, laye
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, moonBarMesh, pinMesh, pinOutline, searchMesh, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMesh, crescentMiddle, domeMesh, plateMesh, tearMesh, tube, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { swingDeg, turnOf, waveOf, arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, floored, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { ARRIVAL, BOX_DISTANCE_M, CLOUDY, FLAKE, UNDER, NIGHT_LINE, RING_PASSES, EDGE_RING_PX, ICE, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, GLYPH, HELD_GLYPH_PLACES, GLYPH_LAB, GLYPH_LAB_VIEW, GLYPH_NAMES, MOONRISE, ONE_DRAW, PIN, SEARCH, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, COLD, ICICLES, BLIZZARD, LIST_CLOUD, CLEAR_CLOUD, MIRRORED, OFF_VIEW, DOOR, MOON, MOON_SHAPES, RING_SHARE, RING_JOIN, RING_LOW, RING_STAR_SMALL, RING_STAR_SMALL_LOOK, RING_SUN, type RingSunLook, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -195,7 +195,7 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
   return joined ? withCloud(made, spanM, scale) : made;
 }
 /** The family's rain cloud alone at this size (hail's, the cloudy hour's): its own piece in its own dress, `times` the span and `up` shares of the span higher. `whole`: the cloud is the whole icon, so `up` is from the icon's middle, not from the rain hour's place, and the light slides in it (MOTION 4.5, I05). */
-const cloudAlone = (spanM: number, scale: Scale, px: number, where: Where, times: number, up: number, whole = false): Piece[] => familyPieces('I12', spanM * times, scale, px, where, false, whole).filter((piece) => piece.key === 'cloud').map((piece): Piece => ({ ...piece, pose: (moment) => { const q = piece.pose(moment); return q && { ...q, x: q.x * times, y: (whole ? 0 : q.y * times) + up }; } }));
+const cloudAlone = (spanM: number, scale: Scale, px: number, where: Where, times: number, up: number, whole = false, x = 0): Piece[] => familyPieces('I12', spanM * times, scale, px, where, false, whole).filter((piece) => piece.key === 'cloud').map((piece): Piece => ({ ...piece, pose: (moment) => { const q = piece.pose(moment); return q && { ...q, x: q.x * times + x, y: (whole ? 0 : q.y * times) + up }; } }));
 /**
  * The ring's cloud and its weather as ONE draw (kit/FAULTS.md 163; the lead's order of Dec 7, 2026, 2:05 AM MT, 3c; ./join.ts): drops, a bolt or bars wear the
  * cloud's glass, each by its share of the cloud's pale mass and of its colour (settings: RING_JOIN), and their lights are the body's, in the cloud's lights' colour.
@@ -306,14 +306,12 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
     ];
     return ringJoined ? withCloud(fog, spanM, scale) : fog;
   }
-  if (code === 'wind' || code === 'I25') {
-    // The light that runs along each ribbon (MOTION 4.4 `ribbons`): a short band inside the glass, a ribbon a light.
-    const paths = WIND.ribbons.map((_, index) => ribbonPath(index));
-    return [lit({ key: 'ribbons', mesh: () => windMesh(spanM), dress: pale, pose: still() }, (moment) => paths.map((path, index) => {
-      const c = crossingOn(path, moment.loop, moment.reduced ? REDUCED.ribbonPasses : ribbonPasses(moment.windMph), index * WIND.lag);
-      return glint(spanM, px, GLEAM.wind, c.at[0], c.at[1], c.size, c.way);
-    }))];
-  }
+  // The light that runs along each ribbon (MOTION 4.4 `ribbons`): a short band inside the glass, a ribbon a light, `passes` times a loop. `low`: where the ribbons' piece stands under the icon's middle (the lights are in the piece's own space).
+  const runs = (paths: readonly Point[][], passes: (moment: Moment) => number, low = 0) => (moment: Moment): GlassInnerLight[] => paths.map((path, index) => {
+    const c = crossingOn(path, moment.loop, moment.reduced ? REDUCED.ribbonPasses : passes(moment), index * WIND.lag);
+    return glint(spanM, px, GLEAM.wind, c.at[0], c.at[1] - low, c.size, c.way);
+  });
+  if (code === 'wind' || code === 'I25') return [lit({ key: 'ribbons', mesh: () => windMesh(spanM), dress: pale, pose: still() }, runs(WIND.ribbons.map((_, index) => ribbonPath(index)), (moment) => ribbonPasses(moment.windMph)))];
   if (code === 'drop') {
     return [lit({ key: 'drop', mesh: () => dropBodyMesh(spanM), dress: pearlDress(scale, spanM * DROP.widest, DROP_LIGHT, [[DROP_LIGHT.at[0] * spanM, DROP_LIGHT.at[1] * spanM]]), pose: still() }, (moment) => {
       const c = crossingOn([DROP.from, DROP.to], moment.loop, DROP.passes);
@@ -489,6 +487,15 @@ function piecesMade(code: string, spanM: number, scale: Scale, px: number, where
         const turn = turnOf(moment.loop, I.at.length, moment.reduced === true), p = I.at[turn.index], size = Math.min(1, turn.along / TEAR.appear) * fadeAtFoot(turn.along);
         return [...I.at.map(([x, y, tall]) => at(x, y - tall / 2, 0, 180)), p && size > 0 ? { ...at(p[0], p[1] - p[2] * turn.along, I.before), size } : null];
       } },
+    ];
+    return where === 'ring' ? withCloud(made, spanM, scale) : made;
+  }
+  if (code === 'I21') {
+    // Blizzard (settings: BLIZZARD; MOTION 4.5, I21, small: light runs along the ribbons): the cloud, and under it the three ribbons and the three flakes, a flake three tubes across one another, merged as one mesh (a mesh of pieces holds eight at most); on the ring ONE draw with the cloud (settings: RING_JOIN.looks), pale by one mass of its own at the piece's place, `low` under the icon's middle, so the mass stands under the cloud and not in it.
+    const B = BLIZZARD, paths = B.ribbons.map((r) => ribbonPath(0, r));
+    const made: Piece[] = [
+      ...cloudAlone(spanM, scale, px, where, B.cloud, B.up, true, B.x),
+      lit({ key: 'ribbons', mesh: () => merge([...paths, ...B.flakes.flatMap((f) => [30, 90, 150].map((deg): Point[] => [-1, 1].map((way): Point => [f[0] + way * f[2] * Math.cos(deg * RAD), f[1] + way * f[2] * Math.sin(deg * RAD)])))].map((path, n) => tube(path.map((p): Point => [p[0] * spanM, (p[1] - B.low) * spanM]), spanM * (n < paths.length ? B.tube : B.flakeTube), B.sides))), dress: pale, pose: still(0, B.low) }, runs(paths, () => B.passes, B.low)),
     ];
     return where === 'ring' ? withCloud(made, spanM, scale) : made;
   }

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { COLD, GLYPH, ICICLES } from '../src/world/small/settings';
+import { BLIZZARD, COLD, GLYPH, ICICLES, REDUCED } from '../src/world/small/settings';
 
 const SPAN = 0.02, PX = 25.5, BEATS = MOTION.loopBars * MOTION.beatsPerBar;
 const moment = (loop: number, reduced = false): Moment => ({ loop, px: PX, windMph: null, reduced });
@@ -38,5 +38,20 @@ describe('the small things: the later codes', () => {
     expect([lanes(0.5 / BEATS, true)[count] !== null, lanes(1.5 / BEATS, true)[count]]).toEqual([true, null]);
     // On the ring the cloud and its icicles are ONE draw; on the list two.
     expect([drawsOf(piecesOf('I24', SPAN, 'small', PX, 'ring')!), drawsOf(piecesOf('I24', SPAN, 'small', PX)!)]).toEqual([1, 2]);
+  });
+  it('I21 Blizzard: the cloud and ONE mesh of three ribbons and three flakes that never move; a light runs along each ribbon, 8 passes a loop (MOTION 4.5), the reduced-motion word\'s passes with that word; the loop closes', () => {
+    const ribbons = piece('I21', 'ribbons'), round = (lights: readonly { at: readonly number[]; amount: number }[]) => lights.map((light) => [...light.at, light.amount].map((v) => Math.round(v * 1e9) / 1e9));
+    const lights = (loop: number, reduced = false) => round(ribbons.lights!(moment(loop, reduced)));
+    expect(lights(0.3).length).toBe(BLIZZARD.ribbons.length);
+    // A pass is an eighth of the loop: the lights stand where they stood a pass before, and not where they stood half a pass before; so the loop closes too.
+    for (const loop of [0, 0.21, 0.5]) expect(lights(loop + 1 / BLIZZARD.passes)).toEqual(lights(loop));
+    expect(lights(0.21 + 0.5 / BLIZZARD.passes)).not.toEqual(lights(0.21));
+    expect(lights(1)).toEqual(lights(0));
+    expect(lights(0.21 + 1 / REDUCED.ribbonPasses, true)).toEqual(lights(0.21, true));
+    expect(lights(0.21 + 1 / BLIZZARD.passes, true)).not.toEqual(lights(0.21, true));
+    // The ribbons and the flakes rest: the piece stands in one place at every share of the loop.
+    for (const loop of [0.1, 0.37, 0.9]) expect(ribbons.pose(moment(loop))).toEqual(ribbons.pose(moment(0)));
+    // On the ring the cloud and what is under it are ONE draw; on the list two.
+    expect([drawsOf(piecesOf('I21', SPAN, 'small', PX, 'ring')!), drawsOf(piecesOf('I21', SPAN, 'small', PX)!)]).toEqual([1, 2]);
   });
 });

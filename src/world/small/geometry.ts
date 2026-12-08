@@ -321,14 +321,14 @@ function roundStar(spanM: number, shape: StarShape): FamilyMesh {
 /** The round star's tip, a share of its widest (a point of no width has no face to light), and how far its section is pressed toward the camera. */
 const STAR_TIP = 0.12, STAR_FLAT = 0.8;
 
-/** One wind ribbon's path, shares of the span: a straight run from its tail, then a curl that winds inward. */
-export function ribbonPath(index: number): Point[] {
-  const r = WIND.ribbons[index], out: Point[] = [];
-  for (let k = 0; k < 5; k++) out.push([r.tail[0] + ((r.end[0] - r.tail[0]) * k) / 5, r.tail[1]]);
-  const way = r.up ? 1 : -1, cy = r.end[1] + way * r.r0;
+/** One wind ribbon's path, shares of the span: a straight run from its tail to its end, then a curl that winds inward from the run's own way. `r`: a ribbon of another table (settings: BLIZZARD), whose run may lean; left out, the wind's by `index`. */
+export function ribbonPath(index: number, r: { readonly tail: Point; readonly end: Point; readonly r0: number; readonly r1: number; readonly up: boolean } = WIND.ribbons[index]): Point[] {
+  const out: Point[] = [], dx = r.end[0] - r.tail[0], dy = r.end[1] - r.tail[1], lean = Math.atan2(dy, dx);
+  for (let k = 0; k < 5; k++) out.push([r.tail[0] + (dx * k) / 5, r.tail[1] + (dy * k) / 5]);
+  const way = r.up ? 1 : -1, cx = r.end[0] - way * r.r0 * Math.sin(lean), cy = r.end[1] + way * r.r0 * Math.cos(lean);
   for (let k = 0; k <= WIND.curlSteps; k++) {
-    const u = k / WIND.curlSteps, a = way * (-Math.PI / 2 + TURN * WIND.curlTurn * u), rad = r.r0 + (r.r1 - r.r0) * u;
-    out.push([r.end[0] + rad * Math.cos(a), cy + rad * Math.sin(a)]);
+    const u = k / WIND.curlSteps, a = lean + way * (-Math.PI / 2 + TURN * WIND.curlTurn * u), rad = r.r0 + (r.r1 - r.r0) * u;
+    out.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)]);
   }
   return out;
 }
