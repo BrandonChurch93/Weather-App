@@ -218,20 +218,20 @@ describe('the land\'s door behind the preloader', () => {
     // The dress's door: the body's two dresses and the two holders met until each says no more, three programs each.
     expect(made.programs - programs).toBe(12);
     console.log(`the Storm's door on iPhone: ${door.calls} calls, the longest ${door.longestMs.toFixed(1)} ms (call ${door.longestAt})`);
-    const cuts = new Set(Object.values(STORM_SLAB.byLevel).map((level) => level.lineCuts)).size;
     // The holders (kept for the drawer's life): two dresses, and a body of one ribbon for each of the four kinds of line.
+    // The body's own lines: four bodies, the valleys' and their light side's each ONE for every level's cuts (kit/FAULTS.md 149).
     expect(made.dresses - dresses).toBe(4);
-    expect(made.lines - lines).toBe(2 * cuts + 6);
+    expect(made.lines - lines).toBe(4 + 4);
     // Every body of lines was met by the door, each once.
-    expect(made.warmed - warmed).toBe(2 * cuts + 6);
-    expect(door.calls).toBeGreaterThan(2 * cuts + 2 + 40);
+    expect(made.warmed - warmed).toBe(4 + 4);
+    expect(door.calls).toBeGreaterThan(4 + 40);
     for (const tier of ['high', 'medium', 'low']) {
       const seen: number[] = [];
       for (const name of ['a', 'b', 'c']) drawer.draw({ name, objects: [slab], frame: { format: { capture: false, pixelRatio: 1, layout: 'iphone', tier }, motionBars: 10 }, seen, camera: null } as never);
       expect(seen.length).toBe(3);
     }
     expect(made.dresses - dresses).toBe(4);
-    expect(made.lines - lines).toBe(2 * cuts + 6);
+    expect(made.lines - lines).toBe(4 + 4);
     // THE DOOR'S OWN MAKING (as the Map's): at a new layout, a live frame between every two calls whose slab is in a
     // move (another box each frame, so another body than the door's): the door ends, in no more calls than alone.
     const moved = (call: number): void => {
