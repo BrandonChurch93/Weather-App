@@ -223,7 +223,8 @@ describe('the soft shade: the chunk and its model', () => {
     // The caller's one line (the lead's ruling of 10:05 AM MT, Dec 6, 2026) hands the frame's shade to the sky's setter.
     // The sea is the water's to shade (the ruling of 11:40 AM MT, Dec 6, 2026): the sky puts no line in the water's file. The fit
     // of the field's numbers stands in the sky's own shade.ts.
-    expect(readers.map(({ path }) => path).sort()).toEqual(['src/world/pipeline.ts', 'src/world/sky/index.ts', 'src/world/sky/panorama.ts', 'src/world/sky/shade.ts', 'src/world/sky/shaders.ts', 'src/world/water/shaders.ts']);
+    // The pads of slush read where the type stands through shadeStandsAt, imported and never written (the lead's ruling of 8:29 AM MT, Dec 8, 2026).
+    expect(readers.map(({ path }) => path).sort()).toEqual(['src/world/pipeline.ts', 'src/world/sky/index.ts', 'src/world/sky/panorama.ts', 'src/world/sky/shade.ts', 'src/world/sky/shaders.ts', 'src/world/water/shaders.ts', 'src/world/water/slush.ts']);
   });
 });
 

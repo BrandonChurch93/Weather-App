@@ -80,6 +80,12 @@ export const SKY_CROSS_MOVES: readonly string[] = ['kind-to-kind', 'place-to-pla
  * world draws the two skies of `skyFrom` and mixes them (the world's half of O27).
  */
 export const SKY_CROSSES_OVER = false;
+/**
+ * The travels by which a move takes the old sculpture away (kit/spec/MOTION.md, 9.3: a kind change clouds its glass over, a
+ * place change slides it off). A bow that leaves with its sculpture thins away over that travel (3.6; ruled by the lead at
+ * 9:34 AM MT of December 8).
+ */
+export const OLD_GOES: readonly string[] = ['old-glass-clouds-over', 'old-sculpture-slides-off'];
 /** Reduced motion: every move is a 1-beat fade. kit/spec/MOTION.md, 9.2. */
 export const REDUCED_FADE_BEATS = 1;
 /** In a move of 4 beats or more the bow launches 2 beats before the end. kit/spec/MOTION.md, the ruling after 9.7. */
