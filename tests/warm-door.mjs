@@ -65,12 +65,12 @@ const LIVE_SLICE_MS = 4;
 /**
  * The scenes a capture page of `/now` goes on to after its first frame (the runtime's `setAddress`: an address, the
  * address's own world time, a motion time in bars), each a screen that draws parts the first list of `/now` does not
- * hold. `checked`: its three lines are checks. Not checked: a READING beside them, logged (the lead's word of Dec 7,
- * 2026, 7:52 PM MT: `/map` joins the check when its pixels are equal on the three sizes). MEASURED Dec 7, 2026: the
+ * hold. `checked`: its three lines are checks. Not checked: a READING beside them, logged. `/map` joined the check on
+ * the lead's word of Dec 7, 2026, 9:01 PM MT, its pixels equal on the three sizes. MEASURED Dec 7, 2026: the
  * film's own frames never left the first scene on this page (no cue sheet is set, so `frame(n)` only moves the bar:
  * frames 0 to 2400 by hundreds drew the same six parts, all listed), so the five frames this once walked proved nothing.
  */
-const NEXT_SCENES = [{ address: '/storm', checked: true }, { address: '/map', checked: false }];
+const NEXT_SCENES = [{ address: '/storm', checked: true }, { address: '/map', checked: true }];
 /** The motion time the next scene is put at, bars: the same on the page going on and on the fresh one. */
 const NEXT_BARS = 8;
 /** `made-early`: the frames drawn at rest on a screen of the walk before its counts are read. */
