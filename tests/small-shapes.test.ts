@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
 import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, gaugeOutline, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, tearMesh, tube, windMesh } from '../src/world/small/geometry';
-import { clearDress, drawsOf, isStandIn, piecesOf, type Moment } from '../src/world/small';
+import { clearDress, drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { iconPieces } from '../src/world/family';
 import { gaugePlateMesh } from '../src/world/small/glyphs';
 import { crescentMake } from '../src/world/small/moon';
@@ -45,7 +45,7 @@ describe('the small things: shapes', () => {
       expect(to[0]).toBeCloseTo(end[0], 9); expect(to[1]).toBeCloseTo(end[1], 9);
     });
   });
-  it('every code this piece draws has pieces at both scales; an icon code not made has the stand-in body (tests/small-standin.test.ts), any other name none', () => {
+  it('every code this piece draws has pieces at both scales; a name that is no made code has none (tests/small-standin.test.ts)', () => {
     for (const code of DRAWN_CODES) for (const scale of ['small', 'medium'] as Scale[]) {
       const pieces = piecesOf(code, SPAN, scale, scale === 'small' ? 30 : 96);
       expect(pieces, code).not.toBeNull();
@@ -53,7 +53,7 @@ describe('the small things: shapes', () => {
       // At 48 CSS px and under the glass is light (ruling D77).
       for (const piece of pieces!) expect(piece.dress.grade).toBe(scale === 'small' ? 'light' : 'full');
     }
-    expect(piecesOf('I35', SPAN, 'small', 30)?.map((piece) => piece.key)).toEqual(['not-made']);
+    expect(piecesOf('I40', SPAN, 'small', 30)).toBeNull();
     expect(piecesOf('no-such-glyph', SPAN, 'small', 20)).toBeNull();
   });
   it('the ten boxes of Desktop Now are small, and every one has a code this piece draws', () => {
@@ -280,7 +280,7 @@ describe('the small things: shapes', () => {
     const rest = { loop: 0, px: 30, windMph: 0 } as Moment;
     for (const [where, scale, px] of [['box', 'small', 30], ['ring', 'small', 30], ['ring', 'medium', 96]] as const) {
       const own = piecesOf('I05', SPAN, scale, px, where)!, rain = piecesOf('I12', SPAN, scale, px, where)!.find((one) => one.key === 'cloud')!, at = own[0].pose(rest)!, theirs = rain.pose(rest)!;
-      expect([own.map((one) => one.key), drawsOf(own), isStandIn('I05')], where).toEqual([['cloud'], 1, false]);
+      expect([own.map((one) => one.key), drawsOf(own)], where).toEqual([['cloud'], 1]);
       expect([own[0].mesh().positions, own[0].dress], where).toEqual([rain.mesh().positions, rain.dress]);
       expect([at.x, at.y, at.z], where).toEqual([theirs.x * CLOUDY.cloud, CLOUDY.cloudUp, theirs.z]);
     }
@@ -290,7 +290,7 @@ describe('the small things: shapes', () => {
       // (A row that names `first` has that piece before its cloud, a draw of its own: tests/small-codes.test.ts reads it; here the cloud and the things alone.)
       const own = piecesOf(code, SPAN, scale, px, where)!.slice('first' in U ? 1 : 0), rain = piecesOf('I12', SPAN * U.cloud, scale, px, where)!.find((one) => one.key === 'cloud')!, under = own[1];
       const at = (loop: number, reduced = false) => under.lanes!({ loop, px, windMph: 0, reduced } as Moment), cloudAt = own[0].pose({ loop: 0, px, windMph: 0 } as Moment)!;
-      expect([own.map((one) => one.key), drawsOf(own), isStandIn(code)], code).toEqual([['cloud', 'under'], where === 'ring' ? 1 : 2, false]);
+      expect([own.map((one) => one.key), drawsOf(own)], code).toEqual([['cloud', 'under'], where === 'ring' ? 1 : 2]);
       // The cloud is the rain hour's at the cut's width and height; at the small scale the whole thing keeps the table's count for a Small thing (kit/03-METHOD.md: 1,200 triangles).
       expect([own[0].mesh().positions, cloudAt.y], code).toEqual([rain.mesh().positions, U.up]);
       if (scale === 'small') expect(own.reduce((sum, one) => sum + one.mesh().indices.length / 3, 0), code).toBeLessThanOrEqual(1200);
