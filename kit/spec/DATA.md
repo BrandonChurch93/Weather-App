@@ -328,6 +328,7 @@ Test: for each row, a fixture that meets the condition yields the sentence exact
 | `warning.text`, `warning.hazard`, `warning.source`, `warning.impact`, `warning.action`, `warning.path`, `warning.office`, `warning.issued` | warning text: opening sentence; hazard; source; impact; what to do; in the path; issuing office; issue time (3.9) |
 | `storm.wind` | wind at the storm's place: speed, gust and direction (3.9). SCREENS.md has no name for it, since it is not shown as type; `kit/spec/MOTION.md` 8.3 uses it for the lean of the storm's rain |
 | `places.headline`, `places.line` | summary headline and line across saved places (3.10) |
+| `place[<id>].<name>` | a saved place's own value by the place's id, whichever place is in view: any name of this table read for that place, as `place[denver-co].now.icon` (the domes of Places read each place's own `now.icon` so). No request is added: the value is read from the sets the page already holds (`src/data/load.ts`; `tests/values-place-by-id.test.ts`). SCREENS.md has no name for it, since it is not shown as type |
 
 A name in SCREENS.md that is not in this table is matched by its meaning; if none of the values above fits, it is absent and its slot hides, and the build lists it in its next status.
 
