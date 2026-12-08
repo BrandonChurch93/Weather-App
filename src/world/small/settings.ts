@@ -183,7 +183,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'I16', 'I31', 'I04', 'I02', 'I36', 'I33', 'I35', 'I18', 'I19', 'I26', 'I37', 'I38', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'I14', 'I15', 'I16', 'I31', 'I04', 'I02', 'I36', 'I33', 'I35', 'I18', 'I19', 'I26', 'I37', 'I38', 'I10', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -432,6 +432,15 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * NOT the picture's: the bolt is a flat white body where the cut's is clear glass with a bright rim, upright where the cut's leans, and smaller than I19's cut's; I19's moon is a pale flat crescent
  * where the cut's is clear glass with a bright rim (joined it wears the pale mass; alone and clear it read thin and dark at the list's size), its lean SHOWER_MOON's 17.7 degrees where this cut's is
  * about 12; the sun and the moon are drawn AFTER the cloud, so nothing of them shows through the cloud's glass where the cut lets the sun's amber through.
+ * THE NIGHT'S TWO are rows of this table too. Mostly cloudy night (I10, Free mostly-cloudy-night; first made Dec 8, 2026, 3:53 to 4:05 AM MT, the twenty-third of the 24; MOTION 4.5, small: light
+ * slides in the cloud): the moon and cloud hour's own moon (I09's first piece, the list's and the ring's each as that hour has it) at rest behind the cloudy hour's cloud. MEASURED with the storms'
+ * tool: the cut's moon's outer limb a circle of 0.212 about (0.280, 0.143), its box x 0.068 to 0.493, y -0.069 to 0.359, its horns' line about 28 degrees off the upright; its cloud x -0.502 to
+ * 0.49, y -0.357 to about 0.225. Ours by the meshes' boxes (read in a scratch test, shares of the span): the ring's moon x 0.079 to 0.502, y -0.072 to 0.376; the list's x 0.055 to 0.398, y -0.09
+ * to 0.325 (the list's moon is another shape than the ring's, taller than wide, and one row holds one size: it stands about 0.05 left of the cut's); the cloud x -0.515 to 0.495 on the list, -0.501
+ * to 0.489 on the ring. The showers' moon (`crescent`) was tried first at the cut's circle: on the ring it wears the list's clear glass and stood darker than the ring's own moons: not taken.
+ * LOOKED AT on the full moon's night (`view=now&kind=full_moon&time=23:00`, frame 630, every I39 drawn as the code; Desktop list 51 px, the iPhone ring's middle hour 112 px, beside the cut).
+ * NOT the picture's: at that hour the moon is dark glass with a thin line (a moon's own light is shown by the hour's share, ./ownlight.ts; I06 itself draws so on that page) where the cut's is
+ * clear glass with a bright warm rim; on the list hardly more than a horn's tip shows over the cloud; the cloud is the matte cloud of the other codes.
  * MEASURED with the same tool (alpha 128 and over by rows 24 px apart, and circles through the outline by RANSAC at 1.5 px for the moon; 1 span 426 px, from the icon's middle): thunder-sun's cloud
  * x -0.46 to 0.37, top 0.33, foot -0.16; its sun's ball about (0.168, 0.248), radius 0.16; its bolt x -0.176 to 0.05, y -0.16 to -0.514. thunder-night's cloud x -0.458 to 0.30, top about 0.35,
  * foot -0.09; its moon's outer limb a circle of 0.224 about (0.254, 0.289), the inner 0.168 to 0.180 about (0.39, 0.32); its bolt x -0.188 to 0.021 at its widest, down to -0.514.
@@ -441,6 +450,7 @@ export const SUN_BEHIND = {
   I02: { first: ['I03', 1.34, -0.173, -0.124, -0.02], cloud: 0.627, up: -0.258, x: -0.2 },
   I18: { first: ['I03', 0.78, 0.035, 0.17, -0.095], cloud: 0.83, up: 0.085, x: -0.045, bolt: [0.85, -0.063, -0.327], frost: 0.1 },
   I19: { first: ['crescent', 0.827, 0.254, 0.289, -0.1], cloud: 0.758, up: 0.13, x: -0.079, bolt: [0.92, -0.085, -0.312], frost: 0.1, look: [0.3, 0] },
+  I10: { first: ['I09', 0.62, 0.11, 0.05, -0.174], cloud: 0.99, up: -0.066, x: -0.006 },
 } as const;
 export const UNDER = {
   I20: { cloud: 0.93, up: 0.24, size: 0.125, at: [[-0.01, -0.39], [-0.32, -0.19], [0.3, -0.29]], flake: true },
@@ -528,7 +538,7 @@ export const ICICLES = { cloud: 0.96, up: 0.25, at: [[-0.254, 0.04, 0.524], [-0.
  * 0.2 of the span behind its cloud toward the frame's middle, and under it; on the sight line 62, its top 0.235 of the span up against the cut's 0.25 (MEASURED on the Desktop's list, frame 630).
  * Since Dec 8, 2026, 3:30 AM MT the two storms with a body behind the cloud as well (I18, I19): the same making.
  */
-export const ON_SIGHT = ['I28', 'I29', 'I39', 'I04', 'I02', 'I14', 'I15', 'I16', 'I18', 'I19', 'I37', 'I38'] as const;
+export const ON_SIGHT = ['I28', 'I29', 'I39', 'I04', 'I02', 'I14', 'I15', 'I16', 'I18', 'I19', 'I37', 'I38', 'I10'] as const;
 export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34, bars: [{ x: 0, y: -0.08, half: 0.514, tube: 0.075 }, { x: 0.176, y: -0.317, half: 0.232, tube: 0.056 }] } as const;
 /**
  * Full moon (I39, Free full-moon; first made Dec 7, 2026, 10:07 PM MT, the eighth of the 24 codes, the first of the eight plate codes). The FAMILY's own make, by its yes of Dec 7, 2026, 8:19 PM MT

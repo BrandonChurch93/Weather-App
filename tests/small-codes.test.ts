@@ -289,6 +289,30 @@ describe('the small things: the later codes', () => {
       expect(new Set([0, 0.01, 0.02, 0.03].map((loop) => glow(loop).toFixed(6))).size).toBeGreaterThan(1);
     }
   });
+  it('I10 Mostly cloudy night: a row of SUN_BEHIND whose `first` is the moon of the moon and cloud hour, at rest behind the cloudy hour\'s cloud, each at the row\'s size and place; the light slides in the cloud (MOTION 4.5, small); no piece of its own; 2 draws on the list and on the ring', () => {
+    for (const code of ['I10'] as const) for (const where of ['box', 'ring'] as const) {
+      const B = SUN_BEHIND[code], [of, times, x, y, z] = B.first;
+      const made = piecesOf(code, SPAN, 'small', PX, where)!, [moon, cloud] = made, own = piecesOf(of, SPAN * times, 'small', PX, where)![0], rest = own.pose(moment(0))!;
+      expect(made.map((one) => one.key), code).toEqual([own.key, 'cloud']);
+      expect(own.key.startsWith('moon')).toBe(true);
+      expect(moon.mesh().positions).toEqual(own.mesh().positions);
+      expect(moon.dress).toEqual(own.dress);
+      for (const loop of [0, 0.3, 0.8]) expect(moon.pose(moment(loop))).toEqual({ ...rest, x: rest.x * times + x, y: rest.y * times + y, z: rest.z * times + z });
+      const cloudy = piecesOf('I05', SPAN * B.cloud, 'small', PX, where)![0], theirs = cloudy.pose(moment(0))!;
+      expect(cloud.mesh().positions).toEqual(cloudy.mesh().positions);
+      expect(cloud.pose(moment(0.4))).toEqual({ ...theirs, x: theirs.x * B.cloud + B.x, y: B.up });
+      // The moon stands behind the cloud, both on the line of sight (settings: ON_SIGHT), up and to the right of the cloud's middle as the cut has it.
+      expect(moon.pose(moment(0))!.z).toBeLessThan(cloud.pose(moment(0))!.z);
+      expect([moon.pose(moment(0))!.x > B.x, moon.pose(moment(0))!.y > B.up, (ON_SIGHT as readonly string[]).includes(code)]).toEqual([true, true, true]);
+      const lit = (one: typeof cloud, loop: number) => JSON.stringify(one.lights?.(moment(loop)));
+      // The light slides in the cloud, the cloudy hour's own; the moon's lights, where it has any, stand.
+      expect(new Set([0.05, 0.3, 0.55, 0.8].map((loop) => lit(cloud, loop))).size, code).toBeGreaterThan(1);
+      for (const loop of [0.05, 0.55]) { expect(lit(cloud, loop)).toBe(lit(cloudy, loop)); expect(lit(moon, loop)).toBe(lit(own, 0)); }
+      expect(made.reduce((sum, one) => sum + triangleCount(one.mesh()), 0)).toBeLessThanOrEqual(1200);
+      expect([drawsOf(made), moon.join, cloud.join]).toEqual([2, undefined, undefined]);
+    }
+    expect(STAND_IN_ICON_BOX_DRAWS).toBe(true);
+  });
   it('I04 Mostly cloudy and I02 Mostly sunny: a row (settings: SUN_BEHIND) whose `first` is the sun of the sun and cloud hour behind the cloudy hour\'s cloud, each at the row\'s size and place; the sun at rest, the light slides in the cloud (MOTION 4.5, small: light slides in the cloud); no piece of its own; 2 draws on the list and on the ring, within the table\'s 1,200 triangles', () => {
     for (const code of ['I04', 'I02'] as const) for (const where of ['box', 'ring'] as const) {
       const B = SUN_BEHIND[code], [of, times, x, y, z] = B.first;
