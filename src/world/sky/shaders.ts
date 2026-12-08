@@ -788,6 +788,10 @@ vec3 skyBlendWith(vec3 d, float soft, float stars){
 }
 vec3 skyBlend(vec3 d, float soft){ return skyBlendWith(d, soft, 0.0); }
 vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
+// The night's broken cloud's pieces (NIGHT_BROKEN): the finer field at a place q, a turn round the horizon and a
+// height in km. It moves a little way through its depth and back in a loop, so a piece keeps its place and its
+// edges and inner shading change and come home with the loop (MOTION 2.3: billows, no drift).
+float skyNightPiece(vec2 q){ return texture(uNoise, vec3(q.x * ${f(NIGHT_BROKEN.round[1])}, q.y / ${f(NIGHT_BROKEN.tallKm[1])}, 0.5 + ${f(NIGHT_BROKEN.swell)} * sin(6.28318530718 * uLoop))).g; }
 // The sharp sky as the eye sees it: the far draw's own, with the stars. Where type stands on a bright kind it gives up
 // the soft shade's share of its own light, in its own colour (SCREENS 8), block by block as far as the block's limit
 // asks and no further; with no depth it is the sky to the bit.
@@ -822,16 +826,22 @@ vec3 skySharp(vec3 d){
     }
     col += uSunSeen * (${f(CIRRUS.white)} * uCirrus * wisp * mix(${f(CIRRUS.fibreLeast)}, 1.0, fibre));
   }
-  // The night's broken cloud (NIGHT_BROKEN): small cloud in one thin layer, met once where the sight line crosses
-  // it; q is that place in km. The slow field says where the cloud gathers and stands still; the finer field tears
-  // it into small soft pieces and billows over the loop. A piece hides the stars and the night's ground by its own
-  // share, the night's own share bringing it in, and sends its pale light in their place, a little more at its
-  // thin side. The sharp sky's alone, as the stars are.
+  // The night's broken cloud (NIGHT_BROKEN): small cloud low and far off, seen from the side. q is a place in it: a
+  // turn round the horizon and a height in km over the eye at the cloud's distance, the round earth counted. The
+  // slow field says where the cloud gathers and stands still: over its level it adds to a piece, so a gathering
+  // closes into one mass, and under it it takes from it, so the sky between stays clear. The band comes in over its
+  // base and goes out under its top. A piece hides the stars and the night's ground by its own share, the night's
+  // own share bringing it in, and sends its pale light in their place,
+  // more from its upper side, where it thins toward the height and the moon behind the eye lights it, and less from
+  // a gathering's deep middle. The sharp sky's alone, as the stars are.
   if(uNightBroken > 0.0 && d.y > 0.0){
     vec3 up = skyTurn(d);
-    vec2 q = up.xz * ${f(NIGHT_BROKEN.baseKm)} / (up.y + ${f(Math.sqrt(NIGHT_BROKEN.baseKm / (2 * AURORA.earthKm)))});
-    float shred = smoothstep(${f(NIGHT_BROKEN.cut[0])}, ${f(NIGHT_BROKEN.cut[1])}, texture(uNoise, vec3(q / vec2(${NIGHT_BROKEN.tileKm.map(f).join(', ')}), 0.5)).r) * smoothstep(${f(NIGHT_BROKEN.fine[0])}, ${f(NIGHT_BROKEN.fine[1])}, texture(uNoise, vec3(q / vec2(${NIGHT_BROKEN.fineKm.map(f).join(', ')}), uLoop)).g) * smoothstep(${f(NIGHT_BROKEN.lowUp[0])}, ${f(NIGHT_BROKEN.lowUp[1])}, up.y);
-    col = mix(col, vec3(${NIGHT_BROKEN.lit.map(f).join(', ')}) * (1.0 + ${f(NIGHT_BROKEN.rim)} * (1.0 - shred)), shred * uNightBroken * skyNightOwn());
+    float level = max(length(up.xz), 0.01);
+    vec2 q = vec2(safeAtan(up.x, -up.z) / 6.28318530718, up.y / level * ${f(NIGHT_BROKEN.farKm)} + ${f((NIGHT_BROKEN.farKm * NIGHT_BROKEN.farKm) / (2 * AURORA.earthKm))});
+    float piece = skyNightPiece(q);
+    float deep = piece + ${f(NIGHT_BROKEN.gather)} * (texture(uNoise, vec3(q.x * ${f(NIGHT_BROKEN.round[0])} + ${f(NIGHT_BROKEN.at[0])}, q.y / ${f(NIGHT_BROKEN.tallKm[0])} + ${f(NIGHT_BROKEN.at[1])}, 0.5)).r - ${f(NIGHT_BROKEN.gatherFrom)});
+    float shred = smoothstep(${f(NIGHT_BROKEN.fine[0])}, ${f(NIGHT_BROKEN.fine[1])}, deep) * smoothstep(${f(NIGHT_BROKEN.baseKm[0])}, ${f(NIGHT_BROKEN.baseKm[1])}, q.y) * (1.0 - smoothstep(${f(NIGHT_BROKEN.topKm[0])}, ${f(NIGHT_BROKEN.topKm[1])}, q.y));
+    col = mix(col, vec3(${NIGHT_BROKEN.lit.map(f).join(', ')}) * mix(${f(NIGHT_BROKEN.dim)}, ${f(1 + NIGHT_BROKEN.rim)}, clamp((piece - skyNightPiece(q + vec2(0.0, ${f(NIGHT_BROKEN.stepKm)}))) * ${f(NIGHT_BROKEN.gain)} + 0.5, 0.0, 1.0)) * (1.0 - ${f(NIGHT_BROKEN.thick)} * smoothstep(${f(NIGHT_BROKEN.fine[1])}, ${f(NIGHT_BROKEN.core)}, deep)), shred * uNightBroken * skyNightOwn());
   }
   float open = 0.0;
   if(uDeckRelief.z > 0.0){

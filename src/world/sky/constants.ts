@@ -674,28 +674,44 @@ export const CIRRUS = {
 };
 
 /**
- * The night's broken cloud (the row partly-cloudy-night-sky-cloud; MOTION 3.23: "night cloud in the sky billows with
- * silver edges; sky stars twinkle where the cloud leaves them clear"). One thin layer of small cloud baseKm up, in
- * the height METHOD part 4 gives the sky's own clouds (1.5 to 4 km), met once where the sight line crosses it, so a
- * round piece far off lies flat and long over the line, as the approved Showcase Partly Cloudy Night shows them.
- * byKind: how much of it a kind has; the night's own share brings it in and there is none by day. tileKm: the tile
- * of the slow field that says where the cloud gathers, km across and along the view, and cut: its levels between
- * which the cloud comes in, so most of the sky stays clear and the stars show. fineKm, fine: the tile of the finer
- * field that tears a gathering into small soft pieces and billows over the loop, and its levels from a piece's
- * thin side to its middle. lowUp: the sines of the height between which the pieces come out of the low air, so
- * the glow on the line stays clear. lit: the light a piece sends, by channel: a pale blue grey, the moon's light on
- * it from behind the eye; rim: how many times that its thin side sends more, the silver edge. A piece hides the
- * stars and the night's ground behind it by its own share. A STAND-IN in two things, named as one: how much of it
- * there is is the kind's, not the data's cloud cover (METHOD part 4, law M7: the frame's air does not hand the
- * cover to the sky yet), and its light is authored, since the night's ground carries no moon's light (NIGHT). All
- * but the height FITTED by eye to the approved picture (the pieces gathered at the right of the close view, its
- * brightest twentieth there 55, 77, 97 of 255 against the picture's 47, 69, 93 lower down: MEASURED in the row's lab).
+ * The night's broken cloud (PARTS row partly-cloudy-night-sky-cloud): small cloud low and far off in the night sky of
+ * `partly_cloudy_night`, seen from the side over the sea's line, as the approved Showcase Partly Cloudy Night shows it.
+ * byKind: how much of it a kind has; the night's own share brings it in and there is none by day. farKm: how far off
+ * the cloud stands; a place in it is a turn round the horizon and a height in km over the eye at that distance, the
+ * round earth counted. round: whole tiles round the horizon of the slow field that says where the cloud gathers and
+ * of the finer field of the pieces, whole so the round has no seam; tallKm: their tiles' heights in km; at: where in
+ * its tile the slow field is read, which puts the large gathering at the left of the view and loose pieces at
+ * the right. gather, gatherFrom: how strongly the slow field over its level adds to a piece and under it takes
+ * from it, so a gathering closes into one mass and the sky between gatherings stays clear and the stars show. fine:
+ * the levels of the sum from a piece's thin side to its body. baseKm, topKm: the heights between which the cloud
+ * comes in and goes out, inside METHOD part 4's 1.5 to 4 km; at farKm it stands from 3.8 to 10.2 degrees up, the
+ * height of the picture's pieces, clear of the sea's line and under the tabs of Desktop Now (19 degrees up: MEASURED
+ * by a marker round on the built page). It runs behind the two lowest rows of Desktop Now's hours (from 6 degrees up). lit: the light a piece sends, by channel: a
+ * pale blue grey, the moon's light on it from behind the eye;
+ * rim: how many times that a piece's upper side sends more, the silver top, and dim: the share its under side
+ * keeps. The upper side is where the piece thins toward the height: stepKm is the step up over which that is read and
+ * gain how fast the light follows it. It is the upper side because the moon stands over the cloud behind the eye: at
+ * the row's instant 18.9 degrees up at azimuth 272 with the view's heading 92 (MEASURED by astronomy-engine,
+ * https://github.com/cosinekitty/astronomy ), and MOTION 2.3 has the heading put the real moon behind the camera in
+ * the clear kinds. thick, core: a gathering's deep middle keeps less of the light, by thick at the sum's level
+ * core, so the large mass reads dim and its edge bright.
+ * swell: how far the pieces' field moves through its depth and back in a loop, half a small cell of the noise (12
+ * cells to the tile, src/world/shared/noise.ts), so a piece keeps its place and its edges and inner shading change
+ * and come home with the loop (MOTION 2.3's table, sky cloud in motion time: billows, no drift).
+ * A piece hides the stars and the night's ground behind it by its own share. A STAND-IN, named as one: how much of
+ * it there is is the kind's, not the data's cloud cover (METHOD part 4, law M7: the frame's air does not hand the
+ * cover to the sky yet); its light is authored, since the night's ground carries no moon's light (NIGHT); the lit
+ * side is the upper side always, not the side toward where the moon stands at another instant, since the stage does
+ * not hand the sky the moon's place; and the dim middle is authored, not a shade reckoned through the cloud. All
+ * but the heights' limits FITTED by eye to the approved picture and to the lead's order of 10:43 PM MT, Dec 7, 2026
+ * (dim and large low at the left, clear of the tabs on Desktop Now) and of 1:00 AM MT, Dec 8 (the right pieces up at
+ * the picture's 4 to 10 degrees, clear of the line; the left mass dim all through; the edges firmer).
  */
 export const NIGHT_BROKEN = {
   byKind: { partly_cloudy_night: 1 } as Readonly<Record<string, number>>,
-  baseKm: 3, tileKm: [60, 40] as readonly [number, number], cut: [0.62, 0.76] as readonly [number, number],
-  fineKm: [9, 5] as readonly [number, number], fine: [0.45, 0.8] as readonly [number, number], lowUp: [0.06, 0.14] as readonly [number, number],
-  lit: [0.012, 0.02, 0.031] as readonly [number, number, number], rim: 0.6,
+  farKm: 22, round: [2, 12] as readonly [number, number], tallKm: [12, 3] as readonly [number, number], at: [0.22, 0.083] as readonly [number, number], gather: 3.5, gatherFrom: 0.6,
+  fine: [0.62, 0.7] as readonly [number, number], baseKm: [1.5, 2] as readonly [number, number], topKm: [3.4, 4] as readonly [number, number],
+  lit: [0.012, 0.02, 0.031] as readonly [number, number, number], rim: 0.6, dim: 0.5, stepKm: 0.8, gain: 2.5, thick: 0.85, core: 1.05, swell: 1 / 24,
 };
 
 /**
