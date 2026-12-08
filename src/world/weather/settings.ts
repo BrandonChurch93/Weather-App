@@ -517,6 +517,15 @@ export const SNOW = {
   /** Small flakes behind for each large one (MOTION 3.9: twice as many). */
   smallPer: 2,
   /**
+   * The snow gives way to type (kit/spec/SCREENS.md 8, "Legibility over any sky"; `flakeKeeps` of ./parts.ts). `reach`: how many
+   * of its own sizes about its middle a flake asks clear of a block of type, about its seen length along its path; that many
+   * sizes on the frame is the fall its share is read by. `px`: a reach under the first, CSS px, keeps the flake whole on type,
+   * from the second it gives way whole. One pair for every layout (the lead's ruling of Dec 8, 2026, 11:17 AM MT: 6 and 12): on
+   * Blizzard at frames 0, 240, 480 and 600 the type's judge reads no run over its limit with it on the three sizes, and the
+   * small far flecks still cross the type, so no box is cut in the stream.
+   */
+  type: { reach: 2, px: [6, 12] as const },
+  /**
    * Tip to tip. MOTION 3.9's starting numbers are 8 to 15 mm and 2 to 4 mm; the picture's large flakes measure 27 to
    * 38 mm against its cloud taken as 0.6 m wide and its small ones 4 to 9 mm, and the picture is followed.
    */
