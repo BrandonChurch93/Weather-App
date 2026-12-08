@@ -58,7 +58,7 @@ export type BuiltCode = (typeof BUILT_CODES)[number];
 /** The codes the family builds for a plate besides `BUILT_CODES`. The small things' drawer (src/world/small/) reads `BUILT_CODES` and takes every code in it from the family whole;
  * I09 on the ring and in the lists is the small things' own (its moon with the gleam), so I09 is named here and not there: on a plate it is the family's, elsewhere it stays theirs.
  * I19 (Thunderstorm at night, `THUNDER_NIGHT`) likewise: on a plate the family's, in two draws. I37, I38 and I39 (the half, the gibbous and the full moon, `MOON_BALL`): on a plate the family's, in two draws. */
-export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10', 'I11', 'I13'] as const;
+export const PLATE_CODES = ['I09', 'I19', 'I37', 'I38', 'I39', 'I02', 'I04', 'I05', 'I08', 'I10', 'I11', 'I13', 'I14', 'I15', 'I18'] as const;
 /**
  * GROUP 1 OF THE 28 (the lead's ruling of Dec 7, 2026, 10:13 AM MT: "a row of shares each as I03 and I09"): a cloud with one body behind it, all of bodies that stand. A row: the share of the span of the body behind,
  * then the cloud's. Which body stands behind is the row's place name in `PLACES`: `sun` (I01's sun), `moon` (I06's crescent, its own pearl, not I09's clear one), `back` (I17's dark cloud). FIRST MAKING, by eye and
@@ -82,6 +82,24 @@ export const RAINS: Readonly<Record<string, { lanes: readonly { x: number; start
   I11: { lanes: [{ x: -0.009, start: 0, reach: 1, head: 1 }, { x: -0.174, start: 0.1, reach: 1, head: 1 }, { x: 0.171, start: 0.2, reach: 1, head: 1 }, { x: -0.063, start: 0.68, reach: 1, head: 1 }, { x: -0.228, start: 0.66, reach: 1, head: 1 }, { x: 0.113, start: 0.7, reach: 1, head: 1 }], bead: 0.047 },
   I13: { lanes: [{ x: 0.002, start: 0, reach: 1.09, head: 0.6 }, { x: -0.114, start: 0.05, reach: 0.88, head: 0.6 }, { x: 0.113, start: 0.1, reach: 0.82, head: 0.6 }, { x: -0.206, start: 0.15, reach: 0.64, head: 0.6 }, { x: 0.212, start: 0.2, reach: 0.72, head: 0.6 }], leanDeg: 16, bright: 0.45 },
 };
+
+/**
+ * GROUP 2 OF THE 28, THE THREE OF THREE BODIES (the same ruling): I14 (Showers: the sun behind I12's cloud and its three drops), I15 (Showers at night: I06's crescent behind them) and I18 (Thunderstorm
+ * with sun: the sun behind I17's dark cloud and bolt). A row: [the body behind's share of the span (the sun's as `PAIRS` has it, the moon's as I09's `moonShare`), the cloud's width as a share of the span,
+ * and, where the three bodies would pass the table's 6,000 triangles (I14: the sun 2,208, three drops 1,080 and the cloud 3,380 are 6,668), how fine the cloud is cut at medium size in place of
+ * `CLOUD.detail`'s 12 (10: 2,420 triangles, so 5,708)].
+ * THREE BODIES IN THREE DRAWS, one more than the table's two (the lead's ruling of Dec 7, 2026, 4:18 PM MT: the first making, the body behind and what hangs under the cloud as one mesh under the body
+ * behind's dress, met four programs no other icon has): the body behind is drawn first as a pair's is (`PAIRS`), then I12's cloud and drops or I17's dark cloud and bolt as they stand on their own
+ * plates, each in the dress it has there. No dress of the three's own, so no program of their own.
+ * FIRST MAKING, by measure on the three approved platform pictures at their full 2,816 px (+-10 px), the span taken as the icon's own width (cloud's left edge to the body behind's right edge):
+ *   I14: span 850; the cloud 814 wide, its middle 0.02 left of the icon's; the sun's ray tips 220 from its middle (0.52 of the span across them), the ball 100; the sun's middle 0.246 right of the
+ *   icon's and 0.16 over the cloud's. I15: span 841; the cloud 790 wide, 0.018 left; the crescent's outer circle (through its two horn tips and its left side) 175 in radius (I09's meaning: 0.495),
+ *   its middle 0.292 right and 0.149 over the cloud's. I18: span 934; the cloud 800 wide, 0.072 left; the sun's ray tips 246 from its middle (0.53), the ball 126; its middle 0.243 right and 0.086
+ *   over the cloud's; the bolt's middle under the cloud's.
+ * The clouds stand so their feet are where I12's and I17's are, and the bolt is I17's own in height and place, so the row's feet line up (the lead's note of Dec 6, 2026, 12:08 PM MT on I19).
+ * NOT BUILT: the showers' bursts (MOTION 4.5: between bursts one lane rains; the screen's one timetable): all three lanes rain as I12's do. The lightning (as I17).
+ */
+export const TRIOS: Readonly<Record<string, readonly [number, number, number?]>> = { I14: [0.52, 0.96, 10], I15: [0.495, 0.94], I18: [0.53, 0.86] };
 
 /**
  * I07, Stars ("Clear night, moon down"): five stars of clear glass over the plate, each of eight points (four long, four short between them), with a ridge down each point.
@@ -998,6 +1016,10 @@ export const PLACES = {
   I12: { cloud: [0, 0.16, 0] },
   // Group 2 (`RAINS`): the cloud where I12's stands.
   I11: { cloud: [0, 0.16, 0] }, I13: { cloud: [0, 0.16, 0] },
+  // Group 2's three of three bodies (`TRIOS`): the body behind at I03's depth; a drop's place is its lane's (`DROPS.lanes`), so `drop` is the icon's middle.
+  I14: { sun: [0.246, 0.31, -0.12], cloud: [-0.02, 0.15, 0] },
+  I15: { moon: [0.292, 0.289, -0.12], cloud: [-0.018, 0.14, 0] },
+  I18: { sun: [0.243, 0.203, -0.12], cloud: [-0.072, 0.117, 0], bolt: [-0.07, -0.28, 0] },
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
   // I19: where the approved has them (`THUNDER_NIGHT`): the dark cloud across the middle, the small crescent behind its upper right, the bolt under its middle.
   I19: { moon: [0.273, 0.289, -0.12], cloud: [-0.025, 0.091, 0], bolt: [-0.012, -0.28, 0] },
