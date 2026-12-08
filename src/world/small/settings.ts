@@ -447,6 +447,16 @@ export const CLOUDY = { cloud: 1, cloudUp: 0 } as const;
  * x -0.46 to 0.37, top 0.33, foot -0.16; its sun's ball about (0.168, 0.248), radius 0.16; its bolt x -0.176 to 0.05, y -0.16 to -0.514. thunder-night's cloud x -0.458 to 0.30, top about 0.35,
  * foot -0.09; its moon's outer limb a circle of 0.224 about (0.254, 0.289), the inner 0.168 to 0.180 about (0.39, 0.32); its bolt x -0.188 to 0.021 at its widest, down to -0.514.
  */
+/**
+ * The storms' bolt's look in its one draw with the sun or the moon (I18, I19; Dec 8, 2026, 7:27 AM MT): its share of the draw's frost and none
+ * of its colour. At the whole share (`ONE_DRAW.line`) the bolt was a flat white shape where the cut's (Free thunder-sun) is clear glass a little
+ * paler than the sky. MEASURED by one tool (numpy; Desktop list, showers at 1 PM, frame 630; the 22 px box under the cloud, pixels over the
+ * ground by more than 10, their mean over the ground): the cut at 51 px 52.0; ours 83.0 at 1, 70.6 at 0.3, 59.6 at 0.2, 55.5 at 0.1, 50.4 at
+ * 0.05. `box`: the nearest of those. `ring`: by eye, not by the cut: at 0.05 the bolt is lost against the hour ring's tube behind it.
+ * The bolt's own glow is held to the hour as the amber glyphs' lights are (GLYPH.hourHeld; the bolt's lights alone: the sun behind holds its own): by night
+ * (full moon, 11 PM) it stood as a flat white bolt in a white halo as wide as its box; held, it stays in the bolt. By day nothing changes (the share is 1).
+ */
+export const STORM_BOLT = { box: [0.05, 0], ring: [0.2, 0] } as const;
 export const SUN_BEHIND = {
   I04: { first: ['I03', 0.94, 0.023, -0.037, -0.095], cloud: 0.972, up: -0.087, x: -0.019 },
   I02: { first: ['I03', 1.34, -0.173, -0.124, -0.02], cloud: 0.627, up: -0.258, x: -0.2 },
