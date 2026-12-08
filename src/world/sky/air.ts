@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, NIGHT } from './constants';
+import { AIR, DECK, DECK_SHEET, DUSK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, LOW_GLOW, NIGHT, AURORA } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -250,7 +250,50 @@ export function duskShare(sunAltitudeDeg: number): number {
 }
 
 /** The three fill lights for a sun height: the sky overhead, the ring of the horizon, and what the sea throws up. */
-export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number = 0): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
+/**
+ * The sun through the deck's sheet (DECK_SHEET): the share of the sun where it meets the layer that stands on the
+ * sheet's under side with the sun `sunY` up (its height's sine), for a kind. The two-stream pass of the kind's
+ * optical depth on the sun's slant way, on a level face (the sine), thrown evenly (1 / pi). 0 in a kind with no
+ * depth named and with the sun on or under the horizon.
+ */
+export function deckThrough(kind: string | null | undefined, sunY: number): number {
+  const depth = (kind ? DECK_SHEET.depthByKind[kind] : undefined) ?? 0;
+  const mu = Math.max(sunY, 0);
+  if (!(depth > 0) || !(mu > 0)) return 0;
+  return (mu / Math.PI) / (1 + ((1 - DECK.dropAsymmetry) * depth) / (2 * mu));
+}
+
+/**
+ * The sheet at twilight (DECK_SHEET.duskByKind): by channel, how many times the clear zenith's light a kind's sheet
+ * sends more from its under side with the sun `sunAltitudeDeg` up. All of the kind's shares with the sun on or under
+ * the horizon, none from DECK_SHEET.duskDayDeg's upper height up, and 0, 0, 0 in a kind not named.
+ */
+export function deckDusk(kind: string | null | undefined, sunAltitudeDeg: number): Rgb {
+  const shares = kind ? DECK_SHEET.duskByKind[kind] : undefined;
+  if (!shares) return [0, 0, 0];
+  const [from, to] = DECK_SHEET.duskDayDeg;
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - from) / (to - from)));
+  const w = 1 - t * t * (3 - 2 * t);
+  return [shares[0] * w, shares[1] * w, shares[2] * w];
+}
+
+/** What a kind's sheet is multiplied by where it is seen, by channel (DECK_SHEET.seenByKind): 1, 1, 1 where none is named. */
+export function deckSeen(kind: string | null | undefined): Rgb {
+  const t = kind ? DECK_SHEET.seenByKind[kind] : undefined;
+  return t ? [t[0], t[1], t[2]] : [1, 1, 1];
+}
+
+/** How much of the deck a kind has (DECK_SHEET.shareByKind): 1 where none is named. */
+export function deckShare(kind: string | null | undefined): number {
+  return (kind ? DECK_SHEET.shareByKind[kind] : undefined) ?? 1;
+}
+
+/**
+ * The fills of the frame. `through`: the sun through the deck's sheet (deckThrough) as a share of the sun where it
+ * meets the layer; it lights the sheet's under side, so it stands in the light from overhead by the cover. 0: the
+ * fills as they were, to the bit. `dusk`: the sheet at twilight (deckDusk), shares of the clear zenith's light.
+ */
+export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number = 0, through: number = 0, dusk: Rgb = [0, 0, 0]): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
   const alt = sunAltitudeDeg * RAD;
   const sun = [0, Math.sin(alt), -Math.cos(alt)];
   const mean = (lowDeg: number, highDeg: number): Rgb => {
@@ -273,7 +316,8 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   // came in (the sea's light stood at 0.004 of its light at sunset with the sun 7.5 degrees under, against 0.034 at
   // full night), and the fills fell through a dip there. While the day's light is over the night's the fill is the
   // day's, to the bit.
-  const zenithDay = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * DECK.throughShare) * cover) as Rgb;
+  const sheet: Rgb = through > 0 ? (sunDirect(sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm).map((v) => v * through) as Rgb) : [0, 0, 0];
+  const zenithDay = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * (DECK.throughShare + dusk[i]) + sheet[i]) * cover) as Rgb;
   const horizonDay = mean(0, 15);
   const zenith = zenithDay.map((v, i) => Math.max(v, nightOverhead[i]!)) as Rgb;
   const horizon = horizonDay.map((v, i) => Math.max(v, nightRing[i]!)) as Rgb;
@@ -296,6 +340,36 @@ export function exposureOf(sunAltitudeDeg: number): number {
     }
   }
   return c[c.length - 1][1];
+}
+
+/**
+ * A kind's glow with a light of its own (LOW_GLOW.ownByKind): its light at this sun height, its place (the sun's own
+ * bearing from the heading in degrees, then its reach and its height), and its mean over the horizon's ring (0 to 15
+ * degrees up, all round, the heights the horizon's fill reads). No place and no light in a kind with none.
+ */
+/** The own streak's height summed over the ring's 15 degrees for a height measure, degrees (LOW_GLOW.ownLiftDeg, the fall's power). */
+const streakTall = (heightDeg: number): number => {
+  let sum = 0;
+  for (let i = 0; i < 1500; i += 1) sum += Math.exp(-0.5 * Math.pow(Math.abs((i + 0.5) / 100 - LOW_GLOW.ownLiftDeg) / heightDeg, LOW_GLOW.fall)) / 100;
+  return sum;
+};
+/** The own glow's two means over the horizon's ring by kind: the streak's, and the wide bell's by channel. Worked once. */
+const OWN_OF_RING = Object.fromEntries(Object.entries(LOW_GLOW.ownByKind).map(([kind, g]) => {
+  const wide = [1, 2, 3].map((c) => {
+    let sum = 0;
+    for (let i = 0; i < 1500; i += 1) sum += Math.exp(-0.5 * Math.pow((i + 0.5) / 100 / LOW_GLOW.wideDeg[c]!, 2)) / 100;
+    return (LOW_GLOW.wideDeg[0] * Math.sqrt(2 * Math.PI) * sum) / (360 * 15);
+  });
+  return [kind, { streak: (g.reachDeg * (LOW_GLOW.ownEnd[0] + LOW_GLOW.ownEnd[1]) * streakTall(g.heightDeg)) / (360 * 15), wide }];
+})) as Readonly<Record<string, { streak: number; wide: number[] }>>;
+export function ownGlow(kind: string | null | undefined, sunDirection: readonly number[], sunAltitudeDeg: number): { light: Rgb; place: Rgb | null; ring: Rgb; wide: Rgb } {
+  const g = kind ? LOW_GLOW.ownByKind[kind] : undefined;
+  if (!g || !kind) return { light: [0, 0, 0], place: null, ring: [0, 0, 0], wide: [0, 0, 0] };
+  const step = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const share = step(g.sunDeg[0], g.sunDeg[1], sunAltitudeDeg) * (1 - step(g.sunDeg[2], g.sunDeg[3], sunAltitudeDeg));
+  const light = g.light.map((v) => v * share) as Rgb;
+  const of = OWN_OF_RING[kind]!;
+  return { light, place: [Math.atan2(sunDirection[0]!, -sunDirection[2]!) / RAD, g.reachDeg, g.heightDeg], ring: light.map((v, i) => v * of.streak + g.wide[i]! * share * of.wide[i]!) as Rgb, wide: g.wide.map((v) => v * share) as Rgb };
 }
 
 /** The break in the sky's cloud for a kind: its centre as a direction, the cosines of its open and closed angles, and whether there is one. */
@@ -326,4 +400,14 @@ export function sunShare(sunDirection: readonly number[], cover: number, kind?: 
   const open = breakOpen(sunDirection, breakOf(kind, sunDirection));
   const bare = 1 - Math.max(0, Math.min(1, cover * DECK.coverThick));
   return open + (1 - open) * bare;
+}
+
+/**
+ * The northern lights' strength by the aurora number A (MOTION 3.25 Data; AURORA.gainAt): 0.5 at A = 30, 2 at
+ * A = 100, straight between and held outside; the Showcase set's A where none is given.
+ */
+export function auroraGain(a: number | null | undefined = AURORA.a): number {
+  const [[a0, g0], [a1, g1]] = AURORA.gainAt;
+  const t = Math.min(1, Math.max(0, ((a ?? AURORA.a) - a0) / (a1 - a0)));
+  return g0 + (g1 - g0) * t;
 }

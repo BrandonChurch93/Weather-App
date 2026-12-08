@@ -112,6 +112,8 @@ export function parseManifest(raw: unknown, files: Record<string, unknown> = {})
 export interface SetOptions {
   /** World time in Live mode. In Showcase mode and on a recorded day the set's own instant is the time and this is not read. */
   instantMs?: number;
+  /** The clock shown where `?time=` names one (1.3): the weather stays the set's own, at its instant. Not read in Live mode or on a recorded day. */
+  clockMs?: number | null;
   /** The sun and moon. Left out, it is the sky module of this build; null leaves their values out. */
   sky?: SkyPort | null;
   deviceZone?: string | null;
@@ -334,6 +336,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const instantMs = way === 'live' ? options.instantMs ?? null : manifest.instantMs;
   if (instantMs === null) throw new ShapeError('manifest', 'no instant');
   const currentPlace = way === 'live' ? options.currentPlace ?? null : manifest.currentPlace;
+  const clockMs = way === 'showcase' ? options.clockMs ?? null : null;
   const alerts = read(set.files, path.alerts, parseAlerts);
   const alertsStamp = (set.files[path.alerts] as { updated?: unknown } | null | undefined)?.updated;
   const alertsAt = typeof alertsStamp === 'string' ? Date.parse(alertsStamp) : Number.NaN;
@@ -343,7 +346,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     // The height of the ground (5.2, D16): in Showcase mode the fixture's own where its manifest gives one; else the
     // place's own reply gives it, and a recorded day keeps what its reply gives.
     const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace, ...(way === 'showcase' && place.elevationM !== undefined ? { elevationM: place.elevationM } : {}) };
-    return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
+    return placeValues({ instantMs, clockMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
@@ -875,6 +878,8 @@ export interface ScreenValues {
   of(placeId: string): ScreenValues | undefined;
 }
 const STORM_NAME = /^storm\[([^\]]+)\]\.(.+)$/;
+/** A place of the set by its id: `place[denver-co].now.icon`. */
+const PLACE_NAME = /^place\[([^\]]+)\]\.(.+)$/;
 const CITY_NAME = /^city\[([^\]]+)\]\.(.+)$/;
 
 const SHORT_NAME = /^(.+)_short$/;
@@ -972,6 +977,9 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
       // A storm by its id: `storm[kffc-sv-0142].lat` is that storm's `storm.lat`.
       const one = STORM_NAME.exec(name);
       if (one) return pick(set.storms.find((each) => each.id === one[1])?.values[`storm.${one[2]}`]);
+      // A place by its id: `place[denver-co].now.icon` is that place's own `now.icon`, whichever place is in view (the domes of Places).
+      const there = PLACE_NAME.exec(name);
+      if (there) return pick(set.places.find((each) => each.id === there[1])?.values[there[2]!]);
       if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
       if (name.startsWith('places.')) return pick(set.summary[name]);
       if (name.startsWith('map.')) return pick(wordsOf[layer ?? '']?.[name]);

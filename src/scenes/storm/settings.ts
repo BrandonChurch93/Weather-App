@@ -43,8 +43,23 @@ export const SLAB_DEPTH_STEP_M = 0.01;
 export const SLAB_OVERRUN = 2;
 export const SLAB_LAYOUTS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
 
+/**
+ * The rod's top mark, feet (SCREENS, the Storm page: the rod is marked 10,000 to 50,000 ft; approved 13). The rod's height
+ * (config `camera.heroes.rod.heightM`) over this is the stage's measure of the storm, and of the ground under it (./land.ts).
+ */
+export const ROD_TOP_FT = 50_000;
+
 /** The rod's width in metres: 27 CSS px seen on desktop at 1.06 m (MOTION 12.6). */
 export const ROD_WIDTH_M = 0.027;
+/**
+ * The rod's marks (kit/spec/SCREENS.md section 4 and R28, the same rule the Storm page's type is placed by, held equal to it by
+ * `tests/stage-rod.test.ts`): the rod's foot is 0 ft and its top the storm's top (`storm.top`, feet); a mark at the top, then one
+ * at every `ROD_MARK_STEP_FT` under it down to the first, without a round mark closer than `ROD_MARK_CLEAR_FT` to the top. The
+ * stage hands them on the rod as `values.marks`, heights as shares of the rod's height from its foot, rising. No value, no marks.
+ */
+export const ROD_TOP_VALUE = 'storm.top';
+export const ROD_MARK_STEP_FT = 10000;
+export const ROD_MARK_CLEAR_FT = 4000;
 
 /**
  * The sculpture, a named stand-in in three boxes of the one part (the lead's ruling c of 6:14 AM MT, Dec 6, 2026): the anvil top,

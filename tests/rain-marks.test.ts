@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RAIN } from '../src/world/weather/settings';
 import { RAIN_FRAG, RAIN_VERT } from '../src/world/weather/shaders';
-import { rainUniforms, updateRainUniforms, veilPerM } from '../src/world/weather/setup';
+import { relevelRain, rainUniforms, updateRainUniforms, veilByLevel, veilPerM } from '../src/world/weather/setup';
 import { VEIL_FRAG, VEIL_VERT } from '../src/world/weather/shaders';
 import { CROWN } from '../src/world/water/settings';
 import { CROWN_FRAG } from '../src/world/water/shaders';
@@ -137,6 +138,56 @@ describe('the rain\'s marks', () => {
     expect(RAIN.layoutCount.iphone).toBeLessThanOrEqual(2); // its cost is measured by lab/glass/pass-times.mjs
     expect(RAIN.layoutCount.desktop).toBe(1); // Desktop's is the table's
     expect(RAIN.layoutCount.ipad).toBeLessThanOrEqual(2);
+  });
+
+  it('is handed the level by the stage, in the one call that makes its uniforms, so the veil follows the level as the count does (seam (world), the lead\'s ruling of Dec 6, 7:56 PM MT)', () => {
+    const stage = readFileSync('src/world/pipeline.ts', 'utf8');
+    const calls = stage.match(/rainUniforms\(\{[^\n]*\}\)/g) ?? [];
+    expect(calls).toHaveLength(1); // the one call that hands the rain's drawer its context
+    expect(calls[0]).toContain('pixelRatio: pr, layout, level, lean: slotU.uLeanK'); // the one word
+    expect(stage).toContain('const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];'); // the count's own line reads the same word
+    const air = { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 };
+    const veil = (level: 'high' | 'medium' | 'low') => { const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone', level }); updateRainUniforms(u, air); return u.uVeil.value.x; };
+    for (const level of ['high', 'medium', 'low'] as const) expect(veil(level) / veil('high')).toBeCloseTo(1 + RAIN.veil.lost * (1 / RAIN.levelCount[level] - 1), 12); // the share of the drops a level keeps, and the veil by it
+  });
+
+  // The world's ask of Dec 7, 2026, 12:43 AM MT: one pipeline through a step of level, nothing made anew.
+  it('takes a step of level on the same uniforms: the floor of a mark and the veil\'s multiple as if made at that level, and nothing else moved', () => {
+    const air = { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 };
+    const base = { shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone' as const };
+    for (const [from, to, ratioFrom, ratioTo] of [['high', 'low', 3, 2], ['low', 'high', 2, 3], ['medium', 'low', 3, 1.5]] as const) {
+      const stepped = rainUniforms({ ...base, level: from, pixelRatio: ratioFrom }), made = rainUniforms({ ...base, level: to, pixelRatio: ratioTo });
+      const same = stepped.uVeil;
+      relevelRain(stepped, { minDrawPx: base.minDrawPx, pixelRatio: ratioTo, layout: base.layout, level: to });
+      updateRainUniforms(stepped, air); updateRainUniforms(made, air);
+      expect(stepped.uVeil).toBe(same); // the same object: nothing made anew
+      expect(JSON.stringify(stepped), `${from} to ${to}`).toBe(JSON.stringify(made));
+      expect(stepped.uMinPx.value).toBe(Math.min(base.minDrawPx, RAIN.floorDevicePx.iphone / ratioTo));
+    }
+  });
+
+  it('thickens the veil where a level keeps a share of the drops, by the one rule, and leaves every other number alone (fault 144 b; MOTION 2.1)', () => {
+    expect(veilByLevel()).toBe(1);
+    expect(veilByLevel('high')).toBe(1);
+    expect(veilByLevel('medium')).toBe(1);
+    expect(veilByLevel('low')).toBeCloseTo(1 + RAIN.veil.lost * (1 / RAIN.levelCount.low - 1), 12);
+    expect(veilByLevel('low')).toBeGreaterThan(1);
+    expect(RAIN.veil.lost).toBeGreaterThan(0);
+    const air = { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 };
+    const read = (level?: 'high' | 'medium' | 'low') => {
+      const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone', level });
+      const made = JSON.stringify(u); updateRainUniforms(u, air);
+      return { made, drawn: JSON.stringify(u), veil: u.uVeil.value.toArray() };
+    };
+    const none = read(), low = read('low');
+    expect(read('high')).toEqual(none); // with every drop kept: today's uniforms to the byte
+    expect(read('medium')).toEqual(none);
+    expect(low.veil[0]).toBeCloseTo(veilPerM(4000) * veilByLevel('low'), 9);
+    expect(low.veil.slice(1)).toEqual(none.veil.slice(1)); // its top, its light and its most are not moved
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone', level: 'low' });
+    for (const [name, holder] of Object.entries(rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000, layout: 'iphone' }))) {
+      if (name !== 'uVeil') expect(JSON.stringify((u as Record<string, unknown>)[name])).toBe(JSON.stringify(holder));
+    }
   });
 
   it('dims what stands behind the rain by the frame\'s visibility (D78): the veil, by Koschmieder\'s law', () => {

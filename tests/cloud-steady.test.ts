@@ -36,7 +36,7 @@ describe('cloud-steady', () => {
     const ign = GLSL.match(/float ign\(vec2 p\)\{[\s\S]*?\n\}/)?.[0] ?? '';
     expect(ign).not.toBe('');
     expect(ign).not.toMatch(/uTime|uFrame|uSeed/);
-    expect(ign).toMatch(/uLoop \* \d+\.0;/); // a whole number of turns a loop, so the loop's last frame meets its first
+    expect(ign).toMatch(/uVLoop \* \d+\.0;/); // a whole number of turns a loop, so the loop's last frame meets its first
     expect(Number.isInteger(VAPOUR.jitterTurns)).toBe(true);
     expect(VAPOUR_FRAG).toMatch(/marchVapour\(vWp, V, uVSteps, ign\(gl_FragCoord\.xy\)\)/);
     expect(GLSL).toMatch(/float t = s0 \+ jitter \* len;/); // a step's place: its stretch's start plus the offset's share of its length

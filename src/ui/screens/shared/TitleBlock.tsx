@@ -1,6 +1,7 @@
 // The title block of a screen under the Back pill: the screen's title, the
 // place, and a sentence on two lines at most.
 import { copy, SEPARATOR } from '../../copy';
+import { limitUnder } from '../../frame/ink';
 import { roleHigh, roleWide } from '../../frame/typeBox';
 import type { Place, ScreenPart, ScreenProps } from '../contract';
 import { Box, Noted, Put, T } from './Type';
@@ -38,7 +39,7 @@ export function titleBlock(props: ScreenProps, at: Place, rows: TitleRows, title
       at,
       title: true,
       // The box of its type, for the scene's shade (`block`, contract.ts): the title over the place line, from 1 px over the block.
-      block: { y: -1 * scale, width: Math.max(roleWide(title, 'headline', layout), roleWide(placeLine, 'body', layout)) * scale, height: (1 + (placeLine !== '' ? rows.place + roleHigh('body', layout) : rows.title + roleHigh('headline', layout))) * scale },
+      block: { y: -1 * scale, width: Math.max(roleWide(title, 'headline', layout), roleWide(placeLine, 'body', layout)) * scale, height: (1 + (placeLine !== '' ? rows.place + roleHigh('body', layout) : rows.title + roleHigh('headline', layout))) * scale, limit: limitUnder('headline', placeLine !== '' ? PLACE_LINE_INK.white : null) },
       content: (
         <Box>
           <Put frame={frame} y={rows.title}><T role="headline" heading>{title}</T></Put>

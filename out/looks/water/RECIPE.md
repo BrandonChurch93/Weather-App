@@ -1,0 +1,347 @@
+# The water's recipe
+
+Kept by the water's builder (the lead's D301 i). Written Dec 6, 2026, 4:05 PM MT, on the head that carries
+`ice-plate`; brought up to date Dec 6, 2026, 5:08 PM MT, on the head that carries `snow-slush`, and 6:13 PM MT, on the head that carries `cold-ice-pans`, and 10:00 PM MT, on the head that carries the pads' and the pans' second look. Every number here is labelled MEASURED, STATED or UNKNOWN. Where this file and the code differ,
+the code wins: the settings carry their own histories in comments.
+
+## What makes the look
+
+One full-frame pass draws the sea with the sky over it: `backgroundFrag` in `src/world/water/shaders.ts`.
+There is no mesh of the sea. A pixel's ray meets the level water, the waves' slope there turns the mirrored
+ray, and the colour is the sky that ray sees, the light that comes up from the deep, and what stands over the
+water read from the mirror target.
+
+1. THE WAVES. `waveTrains` in `trains.ts` makes the wind's wave trains from the seed (`WATER.trains`,
+   `tileM`, `longestM`, `shortestM`, `slopeRms`, `spreadDeg`, `chop`, `crestAcross`). They are summed once
+   into a tiling slope texture at two scales (`seaTileFrag`), every train a whole number of turns in the
+   loop, so the sea loops with no seam. The pass reads the texture at the level of the pixel's footprint,
+   softened along the view alone (`footTaps`, `footSoft`): short crests keep their ends. Under the camera
+   come close the softening and the chop change (`closeSoft`, `closeChop`, `closeSwell`).
+2. THE FAR READ. Where the waves are too small to draw, `farRead` and `FAR_GLSL` in `far.ts` return the mean
+   of the faces seen for the slope that was lost (`lostByLevel`). Its two numbers of the water near the
+   horizon are the sky's (`FAR_WATER` in `src/world/sky/constants.ts`). `farLift.ts`, `farPatch.ts` (the
+   swell patches, gain 0.12, not fitted further by the lead's word) and `join.ts` (the row where the sea
+   joins the horizon; the line after it is the sky's `shadeSceneLine`) finish the far sea.
+3. THE DEEP. `deepLight.ts` and `WATER.deep`: the colour that comes up from the water, by the sun's height.
+   `steepCam`: the relief and the light of the sea under a steep camera (the Map).
+4. WHAT STANDS OVER THE WATER HAS NO COPY IN IT (D88). The mirror target (`mirrorScale`, half size on
+   Desktop and iPad, a third on iPhone) is read three ways, all in the one pass:
+   - the column: `columnTaps` blurred reads along the up-and-down line, dimmed by `columnDim`, so a body is a
+     soft drawn-out light, never a shape (`lightColumn` in `trains.ts` is the same sum in plain numbers);
+   - a plate's own glass keeps a tight image, marked from the plate's own disc and height with no read of the
+     mirror's depth (`plateDiscs` in `stand.ts`, `plateTops` in `plateTop.ts`, `plateMark.ts`,
+     `plateTopShare`, `plateEdge`); the water under a plate is darker (`underDark`) and calmer (`nearCalm`);
+   - a light's foot: the bow's foot (`bowFoot`, one read of the mirror's depth in a box round the foot) and
+     the bolt's foot (`boltFoot`, one tight read only while a strike is lit, only the mirror's brightest
+     light). Each is skipped whole when its uniform's fourth number is 0.
+5. THE RINGS AND THE CROWNS. The rain's own landings (`landings`, `sinceLandS`) are stamped into a slope
+   texture (`ringStamps` in `rings.ts`, `RING_VERT`, `RING_FRAG`, `RINGS`, `HOLLOW`) and the sea reads it
+   with its waves. No second mechanism. A crown is one band per landing (`CROWN_VERT`, `CROWN_FRAG`,
+   `CROWN`), lit by the frame's light, and by the bolt's foot where a strike is lit (`CROWN.nearFoot`).
+6. THE PLATE OF ICE (`ice.ts`, `ICE_PLATE`). A body that lies in the sea is drawn by the sea itself: masks
+   worked where the ray meets the plate's top (`thick` over the water), the waves' slope held (`rigid`), the
+   ice's own colour from the frame's light (`fill`, `key`, `albedo`), frost by the world's noise at two sizes
+   (`grainM`, so no tile's repeat shows), a wall with a dark foot and a bright lip (`wallFoot`, `wallRise`,
+   `lip`), round points on the lip from a whole-number hash (`points`, `pointPx`, `point`) with their images
+   mirrored by formula (`imageTall`, `image`), a water line (`lineDark`) and ripples (`rippleTurns`).
+7. THE PADS OF SLUSH (`slush.ts`, `SLUSH`; the unit `snow`). A small body that floats is drawn by the sea
+   itself too, with height: each pad is a low half ball (`halfM`, `deep`, `tall`) that the pixel's own ray
+   meets by formula (`slushMeet`), its outline broken by the world's noise at two sizes on the pad itself
+   (`lump`, `lumpM`, `lumpFine`, `lumpFineM`), so the crest is a crust of grains. The pads are a fixed list
+   made once from a whole-number hash (`slushPads`, `seed`, `pads`, `across`, `gather`, `depth`) and written
+   into the shader as constants; each rides a cycle of its own, whole turns in the loop (`nudgeM`, `bobM`,
+   `turns`). The snow's colour is the frame's light as the ice takes it, a share of it taken to its own luma
+   (`fill`, `key`, `albedo`, `pale`), a lit top over a shaded foot (`shade`, `shadeRise`), grain and glints
+   (`grainM`, `grain`, `glint`). Its image is the same pad met by the mirrored ray from the water, drawn out
+   (`imageTall`, `image`) and broken into flecks by the world's noise read on the water (`imageM`,
+   `imageDeep`, `imageBreak`), and the sea round it is darker (`lineDark`, `lineM`).
+8. THE PANS OF ICE (`pans.ts`, `PANS`; the unit `cold`). A low heap of clear lumps afloat: a fixed list from
+   a hash (`panList`, `seed`, `pans`, `acrossM`, `behindM`, `halfM`), one of them large and the rest small
+   (`large`, `smallMost`, `sizeFew`), each a wandering outline (`wander`, `lobes`) met ONCE by the eye's ray,
+   at the sea. There is no wall and no lip (the first look had both: wafers). The water shows through a pan
+   and keeps half its waves (`rigid`). The crumbs are the world's noise read ON the pan, in a frame turned to
+   the line from the eye to the pan's middle and read slower along it (`lumpDeep`): the eye is low, a face is
+   seen a tenth as deep as wide, and noise read square on the water comes out as flat streaks. The low puffs
+   (the noise's red) make the lumps and bite the edge ragged (`patchM`, `bite`, `biteShare`); the cell noise
+   (its green) makes the beads of light (`grainM`, `glintFrom`, `bead`). The image lies before the pan, toward
+   the eye, under the pan alone (`image`, `imageM`, `imageSide`), broken into flecks by the same grain read
+   (`imageBreak`), sheared so its rows do not repeat (`grainShear`). The sea round a pan is darker
+   (`lineDark`, `lineM`). The field
+   lies BEHIND the sculpture (`behindM`), because the close view of `cold` stands 0.55 m from a narrow
+   sculpture and 0.26 m over the sea, and the nearest water it shows is 1.1 m behind the sculpture
+   (MEASURED by a ruled grid drawn in the sea's pass, not kept).
+
+The settings that matter most to the eye: `slopeRms` and `chop` (how rough), `footSoft` and `footTaps` (how
+the sea goes smooth with distance), `columnDim` and `columnTallRad` (how much of a body the water gives back),
+`plateTopShare` (where a plate's image ends), `deep` (the near sea's colour), `mirrorGridShare` (the mirror's
+texels held still on the scene).
+
+## What was tried and failed
+
+- A second swell laid over the trains (trial v1): out by the lead's word; `trains.ts` stays as it reads.
+- Glints as a scatter of drawn dabs (trials k3 and k8): refused, a second mechanism beside the mirror.
+- A wider tight image of bodies (trial t3): ended with no head and no wider column.
+- The bolt's image pushed wider by the waves (trial c2 of b5): thin slivers, not bars. `pushGain` 3 stands
+  as a fit by eye.
+- Solid jets on the crowns (trial r8): refused; the picture's crowns are thrown beads over a low dark
+  splash. The ridges of r8 stand for a later head.
+- The plate's mark from the mirror's depth: stairs at the image's edge (fault 107); replaced by the plate's
+  own disc and height.
+- Many sharp reads for the column (24): a body read as a shape; replaced by a few blurred reads.
+- On the plate of ice: grain and glints from one noise tile (a grid of dots, trial i2); the points' images
+  moved by the waves' slope (wiggling threads, trial i5); the ice with no gain on the sky's fills (not seen
+  against the sea, trial i1).
+- On the pads of slush: the snow at the ice's own gain on the fills (`fill` 5.5, trial s1): grey blue lumps,
+  not seen as snow beside the flakes; one size of lump alone (trial s2): smooth domes, no crust; the lumps
+  read finer than a pixel (`lumpM` 0.013): a clean outline, even ovals; the image broken by the sea's slope
+  along the view: the swell is too broad under a pad, the smear stood whole (it is broken by the noise read
+  on the water, `imageM`, `imageDeep`, `imageBreak`).
+- On the pans of ice: the field laid round the sculpture's foot as the pads of slush are (trial p1): under
+  the frame in `cold`'s close view, nothing seen; the crust's noise read square on the water (trials p3 to
+  p5): flat streaks a few px tall; read slower along the world's depth (trial p6): streaks that lean toward
+  the vanishing point off the axis; the wall bitten as deep as the edge (trial p7): teeth hanging under the
+  pan; the frost at the ice plate's gain on the fills (`fill` 3.0, trials p2 to p5): white ovals, fried eggs;
+  a top and a base met apart with a wall between (the first look): wafers with a clean wall, and the dearest
+  piece of the kind's frame; the image's grain read on no pan (the nearest pan's frame was not kept off the
+  pan): all or nothing, a flat smear; the image as wide as its reach all round: a halo, not an image.
+- Fitting the water to a colour of the sky (the left's cream, D106; the `ice` kind's blue): not done. The
+  water takes the frame's light.
+
+## Cost
+
+- One frame of Desktop Now at 2816x1584 on the build machine (a software renderer), frames 600 to 607, mean
+  of the last 6: 11.6 to 12.4 s across this day's runs (MEASURED, alternated pairs).
+- The bolt's foot read and the crowns' fall (head `dc4bbb53`): 0.8 percent over its base on Desktop Now,
+  inside the base's own 3 percent spread (MEASURED, four pairs; level, not a proven zero).
+- The plate of ice on a screen with no plate (head `a4ca1213`): 1.7 percent over its base on Desktop Now by
+  five pairs, 0.3 percent without the one pair fouled by the builder's own work on the machine (MEASURED;
+  level, not a proven zero).
+- The pads of slush: on a screen with no fall of snow, and on the kind `snow` itself: see the head's report
+  (MEASURED there by pairs).
+- The pans of ice: on a screen with no `cold` sculpture, and on the kind `cold` itself: see the head's report
+  (MEASURED there by pairs).
+- Sunny's glitter (one draw of cards) on Desktop Now, `sunny`: 5.398 s with it, 5.438 s without, nine alternated
+  pairs on tree `8daed3b5` (MEASURED Dec 7; not told apart from none; level, not a proven zero).
+- The water's own share of a frame: UNKNOWN (there is no `pass-times` script).
+
+## How a number is written into a shader's text (bytes)
+
+- Every number goes into a text by the one helper `f(v)` of `src/world/water/num.ts` (four places after the point;
+  `f(v, n)` for another count), never `.toFixed(n)` said in place: 235 of them cost about 200 B of the program
+  (MEASURED Dec 7: 603,332 B to 603,127 B, every text the same to the letter by hash).
+- The whole-number hash for a place's own number is `placeHash` of the same file; do not copy it into a new file.
+- Tried and not kept: the mirror's depth in metres as a function said once. The text is shorter and the program
+  9 B LARGER (MEASURED): the packer already folds a formula said twice. Measure a give-back, never reckon it.
+
+## How another unit takes it
+
+- The sea of any kind is the same pass: a unit adds nothing to have water. What changes by kind is the
+  frame's light (the sky's) and the kind's settings read through uniforms.
+- A body that LIES IN the sea (a plate of ice, a wake, foam) follows `ice.ts`: a file in
+  `src/world/water/` that exports its named settings and its GLSL pieces, joined into `backgroundFrag`
+  behind one uniform whose fourth number is 0 where the body is absent, so every other kind's bytes do not
+  move; one seam in `src/world/pipeline.ts` (the uniform, its one set line from the frame's object, and the
+  part's entry in `BUILT_PARTS` with no pass), granted by the lead; a test that pins the join and the seam.
+- A small body that FLOATS (pads of slush, foam, a leaf) follows `slush.ts`: a fixed list from a hash, met
+  by the ray by formula inside one bounded box of the sea, with its image by the mirrored ray; the same one
+  uniform and one set line (the background material's own, so no seam is asked), read from an object the
+  scene already stages.
+- A thin flat body AFLOAT, many of them (pans of ice, floes, leaves lying flat) follows `pans.ts`: the list,
+  ONE meeting of the ray with the outline, and the crumbs read in the pan's own frame turned to the eye.
+  THE CHEAP OUTLINE: a wandering edge whose waves are whole doublings of the angle (`lobes` 2, 4, 8) needs no
+  arc tangent and no sine in the fragment: the point's own cosine and sine are doubled by products, and each
+  body's phases are written into the list as cosines and sines. Two traps of the shading language met here:
+  `half` is a reserved word (a parameter of that name stops the whole program, and the sea draws BLACK: a
+  black sea means the program did not compile), and a backtick inside a GLSL template string ends the string. Before placing
+  any field, find where the unit's close view shows water: draw a ruled grid in the sea's pass once.
+- The guarded pieces of the bodies in the sea (pans, pads, plate) are plain `if`s. TRIED: loops of one turn
+  (`for(int once = 0; once < 1 && <the body is here>; once++){ ... }`). The picture's bytes were the same and
+  the time was the same (MEASURED on `cold`, four alternated pairs: loops 4.739 s, `if` 4.713 s a frame), so
+  the `if` is back. On the software renderer a guard does not make a body free where it is absent; pair every
+  new body on a screen WITHOUT it before the gate, and make the body itself cheap.
+- A rain that does NOT land on the sea (a boxed rain: the rain's births say `atSea` false, as on the Storm page)
+  has no ring and no crown: the pipeline hides both scenes for that frame by one line of the water's, so
+  their triangles are not drawn at all. No copy of the rain's rule: the births are read.
+- A body that STANDS OVER the sea needs nothing: drawn into the mirror by the world, it is read as the
+  column. It gets no copy. A light with a foot on the water asks for a bounded read like `bowFoot` or
+  `boltFoot`, fed by one uniform.
+- Rain on the sea goes through the rain's `landings`: the rings and the crowns follow with no new code.
+- Import for plain numbers (tests, other seats): `farRead` from `far.ts`, `lightColumn` and `slopeAt` from
+  `trains.ts`, `WATER`, `RINGS`, `CROWN`, `HOLLOW` from `settings.ts`, `ICE_PLATE` from `ice.ts`, `SLUSH` and `slushPads`
+  from `slush.ts`, `PANS` and `panList` from `pans.ts`.
+
+## An image of the sky's own bodies on the sea (the curtains of `northern_lights`)
+
+- The sea gives the sky back, so a body that is IN the sky's panorama (the curtains, the stars' glow) needs no
+  copy and no seam: find first why the sea does not show it. Draw the close-up with the sea's numbers turned one
+  at a time in a scratch tree. For the curtains two numbers hid the image with the camera close: the sky was
+  read at 0.35 of the mirrored ray's height (the dark under the curtains' feet), and the fall toward the
+  frame's foot put the sky's share out a third of the way down.
+- The mend is by KIND and by the camera's NEARNESS, set from the pipeline's own line into the sea's existing
+  uniforms (`curtainsRead` and `closeOf` in `src/world/water/curtains.ts`, `WATER.curtainsImage`): the sea's
+  program is not edited, so every other kind and every screen is equal by bytes without a proof for each, and
+  the cost is none. The kind's name is the sky's own (`AURORA.kind`), held by a test.
+- Left for the second look: the image is flat green crossed by thin dark lines where the picture has broad
+  pale flecks, brightest at the foot; the bright line on the horizon is the far sea's, not the image's.
+
+
+## A straight step in the sea (fault 166)
+
+- A straight upright edge through wavy water is never the waves' and never the sky's (a mirrored ray would bend
+  it): it is a term of the sea's program that changes sign with the pixel's own bearing. Find the column with a
+  count (the step across it larger than both neighbours', by rows), then ask what moves it: here it moved by
+  KIND with the same camera (the kind's heading turns the sun), and stood only on the layouts whose
+  `crestAcross` is not 0.
+- The cause was a side picked by a flip (`x < 0.0 ? -1.0 : 1.0`). Any side taken from a sign is a step where the
+  sign changes. Turn it through nothing over a named width (`WATER.crestTurnDeg`) with a `smoothstep` that gives
+  exactly -1 and 1 outside it, so the sea's bytes outside the strip are the same and need no proof.
+- Prove it by one trial dist outside the branch with the flip left out, before building the mend.
+- On this machine (software) the code under an `if` is run for every pixel and thrown away: an `if`, a box or a
+  shorter list saves no time here. Measure with the text out of the program, not with a uniform switched off.
+
+## A sea's colour by kind (the blue of `sunny`)
+
+- Measure before fitting: the same boxes on the approved picture and on our still at the same size (mean RGB and
+  the 99th share of the brightest channel). For `sunny` at 2816x1584 the near sea read 18, 60, 93 against the
+  picture's 40, 85, 121, and the frame's foot on Desktop Now 6, 13, 27, near black.
+- Two things colour the near sea: the deep colour, and how far down the frame the sky's share reaches
+  (`WATER.steepFall`). With the eye low most of the near sea is the sky given back, so the fall moves the near
+  boxes and the deep colour moves the foot. Fit the fall to the close view's boxes first, then the deep colour to
+  the foot on Now.
+- A kind's own numbers go on the sea's OWN uniforms. The deep colour is shared with the sky's panorama and the
+  bodies' light: give the sea's material its own `uDeep` object, set from the shared one times the kind's numbers
+  (`SUNNY_SEA.deepTimes`), and never write the shared one. The fall goes through the one write of `uSteep.y`
+  (`curtainsRead`), so the pipeline keeps one line for it.
+- Every other kind must read times 1: say so in a test over every kind the set names, and the gate's determinism
+  proves no byte of theirs moved.
+- The mean of a flat sea can match the picture and still look wrong: the picture's sea has light and dark faces
+  (99th share 186 against our 151). The colour does not mend that; the short crests do, as their own look.
+
+## A sun's glitter on the sea (the road under the ball of `sunny`)
+
+- What failed first: lighting the sea's own faces from the ball in the sea's shader. With waves this low the lit
+  faces are a pixel or two: salt, and it crawls. A scatter of drawn dabs was refused too (no second picture of
+  the body, no second mechanism beside the mirror).
+- What holds: stamps at hashed places in the ball's road (`SUNNY_GLITTER`, `glitterSpots`: a seed, no clock). Each
+  is one soft disc of added light, lit by ONE rule: the face at its place, by the LONG waves alone (the sea's slope
+  texture at a coarse level), sends the eye's ray into the ball's disc or it does not. The places never move; only
+  the light of a spot changes, so nothing crawls and the loop closes with the sea's own.
+- Read the slope ALONG THE VIEW alone. A swell that runs aslant leans the whole road when both parts are read.
+- The long set is far too low to reach the ball (slope about 0.015, needed 0.07 to 0.15): `gain` takes it steeper.
+- Each spot carries its own share: its brightness, how large its bloom is and how soon it lights. A few blaze, most
+  are dimmer, some half clear. Flat discs of one brightness read as confetti.
+- The disc's profile is a white heart (a bell) in a body that falls soft to a warm edge.
+- The warmth is the heart's, not the body's. Tried first: a body of deep gold that hid most of the sea under it
+  (`cover` 0.8), since pale light added to a blue sea reads grey. Its soft rim, half over blue, read as a tan ring.
+  What holds: hide little (`cover` 0.1) and make the heart's light a deep warm colour that `strength` takes to
+  white at the middle; it falls through cream to peach, as the picture's discs do (they are light added to the sea).
+  Also failed: a hard edge with a richer body (flat khaki discs); the small cover with a cream heart (grey-blue).
+- The world's tone curve (AgX) washes a bright warm light to white and leaves a dim one brown. `rich` deepens the
+  colour before the curve; past about 3 the dim discs' edges read copper, toward orange.
+- On the line the waves are too far to tell apart: there the ball's disc is wider along the view (`band`), every
+  disc blazes and they run into one bright band; the ends fade by the rule's own fall across the view.
+- Now is not the close view. Its focus is deep and the ball far: small discs down a road read as salt in a box.
+  Draw the band on the line alone there, by one rule for every layout: a share of the ball's width as the eye sees
+  it, a fixed shape (over 4 wide to 1 tall), a disc under a quarter of its height. A rule tied to the ball's angle
+  and rise gave a band on Desktop and a lump on iPad and iPhone, where the ball stands far and low.
+- Cost: one draw of 2,000 cards (4,000 triangles) in the front pass; a spot with no light is no card. It is not
+  in the mirror and reads nothing of the scene.
+
+## The crowns' and the rings' cost on a small screen (a live iPad or iPhone)
+
+- Where the cost was: not in the pixels. A crown was a ring of sixty-four faces round its hit, and the crowns were
+  cut into the rain's own count of runs (64), each run a call in the mirror and a call in front. On iPhone at `low`
+  the water's row was 83,712 triangles in 19 calls of a table of 150,000 and 90.
+- What holds, three parts, all in `src/world/water/cost.ts` (`SEA_COST`):
+  1. A cut by level. The drops that raise a crown are taken in a round of six, each named by the lowest level that
+     still draws it: `low` draws a third, `medium` half, `high` all, and what a lower level draws is among a higher
+     level's, so a step of level takes crowns away or gives them back and none changes place. The runs are put in
+     that order once at the making; a level draws the first of a run's own (`instanceCount`), so no buffer is made
+     at a step and no draw range is set.
+  2. A card. The crown's vertex text already lays its ring of faces flat on one card that faces the eye; the ring
+     was sixty-four triangles for a card's two. The stamp of a ring on the sea is a square round the front's circle
+     in place of a flat ring of faces.
+  3. One run. Once a crown is a card a run holds a handful of cards, so the crowns ride in one run: one call in
+     the mirror and one in front. A crown not alive is a card of no area. The count of runs is the fourth word of
+     the pipeline's `inst` (the rain's count is its default, so the rain's own lists are as they were).
+- A capture and Desktop keep the ring of faces, the flat ring and the 64 runs: no judged still moves (MEASURED:
+  `rain` and `thunderstorm`, Desktop and iPhone, frame 240, the same bytes before and after).
+- What it looks like: by the lead's eye at 1:1 on iPhone, no loss at a third or at half.
+- Do not: thin the crowns by a hash of the frame (they flicker), or drop the mirror's crowns (the image under the
+  line is the crown's light on the sea).
+- Cost, MEASURED on tree a1c92632 at the draw calls (`rain`, a live page, one late frame, the row `water` of
+  lab/glass/owners.mjs), before to after: iPhone `low` 96,496 triangles in 13 calls to 11,150 in 5; iPad `low`
+  107,616 in 11 to 13,206 in 5; iPhone `high` 166,512 in 19 to 50,452 in 5. In the program: 494 B.
+
+## The crown of splashes with the camera close (rainbow's close-up)
+
+- What the picture has: a line of fine broken water with thin fingers and specks flung over it, not heaps of round
+  beads. What reaches it by the crown's own numbers (`CROWN.close`, `CROWN.burst`): with the camera close the
+  burst's parts stand far apart and high about the hit and are larger; the two jets are thin, tall, uneven, apart
+  and hardly rise; the beads are small.
+- The fine spray is every rain's and every screen's. Dense enough to read as a fling on the close-up, it runs the
+  bursts of Desktop Now into one even belt of specks. Hold it where the bursts stay apart there and take the
+  close-up's loss.
+- Not reached by numbers: one unbroken line (the count of landings at a moment is the rain's) and the dark ridge
+  under the line (the picture's is one wave's dark face that every burst stands on; ours land apart in depth. The
+  hollow under a landing made twice as wide and deeper hardly showed).
+
+## A plate's image is the plate's alone (the tick beside a plate at night)
+
+- The plate's tight image is marked by sums from the plate's disc and top, not read from the mirror's depth, so its
+  edge has no stairs. The price: the mark reaches a few pixels past the plate's own outline (the disc's soft edge,
+  the rounded shoulder under the top), and there the mirror holds whatever stands BEHIND the plate. At night a
+  piece of the hour ring behind a plate stood in the water as a light tick beside the plate's image.
+- What holds (`WATER.plateBehind`): one read of the mirror's depth under a plate's width. Where a thing is DRAWN
+  there farther than the plate's far side, the place is read as the column, as every standing thing is. Where
+  nothing is drawn behind, the mark is untouched, so the worked edge stays.
+- A thing is what stands on the eye's side of the bow's plane. Do NOT test the depth against the cleared 1 alone:
+  the world draws the bow's depth-only mark into the mirror (no colour), and with it counted every plate's edge
+  in `rainbow` was cut to the mirror's texels (243 to 2,504 pixels a still, MEASURED). Check `rainbow` by hash
+  after any change here.
+- Tried first and failed: taking only a glint's light out (the tick is not a glint: it is a dimmed piece of glass,
+  about 90 of 255 on a sea of 25); a test of every light behind the plate (the sky behind would cut the image's
+  edge to the mirror's texels in every kind).
+- Cost, MEASURED: 112 B in the program.
+- The pale row (iPhone `rainbow`, under the first plate): the depth is read at its nearest texel and the colour
+  smooth, so a bright thing's colour reaches half a texel of the mirror past its depth on each side, and its top
+  row stayed in the image. The depth is read twice, half a texel above and below (`plateBehind.half`), and
+  the thing is taken where either read sees it. Do NOT move the one read a whole texel instead: it trades the row
+  at the thing's top for a dimmer one at its foot (MEASURED, a trial).
+- On iPad two small cream dabs stay under the first plate in `rainbow`: they are the plate's own glints in its
+  own image (`plateImageGlint`), by design (the lead, Dec 7, 2:05 PM MT). No number moves for them.
+
+## A small bright thing's image in the sea with the camera close (the flecks under a crown)
+
+- What the picture has: under each burst a long bright image, broken into flecks by the swell.
+- Why it was missing: a thing that stands in the mirror is read as a soft dim column (four taps over a wide angle),
+  right for a tower of cloud and far too soft for a crown a few pixels wide; the tight image is a plate's alone.
+- What makes it (`WATER.streak`): with the camera close the sea reads the mirror a few times more above the pixel,
+  each read moved up by the wave's own slope, keeps the brightest of what is bright there and adds it. A face
+  tilted toward the eye gives the crown back and a face tilted away does not, so the image is cut by the waves
+  themselves. Nothing is drawn and nothing but the mirror is read.
+- Hold it three ways or it does harm: to a frame with a rain (the pipeline's `uStreak` is 0 without one), to the
+  camera's nearness, and to the rain's own square. Without the hold every bright body over the sea on Desktop Now
+  got a broken copy of itself at the frame's foot (MEASURED: 134,496 pixels moved; with the hold, none).
+- Do not: lengthen the reach to close the gap under a crown's foot (the flecks smear into bars), or lower `from`
+  (the sky's own light on the sea starts to double).
+- Still unlike the picture: the flecks are wider than its thin columns and stand a little clear of the crown's
+  foot; cream where the picture is peach (the crown's colour is the rain's light).
+- Cost, MEASURED: 156 B in the program; on Now no read is made.
+
+## A sea under a steep camera by day (the Map's words on a bright sea)
+
+- What was wrong: the sea under the Map's camera was fitted at dusk (approved Desktop 09) and takes the stage's own
+  light, so by day it stood three times brighter and the white words on it fell under 3 to 1.
+- What makes it (`WATER.steepCam.knee`): the steep light is bent by its own strength. A weak light (dusk) passes
+  nearly whole, a strong one (noon) is held near the knee. No hour and no kind is in it, so it follows any stage.
+- Measure the bend by the light a LEVEL sea would take at that place, not by the pixel's own light. Bent each by
+  its own light, the brightest facets lose the most and the waves stand as a flat grey card (MEASURED, a trial).
+- How to set the knee: draw the Map at dusk and at an overcast noon, read the upper left box (median relative
+  luminance), and lower the knee until the noon's words hold 3 to 1 while the dusk's box stays where it was.
+  A fourth power under the root gives a sharper turn than a square: the square bent the dusk before it held the day.
+- Do not: lower the gains instead (the dusk fit goes with them), or key it on the hour or the sun's height (it does
+  nothing for a low sun on a hot evening).
+- Still unlike a picture: a day's sea is a neutral grey with no blue in it, and the light falls evenly where the
+  approved dusk falls from the upper left to the lower right. No approved Map by day exists to fit either to.
+- Cost, MEASURED: see the head's report (under 100 B in the program).

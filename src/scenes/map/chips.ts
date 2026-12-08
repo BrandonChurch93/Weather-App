@@ -6,17 +6,16 @@
 //
 // The projection is the fields' own, Lambert's conformal conic, laid on the slab by a turn, a squash and a turn fitted to the chips'
 // dots on the three approved rain maps (`./settings.ts`, `LAND_LAY`): one function for the land, the fields, the dots and the cells.
-// A stand-in still: the land itself is not drawn yet (the slab is a plain box), and the eleven anchors' points are a table until the
-// values give each city its latitude and longitude. The country's builder draws the land by `mapGround`.
+// The land is drawn by the country's builder through `mapGround` (src/world/land/), its lit towns with it. The eleven anchors' points
+// are the stage's own table (`ANCHOR_POINTS_DEG`): the data keeps an anchor on it and gives every other city its latitude and
+// longitude (src/data/load.ts: the place list's point for a city is the middle of its land and water, and the anchors' dots are
+// fitted to the approved maps). It was a named stand-in (`map-points`) until Dec 6, 2026, while the land was a plain box.
 
 import type { Address } from '../../app/address';
 import type { AppConfig, Layout } from '../../core/config';
 import { cameraConfig } from '../camera';
 import { stagingOf } from '../staging';
-import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SEEN_EDGE_STEPS, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG } from './settings';
-
-/** A named stand-in (`parts/PARTS.json`, `map-points`): the anchors' table stands in for the values' own points. */
-export const STAND_IN_MAP_POINTS = true;
+import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG } from './settings';
 
 const RAD = Math.PI / 180;
 const HALF = 0.5;
@@ -126,8 +125,8 @@ function landScale(config: AppConfig): number {
 
 /**
  * How far the rest camera stands from Denver's spot on the land along its line of sight, metres: `camera.map.<layout>.sightM` over the
- * layout's share (`LAND_ON_STAGE`). `sightM` itself is the camera's distance from Denver's cloud (MOTION 12.7 takes it from the cloud's
- * drawn width), so the cloud stands on the same line, nearer (`mapRaised`).
+ * layout's share (`LAND_ON_STAGE`). `sightM` itself is the distance at which a sculpture of its own size is drawn as wide as the
+ * pictures draw Denver's cloud (MOTION 12.7). The cloud itself hangs at its own seat (`CLOUD_MID_OVER_LAND_M`, ./settings.ts), its own size.
  */
 function landSight(config: AppConfig, layout: Layout): number {
   return cameraConfig(config).map[layout].sightM / LAND_ON_STAGE[layout].widthShare;
@@ -137,19 +136,6 @@ function landSight(config: AppConfig, layout: Layout): number {
 function denverOnStage(layout: Layout): { x: number; z: number } {
   const place = LAND_ON_STAGE[layout];
   return { x: place.denverX / place.widthShare, z: place.denverZ / place.widthShare };
-}
-
-/**
- * A point of the top face raised on the rest camera's line of sight to where a sculpture stands: the sculptures keep their own size
- * and their own distance from the camera (`sightM` for Denver's cloud), so each stands over its point of the land on the line the rest
- * camera sees that point by, the layout's share of the way from the camera. At a share of 1 it is the point itself.
- */
-export function mapRaised(config: AppConfig, layout: Layout, ground: readonly [number, number, number]): [number, number, number] {
-  const share = LAND_ON_STAGE[layout].widthShare;
-  const pitch = cameraConfig(config).map.pitchDeg * RAD;
-  const sight = landSight(config, layout);
-  const camera: [number, number, number] = [0, SLAB_THICK_M + sight * Math.sin(pitch), sight * Math.cos(pitch)];
-  return [camera[0] + (ground[0] - camera[0]) * share, camera[1] + (ground[1] - camera[1]) * share, camera[2] + (ground[2] - camera[2]) * share];
 }
 
 /**
@@ -209,6 +195,15 @@ export function mapSlabBox(config: AppConfig, layout: Layout): MapSlabBox {
   return { x: along * Math.cos(turn) + across * Math.sin(turn), z: across * Math.cos(turn) - along * Math.sin(turn), widthM, depthM };
 }
 
+/**
+ * The Map's slab as the scene stages it on a layout: its middle, its box and its turn. The one place for them: the
+ * scene stages by it (./index.ts) and the land's laying by the layout alone reads its top (./land.ts, `layingOf`).
+ */
+export function mapSlabStaged(config: AppConfig, layout: Layout): { position: [number, number, number]; box: [number, number, number]; rotation: [number, number, number] } {
+  const slab = mapSlabBox(config, layout);
+  return { position: [slab.x, SLAB_THICK_M / 2, slab.z], box: [slab.widthM, SLAB_THICK_M, slab.depthM], rotation: [0, SLAB_TURN_DEG, 0] };
+}
+
 /** The other way: the point of the earth under a point of the slab's top face (`mapGround` undone, step by step). */
 function groundToDeg(config: AppConfig, layout: Layout, x: number, z: number): { latDeg: number; lonDeg: number } {
   const scale = landScale(config);
@@ -259,7 +254,7 @@ export function mapViewOf(view: string | null, format: MapFrame, config: AppConf
 
 /**
  * The Map's one camera for a frame and a view. With no view it is the rest camera of MOTION 12.7, looking down at Denver's spot on the
- * slab's top face from `landSight` (`sightM` over the layout's share: `sightM` from Denver's cloud, which stands on the line). With a view it keeps its pitch and its lens, stands nearer or farther along its line of sight as the
+ * slab's top face from `landSight` (`sightM` over the layout's share). With a view it keeps its pitch and its lens, stands nearer or farther along its line of sight as the
  * view is narrower or wider than the opening one, and moves over the slab so that the view's middle is seen at the frame's middle.
  */
 export function mapCamera(config: AppConfig, format: MapFrame, view: string | null): MapCamera {
@@ -274,41 +269,37 @@ export function mapCamera(config: AppConfig, format: MapFrame, view: string | nu
 }
 
 /**
- * The box of the earth the frame sees on the slab's top face, degrees: west, south, east, north (`SLAB_BOX_ORDER`), held to the slab's
- * own box. The frame's edge is walked (`SEEN_EDGE_STEPS` a side) and each point cast along the camera's sight onto the top face; a
- * point whose sight never meets it (at or over the level) is left out. With no point met it is the slab's own box.
+ * The box of the earth a visitor reads on the slab's top face, degrees: west, south, east, north (`SLAB_BOX_ORDER`), held to the slab's
+ * own box (fault 129; the lead's order of Dec 6, 2026, 1:32 PM MT). The rule: west and east are where the frame's middle row meets its
+ * left and right sides, south and north where its middle column meets its bottom and top, each cast along the camera's sight onto the
+ * top face. A side whose sight never meets the face (at or over the level), or meets it off the slab, is the slab's own.
+ *
+ * Why not the box of the whole edge, as it was: the camera is pitched, so the frame's shape on the slab is wide at its far side and
+ * narrow at its near side, and the box round it holds land no visitor sees. On iPhone the two top corners look past the slab's north
+ * edge (72.8 and 78.3 degrees north, at 158.6 and 86.7 degrees west): held to the slab that was 38 degrees wide, where the middle row
+ * shows 23.4, and it named cities off the frame (Los Angeles, Minneapolis). On Desktop and iPad every side lies off the slab on both
+ * rules, so the box there is the slab's own, as it was.
  */
 export function mapSeenBox(config: AppConfig, format: MapFrame, view: string | null): [number, number, number, number] {
   const camera = mapCamera(config, format, view);
   const layout = mapStagingOf(format, config);
   const pitch = camera.pitchDeg * RAD;
-  const lats: number[] = [];
-  const lons: number[] = [];
-  const cast = (x: number, y: number): void => {
+  const cast = (x: number, y: number): { latDeg: number; lonDeg: number } | null => {
     // The sight through a point of the frame: one unit along the axis, and its shares to the right and up.
     const right = (x - camera.axisX) / camera.focalPx;
     const up = (camera.axisY - y) / camera.focalPx;
     const fall = -Math.sin(pitch) + up * Math.cos(pitch);
-    if (!(fall < 0)) return;
+    if (!(fall < 0)) return null;
     const depth = (SLAB_THICK_M - camera.position[1]) / fall;
     const at = groundToDeg(config, layout, camera.position[0] + right * depth, camera.position[2] + (-Math.cos(pitch) - up * Math.sin(pitch)) * depth);
-    if (!Number.isFinite(at.latDeg) || !Number.isFinite(at.lonDeg)) return;
-    lats.push(at.latDeg);
-    lons.push(at.lonDeg);
+    return Number.isFinite(at.latDeg) && Number.isFinite(at.lonDeg) ? at : null;
   };
-  for (let step = 0; step <= SEEN_EDGE_STEPS; step++) {
-    const share = step / SEEN_EDGE_STEPS;
-    cast(format.width * share, 0);
-    cast(format.width * share, format.height);
-    cast(0, format.height * share);
-    cast(format.width, format.height * share);
-  }
-  if (lats.length === 0) return [SLAB_BOX_DEG.west, SLAB_BOX_DEG.south, SLAB_BOX_DEG.east, SLAB_BOX_DEG.north];
+  const [middleX, middleY] = [format.width * HALF, format.height * HALF];
   return [
-    clamp(Math.min(...lons), SLAB_BOX_DEG.west, SLAB_BOX_DEG.east),
-    clamp(Math.min(...lats), SLAB_BOX_DEG.south, SLAB_BOX_DEG.north),
-    clamp(Math.max(...lons), SLAB_BOX_DEG.west, SLAB_BOX_DEG.east),
-    clamp(Math.max(...lats), SLAB_BOX_DEG.south, SLAB_BOX_DEG.north),
+    clamp(cast(0, middleY)?.lonDeg ?? SLAB_BOX_DEG.west, SLAB_BOX_DEG.west, SLAB_BOX_DEG.east),
+    clamp(cast(middleX, format.height)?.latDeg ?? SLAB_BOX_DEG.south, SLAB_BOX_DEG.south, SLAB_BOX_DEG.north),
+    clamp(cast(format.width, middleY)?.lonDeg ?? SLAB_BOX_DEG.east, SLAB_BOX_DEG.west, SLAB_BOX_DEG.east),
+    clamp(cast(middleX, 0)?.latDeg ?? SLAB_BOX_DEG.north, SLAB_BOX_DEG.south, SLAB_BOX_DEG.north),
   ];
 }
 

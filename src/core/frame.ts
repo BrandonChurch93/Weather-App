@@ -344,4 +344,6 @@ export interface WorldEvent {
   fade: boolean;
   /** True for an event of arrival that a cue holds off: it has not begun. */
   waiting?: boolean;
+  /** True where `bow.shoot` is the bow leaving: its share is how far the bow has thinned from its end back to the cloud. */
+  leaving?: boolean;
 }

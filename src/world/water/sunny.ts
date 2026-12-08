@@ -1,0 +1,168 @@
+// The sea of `sunny` (the lead, Dec 7, 12:59 AM MT, on the look beside approved Showcase Sunny): the blue of the
+// sea, by kind. The picture's near sea is a bright blue (40, 85, 121 at the near left, 28, 74, 111 at the near
+// right, at 2816x1584) where ours fell to navy (18, 60, 93) in the close view and to near black (6, 13, 27) at the
+// frame's foot on Desktop Now. Two numbers of this kind's own, set into the sea's own uniforms and no other's: the
+// deep colour, times by channel, and the cosine the sky's share falls over toward the frame's foot, times. Every
+// other kind reads the sea's own deep colour and fall.
+import { GUARD } from '../shared/glsl';
+import { stream } from '../shared/seed';
+import { f } from './num';
+
+type Vec3 = readonly [number, number, number];
+
+export const SUNNY_SEA = {
+  kind: 'sunny',
+  // The sea's deep colour for this kind, times the sea's own (WATER.deep by the light's share) by channel: what the
+  // frame's foot reads on Now, a deep blue and never near black.
+  deepTimes: [1.5, 2.75, 3.15] as Vec3,
+  // The sky's share on the sea falls toward the frame's foot over this many times the layout's own cosine
+  // (WATER.steepFall), so the near sea keeps the sky's blue.
+  fallOverTimes: 2.4,
+} as const;
+
+const OWN: Vec3 = [1, 1, 1];
+
+/** The sea's deep colour by kind, times the sea's own by channel: 1, 1, 1 for every kind but `sunny`. */
+export function seaDeepTimes(kind: string | null): Vec3 {
+  return kind === SUNNY_SEA.kind ? SUNNY_SEA.deepTimes : OWN;
+}
+
+/** The cosine the sky's share falls over toward the frame's foot, by kind, times the layout's own: 1 for every kind but `sunny`. */
+export function seaFallOverTimes(kind: string | null): number {
+  return kind === SUNNY_SEA.kind ? SUNNY_SEA.fallOverTimes : 1;
+}
+
+// THE GLITTER under the sun's sculpture (the lead, Dec 7, 12:59 AM and 2:45 AM MT, way C). The sky's sun of this
+// kind stands behind the eye (the stage's measure), so the one light the sea can show in frame is the sculpture's
+// ball. It is taken as a light in the direction the eye sees it, and a face of the sea is lit where its slope
+// sends the eye's ray into the ball's disc: one rule. The picture's sparks are that glint seen out of focus: round
+// discs, large because they are near. So the sparks are STAMPS, as the rings and the crowns are: a named count of
+// spots at hashed places that stay on the sea, in the ball's road; each lit by the long waves alone at its own
+// place, so it lives as long as the long wave there shows the ball; each a round soft disc of added light, as
+// large as it is near. One draw. No painted dab, no second picture of the body, no read of the mirror, and no
+// line in the sea's own program.
+export const SUNNY_GLITTER = {
+  ball: 'sunny-orb', // the part of the frame whose box is the ball: a read alone, its place and its width
+  // The spots: `count` of them (their places from `seed`: a hash, no clock, no random number). Their places run
+  // from the ball's foot away from the eye to `farM`, thick by the foot and thinner by the distance (even steps of
+  // the distance's logarithm past `stepM`); the road is `wideM` to each side at the foot and wider by `wideBy` of
+  // the distance; `gather`: how far they gather to the road's middle (0: even across it). None on the eye's side
+  // of the foot: the close view sees none of that sea, and on Now they stood as stray flecks among the row.
+  seed: 4107, count: 2000, stepM: 0.08, farM: 120, wideM: 0.3, wideBy: 0.14, gather: 0.5,
+  // The rule. `gain`: how many times steeper the long waves are taken (the picture's sea is short sharp crests;
+  // ours is low). `level`: the level of the sea's texture the long set is read at. `wide`: the ball's disc in the
+  // slope a face needs, times its true size. `key`: the hit from which and by which a spot is whole.
+  // `sideBy`: the share of the slope a face needs across the view that counts (the waves' own slope across it is
+  // not read, so the road would be a narrow column near the eye; under 1 it fans as the picture's does);
+  // `sideLine`: the same share on the line, where the band is no wider than the ball's own road.
+  sideBy: 0.2, sideLine: 0.6, gain: 16, level: 1, wide: 2, key: [0.1, 0.9] as [number, number],
+  // The light on the line: within `bandFall` of the line (the ray's fall) the waves are too far to tell apart, so
+  // along the view the ball's disc is `band` times wider and the spots stand thick; across the view it is the
+  // ball's own, so the strip is as wide as the ball's road and its light falls to the sides with no edge.
+  band: 80, bandFall: [0.006, 0.03] as [number, number],
+  // The disc: its radius is the angle `lineRad` and `sizeM` over its distance from the eye, so it is small on the
+  // line and large near; never drawn under `leastPx` of radius (its light falls by the area instead). It is a
+  // bright heart in a warm disc (the lead, Dec 7, 3:27 AM MT: "a bright heart with a soft warm fall to a gold edge,
+  // not a flat fill"): the disc's own light `fill` in display white, cream on the line (`line`) to pale gold near
+  // the eye (`near`, over `nearFall` of the ray's fall), soft over its outer share past `edge`, and it hides the share `cover` of the sea
+  // under it (light added to this sea's blue reads grey, not gold; none on the line, where the discs run together); the heart's light
+  // `strength`, of the colour `heart`, falling from the middle over `heartR` of the radius.
+  // THE WARMTH (the lead's yes of Dec 7, 2026, 7:37 AM MT, on the close view beside the picture and on Now). The
+  // picture's discs are warm light ADDED to the sea (MEASURED: a disc at half light is the sea plus about 54, 29, 9
+  // of 255), not a cover. A disc that hid 0.8 of the sea and laid deep gold over it read tan at its soft rim, where
+  // half of it lay over blue. So `cover` is small, and the warmth is the heart's: `heart` is a deep warm light that
+  // is never seen as written, since `strength` times it is white at the middle (every channel at least 1) and it
+  // falls through cream to peach. MEASURED on the close view, pixels 210 to 235 at their brightest channel: the
+  // picture 222, 192, 178; before 215, 208, 199; now 218, 203, 185; no pixel more orange than before.
+  lineRad: 0.003, sizeM: 0.007, leastPx: 1, fill: 1.1, rich: 2.5, cover: 0.1, edge: 0.1, strength: 4, heartR: 0.32,
+  heart: [1.0, 0.62, 0.26] as Vec3, line: [1.0, 0.88, 0.66] as Vec3, near: [1.0, 0.8, 0.45] as Vec3, nearFall: [0.005, 0.05] as [number, number],
+  // A spot's own share (a hash, the third number of its list): "a few blazing (a white heart in a wide soft bloom),
+  // most dimmer, some half clear". The heart is the share to the power `blazePow` (so few have one); a blazing
+  // disc is `bloom` wider and soft from its middle; the dimmest disc keeps `dimLeast` of the fill. On the line the
+  // discs blaze by `bandBlaze` whatever their share, so they run together into one bright band. `loose`: how much
+  // more of the hit a spot of no share needs than one of a whole share, so the road and the band thin out to
+  // loose discs at their sides and ends and have no edge.
+  blazePow: 2.5, bloom: 0.8, dimLeast: 0.5, bandBlaze: 1, loose: 0.15,
+  // With the camera at its stand (Now and the screens beside it) the focus is deep and the ball far: the light is
+  // a band on the line and no road (the lead, Dec 7, 3:27 and 3:53 AM MT: small discs down a road read as salt).
+  // By the ball's width as the eye sees it, on every layout: the ball's disc in slope is `awayDisc` of it over the
+  // ball's rise over the line, so the band's light reaches 0.68 of the ball's width (twice the disc times the rise
+  // times the reach of the rule's own fall across the view, to `key`'s foot); the band ends `awayEnd` of the
+  // ball's width under the line, so it is 4.3 times wider than tall ("at least 4 wide to 1 tall"), fading out
+  // downward over its last `endFade` and to its ends by the rule's own fall, clear of the week's icons; a disc's
+  // radius on the line is `awaySize` of the band's height
+  // (so none is over a quarter of it with its bloom). `awayRise`: the least rise of the ball over the line that
+  // the width is reckoned by. With the camera close (the sea's own nearness, closeOf) the disc is the ball's own
+  // times `wide`, a disc's size is whole and the road ends at `closeEnd`: not in frame.
+  awayDisc: 0.1746, awayEnd: 0.1591, awaySize: 0.063, awayRise: 0.01, closeEnd: 1, endFade: 1 / 3,
+} as const;
+
+const G = SUNNY_GLITTER;
+
+/** The spots' own numbers, three a spot: across the road (-1 to 1), along it (0 to 1), its own share (0 to 1). From the settings' count and seed alone: the same list every time. */
+export function glitterSpots(): Float32Array {
+  const next = stream(G.seed, 'sunny-glitter');
+  return Float32Array.from({ length: G.count * 3 }, (_, n) => (n % 3 ? next() : next() * 2 - 1));
+}
+
+/** The stamp: a card at the spot's place on the sea, turned to the eye. Reads the sea's slope texture (`uSea`, `uTile`), the long set alone. */
+export const GLITTER_VERT = /* glsl */ `
+${GUARD}
+attribute vec3 aSpot;
+uniform sampler2D uSea; uniform vec4 uTile;
+uniform vec4 uGlitter;     // the direction from the eye to the ball; how far the ball is here (0: none)
+uniform vec4 uGlitterAt;   // the ball's foot on the sea, x and z; the ball's disc in slope; the ray's fall where the road ends
+uniform vec3 uGlitterPx;   // the focal length in drawn pixels; a disc's share of its size; the long set's drawn gain (the sea's own, by layout and nearness) over the texture's own
+varying vec4 vOff; varying vec3 vLit, vHeart;
+void main(){
+  float run = ${f(G.stepM)} * (exp(aSpot.y * ${f(Math.log(1 + G.farM / G.stepM))}) - 1.0);
+  vec2 way = uGlitterAt.xy - cameraPosition.xz; way /= max(length(way), 1e-5); // the road runs from the eye through the ball's foot
+  vec2 at = uGlitterAt.xy + way * run + vec2(-way.y, way.x) * ((${f(G.wideM)} + ${f(G.wideBy)} * run) * aSpot.x * mix(1.0, abs(aSpot.x), ${f(G.gather)}));
+  vec3 from = vec3(at.x, 0.0, at.y) - cameraPosition; float far = max(length(from), 1e-4); vec3 d = from / far;
+  vec3 gH = uGlitter.xyz - d; gH /= max(length(gH), 1e-5); // the face that sends the eye's ray to the ball
+  vec2 need = -gH.xz / max(gH.y, 1e-3);
+  vec2 along = d.xz / max(length(d.xz), 1e-5);
+  // The waves' slope is taken along the view alone (a swell that runs aslant would lean the road); across it the face is level.
+  float across = dot(need, vec2(-along.y, along.x)), base = dot(need - (textureLod(uSea, at * uTile.x, ${f(G.level)}).rg - 0.5) * (uGlitterPx.z * ${f(G.gain)}), along);
+  float band = 1.0 - smoothstep(${f(G.bandFall[0])}, ${f(G.bandFall[1])}, -d.y);
+  float disc = max(uGlitterAt.z * uGlitterAt.z, 1e-7);
+  float lit = smoothstep(${f(G.key[0])}, ${f(G.key[1])}, exp(-(base * base / (1.0 + ${f(G.band)} * band) + across * across * mix(${f(G.sideBy)}, ${f(G.sideLine)}, band)) / disc) - (1.0 - aSpot.z) * ${f(G.loose)});
+  lit *= uGlitter.w * (1.0 - smoothstep(uGlitterAt.w * ${f(1 - G.endFade)}, uGlitterAt.w, -d.y));
+  float blaze = mix(safePow(aSpot.z, ${f(G.blazePow)}), 1.0, band * ${f(G.bandBlaze)});
+  float px = (${f(G.lineRad, 5)} + ${f(G.sizeM, 5)} / far) * uGlitterPx.y * (1.0 + ${f(G.bloom)} * blaze), drawn = max(px, ${f(G.leastPx)} / uGlitterPx.x); // angles: the disc's radius, and the least drawn
+  lit *= (px * px) / (drawn * drawn);
+  float dim = mix(${f(G.dimLeast)}, 1.0, aSpot.z) * lit;
+  vOff = vec4(position.xy, ${f(G.edge)} * (1.0 - blaze), ${f(G.cover)} * min(dim, 1.0) * (1.0 - band));
+  vec3 warm = mix(vec3(${G.line.map((v) => f(v, 3)).join(', ')}), vec3(${G.near.map((v) => f(v, 3)).join(', ')}), smoothstep(${f(G.nearFall[0])}, ${f(G.nearFall[1])}, -d.y));
+  vLit = vec3(safePow(warm.r, ${f(G.rich)}), safePow(warm.g, ${f(G.rich)}), safePow(warm.b, ${f(G.rich)})) * (${f(G.fill)} * dim);
+  vHeart = vec3(${G.heart.map((v) => f(v, 3)).join(', ')}) * (${f(G.strength)} * blaze * lit);
+  vec4 clip = projectionMatrix * viewMatrix * vec4(at.x, 0.0, at.y, 1.0);
+  clip.xy += position.xy * drawn * vec2(projectionMatrix[0][0], projectionMatrix[1][1]) * clip.w;
+  gl_Position = lit > 1e-4 ? clip : vec4(2.0, 2.0, 2.0, 1.0); // a spot with no light is no card
+}`;
+
+export const GLITTER_FRAG = /* glsl */ `
+varying vec4 vOff; varying vec3 vLit, vHeart;
+void main(){
+  float r = length(vOff.xy), body = 1.0 - smoothstep(vOff.z, 1.0, r);
+  gl_FragColor = vec4(vLit * body + vHeart * exp(-r * r / ${f(G.heartR * G.heartR)}), vOff.w * body); // its light, and the share of the sea under it that it hides (the heart's bell is nothing by the disc's edge: no cut)
+}`;
+
+/**
+ * The glitter's numbers for a frame: the direction from the eye to the ball, how far the ball is here (0: none),
+ * the ball's foot on the sea, the ball's disc in slope (half its angle from the eye, times `wide`), the ray's fall
+ * where the road ends, and a disc's share of its size. `ball` is the centre and the width of the part's box, null
+ * where the frame has none; `here` how far the ball is here (its arrival), 0 to 1; `close` the camera's nearness
+ * (closeOf).
+ */
+export function glitterRead(kind: string | null, close: number, eye: Vec3, ball: { centre: Vec3; widthM: number } | null, here: number): { toward: Vec3; here: number; foot: [number, number]; disc: number; end: number; size: number } {
+  if (kind !== SUNNY_SEA.kind || !ball || !(here > 0)) return { toward: [0, 1, 0], here: 0, foot: [0, 0], disc: 0, end: 0, size: 0 };
+  const to: Vec3 = [ball.centre[0] - eye[0], ball.centre[1] - eye[1], ball.centre[2] - eye[2]];
+  const far = Math.max(Math.hypot(to[0], to[1], to[2]), 1e-6), near = Math.min(Math.max(close, 0), 1);
+  // Away: by the ball's width as the eye sees it. The road ends `awayEnd` of it under the line, a disc is a share
+  // of that height, and the disc in slope is `awayDisc` of it over the ball's rise over the line (so the light
+  // reaches the same share of the ball's width on every layout).
+  const seen = ball.widthM / far, end = G.awayEnd * seen, size = (G.awaySize * end) / G.lineRad;
+  const disc = (G.awayDisc * seen) / Math.max(to[1] / far, G.awayRise), closeDisc = (Math.atan(ball.widthM / 2 / far) / 2) * G.wide;
+  return { toward: [to[0] / far, to[1] / far, to[2] / far], here, foot: [ball.centre[0], ball.centre[2]], disc: disc + (closeDisc - disc) * near, end: end + (G.closeEnd - end) * near, size: size + (1 - size) * near };
+}

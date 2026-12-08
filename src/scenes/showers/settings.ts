@@ -4,7 +4,7 @@
 // Read on a 100 px grid laid over the picture, within about 12 CSS px: the cloud with the sun behind its upper right,
 // 321 to 978 by 92 to 536; horizon row 652.
 
-import type { InShare, UnderShare } from '../now/boxes';
+import type { BehindShare, InShare, UnderShare } from '../now/boxes';
 
 /** The sculpture's height as a share of its width, from the box read on the picture. */
 export const SCULPTURE_HEIGHT_SHARE = 0.67;
@@ -21,5 +21,11 @@ export const SCULPTURE_WIDTH_M = 0.546;
 export const RATE_HIGH_MMH = 5;
 
 export const SCULPTURE: InShare = { x: -0.08, y: -0.14, z: 0, w: 0.84, h: 0.72, d: 0.5 };
-export const SUN: InShare = { x: 0.27, y: 0.2, z: -0.3, w: 0.46, h: 0.6, d: 0.1 };
+/**
+ * The sun behind the cloud, placed AS SEEN on the sculpture's plane (`behindSculpture`): Partly Cloudy's own, by the same measures and the
+ * same decision (../partly_cloudy/settings.ts says them; the lead's order of Dec 6, 2026, 7:24 PM MT names both kinds). MEASURED on
+ * `Showcase Showers` at 1408 wide: the ball is 225 px across with its middle at 801, 253 where Partly Cloudy's is at 820, 253, and
+ * the cloud stands 11 to 20 px farther left with it, so the shares are the same to the grid's 4 px.
+ */
+export const SUN: BehindShare = { x: 0.12, y: 0.09, w: 0.502, h: 0.655, behind: 0.3, d: 0.1 };
 export const RAIN: UnderShare = { x: -0.08, w: 0.6, d: 0.3 };

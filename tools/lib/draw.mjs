@@ -4,7 +4,7 @@
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, relative } from 'node:path';
-import { formatFor, launch, openCapture, withApp, LAUNCH_FLAGS } from './browser.mjs';
+import { formatFor, launch, openCapture, waitReady, withApp, LAUNCH_FLAGS, READY_LIMIT_SECONDS } from './browser.mjs';
 import { ROOT, sha256 } from './facts.mjs';
 import { recordOf, writeJson } from './record.mjs';
 import { FILM_ADDRESS, FILM_BUILD, builtHashOf, filmHash, partOf, reusable, reuseKey, stepAt } from './judged.mjs';
@@ -41,8 +41,8 @@ async function openFilm(browser, origin, format) {
   });
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.goto(`${origin}${FILM_ADDRESS}`, { waitUntil: 'load' });
-  await page.waitForFunction(() => Boolean(window.drawn && typeof window.drawn.film === 'function'), null, { timeout: 180000 });
-  await page.evaluate(() => window.drawn.ready);
+  // The film's page was given 180 s to make its `film`; it keeps them where the limit of a page's ready is shorter.
+  await waitReady(page, { seconds: Math.max(READY_LIMIT_SECONDS, 180), has: 'film', what: `${FILM_ADDRESS} at ${format.name ?? `${format.viewport.width}x${format.viewport.height}`}`, errors });
   return { page, context, outside, errors, close: () => context.close() };
 }
 

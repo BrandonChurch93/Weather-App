@@ -100,8 +100,15 @@ export const LEGEND_BAR: Record<Layer, string> = {
 };
 
 /** The time bar's glass, its track by night and by day, and its ticks, read from Desktop 09. */
-export const BAR_GLASS = 'rgb(255 255 255 / 0.1)';
-export const BAR_EDGE = 'rgb(255 255 255 / 0.3)';
+// The glass is the picture's own navy, top to bottom (the column of approved 09's bar at x 2400 of 2816, rows 1372 to
+// 1483), at 0.84 so the sea still shows through it: on a lit sea a white glass at 0.1 left the hours under 3 to 1
+// (fault 131; the lead's ruling C of Dec 6, 2026, 3:08 PM MT).
+export const BAR_GLASS =
+  'linear-gradient(to bottom, rgb(62 67 91 / 0.84) 5%, rgb(52 58 82 / 0.84) 14%, rgb(42 49 78 / 0.84) 29%, rgb(23 32 62 / 0.84) 43%, rgb(19 27 54 / 0.84) 50%, rgb(19 27 54 / 0.84) 64%, rgb(26 34 63 / 0.84) 79%, rgb(33 41 73 / 0.84) 100%)';
+// The rim, read off the same picture: white at 0.17 down the sides, 0.67 along the top and 0.27 along the bottom, each
+// one px. It is written into the one inset shadow of the bar (map.tsx, `inset 0 0 0 1px ${BAR_EDGE}`): the ring at
+// 0.17, then the top's and the bottom's own line over it (0.17 + 0.6 of the rest = 0.67; 0.17 + 0.12 of the rest = 0.27).
+export const BAR_EDGE = 'rgb(255 255 255 / 0.17), inset 0 1px 0 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 0 rgb(255 255 255 / 0.12)';
 export const PLAY_FACE = 'rgb(255 255 255 / 0.22)';
 export const PLAY_EDGE = 'rgb(255 255 255 / 0.42)';
 export const TRACK_NIGHT = 'rgb(68 82 154)';

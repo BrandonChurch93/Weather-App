@@ -1,7 +1,8 @@
 // Now on the Short and Glance layouts (SCREENS.md 2). No picture shows them:
 // they are built from the words of the spec, in px of the frame.
 import type { ScreenPart, ScreenProps } from '../contract';
-import { Box, Put, T, WithUnit } from '../shared/Type';
+import { limitUnder } from '../../frame/ink';
+import { Box, inksWithUnit, Put, T, WithUnit } from '../shared/Type';
 import { heroPart, placePart, readings, weekRow } from './desktop';
 import { firstHourShown } from './hoursFrom';
 
@@ -22,6 +23,7 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
     out.push({
       name: `reading:${r.name}` as const,
       at: { x: left + (i % 2) * 150 * s, y: top + 190 * s + Math.floor(i / 2) * 52 * s, width: 140 * s, height: 44 * s, space: 'frame' },
+      block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
       press: () => nav.go(r.name),
       spoken: r.spoken,
       content: (
@@ -48,6 +50,7 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
       name: `hour:${k}`,
       group: 'hours',
       at: { x: from + ((i - 0.5) * room) / hours, y: 68 * s, width: 44 * s, height: 44 * s, space: 'frame', hang: ['centre', 'top'] },
+      block: { limit: limitUnder(i === 1 ? 'label.lit' : 'label', 'value') },
       press: () => nav.go('tonight'),
       spoken: `${label.spoken}, ${temp.spoken}`,
       content: (

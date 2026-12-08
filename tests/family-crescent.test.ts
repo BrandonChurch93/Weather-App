@@ -14,7 +14,7 @@ describe('the family: I06, the crescent moon', () => {
   it('I06 is the family\'s own make: neither the stand-in nor one of the four codes the small icons take from the family', () => {
     expect(makeOf('I06')).toBe('moon');
     for (const code of MOON.codes) expect((BUILT_CODES as readonly string[]).includes(code)).toBe(false);
-    for (const code of ['I37', 'I38', 'I39']) expect(makeOf(code)).toBe('today-night-moon');
+    for (const code of ['I37', 'I38', 'I39']) expect(makeOf(code)).toBe('built');
   });
   it('the body is closed, turned outward, inside the outer circle and outside the hollow\'s, its hollow looking up and to the right', () => {
     for (const scale of ['medium', 'small'] as const) {

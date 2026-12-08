@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { ROOT } from './facts.mjs';
+import { LINK_HOOK, readLinks } from './links.mjs';
 
 /** The built app. WEATHER_DIST names another build's folder, so a check can be run against a build that is not this tree's. */
 export const DIST = process.env.WEATHER_DIST ? resolve(process.env.WEATHER_DIST) : join(ROOT, 'dist');
@@ -105,9 +106,12 @@ export function formatFor(config, name) {
 /**
  * A fresh page on the built app in capture, at one format. Fails on any call outside the page's own files.
  * `init` is a script run in the page before any of its own (a check's own probe; the app's files are not changed).
+ * Every capture carries the compile read (tools/lib/links.mjs), before `init`: a program that did not compile or
+ * link is in `errors` with the driver's own words and which program it was, and `links()` gives the whole list.
  */
 export async function openCapture(browser, origin, format, extraQuery = '', route = '', init = null) {
   const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
+  await context.addInitScript(LINK_HOOK);
   if (init) await context.addInitScript(init);
   const page = await context.newPage();
   const outside = [];
@@ -119,9 +123,66 @@ export async function openCapture(browser, origin, format, extraQuery = '', rout
   page.on('pageerror', (error) => errors.push(String(error)));
   const query = ['mode=capture', format.query, extraQuery].filter(Boolean).join('&');
   await page.goto(`${origin}/?${query}${route ? `#/${route}` : ''}`, { waitUntil: 'load' });
-  await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 60000 });
-  await page.evaluate(() => window.drawn.ready);
-  return { page, context, outside, errors, close: () => context.close() };
+  await waitReady(page, { what: `/?${query}${route ? `#/${route}` : ''} at ${format.name ?? `${format.viewport.width}x${format.viewport.height}`}`, errors });
+  return { page, context, outside, errors, links: () => readLinks(page), close: () => context.close() };
+}
+
+/**
+ * The longest a page is given to be ready, real seconds: three times the longest ready measured on this card over
+ * the tree's addresses on the three sizes, and not under 120 s. MEASURED Dec 7, 2026 on tree 34 at 3ef31b1e, the two
+ * cores and the software card: 132 fresh capture pages (the 44 addresses of the compile read's set on Desktop, iPad
+ * and iPhone), the longest 2.0 s (iPad, /map?layer=temperature&step=6), the mean 0.8 s; three times that is 6 s, so
+ * the limit is the floor. A capture's ready is its type and its data today; when a page meets its doors before it
+ * is ready (the frame's list written ahead), ready holds their work and this is to be measured again.
+ */
+export const READY_LIMIT_SECONDS = 120;
+
+/**
+ * What a page that is not ready says of its doors, from `window.drawn.warm()` (src/app/warm.ts, the frame's; its
+ * shape as the frame gave it Dec 7, 2026): one read of the list written ahead, `{ listed, done, slices, threw,
+ * gaveUp, meeting, ... }`, a slice for each call of a door, in order, `{ part, said: 'done' | 'more' | 'wait' }`.
+ * A part is met when its door said done and did not throw. `undefined`: the page has no `warm()`. Any other shape
+ * is not guessed at: its own answer is given, cut to 400 characters.
+ */
+export function warmWords(warm) {
+  if (warm === undefined) return 'the page gives no warm()';
+  const fits = warm && Array.isArray(warm.listed) && Array.isArray(warm.slices) && warm.slices.every((slice) => slice && typeof slice.part === 'string' && typeof slice.said === 'string');
+  if (!fits) return `warm() said ${String(JSON.stringify(warm)).slice(0, 400)}`;
+  if (warm.listed.length === 0) return 'no list of doors is written yet (warm().listed is empty)';
+  const threw = new Set(Array.isArray(warm.threw) ? warm.threw : []);
+  const gaveUp = new Set(Array.isArray(warm.gaveUp) ? warm.gaveUp : []);
+  const last = new Map(warm.slices.map((slice) => [slice.part, slice.said]));
+  const notMet = warm.listed.filter((part) => last.get(part) !== 'done' || threw.has(part));
+  const named = notMet.slice(0, 12).map((part) => `${part}${threw.has(part) ? ' (threw)' : gaveUp.has(part) ? ' (given up)' : ''}`);
+  const names = notMet.length === 0 ? 'none' : `${named.join(', ')}${notMet.length > 12 ? ` and ${notMet.length - 12} more` : ''}`;
+  // The door: the part whose slice runs now, else the part of the last slice; and how many of its last calls said wait or more.
+  const part = typeof warm.meeting === 'string' ? warm.meeting : warm.slices[warm.slices.length - 1]?.part;
+  const own = warm.slices.filter((slice) => slice.part === part);
+  let calls = 0;
+  for (let i = own.length - 1; i >= 0 && own[i].said !== 'done'; i -= 1) calls += 1;
+  const door = part === undefined ? 'no door was met' : calls > 0 ? `the door of ${part} said wait or more on its last ${calls} calls` : own.length > 0 ? `the door met last, of ${part}, said done` : `the door of ${part} is being met and has said nothing`;
+  return `${door}; ${warm.listed.length - notMet.length} of ${warm.listed.length} listed met; not met: ${names}`;
+}
+
+/**
+ * Waits for a page's `window.drawn.ready`, `seconds` of the clock on the wall at most (`has`: a call `window.drawn`
+ * must carry first, as the film's page's `film`). A page not ready by then ends red by its doors' own words, so a
+ * door that waits for ever is named and no capture hangs. A page whose `ready` fails throws the page's own error,
+ * as before.
+ */
+export async function waitReady(page, { seconds = READY_LIMIT_SECONDS, has = null, what = '', errors = [] } = {}) {
+  const began = Date.now();
+  const left = () => Math.max(1, seconds * 1000 - (Date.now() - began));
+  const within = (work, ms, late) => { let timer; return Promise.race([work, new Promise((done) => { timer = setTimeout(() => done(late), ms); })]).finally(() => clearTimeout(timer)); };
+  const LATE = Symbol('late');
+  const red = (words) => new Error(`the page was not ready in ${seconds} s: ${words}${what ? `. Address: ${what}` : ''}${errors.length > 0 ? `. The page's first error: ${String(errors[0]).slice(0, 300)}` : ''}`);
+  const made = await page.waitForFunction((call) => Boolean(window.drawn && window.drawn.ready && (!call || typeof window.drawn[call] === 'function')), has, { timeout: left() }).then(() => true, (error) => (/Timeout/.test(String(error)) ? false : Promise.reject(error)));
+  if (!made) throw red(has ? `it made no window.drawn with ${has}()` : 'it made no window.drawn');
+  const ready = page.evaluate(() => window.drawn.ready.then(() => true));
+  ready.catch(() => undefined);
+  if ((await within(ready, left(), LATE)) !== LATE) return;
+  const warm = await within(page.evaluate(() => (typeof window.drawn.warm === 'function' ? window.drawn.warm() : undefined)).then((answer) => ({ answer }), (error) => ({ error })), 5000, LATE);
+  throw red(warm === LATE ? 'the page did not answer when asked for warm() (its thread is held)' : warm.error ? `warm() threw ${String(warm.error).slice(0, 300)}` : warmWords(warm.answer));
 }
 
 /** Runs `work` with a browser and a server, and closes both whatever happens. */

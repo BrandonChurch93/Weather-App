@@ -6,8 +6,8 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
 import { cameraConfig } from '../src/scenes/camera';
-import { mapCamera, mapGround, mapRaised, mapSlabBox } from '../src/scenes/map/chips';
-import { CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, SLAB_THICK_M, SLAB_TURN_DEG } from '../src/scenes/map/settings';
+import { mapCamera, mapGround, mapSlabBox } from '../src/scenes/map/chips';
+import { CLOUD_HEIGHT_SHARE, CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, SLAB_THICK_M, SLAB_TURN_DEG } from '../src/scenes/map/settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { slabLie, slabOf as stormSlab } from '../src/scenes/storm';
 import { CURTAIN_RATE_KIND, SCULPTURE_BOXES, SCULPTURE_MAKE_IPHONE, SCULPTURE_MAKE_WIDE, SLAB_DEPTH_FITTED_ON, SLAB_DEPTH_M, SLAB_DEPTH_STEP_M, SLAB_ROWS } from '../src/scenes/storm/settings';
@@ -16,6 +16,14 @@ import { readJson } from './helpers';
 const config = readJson('config/showcase.json') as AppConfig;
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 const RAD = Math.PI / 180;
+/** Denver's cloud's drawn width on the three pictures, CSS px (kit/spec/MOTION.md 12.7, line 1450). */
+const CLOUD_DRAWN_PX: Record<Layout, number> = { desktop: 205, ipad: 202, iphone: 239 };
+/**
+ * The ruled box's width, CSS px (the lead's ruling of Dec 7, 2026, 2:34 AM MT, the FIRST reading: the showcase's own 0.60 m at the one
+ * seat; 12.15 `framing`: "the test uses the ruled box"), and the most it stands off the pictures' width, as a share (+17.8% on Desktop).
+ */
+const CLOUD_RULED_PX: Record<Layout, number> = { desktop: 241, ipad: 228, iphone: 213 };
+const WIDTH_OFF_MOST = 0.18;
 /** The far edge's row where MOTION 12.7 reads it on approved 09, CSS px: the north edge on Desktop and iPad, the frame's left and right on iPhone. */
 const FAR_EDGE_APPROVED: Record<Layout, readonly number[]> = { desktop: [241], ipad: [272], iphone: [301, 337] };
 /** How far the box's far edge may stand from that reading, px: the land's own far edge (the 49th parallel) falls about 30 px across the frame and the box's is straight. */
@@ -138,7 +146,7 @@ describe('the Map\'s second reading (the lead\'s order of Dec 5, 2026, 7:03 PM M
     }
   });
 
-  it('stands the camera `sightM` over the layout\'s share from Denver\'s spot on the land, and `sightM` from the cloud\'s foot on the same line', () => {
+  it('stands the camera `sightM` over the layout\'s share from Denver\'s spot on the land, and hangs Denver\'s cloud at its one seat, the showcase\'s own 0.60 m on the three layouts (the lead\'s ruling of Dec 7, 2026, 2:34 AM MT: drawn 241, 228 and 213 px where MOTION 12.7 reads 205, 202 and 239)', () => {
     for (const layout of LAYOUTS) {
       const frame = frameOf(layout);
       const sight = cameraConfig(config).map[layout].sightM;
@@ -146,27 +154,20 @@ describe('the Map\'s second reading (the lead\'s order of Dec 5, 2026, 7:03 PM M
       const [cx, cy, cz] = frame.camera.position;
       expect(Math.hypot(cx, cy - SLAB_THICK_M, cz), layout).toBeCloseTo(sight / share, 9);
       const cloud = frame.objects.find((object) => object.id === 'map.cloud.denver')!;
-      const foot = [cloud.at.position[0], cloud.at.position[1] - CLOUD_OVER_SLAB_M - cloud.box![1] / 2, cloud.at.position[2]] as const;
-      expect(cloud.box![1]).toBeCloseTo(config.world.sculptureWidthM * CLOUD_HEIGHT_SHARE, 12);
-      expect(Math.hypot(foot[0] - cx, foot[1] - cy, foot[2] - cz), layout).toBeCloseTo(sight, 9);
-      // On the line from the camera to Denver's spot: seen at the same point of the frame.
-      const [a, b] = [seen(layout, foot[0], foot[1], foot[2]), seen(layout, 0, SLAB_THICK_M, 0)];
-      expect(a.x, layout).toBeCloseTo(b.x, 6);
-      expect(a.y, layout).toBeCloseTo(b.y, 6);
-      console.log(`second reading ${layout}: camera ${(sight / share).toFixed(3)} m from the land, ${sight} from the cloud; the cloud's foot ${(foot[1] - SLAB_THICK_M).toFixed(3)} m over the land, ${foot[2].toFixed(3)} m toward the camera`);
-    }
-  });
-
-  it('raises every sculpture on the line the rest camera sees its point of the land by', () => {
-    for (const layout of LAYOUTS) {
-      for (const point of LAND_RIM_DEG) {
-        const ground = mapGround(config, layout, point.lat, point.lon);
-        const raised = mapRaised(config, layout, ground);
-        const [a, b] = [seen(layout, raised[0], raised[1], raised[2]), seen(layout, ground[0], ground[1], ground[2])];
-        expect(a.x, layout).toBeCloseTo(b.x, 6);
-        expect(a.y, layout).toBeCloseTo(b.y, 6);
-        expect(raised[1], layout).toBeGreaterThan(ground[1]);
-      }
+      expect(cloud.box![1]).toBeCloseTo(cloud.box![0] * CLOUD_HEIGHT_SHARE, 12);
+      // The seat (the lead's ruling of Dec 7, 2026, 1:33 AM MT, reading B): the same two numbers on the three layouts.
+      expect(cloud.at.position).toEqual([0, SLAB_THICK_M + CLOUD_MID_OVER_LAND_M, CLOUD_TOWARD_EYE_M]);
+      // ONE REAL SIZE (MOTION line 1410, 12.15 `rigid-glass`): the showcase's own width on every layout, so it is drawn the ruled box's
+      // width and not the pictures' (`CLOUD_DRAWN_PX`; `CLOUD_RULED_PX` says by how much).
+      expect(cloud.box![0], layout).toBe(config.world.sculptureWidthM);
+      const pitch = frame.camera.pitchDeg * RAD;
+      const [dx, dy, dz] = [cloud.at.position[0] - cx, cloud.at.position[1] - cy, cloud.at.position[2] - cz];
+      const depth = -(dy * Math.sin(pitch) + dz * Math.cos(pitch));
+      const drawn = (cloud.box![0] * frame.camera.focalPx) / depth;
+      expect(Math.round(drawn), layout).toBe(CLOUD_RULED_PX[layout]);
+      expect(Math.abs(drawn / CLOUD_DRAWN_PX[layout] - 1), layout).toBeLessThan(WIDTH_OFF_MOST);
+      expect(dx).toBe(0);
+      console.log(`reading B ${layout}: camera ${(sight / share).toFixed(3)} m from the land, ${depth.toFixed(3)} from the cloud's middle; the cloud ${cloud.box![0].toFixed(3)} m wide, drawn ${drawn.toFixed(1)} px`);
     }
   });
 });

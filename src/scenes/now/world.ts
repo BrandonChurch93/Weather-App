@@ -26,7 +26,6 @@ export const WORLD_THINGS: readonly WorldThing[] = [
   { id: WORLD_SKY, part: 'sky', parts: null },
   { id: WORLD_WATER, part: 'water', parts: null },
   { id: 'world.rain', part: null, parts: { rain: 'rain', showers: 'rain', rainbow: 'rain', heavy_rain: 'rain', thunderstorm: 'rain', tornado: 'rain', hurricane: 'rain' } },
-  { id: 'world.horizon-cloud', part: null, parts: { sunny: 'sunny-horizon-cloud' } },
   { id: 'world.overcast', part: null, parts: { cloudy: 'overcast', rain: 'overcast' } },
   { id: 'world.dark-sky', part: null, parts: { heavy_rain: 'heavy-rain-dark-sky' } },
   { id: 'world.bolt', part: null, parts: { thunderstorm: 'thunderstorm-bolt' } },
@@ -71,3 +70,5 @@ export function worldObjectsOf(objects: readonly WorldObject[]): WorldObject[] {
 
 /** The falling things: each carries `born` in its values in every kind that holds it (D48). */
 export const WORLD_FALLING: readonly string[] = ['world.rain', 'world.snow', 'world.sleet'];
+/** What floats on the sea (the ice's plate): staged on every screen that stands on the sea and never on the land, so not on the Map (the lead's ruling of Dec 7, 9:52 AM MT, by the rule of Cold's pans, fault 178's second face). */
+export const WORLD_AFLOAT: readonly string[] = ['world.ice-plate'];

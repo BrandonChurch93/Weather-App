@@ -20,6 +20,7 @@ import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { LAUNCH_FLAGS, findBrowser, withApp } from '../tools/lib/browser.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
+import { AT_REST, byMotion, ranOut } from './by-motion.mjs';
 
 if (process.argv.includes('--build')) {
   const build = spawnSync(process.execPath, ['tools/build.mjs'], { cwd: ROOT, stdio: 'inherit' });
@@ -28,6 +29,12 @@ if (process.argv.includes('--build')) {
 
 const config = readJson('config/showcase.json');
 const OUT = join(ROOT, 'out', 'work', 'frame-checks');
+// The longest a page may take to load or load again, ms: stated on every `goto` and `reload` of this file, so that a
+// slow tree on a machine with no graphics card does not trip the library's own 30 s (the lead's order of Dec 6, 2026,
+// about 10:45 AM MT; one reload took 32.5 s on the lead's machine).
+const LOAD_MS = 120000;
+/** The longest a live Map is waited on for a place chip, ms: the chips stand once the land is whole (fault 128 A), which on a rig whose frame takes seconds is some thirty frames after the land's file is in. The wait ends when a chip stands. */
+const CHIP_WAIT_MS = 300000;
 mkdirSync(OUT, { recursive: true });
 const SIZES = ['desktop', 'ipad', 'iphone'];
 const ADDRESSES = [
@@ -97,6 +104,16 @@ const read = () => {
   };
 };
 
+/**
+ * Every live address this check opens in the machine's own time names its level (`level=high`, a builder's word,
+ * src/app/address.ts; fault 147): the page then runs no probe before its first frame and draws at the level these
+ * checks were written on, whatever the machine. Capture forces its own level and is left as it is. The probe and
+ * the page that names no level are tests/level-probe.mjs.
+ */
+const leveled = (url) => (url.includes('mode=capture') || url.includes('level=')
+  ? url
+  : url.includes('?') && (url.indexOf('#') < 0 || url.indexOf('?') < url.indexOf('#')) ? url.replace('?', '?level=high&') : url.replace(/(#|$)/, '?level=high$1'));
+
 await withApp(async ({ browser, origin }) => {
   const open = async (size, url, viewport) => {
     const preset = config.sizes[size];
@@ -107,10 +124,26 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
-    await page.goto(`${origin}${url}`, { waitUntil: 'load' });
+    await page.goto(`${origin}${leveled(url)}`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     return { page, context, problems };
+  };
+  // THE WAITS OF A REAL-TIME PAGE (fault 139). Live, motion goes on by no more than the cap a frame, so on a card
+  // whose frame takes seconds a move of 4 beats is twenty frames and more, a minute of the wall, and the opening's
+  // 8 beats are 80 frames. Each wait of this file for a move's end is bound to the page's motion (`byMotion` of
+  // tests/by-motion.mjs: `MOVE_MOST_BEATS` of it at the most, the wall read only for a page that draws no frame).
+  // A page whose lines do not judge the opening ends it by a key, as a visitor may (MOTION 9.3), and then stands.
+  /** Waits by the page's motion until it stands with no opening and no move; a wait that ran out is a failure named `what`. */
+  const stands = async (page, what) => {
+    const wait = await byMotion(page, AT_REST);
+    if (!wait.ok) failures.push(`${what}: the page did not come to rest, ${ranOut(wait)}`);
+    return wait;
+  };
+  /** Ends the opening by a key and waits until the page stands. */
+  const pastOpening = async (page, what) => {
+    await page.keyboard.press('Shift');
+    return stands(page, `${what}, after the key that ends the opening`);
   };
   /** Moves the open page to another address as a link would: no reload. */
   const move = async (page, url) => {
@@ -311,7 +344,7 @@ await withApp(async ({ browser, origin }) => {
     const { page, context } = await open('desktop', '/index.html?size=desktop&data=showcase#/', { width: 1440, height: 900 });
     const asked = [];
     page.on('request', (request) => asked.push(request.url()));
-    await page.reload({ waitUntil: 'load' });
+    await page.reload({ waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
     const outside = asked.filter((url) => !url.startsWith('data:') && !url.startsWith('blob:') && (!url.startsWith(`${origin}/`) || /favicon/i.test(url)));
     if (outside.length > 0) failures.push(`the built page asked outside its own folder: ${outside.slice(0, 4).join(', ')}`);
@@ -345,7 +378,7 @@ await withApp(async ({ browser, origin }) => {
     await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
     await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
     // `gate=off`: stepped time, so every step must draw (src/app/frameGate.ts).
-    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/wind`, { waitUntil: 'load' });
+    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/wind`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     const beatMs = (await page.evaluate(() => window.drawn.info().barSeconds)) * 250;
@@ -425,7 +458,7 @@ await withApp(async ({ browser, origin }) => {
     // A part that wears a control's look (`ScreenPart.wears`): on Desktop Now the rows of the hours list wear the
     // look of the one control that covers them, `own:hours`. At each instant every such part carries the control's
     // own `--look` and `--look-white`, in the same frame; at rest neither writes any.
-    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/now`, { waitUntil: 'load' });
+    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/now`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     // The address changed in the same page: the move from Wind runs on the stepped clock until Now stands.
@@ -488,7 +521,7 @@ await withApp(async ({ browser, origin }) => {
       if (spot.thing === null) failures.push('the lift: the lit tab is in no part of the frame');
       else {
         await page.mouse.move(spot.x, spot.y);
-        await page.reload({ waitUntil: 'load', timeout: 120000 }); // 32.5 s on the lead's machine with no graphics card (Dec 6), past the library's own 30 s
+        await page.reload({ waitUntil: 'load', timeout: LOAD_MS }); // 32.5 s on the lead's machine with no graphics card (Dec 6), past the library's own 30 s
         await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
         await page.evaluate(() => window.drawn.ready);
         await step(beatMs * 10);
@@ -521,6 +554,8 @@ await withApp(async ({ browser, origin }) => {
   // the frame drawn after a drag reads the hour the hand shows; after `play()` on the Map the knob has left NOW.
   {
     const { page, context, problems } = await open('desktop', '/index.html?size=desktop&data=showcase#/', { width: 1440, height: 900 });
+    // These lines judge the hand and the bar, not the opening: it is ended by a key.
+    await pastOpening(page, 'hours and time bar');
     const shown = () => page.evaluate(() => document.querySelector('[data-interface]').dataset.hourShown ?? null);
     const frames = (n) => page.evaluate((count) => new Promise((done) => { let left = count; const step = () => (left-- > 0 ? requestAnimationFrame(step) : done()); step(); }), n);
     const atRest = await shown();
@@ -535,24 +570,24 @@ await withApp(async ({ browser, origin }) => {
     if (dragged === null || !(Number(dragged) > nowHour && Number(dragged) <= nowAfter + 3.001)) failures.push(`hours: after a drag 3 hours on from ${nowHour} (${nowAfter} after the frames) the interface reads ${dragged}`);
     await page.evaluate(() => window.drawn.hours.letGo());
     await page.evaluate(() => { location.hash = '#/map'; });
-    await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.route === 'map' && !document.querySelector('[data-interface]').dataset.move, null, { timeout: 60000 });
+    // The move to the Map (and the hand's way back to now before it) ends by the page's motion, not within 60 s of the wall.
+    const onMap = await byMotion(page, () => document.querySelector('[data-interface]').dataset.route === 'map' && !document.querySelector('[data-interface]').dataset.move);
+    if (!onMap.ok) failures.push(`time bar: the move to the Map did not end, ${ranOut(onMap)}`);
     const knobAtRest = await page.evaluate(() => document.querySelector('[data-interface]').dataset.timeBar ?? null);
     await page.evaluate(() => window.drawn.timeBar.play());
-    // Counted in drawn frames, not in seconds (the lead's merge fix, O9): with the hand on its way back to now, the first two
-    // frames of the move to the Map took 10 s and 19 s in this machine's software drawing, and the interface reads the bar a
-    // frame late, so a wait of 30 s ended before the knob was read. The knob must have left NOW within twelve frames.
-    const moved = await page.evaluate(() => new Promise((done) => {
-      let left = 12;
-      const step = () => {
-        if (Number(document.querySelector('[data-interface]').dataset.timeBar) > 0) done(true);
-        else if (left-- > 0) requestAnimationFrame(step);
-        else done(false);
-      };
-      requestAnimationFrame(step);
-    }));
-    record.timeBar = { atRest: knobAtRest, moved };
+    // Counted in the page's MOTION, not in ticks or in seconds (the lead's ruling of Dec 7, 2026, 4:57 AM MT, fault 181's rows; before it twelve
+    // ticks, the lead's merge fix, O9). The knob leaves NOW on the next whole beat after the press (src/motion/hand.ts, `timeBarPlay`), so up to
+    // one beat of motion goes by first. Live, motion goes on by no more than the cap a drawn frame (fault 139), and on a card whose frame takes
+    // seconds the frame gate passes one frame in three ticks: twelve ticks then hold four frames, 0.4 beats (MEASURED on this machine's software
+    // drawing: 2.3 s a frame, the knob left NOW at the tenth frame, 1.0 beat on). The knob must have left NOW within TIME_BAR_LEAVES_BEATS of the
+    // page's motion: that one beat, and as much again for the frame the interface reads the bar late by. The wall is read only for a page that
+    // draws no frame (`byMotion`, as every wait of this file).
+    const TIME_BAR_LEAVES_BEATS = 2;
+    const leftNow = await byMotion(page, () => Number(document.querySelector('[data-interface]').dataset.timeBar) > 0, undefined, TIME_BAR_LEAVES_BEATS);
+    const moved = leftNow.ok;
+    record.timeBar = { atRest: knobAtRest, moved, moveToMap: onMap, leftNow };
     if (Number(knobAtRest) !== 0) failures.push(`time bar: at rest the knob is ${knobAtRest} hours from NOW`);
-    if (!moved) failures.push('time bar: after play() the knob never left NOW');
+    if (!moved) failures.push(`time bar: after play() the knob never left NOW, ${ranOut(leftNow, TIME_BAR_LEAVES_BEATS)}`);
     for (const problem of problems) failures.push(`hours and time bar: ${problem}`);
     await context.close();
   }
@@ -931,6 +966,8 @@ await withApp(async ({ browser, origin }) => {
   {
     const { page, context, problems } = await open('desktop', '/index.html#/wind');
     await page.waitForFunction(() => window.drawn.info().framesDrawn > 2);
+    // These lines judge the pointer and the view, not the opening: it is ended by a key.
+    await pastOpening(page, 'pointer');
     const found = await page.evaluate(() => {
       const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
       const scene = (el) => el !== null && el.closest('[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label') === null;
@@ -954,11 +991,13 @@ await withApp(async ({ browser, origin }) => {
       await page.mouse.move(found.x + 160, found.y + 40, { steps: 4 });
       const turned = await turn();
       await page.mouse.up();
-      const settled = await page.waitForFunction((at) => JSON.stringify(window.drawn.view.read()) === at, rest, { timeout: 30000 }).then(() => true, () => false);
+      // The view's way back (`VIEW_RETURN_BEATS`, 2) ends by the page's motion, not within 30 s of the wall.
+      const settled = await byMotion(page, (at) => JSON.stringify(window.drawn.view.read()) === at, rest);
       record.pointer.turned = turned;
-      record.pointer.backAtRest = settled;
+      record.pointer.backAtRest = settled.ok;
+      record.pointer.backAfter = settled;
       if (turned === rest) failures.push(`pointer: a mouse dragged 160 px across the scene left the view at rest (${turned})`);
-      if (!settled) failures.push(`pointer: after the lift the view did not come back to rest (${await turn()})`);
+      if (!settled.ok) failures.push(`pointer: after the lift the view did not come back to rest (${await turn()}), ${ranOut(settled)}`);
       // A press that begins on a control: the Back pill. The pointer is lifted off the pill, so nothing is pressed.
       const pill = await page.evaluate(() => {
         const box = document.querySelector('[data-control="back"]').getBoundingClientRect();
@@ -1001,16 +1040,19 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
-    await page.goto(`${origin}/index.html#/map?layer=rain`, { waitUntil: 'load' });
+    await page.goto(`${origin}${leveled('/index.html#/map?layer=rain')}`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
-    // The opening is ended by a key, and the lines wait for it and for no move.
-    await page.keyboard.press('Shift');
-    await page.waitForFunction(() => window.drawn.info().opening === null && window.drawn.info().move === null, null, { timeout: 120000 });
+    // The opening is ended by a key, and the lines wait for it and for no move, by the page's motion.
+    await pastOpening(page, 'map fingers');
     // The Map draws its place chips once its values are in: a point of the scene is looked for after that, or a point
     // free while the Map loads has a chip on it by the time a finger lands (MEASURED Dec 5, 2026, tree 28: the first
     // finger of the pinch landed on `chip:seattle-wa` and rightly pressed it, so the hand was told of one finger).
-    const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.state !== 'loading', null, { timeout: 120000 }).then(() => true).catch(() => false);
-    if (!loaded) failures.push('map fingers: the Map was still loading after 120 s');
+    // Since the chips follow the land (fault 128 A: none stands until the land under it is whole, and the land's body is
+    // made in frames drawn, some thirty of them after its file is in), the chips come well after the values on a rig
+    // whose frame takes seconds. So the wait is for a chip on the page, as the iPhone's lines below wait: MEASURED
+    // Dec 6, 2026, on `bf3eb10d`, the lines reached the chip's press with no chip yet on the page (0 chips).
+    const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.state !== 'loading' && document.querySelector('[data-control^="chip:"], [data-part^="chip:"]') !== null, null, { timeout: CHIP_WAIT_MS }).then(() => true).catch(() => false);
+    if (!loaded) failures.push(`map fingers: the Map had no place chip after ${CHIP_WAIT_MS / 1000} s`);
     const told = (what, got, want) => {
       if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`map fingers: ${what} told the hand ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
     };
@@ -1260,6 +1302,9 @@ await withApp(async ({ browser, origin }) => {
         console.log(`map fingers: from the chip ${on.id}: a mouse's drag of 20 px told ${JSON.stringify(dragged.filter((one) => one[0] === 'drag').pop())} and ${afterDrag === before ? 'selected nothing' : 'SELECTED'}; a finger's of 40, 20 told ${JSON.stringify(fingered.filter((one) => one[0] === 'drag').pop())} and ${afterFinger === before ? 'selected nothing' : 'SELECTED'}; a pinch scaled by ${record.mapFingers.chipPinch ? record.mapFingers.chipPinch.scale : 'nothing'}; a tap within the slop ${tapped ? 'made it the place in view' : 'DID NOT select it'} (${record.mapFingers.chipTap.href.slice(record.mapFingers.chipTap.href.indexOf('/index.html') + 1)})`);
       }
       await cdp.detach();
+      // The tap on a chip began the place's move (4 beats): the lines below are read on a page that stands, as they
+      // were when a frame of this rig brought the whole move.
+      record.mapFingers.afterTap = await stands(page, 'map fingers, after the tap on a chip');
       // Rest: a view the hand has held still 0.2 beats is not written; at half a beat it goes into the address by `replace`.
       const hrefNow = () => page.evaluate(() => decodeURIComponent(window.location.href));
       const length = await page.evaluate(() => window.history.length);
@@ -1288,14 +1333,16 @@ await withApp(async ({ browser, origin }) => {
         const left = await page.waitForFunction(() => window.location.href.includes('places'), null, { timeout: 30000 }).then(() => true, () => false);
         if (!left) failures.push(`map fingers: a tap on the Places tab did not leave the Map (${await hrefNow()})`);
         await page.evaluate(() => { window.__read = null; });
+        record.mapFingers.afterTab = await stands(page, 'map fingers, on Places after the tab');
         await page.goBack();
         await page.waitForFunction(() => window.location.href.includes('map'), null, { timeout: 30000 }).catch(() => undefined);
         const back = await hrefNow();
         record.mapFingers.back = back;
         if (!back.includes('view=40,-100,25')) failures.push(`map fingers: after leaving the Map by the Places tab, Back did not find the view it was left on (${back})`);
-        // Off the Map the frame gives the browser its touch again.
+        // Off the Map the frame gives the browser its touch again: by the end of the move forward, counted in the page's motion.
+        record.mapFingers.afterBack = await stands(page, 'map fingers, on the Map after Back');
         await page.goForward();
-        await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-frame="app"]')).touchAction !== 'none', null, { timeout: 120000 }).catch(() => undefined);
+        record.mapFingers.afterForward = await byMotion(page, () => getComputedStyle(document.querySelector('[data-frame="app"]')).touchAction !== 'none');
         record.mapFingers.touchActionOff = await touchAction();
         if (record.mapFingers.touchActionOff === 'none') failures.push('map fingers: off the Map the frame still takes every touch from the browser');
       }
@@ -1317,12 +1364,11 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
-    await page.goto(`${origin}/index.html#/map?layer=rain`, { waitUntil: 'load' });
+    await page.goto(`${origin}${leveled('/index.html#/map?layer=rain')}`, { waitUntil: 'load', timeout: LOAD_MS });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
-    await page.keyboard.press('Shift');
-    await page.waitForFunction(() => window.drawn.info().opening === null && window.drawn.info().move === null, null, { timeout: 120000 });
-    const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]')?.dataset.state !== 'loading' && document.querySelector('[data-control^="chip:"], [data-part^="chip:"]') !== null, null, { timeout: 120000 }).then(() => true, () => false);
-    if (!loaded) failures.push('map fingers on iPhone: the Map had no place chip after 120 s');
+    await pastOpening(page, 'map fingers on iPhone');
+    const loaded = await page.waitForFunction(() => document.querySelector('[data-interface]')?.dataset.state !== 'loading' && document.querySelector('[data-control^="chip:"], [data-part^="chip:"]') !== null, null, { timeout: CHIP_WAIT_MS }).then(() => true, () => false);
+    if (!loaded) failures.push(`map fingers on iPhone: the Map had no place chip after ${CHIP_WAIT_MS / 1000} s`);
     const find = () => page.evaluate(() => {
       const CHIP = '[data-control^="chip:"], [data-part^="chip:"]';
       const NOT_SCENE = '[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label';
@@ -1582,7 +1628,7 @@ await withApp(async ({ browser, origin }) => {
     still.on('pageerror', (error) => stillProblems.push(`page: ${error}`));
     await still.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
     await still.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
-    await still.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/map`, { waitUntil: 'load' });
+    await still.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/map`, { waitUntil: 'load', timeout: LOAD_MS });
     await still.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await still.evaluate(() => window.drawn.ready);
     const beatMs = (await still.evaluate(() => window.drawn.info().barSeconds)) * 250;
@@ -1753,7 +1799,7 @@ await withApp(async ({ browser, origin }) => {
       const problems = [];
       page.on('pageerror', (error) => problems.push(`page: ${error}`));
       const load = async () => {
-        await page.goto(`${origin}/index.html#/`, { waitUntil: 'load' });
+        await page.goto(`${origin}${leveled('/index.html#/')}`, { waitUntil: 'load', timeout: LOAD_MS });
         await page.waitForFunction(() => window.__forms.length > 0, null, { timeout: 120000 });
       };
       await load();
@@ -1810,7 +1856,7 @@ await withApp(async ({ browser, origin }) => {
     if (!lastPoint || Math.abs(lastPoint[1] - 912) > 0.5 || Math.abs(lastPoint[2] - 316) > 0.5) failures.push(`calls: the mouse at 912, 316 of the frame was told to view.point as ${JSON.stringify(lastPoint)}`);
     if (!calls.length || calls[calls.length - 1][0] !== 'away') failures.push(`calls: the pointer leaving the frame did not call view.pointAway (${JSON.stringify(calls.slice(-2))})`);
     // Come back to at once (a reload: going to the same address again would not load the page): no opening.
-    await fresh.page.reload({ waitUntil: 'load' });
+    await fresh.page.reload({ waitUntil: 'load', timeout: LOAD_MS });
     await fresh.page.waitForFunction(() => window.__calls === undefined && window.__forms.length > 0, null, { timeout: 120000 });
     await fresh.page.waitForFunction(() => window.__forms.length > 5);
     record.calls.soon = [...new Set(await forms(fresh.page))];
@@ -1819,7 +1865,8 @@ await withApp(async ({ browser, origin }) => {
     await fresh.context.close();
     // Away 31 minutes: a later launch.
     const later = await live(() => window.localStorage.setItem('visited', String(Date.now() - 31 * 60 * 1000)));
-    await later.page.waitForFunction(() => window.__forms.some((one) => one[1] === null), null, { timeout: 60000 }).catch(() => undefined);
+    // The later opening (2 beats) ends by the page's motion, not within 60 s of the wall.
+    record.calls.laterWait = await byMotion(later.page, () => window.__forms.some((one) => one[1] === null));
     const laterForms = await later.page.evaluate(() => ({ first: window.__forms[0][1], ms: (window.__forms.find((one) => one[1] === null) ?? [NaN])[0] - window.__forms[0][0] }));
     record.calls.later = laterForms;
     if (laterForms.first !== 'later') failures.push(`calls: after 31 minutes away the app opens as ${laterForms.first}, wanted later`);
@@ -1833,10 +1880,14 @@ await withApp(async ({ browser, origin }) => {
   {
     const { page, context, problems } = await open('desktop', '/index.html#/wind');
     await page.waitForFunction(() => window.drawn.info().framesDrawn > 1, null, { timeout: 120000 });
+    // These lines judge what the world stages under Search, not the opening: it is ended by a key.
+    await pastOpening(page, 'under');
     const stagedBy = () => page.evaluate(() => window.drawn.info().world.last?.stagedBy ?? null);
     const before = await stagedBy();
     await page.keyboard.press('/');
-    await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.route === 'search');
+    // The interface stands on Search part way through the move: by the page's motion, not within the library's 30 s of the wall.
+    const onSearch = await byMotion(page, () => document.querySelector('[data-interface]').dataset.route === 'search');
+    if (!onSearch.ok) failures.push(`under: the interface did not come to Search, ${ranOut(onSearch)}`);
     const drawnAt = await page.evaluate(() => window.drawn.info().framesDrawn);
     await page.waitForFunction((n) => window.drawn.info().framesDrawn > n + 1, drawnAt, { timeout: 180000 });
     const after = await stagedBy();
@@ -1980,7 +2031,7 @@ await withApp(async ({ browser, origin }) => {
           await route.continue();
         });
       }
-      await page.goto(`${origin}${url}`, { waitUntil: 'load' });
+      await page.goto(`${origin}${leveled(url)}`, { waitUntil: 'load', timeout: LOAD_MS });
       await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
       await page.evaluate(() => window.drawn.ready);
       await page.evaluate(() => window.drawn.frame(600));

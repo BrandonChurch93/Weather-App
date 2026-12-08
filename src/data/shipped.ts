@@ -1,7 +1,7 @@
 // The sets that ship with the app (kit/spec/DATA.md 1.4: in Showcase mode the
-// module reads only files of the app's own origin). Each file is a piece of
-// the site of its own, fetched when a set is first asked for, so the first
-// paint carries none of them and no host but the app's own is ever called.
+// module reads only files of the app's own origin). Each file is a file of the
+// site of its own, fetched when a set is first asked for, so the first paint
+// carries none of them and no host but the app's own is ever called.
 // `data/recorded/` is never named here: recorded days are left out of dist/.
 
 import type { ReadJson } from './load';
@@ -11,19 +11,34 @@ export const SHOWCASE_ROOT = 'data/showcase';
 export const SHOWCASE_DAY = `${SHOWCASE_ROOT}/day`;
 export const kindFolder = (kind: string): string => `${SHOWCASE_ROOT}/kinds/${kind}`;
 
-const FROM_HERE = '../../';
-const SHIPPED = import.meta.glob<unknown>(['../../data/showcase/day/**/*.json', '../../data/showcase/kinds/**/*.json'], { import: 'default' });
+// THE SETS' OWN LIST (`shippedList.ts`, written from the folders by scripts/values/shipped-pictures.mjs): the address on the app's own
+// origin of every file of a shipped set, by its path from the repo's root. It is a piece of the site of its own that is literals alone,
+// so the program carries no name of a set's file; it is asked for once, when the page begins (`browserOptions`, ./browser.ts).
+const listed = async (): Promise<Record<string, string>> => (await import('./shippedList')).default;
 
-/** Reads one shipped file by its path from the repo's root; a file that is not shipped is absent. */
-export const shippedReader: ReadJson = async (address) => {
-  const load = SHIPPED[`${FROM_HERE}${address}`];
-  return load ? load() : null;
-};
+/**
+ * Reads one shipped file by its path from the repo's root, from the app's own origin; a file that is not shipped is absent.
+ * A file asked for again is answered by its first ask (`held`, by its address), as a piece of the program was: one request a
+ * file. An ask that failed is let go, so the next one asks the host again.
+ */
+export const shippedReader = ((held: Record<string, Promise<unknown> | undefined>): ReadJson => async (address) => {
+  const at = (await listed())[address];
+  if (at === undefined) return null;
+  return (held[at] ??= fetch(at)
+    .then((reply) => {
+      if (!reply.ok) throw new Error(`${address}: ${reply.status}`);
+      return reply.json();
+    })
+    .catch((error: unknown) => {
+      held[at] = undefined;
+      throw error;
+    }));
+})({});
 
 /** The kinds that have a set of their own. */
-export function shippedKinds(): string[] {
+export async function shippedKinds(): Promise<string[]> {
   const kinds = new Set<string>();
-  for (const file of Object.keys(SHIPPED)) {
+  for (const file of Object.keys(await listed())) {
     const found = /\/kinds\/([^/]+)\/manifest\.json$/.exec(file);
     if (found) kinds.add(found[1]!);
   }
@@ -48,17 +63,17 @@ export const shippedStateLines = async (): Promise<unknown | null> => {
   return load ? load() : null;
 };
 
-// FIELDS: the `pres` and the `wind` pictures of the shipped sets and the `temp` and `cloud` pictures of step 0: each a file of the site named by its
-// address, fetched when it is first asked for. The pictures the Map alone reads (`shippedSteps.ts`) are listed in a piece of their own, so that the
-// first load carries neither them nor their names.
+// FIELDS: the `pres` and the `wind` pictures of the shipped sets and the `temp` and `cloud` pictures of step 0 (`shippedPictures.ts`), and the
+// pictures the Map alone reads (`shippedSteps.ts`): two lists of addresses, each a piece of the site of its own that is literals alone (so the
+// build counts it as data, tools/lib/chunks.mjs), fetched the first time one of its pictures is asked for. The first load carries neither the
+// Map's own pictures nor their names. Both are written from the folders by scripts/values/shipped-pictures.mjs.
 /** A picture that may be among the Map's own: a `temp` or `cloud` picture of a later step, or a rain picture. */
 const LATER = /\/fields\/(forecast\/.*\/(temp|cloud)-f\d+|rain\/[^/]+)\.png$/;
-const PRES = import.meta.glob<string>(['../../data/showcase/day/fields/**/pres*.png', '../../data/showcase/kinds/*/fields/**/pres*.png', '../../data/showcase/day/fields/**/wind*.png', '../../data/showcase/kinds/*/fields/**/wind*.png', '../../data/showcase/day/fields/now/**/{temp,cloud}.png', '../../data/showcase/kinds/*/fields/now/**/{temp,cloud}.png'], { query: '?url', import: 'default' });
 
-/** The address, on the app's own origin, of a shipped `pres` or `wind` picture; null when it is not shipped. */
+/** The address, on the app's own origin, of a shipped picture of a field; null when it is not shipped. */
 export const shippedPictureAddress = async (address: string): Promise<string | null> => {
-  const load = PRES[`${FROM_HERE}${address}`];
-  if (load) return load();
+  const at = (await import('./shippedPictures')).default[address];
+  if (at !== undefined) return at;
   if (!LATER.test(address)) return null;
-  return (await import('./shippedSteps')).laterPictureAddress(`${FROM_HERE}${address}`);
+  return (await import('./shippedSteps')).default[address] ?? null;
 };

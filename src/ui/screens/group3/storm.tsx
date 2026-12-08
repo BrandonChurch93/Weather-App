@@ -8,6 +8,7 @@ import { loadConfig } from '../../../core/config';
 import { writeHeightNumber } from '../../../data/units';
 import { copy } from '../../copy';
 import { typeClass, unitClass } from '../../type';
+import { limitUnder } from '../../frame/ink';
 import { labelWide, roleHigh } from '../../frame/typeBox';
 import type { ScreenPart, ScreenProps, Value, Values } from '../contract';
 import { factPieces, StateNote } from '../reading/parts';
@@ -169,7 +170,7 @@ export function rodParts({ frame, values, state }: ScreenProps): ScreenPart[] {
     name: `own:rod-${mark.top ? 'top' : mark.ft}`,
     at: { x: box.x1 + at.out, y: rodY(box, layout, first.ft, mark.ft), from: ['left', 'top'], hang: ['left', 'middle'] },
     // The box of its type, for the scene's shade (`block`, contract.ts): one line of small capitals after the rule.
-    block: { x: at.rule + at.ruleGap, width: labelWide(mark.text, layout), height: roleHigh('label', layout) },
+    block: { x: at.rule + at.ruleGap, width: labelWide(mark.text, layout), height: roleHigh('label', layout), limit: limitUnder('label', factPieces(mark.text).some((piece) => piece.unit) ? 'unit' : null) },
     content: (
       <span className={styles.rodMark} aria-hidden="true" data-rod-mark={mark.ft}>
         <span className={styles.rule} style={{ width: frame.px(at.rule), marginRight: frame.px(at.ruleGap) }} />

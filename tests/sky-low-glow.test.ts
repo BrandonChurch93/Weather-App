@@ -1,7 +1,7 @@
 // The low glow on the horizon (D148): authored, a painted light of the approved pictures, not physics. A band that
 // only adds, in the colour of the model's own sun through the far air turned by an authored tint (D158), whose place,
-// reach, height, gain and tint are given by layout; one smooth fall with no flat top, partly behind the bank's cloud and
-// crossed by the bank's dark streaks where the layout says so (D169). With no layout given it is off, so a caller that does not name one draws the sky as it was.
+// reach, height, gain and tint are given by layout; one smooth fall with no flat top, partly behind the bank's cloud
+// where the layout says so (D169). With no layout given it is off, so a caller that does not name one draws the sky as it was.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
@@ -106,6 +106,11 @@ describe('the authored low glow', () => {
     // and the light is rose, not tan: its green is not turned up over its red.
     expect(LOW_GLOW.byLayout.desktop.behindCloud).toBe(1);
     expect(LOW_GLOW.byLayout.desktop.tint[1]).toBeLessThanOrEqual(LOW_GLOW.byLayout.desktop.tint[0]);
+    // The type is the limit of the fit (the judge on rainbow's Now pages): Desktop's light stays under the summary's
+    // second line (4.07 to 1 at height 2.3; 2.92 at 3.5 with this reach), and iPad's reach stops short of the hour
+    // ring's 8 PM on the line (3.76 to 1 at 3.1; 3.22 at 3.6).
+    expect(LOW_GLOW.byLayout.desktop.heightDeg).toBeLessThanOrEqual(2.5);
+    expect(LOW_GLOW.byLayout.ipad.reachDeg).toBeLessThanOrEqual(3.2);
     setSky(u, stateOf());
     expect(three(u.uLowGlowHide.value)).toEqual([0, 0, 1]);
     const blend = SKY.slice(SKY.indexOf('vec4 skyBody('));
@@ -117,46 +122,26 @@ describe('the authored low glow', () => {
     expect(src).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
   });
 
-  it('is crossed by the dark streaks of the bank where the layout says so: bars that only take, steady in time (D169)', () => {
+  it('runs longer to the left where the layout says so, and is crossed by no authored bar: the bars and wisps are out', () => {
     const u = skyUniforms();
     for (const layout of ['desktop', 'ipad', 'iphone']) {
       const g = LOW_GLOW.byLayout[layout];
-      expect(g.streaks).toBeGreaterThanOrEqual(0);
-      expect(g.streaks).toBeLessThan(1);
+      expect(g).not.toHaveProperty('streaks');
       expect(g.leftReach).toBeGreaterThanOrEqual(1);
       setSky(u, stateOf(layout));
-      expect(three(u.uLowGlowHide.value).slice(1)).toEqual([g.streaks, g.leftReach]);
+      expect(three(u.uLowGlowHide.value).slice(1)).toEqual([g.underDown, g.leftReach]);
     }
-    expect(LOW_GLOW.byLayout.ipad.streaks).toBe(0); // D261: the authored bars read as straight lines; the bodies cross the glow
     expect(LOW_GLOW.byLayout.ipad.leftReach).toBeGreaterThan(1);
     // The glow's own function, to the storm deck's relief that stands after it (that one billows by the loop: tests/sky-deck-shut.test.ts).
     const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('float skyDeckHeap('));
     expect(body.length).toBeGreaterThan(200);
-    expect(body).toContain('body *= 1.0 - uLowGlowHide.y * bars;');
     expect(body).not.toContain('uLoop');
-    // D190: the bars are broken along the horizon and thin wisps lie between them; both are steady fields read from
-    // the one noise, both only take, and a wisp takes less than a bar.
-    expect(body).toContain('bars *= smoothstep(');
-    expect(body).toContain('bars = max(bars, wisps * ');
-    expect(LOW_GLOW.streakBreak[0]).toBeLessThan(LOW_GLOW.streakBreak[1]);
-    expect(LOW_GLOW.wisp[0]).toBeLessThan(LOW_GLOW.wisp[1]);
-    expect(LOW_GLOW.wispShare).toBeGreaterThan(0);
-    expect(LOW_GLOW.wispShare).toBeLessThan(1);
-    expect(LOW_GLOW.streakBreakDeg).toBeGreaterThan(0);
-    expect(LOW_GLOW.wispLongDeg).toBeGreaterThan(LOW_GLOW.wispTallDeg);
-    // The bars in plain numbers, unbent: shut at streakAtDeg and one spacing higher, open half way between, none below.
-    const step = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const bars = (el: number) => {
-      const turn = (el - LOW_GLOW.streakAtDeg) / LOW_GLOW.streakEveryDeg;
-      return step(LOW_GLOW.streakEdge[0], LOW_GLOW.streakEdge[1], Math.cos(2 * Math.PI * turn)) * step(-0.5, -0.3, turn);
-    };
-    expect(bars(LOW_GLOW.streakAtDeg)).toBe(1);
-    expect(bars(LOW_GLOW.streakAtDeg + LOW_GLOW.streakEveryDeg)).toBeCloseTo(1, 6);
-    expect(bars(LOW_GLOW.streakAtDeg + LOW_GLOW.streakEveryDeg / 2)).toBe(0);
-    expect(bars(LOW_GLOW.streakAtDeg - LOW_GLOW.streakEveryDeg / 2)).toBe(0);
-    expect(bars(0)).toBe(0);
-    // The bend never carries a bar a whole spacing: the field is within a half of its middle.
-    expect(LOW_GLOW.streakBend * 0.5).toBeLessThan(1);
+    // D261 set every layout's bars to 0; their text is gone, so the glow reads no noise and nothing of it takes light.
+    expect(body).not.toContain('bars');
+    expect(body).not.toContain('wisps');
+    expect(body).not.toContain('uNoise');
+    expect(body).not.toContain('uLowGlowHide.y');
+    expect(Object.keys(LOW_GLOW).filter((k) => /^(streak|wisp)/.test(k))).toEqual([]);
   });
 
   it('is in the panorama too, so the glass and the rain see what the sea sees', () => {
@@ -178,6 +163,20 @@ describe('the authored low glow', () => {
     const body = SKY.slice(SKY.indexOf('vec4 skyBody('), SKY.indexOf('vec3 skyBlend('));
     expect(body).toContain('vec3 direct = skyUnderLit(up, even);');
     expect(body).not.toContain('uSunCol');
+  });
+
+  it('brings the warm under side of the bands down by layout, only where the break stands (look B, 7:16 AM MT, Dec 7, 2026)', () => {
+    // Desktop and iPhone are 0, so their skies are the same to the bit; a kind with no break has 0 on every layout.
+    expect(LOW_GLOW.byLayout.desktop.underDown).toBe(0);
+    expect(LOW_GLOW.byLayout.iphone.underDown).toBe(0);
+    expect(LOW_GLOW.byLayout.ipad.underDown).toBeGreaterThan(0);
+    expect(LOW_GLOW.byLayout.ipad.underDown).toBeLessThanOrEqual(1);
+    const u = skyUniforms();
+    setSky(u, { ...stateOf('ipad'), kind: 'sunny' });
+    expect(three(u.uLowGlowHide.value)[1]).toBe(0);
+    // One line takes it off the under side's light and one factor off the hanging bodies' share of the sky.
+    expect(SKY.split('underSun *= 1.0 - uLowGlowHide.y;').length).toBe(2);
+    expect(SKY.split('uLowGlowHide.y').length).toBe(3);
   });
 
   it.todo('one band in the azimuth of the world for all three layouts: the approved pictures disagree (iPad 01 wants its peak 14 degrees left of the heading, where Desktop 01 has none)');

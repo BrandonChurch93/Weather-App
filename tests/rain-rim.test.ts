@@ -22,7 +22,8 @@ const RIM_MISREAD_MOST = 12;
 
 describe('the rain under the glass', () => {
   it('draws every live mark at the far end of depth, with the depth test on, so none shows over glass', () => {
-    expect(RAIN_VERT).toMatch(/if \(live > 0\.5\) gl_Position\.z = gl_Position\.w \* \(1\.0 - uBehindAll\);/);
+    // every mark of a rain in the open (turned is 0 there); a boxed rain's marks that have turned keep their own depth (fault 184, tests/rain-coat.test.ts)
+    expect(RAIN_VERT).toMatch(/if \(live > 0\.5 && turned < 0\.5\) gl_Position\.z = gl_Position\.w \* \(1\.0 - uBehindAll\);/);
     expect(RAIN.behindAll).toBeGreaterThan(0);
     expect(RAIN.behindAll).toBeLessThan(1e-3);
     expect(rainUniforms({ shutterS: 1 / 120, minDrawPx: 1, focalPx: 1000 }).uBehindAll.value).toBe(RAIN.behindAll);

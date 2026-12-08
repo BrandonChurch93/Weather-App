@@ -6,15 +6,21 @@ import { poolTiers } from './births';
 /** One drop of the loop, as numbers (the readout for the tests of MOTION 2.1). */
 export interface Slot { birth: number; x: number; z: number; sizeMm: number; beadY: number; fallShownS: number; tier?: number }
 
+/** The further lists of the pool the pipeline builds (`RAIN.rate.poolMmH`). */
+const FURTHER = poolTiers() - 1;
+
 /**
  * Whether slot `id` of a list of `count` is one of the `inUse` a layout draws (MOTION 2.1, iPhone; the levels).
  * A slot's birth goes by its number, so the slots in use are taken evenly through the list: the thinner rain falls
  * all through the loop. (The first `inUse` of the list are all born in the loop's first share: rain for a fifth of
  * the loop on the phone and none after.) Whole numbers only: exactly `inUse` slots are in use.
- * A slot past the list (`id` of `count` and over) is one of the pool's further lists (`buildSlots`): it is always
- * held, and whether it falls is the frame's rate's to say (the shaders' `slotLive()`).
+ * A slot past the list (`id` of `count` and over) is one of the pool's further lists (`buildSlots`), `further` of
+ * them, woven: it is in use where the list's drop of its own number is (the lead's ruling of Dec 6, 2026, fault 144
+ * b), so a level's share reaches every list and each list keeps exactly `inUse`. Whether a held slot of a further
+ * list falls is still the frame's rate's to say (the shaders' `slotLive()`).
  */
-export const slotInUse = (id: number, inUse: number, count: number): boolean => id >= count || (id * inUse) % count >= count - inUse;
+export const slotInUse = (id: number, inUse: number, count: number, further = FURTHER): boolean =>
+  ((id < count ? id : Math.floor((id - count) / Math.max(further, 1))) * inUse) % count >= count - inUse;
 
 /** A drop of the loop without its fall: its birth, place and size, the height `under` gave its place (0 with none), and its two own seeds. */
 export interface SlotAlone { birth: number; x: number; z: number; sizeMm: number; y: number; seedA: number; seedB: number }
@@ -56,9 +62,12 @@ export function buildSlots(seed: number, count: number, lobes: Lobe[], k: number
   const list: Slot[] = [];
   for (let tier = 0; tier < tiers; tier++) {
     slotsAlone(seed, count, RAIN, (x, z) => undersideY(lobes, k, x, z), tier === 0 ? undefined : `rain.slots.pool.${tier}`).forEach((s, n) => {
-      const i = tier * count + n, fallShown = Math.sqrt(2 * s.y / g) / S;
+      // The further lists stand woven: after the list, the first drop of each further list, then the second of each,
+      // and so on. A list's births rise with its numbers, so the woven lists stand in the order of birth together and
+      // one run of them (./flight.ts) holds the drops of every further list born in one share of the loop.
+      const i = tier === 0 ? n : count + n * (tiers - 1) + (tier - 1), fallShown = Math.sqrt(2 * s.y / g) / S;
       a.set([s.birth + tier, s.x, s.z, s.sizeMm], i * 4); b.set([s.y, s.seedA, s.seedB, fallShown], i * 4);
-      list.push(tier === 0 ? { birth: s.birth, x: s.x, z: s.z, sizeMm: s.sizeMm, beadY: s.y, fallShownS: fallShown } : { birth: s.birth, x: s.x, z: s.z, sizeMm: s.sizeMm, beadY: s.y, fallShownS: fallShown, tier });
+      list[i] = (tier === 0 ? { birth: s.birth, x: s.x, z: s.z, sizeMm: s.sizeMm, beadY: s.y, fallShownS: fallShown } : { birth: s.birth, x: s.x, z: s.z, sizeMm: s.sizeMm, beadY: s.y, fallShownS: fallShown, tier }) as Slot;
     });
   }
   return { a, b, list };

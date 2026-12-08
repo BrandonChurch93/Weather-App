@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react';
 import { copy } from '../../copy';
 import { PAGE_LABEL_WHITE, inkStyle, typeClass, unitClass, whiteAt } from '../../type';
+import { limitUnder } from '../../frame/ink';
 import { labelWide, lineWide, roleHigh, roleSize, roleWide } from '../../frame/typeBox';
 import { TYPE_ROLES } from '../../type/roles';
 import type { FrameLayout, ReadingPage, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
@@ -260,7 +261,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     title: true,
     at: at(left, places.top),
     // The box of its type, for the scene's shade (`block`, contract.ts): the word after the glyph, as high as the glyph's row.
-    block: { x: places.glyph + places.glyphGap - places.glyph * (spec.glyphTrim ?? 0), width: labelWide(spec.label, frame.layout), height: places.glyph },
+    block: { x: places.glyph + places.glyphGap - places.glyph * (spec.glyphTrim ?? 0), width: labelWide(spec.label, frame.layout), height: places.glyph, limit: limitUnder(PAGE_LABEL_WHITE) },
     content: (
       <h1 className={`${styles.label} ${typeClass('label')}`} style={{ ...inkStyle({ white: PAGE_LABEL_WHITE }), paddingLeft: px(places.glyph + places.glyphGap - places.glyph * (spec.glyphTrim ?? 0)), height: px(places.glyph), lineHeight: `${px(places.glyph)}px` }} data-reading-label={spec.page}>
         {spec.label}
@@ -273,7 +274,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
       name: 'own:reading',
       at: at(left, places.reading),
       // The large value's line: hung left by its hang, from a tenth of its size over its top to a tenth under its foot, and as wide as its words at its size at most.
-      block: { x: -places.hang, y: -0.11 * roleSize('reading', frame.layout), width: places.hang + readingWide(spec.reading.text, frame.layout), height: 1.22 * roleSize('reading', frame.layout) },
+      block: { x: -places.hang, y: -0.11 * roleSize('reading', frame.layout), width: places.hang + readingWide(spec.reading.text, frame.layout), height: 1.22 * roleSize('reading', frame.layout), limit: limitUnder('reading', splitUnit(spec.reading.text).unit !== '' ? 'reading.unit' : null) },
       content: <Reading text={spec.reading.text} hang={px(places.hang * hangShare(spec.reading.text))} />,
     });
   }
@@ -285,7 +286,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     parts.push({
       name: 'own:line',
       at: at(left, places.line),
-      block: { y: -1, width: roleWide(`${words ?? ''}${state.note !== null ? `   ${state.note}` : ''}`, 'line', frame.layout), height: roleHigh('line', frame.layout) },
+      block: { y: -1, width: roleWide(`${words ?? ''}${state.note !== null ? `   ${state.note}` : ''}`, 'line', frame.layout), height: roleHigh('line', frame.layout), limit: limitUnder(words !== undefined ? 'line' : null, state.note !== null ? 'body' : null) },
       content: (
         <p className={`${styles.row} ${typeClass('line')}`} data-reading-line="">
           {words}
@@ -316,7 +317,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
       name: `fact:${i}`,
       at: at(left + factWidth * place, places.facts),
       // A label's line over a value's line, the fact's own width, from 1 px over it (iPhone's label stands 1 px over the row).
-      block: { y: -1, width: factWidth, height: 1 + roleHigh('label', frame.layout) + places.factGap + roleHigh('value', frame.layout) },
+      block: { y: -1, width: factWidth, height: 1 + roleHigh('label', frame.layout) + places.factGap + roleHigh('value', frame.layout), limit: limitUnder('label', 'value', factPieces(texts.join(' ')).some((piece) => piece.unit) ? 'unit' : null) },
       content: <Fact label={fact.label} texts={texts} width={px(factWidth)} gap={px(places.factGap)} />,
     });
     place += 1;
@@ -330,7 +331,8 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
         name: 'own:chart',
         at: { x: (reference ? 0 : left) + chart.x, y: chart.values, space, from: ['left', chart.from] },
         // The chart's own box (`HourChart`): its eight columns across, from its values down to under its hour labels.
-        block: { width: chart.step * CHART_COLUMNS, height: chart.labels - chart.values + 17 },
+        // Its inks: the first value and label lit, the other values the pictures' 86% (CHART_VALUE), the other labels the label's.
+        block: { width: chart.step * CHART_COLUMNS, height: chart.labels - chart.values + 17, limit: limitUnder('label.lit', CHART_VALUE.white, 'label') },
         content: <HourChart columns={columns} places={chart} px={px} />,
       });
     }

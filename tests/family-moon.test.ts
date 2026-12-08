@@ -1,68 +1,102 @@
-// TODAY's plate at night (fault 87): the row asks I06 and the family draws the Moon page's title crescent there as the
-// named stand-in `today-night-moon` (src/world/family/crescent.ts), made by the small icons' builder's `crescentMake`.
+// TODAY's plate at night (faults 87 and 92): the row asks I06, or I37, I38 or I39 when the moon is up and 35% lit or more (`moonRule`). I06 is the family's crescent
+// (tests/family-crescent.test.ts); the half, the gibbous and the full moon are the family's ball moons (`MOON_BALL`), which took the place of the stand-in `today-night-moon`.
 import { describe, expect, it } from 'vitest';
-import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon } from '../src/world/family/crescent';
-import { crescentMake } from '../src/world/small/moon';
-import { BUILT_CODES, GRADE, MOON, PLATE, STARS } from '../src/world/family/settings';
+import { NIGHT_MOON } from '../src/world/family/crescent';
+import { BUDGET, BUILT_CODES, PLATE_CODES, GRADE, MOON, MOON_BALL, PLACES, PLATE, STARS, type PlateCode } from '../src/world/family/settings';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, ROOT } from './helpers';
 import { moonRule } from '../src/data/codes';
-import { beadBody, makeOf, moonShare } from '../src/world/family';
+import { beadBody, dressOf, iconPieces, makeOf, moonBallPieces, moonShare, towardEye } from '../src/world/family';
+import { halfBallMesh, openEdges, triangleCount, volume } from '../src/world/family/geometry';
 import { exposureOf } from '../src/world/sky/air';
 import { GLASS } from '../src/world/glass/settings';
 import { ALL_CODES, BEAD, CODE_COUNT, STAND_IN_UNBUILT_CODE_BEAD } from '../src/world/family/bead';
 
-describe('the family: the stand-in moon on TODAY\'s plate at night', () => {
-  it('flags itself, answers to the four moons of the moon rule and is listed as a stand-in by its own file', () => {
-    expect(STAND_IN_TODAY_NIGHT_MOON).toBe(true);
+const SPAN = 0.1;
+const sides = (mesh: { positions: Float32Array }): [number, number] => { let low = Infinity, high = -Infinity; for (let v = 0; v < mesh.positions.length; v += 3) { low = Math.min(low, mesh.positions[v]); high = Math.max(high, mesh.positions[v]); } return [low, high]; };
+
+describe('the family: the half, the gibbous and the full moon on TODAY\'s plate at night', () => {
+  it('are the family\'s own make on a plate, answer the moon rule, and their row is built and says what it lacks', () => {
     // The four moons of `moonRule` (src/data/codes.ts): the crescent, the half, the gibbous and the full.
     expect([...NIGHT_MOON.codes]).toEqual(['I06', 'I37', 'I38', 'I39']);
+    expect([...MOON_BALL.codes]).toEqual(['I37', 'I38', 'I39']);
+    // None of the four is taken from the family by the small things' drawer (`BUILT_CODES`); the three ball moons are the family's on a plate (`PLATE_CODES`).
     for (const code of NIGHT_MOON.codes) expect((BUILT_CODES as readonly string[]).includes(code)).toBe(false);
+    for (const code of MOON_BALL.codes) expect((PLATE_CODES as readonly string[]).includes(code)).toBe(true);
     for (const moon of [null, { altitudeDeg: 30, litPercent: 20 }, { altitudeDeg: 30, litPercent: 50 }, { altitudeDeg: 30, litPercent: 80 }, { altitudeDeg: 30, litPercent: 99 }]) {
-      // I06 is the family's own make now (tests/family-crescent.test.ts); the stand-in still answers the half, the gibbous and the full.
       const icon = moonRule(moon as Parameters<typeof moonRule>[0]).icon;
-      expect(makeOf(icon)).toBe(MOON.codes.includes(icon) ? 'moon' : 'today-night-moon');
+      expect(makeOf(icon)).toBe(MOON.codes.includes(icon) ? 'moon' : 'built');
     }
-    const rows = readJson<{ parts: { name: string; state: string; file: string }[] }>('parts/PARTS.json').parts.filter((part) => part.file === 'src/world/family/crescent.ts');
-    expect(rows.map((row) => [row.name, row.state])).toEqual([['today-night-moon', 'stand-in']]);
+    const parts = readJson<{ parts: { name: string; state: string; file: string; says: string }[] }>('parts/PARTS.json').parts;
+    const rows = parts.filter((part) => part.name === MOON_BALL.row);
+    expect(rows.map((row) => [row.name, row.state, row.file])).toEqual([['today-night-moon', 'built', 'src/world/family/index.ts']]);
+    expect(rows[0].says).toMatch(/LACKS/);
+    // The stand-in's file names no row any more.
+    expect(parts.filter((part) => part.file === 'src/world/family/crescent.ts')).toEqual([]);
   });
-  it('is the small icons\' crescent, made the same every time, with one light of its own inside the glass', () => {
-    for (const scale of ['medium', 'small'] as const) {
-      const a = nightMoon(0.1, scale), b = nightMoon(0.1, scale), theirs = crescentMake(0.1 * NIGHT_MOON.spanShare, scale);
-      expect(a.mesh.positions.length).toBeGreaterThan(0);
-      expect(Array.from(a.mesh.positions)).toEqual(Array.from(b.mesh.positions));
-      expect(Array.from(a.mesh.positions)).toEqual(Array.from(theirs.mesh.positions));
-      expect(Array.from(a.mesh.indices)).toEqual(Array.from(theirs.mesh.indices));
-      expect(a.dress).toEqual(b.dress);
-      // D91 as ruled Dec 6, 2026, 1:31 AM MT: a moon is a light, as the sun is. Its light is the glass's own `inner` light in the moon's colour: no fire, no lamp.
-      expect(a.dress.inner).toEqual({ own: NIGHT_MOON.light.rgb });
-      expect(a.dress.fire).toBeUndefined();
-      const lights = a.lights!(1), again = b.lights!(1);
-      expect(lights).toEqual(again);
-      expect(lights).toHaveLength(NIGHT_MOON.light.bands);
-      expect(lights.length).toBeLessThanOrEqual(GLASS.innerMost);
-      // Every band lies inside the crescent: its middle on the body's arc, within the mesh's own box, and no wider than the body there.
-      let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity, far = 0;
-      for (let v = 0; v < a.mesh.positions.length; v += 3) { const x = a.mesh.positions[v], y = a.mesh.positions[v + 1]; left = Math.min(left, x); right = Math.max(right, x); low = Math.min(low, y); high = Math.max(high, y); far = Math.max(far, Math.hypot(x, y)); }
-      for (const light of lights) {
-        expect(light.at[0]).toBeGreaterThan(left); expect(light.at[0]).toBeLessThan(right);
-        expect(light.at[1]).toBeGreaterThan(low); expect(light.at[1]).toBeLessThan(high);
-        expect(light.at[2]).toBe(0);
-        expect(light.radiusM).toBeGreaterThan(0); expect(light.radiusM).toBeLessThan(far * 0.25);
-        expect(light.amount).toBeGreaterThan(0); expect(light.amount).toBeLessThanOrEqual(NIGHT_MOON.light.amount);
-        expect(light.along).toBeDefined();
-      }
-      // The brightest band is at the crescent's middle, the faintest at the horns.
-      expect(lights[0].amount).toBeLessThan(lights[Math.floor(lights.length / 2)].amount);
-      expect(a.lights!(0.5).map((light) => light.amount)).toEqual(lights.map((light) => light.amount * 0.5));
-      expect(a.dress.grade).toBe(GRADE[scale]);
-      // The title's rim of vapour is carried or not by the stand-in's own setting (light() gives it nothing at night and it covered the body near black).
-      expect(a.dress.milk).toEqual(NIGHT_MOON.vapour ? theirs.dress.milk : undefined);
-      expect(theirs.dress.milk).toBeDefined();
-      expect(a.dress.rim).toBe(NIGHT_MOON.rim);
-      expect(a.at).toEqual([(theirs.at[0] + NIGHT_MOON.at[0]) * 0.1, (theirs.at[1] + NIGHT_MOON.at[1]) * 0.1, (theirs.at[2] + NIGHT_MOON.at[2]) * 0.1]);
+  it('each is a whole clear ball and a pearl half ball on it: two closed bodies at one place, two draws, inside the budget', () => {
+    for (const code of MOON_BALL.codes) for (const scale of ['medium', 'small'] as const) {
+      const pieces = iconPieces(code as PlateCode, SPAN, scale, 'one'), [ball, pearl] = pieces, R = SPAN * MOON_BALL.radiusShare;
+      expect(pieces.map((piece) => [piece.name, piece.place, piece.body])).toEqual([['moon-ball', 'moon', 'solid'], ['moon-pearl', 'moon', 'solid']]);
+      expect(pieces.reduce((sum, piece) => sum + piece.draws, 0)).toBe(2);
+      expect(pieces.reduce((sum, piece) => sum + piece.draws, 0)).toBeLessThanOrEqual(BUDGET.medium.draws);
+      expect(pieces.reduce((sum, piece) => sum + triangleCount(piece.mesh), 0)).toBeLessThanOrEqual(BUDGET[scale].triangles);
+      for (const piece of pieces) { expect(openEdges(piece.mesh), `${code} ${piece.name} ${scale}`).toBe(0); expect(volume(piece.mesh)).toBeGreaterThan(0); for (const n of piece.mesh.normals) expect(Number.isFinite(n)).toBe(true); }
+      // The ball is as wide as asked; the pearl is half the ball's body, near enough.
+      const [left, right] = sides(ball.mesh);
+      expect(right).toBeCloseTo(R, 6); expect(left).toBeCloseTo(-R, 6);
+      let far = 0;
+      for (let v = 0; v < pearl.mesh.positions.length; v += 3) far = Math.max(far, Math.hypot(pearl.mesh.positions[v], pearl.mesh.positions[v + 1], pearl.mesh.positions[v + 2]));
+      expect(far).toBeLessThanOrEqual(R * MOON_BALL.coreShare * (1 + 1e-6));
+      // The pearl is a hair larger than the ball, so it stands before the ball's front face in depth (the glass writes its depth).
+      expect(MOON_BALL.coreShare).toBeGreaterThan(1); expect(MOON_BALL.coreShare).toBeLessThanOrEqual(1.05);
+      expect(volume(pearl.mesh) / volume(ball.mesh)).toBeGreaterThan(0.4); expect(volume(pearl.mesh) / volume(ball.mesh)).toBeLessThan(0.6);
+      // Both stand at the one place the code names, clear of the plate's top.
+      expect((PLACES as Record<string, Record<string, readonly number[]>>)[code].moon).toHaveLength(3);
+      // The ball is clear glass with no light, body or fire of its own; the pearl is the moon's own light (D91): the glass's `inner` light in the moon's colour, no fill, no fire.
+      const clear = dressOf(ball, scale), lit = dressOf(pearl, scale);
+      expect(clear.body).toBe('solid'); expect(clear.inner).toBeUndefined(); expect(clear.milk).toBeUndefined(); expect(clear.fire).toBeUndefined(); expect(clear.grade).toBe(GRADE[scale]);
+      // The clear ball bends what lies behind it as a ball does (the sea's line turned over in the dark half): its leaving ray lands the glass's own reach for a small ball behind it, not a finger's.
+      expect(clear.reachM).toBe(2.5); expect(clear.reachM).toBe(GLASS.smallReachM); expect(clear.blur).toBeUndefined();
+      expect(lit.inner).toEqual({ own: NIGHT_MOON.light.rgb }); expect(lit.milk).toBeUndefined(); expect(lit.fire).toBeUndefined(); expect(lit.grade).toBe(GRADE[scale]);
     }
+  });
+  it('the pearl is the right half on I37, more than half on I38 and the whole disc on I39, the same every time', () => {
+    const core = SPAN * MOON_BALL.radiusShare * MOON_BALL.coreShare;
+    const [half, gibbous, full] = MOON_BALL.codes.map((code) => sides(moonBallPieces(code, SPAN, 'medium')[1].mesh));
+    expect(half[0]).toBeCloseTo(0, 9); expect(half[1]).toBeCloseTo(core, 6);
+    expect(gibbous[0]).toBeLessThan(-0.25 * core); expect(gibbous[0]).toBeGreaterThan(-0.5 * core); expect(gibbous[1]).toBeCloseTo(core, 3);
+    expect(full[0]).toBeLessThan(-0.95 * core); expect(full[1]).toBeGreaterThan(0.95 * core);
+    expect(Array.from(halfBallMesh(core, 22, 'medium').positions)).toEqual(Array.from(halfBallMesh(core, 22, 'medium').positions));
+  });
+  it('the pearl\'s light is one bell on the pearl\'s lit part, and the gleam is a band that crosses it from its left edge to its right', () => {
+    for (const code of MOON_BALL.codes) {
+      const pearl = moonBallPieces(code, SPAN, 'medium')[1], [left, right] = sides(pearl.mesh), core = SPAN * MOON_BALL.radiusShare * MOON_BALL.coreShare;
+      const still = pearl.inner!.lights(1), again = pearl.inner!.lights(1);
+      expect(still).toEqual(again);
+      expect(still).toHaveLength(1);
+      expect(still[0].at[0]).toBeGreaterThan(left); expect(still[0].at[0]).toBeLessThan(right);
+      // The bell is tighter than the pearl and stands high on its lit part (a ball's form, brightest above): the authored numbers, pinned.
+      expect(MOON_BALL.light).toEqual({ at: [0.2, 0.25], radius: 0.8, amount: 0.85, gleamHalf: 1 });
+      expect(still[0].radiusM).toBeCloseTo(core * 0.8, 9); expect(still[0].at[1]).toBeCloseTo(core * 0.25, 9);
+      expect(still[0].amount).toBe(0.85);
+      expect(pearl.inner!.lights(0.5)[0].amount).toBe(MOON_BALL.light.amount * 0.5);
+      expect(pearl.inner!.most).toBe(NIGHT_MOON.light.most);
+      const at = (share: number) => pearl.inner!.lights(1, { at: share, share: 1 })[1];
+      expect(pearl.inner!.lights(1, { at: 0.5, share: 1 }).length).toBeLessThanOrEqual(GLASS.innerMost);
+      expect(Math.abs(at(0).at[0] - left)).toBeLessThan(0.05 * core); expect(Math.abs(at(1).at[0] - right)).toBeLessThan(0.05 * core);
+      expect(at(0.5).along![1]).toBeGreaterThan(0); expect(at(0.5).along![0]).toBe(0);
+      expect(at(0.5).amount).toBeCloseTo(MOON_BALL.light.amount * MOON.gleam.gain, 9);
+      // Under reduced motion the gleam is kept, half as bright (MOTION 2.5).
+      expect(pearl.inner!.lights(1, { at: 0.5, share: MOON.gleam.reducedShare })[1].amount).toBeCloseTo(at(0.5).amount * MOON.gleam.reducedShare, 9);
+    }
+  });
+  it('the pearl is turned to the eye from wherever its plate stands', () => {
+    expect(towardEye([0, 1, 5], 0, 0)).toBe(0);
+    expect(towardEye([2, 1, 5], 0, 0)).toBeGreaterThan(0);
+    expect(towardEye([0, 1, 5], 2, 0)).toBeCloseTo(-towardEye([0, 1, 5], -2, 0), 12);
+    expect(towardEye([3, 0, 3], 0, 0)).toBeCloseTo(Math.PI / 4, 12);
   });
   it('holds its light to what it was fit at on the screen, whatever the hour', () => {
     const fit = exposureOf(NIGHT_MOON.light.fitSunDeg);
@@ -79,13 +113,6 @@ describe('the family: the stand-in moon on TODAY\'s plate at night', () => {
     const [r, g, b] = NIGHT_MOON.light.rgb;
     expect(Math.min(r, g, b) / Math.max(r, g, b)).toBeGreaterThan(0.8);
   });
-  it('is smaller than the icon\'s span, so it stands clear of the plate\'s top', () => {
-    const made = nightMoon(0.1, 'medium');
-    let low = Infinity, high = -Infinity;
-    for (let i = 1; i < made.mesh.positions.length; i += 3) { low = Math.min(low, made.mesh.positions[i]); high = Math.max(high, made.mesh.positions[i]); }
-    expect(high - low).toBeLessThan(0.1);
-    expect(made.at[1] + low).toBeGreaterThan(-0.05);
-  });
 });
 
 describe('the family: a plate is never empty', () => {
@@ -99,11 +126,10 @@ describe('the family: a plate is never empty', () => {
     expect(readFileSync(join(ROOT, 'kit/00-README.md'), 'utf8')).toMatch(/I01\b[^\n]*\bI39\b/);
     const makes = ALL_CODES.map((code) => makeOf(code));
     expect(ALL_CODES.filter((code) => makeOf(code) === null)).toEqual([]);
-    expect(makes.filter((make) => make === 'built')).toHaveLength(BUILT_CODES.length);
+    expect(makes.filter((make) => make === 'built')).toHaveLength(BUILT_CODES.length + PLATE_CODES.length);
     expect(makes.filter((make) => make === 'moon')).toHaveLength(MOON.codes.length);
-    expect(makes.filter((make) => make === 'today-night-moon')).toHaveLength(NIGHT_MOON.codes.length - MOON.codes.length);
     expect(makes.filter((make) => make === 'stars')).toHaveLength(STARS.codes.length);
-    expect(makes.filter((make) => make === 'unbuilt-code-bead')).toHaveLength(CODE_COUNT - BUILT_CODES.length - NIGHT_MOON.codes.length - STARS.codes.length);
+    expect(makes.filter((make) => make === 'unbuilt-code-bead')).toHaveLength(CODE_COUNT - BUILT_CODES.length - PLATE_CODES.length - MOON.codes.length - STARS.codes.length);
     expect(makeOf('none')).toBeNull();
     // And every icon code the data's own rules name draws something, whatever the count says.
     const named = new Set<string>();

@@ -228,6 +228,11 @@ export interface RuntimeOptions {
   devicePixelRatio: number;
   /** Given in live, autopilot and probe. Never in capture. */
   clock: InjectedClock | null;
+  /**
+   * Live: the clock motion time is read from, where it is not `clock` itself (kit/spec/MOTION.md 2.1, A page that was not being drawn:
+   * the page's own, which goes on by the time between two drawn frames and by no more than the cap). World time is always read from `clock`.
+   */
+  motionClock?: InjectedClock | null;
   /** The real instant at start, for Live data only. */
   realStartMs: number | null;
   /** The values of the address in view for the scenes, from the value source of src/data/. Null or left out: a scene stages from the config's own figures. */
@@ -312,6 +317,14 @@ export interface Runtime {
   /** The Map's hand: the same object as on `drawn`. */
   map: MapHand;
   resize(width: number, height: number, devicePixelRatio: number): void;
+  /**
+   * The level a live page draws at (kit/03-METHOD.md, part 16; fault 147, the seam granted to the frame's builder by
+   * the lead, Dec 6, 2026, 7:22 PM MT): `setLevel` is its one writer, and the renderer is fitted to the level's cap
+   * on pixel ratio at once. Capture is forced as ever: there `info().tier` is `final` and no cap applies, whatever
+   * is set. `level()` reads what was set last (`high` as made).
+   */
+  setLevel(next: Level): void;
+  level(): Level;
   renderer: CoreRenderer;
 }
 
@@ -346,6 +359,14 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 /** Resolves when the browser has shown the drawn frame. It changes no pixel. */
 function shown(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+}
+
+/**
+ * Live: the bars motion stands on at a frame. Read from the page's own motion clock where one is given (`RuntimeOptions.motionClock`),
+ * else from the clock itself, as before that member was there.
+ */
+export function liveMotionBarsOf(clock: InjectedClock, motionClock: InjectedClock | null | undefined, liveBeatSeconds: number): number {
+  return motionAtSeconds((motionClock ?? clock).seconds(), liveBeatSeconds);
 }
 
 export function createRuntime(options: RuntimeOptions): Runtime {
@@ -567,12 +588,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const read = handNow();
     return read && !read.atNow ? (((read.shownHour % HOURS_PER_DAY) + HOURS_PER_DAY) % HOURS_PER_DAY) : null;
   };
-  /** The Map's box in degrees, read off the staged slab; the runtime holds no geography of its own. */
+  /**
+   * The Map's box in degrees, read off the staged slab; the runtime holds no geography of its own. The box the frame
+   * sees (`values.seen`, tests/map-seen.test.ts) where the slab gives it, the whole land's (`values.box`) where it
+   * does not: on iPhone the frame sees a part of the land, and what the values say of the Map is said of that part
+   * (fault 129; the lead's order of Dec 6, 2026, 12:27 PM MT).
+   */
   const mapBox = (): DrawnInfo['mapBox'] => {
     const target = moverTarget(mover);
     if (target.address.route !== 'map') return null;
     const slab = stageShown(target).objects.find((one) => one.id === MAP_SLAB);
-    const box = (slab?.values as Record<string, unknown> | undefined)?.box;
+    const values = slab?.values as Record<string, unknown> | undefined;
+    const box = values?.seen ?? values?.box;
     if (!Array.isArray(box) || box.length !== MAP_BOX_ORDER.length || !box.every((one) => typeof one === 'number')) return null;
     const degrees = Object.fromEntries(MAP_BOX_ORDER.map((name, at) => [name, box[at] as number])) as Record<(typeof MAP_BOX_ORDER)[number], number>;
     return { layout: target.layout, ...degrees };
@@ -1022,6 +1049,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       still.fade(renderer.readPixels(), 1 - blue);
     }
   };
+  // What a drawer asked for and draws nothing without (the Map's land, `World.settled` of src/world/index.ts): wait and draw again, so no frame handed out depends on when a file came.
+  const settledDraw = async (): Promise<void> => { while (world?.unsettled()) { await world.settled(); draw(); } };
   const draw = () => {
     if (built === INTERFACE_VIEW) {
       renderer.three.setRenderTarget(null);
@@ -1193,6 +1222,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       eventMoves = [];
       barSeconds = liveSecondsOfBars(1);
       draw();
+      await settledDraw();
       pixelsExist();
       await shown();
     },
@@ -1219,6 +1249,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       nowMs = worldStartNow();
       worldMs = worldTime === null ? captureWorldMs() : parseInstant(worldTime);
       draw();
+      await settledDraw();
       pixelsExist();
       await shown();
     },
@@ -1251,6 +1282,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       nowMs = worldStartNow();
       worldMs = worldTime === null ? captureWorldMs() : parseInstant(worldTime);
       draw();
+      // seam (capture): a move waits as `frame(n)` and `setAddress` do (the stage's builder, by the lead's leave of Dec 6, 2026,
+      // 11:40 AM MT, item 4), so no frame of a move to the Map draws a bare sea while the land's files are read. Pin: tests/map-land-settled.mjs.
+      await settledDraw();
       pixelsExist();
       await shown();
     },
@@ -1351,7 +1385,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (!clock) return;
       const seconds = clock.seconds();
       frameNumber = null;
-      motionBars = motionAtSeconds(seconds, config.motion.liveBeatSeconds);
+      motionBars = liveMotionBarsOf(clock, options.motionClock, config.motion.liveBeatSeconds);
       if (openingForm !== null && liveFramesDrawn <= OPENING_COUNTS_AFTER_FRAMES) openingZeroBars = motionBars;
       liveFramesDrawn += 1;
       // A change of the address or of the layout starts its move at this frame's motion time.
@@ -1410,6 +1444,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       devicePixelRatio = ratio;
       fit();
     },
+    setLevel(next) {
+      if (next === level) return;
+      level = next;
+      fit();
+    },
+    level: () => level,
   };
 }
 

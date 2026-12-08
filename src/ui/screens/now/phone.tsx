@@ -2,7 +2,8 @@
 // numbers here are px of the reference frame measured from a band's top.
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps } from '../contract';
-import { Box, Put, T, WithUnit } from '../shared/Type';
+import { limitUnder } from '../../frame/ink';
+import { Box, inksWithUnit, Put, T, WithUnit } from '../shared/Type';
 import { desktopParts, heroPart, placePart, readings, warningPart, weekRow } from './desktop';
 import { hoursShown } from './hoursFrom';
 import { HOUR_BOX, ringType } from './ring';
@@ -49,6 +50,7 @@ function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
   const out: ScreenPart[] = rows.map((r, i) => ({
     name: `reading:${r.name}` as const,
     at: { x, y: y + frame.px(i * ROW), width: frame.px(WIDTH), height: frame.px(ROW), space: 'frame' as const },
+    block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
     content: (
       <Box fill>
         <Put frame={frame} x={0} y={6.5}><T role="label">{r.label}</T></Put>
@@ -77,7 +79,12 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
   const weekStep = (frame.W - 2 * frame.margin - 31.4 * s) / 6;
   return [
     ...placePart(props, { x: frame.margin, y: bands.controlsTop + s, space: 'frame' }, 'short', 27),
-    ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 28, inset: 8, fit: fit === 1 ? undefined : fit }),
+    // The feels line 29.67 px under the condition's top (the lead's word, Dec 7, 2026, 6:11 AM MT). MEASURED on rainbow's
+    // still: its ink's top at 252.33 px, iPhone 01's at 252.00; at 28 it stood at 250.33. The page sets a line of type on
+    // whole px, so 251.33 and 252.33 are the two tops within reach. The warning line of R12 below keeps its own place.
+    // The line's stated box is 22.33 px tall, so the hero's box ends where it has always ended (52 px under the
+    // condition's top; MEASURED 7.3 px under the line's ink): no reader of that box moves (the lead's ruling, 6:35 AM MT).
+    ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 29.67, feelsHigh: 22.33, inset: 8, fit: fit === 1 ? undefined : fit }),
     // R12: one label line under the feels line.
     ...warningPart(props, { x: frame.margin, y: bands.heroTop + (102 * fit + 28 + WARNING_UNDER_FEELS) * s, space: 'frame' }, 'label'),
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),

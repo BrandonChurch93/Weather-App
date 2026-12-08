@@ -14,14 +14,14 @@ const UNIT = 'rain';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'rain-cloud', 'rain', 'overcast'],
+  parts: [...SHARED_PARTS, 'glass', 'glass-cloud', 'rain', 'overcast'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
       sculptureHeightShare: SCULPTURE_HEIGHT_SHARE,
       own(ctx) {
         return [
-          inSculpture(ctx, 'now.sculpture', 'rain-cloud', SCULPTURE, { phase: 0 }),
+          inSculpture(ctx, 'now.sculpture', 'glass', SCULPTURE, { phase: 0 }),
           underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH, [BORN]: BORN_FULL }),
           farAway(ctx, 'world.overcast', 'overcast', OVERCAST, {}),
         ];

@@ -58,14 +58,13 @@ describe('the dusk\'s own ground', () => {
     expect(SKY).toContain('float night = skyNightOwn() * stars;');
   });
 
-  it('takes the blue hour\'s colour, a brighter horizon and a rose toward the sun\'s own bearing, and nothing when the dusk is out', () => {
+  it('takes the blue hour\'s colour, a horizon brighter on the sun\'s side and a lilac toward the sun\'s own bearing, and nothing when the dusk is out', () => {
     const body = SKY.slice(SKY.indexOf('vec3 night = skyNight(up);'), SKY.indexOf('* foot + night, cloud.a);'));
     const dusk = body.slice(body.indexOf('if(uDusk > 0.0){'));
     expect(dusk.length).toBeGreaterThan(100);
     // Every line of it stands inside the one branch, after both mixes: with the dusk out the body is as it was.
     expect(body.split('uDusk').length - 1).toBe(3);
     expect(dusk).toContain('night *= mix(vec3(1.0), vec3(');
-    expect(dusk).toContain('safeNormalize2(uSunDir.xz)');
     expect(dusk).not.toMatch(/\bpow\(|\bnormalize\(|\batan\(/);
     // The blue hour: less red than green, and no channel made brighter by more than a tenth.
     expect(DUSK.tint[0]).toBeLessThan(DUSK.tint[1]);
@@ -73,9 +72,13 @@ describe('the dusk\'s own ground', () => {
     for (const share of DUSK.tint) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1.1); }
     expect(DUSK.low).toBeGreaterThan(0);
     expect(DUSK.lowUp).toBeGreaterThan(0);
-    // Rose: its red over its green and over its blue.
+    // The low brightening stands on the sun's side and falls with the bearing away from it.
+    expect(DUSK.lowTight).toBeGreaterThan(0);
+    expect(dusk).toContain('float toward = dot(safeNormalize2(up.xz), safeNormalize2(skySun().xz));');
+    // The last of the sun's colour is a lilac and no red band (the picture's dusk keeps its blue over its red
+    // everywhere): its red over its green, and its blue not under its red.
     expect(DUSK.rose[0]).toBeGreaterThan(DUSK.rose[1]);
-    expect(DUSK.rose[0]).toBeGreaterThan(DUSK.rose[2]);
+    expect(DUSK.rose[2]).toBeGreaterThanOrEqual(DUSK.rose[0]);
     expect(DUSK.roseUp).toBeGreaterThan(0);
     expect(DUSK.roseTight).toBeGreaterThan(0);
   });

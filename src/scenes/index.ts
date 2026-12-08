@@ -13,7 +13,9 @@ import { placeOnEarth } from './place';
 import { worldWeather } from './now/weather';
 import { closeupOf } from './closeup';
 import { fallsOn } from './shared';
+import { fallByCloud, fallOpen, heldMoment, mapFallHeard } from './map/fall';
 import { shadeOf } from './shade';
+import { seeStormPlace } from './storm/place';
 export { shadeWithBlocks } from './shade';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
@@ -99,19 +101,35 @@ function withKindShown(input: SceneInput): SceneInput {
 const falls = (object: WorldObject): boolean => object.id.startsWith(WORLD_ID_START) && typeof object.values[BORN_VALUE] === 'number';
 
 /**
+ * THE LATER OF TWO BEGINNINGS: the mover's word of a weather's start (`weatherStartedBeats`) on a fall that may carry its
+ * cloud's birth already (./map/fall.ts). A fall the birth holds stopped does not begin by the mover's word (a stop and a
+ * start never ride one object), and of two starts the one fewer beats ago stands.
+ */
+function laterStart(object: WorldObject, started: number): WorldObject {
+  if (typeof object.values[BORN_STOPPED_VALUE] === 'number') return object;
+  const birth = object.values[BORN_STARTED_VALUE];
+  return { ...object, values: { ...object.values, [BORN_STARTED_VALUE]: typeof birth === 'number' ? Math.min(birth, started) : started } };
+}
+
+/**
  * The falls of this frame (`weatherEnded`, `weatherStartedBeats` of the input): the frame's own falling parts carry the beats since
  * their weather began where the input says them, and the falling parts of a weather that ended less than `FALL_HELD_BEATS` ago stay,
- * staged as that kind stages them, with `born` 0 and the beats since the stop. A part the kind in view holds under the same id is
+ * staged as that kind stages them (and as the screen stages a fall, where it says its own way: `fallOf`), with `born` 0 and the beats since the stop. A part the kind in view holds under the same id is
  * the view's own and is not held twice (the mover's hand between two kinds that both fall, D48).
  */
-function withFallsHeld(input: SceneInput, objects: WorldObject[]): WorldObject[] {
+function withFallsHeld(input: SceneInput, objects: WorldObject[], fallOf?: SceneDefinition['fallOf']): WorldObject[] {
+  // THE WAY BACK (./map/fall.ts): a moment the Map's hearer holds of the fall is said on every screen's falls, live.
+  const heard = mapFallHeard();
+  const said = heldMoment(heard) ? objects.map((object) => fallByCloud(object, heard, input.motionBars, !input.format.capture)) : objects;
   const started = input.weatherStartedBeats;
-  const own = typeof started === 'number' ? objects.map((object) => (falls(object) ? { ...object, values: { ...object.values, [BORN_STARTED_VALUE]: started } } : object)) : objects;
+  const own = typeof started === 'number' ? said.map((object) => (falls(object) ? laterStart(object, started) : object)) : said;
   const ended = input.weatherEnded;
   if (!ended || !(ended.beats >= 0) || ended.beats >= FALL_HELD_BEATS || !input.config.kinds[ended.kind] || !byUnit.has(ended.kind)) return own;
   const ids = new Set(own.map((object) => object.id));
   const held = worldWeather({ ...input, address: { ...sceneAddress(input), kind: ended.kind } })
     .filter((object) => falls(object) && !ids.has(object.id) && fallsOn(sceneAddress(input)))
+    // Where the screen stages a fall its own way (the Map's rain under Denver's cloud), the held one stands there too.
+    .map((object) => (fallOf ? fallOf({ ...input, address: sceneAddress(input) }, object) : object))
     .map((object) => ({ ...object, values: { ...object.values, [BORN_VALUE]: 0, [BORN_STOPPED_VALUE]: ended.beats } }));
   return held.length ? [...own, ...held] : own;
 }
@@ -122,6 +140,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
   // the world are handed the same one.
   // The kind is the address's, or the one the values of the place in view give (`kindShown`).
   const input: SceneInput = withKindShown({ ...given, place: placeOnEarth(given.place, given.values, sceneAddress(given).route) });
+  // The storm's place, for the land's work ahead of the Storm (./storm/index.ts): told at every staging, of any screen.
+  seeStormPlace(given.values);
   const unit = unitOf(input);
   const scene = byUnit.get(unit) ?? byUnit.get(FALLBACK_UNIT)!;
   // Search is staged as the screen underneath, at that screen's own address, so nothing moves when it opens.
@@ -130,8 +150,9 @@ export function stageFrame(given: SceneInput): WorldFrame {
   // No scene: the camera and the air stay the screen's underneath (nothing to move to) and no object of a screen is
   // staged; the world's own stay while `NO_SCENE_KEEPS_WORLD` holds.
   const shown = hasScene(input) ? staged.objects : NO_SCENE_KEEPS_WORLD ? staged.objects.filter((object) => object.id.startsWith(WORLD_ID_START)) : [];
-  // The world's falls are held where the world is staged at all.
-  const objects = hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown) : shown;
+  // The world's falls are held where the world is staged at all. The world's rain says the carry's word on every screen: open
+  // here, boxed where the Map's own staging said so already (./map/fall.ts, `fallOpen`).
+  const objects = (hasScene(input) || NO_SCENE_KEEPS_WORLD ? withFallsHeld(input, shown, hasScene(input) ? scene.fallOf : undefined) : shown).map(fallOpen);
   return {
     format: input.format,
     motionBars: input.motionBars,

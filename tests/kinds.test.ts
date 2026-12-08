@@ -116,8 +116,9 @@ describe('the kinds on Now', () => {
           // Rainbow holds one height on the three layouts (the lead's ruling D53), so its top stands within the framing tolerance of each box, not on it.
           const SMALL_PX = kind === 'rainbow' ? (config.framing as { boxPx: number }).boxPx : SMALL_BOX_PX;
           for (const piece of pieces) {
-            // The box at the sculpture's own plane, as 12.2 solves it: CSS px of the reference frame.
-            const depth = camera.position[2];
+            // The box as the camera sees it, CSS px of the reference frame: at the sculpture's own plane as 12.2 solves it, and a
+            // piece staged behind that plane at its own depth (`behindSculpture`: it is seen smaller than its metres on the plane).
+            const depth = camera.position[2] - piece.at.position[2];
             const x = (m: number) => camera.axisX + (camera.focalPx * (m - camera.position[0])) / depth;
             const y = (m: number) => camera.horizonY! - (camera.focalPx * (m - camera.position[1])) / depth;
             expect(x(piece.at.position[0] - piece.box[0] / 2), `${layout} ${piece.id} left`).toBeGreaterThanOrEqual(now.box.x0 - SMALL_PX);

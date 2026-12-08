@@ -5136,7 +5136,7 @@
           "id": "all",
           "size": "desktop",
           "route": "",
-          "query": "diag=glyphs",
+          "query": "diag=small-glyphs&ui=0&kind=stars",
           "frame": 240,
           "compare": "none",
           "before": [
@@ -5146,8 +5146,7 @@
                 []
               ]
             }
-          ],
-          "notDrawable": "No address draws all 22 glyphs at true size, shown at four times size. Missing: a scene for it in src/scenes/glyphs/ (the stage's folder) on the family's drawers (src/world/family/)."
+          ]
         },
         {
           "shows": "In place on desktop Now",
@@ -5201,7 +5200,7 @@
           "id": "closeup",
           "size": "desktop",
           "route": "",
-          "query": "diag=glyphs&glyph=compass",
+          "query": "diag=small-glyphs&ui=0&kind=stars",
           "frame": 240,
           "key": "free-compass",
           "compare": "look",
@@ -5213,7 +5212,18 @@
               ]
             }
           ],
-          "notDrawable": "No address draws the compass alone. Missing: a scene for it in src/scenes/glyphs/ (the stage's folder) on the family's drawers (src/world/family/)."
+          "regions": [
+            {
+              "name": "compass",
+              "box": [
+                0.1747,
+                0.5606,
+                0.2074,
+                0.6187
+              ],
+              "against": "whole"
+            }
+          ]
         }
       ],
       "clip": {
@@ -5221,7 +5231,7 @@
         "size": "desktop",
         "scale": 1,
         "route": "",
-        "query": "diag=glyphs",
+        "query": "diag=small-glyphs&ui=0&kind=stars",
         "firstFrame": 0,
         "frames": 480,
         "sheetFrames": 16,
@@ -5239,8 +5249,7 @@
               []
             ]
           }
-        ],
-        "notDrawable": "No address draws all 22 glyphs. Missing: a scene for it in src/scenes/glyphs/ (the stage's folder) on the family's drawers (src/world/family/)."
+        ]
       },
       "owner": null
     },
@@ -5327,14 +5336,15 @@
                 0.5
               ]
             }
-          ]
+          ],
+          "standIn": "Stand-in. The frame's, done: where the pointer is over a day's plate or its icon, the day's control is under the pointer by the app's own state and its type goes to full white by the same share in the same frame (src/ui/frame/touched.ts, tests/hover-shared.test.ts; SUN's label 224 to 255, its low 197 to 255). Waits for the stage and the small icons: the icon rises 3% of its height. Waits for the family: the plate's rim brightens 15% in half a beat, the plate not lighter as a whole. Both after the plates' lip. Held, no build: the search glyph a little thinner, the pill's lower rim dimmer."
         },
         {
           "shows": "iPad with keyboard focus on the ring",
           "id": "ipad-ring",
           "size": "ipad",
           "route": "",
-          "query": "",
+          "query": "focus=own:ring",
           "frame": 240,
           "key": "ipad-01",
           "compare": "look",
@@ -5345,8 +5355,7 @@
                 []
               ]
             }
-          ],
-          "notDrawable": "Keyboard focus on the ring has no address word and no call on window.drawn that I found. Missing: a way to tell the interface its focus in capture, in src/ui/ (the screens' builder's) and src/app/ (the frame's builder's). Drawn here: iPad Now with no focus."
+          ]
         },
         {
           "shows": "iPhone with the tab pill pressed",
@@ -5373,8 +5382,7 @@
                 1
               ]
             }
-          ],
-          "notDrawable": "MEASURED, touch.press('tab-pill', 196, 808, 1) is taken (touch.read gives rise -0.02 and a ring of light at 0) but the canvas of frame 240 is the same hash as with no press: a pressed panel is not drawn. Missing: the pressed state of a panel on the canvas (the interface's face, src/ui/frame/, the screens' or the frame's builder's, UNKNOWN which) and touch.press among the before calls (tools/). Drawn here: iPhone Now with the call made."
+          ]
         },
         {
           "shows": "A close-up of type over the brightest sky (fog at noon)",
@@ -9356,7 +9364,13 @@
         "blizzard",
         "fog",
         "haze",
-        "dust"
+        "dust",
+        "cloudy",
+        "rain",
+        "partly_cloudy",
+        "showers",
+        "windy",
+        "cold"
       ],
       "depthMost": 0.5,
       "wholeSunDeg": 3

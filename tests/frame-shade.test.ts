@@ -6,6 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
+import { limitUnder } from '../src/ui/frame/ink';
+import { FEELS_LINE_INK } from '../src/ui/type/settings';
 import type { AppConfig } from '../src/core/config';
 import { screenValues, setValues } from '../src/data/load';
 import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
@@ -205,7 +207,11 @@ describe('the type blocks of the real screens', () => {
       // The seven days, 120 wide, from 152 to 1255.4.
       [152, 696, 1103.4, 48],
     ]);
-    for (const block of got) expect(block).toEqual({ rect: block.rect, limit: SHADE_LIMIT_WHITE });
+    // Each carries the strictest row of its own inks (SCREENS 8, the ink's table): the place's date is the body's 76%;
+    // the hours hold a chance of rain in #9ad6ff; the week row here writes none, and its lows are the second line's 74%.
+    expect(got.map((block) => block.limit)).toEqual([limitUnder('title', 'body', 'heroNumeral', 'condition', FEELS_LINE_INK.white), limitUnder('chanceOfRain'), limitUnder('label', 'value', 'secondLine')]);
+    expect(got.map((block) => block.limit)).toEqual([0.115, 0.099, 0.109]);
+    for (const block of got) expect(Object.keys(block).sort()).toEqual(['limit', 'rect']);
   });
 
   it('iPad Now: the place over the hero, each of the ring\'s twelve labels and the word NOW apart, the readings, the week row; 16, none made one for the most', () => {
@@ -229,7 +235,10 @@ describe('the type blocks of the real screens', () => {
 
   it('iPhone Now: the place over the hero, the readings beside it, the ring\'s six labels and the word NOW, the week row', () => {
     expect(blocksOf(propsOf('#/', 'iphone', showcase)).map((block) => round(block.rect))).toEqual([
-      [12, 58, 245.4, 216],
+      // The block is as wide as the hero's widest line, the feels line: 228.4 px since that line wears role `line` (13 px on
+      // iPhone, as iPhone 01 has it; the lead's ruling, Dec 7, 2026, 5:33 AM MT). It read 245.4 px while the line was 14 px.
+      // Its height is as it was, 216 px: the feels line stands 1.67 px lower and its stated box is 1.67 px less tall.
+      [12, 58, 228.4, 216],
       [233, 120, 140, 94],
       [34.1, 519.9, 29.8, 60], [29.7, 357.6, 37.5, 41], [177.3, 284, 38.5, 41], [325.2, 360.1, 30.7, 41], [324.2, 525.9, 30.7, 41], [181.2, 601.5, 30.7, 41],
       [118.7, 509, 30, 16],

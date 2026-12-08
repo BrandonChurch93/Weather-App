@@ -175,7 +175,7 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
 
   it('the four iPhone maps at the stage\'s opening view: the rule\'s own words and cities, which differ from the pictures (10.8, SCREENS 12 row 5)', () => {
     const view = phoneView();
-    expect(view.east - view.west).toBe(26);
+    expect(view.east - view.west).toBeCloseTo(23.41, 9); // the stage's opening width on iPhone, measured (the lead's yes of Dec 6, 2026, 1:59 PM MT, fault 129 c); it was 26
     // Phoenix, Dallas and Omaha are in the stage's view; the pictures' lines name El Paso and Albuquerque.
     expect(wordsOf('rain', view)).toBe('Rain over the Front Range. / Moving east at 18 mph. Rain ends in Denver by 10 PM.');
     expect(wordsOf('temperature', view)).toBe('Heat in the Southwest. / 103° in Phoenix. Cooler behind the rain in Denver.');

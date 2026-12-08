@@ -14,14 +14,14 @@ const UNIT = 'tornado';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'tornado-cloud', 'tornado-spiral', 'tornado-funnel', 'tornado-spray', 'rain'],
+  parts: [...SHARED_PARTS, 'glass', 'glass-cloud', 'tornado-spiral', 'tornado-funnel', 'tornado-spray', 'rain'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
       sculptureHeightShare: SCULPTURE_HEIGHT_SHARE,
       own(ctx) {
         return [
-          inSculpture(ctx, 'now.sculpture', 'tornado-cloud', SCULPTURE, { phase: 0 }),
+          inSculpture(ctx, 'now.sculpture', 'glass', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.spiral', 'tornado-spiral', SPIRAL, { phase: 0 }),
           underSculpture(ctx, 'world.funnel', 'tornado-funnel', FUNNEL, {}),
           inAir(ctx, 'world.spray', 'tornado-spray', SPRAY, {}),

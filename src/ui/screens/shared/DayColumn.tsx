@@ -1,5 +1,6 @@
 // One day of the week row: the day's label over its high and low. The plate
 // and its icon above are the world's.
+import type { Ink } from '../../frame/ink';
 import type { FrameLayout, Value } from '../contract';
 import { Box, Put, T } from './Type';
 
@@ -18,6 +19,11 @@ export interface DayColumnProps {
   form: 'line' | 'stack';
   /** Tops of the rows inside the column, reference px: label, high, low (low is used by `stack`), and the chance of rain. */
   rows: readonly [number, number, number, number?];
+}
+
+/** The inks a day's column is drawn in, for the limit its block carries (src/ui/frame/ink.ts). */
+export function dayColumnInks({ high, low, pop, lit, rows }: Pick<DayColumnProps, 'high' | 'low' | 'pop' | 'lit' | 'rows'>): Ink[] {
+  return [lit ? 'label.lit' : 'label', high ? 'value' : null, low ? 'secondLine' : null, pop && rows[3] !== undefined ? 'chanceOfRain' : null];
 }
 
 export function DayColumn({ frame, name, high, low, pop, lit, width, form, rows }: DayColumnProps) {

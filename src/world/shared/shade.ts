@@ -18,8 +18,23 @@
 // under it is that share of the depth, and it shortens a keep-out's fall by that share of the way from `fallPx` to the gap, so a
 // block at share 0 is the same field as no block and nothing of the field starts or ends at one frame.
 //
-// The stage's file (the lead's ruling): no drawer reads it yet, and no pixel moves until one does. The chunk's names all begin
-// `softShade` or `uSoftShade`, so they stand beside a drawer's own (the rain has a `uShade` of its own, another thing).
+// The stage's file (the lead's ruling). The chunk's names all begin `softShade` or `uSoftShade`, so they stand beside a drawer's
+// own (the rain has a `uShade` of its own, another thing).
+//
+// THE SCENE'S FIELD (the lead's ruling of 11:40 AM MT, Dec 6, 2026; kit/spec/SCREENS.md 8: "with a fall-off so wide that no edge
+// can be seen", "Never a hard box, a flat black panel or a grey bar"). The field every layer behind type reads is not made from
+// the blocks' boxes. It is ONE smooth field over the whole frame with two terms only: by the distance from the showcase's centre
+// (the light is kept in a pool round the showcase, where no type stands, and falls away from it over `fallPx`) and by height
+// (deepest at the frame's top, a share of that at the horizon's row and under it). No term knows a block's sides.
+// The blocks only set how deep the field is and how large the pool: three numbers a frame, worked once by the sky, which knows
+// the light behind the type (src/world/sky/panorama.ts), and handed in as one texel (`uSoftShadeNeed`: red the depth at the top,
+// green the pool's size as a share of its most, blue the horizon's depth as a share of the top's). `softShadeScene` is the field and `shadeSceneAt` its twin in script, line for
+// line. A frame wider than tall, whose type stands to the sides of the showcase, has the OVAL instead (the lead's words
+// of 12:08 PM, 12:46 PM and 1:09 PM MT, Dec 6, 2026: "The weather is never dimmed as a whole"; a closed pool reads as a lamp
+// and two side fields as a shaft): no field inside an oval round the showcase's middle, the weight rising from its rim along
+// every line out from the middle, each side as deep as its own type asks and no place brought under its side's level (`softShadeOval`).
+// The pool is an ellipse on the showcase's box (the first keep-out), its half sides the box's times the pool's size; a
+// place's way out of it is measured along the line from the centre, so the fall is `fallPx` long on every such line.
 
 import type { FrameRect, WorldShade } from '../../core/frame';
 
@@ -28,7 +43,17 @@ export const SHADE_BLOCKS_MOST = 16;
 export const SHADE_KEEPS_MOST = 4;
 /** The least fall-off the division is guarded with, CSS px: a fall-off of 0 is a hard edge and nothing is divided by 0. */
 const FALL_LEAST_PX = 1e-6;
+/** The least share of its light a place keeps under the deepest side field: the logarithm's floor. */
+export const KEPT_LEAST = 1e-4;
+/** The side fields' stops: the kept light is this power of a straight fall, worked by squaring three times (AUTHORED: near even stops with no guarded function in the chunk). */
+export const SIDE_STOPS = 8;
+/** The least device px a CSS px the pixel's place is divided by. */
+const PX_PER_CSS_LEAST = 1e-4;
 const HALF = 0.5;
+/** The oval's two sides meet over its top and under its foot: a line out from the middle is wholly of the left or of the right where the cosine of its turn from the showcase's row is this or more, and a blend of the two between (AUTHORED: 0.5, sixty degrees from the row, so a block to a side stands wholly in its own side's depth). */
+const OVAL_TURN = 0.5;
+/** The luminance of a linear colour (Rec. 709's weights, https://en.wikipedia.org/wiki/Relative_luminance): a place's own light, which the ceiling is held by. */
+const LUMA = [0.2126, 0.7152, 0.0722] as const;
 /** The curve's two numbers: t * t * (3 - 2 t), level at 0 and at 1. */
 const CURVE_A = 3;
 const CURVE_B = 2;
@@ -48,6 +73,10 @@ uniform float uSoftShadeKeepFalls[SHADE_KEEPS_MOST];
 uniform int uSoftShadeKeepCount;
 uniform float uSoftShadeFallPx;
 uniform float uSoftShadeDepth;
+uniform sampler2D uSoftShadeNeed;
+uniform vec2 uSoftShadeFrame;
+uniform vec4 uSoftShadePool; // the showcase's box: its centre (x, y) and its half sides, CSS px of the frame; half sides of 0: no pool
+uniform vec4 uSoftShadeRise; // the horizon's row (CSS px), the side fields' longest fall (CSS px; 0: the pool's form), the pool's most size, half the open middle's width (CSS px)
 float softShadeOff(vec2 p, vec4 r){
   vec2 h = r.zw * ${HALF.toFixed(1)};
   vec2 d = max(abs(p - (r.xy + h)) - h, 0.0);
@@ -57,14 +86,86 @@ float softShadeNear(float off, float fall){
   float t = clamp(1.0 - off / max(fall, ${FALL_LEAST_PX.toExponential()}), 0.0, 1.0);
   return t * t * (${CURVE_A.toFixed(1)} - ${CURVE_B.toFixed(1)} * t);
 }
-float softShadeField(vec2 p){
+// Where the type stands: the blocks' own nearness at a pixel, 0 to 1, with no keep-out and no depth in it. The field
+// below is made of it; a drawer that asks only where type stands (the sharp sky's lit masses) reads it alone, so a
+// block that lies on a keep-out still counts as standing type there.
+float softShadeStands(vec2 p){
   float block = 0.0;
-  for (int i = 0; i < SHADE_BLOCKS_MOST; i++) { if (i < uSoftShadeBlockCount) block = max(block, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), uSoftShadeFallPx)); }
+  for (int i = 0; i < SHADE_BLOCKS_MOST; i++) { if (i >= uSoftShadeBlockCount) break; block = max(block, uSoftShadeBlockShares[i] * softShadeNear(softShadeOff(p, uSoftShadeBlocks[i]), uSoftShadeFallPx)); }
+  return block;
+}
+float softShadeField(vec2 p){
+  if (uSoftShadeBlockCount == 0 && uSoftShadeKeepCount == 0) return 0.0;
+  float block = softShadeStands(p);
   float keep = 0.0;
-  for (int i = 0; i < SHADE_KEEPS_MOST; i++) { if (i < uSoftShadeKeepCount) keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i])); }
+  for (int i = 0; i < SHADE_KEEPS_MOST; i++) { if (i >= uSoftShadeKeepCount) break; keep = max(keep, softShadeNear(softShadeOff(p, uSoftShadeKeeps[i]), uSoftShadeKeepFalls[i])); }
   return uSoftShadeDepth * block * (1.0 - keep);
 }
+// The scene's one field. The pool: how far a place stands outside it, CSS px along the line from its centre, 0 inside it.
+float softShadeCurve(float t){
+  t = clamp(t, 0.0, 1.0);
+  return t * t * (${CURVE_A.toFixed(1)} - ${CURVE_B.toFixed(1)} * t);
+}
+float softShadeOut(vec2 p, float pool){
+  vec2 d = p - uSoftShadePool.xy;
+  float e = length(d / max(uSoftShadePool.zw * pool, vec2(${FALL_LEAST_PX.toExponential()})));
+  return length(d) * (1.0 - 1.0 / max(e, 1.0));
+}
+// By height: 0 at the horizon's row and under it, 1 at the frame's top, level at both.
+float softShadeUp(float y){
+  return softShadeCurve((uSoftShadeRise.x - y) / max(uSoftShadeRise.x, ${FALL_LEAST_PX.toExponential()}));
+}
+// Under the horizon's row the field dies away over the frame's fall, in either form: 1 on the row and above it, 0 one fall
+// under it and beyond. A layer that reads the field there (the far sea) joins the sky with no step, and the near sea keeps
+// its own light.
+float softShadeUnder(float y){
+  return 1.0 - softShadeCurve((y - uSoftShadeRise.x) / max(uSoftShadeFallPx, ${FALL_LEAST_PX.toExponential()}));
+}
+float softShadeForm(vec2 p, float amount, float pool, float low){
+  float away = uSoftShadePool.z > 0.0 ? softShadeCurve(softShadeOut(p, pool) / max(uSoftShadeFallPx, ${FALL_LEAST_PX.toExponential()})) : 1.0;
+  return amount * away * mix(low, 1.0, softShadeUp(p.y)) * softShadeUnder(p.y);
+}
+// The stops: the light kept falls by near even stops along a fall (the kept share is the eighth power of a straight fall
+// along the curve; a side's depth is that straight fall's whole depth), so the eye meets no knee where a deep field begins.
+float softShadeStops(float fall){
+  float kept = 1.0 - fall;
+  kept *= kept;
+  kept *= kept;
+  return kept * kept;
+}
+// The oval (a frame wider than tall; the lead's word of 1:09 PM MT, Dec 6, 2026): the field's weight goes by the distance
+// from the showcase's middle in both directions. No field inside the oval whose half width is the open middle's
+// (uSoftShadeRise.w) on the showcase's own row and whose half height is the need picture's own (more.b of the horizon's
+// row); from its rim the weight rises along every line out from the middle, over the left's fall to the left and the
+// right's to the right within sixty degrees of that row and a blend of the two by the line's turn over the top and under the foot, and holds from there to the frame's
+// edges. The depth and the ceiling are blended the same way. THE CEILING: a place gives up no more light than brings its
+// own light (light: the layer's own colour's luminance there) down to its side's level; a place at or under that level is
+// left as it is. more.r and more.g carry one over the level for the left and the right, as q / (1 + q); 0: no level.
+float softShadeOval(vec2 p, vec4 form, vec4 more, float light){
+  vec2 d = (p - uSoftShadePool.xy) / max(vec2(uSoftShadeRise.w, more.b * uSoftShadeRise.x), vec2(${FALL_LEAST_PX.toExponential()}));
+  float e = length(d);
+  float side = softShadeCurve(${HALF.toFixed(1)} + d.x / max(e, ${FALL_LEAST_PX.toExponential()}) * ${(HALF / OVAL_TURN).toFixed(4)});
+  float fall = mix(form.b, form.a, side) * uSoftShadeRise.y / max(uSoftShadeRise.w, ${FALL_LEAST_PX.toExponential()});
+  float kept = softShadeStops(mix(form.r, form.g, side) * softShadeCurve((e - 1.0) / max(fall, ${FALL_LEAST_PX.toExponential()})));
+  float over = mix(more.r / max(1.0 - more.r, ${FALL_LEAST_PX.toExponential()}), more.g / max(1.0 - more.g, ${FALL_LEAST_PX.toExponential()}), side);
+  return 1.0 - max(kept, min(1.0, 1.0 / max(over * light, ${FALL_LEAST_PX.toExponential()})));
+}
+// The pool has the same ceiling by place (the lead's word of 2:55 PM MT, Dec 6, 2026): more.r carries one over its level.
+float softShadeScene(vec2 p, float light){
+  vec4 form = texelFetch(uSoftShadeNeed, ivec2(0, 0), 0), more = texelFetch(uSoftShadeNeed, ivec2(1, 0), 0);
+  if(uSoftShadeRise.y > 0.0) return softShadeOval(p, form, more, light);
+  float pool = softShadeForm(p, form.r, form.g * uSoftShadeRise.z, form.b);
+  return more.r > 0.0 ? min(pool, 1.0 - min(1.0, (1.0 - more.r) / max(more.r * light, ${FALL_LEAST_PX.toExponential()}))) : pool;
+}
 `;
+
+/**
+ * How a layer behind type reads the scene's field, as one line of its fragment shader: its own colour times one less the field
+ * at its own pixel, behind a depth over 0 so a frame with no shade runs none of it. `uSoftShadeFrame` is the height in device px
+ * of the target the layer is drawn into and its device px a CSS px. `colour` is the name of the layer's own colour.
+ */
+export const shadeSceneLine = (colour: string): string =>
+  `if(uSoftShadeDepth > 0.0) ${colour} *= 1.0 - softShadeScene(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, ${PX_PER_CSS_LEAST.toExponential()}), dot(${colour}, vec3(${LUMA.map((n) => n.toFixed(4)).join(', ')})));`;
 
 /** How far a pixel stands outside a rectangle, CSS px: 0 inside it. `softShadeOff` of the chunk. */
 function softShadeOff(x: number, y: number, r: FrameRect): number {
@@ -116,14 +217,121 @@ export function shadeFieldAt(shade: WorldShade | null | undefined, x: number, y:
   return fieldBy(shade, shadeKeepFalls(shade), x, y);
 }
 
-/** The same with the keep-outs' falls worked out before, for a walk over many pixels of one frame. */
-export function fieldBy(shade: WorldShade, keepFalls: readonly number[], x: number, y: number): number {
-  const { blocks, shares, keep } = listsOf(shade);
+/** Where the type stands at a pixel: the blocks' own nearness, 0 to 1. `softShadeStands` of the chunk, line for line. No shade: 0. */
+export function shadeStandsAt(shade: WorldShade | null | undefined, x: number, y: number): number {
+  if (!shade) return 0;
+  const { blocks, shares } = listsOf(shade);
   let block = 0;
   for (let i = 0; i < blocks.length; i++) block = Math.max(block, shares[i]! * softShadeNear(softShadeOff(x, y, blocks[i]!), shade.fallPx));
+  return block;
+}
+
+/** The same with the keep-outs' falls worked out before, for a walk over many pixels of one frame. */
+export function fieldBy(shade: WorldShade, keepFalls: readonly number[], x: number, y: number): number {
+  const { keep } = listsOf(shade);
+  const block = shadeStandsAt(shade, x, y);
   let kept = 0;
   for (let i = 0; i < keep.length; i++) kept = Math.max(kept, softShadeNear(softShadeOff(x, y, keep[i]!), keepFalls[i]!));
   return shade.depth * block * (1 - kept);
+}
+
+/**
+ * The scene's field in plain numbers: the showcase's box (centre and half sides; half sides of 0: no pool), the fall's width,
+ * the horizon's row and the side fields' fall (0: the pool's form), all CSS px of the frame. What `uSoftShadePool`,
+ * `uSoftShadeFallPx` and `uSoftShadeRise` carry.
+ */
+export interface ShadeForm { x: number; y: number; halfX: number; halfY: number; fallPx: number; horizonY: number; sideFallPx: number; sideOpenPx: number }
+
+/** A frame's form: the pool stands on the first keep-out (the showcase's seen box); with none there is no pool. Null: no shade. */
+export function shadeFormOf(shade: WorldShade | null | undefined, horizonY: number, sideFallPx: number = 0, sideOpenPx: number = 0): ShadeForm | null {
+  if (!shade || !(shade.depth > 0)) return null;
+  const box = listsOf(shade).keep[0];
+  return { x: box ? box.x + box.width * HALF : 0, y: box ? box.y + box.height * HALF : 0, halfX: box ? box.width * HALF : 0, halfY: box ? box.height * HALF : 0, fallPx: shade.fallPx, horizonY, sideFallPx: box ? sideFallPx : 0, sideOpenPx: box ? sideOpenPx : 0 };
+}
+
+/** The fall's curve, level at 0 and at 1. `softShadeCurve` of the chunk. */
+export function shadeCurve(t: number): number {
+  const c = Math.min(Math.max(t, 0), 1);
+  return c * c * (CURVE_A - CURVE_B * c);
+}
+
+/** How far a place stands outside the pool of size `pool`, CSS px along the line from its centre: 0 inside it. `softShadeOut` of the chunk. */
+export function shadeOut(form: ShadeForm, pool: number, x: number, y: number): number {
+  const dx = x - form.x, dy = y - form.y;
+  const e = Math.hypot(dx / Math.max(form.halfX * pool, FALL_LEAST_PX), dy / Math.max(form.halfY * pool, FALL_LEAST_PX));
+  return Math.hypot(dx, dy) * (1 - 1 / Math.max(e, 1));
+}
+
+/** By height: 0 at the horizon's row and under it, 1 at the frame's top, level at both. `softShadeUp` of the chunk. */
+export function shadeUp(form: ShadeForm, y: number): number {
+  return shadeCurve((form.horizonY - y) / Math.max(form.horizonY, FALL_LEAST_PX));
+}
+/** The field's share under the horizon's row: 1 on it and above, 0 one frame's fall under it and beyond. `softShadeUnder` of the chunk. */
+export function shadeUnder(form: ShadeForm, y: number): number {
+  return 1 - shadeCurve((y - form.horizonY) / Math.max(form.fallPx, FALL_LEAST_PX));
+}
+
+/**
+ * The scene's field at a pixel (CSS px of the frame from its top left): the share of its own brightness every layer behind type
+ * gives up there. `amount`: the depth at the frame's top; `pool`: the pool's size in the showcase's box; `low`: the horizon's
+ * depth as a share of the top's (the sky's three numbers a frame). `softShadeForm` of the chunk, line for line, and the pool's
+ * ceiling of `softShadeScene` after it. No form: 0.
+ */
+export function shadeSceneAt(form: ShadeForm | null | undefined, amount: number, pool: number, low: number, x: number, y: number, over: number = 0, light: number = 0): number {
+  if (!form) return 0;
+  const away = form.halfX > 0 ? shadeCurve(shadeOut(form, pool, x, y) / Math.max(form.fallPx, FALL_LEAST_PX)) : 1;
+  const own = amount * away * (low + (1 - low) * shadeUp(form, y)) * shadeUnder(form, y);
+  // The pool's ceiling by place: `over` is one over the pool's level (0: none) and `light` the layer's own light at the place.
+  return over > 0 ? Math.min(own, 1 - Math.min(1, 1 / Math.max(over * light, FALL_LEAST_PX))) : own;
+}
+
+/** The stops: the kept light is the eighth power of one less a straight fall, by three squarings. `softShadeStops` of the chunk. */
+export function shadeStops(fall: number): number {
+  let kept = 1 - fall;
+  kept *= kept;
+  kept *= kept;
+  return kept * kept;
+}
+/**
+ * The oval at a place (CSS px of the frame from its top left): `softShadeOval` of the chunk, line for line. `left`, `right`: the
+ * straight falls' whole depths; the falls in CSS px on the showcase's row; `overLeft`, `overRight`: one over each side's level
+ * (0: none); `ovalPx`: the open oval's half height; `light`: the place's own luminance. No form: 0.
+ */
+export function shadeOvalAt(form: ShadeForm | null | undefined, left: number, right: number, leftFallPx: number, rightFallPx: number, overLeft: number, overRight: number, ovalPx: number, light: number, x: number, y: number): number {
+  if (!form) return 0;
+  const dx = (x - form.x) / Math.max(form.sideOpenPx, FALL_LEAST_PX), dy = (y - form.y) / Math.max(ovalPx, FALL_LEAST_PX);
+  const e = Math.hypot(dx, dy);
+  const side = shadeCurve(HALF + dx / Math.max(e, FALL_LEAST_PX) * (HALF / OVAL_TURN));
+  const mix = (a: number, b: number) => a + (b - a) * side;
+  const fall = mix(leftFallPx, rightFallPx) / Math.max(form.sideOpenPx, FALL_LEAST_PX);
+  const kept = shadeStops(mix(left, right) * shadeCurve((e - 1) / Math.max(fall, FALL_LEAST_PX)));
+  return 1 - Math.max(kept, Math.min(1, 1 / Math.max(mix(overLeft, overRight) * light, FALL_LEAST_PX)));
+}
+
+/** The holders of the scene's field as a drawer first makes them: no shade, no need picture, a frame of no height. */
+export function shadeHolders(): Record<string, { value: unknown }> {
+  const holders: Record<string, { value: unknown }> = {};
+  for (const [name, value] of Object.entries(shadeUniforms(null))) holders[name] = { value };
+  holders.uSoftShadeNeed = { value: null };
+  holders.uSoftShadeFrame = { value: [0, 1] };
+  holders.uSoftShadePool = { value: [0, 0, 0, 0] };
+  holders.uSoftShadeRise = { value: [1, 0, 1, 0] };
+  return holders;
+}
+
+/**
+ * The one setter: writes a frame's shade into the holders by the chunk's own names, with the frame's two numbers: the height in
+ * device px of the target the layers are drawn into, and its device px a CSS px. `form`: the scene's field in plain numbers
+ * (`shadeFormOf`) and the pool's most size; without it the pool and the rise are left as they stood. The field's three numbers a
+ * frame are the sky's to draw and to hand in (`uSoftShadeNeed`). No shade: both counts and the depth 0, so the field is 0 everywhere.
+ */
+export function setShadeHolders(u: Record<string, { value: unknown }>, shade: WorldShade | null | undefined, heightPx: number, pxPerCss: number, form?: ShadeForm | null, poolMost: number = 1): void {
+  for (const [name, value] of Object.entries(shadeUniforms(shade))) u[name]!.value = value;
+  u.uSoftShadeFrame!.value = [heightPx, Math.max(pxPerCss, PX_PER_CSS_LEAST)];
+  if (form && u.uSoftShadePool && u.uSoftShadeRise) {
+    u.uSoftShadePool.value = [form.x, form.y, form.halfX, form.halfY];
+    u.uSoftShadeRise.value = [form.horizonY, form.sideFallPx, poolMost, form.sideOpenPx];
+  }
 }
 
 /** The chunk's uniforms for a frame's shade, by the chunk's own names: each list of boxes as x, y, width, height in a row, the blocks' shares one a block, all padded with 0. */

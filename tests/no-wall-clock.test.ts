@@ -15,6 +15,10 @@ describe('no-wall-clock', () => {
   });
   it('the capture clock is given no live clock', () => {
     const main = sources().find((file) => file.path === 'src/app/main.tsx');
-    expect(main?.text).toMatch(/clock: capture \? null : createLiveClock\(\)/);
+    // The runtime's clock is the one live clock, and its motion clock the page's own over it (src/app/hold.ts): a capture page has neither.
+    expect(main?.text).toMatch(/const wall = capture \? null : createLiveClock\(\);/);
+    expect(main?.text).toMatch(/pictureClock = wall === null \? null : createHeldClock\(wall, /);
+    expect(main?.text).toMatch(/\bclock: wall,/);
+    expect(main?.text).toMatch(/\bmotionClock: pictureClock,/);
   });
 });

@@ -4,6 +4,7 @@
 // the instrument is staged to (`camera.screens.<screen>.<layout>.box` of the
 // config), so it sits on the object without reading the 3D picture.
 
+import { limitUnder } from '../../frame/ink';
 import { labelWide, roleHigh } from '../../frame/typeBox';
 import type { ReactNode } from 'react';
 import { loadConfig } from '../../../core/config';
@@ -88,6 +89,6 @@ export function markParts({ frame }: ScreenProps, screen: string, marks: readonl
       </span>
     );
     // The box of its type, for the scene's shade (`block`, contract.ts): one line of small capitals, hung as the mark is.
-    return { name: `own:mark-${mark.id}`, at: { x: point.x, y: point.y, from: ['left', 'top'], hang: [mark.place.edge, 'middle'] }, block: { width: labelWide(mark.text, frame.layout), height: roleHigh('label', frame.layout) }, content };
+    return { name: `own:mark-${mark.id}`, at: { x: point.x, y: point.y, from: ['left', 'top'], hang: [mark.place.edge, 'middle'] }, block: { width: labelWide(mark.text, frame.layout), height: roleHigh('label', frame.layout), limit: limitUnder(mark.lit === true ? 'label.lit' : 'label') }, content };
   });
 }

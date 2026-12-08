@@ -14,7 +14,7 @@ describe('a seam before the mass', () => {
   const other = glassFrag(0, true, 'shell', false);
 
   it('its three shares are named settings, handed as one value', () => {
-    expect(GLASS.seamMass).toEqual({ wall: 1, floor: 1, inner: 1 });
+    expect(GLASS.seamMass).toEqual({ wall: 1, floor: 1, inner: 1, innerFull: 0.125 });
     expect(pipeline).toContain('uSeamMass: { value: new THREE.Vector3(GLASS.seamMass.wall, GLASS.seamMass.floor, GLASS.seamMass.inner) }');
   });
 
@@ -27,7 +27,11 @@ describe('a seam before the mass', () => {
   });
 
   it('the inner wall\'s mirror and the wall\'s floor of sky light fall off by the mass\'s cover', () => {
-    expect(large).toContain('F2 *= 1.0 - seamAt * massCover * uSeamMass.z;');
+    // The mirror is off whole from a small share of the seam on: a saddle's wide soft seam kept a part of its peak
+    // as a dotted dark outline across the mass (the lead's fault of Dec 6, 2026, 11:16 AM MT).
+    expect(large).toContain('F2 *= 1.0 - min(seamAt / ' + GLASS.seamMass.innerFull + ', 1.0) * massCover * uSeamMass.z;');
+    expect(GLASS.seamMass.innerFull).toBeGreaterThan(0);
+    expect(GLASS.seamMass.innerFull).toBeLessThan(1);
     expect(large).toContain('skyShare -= skyFloor * seamAt * massCover * uSeamMass.y;');
     expect(large.split('massCover = vp.a;').length - 1).toBe(2);
   });

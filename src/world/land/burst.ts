@@ -1,0 +1,57 @@
+// THE BURST UNDER A CELL (kit/spec/MOTION.md 8.2, storm cells: "the light shows on the slab under it"; approved 09: a
+// bright violet burst of fine points on the land under the storm's cell, white at its middle). The soft light is the
+// land's picture of its light (./night.ts, `cloudGlows`); this is the grain on it: specks of light lying on the top, by
+// the towns' own drawer (./towns.ts, by import: the same body of two triangles a speck, the same text, no new one), in
+// the cell's colour. Which speck lies where is a share of two whole numbers (`shareOf`), so every frame is the same
+// picture; nothing here reads a clock.
+import type { Matrix3, Texture, WebGLRenderer } from 'three';
+import type { WorldObject } from '../../core/frame';
+import { MAP_CLOUDS, TOWNS } from './settings';
+import { drawTowns, shareOf, type TownSpecks, type TownsDrawn } from './towns';
+
+const TAU = 2 * Math.PI;
+
+/** Where a burst lies on a body: its middle (the body's own x and z, metres) and the body's top at a point of its own, or null where there is no land. */
+export interface BurstGround { x: number; z: number; top(x: number, z: number): number | null }
+
+/**
+ * The specks of a burst under a body `widthM` wide: thick at the middle and thinning to the reach, each a little square,
+ * the brightest at the middle; then the few wide soft ones at the middle that make it white. Five numbers a speck, as
+ * the towns' (x, y, z, half side, share of the brightest). With no ground: about its own middle on the flat (y 0). On a
+ * ground: about the ground's middle, each speck on the top at its own point and `liftM` over it, and none where there
+ * is no land (a storm's light lies on the land, not on the sea beside it).
+ */
+export function burstSpecks(widthM: number, set: typeof MAP_CLOUDS.cell.burst = MAP_CLOUDS.cell.burst, ground: BurstGround | null = null): TownSpecks {
+  const specks: number[] = [], reachM = set.reachShare * widthM;
+  const lay = (dx: number, dz: number, half: number, share: number): void => {
+    if (!ground) { specks.push(dx, 0, dz, half, share); return; }
+    const top = ground.top(ground.x + dx, ground.z + dz);
+    if (top !== null) specks.push(ground.x + dx, top + set.liftM, ground.z + dz, half, share);
+  };
+  for (let i = 0; i < set.specks; i++) {
+    const turn = shareOf(i, 11) * TAU, far = Math.pow(shareOf(i, 23), set.gather);
+    const half = set.sizeM[0] + (set.sizeM[1] - set.sizeM[0]) * Math.pow(shareOf(i, 37), 2);
+    lay(Math.cos(turn) * far * reachM, Math.sin(turn) * far * reachM * set.deepShare, half, (set.least + (1 - set.least) * shareOf(i, 41)) * (1 - set.fall * far));
+  }
+  for (const core of set.cores) lay(0, 0, core[0] * widthM, core[1]);
+  return { towns: [0], specks: new Float32Array(specks), townOf: new Uint16Array(specks.length / 5) };
+}
+
+/**
+ * Where a cell's burst lies on the stage's ground and how wide the cell is: its place moved by the setting's shares of
+ * its width, to the side and toward the eye (the picture's burst lies by the cell's town, not under its middle).
+ */
+export function burstPlace(cell: WorldObject, set: typeof MAP_CLOUDS.cell.burst = MAP_CLOUDS.cell.burst): { x: number; z: number; widthM: number } {
+  const widthM = cell.box[0] * cell.at.scale[0];
+  return { x: cell.at.position[0] + set.sideShare * widthM, z: cell.at.position[2] + set.nearShare * widthM, widthM };
+}
+
+/** The towns' drawer's numbers for a burst: the towns' own, in the cell's light, lit by day as by night (a storm's light is its own, METHOD line 73). */
+export function burstLook(set: typeof MAP_CLOUDS.cell.burst = MAP_CLOUDS.cell.burst): typeof TOWNS {
+  return { ...TOWNS, light: set.light, gain: set.gain, soft: set.soft, core: set.core, lit: [3, 2], leastPx: set.leastPx } as unknown as typeof TOWNS;
+}
+
+/** A burst's drawer for a body `widthM` wide, on a ground where one is given: the towns' own, over the same picture of the light and the same matrix. */
+export function drawBurst(renderer: WebGLRenderer | null, widthM: number, light: Texture, uv: Matrix3, ground: BurstGround | null = null, set: typeof MAP_CLOUDS.cell.burst = MAP_CLOUDS.cell.burst): TownsDrawn {
+  return drawTowns(renderer, burstSpecks(widthM, set, ground), light, uv, burstLook(set));
+}

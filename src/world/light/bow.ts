@@ -18,14 +18,17 @@ const settle = (x: number) => 1 - (1 - x) * (1 - x);
  * The bow of a frame, from the frame's events (the runtime's, `frame.events`). An event `bow.shoot` gives the lit
  * share, the head and the landing's brightness from its own share; a waiting one (a cue of the film that holds it
  * off) gives no bow; `fade` (reduced motion) gives the bow whole from the first frame with only its brightness
- * rising over the event's length. With no such event the bow stands whole at rest, unless the kind is still
- * `arriving` (a move or an opening that brings it, before the launch): then there is no bow yet.
+ * rising over the event's length; a `leaving` one (a move that takes the bow away, MOTION 9.4) thins the lit length
+ * from the bow's end back to the cloud by its share, the run's own way turned round, with no head, and leaves no
+ * bow from there. With no such event the bow stands whole at rest, unless the kind is still `arriving` (a move or
+ * an opening that brings it, before the launch): then there is no bow yet.
  */
 export function bowRun(events: readonly WorldEvent[] | undefined, arriving: boolean): BowRun {
   const shoot = events?.find((one) => one.name === 'bow.shoot');
   if (!shoot) return arriving ? BOW_DARK : BOW_WHOLE;
   if (shoot.waiting) return BOW_DARK;
   const share = Math.min(Math.max(shoot.share, 0), 1);
+  if (shoot.leaving) return share < 1 ? { lit: settle(1 - share), head: 0, bright: 1 } : BOW_DARK;
   if (shoot.fade) return { lit: 1, head: 0, bright: share };
   const land = BOW.shoot.landShare;
   if (share < land) return { lit: settle(share / land), head: 1, bright: 1 };
@@ -148,7 +151,7 @@ void main(){
   float rim = smoothstep(0.0, uBowHeadLight.w, near); // under a fiftieth of the peak is left here: it is taken to nothing, nothing seen is cut
   float glow = exp(-uBowHead.w * away) * rim, core = exp(-uBowHeadCore * away) * rim; // a soft light: a wide gold bell over the reach and a narrow white one at its heart
   float head = uBowState.z * step(ang, uBowArc.y);
-  float open = lit < 1.0 ? smoothstep(0.0, 0.25, lit - u) : 1.0;
+  float open = lit < 1.0 && uBowState.z > 0.0 ? smoothstep(0.0, 0.25, lit - u) : 1.0; // the band opens into its colours behind the HEAD: a bow that thins has none and keeps its colours to its end
   vec3 col = mix(vec3(1.0, 0.9, 0.6), spectrum(s), open) * band * body * endFade * uBowState.y
     + head * (vec3(1.0, 0.8, 0.42) * glow * uBowHeadLight.y + mix(vec3(1.0, 0.8, 0.42), vec3(1.0, 0.96, 0.86), core) * core * uBowHeadLight.x); // gold glow; the core white, its fall-off gold
   col *= step(0.0, vWp.y);

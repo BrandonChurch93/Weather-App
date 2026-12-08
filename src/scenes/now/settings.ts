@@ -53,13 +53,37 @@ export const PLATES_SEEN_X: Readonly<Record<Layout, readonly number[]>> = {
   iphone: [38.8, 93.0, 146.3, 200.3, 254.3, 307.3, 361.5],
 };
 /**
- * A plate's thickness as a share of its width. One number on the three layouts: a plate is one object (the lead's ruling of
- * Dec 6, 2026, after 3:33 AM MT). It was 0.12, and the wall seen over the water was short at its foot against the three approved
+ * A plate's thickness as a share of its width, DESKTOP'S (the three layouts' own: `PLATE_THICK_SHARES` below). It was one number on
+ * the three layouts, a plate being one object (the lead's ruling of Dec 6, 2026, after 3:33 AM MT). It was 0.12, and the wall seen over the water was short at its foot against the three approved
  * Now pictures: SAT's plate's foot stood 3.5, 4.5 and 3.0 CSS px over the picture's on Desktop, iPad and iPhone, with the rim
  * within 1 px (MEASURED Dec 6, 2026, kit/sheets/stage.md, 26). At 0.15 the wall over the width reads 0.130, 0.126 and 0.116 where
  * the pictures read 0.124, 0.130 and 0.132. The staging holds the top face on its row whatever this is, so it moves the foot alone.
+ *
+ * 0.15 to 0.13 (the lead's order of Dec 6, 2026, 10:35 AM MT: the side too tall on FRI on Desktop; kit/sheets/stage.md, 39). That measure
+ * was taken before the family's wall of `9a2bcd2d`, which draws the side over the water as a lit band and the part under it as a dim one.
+ * MEASURED on FRI's middle column of approved Desktop 01 and of the build, CSS px, from the lip's bright line: to the waterline 12.25 in
+ * the picture, 14.25 at 0.15, 11.75 at 0.125, 11.25 at 0.12; to the last line over the dark water 16.25 in the picture, 18.75, 15.25 and
+ * 14.75. Both fall on the picture's between 0.13 and 0.132.
  */
-export const PLATE_THICK_SHARE = 0.15;
+export const PLATE_THICK_SHARE = 0.13;
+/**
+ * THE THREE PICTURES DRAW THREE PLATES (the lead's ruling of Dec 6, 2026, 12:27 PM MT: "TAKE THE SHARES PER LAYOUT, each fitted on
+ * its own picture, iPhone too"; "a plate is one object" yields to its layout's picture, as the icons' side shares did). The camera
+ * is not touched: the top face's ellipse agrees with approved 01 within 0.9% on Desktop and 2.7% on iPad, and on iPhone the
+ * pitch explains under 1% of the side's shortfall (kit/sheets/stage.md, 39 and 40; fault 130 holds the iPhone top and the roll).
+ * MEASURED Dec 6, 2026 by one rule on the three sizes, FRI's middle column, CSS px, film frame 240: the side from the lip's line
+ * (on iPhone, where the picture draws no bright lip, from the dark line under it) to the last fall to the dark water.
+ *   iPad:   the picture 15.26; at 0.15 15.39; at 0.13 13.04. On the picture's at 0.149.
+ *   iPhone: the picture 5.39; at 0.15 5.24; at 0.13 4.20. On the picture's at 0.153, by the line between those two. The rule is
+ *     no finer than a device row there (0.33 px): on one tree it read 5.22, 5.01, 5.57 and 5.23 at 0.15, 0.153, 0.157 and 0.161,
+ *     because the foot's last bright line is thinner than a row and shows on some shares alone. The fit is the long line's.
+ *   Desktop: the picture 16.22; at 0.13 16.40; at 0.125 15.38: 0.13 stays (0.129 by the line between; a device row is 0.5 px).
+ * The staging holds each top face on its row whatever these are, and the icon's stand over the top face as drawn is held
+ * (`ICON_STAND_SHARE`), so a share moves its layout's foot alone.
+ */
+export const PLATE_THICK_SHARE_IPAD_MEASURED = 0.149;
+export const PLATE_THICK_SHARE_IPHONE_MEASURED = 0.153;
+export const PLATE_THICK_SHARES: Readonly<Record<Layout, number>> = { desktop: PLATE_THICK_SHARE, ipad: PLATE_THICK_SHARE_IPAD_MEASURED, iphone: PLATE_THICK_SHARE_IPHONE_MEASURED };
 /**
  * How deep the built plate floats, as a share of its thickness: the same number as `PLATE.draughtShare` in
  * `src/world/family/settings.ts`, whose builder lowers the plate by it from the staged box (a test holds the two equal). The staged box
@@ -87,8 +111,11 @@ export const ICON_SIDE_SHARE = 0.68;
  * (the lead's ruling of Dec 6, 2026, after 3:33 AM MT; MEASURED on the three sizes: the icon's lowest lit row did not move).
  */
 export const ICON_STAND_SHARE = 0.0596;
-/** The gap from the staged box's top (not lowered) to the icon's box: the stand less the draught's depth. 0.0101 today. */
-export const ICON_GAP_SHARE = ICON_STAND_SHARE - PLATE_THICK_SHARE * PLATE_DRAUGHT_SHARE;
+/**
+ * The gap from the staged box's top (not lowered) to the icon's box: the stand less the draught's depth, by the layout's own
+ * thickness (`PLATE_THICK_SHARES`, declared above the stand). 0.0167 on Desktop, 0.0104 on iPad, 0.0091 on iPhone.
+ */
+export const iconGapShare = (layout: Layout): number => ICON_STAND_SHARE - PLATE_THICK_SHARES[layout] * PLATE_DRAUGHT_SHARE;
 /**
  * MEASURED (Dec 5, 2026, on approved Desktop 01, iPad 01 and iPhone 01 with a 10 px grid, about 1.5 px; the lead's D111): the
  * icon's side on each layout as a share of its plate's width. The pictures do not draw the icons at one share: from top to foot

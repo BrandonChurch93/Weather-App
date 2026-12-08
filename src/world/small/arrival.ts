@@ -9,6 +9,8 @@ import { ARRIVAL } from './settings';
 export interface Grade { readonly glass: number; readonly here: number }
 /** A thing at rest: all of it here, all of its glass clear. */
 export const WHOLE: Grade = { glass: ARRIVAL.levels, here: ARRIVAL.levels };
+/** The grades whose dresses differ in WHAT they name (./door.ts: a program is made by which options a dress names, never by a number): whole, clouded over, and thinning into what is behind it. A door makes the programs of these and so of every grade. */
+export const DOOR_GRADES: readonly Grade[] = [WHOLE, { glass: 0, here: ARRIVAL.levels }, { glass: ARRIVAL.levels, here: 1 }];
 const unit = (v: number): number => Math.min(1, Math.max(0, v));
 
 /** The grades of an object from its arrival; with none it is whole. Null: nothing of it stands yet (or any more), and it is not drawn. */

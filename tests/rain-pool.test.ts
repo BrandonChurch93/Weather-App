@@ -49,20 +49,25 @@ describe('the pool of slots: the count by the rate', () => {
     expect(make(RAIN.rate.listMmH).list).toEqual(alone.list);
   });
 
-  it('gives each further list its own drops, its number whole in the birth and the birth itself in the fraction', () => {
+  it('gives each further list its own drops, its number whole in the birth and the birth itself in the fraction, the further lists woven in the order of birth', () => {
+    const further = poolTiers() - 1;
     for (let tier = 1; tier < poolTiers(); tier++) {
-      const from = tier * COUNT;
       let same = 0;
       for (let n = 0; n < COUNT; n++) {
-        const slot = pool.list[from + n];
+        const id = COUNT + n * further + (tier - 1), slot = pool.list[id]; // after the list: the first drop of each further list, then the second of each
         expect(slot.tier).toBe(tier);
-        expect(Math.floor(pool.a[(from + n) * 4])).toBe(tier);
-        expect(pool.a[(from + n) * 4] - tier).toBeCloseTo(slot.birth, 5);
+        expect(Math.floor(pool.a[id * 4])).toBe(tier);
+        expect(pool.a[id * 4] - tier).toBeCloseTo(slot.birth, 5);
+        expect(Math.floor(slot.birth * COUNT)).toBe(n); // a list's births rise with its numbers: the woven lists stand in the order of birth together
         if (slot.x === alone.list[n].x && slot.z === alone.list[n].z) same++;
-        expect(slotInUse(from + n, 1, COUNT)).toBe(true); // held by every layout: the rate says whether it falls
+        // in use where the list's drop of its own number is, so a level's share reaches every list (fault 144 b);
+        // with every drop kept it is held, and the rate says whether it falls
+        for (const inUse of [COUNT, COUNT / 2, 1]) expect(slotInUse(id, inUse, COUNT)).toBe(slotInUse(n, inUse, COUNT));
+        expect(slotInUse(id, COUNT, COUNT)).toBe(true);
       }
       expect(same).toBe(0); // not the list again
     }
+    expect(pool.list.every((slot) => slot !== undefined)).toBe(true);
   });
 
   it('draws the table\'s count at every rate of the table, and the list alone at the list\'s rate', () => {
@@ -91,18 +96,52 @@ describe('the pool of slots: the count by the rate', () => {
     for (const line of SLOT.split('\n').filter((l) => l.includes('aSlot.x') && !l.includes('slotTier'))) expect(line).toMatch(/fract\([^)]*aSlot\.x/);
   });
 
-  it('cuts each list into its own runs, the first list\'s as without the pool, and draws no run of a list the rate does not reach', () => {
+  it('cuts the list into its own runs, as without the pool, and the further lists together into as many: twice the list\'s draws for a heavy rain, and no run of the further lists at the list\'s rate', () => {
     const births = (s: { a: Float32Array }) => Array.from({ length: s.a.length / 4 }, (_, id) => s.a[id * 4]);
     const runs = flightParts(births(pool), RAIN.flight.parts), first = flightParts(births(alone), RAIN.flight.parts);
     expect(runs.slice(0, first.length)).toEqual(first);
-    expect(runs).toHaveLength(first.length * poolTiers());
-    for (const run of runs) { expect(run.first).toBeGreaterThanOrEqual(0); expect(run.last).toBeLessThan(1); expect(Math.floor(run.from / COUNT)).toBe(run.tier ?? 0); expect(Math.floor((run.to - 1) / COUNT)).toBe(run.tier ?? 0); }
+    expect(runs).toHaveLength(first.length * 2);
+    const all = births(pool);
+    for (const run of runs.slice(first.length)) {
+      expect(run.tier).toBe(1); // the least list a run holds: the rate that reaches no further list draws none of them
+      expect(run.from).toBeGreaterThanOrEqual(COUNT);
+      expect(run.first).toBeGreaterThanOrEqual(0); expect(run.last).toBeLessThan(1);
+      // one run holds the drops of every further list born in one share of the loop
+      expect(run.last - run.first).toBeLessThan(2 / RAIN.flight.parts);
+      expect(new Set(all.slice(run.from, run.to).map(Math.floor)).size).toBe(poolTiers() - 1);
+    }
+    expect(runs[runs.length - 1].to).toBe(all.length);
     const shown = (lists: number) => { sayListsFalling(lists); return runs.filter((run) => partInFlight(run, 0.5, -1, 2)).map((run) => run.tier ?? 0); };
     expect(new Set(shown(1))).toEqual(new Set([0]));
-    expect(new Set(shown(383 / 98))).toEqual(new Set([0, 1, 2, 3]));
+    expect(new Set(shown(383 / 98))).toEqual(new Set([0, 1]));
+    expect(shown(383 / 98)).toHaveLength(first.length * 2);
+    expect(new Set(shown(1.2))).toEqual(new Set([0, 1])); // a rate that reaches into the first further list draws the runs; the shader keeps the drops by their rank
     expect(new Set(shown(0.5))).toEqual(new Set([0]));
     sayListsFalling(Infinity);
     expect(runs.every((run) => partInFlight(run, 0.5, -1, 2))).toBe(true);
+  });
+
+  it('keeps the level\'s share of every list of the pool, spread through the loop, the same numbers of each list, and every drop at high and medium (fault 144 b)', () => {
+    const lists = poolTiers();
+    expect(lists).toBeGreaterThan(1);
+    expect(RAIN.levelCount).toEqual({ high: 1, medium: 1, low: 0.5 }); // one number for every size
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      for (const level of ['high', 'medium', 'low'] as const) {
+        const k = RAIN.layoutCount[layout] * RAIN.levelCount[level];
+        const count = Math.round(COUNT * Math.max(1, k)), inUse = Math.round(COUNT * k); // the pipeline's two lines, on a list of COUNT
+        const used = Array.from({ length: count * lists }, (_, id) => slotInUse(id, inUse, count));
+        for (let tier = 0; tier < lists; tier++) {
+          const own = Array.from({ length: count }, (_, n) => used[tier === 0 ? n : count + n * (lists - 1) + (tier - 1)]);
+          expect(own.filter(Boolean)).toHaveLength(inUse); // exactly the share, of each list
+          expect(own).toEqual(used.slice(0, count));
+          for (let part = 0; part < 8; part++) expect(Math.abs(own.slice((part * count) / 8, ((part + 1) * count) / 8).filter(Boolean).length - inUse / 8)).toBeLessThanOrEqual(1);
+        }
+        if (level !== 'low') expect(used.every(Boolean)).toBe(true); // high and medium: the rain as it was, every slot
+        else expect(used.filter(Boolean)).toHaveLength(inUse * lists);
+      }
+    }
+    // a list alone (no pool) is cut as it always was
+    expect(Array.from({ length: COUNT }, (_, id) => slotInUse(id, 500, COUNT, 0)).filter(Boolean)).toHaveLength(500);
   });
 
   it('lands only the list\'s own drops in the landings (the rings\' buffer is the list\'s)', () => {

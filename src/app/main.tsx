@@ -3,7 +3,7 @@
 
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { loadConfig, type AppConfig } from '../core/config';
+import { loadConfig, type AppConfig, type Level } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
 import { NoWebGL2Error } from '../core/renderer';
 import { createRuntime, type Drawn, type DrawnInfo, type Face, type FaceInstant, type FaceSize, type Runtime } from '../capture/drawn';
@@ -18,21 +18,27 @@ import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type L
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
 import { glassByCanvas, panelsForCanvas, type InterfacePanel, type InterfacePanels } from '../ui/frame/panels';
 import { shadeBlocksOf, type ShadeBlock, type ShadeSide } from '../ui/frame/shade';
+import { hideType, typeRuns, type TypeRun } from '../ui/frame/runs';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, FIRST_PLACE, type Address, type Touch } from './address';
-import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
+import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, levelOf, FIRST_PLACE, type Address, type Touch } from './address';
+import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
+import { createLevelRule, pickLevel, STAND_IN_LEVEL_STEPS, type LevelRead, type LevelRule } from './level';
+import { runLevelProbe } from './levelProbe';
+import { createHeldClock, createOpeningHold, holdsAtFrame, liveAdvance, type HeldClock, type HoldTick } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
-import type { MoveNow } from '../motion';
+import { beatsOfBars, type MoveNow } from '../motion';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
+import { createLandFade, landShare, landStrengthStill, partsCanDraw, partsLacking } from '../ui/frame/land';
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
+import { addressDrawn } from '../ui/frame/states';
 import { crossOther } from '../ui/frame/cross';
 import { fadeOther } from '../ui/frame/fade';
 import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
@@ -262,6 +268,23 @@ function start(): void {
     return moved;
   };
   /**
+   * The chips follow the land (src/ui/frame/land.ts; fault 128): how much of what stands on the Map's land the
+   * interface draws, from the land's share on the frame drawn last. Live, the chips come by the type's fade from
+   * the frame the land is whole; in capture a frame is its address and its time alone, so they are whole or not there.
+   */
+  const landFade = createLandFade();
+  // Before a live page has shown a frame nothing says the land is there: nothing that stands on it is drawn.
+  let landNow = address.mode === 'capture' ? 1 : 0;
+  const takeLand = (live: Runtime): boolean => {
+    const info = live.drawn.info();
+    // Live, the opening's first frames on the Map leave the land out (the icon's blue): nothing stands on it there.
+    const share = landShare(info, address.mode !== 'capture' && ((info as { opening?: unknown }).opening ?? null) !== null && shownAddress().route === 'map');
+    const next = address.mode === 'capture' ? landStrengthStill(share) : landFade.read(share, beatsOfBars(info.motionTime));
+    const moved = next !== landNow;
+    landNow = next;
+    return moved;
+  };
+  /**
    * The address the interface draws (D120): the one the picture drawn last stands on. Live, a move's first half
    * stands on the address it leaves and its second on the one it arrives at, as capture's `setMove` does, so the
    * leaving screen is seen leaving; and a newer address waits for its own frame, so page and picture change
@@ -278,6 +301,8 @@ function start(): void {
   // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
   // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
   const liveClock = address.mode === 'capture' ? null : createLiveClock();
+  // The picture's own clock, made with the runtime: it stands still while the page holds its opening (src/app/hold.ts). The one above never does.
+  let pictureClock: HeldClock | null = null;
   // Whether the device gives its position: Live only. A change draws the interface again; the source lists its places again by itself.
   let locationChanged = (): void => undefined;
   const location = liveClock && address.data === 'live' ? createLocationWatch(positionPermission, () => locationChanged()) : null;
@@ -488,6 +513,7 @@ function start(): void {
             touch={runtime ? runtime.drawn.touch : null}
             scroll={panelScroll}
             late={lateNow()}
+            land={landNow}
             other={pageOther(runtime ? runtime.moveNow() : null, shownAddress(), worldMs())}
             bars={config.sizes.iphone.insets}
             kinds={Object.keys(config.kinds)}
@@ -523,6 +549,11 @@ function start(): void {
     if (!canvas || runtime) return;
     try {
       const capture = address.mode === 'capture';
+      // Motion time goes on by the time between two drawn frames, and by no more than the cap (MOTION 2.1). A page
+      // told `gate=off` is a page whose time a check steps: there the step is the check's, and motion is the clock.
+      const wall = capture ? null : createLiveClock();
+      const stepped = (frameGateOf(window.location.href) ?? FRAME_GATE) === 'off';
+      pictureClock = wall === null ? null : createHeldClock(wall, stepped || address.mode === 'autopilot' ? undefined : liveAdvance);
       runtime = createRuntime({
         config,
         canvas,
@@ -530,13 +561,18 @@ function start(): void {
         width: frameWidth(),
         height: frameHeight(),
         devicePixelRatio: window.devicePixelRatio,
-        clock: capture ? null : createLiveClock(),
+        clock: wall,
+        motionClock: pictureClock,
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
         values: (at, ms) => source.scene(at, ms),
         bars: null,
         // Which launch this is (never in capture, where the address holds the opening's beat); the screen under Search.
         opening: capture ? null : opening,
         under: (at) => (at.route === 'search' ? store.underAddress() : null),
+        // The address the interface draws for the one asked (src/ui/frame/states.ts, `addressDrawn`; the runtime's
+        // `RuntimeOptions.staged`): under `no-storm` a Storm or Warning address is the Map's, whole (SCREENS 5), so
+        // the stage stands the Map where the frame draws the Map's type, and never a tower with no storm (fault 151).
+        staged: (at) => addressDrawn(at, source.values(at, worldMs())),
         // The interface's panels and icons for a frame staged (D153; the runtime's `RuntimeOptions.face`).
         face: (at, size, instant) => faceFor(at, size, instant),
         // The interface's own hour ring on the frame staged, from the layout's arithmetic and this window's insets (O13, D153; the runtime's `RuntimeOptions.ring`).
@@ -576,6 +612,16 @@ function start(): void {
       ...({
         interfacePanels: (): InterfacePanels => faceNow(),
       } as object),
+      // For the judge of SCREENS 8 (the lead's rulings of 11:40 AM MT, Dec 6, 2026; src/ui/frame/runs.ts): each run of
+      // type on the page with the tight box of its glyphs and the glass panel it stands on, read off the frame drawn
+      // last; and type hidden for the ground's still, the glyphs gone and their shadow kept. Read the runs first.
+      ...({
+        typeRuns: (): TypeRun[] => {
+          const frame = document.querySelector('[data-frame="app"]');
+          return frame === null ? [] : typeRuns(frame, faceNow().panels.filter((panel) => panel.kind === 'glass' && panel.phase > 0).map((panel) => ({ id: panel.id, rect: panel.rect })));
+        },
+        typeHidden: (hidden: boolean): void => hideType(document, hidden),
+      } as object),
       // Reduced motion told by a check or the film in capture (law M10), where the device's own word is not read: the frame drawn next carries it.
       ...({ setReducedMotion: (reducedMotion: boolean) => live.setReducedMotion(reducedMotion) } as object),
       ...live.drawn,
@@ -596,6 +642,7 @@ function start(): void {
         await source.load(store.address());
         await live.drawn.setAddress(next, worldTime, motionTime);
         takeTime(live);
+        takeLand(live);
         flushSync(render);
       },
       // Any instant of a move: the picture is drawn, then the interface stands on the address the move
@@ -614,6 +661,7 @@ function start(): void {
         const drawn = live.drawn.info().format;
         between = isSized() && left !== null ? { width: drawn.width, height: drawn.height, cameFrom: layoutOf(left.width, left.height) } : null;
         takeTime(live);
+        takeLand(live);
         flushSync(render);
       },
       // In capture the frame's time is what a screen reads: the interface is drawn again for frame n.
@@ -621,6 +669,7 @@ function start(): void {
         between = null;
         await live.drawn.frame(n);
         takeTime(live);
+        takeLand(live);
         flushSync(render);
       },
     };
@@ -664,6 +713,33 @@ function start(): void {
         .catch(() => undefined);
     }
 
+    // The level (src/app/level.ts; fault 147). A word of the address names one for good, or the one a page starts
+    // at; it is handed to the runtime in every mode, and in capture the runtime forces its own whatever it is handed.
+    const levelWord = levelOf(window.location.href);
+    if (levelWord !== null) live.setLevel(levelWord.level);
+    const floors = config.tiers.floorFps;
+    let levelRule: LevelRule = createLevelRule(live.level(), floors, levelWord !== null ? 'word' : 'forced', null, false);
+    // What the page draws at and how it came by it; `drawnAt` is the tier of the frame drawn last (`final` in capture).
+    // `counts`: the card's own counter (three's `info`), what is alive now: a step of level must leave each as it was.
+    Object.assign(window.drawn as object, {
+      level: () => {
+        const made = live.renderer.three.info;
+        return { ...levelRule.read(), runtime: live.level(), drawnAt: live.drawn.info().tier, stepsOn: levelSteps(), counts: { programs: made.programs?.length ?? 0, geometries: made.memory.geometries, textures: made.memory.textures } };
+      },
+    });
+    // A page whose address names its level (a builder's word) can be stepped by hand: `window.drawn.stepLevel`,
+    // the forced step of tests/level-probe.mjs; the rule then stands at that level and steps no more. A page with
+    // no word has no such hand, and capture has none.
+    if (levelWord !== null && address.mode !== 'capture') {
+      Object.assign(window.drawn as object, {
+        stepLevel: (to: Level) => {
+          live.setLevel(to);
+          levelRule = createLevelRule(to, floors, 'word', null, false);
+        },
+      });
+    }
+    /** Whether this page steps its level by the rule: never in the product yet (the stand-in `level-steps`), only where a builder's word starts it (`level=from-high`). */
+    const levelSteps = (): boolean => address.mode === 'live' && (levelWord !== null ? levelWord.steps : !STAND_IN_LEVEL_STEPS);
     if (address.mode === 'capture') return; // Nothing is drawn until asked.
     let pointerFrame: () => void = () => undefined;
     /** After a frame: the Map's view goes into the address once it has rested (src/app/mapFingers.ts). */
@@ -766,11 +842,27 @@ function start(): void {
       window.addEventListener('resize', () => live.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio));
     }
 
+    /** The probe of the level (src/app/levelProbe.ts): the test scene, off the page, before the first frame; the runtime takes the level picked. */
+    const probeLevel = async (): Promise<void> => {
+      let hidden = document.visibilityState !== 'visible';
+      const seen = () => { if (document.visibilityState !== 'visible') hidden = true; };
+      document.addEventListener('visibilitychange', seen);
+      const found = await runLevelProbe(live.renderer, config.tiers.probeFrames, floors, () => liveClock!.seconds(), (step) => requestAnimationFrame(step), () => {
+        const was = hidden;
+        hidden = false;
+        return was;
+      });
+      document.removeEventListener('visibilitychange', seen);
+      const picked = pickLevel(found, floors);
+      live.setLevel(picked);
+      levelRule = createLevelRule(picked, floors, 'probe', found, levelSteps());
+    };
     if (address.mode === 'probe') {
-      runProbe(live, config, (text) => {
+      // The probe page says the level a live page would start at, and draws its frames at it.
+      void (levelWord !== null ? Promise.resolve() : probeLevel()).then(() => runProbe(live, config, levelRule.read(), (text) => {
         note = text;
         render();
-      });
+      }));
       return;
     }
     // The frame gate (src/app/frameGate.ts): the word is read once, where the page was opened.
@@ -788,28 +880,95 @@ function start(): void {
         ended: (fence) => fence === null || gl.isContextLost() || gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED,
         drop: (fence) => gl.deleteSync(fence),
       },
+      // The gate counts in the wall's seconds: the picture's own clock stands still in a hold.
       () => liveClock!.seconds(),
     );
-    Object.assign(window.drawn as object, { frameGate: () => gate.read() });
+    // The opening holds for the scene in view (src/app/hold.ts; fault 128 B). Never under `gate=off`, where every tick
+    // draws, and never in autopilot, whose time is the film's.
+    const hold = createOpeningHold(HOLD_MOST_BEATS * config.motion.liveBeatSeconds, () => liveClock!.seconds(), gate.read().mode === 'off' || address.mode === 'autopilot');
+    const unseen = (hidden: boolean) => { rootElement.style.visibility = hidden ? 'hidden' : ''; };
+    const letGo = () => { pictureClock!.release(); unseen(false); levelRule.starts(liveClock!.seconds()); };
+    // A tap or a key ends the opening at once (MOTION 9.3): it ends the hold too.
+    const acted = () => { if (hold.held()) { hold.end(); letGo(); } };
+    window.addEventListener('pointerdown', acted, true);
+    window.addEventListener('keydown', acted, true);
+    Object.assign(window.drawn as object, { frameGate: () => gate.read(), openingHold: () => ({ ...hold.read(), behindSeconds: pictureClock!.behindSeconds() }) });
+    const drawOne = () => {
+      if (address.mode === 'autopilot') live.drawAutopilot();
+      else live.drawLive();
+    };
+    const openingRuns = () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null;
+    const holdTick: HoldTick = { clock: pictureClock!, hold, draw: drawOne, lacking: () => partsLacking(live.drawn.info()), openingRuns, unseen, letGo };
+    /** The picture's clock just before the frame shown last was drawn; null before the first. */
+    let shownAt: number | null = null;
+    /** The frames the level's rule has counted, of those the gate has seen ended. */
+    let levelCounted = 0;
     const tick = () => {
       // Held back: nothing is drawn and no time is read; the next tick asks again.
-      if (!gate.mayDraw()) {
+      const may = gate.mayDraw();
+      // The level's rule counts the frames the card has finished (the gate's fences seen ended at this tick), not
+      // the ticks that drew: on a card that lags, ticks go on drawing for a while and say nothing of its rate.
+      const ended = gate.ended();
+      for (; levelCounted < ended; levelCounted += 1) {
+        const to = levelRule.drew(liveClock!.seconds());
+        if (to !== null) live.setLevel(to);
+      }
+      if (!may) {
         requestAnimationFrame(tick);
         return;
       }
+      // The page holds its opening: nothing is drawn and its clock stands, until what the frame lacked can draw.
+      if (hold.held()) {
+        if (hold.waits(partsCanDraw(live.drawn.info(), hold.read().lacking))) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        letGo();
+      }
       pointerFrame();
-      if (address.mode === 'autopilot') live.drawAutopilot();
-      else live.drawLive();
+      pictureClock!.frame();
+      const at = pictureClock!.seconds();
+      drawOne();
+      // While the opening runs the page looks at each frame it drew (src/app/hold.ts, `holdsAtFrame`). One that holds a
+      // part which cannot draw yet is not shown: the picture before it is drawn again in its place, the clock stands
+      // there, and the page waits.
+      if (holdsAtFrame(holdTick, at, shownAt)) {
+        gate.drew();
+        requestAnimationFrame(tick);
+        return;
+      }
+      shownAt = at;
       // The store's time follows the injected clock: the interface is drawn again when the frame's times moved,
       // inside the same animation frame as the picture, so the two are shown together. Left to React's own
       // task the interface reached the page one picture late, which on a slow card is seconds (D110, D114).
       takeShown(live);
       mapRested();
-      if (takeTime(live)) flushSync(render);
+      const timeMoved = takeTime(live);
+      if (takeLand(live) || timeMoved) flushSync(render);
       gate.drew();
       requestAnimationFrame(tick);
     };
-    requestAnimationFrame(tick);
+    // A tab shown again is a start of drawing: its first seconds are not counted.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') levelRule.starts(liveClock!.seconds());
+    });
+    // A live page whose address names no level is probed before its first frame. Not the film in the page
+    // (autopilot), which draws at the level it always did, and never under `gate=off`: that page's clock is a
+    // builder's, stepped by a script, and a probe would spend its steps.
+    if (address.mode === 'live' && levelWord === null && gate.read().mode !== 'off') {
+      // While the probe runs the picture's clock stands and the page is not shown (as where the opening holds on
+      // its first frame): the opening loses no beat to the probe. A probe that fails leaves the level as made.
+      pictureClock!.hold(pictureClock!.seconds());
+      unseen(true);
+      void probeLevel().catch(() => undefined).then(() => {
+        pictureClock!.release();
+        unseen(false);
+        requestAnimationFrame(tick);
+      });
+    } else {
+      if (levelWord !== null) levelRule = createLevelRule(levelWord.level, floors, 'word', null, levelSteps());
+      requestAnimationFrame(tick);
+    }
   };
 
   render();
@@ -830,7 +989,7 @@ function deviceInsets(): Insets {
 }
 
 /** Draws `tiers.probeFrames` frames and ends in plain text that can be copied. */
-function runProbe(runtime: Runtime, config: AppConfig, report: (text: string) => void): void {
+function runProbe(runtime: Runtime, config: AppConfig, level: LevelRead, report: (text: string) => void): void {
   const clock = createLiveClock();
   const times: number[] = [];
   let before = clock.seconds();
@@ -855,7 +1014,7 @@ function runProbe(runtime: Runtime, config: AppConfig, report: (text: string) =>
         `${config.name} probe`,
         `graphics: ${card}`,
         `frame: ${info.format.width}x${info.format.height} at ${info.format.pixelRatio} (${info.format.layout})`,
-        `level: ${info.tier}`,
+        `level: ${info.tier}${level.probe ? ` (picked by ${level.probe.frames} frames of the test scene in ${level.probe.seconds.toFixed(2)} s, ${level.probe.rate.toFixed(1)} a second${level.probe.cut ? ', cut at its longest time' : ''})` : level.by === 'word' ? ' (named by the address)' : ''}`,
         `frames: ${times.length}`,
         `frames a second, middle: ${(1 / middle).toFixed(1)}`,
         `frames a second, worst: ${(1 / worst).toFixed(1)}`,

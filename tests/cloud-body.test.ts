@@ -1,0 +1,629 @@
+// The vapour's own drawer of a body (src/world/vapour/body.ts, parts.ts): a body free of glass, or inside another
+// seat's glass, marched by the cloud's own text on a plain hull. Pinned here: its light is the frame's own, the very
+// uniforms the glass's dress holds (the lead's seam of 7:08 PM MT, Dec 6: read only, no copies); the body is built
+// against the box and the masses it is handed, with no size of its own; the model sees the body the march sees.
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import type { WorldObject } from '../src/core/frame';
+import { publishGlass } from '../src/world/glass/dress';
+import type { PartPass } from '../src/world/index';
+import { VAPOUR as VAPOUR_TEXT, VAPOUR_FRAG } from '../src/world/glass/vapour';
+import { ENV_PANO } from '../src/world/light/env';
+import { passSizePx, type PipelineConfig } from '../src/world/pipeline';
+import { MOTION } from '../src/world/shared/motion';
+import { BODY_LOBES, BODY_PASSES, bodyHalfPx, bodyHalfShare, bodyInMirror, bodyLen, bodyOwnNames, bodyPassPx, bodyScale, bodyScene, bodySteps, bodyTravel, bodyUniforms, createVapourBody, type BodyShape } from '../src/world/vapour/body';
+import { VAPOUR, kindSet, vapourUniforms } from '../src/world/vapour';
+import { makeVapourModel } from '../src/world/vapour/model';
+import { bodyModel, bodyShapeOf, registerVapourParts, travelOf } from '../src/world/vapour/parts';
+import { WATER } from '../src/world/water/settings';
+
+/** The names a text declares as uniforms. */
+const declared = (glsl: string): string[] => {
+  const names: string[] = [];
+  for (const line of glsl.matchAll(/^\s*uniform\s+\w+\s+([^;]+);/gm)) for (const one of line[1].split(',')) names.push(one.trim().replace(/\[.*$/, ''));
+  return [...new Set(names)];
+};
+const object = (box: [number, number, number], at: [number, number, number] = [0, 0, 0], scale: [number, number, number] = [1, 1, 1]): WorldObject =>
+  ({ id: 'now.mist', part: 'clear-night-mist', unit: 'clear_night', at: { position: at, rotation: [0, 0, 0], scale }, box, values: {} }) as WorldObject;
+const MIST = VAPOUR.bodies['clear-night-mist'];
+const shape = (w: number, h: number, d: number): BodyShape => bodyShapeOf(object([w, h, d]), MIST.masses!);
+
+describe("the vapour's body: its light is the frame's own", () => {
+  it("the drawer itself, in a frame: what it hands the renderer holds the frame's uniforms, the very objects, in both passes; with no frame it draws nothing; it writes none of them", () => {
+    // tests/cloud-frame-light.test.ts pins the reader; this pins the drawer that reads through it.
+    const light = declared(ENV_PANO);
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(light.map((name) => [name, { value: name }]));
+    frame.uVapourNoise = { value: 'noise' }; frame.uVBlue = { value: 'blue' };
+    const drawn: THREE.ShaderMaterial[] = [];
+    // A card that keeps no float target: the body marches whole in its pass (the half-size march is pinned below).
+    const renderer = { extensions: { has: () => false }, render: (scene: THREE.Scene) => { drawn.push((scene.children[0] as THREE.Mesh).material as THREE.ShaderMaterial); } } as unknown as THREE.WebGLRenderer;
+    const body = createVapourBody({ renderer, seed: 7 }, 'clear-night-mist');
+    const pass = (name: string) => ({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame: { format: { layout: 'desktop', tier: 'high', capture: false } }, objects: [], camera: new THREE.PerspectiveCamera() }) as unknown as PartPass;
+    const model = new THREE.Matrix4(), of = shape(0.4, 0.1, 0.04);
+    const given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes };
+    expect(body.draw(pass('behind'), model, given)).toBe(false); // no frame is being drawn: nothing
+    expect(drawn.length).toBe(0);
+    publishGlass(renderer, frame);
+    expect(body.draw(pass('behind'), model, given)).toBe(true);
+    expect(body.draw(pass('mirror'), model, given)).toBe(true);
+    for (const name of ['glass', 'glass-back', 'front', 'over', 'stamp', 'copy']) expect(body.draw(pass(name), model, given), name).toBe(false);
+    expect(drawn.length).toBe(2);
+    expect(drawn[0]).toBe(drawn[1]); // ONE material for both passes, so the march's long text is one program (it was one a side: two); the mirror's own steps and winding are pinned with the half-size march below
+    for (const material of drawn) {
+      for (const name of light) expect(material.uniforms[name], name).toBe(frame[name]);
+      expect(material.uniforms.uVapourNoise).toBe(frame.uVapourNoise); expect(material.uniforms.uVBlue).toBe(frame.uVBlue);
+      expect(material.depthTest).toBe(false); expect(material.depthWrite).toBe(false);
+    }
+    // Read only: the frame's set holds the same names, the same objects and the same values after the draws.
+    expect(Object.keys(frame).sort()).toEqual([...light, 'uVapourNoise', 'uVBlue'].sort());
+    for (const name of light) expect(frame[name].value).toBe(name);
+    expect(frame.uVapourNoise.value).toBe('noise'); expect(frame.uVBlue.value).toBe('blue');
+    // A seat may hand a new object each frame: the same numbers make nothing anew; one number changed does.
+    expect(body.draw(pass('behind'), model, { boxM: [...given.boxM], masses: given.masses.map((m) => [...m] as [number, number, number, number]) })).toBe(true);
+    expect(drawn[2]).toBe(drawn[0]);
+    expect(body.draw(pass('behind'), model, { boxM: [given.boxM[0] * 2, given.boxM[1], given.boxM[2]], masses: given.masses })).toBe(true);
+    expect(drawn[3]).not.toBe(drawn[0]);
+    for (const name of light) expect(drawn[3].uniforms[name], name).toBe(frame[name]);
+    drawn.length = 2;
+    // Another frame's set (a second pipeline's) is taken up, not the first one kept.
+    const second: Record<string, THREE.IUniform> = Object.fromEntries(Object.keys(frame).map((name) => [name, { value: name }]));
+    publishGlass(renderer, second);
+    expect(body.draw(pass('behind'), model, given)).toBe(true);
+    for (const name of light) expect(drawn[2].uniforms[name], name).toBe(second[name]);
+    publishGlass(renderer, null);
+    body.dispose();
+  });
+  it("every uniform of the light's text is, in the body's material, the very object the frame holds: no copy, and the body's own names are none of the light's", () => {
+    const light = declared(ENV_PANO);
+    expect(light.length).toBeGreaterThan(10);
+    expect(light).toEqual(expect.arrayContaining(['uSunDir', 'uPano', 'uPanoSoft', 'uGlowAt', 'uGlowCol', 'uLoop', 'uNoise']));
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(light.map((name) => [name, { value: name }]));
+    frame.uBehind = { value: null }; // what else the set carries passes through untouched
+    const own = vapourUniforms({ seed: 7, widthM: 0.6, lowM: -0.1, heightM: 0.2, kind: 'clear-night-mist' }, { noise: { value: null }, blue: { value: null } });
+    const scene = bodyScene(shape(0.4, 0.1, 0.04), MIST);
+    const u = bodyUniforms(frame, own, { lobes: scene.lobes, joinK: scene.lobeK, steps: 48 });
+    for (const name of light) expect(u[name], name).toBe(frame[name]);
+    expect(u.uBehind).toBe(frame.uBehind);
+    const mine = bodyOwnNames(own);
+    for (const name of mine) expect(light, name).not.toContain(name);
+    // And the body's own names are every uniform the vapour's text and the hull's main declare for themselves: none is left to chance.
+    const text = [...declared(VAPOUR_TEXT), ...declared(VAPOUR_FRAG.slice(VAPOUR_FRAG.lastIndexOf('varying vec3 vWp')))];
+    for (const name of text) expect(mine, name).toContain(name);
+    // The frame's set is not written: the same keys, the same objects, the same values after.
+    expect(Object.keys(frame).sort()).toEqual([...light, 'uBehind'].sort());
+    for (const name of light) expect(frame[name].value).toBe(name);
+  });
+  it('the noise is the frame\'s own where the frame carries one: no second one is built', () => {
+    const noise = { value: 'noise' }, blue = { value: 'blue' };
+    const own = vapourUniforms({ seed: 7, widthM: 0.6, lowM: 0, heightM: 0.3 }, { noise, blue });
+    expect(own.uVapourNoise).toBe(noise); expect(own.uVBlue).toBe(blue);
+  });
+  it('draws behind the glass and in the mirror, and nowhere else', () => {
+    expect([...BODY_PASSES].sort()).toEqual(['behind', 'mirror']);
+  });
+});
+
+describe("the vapour's body: the half-size march (the lead's ruling of 8:27 PM MT, Dec 6: a free body within 3 % of a frame)", () => {
+  it("the share is the cloud's own by layout; a capture marches whole, and so does a card that keeps no float target", () => {
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      expect(bodyHalfShare(layout, false)).toBe(VAPOUR.halfSize[layout]);
+      expect(bodyHalfShare(layout, false)).toBeLessThan(1);
+      expect(bodyHalfShare(layout, true)).toBe(1);
+      expect(bodyHalfShare(layout, false, false)).toBe(1);
+    }
+    expect(bodyHalfPx(2816, 1584, 0.5)).toEqual([1408, 792]);
+    expect(bodyHalfPx(3, 1, 0.5)).toEqual([2, 2]);
+  });
+  it("a row's share of the steps counts in both passes, whole, and never under the least", () => {
+    expect(bodySteps(48, 1, 1)).toBe(48); expect(bodySteps(48, 0.5, 1)).toBe(24); expect(bodySteps(48, 0.5, VAPOUR.body.mirrorSteps)).toBe(Math.round(24 * VAPOUR.body.mirrorSteps));
+    expect(bodySteps(20, 0.5, 0.5)).toBe(VAPOUR.body.leastSteps); expect(bodySteps(1, 1, 1)).toBe(VAPOUR.body.leastSteps);
+  });
+  it("live, the march goes into a small target (the pass's own picture times the share, cleared to nothing) and the hull is drawn once more in the pass, reading it; the renderer is left as it stood; a capture draws once, in the pass", () => {
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
+    const log: string[] = []; const mats: THREE.ShaderMaterial[] = []; const wound: number[] = [];
+    let target: unknown = 'pass'; let clear = { colour: new THREE.Color(0x123456), alpha: 0.5 };
+    const fake = {
+      extensions: { has: (name: string) => name === 'EXT_color_buffer_float' }, autoClear: true,
+      getRenderTarget: () => target, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0,
+      setRenderTarget: (to: unknown) => { target = to; log.push(to === 'pass' ? 'to the pass' : 'to the small ' + (to as THREE.WebGLRenderTarget).width + 'x' + (to as THREE.WebGLRenderTarget).height); },
+      getCurrentViewport: (into: THREE.Vector4) => into.set(8, 4, 1000, 600),
+      getClearAlpha: () => clear.alpha, getClearColor: (into: THREE.Color) => into.copy(clear.colour),
+      setClearColor: (colour: THREE.ColorRepresentation, alpha: number) => { clear = { colour: new THREE.Color(colour), alpha }; },
+      clear: (colour: boolean, depth: boolean, stencil: boolean) => { log.push('clear ' + [colour, depth, stencil].join(' ') + ' to ' + clear.colour.getHex() + ' ' + clear.alpha); },
+      render: (scene: THREE.Scene) => { const hull = scene.children[0] as THREE.Mesh; const material = hull.material as THREE.ShaderMaterial; mats.push(material); wound.push(Math.sign(hull.matrixWorld.determinant())); log.push((material.fragmentShader === VAPOUR_FRAG ? 'march' : 'lay up') + (fake.autoClear ? ', clearing' : '')); },
+    };
+    const renderer = fake as unknown as THREE.WebGLRenderer;
+    const body = createVapourBody({ renderer, seed: 7 }, 'clear-night-mist');
+    const pass = (name: string, capture: boolean) => ({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame: { format: { layout: 'desktop', tier: capture ? 'final' : 'high', capture } }, objects: [], camera: new THREE.PerspectiveCamera() }) as unknown as PartPass;
+    const of = shape(0.4, 0.1, 0.04); const given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes };
+    publishGlass(renderer, frame);
+    expect(body.draw(pass('behind', false), new THREE.Matrix4(), given)).toBe(true);
+    const [w, h] = bodyHalfPx(1000, 600, VAPOUR.halfSize.desktop);
+    expect(log).toEqual(['to the small ' + w + 'x' + h, 'clear true false false to 0 0', 'march', 'to the pass', 'lay up']);
+    // Left as it stood: the pass's target, the clear colour and its alpha, and the renderer's own clearing.
+    expect(target).toBe('pass'); expect(clear.colour.getHex()).toBe(0x123456); expect(clear.alpha).toBe(0.5); expect(fake.autoClear).toBe(true);
+    // The lay-up reads the small target at the pixel's own place of the pass's picture; it marches nothing and reads no light.
+    const up = mats[1];
+    expect((up.uniforms.uBodyHalf.value as THREE.Texture).isTexture).toBe(true);
+    expect((up.uniforms.uBodyView.value as THREE.Vector4).toArray()).toEqual([8, 4, 1000, 600]);
+    expect(Object.keys(up.uniforms).sort()).toEqual(['uBodyHalf', 'uBodyView']);
+    expect(up.fragmentShader).not.toContain('march'); expect(up.fragmentShader).not.toContain('light(');
+    expect(up.blendSrc).toBe(mats[0].blendSrc); expect(up.blendDst).toBe(mats[0].blendDst); expect(up.depthTest).toBe(false); expect(up.side).toBe(mats[0].side);
+    expect(body.info()).toMatchObject({ triangles: 24, draws: 2 });
+    expect(wound).toEqual([1, 1]); expect(mats[0].side).toBe(THREE.FrontSide);
+    // The mirror the same way, on the faces its flipped camera sees: the SAME two materials (one program a text, not
+    // one a side), the hull turned inside out, so three.js winds its front the other way.
+    const [march, lay] = mats;
+    log.length = 0; mats.length = 0; wound.length = 0;
+    expect(body.draw(pass('mirror', false), new THREE.Matrix4(), given)).toBe(true);
+    expect(log).toEqual(['to the small ' + w + 'x' + h, 'clear true false false to 0 0', 'march', 'to the pass', 'lay up']);
+    expect(mats).toEqual([march, lay]); expect(mats[0]).toBe(march); expect(mats[1]).toBe(lay); expect(wound).toEqual([-1, -1]);
+    expect(march.uniforms.uVSteps.value).toBe(bodySteps(48, VAPOUR.bodies['clear-night-mist'].steps ?? 1, VAPOUR.body.mirrorSteps));
+    // A capture: one draw, in the pass, no small target (the pipeline holds the renderer's own clearing off through its passes).
+    log.length = 0; mats.length = 0; fake.autoClear = false;
+    expect(body.draw(pass('behind', true), new THREE.Matrix4(), given)).toBe(true);
+    expect(log).toEqual(['march']);
+    publishGlass(renderer, null);
+    body.dispose();
+  });
+  it("a small target a pass, each at its own pass's size (fault 158: the mirror's picture is the water's share of the frame, `behind` is whole): a second frame makes no target and re-sizes none; a change of the window re-sizes each once", () => {
+    const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }]));
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      // The passes' pictures as the pipeline sizes them (src/world/pipeline.ts): `behind` the frame's own, the mirror WATER.mirrorScale of it.
+      let frameW = 2816, frameH = 1584;
+      const viewOf = (name: string): [number, number] => (name === 'mirror' ? [Math.max(1, Math.round(frameW * WATER.mirrorScale[layout])), Math.max(1, Math.round(frameH * WATER.mirrorScale[layout]))] : [frameW, frameH]);
+      let now = 'behind'; let target: unknown = 'pass'; const smalls: THREE.WebGLRenderTarget[] = []; const read: THREE.Texture[] = [];
+      const fake = {
+        extensions: { has: (name: string) => name === 'EXT_color_buffer_float' }, autoClear: false,
+        getRenderTarget: () => target, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0,
+        setRenderTarget: (to: unknown) => { target = to; if (to !== 'pass') smalls.push(to as THREE.WebGLRenderTarget); },
+        getCurrentViewport: (into: THREE.Vector4) => into.set(0, 0, ...viewOf(now)),
+        getClearAlpha: () => 1, getClearColor: (into: THREE.Color) => into.set(0), setClearColor: () => {}, clear: () => {},
+        render: (scene: THREE.Scene) => { const material = (scene.children[0] as THREE.Mesh).material as THREE.ShaderMaterial; if (material.fragmentShader !== VAPOUR_FRAG) read.push(material.uniforms.uBodyHalf.value as THREE.Texture); },
+      };
+      const renderer = fake as unknown as THREE.WebGLRenderer;
+      const body = createVapourBody({ renderer, seed: 7 }, 'clear-night-mist');
+      const resized = vi.spyOn(THREE.WebGLRenderTarget.prototype, 'setSize'); const freed = vi.spyOn(THREE.WebGLRenderTarget.prototype, 'dispose');
+      const of = shape(0.4, 0.1, 0.04); const given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes };
+      const one = (n: number) => { const f = { format: { layout, tier: 'high', capture: false }, n }; for (const name of ['mirror', 'behind']) { now = name; expect(body.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame: f, objects: [], camera: new THREE.PerspectiveCamera() } as unknown as PartPass, new THREE.Matrix4(), given)).toBe(true); } };
+      const sizes = () => smalls.map((small) => small.width + 'x' + small.height);
+      const want = (): string[] => ['mirror', 'behind'].map((name) => bodyHalfPx(...viewOf(name), VAPOUR.halfSize[layout]).join('x'));
+      publishGlass(renderer, frame);
+      one(0);
+      const [mirrorSmall, behindSmall] = smalls;
+      expect(mirrorSmall).not.toBe(behindSmall); expect(sizes()).toEqual(want()); expect(want()[0]).not.toBe(want()[1]);
+      // The lay-up of a pass reads that pass's own target.
+      expect(read).toEqual([mirrorSmall.texture, behindSmall.texture]);
+      // Settled frames: the same two targets, no re-size, nothing freed.
+      for (const n of [1, 2, 3]) { smalls.length = 0; one(n); expect(smalls).toEqual([mirrorSmall, behindSmall]); expect(sizes()).toEqual(want()); }
+      expect(resized).toHaveBeenCalledTimes(0); expect(freed).toHaveBeenCalledTimes(0);
+      // The window changes: each pass's target is re-sized once, the same objects, and the frames after make nothing again.
+      frameW = 1920; frameH = 1080;
+      for (const n of [4, 5, 6]) { smalls.length = 0; one(n); expect(smalls).toEqual([mirrorSmall, behindSmall]); expect(sizes()).toEqual(want()); }
+      expect(resized).toHaveBeenCalledTimes(2);
+      // A second body of the same renderer marches into the same pair: nothing made, nothing re-sized.
+      const other = createVapourBody({ renderer, seed: 9 }, 'clear-night-mist');
+      smalls.length = 0;
+      for (const name of ['mirror', 'behind']) { now = name; expect(other.draw({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame: { format: { layout, tier: 'high', capture: false }, n: 7 }, objects: [], camera: new THREE.PerspectiveCamera() } as unknown as PartPass, new THREE.Matrix4(), given)).toBe(true); }
+      expect(smalls).toEqual([mirrorSmall, behindSmall]); expect(smalls[0]).toBe(mirrorSmall); expect(smalls[1]).toBe(behindSmall); expect(resized).toHaveBeenCalledTimes(2);
+      // Freed with the LAST body of the renderer: both (three.js frees a target's old storage at a re-size: those two are not counted here).
+      freed.mockClear();
+      publishGlass(renderer, null);
+      body.dispose();
+      expect(freed).toHaveBeenCalledTimes(0);
+      other.dispose();
+      expect(freed).toHaveBeenCalledTimes(2);
+      resized.mockRestore(); freed.mockRestore();
+    }
+  });
+});
+
+describe("the vapour's body: built against what it is handed", () => {
+  it('the masses follow the box: a box twice as large in every way is the same body twice as large, and the march sees the same scene', () => {
+    const a = shape(0.4, 0.1, 0.04), b = shape(0.8, 0.2, 0.08);
+    a.lobes.forEach((l, i) => l.forEach((v, k) => expect(b.lobes[i][k]).toBeCloseTo(2 * v, 12)));
+    const sa = bodyScene(a, MIST), sb = bodyScene(b, MIST);
+    expect(sb.scale).toBeCloseTo(2 * sa.scale, 12);
+    sa.lobes.forEach((l, i) => l.toArray().forEach((v, k) => expect(sb.lobes[i].toArray()[k]).toBeCloseTo(v, 9)));
+    for (const key of ['lobeK', 'widthM', 'lowM', 'heightM'] as const) expect(sb[key]).toBeCloseTo(sa[key], 9);
+    expect(sb.at[0]).toBeCloseTo(2 * sa.at[0], 12);
+  });
+  it('the scale is the body\'s own width over the cloud\'s reference width, and a finer grain divides it', () => {
+    expect(bodyScale({ widthM: 2 * VAPOUR.massRefM, heightM: 1, lobes: [] })).toBeCloseTo(1, 12);
+    expect(bodyScale({ widthM: VAPOUR.massRefM, heightM: 1, lobes: [] })).toBeCloseTo(0.5, 12);
+    expect(bodyScale({ widthM: VAPOUR.massRefM, heightM: 1, lobes: [] }, 2)).toBeCloseTo(0.25, 12);
+  });
+  it('the object\'s scale is in the shape and its place in the model: nothing of either is held by the drawer', () => {
+    const plain = bodyShapeOf(object([0.4, 0.1, 0.04]), MIST.masses!), scaled = bodyShapeOf(object([0.2, 0.05, 0.02], [0, 0, 0], [2, 2, 2]), MIST.masses!);
+    expect(scaled.widthM).toBeCloseTo(plain.widthM, 12); expect(scaled.heightM).toBeCloseTo(plain.heightM, 12);
+    plain.lobes.forEach((l, i) => l.forEach((v, k) => expect(scaled.lobes[i][k]).toBeCloseTo(v, 12)));
+    expect(new THREE.Vector3().setFromMatrixPosition(bodyModel(object([1, 1, 1], [0.3, 0.2, -0.1]))).toArray()).toEqual([0.3, 0.2, -0.1]);
+  });
+  it('the text\'s count of masses is never raised: a shape of fewer is filled with masses of no size, one of more is refused', () => {
+    expect(VAPOUR_TEXT).toContain(`#define NL ${BODY_LOBES}`);
+    const three: BodyShape = { widthM: 0.6, heightM: 0.2, lobes: [[0, 0, 0, 0.05], [0.1, 0, 0, 0.05], [0.2, 0, 0, 0.05]] };
+    const scene = bodyScene(three);
+    expect(scene.lobes.length).toBe(BODY_LOBES);
+    expect(scene.lobes.filter((l) => l.w > 0).length).toBe(3);
+    expect(() => bodyScene({ ...three, lobes: Array.from({ length: BODY_LOBES + 1 }, () => [0, 0, 0, 0.05] as const) })).toThrow(/masses/);
+    expect(() => bodyScene({ ...three, lobes: [] })).toThrow(/masses/);
+  });
+  it('the hull holds every mass\'s own bound of the march, and the mass\'s box is that hull', () => {
+    const scene = bodyScene(shape(0.4, 0.1, 0.04), MIST);
+    const lo = scene.hull.middle.clone().addScaledVector(scene.hull.size, -0.5), hi = scene.hull.middle.clone().addScaledVector(scene.hull.size, 0.5);
+    for (const l of scene.lobes) {
+      if (!(l.w > 0)) continue;
+      const r = l.w * VAPOUR.shrink + VAPOUR.boundPad * scene.lobeK;
+      for (const [k, v] of [l.x, l.y, l.z].entries()) { expect(v - r).toBeGreaterThanOrEqual(lo.getComponent(k) - 1e-9); expect(v + r).toBeLessThanOrEqual(hi.getComponent(k) + 1e-9); }
+    }
+    expect(scene.widthM).toBeCloseTo(scene.hull.size.x, 12); expect(scene.heightM).toBeCloseTo(scene.hull.size.y, 12);
+    expect(scene.lowM).toBeCloseTo(lo.y, 12); expect(scene.hull.middle.x).toBe(0); expect(scene.hull.middle.z).toBe(0);
+  });
+});
+
+describe("the vapour's body: the model sees the body the march sees", () => {
+  // The model (src/world/vapour/model.ts) is handed the scene the drawer hands the text: the same masses, the same join, the same mass's box, the same kind.
+  const scene = bodyScene(shape(0.4, 0.1, 0.04), MIST);
+  const model = makeVapourModel({ seed: 20261206, lobes: scene.lobes.map((l) => l.toArray()), lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'clear-night-mist' });
+  it('vapour stands inside the masses and none outside the hull', () => {
+    let inside = 0;
+    for (const l of scene.lobes) { if (l.w > 0 && model.density([l.x, l.y, l.z], 0) > 0) inside += 1; }
+    expect(inside).toBeGreaterThanOrEqual(4);
+    const out = scene.hull.size.clone().multiplyScalar(0.51);
+    for (const way of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) expect(model.density([scene.hull.middle.x + way[0] * out.x, scene.hull.middle.y + way[1] * out.y, scene.hull.middle.z + way[2] * out.z], 0)).toBe(0);
+  });
+});
+
+describe("the vapour's bodies: the rows", () => {
+  it('every body has a kind\'s row by its own name, at most the text\'s count of masses, and a share for each of its words', () => {
+    for (const [name, row] of Object.entries(VAPOUR.bodies)) {
+      expect(VAPOUR.kinds[name], name).toBeDefined();
+      expect(kindSet(name).dense, name).toBeGreaterThan(0);
+      if (row.masses) { expect(row.masses.length, name).toBeGreaterThan(0); expect(row.masses.length, name).toBeLessThanOrEqual(BODY_LOBES); for (const m of row.masses) { expect(m[3], name).toBeGreaterThan(0); for (const share of m.slice(0, 3)) expect(Math.abs(share), name).toBeLessThanOrEqual(1); /* each mass's middle stands inside the box handed */ } }
+      if (row.free !== undefined) { expect(row.free).toBeGreaterThanOrEqual(0); expect(row.free).toBeLessThanOrEqual(1); }
+    }
+    expect(VAPOUR.body.mirrorSteps).toBeGreaterThan(0); expect(VAPOUR.body.mirrorSteps).toBeLessThanOrEqual(1);
+  });
+  it('no body is a lamp: none takes the small lights but by a share of its kind, and the mist takes none', () => {
+    expect(kindSet('clear-night-mist').near).toBe(0);
+    // The tower's body takes the strike's light by its kind's share alone, the thunderstorm's own number (the lead's order of 12:20 AM MT, Dec 7: the tower's strike is among the small lights).
+    expect(kindSet('storm-tower').near).toBe(kindSet('thunderstorm').near); expect(kindSet('storm-tower').near).toBeGreaterThan(0);
+  });
+  it('each body with masses of its own is registered as a part by its own name, once', () => {
+    const names: string[] = [];
+    registerVapourParts((name) => { names.push(name); });
+    expect(names).toEqual(Object.keys(VAPOUR.bodies).filter((name) => VAPOUR.bodies[name].masses));
+    expect(names).toContain('clear-night-mist');
+  });
+});
+
+// THE DOOR BEHIND THE PRELOADER (the lead's word of 9:58 PM and 10:48 PM MT, Dec 6; the world's seam `warmBuffers`).
+/** A renderer as the door and a draw meet it: what is made, prepared and drawn is written down, nothing is drawn. */
+const doorRenderer = (of: { width: number; height: number; pixelRatio: number; ready?: () => boolean; float?: boolean }) => {
+  const log: string[] = []; const made: THREE.WebGLRenderTarget[] = []; const prepared: THREE.ShaderMaterial[] = [];
+  const drawn: { material: THREE.ShaderMaterial; mesh: THREE.Mesh; into: unknown; viewport: number[]; scissor: boolean; matrix: number[]; samplers: Record<string, unknown> }[] = [];
+  const kept = new WeakMap<object, { currentProgram?: unknown }>();
+  let target: unknown = 'pass'; let view: [number, number] = [of.width, of.height];
+  const what = (material: THREE.ShaderMaterial) => (material.fragmentShader === VAPOUR_FRAG ? 'march' : 'lay');
+  const fake = {
+    extensions: { has: (name: string) => of.float !== false && name === 'EXT_color_buffer_float' }, autoClear: true,
+    getSize: (into: THREE.Vector2) => into.set(of.width, of.height), getPixelRatio: () => of.pixelRatio,
+    getRenderTarget: () => target, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, setRenderTarget: (to: unknown) => { target = to; },
+    getCurrentViewport: (into: THREE.Vector4) => into.set(0, 0, ...view), getClearAlpha: () => 1, getClearColor: (into: THREE.Color) => into.set(0), setClearColor: () => {}, clear: () => {},
+    initRenderTarget: (one: THREE.WebGLRenderTarget) => { made.push(one); log.push('target ' + one.width + 'x' + one.height); },
+    properties: { get: (key: object) => { if (!kept.has(key)) kept.set(key, {}); return kept.get(key)!; } },
+    compile: (scene: THREE.Scene) => {
+      const material = (scene.children[0] as THREE.Mesh).material as THREE.ShaderMaterial; prepared.push(material); log.push('program ' + what(material));
+      fake.properties.get(material).currentProgram = { isReady: () => (of.ready ? of.ready() : true), getUniforms: () => ({ seq: [{ id: 'uVapourNoise', type: 0x8b5f }, { id: 'uVBlue', type: 0x8b5e }, { id: 'uVSteps', type: 0x1406 }] }) };
+    },
+    render: (scene: THREE.Scene) => {
+      const mesh = scene.children[0] as THREE.Mesh; const material = mesh.material as THREE.ShaderMaterial; const into = target as THREE.WebGLRenderTarget;
+      drawn.push({ material, mesh, into: target, viewport: target === 'pass' ? [] : into.viewport.toArray(), scissor: target !== 'pass' && into.scissorTest, matrix: mesh.matrixWorld.toArray(), samplers: Object.fromEntries(Object.entries(material.uniforms).map(([name, u]) => [name, u.value])) });
+      log.push('draw ' + what(material));
+    },
+  };
+  return { renderer: fake as unknown as THREE.WebGLRenderer, fake, log, made, prepared, drawn, target: () => target, see: (w: number, h: number) => { view = [w, h]; } };
+};
+const doorFrame = (): Record<string, THREE.IUniform> => { const frame: Record<string, THREE.IUniform> = Object.fromEntries(declared(ENV_PANO).map((name) => [name, { value: name }])); frame.uVapourNoise = { value: 'noise' }; frame.uVBlue = { value: 'blue' }; return frame; };
+const doorPass = (name: string, layout: string, tier: string, n: number, objects: WorldObject[] = [], capture = false): PartPass =>
+  ({ name, mirrored: name === 'mirror', shared: { behind: null, mirror: null, light: null }, frame: { format: { layout, tier, capture }, n }, objects, camera: new THREE.PerspectiveCamera() }) as unknown as PartPass;
+/** The passes' pictures as the pipeline sizes them: the pipeline's own export, `passSizePx`, asked for a capture so the ratio handed is the ratio in force. */
+const pipelinePx = (name: string, layout: 'desktop' | 'ipad' | 'iphone', width: number, height: number, pr: number): [number, number] =>
+  passSizePx(name === 'mirror' ? 'mirror' : 'behind', { layout, level: 'high', capture: true, width, height, pixelRatio: pr }, undefined as unknown as PipelineConfig);
+
+describe("the vapour's body: the door behind the preloader", () => {
+  it('one thing a call, in order: the mirror\'s small target, the one behind, the march\'s program begun, the march drawn into one pixel, the lay-up\'s begun, the lay-up drawn; then nothing, and the renderer as it stood', () => {
+    const r = doorRenderer({ width: 1408, height: 792, pixelRatio: 2 });
+    const body = createVapourBody({ renderer: r.renderer, seed: 7 }, 'clear-night-mist');
+    const answers: boolean[] = []; const sizes: number[] = [];
+    for (let call = 0; call < 8; call++) { answers.push(body.warm('desktop')); sizes.push(r.log.length); expect(r.target()).toBe('pass'); expect(r.fake.autoClear).toBe(true); }
+    expect(r.log).toEqual(['target 704x396', 'target 1408x792', 'program march', 'draw march', 'program lay', 'draw lay']);
+    expect(sizes).toEqual([1, 2, 3, 4, 5, 6, 6, 6]); // never two in a call
+    expect(answers).toEqual([true, true, true, true, true, false, false, false]); // "more" while one is left
+    // Each program is drawn once into ONE pixel of the body's own small target, the hull across the whole of it, and the target is left whole after.
+    for (const one of r.drawn) { expect(one.into).toBe(r.made[0]); expect(one.viewport).toEqual([0, 0, 1, 1]); expect(one.scissor).toBe(true); expect(one.matrix[0]).toBeGreaterThan(0); }
+    expect(r.made[0].viewport.toArray()).toEqual([0, 0, 704, 396]); expect(r.made[0].scissorTest).toBe(false);
+    // The march's samplers, as the card lists them, each read a texel of its own kind (two kinds on one unit are an error to the card); nothing else is handed.
+    expect(r.drawn[0].samplers.uVapourNoise).toBeInstanceOf(THREE.Data3DTexture); expect(r.drawn[0].samplers.uVBlue).toBeInstanceOf(THREE.DataTexture); expect(Object.keys(r.drawn[0].samplers).sort()).toEqual(['uVBlue', 'uVapourNoise']);
+    body.dispose();
+  });
+  it('while the card builds a program off the main thread the door answers "more" and makes nothing, VAPOUR.body.doorWaits calls at most; then it draws it anyway', () => {
+    let ready = false;
+    const r = doorRenderer({ width: 1408, height: 792, pixelRatio: 2, ready: () => ready });
+    const body = createVapourBody({ renderer: r.renderer, seed: 7 }, 'clear-night-mist');
+    for (let call = 0; call < 3; call++) expect(body.warm('desktop')).toBe(true);
+    expect(r.log.slice(2)).toEqual(['program march']);
+    for (let call = 0; call < 5; call++) { expect(body.warm('desktop')).toBe(true); expect(r.log.length).toBe(3); expect(r.target()).toBe('pass'); }
+    ready = true;
+    expect(body.warm('desktop')).toBe(true); expect(r.log.slice(3)).toEqual(['draw march']);
+    // A card that never says it is ready: the count of calls, then the draw (which waits for it, as a browser with no such way does).
+    ready = false;
+    expect(body.warm('desktop')).toBe(true); expect(r.log.slice(4)).toEqual(['program lay']);
+    for (let call = 0; call < VAPOUR.body.doorWaits; call++) { expect(body.warm('desktop')).toBe(true); expect(r.log.length).toBe(5); }
+    expect(body.warm('desktop')).toBe(false); expect(r.log.slice(5)).toEqual(['draw lay']);
+    body.dispose();
+  });
+  it("on three layouts and three levels the door's two sizes are the first draw's: after the door a frame makes no target, re-sizes none (`setSize` 0 times) and hands three.js the door's own programs", () => {
+    const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as { sizes: Record<string, { width: number; height: number; pixelRatio: number }>; tiers: { budgets: Record<string, Record<string, { pixelRatioCap: number }>> } };
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const level of ['high', 'medium', 'low'] as const) for (const window of [config.sizes[layout], { ...config.sizes[layout], width: config.sizes[layout].width - 41, height: config.sizes[layout].height - 13 }]) {
+      // The ratio in force as the page sets its renderer (src/capture/drawn.ts, `pixelRatio`): the device's, capped by the level.
+      const pr = Math.min(window.pixelRatio, config.tiers.budgets[layout][level].pixelRatioCap);
+      const r = doorRenderer({ width: window.width, height: window.height, pixelRatio: pr });
+      const body = createVapourBody({ renderer: r.renderer, seed: 7 }, 'clear-night-mist');
+      const resized = vi.spyOn(THREE.WebGLRenderTarget.prototype, 'setSize');
+      let calls = 0; while (body.warm(layout)) calls += 1;
+      expect(calls, layout + ' ' + level).toBe(5);
+      const want = BODY_PASSES.map((name) => bodyHalfPx(...pipelinePx(name, layout, window.width, window.height, pr), VAPOUR.halfSize[layout]));
+      expect(r.made.map((small) => [small.width, small.height]), layout + ' ' + level).toEqual(want);
+      // The pipeline's own sizes for this layout at this level, live, by its rule with the device's ratio and the config's cap: what the first draw is handed.
+      expect(BODY_PASSES.map((name) => bodyPassPx(name, layout, window.width, window.height, pr))).toEqual(BODY_PASSES.map((name) => passSizePx(name === 'mirror' ? 'mirror' : 'behind', { layout, level, capture: false, width: window.width, height: window.height, pixelRatio: window.pixelRatio }, config as unknown as PipelineConfig)));
+      // The first frame, each pass at the pipeline's own size.
+      const [mirrorSmall, behindSmall] = r.made; const doorMarch = r.prepared[0], doorLay = r.prepared[1]; const doorMesh = r.drawn[0].mesh;
+      r.log.length = 0; r.drawn.length = 0;
+      publishGlass(r.renderer, doorFrame());
+      const of = shape(0.4, 0.1, 0.04); const given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes };
+      for (const n of [0, 1]) for (const name of BODY_PASSES) { r.see(...pipelinePx(name, layout, window.width, window.height, pr)); expect(body.draw(doorPass(name, layout, level, n), new THREE.Matrix4(), given)).toBe(name !== 'mirror' || bodyInMirror(layout, level, false)); }
+      publishGlass(r.renderer, null);
+      expect(resized, layout + ' ' + level).toHaveBeenCalledTimes(0);
+      expect(r.log.filter((line) => !line.startsWith('draw'))).toEqual([]); // no target given its storage, no program prepared
+      expect(r.made).toEqual([mirrorSmall, behindSmall]);
+      for (const one of r.drawn) {
+        expect(one.mesh).toBe(doorMesh); // the door's own hull: its buffers were made at the door
+        if (one.material.fragmentShader !== VAPOUR_FRAG) { expect(one.material).toBe(doorLay); expect(one.into).toBe('pass'); continue; }
+        // The march of a draw is the door's program to three.js: the same texts, the same defines, the same words of the material.
+        expect([mirrorSmall, behindSmall]).toContain(one.into);
+        for (const word of ['vertexShader', 'fragmentShader', 'side', 'blending', 'blendSrc', 'blendDst', 'blendEquation', 'premultipliedAlpha', 'transparent', 'depthTest', 'depthWrite', 'toneMapped', 'glslVersion'] as const) expect(one.material[word], word).toEqual(doorMarch[word]);
+        expect(one.material.defines).toEqual(doorMarch.defines);
+      }
+      resized.mockRestore(); body.dispose();
+    }
+  });
+  it('a card that keeps no float target has no small target to make: the door is the march\'s program alone, drawn into one pixel of a target of its own that it frees', () => {
+    const r = doorRenderer({ width: 1408, height: 792, pixelRatio: 2, float: false });
+    const freed = vi.spyOn(THREE.WebGLRenderTarget.prototype, 'dispose');
+    const body = createVapourBody({ renderer: r.renderer, seed: 7 }, 'clear-night-mist');
+    expect([body.warm('desktop'), body.warm('desktop'), body.warm('desktop')]).toEqual([true, false, false]);
+    expect(r.log).toEqual(['program march', 'draw march']);
+    expect(r.drawn[0].into).not.toBe('pass'); expect((r.drawn[0].into as THREE.WebGLRenderTarget).width).toBe(1); expect(freed).toHaveBeenCalledTimes(2); expect(r.target()).toBe('pass');
+    freed.mockRestore(); body.dispose();
+  });
+  it("the drawer's door (the world's `warmBuffers(renderer, layout)`): its body is the one the first object is drawn with; after a change of layout the pair is sized again and no program is built twice", () => {
+    let make: ((context: never) => { warmBuffers?: (renderer: THREE.WebGLRenderer, layout: 'desktop' | 'ipad' | 'iphone') => boolean | void; draw(pass: PartPass): void; dispose(): void }) | null = null;
+    registerVapourParts((name, factory) => { if (name === 'clear-night-mist') make = factory as never; });
+    const r = doorRenderer({ width: 1408, height: 792, pixelRatio: 2 });
+    const drawer = make!({ renderer: r.renderer, config: {}, seed: 7 } as never);
+    let calls = 0; while (drawer.warmBuffers!(r.renderer, 'desktop') === true) calls += 1;
+    expect(calls).toBe(5); expect(r.log.filter((line) => !line.startsWith('draw')).length).toBe(4);
+    const doorMesh = r.drawn[0].mesh; r.log.length = 0; r.drawn.length = 0;
+    publishGlass(r.renderer, doorFrame());
+    for (const name of BODY_PASSES) { r.see(...pipelinePx(name, 'desktop', 1408, 792, 2)); drawer.draw(doorPass(name, 'desktop', 'high', 0, [object([0.4, 0.1, 0.04])])); }
+    publishGlass(r.renderer, null);
+    expect(r.log).toEqual(['draw march', 'draw lay', 'draw march', 'draw lay']);
+    for (const one of r.drawn) expect(one.mesh).toBe(doorMesh);
+    // The layout changes (the world meets every part again): the pair at the new layout's sizes, the same two targets, and nothing else.
+    r.log.length = 0; calls = 0; while (drawer.warmBuffers!(r.renderer, 'iphone') === true) calls += 1;
+    expect(r.log).toEqual(BODY_PASSES.map((name) => 'target ' + bodyHalfPx(...pipelinePx(name, 'iphone', 1408, 792, 2), VAPOUR.halfSize.iphone).join('x')).filter((line) => line !== 'target 1408x792'));
+    expect(new Set(r.made).size).toBe(2);
+    drawer.dispose();
+  });
+});
+
+describe("the vapour's body: a step of level builds no text again", () => {
+  it("a new frame (the pipeline of another level) or a new shape makes the march's material anew, and the one before is freed only after the new one was drawn: three.js frees a program with its last material", () => {
+    const r = doorRenderer({ width: 1408, height: 792, pixelRatio: 2 });
+    const body = createVapourBody({ renderer: r.renderer, seed: 7 }, 'clear-night-mist');
+    const of = shape(0.4, 0.1, 0.04); const given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes };
+    const march = () => r.drawn.filter((one) => one.material.fragmentShader === VAPOUR_FRAG).pop()!.material;
+    const turns: [string, () => void][] = [
+      ['a new frame', () => { publishGlass(r.renderer, doorFrame()); }],
+      ['a new shape', () => { const other = shape(0.5, 0.1, 0.04); (given as { boxM: readonly number[]; masses: unknown }).boxM = [other.widthM, other.heightM, 0.04]; given.masses = other.lobes; }],
+    ];
+    publishGlass(r.renderer, doorFrame());
+    r.see(...pipelinePx('behind', 'desktop', 1408, 792, 2)); expect(body.draw(doorPass('behind', 'desktop', 'high', 0), new THREE.Matrix4(), given)).toBe(true);
+    for (const [what, turn] of turns) {
+      const before = march(); before.addEventListener('dispose', () => r.log.push('freed'));
+      r.log.length = 0; turn();
+      expect(body.draw(doorPass('behind', 'desktop', 'medium', 1), new THREE.Matrix4(), given), what).toBe(true);
+      expect(march(), what).not.toBe(before);
+      expect(r.log, what).toEqual(['draw march', 'draw lay', 'freed']);
+      // Settled after it: nothing more is freed.
+      r.log.length = 0; expect(body.draw(doorPass('behind', 'desktop', 'medium', 2), new THREE.Matrix4(), given)).toBe(true); expect(r.log).toEqual(['draw march', 'draw lay']);
+    }
+    publishGlass(r.renderer, null); body.dispose();
+  });
+});
+
+describe("the vapour's body: out of the mirror where the level wants the card's time back", () => {
+  it('the row (the lead\'s ruling of 10:48 PM MT, Dec 6): in the mirror at `high` on every layout and at `medium` on Desktop and iPad, out at `low` everywhere and at `medium` on iPhone; a capture always has it', () => {
+    const rows = (['desktop', 'ipad', 'iphone'] as const).map((layout) => (['high', 'medium', 'low'] as const).map((level) => bodyInMirror(layout, level, false)));
+    expect(rows).toEqual([[true, true, false], [true, true, false], [true, false, false]]);
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const level of ['high', 'medium', 'low'] as const) expect(bodyInMirror(layout, level, true)).toBe(true);
+  });
+  it('a body out of the mirror draws nothing there, makes nothing there and answers false; behind it stands as at `high`, text for text and number for number', () => {
+    const of = shape(0.4, 0.1, 0.04); const given = { boxM: [of.widthM, of.heightM, 0.04] as const, masses: of.lobes };
+    const seen: Record<string, { log: string[]; behind: Record<string, unknown>; text: string; info: unknown }> = {};
+    for (const level of ['high', 'low'] as const) {
+      const r = doorRenderer({ width: 1408, height: 792, pixelRatio: 2 });
+      const body = createVapourBody({ renderer: r.renderer, seed: 7 }, 'clear-night-mist');
+      publishGlass(r.renderer, doorFrame());
+      // One frame, its two passes (the body counts by the frame it is handed).
+      const mirror = doorPass('mirror', 'desktop', level, 0), behind = { ...doorPass('behind', 'desktop', level, 0), frame: mirror.frame } as PartPass;
+      r.see(...pipelinePx('mirror', 'desktop', 1408, 792, 2)); expect(body.draw(mirror, new THREE.Matrix4(), given)).toBe(level === 'high');
+      if (level === 'low') { expect(r.log).toEqual([]); expect(r.target()).toBe('pass'); }
+      r.see(...pipelinePx('behind', 'desktop', 1408, 792, 2)); expect(body.draw(behind, new THREE.Matrix4(), given)).toBe(true);
+      const march = r.drawn.filter((one) => one.material.fragmentShader === VAPOUR_FRAG).pop()!;
+      seen[level] = { log: [...r.log], behind: Object.fromEntries(Object.entries(march.samplers).filter(([name]) => name !== 'uVSteps' && name !== 'uInvModel')), text: march.material.fragmentShader, info: body.info() };
+      publishGlass(r.renderer, null); body.dispose();
+    }
+    expect(seen.high.log).toEqual(['draw march', 'draw lay', 'draw march', 'draw lay']); expect(seen.low.log).toEqual(['draw march', 'draw lay']);
+    expect(seen.low.text).toBe(seen.high.text);
+    expect(Object.keys(seen.low.behind)).toEqual(Object.keys(seen.high.behind));
+    expect(seen.high.info).toMatchObject({ triangles: 48, draws: 4 }); expect(seen.low.info).toMatchObject({ triangles: 24, draws: 2 });
+    // In a capture the body is in the mirror at every level's name.
+    const r = doorRenderer({ width: 1408, height: 792, pixelRatio: 2 });
+    const body = createVapourBody({ renderer: r.renderer, seed: 7 }, 'clear-night-mist');
+    publishGlass(r.renderer, doorFrame());
+    expect(body.draw(doorPass('mirror', 'iphone', 'low', 0, [], true), new THREE.Matrix4(), given)).toBe(true); expect(r.log).toEqual(['draw march']);
+    publishGlass(r.renderer, null); body.dispose();
+  });
+});
+
+// THE FOG'S BANK (kit/spec/MOTION.md 3.12; the lead's orders of 10:13, 10:25 and 10:40 AM MT, Dec 7): a long body of
+// the same drawer, drawn flat, crossed and not run along, whose read travels through it by whole lengths a loop.
+describe("the vapour's bank: it stands in its box, is crossed through its section, and its read travels and returns", () => {
+  const FOG = VAPOUR.bodies['fog-bank'];
+  // The box as the fog's stage hands it (src/scenes/fog/settings.ts as the stage stated it at 12:12 PM MT, Dec 7:
+  // 4.800 m wide, 0.590 m high, 1.200 m deep).
+  const BOX: [number, number, number] = [4.8, 0.59, 1.2];
+  const bankShape = bodyShapeOf(object(BOX), FOG.masses!);
+  const scene = bodyScene(bankShape, FOG);
+  const tileM = VAPOUR.tileM * FOG.tile!;
+  it('every mass stands whole inside the box handed, as it is drawn (the lead\'s ruling of 10:40 AM MT: no mass above the box)', () => {
+    expect(FOG.masses!.length).toBe(BODY_LOBES);
+    for (const [x, y, z, r] of bankShape.lobes) {
+      expect(Math.abs(y) + r * FOG.flat!).toBeLessThanOrEqual(BOX[1] / 2 + 1e-12);
+      expect(Math.abs(x) + r * FOG.long!).toBeLessThanOrEqual(BOX[0] / 2); expect(Math.abs(z) + r).toBeLessThanOrEqual(BOX[2] / 2);
+    }
+  });
+  it('flat and long: the masses are round in the march\'s frame and the frame is drawn at that share of its height and that many times its length, so each stands where it was handed', () => {
+    expect(scene.flat).toBe(FOG.flat); expect(bodyScene(shape(0.4, 0.1, 0.04), MIST).flat).toBe(1);
+    expect(scene.long).toBe(FOG.long); expect(FOG.long).toBeGreaterThan(1); expect(bodyScene(shape(0.4, 0.1, 0.04), MIST).long).toBe(1);
+    bankShape.lobes.forEach((l, i) => {
+      expect(scene.lobes[i].y * scene.scale * scene.flat).toBeCloseTo(l[1], 12);
+      expect(scene.lobes[i].w * scene.scale).toBeCloseTo(l[3], 12);
+      expect(scene.lobes[i].x * scene.scale * scene.long + scene.at[0]).toBeCloseTo(l[0], 12);
+    });
+  });
+  it('the march\'s length: a bank is crossed through its section; a body no longer than its section is deep marches its hull\'s diagonal, as before', () => {
+    const s = scene.hull.size;
+    expect(s.x * scene.long).toBeGreaterThan(3 * Math.hypot(s.y * scene.flat, s.z)); // as drawn: 6.4 sections long in the stage's true box (the first making's, not drawn long, 3.5)
+    expect(bodyLen(scene, FOG.section)).toBeCloseTo(FOG.section! * Math.hypot(s.y * scene.flat, s.z) * scene.scale, 12);
+    expect(bodyLen(scene, FOG.section)).toBeLessThan(0.5 * s.length() * scene.scale); expect(bodyLen(scene, FOG.section)).toBeLessThan(0.25 * Math.hypot(s.x * scene.long, s.y * scene.flat, s.z) * scene.scale); // and of its diagonal as drawn, under a quarter
+    expect(FOG.section).toBeGreaterThanOrEqual(1); // never shorter than the way straight through
+    expect(bodyLen(scene)).toBe(s.length() * scene.scale); expect(bodyLen(scene, 1e9)).toBe(s.length() * scene.scale);
+    // No other row has a section: the mist and the tower march their hull's diagonal, as they did.
+    for (const [name, row] of Object.entries(VAPOUR.bodies)) if (name !== 'fog-bank') expect(row.section, name).toBeUndefined();
+    const mist = bodyScene(shape(0.4, 0.1, 0.04), MIST);
+    expect(bodyLen(mist, MIST.section)).toBe(mist.hull.size.length() * mist.scale);
+  });
+  it('the travel is whole lengths of the still read\'s tile a loop, by the wind: 1 at 3 mph and under, never none, at most 3; a row with no travel has none', () => {
+    expect(Number.isInteger(FOG.travel)).toBe(true); expect(FOG.travel).toBeGreaterThan(0);
+    expect([0, 1, 3, 4.4, 4.6, 6, 9, 30].map((mph) => travelOf(FOG.travel, mph))).toEqual([1, 1, 1, 1, 2, 2, 3, 3].map((n) => n * FOG.travel!));
+    for (const none of [null, undefined, 'calm', Number.NaN]) expect(travelOf(FOG.travel, none)).toBe(FOG.travel);
+    expect(travelOf(MIST.travel, 30)).toBe(0);
+    expect(bodyTravel(1, 1, tileM)).toBeCloseTo(tileM / VAPOUR.baseScale, 15);
+    expect(bodyTravel(2, 0.25, tileM)).toBeCloseTo(0.5 * tileM / VAPOUR.baseScale, 15);
+    expect(bodyTravel(0, 0.7, tileM)).toBe(0);
+    // Every read's tile divides the still read's: a whole length of it is a whole number of each.
+    for (const scale of [VAPOUR.carryScale, VAPOUR.fineScale]) expect(scale / VAPOUR.baseScale).toBe(Math.round(scale / VAPOUR.baseScale));
+  });
+  it('the drawer: the frame moves against the body, right to left so the read travels left to right, and the masses step from place to place with it, so the outline travels and the loop closes', () => {
+    const frame = doorFrame(); frame.uVLoop = { value: 0 }; frame.uLoop = { value: 0.77 }; // the vapour's own share of the loop is what the drawer reads; the world's own is not asked
+    const drawn: THREE.ShaderMaterial[] = [];
+    const renderer = { extensions: { has: () => false }, render: (sc: THREE.Scene) => { drawn.push((sc.children[0] as THREE.Mesh).material as THREE.ShaderMaterial); } } as unknown as THREE.WebGLRenderer;
+    const body = createVapourBody({ renderer, seed: 7 }, 'fog-bank');
+    const given = { boxM: BOX, masses: bankShape.lobes, travel: 2 };
+    const place = new THREE.Matrix4().makeTranslation(0.3, 0.15, -0.6);
+    publishGlass(renderer, frame);
+    const read = (loop: number) => {
+      frame.uVLoop.value = loop;
+      expect(body.draw(doorPass('behind', 'desktop', 'high', 0), place, given)).toBe(true);
+      const u = drawn[drawn.length - 1].uniforms;
+      const toStage = (u.uInvModel.value as THREE.Matrix4).clone().invert();
+      return {
+        // How far the read has travelled to the right: the frame stands that far to the left.
+        t: -(u.uVMassC.value as THREE.Vector3).x, tile: u.uVTile.value as number, len: u.uVLen.value as number,
+        lobes: (u.uLobe.value as THREE.Vector4[]).map((l) => l.clone()),
+        // Where each mass stands in the stage, and how large: the frame's own way back.
+        staged: (u.uLobe.value as THREE.Vector4[]).map((l) => new THREE.Vector3(l.x, l.y, l.z).applyMatrix4(toStage).toArray()),
+      };
+    };
+    const rest = read(0), half = read(0.5), almost = read(0.999);
+    expect(rest.tile).toBeCloseTo(tileM, 15); expect(rest.len).toBeCloseTo(bodyLen(scene, FOG.section), 12);
+    expect(rest.t).toBe(0); expect(half.t).toBeGreaterThan(0); expect(half.t).toBeCloseTo(tileM / VAPOUR.baseScale, 12); expect(almost.t).toBeCloseTo(2 * 0.999 * tileM / VAPOUR.baseScale, 12);
+    // UNDER THE REDUCED WORD (the lead's ruling of 2:24 PM MT, Dec 7) the share handed goes at half rate (tests/cloud-loop.test.ts): over one beat the read travels half as far as at full motion, and not nowhere.
+    const beat = 1 / (MOTION.loopBars * MOTION.beatsPerBar);
+    expect(read(beat / 2).t).toBeCloseTo(read(beat).t / 2, 12); expect(read(beat / 2).t).toBeGreaterThan(0);
+    // At rest the body stands where it was handed, each mass of the size handed.
+    rest.staged.forEach((at, i) => {
+      expect(at[0]).toBeCloseTo(bankShape.lobes[i][0] + 0.3, 9); expect(at[1]).toBeCloseTo(bankShape.lobes[i][1] + 0.15, 9); expect(at[2]).toBeCloseTo(bankShape.lobes[i][2] - 0.6, 9);
+      expect(rest.lobes[i].w * scene.scale).toBeCloseTo(bankShape.lobes[i][3], 12);
+    });
+    // THE STEPPING MASSES (the lead's order of 11:51 AM MT): the outline travels. Each mass goes toward the next one's
+    // place and size, whole places a loop (the nearest to the read's own travel, never none), left to right in the stage.
+    const spaceM = bankShape.lobes[1][0] - bankShape.lobes[0][0];
+    const places = Math.round(2 * tileM / VAPOUR.baseScale * scene.scale * scene.long / spaceM); expect(places).toBe(2); // drawn long, a length of the read is a place of the row: the read and the outline go at one speed
+    for (const [now, loop] of [[half, 0.5], [almost, 0.999], [read(0.3), 0.3]] as const) {
+      const f = places * loop % 1;
+      now.staged.forEach((at, i) => {
+        const on = i < BODY_LOBES - 1 ? f : 0; // the last, of next to no size, stands as it is
+        expect(at[0] - rest.staged[i][0]).toBeCloseTo(on * spaceM, 9); expect(at[1]).toBeCloseTo(rest.staged[i][1] + on * ((rest.staged[i + 1] ?? rest.staged[i])[1] - rest.staged[i][1]), 9); expect(at[2]).toBeCloseTo(rest.staged[i][2], 9);
+        expect(now.lobes[i].w).toBeCloseTo(rest.lobes[i].w + f * ((rest.lobes[i + 1] ?? rest.lobes[i]).w - rest.lobes[i].w), 12);
+        expect(now.lobes[i].x - rest.lobes[i].x).toBeCloseTo(on * spaceM / scene.scale / scene.long - now.t, 12);
+      });
+    }
+    // THE LOOP CLOSES: a step's end is the row at rest, each mass in the next one's place at its size (two of next to
+    // no size stand in the last place then); the first and the last as handed are of next to no size, so none is seen
+    // to be born or to die.
+    const end = read(1 / places - 1e-9);
+    end.staged.slice(0, -1).forEach((at, i) => { expect(at[0]).toBeCloseTo(rest.staged[i + 1][0], 6); expect(end.lobes[i].w).toBeCloseTo(rest.lobes[i + 1].w, 6); });
+    expect(end.lobes[BODY_LOBES - 1].w).toBe(rest.lobes[BODY_LOBES - 1].w);
+    const sizes = bankShape.lobes.map((l) => l[3]), most = Math.max(...sizes);
+    expect(sizes[0]).toBeLessThan(2e-3 * most); expect(sizes[BODY_LOBES - 1]).toBeLessThan(2e-3 * most);
+    sizes.slice(1, -1).forEach((r) => expect(r).toBeGreaterThan(0.5 * most));
+    // Every mass, at every instant of a step, stands inside the hull the body is drawn on (the bounds of the row at rest).
+    const hullHalf = scene.hull.size.x / 2;
+    for (const now of [half, almost, read(0.3), end]) now.lobes.forEach((l) => { expect(Math.abs(l.x + now.t) + l.w * VAPOUR.shrink).toBeLessThanOrEqual(hullHalf + 1e-9); });
+    expect(drawn[drawn.length - 1]).toBe(drawn[0]); // the travel makes nothing anew: one material, the same handed masses
+    // A body whose read travels has no round of its heads' own (the sway, laid by the mass's half width, went forward and back faster than a long bank goes): the text takes the word.
+    expect(drawn[0].uniforms.uVTravel.value).toBe(1); expect(VAPOUR_TEXT).toContain('* uVMassR.x * (1.0 - uVTravel) * vec3(cos(th), sin(th), 0.0)');
+    // A body handed no travel stands: nothing of it moves with the loop.
+    const still = createVapourBody({ renderer, seed: 7 }, 'fog-bank');
+    frame.uVLoop.value = 0.5; still.draw(doorPass('behind', 'desktop', 'high', 0), place, { boxM: BOX, masses: bankShape.lobes });
+    expect(Math.abs((drawn[drawn.length - 1].uniforms.uVMassC.value as THREE.Vector3).x)).toBe(0); expect(drawn[drawn.length - 1].uniforms.uVTravel.value).toBe(0);
+    (drawn[drawn.length - 1].uniforms.uLobe.value as THREE.Vector4[]).forEach((l, i) => { expect(l.x).toBe(scene.lobes[i].x); expect(l.w).toBe(scene.lobes[i].w); });
+    publishGlass(renderer, null); body.dispose(); still.dispose();
+  });
+  it('the model sees the travel the march sees: at a place of the body the density one whole length on is the density at rest, and half a length on it is another', () => {
+    const lobes = scene.lobes.map((l) => l.toArray());
+    const at = (travelM: number) => makeVapourModel({ seed: 20261207, lobes: lobes.map(([x, y, z, r]) => [x + travelM, y, z, r]), lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'fog-bank', tileM, travelM });
+    const length = bodyTravel(1, 1, tileM);
+    const rest = at(0), whole = at(length), half = at(length / 2);
+    let stood = 0, moved = 0;
+    for (const l of scene.lobes) for (const [dx, dy] of [[0, 0], [0.3, 0.2], [-0.4, -0.3], [0.1, -0.5]]) {
+      const p = [l.x + dx * l.w, l.y + dy * l.w, l.z];
+      const d0 = rest.density([p[0], p[1], p[2]], 0.25);
+      if (d0 > 0) stood += 1;
+      expect(whole.density([p[0] + length, p[1], p[2]], 0.25)).toBeCloseTo(d0, 6);
+      if (Math.abs(half.density([p[0] + length / 2, p[1], p[2]], 0.25) - d0) > 1e-3) moved += 1;
+    }
+    expect(stood).toBeGreaterThanOrEqual(8); expect(moved).toBeGreaterThanOrEqual(4);
+    // The model sees that a travelling body's heads have no round: the same body handed no travel reads another place of the still read at a quarter loop.
+    const stands = makeVapourModel({ seed: 20261207, lobes, lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'fog-bank', tileM });
+    expect(scene.lobes.some((l) => Math.abs(stands.density([l.x, l.y, l.z], 0.25) - rest.density([l.x, l.y, l.z], 0.25)) > 1e-3)).toBe(true);
+    // The same body with the cloud's own tile is another read: the model reads the row's tile, it does not pass by it.
+    const coarse = makeVapourModel({ seed: 20261207, lobes, lobeK: scene.lobeK, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: 'fog-bank' });
+    expect(scene.lobes.some((l) => Math.abs(coarse.density([l.x, l.y, l.z], 0.25) - rest.density([l.x, l.y, l.z], 0.25)) > 1e-3)).toBe(true);
+  });
+});

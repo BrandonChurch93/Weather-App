@@ -84,11 +84,20 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2022',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        // The zone index is data (the zones of the place list; tools/lib/chunks.mjs tells data from program): it
+        // ships as a chunk of its own, read with the program's first file as before, so it counts toward
+        // perf.firstPaintMb and perf.loadedMb and not toward perf.codeKb (the lead's order of Dec 7, 2026, 9:29 AM MT).
+        manualChunks: (id: string) => (id.split('?')[0].replace(/\\/g, '/').endsWith('/src/data/zoneIndex.json') ? 'zoneIndex' : undefined),
+      },
+    },
   },
   css: { modules: { localsConvention: 'camelCaseOnly' } },
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
+    setupFiles: ['tests/shipped.setup.ts'],
     testTimeout: 600000,
     hookTimeout: 600000,
     fileParallelism: false,

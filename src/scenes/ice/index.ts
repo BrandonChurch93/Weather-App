@@ -14,14 +14,14 @@ const UNIT = 'ice';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'ice-cloud', 'ice-icicles', 'ice-fall', 'ice-plate'],
+  parts: [...SHARED_PARTS, 'glass', 'glass-cloud', 'ice-icicles', 'ice-fall', 'ice-plate'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
       sculptureHeightShare: SCULPTURE_HEIGHT_SHARE,
       own(ctx) {
         return [
-          inSculpture(ctx, 'now.sculpture', 'ice-cloud', SCULPTURE, { phase: 0 }),
+          inSculpture(ctx, 'now.sculpture', 'glass', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.icicles', 'ice-icicles', ICICLES, { phase: 0 }),
           underSculpture(ctx, 'world.sleet', 'ice-fall', SLEET, { rateMmH: ctx.air.rateMmH, [BORN]: BORN_FULL }),
           inAir(ctx, 'world.ice-plate', 'ice-plate', PLATE, {}),

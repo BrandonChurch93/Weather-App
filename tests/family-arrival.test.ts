@@ -6,8 +6,7 @@ import { readFileSync } from 'node:fs';
 import { GLASS } from '../src/world/glass/settings';
 import type { WorldArrival, WorldFrame, WorldObject } from '../src/core/frame';
 import { arrivalOf, beadBody, dressOf, glassHere, here, iconPieces, sunLights } from '../src/world/family';
-import { nightMoon } from '../src/world/family/crescent';
-import { ARRIVAL, ARRIVAL_PLATE, BUILT_CODES, ICON } from '../src/world/family/settings';
+import { ARRIVAL, ARRIVAL_PLATE, BUILT_CODES, ICON, MOON_BALL, type PlateCode } from '../src/world/family/settings';
 
 const W = 0.12, T = 0.012;
 const at = (glass: number, vapour: number, opacity: number, way: WorldArrival['way'] = 'form'): WorldArrival => ({ way, share: 0.5, vapour, glass, opacity, weatherBorn: false });
@@ -40,7 +39,7 @@ describe('the family: the row\'s bodies arrive by parts', () => {
     for (const code of BUILT_CODES) for (const scale of ['medium', 'small'] as const) for (const piece of iconPieces(code, span, scale, 'one')) {
       if (piece.body === 'solid') expect(dressOf(piece, scale).arrival, `${code} ${piece.name} ${scale}`).toEqual({ ...ARRIVAL });
     }
-    for (const scale of ['medium', 'small'] as const) { expect(nightMoon(span, scale).dress.arrival).toEqual({ ...ARRIVAL }); expect(beadBody(span, scale).dress.arrival).toEqual({ ...ARRIVAL }); }
+    for (const scale of ['medium', 'small'] as const) { for (const code of MOON_BALL.codes) for (const piece of iconPieces(code as PlateCode, span, scale, 'one')) expect(dressOf(piece, scale).arrival, `${code} ${piece.name} ${scale}`).toEqual({ ...ARRIVAL }); expect(beadBody(span, scale).dress.arrival).toEqual({ ...ARRIVAL }); }
   });
   it('a sun still in vapour lights nothing; its light is times its glass; a whole arrival and none give the same lights to the bit', () => {
     const none = sunLights(frame(['I01', 'I03']));
@@ -63,12 +62,13 @@ describe('the family: the forming vapour\'s look (fault 115)', () => {
     expect(ARRIVAL.fill[0]).toBeLessThan(GLASS.milkFill.gain * GLASS.smallArrival.fill * GLASS.milkFill.zenith);
     expect(ARRIVAL.sun).toBeGreaterThan(GLASS.smallArrival.sun);
     expect(ARRIVAL.fill[2]).toBe(0);
-    expect(ARRIVAL.spread).toBeGreaterThan(0);
+    // Fault 115's one-frame turn (the lead, Dec 6, 2026, 7:54 AM MT): no hold on the stage's ramp while the glass's front reads no facing; the clearing takes the whole ramp.
+    expect(ARRIVAL.spread).toBe(0);
   });
   it('gathers a plate by its facing, not from the rim inward (no dark hole in the middle), with the same vapour and a sharper front', () => {
     expect('radiusM' in ARRIVAL_PLATE).toBe(false);
     expect(ARRIVAL_PLATE.cover).toBe(ARRIVAL.cover); expect(ARRIVAL_PLATE.fill).toEqual(ARRIVAL.fill); expect(ARRIVAL_PLATE.sun).toBe(ARRIVAL.sun);
-    expect(ARRIVAL_PLATE.spread).toBeLessThanOrEqual(ARRIVAL.spread);
+    expect(ARRIVAL_PLATE.spread).toBe(ARRIVAL.spread);
     expect(readFileSync('src/world/family/index.ts', 'utf8')).toContain('arrival: { ...ARRIVAL_PLATE }');
   });
 });

@@ -6,6 +6,7 @@ import { PageDots, usePageSwipe } from '../controls/PageDots';
 import { Press } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
 import { copy } from '../copy';
+import { limitUnder } from '../frame/ink';
 import { roleHigh, roleWide } from '../frame/typeBox';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
@@ -321,6 +322,8 @@ function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: n
     name: `cell:${id}`,
     group: 'cells',
     at: { x: at.x, y: at.y, width: at.space === 'frame' ? width * frame.s : width, height: at.space === 'frame' ? rows.height * frame.s : rows.height, space: at.space },
+    // The place's time is a label, its name and temperature the title's white, its condition and its high and low the second line's.
+    block: { limit: limitUnder(time ? 'label' : null, 'title', condition || (high && low) ? 'secondLine' : null) },
     press: () => nav.go('now', { place: id }),
     spoken: temp && condition && time ? copy.readAloud.dome(name.spoken, current, temp.spoken.replace(/\D+$/, ''), condition.text, time.spoken) : `${name.spoken}. ${copy.readAloud.opens(copy.screen.now)}`,
     content: type,
@@ -350,7 +353,7 @@ function parts(props: ScreenProps): ScreenPart[] {
       at: inFrame ? { x: frame.margin, y: frame.top + (layout === 'short' ? 56 : 0), space: 'frame' } : { x: head.x, y: head.y },
       title: true,
       // The box of its type, for the scene's shade (`block`, contract.ts): the headline's line and the lines under it, from 3 px over.
-      block: headWide > 0 ? { y: -3 * unit, width: headWide * unit, height: (3 + (headUnder > 0 ? head.line + (headUnder - 1) * head.step + roleHigh('body', layout) : roleHigh('title', layout))) * unit } : false,
+      block: headWide > 0 ? { y: -3 * unit, width: headWide * unit, height: (3 + (headUnder > 0 ? head.line + (headUnder - 1) * head.step + roleHigh('body', layout) : roleHigh('title', layout))) * unit, limit: limitUnder(headline || stated.length > 0 ? 'title' : null, headUnder > 0 ? 'body' : null) } : false,
       content: (
         <Box>
           {headline ? <Put frame={frame} y={0}><T role="title" heading>{headline.text}</T></Put> : stated.length > 0 ? null : <Unseen>{copy.screen.places}</Unseen>}
@@ -454,7 +457,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     press: () => nav.go('sources'),
     spoken: copy.readAloud.sourcesLink,
     role: 'link',
-    block: { width: roleWide(copy.sources, 'secondLine', layout) * s, height: roleHigh('secondLine', layout) * s },
+    block: { width: roleWide(copy.sources, 'secondLine', layout) * s, height: roleHigh('secondLine', layout) * s, limit: limitUnder('secondLine') },
     content: <T role="secondLine">{copy.sources}</T>,
   });
   return out;
