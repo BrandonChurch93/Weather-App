@@ -374,7 +374,8 @@ export const STORM_GLASS = {
  * dress, the land's own numbers. No config key; STARTS of Dec 6, 2026, by a look beside approved 09.
  * `detail`: how fine the builder cuts the body (20 times the square of one more, triangles: 4,500), and `grade`, the glass's
  * grade (two surfaces and the picture behind): one body and one grade at every level of the device, since a change of
- * level may make nothing new (kit/03-METHOD.md part 16).
+ * level may make nothing new (kit/03-METHOD.md part 16). `offFrameOver`: a body is not drawn when its box lies wholly off
+ * the frame taken this many times as wide and as high (./clouds.ts, `offFrame`).
  * `cloud`, `cell`: the body and the dress of each. `height`: 'own', the lobes as the glass heaps them (0.60 as high as
  * wide as built; approved 09's cloud is about 0.6), the box's height not read; 'box', the lobes drawn together to the box's
  * height; a number, drawn together to that share of the width (approved 09's cell is a flatter body: 0.372 here, the
@@ -410,7 +411,7 @@ export const STORM_GLASS = {
  */
 export const MAP_CLOUDS = {
   detail: 14, grade: 'full',
-  floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5,
+  floorM: 0.0002, reachM: 0.06, edgeCoverPx: 1.5, offFrameOver: 1.1,
   arrival: { cover: 0, fill: [12, 0.2, 0], sun: 0.5, spread: 1, body: [0, 0.7], lines: [0.3, 1], glow: [0, 1], light: [0, 1], rimFrom: 0.1, stand: [0, 1], leanFromDeg: 0 } as { cover: number; fill: readonly [number, number, number]; sun: number; spread: number; body: readonly [number, number]; lines: readonly [number, number]; glow: readonly [number, number]; light: readonly [number, number]; rimFrom: number; stand: readonly [number, number]; leanFromDeg: number },
   cloud: {
     height: 'own' as 'own' | 'box' | number, seamShare: 0.008, leanDeg: 45,

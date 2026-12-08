@@ -7,7 +7,7 @@
 // height (the lobes' own, or the box's), the joins between its lobes, the lean back to the view, the dress (settings.ts,
 // MAP_CLOUDS), the cell's darker vapour and the violet light it holds.
 // NOT HERE: the bolt in the cell (nobody's yet: its place is left), the rain under a cloud (the rain's).
-import { Euler, Matrix4 } from 'three';
+import { Euler, Matrix4, Vector4, type Camera } from 'three';
 import { dressGlass, GLASS_OVER_PASS, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
 import { CLOUD_LOBES, GLASS } from '../glass/settings';
 import { buildCloudGeometry, fitLobes, stretchLobes, type Lobe } from '../glass/shape';
@@ -110,20 +110,38 @@ export function cloudStand(arrival: WorldObject['arrival']): number {
   return over(MAP_CLOUDS.arrival.stand, unit(arrival.way === 'form' ? arrival.share : arrival.way === 'unform' ? 1 - arrival.share : 1));
 }
 
+const clip = new Vector4(), seen = new Matrix4();
+
+/**
+ * Whether what the stage's points `at` (x, y and z of each) span lies wholly off the camera's frame: every one of them
+ * beyond the same side of it, or behind the eye. The frame is taken `over` times as wide and as high as it is, so a
+ * line or a soft edge that stands a little outside a body's box is never cut at the frame's side.
+ */
+export function offFrame(camera: Camera, at: ArrayLike<number>, over: number = MAP_CLOUDS.offFrameOver): boolean {
+  seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  let sides = 31;
+  for (let i = 0; i < at.length && sides; i += 3) {
+    clip.set(at[i]!, at[i + 1]!, at[i + 2]!, 1).applyMatrix4(seen);
+    const reach = clip.w * over;
+    sides &= (clip.x < -reach ? 1 : 0) | (clip.x > reach ? 2 : 0) | (clip.y < -reach ? 4 : 0) | (clip.y > reach ? 8 : 0) | (clip.w <= 0 ? 16 : 0);
+  }
+  return sides !== 0;
+}
+
 /** The drawer of the Map's clouds of one kind: each object of the part is one body, kept by its size. */
 export function mapCloudPart(kind: MapCloudKind): PartFactory {
   return (context): PartDrawer => {
-    const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; light: number }>();
+    const kept = new Map<string, { dress: GlassDress; triangles: number; widthM: number; tallM: number; halfM: readonly [number, number, number]; light: number }>();
     const rest = MAP_CLOUDS[kind].milk, from = MAP_CLOUDS[kind].milkFrom, mix = (a: number, b: number, t: number): number => a + (b - a) * t;
     const model = new Matrix4(), euler = new Euler(), lean = new Matrix4().makeRotationX(-MAP_CLOUDS[kind].leanDeg * RAD), move = new Matrix4(), turned = new Matrix4();
-    const passes = passesOfACloud();
+    const passes = passesOfACloud(), corners = new Float32Array(24);
     let draws = 0, triangles = 0, bodies = 0;
     const bodyOf = (widthM: number, heightM: number) => {
       const key = `${Math.round(widthM * 1e5)} ${Math.round(heightM * 1e5)}`;
       let one = kept.get(key);
       if (!one) {
         const mesh = mapCloudMesh(kind, widthM, heightM, MAP_CLOUDS.detail);
-        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], light: 1 };
+        one = { dress: dressGlass(context.renderer, mesh, mapCloudDress(kind, widthM, mesh.lobes)), triangles: mesh.triangles, widthM, tallM: mesh.sizeM[1], halfM: [mesh.sizeM[0] / 2, mesh.sizeM[1] / 2, mesh.sizeM[2] / 2], light: 1 };
         kept.set(key, one);
       }
       return one;
@@ -161,6 +179,11 @@ export function mapCloudPart(kind: MapCloudKind): PartFactory {
           if (stand < 1) turned.makeRotationX(-mix(A.leanFromDeg, MAP_CLOUDS[kind].leanDeg, stand) * RAD).multiply(move.makeScale(1, mix(heightM / one.tallM, 1, stand), 1));
           model.makeRotationFromEuler(euler.set(turn[0] * RAD, turn[1] * RAD, turn[2] * RAD, 'ZYX')).multiply(move.makeTranslation(0, -heightM / 2, 0)).multiply(stand < 1 ? turned : lean).multiply(move.makeTranslation(0, one.tallM / 2, 0));
           model.premultiply(move.makeTranslation(object.at.position[0], object.at.position[1], object.at.position[2]));
+          // A body whose box lies wholly off the frame is not drawn (`offFrame`): the corners of its box, as it stands.
+          if (pass.camera?.projectionMatrix) {
+            for (let c = 0; c < 8; c++) { clip.set(c & 1 ? one.halfM[0] : -one.halfM[0], c & 2 ? one.halfM[1] : -one.halfM[1], c & 4 ? one.halfM[2] : -one.halfM[2], 1).applyMatrix4(model); corners[c * 3] = clip.x; corners[c * 3 + 1] = clip.y; corners[c * 3 + 2] = clip.z; }
+            if (offFrame(pass.camera, corners)) continue;
+          }
           if (one.dress.draw(pass, model)) { draws += 1; triangles += one.triangles; }
         }
       },
