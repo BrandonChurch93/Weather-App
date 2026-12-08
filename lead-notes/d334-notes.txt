@@ -861,3 +861,13 @@ VITEST_EXIT 0
       Tests  2663 passed | 1 expected fail | 9 skipped | 28 todo (2701)
 END 02:30:22
 NODE_CHUNKS_EXIT 0 # tests 43 # pass 43 # fail 0 
+
+== 2:36 to 2:41 AM MT, Dec 8 ==
+- MAIL SENT 2:36 AM, low, to tools, water, sky, rain, family, frame, small icons, world: take 87 in tree 34 at 2d4c03f6; from a gate that begins on that tree or later the exit 2 by the three stale names is no allowance; a gate already running on an older tree keeps the 2:10 AM allowance.
+- Quick check 196 on take 86 (3580d0ed) GREEN: TSC_EXIT 0, VITEST_EXIT 0, 289 files passed, 1 skipped (290); 2,663 passed, 1 expected fail, 9 skipped, 28 todo (2,701); node 43 of 43; ended 2:30:22 AM. Quick check 197 on 2d4c03f6 began 2:30:55 AM.
+- Status 178's five pictures on main 21585a92 (pushed), shared. Temp worktree /tmp/wt-letout removed.
+- SMALL ICONS 2:37 AM, high, A CORRECTION (MEASURED by it): the one draw column of join-price.jpg did NOT show the join; that still and a two-draw still of c5faf8da are the same file byte for byte. The bytes (plus 46 / plus 15), the share test's counts and the door's counts were of the real join and stand. The true look join-true.jpg (iPhone ring, frame 630, c5faf8da with the trial): against two draws I04 27,755 pixels differ by over 8, I02 34,342. The faint ring on I02's sun is NOT the join's, it stands in the two-draw body; whose UNKNOWN. Also: I32 Cold by pixels 30ae2581 against 914a44e2, 0 pixels differ on Desktop and iPhone; iPad's ring on c5faf8da showers 13:00 frame 600: 12 hours, 24 draws, 60,800 triangles; I14 medium 5,780 triangles in 2 draws, I15 medium 4,068 in 2.
+- LEAD LOOKED AT join-true.jpg: joined, I04's cloud is matte white all through with dark navy corners low left and right and two white specks at its top right; I02's small cloud a flat white shape; the sun alike in both. Plainly farther from the cut than two draws.
+- So the lead's YES of 2:26 AM on the join was given on a picture that was not the join. WITHDRAWN at 2:40 AM (mail): the join is a trial, not for head 4; the fit of the foot masses may go one round with a true still before any commit; two draws and the expected fail stand; term (b) struck, the ring on I02's sun a differs of the two-draw body, cause UNKNOWN.
+- The status picture 1208-0233-small-join-price.jpg (on main 21585a92, shared) carries a wrong caption: its third column is two draws, not one draw. Corrected in status 178's text and by a second picture 1208-0239-small-join-true.jpg.
+- TOOLS 2:37 AM, low: tree 34 at 3580d0ed in /tmp/t34, src key 6d574de0 (the same at 2d4c03f6); its order: the chain in hand on ddcba97d ends first, then motion-move whole and type-ground on 6d574de0. Lead: the order stands, no cut.
