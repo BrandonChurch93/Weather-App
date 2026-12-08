@@ -51,8 +51,12 @@ const S = SHEET;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
 export const SHEET_VERT = /* glsl */ `varying vec2 vUv; uniform float uNear;
 void main(){
-  vUv = vec2(uv.x * 2.0 - 1.0, uv.y);
+  // THE SEA'S CUT: a point of the card under the sea (the world's level 0) stands at the sea, and its place on the
+  // pattern goes up with it by the same share of the card's own height (its model's second column).
+  float under = max(-(modelMatrix * vec4(position, 1.0)).y, 0.0);
+  vUv = vec2(uv.x * 2.0 - 1.0, uv.y + under / length(modelMatrix[1].xyz));
   vec4 m = modelViewMatrix * vec4(position, 1.0);
+  m.xyz += viewMatrix[1].xyz * under;
   m.xyz *= 1.0 - uNear / length(m.xyz);
   gl_Position = projectionMatrix * m;
 }`;
@@ -72,6 +76,17 @@ void main(){
   float a = exp2(-(${f(S.fallAcross)} * d * d + ${f(S.fallField)} * (1.0 - exp(-min(s.x, s.y))) + ${f(S.thinning)} * g + ${f(S.fallEnds)} * (smoothstep(${f(1 - S.fade - 0.1)}, 1.0, v) + 1.0 - smoothstep(0.0, ${f(S.fade)}, v)) + ${f(S.fallSide)} * smoothstep(0.5, 1.0, abs(u))));
   gl_FragColor = vec4(${f(S.level)} * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), ${f(S.skyShare)})), a * uBright);
 }`;
+
+/**
+ * THE SEA'S CUT in plain numbers, line for line with `SHEET_VERT`, for the tests and the proofs: where a point of the unit
+ * card (`x`, `y` from -0.5 to 0.5) stands in the world under the card's model, and its place on the pattern (0 the card's
+ * foot, 1 its top). A point under the sea stands at the sea; one over it is not moved at all.
+ */
+export function wispPointAtSea(card: Matrix4, x: number, y: number): { at: Vector3; v: number } {
+  const at = new Vector3(x, y, 0).applyMatrix4(card), under = Math.max(-at.y, 0);
+  at.y += under;
+  return { at, v: y + 0.5 + under / new Vector3().setFromMatrixColumn(card, 1).length() };
+}
 
 /** The frame's pillars: the objects the wisps stand in. */
 export const wispPillars = (frame: WorldFrame): WorldObject[] => frame.objects.filter((object) => object.part === S.of);

@@ -15,7 +15,7 @@ import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { publishGlass } from '../src/world/glass/dress';
 import type { PartFactory, PartPass } from '../src/world/index';
 import { registerVapourParts } from '../src/world/vapour/parts';
-import { createWispSheetDrawer, SHEET, SHEET_FRAG, SHEET_VERT, wispPillars } from '../src/world/vapour/sheet';
+import { createWispSheetDrawer, SHEET, SHEET_FRAG, SHEET_VERT, wispPillars, wispPointAtSea } from '../src/world/vapour/sheet';
 
 const config = JSON.parse(readFileSync('config/showcase.json', 'utf8')) as AppConfig;
 const S = SHEET, text = readFileSync('src/world/vapour/sheet.ts', 'utf8');
@@ -172,6 +172,37 @@ describe("the pillars' wisp", () => {
     expect(less.uniforms().uLoop).toBe(less.frame.uLoop);
     expect(SHEET_FRAG + SHEET_VERT).not.toMatch(/reduced/i);
     expect(drawer.match(/reducedMotion/g)?.length).toBe(1);
+  });
+
+  it('is cut at the sea: a point of the card under the sea stands at the sea and its place on the pattern goes up with it; a card that stands on the sea is not moved (the lead\'s ruling of 9:18 AM MT, Dec 8, 2026)', () => {
+    // The text: the world's level 0 by the card's own model, no new uniform, and the fragment's text reads none of it.
+    expect(SHEET_VERT).toContain('float under = max(-(modelMatrix * vec4(position, 1.0)).y, 0.0);');
+    expect(SHEET_VERT).toContain('uv.y + under / length(modelMatrix[1].xyz)');
+    expect(SHEET_VERT).toContain('m.xyz += viewMatrix[1].xyz * under;');
+    expect(SHEET_VERT.match(/uniform /g)?.length).toBe(1);
+    expect(SHEET_FRAG).not.toMatch(/under|modelMatrix|viewMatrix/);
+    const corners = [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]] as const;
+    const sunk = (share: number) => withPillars(week, (o) => ({ ...o, at: { ...o.at, position: [o.at.position[0], o.at.position[1] - share * sized(o).h, o.at.position[2]] } }));
+    // At rest every pillar's foot is on the sea: no point of a card is moved, in the frame's picture or in the mirror's.
+    for (const pass of ['front', 'mirror'] as const) {
+      const rest = stand(); rest.draw(week, pass);
+      for (const ask of rest.asks) for (const [x, y] of corners) {
+        const card = new Matrix4().fromArray(ask.matrix), p = wispPointAtSea(card, x, y), plain = new Vector3(x, y, 0).applyMatrix4(card);
+        expect(p.at.distanceTo(plain)).toBeLessThan(1e-12); expect(p.v).toBeCloseTo(y + 0.5, 12);
+      }
+    }
+    // A pillar half risen: the card's foot row stands at the sea, at the place on the pattern the sea's level has on the
+    // whole card, so what is seen over the sea is what the whole card shows there; the top row is not moved.
+    const half = stand(); half.draw(sunk(0.5));
+    half.asks.forEach((ask, i) => {
+      const card = new Matrix4().fromArray(ask.matrix), { h } = sized(pillars[i]!), tallM = ask.matrix[5]!, foot = wispPointAtSea(card, -0.5, -0.5), top = wispPointAtSea(card, 0.5, 0.5);
+      expect(foot.at.y).toBeCloseTo(0, 12); expect(foot.v).toBeCloseTo(h / 2 / tallM, 12); expect(foot.v).toBeGreaterThan(0.5);
+      expect(top.at.y).toBeCloseTo(tallM - h / 2, 12); expect(top.v).toBe(1);
+      expect(foot.at.x).toBeCloseTo(ask.matrix[12]! - ask.matrix[0]! / 2, 12);
+    });
+    // A pillar wholly under the sea: all four points at the sea, a card of no height, so no pixel of it in either picture.
+    const under = stand(); under.draw(sunk(1.01));
+    for (const ask of under.asks) for (const [x, y] of corners) expect(wispPointAtSea(new Matrix4().fromArray(ask.matrix), x, y).at.y).toBe(0);
   });
 
   it('fades with its pillar: no wisp where the glass has not come, a share of it in a fade', () => {
