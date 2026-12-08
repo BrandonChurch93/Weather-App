@@ -104,6 +104,7 @@ const checks = (got) => [
   [got.listAt >= 0, `the page asks for the list's piece (request ${got.listAt + 1} of ${got.paths.length})`],
   [got.ofSets.length > 0 && got.unanswered.length === 0 && got.outside.length === 0, `the page asks for the first set's files, each answered by the app's own origin: ${got.ofSets.length} asked, ${got.unanswered.length} not answered, ${got.outside.length} calls outside`],
   [got.listAt >= 0 && got.firstSetAt > got.listAt, `the list is asked for before the first file of a set (list request ${got.listAt + 1}, first set file request ${got.firstSetAt + 1})`],
+  [new Set(got.ofSets).size === got.ofSets.length, `no file of a set is asked for twice: ${got.ofSets.length} requests for ${new Set(got.ofSets).size} files`],
   [!got.words.includes(ABSENT_WORDS) && /\d°/.test(got.words), `the page shows the day's values and not the words of an absent set`],
 ];
 

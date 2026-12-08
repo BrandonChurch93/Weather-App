@@ -703,7 +703,8 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
       ['sun', 'sun.arch.sun', 'arch-sun'],
       ['wind', 'wind.arrow', 'wind-arrow'],
       ['pressure', 'pressure.needle', 'pressure-needle'],
-      ['pressure', 'pressure.tick.0', 'pressure-ticks'],
+      ['pressure', 'ring.tick.1', 'pressure-ticks'],
+      ['wind', 'ring.tick.1', 'pressure-ticks'],
       ['moon', 'moon.star.0', 'moon-stars'],
       ['map', 'map.cell.0', 'storm-cells'],
       ['places', 'places.dome.0.weather', 'dome-weather'],
@@ -754,8 +755,8 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
     expect(needle(27).values.deg).toBe(-75);
     expect(needle(30.42).at.position[0]).toBeGreaterThan(needle(29.92).at.position[0]);
     const ticks = stand('pressure', 'desktop', {}).objects.filter((object) => object.part === 'pressure-ticks');
-    expect(ticks.length).toBe(11);
-    expect(ticks.map((tick) => tick.values.deg)).toEqual([-75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75]);
+    // The ring's marks (the lead's ruling of Dec 7, 2026, 3:34 PM MT): 56, one each 6 degrees (0.1 in on this dial) but the four quarters; tests/stage-rods.test.ts holds them.
+    expect(ticks.length).toBe(56);
   });
 
   it('Tonight: the glow stands on the ribbon at the sunrise that is ahead, and is held at the ribbon\'s end when that is later than its run', () => {

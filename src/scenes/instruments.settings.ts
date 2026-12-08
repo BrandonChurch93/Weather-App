@@ -56,14 +56,27 @@ export const ARROW_HUB_EAST_SHARE: Readonly<Record<Layout, number>> = { desktop:
 export const NEEDLE_UP_INHG = 29.92;
 export const NEEDLE_DEG_PER_INHG = 60;
 export const NEEDLE_STOP_DEG = 75;
-/** Pressure: the needle's length and thickness, the ticks' length and the radius of their middles, as shares of the ring's width; a tick each this many inches. */
+/** Pressure: the needle's length and thickness as shares of the ring's width. */
 export const NEEDLE_LENGTH_SHARE = 0.36;
 export const NEEDLE_THICK_SHARE = 0.025;
 /** The needle's far end as a share of its thickness at the hub (approved 06: it narrows to its end); the value `tip`, as the arrow's head. A starting number, by eye. */
 export const NEEDLE_TIP_SHARE = 0.2;
-export const TICK_LENGTH_SHARE = 0.05;
-export const TICK_RADIUS_SHARE = 0.4;
-export const TICK_STEP_INHG = 0.25;
+/**
+ * THE RING'S MARKS on Wind and on Pressure (approved 04 and 06; the lead's ruling of Dec 7, 2026, 3:34 PM MT): hair marks round the
+ * ring in its plane, one each `TICK_STEP_DEG` (on Pressure a mark each 0.1 in, by `NEEDLE_DEG_PER_INHG`), each `TICK_LONG_EVERY`th
+ * longer, none at the four quarters, where the ring's pointed marks stand: 56. As shares of the ring's width: a mark's length
+ * (`TICK_LENGTH_SHARE`, the longer `TICK_LONG_SHARE`) and its thickness (`TICK_THICK_SHARE`). `TICK_RADIUS_SHARE`: how far out the
+ * marks' outer ends stand, as a share of the ring's width at the sides and of its height at the top and the foot.
+ * MEASURED on approved Desktop 06 at full size, device px: a mark 22.3 to 23.1 long and 3.3 to 5.5 wide, each fifth 38.2 long, its
+ * outer end 11 inside the ring's inner edge. The radius is set to that gap against the stand-in ring as it stands; the built
+ * ring's head sets it again. The measures of the three sizes are in kit/sheets/stage.md.
+ */
+export const TICK_LENGTH_SHARE = 0.023;
+export const TICK_LONG_SHARE = 0.038;
+export const TICK_LONG_EVERY = 5;
+export const TICK_THICK_SHARE = 0.0045;
+export const TICK_RADIUS_SHARE = 0.408;
+export const TICK_STEP_DEG = 6;
 
 /**
  * Moon: the glass stars inside the ball, each by its middle (across and up from the ball's middle) and its width, as shares of the ball's
