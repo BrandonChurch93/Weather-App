@@ -415,6 +415,8 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   if (shellArrives) own.uArrival = { value: new THREE.Vector3(1, 1, opts.arrival?.spread ?? GLASS.arrival.spread) };
   const forming = { glass: 1, opacity: 1 };
   const mirrorCover = { value: -mirrorCoverPx };
+  // A whole body's blend: none by name where it is drawn plain, three's own where it is drawn with alpha (a cut mirror, a soft outline).
+  const unblended = (transparent: boolean): THREE.Blending => (transparent ? THREE.NormalBlending : THREE.NoBlending);
   const FORMING_BLEND = { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
   if (arrives) {
     own.uSmallArrival = { value: new THREE.Vector4(1, 0, 1, opts.arrival?.plain ? 0 : opts.arrival?.spread ?? GLASS.smallArrival.spread) };
@@ -455,6 +457,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
         mirror: cutMirror(mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, cut ? { ...glassOwn, waterCut: 'mirror' } : glassOwn), side: THREE.BackSide, transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: mirrorCover } : uniforms, ...pieced })),
       };
       if (shellArrives) Object.assign(m.mirror, FORMING_BLEND); // a forming shell's image in the sea blends by its cover too
+      if (arrives || shellArrives) { m.glass.blending = THREE.NoBlending; m.mirror.blending = unblended(m.mirror.transparent); } // as the first whole draw leaves them: the door links the program the frames draw
       made.set(u, m);
     }
     return m;
@@ -492,13 +495,15 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     object.material = materials(u)[as];
     if (arrives) {
       const whole = forming.glass >= 1 && forming.opacity >= 1;
-      if (as === 'glass') { object.material.blending = whole ? THREE.NormalBlending : THREE.CustomBlending; object.material.transparent = !whole; }
-      if (as === 'mirror') { mirrorCover.value = -(whole ? mirrorCoverPx : Math.max(mirrorCoverPx, GLASS.smallArrival.mirrorPx)); object.material.transparent = mirrorCoverPx > 0 || !whole || cut !== null; }
+      // Whole, the body is drawn with no blend by NAME (NoBlending), not as a plain material: three writes a word into a
+      // plain material's program that an arriving one's has not, and the arrival then linked every text a second time.
+      if (as === 'glass') { object.material.blending = whole ? THREE.NoBlending : THREE.CustomBlending; object.material.transparent = !whole; }
+      if (as === 'mirror') { mirrorCover.value = -(whole ? mirrorCoverPx : Math.max(mirrorCoverPx, GLASS.smallArrival.mirrorPx)); object.material.transparent = mirrorCoverPx > 0 || !whole || cut !== null; object.material.blending = unblended(object.material.transparent); }
     }
     if (shellArrives && (as === 'glass' || as === 'mirror')) {
       // A forming shell puts out its colour times its cover, and blends; whole, it is drawn as it always was.
       const whole = forming.glass >= 1 && forming.opacity >= 1;
-      object.material.blending = whole ? THREE.NormalBlending : THREE.CustomBlending; object.material.transparent = !whole || (as === 'mirror' && cut !== null);
+      object.material.transparent = !whole || (as === 'mirror' && cut !== null); object.material.blending = whole ? unblended(object.material.transparent) : THREE.CustomBlending;
     }
     if (model instanceof THREE.Matrix4) object.matrix.copy(model); else object.matrix.fromArray(model);
     object.matrixWorld.copy(object.matrix);
