@@ -32,6 +32,8 @@ export const SHEET = {
   half: 0.4, thin: 3, least: 0.55,
   /** The share of the card over which the foot comes in and the top goes out (the pattern's period is the card less this share). */
   fade: 0.25,
+  /** THE SEA'S FADE: the height over the sea, in the card's own widths, over which the wisp's light comes in; none at the sea's level and under it. */
+  seaFade: 0.05,
   /** The foot: under this share of the card the centre line stills by `still`. */
   pool: 0.35, still: 0.7,
   /** The cover at its densest: the sky reads through all of it. */
@@ -49,19 +51,17 @@ export const SHEET = {
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 const S = SHEET;
 /** The card's point is moved toward the eye along its own ray by `uNear` metres: the same place on the screen, a nearer depth. */
-export const SHEET_VERT = /* glsl */ `varying vec2 vUv; uniform float uNear;
+export const SHEET_VERT = /* glsl */ `varying vec3 vUv; uniform float uNear;
 void main(){
-  // THE SEA'S CUT: a point of the card under the sea (the world's level 0) stands at the sea, and its place on the
-  // pattern goes up with it by the same share of the card's own height (its model's second column).
-  float under = max(-(modelMatrix * vec4(position, 1.0)).y, 0.0);
-  vUv = vec2(uv.x * 2.0 - 1.0, uv.y + under / length(modelMatrix[1].xyz));
+  // THE SEA'S FADE: beside the card's two places goes the point's height over the sea (the world's level 0) in the
+  // card's own widths (its model's first column), so the fade is the same share of the pillar on every layout.
+  vUv = vec3(uv.x * 2.0 - 1.0, uv.y, (modelMatrix * vec4(position, 1.0)).y / length(modelMatrix[0].xyz));
   vec4 m = modelViewMatrix * vec4(position, 1.0);
-  m.xyz += viewMatrix[1].xyz * under;
   m.xyz *= 1.0 - uNear / length(m.xyz);
   gl_Position = projectionMatrix * m;
 }`;
 export const SHEET_FRAG = /* glsl */ `precision highp float;
-varying vec2 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright; uniform vec4 uCard; uniform vec3 uSunCol, uHorizonLight;
+varying vec3 vUv; uniform highp sampler3D uVapourNoise; uniform float uLoop, uSeed, uBright; uniform vec4 uCard; uniform vec3 uSunCol, uHorizonLight;
 vec3 topOne(vec3 c){ return c / max(max(c.r, c.g), max(c.b, 1e-6)); }
 void main(){
   float u = vUv.x, v = vUv.y, q = v / ${f(1 - S.fade)} - uLoop, foot = 1.0 - smoothstep(0.0, ${f(S.pool)}, v), x = u * 0.5 / uCard.x;
@@ -74,18 +74,17 @@ void main(){
   vec2 s = (d - ${f(S.reach)} * (${f(S.sway)} * sin(2.0 * t + vec2(0.0, 2.1) + uSeed * 7.0) + ${f(S.curl)} * (n.ga - 0.5))) / (${f(S.strand)} * (1.0 + ${f(S.spread)} * g));
   s *= s;
   float a = exp2(-(${f(S.fallAcross)} * d * d + ${f(S.fallField)} * (1.0 - exp(-min(s.x, s.y))) + ${f(S.thinning)} * g + ${f(S.fallEnds)} * (smoothstep(${f(1 - S.fade - 0.1)}, 1.0, v) + 1.0 - smoothstep(0.0, ${f(S.fade)}, v)) + ${f(S.fallSide)} * smoothstep(0.5, 1.0, abs(u))));
-  gl_FragColor = vec4(${f(S.level)} * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), ${f(S.skyShare)})), a * uBright);
+  gl_FragColor = vec4(${f(S.level)} * topOne(mix(topOne(uSunCol), topOne(uHorizonLight), ${f(S.skyShare)})), a * uBright * clamp(vUv.z / ${f(S.seaFade)}, 0.0, 1.0));
 }`;
 
 /**
- * THE SEA'S CUT in plain numbers, line for line with `SHEET_VERT`, for the tests and the proofs: where a point of the unit
- * card (`x`, `y` from -0.5 to 0.5) stands in the world under the card's model, and its place on the pattern (0 the card's
- * foot, 1 its top). A point under the sea stands at the sea; one over it is not moved at all.
+ * THE SEA'S FADE in plain numbers, line for line with the two texts, for the tests and the proofs: the share of its light
+ * a point of the unit card (`x`, `y` from -0.5 to 0.5) keeps under the card's model, by its height over the sea (the
+ * world's level 0) in the card's own widths. None at the sea and under it, all of it from `seaFade` widths up.
  */
-export function wispPointAtSea(card: Matrix4, x: number, y: number): { at: Vector3; v: number } {
-  const at = new Vector3(x, y, 0).applyMatrix4(card), under = Math.max(-at.y, 0);
-  at.y += under;
-  return { at, v: y + 0.5 + under / new Vector3().setFromMatrixColumn(card, 1).length() };
+export function wispOverSea(card: Matrix4, x: number, y: number): number {
+  const over = new Vector3(x, y, 0).applyMatrix4(card).y / new Vector3().setFromMatrixColumn(card, 0).length();
+  return Math.min(Math.max(over / S.seaFade, 0), 1);
 }
 
 /** The frame's pillars: the objects the wisps stand in. */
