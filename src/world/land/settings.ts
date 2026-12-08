@@ -70,7 +70,9 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, b
  * the square of the distance over `bellTexels`, so the distance to the line's middle can be read back between texels with no
  * beads. As drawn a line's width is the screen's and not the texel's: whole within `linePx[0]` pixels of its middle, none
  * beyond `linePx[1]`, so it is as fine on a phone as on a desk. `tilt`: below the first upward part of the mesh's normal a
- * face is not a top, above the second it wholly is. `normalSpread`: the most texels the normal's picture is read along
+ * face is not a top, above the second it wholly is. `size`: the size of the country's own top's two pictures, texels, which
+ * is the size of the ground's reading (public/land/land.json, `country`; held to it by tests/land-door.test.ts): named here
+ * so their storage is made behind the preloader, before a file of the land is in. `normalSpread`: the most texels the normal's picture is read along
  * where the top lies flat to the eye (anisotropy).
  * The line carries its own steady pale light and is not lit as relief (the lead's ruling of 8:53 AM, Dec 6): `lineColour` is
  * that light as the display has it (linear, after the exposure, before the tone curve) and `lineShare` how far a line's
@@ -84,7 +86,7 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, b
  * half of the land on a phone at the low level's ratio 1, a white band for a third of the move to the Map (MEASURED:
  * brightest row 228 of 255, 42 of 852 rows over 200); at 2.4 (5.65 texels) it is gone there and at ratio 1.5 (162, none).
  */
-export const TOP_PICTURE = { bellTexels: 2.4, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, linePx: [0.45, 1.0], normalSpread: 8 } as const;
+export const TOP_PICTURE = { size: [2048, 1206], bellTexels: 2.4, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, linePx: [0.45, 1.0], normalSpread: 8 } as const;
 
 /**
  * THE EDGE OF NIGHT (kit/03-METHOD.md part 13; kit/sheets/map.md 4.6; src/world/land/night.ts): the share of its own colour
