@@ -146,7 +146,9 @@ describe('the small things: the later codes', () => {
       // The drops fall: four moments are not all alike, and once a period they stand as the cut has them (the row's places), as every row's things do.
       const under = made[2], lanes = (loop: number) => under.lanes!({ ...moment(loop), lane: loop });
       expect(new Set([0.05, 0.3, 0.55, 0.8].map((loop) => JSON.stringify(lanes(loop)))).size).toBeGreaterThan(1);
-      expect(lanes(0)).toEqual(lanes(1));
+      expect(lanes(0)).toEqual(lanes(1).map((pose) => ({ ...pose!, y: expect.closeTo(pose!.y, 9) })));
+      // The three drops are of the cut's three sizes, the middle one whole and the lowest.
+      expect([lanes(0).map((pose) => pose!.size), Math.min(...U.at.map((p) => p[1]))]).toEqual([[1, U.at[1][2], U.at[2][2]], U.at[0][1]]);
       // The table's caps (METHOD part 15): a small thing 1,200 triangles; an hour sculpture 2 draws, the sun and the joined cloud and drops. The list's 3 draws are over the table's 1: the flag says so.
       expect(made.reduce((sum, one) => sum + triangleCount(one.mesh()), 0)).toBeLessThanOrEqual(1200);
       expect(drawsOf(made)).toBe(where === 'ring' ? 2 : 3);

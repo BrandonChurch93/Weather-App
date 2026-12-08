@@ -297,7 +297,9 @@ describe('the small things: shapes', () => {
       expect([openEdges(under.mesh()), volume(under.mesh()) > 0], code).toEqual([0, true]);
       // The cut's moment, once a period (the loop's start is one): every thing whole at its own height, and a ball at its own place across (a flake within its sway).
       for (const loop of [0, 1 / (MOTION.loopBars * MOTION.beatsPerBar)]) for (const [n, pose] of at(loop).entries()) {
-        expect([pose!.size, pose!.y], `${code} ${n}`).toEqual([1, expect.closeTo(U.at[n][1], 6)]);
+        // (A tear's third number is its own size, in times the row's: the showers' three drops are the cut's three sizes; a rod's is its length.)
+        const times = (U.at[n] as readonly (number | string)[])[2];
+        expect([pose!.size, pose!.y], `${code} ${n}`).toEqual(['drop' in U && !('rod' in U.drop) && typeof times === 'number' ? times : 1, expect.closeTo(U.at[n][1], 6)]);
         // (A leaned drop has slid along its lean by then: heavy rain's rods, MOTION 4.5.)
         const slid = 'drop' in U && !('flake' in U) ? (Math.max(...U.at.map((place) => place[1])) - U.at[n][1]) * Math.tan(U.drop.lean) : 0;
         expect(Math.abs(pose!.x - U.at[n][0] - slid), `${code} ${n}`).toBeLessThanOrEqual('flake' in U ? FLAKE.sway : 1e-9);
