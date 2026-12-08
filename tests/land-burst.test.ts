@@ -2,11 +2,13 @@
 // it"; approved 09: a burst of fine violet points on the land by the cell's town, white at its middle). The specks are
 // the towns' own kind, drawn by the towns' own drawer; here: which specks, where the burst lies, and that the land's top
 // is read at a point of the stage as the mesh was laid.
-import { describe, expect, it } from 'vitest';
+import { type BufferAttribute, BufferGeometry, Matrix3, type Mesh, type Scene, Texture, type WebGLRenderer } from 'three';
+import { describe, expect, it, vi } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
-import { burstLook, burstPlace, burstSpecks } from '../src/world/land/burst';
+import { burstLook, burstPlace, burstSpecks, drawBurst, type BurstGround } from '../src/world/land/burst';
 import { buildLandMesh, landGrid } from '../src/world/land/index';
 import { MAP_CLOUDS, TOWNS } from '../src/world/land/settings';
+import { drawTowns, type TownsDrawn } from '../src/world/land/towns';
 import { baked, CITIES, fields, rectangle, testLay } from './land-shared';
 
 const B = MAP_CLOUDS.cell.burst;
@@ -88,6 +90,61 @@ describe('the burst under a cell', () => {
     expect(kept).toBeLessThan(B.specks);
     // No land at all: no speck, and the wide soft ones gone with them.
     expect(burstSpecks(width, B, { x: 0, z: 0, top: () => null }).specks.length).toBe(0);
+  });
+
+  it('a burst laid again holds the numbers a new one made at that place holds, in the buffers it was made with', () => {
+    const width = 0.63, room = B.specks + B.cores.length;
+    // A ground that slopes, with no land past x = 2.05: a burst about (2, -1) loses specks, one about (0.4, 0.3) none.
+    const ground = (x: number, z: number): BurstGround => ({ x, z, top: (bx, bz) => (bx > 2.05 ? null : 0.07 + 0.01 * bx - 0.02 * bz) });
+    const bodies = vi.spyOn(BufferGeometry.prototype, 'setIndex');
+    const light = new Texture(), uv = new Matrix3();
+    const whole = drawBurst(null, width, light, uv, ground(0.4, 0.3)), part = drawBurst(null, width, light, uv, ground(2, -1)), moved = drawBurst(null, width, light, uv, ground(0.4, 0.3));
+    const [wholeBody, partBody, movedBody] = bodies.mock.contexts as BufferGeometry[];
+    const numbers = (body: BufferGeometry, name: string, count: number): number[] => [...(body.getAttribute(name).array as Float32Array).subarray(0, count * 12)];
+    const same = (body: BufferGeometry, drawn: TownsDrawn, as: BufferGeometry, asDrawn: TownsDrawn): void => {
+      expect(drawn.specks).toBe(asDrawn.specks);
+      expect(drawn.triangles).toBe(asDrawn.triangles);
+      expect(body.drawRange.count).toBe(as.drawRange.count);
+      expect(body.drawRange.count).toBe(drawn.specks * 6);
+      for (const name of ['position', 'speck']) expect(numbers(body, name, drawn.specks)).toEqual(numbers(as, name, drawn.specks));
+    };
+    expect(whole.specks).toBe(room);
+    expect(part.specks).toBeGreaterThan(B.specks / 2);
+    expect(part.specks).toBeLessThan(B.specks);
+    // Every body holds room for the whole burst, however few of its specks lie on land.
+    for (const body of [wholeBody!, partBody!, movedBody!]) expect(body.getAttribute('position').count).toBe(room * 4);
+    const held = ['position', 'corner', 'speck'].map((name) => movedBody!.getAttribute(name) as BufferAttribute), versions = held.map((one) => one.version);
+    // Moved to where land is missing: the specks a new burst there has, and no more drawn than lie on land.
+    moved.fill(burstSpecks(width, B, ground(2, -1)));
+    same(movedBody!, moved, partBody!, part);
+    // And back: the whole burst again, none of the specks left out before missing.
+    moved.fill(burstSpecks(width, B, ground(0.4, 0.3)));
+    same(movedBody!, moved, wholeBody!, whole);
+    // The buffers are the ones it was made with: the two that changed are marked to be sent again, the corners' not; no body was made.
+    ['position', 'corner', 'speck'].forEach((name, i) => expect(movedBody!.getAttribute(name)).toBe(held[i]));
+    expect(held.map((one, i) => one.version - versions[i]!)).toEqual([2, 0, 2]);
+    expect(bodies.mock.calls.length).toBe(3);
+    bodies.mockRestore();
+  });
+
+  it('a burst with no speck on land is still handed to the card behind the cover, whole, once; one with no room is not', () => {
+    const width = 0.63, room = B.specks + B.cores.length;
+    // A card that writes down what it is asked to draw: no GL is needed to see the body handed over.
+    const drawn: Mesh[] = [];
+    const card = { getRenderTarget: () => null, setRenderTarget: () => undefined, render: (scene: Scene) => { drawn.push(scene.children[0] as Mesh); } } as unknown as WebGLRenderer;
+    const sea = drawBurst(card, width, new Texture(), new Matrix3(), { x: 0, z: 0, top: () => null });
+    expect(sea.specks).toBe(0);
+    expect(sea.warm()).toBe(true);
+    expect(drawn.length).toBe(1);
+    // The body handed over holds the whole burst's room in each buffer and draws none of it yet.
+    expect(drawn[0]!.geometry.getAttribute('position').count).toBe(room * 4);
+    expect(drawn[0]!.geometry.getIndex()!.count).toBe(room * 6);
+    expect(drawn[0]!.geometry.drawRange.count).toBe(0);
+    expect(sea.warm()).toBe(false);
+    expect(drawn.length).toBe(1);
+    // The towns' own body with no speck has no room: nothing is handed over.
+    expect(drawTowns(card, { towns: [], specks: new Float32Array(0), townOf: new Uint16Array(0) }, new Texture(), new Matrix3()).warm()).toBe(false);
+    expect(drawn.length).toBe(1);
   });
 
   it('the land\'s top at a point of the body is the top at the grid\'s point laid there', async () => {

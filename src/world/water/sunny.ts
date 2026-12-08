@@ -152,7 +152,7 @@ void main(){
  * The glitter's numbers for a frame: the direction from the eye to the ball, how far the ball is here (0: none),
  * the ball's foot on the sea, the ball's disc in slope (half its angle from the eye, times `wide`), the ray's fall
  * where the road ends, and a disc's share of its size. `ball` is the centre and the width of the part's box, null
- * where the frame has none; `here` how far the ball is here (its arrival), 0 to 1; `close` the camera's nearness
+ * where the frame has none; `here` how far the ball is here as glass (`glassHere`, ./stand.ts: a ball that forms or clouds over lights no road), 0 to 1; `close` the camera's nearness
  * (closeOf).
  */
 export function glitterRead(kind: string | null, close: number, eye: Vec3, ball: { centre: Vec3; widthM: number } | null, here: number): { toward: Vec3; here: number; foot: [number, number]; disc: number; end: number; size: number } {

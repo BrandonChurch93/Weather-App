@@ -799,14 +799,25 @@ export const WATER = {
   // 0.172, hot 0.214 and 0.150, rainbow's dusk 0.1001 and 0.0964; no run of words under 3 to 1 in the four.
   // `hue` (the lead's ruling of Dec 7, 6:47 PM MT: by day the Map's sea stood on a neutral grey, concrete beside
   // Now's slate blue): the light the knee keeps takes the hue of the sea's own deep colour (`uDeep`, the colour
-  // Now's sea is built on, so it follows the hour and is nothing at night). The first number: the deep colour is
+  // Now's sea is built on, so it follows the hour and is nothing at night). Its number: the deep colour is
   // scaled so that its green stands at this share of the grey it replaces; under 1, so the ground is never lighter
-  // and the words keep their ratio. The second: the hue's share is 1 less what the knee keeps, times this, 1 at
-  // most; a dusk's light is barely bent and keeps its own colour. It is Now's hue at the Map's lightness, not Now's
+  // and the words keep their ratio. `hueBy`, by layout: the hue's share is 1 less what the knee keeps, times this,
+  // 1 at most; a dusk's light is barely bent and keeps its own colour. iPhone's is its own (the lead's ruling of
+  // Dec 7, 10:11 PM MT): its steep light is the dimmer (`light`, above), so less of it is bent and at 2.4 its sea
+  // stood grey beside Desktop's and iPad's. MEASURED on iPhone's Map, the box x 40 to 340, y 150 to 220 CSS px,
+  // median sRGB at 2.4, 3.2 and 4: cloudy (102, 112, 133), (99, 112, 138), (97, 112, 142), blue over red 1.30,
+  // 1.39, 1.46; rain 1.28, 1.35, 1.43; Desktop's and iPad's read 1.46 and 1.49; no run of words under 3 to 1. It is Now's hue at the Map's lightness, not Now's
   // sea (a listed difference). MEASURED on Desktop's Map, the upper left box's median sRGB before and with it:
   // cloudy (115, 116, 120) and (99, 115, 146) beside Now's sea (73, 91, 118); hot (115, 108, 116) and
   // (103, 107, 135) beside (32, 45, 66). The twelve cases' lowest ratios rose or stood (cloudy 3.41 to 3.48).
-  steepCam: { fromDeg: 20, byDeg: 45, relief: { desktop: [3, 0.5, 10], ipad: [3, 0.5, 10], iphone: [3, 0.4, 7] } as Record<'desktop' | 'ipad' | 'iphone', [number, number, number]>, crossBy: { desktop: 2.6, ipad: 2.6, iphone: 4 }, crossDeg: 63, light: { desktop: [0.9, 1], ipad: [0.9, 1], iphone: [0.15, 0.6] } as Record<'desktop' | 'ipad' | 'iphone', [number, number]>, crossSoft: 1.5, sidePow: [10, 1.5] as [number, number], sharp: 1.5, sunLow: 0.05, sky: [0.5, 4] as [number, number], skyAt: 0.25, skyPow: 2, skyMost: 1, skyDeg: 25, knee: 0.55, hue: [0.9, 2.4] },
+  // The low read (the lead's ruling of Dec 8, 2:10 AM MT): `fromDeg` 16 and `byDeg` 30 (20 and 45 before). On the
+  // way from Now to the Map the camera has tilted to 21.12 deg at share 0.4 and to 30.00 at half the way (the same
+  // on the three sizes), and the sea stood near black under it until the light came in late. MEASURED on Desktop,
+  // the open sea's box (x 67 to 98 %, y 75 to 95 %) at share 0.4, luma of 255 before and with it: cloudy 14.7 and
+  // 62.5; the showcase day's dusk 13.8 and 20.8. 16 is the least the level cameras leave (the greatest rise a
+  // hand may turn, and 8 more: tests/water-steep-camera.test.ts); the Map at rest, at 60, is past both ends and
+  // does not move. At share 0.3 (12.96 deg) the gate is shut: that dark is carried, not chased.
+  steepCam: { fromDeg: 16, byDeg: 30, relief: { desktop: [3, 0.5, 10], ipad: [3, 0.5, 10], iphone: [3, 0.4, 7] } as Record<'desktop' | 'ipad' | 'iphone', [number, number, number]>, crossBy: { desktop: 2.6, ipad: 2.6, iphone: 4 }, crossDeg: 63, light: { desktop: [0.9, 1], ipad: [0.9, 1], iphone: [0.15, 0.6] } as Record<'desktop' | 'ipad' | 'iphone', [number, number]>, crossSoft: 1.5, sidePow: [10, 1.5] as [number, number], sharp: 1.5, sunLow: 0.05, sky: [0.5, 4] as [number, number], skyAt: 0.25, skyPow: 2, skyMost: 1, skyDeg: 25, knee: 0.55, hue: 0.9, hueBy: { desktop: 2.4, ipad: 2.4, iphone: 4 } as Record<'desktop' | 'ipad' | 'iphone', number> },
   // The night's dark band under the line (the lead, Dec 6, 4:47 and 5:11 AM MT: the band is the water's, under the
   // line only). The approved Clear Night has under its line a dark band about 30 rows deep, of 1584, and under it
   // a lighter band; ours had one flat field from the line down. Far water there reads the sky higher than its

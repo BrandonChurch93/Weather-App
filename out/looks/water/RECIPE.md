@@ -359,6 +359,20 @@ texels held still on the scene).
   by its green to a share under 1 of the grey it replaces: the ground is then never lighter and no ratio falls.
   MEASURED: two tints scaled lighter than the grey (the first two trials) cost up to 0.13 of the lowest ratio.
 - Do not: fit a blue of your own, or read Now's sea colour off a picture: the deep colour already follows the hour.
+- The hue's share is by layout (`WATER.steepCam.hueBy`, baked in each layout's text, no uniform): a layout whose
+  steep light is the dimmer (iPhone's `light`) has less of it bent by the knee, so the same share leaves its sea
+  grey beside the others. Fit the share, not the light: MEASURED on iPhone's Map under cloudy, blue over red in
+  the sea's box 1.30 at 2.4, 1.39 at 3.2, 1.46 at 4 (Desktop's and iPad's 1.46), lightness 0.1613 to 0.1605, and
+  no run of words under 3 to 1 at any. The far third of iPhone's sea stays grey at every share (the light there
+  is too weak for the knee to bend, and the hue goes by what the knee bends): a carried difference.
+- On the way to the Map (`WATER.steepCam.fromDeg`, `byDeg`: 16 and 30; the lead's ruling of Dec 8, 2:10 AM MT):
+  the steep light comes in with the camera's own pitch, and it came in late (20 and 45), so the sea stood near
+  black while the camera had tilted over it. The camera's pitch on the way from Now to the Map is 12.96, 21.12 and
+  30.00 deg at shares 0.3, 0.4 and 0.5 on every size. MEASURED on Desktop, the open sea's box at share 0.4, luma
+  of 255 before and with it: cloudy 14.7 and 62.5, the showcase day's dusk 13.8 and 20.8. 16 is the least a level
+  camera leaves (tests/water-steep-camera.test.ts); the Map at rest, at 60, is past both ends and does not move.
+  Carried: at share 0.3 the gate is shut and the sea is near black (12.9 under cloudy). A floor on the sky's fall
+  reaches it only under a bright sky and moves the Map at rest: tried in the lab, not taken.
 - Still unlike a picture: the Map's sea by day is Now's hue at the Map's lightness, not Now's sea, and the light
   falls evenly where the approved dusk falls from the upper left to the lower right. No approved Map by day exists
   to fit either to.
@@ -389,3 +403,36 @@ texels held still on the scene).
   move the long set's reads too (nothing gained, MEASURED).
 - Still unlike a picture: faint level ripples stay in the mid sea; they are the waves, not the grid.
 - Cost, MEASURED: see the head's report (under 100 B in the program; the same count of reads).
+
+## What lies in the sea across a change of kind (the glitter, the pans, the pads of slush)
+
+Written Dec 8, 2026, 12:58 AM MT, on the head that carries it (the lead's rulings of Dec 7, 11:29 PM, and Dec 8, 12:22 AM MT).
+
+- The kit's row (kit/spec/MOTION.md, "Kind to kind"), by the lead's reading: the sea state crosses over the whole
+  bar; the glitter is the image of its light's source and goes and comes with it; the pads lie under a fall and the
+  pans about a crystal, the kind's weather: the old lands in beats 1 and 2, the new begins on beat 3.
+- The stage's `opacity` alone is NOT how far a thing is there: it stays 1 while a thing forms, unforms or clouds
+  over. What the sea holds of a sculpture goes by `glassHere` (`src/world/water/stand.ts`): the fade times the
+  glass, 1 at rest. Read so, the glitter goes over the orb's own half beat and the pans as the crystal clouds over.
+- A fall says its own going and coming in two words (`bornStoppedBeats`, `bornStartedBeats`, the stage's): the
+  pads lie by them (`slushLies`, `STAND.fallBeats`, held equal to the stage's hold of a stopped fall by the test),
+  at nothing on the frame the stage lets the held fall go. The Map's live stop and start of the fall write the
+  same two words, so the pads follow them with no change of kind; on the way to the Map that share is times the
+  share by the land's rise (`afloat`, the world's), each going to nothing without a step.
+- MEASURED on the mover's frames, 60 a second, 240 a move (`tests/water-kind-cross.test.ts`): no share of the
+  three moves by more than 0.05 in a frame. Before: the glitter stepped at frames 60 and 121, the pans at 120, the
+  pads at 75 and 120. At rest every share is 1: no still at rest moves (proved by hash on the head).
+- THE SEA STATE BY KIND (the deep colour's times and the cosine the sky's share falls over, for `sunny`; the low
+  sky's read for `northern_lights`) moved whole on the one frame the word changes hands (frame 120 of 240; the near
+  sea on Desktop by 29.5 to 37.1 levels in that frame, MEASURED; the lead's fault of Dec 8, 1:03 AM MT). It is now
+  crossed by the air's own share between the two kinds (`acrossKinds` in `curtains.ts`, the motion's `kindFrom`,
+  `kindTo`, `kindShare`), in the two set lines of the pipeline; no shader text. A new number of the sea by kind goes
+  through `acrossKinds` the same way, never straight from `frame.air.kind`.
+- What is left on the picture, MEASURED Dec 8 on the head (Desktop Now, the two near-sea boxes, luma of 255 moved
+  on frame 120): sunny to cloudy 11.9 and 8.9, sunny to rain 4.2 and 0.6, cloudy to sunny 11.9 and 8.9; 1.0 or
+  less on every other frame read. It is not the sea's: the sky and the frame's light change whole on that frame
+  (the sky's box by 16.0, 13.2 and 14.8 there, 0.04 or less elsewhere) and the sea is their image. From cloudy to
+  northern_lights the boxes read the same with the cross and without it; the sky's box moves 83.7 and then 40.6.
+  The sea leads the sky by half a bar until the sky crosses: it is not chased here (D88: no second read of a sky).
+- NOT yet so: the deep's share by the kind's own air (`deepShare`, set with the frame's state) is held until the
+  sky's crossing is built, so that the deep is not built twice.

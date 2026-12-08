@@ -16,7 +16,7 @@ const NOT_TESTED = /^(world\.|[a-z_]+\.(sky|water)$|now\.plate\.|storm\.curtain$
 /** A piece with two makes: the layouts of each make. */
 const MAKES: { id: RegExp; makes: Layout[][] }[] = [
   { id: /^sun\.arch\./, makes: [['desktop', 'ipad'], ['iphone']] },
-  { id: /^storm\.sculpture\.\w+$/, makes: [['desktop', 'ipad'], ['iphone']] },
+  { id: /^storm\.sculpture\.(iphone\.)?\w+$/, makes: [['desktop', 'ipad'], ['iphone']] },
   { id: /^now\.ring\./, makes: [['ipad', 'iphone']] },
 ];
 

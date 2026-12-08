@@ -570,8 +570,16 @@ export const SNOW = {
    * in it); it may add one draw to a frame, where a layer stands on both sides of the box's front. `view`: the
    * stream is placed across what the eye sees and `margin` times it, no wider, so every fleck counts; `ends`: the
    * share of the section's width and height a fleck comes and goes over at its sides, its top and the water.
+   * `boxed`: the driven snow where the stage stands it in a box under a cloud (the Map; the lead's rulings of Dec 8,
+   * 2026, 12:22 AM MT, on the rain's lab sheet): it falls from the box's top to the box's floor at `dropDeg` under the
+   * level, in the world (on the Map's pitched view it reads about 19 degrees on screen), born across the upwind share
+   * of the top only, so no fleck passes the box's downwind end; `size`: a fleck's size there as a share of the open
+   * stream's (the kit's word for the Map's fall is fine, MOTION 8.2); `times`: the count by the snow's word (`count`,
+   * `smallPer`: 84 at moderate) so many times at a level. The open stream's `dropDeg` is not this one. No approved
+   * picture shows a driven fall under a cloud: the numbers are the lead's pick by eye, an assumption.
    */
   driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [10, 22] as const, count: { desktop: 1000, ipad: 400, iphone: 112 }, levelCount: { desktop: { high: 1, medium: 0.7, low: 0.4 }, ipad: { high: 1, medium: 0.5, low: 0.1 }, iphone: { high: 1, medium: 0.5, low: 0.35 } }, view: { margin: 1.1, ends: 0.04 }, passes: ['glass'] as readonly string[], nearPass: 'front' as const, sizeM: [0.008, 0.024] as const, wide: 0.4, blunt: 3.5, sides: 12,
+    boxed: { dropDeg: 35, size: 0.277, times: { high: 2, medium: 2, low: 1 } },
     layers: { atM: [0.7, 1.1, 1.7, 2.6, 4.5, 9] as const, share: [0.02, 0.05, 0.22, 0.3, 0.25, 0.16] as const, deep: 0.2,
       sharp: [1.2, 1.3, 1.6, 1.6, 1.5, 1.5] as const, opacity: [0.5, 0.65, 0.85, 0.85, 0.7, 0.6] as const, blurM: [0.008, 0.004, 0.0015, 0.0015, 0.003, 0.008] as const, streak: [0.25, 0.3, 0.35, 0.35, 0.25, 0.15] as const, bright: 0.5 } },
   /**
@@ -674,4 +682,31 @@ export const EMBERS = {
   lifeS: [1, 3] as const, riseMS: [0.32, 0.6] as const, driftMS: 0.5, stride: 0.618, bornOver: 0.2,
   wander: { m: 0.04, hz: 0.6, deep: 1.7 }, flicker: { share: 0.4, hz: 5 }, dieShare: 0.3,
   sunM: 0.046, perMm: 0.0085, edgeCoverPx: 2.5, passes: ['glass'] as const,
+};
+
+/**
+ * The pillars' bubbles (the part of this name, This Week: kit/spec/MOTION.md 7.4, "Bubbles rise inside each pillar",
+ * "A bubble climbs in 3 beats"; approved 03: fine bright specks, thick along both walls and into the dome, of unequal
+ * light, warm by the lit wall and less warm by the other). Each is one small soft round of light drawn after the
+ * glass, lit by light() alone. `of`: the part whose staged objects hold them (the stage's pillars: the specks have no
+ * object of their own and go wherever a pillar goes). `perM`: specks for a metre of a pillar's height (a taller day
+ * holds more); `pool`: the seeded slots a pillar reads, `most`: the specks the one buffer holds; `reducedK`: the share
+ * of them under reduced motion (the tube's "Bubbles at half count", MOTION 7.3, read for the pillars as well).
+ * `climbBeats`: the beats of one climb, foot to the dome's crown; a slot is born as many times a loop as whole climbs
+ * fit in it, so the loop closes. `slow`: how the climb slows toward the crown (1: even; higher: the specks gather
+ * under it). `wall`: how the specks crowd to the wall of the round section (2: even over the section; higher: to the
+ * wall), `inner`: the wall's own radius as a share of the pillar's; `rim`: how they crowd round it to the two walls
+ * the eye sees (1: even round the pillar; higher: into its left and right rims, few across its face); `soft`: the
+ * width of a speck's soft round fall, in its own widths. `sizeM`: a speck's width, least to most, `light`: its light,
+ * faintest to brightest, by the same seed (the larger the brighter) and `skew`: how far that seed leans to the small
+ * and faint. `ends`: the share of the climb over which it comes and goes. `stride`, `pillar`: the golden steps that
+ * part one birth from the next and one pillar from its neighbour. `key`: the share of light()'s sun a speck gives
+ * back where it stands to the sun's side of its pillar; `fill`, `far`: on the other side, the share of light()'s
+ * zenith and the share of that sun's share (warm too, only less). `lift`: how far toward the eye a speck is drawn, in
+ * pillar's widths, so it clears its own pillar's glass and is still hidden by what stands nearer.
+ */
+export const BUBBLES = {
+  perM: 3200, pool: 1320, most: 7000, reducedK: 0.5, slots: { crownShare: 0.05, areaM: [1, 1] },
+  climbBeats: 3, slow: 1.3, wall: 12, inner: 0.96, rim: 8, soft: 2, sizeM: [0.0005, 0.0012] as const, light: [0.08, 1] as const, skew: 5,
+  ends: 0.08, stride: 0.618, pillar: 0.381, fill: 80, key: 5, far: 0.4, lift: 1.2, pass: 'front', of: 'pillars',
 };

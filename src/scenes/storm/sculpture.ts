@@ -7,13 +7,13 @@ import type { AppConfig, Layout } from '../../core/config';
 import type { Vec3, WorldObject } from '../../core/frame';
 import { cameraConfig, onLayout } from '../camera';
 import { box } from '../shared';
-import { ROD_WIDTH_M, SCULPTURE_BOXES, SCULPTURE_DEPTH_SHARE, SLAB_TOP_M } from './settings';
+import { ROD_WIDTH_M, SCULPTURE_BOXES, SCULPTURE_DEPTH_SHARE, SCULPTURE_ID, SLAB_TOP_M } from './settings';
 
 const UNIT = 'storm';
 
 /**
  * The sculpture's three boxes of the one part, top to bottom (the lead's ruling c): the anvil, the tower, the base disc.
- * Desktop and iPad share the make; iPhone has its own (the lead's ruling 4 of 7:35 AM MT). On the sculpture's axis.
+ * Desktop and iPad share the make; iPhone has its own (the lead's ruling 4 of 7:35 AM MT), named apart (`SCULPTURE_ID`). On the sculpture's axis.
  */
 export function stormSculpture(config: AppConfig, layout: Layout): WorldObject[] {
   const hero = cameraConfig(config).heroes.storm;
@@ -23,7 +23,7 @@ export function stormSculpture(config: AppConfig, layout: Layout): WorldObject[]
   for (const one of SCULPTURE_BOXES[layout]) {
     const tall = hero.heightM * one.heightShare;
     const wide = width * one.widthShare;
-    objects.push(box(UNIT, `storm.sculpture.${one.name}`, 'storm-sculpture', [0, top - tall / 2, 0], [wide, tall, wide * SCULPTURE_DEPTH_SHARE], { phase: 0, piece: one.name }));
+    objects.push(box(UNIT, `${SCULPTURE_ID[layout]}.${one.name}`, 'storm-sculpture', [0, top - tall / 2, 0], [wide, tall, wide * SCULPTURE_DEPTH_SHARE], { phase: 0, piece: one.name }));
     top -= tall;
   }
   return objects;
