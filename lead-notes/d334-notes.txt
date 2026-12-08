@@ -1468,3 +1468,24 @@ RULINGS SENT (four mails):
 - FRAME: one question by reading, no build: what the page has asked when the cover is first painted; why Maps and Storms lists hold the whole land before the first frame against ARCHITECTURE line 69; what the visitor would see and save if the cover ended on the lands first body.
 KIT ROUND D334, NEW ROW: METHOD line 365 (first paint 2.5 MB; all by the preloaders end) against ARCHITECTURE line 69 (the maps relief after the first frame, in slices): say which mark is which, and what Maps and Storms covers wait for.
 OWED BY ME: my word to the stage on taking out the driven-fall condition; the unopened sheets; a reply to the small icons 8:02 (none asked).
+
+==== 8:16 AM MT, Dec 8: mails of 8:10 to 8:14, takes 115 to 117, mails sent 8:14 and 8:16 ====
+RECEIVED:
+- Water 8:10 (HIGH): the crowns light is pushed: agent/water 39e13491 = gated ce8815a9 plus a merge of main 3acdff0b (16 files of out/status). ce8815a9 = take 110 (b59abe8f) plus six files (shaders.ts CROWN_FRAG uLand, pipeline.ts one entry uLand: rainOwn.uLand, tests/world-rain-gate.test.ts one line with the worlds yes, tests/water-crown-close.test.ts a new case, PARTS.json, RECIPE.md). Gate 07:23:17 to 08:08:25: plus 16 B as sent (ceiling 60), plus 42 as written; 5 of 5 stills equal by hash; the whole compile set exit 0, 16 pages, 2,174 programs, 0 failed, 1,762 s; 174 files, 1,979 passed; red first. Not run: the whole npm run test and determinism (as ruled). Its answer to my 6:47 question: nothing of its ended at 06:36:30 to 06:36:50.
+- Water 8:12: THE PLATFORMS LINE: this agents turn failed, response blocked by a filter. I mailed it at 8:14 to carry on from its LEFT item 1.
+- Stage 8:13 (HIGH, state only): Hot and Cold taken; the pillars second cell written and queued under the lock (12 stills, lab only, on 011089b3); its lock order to about 8:33 and after; the close views run lost its browser at 7:52:05 (exit 0, signal null, 143.4 s after launch, free memory 7,087 of 7,957 MB), one retry taken; the tools line asi_exec stopped background processes came on two commands that started nothing: what it stops UNKNOWN; Places lab stills ended 7:55:04 on the OLD tree c57d798d.
+- Frame 8:14 (HIGH): the key under the cover. RED FIRST on 997d4fbc: tests/opening-tap.mjs exit 1 in 470 s, 12 FAILED, 52 ok: one key under the cover ends the opening before any frame and the page is shown with no opening. The mend: src/app/main.tsx, 7 lines in, 1 out: one capture listener on keydown and pointerdown stops the event while the cover stands. After: tsc 0, build 0, opening-tap exit 0, 0 FAILED, 64 ok; its rows 28 files, 281 passed. Pair: plus 59 B as sent (ceiling 100), plus 140 as written. Gates price about 66 minutes, or 36 without frame-checks whole. The address mend still owed and unwritten.
+
+MEASURED BY ME (8:14):
+- Quick check 225 on take 115 (aff97476): green, START 08:02:48, END 08:13:14, TSC 0, VITEST 0, node 44 of 44.
+- TAKE 116 STANDS: the worlds 31c4585b over take 115: tree 6849a68e, PUSHED 08:13:49, the page 591,744 B as sent, room 22,656 B of 614,400 (take 115: 591,487; plus 257 where the worlds pairs said plus 240, plus 4, minus 5).
+- The waters head 39e13491, pre-queue checks: 9 commits not in the tree or main, 0 bad trailers, 0 kit or references files, 22 files against the merge base (16 under out/status, 6 others), a clean merge over take 115 with the worlds head. QUEUED AS TAKE 117 (chain pid 1093): waits for CHAIN116_END (quick check 226), then quick check 227 with tests/water-crown-close.test.ts and tests/world-rain-gate.test.ts.
+- Remote at 8:14: main f49dbcda, lead/tree34 6849a68e.
+
+MAILS SENT:
+- WATER 8:14: carry on after the failed turn; the crowns light queued as take 117 if my checks are clean (they were); the crown tables one line: the rain merges by hand as the second to land; next the pads of slush, then offer 2s lab pair.
+- FRAME 8:16: take 116 stands, read the nine cells again; the keys head YES, two commits, on 6849a68e or newer; THE SHORTER GATE (about 36 minutes), frame-checks whole written as NOT RUN; one more asserted line (after the cover a key and a pointer reach the page); ONE TERM: under the cover the browsers own keys still work (no preventDefault on every key); the address mend stays out.
+- WORLD 8:16: take 116 stands, plus 257 measured on the tree; go on with As scratch.
+- LAND 8:16 (low): take 116 stands; cut the dome-plates head from it if its gate has not begun.
+- STAGE 8:16 (low): take 116 stands; the pillars cell with its grid of 12 yes; nothing else to rule.
+OWED BY ME: tell the rain when take 117 stands; mail the family nothing more until its report; the stages driven-fall condition; the unopened sheets; kit round D334.
