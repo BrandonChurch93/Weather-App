@@ -48,7 +48,13 @@ export const RAIN = {
   // Storm's box (0.036 m high) and is a short dash under the Map's cloud (a box 0.37 m high, seen from far). So every
   // drop of a box higher than the first number, in metres, draws a run of water behind it as long as the second
   // number's share of the height past it, by the eased share; a box no higher (the Storm's) draws as it did.
-  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.1, 0.65] },
+  // The first number stands just over the Storm's box, and the run is the whole height past it (the lead's ruling of
+  // Dec 7, 2026, 6:37 PM MT, on the lab cell beside approved 09: a fine upright curtain of hairs from the cloud's
+  // base, each from the base to its drop). `far`: the same high box is seen from far, and the picture's hairs there
+  // are finer and stand closer than ours: `fine`, the share of the floor's width its marks are drawn at, by the
+  // eased share; `wide`, the share of the width under what it hangs from that its drops are born across (0.75 of
+  // `under`: 0.6 of the cloud's width), so the same drops stand closer and none more is drawn.
+  box: { states: 'gapM', share: 'boxed', under: 0.8, meetM: 0.001, own: [23.1, 0.37], run: [0.04, 1.0], far: { fine: 0.6, wide: 0.75 } },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
@@ -63,8 +69,10 @@ export const RAIN = {
   // The lean (kit/spec/MOTION.md 2.3, Lean of rain; 3.6; 3.0): it comes from the frame's wind and the camera's
   // heading by the law in ./lean.ts, never fitted to a picture. The wind at the sculpture as a share of the reading's
   // wind (3.6: 9 mph is 2.7 m/s at the sculpture), the terminal speed of a drop of D mm in still air as
-  // a - b * exp(-c * D) m/s (2.2), the wind under which nothing leans (3.0), and the cap in degrees (2.3).
-  windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanMostDeg: 60,
+  // a - b * exp(-c * D) m/s (2.2), the wind under which nothing leans (3.0), the wind from which the lean is the
+  // law's whole (between the two it comes in by a smooth step, so no drop snaps upright where the wind crosses the
+  // calm: the lead's ruling of Dec 7, 2026, 9:15 PM MT), and the cap in degrees (2.3).
+  windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanWholeMph: 5, leanMostDeg: 60,
   // MOTION 2.1, iPhone: the kit leaves the phone's count open (Q11 of the rainbow sheet: UNKNOWN, starting at half
   // of Desktop's, set by what the phone can hold) and the picture shows a curtain, so the count is set by the
   // picture as far as cost allows (the lead's order, piece 7): this share of Desktop's marks. Only the drops in

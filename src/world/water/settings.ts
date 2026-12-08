@@ -274,18 +274,20 @@ export const WATER = {
   // (the sky changes with height), so every wave that shows is a level band the width of the frame, whatever the
   // wind: the lead's eye on iPhone, "long level pink streaks on a flat dark sheet, where the picture is a heaving
   // swell with short crests and dark hollows". The picture's sea is drawn as from higher up, where a face turned
-  // across the view shows too. `crestAcross`: the share of a face's turn across the view, toward the sun's side,
-  // that is read as a turn away from the eye, by layout; so the waves that run across the view show, slanted on
-  // the screen, and cut the level bands into short crests. Not a law of light: FITTED to approved iPhone 01 Now
-  // (tests/water-measure.mjs, nearLeft and nearRight). 0 is the plain mirror.
+  // across the view shows too. `crestAcross`: the share of a face's turn across the view that is read as a turn
+  // away from the eye, by layout; so the waves that run across the view show, slanted on the screen, and cut the
+  // level bands into short crests. Not a law of light: FITTED to approved iPhone 01 Now (tests/water-measure.mjs,
+  // nearLeft and nearRight). 0 is the plain mirror.
+  // The side of the turn is the waves' own (`crestSide` in ../pipeline.ts: one sign, made once from the heading the
+  // wave list runs toward, the same over the whole screen and under every kind). Until Dec 7 it was the sun's side.
+  // Fault 166 (the lead, Dec 6, 10:58 PM MT; the sky's find): a straight upright step under the dial on iPad and
+  // iPhone, about 50 levels, where the sun's side changed at the column under the sun's bearing; mended then by a
+  // turn through nothing over 2 degrees. THE FAN (the lead, Dec 7; rays from the dial toward the eye on iPhone and
+  // iPad): on the side where the turn ran against the waves' own run the two turns cancelled and the crests smeared
+  // into rays; under rainbow the sun stands left and all was well, under the noon kinds it stands behind the camera
+  // and the right half was a fan. MEASURED (iPhone Now, frame 240): fog with the turn forced left, the fan gone;
+  // rainbow with it forced right, the fan there. A side taken from the sun is right under one sun only.
   crestAcross: { desktop: 0, ipad: 0.6, iphone: 1.0 },
-  // Fault 166 (the lead, Dec 6, 10:58 PM MT; the sky's find): a straight upright step in the sea under the dial on
-  // iPad and iPhone, about 50 levels. The cause: "toward the sun's side" flipped at once at the column under the
-  // sun's bearing, so the crests leaned one way left of it and the other way right of it. `crestTurnDeg`: the side
-  // turns through nothing over this many degrees each way of the sun's bearing (and of the bearing opposite it);
-  // outside that strip it is whole, as it was, and the sea's bytes are the same. In the strip's middle the crests
-  // lie level, as with `crestAcross` 0.
-  crestTurnDeg: 2,
   // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
   // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
   // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the
@@ -464,6 +466,16 @@ export const WATER = {
   // D162: Desktop's chop now lies in the long set too (gain 2.7), so it takes two reads of each set where it took
   // one of the long and three of the fine: the same four reads a pixel.
   footTaps: { desktop: [2, 2], ipad: [2, 2], iphone: [4, 4] },
+  // Fault 153: with four reads the fine set's inner two and outer two stand this many texels of the level read
+  // apart across the view. The level's own grid showed as a lattice of dots in the mid sea of iPhone (fog at noon
+  // most plainly): the waves that are left near a level's limit, softened along the view and not across it. With
+  // two reads both sides are 0, so the shader keeps the old read there (`#if FOOTB > 2`): Desktop and iPad stay
+  // as they were, to the bit, and compile the old text, so they pay nothing by construction. (A frame's time
+  // cannot settle it: two alternated pairs at 2816x1584 stood 1.0 percent apart without the switch and 1.2
+  // percent apart with it, on text that is the same. The switch costs 29 B of the program, MEASURED.)
+  // MEASURED on iPhone, fog at noon, frame 240, the band of 4 to 12 px in the mid sea: its highest peak over its
+  // median 15 before, 2 at 1.5; 4 at 1 and at 2, 15 again at 3.
+  footAcross: 1.5,
   mirrorScale: { desktop: 0.5, ipad: 0.5, iphone: 1 / 3 }, // METHOD 16
   // kit/FAULTS.md 74, the stepped image under the plates. By two trials on Desktop 01 (Dec 5, 10:08 PM MT): the
   // mirror at full size looks the same as at half; with the push off the disc and its lines repeat clean. So the
@@ -785,7 +797,16 @@ export const WATER = {
   // light is well under the knee and passes nearly whole, a noon's is bent to about the knee. No hour, no kind.
   // MEASURED on Desktop's Map, the upper left box before and with it: cloudy 0.301 and 0.172, rain 0.284 and
   // 0.172, hot 0.214 and 0.150, rainbow's dusk 0.1001 and 0.0964; no run of words under 3 to 1 in the four.
-  steepCam: { fromDeg: 20, byDeg: 45, relief: { desktop: [3, 0.5, 10], ipad: [3, 0.5, 10], iphone: [3, 0.4, 7] } as Record<'desktop' | 'ipad' | 'iphone', [number, number, number]>, crossBy: { desktop: 2.6, ipad: 2.6, iphone: 4 }, crossDeg: 63, light: { desktop: [0.9, 1], ipad: [0.9, 1], iphone: [0.15, 0.6] } as Record<'desktop' | 'ipad' | 'iphone', [number, number]>, crossSoft: 1.5, sidePow: [10, 1.5] as [number, number], sharp: 1.5, sunLow: 0.05, sky: [0.5, 4] as [number, number], skyAt: 0.25, skyPow: 2, skyMost: 1, skyDeg: 25, knee: 0.55 },
+  // `hue` (the lead's ruling of Dec 7, 6:47 PM MT: by day the Map's sea stood on a neutral grey, concrete beside
+  // Now's slate blue): the light the knee keeps takes the hue of the sea's own deep colour (`uDeep`, the colour
+  // Now's sea is built on, so it follows the hour and is nothing at night). The first number: the deep colour is
+  // scaled so that its green stands at this share of the grey it replaces; under 1, so the ground is never lighter
+  // and the words keep their ratio. The second: the hue's share is 1 less what the knee keeps, times this, 1 at
+  // most; a dusk's light is barely bent and keeps its own colour. It is Now's hue at the Map's lightness, not Now's
+  // sea (a listed difference). MEASURED on Desktop's Map, the upper left box's median sRGB before and with it:
+  // cloudy (115, 116, 120) and (99, 115, 146) beside Now's sea (73, 91, 118); hot (115, 108, 116) and
+  // (103, 107, 135) beside (32, 45, 66). The twelve cases' lowest ratios rose or stood (cloudy 3.41 to 3.48).
+  steepCam: { fromDeg: 20, byDeg: 45, relief: { desktop: [3, 0.5, 10], ipad: [3, 0.5, 10], iphone: [3, 0.4, 7] } as Record<'desktop' | 'ipad' | 'iphone', [number, number, number]>, crossBy: { desktop: 2.6, ipad: 2.6, iphone: 4 }, crossDeg: 63, light: { desktop: [0.9, 1], ipad: [0.9, 1], iphone: [0.15, 0.6] } as Record<'desktop' | 'ipad' | 'iphone', [number, number]>, crossSoft: 1.5, sidePow: [10, 1.5] as [number, number], sharp: 1.5, sunLow: 0.05, sky: [0.5, 4] as [number, number], skyAt: 0.25, skyPow: 2, skyMost: 1, skyDeg: 25, knee: 0.55, hue: [0.9, 2.4] },
   // The night's dark band under the line (the lead, Dec 6, 4:47 and 5:11 AM MT: the band is the water's, under the
   // line only). The approved Clear Night has under its line a dark band about 30 rows deep, of 1584, and under it
   // a lighter band; ours had one flat field from the line down. Far water there reads the sky higher than its

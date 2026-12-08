@@ -2,20 +2,20 @@
 // the frame's motion time, the loop closed, each icon from its own seeded start, and the seam: a box given in CSS px
 // is drawn where the frame's camera sees that box.
 import { describe, expect, it } from 'vitest';
-import { Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import type { WorldFrame } from '../src/core/frame';
 import { MOTION } from '../src/world/shared/motion';
 import { builtParts, cameraOf } from '../src/world';
-import { boxInView, boxesOf, enterNear, markDress, piecesOf, type Moment } from '../src/world/small';
+import { boxInView, boxesOf, enterNear, markDress, piecesOf, sightLean, type Moment } from '../src/world/small';
 import { nearUniforms, setNear } from '../src/world/light/bodies';
 import { NEAR } from '../src/world/light/settings';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, needleDeg, needleSwingDeg, onceALoop, ribbonPasses, runnerTurn, starSwell, startOf, swellsALoop, tearAt } from '../src/world/small/motion';
-import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, GLEAM, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, REDUCED, RING, RING_PART_NAME, STARS, SUNSET, TEAR } from '../src/world/small/settings';
+import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, HAZE, GLEAM, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, REDUCED, RING, RING_PART_NAME, STARS, SUNSET, TEAR } from '../src/world/small/settings';
 import { DROPS } from '../src/world/family/settings';
 import { staged } from './camera-shared';
 
 const SPAN = 0.02;
-const near = (v: number) => Math.round(v * 1e9) / 1e9;
+const near = (v: number) => Math.round(v * 1e9) / 1e9 + 0; // + 0: a rest that rounds to -0 (a bar whose own place is 0, I28's) is the rest 0
 // Where every piece of an icon stands at an instant, with the lights its bodies hold and the places of the pieces of a one-draw mesh: all that moves.
 const poses = (code: string, px: number, loop: number, windMph: number | null = 9, reduced = false) => piecesOf(code, SPAN, 'small', px)!.map((piece) => {
   const moment: Moment = { loop, px, windMph, reduced }, row = (p: { x: number; y: number; z: number; turn: number; size: number } | null) => p && [near(p.x), near(p.y), near(p.z), near(p.turn), near(p.size)];
@@ -121,6 +121,20 @@ describe('the small things: motion', () => {
       expect(high).toBeLessThanOrEqual(0);
       expect(swing).toBeCloseTo(needleSwingDeg(px), 2);
     }
+  });
+  it('a code on the sight line (settings: ON_SIGHT) keeps its depth behind its own middle: the haze\'s bars, set before the sun, are seen on the Desktop\'s list within 1 px of the still of their place on the cut', () => {
+    // The list's fourth hour on Desktop Now: the box of the still's (2240, 444) to (2300, 514), in CSS px.
+    const frame = staged('/', 'desktop'), camera = cameraOf(frame), rect = { x: 1120, y: 222, width: 30, height: 35 }, seen = boxInView(frame, rect, 'I28');
+    const base = new Matrix4().copy(camera.matrixWorld).setPosition(new Vector3(...seen.view).applyMatrix4(camera.matrixWorld));
+    // Where a piece that stands HAZE.before of the span before the icon's middle is seen, CSS px from the box's middle.
+    const off = (lean: readonly number[]): number => {
+      const p = new Vector3(lean[0] * HAZE.before, lean[1] * HAZE.before, HAZE.before * seen.spanM).applyMatrix4(base).project(camera);
+      return Math.hypot(((p.x + 1) / 2) * frame.format.width - rect.x - rect.width / 2, ((1 - p.y) / 2) * frame.format.height - rect.y - rect.height / 2);
+    };
+    expect(off(sightLean('I28', base.elements, camera.matrixWorld.elements, seen.spanM))).toBeLessThan(0.5);
+    // With no lean it stands over 2 CSS px off (6.4 px of the still, MEASURED Dec 7, 2026, 9:06 PM MT), and a code not named leans by nothing.
+    expect(off([0, 0])).toBeGreaterThan(2);
+    expect(Math.hypot(...sightLean('I12', base.elements, camera.matrixWorld.elements, seen.spanM))).toBe(0);
   });
   it('a box given in CSS px is drawn where the camera sees that box', () => {
     for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
