@@ -14,7 +14,7 @@ export const TORNADO = {
   // and the turns the masses wind round the axis from the water to the cloud; how far the top stands to the side of the
   // foot, a share of the height (the draw leans the masses, not the card); its card's width and height, shares of the
   // box's (wider and higher than the masses, so none is cut at its edge; the cloud hides what stands over the box).
-  funnel: { foot: 0.15, waist: 0.2, top: 0.55, waistAt: 0.35, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [2.8, 1.2] },
+  funnel: { foot: 0.225, waist: 0.23, top: 0.29, waistAt: 0.35, turns: 2, masses: 32, soft: 0.6, off: 0.35, wind: 1.5, lean: 0.27, card: [2.8, 1.2] },
   // The spiral: its radius, a share of the cloud's height, and how many times as wide as high it lies; two arms of
   // masses: a mass's step of turn in radians, the first one's distance from the middle and the step of it, its soft
   // radius and the step of that, shares of the radius; the heart's masses at the middle, how many and their soft radius
@@ -24,7 +24,7 @@ export const TORNADO = {
   // the sun's share and the fill's shares of the zenith's, the horizon's and the sea's light (as ./back.ts names them).
   // The spiral's masses carry no noise: it turns half a turn a loop, and only its two like arms close that. `tint` is
   // what the arms keep of the light by colour; `thinBright` under nought darkens a thin mass, so the arms end soft.
-  air: { sigmaPerM: 160, tileM: 0.02, noise: 0.6, cover: 0.97, bright: 0.1, sun: 0.2, fill: [0.5, 3, 0], thinBright: 4 },
+  air: { sigmaPerM: 160, tileM: 0.02, noise: 0.6, cover: 0.97, bright: 0.018, sun: 0.2, fill: [0.5, 3, 0], thinBright: 0 },
   arms: { sigmaPerM: 22, tileM: 0.03, noise: 0, cover: 0.97, bright: 30, sun: 0.1, sunEven: 1, fill: [3, 0, 0], thinBright: -0.95, tint: [1, 0.6, 0.68] },
 } as const;
 
