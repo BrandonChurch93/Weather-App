@@ -196,6 +196,9 @@ export const NIGHT_CLOUD = {
   // (`glass.lightShare` 0.6 to 0.35). SEEN at the row's size and at 3x, four trials: a small step toward one broad band. STILL NOT THE PICTURE'S: a flat pale band round an empty dark inside, no darker inner
   // edge, no specks, and the moon is still seen first. A white body in the cloud read as fog (frosted) in two trials and is not taken.
   clear: { coverShare: 0.08, opacity: 0.5, tube: { amountTimes: 2, widthTimes: 3, smallWidthTimes: 1.5, bandShare: 0.5, joinTimes: 1.5 }, sheen: 1.5 },
+  /** I09's clear cloud keeps the wall it was fitted with: the day cloud's rim, glint and tube as they stood before the ruling of Dec 8, 2026, 2:58 PM MT, held whole here (`clear.tube` is times these).
+   * NOT DRAWN with the day cloud's new wall: a lab cell beside its picture first. */
+  wall: { rim: 90, rimThin: 10, glint: { gain: 120, tight: 60 }, tube: { inShare: 0.3, amount: 0.6, smallAmount: 0.9, wideShare: 0.02, bandShare: 0.45, widthShare: 0.032, smallWidthShare: 0.04, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 } },
   /** The moon as glass by the dress the family has (the same ruling, 2: "the dome mirrored on it, a thin bright rim, the body pale and clear, not white"): `lightShare` of I06's own light within
    * (at 1 a flat white cut-out at dusk and a halo outside the body at night; at 0.25 a grey stone); `blur`: how little of the picture behind it the body keeps (I06's is 0.4); `rim`: the outline's
    * bright line (I06's is 10); `sheen`: the dome's mirror image on its face, times Fresnel's own; `tubeAmount`: the clear rim's inner line (I06's is 4). By eye in four rounds of LAB stills at dusk and
@@ -848,9 +851,12 @@ export const CLOUD = {
   // The lead's order of Dec 5, 2026, 10:18 PM MT, item 1 (the cloud as clear glass: the sea and sky through its thin parts, the outline one thin bright line, no halo outside it): the mass covers less and is thinner and smaller in its lobes (`milk.cover` 0.9 to 0.55,
   // `milk.depthAcross` 2.2 to 1.3, `milk.softShare` 0.95 to 0.82, `milk.smokeCover` 0.98 to 0.9) and brighter for what is left (`milk.bright` 4.1 to 7.0); the band under the line down and the line thinner (`tube.bandShare` 1 to 0.45,
   // `tube.widthShare` 0.03 to 0.022); `rimThin` 9 back to 10 (at 9 a faint halo stood outside the outline upper left). The glints are NOT made: the small solid glass has no setting for one and a glass line is agreed before a push.
-  rim: 90, rimThin: 10,
+  // The lead's ruling of Dec 8, 2026, 2:58 PM MT (sheet 73, cell U4, by the tools' ruler on Desktop at frame 600; the picture's wall is 10 | 10 px on TODAY and TUE, the tree's was 6 | 9 and 6 | 7,
+  // U4's 10 | 12 and 10 | 10): the outline's own line lower and broader (`rim` 90 to 50, `rimThin` 10 to 4) and the glint all but out (`glint` 120, 60 to 10, 8), so the wall is the tube's band and not a white wire.
+  // STILL NOT THE PICTURE'S: a drawn double line, not glass; matte, no gloss; the right wall our dimmest (150 137 126 for the picture's 220 200 191; `tube.sunShare` at 2.5 and 5 burnt the left and did not move it).
+  rim: 50, rimThin: 4,
   /** The cloud's own glint at the medium scale (the lead's seventh order, item 5: a white haze stood past the left outline of TODAY's and MON's clouds on Desktop and iPad; iPhone's was mended by `SMALL_GLASS.glintSmall`): the sun of light() mirrored on the cloud's outer face fed the bloom past the outline, so the cloud takes the small scale's gain. MEASURED in the report. */
-  glint: { gain: 120, tight: 60 },
+  glint: { gain: 10, tight: 8 },
   /** The clear rim as a tube (icons/platform I12: an outer bright line, a dark gap, an inner line about 40 px of 818 in): the inner line's place and width as shares of a lobe's radius, and its amount in the rim's own measure; `bandShare`: the share of that line the band between the two lines keeps, so the tube reads as one bright rim at the row's size (the lead's D145). Starting numbers, by eye.
    * The lead's D178 (the rim as pale glass at the picture's widths, no empty ring lobe): `widthShare` is the rim's one
    * width as a share of the cloud's width (I12: 0.054 left, 0.068 right, 0.059 top, 0.024 foot), so the hollow is every
@@ -863,7 +869,12 @@ export const CLOUD = {
   // The lead's order of Dec 5, 2026, 10:52 PM MT, item 5 (iPhone's clouds take the same fine line as on Desktop): at 48 CSS px and under the line is two px wide and the light grade reads no picture behind it, so the line was lost;
   // the small scale has its own amount and width (`smallAmount`, `smallWidthShare`). By eye on iPhone's row at full size.
   // The lead's order eight, item 3 ("an outline with a faint grey mist and no body; the picture's a glass body with lit white heads inside"): the rim wider and brighter (`widthShare` 0.022 to 0.032, `amount` 0.4 to 0.6; at 0.045 and 0.8 it was a flat lavender band), the mass covers more and is brighter (`milk.cover` 0.36 to 0.55, `milk.bright` 8 to 11; at 0.7 and 14 iPhone's clouds were white putty). By eye on Desktop and iPhone at full size.
-  tube: { inShare: 0.3, amount: 0.6, smallAmount: 0.9, wideShare: 0.02, bandShare: 0.45, widthShare: 0.032, smallWidthShare: 0.04, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
+  // U4 (the ruling above): the wall as wide on the left as on the right (`widthShare` 0.032 to 0.045, `sideLean` 0.3 to 0), thin under the foot (`footShare` 0.6 to 0.1), its line stronger and broader
+  // with little left between the two lines (`amount` 0.6 to 1.5, `wideShare` 0.02 to 0.04, `bandShare` 0.45 to 0.1). The small scale's two are not moved.
+  tube: { inShare: 0.3, amount: 1.5, smallAmount: 0.9, wideShare: 0.04, bandShare: 0.1, widthShare: 0.045, smallWidthShare: 0.04, footShare: 0.1, sideLean: 0, joinShare: 0.045 },
+  /** The wall's colour (U4): the picture's cream by the three settings the glass already has. `tint`: the bright lines' colour (the glass's `rimTint`); `facing`: the share of the rim that follows the
+   * face's turn and its floor (`rimFacing`); `farShare`: the far wall in the same cream, whole (`rimFar`). The cloud's alone: the glass's own, and the big cloud's, are not moved. */
+  wall: { tint: [1, 0.86, 0.7], facing: { share: 0.4, floor: 0.6 }, farShare: 1 },
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
