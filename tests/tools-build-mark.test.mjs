@@ -3,7 +3,10 @@
 // and every script as the page received them, the page's own code hash, and the tree's commit only where the folder says it.
 // A dist built again under a run is told: the page that got the old one says the folder no longer holds what it got, and
 // the page that got the new one says it is not the first page's build.
-// Every test here but the first two opens a headless browser: run this file under the lock,
+// The other savers of stills (the lead's ruling of 9:24 AM MT): the judged pictures of tools/lib/draw.mjs carry the mark in each
+// record and end their run by one that is not whole; tools/framing.mjs is served no build (it stages from the tree's own files),
+// so it says the tree's mark, writes it beside framing.json and puts its line into each sheet's label.
+// Every test here but the first two and the tree's mark opens a headless browser: run this file under the lock,
 // `flock /tmp/heavy.lock node --test tests/tools-build-mark.test.mjs`.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +17,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from '../tools/lib/facts.mjs';
-import { CODE_FILES, folderMark, treeCodeHash } from '../tools/lib/build-mark.mjs';
+import * as marks from '../tools/lib/build-mark.mjs';
+
+const { CODE_FILES, folderMark, labelOf, markLine, treeCodeHash, treeMark } = marks;
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const folder = mkdtempSync(join(tmpdir(), 'build-mark-'));
@@ -188,6 +193,9 @@ test('npm run still writes the mark beside the still and prints its line; npm ru
   assert.equal(same.status, 0, same.stderr + same.stdout);
   assert.match(same.stdout, new RegExp(`commit ${tree.head.slice(0, 8)}`));
   assert.match(same.stdout, /^the still is of that folder's build: index\.html and 1 of 1 scripts are the same bytes$/m);
+  const label = read(record, '--label');
+  assert.equal(label.status, 0, label.stderr + label.stdout);
+  assert.equal(label.stdout, `code ${CODE.slice(0, 12)}, commit ${tree.head.slice(0, 8)}\n`);
   const other = makeTree('other', { repo: false, code: 'c0de'.repeat(16) });
   const differs = read(record, '--dist', other.dist);
   assert.equal(differs.status, 1, differs.stderr + differs.stdout);
@@ -198,4 +206,101 @@ test('npm run still writes the mark beside the still and prints its line; npm ru
   const none = read(bare);
   assert.equal(none.status, 1);
   assert.match(none.stdout, /carries no build's mark/);
+});
+
+test("a tool served no build says the tree's own mark: the code and config as the files stand, the head only where they are clean", () => {
+  const tree = makeTree('staged', { repo: true });
+  const clean = treeMark(tree.top);
+  assert.equal(clean.staged, true);
+  assert.equal(clean.dist, null);
+  assert.equal(clean.codeHash, CODE);
+  assert.equal(clean.configHash, CONFIG);
+  assert.equal(clean.commit, tree.head);
+  assert.equal(clean.whole, true);
+  assert.equal(labelOf(clean), `code ${CODE.slice(0, 12)}, commit ${tree.head.slice(0, 8)}`);
+  assert.equal(markLine(clean), `staged from the tree's own files, no build served: code ${CODE.slice(0, 12)}, config ${CONFIG.slice(0, 12)}, of ${tree.top}; commit ${tree.head.slice(0, 8)}`);
+  // The reader takes a mark alone (as framing and kinds-sheet write it) and says its label's words.
+  const alone = join(folder, 'staged-build.json');
+  writeFileSync(alone, `${JSON.stringify(clean)}\n`);
+  const label = spawnSync(process.execPath, [join(ROOT, 'tools', 'build-mark.mjs'), alone, '--label'], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(label.status, 0, label.stderr + label.stdout);
+  assert.equal(label.stdout, `code ${CODE.slice(0, 12)}, commit ${tree.head.slice(0, 8)}\n`);
+  writeFileSync(join(tree.top, 'config', 'showcase.json'), '{"sizes":{"desktop":{}}}\n');
+  const moved = treeMark(tree.top);
+  assert.equal(moved.commit, null);
+  assert.equal(moved.tree.head, tree.head);
+  assert.equal(moved.tree.why, "1 of the tree's code and config files are not as HEAD has them (git status)");
+  assert.notEqual(moved.configHash, CONFIG);
+  assert.equal(labelOf(moved), `code ${CODE.slice(0, 12)}, no commit said`);
+  // More of the tree that a tool's figures come from: not in the hashes, and a change in it withholds the commit.
+  const tools = makeTree('staged-tools', { repo: true });
+  mkdirSync(join(tools.top, 'tools'));
+  assert.equal(treeMark(tools.top).commit, tools.head, 'tools/ is not asked of a mark that does not name it');
+  writeFileSync(join(tools.top, 'tools', 'new.mjs'), '// a tool\n');
+  const withTools = treeMark(tools.top, ['tools']);
+  assert.equal(withTools.commit, null);
+  assert.equal(withTools.codeHash, CODE);
+  assert.equal(withTools.tree.why, "1 of the tree's code, config and tools files are not as HEAD has them (git status)");
+  const plain = treeMark(makeTree('staged-plain', { repo: false }).top);
+  assert.equal(plain.commit, null);
+  assert.equal(plain.tree, null);
+  assert.equal(plain.codeHash, CODE);
+  assert.equal(labelOf(null), "no build's mark");
+  assert.equal(labelOf({ codeHash: CODE, commit: null, whole: false }), `code ${CODE.slice(0, 12)}, no commit said, NOT WHOLE`);
+});
+
+test("npm run framing -- --all is served no build (it stages from the tree's own files): it says the tree's mark on its first line, writes it beside framing.json, and each sheet's label says it", () => {
+  const done = spawnSync(process.execPath, [join(ROOT, 'tools', 'framing.mjs'), '--all'], { cwd: ROOT, encoding: 'utf8', timeout: 400000, maxBuffer: 1 << 26, env: { ...process.env, TMPDIR: scratch } });
+  assert.equal(done.status, 0, done.stderr + done.stdout.slice(-2000));
+  const lines = done.stdout.split('\n');
+  assert.match(lines[0], /^staged from the tree's own files, no build served: code [0-9a-f]{12}, config [0-9a-f]{12}, of /);
+  const own = treeMark(ROOT, ['tools']);
+  assert.equal(lines[0], markLine(own));
+  assert.deepEqual(JSON.parse(readFileSync(join(ROOT, 'out', 'work', 'framing-build.json'), 'utf8')), JSON.parse(JSON.stringify(own)));
+  // The label's words are printed from the same line that is drawn into the sheet.
+  for (const layout of ['desktop', 'ipad', 'iphone']) {
+    const sheet = lines.find((line) => line.startsWith(join(ROOT, 'out', 'work', `framing-${layout}.jpg`)));
+    assert.ok(sheet, `no line for framing-${layout}.jpg`);
+    assert.ok(sheet.endsWith(`; its label says: staged from ${labelOf(own)}`), sheet);
+  }
+});
+
+test('the judged pictures (tools/lib/draw.mjs) carry the mark in each record, and a dist built again between two of their pages ends the run 1', () => {
+  const tree = makeTree('draw', { repo: true });
+  const out = join(folder, 'drawn');
+  mkdirSync(out);
+  const body = `
+    import { readFileSync } from 'node:fs';
+    import { drawFrames } from '${lib('draw.mjs')}';
+    const config = JSON.parse(readFileSync('config/showcase.json', 'utf8'));
+    const job = (what) => ({ what, draw: { size: '64x64', scale: 1, route: '', query: '', before: [] }, frame: 0, png: ${JSON.stringify(out)} + '/' + what + '.png', record: ${JSON.stringify(out)} + '/' + what + '.json', ownPage: true, extra: {} });
+    const say = (line) => {
+      console.log(line);
+      if (process.env.AGAIN === '1' && /^  one: /.test(line)) {
+        writeFileSync(${JSON.stringify(join(tree.dist, 'index.html'))}, ${JSON.stringify(`${INDEX}<!-- built again -->`)});
+        writeFileSync(${JSON.stringify(join(tree.dist, 'assets', 'app.js'))}, ${JSON.stringify(appJs('feed'.repeat(16), CONFIG))});
+      }
+    };
+    const result = await drawFrames(config, [job('one'), job('two')], { minutes: 5, fresh: true, say });
+    console.log('drawn ' + result.drawn);`;
+  const run = tool('draw', tree.dist, body);
+  assert.equal(run.status, 0, run.err + run.out);
+  assert.match(run.out, /^drawn 2$/m);
+  for (const what of ['one', 'two']) {
+    const { build } = JSON.parse(readFileSync(join(out, `${what}.json`), 'utf8'));
+    assert.ok(build, `${what}.json carries no build's mark`);
+    assert.equal(build.dist, tree.dist);
+    assert.equal(build.index.sha256, sha256(INDEX));
+    assert.equal(build.codeHash, CODE);
+    assert.equal(build.commit, tree.head);
+    assert.equal(build.whole, true);
+  }
+  const again = tool('draw-again', tree.dist, body, { AGAIN: '1' });
+  assert.equal(again.status, 1, again.err + again.out);
+  assert.doesNotMatch(again.out, /^drawn /m);
+  assert.match(again.err, /The build's mark is not whole: this page was served another build than the first page of this run: index\.html [0-9a-f]{12} against [0-9a-f]{12}, code feedfeedfeed against /);
+  // The record of the page that got the other build is written all the same, and says so.
+  const two = JSON.parse(readFileSync(join(out, 'two.json'), 'utf8')).build;
+  assert.equal(two.sameAsFirst, false);
+  assert.equal(two.whole, false);
 });
