@@ -110,7 +110,9 @@ export function createRodDrawer(context: PartContext, door = true): PartDrawer {
       for (const rod of pass.objects) {
         // A rod met for the first time (its marks are the storm's own top, told by a value) is made at every level at once,
         // so a change of level makes no mesh in its frame (kit/FAULTS.md 149). A capture has one level and makes its own alone.
-        if (!kept.has(rodKept(rod, shape)) && (LEVELS as readonly string[]).includes(pass.frame.format.tier)) for (const tier of LEVELS) made(rod, rodShape({ layout: pass.frame.format.layout, tier }));
+        // AND SENT: each level's mesh goes once through its dress's own door in that frame, so its buffers stand on the card
+        // before the step (MEASURED Dec 7, 2026, 9:54 PM MT, with the door met: the step to low still made the rod's four).
+        if (!kept.has(rodKept(rod, shape)) && (LEVELS as readonly string[]).includes(pass.frame.format.tier)) for (const tier of LEVELS) made(rod, rodShape({ layout: pass.frame.format.layout, tier })).dress.warmBuffers();
         const one = made(rod, shape);
         const [x, y, z] = rod.at.position, [rx, ry, rz] = rod.at.rotation;
         model.makeTranslation(x, y, z).multiply(turn.makeRotationFromEuler(euler.set(rx * RAD, ry * RAD, rz * RAD, 'XYZ')));

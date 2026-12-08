@@ -286,6 +286,11 @@ describe('the stage behind the preloader: the rod', () => {
       const shapes = new Set(LEVELS.map((tier) => rodKept(rod, rodShape({ layout, tier }))));
       expect(dressed.length - warmed, layout).toBe(shapes.size);
       const made = dressed.length;
+      // SENT in that frame (the lead's ruling of Dec 7, 2026, about 9:58 PM MT): the dress's own door is met once for each level
+      // (a shape two levels share is met once a level), so each new mesh's buffers stand on the card before a step of level.
+      const sent = dressed.slice(warmed).map((one) => one.warmed);
+      expect(sent.every((count) => count >= 1), layout).toBe(true);
+      expect(sent.reduce((sum, count) => sum + count, 0), layout).toBe(Math.min(LEVELS.length, shapes.size * PROGRAMS));
       for (const tier of LEVELS) drawAll(drawer, staged(layout, tier, values), 'rod');
       expect(dressed.length, layout).toBe(made);
       drawer.dispose();
