@@ -8,12 +8,16 @@
 // the cover has gone. Five stills are kept (the first paint, the bar nearest its middle, the last of the preloader,
 // the first frame, one beat on) and written to out/work/preloader/, with every file the page took before its first
 // frame and the bytes of each (kit/03-METHOD.md line 365). ASSERTED: the first paint has the cover in the ruled
-// ground; the bar's fill never moves back and stood full when the cover went (its end is its list met, not a
+// ground, twice over (the lead's ruling of Dec 8, 2026, 8:31 AM MT): by the page's word, at the first read made at
+// or after the page's own first-paint entry (a read before it can come before the page's one inline line has set
+// the ground: it is printed with its time and not judged); and by the picture, the still taken at the first read of
+// all, at `GROUND_POINTS`, so a first paint in another ground cannot pass; the bar's fill never moves back and stood full when the cover went (its end is its list met, not a
 // clock: the lead's ruling of Dec 7, 2026, 3:38 AM MT); the first frame's draw asked the card for no program (fault
 // 169: every program it needs is made behind the cover, a slice at a time); the cover goes, and the page is not
 // shown under it before; no error and no call outside. The steps of colour between the stills are worked out of the stills by
 // `python3 tests/preloader-steps.py` and are a measure, not a pass. Every address names its view; each device is fresh.
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { join } from 'node:path';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 import { withApp } from '../tools/lib/browser.mjs';
@@ -25,6 +29,10 @@ const SIZES = (process.env.PRELOADER_SIZES ?? 'desktop,ipad,iphone').split(',');
 const BEAT_MS = config.motion.liveBeatSeconds * 1000;
 const WAIT_MS = 300000;
 const OPENING_BLUE = 'rgb(11, 31, 74)';
+/** Where the first still's ground is judged, shares of the frame: left of the hairline, near the top, above the middle, near the foot. */
+const GROUND_POINTS = [[0.25, 0.05], [0.25, 0.3], [0.25, 0.9]];
+/** How far a channel of the still may stand from the ground's own, of 255. */
+const GROUND_NEAR = 3;
 const failures = [];
 const record = { flags: 'tools/lib/browser.mjs LAUNCH_FLAGS', beatMs: BEAT_MS, launches: {} };
 const check = (ok, text) => {
@@ -53,6 +61,41 @@ function countPrograms() {
     } catch { /* counted above */ }
     return own.apply(this, args);
   };
+}
+
+/** A still's pixels: a PNG of 8 bits a channel, RGB or RGBA, not interlaced (what the browser's screenshot is). */
+function pixelsOf(png) {
+  let at = 8, width = 0, height = 0, channels = 0;
+  const parts = [];
+  while (at < png.length) {
+    const length = png.readUInt32BE(at), type = png.toString('latin1', at + 4, at + 8), data = png.subarray(at + 8, at + 8 + length);
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0); height = data.readUInt32BE(4); channels = data[9] === 6 ? 4 : data[9] === 2 ? 3 : 0;
+      if (data[8] !== 8 || channels === 0 || data[12] !== 0) throw new Error('a still of a kind this check does not read');
+    }
+    if (type === 'IDAT') parts.push(data);
+    at += 12 + length;
+  }
+  const raw = inflateSync(Buffer.concat(parts)), row = width * channels, out = Buffer.alloc(row * height);
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (row + 1)], from = y * (row + 1) + 1, to = y * row;
+    for (let i = 0; i < row; i++) {
+      const left = i >= channels ? out[to + i - channels] : 0, up = y > 0 ? out[to + i - row] : 0, corner = i >= channels && y > 0 ? out[to + i - row - channels] : 0;
+      const near = Math.abs(up - corner) <= Math.abs(left - corner) && Math.abs(up - corner) <= Math.abs(left + up - 2 * corner) ? left : Math.abs(left - corner) <= Math.abs(left + up - 2 * corner) ? up : corner;
+      out[to + i] = (raw[from + i] + [0, left, up, (left + up) >> 1, near][filter]) & 255;
+    }
+  }
+  return { width, height, at: (x, y) => [0, 1, 2].map((c) => out[(y * width + x) * channels + c]) };
+}
+
+/** The ground's own colour at a share of the frame's height: one colour, or the line of a `linear-gradient(a, b P%)` down the frame. */
+function groundAt(ground, share) {
+  const parts = /^linear-gradient\(rgb\((\d+), (\d+), (\d+)\), rgb\((\d+), (\d+), (\d+)\) (\d+)%\)$/.exec(ground) ?? /^rgb\((\d+), (\d+), (\d+)\)$/.exec(ground);
+  if (!parts) return null;
+  const n = parts.slice(1).map(Number);
+  if (n.length === 3) return n;
+  const t = Math.min(1, share / (n[6] / 100));
+  return [0, 1, 2].map((c) => n[c] + (n[c + 3] - n[c]) * t);
 }
 
 /** What the page says of its cover and its preloader, at any moment from the first paint on. */
@@ -130,10 +173,17 @@ await withApp(async ({ browser, origin, version }) => {
       const gone = reads.filter((one) => !one.before.cover);
       const first = reads[0];
       check(goneAt !== null, `${where}: the cover went (${reads.length} reads in ${reads.at(-1).wall} ms)`);
-      const ruled = launch === 'opening' ? first.before.ground === OPENING_BLUE : /^linear-gradient\(rgb\(\d+, \d+, \d+\), rgb\(\d+, \d+, \d+\) \d+%\)$/.test(first.before.ground ?? '');
-      check(first.before.cover && first.before.left === 1 && ruled, `${where}: the first read finds the cover whole, in the ruled ground (${first.before.ground})`);
+      // The page's word: the first read made at or after the page's own first-paint entry. A read before it is printed, not judged.
+      const painted = reads.find((one) => one.before.firstPaintMs !== null && one.before.at >= one.before.firstPaintMs) ?? null;
+      if (painted !== first) console.log(`     LOGGED: the first read of all came ${first.before.at.toFixed(0)} ms into the page, before the page held its first-paint entry (the paint at ${painted ? `${painted.before.firstPaintMs.toFixed(0)} ms` : 'no read'}), and found the ground ${first.before.ground}`);
       const kept = first.before.kept;
-      if (launch === 'none') check(kept !== null && kept.ground === first.before.ground, `${where}: that ground is the sky the first visit kept (${kept ? kept.ground : 'nothing kept'})`);
+      const wanted = launch === 'opening' ? OPENING_BLUE : kept && /^linear-gradient\(rgb\(\d+, \d+, \d+\), rgb\(\d+, \d+, \d+\) \d+%\)$/.test(kept.ground ?? '') ? kept.ground : null;
+      check(painted !== null && painted.before.cover && painted.before.left === 1 && wanted !== null && painted.before.ground === wanted, `${where}: the first read at or after the first paint finds the cover whole, in the ruled ground (${painted ? `${painted.before.ground}, read ${painted.before.at.toFixed(0)} ms into the page, the paint at ${painted.before.firstPaintMs.toFixed(0)} ms` : 'no read after a first paint'})`);
+      if (launch === 'none') check(kept !== null && painted !== null && kept.ground === painted.before.ground, `${where}: that ground is the sky the first visit kept (${kept ? kept.ground : 'nothing kept'})`);
+      // The picture: the still taken at the first read of all holds that ground, so a first paint in another cannot pass.
+      const still = pixelsOf(first.shot);
+      const seen = GROUND_POINTS.map(([u, v]) => { const y = Math.floor(v * still.height); return { is: still.at(Math.floor(u * still.width), y), ruled: wanted === null ? null : groundAt(wanted, (y + 0.5) / still.height) }; });
+      check(seen.every((one) => one.ruled !== null && one.is.every((value, c) => Math.abs(value - one.ruled[c]) <= GROUND_NEAR)), `${where}: the still taken at the first read of all holds the ruled ground at ${GROUND_POINTS.length} points (${seen.map((one) => `${one.is.join(' ')} for ${one.ruled ? one.ruled.map((value) => value.toFixed(0)).join(' ') : 'no ground'}`).join('; ')}; within ${GROUND_NEAR})`);
       const fills = reads.map((one) => one.before.barFill).filter((fill) => fill !== null);
       check(fills.every((fill, i) => i === 0 || fill >= fills[i - 1]), `${where}: of ${fills.length} reads with the bar the fill never moved back (${[...new Set(fills)].join(', ')})`);
       const under = reads.filter((one) => one.before.cover && one.before.left === 1 && one.before.rootShown === true && (one.before.frames ?? 0) > 0 && one.after.cover && one.after.left === 1 && one.after.rootShown === true);
