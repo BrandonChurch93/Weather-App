@@ -206,7 +206,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "3ad60d461327868b2a34b904ea64b1c899f4db06d1ae415ae09474340cee4834",
+      "sha256": "7428a10456260436f18940f81c911b1872202d254966fe6f332e4acbb4e21fc7",
       "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -358,16 +358,16 @@
       "unit": "week",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "734ebd833a1fd67bf135fa8c942b4d186a6cc3fb248615d00c1c6b0d26178d94",
+      "sha256": "9a236a9cb91220a1b202801dbdf0f49b0acbf12ead140fe1217e052803d066af",
       "says": "This week's seven glass pillars standing in the sea (MOTION 7.4; approved 03). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of 10:36 AM MT): each day's staged box is drawn by the rod's own drawer (createRodDrawer in index.ts, registered for this part by ROD.parts) as the rod with no marks, one closed round mesh as wide and as tall as the box (0.1 m wide, the heights in the order of the showcase highs), a flat top and a foot with rounded edges, dressed as the rod is (clear solid glass at the full grade bent by its own radius) and drawn in the glass's three passes, forming in a move by its own arrival. 960 triangles a pillar in capture on every size; on Desktop 960 at high and medium and 384 at low; on iPad and iPhone 384 at high and medium and 192 at low (ROD.less, as the rod). It was a stand-in (one still box a day in src/world/standin/index.ts) until then. What it lacks: the picture's pillars end in a full round dome and this top is flat with a small rounding; the heights are the showcase's own order and not the days' highs; no light of its own, no rising in the move beyond the forming (MOTION 7.4); a pillar is made when it is first met, at its layout's three levels in that frame, not behind the preloader."
     },
     {
       "name": "instrument-ring",
       "unit": "wind",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The glass instrument ring of Wind and Pressure (MOTION 6.1, 6.3). Stand-in: one bobbing box, the ring as seen at rest, without its pointed marks, arrow or needle."
+      "state": "built",
+      "file": "src/world/stage/index.ts",
+      "sha256": "9a236a9cb91220a1b202801dbdf0f49b0acbf12ead140fe1217e052803d066af",
+      "says": "The glass instrument ring of Wind and Pressure (MOTION 6.1, 6.3; approved 04 and 06). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of about 9:54 PM MT, row 1): ONE mesh for the page (ringBody in geometry.ts), a round hoop made by the family's ringMesh by import, as tall as the staged box and turned about its upright until it is as wide as the box, with a pointed mark out of it and one into it at each quarter (cones by taperMesh; the points stand outside the box, which is the ring without them); drawn by the marks' own drawer (createMarksDrawer in index.ts, handed the mesh and the dress) in the pillars' dress as it stands (ROD.domed), in the glass's three passes, forming in a move as one body by its arrival. The same mesh at every level, on every layout and on both screens. It was a stand-in (one bobbing tan ring in src/world/standin/index.ts) until then. What it lacks: it reads as two fine warm lines where the pictures have a thick glass tube with broad white highlights, a second line inside and sparkle; its line is warm all round where the pictures' is a cool white, warm only low on the left; the points are plain cones where the pictures' are spindles with a bulb at the hoop, the north and south ones longer; nothing at the foot, where the pictures' south point meets the water with a ripple and an image; the hoop is about 5 percent larger than the pictures' on Desktop by eye (the staged box, not measured); no lighter cut at the low level; the scene's value pointM is not read (the points' length is a share of the box's height)."
     },
     {
       "name": "drop",
@@ -438,7 +438,7 @@
       "unit": "storm",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "734ebd833a1fd67bf135fa8c942b4d186a6cc3fb248615d00c1c6b0d26178d94",
+      "sha256": "9a236a9cb91220a1b202801dbdf0f49b0acbf12ead140fe1217e052803d066af",
       "says": "The Storm page's glass measuring rod (MOTION 8.3, 12.8). Built, plain first, by the stage's builder in src/world/stage/ on Dec 6, 2026 (the drawer createRodDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): one closed round mesh as wide and as tall as its staged box (0.027 m by 0.48 m), a flat top and a foot with rounded edges, a thin collar at each mark the stage hands (the round heights under the storm's top and the top itself, the rule the page's type is placed by), dressed by the glass's own dress as clear solid glass at the full grade bent by its own radius, drawn in the glass's three passes, and in two where the sculpture's row keeps it out of the sea's image (TOWER.less, mirror; fault 144, item 1), forming in a move by its own arrival. At a size's lower levels it has fewer faces round and fewer points a rounding (ROD.less; fault 144): 3,680 triangles in capture on every size; on Desktop 3,680 at high and medium and 1,536 at low; on iPad and iPhone 1,536 at high and medium and 800 at low, so a live high on iPad and iPhone draws the fewer rod where capture draws the whole one (accepted by the lead, Dec 6, 2026, 7:00 PM MT). It was a stand-in (one still box in src/world/standin/index.ts) until then. What it lacks, by the lead's eye on approved 13 (Dec 6, 2026, 3:29 PM MT): it is darker and heavier than the picture's clear rod; its cap is plain; it has no climbing point of light (MOTION 8.3, Ambient: the point that climbs its marks once a loop); it has no lit mark level with the storm's top; the rod with no marks is made at the three levels of the layout in hand in the drawer's door behind the preloader (warmBuffers, the world's seam; fault 149), ONE mesh a call, which the app does not call yet, and a rod whose marks come with a value is made at its layout's three levels in its first frame, so a change of level makes no mesh; when no mesh is left a call of the door is handed on to each dress's own door (the glass's warmBuffers), so the GPU's buffers and programs of a dress are made behind the preloader too."
     },
     {
@@ -486,7 +486,7 @@
       "unit": "sunny",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "7d5c034832e46817b976fdddd825d28d5cce3fd073c96fecc2ae1e05157da729",
+      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
       "says": "The cumulus on the horizon (MOTION 3.1). Built, plain, Dec 7, 2026 (the lead's rulings of 1:34 AM and 3:00 AM MT: the row is the sky's): two far banks of small heaped cloud low over the line of `sunny`, a term of the one sky's program (`DAY_HEAPS` in src/world/sky/constants.ts, the banks' lines in shaders.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's low far box is no longer drawn. AUTHORED from the approved Showcase Sunny: the left bank is one rope that sinks toward the sun's road, the right bank is the farther, lower and smaller; lit heads no whiter than the picture's, grey soft feet, no hard outline. One uniform, `uHeaps`: how much of them (1 in `sunny` with the sun high, 0 in every other kind, at dusk and at night), the layout's share of their heights over the line and the right bank's turn along the line by layout, so no body stands behind a word. The uniform is not handed to the panorama, so no mirror and no light takes the banks and the sea shows none (tests/sky-day-heaps.test.ts). Still lacks: the banks do not billow (MOTION 3.1's ambient) and the cloud cover does not yet set how much of them (MOTION 3.1's data), they throw no shade on the sea, they are a flat field with no depth of their own, and on Desktop the right bank stands 17 degrees left of the picture's place on Now and on the close view alike, because the readings stand where the picture has it and no share of the view is handed to the sky."
     },
     {
@@ -558,7 +558,7 @@
       "unit": "heavy_rain",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "7d5c034832e46817b976fdddd825d28d5cce3fd073c96fecc2ae1e05157da729",
+      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
       "says": "The dark sky over `heavy_rain` (MOTION 3.7). Built, plain, Dec 6, 2026 (the lead's leave of 3:29 PM MT): it is the sky itself, drawn by the one sky's drawer, so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. The same sheet as `overcast` at the top of the scale of optical depth (`DECK_SHEET.depthByKind.heavy_rain`, 379). A first relief, Dec 6, 2026 (`DECK_RELIEF`): the storm's heap called for the sheet as it is seen, thick dark sides and an open middle, and a pale band low at the frame's left. Still lacks: the picture's slate masses with dark bellies in full (ours are soft and small), the band's whole brightness, and a judged still."
     },
     {
@@ -774,7 +774,7 @@
       "unit": "windy",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "7d5c034832e46817b976fdddd825d28d5cce3fd073c96fecc2ae1e05157da729",
+      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
       "says": "The streaks of high cloud in the blue sky (MOTION 3.16). Built, plain, Dec 7, 2026 (the lead's ruling of 11:16 AM MT: the row is the sky's): streaks of ice cloud in one thin layer 9.5 km up over `windy`, a term of the one sky's program (`CIRRUS` in src/world/sky/constants.ts, its lines in shaders.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is no longer drawn. Where a streak stands is the deck's own streak field read narrow and long; a field of fibres combs it along its length and billows over the loop, and comes home with it. AUTHORED from the approved Showcase Windy: the streaks fan up and to the left and the sky over the right stays clear. One uniform, `uCirrus`: 1 in `windy` with the sun high, 0 in every other kind, at dusk and at night. The term stands in the sharp sky alone, as the stars do, so no mirror and no light takes the streaks and the sea shows none (tests/sky-cirrus.test.ts). Where type stands in a frame there is no streak, by the shade's own blocks and their soft falls and by the column over the showcase's box (the stand-in for the switch's own block), so a word stands on the clear day's blue; on Desktop Now that leaves only wisps between the blocks, and the close view, which has no type, keeps every streak. Still lacks: the streaks do not travel with the wind, they only billow in place; their lie is authored, since the data carries no wind of the high air; they take no colour at dusk and are not there at night; they throw no shade and the sea does not mirror them; and they are fewer and less steep than the picture's."
     },
     {
@@ -964,10 +964,10 @@
     {
       "name": "partly-cloudy-night-sky-cloud",
       "unit": "partly_cloudy_night",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The dim night cloud in the sky (MOTION 3.23). Stand-in: one far box across the top of the sky."
+      "state": "built",
+      "file": "src/world/sky/parts.ts",
+      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
+      "says": "The dim night cloud in the sky (MOTION 3.23). Built, plain, Dec 7, 2026 (the lead's ruling of 9:18 PM MT: the row is the sky's): small broken cloud in one thin layer 3 km up over `partly_cloudy_night`, a term of the one sky's program (`NIGHT_BROKEN` in src/world/sky/constants.ts, its lines in shaders.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is no longer drawn. A slow field says where the cloud gathers and stands still; a finer field tears a gathering into small soft pieces and billows over the loop, and comes home with it. A piece hides the stars and the night's ground behind it by its own share and sends a pale blue grey in their place, a little more at its thin side; where it leaves the sky clear the stars show. FITTED by eye to the approved Showcase Partly Cloudy Night: the pieces gather at the right of the close view and lie flat and long toward the line. One uniform, `uNightBroken`: 1 in `partly_cloudy_night`, 0 in every other kind; the night's own share brings it in, so there is none by day. The term stands in the sharp sky alone, as the stars do, so no mirror and no light takes the cloud and the sea shows none (tests/sky-night-broken.test.ts). A stand-in in two things: how much cloud there is is the kind's, not the data's cloud cover, and its light is authored, since the night's ground carries no moon's light. Still lacks: the cloud does not travel with the wind, it only billows in place; the moon does not light it by where the moon stands, so it has no bright side toward the moon and no crisp lit tops as the picture's puffs have; it is one flat layer with no body, so a piece is a soft flat patch and not a heaped puff; it throws no shade, the sea does not mirror it, and it does not thin where type stands."
     },
     {
       "name": "full-moon-sphere",
@@ -1006,7 +1006,7 @@
       "unit": "northern_lights",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "7d5c034832e46817b976fdddd825d28d5cce3fd073c96fecc2ae1e05157da729",
+      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
       "says": "The green curtains of light with purple and magenta tops (MOTION 3.25). Built, plain, Dec 6, 2026: they are the sky itself, a term of the one sky's program for the kind `northern_lights` (`skyAurora` in src/world/sky/shaders.ts, `AURORA` in constants.ts; worked once a frame into a map of their own, `AURORA_MAP`, which the sky reads), so their own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. Three upright sheets on lines north of the eye, met by the sight line, lit by height over a round earth: nothing under 100 km, green from the lower edge up, the purple top above; rays and folds travel along a sheet and return at the loop's end; the strength follows the aurora number A. Seen through the whole air, hidden by the sky's cloud, mirrored by the sea through the sky's panorama. Still lacks: the events `aurora.surge` and `pulse`; folds that lap over themselves; the fan of the picture's rays (ours stand upright); the picture's soft, blown lower edge; the pink lower fringe of the picture's right curtain; the curtains' own light on the sculpture and the sea beyond the mirror; true north where the camera's heading is not 0 (they lie before the camera); the aurora number from the data (the set's 60 is used); a judged still."
     },
     {
@@ -1014,7 +1014,7 @@
       "unit": "northern_lights",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "7d5c034832e46817b976fdddd825d28d5cce3fd073c96fecc2ae1e05157da729",
+      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
       "says": "The dark shoreline (MOTION 3.25). Built, plain, Dec 6, 2026: far land on the line, a term of the one sky's program for the kind `northern_lights` (`skyShore` in src/world/sky/shaders.ts, `SHORE` in constants.ts), so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's low box is gone. A ridge up to 0.6 degrees high by a slow noise round the bearing, which lets 0.12 of the sky's light behind it show; it hides the stars and the curtains behind it and stands in the sea's mirror through the sky's panorama. Still lacks: the land's own form and lights (it is a darkening of the sky, not a lit body), the picture's higher dark hills at the frame's sides, a judged still."
     },
     {
@@ -1022,7 +1022,7 @@
       "unit": "cloudy",
       "state": "built",
       "file": "src/world/sky/parts.ts",
-      "sha256": "7d5c034832e46817b976fdddd825d28d5cce3fd073c96fecc2ae1e05157da729",
+      "sha256": "2efef5c07c1553cf6660d1bfcc48349ec6a30cda4c0632b7f489654d06c8c411",
       "says": "The overcast sky of `cloudy` and `rain`: one thing under one id, `world.overcast` (D48). Built, plain, Dec 6, 2026 (the lead's leave of 3:29 PM MT): it is the sky itself, drawn by the one sky's drawer, so its own drawer (`registerSkyParts`, this file) draws nothing and the stand-in's far box is gone. The sheet is lit from above: the sun through a layer of the kind's optical depth by the two-stream law (`DECK_SHEET` in src/world/sky/constants.ts, `deckThrough` in air.ts), so the under side and the light that falls from it stand at the picture's level at midday where they stood as a night. A first relief, Dec 6, 2026 (`DECK_RELIEF`): the storm's heap called for the sheet as it is seen, thick dark sides over the type's columns and an open pale middle, and a pale band low at the frame's left. Still lacks: the picture's large heaped bodies drawn in rows toward the line (ours are soft and small), the cover as the cloud's own number, and a judged still."
     },
     {
@@ -1070,7 +1070,7 @@
       "unit": "wind",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "734ebd833a1fd67bf135fa8c942b4d186a6cc3fb248615d00c1c6b0d26178d94",
+      "sha256": "9a236a9cb91220a1b202801dbdf0f49b0acbf12ead140fe1217e052803d066af",
       "says": "Wind's arrow that points where the wind is going (SCREENS section 4; approved 04). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of 10:36 AM MT): the two staged boxes are drawn by the rod's own drawer (createRodDrawer in index.ts, registered for this part by ROD.parts): the shaft as the rod with no marks and the head as a rod that narrows to a point (taperMesh in geometry.ts; the stage's value `tip` of 0, ARROW_HEAD_TIP_SHARE), a turned cone, each turned to the wind's bearing by its box's own turn, dressed as the rod is and drawn in the glass's three passes, forming in a move by its own arrival. 960 triangles the shaft and 160 the head in capture; 384 and 96, then 192 and 64 at the lesser levels (the rod's sides). It was a stand-in (one bar through the ring's middle in src/world/standin/index.ts) until then. What it lacks: the picture's round hub and tail; the shaft's ends are the rod's flat ends; no swing of its own beyond the stage's bearing; made when first met, not behind the preloader."
     },
     {
@@ -1078,7 +1078,7 @@
       "unit": "pressure",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "734ebd833a1fd67bf135fa8c942b4d186a6cc3fb248615d00c1c6b0d26178d94",
+      "sha256": "9a236a9cb91220a1b202801dbdf0f49b0acbf12ead140fe1217e052803d066af",
       "says": "Pressure's needle (SCREENS section 4, R20; approved 06). Built, plain first, by the stage's builder in src/world/stage/ on Dec 7, 2026 (the lead's ruling of 10:36 AM MT): the staged box is drawn by the rod's own drawer (createRodDrawer in index.ts, registered for this part by ROD.parts) as a rod that narrows (taperMesh in geometry.ts) from the ring's middle outward to 0.2 of its foot's radius (the stage's value `tip`, NEEDLE_TIP_SHARE), turned to R20's angle by the box's own turn, dressed as the rod is and drawn in the glass's three passes, forming in a move by its own arrival. 240 triangles in capture; 144 and 96 at the lesser levels (the rod's sides). It was a stand-in (one bar from the ring's middle in src/world/standin/index.ts) until then. What it lacks: the picture's round hub at the ring's middle (later, by the lead's word); no swing or settle of its own beyond the stage's angle; made when first met, not behind the preloader."
     },
     {
@@ -1086,7 +1086,7 @@
       "unit": "pressure",
       "state": "built",
       "file": "src/world/stage/index.ts",
-      "sha256": "734ebd833a1fd67bf135fa8c942b4d186a6cc3fb248615d00c1c6b0d26178d94",
+      "sha256": "9a236a9cb91220a1b202801dbdf0f49b0acbf12ead140fe1217e052803d066af",
       "says": "The instrument ring's marks on Wind and on Pressure (SCREENS section 4, R20; approved 04 and 06): the part keeps the name `pressure-ticks` for now (the lead's ruling of Dec 7, 2026, 3:34 PM MT, way B; a rename is the lead's). Built, plain first, by the stage's builder in src/world/stage/: 56 hair marks, one each 6 degrees but the four quarters where the ring's pointed marks stand, each fifth longer, staged as ONE set under one set of names on both screens (ringMarks in src/scenes/instruments.ts), so a change between the two screens holds them whole. All of them are ONE mesh and ONE draw a pass (createMarksDrawer in index.ts, marksMesh in geometry.ts), made once for the page and the same at every level: each mark a plain round bar of six faces from one end of its box to the other, by the stage's own taperMesh, dressed as the rod is (clear solid glass, bent by its own radius) and forming as one body. LEFT: the marks are clear glass and read darker than the pictures' bright hairs; the points of light that slide round the marks (MOTION 5) are not made; on Desktop and iPad the pictures' ring is seen turned and the stand-in ring faces the eye, so the marks stand on a true circle; the body is made when first met, in that frame, not behind the preloader."
     },
     {

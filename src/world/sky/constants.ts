@@ -674,6 +674,31 @@ export const CIRRUS = {
 };
 
 /**
+ * The night's broken cloud (the row partly-cloudy-night-sky-cloud; MOTION 3.23: "night cloud in the sky billows with
+ * silver edges; sky stars twinkle where the cloud leaves them clear"). One thin layer of small cloud baseKm up, in
+ * the height METHOD part 4 gives the sky's own clouds (1.5 to 4 km), met once where the sight line crosses it, so a
+ * round piece far off lies flat and long over the line, as the approved Showcase Partly Cloudy Night shows them.
+ * byKind: how much of it a kind has; the night's own share brings it in and there is none by day. tileKm: the tile
+ * of the slow field that says where the cloud gathers, km across and along the view, and cut: its levels between
+ * which the cloud comes in, so most of the sky stays clear and the stars show. fineKm, fine: the tile of the finer
+ * field that tears a gathering into small soft pieces and billows over the loop, and its levels from a piece's
+ * thin side to its middle. lowUp: the sines of the height between which the pieces come out of the low air, so
+ * the glow on the line stays clear. lit: the light a piece sends, by channel: a pale blue grey, the moon's light on
+ * it from behind the eye; rim: how many times that its thin side sends more, the silver edge. A piece hides the
+ * stars and the night's ground behind it by its own share. A STAND-IN in two things, named as one: how much of it
+ * there is is the kind's, not the data's cloud cover (METHOD part 4, law M7: the frame's air does not hand the
+ * cover to the sky yet), and its light is authored, since the night's ground carries no moon's light (NIGHT). All
+ * but the height FITTED by eye to the approved picture (the pieces gathered at the right of the close view, its
+ * brightest twentieth there 55, 77, 97 of 255 against the picture's 47, 69, 93 lower down: MEASURED in the row's lab).
+ */
+export const NIGHT_BROKEN = {
+  byKind: { partly_cloudy_night: 1 } as Readonly<Record<string, number>>,
+  baseKm: 3, tileKm: [60, 40] as readonly [number, number], cut: [0.62, 0.76] as readonly [number, number],
+  fineKm: [9, 5] as readonly [number, number], fine: [0.45, 0.8] as readonly [number, number], lowUp: [0.06, 0.14] as readonly [number, number],
+  lit: [0.012, 0.02, 0.031] as readonly [number, number, number], rim: 0.6,
+};
+
+/**
  * Exposure as a fixed curve of the sun's height (METHOD part 4, LOOK 5): [degrees, exposure], joined by straight lines.
  * The row nearest the showcase moment (7.5 degrees) is set beside the pictures. The last row is FITTED to the approved
  * Showcase Sunny (sun 73.7 degrees up, exposure 0.48 by this curve): the clear day's left sky a quarter of the way down
