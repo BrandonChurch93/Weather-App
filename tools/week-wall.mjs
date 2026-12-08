@@ -6,9 +6,12 @@
 // 1 to 1, each with the wall's own colour), and the body's middle colour. One line a day, the last seven lines but one.
 // Writes out/work/week-wall-<layout>.json and the sheets out/work/week-wall-<layout>-<a|b>.png: the picture's cell over
 // ours at 1 to 1, never scaled, the ends of each wall ticked over the cell and the rows read ticked beside it, the sheet's
-// label the still's mark (the build it was drawn from, read in the record beside it).
+// label the still's mark (the build it was drawn from, read in the record beside it), and the still's FRAME in the label of
+// each cell of ours and on each line (the drops are a loop: frame 0 shows one under TODAY's cloud, frame 600 three).
 // The still is one of `npm run still -- --size <layout>` (Now is the page with no route), of the approved picture's own
 // pixel size. In Node on the two files and one python step for the sheets: no browser, no build, no lock.
+// THE GUARD: a side the ruler does not read as a hand does (a small sun, the sun's side of a cloud, the storm) prints
+// NOT READ and why, never a number, by a table of the cell's name and the size (NOT_READ in the library).
 // It judges nothing: exit 0 measured (a cell not read says so on its line), 2 a bad call.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -17,7 +20,7 @@ import { labelOf } from './lib/build-mark.mjs';
 import { ROOT, readJson } from './lib/facts.mjs';
 import { readPng } from './lib/png.mjs';
 import { WORK, writeJson } from './lib/record.mjs';
-import { DAYS, ROWS, cellOf, lineOf, wallOf } from './lib/week-wall.mjs';
+import { ROWS, cellsOf, frameOf, frameWords, lineOf, totalOf } from './lib/week-wall.mjs';
 
 const FOLDER_WORD = { desktop: 'Desktop', ipad: 'iPad', iphone: 'iPhone' };
 const stop = (words) => { console.error(words); process.exit(2); };
@@ -42,22 +45,19 @@ if (ours.width !== picture.width || ours.height !== picture.height) stop(`${stil
 
 const recordFile = still.replace(/\.png$/i, '.json');
 let mark = 'no record beside it: its mark is UNKNOWN';
+let frame = null;
 if (existsSync(recordFile)) {
   const record = JSON.parse(readFileSync(recordFile, 'utf8'));
+  frame = frameOf(record);
   mark = record.build ? labelOf(record.build) : record.codeHash ? `code ${String(record.codeHash).slice(0, 12)}, its record holds no build's mark` : 'its record holds no mark: UNKNOWN';
 }
 
-console.log(`week-wall: ${still} against references/approved/screens/${layout}/${name}, ${times} px to a CSS px; the still: ${mark}`);
-const cells = DAYS.map((day, index) => {
-  const cell = cellOf(layout, index, times);
-  return { day, cell, picture: wallOf(picture, cell, times), ours: wallOf(ours, cell, times) };
-});
-for (const one of cells) console.log(`${layout} ${lineOf(one.day, one.picture, one.ours)}`);
-const both = cells.filter((one) => one.picture.found && one.ours.found);
-const mean = (list) => (list.length ? Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10 : null);
-const total = `${layout}: ${both.length} of 7 cells read on both; over them the wall's mean width, PICTURE left ${mean(both.map((one) => one.picture.left))} px, right ${mean(both.map((one) => one.picture.right))} px | OURS left ${mean(both.map((one) => one.ours.left))} px, right ${mean(both.map((one) => one.ours.right))} px`;
+console.log(`week-wall: ${still} against references/approved/screens/${layout}/${name}, ${times} px to a CSS px; the still: ${mark}, ${frameWords(frame)}`);
+const cells = cellsOf(layout, picture, ours, times);
+for (const one of cells) console.log(`${layout} ${lineOf(one.day, one.picture, one.ours, frame)}`);
+const total = totalOf(layout, cells);
 const out = join(WORK, `week-wall-${layout}.json`);
-writeJson(out, { layout, times, still: relative(ROOT, still), approved: relative(ROOT, approved), mark, cells, total });
+writeJson(out, { layout, times, still: relative(ROOT, still), approved: relative(ROOT, approved), mark, frame, cells, total });
 const sheets = execFileSync('python3', [join(ROOT, 'tools', 'lib', 'week_wall_sheet.py'), out], { encoding: 'utf8' }).trim().split('\n').filter(Boolean);
 for (const sheet of sheets) console.log(`sheet: ${sheet}`);
 console.log(`record: ${relative(ROOT, out)}`);
