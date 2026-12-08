@@ -65,7 +65,7 @@ const LEVELS: readonly Level[] = ['high', 'medium', 'low'];
  * index (./valleys.ts, valleyRibbons, `all`), and a frame draws its level's run (`runs`): no buffer waits for a level's
  * first draw, whoever made the body. What a level sheds is not drawn at it.
  */
-interface Built { /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; centre: readonly [number, number]; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
+interface Built { /** The sheen's numbers, laid into the storage kept for them when the body stands (`stand`). */ light: Uint8Array; piece: Piece; land: LandMesh; front: GlassDress; under: GlassDress; box: PieceBox; top: DataTexture[]; valleys: ValleysDrawn; glints: ValleysDrawn; runs: Map<number, readonly [number, number]>; edgeLine: ValleysDrawn; sparks: ValleysDrawn }
 
 function topPicture(bytes: Uint8Array | null, width: number, height: number, mips: boolean): DataTexture {
   const picture = new DataTexture(bytes, width, height, RGBAFormat);
@@ -93,6 +93,12 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     // wants another box than the door's, and each began the other's body again. A frame that wants the door's takes it up.
     let doorMaking: { key: string; steps: Steps<Built> } | null = null;
     let late = false, cameAt: number | null = null, share = 0, draws = 0;
+    // A STEP OF SIZE (the lead's ruling of Dec 8, 2026, 2:34 AM MT: the rise, not the cross; kit/spec/MOTION.md 12.12,
+    // "Rigid glass keeps its size"). `seat`: the frame's own box, where a body is drawn. `gone`: the body of the layout
+    // before, kept while the arriving one rises: it stands whole at its height until that one stands whole, and is let go
+    // then (the lead's rule B of Dec 8, 2026, 4:32 AM MT, on the live strip: with the kept one sinking the land left the
+    // tower in the middle of the rise). Its lines go as the arriving one's come.
+    let seat: PieceBox | null = null, gone: Built | null = null;
     // The level of the frame last drawn (a capture is drawn as `high`).
     let levelNow: Level = 'high';
     const model = new Matrix4();
@@ -101,10 +107,14 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     const linePx = new Vector2(line[4], line[5]);
     const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.valleys.dispose(); one.glints.dispose(); one.edgeLine.dispose(); one.sparks.dispose(); for (const picture of one.top) picture.dispose(); };
     /** A body made stands in the last one's place: a making of it is over, whoever held it. */
-    const stand = (key: string, body: Built): void => {
+    const stand = (key: string, body: Built, keep = false): void => {
       if (making?.key === key) making = null;
       if (doorMaking?.key === key) doorMaking = null;
-      if (built) scrap(built.body);
+      if (gone) scrap(gone);
+      gone = keep && built ? built.body : null;
+      // The arriving body comes as a late one does (`cameShare`): from under the water, from the frame it first draws in.
+      if (gone) { late = true; cameAt = null; }
+      else if (built) scrap(built.body);
       built = { key, body };
       fillPicture(sheen, body.light);
     };
@@ -203,7 +213,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         }
       }
       const sparks = drawValleys(context.renderer, valleyRibbons(dashes, (x, z) => mesh.topAt(...piece.gridOf(x, z)), fg), fg);
-      return { light, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), centre: box.centre, top, valleys, glints, runs, edgeLine, sparks };
+      return { light, piece, land: mesh, front: dressGlass(context.renderer, mesh.front, { ...dress, slabTop }), under: dressGlass(context.renderer, mesh.under, dress), box, top, valleys, glints, runs, edgeLine, sparks };
     };
     return {
       passes: GLASS_PASSES,
@@ -217,47 +227,55 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
           draws = 0;
           ask();
           const fields = given.fields(pass.frame), laying = given.laying(pass.frame, object);
+          seat = pieceBoxOf(object);
           if (baked && fields && laying) {
-            const box = pieceBoxOf(object);
             const layout = pass.frame.format.layout;
+            // THE BODY IS MADE FOR THE LAYOUT'S BOX AT REST where the stage tells it (`layingOf`), as the door's is: a slab
+            // in a move is another box in every frame, and a body begun for each was never ended. Where it tells none, the frame's own box.
+            const rest = given.layingOf?.(layout) ?? null, told = rest?.key === laying.key ? rest : null, box = told?.box ?? seat;
             const key = [laying.key, layout, box.centre[0], box.centre[1], box.widthM, box.depthM, box.turnDeg].join(' ');
             if (built?.key !== key) {
               let mine = doorMaking?.key === key ? doorMaking : making;
               if (mine?.key !== key) {
                 // The top of the slab: the top face of the stage's own box. Level 0 is the stage's (the resting water's).
-                const wallM = object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2;
+                const wallM = told?.wallM ?? object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2;
                 mine = making = { key, steps: make(baked, fields, laying.lay, box, wallM, layout) };
               }
               let made = null as Built | null;
               if (live) { const steps = mine.steps; budget.allow(WARM.shownSlices); budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
               else made = whole(mine.steps);
-              if (made) stand(key, made);
+              if (made) stand(key, made, live);
             }
           }
           const bars = pass.frame.motionBars;
           if (!built) { if (live) { late = true; cameAt = null; } share = 0; }
           else { if (live && late && cameAt === null) cameAt = bars; share = live ? cameShare(bars, cameAt, given.comeBars ?? 0) : 1; }
+          if (gone && share >= 1) { scrap(gone); gone = null; }
         }
-        if (!built) return;
+        if (!built || !seat) return;
         const tier = pass.frame.format.tier;
         levelNow = tier === 'final' || !(tier in set.byLevel) ? 'high' : tier;
         const shedNow = set.byLevel[levelNow];
-        const one = built.body, come = share * share * (3 - 2 * share);
-        // While it comes the whole body rises out of the water, rigid (kit/spec/MOTION.md 2.4: glass moves only as a whole).
-        model.makeTranslation(one.centre[0], comeDropM(share, one.land.highest.y), one.centre[1]);
-        const format = pass.frame.format, perDevice = format.capture || typeof window === 'undefined' ? 1 : Math.min(1, format.pixelRatio / window.devicePixelRatio);
+        const at = seat, format = pass.frame.format, perDevice = format.capture || typeof window === 'undefined' ? 1 : Math.min(1, format.pixelRatio / window.devicePixelRatio);
         linePx.set(line[4]! * perDevice, line[5]! * perDevice);
         const eye = pass.name === GLASS_PASSES[GLASS_PASSES.length - 1];
-        if ((eye ? one.front : one.under).draw(pass, model)) draws += 1;
-        // The valleys' lines lie on the top: in the eye's pass, after the body, come as far as it has.
-        if (eye) {
-          // The frame's level's own lines (a capture is drawn as `high`); what the level sheds is not drawn.
-          const run = one.runs.get(shedNow.lineCuts);
-          one.valleys.draw(pass.camera, model, come, run);
-          if (shedNow.glints) one.glints.draw(pass.camera, model, come, run);
-          one.edgeLine.draw(pass.camera, model, come);
-          if (shedNow.glints) one.sparks.draw(pass.camera, model, come);
-        }
+        /** A body in the frame, `by` of it over the water and its lines come as far as `lines`: carried with the frame's slab as a rigid whole (kit/spec/MOTION.md 2.4: glass moves only as a whole), its place and its turn, its own size. */
+        const carry = (one: Built, by: number, lines = by): void => {
+          const come = lines * lines * (3 - 2 * lines);
+          model.makeRotationY(((at.turnDeg - one.box.turnDeg) * Math.PI) / 180).setPosition(at.centre[0], comeDropM(by, one.land.highest.y), at.centre[1]);
+          if ((eye ? one.front : one.under).draw(pass, model)) draws += 1;
+          // The valleys' lines lie on the top: in the eye's pass, after the body, come as far as it has.
+          if (eye) {
+            // The frame's level's own lines (a capture is drawn as `high`); what the level sheds is not drawn.
+            const run = one.runs.get(shedNow.lineCuts);
+            one.valleys.draw(pass.camera, model, come, run);
+            if (shedNow.glints) one.glints.draw(pass.camera, model, come, run);
+            one.edgeLine.draw(pass.camera, model, come);
+            if (shedNow.glints) one.sparks.draw(pass.camera, model, come);
+          }
+        };
+        if (gone) carry(gone, 1, 1 - share);
+        carry(built.body, share);
       },
       // THE DOOR BEHIND THE PRELOADER (kit/FAULTS.md 149; D312; kit/03-METHOD.md part 16; the world's seam,
       // `PartDrawer.warmBuffers`). One call does one counted piece and answers true, "more", while a piece is left: the
@@ -302,7 +320,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
         const one = built?.body, shed = set.byLevel[levelNow], lines = (one?.runs.get(shed.lineCuts)?.[1] ?? 0) / 3;
         return { slices: budget.info(), asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null, level: levelNow, drawn: one ? one.land.front.indices.length / 3 + (GLASS_PASSES.length - 1) * (one.land.under.indices.length / 3) : 0, valleys: one?.valleys.pieces ?? 0, valleyTriangles: one ? lines + (shed.glints ? lines + one.sparks.triangles : 0) + one.edgeLine.triangles : 0 };
       },
-      dispose() { if (built) scrap(built.body); built = null; sheen.dispose(); holders?.forEach((one) => one.dispose()); },
+      dispose() { if (built) scrap(built.body); if (gone) scrap(gone); built = gone = null; sheen.dispose(); holders?.forEach((one) => one.dispose()); },
     };
   };
 }
