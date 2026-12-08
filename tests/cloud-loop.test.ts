@@ -1,5 +1,6 @@
 // cloud-loop (kit/03-METHOD.md part 2; laws M3 and M5): the frame after the loop's last equals frame 0.
 // No graphics card here: the test asks the settings, the GLSL's text and the model in plain numbers.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { VAPOUR as GLSL } from '../src/world/glass/vapour';
 import { VAPOUR } from '../src/world/vapour/settings';
@@ -17,10 +18,13 @@ describe('cloud-loop', () => {
     expect(VAPOUR.rolls[0][3] * VAPOUR.rolls[1][3]).toBeLessThan(0); // the two large rolls turn against each other: up the middle, down the walls
   });
   it('the GLSL reads the loop only as a whole number of turns of it', () => {
-    const uses = GLSL.match(/uLoop[^,;)]*/g) ?? [];
-    expect(uses.length).toBeGreaterThanOrEqual(2);
-    for (const use of uses) expect(use.trim()).toMatch(/^uLoop \* -?\d+\.0$/);
-    expect(GLSL).not.toMatch(/uTime|uFrame|uSeedFrame/);
+    // The vapour's own word for the loop's share (uVLoop: the pipeline sets it as uLoop at full motion, and at half
+    // rate under the reduced word; the test below). The text reads the loop by no other word.
+    const uses = (GLSL.match(/\buVLoop\b[^,;)]*/g) ?? []).map((use) => use.trim()), turns = uses.filter((use) => use !== 'uVLoop');
+    expect(uses.length - turns.length).toBe(1); expect(GLSL).toContain('uVTravel, uVLoop; uniform'); // the one bare word is its declaration
+    expect(turns.length).toBeGreaterThanOrEqual(2);
+    for (const use of turns) expect(use).toMatch(/^uVLoop \* -?\d+\.0$/);
+    expect(GLSL).not.toMatch(/\buLoop\b|uTime|uFrame|uSeedFrame/);
   });
   it('the model: the carrying flow has no divergence, and over the mass it travels at 10 to 20 mm/s (MOTION 2.4)', () => {
     const m = model(); const rnd = stream(SEED, 'cloud-flow-test'); const e = 1e-4;
@@ -41,9 +45,42 @@ describe('cloud-loop', () => {
     expect(mms).toBeLessThanOrEqual(20);
   });
   it('the loop share the drawer sets is the same at frame 0 and 2 bars later', () => {
-    const share = (bars: number) => (((bars / MOTION.loopBars) % 1) + 1) % 1; // as src/world/pipeline.ts sets uLoop
+    const share = (bars: number) => (((bars / MOTION.loopBars) % 1) + 1) % 1; // as src/world/pipeline.ts sets uLoop, and uVLoop with it
     expect(share(MOTION.loopBars)).toBe(share(0));
     expect(share(3 * MOTION.loopBars)).toBe(share(0));
+  });
+  // THE REDUCED WORD (the lead's ruling of Dec 7, 2026, 2:24 PM MT; law M10): every stream of the vapour goes at half
+  // rate and closes over two loops (16 beats). The word is the frame's own, the one the other seats read
+  // (`frame.reducedMotion`); the drawer hands the vapour its own share of the loop (uVLoop) by it. This test draws
+  // nothing: the drawer's two lines are held by their text and reckoned here as written, and the model is asked at
+  // those shares. On the page the proof is the stills of the head's report.
+  it('under the reduced word the share goes at half rate, is the same 16 beats later and has no step where a loop ends; without it it is the loop\'s own', () => {
+    const src = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(src).toContain('envU.uVLoop.value = envU.uLoop.value = p;'); // (d) without the word: uLoop itself, so nothing moves
+    expect(src).toContain('if (frame.reducedMotion === true) envU.uVLoop.value = (((frame.motionBars / (2 * MOTION.loopBars)) % 1) + 1) % 1;');
+    expect(src.split('envU.uVLoop.value =').length - 1).toBe(2); // set nowhere else
+    const L = MOTION.loopBars, beat = 1 / MOTION.beatsPerBar, frame = L / 480; // in bars: a loop, a beat, a frame of the capture
+    const full = (bars: number) => (((bars / L) % 1) + 1) % 1, reduced = (bars: number) => (((bars / (2 * L)) % 1) + 1) % 1;
+    // (a) Over one beat: half the full rate's, and not none.
+    for (const bars of [0, 0.3, 1.1]) { expect(reduced(bars + beat) - reduced(bars)).toBeCloseTo((full(bars + beat) - full(bars)) / 2, 12); expect(reduced(bars + beat) - reduced(bars)).toBeGreaterThan(0); }
+    // (b) 16 beats later: the same share.
+    expect(2 * L * MOTION.beatsPerBar).toBe(16); expect(reduced(2 * L)).toBe(reduced(0));
+    for (const bars of [0.7, 1.9, 3.2]) expect(reduced(bars + 2 * L)).toBeCloseTo(reduced(bars), 12);
+    // (c) Where one loop ends (8 beats) the share steps no more than between two frames anywhere; the loop's own share wraps there.
+    expect(reduced(L + frame) - reduced(L - frame)).toBeCloseTo(reduced(0.3 + frame) - reduced(0.3 - frame), 12);
+    expect(full(L + frame) - full(L - frame)).toBeLessThan(0);
+    // The model at those shares: the same 16 beats later; across the 8-beat seam it moves, and by no more than between two neighbouring frames elsewhere.
+    const m = model(); const rnd = stream(SEED, 'cloud-reduced-test');
+    let seam = 0, elsewhere = 0;
+    for (let i = 0; i < 400; i++) {
+      const p: Vec3 = [m.middle[0] + (rnd() - 0.5) * m.half[0], m.middle[1] + (rnd() - 0.5) * m.half[1], (rnd() - 0.5) * 0.08];
+      const step = (bars: number) => Math.abs(m.density(p, reduced(bars + frame)) - m.density(p, reduced(bars - frame)));
+      expect(Math.abs(m.density(p, reduced(0.7 + 2 * L)) - m.density(p, reduced(0.7)))).toBeLessThan(1e-6);
+      seam = Math.max(seam, step(L));
+      for (const bars of [0.3, 0.9, 1.4, 2.6, 3.1, 3.7]) elsewhere = Math.max(elsewhere, step(bars));
+    }
+    console.log(`cloud-loop, the reduced word: the model's largest change of density across the 8-beat seam ${seam.toExponential(2)}, between two neighbouring frames elsewhere ${elsewhere.toExponential(2)}`);
+    expect(seam).toBeGreaterThan(0); expect(seam).toBeLessThanOrEqual(elsewhere);
   });
   it('the model: the density one loop later equals the density now, and a quarter of a loop later it does not', () => {
     const m = model(); const rnd = stream(SEED, 'cloud-loop-test');
