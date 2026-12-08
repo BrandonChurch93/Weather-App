@@ -31,6 +31,7 @@
     "film": "node tools/film.mjs",
     "determinism": "node tools/determinism.mjs",
     "compile": "node tools/compile.mjs",
+    "weigh": "node tools/weigh.mjs",
     "caps": "node tools/caps.mjs",
     "budget": "node tools/budget.mjs",
     "test": "node tools/test.mjs",
