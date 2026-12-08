@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, UNDER } from '../src/world/small/settings';
+import { AURORA, BLIZZARD, COLD, DUST, FOG, FULL_MOON, GLYPH, HAZE, HOT, HURRICANE, ICICLES, ON_SIGHT, REDUCED, SMOKE, STAND_IN_ICON_BOX_DRAWS, SUN_BEHIND, UNDER } from '../src/world/small/settings';
 import { triangleCount } from '../src/world/family/geometry';
 import { MOON as BALL_MOON } from '../src/world/family/settings';
 import { moonGleam } from '../src/world/family/motion';
@@ -81,6 +81,25 @@ describe('the small things: the later codes', () => {
     // The embers stand: the same at every share of the loop.
     expect(lights(0.6).slice(count)).toEqual(lights(0.1).slice(count));
     for (const loop of [0.1, 0.37, 0.9]) expect(ribbons.pose(moment(loop))).toEqual(ribbons.pose(moment(0)));
+  });
+  it('I36 Northern lights is ONE draw of ONE mesh that never moves: the curtain\'s panels in one green glass; a light slides up each, in the curtain\'s own green (MOTION 4.5, small: light slides along the curtain), one pass a loop with or without the reduced-motion word; the loop closes', () => {
+    for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I36', SPAN, 'small', PX, where)!), where).toBe(1);
+    const curtain = piece('I36', 'curtain'), lights = (loop: number, reduced = false) => rounded(curtain.lights!(moment(loop, reduced))), mesh = curtain.mesh();
+    // The mesh: a panel of `sides` faces round, four steps from foot to top and a point at each end; it reaches from the lowest foot to the curtain's top, and is wider at its foot than at its top.
+    expect(triangleCount(mesh)).toBe(AURORA.panels.length * AURORA.sides * 10);
+    const ys = Array.from(mesh.positions).filter((_, n) => n % 3 === 1), wide = (low: boolean) => { const xs = Array.from(mesh.positions).filter((_, n) => n % 3 === 0 && (mesh.positions[n + 1] < 0) === low); return Math.max(...xs) - Math.min(...xs); };
+    expect([Math.max(...ys) / SPAN, Math.min(...ys) / SPAN]).toEqual([expect.closeTo(AURORA.top + AURORA.end, 6), expect.closeTo(Math.min(...AURORA.panels.map((p) => p[3])) - AURORA.end, 6)]);
+    expect(wide(true)).toBeGreaterThan(wide(false));
+    // The glass takes green least; the lights are in the curtain's own colour (held to the hour: tests/small-glyphs.test.ts, GLYPH.hourHeld).
+    const takes = curtain.dress.absorbPerM!;
+    expect(takes[1] < takes[0] && takes[1] < takes[2]).toBe(true);
+    expect(curtain.dress.inner).toEqual({ own: AURORA.own });
+    // A light to a panel; it slides, and comes round once a pass; the curtain itself stands.
+    expect([lights(0.3).length, AURORA.passes, REDUCED.ribbonPasses]).toEqual([AURORA.panels.length, 1, 1]);
+    expect(lights(0.21 + 0.5 / AURORA.passes)).not.toEqual(lights(0.21));
+    for (const loop of [0, 0.21, 0.5]) expect(lights(loop + 1 / AURORA.passes)).toEqual(lights(loop));
+    expect(lights(0.21 + 1 / REDUCED.ribbonPasses, true)).toEqual(lights(0.21, true));
+    for (const loop of [0.1, 0.37, 0.9]) expect(curtain.pose(moment(loop))).toEqual(curtain.pose(moment(0)));
   });
   it('I29 Smoke is ONE draw on the list and on the ring: the sun stands still, the three strands stand before it and never move, and a light climbs each, 2 climbs a loop (MOTION 4.4 `strands`), 1 with the reduced-motion word; the loop closes', () => {
     for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I29', SPAN, 'small', PX, where)!), where).toBe(1);
