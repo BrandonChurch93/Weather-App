@@ -79,7 +79,7 @@ export const SKY_CROSS_MOVES: readonly string[] = ['kind-to-kind', 'place-to-pla
  * with the pair handed and one sky drawn, the first frame of such a move would step to the arriving sky. It goes on when the
  * world draws the two skies of `skyFrom` and mixes them (the world's half of O27).
  */
-export const SKY_CROSSES_OVER = false;
+export const SKY_CROSSES_OVER = (globalThis as { __CROSS?: boolean }).__CROSS !== false; // LAB: the tree's row
 /** Reduced motion: every move is a 1-beat fade. kit/spec/MOTION.md, 9.2. */
 export const REDUCED_FADE_BEATS = 1;
 /** In a move of 4 beats or more the bow launches 2 beats before the end. kit/spec/MOTION.md, the ruling after 9.7. */

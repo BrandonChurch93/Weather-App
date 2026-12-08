@@ -19,8 +19,24 @@ export interface SkyPanorama {
    * pass, the map's and the amount's (a frame may never need them, so their programs are made there), the sky, its
    * soft copy. A door asks the card for one program a call at the most (the lead's ruling of Dec 7, 2026, 7:52 PM MT).
    */
-  draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door?: number): void;
+  draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door?: number, cross?: PanoramaCross | null): void;
   dispose(): void;
+}
+
+/**
+ * The two ends of a cross-over for the panorama (O27). `to` and `from` write that end's holders (`from(true)` at the
+ * loop of the move's first frame); `back` leaves them as the frame's. The leaving end is a picture kept for `key`,
+ * drawn once a move, and laid over the arriving one by `fromPart`.
+ */
+export interface PanoramaCross { to(): void; from(first?: boolean): void; back(): void; fromPart: number; key: string }
+
+/** A material laid over what stands by `part` (the card's own blend, by a constant); with no part, as it was. */
+export function mixBy(m: THREE.ShaderMaterial, part?: number): void {
+  const on = part !== undefined;
+  m.blending = on ? THREE.CustomBlending : THREE.NormalBlending;
+  m.blendSrc = on ? THREE.ConstantAlphaFactor : THREE.SrcAlphaFactor;
+  m.blendDst = on ? THREE.OneMinusConstantAlphaFactor : THREE.OneMinusSrcAlphaFactor;
+  m.blendAlpha = part ?? 0;
 }
 
 /** The place of a direction in the panorama, 0 to 1 across and up. The GLSL `panoUv` is the same formula. */
@@ -187,6 +203,9 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const skyMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: PANO_FRAG, uniforms: {}, depthTest: false, depthWrite: false });
   const copyMat = new THREE.ShaderMaterial({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, uniforms: { uTex: { value: sharp.texture } }, depthTest: false, depthWrite: false });
   const sSky = scene(skyMat), sCopy = scene(copyMat);
+  // The leaving end's panorama in a cross-over, kept through the move: its target is made here, never in a move.
+  const held = new THREE.WebGLRenderTarget(PANORAMA.width, PANORAMA.height, { ...base, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+  let heldKey = '';
   // The northern lights' map (AURORA_MAP): drawn only in a frame that has them, before the sky that reads it.
   const aurora = new THREE.WebGLRenderTarget(AURORA_MAP.width, AURORA_MAP.height, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
   const sAurora = scene(auroraMat);
@@ -198,7 +217,7 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const lit = new THREE.WebGLRenderTarget(SHADE_LIGHTS.width, SHADE_LIGHTS.height, { ...base, wrapS: THREE.ClampToEdgeWrapping, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
   const sLit = scene(lightsMat), litHolder = { value: lit.texture as THREE.Texture };
 
-  function draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door?: number): void {
+  function draw(renderer: THREE.WebGLRenderer, u: Record<string, { value: unknown }>, strip?: number, door?: number, cross?: PanoramaCross | null): void {
     /** A frame draws every scene it has; the door's call draws the one it names. */
     const at = (n: number): boolean => door === undefined || door === n;
     // The same holders the world's shaders share, so the panorama is lit by the same sun in the same frame.
@@ -213,28 +232,46 @@ export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
     // The door (../pipeline.ts, `warm`) says it is the door: the passes are drawn once into their texels, read by
     // nothing until a frame with a shade draws them over, so their programs are made there and not in a frame. A
     // frame's own first call draws neither for the door's sake: where no door was met it makes only what it shows.
-    if (shaded || door !== undefined) {
-      if (shaded && (at(1) || at(3))) u.uSoftShadeNeed!.value = need.texture;
-      if (at(1)) {
-        // A full float where the card draws to one: the light to the last bit, as the amount reckoned it in its own
-        // loops (a half float holds eleven bits of it, and the amount's last bit moved a level of a rainy frame).
-        if (renderer.extensions.has('EXT_color_buffer_float')) lit.texture.type = THREE.FloatType;
-        renderer.setRenderTarget(lit); renderer.render(sLit, cam);
+    // One end's sky into `into`, after the passes it reads, for the holders as they stand. `part` given, the amount is
+    // laid over the one that stands by that part and no sky is drawn (the leaving end's is the kept picture).
+    const sky = (into: THREE.WebGLRenderTarget, part?: number) => {
+      if (shaded || door !== undefined) {
+        if (shaded && (at(1) || at(3))) u.uSoftShadeNeed!.value = need.texture;
+        if (at(1)) {
+          // A full float where the card draws to one: the light to the last bit, as the amount reckoned it in its own
+          // loops (a half float holds eleven bits of it, and the amount's last bit moved a level of a rainy frame).
+          if (renderer.extensions.has('EXT_color_buffer_float')) lit.texture.type = THREE.FloatType;
+          renderer.setRenderTarget(lit); renderer.render(sLit, cam);
+        }
+        if (door === 2) { renderer.setRenderTarget(need); renderer.render(sAurora, cam); }
+        if (at(3)) { renderer.setRenderTarget(need); mixBy(needMat, part); renderer.render(sNeed, cam); mixBy(needMat); }
       }
-      if (door === 2) { renderer.setRenderTarget(need); renderer.render(sAurora, cam); }
-      if (at(3)) { renderer.setRenderTarget(need); renderer.render(sNeed, cam); }
-    }
-    if (at(4)) {
-      const lights = (u.uAurora?.value as { x?: number } | readonly number[] | undefined);
-      if (lights && ((lights as { x?: number }).x ?? (lights as readonly number[])[0]) > 0) { renderer.setRenderTarget(aurora); renderer.render(sAurora, cam); }
-      if (strip === undefined) sharp.scissorTest = false;
-      else { const [x, y, w, h] = panoramaStrip(strip); sharp.scissor.set(x, y, w, h); sharp.scissorTest = true; }
-      renderer.setRenderTarget(sharp); renderer.render(sSky, cam);
-    }
+      if (at(4)) {
+        const lights = (u.uAurora?.value as { x?: number } | readonly number[] | undefined);
+        if (lights && ((lights as { x?: number }).x ?? (lights as readonly number[])[0]) > 0) { renderer.setRenderTarget(aurora); renderer.render(sAurora, cam); }
+        if (part === undefined) { renderer.setRenderTarget(into); renderer.render(sSky, cam); }
+      }
+    };
+    if (strip === undefined) sharp.scissorTest = false;
+    else { const [x, y, w, h] = panoramaStrip(strip); sharp.scissor.set(x, y, w, h); sharp.scissorTest = true; }
+    if (cross) {
+      // The leaving end's picture once a move, at the loop of its first frame; then the arriving end whole, and the
+      // kept picture over it by its part. A second draw into a target must not clear it.
+      const auto = renderer.autoClear;
+      if (cross.key !== heldKey) { heldKey = cross.key; cross.from(true); sky(held); }
+      cross.to(); sky(sharp);
+      renderer.autoClear = false;
+      cross.from(); sky(sharp, cross.fromPart);
+      copyMat.uniforms.uTex.value = held.texture; mixBy(copyMat, cross.fromPart);
+      renderer.setRenderTarget(sharp); renderer.render(sCopy, cam);
+      copyMat.uniforms.uTex.value = sharp.texture; mixBy(copyMat);
+      renderer.autoClear = auto;
+      cross.back();
+    } else sky(sharp);
     if (at(5)) { renderer.setRenderTarget(soft); renderer.render(sCopy, cam); }
     renderer.setRenderTarget(kept);
   }
 
-  function dispose(): void { sharp.dispose(); soft.dispose(); need.dispose(); lit.dispose(); aurora.dispose(); quad.dispose(); skyMat.dispose(); copyMat.dispose(); }
+  function dispose(): void { sharp.dispose(); held.dispose(); soft.dispose(); need.dispose(); lit.dispose(); aurora.dispose(); quad.dispose(); skyMat.dispose(); copyMat.dispose(); }
   return { uniforms, draw, dispose };
 }

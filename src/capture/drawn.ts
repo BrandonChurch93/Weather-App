@@ -809,7 +809,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     worldMs = leftMs;
     try {
       const left = stageShown(sky.from);
-      return { place: left.place, worldMs: leftMs, headingDeg: left.camera.headingDeg, air: left.air, share: sky.share };
+      return { place: left.place, worldMs: leftMs, headingDeg: left.camera.headingDeg, air: left.air, share: sky.share, startBars: sky.startBars };
     } finally {
       worldMs = world;
     }

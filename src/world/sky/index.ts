@@ -234,3 +234,37 @@ export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined
     u.uSoftShadeTurn.value = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
   }
 }
+
+/** The eleven numbers `light()` reads (the stage's list of Dec 8, 2:52 AM). */
+const SKY_LIGHT_NAMES: readonly string[] = ['uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uSunShare', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlowOwn', 'uLowGlowWide'];
+/** One end's numbers: every holder of the sky but the soft shade's (`setSkyShade` fills those), by its own name. */
+export type SkyEnd = Record<string, number | number[]>;
+const skyKeep = (u: SkyUniforms): SkyEnd => {
+  const end: SkyEnd = {};
+  for (const name in u) if (!name.includes('Shade')) { const v = u[name]!.value as number | number[]; end[name] = typeof v === 'number' ? v : v.slice(); }
+  return end;
+};
+/** One end's numbers, written back into the holders. */
+export function skyGive(u: SkyUniforms, end: SkyEnd): void {
+  for (const name in end) { const v = end[name]!, h = u[name]!; if (typeof v === 'number') h.value = v; else v.forEach((n, i) => { (h.value as number[])[i] = n; }); }
+}
+export interface SkyCross { to: SkyEnd; from: SkyEnd; light: SkyEnd; exposure: number; fromPart: number }
+/**
+ * The two ends of a cross-over (O27) and the light between them. `share` is the leaving sky's part (WorldFrame.skyFrom).
+ * The frame's exposure is the two ends' mixed by `share`; the leaving picture's part under it is `fromPart`, share x
+ * its own exposure over the frame's, so the picture after the exposure is the two exposed pictures mixed by `share`.
+ * The eleven light numbers are mixed by the same part. The holders are left with the arriving end's numbers and the
+ * mixed light.
+ */
+export function setSkyCross(u: SkyUniforms, to: SkyState, from: SkyState, share: number): SkyCross {
+  setSky(u, from); const fromEnd = skyKeep(u);
+  setSky(u, to); const toEnd = skyKeep(u);
+  const eF = exposureOf(from.sunAltitudeDeg), eT = exposureOf(to.sunAltitudeDeg), s = Math.min(1, Math.max(0, share));
+  const exposure = s * eF + (1 - s) * eT, fromPart = (s * eF) / exposure;
+  const light: SkyEnd = { ...toEnd };
+  for (const name of SKY_LIGHT_NAMES) { const a = fromEnd[name] as number[]; light[name] = (toEnd[name] as number[]).map((v, i) => v + (a[i]! - v) * fromPart); }
+  skyGive(u, light);
+  const shadeCam = u.uSoftShadeCam?.value as number[] | undefined;
+  if (shadeCam) shadeCam[3] = exposure;
+  return { to: toEnd, from: fromEnd, light, exposure, fromPart };
+}
