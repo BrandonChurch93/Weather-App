@@ -107,12 +107,13 @@ export function makeVapourModel(scene: ModelScene) {
   const still = (p0: Vec3): number => { const p = sway(p0); const s = VAPOUR.baseScale / tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 0); };
   const puff = (p0: Vec3): number => { const p = sway(p0); const s = VAPOUR.baseScale / tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 1); }; // the still read's G: the heads
   // The mass's own form: a few large soft round bodies that go round their circuits (the shader's vFormSet, vForm).
+  // A travelling body's form stands at its half loop, as the text's (it opened a dip in the bank's chain as it went round).
   let formLoop = NaN; let blobs: number[][] = []; let hzS = 0;
   const formSet = (loop: number): void => {
     if (loop === formLoop) return; formLoop = loop; blobs = [];
     for (const [cx, cy, ax, ay, n, turn, rBig, rSmall, bigAt, zAmp] of VAPOUR.formRings) {
       for (let k = 0; k < n; k++) {
-        const th = 2 * Math.PI * (k + turn * loop) / n;
+        const th = 2 * Math.PI * (k + turn * (scene.travelM === undefined ? loop : 0.5)) / n;
         blobs.push([(cx + ax * Math.cos(th)) * R[0], (cy + ay * Math.sin(th)) * R[1], zAmp * Math.sin(2 * th + 1.3) * R[2], R[0] * mixn(rSmall, rBig, 0.5 + 0.5 * Math.cos(th - bigAt))]);
       }
     }

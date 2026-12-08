@@ -129,7 +129,9 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
       return alerts;
     };
     const address = parseAddress('/map?mode=capture&layer=rain', config);
-    for (const options of [{ shipped: moved, shippedBytes: bytes }, { shipped: moved, shippedBytes: null }] as Parameters<typeof createSource>[2][]) {
+    // A storm that is not a shipped set's own is not among the shipped sets' towns: the whole list is handed in, as the page reads it for any set but a shipped one.
+    const places = () => fromDisk(join(ROOT, 'data/places/places.json'));
+    for (const options of [{ shipped: moved, shippedBytes: bytes, places }, { shipped: moved, shippedBytes: null, places }] as Parameters<typeof createSource>[2][]) {
       const source = createSource(config, address, options);
       await source.load(address);
       const v = source.values(address, INSTANT);
@@ -141,7 +143,7 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
     }
     // With the fields: the place in view, the city under the warning (the storm place, with its note), then the
     // city the headline names (7.6, R24's order).
-    const source = createSource(config, address, { shipped: moved, shippedBytes: bytes });
+    const source = createSource(config, address, { shipped: moved, shippedBytes: bytes, places });
     await source.load(address);
     const v = source.values(address, INSTANT);
     expect(v.ids('city').slice(0, 3)).toEqual(['denver-co', 'waurika-ok', 'oklahoma-city-ok']);
@@ -173,7 +175,8 @@ describe.skipIf(!existsSync(join(ROOT, 'data/showcase/day/fields/now/2026061902/
     };
     for (const layer of ['rain', 'wind', 'temperature', 'cloud']) {
       const address = parseAddress(`/map?mode=capture&layer=${layer}`, config);
-      const source = createSource(config, address, { shipped: moved, shippedBytes: bytes });
+      // A made storm reads the whole list: the shipped sets' towns are of the shipped storms alone.
+      const source = createSource(config, address, { shipped: moved, shippedBytes: bytes, places: () => fromDisk(join(ROOT, 'data/places/places.json')) });
       await source.load(address);
       const v = source.values(address, INSTANT);
       // The storm is there, at the made point, and it has no city.
