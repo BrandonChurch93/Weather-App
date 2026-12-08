@@ -32,6 +32,7 @@ import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } f
 import { landings, type Landing } from './weather/hits';
 import { lostByLevel, waveTrains } from './water/trains';
 import { glassHere, plateDiscs, slushLies, standDepths } from './water/stand';
+import { footRings } from './water/feet';
 import { plateTops } from './water/plateTop';
 import { mirrorGrid } from './water/mirrorGrid';
 import { deepShare } from './water/deepLight';
@@ -557,6 +558,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   ringGeo.setIndex(ringShape.index); ringGeo.setAttribute('position', new THREE.BufferAttribute(ringShape.position, 3)); ringGeo.setAttribute('aRing', ringAttr); ringGeo.instanceCount = 0;
   ringMat.uniforms.uRingOut = { value: ringShape.out };
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
+  const feetRings = footRings(ringMat, ringGeo, loopSec, MOTION.S, layout); // the water's: the rings at the feet of what stands in the sea (./water/feet.ts)
   let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;
   // The births of the frame (the rain's own, ./weather/births.ts): whole at rest. A ring is stamped only for a drop
   // that was born; while the births are not whole they change on a frame whose loop share stands, so the stamps are
@@ -564,6 +566,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let rainBirthsNow: RainBirths = BIRTHS_WHOLE;
   const ringsNow = () => {
     const lean = slotU.uLeanK.value, loop = envU.uLoop.value;
+    feetRings.at(loop);
     const moved = hitsLean === null || hitsLean[0] !== lean.x || hitsLean[1] !== lean.y;
     if (moved) { hitsLean = [lean.x, lean.y]; hits = landings(slots.list, { loopS: loopSec, lean: hitsLean, g: MOTION.g, inUse: slotsInUse }); }
     if (!moved && ringsAt === loop && rainBirthsNow === BIRTHS_WHOLE) return;
