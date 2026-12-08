@@ -183,7 +183,7 @@ export const HELD_GLYPH_PLACES: readonly string[] = ['search', 'pin'];
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I05', 'I06', 'I07', 'I09', 'I11', 'I12', 'I13', 'I17', 'I20', 'I21', 'I22', 'I23', 'I24', 'I27', 'I28', 'I29', 'I30', 'I32', 'I34', 'I39', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night', 'search', 'pin', 'moonrise', 'moonset', 'star', 'bolt', 'crystal', 'compass', 'clock', 'warning', 'thermometer', 'umbrella', 'uv', 'eye', 'leaf', 'hail', 'layers'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -450,6 +450,15 @@ export const ICICLES = { cloud: 0.96, up: 0.25, at: [[-0.254, 0.04, 0.524], [-0.
  */
 export const ON_SIGHT = ['I28', 'I29'] as const;
 export const HAZE = { sun: 0.87, sunAt: [-0.01, 0.015], core: 0.5, before: 0.34, bars: [{ x: 0, y: -0.08, half: 0.514, tube: 0.075 }, { x: 0.176, y: -0.317, half: 0.232, tube: 0.056 }] } as const;
+/**
+ * Full moon (I39, Free full-moon; first made Dec 7, 2026, 10:07 PM MT, the eighth of the 24 codes, the first of the eight plate codes). The FAMILY's own make, by its yes of Dec 7, 2026, 8:19 PM MT
+ * (by import, read only: `iconPieces('I39', ...)`, `dressOf`, `moonShare`, `moonGleam`, its `MOON.gleam`): its pearl with the moon's own light within and the gleam crossing it once a loop
+ * (MOTION 4.4 `gleam`; 4.5, I39, small: gleam crosses; with the reduced-motion word kept, half as bright: the family's `reducedShare`). ONE draw: the family's clear ball stands whole behind
+ * its pearl at this code (the pearl is the ball's `coreShare` across and turned whole to the eye), so at this size its draw is left out (METHOD: a small icon is one draw).
+ * `size`: the family's span times this, so its pearl is as wide as the cut's disc (MEASURED on the cut at 512 px: the disc 0.934 of the span across about `at`; the family's pearl is 0.816 of its span).
+ * NOT the picture's: no clear wall round the pearl (the cut's is 0.08 of the disc's radius wide); the pearl is not turned to the eye from where its box stands (the family's `towardEye`: this folder's pose has no such turn).
+ */
+export const FULL_MOON = { size: 1.145, at: [-0.006, 0.012] } as const;
 /**
  * Hurricane (I34, Free hurricane; first made Dec 7, 2026, 10:04 PM MT, the seventh of the 24 codes). MOTION 4.4 `spiral`: the spiral turns as one rigid piece, counter-clockwise, half a turn a
  * loop; it has two arms, so half a turn closes the loop; with the reduced-motion word it stops turning. 4.5, I34, small: spiral turns. Two arms, each a tube that winds out from beside the eye
