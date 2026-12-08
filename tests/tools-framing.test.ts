@@ -5,10 +5,10 @@
 // The staging is the camera tests' own (tests/camera-shared.ts `staged`), the same call the tool makes.
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain Node module of the helper commands
-import { NO_HERO, SCREENS as TOOL_SCREENS } from '../tools/lib/framing-screens.mjs';
+import { NO_HERO, SCREENS as TOOL_SCREENS, cutAtFrame } from '../tools/lib/framing-screens.mjs';
 import { LAYOUTS, SCREENS as CAMERA_SCREENS, staged } from './camera-shared';
 
-interface ToolScreen { n: number; label: string; route: string; key: string; hero: RegExp }
+interface ToolScreen { n: number; label: string; route: string; key: string; hero: RegExp; cut?: boolean }
 const screens = TOOL_SCREENS as ToolScreen[];
 /** Where no hero is staged by rule, with the reason (`<screen number> <layout>`); there the pattern must match nothing, so the line dies with the rule. */
 const noHero = NO_HERO as Record<string, string>;
@@ -28,6 +28,22 @@ describe("the framing tool's screens", () => {
       else expect(heroes.length, `no id of the ${ids.length} staged matches: ${ids.join(', ')}`).toBeGreaterThan(0);
     });
   }
+
+  it("Tonight's hero is the ribbon alone, cut at the frame, as the kit's box is (kit/spec/MOTION.md lines 1358, 1375, 1392); no other screen is cut", () => {
+    expect(screens.filter((screen) => screen.cut).map((screen) => screen.label)).toEqual(['Tonight']);
+    for (const layout of LAYOUTS) {
+      const ids = staged('/tonight', layout).objects.map((object) => object.id);
+      const tonight = screens.find((screen) => screen.label === 'Tonight')!;
+      const heroes = ids.filter((id) => tonight.hero.test(id));
+      expect(heroes.length, layout).toBeGreaterThan(0);
+      expect(heroes.every((id) => id.startsWith('tonight.ribbon.')), layout).toBe(true);
+      expect(ids.some((id) => id.startsWith('tonight.hour.')), `${layout}: the hours are staged, and not the hero's`).toBe(true);
+    }
+    const cut = cutAtFrame as (box: { x0: number; x1: number; y0: number; y1: number } | null, size: { width: number; height: number }) => { x0: number; x1: number; y0: number; y1: number } | null;
+    expect(cut({ x0: -140.8, x1: 1543.5, y0: 361.9, y1: 579.2 }, { width: 1408, height: 792 })).toEqual({ x0: 0, x1: 1408, y0: 361.9, y1: 579.2 });
+    expect(cut({ x0: 10, x1: 20, y0: -5, y1: 900 }, { width: 1408, height: 792 })).toEqual({ x0: 10, x1: 20, y0: 0, y1: 792 });
+    expect(cut(null, { width: 1408, height: 792 })).toBeNull();
+  });
 
   it('holds no exception for a screen or a layout that is not in the list', () => {
     const pairs = screens.flatMap((screen) => LAYOUTS.map((layout) => `${screen.n} ${layout}`));
