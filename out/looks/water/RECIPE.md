@@ -468,3 +468,23 @@ Written Dec 8, 2026, 12:58 AM MT, on the head that carries it (the lead's ruling
   again in one frame and a pad's size changes with its place on the frame.
 - To see it: `node tests/type-ground.mjs --layouts=iphone,ipad,desktop --route=now --kinds=snow --frame=600`, and
   the two stills it leaves in `out/work/type-ground/`. The case: `tests/water-slush-type.test.ts`.
+- The import line: the slush's line in `src/world/pipeline.ts` stays AFTER `./water/shaders`. Before it, the file
+  came 68 kB earlier into the page and 4,754 pieces took new short names: the pair read 789 B as sent, 490 B with
+  the line where it is (MEASURED, one worktree, tree e7133835). Pinned in `tests/water-slush-type.test.ts`.
+- Bytes, MEASURED on tree e7133835 (take 118): as sent 591,761 to 592,251 (490 B: the stage's reader's body 203 B,
+  paid once in the page, and the slush's own lines 289 B by lab pairs); as written 1,817,960 to 1,819,006.
+- Proofs, MEASURED on the head 838c7ecb against that tree: the judge's line for iPhone Now under snow exit 0 (hour
+  10's 80% on 0.048 of 0.099); the judge whole under snow on three sizes at frames 0, 240, 480 and 600 shows no
+  fault whose ground is a pad; 36 of 36 stills of other kinds equal by hash, and Desktop's snow at frame 600 equal;
+  iPhone's snow differs by 2,454 px of 3,013,524 and iPad's by 1,290 of 3,983,184 (the pads under type only).
+  Sizes at frame 600: iPhone 20 pads whole of 24, one at 0.81, one at 0.02, two gone; iPad 22 whole, one at 0.33,
+  one gone; Desktop 24 whole.
+- The opening (`/now?kind=snow&opening=4.5` to `6.5`, the hours arrived by 0, 0.25, 0.5, 0.75, 1): the pale pad
+  under hour 10 reads 105, 58, 23, 4, 0 px on the head (105, 100, 97, 91, 90 on the tree): it goes with the label,
+  no step in one frame.
+- The sheets (not in this folder, which holds its eight): the lead's sheet of iPhone at frames 600 and 0, tree
+  beside head, with hours 2 and 10 at four times; the opening at five shares; unit snow beside the approved Snow.
+  Drawn by `node tests/type-ground.mjs` stills of the tree and the head, cut by rows 400 to 700 of the frame.
+- The whole gate, MEASURED on 838c7ecb with tree e7133835: `npm run test` exit 0 (417 files, 4,474 passed, 1,051 s),
+  `npm run determinism` exit 0 (790 s), `npm run compile -- --whole` exit 0 (16 pages, 2,174 programs linked, 0
+  failed, 1,746 s). The frame on iPhone at `level=low` under snow: tree 7.915 and 8.121 s, head 7.878 and 7.747 s.
