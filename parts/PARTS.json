@@ -158,7 +158,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/world/panels/index.ts",
-      "sha256": "fe4ddd917c97df5f37b18759433ae89e6d378e337bac485131db1c936d639763",
+      "sha256": "22b120802706ff10d23f2308fce9e608c8f2074a76f32ad2126dae3ab67f8c58",
       "says": "The canvas draws every panel the interface hands it as glass, in its own pass over the finished scene: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; Search's list and its lit row are quieter glass of their own, and the dim behind Search is one dark layer of the same pass. Built: it is drawn in every view wherever the pipeline draws the picture, and the page lays no fill under those panels and cuts the screen underneath away under Search's list, where the interface hands no icon of that screen either (the page's flat fill is the named fallback where the canvas draws none, and stands under Search on iPhone, where a plain dark screen covers the canvas). Listed faults, not placeholders: a small icon that stands on a panel would lie under its glass, because the small icons are drawn before this pass (held back meanwhile by the interface, row `icons-on-panels`); its numbers are fitted to the approved Now pictures and Desktop Search at one hour, no look round has judged it, the interface gives hover and pressed by the touch's shares and their strengths are first numbers (hover: the tint 1.5 times and the rim 1.1 times; pressed: the tint 2.2 times and the rim 1.2 times), the ring of light of a pressed control (MOTION 9.6) is not drawn, and the rim bends the blurred picture and not the sharp one."
     },
     {
@@ -167,7 +167,7 @@
       "state": "stand-in",
       "file": "src/ui/frame/face.ts",
       "sha256": "cfccc3db0b05efdfb8f29eaaed942caee1d203b7522b7298ff1f107be69342db",
-      "says": "The interface hands the canvas no small icon of the screen in view whose centre stands on a glass panel of that screen: today Search's row icons on Desktop and iPad, which stand on its list, so the list shows its rows without their icons (on iPhone, Search hands the canvas no glass panel, so nothing is held back there; its plain dark screen covers the canvas as before). It stands because the canvas draws the small icons before the panels, so such an icon would lie under the panel's glass and show as a soft smear through it. Struck, and the filter with it, when the small icons have a pass after the panels' (after `over`)."
+      "says": "The interface hands the canvas no small icon of the screen in view whose centre stands on a glass panel of that screen, Search's list and its lit row apart: the canvas draws the icons of those over their glass now, so Search's rows show their icons on Desktop and iPad (ended for them alone by the lead, Dec 6, 2026, 10:35 PM MT). No other screen hands the canvas a glass panel today, so the filter holds nothing back in any frame; it stands for a panel that comes before its glyph is drawn over glass. Struck, and the filter with it, when every glyph that can stand on a panel is drawn in the pass after the panels'."
     },
     {
       "name": "ring-of-light",
