@@ -10,9 +10,9 @@ import { moveEndBars, moveState, sizeMove } from '../src/motion/moves';
 import { liveBeatSeconds } from '../src/motion/clock';
 import { SIZE_REFLOW_BEATS } from '../src/motion/settings';
 import { cameraBetween, travelPlace } from '../src/motion/stageMove';
-import { cameraConfig, screenRest } from '../src/scenes/camera';
+import { IPHONE_SCALE_HELD, cameraConfig, fitScale, screenRest } from '../src/scenes/camera';
 import { stageFrame } from '../src/scenes/index';
-import { scaleOf } from '../src/ui/layout/layout';
+import { LAYOUT_RULES, scaleOf } from '../src/ui/layout/layout';
 import { config } from './camera-shared';
 
 /** Frames a second of a live window, and so the frames of a live step of size (12.12: "Live the move takes 2 beats"). */
@@ -73,6 +73,16 @@ function turns(rows: Row[]): number {
 }
 
 describe('the fitted scale (MOTION 12.11, line 1488)', () => {
+  it('is the lesser of width over width and height over height, the iPhone held; the same number the interface lays its type by', () => {
+    expect(IPHONE_SCALE_HELD).toEqual({ low: LAYOUT_RULES.iphone.scaleLow, high: LAYOUT_RULES.iphone.scaleHigh });
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      for (const [width, height] of [[1408, 792], [1194, 834], [393, 852], [1920, 1080], [3440, 1440], [600, 1100], [393, 700], [900, 1600]]) {
+        const format = { layout, width, height, pixelRatio: 2, tier: 'final', capture: true, diagnostic: null } as never;
+        expect(fitScale(config, format), `${layout} on ${width} by ${height}`).toBe(scaleOf(layout, width, height));
+      }
+    }
+  });
+
   it('off the reference frames the lens follows s, and the horizon and the axis keep their shares of the frame (line 1490)', () => {
     for (const [layout, width, height] of [['desktop', 1920, 1080], ['desktop', 3440, 1440], ['ipad', 1100, 1000], ['iphone', 600, 1100], ['iphone', 393, 700]] as const) {
       const size = config.sizes[layout], rest = screenRest(config, 'storm', layout);
