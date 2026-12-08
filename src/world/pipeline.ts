@@ -25,7 +25,7 @@ import { RAIN } from './weather/settings';
 import { buildSlots, slotInUse, type Slot } from './weather/slots';
 import { flightParts, partInFlight, type FlightPart } from './weather/flight';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
-import { rainCoats, rainUniforms, updateRainUniforms, updateRainWeather } from './weather/setup';
+import { rainCoats, rainUniforms, relevelRain, updateRainUniforms, updateRainWeather } from './weather/setup';
 import { BIRTHS_WHOLE, slotBorn, type RainBirths } from './weather/births';
 import { RINGS, CROWN, HOLLOW, WATER } from './water/settings';
 import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
@@ -394,7 +394,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uVLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...nearU, ...pano.uniforms,
     // seam (vapour): the line the frame's brightest flash lies along, its two ends in the world's own frame, and the light whole on it; all 0 where no flash gives light (./light/bolt.ts, flashLine). Written in the part `light`; read by a text that declares them.
     uFlashLine: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uFlashWhole: { value: new THREE.Vector3() } };
-  let baseSteps = (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout]) * (capture ? 1 : VAPOUR.levelSteps[level]);
+  // The vapour's steps at a level: a capture's are its own at every level and every pixel ratio (one rule, read where the pipeline is made and at `relevel`).
+  const stepsAt = (at: Level): number => (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout] * VAPOUR.levelSteps[at]);
+  let baseSteps = stepsAt(level);
   const model = new THREE.Matrix4();
   const invModel = new THREE.Matrix4();
   // The vapour's own uniforms come from its builder's call (src/world/vapour): its noise from the seed, its kind, its
@@ -852,7 +854,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     slotCount = countAt(level).list; slots = slotsBy.get(slotCount)!; // the level's own list: its drops are no other list's
     slotsInUse = countAt(level).inUse; slotU.uCount.value = slotsInUse; hitsLean = null; // the landings are the count's own
     sRain = sRainBy.get(slotsInUse)!; sRainMirror = sRainMirrorBy.get(slotsInUse)!; sCrown = sCrownBy.get(slotsInUse)!;
-    baseSteps = VAPOUR.steps[layout] * VAPOUR.levelSteps[level];
+    relevelRain(rainOwn, { minDrawPx: config.camera.minDrawPx, pixelRatio: pr, layout, level }); // the rain's: the floor of a mark and the veil's multiple, as a pipeline made at this level and pixel ratio has them
+    baseSteps = stepsAt(level);
     glassU.uVSteps.value = vapMat.uniforms.uVSteps.value = baseSteps; glassMirrorMat.uniforms.uVSteps.value = Math.max(8, Math.round(baseSteps / 2));
   }
 
@@ -1177,10 +1180,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // Each is drawn with NO triangle (fault 181, Dec 7, 2026): the card takes the buffers when the mesh is met, before the
   // call, and a call that covers nothing costs it nothing. Drawn whole, about 790 meshes by their raw positions each
   // filled the stamp, and a live page stood ready 30 s later on a software card (the frame's measure). The range is
-  // given back at once: the frame's own draws find the mesh whole.
+  // given back at once: the frame's own draws find the mesh whole. The strike's channel and the glare at its foot are
+  // met here too (./light/bolt.ts: the channel's buffers are made once and filled in place), so the first strike makes no buffer.
   if (!capture) {
     const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();
-    for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
+    for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo, ...bolt.scene.children.map((one) => (one as THREE.Mesh).geometry)]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
     renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
     for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity);
   }
