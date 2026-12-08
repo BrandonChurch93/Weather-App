@@ -15,6 +15,7 @@ import { SKY, exposureOf, setSky, setSkyShade, shadeKindShare, shadeRayOf, skyUn
 import { SHADE_LIGHTS_FRAG, SHADE_NEED_FRAG } from '../src/world/sky/panorama';
 import { SHADE_FIELD_ON, SHADE_FORM, SHADE_KIND_SHARE, SHADE_NEED } from '../src/world/sky/constants';
 import { SHADE_FIT_GLSL, shadeBlockAway, shadeFit, shadeFitSides, shadePoolOver } from '../src/world/sky/shade';
+import showcase from '../config/showcase.json';
 import { SHADE_BLOCKS_MOST, SHADE_GLSL, SIDE_STOPS, shadeCurve, shadeFormOf, shadeOut, shadeOvalAt, shadeFieldAt, shadeSceneAt, shadeSceneLine, shadeStandsAt, shadeStops, shadeUnder, shadeUniforms, shadeUp, type ShadeForm } from '../src/world/shared/shade';
 import { ENV, ENV_PANO } from '../src/world/light/env';
 import { POST_FRAG } from '../src/world/light/post';
@@ -22,6 +23,8 @@ import { backgroundFrag } from '../src/world/water/shaders';
 import { GRADE } from '../src/world/light/settings';
 
 const count = (text: string, part: string) => text.split(part).length - 1;
+/** The shade's depth by day (config look.shade.depthMost): the oval is whole at it. */
+const DAY_DEPTH = showcase.look.shade.depthMost;
 const shade: WorldShade = {
   blocks: [{ rect: { x: 40, y: 60, width: 300, height: 120 }, limit: 0.183 }, { rect: { x: 40, y: 400, width: 200, height: 40 }, limit: 0.115, share: 0.5 }],
   keep: [{ x: 500, y: 200, width: 400, height: 400 }],
@@ -657,6 +660,32 @@ describe('sky-shade', () => {
           const inner = shadeFitSides(shade, form, shade.blocks.map((block) => (block.rect.width < 60 || block.rect.width > width / 2 ? 0.9 : 0)), even(shade, 2));
           expect(inner).toEqual(none);
         }
+      });
+
+      it('the oval goes with the frame\'s depth: whole at the day\'s own depth and over it, less with every step of the depth down, next to nothing at a depth next to none (a move into a night ends by no step)', () => {
+        for (const name of ['desktop', 'ipad']) {
+          const { shade, form } = sidesOf(name);
+          const needs = even(shade, 0.72), lights = even(shade, 2);
+          const day = shadeFitSides(shade, form, needs, lights);
+          expect(shade.depth, name).toBe(DAY_DEPTH);
+          expect(shadeFitSides({ ...shade, depth: 1 }, form, needs, lights), name).toEqual(day);
+          expect(shadeFitSides({ ...shade, depth: DAY_DEPTH / 2 }, form, needs, lights), name).toEqual(shadeFitSides(shade, form, even(shade, 0.36), lights));
+          let last = day, step = 0;
+          for (let n = 239; n >= 1; n--) {
+            const now = shadeFitSides({ ...shade, depth: (DAY_DEPTH * n) / 240 }, form, needs, lights);
+            expect(now.left, name).toBeLessThan(last.left); expect(now.right, name).toBeLessThan(last.right);
+            expect(now.overLeft, name).toBeLessThan(last.overLeft); expect(now.overRight, name).toBeLessThan(last.overRight);
+            step = Math.max(step, last.left - now.left, last.right - now.right);
+            last = now;
+          }
+          // The last frame before a night's own (the stage's depth there, MEASURED on cloudy to northern lights: 0.000026).
+          const least = shadeFitSides({ ...shade, depth: 0.000026 }, form, needs, lights);
+          expect(least.left, name).toBeLessThan(1e-4); expect(least.right, name).toBeLessThan(1e-4);
+          // Its level is the light itself: nothing is taken from a place.
+          expect(least.overLeft * 2, name).toBeCloseTo(1, 3); expect(least.overRight * 2, name).toBeCloseTo(1, 3);
+          expect(step, name).toBeLessThan(0.002);
+        }
+        expect(SHADE_FIT_GLSL).toContain(`needs[j] *= min(uSoftShadeDepth / ${DAY_DEPTH.toFixed(6)}, 1.0);`);
       });
 
       it('each side is as deep as its own blocks need at their counted column, and level from there outward; a block over its limit asks', () => {
