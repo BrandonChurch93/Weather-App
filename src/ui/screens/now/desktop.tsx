@@ -576,6 +576,8 @@ export interface WeekRow {
   days?: number;
   /** How far each day's column stands from the even step, in the row's own px: read off the picture. */
   nudge?: readonly number[];
+  /** Where the row is laid from: Desktop's from the frame's middle, with the hero the camera fits there (SCREENS 53). Left out, the corner. */
+  from?: Place['from'];
 }
 
 /** The week's labels: one control a day, each opening This week. */
@@ -591,7 +593,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
     out.push({
       name: `day:${d}`,
       group: 'days',
-      at: { x: row.first + d * row.step + (row.nudge?.[d] ?? 0) - row.width / 2, y: row.y, width: row.width, height: row.height, space: row.inFrame ? 'frame' : 'reference' },
+      at: { x: row.first + d * row.step + (row.nudge?.[d] ?? 0) - row.width / 2, y: row.y, width: row.width, height: row.height, space: row.inFrame ? 'frame' : 'reference', from: row.from },
       block: { limit: limitUnder(...dayColumnInks({ high, low, lit: d === 0, rows: row.rows })) },
       press: () => nav.go('week'),
       spoken: high && low && icon ? `${copy.readAloud.day(name.spoken, icon.spoken, bare(high.text), bare(low.text))}. ${copy.readAloud.opens(copy.screen.thisWeek)}` : `${name.spoken}. ${copy.readAloud.opens(copy.screen.thisWeek)}`,
@@ -608,6 +610,6 @@ export function desktopParts(props: ScreenProps): ScreenPart[] {
     ...warningPart(props, { x: 50, y: 150 + 251.5 }, 'bar'),
     ...hoursList(props),
     ...readingsGrid(props),
-    ...weekRow(props, { first: 212, step: 163.9, y: 696, width: 120, height: 48, form: 'line', rows: [6, 24.5, 0] }),
+    ...weekRow(props, { first: 212, step: 163.9, y: 696, width: 120, height: 48, form: 'line', rows: [6, 24.5, 0], from: ['centre', 'middle'] }),
   ];
 }

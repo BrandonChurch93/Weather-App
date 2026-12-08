@@ -168,7 +168,7 @@ export function rodParts({ frame, values, state }: ScreenProps): ScreenPart[] {
   const at = ROD[layout];
   return marks.map((mark): ScreenPart => ({
     name: `own:rod-${mark.top ? 'top' : mark.ft}`,
-    at: { x: box.x1 + at.out, y: rodY(box, layout, first.ft, mark.ft), from: ['left', 'top'], hang: ['left', 'middle'] },
+    at: { x: box.x1 + at.out, y: rodY(box, layout, first.ft, mark.ft), from: ['centre', 'middle'], hang: ['left', 'middle'] },
     // The box of its type, for the scene's shade (`block`, contract.ts): one line of small capitals after the rule.
     block: { x: at.rule + at.ruleGap, width: labelWide(mark.text, layout), height: roleHigh('label', layout), limit: limitUnder('label', factPieces(mark.text).some((piece) => piece.unit) ? 'unit' : null) },
     content: (
