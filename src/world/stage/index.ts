@@ -10,7 +10,7 @@ import type { WorldObject } from '../../core/frame';
 import { stormRodBox } from '../../scenes/storm/sculpture';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions, type GlassMesh } from '../glass/dress';
 import type { PartContext, PartDrawer, PartPass } from '../index';
-import { rodMesh, taperMesh, triangles, type RodShape } from './geometry';
+import { marksMesh, rodMesh, taperMesh, triangles, type RodShape } from './geometry';
 import { ROD } from './settings';
 import { createTowerDrawer, towerLess } from './tower';
 
@@ -126,11 +126,45 @@ export function createRodDrawer(context: PartContext, door = true): PartDrawer {
 }
 
 /**
+ * The drawer of a part whose staged boxes are small marks in one plane (the instrument ring's marks on Wind and on Pressure):
+ * all of them ONE mesh (`marksMesh`) and so ONE draw a pass, dressed as the rod is and standing at the middle mark's place.
+ * THE PAGE'S ONE BODY: it is made of the marks first met and kept for the page, the same at every level, on every layout and
+ * on both screens (the stage stages one set under one set of names, src/scenes/instruments.ts, `ringMarks`; tests/stage-rods.test.ts
+ * holds the sets equal). The whole forms as one body about that place, by the middle mark's arrival.
+ */
+export function createMarksDrawer(context: PartContext): PartDrawer {
+  const model = new Matrix4();
+  let one: { dress: GlassDress; triangles: number } | null = null;
+  let last = { rods: 0, triangles: 0, draws: 0 };
+  return {
+    passes: GLASS_PASSES,
+    draw(pass: PartPass) {
+      const marks = pass.objects, first = pass.name === GLASS_PASSES[0];
+      if (first) last = { rods: marks.length, triangles: 0, draws: 0 };
+      if (!marks.length) return;
+      if (!one) {
+        const mesh = marksMesh(marks);
+        // The reach of the whole about its origin: the forming's core and outline are told by it.
+        let radiusM = 0;
+        for (let v = 0; v < mesh.positions.length; v += 3) radiusM = Math.max(radiusM, Math.hypot(mesh.positions[v], mesh.positions[v + 1]));
+        one = { dress: dressGlass(context.renderer, mesh, { ...rodDress(marks[0].box[0] / 2), arrival: { radiusM } }), triangles: triangles(mesh) };
+      }
+      const middle = marks[marks.length >> 1], arrival = middle.arrival;
+      one.dress.arrival(arrival ? arrival.glass : 1, arrival ? arrival.vapour : 1, arrival ? arrival.opacity : 1);
+      if ((pass.name !== 'mirror' || towerLess(pass.frame.format).mirror) && one.dress.draw(pass, model.makeTranslation(...middle.at.position))) last.draws += 1;
+      if (first) last.triangles = one.triangles;
+    },
+    info: () => ({ stage: 'marks', ...last }),
+    dispose() { one?.dress.dispose(); one = null; },
+  };
+}
+
+/**
  * The stage's built bodies, registered in the order they are drawn in (the lead's word of Dec 6, 2026, 3:29 PM MT: one
  * line in src/world/index.ts, `registerStageParts(registerPart);`).
  */
 export function registerStageParts(register: (part: string, make: (context: PartContext) => PartDrawer) => void): void {
   register('storm-sculpture', createTowerDrawer);
   register('rod', createRodDrawer);
-  for (const part of ROD.parts) register(part, (context) => createRodDrawer(context, false));
+  for (const part of ROD.parts) register(part, part === 'pressure-ticks' ? createMarksDrawer : (context) => createRodDrawer(context, false));
 }

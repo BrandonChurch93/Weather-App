@@ -37,12 +37,12 @@ export function bodyScale(shape: BodyShape, grain = 1): number {
 }
 
 /** The body's masses in the march's frame, filled to the text's count with masses of no size at the first one's place (they bound nothing and join nothing). */
-export function bodyLobes(shape: BodyShape, scale: number, flat: number): THREE.Vector4[] {
+export function bodyLobes(shape: BodyShape, scale: number, flat: number, long = 1): THREE.Vector4[] {
   if (shape.lobes.length === 0 || shape.lobes.length > BODY_LOBES) throw new Error(`vapour body: ${shape.lobes.length} masses, the text holds 1 to ${BODY_LOBES}`);
   const far = shape.lobes[0];
   return Array.from({ length: BODY_LOBES }, (_, i) => {
     const [x, y, z, r] = shape.lobes[i] ?? [far[0], far[1], far[2], 0];
-    return new THREE.Vector4(x / scale, y / scale / flat, z / scale, r / scale);
+    return new THREE.Vector4(x / scale / long, y / scale / flat, z / scale, r / scale);
   });
 }
 
@@ -52,17 +52,18 @@ export function bodyLobes(shape: BodyShape, scale: number, flat: number): THREE.
  * laid), which is the masses' own bounds: the body's top is then its masses' and no level cuts it short of them. The
  * march's frame stands on the bounds' middle across and in depth (`at`, the body's own frame, metres), so the mass's
  * box is the one `vapourUniforms` and the model make from a width, a low point and a height, with nothing set after.
- * `hull`: the box the body is drawn on, the same bounds, in the march's frame.
+ * `hull`: the box the body is drawn on, the same bounds, in the march's frame. `flat`, `long`: the frame is drawn at
+ * that share of its height and that many times its length across; the masses are round in it (./settings.ts).
  */
 export interface BodyScene {
-  scale: number; flat: number; at: readonly [number, number, number];
+  scale: number; flat: number; long: number; at: readonly [number, number, number];
   lobes: THREE.Vector4[]; lobeK: number;
   widthM: number; lowM: number; heightM: number;
   hull: { middle: THREE.Vector3; size: THREE.Vector3 };
 }
-export function bodyScene(shape: BodyShape, row: { join?: number; grain?: number; flat?: number } = {}): BodyScene {
-  const scale = bodyScale(shape, row.grain ?? 1), flat = row.flat ?? 1;
-  const raw = bodyLobes(shape, scale, flat);
+export function bodyScene(shape: BodyShape, row: { join?: number; grain?: number; flat?: number; long?: number } = {}): BodyScene {
+  const scale = bodyScale(shape, row.grain ?? 1), flat = row.flat ?? 1, long = row.long ?? 1;
+  const raw = bodyLobes(shape, scale, flat, long);
   const lobeK = (row.join ?? 1) * Math.max(...raw.map((l) => l.w));
   // Every mass's own bound of the march: its ball, shrunk and padded as the text does it.
   const lo = new THREE.Vector3(Infinity, Infinity, Infinity), hi = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
@@ -73,7 +74,7 @@ export function bodyScene(shape: BodyShape, row: { join?: number; grain?: number
   }
   const mid = lo.clone().add(hi).multiplyScalar(0.5), size = hi.clone().sub(lo);
   const lobes = raw.map((l) => new THREE.Vector4(l.x - mid.x, l.y, l.z - mid.z, l.w));
-  return { scale, flat, at: [mid.x * scale, 0, mid.z * scale], lobes, lobeK, widthM: size.x, lowM: lo.y, heightM: size.y, hull: { middle: new THREE.Vector3(0, mid.y, 0), size } };
+  return { scale, flat, long, at: [mid.x * scale * long, 0, mid.z * scale], lobes, lobeK, widthM: size.x, lowM: lo.y, heightM: size.y, hull: { middle: new THREE.Vector3(0, mid.y, 0), size } };
 }
 
 /** The march's length, the stage's metres: the hull's own diagonal; for a row with a `section`, that many times its section's diagonal (its height as drawn, and its depth) where that is shorter: a long bank is crossed, not run along. */
@@ -256,7 +257,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
     const scene = bodyScene(shape, row);
     const own = vapourUniforms({ seed, widthM: scene.widthM, lowM: scene.lowM, heightM: scene.heightM, kind: name }, frame.uVapourNoise && frame.uVBlue ? { noise: frame.uVapourNoise, blue: frame.uVBlue } : undefined);
     // The march's frame in the body's own: moved to the bounds' middle and scaled; and the hull in the march's frame.
-    const frameOf = new THREE.Matrix4().compose(new THREE.Vector3(...scene.at), new THREE.Quaternion(), new THREE.Vector3(scene.scale, scene.scale * scene.flat, scene.scale));
+    const frameOf = new THREE.Matrix4().compose(new THREE.Vector3(...scene.at), new THREE.Quaternion(), new THREE.Vector3(scene.scale * scene.long, scene.scale * scene.flat, scene.scale));
     const hull = new THREE.Matrix4().compose(scene.hull.middle, new THREE.Quaternion(), scene.hull.size);
     // The march's length is the hull's own diagonal, in the stage's metres, and a metre of it takes the light a body
     // of the cloud's own width would take over the same share of itself: the same picture at any size.
@@ -296,6 +297,7 @@ export function createVapourBody(context: { renderer: THREE.WebGLRenderer; seed:
       const loop = +(frame.uLoop?.value as number) || 0, t = bodyTravel(given.travel ?? 0, loop, made.own.uVTile.value as number);
       // The read travels left to right (MOTION 3.12): the march's frame goes the other way, and the masses and the mass's box with it.
       inv.elements[12] -= t; (made.own.uVMassC.value as THREE.Vector3).x = -t;
+      made.own.uVTravel.value = +!!given.travel; // and its heads go with the read: no round of their own (../glass/vapour.ts, vSway)
       // THE STEPPING MASSES (the lead's order of 11:51 AM MT, Dec 7: no bank whose outline stands). A body that travels
       // has its masses in a row: each goes to the next one's place and takes its size, a whole number of places a loop
       // (the nearest to the read's own travel, never none), so the outline travels with the read and the loop closes.

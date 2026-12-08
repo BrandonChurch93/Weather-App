@@ -1,6 +1,7 @@
 // The stage's shapes, made in code: each a closed mesh, outward normals, counter-clockwise faces, in metres about the
 // middle of its box. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import type { GlassMesh } from '../glass/dress';
+import type { WorldObject } from '../../core/frame';
 import { ROD } from './settings';
 
 const TURN = 2 * Math.PI;
@@ -93,6 +94,27 @@ export function rodMesh(radiusM: number, heightM: number, marks: readonly number
 export function taperMesh(radiusM: number, heightM: number, tip: number, sides: number): GlassMesh {
   const high = heightM / 2, foot = radiusM * ROD.footRoundShare, top: ProfilePoint[] = tip > 0 ? [[radiusM * tip, high]] : [];
   return turned([[0, -high], [radiusM - foot, -high], [radiusM, foot - high], ...top, [0, high]], sides, radiusM);
+}
+
+/**
+ * Small marks in one plane as ONE mesh (one draw): each staged box a plain round bar of its own width and length at the least
+ * count (`ROD.markSides` faces round it, no rounding: a hair 2 px wide shows no sides), turned in the plane by its own turn
+ * and set at its place about the middle mark's.
+ */
+export function marksMesh(marks: readonly Pick<WorldObject, 'at' | 'box'>[]): GlassMesh {
+  const [x, y] = marks[marks.length >> 1].at.position;
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  for (const mark of marks) {
+    const bar = taperMesh(mark.box[0] / 2, mark.box[1], 1, ROD.markSides), turn = (mark.at.rotation[2] * Math.PI) / 180;
+    const c = Math.cos(turn), s = Math.sin(turn), px = mark.at.position[0] - x, py = mark.at.position[1] - y, base = positions.length / 3;
+    for (let v = 0; v < bar.positions.length; v += 3) {
+      const [ax, ay, az] = bar.positions.subarray(v, v + 3), [nx, ny, nz] = bar.normals.subarray(v, v + 3);
+      positions.push(px + ax * c - ay * s, py + ax * s + ay * c, az);
+      normals.push(nx * c - ny * s, nx * s + ny * c, nz);
+    }
+    for (const index of bar.indices) indices.push(base + index);
+  }
+  return { positions: new Float32Array(positions), normals: new Float32Array(normals), indices: new Uint32Array(indices), radius: marks[0].box[0] / 2 };
 }
 
 export const triangles = (mesh: GlassMesh): number => mesh.indices.length / 3;

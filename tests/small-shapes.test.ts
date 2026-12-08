@@ -295,18 +295,18 @@ describe('the small things: shapes', () => {
       if (scale === 'small') expect(own.reduce((sum, one) => sum + one.mesh().indices.length / 3, 0), code).toBeLessThanOrEqual(1200);
       expect([openEdges(under.mesh()), volume(under.mesh()) > 0], code).toEqual([0, true]);
       // The cut's moment, once a period (the loop's start is one): every thing whole at its own height, and a ball at its own place across (a flake within its sway).
-      for (const loop of [0, 1 / DROPS.cycles]) for (const [n, pose] of at(loop).entries()) {
+      for (const loop of [0, 1 / (MOTION.loopBars * MOTION.beatsPerBar)]) for (const [n, pose] of at(loop).entries()) {
         expect([pose!.size, pose!.y], `${code} ${n}`).toEqual([1, expect.closeTo(U.at[n][1], 6)]);
         // (A leaned drop has slid along its lean by then: heavy rain's rods, MOTION 4.5.)
         const slid = 'drop' in U && !('flake' in U) ? (Math.max(...U.at.map((place) => place[1])) - U.at[n][1]) * Math.tan(U.drop.lean) : 0;
         expect(Math.abs(pose!.x - U.at[n][0] - slid), `${code} ${n}`).toBeLessThanOrEqual('flake' in U ? FLAKE.sway : 1e-9);
       }
       // It falls the kit's fall and no further, fades at its foot, and with the reduced-motion word a period is twice as long.
-      const top = Math.max(...U.at.map((p) => p[1])), high = U.at.findIndex((p) => p[1] === top), seen = Array.from({ length: 200 }, (_, k) => at(k / 200 / DROPS.cycles)[high]);
+      const top = Math.max(...U.at.map((p) => p[1])), high = U.at.findIndex((p) => p[1] === top), seen = Array.from({ length: 200 }, (_, k) => at(k / 200 / (MOTION.loopBars * MOTION.beatsPerBar))[high]);
       expect(Math.min(...seen.map((pose) => pose?.y ?? top)), code).toBeGreaterThanOrEqual(top - FALL_SHARE);
       expect(seen.some((pose) => pose !== null && pose.size < 1 && pose.y < top - FALL_SHARE / 2), code).toBe(true);
       // (A row that names its own period in beats, heavy rain's, is read at that period: MOTION 4.5.)
-      const per = 'drop' in U && 'beat' in U.drop ? (MOTION.loopBars * MOTION.beatsPerBar) / U.drop.beat : DROPS.cycles;
+      const per = 'drop' in U && 'beat' in U.drop ? (MOTION.loopBars * MOTION.beatsPerBar) / U.drop.beat : MOTION.loopBars * MOTION.beatsPerBar; // MOTION 4.4: lane period 1 beat
       expect(at(0.5 / per, true)[high]!.y, code).toBeGreaterThan(at(0.5 / per)[high]!.y);
       // A flake turns a sixth of a turn as it falls and sways; a ball does neither; a drop (a row's `drop`, and beside flakes a place with a third word) keeps its lean.
       const turns = seen.map((pose) => pose?.turn ?? 0), D = (U as { drop?: { lean: number } }).drop;
@@ -348,11 +348,13 @@ describe('the small things: shapes', () => {
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(period / 10);
     expect(UNDER.I13.at.map((_, lane) => letsGo(lane))).toEqual(first);
     // THE KIT'S PERIOD (MOTION 4.5, I13: lane period 0.5 beat; 4.4: 16 a lane a loop, the period doubled with the reduced-motion word): a lane's rod comes in that many times a loop, the loop closes, and
-    // within a period it only falls. The other rows keep the family's count.
+    // within a period it only falls. The other rows run the kit's 1 beat (MOTION 4.4 `drops`, `beads`, `flakes`: 8 a lane a loop, the period doubled with the word; settings: TEAR.times), whatever the family's count.
     const births = (code: string, reduced: boolean): number => { let count = 0; for (let k = 0; k < 800; k += 1) { const now = lanes(code, k / 800, reduced)[0], next = lanes(code, (k + 1) / 800, reduced)[0]; if ((next?.y ?? -9) > (now?.y ?? -9) + 1e-9) count += 1; } return count; };
     const loopBeats = MOTION.loopBars * MOTION.beatsPerBar;
     expect([births('I13', false), births('I13', true)]).toEqual([loopBeats / D.beat, loopBeats / D.beat / 2]);
-    expect([births('I22', false), births('I23', false)]).toEqual([DROPS.cycles, DROPS.cycles]);
+    expect([births('I22', false), births('I23', false), births('I20', false), births('I11', false), births('I20', true)]).toEqual([loopBeats, loopBeats, loopBeats, loopBeats, loopBeats / 2]);
+    // THE LANES APART (MOTION 4.4: lanes start a seeded fraction apart, held fixed; the lead's ruling of Dec 7, 2026, 2:54 PM MT, (b)): of a row's things no two are coming in or fading together, so the icon never blinks. (Heavy rain's five stand nearer in time: its own line above.)
+    for (const code of ['I20', 'I23', 'I11', 'I22']) for (let k = 0; k < 800; k += 1) expect(lanes(code, k / 800 / loopBeats).filter((pose) => pose === null || pose.size < 0.999).length, `${code} ${k}`).toBeLessThanOrEqual(1);
     for (const reduced of [false, true]) for (const [n, pose] of lanes('I13', 1, reduced).entries()) { const first = lanes('I13', 0, reduced)[n]!; expect([pose!.x, pose!.y, pose!.size]).toEqual([expect.closeTo(first.x, 9), expect.closeTo(first.y, 9), expect.closeTo(first.size, 9)]); }
   });
   it('makes the list\'s cloud this folder\'s own plate over the picture\'s forms, as wide as the family\'s cloud and on its top, and leaves the ring\'s cloud the family\'s (settings: LIST_CLOUD.outline)', () => {
