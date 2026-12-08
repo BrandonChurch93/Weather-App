@@ -134,7 +134,7 @@ describe('the boxed rain', () => {
     for (const deep of [asItWas, 0.06, 0.08, 0.3]) expect(bornDeep([base, mk(deep)]), `${deep}`).toBeCloseTo(asItWas, 6); // as deep or deeper: under what it hangs from, as it was
     expect(bornDeep([mk(0.08)])).toBeCloseTo(RAIN.box.under * 0.08, 6); // nothing over it: the share of its own box, as it was
     // The width is not read from the fall's own box by this: the share under what it hangs from, whatever the depth.
-    for (const deep of [0.01, 0.3]) { const u = own(); updateRainUniforms(u, { ...air, objects: [base, mk(deep)] }); expect(u.uBoxFoot.value.x * RAIN.areaM[0]).toBeCloseTo(RAIN.box.under * base.box[0], 6); }
+    for (const deep of [0.01, 0.3]) { const u = own(); updateRainUniforms(u, { ...air, objects: [base, mk(deep)] }); expect(u.uBoxFoot.value.x * RAIN.areaM[0]).toBeCloseTo(RAIN.box.under * base.box[0] * RAIN.box.far.wide, 6); } // this fall is 0.2 m high, a high box: its share of that width is `far.wide`
     // Storm's and Warning's curtain is born as deep as it was (deeper than its base's share), on every size.
     for (const [address, layout] of STORMS) {
       const frame = frameOf(address, layout), held = rainHeld(frame.objects);
@@ -190,7 +190,15 @@ describe('the boxed rain', () => {
     for (const layout of LAYOUTS) expect(fall('/map?kind=rain', layout), layout).toBeGreaterThan(2 * from);
     expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); // a run is never longer than the height it is reckoned from
     // One line, behind the box's own test, after the open rain's streak: at a height under the first number the max keeps the streak as it was.
-    expect(RAIN_VERT).toContain(`if (boxed) streak = max(streak, (uBox.x - ${from}) * boxedBy * ${share});`);
+    const text = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v)); // as the shader writes a number
+    expect(RAIN_VERT).toContain(`if (boxed) streak = max(streak, (uBox.x - ${text(from)}) * boxedBy * ${text(share)});`);
+    // The same high box is seen from far (RAIN.box.far): its marks are finer by the eased share, behind the same test of
+    // the height, and its drops are born across less of the width under what it hangs from; the Storm's are as they were.
+    expect(RAIN.box.far.fine).toBeGreaterThan(0); expect(RAIN.box.far.fine).toBeLessThan(1); expect(RAIN.box.far.wide).toBeGreaterThan(0); expect(RAIN.box.far.wide).toBeLessThan(1);
+    expect(RAIN_VERT).toContain(`if (boxed && uBox.x > ${text(from)}) minW *= openBy + ${text(RAIN.box.far.fine)} * boxedBy;`);
+    const born = (address: string, layout: Layout) => { const u = own(), objects = frameOf(address, layout).objects; updateRainUniforms(u, { ...air, objects }); const held = rainHeld(objects)!; return u.uBoxFoot.value.x * RAIN.areaM[0] / (RAIN.box.under * (held.over?.box ?? held.rain.box)[0]); };
+    for (const layout of LAYOUTS) expect(born('/map?kind=rain', layout), layout).toBeCloseTo(RAIN.box.far.wide, 9);
+    for (const [address, layout] of STORMS) expect(born(address, layout), `${address} ${layout}`).toBeCloseTo(1, 9);
     expect(RAIN_VERT.indexOf('if (boxed) streak = max(')).toBeGreaterThan(RAIN_VERT.indexOf('float streak = max('));
     expect(RAIN_VERT.indexOf('if (boxed) streak = max(')).toBeLessThan(RAIN_VERT.indexOf('float hairLen = '));
   });
