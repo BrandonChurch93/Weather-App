@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawsOf, piecesOf, type Moment } from '../src/world/small';
 import { MOTION } from '../src/world/shared/motion';
-import { BLIZZARD, COLD, GLYPH, ICICLES, REDUCED } from '../src/world/small/settings';
+import { BLIZZARD, COLD, FOG, GLYPH, HAZE, ICICLES, REDUCED } from '../src/world/small/settings';
 
 const SPAN = 0.02, PX = 25.5, BEATS = MOTION.loopBars * MOTION.beatsPerBar;
 const moment = (loop: number, reduced = false): Moment => ({ loop, px: PX, windMph: null, reduced });
@@ -53,5 +53,16 @@ describe('the small things: the later codes', () => {
     for (const loop of [0.1, 0.37, 0.9]) expect(ribbons.pose(moment(loop))).toEqual(ribbons.pose(moment(0)));
     // On the ring the cloud and what is under it are ONE draw; on the list two.
     expect([drawsOf(piecesOf('I21', SPAN, 'small', PX, 'ring')!), drawsOf(piecesOf('I21', SPAN, 'small', PX)!)]).toEqual([1, 2]);
+  });
+  it('I28 Haze is ONE draw on the list and on the ring: the sun stands still and the two bars before it slide, each opposite to the other, once a loop (MOTION 4.5); half as far with the reduced-motion word; the loop closes', () => {
+    for (const where of ['box', 'ring'] as const) expect(drawsOf(piecesOf('I28', SPAN, 'small', PX, where)!), where).toBe(1);
+    const sun = piece('I28', 'sun'), bars = piece('I28', 'bars'), slide = (loop: number, reduced = false) => bars.lanes!(moment(loop, reduced)).map((pose, n) => pose!.x - HAZE.bars[n].x);
+    for (const loop of [0.1, 0.25, 0.9]) expect(sun.pose(moment(loop))).toEqual({ x: HAZE.sunAt[0], y: HAZE.sunAt[1], z: 0, turn: 0, size: 1 });
+    // At a quarter of the loop each bar is at its farthest, the fog's own reach (MOTION 4.4 `bars`), one right and one left; at the loop's ends they are at rest.
+    expect(slide(0.25).map((v) => Math.round(v * 1e9) / 1e9)).toEqual([FOG.slide, -FOG.slide]);
+    for (const loop of [0, 0.5, 1]) for (const v of slide(loop)) expect(v).toBeCloseTo(0, 9);
+    expect(slide(0.25, true)[0]).toBeCloseTo(FOG.slide * REDUCED.barsShare, 9);
+    // The bars stand before the sun's ball, and only their x moves.
+    for (const pose of bars.lanes!(moment(0.3))) expect([pose!.z, pose!.turn, pose!.size]).toEqual([HAZE.before, 0, 1]);
   });
 });

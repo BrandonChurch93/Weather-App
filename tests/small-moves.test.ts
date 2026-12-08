@@ -15,7 +15,7 @@ import { DROPS } from '../src/world/family/settings';
 import { staged } from './camera-shared';
 
 const SPAN = 0.02;
-const near = (v: number) => Math.round(v * 1e9) / 1e9;
+const near = (v: number) => Math.round(v * 1e9) / 1e9 + 0; // + 0: a rest that rounds to -0 (a bar whose own place is 0, I28's) is the rest 0
 // Where every piece of an icon stands at an instant, with the lights its bodies hold and the places of the pieces of a one-draw mesh: all that moves.
 const poses = (code: string, px: number, loop: number, windMph: number | null = 9, reduced = false) => piecesOf(code, SPAN, 'small', px)!.map((piece) => {
   const moment: Moment = { loop, px, windMph, reduced }, row = (p: { x: number; y: number; z: number; turn: number; size: number } | null) => p && [near(p.x), near(p.y), near(p.z), near(p.turn), near(p.size)];

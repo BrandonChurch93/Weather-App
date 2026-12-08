@@ -333,7 +333,7 @@ export function ribbonPath(index: number, r: { readonly tail: Point; readonly en
   return out;
 }
 /** One of the fog's bars: a round bar lying level, `half` of the span each way from its middle. */
-export const fogBarMesh = (spanM: number, half: number): FamilyMesh => tube(scaled([[-half + FOG.tube, 0], [0, 0], [half - FOG.tube, 0]], spanM), spanM * FOG.tube, FOG.sides);
+export const fogBarMesh = (spanM: number, half: number, r: number = FOG.tube): FamilyMesh => tube(scaled([[-half + r, 0], [0, 0], [half - r, 0]], spanM), spanM * r, FOG.sides);
 export const windMesh = (spanM: number): FamilyMesh => merge(WIND.ribbons.map((_, i) => tube(scaled(ribbonPath(i), spanM), spanM * WIND.tube, WIND.sides)));
 
 /** The place a share `u` of the way along a path. */
