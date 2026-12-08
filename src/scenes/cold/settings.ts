@@ -29,4 +29,9 @@ export const HALO_WIDTH_SHARE = 1.68;
  */
 export const HALO: InShare = { x: 0, y: 0, z: -0.2, w: HALO_WIDTH_SHARE, h: HALO_WIDTH_SHARE / SCULPTURE_HEIGHT_SHARE, d: 0.02 };
 export const THERMOMETER: InShare = { x: 0.64, y: -0.35, z: 0, w: 0.07, h: 0.57, d: 0.07 };
-export const SEA_SMOKE: FarBox = { bearingDeg: 0, lowDeg: 0, highDeg: 2, widthDeg: 100, distanceM: 60, depthShare: 0.02 };
+/**
+ * The sea smoke at the horizon (the lead's ruling of Dec 8, 2026, 5:23 and 5:26 AM MT, the vapour's fitted box): from 0.6 degrees
+ * under the horizon, so its foot is under the water and the smoke stands ON the sea, to 3.2 over it. It was 0 to 2 degrees and
+ * 0.02 of its distance deep: as handed the bar ran behind the ring and the crystal across iPhone's frame.
+ */
+export const SEA_SMOKE: FarBox = { bearingDeg: 0, lowDeg: -0.6, highDeg: 3.2, widthDeg: 100, distanceM: 60, depthShare: 0.06 };
