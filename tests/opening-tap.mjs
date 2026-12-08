@@ -16,8 +16,21 @@
 //                before the page was shown; when the page is shown it reads its opening under `BEGIN_BEATS` (the
 //                first read comes a frame or more after the first shown one) and the route it was opened on; two
 //                frames on, the opening still plays and the route is the same.
-//   keybefore    one key (Escape) at about `KEY_AT_MS` of the page. LOGGED and not asserted until its mend is in.
-//   keysbefore   Tab, Tab, Enter at about `KEY_AT_MS` of the page. LOGGED and not asserted until its mend is in.
+//   keybefore    one key (Escape) at about `KEY_AT_MS` of the page.
+//   keysbefore   Tab, Tab, Enter at about `KEY_AT_MS` of the page.
+//                ASSERTED for both (the lead's ruling of Dec 8, 2026, 5:18 AM MT: a key under the cover is dropped whole,
+//                as the tap is): the keys were pressed before the page was shown; the page reads its opening in the
+//                keys' own turn; when the page is shown it reads its opening under `BEGIN_BEATS` on the route it was
+//                opened on, and no control holds the focus; two frames on, the opening still plays, the route the same.
+// AND THE FIRST TAB of a shown page (SCREENS.md section 9: "Back pill, tab pill, search field, then the content"), one
+// launch on each size: Now has no Back pill, so the first Tab pressed after the page is shown reaches the tab pill,
+// whose one stop is its lit word (`FIRST_STOP`). ASSERTED.
+// AND AFTER THE COVER HAS ENDED a key and a pointer reach the page as before (the lead's term of Dec 8, 2026, 8:16 AM
+// MT), in the same launch: a listener of the page's own, on the document, hears that Tab's keydown and the
+// pointerdown of a tap on `tab:map`, and the tap moves the route to `MAP_ROUTE`. ASSERTED, one line.
+// LOGGED, not asserted, in the two launches of keys under the cover: what the browser itself is left of each key
+// (the lead's term: reload, back, the address bar and the tab strip still work, so no key's default is prevented).
+// `OPENING_TAP_ACTS` (a list with commas) runs some of the launches alone.
 import { readJson } from '../tools/lib/facts.mjs';
 import { withApp } from '../tools/lib/browser.mjs';
 
@@ -30,6 +43,11 @@ const ROUTE = '#/now';
 const BEGIN_BEATS = 0.5;
 /** About when the keys under the cover are pressed, in ms of the page. */
 const KEY_AT_MS = 1000;
+/** The control the first Tab reaches on Now: the tab pill's one stop, its lit word. */
+const FIRST_STOP = 'tab:now';
+/** The route a tap on `tab:map` moves to. */
+const MAP_ROUTE = '#/map';
+const ACTS = ['scene', 'tab', 'key', 'before', 'keybefore', 'keysbefore', 'firsttab'].filter((act) => !process.env.OPENING_TAP_ACTS || process.env.OPENING_TAP_ACTS.split(',').includes(act));
 const failures = [];
 const check = (ok, text) => {
   if (!ok) failures.push(text);
@@ -51,6 +69,7 @@ const readPage = (point) => {
   return {
     held,
     focus: focus && focus !== document.body ? `${focus.tagName}${focus.closest('[data-control]') ? ` in ${focus.closest('[data-control]').getAttribute('data-control')}` : ''}` : null,
+    stop: focus && focus.closest('[data-control]') ? focus.closest('[data-control]').getAttribute('data-control') : null,
     at: performance.now(),
     cover: cover !== null,
     rootShown: root ? root.style.visibility !== 'hidden' : null,
@@ -68,8 +87,8 @@ await withApp(async ({ browser, origin }) => {
   for (const size of SIZES) {
     const preset = config.sizes[size];
     const finger = size === 'iphone';
-    for (const act of ['scene', 'tab', 'key', 'before', 'keybefore', 'keysbefore']) {
-      const where = `${size}, ${{ scene: 'a tap on the scene', tab: 'a tap on tab:map', key: 'a key', before: 'a tap on tab:map before the page is shown', keybefore: 'a key (Escape) before the page is shown', keysbefore: 'Tab, Tab, Enter before the page is shown' }[act]}`;
+    for (const act of ACTS) {
+      const where = `${size}, ${{ scene: 'a tap on the scene', tab: 'a tap on tab:map', key: 'a key', before: 'a tap on tab:map before the page is shown', keybefore: 'a key (Escape) before the page is shown', keysbefore: 'Tab, Tab, Enter before the page is shown', firsttab: 'the first Tab of a shown page' }[act]}`;
       // A fresh device each launch: nothing kept, so the opening is the first launch's.
       const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1, hasTouch: finger });
       const page = await context.newPage();
@@ -81,6 +100,8 @@ await withApp(async ({ browser, origin }) => {
         if (!target.startsWith(origin) && !target.startsWith('data:') && !target.startsWith('blob:')) problems.push(`outside call: ${target}`);
       });
       const tapAt = (point) => (finger ? page.touchscreen.tap(point.x, point.y) : page.mouse.click(point.x, point.y));
+      // The first of the window's listeners, before any of the program's: what is left of each key once every listener has heard it or not.
+      if (act === 'keybefore' || act === 'keysbefore') await page.addInitScript(() => { window.keysLeft = []; window.addEventListener('keydown', (event) => { setTimeout(() => window.keysLeft.push(`${event.key} ${event.defaultPrevented ? 'PREVENTED' : 'left to the browser'}`), 0); }, true); });
       const wallFrom = Date.now();
       await page.goto(`${origin}${ADDRESS}`, { waitUntil: 'commit' });
       /** Reads until `found` says yes or the wait is over; the last read. */
@@ -113,21 +134,40 @@ await withApp(async ({ browser, origin }) => {
         continue;
       }
       if (act === 'keybefore' || act === 'keysbefore') {
-        // LOGGED only. The keys are pressed once the interface holds the tab's place and the page is about `KEY_AT_MS` old, the page not yet shown.
+        // The keys are pressed once the interface holds the tab's place and the page is about `KEY_AT_MS` old, the page not yet shown.
         const early = await until((read) => read.tab !== null && read.at >= KEY_AT_MS);
-        if (early === null || shown(early)) {
-          console.log(`     LOGGED ${where}: no read before the page was shown (${early ? `${early.at.toFixed(0)} ms of the page` : 'no read'})`);
-        } else {
+        const found = early !== null && !shown(early);
+        check(found, `${where}: the page was read before it was shown (${early ? `${early.at.toFixed(0)} ms of the page` : 'no read'})`);
+        if (found) {
           const at = await page.evaluate(readPage, null);
           for (const key of act === 'keybefore' ? ['Escape'] : ['Tab', 'Tab', 'Enter']) await page.keyboard.press(key);
           const turn = await page.evaluate(readPage, null);
+          const left = await page.evaluate(() => new Promise((resolve) => setTimeout(() => resolve(window.keysLeft ?? []), 0)));
+          console.log(`     LOGGED ${where}: under the cover, each key as the browser has it after the page's listeners: ${left.join('; ') || 'no key heard'}`);
           const first = await until(shown);
           const later = await until((read) => shown(read) && read.frames >= (first?.frames ?? 0) + 2);
-          const words = (read) => (read ? `${read.at.toFixed(0)} ms: the cover ${read.cover ? 'stands' : 'gone'}, the root ${read.rootShown ? 'seen' : 'not seen'}, held ${read.held}, ${read.frames ?? 0} frames, ${openingWords(read.opening)}, route ${read.route}, focus ${read.focus ?? 'none'}` : 'no read');
-          console.log(`     LOGGED ${where}: before the keys (${words(at)}); in the keys' own turn (${words(turn)}); when the page was shown (${words(first)}); two frames on (${words(later)})`);
-          const unseen = first !== null && (first.opening === null || first.opening.beats >= BEGIN_BEATS);
-          const moved = (first !== null && first.route !== ROUTE) || (later !== null && later.route !== ROUTE);
-          console.log(`     LOGGED ${where}: the opening ${unseen ? 'ENDED OR RAN UNSEEN' : 'played from its start when the page was shown'}; the route ${moved ? 'MOVED' : 'did not move'}`);
+          const words = (read) => (read ? `${read.at.toFixed(0)} ms of the page: the cover ${read.cover ? 'stands' : 'gone'}, the root ${read.rootShown ? 'seen' : 'not seen'}, held ${read.held}, ${read.frames ?? 0} frames, ${openingWords(read.opening)}, route ${read.route}, focus ${read.focus ?? 'none'}` : 'no read');
+          check(!shown(at) && at.opening !== null, `${where}: the keys were pressed before the page was shown, its opening not begun (${words(at)})`);
+          check(!shown(turn) && turn.opening !== null && turn.route === ROUTE, `${where}: in the keys' own turn the page still reads its opening, on the same route (${words(turn)})`);
+          check(first !== null && shown(first) && first.opening !== null && first.opening.beats < BEGIN_BEATS && first.route === ROUTE && first.stop === null, `${where}: when the page is shown its opening plays from its start, on the route it was opened on, no control holding the focus (${words(first)}; limit ${BEGIN_BEATS})`);
+          check(later !== null && later.opening !== null && later.route === ROUTE, `${where}: two frames on the opening still plays and the route is the same (${words(later)})`);
+        }
+        check(problems.length === 0, `${where}: no error and no call outside (${problems[0] ?? 'none'})`);
+        await context.close();
+        continue;
+      }
+      if (act === 'firsttab') {
+        const first = await until(shown);
+        check(first !== null && shown(first), `${where}: the page is shown (${first ? `${first.at.toFixed(0)} ms of the page, ${openingWords(first.opening)}, focus ${first.focus ?? 'none'}` : 'no read'})`);
+        if (first !== null && shown(first)) {
+          await page.evaluate(() => { window.heard = { key: 0, pointer: 0 }; document.addEventListener('keydown', () => { window.heard.key += 1; }); document.addEventListener('pointerdown', () => { window.heard.pointer += 1; }); });
+          await page.keyboard.press('Tab');
+          const after = await page.evaluate(readPage, null);
+          check(after.stop === FIRST_STOP, `${where}: it reaches ${FIRST_STOP}, the tab pill's lit word, first in the kit's order where there is no Back pill (focus ${after.focus ?? 'none'}, route ${after.route}, ${openingWords(after.opening)})`);
+          if (after.tab !== null) await tapAt(after.tab);
+          const moved = await until((read) => read.route === MAP_ROUTE);
+          const heard = await page.evaluate(() => window.heard);
+          check(heard.key >= 1 && heard.pointer >= 1 && moved !== null && moved.route === MAP_ROUTE, `${where}: after the cover has ended a key and a pointer reach the page as before (a listener of the page's heard ${heard.key} keydown and ${heard.pointer} pointerdown; the tap on tab:map ${after.tab === null ? 'had no place to go' : `left the route at ${moved ? moved.route : 'no read'}`}, to be ${MAP_ROUTE})`);
         }
         check(problems.length === 0, `${where}: no error and no call outside (${problems[0] ?? 'none'})`);
         await context.close();
