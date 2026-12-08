@@ -1206,8 +1206,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     }
     if (last !== false) ownMats.forEach((m) => m.dispose());
   }
-  // What a step of level or a change of weather would otherwise hand the card in a frame goes with the pipeline: the
-  // coarser mesh, every run of the fall and the water's glitter (drawn only under a sun's ball) and its rings (stamped only where rain lands), each drawn once where nothing is seen (the rings' stamp, cleared after and
+  // What a step of level or a change of weather would otherwise hand the card in a frame goes with the pipeline: every
+  // held mesh of the cloud (the finest too: a page that begins at `low` has not drawn it, and its first step up handed the card three buffers in a frame), every run of the fall and the water's glitter (drawn only under a sun's ball) and its rings (stamped only where rain lands), each drawn once where nothing is seen (the rings' stamp, cleared after and
   // before every frame's stamps). The card takes a mesh's buffers whole whatever draws it, so the copy's program does.
   // Each is drawn with NO triangle (fault 181, Dec 7, 2026): the card takes the buffers when the mesh is met, before the
   // call, and a call that covers nothing costs it nothing. Drawn whole, about 790 meshes by their raw positions each
@@ -1216,7 +1216,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // met here too (./light/bolt.ts: the channel's buffers are made once and filled in place), so the first strike makes no buffer.
   if (!capture) {
     const kept = renderer.getRenderTarget(), unseen = new THREE.Scene();
-    for (const g of [...rungsHeld.slice(1).map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo, ...bolt.scene.children.map((one) => (one as THREE.Mesh).geometry)]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
+    for (const g of [...rungsHeld.map((rung) => cloudBy.get(rung)!.geometry), ...[rainGeo, rainMirrorGeo, crownGeo].flatMap((held) => [...held.values()].flat()), glitterGeo, ringGeo, ...bolt.scene.children.map((one) => (one as THREE.Mesh).geometry)]) { const m = new THREE.Mesh(g, copyMat); m.frustumCulled = false; g.setDrawRange(0, 0); unseen.add(m); }
     renderer.setRenderTarget(rtRings); renderer.render(unseen, cam); renderer.clear(true, true, false); renderer.setRenderTarget(kept);
     for (const m of unseen.children) (m as THREE.Mesh).geometry.setDrawRange(0, Infinity);
   }
