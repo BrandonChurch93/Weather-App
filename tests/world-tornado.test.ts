@@ -19,18 +19,26 @@ describe('Tornado\'s funnel and spiral', () => {
     }
   });
 
-  it('the spiral is the same after half a turn, so half a turn a loop closes; its arms carry no noise and keep at most the light they get', () => {
+  it('the spiral is the same after half a turn, so half a turn a loop closes; its masses carry no noise and its dark body keeps at most the light it gets', () => {
     const milk = spiralDress(0.263).milk!;
     const key = (l: readonly number[]) => l.map((v) => (Math.abs(v) < 1e-9 ? 0 : v).toFixed(7)).join(',');
     const turned = milk.lobes.map(([x, y, z, r]) => key([-x, -y, z, r])).sort();
     expect(turned).toEqual(milk.lobes.map(key).sort());
-    expect(milk.lobes).toHaveLength(TORNADO.spiral.heart[0] + 2 * TORNADO.spiral.masses);
+    // One dress (the lead's ruling of Dec 8, 2026, 5:26 AM MT): the dark body's masses first (one at the middle, a ring about it), then the heart's, then the two arms'. 60 as before: the loop a pixel is no longer.
+    const dark = TORNADO.spiral.body[0] + 1;
+    expect(milk.lobes).toHaveLength(dark + TORNADO.spiral.heart[0] + 2 * TORNADO.spiral.masses);
+    expect(milk.lobes).toHaveLength(60);
+    expect(milk.unlit).toBe(dark);
+    // The dark body is wider than any lit mass, and the heart's light falls to its half inside the arms' reach.
+    for (const lobe of milk.lobes.slice(dark)) expect(lobe[3]).toBeLessThan(milk.lobes[0]![3]);
+    expect(milk.heart![3]).toBeCloseTo(TORNADO.spiral.lit[3] * 0.263, 12);
+    expect(milk.heart![3]).toBeLessThan(TORNADO.spiral.radius * 0.263);
     expect(milk.noise).toBe(0);
     for (const share of milk.tint!) { expect(share).toBeGreaterThan(0); expect(share).toBeLessThanOrEqual(1); }
     // The picture's winding and the kit's sense (MOTION 3.19; the lead's ruling of Dec 8, 2026, 3:20 AM MT): an arm
     // winds outward clockwise as the eye sees it (its second mass stands below the first's line), and the whole turns
     // the other way round, its lower edge from left to right, so the arms trail; half the rate where motion is reduced.
-    const second = milk.lobes[TORNADO.spiral.heart[0] + 1]!;
+    const second = milk.lobes[dark + TORNADO.spiral.heart[0] + 1]!;
     expect(second[0]).toBeGreaterThan(0);
     expect(second[1]).toBeLessThan(0);
     expect(pipeline).toContain('makeRotationZ(Math.PI * envU.uVLoop.value)');
@@ -54,7 +62,12 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(plain).toContain('float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);');
     expect(plain).not.toContain('uMilkTint');
     expect(carded).toBe(plain.replace('float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);', 'float F = 0.0;'));
-    expect(tinted.split('uMilkTint').length - 1).toBe(2);
+    expect(tinted.split('uMilkTint').length - 1).toBe(3);
+    // The lit heart goes with the tint and with nothing else: a second sum of the masses past the first `unlit`, and the share by the way from the body's own middle.
+    for (const word of ['uMilkHeart', 'float lit = 0.0;', 'lit += g;']) { expect(plain).not.toContain(word); expect(tinted).toContain(word); }
+    expect(tinted).toContain('if(i >= 0) lit += g;');
+    expect(glassFrag(1, false, 'solid', false, { small: true, body: 3, tint: true, unlit: 2 })).toBe(tinted.replace('if(i >= 0) lit += g;', 'if(i >= 2) lit += g;'));
+    expect(glassFrag(1, false, 'solid', false, { small: true, body: 3, unlit: 2 })).toBe(plain);
     expect(glassFrag(1, false, 'solid', false, { small: true, body: 3, card: false, tint: false })).toBe(plain);
     for (const dress of [funnelDress(0.09, 0.3), spiralDress(0.263)]) expect(dress).toMatchObject({ body: 'solid', noDepth: true, rim: 0, blur: 0 });
   });
@@ -63,8 +76,11 @@ describe('Tornado\'s funnel and spiral', () => {
     expect(spiralDress(0.263).inside).toBe(true);
     expect(funnelDress(0.09, 0.3).inside).toBeUndefined();
     expect(read('src/world/glass/dress.ts')).toContain('if (opts.inside) m.depthFunc = THREE.GreaterDepth;');
-    expect(pipeline).toContain('const wide = 2 * cloudH;');
+    expect(pipeline).toContain('const wide = 4 * cloudH;');
     expect(pipeline).toContain('makeRotationZ(Math.PI * envU.uVLoop.value)), [capLean.makeTranslation(0, 0, -cloudH)]);');
+    // It stands in the cloud's own frame, its heart at a named place from the cloud's middle, turned and laid flat before it turns (the lead's ruling of Dec 8, 2026, 5:26 AM MT): it moves and scales with the cloud.
+    expect(pipeline).toContain('.multiply(cloudMesh.matrix).multiply(capTmp.makeTranslation(TORNADO.spiral.at[0] * W, cloudCy + TORNADO.spiral.at[1] * cloudH, 0)).multiply(capTmp.makeRotationZ(TORNADO.spiral.tilt)).multiply(capTmp.makeScale(1, TORNADO.spiral.flat, 1)).multiply(capTmp.makeRotationZ(Math.PI * envU.uVLoop.value))');
+    expect(TORNADO.spiral).not.toHaveProperty('wide');
     expect(TORNADO.spiral).not.toHaveProperty('card');
   });
 
